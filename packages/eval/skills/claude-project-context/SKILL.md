@@ -3,7 +3,8 @@ name: claude-project-context
 description: Syncs the git-ignored folders of repo documents that the user uploads to a Claude Desktop project, and proposes documents to add to the project's upload list. Use when the user asks to sync or refresh the Claude Desktop project context, asks what to upload there, runs /claude-project-context, or runs it with --setup.
 compatibility: git, and Node.js 22.18 or later for the sync CLI in scripts/ (it runs TypeScript directly). The consuming repo provides the `yaml` npm package; the scripts import it at runtime.
 metadata:
-  version: '1.0.0'
+  version: '1.1.0'
+  state: stateful
 ---
 
 # Claude project context
@@ -18,6 +19,19 @@ Voice sessions in Claude Desktop know only the documents uploaded to the Desktop
 - `/claude-project-context`, or `/claude-project-context --setup`.
 - NOT for: uploading to Claude Desktop (the user does that by hand); proposing removals from the list.
 
+## Context
+
+Homes this skill reads or writes:
+
+- `docs/claude-project-context/`: the skill home, written only by this skill: the committed `config.yml`, the setup answers, and the version record in its `README.md`. The README is the contract (contents, format, naming, freshness). `config.yml` is a settings file and carries no `stale_after`, as drive's `project.yml` does not.
+
+Context protocol (SKL-003), identical in every stateful skill:
+
+1. Before reading or writing a home, read its `README.md`: it is the home's contract.
+2. When the README is missing, setup has not run: run the skill's setup, ask its questions once and write the README.
+3. When reading a context file, compare its `stale_after` with today; review or refresh a stale file before relying on it.
+4. When the README's `generated.by` differs from this skill's version, migrate the home.
+
 ## Human gates
 
 - Before writing the config: the user confirms or deselects the starter list.
@@ -26,6 +40,7 @@ Voice sessions in Claude Desktop know only the documents uploaded to the Desktop
 
 ## Files
 
+- `docs/claude-project-context/README.md`: committed, the home's contract, written by setup. `generated.by` records the skill version.
 - `docs/claude-project-context/config.yml`: committed, YAML, two keys. `files` lists the paths and globs to upload. `candidates` lists the globs a proposal may come from.
 - `docs/claude-project-context/main/` and `docs/claude-project-context/<branch-slug>/` (`feat/x` becomes `feat-x/`): git-ignored upload folders. They live in the main checkout whichever worktree runs the script. Each holds a `.synced` stamp. `main/` comes from `main`'s last commit and the branch folder from the branch's last commit, so uncommitted edits, config edits included, count after a commit.
 - Upload names: a file under `skills/<name>/` uploads as `<name>-<basename>` (`drive-SKILL.md`); any other file keeps its basename. Two files with one upload name fail the run.
@@ -34,7 +49,7 @@ Run the CLI as `node scripts/sync.ts` from this skill's folder, in the repo bein
 
 ## Setup
 
-Run this when the user passes `--setup`, or when a plain run prints `no committed docs/claude-project-context/config.yml`.
+Run this when the user passes `--setup`, or when a plain run prints `no committed docs/claude-project-context/config.yml`. When a plain run prints `! docs/claude-project-context/README.md was written by ...; run --migrate`, run `node scripts/sync.ts --migrate` and commit the README: that is the home migration.
 
 ### 1. Propose the starter list
 
@@ -44,9 +59,9 @@ _Done when:_ the user has confirmed or trimmed the list.
 
 ### 2. Write the config
 
-Run `node scripts/sync.ts --setup --write <file>...` with the confirmed paths. It writes `config.yml` with the default `candidates` and adds `docs/claude-project-context/*/` to `.gitignore`. Commit both with `/commit`, then continue with Sync.
+Run `node scripts/sync.ts --setup --write <file>...` with the confirmed paths. It writes `config.yml` with the default `candidates`, the home `README.md` and the `.gitignore` line `docs/claude-project-context/*/`. Commit all three with `/commit`, then continue with Sync.
 
-_Done when:_ `git status` shows both files committed.
+_Done when:_ `git status` shows the three files committed.
 
 ## Sync
 
@@ -77,7 +92,7 @@ _Done when:_ every folder printed `✔ N files written` and you named the folder
 ## Verification
 
 - [ ] `node scripts/sync.ts` run again prints `up to date` for each folder, with no `changed`, `added` or `removed` line.
-- [ ] `git status` shows no uncommitted `docs/claude-project-context/config.yml` or `.gitignore`.
+- [ ] `git status` shows no uncommitted `docs/claude-project-context/config.yml`, `README.md` or `.gitignore`.
 - [ ] Every non-zero exit (`matches no file`, `both upload as`) was fixed in `config.yml` and rerun.
 
 ### 7. Learn

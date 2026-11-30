@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFi
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONFIG_PATH, DEFAULT_CANDIDATES, GITIGNORE_LINE, parseConfig } from './plan.pure.ts';
+import { CONFIG_PATH, DEFAULT_CANDIDATES, GITIGNORE_LINE, parseConfig, README_PATH } from './plan.pure.ts';
 
 const CLI = path.join(import.meta.dirname, 'sync.ts');
 const LONG_AGO = '2020-01-01T00:00:00Z';
@@ -84,6 +84,36 @@ describe('success cases', () => {
       for (const line of expectedLines) expect(result.out).toContain(line);
       for (const file of unexpected) expect(result.out).not.toContain(file);
       expect(existsSync(path.join(main, CONFIG_PATH))).toBe(false);
+    });
+
+    it('writes the home README as the contract, stamped with the skill version', () => {
+      // ARRANGE
+      const { main, home } = fixture({ ...BASE_FILES });
+      const version = /version: '([^']+)'/.exec(
+        readFileSync(path.join(import.meta.dirname, '..', 'SKILL.md'), 'utf8'),
+      )?.[1];
+      // ACT
+      const result = run(main, home, '--setup', '--write', 'README.md');
+      // ASSERT
+      const readme = readFileSync(path.join(main, README_PATH), 'utf8');
+      expect(result.status).toBe(0);
+      expect(readme).toContain(`by: claude-project-context@${version}`);
+    });
+
+    it('rewrites the README stamp on --migrate and warns on a plain run when it differs', () => {
+      // ARRANGE
+      const { main, home } = fixture({ ...BASE_FILES, [CONFIG_PATH]: configText(['README.md']) });
+      write(main, { [README_PATH]: '---\ngenerated:\n  by: claude-project-context@0.0.1\n---\n' });
+      git(main, 'add', '-A');
+      // ACT
+      const warned = run(main, home);
+      const migrated = run(main, home, '--migrate');
+      const after = run(main, home);
+      // ASSERT
+      expect(warned.out).toContain('--migrate');
+      expect(migrated.status).toBe(0);
+      expect(readFileSync(path.join(main, README_PATH), 'utf8')).not.toContain('0.0.1');
+      expect(after.out).not.toContain('--migrate');
     });
 
     it('writes the confirmed list as the config and adds the gitignore line once', () => {
@@ -175,6 +205,31 @@ describe('success cases', () => {
       expect(readFileSync(path.join(folder, 'drive-SKILL.md'), 'utf8')).toBe(SKILL);
       expect(existsSync(path.join(folder, '.synced'))).toBe(true);
       expect(result.out).toContain(`upload folder: ${folder}`);
+    });
+
+    it('names as the upload folder only the targets it wrote, not main/ when main has no config', () => {
+      // ARRANGE
+      const { main, home } = fixture({ ...BASE_FILES });
+      git(main, 'checkout', '-q', '-b', 'feat/x');
+      commit(main, { [CONFIG_PATH]: configText(['README.md']) }, SOMETIME_RECENT);
+      const contextRoot = path.join(main, 'docs', 'claude-project-context');
+      // ACT
+      const result = run(main, home, '--apply');
+      // ASSERT
+      expect(result.out).toContain(`upload folder: ${path.join(contextRoot, 'feat-x')}`);
+      expect(result.out).not.toContain(`upload folder: ${path.join(contextRoot, 'main')}`);
+    });
+
+    it('falls back to the 7-day lookback when the .synced stamp is corrupt', () => {
+      // ARRANGE
+      const { main, home } = fixture({ ...BASE_FILES, [CONFIG_PATH]: configText(['README.md']) });
+      const folder = path.join(main, 'docs', 'claude-project-context', 'main');
+      write(folder, { '.synced': 'not a date\n' });
+      // ACT
+      const result = run(main, home);
+      // ASSERT
+      expect(result.status).toBe(0);
+      expect(result.out).toContain('dry run');
     });
 
     it('syncs main/ and the branch folder, from each ref, whichever worktree runs it', () => {

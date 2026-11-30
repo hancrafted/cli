@@ -2,6 +2,7 @@ import path from 'node:path';
 import { parse, stringify } from 'yaml';
 
 export const CONFIG_PATH = 'docs/claude-project-context/config.yml';
+export const README_PATH = 'docs/claude-project-context/README.md';
 export const GITIGNORE_LINE = 'docs/claude-project-context/*/';
 
 export const DEFAULT_CANDIDATES: string[] = [
@@ -67,6 +68,45 @@ export function parseConfig(text: string): Config {
 
 export const renderConfig = (files: string[]): string => stringify({ files, candidates: DEFAULT_CANDIDATES });
 
+const README_BODY = `# Claude project context
+
+The skill home of \`/claude-project-context\`: the project's list of documents uploaded to the Claude Desktop project, written by its setup. Read this file, not the skill, to use the home.
+
+## Contents
+
+- \`config.yml\`: committed settings. \`files\` lists the paths and globs to upload; \`candidates\` lists the globs a proposal may come from.
+- \`main/\` and \`<branch-slug>/\`: git-ignored upload folders, each with a \`.synced\` stamp. Never commit them.
+
+## Format
+
+\`config.yml\` is YAML with the two keys \`files\` and \`candidates\`, each a list of paths or globs. No other key is allowed.
+
+## Naming
+
+- Upload names: a file under \`skills/<name>/\` uploads as \`<name>-<basename>\`; any other file keeps its basename.
+- A branch folder is the branch name with \`/\` turned into \`-\` (\`feat/x\` becomes \`feat-x/\`).
+
+## Freshness
+
+\`config.yml\` is a settings file: it carries no \`stale_after\` and changes only when the user accepts a proposal or edits it. The upload folders are rebuilt on every sync, and the \`.synced\` stamp dates the last one.
+
+\`generated.by\` is the version of the skill that last ran setup here; a newer skill migrates this home when it differs.
+`;
+
+export const renderReadme = (version: string, today: string): string =>
+  `---
+type: readme
+generated:
+  by: claude-project-context@${version}
+  at: ${today}
+---
+
+${README_BODY}`;
+
+export function readmeWriter(text: string): string | null {
+  return /^\s+by: claude-project-context@(\S+)/m.exec(text)?.[1] ?? null;
+}
+
 export function addGitignoreLine(existing: string): string {
   if (existing.split('\n').some((line) => line.trim() === GITIGNORE_LINE)) return existing;
   const separator = existing === '' || existing.endsWith('\n') ? '' : '\n';
@@ -121,6 +161,13 @@ function skillMarkdown(touched: string[], atRef: string[]): string[] {
 
 const matchesAny = (file: string, globs: string[]) => globs.some((glob) => path.matchesGlob(file, glob));
 
+const HOME_FILES = [CONFIG_PATH, README_PATH];
+const underDotFolder = (file: string) => file.startsWith('.agents/') || file.startsWith('.claude/');
+
+function finish(files: string[], keep: (file: string) => boolean): string[] {
+  return [...new Set(files)].filter((file) => keep(file) && !underDotFolder(file) && !HOME_FILES.includes(file)).sort();
+}
+
 export interface ProposalInput {
   touched: string[];
   listed: string[];
@@ -132,11 +179,10 @@ export function proposeCandidates({ touched, listed, atRef, candidates }: Propos
   const held = new Set(listed);
   const present = new Set(atRef);
   const matching = touched.filter((file) => matchesAny(file, candidates));
-  const proposals = [...matching, ...skillMarkdown(touched, atRef)];
-  return [...new Set(proposals)].filter((file) => present.has(file) && !held.has(file) && file !== CONFIG_PATH).sort();
+  return finish([...matching, ...skillMarkdown(touched, atRef)], (file) => present.has(file) && !held.has(file));
 }
 
 export function starterList(atRef: string[], touched: string[]): string[] {
   const matching = atRef.filter((file) => matchesAny(file, DEFAULT_CANDIDATES));
-  return [...new Set([...matching, ...skillMarkdown(touched, atRef)])].filter((file) => file !== CONFIG_PATH).sort();
+  return finish([...matching, ...skillMarkdown(touched, atRef)], () => true);
 }

@@ -9,7 +9,9 @@ import {
   parseConfig,
   planCopies,
   proposeCandidates,
+  README_PATH,
   renderConfig,
+  renderReadme,
   starterList,
 } from './plan.pure.ts';
 
@@ -44,6 +46,18 @@ describe('success cases', () => {
       const config = parseConfig(renderConfig(files));
       // ASSERT
       expect(config).toEqual(expected);
+    });
+  });
+
+  describe('renderReadme', () => {
+    it('declares the writer version and the contract sections, with no stale_after on the settings file', () => {
+      // ARRANGE
+      const expected = ['by: claude-project-context@1.2.3', '`config.yml`', 'Format', 'Naming', 'Freshness'];
+      // ACT
+      const readme = renderReadme('1.2.3', '2026-11-30');
+      // ASSERT
+      for (const text of expected) expect(readme).toContain(text);
+      expect(readme).toContain('at: 2026-11-30');
     });
   });
 
@@ -279,6 +293,28 @@ describe('edge cases', () => {
       const proposals = proposeCandidates({ touched, listed: [], atRef, candidates: [] });
       // ASSERT
       expect(proposals).toEqual([]);
+    });
+  });
+
+  describe('dot directories', () => {
+    const atRef = ['.agents/rules/a.md', '.claude/rules/b.md', 'docs/c.md', README_PATH, CONFIG_PATH];
+
+    it('never proposes a path under .agents/ or .claude/, even when a candidate glob names it', () => {
+      // ARRANGE
+      const candidates = ['.agents/**', '.claude/**', 'docs/**/*.md'];
+      // ACT
+      const proposals = proposeCandidates({ touched: atRef, listed: [], atRef, candidates });
+      // ASSERT
+      expect(proposals).toEqual(['docs/c.md']);
+    });
+
+    it('never lists a path under .agents/ or .claude/ in the starter list, nor the home README or config', () => {
+      // ARRANGE
+      const files = [...atRef, '.claude/GLOSSARY.md'];
+      // ACT
+      const starter = starterList(files, []);
+      // ASSERT
+      expect(starter).toEqual(['docs/c.md']);
     });
   });
 
