@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -eu
+
+[ $# -eq 1 ] || { echo "Usage: bash scripts/phase.sh <session-dir>" >&2; exit 2; }
+session=$1
+
+phase=source
+next="Fetch the Source through the Tracker contract and write source.md"
+for entry in \
+  "source.md|source|Run the Calibration phase and write calibration.md" \
+  "calibration.md|calibration|Run the Intent phase and write intent.md" \
+  "intent.md|intent|Run the Explore phase and write explore.md" \
+  "explore.md|explore|Run the Spec phase: pick the Template, fill the Must-haves, write spec.md" \
+  "spec.md|spec|Run the coverage check and the Review, then publish through the Tracker contract" \
+  "published.md|published|Nothing: the ticket is published"; do
+  file=${entry%%|*}
+  rest=${entry#*|}
+  if [ -f "$session/$file" ]; then
+    phase=${rest%%|*}
+    next=${rest#*|}
+  fi
+done
+
+echo "Phase: $phase"
+echo "Next: $next"
