@@ -1,0 +1,24 @@
+---
+type: readme
+generated:
+  by: refine@<version>
+  at: <YYYY-MM-DD>
+---
+
+<!-- Seed for docs/refine/README.md. Project setup copies it, fills the placeholders and sets `generated.by` to the installed refine version. -->
+
+# Refine
+
+The skill home of `/refine`: the project's answers to its setup, written by Project setup and read by every Session. Read this file, not the skill, to use the home.
+
+- `workflow.yml`: the Workflow file, committed. Per Phase its `skills:` or `reference:` and an optional Override, the Retrieval locations, Role routing, the base branch and the review rubric. Owned by the Maintainer.
+- `TEMPLATE-MAP.md`: the Template map, committed. Front matter `type: template-map`, `stale_after` (six months after the last write). One H2 per use case with its fields. Templates it names live in the skill (`assets/`) or in the project.
+- `local/`: the Refiner's own files, gitignored, written by User setup. Only these are read; anything else here is ignored.
+  - `local/calibration.md`: the Calibration profile the Refiner accepted as their default. Front matter `type: calibration`, `stale_after` (three months after the last write); a stale profile is reviewed with the Refiner before use.
+  - `local/grilling-format.md`: the Refiner's round format for grilling, optional.
+
+Session state is not here: it lives in `.scratch/refine/<key>-<slug>/` (`<date>-<slug>` for an idea), gitignored. The project's tracker steps live in `docs/agents/issue-tracker.md`, owned by its own setup.
+
+Names: lowercase, hyphenated; one file per concern; no other files in this folder.
+
+`generated.by` is the version of refine that last ran setup here; a newer refine migrates this home when it differs.

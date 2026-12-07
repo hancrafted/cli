@@ -1,0 +1,56 @@
+# Seed for docs/refine/workflow.yml. Project setup copies it and the Maintainer edits it.
+# Read by refine at the start of every Session; each Phase reads only its Brief.
+# Override precedence: vanilla skill < refine core < the Refiner's local files < this file.
+
+# Every Phase binds either `skills:` (candidates, the agent picks by need and says why)
+# or `reference:` (a refine reference file). `prompt:` or `override:` is optional prose
+# (inline, or a path to one reference file) the Brief carries; it may overrule refine's defaults.
+phases:
+  calibration:
+    reference: mental-model
+    # override: references/teaching.md
+  intent:
+    skills: [interview-me]
+    # prompt: |
+    #   Ask in the project's language; keep the intent statement to five sentences.
+  explore:
+    skills: [grilling, grill-with-docs]
+    # override: references/teaching.md
+  spec:
+    reference: spec
+
+# Where Explore may look. An unreachable location is reported, never guessed.
+explore:
+  retrieval:
+    paths:
+      - path: docs/**
+        use_for: project docs, glossary and decision records
+      # - path: src/**
+      #   use_for: current behaviour of the code
+    mcp:
+      # - source: jira
+      #   query: 'project = ABC AND text ~ "<topic>"'
+      #   use_for: related tickets and prior decisions
+      # - source: confluence
+      #   space: ABC
+      #   use_for: product documentation
+
+# Who decides what. Topics under `ask` are put to the Refiner; topics under `decide` are
+# decided by the agent, listed with a reason, and the Refiner can reclaim any of them.
+roles:
+  product-manager:
+    ask: [problem, users, scope, priority, acceptance criteria, out of scope]
+    decide: [test seams, data shapes, module boundaries]
+  tech-lead:
+    ask: [scope, interfaces, data shapes, test seams, NFRs]
+    decide: [wording, story IDs, section order]
+
+# Branch Preflight checks out read-only for Explore to read.
+base: main
+
+# Review: a fresh-context subagent checks spec.md against the intent, the Must-haves,
+# references/review-rubric.md and this rubric.
+review:
+  override: |
+    # Project rules the reviewer also checks, e.g.
+    # - every Acceptance Criterion names a user story
