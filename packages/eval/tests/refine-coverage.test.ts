@@ -1,20 +1,65 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { makeDir, runBash, writeTree } from './refine-helpers';
+import { makeDir, REFINE_SCRIPTS, runBash, writeTree } from './refine-helpers';
 
 const TEMPLATE = [
   '# Spec',
   '',
-  '## Problem <!-- Must-have: who hurts and why -->',
-  '<!-- Say the problem. -->',
+  '<!-- Template guidance. A section marked "Must-have" is never empty. -->',
   '',
-  '## Acceptance criteria <!-- Must-have -->',
-  '<!-- One checkbox per criterion. -->',
+  '## Problem',
+  '<!-- Must-have. Say the problem. -->',
+  '',
+  '## Acceptance criteria',
+  '<!-- Must-have. One checkbox per criterion. -->',
   '',
   '## Notes',
   '<!-- Anything else. -->',
   '',
 ].join('\n');
+
+const SPEC_TEMPLATE = join(REFINE_SCRIPTS, '../assets/SPEC.md');
+const ALL_SECTIONS = [
+  'Problem Statement',
+  'Solution Description',
+  'User Stories',
+  'Acceptance Criteria',
+  'NFRs (Technical Details) > Security',
+  'NFRs (Technical Details) > Performance',
+  'Test Definition',
+  'Out of Scope',
+  'Open Questions',
+];
+
+const FILLED_SPEC = [
+  '# Title',
+  '## Problem Statement',
+  'p',
+  '## Solution Description',
+  's',
+  '## User Stories',
+  '- **US-1**: x',
+  '## Acceptance Criteria',
+  '- **AC-1** (US-1): x',
+  '## NFRs (Technical Details)',
+  '- **Security:** None identified.',
+  '- **Performance:** 200 ms.',
+  '## Implementation Decisions',
+  '## Test Definition',
+  't',
+  '## Out of Scope',
+  'None identified.',
+  '## Open Questions',
+  'None identified.',
+  '',
+].join('\n');
+
+function runReal(spec: string) {
+  const dir = makeDir('coverage');
+  writeTree(dir, { 'spec.md': spec });
+  return runBash('coverage.sh', [SPEC_TEMPLATE, join(dir, 'spec.md')], dir);
+}
 
 function run(spec: string, template = TEMPLATE) {
   const dir = makeDir('coverage');
@@ -51,6 +96,65 @@ describe('success cases', () => {
     // ASSERT
     expect(result.code).toBe(1);
     expect(result.stdout.trim()).toBe('Problem');
+  });
+});
+
+describe('success cases with the shipped Template', () => {
+  it('lists every Must-have section and item of the untouched SPEC.md', () => {
+    // ARRANGE
+    const expected = ALL_SECTIONS;
+    // ACT
+    const result = runReal(readFileSync(SPEC_TEMPLATE, 'utf8'));
+    // ASSERT
+    expect(result.code).toBe(1);
+    expect(result.stdout.trim().split('\n')).toEqual(expected);
+  });
+
+  it('passes a filled spec and leaves the optional section alone', () => {
+    // ARRANGE
+    const spec = FILLED_SPEC;
+    // ACT
+    const result = runReal(spec);
+    // ASSERT
+    expect(result.code).toBe(0);
+    expect(result.stdout.trim()).toBe('');
+  });
+
+  it('lists a Must-have item with nothing after its label', () => {
+    // ARRANGE
+    const spec = FILLED_SPEC.replace('- **Security:** None identified.', '- **Security:**');
+    // ACT
+    const result = runReal(spec);
+    // ASSERT
+    expect(result.code).toBe(1);
+    expect(result.stdout.trim()).toBe('NFRs (Technical Details) > Security');
+  });
+
+  it('lists a Must-have item that holds only the template comment', () => {
+    // ARRANGE
+    const spec = FILLED_SPEC.replace('- **Performance:** 200 ms.', '- **Performance:** <!-- Must-have. Latency. -->');
+    // ACT
+    const result = runReal(spec);
+    // ASSERT
+    expect(result.stdout.trim()).toBe('NFRs (Technical Details) > Performance');
+  });
+
+  it('lists a Must-have item missing from the spec', () => {
+    // ARRANGE
+    const spec = FILLED_SPEC.replace('- **Performance:** 200 ms.\n', '');
+    // ACT
+    const result = runReal(spec);
+    // ASSERT
+    expect(result.stdout.trim()).toBe('NFRs (Technical Details) > Performance');
+  });
+
+  it('counts an indented continuation line as the item body', () => {
+    // ARRANGE
+    const spec = FILLED_SPEC.replace('- **Security:** None identified.', '- **Security:**\n  Only admins write.');
+    // ACT
+    const result = runReal(spec);
+    // ASSERT
+    expect(result.code).toBe(0);
   });
 });
 
@@ -134,7 +238,7 @@ describe('edge cases', () => {
 
   it('matches a spec heading that carries a trailing comment', () => {
     // ARRANGE
-    const spec = '## Problem <!-- Must-have -->\ntext\n\n## Acceptance criteria\nx\n';
+    const spec = '## Problem <!-- done -->\ntext\n\n## Acceptance criteria\nx\n';
     // ACT
     const result = run(spec);
     // ASSERT

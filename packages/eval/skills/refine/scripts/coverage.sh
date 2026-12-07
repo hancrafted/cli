@@ -4,6 +4,7 @@ set -eu
 [ $# -eq 2 ] && [ -f "$1" ] && [ -f "$2" ] || { echo "Usage: bash scripts/coverage.sh <template> <spec.md>" >&2; exit 2; }
 template=$1
 spec=$2
+separator='|'
 
 in_comment=0
 visible=
@@ -26,61 +27,123 @@ strip_comments() {
   done
 }
 
-heading_title() {
+trim() {
   local text=$1
-  text=${text#"${text%%[!#]*}"}
   text=${text#"${text%%[![:space:]]*}"}
   text=${text%"${text##*[![:space:]]}"}
   printf '%s' "$text"
 }
 
-must_have_titles() {
-  in_comment=0
-  while IFS= read -r raw || [ -n "$raw" ]; do
-    raw=${raw%$'\r'}
-    case $raw in
-      '#'*'<!-- Must-have'*)
-        strip_comments "$raw"
-        in_comment=0
-        heading_title "$visible"
-        printf '\n'
-        ;;
-      *) strip_comments "$raw" ;;
-    esac
-  done < "$template"
+heading_title() {
+  local text=$1
+  text=${text#"${text%%[!#]*}"}
+  trim "$text"
 }
 
-is_filled() {
-  local wanted=$1 inside=0 filled=1
+must_haves() {
+  local current= pending=0 was_in_comment raw label rest
   in_comment=0
   while IFS= read -r raw || [ -n "$raw" ]; do
     raw=${raw%$'\r'}
     was_in_comment=$in_comment
     strip_comments "$raw"
-    case $visible in
-      '#'*)
-        if [ "$was_in_comment" = 0 ]; then
-          [ "$inside" = 1 ] && break
+    if [ "$was_in_comment" = 0 ]; then
+      case $visible in
+        '#'*) current=$(heading_title "$visible"); pending=1; continue ;;
+      esac
+    fi
+    if [ "$pending" = 1 ] && [ -n "$(trim "$raw")" ]; then
+      pending=0
+      case $(trim "$raw") in
+        '<!-- Must-have'*) echo "S$separator$current" ;;
+      esac
+    fi
+    if [ "$was_in_comment" = 0 ]; then
+      case $raw in
+        '- **'*':**'*'<!-- Must-have'*)
+          rest=${raw#- \*\*}
+          label=${rest%%:\*\**}
+          echo "I$separator$current$separator$label"
+          ;;
+      esac
+    fi
+  done < "$template"
+}
+
+section_is_filled() {
+  local wanted=$1 inside=0 was_in_comment raw
+  in_comment=0
+  while IFS= read -r raw || [ -n "$raw" ]; do
+    raw=${raw%$'\r'}
+    was_in_comment=$in_comment
+    strip_comments "$raw"
+    if [ "$was_in_comment" = 0 ]; then
+      case $visible in
+        '#'*)
+          [ "$inside" = 1 ] && return 1
           [ "$(heading_title "$visible")" = "$wanted" ] && inside=1
           continue
-        fi
-        ;;
-    esac
+          ;;
+      esac
+    fi
     if [ "$inside" = 1 ]; then
       case $visible in
-        *[![:space:]]*) filled=0; break ;;
+        *[![:space:]]*) return 0 ;;
       esac
     fi
   done < "$spec"
-  return $filled
+  return 1
+}
+
+item_is_filled() {
+  local wanted=$1 label=$2 inside=0 found=0 was_in_comment raw rest
+  in_comment=0
+  while IFS= read -r raw || [ -n "$raw" ]; do
+    raw=${raw%$'\r'}
+    was_in_comment=$in_comment
+    strip_comments "$raw"
+    if [ "$was_in_comment" = 0 ]; then
+      case $visible in
+        '#'*)
+          [ "$inside" = 1 ] && return 1
+          [ "$(heading_title "$visible")" = "$wanted" ] && inside=1
+          continue
+          ;;
+      esac
+    fi
+    [ "$inside" = 1 ] || continue
+    if [ "$found" = 1 ]; then
+      case $visible in
+        [[:space:]]*[![:space:]]*) return 0 ;;
+        *) return 1 ;;
+      esac
+    fi
+    case $visible in
+      "- **$label:**"*)
+        rest=${visible#"- **$label:**"}
+        case $rest in
+          *[![:space:]]*) return 0 ;;
+        esac
+        found=1
+        ;;
+    esac
+  done < "$spec"
+  return 1
 }
 
 status=0
-while IFS= read -r title; do
-  [ -n "$title" ] || continue
-  if ! is_filled "$title"; then
-    echo "$title"
-    status=1
+while IFS= read -r entry; do
+  kind=${entry%%"$separator"*}
+  rest=${entry#*"$separator"}
+  if [ "$kind" = S ]; then
+    section_is_filled "$rest" && continue
+    echo "$rest"
+  else
+    section=${rest%%"$separator"*}
+    label=${rest#*"$separator"}
+    item_is_filled "$section" "$label" && continue
+    echo "$section > $label"
   fi
-done < <(must_have_titles)
+  status=1
+done < <(must_haves)
 exit $status
