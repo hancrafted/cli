@@ -10,13 +10,13 @@ Project setup (the Maintainer, once per repo) and User setup (a Refiner, first S
 
 ## Project setup
 
-Run it when `docs/refine/README.md` is missing. Every write below lands in one reviewable change.
+Run it when `docs/refine/README.md` is missing. Every write below lands in one reviewable change, after the Maintainer's yes at step 1.
 
 ### 1. Confirm the Maintainer and the Tracker contract
 
-Ask who the Maintainer is. Check that `docs/agents/issue-tracker.md` exists: refine depends on it for fetching a Source and publishing. When it is missing, tell the Maintainer to write it first and stop.
+Ask who the Maintainer is. Check that `docs/agents/issue-tracker.md` exists: refine depends on it for fetching a Source and publishing. When it is missing, tell the Maintainer to write it first and stop. Then list every write steps 2 to 5 will make (each file and each line) and wait for the Maintainer's yes before writing any.
 
-_Done when:_ the Maintainer is named and `docs/agents/issue-tracker.md` is read.
+_Done when:_ the Maintainer is named, `docs/agents/issue-tracker.md` is read and the Maintainer said yes to the listed writes.
 
 ### 2. Write the skill home
 
@@ -28,10 +28,10 @@ _Done when:_ `docs/refine/README.md`, `workflow.yml` and `TEMPLATE-MAP.md` exist
 
 Append each line that is missing, never duplicating:
 
-- `.gitignore`: `.scratch/` and `docs/refine/local/`
+- `.gitignore`: `.scratch/`, `.worktrees/` (Preflight checks out there) and `docs/refine/local/`
 - `.gitattributes`: `*.sh text eol=lf` (CRLF checkouts break bash scripts)
 
-_Done when:_ `grep -x` finds each of the three lines in its file.
+_Done when:_ `grep -x` finds each of the four lines in its file.
 
 ### 4. Write the domain home README
 
@@ -41,9 +41,9 @@ _Done when:_ `docs/agents/README.md` exists and names those four things.
 
 ### 5. Fill the Template map
 
-Look for the project's own ticket templates (`docs/agents/templates/`, `.github/ISSUE_TEMPLATE/`, a wiki export the Maintainer names). Per use case, ask the Maintainer for the signals that choose it, the tracker issue type and the parent rule; write one Template map entry. A project template becomes a Template path; with none, the entry points to the shipped `assets/SPEC.md` or `assets/BUG.md`. Show the filled map back and correct it on request.
+Look for the project's own ticket templates (`docs/agents/templates/`, `.github/ISSUE_TEMPLATE/`, a wiki export the Maintainer names). Per use case, ask the Maintainer for the signals that choose it, the tracker issue type and the parent rule; write one Template map entry. A project template becomes a Template path (repo-relative; the shipped `assets/` paths resolve in the installed skill folder); with none, the entry points to the shipped `assets/SPEC.md` or `assets/BUG.md`. Show the filled map back and correct it on request.
 
-_Done when:_ every Template map entry carries signals, Template path, issue type and parent rule, and each Template path resolves to a file.
+_Done when:_ every Template map entry carries signals, Template path, issue type and parent rule, and each Template path resolves to a file (project paths from the repo root, `assets/` paths in the skill folder).
 
 ### 6. Gate: install the bound skills
 

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -eu
 
-[ $# -eq 2 ] && [ -f "$1" ] && [ -f "$2" ] || { echo "Usage: bash scripts/coverage.sh <template> <spec.md>" >&2; exit 2; }
+[ $# -ge 2 ] && [ -f "$1" ] && [ -f "$2" ] || { echo "Usage: bash scripts/coverage.sh <template> <spec.md> [extra-section...]" >&2; exit 2; }
 template=$1
 spec=$2
+shift 2
+extras=("$@")
 separator='|'
 
 in_comment=0
@@ -146,4 +148,9 @@ while IFS= read -r entry; do
   fi
   status=1
 done < <(must_haves)
+for extra in ${extras[@]+"${extras[@]}"}; do
+  section_is_filled "$extra" && continue
+  echo "$extra"
+  status=1
+done
 exit $status

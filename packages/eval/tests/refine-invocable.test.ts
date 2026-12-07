@@ -105,6 +105,18 @@ describe('edge cases', () => {
     expect(result.stdout.trim()).toBe('invocable');
   });
 
+  it.each(['disable-model-invocation: true ', 'disable-model-invocation:   true', 'disable-model-invocation:\ttrue\t'])(
+    'tolerates spacing in %j',
+    (line) => {
+      // ARRANGE
+      const dir = repo({ '.agents/skills/grilling/SKILL.md': `---\nname: grilling\n${line}\n---\n` });
+      // ACT
+      const result = runBash('invocable.sh', ['grilling'], dir);
+      // ASSERT
+      expect(result.stdout.trim()).toBe('user-only');
+    },
+  );
+
   it('reads CRLF frontmatter', () => {
     // ARRANGE
     const crlf = '---\r\nname: grilling\r\ndisable-model-invocation: true\r\n---\r\n';

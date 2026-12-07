@@ -4,6 +4,14 @@ All notable changes to the refine skill are documented in this file. The format 
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the skill follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Project setup confirms its writes once, gitignores `.worktrees/`, and states how Template paths resolve.
+- `coverage.sh` takes extra Must-have sections; `invocable.sh` tolerates spacing in the frontmatter flag.
+- Added the missing Human gates, the copy-paste prompt's return step, and the `workflow.yml` review override seed.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added
