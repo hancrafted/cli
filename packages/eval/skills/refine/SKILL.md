@@ -38,8 +38,11 @@ Context protocol (SKL-003), identical in every stateful skill:
 
 ## Human gates
 
-- Before Project setup writes or installs anything: the Maintainer confirms each write and each skill copy, since they land in the repo.
+- Before Project setup writes or installs anything: the Maintainer confirms the listed writes once and each skill copy, since they land in the repo.
 - Before the intent statement is final: the Refiner approves it, since every later Phase builds on it.
+- Before Explore ends: the Refiner agrees nothing important is open, since Spec builds on it.
+- Before a user-only bound skill runs: the Refiner types its command, since the agent cannot invoke it.
+- Before setup continues without the Tracker contract or the `docs/refine/local/` gitignore entry: the Maintainer supplies it, since refine cannot work or stay private without it.
 - Before the Template is used: the Refiner confirms the Template map entry, since it fixes the Must-haves.
 - After the Review: the Refiner triages each finding (keep, fix, drop), since the spec is theirs.
 - Before the ticket is written: the Refiner passes the approval gate the Tracker contract names, since publishing is outward-facing.
@@ -82,7 +85,7 @@ _Done when:_ the Refiner approved the statement and `intent.md` holds it.
 
 ### 5. Explore
 
-Write `<session>/explore.brief.md`, naming the Retrieval locations. Run `bash scripts/preflight.sh <base> <slug>` for a read-only checkout of the base branch (`base:` in `workflow.yml`) and read from there. Run the bound skills (default `/grilling`, or `/grill-with-docs` when the project has a glossary or decision records) within the intent, not bound to any Template. Route by Role routing: ask the topics listed under the Refiner's role; decide the others, list each with its reason, and let the Refiner reclaim any. An unreachable Retrieval location is reported, never guessed. Write `<session>/explore.md`.
+Write `<session>/explore.brief.md`, naming the Retrieval locations. Run `bash scripts/preflight.sh <base> <session-name>` (the Session folder's name) for a read-only checkout of the base branch (`base:` in `workflow.yml`) and read from there. Run the bound skills (default `/grilling`, or `/grill-with-docs` when the project has a glossary or decision records) within the intent, not bound to any Template. Route by Role routing: ask the topics listed under the Refiner's role; decide the others, list each with its reason, and let the Refiner reclaim any. An unreachable Retrieval location is reported, never guessed. Write `<session>/explore.md`.
 
 _Done when:_ `explore.md` holds the decisions, the open questions and the Fact-tagged findings, and the Refiner agreed nothing important is open.
 
@@ -96,7 +99,7 @@ _Done when:_ `<session>/published.md` exists and the Refiner answered the save-c
 
 ### 7. Briefs
 
-Before each Phase write `<session>/<phase>.brief.md`: the intent (once it exists), the Calibration profile under `## Calibration`, the scope, the Retrieval locations, the Override that applies, and the contract files the Phase reads. A Phase reads only its Brief and what it names. Append every decision, with who decided, to `<session>/decisions.md`; never rewrite it.
+Before each Phase write `<session>/<phase>.brief.md`: the intent (once it exists), the Calibration profile under `## Calibration` (from Intent on; the Calibration Brief names the saved default `docs/refine/local/calibration.md` when it exists), the scope, the Retrieval locations, the Override that applies, and the contract files the Phase reads. A Phase reads only its Brief and what it names. Append every decision, with who decided, to `<session>/decisions.md`; never rewrite it.
 
 _Done when:_ the Brief lists every input the Phase needs.
 
@@ -105,7 +108,7 @@ _Done when:_ the Brief lists every input the Phase needs.
 Before running a bound skill, run `bash scripts/invocable.sh <skill>`:
 
 - `invocable`: call the skill by name with the Brief.
-- `user-only`: print a copy-paste prompt that names the skill and the Brief's path (`Run /<skill> and read <session>/<phase>.brief.md first`), then wait for the Refiner to run it and report back.
+- `user-only`: print a copy-paste prompt (`Run /<skill> and read <session>/<phase>.brief.md first. When it ends, say 'done' here and I will write <session>/<phase>.md.`), then wait for the Refiner to run it and say done; then write the Phase's file.
 - `missing`: tell the Refiner the Maintainer can install it. For Intent, run the interview yourself to the same _Done when_; for Explore, ask one round at a time in the grilling format.
 
 _Done when:_ the skill ran, or the Refiner holds the prompt, or the fallback ran.
@@ -125,7 +128,7 @@ _Done when:_ each Brief names the Override that applies, or none.
 ## Verification
 
 - [ ] `bash scripts/phase.sh <session>` prints `Phase: published`.
-- [ ] `bash scripts/coverage.sh <template> <session>/spec.md` exits 0.
+- [ ] `bash scripts/coverage.sh <template> <session>/spec.md [extra Must-have sections]` exits 0.
 - [ ] Every decision is a line in `<session>/decisions.md` with who decided.
 - [ ] `<session>/published.md` holds the tracker key or URL the Tracker contract returned.
 

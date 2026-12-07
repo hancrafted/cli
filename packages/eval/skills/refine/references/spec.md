@@ -18,7 +18,7 @@ _Done when:_ `<session>/spec.md` exists and every filled fact carries a Fact tag
 
 ### 3. Grill the remaining Must-haves
 
-Run `bash scripts/coverage.sh <template> <session>/spec.md`. It lists each empty Must-have. Ask the Refiner about them in the grilling format, one round at a time, each question with your guess; use the bound grilling skill when the Workflow file binds one (check with `bash scripts/invocable.sh <skill>`; when `user-only`, print the copy-paste prompt naming the Brief and wait). Write each answer into `spec.md` and append the decision to `decisions.md`, with who decided; a Refiner's correction of a fact is a domain veto. When the project has domain modelling, propose a glossary term or decision record for the Refiner to accept. Run `coverage.sh` after each round.
+Run `bash scripts/coverage.sh <template> <session>/spec.md [extra...]`, passing each section title of the Template map entry's extra Must-haves as an extra argument. It lists each empty Must-have. Ask the Refiner about them in the grilling format, one round at a time, each question with your guess; use the bound grilling skill when the Workflow file binds one (check with `bash scripts/invocable.sh <skill>`; when `user-only`, print the copy-paste prompt naming the Brief and wait). Write each answer into `spec.md` and append the decision to `decisions.md`, with who decided; a Refiner's correction of a fact is a domain veto. When the project has domain modelling, propose a glossary term or decision record for the Refiner to accept. Run `coverage.sh` after each round.
 
 _Done when:_ `coverage.sh` exits 0 and lists no empty Must-have.
 

@@ -158,6 +158,31 @@ describe('success cases with the shipped Template', () => {
   });
 });
 
+describe('extra Must-haves', () => {
+  it('lists an extra Must-have section that is empty and exits 1', () => {
+    // ARRANGE
+    const dir = makeDir('coverage');
+    const spec = '## Problem\nx\n\n## Acceptance criteria\ny\n\n## Notes\n';
+    writeTree(dir, { 'TEMPLATE.md': TEMPLATE, 'spec.md': spec });
+    // ACT
+    const result = runBash('coverage.sh', [join(dir, 'TEMPLATE.md'), join(dir, 'spec.md'), 'Notes'], dir);
+    // ASSERT
+    expect(result.code).toBe(1);
+    expect(result.stdout.trim()).toBe('Notes');
+  });
+
+  it('passes when the extra Must-have section is filled', () => {
+    // ARRANGE
+    const dir = makeDir('coverage');
+    const spec = '## Problem\nx\n\n## Acceptance criteria\ny\n\n## Notes\nz\n';
+    writeTree(dir, { 'TEMPLATE.md': TEMPLATE, 'spec.md': spec });
+    // ACT
+    const result = runBash('coverage.sh', [join(dir, 'TEMPLATE.md'), join(dir, 'spec.md'), 'Notes'], dir);
+    // ASSERT
+    expect(result.code).toBe(0);
+  });
+});
+
 describe('failure cases', () => {
   it('lists a Must-have missing from the spec', () => {
     // ARRANGE

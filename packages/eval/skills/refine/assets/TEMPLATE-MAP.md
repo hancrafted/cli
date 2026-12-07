@@ -12,10 +12,10 @@ A Template (`SPEC.md`, `BUG.md`) gives basic guidance per section; this map hold
 Each entry is an H2 named for the use case and carries these fields, in this order:
 - **Use case:** one sentence on what the ticket is for.
 - **Signals:** what in the Source points to this entry: words, ticket type, labels, scope.
-- **Template path:** `assets/SPEC.md` for a shipped Template, or a repo path for a project one.
+- **Template path:** `assets/SPEC.md` for a shipped Template (`assets/` paths resolve in the installed skill folder), or a repo path for a project one (resolves from the repo root).
 - **Tracker issue type:** the issue type the tracker creates, as its Tracker contract names it.
 - **Parent rule:** whether the ticket needs a parent, which kind, and what to do when none exists.
-- **Extra Must-haves:** sections or fields this project requires beyond the Template's own; the Spec Phase treats them as Must-haves.
+- **Extra Must-haves:** sections or fields this project requires beyond the Template's own; the Spec Phase treats them as Must-haves and passes their section titles to `coverage.sh` as extra arguments.
 - **Domain guidance:** per Template section, what only this project knows (glossary words, modules, naming, limits).
 
 To add a use case (Story, Epic), copy an entry, change every field, and point Template path at a project Template that carries `<!-- Must-have. ... -->` markers. -->

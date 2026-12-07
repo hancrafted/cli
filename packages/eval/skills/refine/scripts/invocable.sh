@@ -19,9 +19,16 @@ for home in .agents/skills .claude/skills; do
     fi
     [ "$seen_open" = 1 ] || break
     case $line in
-      "disable-model-invocation: true" | "disable-model-invocation: \"true\"" | "disable-model-invocation: 'true'")
-        echo user-only
-        exit 0
+      disable-model-invocation:*)
+        value=${line#disable-model-invocation:}
+        value=${value#"${value%%[![:space:]]*}"}
+        value=${value%"${value##*[![:space:]]}"}
+        case $value in
+          true | '"true"' | "'true'")
+            echo user-only
+            exit 0
+            ;;
+        esac
         ;;
     esac
   done < "$file"

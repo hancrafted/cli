@@ -56,6 +56,6 @@ Source: [agent-skills@8c99fa3:docs/skill-anatomy.md](https://github.com/addyosma
 
 1. **Frontmatter keys:** Claude Code's documented keys stay allowed beside the specification's; Addy limits keys to the specification.
 2. **No shared references at the root:** every skill is self-contained, so a per-skill install carries everything it links.
-3. **Script rules:** Addy's bash-script rules (`#!/bin/bash`, `set -e`, stderr status) do not apply; skills here use TypeScript scripts.
+3. **Script rules:** Addy's bash-script rules (`#!/bin/bash`, `set -e`, stderr status) do not apply; skills here use TypeScript scripts, except where a decision record requires bash (refine 0005).
 4. **Placement:** Context and Human gates follow When to Use, and Learn is the last step under Verification.
 5. **Names:** fixed sections use Addy's exact names; only the process middle is free.

@@ -5,6 +5,8 @@
 # Every Phase binds either `skills:` (candidates, the agent picks by need and says why)
 # or `reference:` (a refine reference file). `prompt:` or `override:` is optional prose
 # (inline, or a path to one reference file) the Brief carries; it may overrule refine's defaults.
+# Forms differ: `reference:` is a bare name resolved in `references/` (`mental-model`);
+# `override:` is a path with folder and extension (`references/teaching.md`).
 phases:
   calibration:
     reference: mental-model
@@ -51,6 +53,5 @@ base: main
 # Review: a fresh-context subagent checks spec.md against the intent, the Must-haves,
 # references/review-rubric.md and this rubric.
 review:
-  override: |
-    # Project rules the reviewer also checks, e.g.
-    # - every Acceptance Criterion names a user story
+  # Project rules the reviewer also checks, e.g. every Acceptance Criterion names a user story.
+  override: ''

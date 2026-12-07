@@ -6,7 +6,7 @@ The Calibration Phase. It asks how to talk with the Refiner and writes the Calib
 
 ### 1. Start from the saved default
 
-Read `docs/refine/local/calibration.md`. When it exists and its `stale_after` is in the future, show it and ask "still right?"; on yes, copy it to `<session>/calibration.md` and stop here. When stale or missing, go on. Read the Brief for the Source's language.
+Read the saved default the Brief names (`docs/refine/local/calibration.md`). When it exists and its `stale_after` is in the future, show it and ask "still right?"; on yes, copy it to `<session>/calibration.md` and stop here. When stale or missing, go on. Read the Brief for the Source's language.
 
 _Done when:_ `<session>/calibration.md` exists, or the Refiner said the saved profile is wrong.
 
@@ -32,7 +32,7 @@ _Done when:_ every question is answered or skipped (question 5 only).
 
 ### 4. Write the Calibration profile
 
-Write `<session>/calibration.md` with role, language, the four answers and their effect on wording, in plain sentences. State that it changes how things are said and never what is decided. Every later Brief copies it under `## Calibration`.
+Write `<session>/calibration.md` with role, language, the answers (question 5 is optional) and their effect on wording, in plain sentences. State that it changes how things are said and never what is decided. Every later Brief copies it under `## Calibration`.
 
 _Done when:_ `<session>/calibration.md` exists and holds every answered question.
 
