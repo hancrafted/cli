@@ -27,7 +27,7 @@ function repo(): string {
   git(root, 'init', '-q', '-b', 'main');
   put(
     root,
-    'docs/drive/project.yml',
+    'docs/agents/skill-home/drive/project.yml',
     "decisionDocs:\n  - docs/features/**\n  - docs/decision-records/**\n  - '**/GLOSSARY*.md'\n",
   );
   put(root, 'GLOSSARY.md', 'one');

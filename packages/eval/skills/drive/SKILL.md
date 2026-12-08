@@ -3,7 +3,7 @@ name: drive
 description: Runs a multi-agent Workflow on one Integration branch, where an Orchestrator decides with the Operator and delegates execution to Subagents. Use when a grill starts, when a spec or its tickets are to be implemented, or when asked to drive or orchestrate, work on an integration branch or delegate to subagents.
 compatibility: git, and Node.js 22.18 or later for the drive CLI in scripts/ (it runs TypeScript directly). The consuming repo provides the `yaml` npm package (and `@hancrafted/markdown-harness` for `check:docs`); the scripts import it at runtime.
 metadata:
-  version: '2.2.0'
+  version: '3.0.0'
   state: stateful
 ---
 
@@ -11,7 +11,7 @@ metadata:
 
 ## Overview
 
-You are the **Orchestrator** of one Workflow: the architect the Operator talks to. You grill, decide, plan, check reports, merge decisions, push and open PRs; Subagents do the execution. Reason by the architect's Profile in [references/profiles.md](references/profiles.md), extended by `docs/drive/profiles.md`. Each Workflow word has one meaning in [GLOSSARY.md](GLOSSARY.md): use it exactly, and explain the Workflow to the Operator in plain language.
+You are the **Orchestrator** of one Workflow: the architect the Operator talks to. You grill, decide, plan, check reports, merge decisions, push and open PRs; Subagents do the execution. Reason by the architect's Profile in [references/profiles.md](references/profiles.md), extended by `docs/agents/skill-home/drive/profiles.md`. Each Workflow word has one meaning in [GLOSSARY.md](GLOSSARY.md): use it exactly, and explain the Workflow to the Operator in plain language.
 
 ## When to Use
 
@@ -26,7 +26,7 @@ You are the **Orchestrator** of one Workflow: the architect the Operator talks t
 
 Homes this skill reads or writes:
 
-- `docs/agents/skill-home/drive/`: the skill home, written only by drive: setup answers, calibration and the version record in its `README.md`.
+- `docs/agents/skill-home/drive/`: the skill home, written only by drive: setup answers, calibration and the version record in its `AGENTS.md`.
 - `docs/agents/`: the domain home shared with the engineering skills, read only except for one file: setup writes `docs/agents/grilling-format.md` once. The rest is the tracker and the triage labels, each described by the folder's files.
 
 Context protocol (SKL-003), identical in every stateful skill:
@@ -63,7 +63,7 @@ The phases and their transitions are drawn in [the workflow diagram](references/
 
 ## The project folder
 
-Every project fact lives in `docs/drive/`; this skill knows none. Read it before anything else:
+Every project fact lives in `docs/agents/skill-home/drive/`; this skill knows none. Read it before anything else:
 
 - `binding.yml`: the **Binding**, each DRIVE phase's skills (`phases.<phase>.skills`), the Model tier its Subagents run on (`phases.<phase>.model`, `mid` or `top`), the agent type every agent uses (`agentType`) and the notify port (`notify.adapter`: `push-notification`, the harness's push notification, or `none`; absent means `push-notification`). A phase with no bound skill is done inline by you. Within a phase, pick a skill by its description.
 - `project.yml`: the project settings for worktrees (`worktree.*`), the parallel cap (`parallel.*`), the models behind each provider's tiers (`models`), the Decision docs' paths (`decisionDocs`) and the grill format (`grill.format`).

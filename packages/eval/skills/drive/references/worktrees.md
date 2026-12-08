@@ -1,6 +1,6 @@
 # Worktrees and merges
 
-The `drive worktree` commands, for the Orchestrator and every Subagent. Below, `drive worktree` stands for the command `worktree.invoke` names in `docs/drive/project.yml`. When the config names none, it is `node <this skill's path from the repo root>/scripts/drive.ts worktree`, which setup seeds as `invoke`. Every project value (worktree folder, base branch, remote, install and preflight commands, lock module, hooks) is in that file's `worktree` section. Each refusal prints the command that fixes it: run that command.
+The `drive worktree` commands, for the Orchestrator and every Subagent. Below, `drive worktree` stands for the command `worktree.invoke` names in `docs/agents/skill-home/drive/project.yml`. When the config names none, it is `node <this skill's path from the repo root>/scripts/drive.ts worktree`, which setup seeds as `invoke`. Every project value (worktree folder, base branch, remote, install and preflight commands, lock module, hooks) is in that file's `worktree` section. Each refusal prints the command that fixes it: run that command.
 
 ## new
 
@@ -64,7 +64,7 @@ Each Workflow keeps its memory in `.scratch/<topic>/` (gitignored), so it surviv
 
 ## Branches
 
-- **Integration branch**: `<type>/<slug>`, in its own worktree, so the main checkout stays on the base branch and several Orchestrators can run side by side. `<type>` is a Conventional Commits type, or one `docs/drive/profiles.md` admits. Create it first, when the Workflow starts, and push the empty branch with `drive push` (Define).
+- **Integration branch**: `<type>/<slug>`, in its own worktree, so the main checkout stays on the base branch and several Orchestrators can run side by side. `<type>` is a Conventional Commits type, or one `docs/agents/skill-home/drive/profiles.md` admits. Create it first, when the Workflow starts, and push the empty branch with `drive push` (Define).
 - **Task branch**: `<type>/<slug>--<issue>-<task>`, or `<type>/<slug>--<task>` without a ticket, started with `--base <type>/<slug>`.
 - **Decision docs**: `decisions/<topic>`, from the Integration branch, through the Decision PR into the Integration branch; `decisions` is a `<type>` like any other. The Decision docs reach the base branch with the Integration branch's PR.
 

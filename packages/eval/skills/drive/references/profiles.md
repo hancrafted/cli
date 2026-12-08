@@ -1,6 +1,6 @@
 # Profiles
 
-The principles each agent reasons by. A project extends them in `docs/drive/profiles.md`, under the same headings; where the two disagree, the project's rule wins.
+The principles each agent reasons by. A project extends them in `docs/agents/skill-home/drive/profiles.md`, under the same headings; where the two disagree, the project's rule wins.
 
 ## Architect
 

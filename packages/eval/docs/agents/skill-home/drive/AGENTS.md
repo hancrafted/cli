@@ -1,8 +1,8 @@
 ---
 type: readme
 generated:
-  by: drive@2.2.0
-  at: 2026-11-22
+  by: drive@3.0.0
+  at: 2026-12-08
 ---
 
 # Drive

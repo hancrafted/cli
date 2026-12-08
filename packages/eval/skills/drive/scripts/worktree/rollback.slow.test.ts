@@ -16,9 +16,9 @@ function fixture(install: string, preflight: string) {
   const main = path.join(root, 'main');
   git(root, 'init', '-q', '--bare', '-b', 'main', origin);
   git(root, 'clone', '-q', origin, main);
-  mkdirSync(path.join(main, 'docs', 'drive'), { recursive: true });
+  mkdirSync(path.join(main, 'docs', 'agents', 'skill-home', 'drive'), { recursive: true });
   writeFileSync(
-    path.join(main, 'docs', 'drive', 'project.yml'),
+    path.join(main, 'docs', 'agents', 'skill-home', 'drive', 'project.yml'),
     `worktree:\n  dir: .trees\n  baseBranch: main\n  invoke: drive worktree\n  install: [${install}]\n  preflight: "${preflight}"\n`,
   );
   writeFileSync(path.join(main, '.gitignore'), '.trees\n');
