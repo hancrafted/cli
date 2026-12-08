@@ -17,6 +17,7 @@
     "archgate:full": "archgate check --strict --base $(git rev-list --max-parents=0 HEAD)",
     "verify": "node tools/verify/verify.ts",
     "verify:commit": "node tools/verify/verify.ts commit",
+    "verify:change-kind": "node tools/verify/change-kind.ts",
     "lint-staged": "lint-staged",
     "test:slow": "vitest run --config vitest.slow.config.mts",
     "refs": "node tools/references/refs.ts",
