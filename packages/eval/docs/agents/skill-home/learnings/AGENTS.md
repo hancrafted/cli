@@ -1,8 +1,8 @@
 ---
 type: readme
 generated:
-  by: learnings@0.3.0
-  at: 2026-11-22
+  by: learnings@0.4.0
+  at: 2026-12-08
 ---
 
 # Learnings

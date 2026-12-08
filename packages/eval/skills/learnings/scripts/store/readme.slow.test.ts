@@ -3,10 +3,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { LEARNINGS_README } from './write.pure.ts';
 
-const README = fileURLToPath(new URL('../../../../docs/learnings/README.md', import.meta.url));
+const README = fileURLToPath(new URL('../../../../docs/agents/skill-home/learnings/AGENTS.md', import.meta.url));
 
 describe('success cases', () => {
-  it('has docs/learnings/README.md equal the template in write.pure.ts', () => {
+  it('has the home AGENTS.md equal the template in write.pure.ts', () => {
     // ARRANGE
     const onDisk = readFileSync(README, 'utf8');
     // ACT
@@ -25,7 +25,7 @@ describe('failure cases', () => {
     const heading = lines[lines.indexOf('---', 1) + 2];
     const frontMatter = lines.slice(0, 5);
     // ASSERT
-    expect(frontMatter).toEqual(['---', 'type: readme', 'generated:', '  by: learnings@0.3.0', '  at: 2026-11-22']);
+    expect(frontMatter).toEqual(['---', 'type: readme', 'generated:', '  by: learnings@0.4.0', '  at: 2026-12-08']);
     expect(heading).toBe('# Learnings');
   });
 });

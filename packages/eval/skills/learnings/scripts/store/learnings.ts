@@ -1,7 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type Command, parseCommand, USAGE } from './args.pure.ts';
+import { moveLegacyHome } from './home.ts';
 import {
+  CONTRACT_FILE,
   countCitations,
   FAILURE_MODES_FOLDER,
   type FailureMode,
@@ -106,13 +108,14 @@ function queryReport(store: LoadedStore, { verb, rest }: Command): Report {
 }
 
 export function isOff(root: string, skill: string): boolean {
-  const readme = path.join(root, LEARNINGS_HOME, 'README.md');
+  const readme = path.join(root, LEARNINGS_HOME, CONTRACT_FILE);
   return existsSync(readme) && offSkills(readFileSync(readme, 'utf8')).includes(skill);
 }
 
 function writeReport(root: string, command: Command, ports: Ports): Report {
+  moveLegacyHome(root);
   const skill = command.skill ?? '';
-  if (isOff(root, skill)) return failed([`learning is off for ${skill} in ${LEARNINGS_HOME}/README.md`]);
+  if (isOff(root, skill)) return failed([`learning is off for ${skill} in ${LEARNINGS_HOME}/${CONTRACT_FILE}`]);
   const store = loadStore(root, skill);
   if (store.errors.length > 0) return failed(store.errors);
   const context = { root, store, command, ports };

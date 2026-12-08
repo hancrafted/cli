@@ -11,7 +11,7 @@ const TITLE = 'The commit message skips its Source trailer';
 const ENFORCER = 'hook: new commit-msg check';
 const TICKET = 'https://github.com/o/r/issues/7';
 const OPEN_TICKET = 'https://github.com/o/r/issues/3';
-const STORE = `docs/learnings/${SKILL}`;
+const STORE = `docs/agents/skill-home/learnings/${SKILL}`;
 const FAKE_GH = [
   '#!/bin/sh',
   'printf "%s " "$@" | tr "\\n" "~" >> "$FAKE_GH_LOG"',
@@ -95,7 +95,7 @@ describe('success cases', () => {
       expect(checked).toMatchObject({ exit: 0, stdout: `✔ ${STORE}: 1 failure modes, 1 records` });
       expect(readText(box, expectedRecord)).toContain(`## ${SLUG}\n\n- **Correction:** "add the trailer"`);
       for (const line of expectedFront) expect(readText(box, `${STORE}/failure-modes/${SLUG}.md`)).toContain(line);
-      expect(existsSync(path.join(box.root, 'docs/learnings/README.md'))).toBe(true);
+      expect(existsSync(path.join(box.root, 'docs/agents/skill-home/learnings/AGENTS.md'))).toBe(true);
     });
 
     it('lists the count computed from records and marks a smell at three', () => {
@@ -168,8 +168,11 @@ describe('failure cases', () => {
     it('refuses to record for a skill the README turns off', () => {
       // ARRANGE
       const box = sandbox();
-      mkdirSync(path.join(box.root, 'docs/learnings'), { recursive: true });
-      writeFileSync(path.join(box.root, 'docs/learnings/README.md'), `# Learnings\n\n## Off\n\n- ${SKILL}\n`);
+      mkdirSync(path.join(box.root, 'docs/agents/skill-home/learnings'), { recursive: true });
+      writeFileSync(
+        path.join(box.root, 'docs/agents/skill-home/learnings/AGENTS.md'),
+        `# Learnings\n\n## Off\n\n- ${SKILL}\n`,
+      );
       // ACT
       const refused = learnings(box, recordArgs('one', '2026-11-20', '"x"'));
       // ASSERT
@@ -220,7 +223,7 @@ describe('edge cases', () => {
     it('checks every skill store when --skill is left out, and passes with no store at all', () => {
       // ARRANGE
       const box = sandbox();
-      const expectedEmpty = '✔ docs/learnings: no skill has a store yet';
+      const expectedEmpty = '✔ docs/agents/skill-home/learnings: no skill has a store yet';
       // ACT
       const empty = learnings(box, ['check']);
       learnings(box, recordArgs('one', '2026-11-20', '"x"'));

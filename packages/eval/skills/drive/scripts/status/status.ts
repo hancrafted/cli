@@ -29,7 +29,7 @@ import {
   ticketsOfBodies,
 } from './status.pure.ts';
 
-const DRIVE_RECORDS_FOLDER = 'docs/learnings/drive/records';
+const DRIVE_RECORDS_FOLDER = 'docs/agents/skill-home/learnings/drive/records';
 
 interface GhPr extends PrFact {
   headRefName: string;
