@@ -6,7 +6,7 @@ import { LEARNINGS_INSTALL, readRecordedVersion, renderHomeReadme, SELF } from '
 
 export const OLD_HOME = 'docs/drive';
 export const OLD_STORE = `${OLD_HOME}/learnings`;
-export const NEW_STORE = 'docs/learnings/drive';
+export const NEW_STORE = 'docs/agents/skill-home/learnings/drive';
 const LEARNINGS_HOMES = ['skills', '.agents/skills', '.claude/skills'];
 const OWN_SKILL_FILE = path.resolve(import.meta.dirname, '..', '..', 'SKILL.md');
 

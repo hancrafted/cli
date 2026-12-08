@@ -66,7 +66,7 @@ const installLearningsStub = (root: string) => {
   writeFileSync(path.join(root, 'skills', 'learnings', 'SKILL.md'), SKILL);
 };
 const OLD_RECORD = 'docs/drive/learnings/records/2026-01-01-x.md';
-const NEW_RECORD = 'docs/learnings/drive/records/2026-01-01-x.md';
+const NEW_RECORD = 'docs/agents/skill-home/learnings/drive/records/2026-01-01-x.md';
 const oldStoreRepo = () => {
   const root = repo({
     [OLD_RECORD]: '---\ntype: record\n---\n# x\n',
@@ -218,7 +218,7 @@ describe('success cases', () => {
       // ARRANGE
       const root = bareRepo({ 'package.json': JSON.stringify({ scripts: { 'check:docs': 'mh check' } }) });
       installLearningsStub(root);
-      const expected = `mh check && mh check --root docs/learnings/drive --config skills/learnings/markdown-harness.config.yaml && node skills/learnings/scripts/learnings.ts check`;
+      const expected = `mh check && mh check --root docs/agents/skill-home/learnings/drive --config skills/learnings/markdown-harness.config.yaml && node skills/learnings/scripts/learnings.ts check`;
       // ACT
       setup(root, INSIDE(root));
       const { written } = setup(root, INSIDE(root));
@@ -266,7 +266,7 @@ describe('success cases', () => {
       expect(gitIn(root, 'log', '--follow', '--format=%s', '--', NEW_RECORD)).toBe(history);
       expect(existsSync(path.join(root, 'skills/learnings/SKILL.md'))).toBe(true);
       expect(text(root, 'docs/agents/skill-home/drive/AGENTS.md')).toMatch(/by: drive@\d+\.\d+\.\d+/);
-      expect(notes.join('\n')).toContain('docs/learnings/drive');
+      expect(notes.join('\n')).toContain('docs/agents/skill-home/learnings/drive');
     });
     it('moves an old docs/drive home with git mv, keeps the Operator values and renames the contract once approved', () => {
       // ARRANGE
@@ -314,7 +314,7 @@ describe('success cases', () => {
       setup(root, INSIDE(root), { approveLearnings: true, install: installLearningsStub });
       // ASSERT
       expect(existsSync(path.join(root, 'skills/learnings/SKILL.md'))).toBe(true);
-      expect(existsSync(path.join(root, 'docs/learnings'))).toBe(false);
+      expect(existsSync(path.join(root, 'docs/agents/skill-home/learnings'))).toBe(false);
     });
   });
 });
@@ -407,9 +407,9 @@ describe('failure cases', () => {
     it('refuses to overwrite a store already at the new place', () => {
       // ARRANGE
       const root = oldStoreRepo();
-      mkdirSync(path.join(root, 'docs/learnings/drive'), { recursive: true });
-      writeFileSync(path.join(root, 'docs/learnings/drive/x.md'), 'x');
-      const refusal = /docs\/learnings\/drive/;
+      mkdirSync(path.join(root, 'docs/agents/skill-home/learnings/drive'), { recursive: true });
+      writeFileSync(path.join(root, 'docs/agents/skill-home/learnings/drive/x.md'), 'x');
+      const refusal = /docs\/agents\/skill-home\/learnings\/drive/;
       // ACT
       const migrate = () => setup(root, INSIDE(root), { approveLearnings: true, install: installLearningsStub });
       // ASSERT
@@ -580,7 +580,7 @@ describe('edge cases', () => {
       setup(root, INSIDE(root), { approveLearnings: true, install: (target) => installs.push(target) });
       // ASSERT
       expect(installs).toEqual([]);
-      expect(existsSync(path.join(root, 'docs/learnings'))).toBe(false);
+      expect(existsSync(path.join(root, 'docs/agents/skill-home/learnings'))).toBe(false);
       expect(text(root, 'docs/other.md')).toBe('x');
     });
     it('rewrites only the version record when the README is from an older drive', () => {

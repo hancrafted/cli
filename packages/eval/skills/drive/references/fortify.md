@@ -4,7 +4,7 @@ The Evolve phase: every Workflow hardens the repo's harness against what went wr
 
 ## The store
 
-The `/learnings` skill owns the store, `docs/learnings/drive/`, and every command on it: `learnings record|list|similar|check|file-upstream --skill drive` (its SKILL.md says how; `docs/learnings/README.md` is the store's contract). drive only decides what goes in a record and what Fortify does with the counts. The shape you rely on:
+The `/learnings` skill owns the store, `docs/agents/skill-home/learnings/drive/`, and every command on it: `learnings record|list|similar|check|file-upstream --skill drive` (its SKILL.md says how; `docs/agents/skill-home/learnings/AGENTS.md` is the store's contract). drive only decides what goes in a record and what Fortify does with the counts. The shape you rely on:
 
 - `records/<date>-<workflow>.md`: one per Workflow, append-only. Front matter `type: record`, `workflow`, `date`, `fortify: pending | engaged | skipped` and `skip-reason` when skipped. Each H2 is the file name of one failure mode, holding `**Evidence:**`, `**Correction:**` and, for a fixed failure mode that recurred, `**Regressed:**` bullets.
 - `failure-modes/<slug>.md`: one per failure mode: title, Enforcer, `status: proposed | ticket | fixed | wontfix` (with `ticket`, `fixed-by`/`fixed-on` or `reason`), `type` and `stale_after`, never a count.
