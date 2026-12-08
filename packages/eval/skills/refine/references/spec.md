@@ -1,6 +1,6 @@
 # Spec
 
-The Spec Phase: take the Template from the Session, grill until every Must-have is filled and every intent line is covered, Review, publish through the Tracker contract. Harvested from `/to-spec` (mattpocock-skills@abeeaf9:skills/engineering/to-spec/SKILL.md): synthesise from what the Session already holds, use the project's glossary words, respect decision records. Not taken: its fixed template and its own publish (decision record 0004).
+The Spec Phase: take the Template from the Session, grill until every Must-have is filled and every intent line is covered, Review, publish through the Tracker contract. Harvested from `/to-spec` (mattpocock-skills@abeeaf9:skills/engineering/to-spec/SKILL.md): synthesise from what the Session already holds, use the project's glossary words, respect decision records (read only). Not taken: its fixed template and its own publish (decision record 0004).
 
 Open with `## Phase 4 · Spec`. Every question is a round in the [grilling format](grilling-format.md). Write `spec.md` in the artifact language.
 
@@ -8,7 +8,7 @@ Open with `## Phase 4 · Spec`. Every question is a round in the [grilling forma
 
 ### 1. Take the Template from the Session
 
-Read the Brief, `intent.md`, `explore.md`, `decisions.md` and the home's `TEMPLATE-MAP.md`. The workflow comes from `calibration.md` (C2), the ticket type from `decisions.md`; do not re-guess them from signals. When Intent was skipped, the ticket type is not yet chosen: offer the ticket types that serve the workflow in the first round, or decide it when only one does. Check the pair with `bash scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"`; on exit 1, ask again and draft nothing. When Explore widened the scope past the ticket type (a Story that became several), say so and offer a ticket type that fits.
+Read the Brief, `intent.md`, `explore.md`, `decisions.md` and the home's `TEMPLATE-MAP.md`. The workflow comes from `calibration.md` (C1), the ticket type from `decisions.md`; do not re-guess them from signals. When Intent was skipped, the ticket type is not yet chosen: offer the ticket types that serve the workflow in the first round, or decide it when only one does. Check the pair with `bash scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"`; on exit 1, ask again and draft nothing. When Explore widened the scope past the ticket type (a Story that became several), say so and offer a ticket type that fits.
 
 The Template is the ticket type's Template path. The extra Must-haves are the workflow's plus the ticket type's. List the pair under **Decided without asking** in the first round, with its reason; left uncontested, it is the Refiner's confirmation.
 
@@ -16,7 +16,7 @@ _Done when:_ `serves.sh` exits 0 and `decisions.md` names the workflow, the tick
 
 ### 2. Draft from what is known
 
-Copy the Template to `<session>/spec.md`. Fill each section from `intent.md`, `explore.md` and `decisions.md` without asking anything. Use the glossary's words when the project has one, and respect its decision records. Tag every looked-up fact `checked: <path or source>` or `assumption`. Add the extra Must-haves and the ticket type's domain guidance per section. Where the Session holds nothing, leave the section as the Template has it.
+Copy the Template to `<session>/spec.md`. Fill each section from `intent.md`, `explore.md` and `decisions.md` without asking anything. Read the glossary and decision records only when `workflow.yml` names them as Retrieval locations; use their words and respect them. Never propose or write changes to them. Tag every looked-up fact `checked: <path or source>` or `assumption`. Add the extra Must-haves and the ticket type's domain guidance per section. Where the Session holds nothing, leave the section as the Template has it.
 
 _Done when:_ `<session>/spec.md` exists and every filled fact carries a Fact tag.
 
@@ -25,10 +25,14 @@ _Done when:_ `<session>/spec.md` exists and every filled fact carries a Fact tag
 The first round asks the **route** (how the ticket reaches the tracker, from the Tracker contract) and the **parent** (from the ticket type's parent rule). Then ask, in this order, until each has content:
 
 1. The extra Must-haves.
-2. The **test seam**, under the Template's test section: the level where a test proves the change. For a Refiner whose role lists test seams under `decide:` in `roles:`, decide it with the reason; otherwise ask.
-3. Every section still empty, as `bash scripts/coverage.sh <template> <session>/spec.md [extra...]` lists it, passing each extra Must-have section title as an extra argument.
+2. The **test seam**, under the Template's test section: the level where a test proves the change. For a Refiner whose concerns in `concerns:` do not list seams under `ask`, decide it with the reason; otherwise ask.
+3. When the Refiner owns `verification`, a **proof layer** per acceptance criterion under the Template's test section, from the trust pyramid (codebase, static analysis, verification, prose, human review). A missing proof tool becomes a Story that uses `/create-verification-skill` or `/create-formal-verification-skill` (pstack).
+4. For an Epic, the **Stories** (see below).
+5. Every section still empty, as `bash scripts/coverage.sh <template> <session>/spec.md [extra...]` lists it, passing each extra Must-have section title as an extra argument.
 
-Use the bound grilling skill when the Workflow file binds one (check with `bash scripts/invocable.sh <skill>`; when `user-only`, print the copy-paste prompt naming the Brief and wait). Write each answer into `spec.md` and append the decision to `decisions.md`, with who decided; a Refiner's correction of a fact is a domain veto. When the project has domain modelling, propose a glossary term or decision record for the Refiner to accept. Run `coverage.sh` after each round.
+Use the bound grilling skill when the Workflow file binds one (check with `bash scripts/invocable.sh <skill>`; when `user-only`, print the copy-paste prompt naming the Brief and wait). Write each answer into `spec.md` and append the decision to `decisions.md`, with who decided; a Refiner's correction of a fact is a domain veto. Run `coverage.sh` after each round.
+
+**Epic Stories.** Each Story is a vertical slice, verifiable on its own, sized for one fresh context window, prefactoring first, with blocking edges. Show the breakdown as a numbered list: title, blocked by, what it delivers, acceptance criteria. Iterate in rounds until the Refiner approves it, before the preview (`/to-tickets` "quiz the breakdown").
 
 Check coverage per intent line; an uncovered line is a question, not a close:
 
@@ -58,8 +62,10 @@ The close shows the coverage (each checked intent line with what covers it), the
 
 _Done when:_ the Refiner typed "approved" on the current preview and the tracker returned a ticket key or URL.
 
-### 7. Record and offer to save
+### 7. Record
 
-Write `<session>/published.md` with the key or URL, the workflow, the ticket type, the Template, the date and the findings kept. When the home's `local/calibration.md` is missing or differs from `<session>/calibration.md`, ask whether to save the Calibration profile as the default; on yes, copy it with `stale_after` set by the interval in the home's `AGENTS.md`.
+Write `<session>/published.md` with the key or URL, the workflow, the ticket type, the Template, the date and the findings kept.
 
-_Done when:_ `<session>/published.md` exists, and the Refiner answered the save question.
+Then close with `Next phase is Evolve.` (optional, [evolve.md](evolve.md)), one line on its focus, and `Type "approved" to continue.`
+
+_Done when:_ `<session>/published.md` exists.

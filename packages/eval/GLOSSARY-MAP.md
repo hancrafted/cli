@@ -6,6 +6,6 @@ Each skill is a context. Its glossary ships inside the skill, because the agent 
 
 - **Drive**: how an Orchestrator runs a Workflow with the Operator and Subagents. Glossary: [skills/drive/GLOSSARY.md](./skills/drive/GLOSSARY.md). Records: [docs/decision-records/drive/](./docs/decision-records/drive/).
 - **Learnings**: how every skill records what went wrong and files it upstream. Glossary: [skills/learnings/GLOSSARY.md](./skills/learnings/GLOSSARY.md). Records: [docs/decision-records/drive/0008-learnings-move-to-the-learnings-skill.md](./docs/decision-records/drive/0008-learnings-move-to-the-learnings-skill.md).
-- **Refine**: how a Refiner turns a Source into a ticket through four Phases on vanilla infrastructure skills. Glossary: [skills/refine/GLOSSARY.md](./skills/refine/GLOSSARY.md). Records: [docs/decision-records/refine/](./docs/decision-records/refine/).
+- **Refine**: how a Refiner turns a Source into a ticket through four Phases and an optional fifth on vanilla infrastructure skills. Glossary: [skills/refine/GLOSSARY.md](./skills/refine/GLOSSARY.md). Records: [docs/decision-records/refine/](./docs/decision-records/refine/).
 
 A skill with no glossary and no records has no row. Add one when its first term or decision settles.

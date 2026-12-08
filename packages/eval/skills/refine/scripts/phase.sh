@@ -12,7 +12,8 @@ for entry in \
   "intent.md|intent|Run the Explore phase and write explore.md" \
   "explore.md|explore|Run the Spec phase: take the Template from the workflow and the ticket type, fill the Must-haves, write spec.md" \
   "spec.md|spec|Run the coverage check and the Review, then publish through the Tracker contract" \
-  "published.md|published|Nothing: the ticket is published"; do
+  "published.md|published|Run the optional Evolve phase: propose profile changes and learnings, write evolve.md" \
+  "evolve.md|evolve|Nothing: the Session is done"; do
   file=${entry%%|*}
   rest=${entry#*|}
   if [ -f "$session/$file" ]; then

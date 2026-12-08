@@ -16,10 +16,13 @@ phases:
     # prompt: |
     #   Ask about the customer's contract before the users.
   explore:
-    skills: [grilling, grill-with-docs]
+    skills: [grilling]
+    # A project may bind its own skill here.
     # override: overrides/explore.md
   spec:
     reference: spec
+  evolve:
+    reference: evolve
 
 # Model per tier. Every subagent dispatch names its tier's model explicitly:
 # exploration -> light, web research -> mid, review -> top.
@@ -61,17 +64,23 @@ explore:
       #   space: ABC
       #   use_for: product documentation
 
-# Who decides what, by the role the Refiner picks in Calibration (C1 offers these keys).
-# Topics under `ask` are put to the Refiner; topics under `decide` are decided by the agent,
-# listed with a reason, and the Refiner can reclaim any. A question is classified into the
-# first `ask` topic that fits; one that fits none is decided.
-roles:
-  product-manager:
-    ask: [problem, users, scope, priority, acceptance criteria, out of scope]
-    decide: [test seams, data shapes, module boundaries]
-  tech-lead:
-    ask: [scope, interfaces, data shapes, test seams, NFRs]
-    decide: [wording, story IDs, section order]
+# Who decides what, by the concerns the Refiner owns in the Session (C2 offers these keys).
+# Topics under `ask` are put to the Refiner; several concerns route as the union of their topics.
+# Every other topic is decided by the agent, listed with a reason, and the Refiner can reclaim any.
+# A question is classified into the first `ask` topic that fits; one that fits none is decided.
+concerns:
+  product:
+    ask: [problem, users, outcome, scope, acceptance criteria, out of scope]
+  engineering:
+    ask: [contracts (data shapes, schemas, interfaces, APIs), seams, architecture, NFRs (security, performance)]
+  verification:
+    ask:
+      [
+        breakdown into reviewable pieces,
+        acceptance tests per criterion,
+        test strategy (pyramid layers),
+        proof per piece,
+      ]
 
 # Branch Preflight checks out read-only for Explore to read.
 base: main

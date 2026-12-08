@@ -6,7 +6,7 @@ stale_after: 2027-06-08
 # Template map
 
 <!-- Seed. Project setup copies this file to `docs/agents/skill-home/refine/TEMPLATE-MAP.md` and fills it for the project. Owned by the Maintainer.
-Calibration offers the Workflows (C2); Intent asks the ticket type among the Ticket types whose `Serves:` lists that workflow; Spec drafts from the ticket type's Template. `bash scripts/serves.sh` checks the pair.
+Calibration offers the Workflows (C1); Intent asks the ticket type among the Ticket types whose `Serves:` lists that workflow; Spec drafts from the ticket type's Template. `bash scripts/serves.sh` checks the pair.
 A Template (`SPEC.md`, `BUG.md`) gives basic guidance per section; this map holds what only this project knows.
 
 Workflows: one H3 per kind of work, with these fields in order:
@@ -76,7 +76,7 @@ Ticket types: one H3 per tracker issue type refine publishes, with these fields 
 - **Tracker issue type:** Epic
 - **Parent rule:** none required; link an initiative when the Refiner names one.
 - **Serves:** Feature, Change Request
-- **Extra Must-haves:** Stories (one line per Story, in build order).
+- **Extra Must-haves:** Stories, each a vertical slice that is verifiable on its own and sized for one fresh context window, prefactoring first, with blocking edges (`blocked by`) in build order.
 - **Domain guidance:**
   - Solution Description: <!-- where the current behaviour is documented -->
   - Out of Scope: <!-- migrations and consumers that stay as they are -->

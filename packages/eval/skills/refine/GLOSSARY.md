@@ -6,7 +6,7 @@ stale_after: 2027-02-07T00:00:00Z
 
 # Refine
 
-The words of `/refine`: a Refiner turns a Source into a ticket through four Phases, owning every decision while the skill teaches by showing its reasons. This glossary ships with the skill, so the words mean the same in every repo that installs it.
+The words of `/refine`: a Refiner turns a Source into a ticket through four Phases and an optional fifth, owning every decision while the skill teaches by showing its reasons. This glossary ships with the skill, so the words mean the same in every repo that installs it.
 
 ## Roles
 
@@ -24,20 +24,26 @@ _Avoid_: run, conversation
 **Source**: what a Session starts from: a ticket key, fetched through the Tracker contract, or an idea as the Refiner stated it. Written to `source.md`.
 _Avoid_: input, origin ticket
 
-**Phase**: one of the four steps of a Session, in order: **Calibration**, **Intent**, **Explore**, **Spec**. Each is a port: the Workflow file binds it to skills or a reference.
+**Phase**: one of the four steps and an optional fifth of a Session, in order: **Calibration**, **Intent**, **Explore**, **Spec**, then optionally **Evolve**. Each is a port: the Workflow file binds it to skills or a reference.
 _Avoid_: stage, step
 
-**Calibration**: the Phase that asks the Refiner's role and the Workflow, then how to talk with them (AI familiarity, reading style, disagreement, trust, analogies), and writes the Calibration profile. Shapes wording, never decisions.
+**Calibration**: the Phase that asks the Workflow and the Refiner's Concerns, then how to talk with them (AI familiarity, reading style, disagreement, trust, analogies), and writes the Calibration profile. Shapes wording, never decisions.
 _Avoid_: onboarding, profiling, mental model (the reference's file name, not the Phase)
 
-**Intent**: the Phase that settles why the ticket exists, in the problem space, asks the Ticket type and ends with an approved six-line intent; skipped when the Workflow says so.
+**Intent**: the Phase that settles why the ticket exists, in the problem space, asks the Ticket type and ends with an approved six-line intent, each line opening with a bolded short headline; skipped when the Workflow says so.
 _Avoid_: goal, requirements
 
-**Explore**: the Phase that grills for depth and breadth within the intent, not bound to any Template.
+**Relevant Intent**: the line under an Explore or Spec question that names the intent lines it serves by number and headline: `Relevant Intent: 1 Self-contained messages · 4 Calibration shows a summary`.
+_Avoid_: serves intent, intent number
+
+**Explore**: the Phase that grills for depth and breadth within the intent, not bound to any Template. It reads the glossary and decision records only when the Workflow file names them, and never proposes changes to them.
 _Avoid_: grilling (a skill Explore may run), discovery
 
 **Spec**: the Phase that takes the Template from the Workflow and the Ticket type, grills until every Must-have is filled and every intent line is covered, runs the Review and publishes through the Tracker contract.
 _Avoid_: close-out, publish phase
+
+**Evolve**: the optional Phase after Spec that proposes what the Session showed (corrections, skip requests, changed answers) as profile updates and learnings, each persisted only on the Refiner's yes; one skip line when there is nothing to record.
+_Avoid_: retro, lessons learned
 
 **Workflow**: the kind of work a Session refines, such as Bug, Feature or Change Request, picked in Calibration from the Template map. It sets signals, whether Intent runs and extra Must-haves.
 _Avoid_: ticket type, use case
@@ -53,7 +59,7 @@ _Avoid_: prompt, context pack, handoff
 
 ## Configuration
 
-**Workflow file**: `workflow.yml` in the skill home, committed: per Phase its `skills:` or `reference:` and an optional Override, plus the Model tiers, recommendations, Teaching parts, the artifact language, the grilling format, Retrieval locations, Role routing, the base branch and the review rubric Override. Every path in it resolves relative to the skill home.
+**Workflow file**: `workflow.yml` in the skill home, committed: per Phase its `skills:` or `reference:` and an optional Override, plus the Model tiers, recommendations, Teaching parts, the artifact language, the grilling format, Retrieval locations, Concern routing, the base branch and the review rubric Override. Every path in it resolves relative to the skill home.
 _Avoid_: config, binding, settings
 
 **Override**: prose a Phase's Brief carries from the Workflow file, an inline prompt or one file under the skill home's `overrides/`, that may overrule refine's defaults. Precedence: vanilla skill < refine core < the Refiner's local files < Workflow file.
@@ -80,10 +86,13 @@ _Avoid_: model size, effort
 **Retrieval location**: a place Explore may look, named in the Workflow file: a repo path or glob, or an MCP source with a "use for" line.
 _Avoid_: source (a Source is what a Session starts from), knowledge base
 
-**Role routing**: the Workflow file's map from a Refiner's role to the topics they are asked and the topics the agent decides and explains. The Refiner can reclaim any decided topic.
-_Avoid_: profile, buckets
+**Concern**: an interest the Refiner owns in a Session, after ISO/IEC/IEEE 42010: `product`, `engineering` or `verification`, one or more, asked in Calibration's C2.
+_Avoid_: role, purpose, focus
 
-**Calibration profile**: `calibration.md`, the Calibration Phase's output, copied into every Brief; saved as the Refiner's default in the skill home's `local/` only when they accept.
+**Concern routing**: the Workflow file's `concerns:` map from each Concern to the topics the Refiner is asked; the agent decides and explains the rest. Several Concerns route as the union. The Refiner can reclaim any decided topic.
+_Avoid_: role routing, profile, buckets
+
+**Calibration profile**: `calibration.md`, the Calibration Phase's output, copied into every Brief; saved as the Refiner's default in the skill home's `local/` only when they accept in Evolve. With a fresh saved default, Calibration asks only the Workflow and any missing question, and lists the saved answers.
 _Avoid_: persona, user profile
 
 ## Checks and gates

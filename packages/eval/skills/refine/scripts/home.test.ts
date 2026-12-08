@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeDir, runBash, writeTree } from './test-helpers.ts';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const HOME = 'docs/agents/skill-home/refine';
 const OLD_HOME = 'docs/refine';
 
@@ -135,6 +135,35 @@ describe('edge cases', () => {
     // ARRANGE
     const quoted = contract(VERSION).replace(`by: refine@${VERSION}`, `by: 'refine@${VERSION}'`);
     const dir = repo({ [`${HOME}/AGENTS.md`]: quoted, [`${HOME}/local/calibration.md`]: 'x\n' });
+    const expected = 'State: ready\n';
+    // ACT
+    const result = runBash('home.sh', [VERSION], dir);
+    // ASSERT
+    expect(result.stdout).toContain(expected);
+  });
+
+  it('asks for Home migration when a current-version home still has roles:', () => {
+    // ARRANGE
+    const dir = repo({
+      [`${HOME}/AGENTS.md`]: contract(VERSION),
+      [`${HOME}/workflow.yml`]: 'base: main\nroles:\n  tech-lead:\n    ask: [scope]\n',
+      [`${HOME}/local/calibration.md`]: 'x\n',
+    });
+    const expected = 'State: migrate\n';
+    // ACT
+    const result = runBash('home.sh', [VERSION], dir);
+    // ASSERT
+    expect(result.stdout).toContain(expected);
+    expect(result.stdout).toMatch(/^Next: .*roles:.*concerns:/m);
+  });
+
+  it('reports a ready home whose workflow.yml has concerns: and a commented roles:', () => {
+    // ARRANGE
+    const dir = repo({
+      [`${HOME}/AGENTS.md`]: contract(VERSION),
+      [`${HOME}/workflow.yml`]: '# roles: were renamed\nconcerns:\n  product:\n    ask: [scope]\n',
+      [`${HOME}/local/calibration.md`]: 'x\n',
+    });
     const expected = 'State: ready\n';
     // ACT
     const result = runBash('home.sh', [VERSION], dir);
