@@ -37,6 +37,7 @@ export default tseslint.config(
       '.archgate/**',
       '.worktrees/**',
       '.references/**',
+      '**/.venv/**',
       '.agents/**',
       '.claude/**',
     ],
