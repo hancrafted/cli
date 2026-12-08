@@ -12,6 +12,12 @@ All notable changes to the refine skill are documented in this file. The format 
 - `coverage.sh` takes extra Must-have sections; `invocable.sh` tolerates spacing in the frontmatter flag.
 - Added the missing Human gates, the copy-paste prompt's return step, and the `workflow.yml` review override seed.
 
+## [0.1.1] - 2026-12-08
+
+### Fixed
+
+- `coverage.sh` no longer counts a horizontal rule (`---`, `***`, `___`) as filled Must-have content, for sections and inline items alike, so Templates that end each section with a rule are checked correctly.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added

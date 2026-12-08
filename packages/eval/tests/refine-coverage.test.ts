@@ -270,3 +270,95 @@ describe('edge cases', () => {
     expect(result.code).toBe(0);
   });
 });
+
+describe('thematic breaks', () => {
+  const RULED = [
+    '# Story',
+    '',
+    '### Out of Scope (optional)',
+    '<!-- Must-have. What the story leaves out. -->',
+    '',
+    '---',
+    '',
+    '### Acceptance Criteria',
+    '<!-- Must-have. One checkbox per criterion. -->',
+    '',
+    '---',
+    '',
+  ].join('\n');
+
+  it('lists every Must-have of a template run against itself', () => {
+    // ARRANGE
+    const spec = RULED;
+    // ACT
+    const result = run(spec, RULED);
+    // ASSERT
+    expect(result.code).toBe(1);
+    expect(result.stdout.trim().split('\n')).toEqual(['Out of Scope (optional)', 'Acceptance Criteria']);
+  });
+
+  it.each(['---', '***', '___', '- - -', '  ***  ', '----------'])('does not count %j as content', (rule) => {
+    // ARRANGE
+    const spec = `## Problem\n<!-- hint -->\n\n${rule}\n\n## Acceptance criteria\nx\n`;
+    // ACT
+    const result = run(spec);
+    // ASSERT
+    expect(result.code).toBe(1);
+    expect(result.stdout.trim()).toBe('Problem');
+  });
+
+  it('counts real text followed by a rule as filled', () => {
+    // ARRANGE
+    const spec = '## Problem\nPMs lose time.\n\n---\n\n## Acceptance criteria\n- [ ] A\n\n---\n';
+    // ACT
+    const result = run(spec);
+    // ASSERT
+    expect(result.code).toBe(0);
+  });
+
+  it('counts text after a rule as filled', () => {
+    // ARRANGE
+    const spec = '## Problem\n---\nPMs lose time.\n\n## Acceptance criteria\nx\n';
+    // ACT
+    const result = run(spec);
+    // ASSERT
+    expect(result.code).toBe(0);
+  });
+
+  it('counts a two-character run and a dashed word as content', () => {
+    // ARRANGE
+    const spec = '## Problem\n--\n\n## Acceptance criteria\n--- x\n';
+    // ACT
+    const result = run(spec);
+    // ASSERT
+    expect(result.code).toBe(0);
+  });
+
+  it('lists a Must-have item followed only by an indented rule', () => {
+    // ARRANGE
+    const spec = FILLED_SPEC.replace('- **Security:** None identified.', '- **Security:**\n  ---\n---');
+    // ACT
+    const result = runReal(spec);
+    // ASSERT
+    expect(result.code).toBe(1);
+    expect(result.stdout.trim()).toBe('NFRs (Technical Details) > Security');
+  });
+
+  it('lists a Must-have item whose inline value is a rule', () => {
+    // ARRANGE
+    const spec = FILLED_SPEC.replace('- **Security:** None identified.', '- **Security:** ---');
+    // ACT
+    const result = runReal(spec);
+    // ASSERT
+    expect(result.stdout.trim()).toBe('NFRs (Technical Details) > Security');
+  });
+
+  it('counts an indented continuation after an item label as filled', () => {
+    // ARRANGE
+    const spec = FILLED_SPEC.replace('- **Security:** None identified.', '- **Security:**\n  Reviewed.');
+    // ACT
+    const result = runReal(spec);
+    // ASSERT
+    expect(result.code).toBe(0);
+  });
+});
