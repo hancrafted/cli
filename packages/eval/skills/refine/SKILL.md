@@ -77,7 +77,7 @@ Each Phase runs from its Brief and writes its file. Bind it as `workflow.yml` sa
 
 ### 3. Calibration
 
-Write `<session>/calibration.brief.md` (see Briefs), then follow [references/mental-model.md](references/mental-model.md): it asks the role (C1) and the workflow (C2) before how to talk.
+Write `<session>/calibration.brief.md` (see Briefs), then follow [references/mental-model.md](references/mental-model.md): it asks the concerns (C1) and the workflow (C2) before how to talk.
 
 _Done when:_ `<session>/calibration.md` exists.
 
@@ -89,7 +89,7 @@ _Done when:_ the Refiner approved the intent and `intent.md` holds it.
 
 ### 5. Explore
 
-Write `<session>/explore.brief.md`, naming the Retrieval locations. Run `bash scripts/preflight.sh <base> <session-name>` (the Session folder's name) for a read-only checkout of the base branch (`base:` in `workflow.yml`); exploration subagents read from there. Open with `## Phase 3 · Explore` and the intent lines, numbered, headlines included. Run the bound skills (default `/grilling`) within the intent, not bound to any Template, in rounds. Every question carries a `Relevant Intent:` line under its heading, naming each intent line it serves by number and headline (grilling format, Question shape); a candidate that serves none is put as "Outside the intent: add it to the intent, or leave it out of scope?". Route by Role routing (grilling format, Classification). Read the glossary and decision records only when `workflow.yml` names them as Retrieval locations, and never propose or write changes to them. Cite an ADR or decision record with its status and title, only for what it decides. An unreachable Retrieval location is reported, never guessed. Write `<session>/explore.md`: decisions by Q number, facts with their paths, open items.
+Write `<session>/explore.brief.md`, naming the Retrieval locations. Run `bash scripts/preflight.sh <base> <session-name>` (the Session folder's name) for a read-only checkout of the base branch (`base:` in `workflow.yml`); exploration subagents read from there. Open with `## Phase 3 · Explore` and the intent lines, numbered, headlines included. Run the bound skills (default `/grilling`) within the intent, not bound to any Template, in rounds. Every question carries a `Relevant Intent:` line under its heading, naming each intent line it serves by number and headline (grilling format, Question shape); a candidate that serves none is put as "Outside the intent: add it to the intent, or leave it out of scope?". Route by Concern routing (grilling format, Classification). Read the glossary and decision records only when `workflow.yml` names them as Retrieval locations, and never propose or write changes to them. Cite an ADR or decision record with its status and title, only for what it decides. An unreachable Retrieval location is reported, never guessed. Write `<session>/explore.md`: decisions by Q number, facts with their paths, open items.
 
 _Done when:_ `explore.md` holds the decisions, the open questions and the Fact-tagged findings, and the Refiner typed "approved" on the close, agreeing nothing important is open.
 
