@@ -26,6 +26,14 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      # The docs lane: a branch whose changed paths are all Markdown runs only the checks that read Markdown.
+      # Skipped on main, which always takes the full run. The pre-push hook's full `verify` is the backstop.
+      - name: Detect the change kind
+        id: kind
+        if: github.ref != 'refs/heads/main'
+        run: |
+          base=$(git merge-base origin/main HEAD)
+          git diff --name-only "$base" HEAD | npm run -s verify:change-kind >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: ~/.archgate/bin
@@ -35,10 +43,13 @@ jobs:
           test -x "$HOME/.archgate/bin/archgate" || curl -fsSL https://cli.archgate.dev/install-unix | sh
           echo "$HOME/.archgate/bin" >> "$GITHUB_PATH"
       - run: npm run archgate:full
-      - run: npm run lint
+      - if: steps.kind.outputs.docs-only != 'true'
+        run: npm run lint
       - run: npm run format:check
-      - run: npm run typecheck
-      - run: npm run knip
+      - if: steps.kind.outputs.docs-only != 'true'
+        run: npm run typecheck
+      - if: steps.kind.outputs.docs-only != 'true'
+        run: npm run knip
       - run: npm run check:docs
 
   unit:
@@ -46,9 +57,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npm test
+      # The docs lane: a branch whose changed paths are all Markdown runs only the checks that read Markdown.
+      # Skipped on main, which always takes the full run. The pre-push hook's full `verify` is the backstop.
+      - name: Detect the change kind
+        id: kind
+        if: github.ref != 'refs/heads/main'
+        run: |
+          base=$(git merge-base origin/main HEAD)
+          git diff --name-only "$base" HEAD | npm run -s verify:change-kind >> "$GITHUB_OUTPUT"
+      - if: steps.kind.outputs.docs-only != 'true'
+        run: npm test
+      # A Markdown-only branch runs only the tests its paths reach.
+      - if: steps.kind.outputs.docs-only == 'true'
+        run: npx vitest run --changed origin/main --passWithNoTests
