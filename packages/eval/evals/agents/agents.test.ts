@@ -18,6 +18,10 @@ function repo(): { root: string; first: string; second: string } {
   git(root, 'init', '-q');
   mkdirSync(path.join(root, 'skills/refine'), { recursive: true });
   writeFileSync(path.join(root, 'skills/refine/SKILL.md'), 'skill-v1\n');
+  mkdirSync(path.join(root, 'skills/refine/scripts'), { recursive: true });
+  writeFileSync(path.join(root, 'skills/refine/scripts/home.sh'), 'echo home\n');
+  writeFileSync(path.join(root, 'skills/refine/scripts/phase.sh'), 'echo phase\n');
+  writeFileSync(path.join(root, 'skills/refine/scripts/home.test.ts'), 'not a script\n');
   git(root, 'add', '.');
   git(root, 'commit', '-q', '-m', 'one');
   const first = git(root, 'rev-parse', 'HEAD');
@@ -232,7 +236,10 @@ describe('agent adapters against a fake CLI', () => {
       // ASSERT
       expect(args).not.toContain('Bash(bash:*)');
       expect(args).not.toContain('Bash(git:*)');
-      expect(args).toContain('Bash(bash .claude/skills/refine/scripts/:*)');
+      expect(args).not.toContain('Bash(bash .claude/skills/refine/scripts/:*)');
+      expect(args).toContain('Bash(bash .claude/skills/refine/scripts/home.sh:*)');
+      expect(args).toContain('Bash(bash .claude/skills/refine/scripts/phase.sh:*)');
+      expect(args).not.toContain('home.test.ts');
       expect(args).toContain('Bash(git status:*)');
       expect(args).toMatch(/--disallowedTools \S*Bash\(git push:\*\)\S*Bash\(git config:\*\)/);
     });
@@ -249,7 +256,10 @@ describe('agent adapters against a fake CLI', () => {
       // ASSERT
       expect(args).not.toContain('--allow-tool=shell(bash)');
       expect(args).not.toContain('--allow-tool=shell(git:*)');
-      expect(args).toContain('--allow-tool=shell(bash .github/skills/refine/scripts/:*)');
+      expect(args).not.toContain('--allow-tool=shell(bash .github/skills/refine/scripts/:*)');
+      expect(args).toContain('--allow-tool=shell(bash .github/skills/refine/scripts/home.sh:*)');
+      expect(args).toContain('--allow-tool=shell(bash .github/skills/refine/scripts/phase.sh:*)');
+      expect(args).not.toContain('home.test.ts');
       expect(args).toContain('--allow-tool=shell(git status)');
       expect(args).toContain('--deny-tool=shell(git push)');
       expect(args).toContain('--deny-tool=shell(git config)');

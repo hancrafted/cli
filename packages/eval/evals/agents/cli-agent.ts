@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
 import { withoutGitVariables } from '../core/git-environment.ts';
 import { messageOf, type Agent, type AgentRequest, type Cli, type RunEvidence } from '../core/types.ts';
 import { createWorkspace } from '../core/workspace.ts';
@@ -12,6 +14,19 @@ export interface ArgsContext {
   readonly runId: string;
   readonly root: string;
   readonly model: string | undefined;
+  /** File names of the shell scripts in the installed skill's `scripts/` folder, sorted. */
+  readonly scripts: readonly string[];
+}
+
+/** The skill's own `.sh` scripts as installed in the workspace; tests and helpers beside them are not run by the skill. */
+function installedScripts(root: string, skillDir: string, skill: string): string[] {
+  try {
+    return readdirSync(path.join(root, skillDir, skill, 'scripts'))
+      .filter((name) => name.endsWith('.sh'))
+      .sort();
+  } catch {
+    return [];
+  }
 }
 
 export interface CliSpec {
@@ -50,6 +65,7 @@ async function execute({ spec, options, request, root }: Execution): Promise<Run
     runId: request.runId,
     root,
     model: options.model,
+    scripts: installedScripts(root, spec.skillDir, request.skill),
   };
   const traceArgs = options.tracingScript === undefined ? [] : await spec.traceArgs(options.tracingScript, root);
   const result = await runProcess({

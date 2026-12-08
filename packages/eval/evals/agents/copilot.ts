@@ -8,8 +8,8 @@ const DENIED_COMMANDS = ['git push', 'git config', 'git remote'];
 const WRITABLE_FOLDERS = ['.scratch', 'docs'];
 
 /** The shell is limited to the skill's own scripts, read-only git and a few file commands. */
-const scopedTools = (skill: string): string[] => [
-  `shell(bash .github/skills/${skill}/scripts/:*)`,
+const scopedTools = (skill: string, scripts: readonly string[]): string[] => [
+  ...scripts.map((script) => `shell(bash .github/skills/${skill}/scripts/${script}:*)`),
   ...READ_ONLY_GIT.map((subcommand) => `shell(git ${subcommand})`),
   'shell(ls:*)',
   'shell(mkdir:*)',
@@ -20,7 +20,7 @@ export const copilotSpec: CliSpec = {
   cli: 'copilot',
   binaryName: 'copilot',
   skillDir: '.github/skills',
-  args: ({ skill, message, runId, root, model }) => [
+  args: ({ skill, message, runId, root, model, scripts }) => [
     '-p',
     message,
     '--silent',
@@ -28,7 +28,7 @@ export const copilotSpec: CliSpec = {
     '--trust-folder',
     '--session-id',
     runId,
-    ...scopedTools(skill).map((tool) => `--allow-tool=${tool}`),
+    ...scopedTools(skill, scripts).map((tool) => `--allow-tool=${tool}`),
     ...WRITABLE_FOLDERS.map((folder) => `--allow-tool=write(${path.join(root, folder)}/**)`),
     ...DENIED_COMMANDS.map((command) => `--deny-tool=shell(${command})`),
     ...(model === undefined ? [] : ['--model', model]),

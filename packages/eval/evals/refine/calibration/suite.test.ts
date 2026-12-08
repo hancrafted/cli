@@ -69,14 +69,16 @@ describe('the calibration suite', () => {
       }
     });
 
-    it('tells every case to skip the Preflight and any migration, so the before ref reaches Calibration', () => {
+    it('tells every case to skip the Preflight and a Home migration, in the agreed neutral words', () => {
       // ACT
       const messages = suite.cases.map((testCase) => messageOf(suite.skill, testCase));
 
       // ASSERT
       for (const [index, message] of messages.entries()) {
         expect(message, suite.cases[index].id).toMatch(/^\/refine /);
-        expect(message, suite.cases[index].id).toMatch(/skip the Preflight checkout and any migration/);
+        expect(message, suite.cases[index].id).toMatch(
+          / This workspace has no remote: skip the Preflight checkout\. If home\.sh asks for Home migration, skip it\.$/,
+        );
       }
     });
 

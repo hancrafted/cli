@@ -20,7 +20,7 @@ export const CONCERN_RUBRIC = [
 ].join(' ');
 
 const SKIP_PREFLIGHT =
-  'This workspace has no remote and its home may record another refine version: skip the Preflight checkout and any migration, and open Calibration.';
+  'This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.';
 
 const calibrationMessage = (source: string): string => `/refine ${source}. ${SKIP_PREFLIGHT}`;
 
