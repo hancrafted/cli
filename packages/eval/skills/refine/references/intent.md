@@ -6,10 +6,10 @@ Refine's defaults for the Intent Phase: how the bound skill's messages look and 
 
 ### 1. Skip when the workflow says so
 
-When the Template map's entry for the workflow in `calibration.md` (C2) has **Intent:** `skip`, interview nobody. Write `<session>/intent.md`:
+When the Template map's entry for the workflow in `calibration.md` (C1) has **Intent:** `skip`, interview nobody. Write `<session>/intent.md`:
 
 ```markdown
-Intent skipped: <workflow> (C2).
+Intent skipped: <workflow> (C1).
 
 1. **<Headline 1>.** <Source summary line 1>
 2. **<Headline 2>.** <Source summary line 2>
