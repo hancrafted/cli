@@ -50,8 +50,8 @@ A round has these parts, in order:
 
 - **On**: each question ends with the recommendation line (Question shape).
 - **Off**: no pick appears anywhere, also not after the answer.
-- **Always shown**, whatever the setting: Intent's guess (`➡️ **Guess:**`) and the workflow question in Calibration (C2).
-- **About the person** (Calibration C1, C3–C8): recommend only the saved profile's answer, never a guess.
+- **Always shown**, whatever the setting: Intent's guess (`➡️ **Guess:**`) and the workflow question in Calibration (C1).
+- **About the person** (Calibration C2–C8): recommend only the saved profile's answer, never a guess.
 
 ## Answers
 
@@ -69,7 +69,7 @@ The Refiner answers by number (`Q2: 1`) or in their own words; one reply can ans
 
 ## Classification
 
-Concern routing lives in `concerns:` of `workflow.yml`. Classify each candidate question, silently, into the first `ask` topic of the Refiner's concerns (C1) that fits; several concerns route as the union of their topics. Ask it in that topic's place, in plain words framed by what the user sees when `engineering` is not owned. A question that fits no `ask` topic is decided by you and listed under **Decided without asking**, with its reason. Wording, section order and story IDs are always decided.
+Concern routing lives in `concerns:` of `workflow.yml`. Classify each candidate question, silently, into the first `ask` topic of the Refiner's concerns (C2) that fits; several concerns route as the union of their topics. Ask it in that topic's place, in plain words framed by what the user sees when `engineering` is not owned. A question that fits no `ask` topic is decided by you and listed under **Decided without asking**, with its reason. Wording, section order and story IDs are always decided.
 
 ## Phase heading and close
 

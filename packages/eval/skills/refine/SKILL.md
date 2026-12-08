@@ -77,7 +77,7 @@ Each Phase runs from its Brief and writes its file. Bind it as `workflow.yml` sa
 
 ### 3. Calibration
 
-Write `<session>/calibration.brief.md` (see Briefs), then follow [references/mental-model.md](references/mental-model.md): it asks the concerns (C1) and the workflow (C2) before how to talk.
+Write `<session>/calibration.brief.md` (see Briefs), then follow [references/mental-model.md](references/mental-model.md): it asks the workflow (C1) and the concerns (C2) before how to talk; with a fresh profile it asks C1 and what the profile lacks, and lists the other answers.
 
 _Done when:_ `<session>/calibration.md` exists.
 

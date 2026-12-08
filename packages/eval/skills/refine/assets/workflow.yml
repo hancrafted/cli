@@ -62,7 +62,7 @@ explore:
       #   space: ABC
       #   use_for: product documentation
 
-# Who decides what, by the concerns the Refiner owns in the Session (C1 offers these keys).
+# Who decides what, by the concerns the Refiner owns in the Session (C2 offers these keys).
 # Topics under `ask` are put to the Refiner; several concerns route as the union of their topics.
 # Every other topic is decided by the agent, listed with a reason, and the Refiner can reclaim any.
 # A question is classified into the first `ask` topic that fits; one that fits none is decided.

@@ -6,7 +6,7 @@ stale_after: 2027-06-08
 # Template map
 
 <!-- Seed. Project setup copies this file to `docs/agents/skill-home/refine/TEMPLATE-MAP.md` and fills it for the project. Owned by the Maintainer.
-Calibration offers the Workflows (C2); Intent asks the ticket type among the Ticket types whose `Serves:` lists that workflow; Spec drafts from the ticket type's Template. `bash scripts/serves.sh` checks the pair.
+Calibration offers the Workflows (C1); Intent asks the ticket type among the Ticket types whose `Serves:` lists that workflow; Spec drafts from the ticket type's Template. `bash scripts/serves.sh` checks the pair.
 A Template (`SPEC.md`, `BUG.md`) gives basic guidance per section; this map holds what only this project knows.
 
 Workflows: one H3 per kind of work, with these fields in order:
