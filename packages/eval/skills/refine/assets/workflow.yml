@@ -21,6 +21,8 @@ phases:
     # override: overrides/explore.md
   spec:
     reference: spec
+  evolve:
+    reference: evolve
 
 # Model per tier. Every subagent dispatch names its tier's model explicitly:
 # exploration -> light, web research -> mid, review -> top.

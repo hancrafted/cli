@@ -19,7 +19,7 @@ Breaking: `roles:` in `workflow.yml` becomes `concerns:` (Home migration renames
 
 ### Changed
 
-- Explore defaults to `/grilling`, and the glossary and decision records are read only in Explore and Spec (#151).
+- Explore defaults to `/grilling`, and Explore and Spec read the glossary and decision records only when `workflow.yml` names them, and never propose changes to them (#151).
 - Every intent line starts with a bolded headline, and Explore and Spec questions carry a Relevant Intent line with headlines; the question shape shows one filled example (#152).
 - C1 asks the workflow and C2 the concerns; a fresh saved profile turns Calibration into a listed review that asks only C1 and what the profile lacks (#153, #155).
 - The save-calibration question leaves Spec and the Learn step defers to Evolve; the human gate for saving moves to Evolve.

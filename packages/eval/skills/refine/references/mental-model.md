@@ -1,6 +1,6 @@
 # Mental model: Calibration
 
-The Calibration Phase. It asks the Refiner's concerns and the workflow, then how to talk with them, and writes the Calibration profile. The profile changes wording, never decisions: a stored profile raises agreement sycophancy (Jain et al., CHI '26, arXiv 2509.12517), and novice help gets in experts' way (expertise reversal, Kalyuga 2003; decision record 0006).
+The Calibration Phase. It asks the workflow and the Refiner's concerns, then how to talk with them, and writes the Calibration profile. The profile changes wording, never decisions: a stored profile raises agreement sycophancy (Jain et al., CHI '26, arXiv 2509.12517), and novice help gets in experts' way (expertise reversal, Kalyuga 2003; decision record 0006).
 
 ## Steps
 
@@ -8,7 +8,7 @@ The Calibration Phase. It asks the Refiner's concerns and the workflow, then how
 
 Open with `## Phase 1 · Calibration` (grilling format, Phase heading and close), one sentence on what Calibration fits to the Refiner and the Source, and "Nothing reaches the tracker until you approve a preview." Summarise the Source in 3 lines, a foreign title quoted with its translation in brackets.
 
-Read the default profile the Brief names (`local/calibration.md` in the home). When it exists and its `stale_after` is in the future, it is fresh: round 1 asks C1 and any question the profile lacks, and lists every other answer as `C<n> <question> → <answer>`, with values ("C2 Which concerns do you own in this Session? → Product + Engineering"). Answering the round accepts the list; `C<n>: <answer>` reopens one. A stale profile is reviewed in full, every question asked with its answer as the recommendation, never used as is.
+Read the default profile the Brief names (`local/calibration.md` in the home). When it exists and its `stale_after` is in the future, it is fresh: round 1 asks C1 and any question the profile lacks, and lists every other answer as `C<n> <question> → <answer>`, with values ("C2 Which concerns do you own in this Session? → Product + Engineering"). Map a saved answer by its label, not its number: a profile from before 0.4.0 numbers Concerns C1. Answering the round accepts the list; `C<n>: <answer>` reopens one. A stale profile is reviewed in full, every question asked with its answer as the recommendation, never used as is.
 
 _Done when:_ the opening and the Source summary are shown.
 
@@ -26,7 +26,7 @@ _Done when:_ C1 to C3 are answered (or listed from a fresh profile).
 
 ### 3. Ask how to talk
 
-One round:
+With a fresh profile, skip this round unless C4–C8 are missing; step 1's list covers them. Otherwise one round:
 
 1. **C4 Reading style**: offer 3 or 4 styles derived from C1 to C3, the best fit first, and "Other: describe your own" last. A style names length, order and form: "Inverted pyramid: the answer first, detail after", "Short bullets with code paths", "Plain words, one example per option", "Step by step, each with its reason". Ask nothing about time.
 2. **C5 Disagreement**: when I think you are wrong, push back until settled, or flag it once and move on.
@@ -36,7 +36,7 @@ One round:
 
 Ask no question about the goal (Intent's job), domain expertise or learning style (no evidence for it: Pashler et al. 2008).
 
-_Done when:_ C4 to C6 are answered and C7 and C8 are answered or skipped.
+_Done when:_ C4 to C6 are answered, or listed from a fresh profile, and C7 and C8 are answered or skipped.
 
 ### 4. Write the Calibration profile
 
