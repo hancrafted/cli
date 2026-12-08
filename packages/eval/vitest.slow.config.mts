@@ -5,7 +5,20 @@ import { configDefaults, defineConfig } from 'vitest/config';
 const TRIGGERS = [
   'package-lock.json',
   'package.json',
-  'skills/**',
+  // Every SKILL.md and the skills config: read by the frontmatter and frame checks.
+  'skills/*/SKILL.md',
+  'skills/**/markdown-harness.config.yaml',
+  // Scripts the tests spawn or load at run time, outside Vitest's import graph.
+  'skills/claude-project-context/scripts/**',
+  'skills/drive/scripts/**',
+  'skills/learnings/scripts/**',
+  'skills/refine/scripts/**',
+  // Markdown the drive settings test scans.
+  'skills/drive/**/*.md',
+  // Pages, fixtures, dynamically loaded checks and frozen eval inputs to-review reads from disk.
+  'skills/to-review/assets/**',
+  'skills/to-review/scripts/**',
+  'skills/to-review/evals/**',
   'docs/agents/skill-home/learnings/**',
   'tests/skills-frontmatter/**',
   'eslint.config.mjs',
