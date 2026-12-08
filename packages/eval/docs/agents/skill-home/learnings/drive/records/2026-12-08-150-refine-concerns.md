@@ -2,7 +2,8 @@
 type: record
 workflow: 150-refine-concerns
 date: 2026-12-08
-fortify: pending
+fortify: skipped
+skip-reason: 'Skip (recommended): clean run; the four new failure modes stay proposed until a later run repeats them.'
 ---
 
 # 150-refine-concerns
