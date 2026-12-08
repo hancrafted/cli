@@ -107,7 +107,7 @@ describe('success cases', () => {
   describe('DRIVE_FOLDER', () => {
     it('is the folder that holds the project config', () => {
       // ARRANGE
-      const expected = 'docs/drive';
+      const expected = 'docs/agents/skill-home/drive';
       // ACT
       const folder = DRIVE_FOLDER;
       // ASSERT
@@ -145,17 +145,17 @@ describe('failure cases', () => {
         'worktree.install must be a list of shell commands',
         'worktree.dir must be a non-empty string',
         "unknown worktree key 'instal'; expected dir, baseBranch, remote, invoke, install, preflight, lock, beforeMerge, beforeRemove, afterMerge, afterRemove",
-        'docs/drive/project.yml must be a mapping',
+        'docs/agents/skill-home/drive/project.yml must be a mapping',
         expect.stringContaining('not valid YAML'),
         'parallel.default must be a whole number of at least 1',
         "unknown parallel key 'cap'; expected default, harnessCap",
         'decisionDocs must be a list of paths',
-        'models in docs/drive/project.yml must be a mapping of provider to tiers',
+        'models in docs/agents/skill-home/drive/project.yml must be a mapping of provider to tiers',
         'models.claude.top must be a non-empty string',
         "unknown tier 'low' in models.claude; expected mid, top",
         'grill.format must be a non-empty path',
         "unknown grill key 'style'; expected format",
-        'grill in docs/drive/project.yml must be a mapping',
+        'grill in docs/agents/skill-home/drive/project.yml must be a mapping',
       ]);
     });
   });

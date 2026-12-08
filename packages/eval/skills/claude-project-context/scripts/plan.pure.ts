@@ -1,9 +1,12 @@
 import path from 'node:path';
 import { parse, stringify } from 'yaml';
 
-export const CONFIG_PATH = 'docs/claude-project-context/config.yml';
-export const README_PATH = 'docs/claude-project-context/README.md';
-export const GITIGNORE_LINE = 'docs/claude-project-context/*/';
+export const OLD_HOME_PATH = 'docs/claude-project-context';
+export const HOME_PATH = 'docs/agents/skill-home/claude-project-context';
+export const CONFIG_PATH = `${HOME_PATH}/config.yml`;
+export const CONTRACT_PATH = `${HOME_PATH}/AGENTS.md`;
+export const GITIGNORE_LINE = `${HOME_PATH}/*/`;
+const OLD_GITIGNORE_LINE = `${OLD_HOME_PATH}/*/`;
 
 export const DEFAULT_CANDIDATES: string[] = [
   'docs/**/*.md',
@@ -68,7 +71,7 @@ export function parseConfig(text: string): Config {
 
 export const renderConfig = (files: string[]): string => stringify({ files, candidates: DEFAULT_CANDIDATES });
 
-const README_BODY = `# Claude project context
+const CONTRACT_BODY = `# Claude project context
 
 The skill home of \`/claude-project-context\`: the project's list of documents uploaded to the Claude Desktop project, written by its setup. Read this file, not the skill, to use the home.
 
@@ -93,22 +96,29 @@ The skill home of \`/claude-project-context\`: the project's list of documents u
 \`generated.by\` is the version of the skill that last ran setup here; a newer skill migrates this home when it differs.
 `;
 
-export const renderReadme = (version: string, today: string): string =>
+export const renderContract = (version: string, today: string): string =>
   `---
-type: readme
+type: agents
 generated:
   by: claude-project-context@${version}
   at: ${today}
 ---
 
-${README_BODY}`;
+${CONTRACT_BODY}`;
 
-export function readmeWriter(text: string): string | null {
+export function contractWriter(text: string): string | null {
   return /^\s+by: claude-project-context@(\S+)/m.exec(text)?.[1] ?? null;
 }
 
 export function addGitignoreLine(existing: string): string {
-  if (existing.split('\n').some((line) => line.trim() === GITIGNORE_LINE)) return existing;
+  const lines = existing.split('\n');
+  if (lines.some((line) => line.trim() === OLD_GITIGNORE_LINE)) {
+    const moved = lines.map((line) => (line.trim() === OLD_GITIGNORE_LINE ? GITIGNORE_LINE : line));
+    return moved
+      .filter((line, at) => line.trim() !== GITIGNORE_LINE || moved.findIndex((l) => l.trim() === line.trim()) === at)
+      .join('\n');
+  }
+  if (lines.some((line) => line.trim() === GITIGNORE_LINE)) return existing;
   const separator = existing === '' || existing.endsWith('\n') ? '' : '\n';
   return `${existing}${separator}${GITIGNORE_LINE}\n`;
 }
@@ -161,7 +171,7 @@ function skillMarkdown(touched: string[], atRef: string[]): string[] {
 
 const matchesAny = (file: string, globs: string[]) => globs.some((glob) => path.matchesGlob(file, glob));
 
-const HOME_FILES = [CONFIG_PATH, README_PATH];
+const HOME_FILES = [CONFIG_PATH, CONTRACT_PATH];
 const underDotFolder = (file: string) => file.startsWith('.agents/') || file.startsWith('.claude/');
 
 function finish(files: string[], keep: (file: string) => boolean): string[] {

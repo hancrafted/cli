@@ -3,7 +3,7 @@ import { readModels, type ModelsConfig } from './models.pure.ts';
 import { GRILL_KEYS, PARALLEL_KEYS, WORKTREE_KEYS } from './settings.pure.ts';
 import { isRecord, isText } from './yaml.pure.ts';
 
-export const CONFIG_PATH = 'docs/drive/project.yml';
+export const CONFIG_PATH = 'docs/agents/skill-home/drive/project.yml';
 export const DRIVE_FOLDER = CONFIG_PATH.slice(0, CONFIG_PATH.lastIndexOf('/'));
 
 export interface WorktreeConfig {

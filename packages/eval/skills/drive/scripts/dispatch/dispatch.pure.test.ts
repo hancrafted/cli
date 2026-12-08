@@ -31,9 +31,9 @@ describe('success cases', () => {
       ['skills/drive/scripts/drive.ts', 'skills/drive/scripts/drive.ts', true],
       ['skills/drive/scripts/dispatch*.ts', 'skills/drive/scripts/dispatch.pure.ts', true],
       ['skills/drive/**', 'skills/drive/scripts/x.ts', true],
-      ['docs/drive/learnings/**', 'docs/drive/learnings/records/a.md', true],
+      ['docs/agents/skill-home/drive/learnings/**', 'docs/agents/skill-home/drive/learnings/records/a.md', true],
       ['skills/drive/scripts/learnings*.ts', 'skills/drive/scripts/drive.ts', false],
-      ['docs/drive/learnings/**', 'docs/drive/learnings.md', false],
+      ['docs/agents/skill-home/drive/learnings/**', 'docs/agents/skill-home/drive/learnings.md', false],
       ['skills/drive/references/**', 'skills/drive/SKILL.md', false],
       ['skills/drive/scripts/setup*.ts', 'skills/drive/scripts/setup.pure.ts', true],
     ])('%s vs %s is %s', (a, b, expected) => {

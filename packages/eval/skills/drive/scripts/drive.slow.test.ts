@@ -49,8 +49,8 @@ function fixture(lock = LOCK) {
   git(root, 'clone', '-q', origin, main);
   git(main, 'config', 'user.name', 't');
   git(main, 'config', 'user.email', 't@t');
-  mkdirSync(path.join(main, 'docs', 'drive'), { recursive: true });
-  writeFileSync(path.join(main, 'docs', 'drive', 'project.yml'), CONFIG(lock));
+  mkdirSync(path.join(main, 'docs', 'agents', 'skill-home', 'drive'), { recursive: true });
+  writeFileSync(path.join(main, 'docs', 'agents', 'skill-home', 'drive', 'project.yml'), CONFIG(lock));
   writeFileSync(path.join(main, '.gitignore'), '.trees\ninstalled\nbefore.txt\nafter.txt\nmerged.txt\n');
   writeFileSync(path.join(main, 'a.txt'), 'a');
   git(main, 'add', '.');
@@ -290,7 +290,7 @@ describe('success cases', () => {
     it('warns that merges are not serialized when the config has no lock', () => {
       // ARRANGE
       const { main } = fixture();
-      const config = path.join(main, 'docs', 'drive', 'project.yml');
+      const config = path.join(main, 'docs', 'agents', 'skill-home', 'drive', 'project.yml');
       writeFileSync(config, readFileSync(config, 'utf8').replace(/ {2}lock: .*\n?/, ''));
       git(main, 'commit', '-qam', 'no lock');
       git(main, 'push', '-q', 'origin', 'main');
@@ -435,7 +435,7 @@ describe('failure cases', () => {
     it('reports a failing preflight, exits non-zero and leaves the worktree in place', () => {
       // ARRANGE
       const { main, trees } = fixture();
-      const config = path.join(main, 'docs', 'drive', 'project.yml');
+      const config = path.join(main, 'docs', 'agents', 'skill-home', 'drive', 'project.yml');
       writeFileSync(config, readFileSync(config, 'utf8').replace(/ {2}preflight: .*/, '  preflight: exit 4'));
       git(main, 'commit', '-qam', 'failing preflight');
       git(main, 'push', '-q', 'origin', 'main');
@@ -460,7 +460,7 @@ describe('failure cases', () => {
     it('stops a finish when a beforeRemove hook fails, leaving the worktree', () => {
       // ARRANGE
       const { main } = fixture();
-      const config = path.join(main, 'docs', 'drive', 'project.yml');
+      const config = path.join(main, 'docs', 'agents', 'skill-home', 'drive', 'project.yml');
       writeFileSync(config, readFileSync(config, 'utf8').replace(/beforeRemove: .*/, 'beforeRemove: ["exit 3"]'));
       git(main, 'commit', '-qam', 'failing hook');
       git(main, 'push', '-q', 'origin', 'main');
@@ -476,7 +476,7 @@ describe('failure cases', () => {
     it('runs beforeMerge in the Task worktree and merges when it passes', () => {
       // ARRANGE
       const { main } = fixture();
-      const config = path.join(main, 'docs', 'drive', 'project.yml');
+      const config = path.join(main, 'docs', 'agents', 'skill-home', 'drive', 'project.yml');
       writeFileSync(
         config,
         readFileSync(config, 'utf8').replace(
@@ -499,7 +499,7 @@ describe('failure cases', () => {
     it('leaves the Task branch unmerged and the worktree in place when a beforeMerge hook fails', () => {
       // ARRANGE
       const { main } = fixture();
-      const config = path.join(main, 'docs', 'drive', 'project.yml');
+      const config = path.join(main, 'docs', 'agents', 'skill-home', 'drive', 'project.yml');
       writeFileSync(
         config,
         readFileSync(config, 'utf8').replace('  beforeRemove', '  beforeMerge: ["exit 3"]\n  beforeRemove'),

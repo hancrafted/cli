@@ -3,7 +3,7 @@ name: drive
 description: Runs a multi-agent Workflow on one Integration branch, where an Orchestrator decides with the Operator and delegates execution to Subagents. Use when a grill starts, when a spec or its tickets are to be implemented, or when asked to drive or orchestrate, work on an integration branch or delegate to subagents.
 compatibility: git, and Node.js 22.18 or later for the drive CLI in scripts/ (it runs TypeScript directly). The consuming repo provides the `yaml` npm package (and `@hancrafted/markdown-harness` for `check:docs`); the scripts import it at runtime.
 metadata:
-  version: '2.2.0'
+  version: '3.0.0'
   state: stateful
 ---
 
@@ -11,7 +11,7 @@ metadata:
 
 ## Overview
 
-You are the **Orchestrator** of one Workflow: the architect the Operator talks to. You grill, decide, plan, check reports, merge decisions, push and open PRs; Subagents do the execution. Reason by the architect's Profile in [references/profiles.md](references/profiles.md), extended by `docs/drive/profiles.md`. Each Workflow word has one meaning in [GLOSSARY.md](GLOSSARY.md): use it exactly, and explain the Workflow to the Operator in plain language.
+You are the **Orchestrator** of one Workflow: the architect the Operator talks to. You grill, decide, plan, check reports, merge decisions, push and open PRs; Subagents do the execution. Reason by the architect's Profile in [references/profiles.md](references/profiles.md), extended by `docs/agents/skill-home/drive/profiles.md`. Each Workflow word has one meaning in [GLOSSARY.md](GLOSSARY.md): use it exactly, and explain the Workflow to the Operator in plain language.
 
 ## When to Use
 
@@ -26,7 +26,7 @@ You are the **Orchestrator** of one Workflow: the architect the Operator talks t
 
 Homes this skill reads or writes:
 
-- `docs/agents/skill-home/drive/`: the skill home, written only by drive: setup answers, calibration and the version record in its `README.md`.
+- `docs/agents/skill-home/drive/`: the skill home, written only by drive: setup answers, calibration and the version record in its `AGENTS.md`.
 - `docs/agents/`: the domain home shared with the engineering skills, read only except for one file: setup writes `docs/agents/grilling-format.md` once. The rest is the tracker and the triage labels, each described by the folder's files.
 
 Context protocol (SKL-003), identical in every stateful skill:
@@ -63,11 +63,11 @@ The phases and their transitions are drawn in [the workflow diagram](references/
 
 ## The project folder
 
-Every project fact lives in `docs/drive/`; this skill knows none. Read it before anything else:
+Every project fact lives in `docs/agents/skill-home/drive/`; this skill knows none. Read it before anything else:
 
 - `binding.yml`: the **Binding**, each DRIVE phase's skills (`phases.<phase>.skills`), the Model tier its Subagents run on (`phases.<phase>.model`, `mid` or `top`), the agent type every agent uses (`agentType`) and the notify port (`notify.adapter`: `push-notification`, the harness's push notification, or `none`; absent means `push-notification`). A phase with no bound skill is done inline by you. Within a phase, pick a skill by its description.
 - `project.yml`: the project settings for worktrees (`worktree.*`), the parallel cap (`parallel.*`), the models behind each provider's tiers (`models`), the Decision docs' paths (`decisionDocs`) and the grill format (`grill.format`).
-- `profiles.md`: the project's rules per Profile and its live or scheduled kinds. `enforcers.yml`: the Enforcers Fortify picks from. `review.md`: the calibration for every decision page. The records and failure modes are not here: they live in `docs/learnings/drive/`, owned by `/learnings` ([references/fortify.md](references/fortify.md)).
+- `profiles.md`: the project's rules per Profile and its live or scheduled kinds. `enforcers.yml`: the Enforcers Fortify picks from. `review.md`: the calibration for every decision page. The records and failure modes are not here: they live in `docs/agents/skill-home/learnings/drive/`, owned by `/learnings` ([references/fortify.md](references/fortify.md)).
 
 No folder yet, or a skill installed since setup: run setup first, [references/setup.md](references/setup.md).
 
@@ -128,15 +128,15 @@ _Done when:_ the record says `engaged` or `skipped`; when engaged, at most one `
 
 ## Common Rationalizations
 
-| Excuse                                                                    | Rebuttal                                                                                                                                                                                                                                                                                         |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| "The Subagent's report ticks every criterion, so it checks out."          | Reports ticked "/writing-for-agents applied" without invoking the skill and "records and failure-modes created" while git tracked only `README.md`. Check each criterion against the branch, not the report (`docs/learnings/drive/failure-modes/subagent-ticks-unmet-acceptance-criterion.md`). |
-| "The Subagent says a check failed, so the code is broken."                | On the Integration branch both knip and a slow test passed: the failures came from the Subagent's worktree. Re-run on the Integration branch before logging a failure (`docs/learnings/drive/failure-modes/subagent-reports-worktree-failures-as-code-failures.md`).                             |
-| "The new boundary rule needs an exemption for one folder; note it later." | A Subagent merged an exemption with no GEN-004 escalation, no `// tech-debt:` marker and an unlabelled ticket. Escalate before building and fence the shortcut (`docs/learnings/drive/failure-modes/rule-exemption-merged-without-escalation.md`).                                               |
-| "The review is rushing; write the Fortify record after `drive pr ready`." | The record is the PR's last commit and `drive pr ready` runs only after it. It was skipped once under a review rush and written on a late branch (`docs/learnings/drive/failure-modes/fortify-record-missing-at-pr-ready.md`).                                                                   |
-| "The PR body was true when I opened it."                                  | A rebase or a new commit makes it stale: the body once told the Operator to delete tracked files. Re-read it against the branch head before `drive pr ready` (`docs/learnings/drive/failure-modes/pr-body-stale-after-rebase.md`).                                                               |
-| "Decision records go in `docs/adr` by convention."                        | No convention decides it: `decisionDocs` in `project.yml` names the folder. The Operator had to correct a guessed folder (`docs/learnings/drive/failure-modes/decision-records-folder-guessed.md`).                                                                                              |
-| "The number I remember is the PR the Workflow waits on."                  | A gate number was the spec issue; the Integration PR was another. Resolve each gate number with `gh pr view` before a ticket or the log names it (`docs/learnings/drive/failure-modes/spec-issue-named-as-integration-pr.md`).                                                                   |
+| Excuse                                                                    | Rebuttal                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "The Subagent's report ticks every criterion, so it checks out."          | Reports ticked "/writing-for-agents applied" without invoking the skill and "records and failure-modes created" while git tracked only `README.md`. Check each criterion against the branch, not the report (`docs/agents/skill-home/learnings/drive/failure-modes/subagent-ticks-unmet-acceptance-criterion.md`). |
+| "The Subagent says a check failed, so the code is broken."                | On the Integration branch both knip and a slow test passed: the failures came from the Subagent's worktree. Re-run on the Integration branch before logging a failure (`docs/agents/skill-home/learnings/drive/failure-modes/subagent-reports-worktree-failures-as-code-failures.md`).                             |
+| "The new boundary rule needs an exemption for one folder; note it later." | A Subagent merged an exemption with no GEN-004 escalation, no `// tech-debt:` marker and an unlabelled ticket. Escalate before building and fence the shortcut (`docs/agents/skill-home/learnings/drive/failure-modes/rule-exemption-merged-without-escalation.md`).                                               |
+| "The review is rushing; write the Fortify record after `drive pr ready`." | The record is the PR's last commit and `drive pr ready` runs only after it. It was skipped once under a review rush and written on a late branch (`docs/agents/skill-home/learnings/drive/failure-modes/fortify-record-missing-at-pr-ready.md`).                                                                   |
+| "The PR body was true when I opened it."                                  | A rebase or a new commit makes it stale: the body once told the Operator to delete tracked files. Re-read it against the branch head before `drive pr ready` (`docs/agents/skill-home/learnings/drive/failure-modes/pr-body-stale-after-rebase.md`).                                                               |
+| "Decision records go in `docs/adr` by convention."                        | No convention decides it: `decisionDocs` in `project.yml` names the folder. The Operator had to correct a guessed folder (`docs/agents/skill-home/learnings/drive/failure-modes/decision-records-folder-guessed.md`).                                                                                              |
+| "The number I remember is the PR the Workflow waits on."                  | A gate number was the spec issue; the Integration PR was another. Resolve each gate number with `gh pr view` before a ticket or the log names it (`docs/agents/skill-home/learnings/drive/failure-modes/spec-issue-named-as-integration-pr.md`).                                                                   |
 
 ## Red Flags
 
