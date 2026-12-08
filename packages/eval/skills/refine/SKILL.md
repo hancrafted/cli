@@ -3,7 +3,7 @@ name: refine
 description: Turns a rough idea or a tracker ticket into a developer-ready, reviewed spec.md that the Refiner owns decision by decision, through calibration, intent, explore and spec phases bound to vanilla skills and the project's ticket Template. Use when a product manager or tech lead refines a ticket or idea, runs /refine, or when a repo needs refine set up.
 compatibility: git and bash for Sessions and User setup; Node.js 22.18 or later only for Project setup, which a Maintainer runs.
 metadata:
-  version: '0.1.0'
+  version: '0.1.1'
   state: stateful
 ---
 

@@ -36,6 +36,30 @@ trim() {
   printf '%s' "$text"
 }
 
+is_content() {
+  local text
+  text=$(trim "$1")
+  [ -n "$text" ] || return 1
+  text=${text//[[:space:]]/}
+  case $text in
+    ???*)
+      case $text in
+        *[!-]*) ;;
+        *) return 1 ;;
+      esac
+      case $text in
+        *[!*]*) ;;
+        *) return 1 ;;
+      esac
+      case $text in
+        *[!_]*) ;;
+        *) return 1 ;;
+      esac
+      ;;
+  esac
+  return 0
+}
+
 heading_title() {
   local text=$1
   text=${text#"${text%%[!#]*}"}
@@ -89,9 +113,7 @@ section_is_filled() {
       esac
     fi
     if [ "$inside" = 1 ]; then
-      case $visible in
-        *[![:space:]]*) return 0 ;;
-      esac
+      is_content "$visible" && return 0
     fi
   done < "$spec"
   return 1
@@ -116,16 +138,14 @@ item_is_filled() {
     [ "$inside" = 1 ] || continue
     if [ "$found" = 1 ]; then
       case $visible in
-        [[:space:]]*[![:space:]]*) return 0 ;;
-        *) return 1 ;;
+        [[:space:]]*[![:space:]]*) is_content "$visible" && return 0 ;;
       esac
+      return 1
     fi
     case $visible in
       "- **$label:**"*)
         rest=${visible#"- **$label:**"}
-        case $rest in
-          *[![:space:]]*) return 0 ;;
-        esac
+        is_content "$rest" && return 0
         found=1
         ;;
     esac
