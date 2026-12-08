@@ -52,7 +52,10 @@ export interface Store {
 
 export const FAILURE_MODES_FOLDER = 'failure-modes';
 export const RECORDS_FOLDER = 'records';
-export const LEARNINGS_HOME = 'docs/learnings';
+export const LEARNINGS_HOME = 'docs/agents/skill-home/learnings';
+export const LEGACY_LEARNINGS_HOME = 'docs/learnings';
+export const CONTRACT_FILE = 'AGENTS.md';
+export const LEGACY_CONTRACT_FILE = 'README.md';
 export const storeOf = (skill: string): string => `${LEARNINGS_HOME}/${skill}`;
 export const legacyLearningsFileOf = (skill: string): string => `docs/${skill}/learnings.md`;
 const BULLET_LABELS = ['**Evidence:**', '**Correction:**', '**Regressed:**'] as const;

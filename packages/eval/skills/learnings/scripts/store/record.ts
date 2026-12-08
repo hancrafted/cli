@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { FAILURE_MODES_FOLDER, LEARNINGS_HOME, RECORDS_FOLDER, storeOf } from './learnings.pure.ts';
+import { CONTRACT_FILE, FAILURE_MODES_FOLDER, LEARNINGS_HOME, RECORDS_FOLDER, storeOf } from './learnings.pure.ts';
 import { type Context, type Report } from './report.pure.ts';
 import {
   addBullet,
@@ -55,7 +55,7 @@ export function recordRun(context: Context): Report {
   const problem = createFailureMode(context, date);
   if (problem !== null) return problem;
   const file = appendToRecord(context, date);
-  const readme = path.join(context.root, LEARNINGS_HOME, 'README.md');
+  const readme = path.join(context.root, LEARNINGS_HOME, CONTRACT_FILE);
   settleReadme(readme, date);
   return { output: `✔ recorded ${file}`, exit: 0 };
 }

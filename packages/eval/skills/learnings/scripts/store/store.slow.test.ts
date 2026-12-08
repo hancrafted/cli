@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -118,7 +118,7 @@ const violationsOf = (report: CheckReport): string[] =>
     ),
   );
 
-const STORE = 'docs/learnings/drive';
+const STORE = 'docs/agents/skill-home/learnings/drive';
 const SKILL = 'drive';
 const TODAY = '2026-11-20';
 const NO_GH = (): Outcome => ({ status: 1, stdout: '', stderr: 'gh must not run' });
@@ -181,7 +181,7 @@ describe('success cases', () => {
       // ARRANGE
       const old =
         '---\ntype: readme\ngenerated:\n  by: learnings@0.0.1\n  at: 2026-01-02\n---\n\n# Learnings\n\n## Off\n\n- other\n';
-      const root = repo({ 'docs/learnings/README.md': old });
+      const root = repo({ 'docs/agents/skill-home/learnings/AGENTS.md': old });
       const flags = [
         'record',
         '--skill',
@@ -199,9 +199,45 @@ describe('success cases', () => {
       ];
       // ACT
       runLearnings(root, flags);
-      const migrated = readFileSync(path.join(root, 'docs/learnings/README.md'), 'utf8');
+      const migrated = readFileSync(path.join(root, 'docs/agents/skill-home/learnings/AGENTS.md'), 'utf8');
       // ASSERT
-      expect(migrated).toBe(old.replace('learnings@0.0.1', 'learnings@0.3.0').replace('2026-01-02', TODAY));
+      expect(migrated).toBe(old.replace('learnings@0.0.1', 'learnings@0.4.0').replace('2026-01-02', TODAY));
+    });
+  });
+
+  describe('home move', () => {
+    it('moves a legacy docs/learnings home to the skill home with AGENTS.md, keeping its Off list, and is idempotent', () => {
+      // ARRANGE
+      const old =
+        '---\ntype: readme\ngenerated:\n  by: learnings@0.3.0\n  at: 2026-01-02\n---\n\n# Learnings\n\n## Off\n\n- other\n';
+      const root = repo({
+        'docs/learnings/README.md': old,
+        [`docs/learnings/drive/failure-modes/${FIXED}.md`]: failureMode(FIXED_TITLE, ['status: proposed']),
+      });
+      const flags = [
+        'record',
+        '--skill',
+        SKILL,
+        '--topic',
+        'sweep',
+        '--failure',
+        'new-mode',
+        '--title',
+        'New mode',
+        '--enforcer',
+        'review: x',
+        '--evidence',
+        'e',
+      ];
+      // ACT
+      runLearnings(root, flags);
+      runLearnings(root, flags);
+      const agents = readFileSync(path.join(root, 'docs/agents/skill-home/learnings/AGENTS.md'), 'utf8');
+      // ASSERT
+      expect(agents).toBe(old.replace('learnings@0.3.0', 'learnings@0.4.0').replace('2026-01-02', TODAY));
+      expect(existsSync(path.join(root, 'docs/learnings'))).toBe(false);
+      expect(existsSync(path.join(root, `${STORE}/failure-modes/${FIXED}.md`))).toBe(true);
+      expect(existsSync(path.join(root, `${STORE}/failure-modes/new-mode.md`))).toBe(true);
     });
   });
 
@@ -373,7 +409,7 @@ describe('edge cases', () => {
         '--evidence',
         'e',
       ];
-      const readme = path.join(root, 'docs/learnings/README.md');
+      const readme = path.join(root, 'docs/agents/skill-home/learnings/AGENTS.md');
       // ACT
       runLearnings(root, flags);
       const written = readFileSync(readme, 'utf8');
@@ -385,7 +421,7 @@ describe('edge cases', () => {
         '---',
         'type: readme',
         'generated:',
-        '  by: learnings@0.3.0',
+        '  by: learnings@0.4.0',
         `  at: ${TODAY}`,
         '---',
       ]);
