@@ -9,3 +9,5 @@ skills/to-review/evals/workspace/
 .scratch/
 .references
 docs/agents/skill-home/refine/local/
+
+.venv/
