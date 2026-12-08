@@ -69,7 +69,7 @@ _Done when:_ `docs/agents/skill-home/refine/local/` exists and `git check-ignore
 
 ## Home migration
 
-Run it at the start of a Session when `home.sh` prints `State: move` (a refine 0.2.0 home at `docs/refine/`) or `State: migrate` (`generated.by` differs from this skill's version). On `State: conflict`, ask the Maintainer which home holds the current values and stop. Every value the Maintainer wrote stays byte-identical; only paths, file locations and missing keys change.
+Run it at the start of a Session when `home.sh` prints `State: move` (a refine 0.2.0 home at `docs/refine/`) or `State: migrate` (`generated.by` differs from this skill's version). On `State: conflict` (both `docs/refine/` and the new home exist), ask the Maintainer which home holds the current values, have them merge by hand and stop; nothing moves. Every value the Maintainer wrote stays byte-identical; only paths, file locations and missing keys change.
 
 ### 1. List the changes and ask
 
@@ -84,7 +84,7 @@ For `State: move` only:
 1. `mkdir -p docs/agents/skill-home && git mv docs/refine docs/agents/skill-home/refine` (an untracked `local/` moves with the folder).
 2. `git mv` the contract `README.md` to `AGENTS.md`, and a project `grilling-format.md` to `overrides/grilling-format.md`; set `grilling_format: overrides/grilling-format.md`.
 3. Rewrite each path into the old home as the same file's home-relative path: `docs/refine/overrides/explore.md` becomes `overrides/explore.md`, in `workflow.yml`, the Template map and every Override.
-4. Replace a Phase's `override: references/teaching.md` with one top-level `teaching: [correct-me, principles]`.
+4. For a Phase's `override: references/teaching.md`, show the line and the proposed replacement, one top-level `teaching: [correct-me, principles]`, in step 1's list; replace it only on the Maintainer's yes. On no, leave it: `paths.sh` reports it, and the Maintainer resolves it before the next Session.
 5. Replace `docs/refine/local/` in `.gitignore` with `docs/agents/skill-home/refine/local/`.
 
 _Done when:_ `docs/refine/` is gone, `git status` shows renames into the home, and `.gitignore` names the new `local/`.

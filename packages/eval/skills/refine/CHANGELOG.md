@@ -19,14 +19,14 @@ Breaking: the home moves and its contract is renamed; Home migration moves a 0.2
 - Template map sections Workflows (signals, Intent, extra Must-haves) and Ticket types (Template path, issue type, parent rule, `Serves:`); `scripts/serves.sh` rejects a ticket type that does not serve the workflow.
 - Teaching parts `tips`, `correct-me` and `principles`, selected by `teaching:` in `workflow.yml`; `tips` is the `💡 /btw` line, skipped when the harness has no side-question command.
 - `language: { artifacts: <code> }` in `workflow.yml` for `spec.md`, the ticket and the Session files Spec copies from; rounds use the Session language Calibration infers; a foreign Source is quoted with a bracketed translation.
-- `scripts/home.sh` prints the home's state (setup, move, migrate, conflict, user-setup, move-local, ready); `scripts/paths.sh` checks that every `workflow.yml` path resolves relative to the home and that no home file points into an installed skill.
+- `scripts/home.sh` prints the home's state (setup, move, migrate, conflict, user-setup, move-local, ready); `scripts/paths.sh` checks that every `workflow.yml` path resolves relative to the home and inside its `overrides/`, and that no home file points into an installed skill.
 
 ### Changed
 
 - The home moves from `docs/refine/` to `docs/agents/skill-home/refine/`, and its contract from `README.md` to `AGENTS.md` (seed `assets/AGENTS.md`).
 - All project prose lives under the home's `overrides/`; every path in `workflow.yml` resolves relative to the home; the project grilling format (`grilling_format:`) extends the default and wins only where it differs.
 - Calibration asks the role (C1, from `roles:`) and the workflow (C2) first, then AI familiarity (C3); C4 offers 3–4 reading styles derived from C1–C3, best fit first, "Other" last, and asks nothing about time; C8 offers an introduction to the Session keywords. A saved profile becomes the recommendations instead of skipping the round.
-- Home migration moves a 0.2.0 home, renames its contract, rewrites paths into the old home as home-relative ones, splits the Template map and adds the new keys, never changing a value the Maintainer wrote.
+- Home migration moves a 0.2.0 home, renames its contract, rewrites paths into the old home as home-relative ones, splits the Template map and adds the new keys, never changing a value the Maintainer wrote. It replaces `override: references/teaching.md` with `teaching:` only on the Maintainer's yes, and `home.sh` reports a conflict, so nothing moves, whenever the new home folder exists beside the old one.
 
 ### Removed
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeDir, runBash, writeTree } from './refine-helpers';
+import { makeDir, runBash, writeTree } from './test-helpers.ts';
 
 const VERSION = '0.3.0';
 const HOME = 'docs/agents/skill-home/refine';
@@ -77,16 +77,28 @@ describe('failure cases', () => {
     // ARRANGE
     const dir = repo({});
     const expected = 'Usage';
+    const usageExit = 2;
     // ACT
     const result = runBash('home.sh', [], dir);
     // ASSERT
-    expect(result.code).toBe(2);
+    expect(result.code).toBe(usageExit);
     expect(result.stderr).toContain(expected);
   });
 
   it('stops when the old and the new home both hold a contract', () => {
     // ARRANGE
     const dir = repo({ [`${HOME}/AGENTS.md`]: contract(VERSION), [`${OLD_HOME}/README.md`]: contract('0.2.0') });
+    const expected = 'State: conflict\n';
+    // ACT
+    const result = runBash('home.sh', [VERSION], dir);
+    // ASSERT
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain(expected);
+  });
+
+  it('stops when the new home folder exists beside a 0.2.0 home', () => {
+    // ARRANGE
+    const dir = repo({ [`${HOME}/workflow.yml`]: 'base: main\n', [`${OLD_HOME}/README.md`]: contract('0.2.0') });
     const expected = 'State: conflict\n';
     // ACT
     const result = runBash('home.sh', [VERSION], dir);
@@ -106,6 +118,7 @@ describe('edge cases', () => {
     // ASSERT
     expect(result.stdout).toContain(expected);
   });
+
   it('moves a local folder the old home left behind', () => {
     // ARRANGE
     const dir = repo({ [`${HOME}/AGENTS.md`]: contract(VERSION), [`${OLD_HOME}/local/calibration.md`]: 'x\n' });

@@ -10,7 +10,7 @@ for entry in \
   "source.md|source|Run the Calibration phase and write calibration.md" \
   "calibration.md|calibration|Run the Intent phase and write intent.md" \
   "intent.md|intent|Run the Explore phase and write explore.md" \
-  "explore.md|explore|Run the Spec phase: pick the Template, fill the Must-haves, write spec.md" \
+  "explore.md|explore|Run the Spec phase: take the Template from the workflow and the ticket type, fill the Must-haves, write spec.md" \
   "spec.md|spec|Run the coverage check and the Review, then publish through the Tracker contract" \
   "published.md|published|Nothing: the ticket is published"; do
   file=${entry%%|*}

@@ -35,7 +35,7 @@ Context protocol (SKL-003), identical in every stateful skill:
 3. When reading a context file, compare its `stale_after` with today; review or refresh a stale file before relying on it.
 4. When `AGENTS.md`'s `generated.by` differs from this skill's version, migrate the home.
 
-Setup and migration are `learnings record`: it writes `docs/agents/skill-home/learnings/AGENTS.md` when missing, and first moves a pre-0.4.0 home (the `learnings` folder directly under `docs/`) into the skill home and its `README.md` to `AGENTS.md` (nothing moves when the new home exists), then moves an existing `AGENTS.md`'s `generated.by` and `at` to this version and today when `generated.by` differs. It changes nothing else in `AGENTS.md`.
+Setup and migration are `learnings record`: it writes `docs/agents/skill-home/learnings/AGENTS.md` when missing, and first moves a pre-0.4.0 home (the `learnings` folder directly under `docs/`) into the skill home and its `README.md` to `AGENTS.md` (it stops, naming both, when the new home already exists: merge by hand, then rerun; the move is a plain rename because the store code runs without git, and git shows it as a rename once staged), then moves an existing `AGENTS.md`'s `generated.by` and `at` to this version and today when `generated.by` differs. It changes nothing else in `AGENTS.md`.
 
 ## Human gates
 

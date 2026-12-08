@@ -49,7 +49,7 @@ Run the CLI as `node scripts/sync.ts` from this skill's folder, in the repo bein
 
 ## Setup
 
-Run this when the user passes `--setup`, or when a plain run prints `no committed docs/agents/skill-home/claude-project-context/config.yml`. When a plain run prints `! docs/agents/skill-home/claude-project-context/AGENTS.md was written by ...; run --migrate`, or `the home is at the old path docs/claude-project-context/`, run `node scripts/sync.ts --migrate` and commit the result: that is the home migration. It moves an old `docs/claude-project-context/` home, its `config.yml` and upload folders included, to the new path, swaps the `.gitignore` line and rewrites `AGENTS.md`; it keeps the config as the Maintainer wrote it and is safe to rerun.
+Run this when the user passes `--setup`, or when a plain run prints `no committed docs/agents/skill-home/claude-project-context/config.yml`. When a plain run prints `! docs/agents/skill-home/claude-project-context/AGENTS.md was written by ...; run --migrate`, or `the home is at the old path docs/claude-project-context/`, run `node scripts/sync.ts --migrate` and commit the result: that is the home migration. It moves an old `docs/claude-project-context/` home, its `config.yml` and upload folders included, to the new path with `git mv`, renames its `README.md` to `AGENTS.md`, swaps the `.gitignore` line and rewrites `AGENTS.md`; it keeps the config as the Maintainer wrote it and is safe to rerun. It stops, naming both, when the new home already exists: merge by hand, then rerun.
 
 ### 1. Propose the starter list
 
@@ -97,4 +97,6 @@ _Done when:_ every folder printed `✔ N files written` and you named the folder
 
 ### 7. Learn
 
-After a correction or a failed step, run /learnings when it is available; otherwise skip.
+When the run had a human correction or a failed step and `/learnings` is available, ask "Record learnings from this run?" and on yes run `/learnings` for skill `claude-project-context`. A clean run asks nothing.
+
+_Done when:_ the question was asked and answered, or the run was clean and the step skipped.

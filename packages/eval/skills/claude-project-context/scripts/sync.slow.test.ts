@@ -139,6 +139,25 @@ describe('success cases', () => {
       expect(readFileSync(path.join(main, '.gitignore'), 'utf8')).toBe(`node_modules\n${GITIGNORE_LINE}\n`);
     });
 
+    it('moves the old home with git mv and renames its README.md to AGENTS.md, so git shows renames', () => {
+      // ARRANGE
+      const { main, home } = fixture({
+        ...BASE_FILES,
+        [`${OLD_HOME}/config.yml`]: configText(['docs/a.md']),
+        [`${OLD_HOME}/README.md`]: '---\ngenerated:\n  by: claude-project-context@1.1.0\n---\n',
+      });
+      const expectedRenames = [
+        `R  ${OLD_HOME}/config.yml -> ${CONFIG_PATH}`,
+        `RM ${OLD_HOME}/README.md -> ${CONTRACT_PATH}`,
+      ];
+      // ACT
+      const result = run(main, home, '--migrate');
+      const staged = git(main, 'status', '--porcelain').split('\n');
+      // ASSERT
+      expect(result.status).toBe(0);
+      expect(staged).toEqual(expect.arrayContaining(expectedRenames));
+    });
+
     it('refuses to move an old home when the new one already has a config', () => {
       // ARRANGE
       const { main, home } = fixture({
@@ -151,6 +170,22 @@ describe('success cases', () => {
       // ASSERT
       expect(result.status).toBe(1);
       expect(result.out).toContain('both');
+      expect(existsSync(path.join(main, OLD_HOME, 'config.yml'))).toBe(true);
+    });
+
+    it('refuses to move an old home when the new home exists without a clashing file', () => {
+      // ARRANGE
+      const { main, home } = fixture({
+        ...BASE_FILES,
+        [`${OLD_HOME}/config.yml`]: configText(['docs/a.md']),
+        [CONTRACT_PATH]: '---\ngenerated:\n  by: claude-project-context@2.0.0\n---\n',
+      });
+      const expected = `both ${OLD_HOME}/ and ${path.dirname(CONFIG_PATH)}/ exist; merge them by hand, then rerun`;
+      // ACT
+      const result = run(main, home, '--migrate');
+      // ASSERT
+      expect(result.status).toBe(1);
+      expect(result.out).toContain(expected);
       expect(existsSync(path.join(main, OLD_HOME, 'config.yml'))).toBe(true);
     });
 

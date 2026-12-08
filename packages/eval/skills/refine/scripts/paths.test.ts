@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { makeDir, runBash, writeTree } from './refine-helpers';
+import { makeDir, runBash, writeTree } from './test-helpers.ts';
 
 const WORKFLOW = [
   'phases:',
@@ -64,14 +64,50 @@ describe('failure cases', () => {
     expect(result.stdout).toContain(expected);
   });
 
+  it("names an override that resolves outside the home's overrides folder", () => {
+    // ARRANGE
+    const workflow = WORKFLOW.replace('override: overrides/explore.md', 'override: references/teaching.md');
+    const dir = home({
+      'workflow.yml': workflow,
+      'references/teaching.md': '# Teaching\n',
+      'overrides/grilling-format.md': '# Grilling format\n',
+    });
+    const expected = 'Outside overrides/: override: references/teaching.md (workflow.yml:4)';
+    // ACT
+    const result = runBash('paths.sh', [dir], dir);
+    // ASSERT
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain(expected);
+  });
+
+  it('names a grilling format that climbs out of the overrides folder', () => {
+    // ARRANGE
+    const workflow = WORKFLOW.replace(
+      'grilling_format: overrides/grilling-format.md',
+      'grilling_format: overrides/../grilling-format.md',
+    );
+    const dir = home({
+      'workflow.yml': workflow,
+      'overrides/explore.md': '# Explore\n',
+      'grilling-format.md': '# Grilling format\n',
+    });
+    const expected = 'Outside overrides/: grilling_format: overrides/../grilling-format.md (workflow.yml:5)';
+    // ACT
+    const result = runBash('paths.sh', [dir], dir);
+    // ASSERT
+    expect(result.code).toBe(1);
+    expect(result.stdout).toContain(expected);
+  });
+
   it('refuses a home without workflow.yml', () => {
     // ARRANGE
     const dir = home({});
     const expected = 'No workflow.yml';
+    const usageExit = 2;
     // ACT
     const result = runBash('paths.sh', [dir], dir);
     // ASSERT
-    expect(result.code).toBe(2);
+    expect(result.code).toBe(usageExit);
     expect(result.stderr).toContain(expected);
   });
 });

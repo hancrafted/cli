@@ -9,7 +9,7 @@ All notable changes to the claude-project-context skill are documented in this f
 ### Changed
 
 - The skill home moves from `docs/claude-project-context/` to `docs/agents/skill-home/claude-project-context/`, and its contract is `AGENTS.md` instead of `README.md` (SKL-003).
-- `--migrate` moves an old home, its `config.yml` and upload folders included, to the new path, swaps the `.gitignore` line and rewrites `AGENTS.md`. It keeps the config as written and is safe to rerun; it stops when both homes hold a file of one name.
+- `--migrate` moves an old home, its `config.yml` and upload folders included, to the new path with `git mv`, renames its `README.md` to `AGENTS.md`, swaps the `.gitignore` line and rewrites `AGENTS.md`. It keeps the config as written and is safe to rerun; it stops when the new home already exists beside the old one.
 - A plain run at the old path stops and points at `--migrate`.
 
 ## [1.1.0] - 2026-11-30
