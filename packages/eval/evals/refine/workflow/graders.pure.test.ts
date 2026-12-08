@@ -306,25 +306,35 @@ describe('dispatchNames', () => {
   });
 
   describe('edge cases', () => {
-    it('passes a Copilot run with no tool calls and says it was not graded', () => {
+    it('reports a skipped grade, not a pass, when the CLI exposes no tool calls', () => {
       // ARRANGE
       const grader = dispatchNames('haiku');
-      const evidence = evidenceOf({ cli: 'copilot', toolCalls: [] });
+      const evidence = evidenceOf({ cli: 'copilot', toolCalls: [], toolCallsObserved: false });
 
       // ACT
       const result = grader(evidence);
 
       // ASSERT
-      expect(result).toEqual({
-        pass: true,
-        reason: 'informational: Copilot reports no tool calls, so the dispatch model is not graded',
-      });
+      expect(result).toEqual({ pass: true, skipped: true, reason: 'tool calls are not observable on copilot' });
+    });
+
+    it('fails a run whose tool calls were observed and hold no dispatch, whatever the CLI', () => {
+      // ARRANGE
+      const grader = dispatchNames('haiku');
+      const evidence = evidenceOf({ cli: 'copilot', toolCalls: [], toolCallsObserved: true });
+
+      // ACT
+      const result = grader(evidence);
+
+      // ASSERT
+      expect(result).toMatchObject({ pass: false, reason: 'no subagent dispatch in the run' });
+      expect(result.skipped).toBeUndefined();
     });
 
     it('grades a Copilot run that does report tool calls', () => {
       // ARRANGE
       const grader = dispatchNames('haiku');
-      const evidence = evidenceOf({ cli: 'copilot', toolCalls: [dispatch('opus')] });
+      const evidence = evidenceOf({ cli: 'copilot', toolCalls: [dispatch('opus')], toolCallsObserved: true });
 
       // ACT
       const result = grader(evidence);
