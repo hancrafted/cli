@@ -16,7 +16,8 @@ phases:
     # prompt: |
     #   Ask about the customer's contract before the users.
   explore:
-    skills: [grilling, grill-with-docs]
+    skills: [grilling]
+    # A project may bind its own skill here.
     # override: overrides/explore.md
   spec:
     reference: spec

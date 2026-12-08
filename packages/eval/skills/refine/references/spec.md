@@ -1,6 +1,6 @@
 # Spec
 
-The Spec Phase: take the Template from the Session, grill until every Must-have is filled and every intent line is covered, Review, publish through the Tracker contract. Harvested from `/to-spec` (mattpocock-skills@abeeaf9:skills/engineering/to-spec/SKILL.md): synthesise from what the Session already holds, use the project's glossary words, respect decision records. Not taken: its fixed template and its own publish (decision record 0004).
+The Spec Phase: take the Template from the Session, grill until every Must-have is filled and every intent line is covered, Review, publish through the Tracker contract. Harvested from `/to-spec` (mattpocock-skills@abeeaf9:skills/engineering/to-spec/SKILL.md): synthesise from what the Session already holds, use the project's glossary words, respect decision records (read only). Not taken: its fixed template and its own publish (decision record 0004).
 
 Open with `## Phase 4 · Spec`. Every question is a round in the [grilling format](grilling-format.md). Write `spec.md` in the artifact language.
 
@@ -16,7 +16,7 @@ _Done when:_ `serves.sh` exits 0 and `decisions.md` names the workflow, the tick
 
 ### 2. Draft from what is known
 
-Copy the Template to `<session>/spec.md`. Fill each section from `intent.md`, `explore.md` and `decisions.md` without asking anything. Use the glossary's words when the project has one, and respect its decision records. Tag every looked-up fact `checked: <path or source>` or `assumption`. Add the extra Must-haves and the ticket type's domain guidance per section. Where the Session holds nothing, leave the section as the Template has it.
+Copy the Template to `<session>/spec.md`. Fill each section from `intent.md`, `explore.md` and `decisions.md` without asking anything. Read the glossary and decision records only when `workflow.yml` names them as Retrieval locations; use their words and respect them. Never propose or write changes to them. Tag every looked-up fact `checked: <path or source>` or `assumption`. Add the extra Must-haves and the ticket type's domain guidance per section. Where the Session holds nothing, leave the section as the Template has it.
 
 _Done when:_ `<session>/spec.md` exists and every filled fact carries a Fact tag.
 
@@ -28,7 +28,7 @@ The first round asks the **route** (how the ticket reaches the tracker, from the
 2. The **test seam**, under the Template's test section: the level where a test proves the change. For a Refiner whose role lists test seams under `decide:` in `roles:`, decide it with the reason; otherwise ask.
 3. Every section still empty, as `bash scripts/coverage.sh <template> <session>/spec.md [extra...]` lists it, passing each extra Must-have section title as an extra argument.
 
-Use the bound grilling skill when the Workflow file binds one (check with `bash scripts/invocable.sh <skill>`; when `user-only`, print the copy-paste prompt naming the Brief and wait). Write each answer into `spec.md` and append the decision to `decisions.md`, with who decided; a Refiner's correction of a fact is a domain veto. When the project has domain modelling, propose a glossary term or decision record for the Refiner to accept. Run `coverage.sh` after each round.
+Use the bound grilling skill when the Workflow file binds one (check with `bash scripts/invocable.sh <skill>`; when `user-only`, print the copy-paste prompt naming the Brief and wait). Write each answer into `spec.md` and append the decision to `decisions.md`, with who decided; a Refiner's correction of a fact is a domain veto. Run `coverage.sh` after each round.
 
 Check coverage per intent line; an uncovered line is a question, not a close:
 
