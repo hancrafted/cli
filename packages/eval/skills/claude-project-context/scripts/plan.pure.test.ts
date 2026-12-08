@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addGitignoreLine,
   CONFIG_PATH,
+  CONTRACT_PATH,
   DEFAULT_CANDIDATES,
   diffFolder,
   expandEntries,
@@ -9,9 +10,8 @@ import {
   parseConfig,
   planCopies,
   proposeCandidates,
-  README_PATH,
   renderConfig,
-  renderReadme,
+  renderContract,
   starterList,
 } from './plan.pure.ts';
 
@@ -49,12 +49,12 @@ describe('success cases', () => {
     });
   });
 
-  describe('renderReadme', () => {
+  describe('renderContract', () => {
     it('declares the writer version and the contract sections, with no stale_after on the settings file', () => {
       // ARRANGE
       const expected = ['by: claude-project-context@1.2.3', '`config.yml`', 'Format', 'Naming', 'Freshness'];
       // ACT
-      const readme = renderReadme('1.2.3', '2026-11-30');
+      const readme = renderContract('1.2.3', '2026-11-30');
       // ASSERT
       for (const text of expected) expect(readme).toContain(text);
       expect(readme).toContain('at: 2026-11-30');
@@ -72,6 +72,16 @@ describe('success cases', () => {
       // ASSERT
       expect(once).toBe(expected);
       expect(twice).toBe(expected);
+    });
+
+    it('replaces the line of the old home with the new one', () => {
+      // ARRANGE
+      const existing = 'node_modules\ndocs/claude-project-context/*/\n';
+      const expected = `node_modules\n${GITIGNORE_LINE}\n`;
+      // ACT
+      const moved = addGitignoreLine(existing);
+      // ASSERT
+      expect(moved).toBe(expected);
     });
 
     it('starts the file when there is none', () => {
@@ -297,7 +307,7 @@ describe('edge cases', () => {
   });
 
   describe('dot directories', () => {
-    const atRef = ['.agents/rules/a.md', '.claude/rules/b.md', 'docs/c.md', README_PATH, CONFIG_PATH];
+    const atRef = ['.agents/rules/a.md', '.claude/rules/b.md', 'docs/c.md', CONTRACT_PATH, CONFIG_PATH];
 
     it('never proposes a path under .agents/ or .claude/, even when a candidate glob names it', () => {
       // ARRANGE
@@ -308,7 +318,7 @@ describe('edge cases', () => {
       expect(proposals).toEqual(['docs/c.md']);
     });
 
-    it('never lists a path under .agents/ or .claude/ in the starter list, nor the home README or config', () => {
+    it('never lists a path under .agents/ or .claude/ in the starter list, nor the home contract or config', () => {
       // ARRANGE
       const files = [...atRef, '.claude/GLOSSARY.md'];
       // ACT
