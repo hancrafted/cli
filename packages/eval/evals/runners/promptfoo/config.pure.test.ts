@@ -146,3 +146,36 @@ describe('evalArgs', () => {
     });
   });
 });
+
+describe('buildConfig with resolved refs and other run counts', () => {
+  describe('edge cases', () => {
+    it('labels a provider with the ref name and its short SHA', () => {
+      // ARRANGE
+      const sha = 'a639531aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+      const planned = [plan('claude', sha)];
+
+      // ACT
+      const [provider] = buildConfig({ ...base, planned, refNames: { [sha]: 'HEAD' } }).providers;
+
+      // ASSERT
+      expect(provider.label).toBe('claude @ HEAD (a639531)');
+      expect(provider.config).toMatchObject({ ref: sha });
+    });
+
+    it('names the assertion metrics after the run count', () => {
+      // ACT
+      const [test] = buildConfig({ ...base, runs: 5, planned: [plan('claude', 'old')] }).tests;
+
+      // ASSERT
+      expect(test.assert.map(({ metric }) => metric)).toEqual(['one:pass@5', 'one:pass^5', 'two:pass@5', 'two:pass^5']);
+    });
+
+    it('forwards the run concurrency to the provider', () => {
+      // ACT
+      const [provider] = buildConfig({ ...base, concurrency: 2, planned: [plan('claude', 'old')] }).providers;
+
+      // ASSERT
+      expect(provider.config).toMatchObject({ concurrency: 2 });
+    });
+  });
+});

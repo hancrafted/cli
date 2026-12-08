@@ -11,6 +11,7 @@ export interface ProviderConfig {
   readonly cli: Cli;
   readonly ref: string;
   readonly runs: number;
+  readonly concurrency?: number;
   readonly repoRoot: string;
   readonly evalsRoot: string;
   readonly tracingScript?: string;
@@ -53,6 +54,7 @@ export async function runProvider(target: string, config: ProviderConfig): Promi
     agent,
     ref: config.ref,
     runs: config.runs,
+    concurrency: config.concurrency,
     newRunId: randomUUID,
     traceLink: phoenixUrl === undefined ? undefined : (runId) => findTraceUrl(runId, { phoenixUrl }),
   });

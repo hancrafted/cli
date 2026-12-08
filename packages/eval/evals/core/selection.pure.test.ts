@@ -107,3 +107,25 @@ describe('planRuns', () => {
     });
   });
 });
+
+describe('planRuns with a case that names its CLIs', () => {
+  describe('edge cases', () => {
+    const claudeOnly: Case = { ...caseOf('only-claude'), clis: ['claude'] };
+    const both: Suite[] = [{ id: 'refine/x', skill: 'refine', cases: [claudeOnly, caseOf('any')] }];
+
+    it('plans a case only on the CLIs it names', () => {
+      // ARRANGE
+      const selection = { suites: [], cases: [], clis: ['claude', 'copilot'] } as const;
+
+      // ACT
+      const plan = planRuns(both, selection, ['r1']);
+
+      // ASSERT
+      expect(plan.map(({ testCase, cli }) => `${testCase.id}:${cli}`)).toEqual([
+        'only-claude:claude',
+        'any:claude',
+        'any:copilot',
+      ]);
+    });
+  });
+});

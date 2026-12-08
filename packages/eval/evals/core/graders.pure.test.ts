@@ -192,3 +192,29 @@ describe('code graders', () => {
     });
   });
 });
+
+describe('toolCallMatches where tool calls cannot be observed', () => {
+  describe('edge cases', () => {
+    it('reports a skipped grade instead of a failure when the CLI exposes no tool calls', () => {
+      // ARRANGE
+      const grader = toolCallMatches('Agent', () => true);
+
+      // ACT
+      const result = grader(evidenceOf({ cli: 'copilot', toolCallsObserved: false }));
+
+      // ASSERT
+      expect(result).toEqual({ pass: true, skipped: true, reason: 'tool calls are not observable on copilot' });
+    });
+
+    it('still fails when tool calls are observed and none matches', () => {
+      // ARRANGE
+      const grader = toolCallMatches('Agent', () => true);
+
+      // ACT
+      const result = grader(evidenceOf({ toolCallsObserved: true }));
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+    });
+  });
+});

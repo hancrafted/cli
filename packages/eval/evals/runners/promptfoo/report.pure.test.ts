@@ -20,6 +20,7 @@ const input = (scores: CheckScore[]): ReportInput => ({
   runs: [
     { runId: 'r1', exitCode: 0, traceUrl: 'http://127.0.0.1:6006/projects/p/traces/t1' },
     { runId: 'r2', exitCode: 1, traceUrl: undefined },
+    { runId: 'r3', exitCode: 0, traceUrl: undefined },
   ],
   scores,
 });
@@ -102,6 +103,36 @@ describe('promptfoo report', () => {
 
       // ASSERT
       expect(keys).toEqual(['asks-concern:pass@3', 'asks-concern:pass^3']);
+    });
+  });
+});
+
+describe('promptfoo report with another run count', () => {
+  describe('edge cases', () => {
+    const five = {
+      ...input([score({ runs: 5, passes: 5, passCaretK: true })]),
+      runs: Array.from({ length: 5 }, (_, index) => ({ runId: `r${index}`, exitCode: 0, traceUrl: undefined })),
+    };
+
+    it('names the metrics after the run count', () => {
+      // ACT
+      const keys = assertionsOf(five).map(({ key }) => key);
+
+      // ASSERT
+      expect(keys).toEqual(['asks-concern:pass@5', 'asks-concern:pass^5']);
+      expect(renderReport(five)).toMatch(/pass@5 yes, pass\^5 yes \(5\/5\)/);
+    });
+
+    it('passes a skipped check and says why', () => {
+      // ARRANGE
+      const skipped = score({ skipped: true, runs: 0, passes: 0, passAtK: false, passCaretK: false });
+
+      // ACT
+      const [atK] = assertionsOf(input([skipped]));
+
+      // ASSERT
+      expect(atK.result).toMatchObject({ pass: true });
+      expect(atK.result.reason).toMatch(/skipped/);
     });
   });
 });

@@ -53,7 +53,10 @@ export const fileMatches =
 
 export const toolCallMatches =
   (name: string, predicate: (input: unknown) => boolean): CodeGrader =>
-  ({ toolCalls }) => {
+  ({ toolCalls, toolCallsObserved, cli }) => {
+    if (toolCallsObserved === false) {
+      return { pass: true, skipped: true, reason: `tool calls are not observable on ${cli}` };
+    }
     const calls = toolCalls.filter((call) => call.name === name);
     const pass = calls.some((call) => predicate(call.input));
     return verdict(pass, pass ? `a ${name} call matches` : `${calls.length} ${name} call(s), none matches`);

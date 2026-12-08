@@ -1,6 +1,6 @@
 import type { PlannedRun } from '../../core/selection.pure.ts';
 import type { Check, Cli } from '../../core/types.ts';
-import { assertionExpression } from './report.pure.ts';
+import { assertionExpression, metricKinds } from './report.pure.ts';
 
 export interface ConfigInput {
   readonly planned: readonly PlannedRun[];
@@ -8,6 +8,10 @@ export interface ConfigInput {
   readonly repoRoot: string;
   readonly evalsRoot: string;
   readonly runs: number;
+  /** How many runs of one case start at once. */
+  readonly concurrency?: number;
+  /** The name each resolved ref SHA was given, for the provider label. */
+  readonly refNames?: Readonly<Record<string, string>>;
   readonly tracing?: { readonly script: string; readonly phoenixUrl: string };
 }
 
@@ -41,20 +45,28 @@ const unique = <T>(items: readonly T[], keyOf: (item: T) => string): T[] => [
   ...new Map(items.map((item) => [keyOf(item), item])).values(),
 ];
 
-const assertionsFor = (check: Check): Assertion[] =>
-  (['pass@3', 'pass^3'] as const).map((kind) => {
+const assertionsFor = (check: Check, runs: number): Assertion[] =>
+  metricKinds(runs).map((kind) => {
     const metric = `${check.id}:${kind}`;
     return { type: 'javascript', metric, value: assertionExpression(metric) };
   });
 
+const SHORT_SHA = 7;
+
+function labelFor(input: ConfigInput, cli: Cli, ref: string): string {
+  const name = input.refNames?.[ref];
+  return name === undefined ? `${cli} @ ${ref}` : `${cli} @ ${name} (${ref.slice(0, SHORT_SHA)})`;
+}
+
 function providerFor(input: ConfigInput, cli: Cli, ref: string): ProviderEntry {
   return {
     id: `exec:node ${input.providerScript}`,
-    label: `${cli} @ ${ref}`,
+    label: labelFor(input, cli, ref),
     config: {
       cli,
       ref,
       runs: input.runs,
+      ...(input.concurrency === undefined ? {} : { concurrency: input.concurrency }),
       repoRoot: input.repoRoot,
       evalsRoot: input.evalsRoot,
       ...(input.tracing === undefined
@@ -72,7 +84,7 @@ export function buildConfig(input: ConfigInput): PromptfooConfig {
     ({ suite, testCase }) => ({
       description: `${suite.id}:${testCase.id} (${testCase.phase})`,
       vars: { target: `${suite.id}:${testCase.id}` },
-      assert: testCase.checks.flatMap(assertionsFor),
+      assert: testCase.checks.flatMap((check) => assertionsFor(check, input.runs)),
     }),
   );
   return {

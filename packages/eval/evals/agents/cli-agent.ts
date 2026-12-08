@@ -1,3 +1,4 @@
+import { withoutGitVariables } from '../core/git-environment.ts';
 import { messageOf, type Agent, type AgentRequest, type Cli, type RunEvidence } from '../core/types.ts';
 import { createWorkspace } from '../core/workspace.ts';
 import type { ParsedRun } from './claude-stream.pure.ts';
@@ -6,6 +7,7 @@ import { runProcess } from './process.ts';
 const DEFAULT_TIMEOUT_MILLISECONDS = 20 * 60_000;
 
 export interface ArgsContext {
+  readonly skill: string;
   readonly message: string;
   readonly runId: string;
   readonly root: string;
@@ -31,7 +33,7 @@ export interface AgentOptions {
 }
 
 function runEnvironment(runId: string): NodeJS.ProcessEnv {
-  return { ...process.env, CLAUDECODE: undefined, EVAL_RUN_ATTRIBUTES: `eval.run_id=${runId}` };
+  return { ...withoutGitVariables(process.env), CLAUDECODE: undefined, EVAL_RUN_ATTRIBUTES: `eval.run_id=${runId}` };
 }
 
 interface Execution {
@@ -43,6 +45,7 @@ interface Execution {
 
 async function execute({ spec, options, request, root }: Execution): Promise<RunEvidence> {
   const context = {
+    skill: request.skill,
     message: messageOf(request.skill, request.testCase),
     runId: request.runId,
     root,
@@ -65,6 +68,8 @@ async function execute({ spec, options, request, root }: Execution): Promise<Run
     toolCalls: parsed.toolCalls,
     exitCode: result.exitCode,
     stderr: result.stderr,
+    timedOut: result.timedOut,
+    toolCallsObserved: parsed.toolCallsObserved ?? true,
   };
 }
 

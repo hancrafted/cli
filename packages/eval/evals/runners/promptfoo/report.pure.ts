@@ -22,6 +22,9 @@ export interface AssertionResult {
   readonly reason: string;
 }
 
+/** The two metric names of a check, after the number of runs scored. */
+export const metricKinds = (runs: number): readonly [string, string] => [`pass@${runs}`, `pass^${runs}`];
+
 const yesNo = (value: boolean): string => (value ? 'yes' : 'no');
 
 function reasonOf(score: CheckScore): string {
@@ -29,15 +32,20 @@ function reasonOf(score: CheckScore): string {
   return `${prefix}${score.passes}/${score.runs} runs passed; ${[...new Set(score.reasons)].join(' | ')}`;
 }
 
-function assertionFor(score: CheckScore, kind: 'pass@3' | 'pass^3'): AssertionResult {
-  const pass = kind === 'pass@3' ? score.passAtK : score.passCaretK;
+function assertionFor(score: CheckScore, atLeastOne: boolean): AssertionResult {
+  if (score.skipped === true) {
+    return { pass: true, score: 1, reason: `skipped, not counted: ${[...new Set(score.reasons)].join(' | ')}` };
+  }
+  const pass = atLeastOne ? score.passAtK : score.passCaretK;
   return { pass: pass || score.informational, score: pass ? 1 : 0, reason: reasonOf(score) };
 }
 
 export function assertionsOf(input: ReportInput): { key: string; result: AssertionResult }[] {
-  return input.scores.flatMap((score) =>
-    (['pass@3', 'pass^3'] as const).map((kind) => ({ key: `${score.id}:${kind}`, result: assertionFor(score, kind) })),
-  );
+  const [atLeastOne, always] = metricKinds(input.runs.length);
+  return input.scores.flatMap((score) => [
+    { key: `${score.id}:${atLeastOne}`, result: assertionFor(score, true) },
+    { key: `${score.id}:${always}`, result: assertionFor(score, false) },
+  ]);
 }
 
 export const assertionExpression = (key: string): string =>
@@ -47,9 +55,11 @@ export function renderReport(input: ReportInput): string {
   const runs = input.runs.map(
     (run, index) => `run ${index + 1}: ${run.runId} exit ${run.exitCode} trace ${run.traceUrl ?? 'not found'}`,
   );
-  const checks = input.scores.map(
-    (score) =>
-      `check ${score.id}${score.informational ? ' (informational)' : ''}: pass@3 ${yesNo(score.passAtK)}, pass^3 ${yesNo(score.passCaretK)} (${score.passes}/${score.runs})`,
+  const [atLeastOne, always] = metricKinds(input.runs.length);
+  const checks = input.scores.map((score) =>
+    score.skipped === true
+      ? `check ${score.id}: skipped, not observable (${[...new Set(score.reasons)].join(' | ')})`
+      : `check ${score.id}${score.informational ? ' (informational)' : ''}: ${atLeastOne} ${yesNo(score.passAtK)}, ${always} ${yesNo(score.passCaretK)} (${score.passes}/${score.runs})`,
   );
   const results = Object.fromEntries(assertionsOf(input).map(({ key, result }) => [key, result]));
   return [

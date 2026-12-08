@@ -93,7 +93,7 @@ describe('runCase through the core, with no runner', () => {
       expect(result.records[0].grades.throws).toEqual({ pass: false, reason: 'grader threw: grader bug' });
     });
 
-    it('lets an agent failure reach the caller', async () => {
+    it('records an agent failure as a failed run that names the error', async () => {
       // ARRANGE
       const agent: Agent = {
         cli: 'claude',
@@ -103,10 +103,13 @@ describe('runCase through the core, with no runner', () => {
       };
 
       // ACT
-      const attempt = runCase(caseOf(), { skill: 'refine', agent, ref: 'main', runs: 1, newRunId: ids() });
+      const result = await runCase(caseOf(), { skill: 'refine', agent, ref: 'main', runs: 1, newRunId: ids() });
 
       // ASSERT
-      await expect(attempt).rejects.toThrow('ENOENT');
+      expect(result.records[0].grades['asks-concern']).toEqual({
+        pass: false,
+        reason: 'run failed: spawn claude ENOENT',
+      });
     });
   });
 

@@ -14,11 +14,17 @@ export interface RunEvidence {
   readonly toolCalls: readonly ToolCall[];
   readonly exitCode: number;
   readonly stderr: string;
+  /** True when the process was killed for running past its timeout. */
+  readonly timedOut?: boolean;
+  /** False when the CLI exposes no tool calls, so `toolCalls` is empty by lack of data. Default true. */
+  readonly toolCallsObserved?: boolean;
 }
 
 export interface GradeResult {
   readonly pass: boolean;
   readonly reason: string;
+  /** True when the check cannot apply to this run (for example tool calls on a CLI that hides them); it is left out of the score. */
+  readonly skipped?: boolean;
 }
 
 export type Grader = (evidence: RunEvidence) => GradeResult | Promise<GradeResult>;
@@ -35,6 +41,8 @@ export interface Case {
   readonly source: string;
   readonly message?: string;
   readonly fixture?: string;
+  /** The CLIs this case applies to; every CLI when absent. */
+  readonly clis?: readonly Cli[];
   readonly checks: readonly Check[];
 }
 
