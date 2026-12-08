@@ -61,7 +61,7 @@ frontmatter:
         enforcer:
           presence: required
           pattern: '^(adr-checker|linter|type-checker|test-runner|formatter|check|hook|review): \S'
-          intent: '<kind>: <name>, the kind from docs/drive/enforcers.yml and the name of the Enforcer listed there, or "new <what>" for one to build ("hook: new PreToolUse hook on wt:new"). review: <who reads for it> only when no deterministic check can see it.'
+          intent: '<kind>: <name>, the kind from docs/agents/skill-home/drive/enforcers.yml and the name of the Enforcer listed there, or "new <what>" for one to build ("hook: new PreToolUse hook on wt:new"). review: <who reads for it> only when no deterministic check can see it.'
         status:
           presence: required
           allowed:

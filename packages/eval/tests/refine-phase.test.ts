@@ -1,12 +1,12 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { makeDir, runBash, writeTree } from './refine-helpers';
+import { makeDir, runBash, writeTree } from '../skills/refine/scripts/test-helpers.ts';
 
 const PHASE_FILES: [string, string, string][] = [
   ['source.md', 'source', 'Calibration'],
   ['calibration.md', 'calibration', 'Intent'],
   ['intent.md', 'intent', 'Explore'],
-  ['explore.md', 'explore', 'Spec'],
+  ['explore.md', 'explore', 'Spec phase: take the Template from the workflow and the ticket type'],
   ['spec.md', 'spec', 'coverage'],
   ['published.md', 'published', 'ticket is published'],
 ];

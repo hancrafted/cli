@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { git, makeDir, runBash, writeTree } from './refine-helpers';
+import { git, makeDir, runBash, writeTree } from '../skills/refine/scripts/test-helpers.ts';
 
 function remoteWithClone() {
   const root = makeDir('preflight');

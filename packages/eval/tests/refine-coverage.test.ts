@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { makeDir, REFINE_SCRIPTS, runBash, writeTree } from './refine-helpers';
+import { makeDir, REFINE_SCRIPTS, runBash, writeTree } from '../skills/refine/scripts/test-helpers.ts';
 
 const TEMPLATE = [
   '# Spec',

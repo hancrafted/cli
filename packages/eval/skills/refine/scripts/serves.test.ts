@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { makeDir, runBash, writeTree } from './refine-helpers';
+import { makeDir, runBash, writeTree } from './test-helpers.ts';
 
 const MAP = [
   '---',
@@ -64,14 +64,16 @@ describe('failure cases', () => {
     expect(result.code).toBe(1);
     expect(result.stdout).toContain(expected);
   });
+
   it('refuses a call without three arguments', () => {
     // ARRANGE
     const map = templateMap(MAP);
     const expected = 'Usage';
+    const usageExit = 2;
     // ACT
     const result = runBash('serves.sh', [map, 'Feature'], makeDir('serves'));
     // ASSERT
-    expect(result.code).toBe(2);
+    expect(result.code).toBe(usageExit);
     expect(result.stderr).toContain(expected);
   });
 
@@ -79,10 +81,11 @@ describe('failure cases', () => {
     // ARRANGE
     const missing = join(makeDir('serves'), 'TEMPLATE-MAP.md');
     const expected = 'No Template map';
+    const usageExit = 2;
     // ACT
     const result = runBash('serves.sh', [missing, 'Feature', 'Story'], makeDir('serves'));
     // ASSERT
-    expect(result.code).toBe(2);
+    expect(result.code).toBe(usageExit);
     expect(result.stderr).toContain(expected);
   });
 });
@@ -98,6 +101,7 @@ describe('edge cases', () => {
     expect(result.code).toBe(0);
     expect(result.stdout).toContain(expected);
   });
+
   it('names no ticket type for a 0.2.0 map without a Ticket types section', () => {
     // ARRANGE
     const map = templateMap('# Template map\n\n## Feature\n\n- **Template path:** `assets/SPEC.md`\n');

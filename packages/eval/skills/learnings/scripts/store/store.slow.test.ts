@@ -317,6 +317,30 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('home move', () => {
+    it('stops a record naming both homes when the skill home already exists beside a legacy one', () => {
+      // ARRANGE
+      const legacyContract = '---\ntype: readme\ngenerated:\n  by: learnings@0.3.0\n---\n\n# Learnings\n';
+      const root = repo({
+        'docs/learnings/README.md': legacyContract,
+        'docs/agents/skill-home/learnings/AGENTS.md': legacyContract.replace('0.3.0', '0.4.0'),
+      });
+      const flags = ['record', '--skill', SKILL, '--topic', 'sweep', '--failure', 'new-mode', '--title', 'New mode'];
+      const expected = {
+        output:
+          '✖ both docs/learnings/ and docs/agents/skill-home/learnings/ exist; merge them by hand into docs/agents/skill-home/learnings/, delete docs/learnings/, then rerun',
+        exit: 1,
+      };
+      // ACT
+      const report = runLearnings(root, [...flags, '--enforcer', 'review: x', '--evidence', 'e']);
+      const legacyLeft = readFileSync(path.join(root, 'docs/learnings/README.md'), 'utf8');
+      // ASSERT
+      expect(report).toEqual(expected);
+      expect(legacyLeft).toBe(legacyContract);
+      expect(existsSync(path.join(root, `${STORE}/failure-modes/new-mode.md`))).toBe(false);
+    });
+  });
+
   describe('the skill-shipped markdown-harness config for an Intent section', () => {
     it('fails a record with two Intent sections, and one placed after a failure mode', () => {
       // ARRANGE

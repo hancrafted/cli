@@ -113,7 +113,8 @@ export function isOff(root: string, skill: string): boolean {
 }
 
 function writeReport(root: string, command: Command, ports: Ports): Report {
-  moveLegacyHome(root);
+  const blocked = moveLegacyHome(root);
+  if (blocked !== null) return failed([blocked]);
   const skill = command.skill ?? '';
   if (isOff(root, skill)) return failed([`learning is off for ${skill} in ${LEARNINGS_HOME}/${CONTRACT_FILE}`]);
   const store = loadStore(root, skill);

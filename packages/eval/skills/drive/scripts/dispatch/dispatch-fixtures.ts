@@ -37,7 +37,7 @@ export const EPIC_BODIES: Readonly<Record<number, string>> = {
   101: ticketBody({
     skills: 'tdd, writing-for-agents · Review after: yes: new on-disk format every later ticket writes',
     files:
-      'skills/drive/markdown-harness.config.yaml, skills/drive/scripts/learnings/**, skills/drive/scripts/setup/**, skills/drive/scripts/drive.ts, package.json, docs/agents/skill-home/drive/learnings/README.md',
+      'skills/drive/markdown-harness.config.yaml, skills/drive/scripts/learnings/**, skills/drive/scripts/setup/**, skills/drive/scripts/drive.ts, package.json, docs/drive/learnings/README.md',
     describes: 'none',
     adrs: CODE_RULES,
     evidence: 'decisions.md Q2, Q9',
@@ -46,7 +46,7 @@ export const EPIC_BODIES: Readonly<Record<number, string>> = {
   102: ticketBody({
     skills: 'tdd · Review after: no',
     files:
-      'skills/drive/scripts/worktree/merge.ts, skills/drive/scripts/report/**, skills/drive/references/dispatch.md (report template only), docs/agents/skill-home/drive/profiles.md',
+      'skills/drive/scripts/worktree/merge.ts, skills/drive/scripts/report/**, skills/drive/references/dispatch.md (report template only), docs/drive/profiles.md',
     describes: 'none',
     adrs: CODE_RULES,
     evidence: 'decisions.md Q4',
@@ -71,11 +71,11 @@ export const EPIC_BODIES: Readonly<Record<number, string>> = {
   }),
   105: ticketBody({
     skills: 'implement · Review after: yes: migration must reproduce every count',
-    files: 'docs/agents/skill-home/drive/learnings.md (delete), docs/agents/skill-home/drive/learnings/**',
+    files: 'docs/drive/learnings.md (delete), docs/drive/learnings/**',
     describes: 'none',
     adrs: 'GEN-007-naming',
-    evidence: 'docs/agents/skill-home/drive/learnings.md (all entries)',
-    what: 'The entries of `docs/agents/skill-home/drive/learnings.md` move into the store with their counts intact.',
+    evidence: 'docs/drive/learnings.md (all entries)',
+    what: 'The entries of `docs/drive/learnings.md` move into the store with their counts intact.',
   }),
   106: ticketBody({
     skills: 'tdd · Review after: yes: new hook in project settings',
@@ -97,7 +97,7 @@ export const EPIC_BODIES: Readonly<Record<number, string>> = {
   108: ticketBody({
     skills: 'tdd, diagnosing-bugs · Review after: no',
     files:
-      'skills/drive/scripts/worktree/index.ts, skills/drive/scripts/worktree/process.ts, skills/drive/scripts/setup/**, skills/drive/scripts/config/**, docs/agents/skill-home/drive/project.yml, tools/preflight.ts, skills/cleanup/**',
+      'skills/drive/scripts/worktree/index.ts, skills/drive/scripts/worktree/process.ts, skills/drive/scripts/setup/**, skills/drive/scripts/config/**, docs/drive/project.yml, tools/preflight.ts, skills/cleanup/**',
     describes: 'none',
     adrs: CODE_RULES,
     evidence: 'decisions.md Q11',

@@ -97,7 +97,7 @@ Role routing lives in `roles:` of `workflow.yml`. Classify each candidate questi
 
 - **Heading**: one bold run, `·` as the separator. The question starts with a W word or How.
 - **Numbering**: `C1`, `C2` in Calibration. `Q1`, `Q2` from Intent on. Never zero-pad. Never restart across rounds, Phases or a resumed Session.
-- **Options**: 2 to 4 real alternatives, numbered, one plain sentence each.
+- **Options**: 2 or 3 real alternatives, numbered, one plain sentence each.
 - **Example block**: under each option, a fenced block indented 3 spaces, so it starts under the first character of the option text and never under the number.
   - The first line starts with `Example: ` (an illustration) or `Preview: ` (draft ticket text) and holds the first line of content.
   - Each further line aligns under that content, not under the label.

@@ -8,6 +8,15 @@ home=$1
 problems=0
 
 while IFS='|' read -r line key value; do
+  case "/$value/" in
+    /overrides/*/../* | /overrides/../*) outside=1 ;;
+    /overrides/?*) outside=0 ;;
+    *) outside=1 ;;
+  esac
+  if [ "$outside" -eq 1 ]; then
+    echo "Outside overrides/: $key: $value (workflow.yml:$line)"
+    problems=1
+  fi
   if [ ! -f "$home/$value" ]; then
     echo "Unresolved: $key: $value (workflow.yml:$line)"
     problems=1

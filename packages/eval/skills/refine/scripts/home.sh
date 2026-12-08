@@ -15,8 +15,8 @@ recorded_version() {
   sed -n "s/^[[:space:]]*by:[[:space:]]*['\"]\{0,1\}refine@\([^'\"[:space:]]*\).*$/\1/p" "$1" | head -n 1
 }
 
-if [ -f "$home/AGENTS.md" ] && [ -f "$old_home/README.md" ]; then
-  report conflict "Ask the Maintainer which home holds the current values; remove the other before the Session"
+if [ -d "$home" ] && [ -f "$old_home/README.md" ]; then
+  report conflict "Both $old_home/ and $home/ exist: ask the Maintainer which holds the current values, merge them by hand, then rerun"
   exit 1
 elif [ ! -f "$home/AGENTS.md" ]; then
   if [ -f "$old_home/README.md" ]; then

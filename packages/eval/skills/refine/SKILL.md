@@ -109,7 +109,7 @@ _Done when:_ the Brief lists every input the Phase needs.
 
 ### 8. Subagents and model tiers
 
-Codebase facts come only from exploration subagents. The main thread reads only the Session folder, the home, the contract files and the subagents' reports, and cites the paths the reports give. Each task kind has a tier, and `models:` in `workflow.yml` maps tiers to models (default `light: haiku`, `mid: sonnet`, `top: opus`):
+Codebase facts come only from exploration subagents. The main thread may read only the Session folder, the home, the contract files the Brief names, refine's shipped Templates and references, and the subagents' reports; it never reads a codebase file itself, and cites the paths the reports give. Each task kind has a tier, and `models:` in `workflow.yml` maps tiers to models (default `light: haiku`, `mid: sonnet`, `top: opus`):
 
 - Exploration of the code or docs (the Preflight checkout, Retrieval locations): `light`.
 - Web research: `mid`.
@@ -117,7 +117,7 @@ Codebase facts come only from exploration subagents. The main thread reads only 
 
 Every dispatch names its tier's model explicitly (`model: "haiku"`), runs synchronously and returns one report; never let a subagent inherit the main thread's model. Batch a round's lookups into one dispatch per tier, and post the Looking up line meanwhile (grilling format, Lookups).
 
-_Done when:_ every dispatch in the Session names a model from `models:`, and every codebase fact in a Session file cites a subagent report's path.
+_Done when:_ every dispatch in the Session names a model from `models:`, the main thread read no file outside those listed, and every codebase fact in a Session file cites a subagent report's path.
 
 ### 9. Invocability
 
@@ -154,4 +154,6 @@ Reference files: [assets/SPEC.md](assets/SPEC.md) and [assets/BUG.md](assets/BUG
 
 ### 12. Learn
 
-After a correction or a failed step, run /learnings when it is available; otherwise skip.
+When the run had a human correction or a failed step and `/learnings` is available, ask "Record learnings from this run?" and on yes run `/learnings` for skill `refine`. A clean run asks nothing.
+
+_Done when:_ the question was asked and answered, or the run was clean and the step skipped.

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const REFINE_SCRIPTS = fileURLToPath(new URL('../skills/refine/scripts', import.meta.url));
+export const REFINE_SCRIPTS = fileURLToPath(new URL('.', import.meta.url));
 
 export interface RunResult {
   code: number;

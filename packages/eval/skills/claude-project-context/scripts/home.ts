@@ -1,18 +1,26 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, renameSync } from 'node:fs';
 import path from 'node:path';
-import { CONFIG_PATH, HOME_PATH, OLD_HOME_PATH } from './plan.pure.ts';
+import { CONFIG_PATH, CONTRACT_PATH, HOME_PATH, OLD_HOME_PATH } from './plan.pure.ts';
+
+const OLD_CONTRACT_NAME = 'README.md';
+
+const tracked = (root: string, relative: string): boolean =>
+  execFileSync('git', ['ls-files', '--', relative], { cwd: root, encoding: 'utf8' }).trim() !== '';
+
+function moveKeepingHistory(root: string, from: string, to: string): void {
+  if (tracked(root, from)) execFileSync('git', ['mv', from, to], { cwd: root, stdio: 'ignore' });
+  else renameSync(path.join(root, from), path.join(root, to));
+}
 
 export function moveOldHome(root: string): boolean {
-  const oldHome = path.join(root, OLD_HOME_PATH);
-  if (!existsSync(oldHome)) return false;
-  const newHome = path.join(root, HOME_PATH);
-  const names = readdirSync(oldHome).filter((name) => name !== 'README.md');
-  const clash = names.find((name) => existsSync(path.join(newHome, name)));
-  if (clash !== undefined)
-    throw new Error(`both ${OLD_HOME_PATH}/${clash} and ${HOME_PATH}/${clash} exist; merge them by hand, then rerun`);
-  mkdirSync(newHome, { recursive: true });
-  for (const name of names) renameSync(path.join(oldHome, name), path.join(newHome, name));
-  rmSync(oldHome, { recursive: true, force: true });
+  if (!existsSync(path.join(root, OLD_HOME_PATH))) return false;
+  if (existsSync(path.join(root, HOME_PATH)))
+    throw new Error(`both ${OLD_HOME_PATH}/ and ${HOME_PATH}/ exist; merge them by hand, then rerun`);
+  mkdirSync(path.dirname(path.join(root, HOME_PATH)), { recursive: true });
+  moveKeepingHistory(root, OLD_HOME_PATH, HOME_PATH);
+  const oldContract = `${HOME_PATH}/${OLD_CONTRACT_NAME}`;
+  if (existsSync(path.join(root, oldContract))) moveKeepingHistory(root, oldContract, CONTRACT_PATH);
   return true;
 }
 
