@@ -69,7 +69,7 @@ _Done when:_ `docs/agents/skill-home/refine/local/` exists and `git check-ignore
 
 ## Home migration
 
-Run it at the start of a Session when `home.sh` prints `State: move` (a refine 0.2.0 home at `docs/refine/`) or `State: migrate` (`generated.by` differs from this skill's version, or `workflow.yml` still has `roles:`). On `State: conflict` (both `docs/refine/` and the new home exist), ask the Maintainer which home holds the current values, have them merge by hand and stop; nothing moves. Every value the Maintainer wrote stays byte-identical; only paths, file locations and missing keys change.
+Run it at the start of a Session when `home.sh` prints `State: move` (a refine 0.2.0 home at `docs/refine/`) or `State: migrate` (`generated.by` differs from this skill's version, or `workflow.yml` still has `roles:`). On `State: conflict` (both `docs/refine/` and the new home exist), ask the Maintainer which home holds the current values, have them merge by hand and stop; nothing moves. Every value the Maintainer wrote stays byte-identical; only paths, file locations, the `roles:` key rename (step 2b) and missing keys change.
 
 ### 1. List the changes and ask
 
@@ -103,7 +103,7 @@ _Done when:_ the map has Workflows and Ticket types sections, every old field va
 
 ### 4. Add new keys
 
-Diff the seeds in `assets/` against the home. Add each key or Template map field the seeds have and the home lacks, with the seed's default (`models:`, `recommend:`, `teaching:`, `language:` for a 0.2.0 home). Never overwrite a value the Maintainer wrote.
+Diff the seeds in `assets/` against the home. Add each key or Template map field the seeds have and the home lacks, with the seed's default (`models:`, `recommend:`, `teaching:`, `language:` for a 0.2.0 home). Never add a key under `concerns:`, and never add `concerns:` while `roles:` exists (step 2b renames it). Never overwrite a value the Maintainer wrote.
 
 _Done when:_ each seed key exists in the home and the Maintainer's values are unchanged.
 

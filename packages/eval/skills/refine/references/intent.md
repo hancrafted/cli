@@ -11,12 +11,12 @@ When the Template map's entry for the workflow in `calibration.md` (C1) has **In
 ```markdown
 Intent skipped: <workflow> (C1).
 
-1. **<Headline 1>.** <Source summary line 1>
-2. **<Headline 2>.** <Source summary line 2>
-3. **<Headline 3>.** <Source summary line 3>
+1. **<Headline 1>:** <Source summary line 1>
+2. **<Headline 2>:** <Source summary line 2>
+3. **<Headline 3>:** <Source summary line 3>
 ```
 
-These numbered lines are the intent lines Explore's Relevant Intent lines name and Spec covers. Each starts with a bolded headline (about 40 characters, a guide) that names the line. Say in one line that Intent is skipped, and open Explore: the "approved" that closed Calibration covers the step.
+These numbered lines are the intent lines Explore's Relevant Intent lines name and Spec covers. Each starts with a bolded headline (about 40 characters, a guide) that names the line, with no punctuation inside the bold (`1. **Self-contained messages:** …`). Say in one line that Intent is skipped, and open Explore: the "approved" that closed Calibration covers the step.
 
 _Done when:_ for a skipped workflow, `intent.md` holds the skip line and the numbered Source summary.
 

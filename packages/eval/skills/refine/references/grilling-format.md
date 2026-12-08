@@ -55,7 +55,7 @@ A round has these parts, in order:
 
 ## Answers
 
-The Refiner answers by number (`Q2: 1`) or in their own words; one reply can answer several questions. A bare "yes" accepts a single guess or recommendation on a question without numbered options. On a question with numbered options it is re-asked: "Which one?"
+The Refiner answers by number (`Q2: 1`) or in their own words; one reply can answer several questions, and a multi-pick question takes several numbers (`C2: 1, 2`). A bare "yes" accepts a single guess or recommendation on a question without numbered options. On a question with numbered options it is re-asked: "Which one?"
 
 ## Language
 
@@ -65,13 +65,13 @@ The Refiner answers by number (`Q2: 1`) or in their own words; one reply can ans
 - Plain words; established terms stay exact. Explain each term the Refiner may not know in a short clause the first time it appears in a round.
 - A ticket key is a link, in the form the Tracker contract uses, and travels with its summary: `[ABC-12](<link>) Export timesheets`.
 - **Analogies**: only when the Calibration profile names a domain for them, at most one per option, at the end of the option's sentence.
-- **Code paths**: for a Refiner whose concerns omit `engineering`, on a closing `Where:` line under the options; otherwise in the question.
+- **Code paths**: for a Refiner whose concerns ask no engineering topic (contracts, seams, architecture, NFRs), on a closing `Where:` line under the options; otherwise in the question.
 
 ## Classification
 
-Concern routing lives in `concerns:` of `workflow.yml`. Classify each candidate question, silently, into the first `ask` topic of the Refiner's concerns (C2) that fits; several concerns route as the union of their topics. Ask it in that topic's place, in plain words framed by what the user sees when `engineering` is not owned. A question that fits no `ask` topic is decided by you and listed under **Decided without asking**, with its reason. Wording, section order and story IDs are always decided.
+Concern routing lives in `concerns:` of `workflow.yml`. Classify each candidate question, silently, into the first `ask` topic of the Refiner's concerns (C2) that fits; several concerns route as the union of their topics. Ask it in that topic's place, in plain words framed by what the user sees when the Refiner's concerns ask no engineering topic (contracts, seams, architecture, NFRs). A question that fits no `ask` topic is decided by you and listed under **Decided without asking**, with its reason. Wording, section order and story IDs are always decided.
 
-**Left to implementation**: implementation internals (function names, file layout, private helpers, algorithms inside a seam) are neither asked nor decided; list them under **Left to implementation**, without a reason. A question that changes dependency or import rules is engineering, not an internal.
+**Left to implementation**: implementation internals (function names, file layout, private helpers, algorithms inside a seam) are neither asked nor decided; list them under **Left to implementation**, without a reason. A question that changes dependency or import rules is an engineering topic, not an internal.
 
 ## Phase heading and close
 
@@ -97,7 +97,7 @@ Concern routing lives in `concerns:` of `workflow.yml`. Classify each candidate 
 <!-- prettier-ignore-end -->
 
 - **Heading**: one bold run, `·` as the separator. The question starts with a W word or How.
-- **Relevant Intent**: the line directly under the heading, inline code, no blank line between. It lists each intent line the question serves as `<n> <headline>`, joined by `·`, quoting the headline from `intent.md` verbatim. Indent it with 9 no-break spaces (U+00A0), so it aligns with the question text. A candidate that serves no intent line is not asked as a question (Explore puts it as "Outside the intent").
+- **Relevant Intent**: on Explore and Spec questions, the line directly under the heading, inline code, no blank line between. It lists each intent line the question serves as `<n> <headline>`, joined by `·`, quoting the bold headline text from `intent.md` verbatim, without its trailing punctuation. Indent it with 9 no-break spaces (U+00A0), so it aligns with the question text. A candidate that serves no intent line is not asked as a question (Explore puts it as "Outside the intent").
 - **Numbering**: `C1`, `C2` in Calibration. `Q1`, `Q2` from Intent on. Never zero-pad. Never restart across rounds, Phases or a resumed Session.
 - **Options**: 2 or 3 real alternatives, numbered, one plain sentence each.
 - **Example line**: directly under each option, inline code on one line, joined to the option by a hard line break (two trailing spaces) and indented 3 spaces. No blank line, no fenced block. It starts with `Example: ` (an illustration) or `Preview: ` (draft ticket text).
