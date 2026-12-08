@@ -14,7 +14,7 @@ The skill home of \`/drive\`: the project's answers to its setup, written by \`d
 - \`profiles.md\`: the project's rules per Profile. \`review.md\`: the calibration answers for every decision page.
 - \`enforcers.yml\`: generated each run; the Enforcers Fortify picks from.
 
-The records and failure modes are not here: they live in \`docs/learnings/drive/\`, owned by \`/learnings\`.
+The records and failure modes are not here: they live in \`docs/agents/skill-home/learnings/drive/\`, owned by \`/learnings\`.
 
 \`generated.by\` is the version of drive that last ran setup here; a newer drive migrates this home when it differs.
 `;
