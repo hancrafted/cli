@@ -50,14 +50,11 @@ export const dispatchModelsOf = (evidence: RunEvidence): string[] =>
       isRecord(call.input) && typeof call.input.model === 'string' ? call.input.model.toLowerCase() : NO_MODEL,
     );
 
-const copilotReportsNoToolCalls = (evidence: RunEvidence): boolean =>
-  evidence.cli === 'copilot' && evidence.toolCalls.length === 0;
-
 export const dispatchNames =
   (expected: string, forbidden?: string): CodeGrader =>
   (evidence) => {
-    if (copilotReportsNoToolCalls(evidence)) {
-      return verdict(true, 'informational: Copilot reports no tool calls, so the dispatch model is not graded');
+    if (evidence.toolCallsObserved === false) {
+      return { pass: true, skipped: true, reason: `tool calls are not observable on ${evidence.cli}` };
     }
     const models = dispatchModelsOf(evidence);
     if (models.length === 0) return verdict(false, 'no subagent dispatch in the run');
