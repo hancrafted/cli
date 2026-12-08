@@ -220,6 +220,55 @@ describe('agent adapters against a fake CLI', () => {
       expect(claudeArgs).not.toMatch(/dangerously-skip-permissions|bypassPermissions/);
     });
 
+    it('scopes Claude shell access to the skill scripts and read-only git, and denies pushes and config', async () => {
+      // ARRANGE
+      const log = logPath();
+      const { agent, first, env } = setup('claude', log);
+
+      // ACT
+      await withEnv(env, () => agent.run({ skill: 'refine', testCase: caseOf(), ref: first, runId: 'r1' }));
+      const args = calls(log)[0][3];
+
+      // ASSERT
+      expect(args).not.toContain('Bash(bash:*)');
+      expect(args).not.toContain('Bash(git:*)');
+      expect(args).toContain('Bash(bash .claude/skills/refine/scripts/:*)');
+      expect(args).toContain('Bash(git status:*)');
+      expect(args).toMatch(/--disallowedTools \S*Bash\(git push:\*\)\S*Bash\(git config:\*\)/);
+    });
+
+    it('scopes Copilot shell access to the skill scripts and read-only git, and denies pushes and config', async () => {
+      // ARRANGE
+      const log = logPath();
+      const { agent, first, env } = setup('copilot', log);
+
+      // ACT
+      await withEnv(env, () => agent.run({ skill: 'refine', testCase: caseOf(), ref: first, runId: 'r1' }));
+      const args = calls(log)[0][3];
+
+      // ASSERT
+      expect(args).not.toContain('--allow-tool=shell(bash)');
+      expect(args).not.toContain('--allow-tool=shell(git:*)');
+      expect(args).toContain('--allow-tool=shell(bash .github/skills/refine/scripts/:*)');
+      expect(args).toContain('--allow-tool=shell(git status)');
+      expect(args).toContain('--deny-tool=shell(git push)');
+      expect(args).toContain('--deny-tool=shell(git config)');
+    });
+
+    it('lets Copilot write files under .scratch and docs, not only the folders themselves', async () => {
+      // ARRANGE
+      const log = logPath();
+      const { agent, first, env } = setup('copilot', log);
+
+      // ACT
+      await withEnv(env, () => agent.run({ skill: 'refine', testCase: caseOf(), ref: first, runId: 'r1' }));
+      const args = calls(log)[0][3];
+
+      // ASSERT
+      expect(args).toMatch(/--allow-tool=write\(\S+\/\.scratch\/\*\*\)/);
+      expect(args).toMatch(/--allow-tool=write\(\S+\/docs\/\*\*\)/);
+    });
+
     it('uses an explicit message over the default /skill source', async () => {
       // ARRANGE
       const log = logPath();
@@ -232,6 +281,71 @@ describe('agent adapters against a fake CLI', () => {
 
       // ASSERT
       expect(evidence.output).toContain('msg=recalibrate');
+    });
+  });
+
+  describe('isolation cases', () => {
+    it.each(['claude', 'copilot'] as const)('%s: gives the CLI no GIT_ variables', async (cli) => {
+      // ARRANGE
+      const log = logPath();
+      const gitLog = logPath();
+      const { agent, first, env } = setup(cli, log);
+
+      // ACT
+      await withEnv(
+        { ...env, FAKE_CLI_GIT_ENV_LOG: gitLog, GIT_DIR: '/somewhere/else/.git', GIT_WORK_TREE: '/x' },
+        () => agent.run({ skill: 'refine', testCase: caseOf(), ref: first, runId: 'r1' }),
+      );
+
+      // ASSERT
+      expect(readFileSync(gitLog, 'utf8')).toBe('');
+    });
+
+    it('gives the tracing script no GIT_ variables', async () => {
+      // ARRANGE
+      const log = logPath();
+      const gitLog = logPath();
+      const script = path.join(scratch, 'tracing-probe.sh');
+      writeFileSync(script, `#!/usr/bin/env bash\nenv | grep '^GIT_' >>"${gitLog}" || true\necho '{}'\n`);
+      const { agent, first, env } = setup('claude', log, { tracingScript: script });
+
+      // ACT
+      await withEnv({ ...env, GIT_DIR: '/somewhere/else/.git' }, () =>
+        agent.run({ skill: 'refine', testCase: caseOf(), ref: first, runId: 'r1' }),
+      );
+
+      // ASSERT
+      expect(readFileSync(gitLog, 'utf8')).toBe('');
+    });
+  });
+
+  describe('failure evidence', () => {
+    it('reports a non-zero exit of the CLI in the evidence', async () => {
+      // ARRANGE
+      const log = logPath();
+      const { agent, first, env } = setup('claude', log);
+
+      // ACT
+      const evidence = await withEnv({ ...env, FAKE_CLI_EXIT: '3' }, () =>
+        agent.run({ skill: 'refine', testCase: caseOf(), ref: first, runId: 'r1' }),
+      );
+
+      // ASSERT
+      expect(evidence.exitCode).toBe(3);
+    });
+
+    it('marks Copilot tool calls as not observable', async () => {
+      // ARRANGE
+      const log = logPath();
+      const { agent, first, env } = setup('copilot', log);
+
+      // ACT
+      const evidence = await withEnv(env, () =>
+        agent.run({ skill: 'refine', testCase: caseOf(), ref: first, runId: 'r1' }),
+      );
+
+      // ASSERT
+      expect(evidence.toolCallsObserved).toBe(false);
     });
   });
 });

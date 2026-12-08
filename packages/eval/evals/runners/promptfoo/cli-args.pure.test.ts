@@ -97,3 +97,31 @@ describe('parseCli', () => {
     });
   });
 });
+
+describe('parseCli concurrency', () => {
+  describe('edge cases', () => {
+    it('runs one run at a time unless asked', () => {
+      // ACT
+      const options = parseCli([]);
+
+      // ASSERT
+      expect(options.concurrency).toBe(1);
+    });
+
+    it('reads --concurrency', () => {
+      // ACT
+      const options = parseCli(['--concurrency', '2']);
+
+      // ASSERT
+      expect(options.concurrency).toBe(2);
+    });
+
+    it('rejects a concurrency that is not a positive whole number', () => {
+      // ACT
+      const attempt = () => parseCli(['--concurrency', '0']);
+
+      // ASSERT
+      expect(attempt).toThrow(/--concurrency/);
+    });
+  });
+});

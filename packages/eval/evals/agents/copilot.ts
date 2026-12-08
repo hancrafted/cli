@@ -3,14 +3,24 @@ import type { Agent } from '../core/types.ts';
 import { createCliAgent, type AgentOptions, type CliSpec } from './cli-agent.ts';
 import { copilotTraceArgs } from './tracing.ts';
 
-const SCOPED_TOOLS = ['shell(bash)', 'shell(git:*)', 'shell(ls:*)', 'shell(cat:*)', 'shell(mkdir:*)', 'shell(date:*)'];
+const READ_ONLY_GIT = ['status', 'diff', 'log', 'show', 'rev-parse', 'check-ignore', 'ls-files', 'mv'];
+const DENIED_COMMANDS = ['git push', 'git config', 'git remote'];
 const WRITABLE_FOLDERS = ['.scratch', 'docs'];
+
+/** The shell is limited to the skill's own scripts, read-only git and a few file commands. */
+const scopedTools = (skill: string): string[] => [
+  `shell(bash .github/skills/${skill}/scripts/:*)`,
+  ...READ_ONLY_GIT.map((subcommand) => `shell(git ${subcommand})`),
+  'shell(ls:*)',
+  'shell(mkdir:*)',
+  'shell(date:*)',
+];
 
 export const copilotSpec: CliSpec = {
   cli: 'copilot',
   binaryName: 'copilot',
   skillDir: '.github/skills',
-  args: ({ message, runId, root, model }) => [
+  args: ({ skill, message, runId, root, model }) => [
     '-p',
     message,
     '--silent',
@@ -18,11 +28,12 @@ export const copilotSpec: CliSpec = {
     '--trust-folder',
     '--session-id',
     runId,
-    ...SCOPED_TOOLS.map((tool) => `--allow-tool=${tool}`),
-    ...WRITABLE_FOLDERS.map((folder) => `--allow-tool=write(${path.join(root, folder)})`),
+    ...scopedTools(skill).map((tool) => `--allow-tool=${tool}`),
+    ...WRITABLE_FOLDERS.map((folder) => `--allow-tool=write(${path.join(root, folder)}/**)`),
+    ...DENIED_COMMANDS.map((command) => `--deny-tool=shell(${command})`),
     ...(model === undefined ? [] : ['--model', model]),
   ],
-  parse: (stdout) => ({ output: stdout.trim(), toolCalls: [] }),
+  parse: (stdout) => ({ output: stdout.trim(), toolCalls: [], toolCallsObserved: false }),
   traceArgs: copilotTraceArgs,
 };
 
