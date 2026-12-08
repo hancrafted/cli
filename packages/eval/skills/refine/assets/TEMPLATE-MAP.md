@@ -1,61 +1,82 @@
 ---
 type: template-map
-stale_after: 2027-03-08
+stale_after: 2027-06-08
 ---
 
 # Template map
 
-<!-- Seed. Project setup copies this file to `docs/refine/TEMPLATE-MAP.md` and fills it for the project. Owned by the Maintainer.
-The Spec Phase reads it: it matches the Source against each entry's signals, proposes the entry, and the Refiner confirms it.
+<!-- Seed. Project setup copies this file to `docs/agents/skill-home/refine/TEMPLATE-MAP.md` and fills it for the project. Owned by the Maintainer.
+Calibration offers the Workflows (C2); Intent asks the ticket type among the Ticket types whose `Serves:` lists that workflow; Spec drafts from the ticket type's Template. `bash scripts/serves.sh` checks the pair.
 A Template (`SPEC.md`, `BUG.md`) gives basic guidance per section; this map holds what only this project knows.
 
-Each entry is an H2 named for the use case and carries these fields, in this order:
+Workflows: one H3 per kind of work, with these fields in order:
+- **Signals:** what in the Source points to this workflow: words, the Source's issue type, labels, scope. A Source's issue type is only a hint.
+- **Intent:** `interview` (run the bound skill) or `skip` (the numbered Source summary is the intent).
+- **Extra Must-haves:** sections this workflow requires beyond the Template's own; Spec passes their titles to `coverage.sh` as extra arguments.
+
+Ticket types: one H3 per tracker issue type refine publishes, with these fields in order:
 - **Use case:** one sentence on what the ticket is for.
-- **Signals:** what in the Source points to this entry: words, ticket type, labels, scope.
-- **Template path:** `assets/SPEC.md` for a shipped Template (`assets/` paths resolve in the installed skill folder), or a repo path for a project one (resolves from the repo root).
+- **Template path:** `assets/SPEC.md` for a shipped Template (resolves in the installed skill), or a home-relative path such as `templates/story.md`.
 - **Tracker issue type:** the issue type the tracker creates, as its Tracker contract names it.
 - **Parent rule:** whether the ticket needs a parent, which kind, and what to do when none exists.
-- **Extra Must-haves:** sections or fields this project requires beyond the Template's own; the Spec Phase treats them as Must-haves and passes their section titles to `coverage.sh` as extra arguments.
-- **Domain guidance:** per Template section, what only this project knows (glossary words, modules, naming, limits).
+- **Serves:** the workflows this ticket type may carry, comma-separated, as named in Workflows.
+- **Extra Must-haves:** optional; sections this ticket type requires beyond its Template's own.
+- **Domain guidance:** per Template section, what only this project knows (glossary words, modules, naming, limits). -->
 
-To add a use case (Story, Epic), copy an entry, change every field, and point Template path at a project Template that carries `<!-- Must-have. ... -->` markers. -->
+## Workflows
 
-## Bug
+### Bug
+
+- **Signals:** "broken", "error", "regression", "should but does not", an error message or stack trace; behaviour is wrong against the documentation, an earlier version or obvious intent.
+- **Intent:** skip
+- **Extra Must-haves:** none.
+
+### Feature
+
+- **Signals:** "add", "allow users to", "new"; the product cannot do it at all, or the Source is an idea that names no existing behaviour.
+- **Intent:** interview
+- **Extra Must-haves:** none.
+
+### Change Request
+
+- **Signals:** "change", "instead of", "replace", "rename", "update the rule"; behaviour works as designed and the Source asks to change it.
+- **Intent:** interview
+- **Extra Must-haves:** Solution Description states the old behaviour, the new behaviour and why; Implementation Decisions lists the deviation.
+
+## Ticket types
+
+### Bug
 
 - **Use case:** something that worked, or was specified, is wrong.
-- **Signals:** "broken", "error", "regression", "should but does not", an error message or stack trace, a Source of issue type Bug.
 - **Template path:** `assets/BUG.md`
 - **Tracker issue type:** Bug
-- **Parent rule:** none required; link the related Feature or Epic when the Source names one.
-- **Extra Must-haves:** none.
+- **Parent rule:** none required; link the related Story or Epic when the Source names one.
+- **Serves:** Bug
 - **Domain guidance:**
   - Environment: <!-- the project's environments, tenants and where versions are shown -->
   - Affected Area: <!-- the module names the project uses -->
   - Severity / Impact: <!-- what Critical, Major, Minor and Trivial mean here -->
 
-## Feature
+### Story
 
-- **Use case:** new behaviour for users.
-- **Signals:** "add", "allow users to", "new", a user need with no existing behaviour, a Source of issue type Story or Feature.
+- **Use case:** one user-facing change a team delivers in one go.
 - **Template path:** `assets/SPEC.md`
-- **Tracker issue type:** Feature
+- **Tracker issue type:** Story
 - **Parent rule:** a parent Epic is expected; ask the Refiner for its key, or record `assumption: no parent`.
-- **Extra Must-haves:** none.
+- **Serves:** Feature, Change Request
 - **Domain guidance:**
   - Problem Statement: <!-- who the users are in this domain -->
   - NFRs (Technical Details): <!-- the project's security, performance and compliance baselines -->
   - Test Definition: <!-- the project's test seams and prior art -->
 
-## Change Request
+### Epic
 
-- **Use case:** a change to behaviour that exists and works as built.
-- **Signals:** "change", "instead of", "replace", "rename", "update the rule", behaviour the Source calls correct today.
+- **Use case:** a change too large for one Story, delivered as several.
 - **Template path:** `assets/SPEC.md`
-- **Tracker issue type:** Change Request
-- **Parent rule:** link the Feature or Epic whose behaviour changes.
-- **Extra Must-haves:** Solution Description states the old behaviour, the new behaviour and why; Implementation Decisions lists the deviation.
+- **Tracker issue type:** Epic
+- **Parent rule:** none required; link an initiative when the Refiner names one.
+- **Serves:** Feature, Change Request
+- **Extra Must-haves:** Stories (one line per Story, in build order).
 - **Domain guidance:**
   - Solution Description: <!-- where the current behaviour is documented -->
   - Out of Scope: <!-- migrations and consumers that stay as they are -->
-
-<!-- Add Story and Epic entries the same way. A Story usually reuses `assets/SPEC.md` with a parent Epic as its parent rule; an Epic uses a project Template that lists its stories instead of Acceptance Criteria. -->

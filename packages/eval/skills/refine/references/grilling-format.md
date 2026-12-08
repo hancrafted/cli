@@ -1,8 +1,30 @@
 # Grilling format
 
-Refine's default round format for every question it asks a Refiner. The goal: a round reads in a CLI with the least visual clutter.
+Refine's default round format for every message it sends a Refiner. The goal: a round reads on its own, in a CLI, with the least visual clutter and the Refiner's load kept low.
 
-A project may replace this file with `docs/refine/grilling-format.md`. When that file exists, follow it instead. A Refiner's `docs/refine/local/grilling-format.md` may add rules that do not conflict with the project file.
+A project extends this file with the path `grilling_format:` names in `workflow.yml` (home-relative, such as `overrides/grilling-format.md`): follow both, and where they differ the project file wins. A Refiner's `local/grilling-format.md` may add rules that do not conflict with either.
+
+Contents:
+
+- [Moving on](#moving-on)
+- [Lookups](#lookups)
+- [Rounds](#rounds)
+- [Questions](#questions)
+- [Recommendations](#recommendations)
+- [Answers](#answers)
+- [Language](#language)
+- [Classification](#classification)
+- [Phase heading and close](#phase-heading-and-close)
+- [Question shape](#question-shape)
+- [Reply hint](#reply-hint)
+
+## Moving on
+
+**approved** is the one keyword that moves on. A reply that answers questions ("Q1: 1", "Q2: only site managers") settles them, and the next round follows. Every other step forward waits for "approved": the next Phase, a round past unanswered questions, a lookup the Refiner did not ask for, a write outside the Session folder, a publish. "yes", "ok" and "continue" pass none of these: show the call to action again.
+
+## Lookups
+
+While a lookup runs, post one line, `Looking up <what>. Questions follow when the reports are in.`, and send no question. Send the whole round when every report is in. Name background work only by the task id a tool returned.
 
 ## Rounds
 
@@ -10,14 +32,49 @@ Calibration, Explore and Spec ask in rounds. Intent asks one question per messag
 
 A round has these parts, in order:
 
-1. The focus line: `**Focus:** <topics this round asks>`.
-2. The questions, with `---` between every two.
-3. `**Decided without asking**`: the topics you decided, grouped by topic, each item with its reason. Write `none` when the list is empty. The Refiner can reclaim any item.
-4. The reply hint.
+1. The Teaching parts the Workflow file selects that open a round (the `tips` line), as [the Teaching reference](teaching.md) says.
+2. The focus line: `**Focus:** <topics this round asks>`.
+3. The questions, with `---` between every two.
+4. `**Decided without asking**`: the topics you decided, grouped by topic, each item with its reason. Write `none` when the list is empty. The Refiner can reclaim any item.
+5. The reply hint.
 
-## Lookups
+## Questions
 
-While any lookup for the round runs, send no question. Send the whole round when every report is in.
+- **One decision per question.** Two decisions are two questions; a round asks the whole open frontier.
+- **Topics together**: questions on one topic sit next to each other, never A → B → A.
+- **Blocking first**: questions whose answer changes other questions come first. The first round of a Phase opens with the simplest blocking question and one line saying why it comes first and what it affects.
+
+## Recommendations
+
+`recommend:` in `workflow.yml` sets the default (`on` when absent). The Refiner types `recommend on` or `recommend off` to switch for the rest of the Session, from the round already open on.
+
+- **On**: each question ends with the recommendation line (Question shape).
+- **Off**: no pick appears anywhere, also not after the answer.
+- **Always shown**, whatever the setting: Intent's guess (`➡️ **Guess:**`) and the workflow question in Calibration (C2).
+- **About the person** (Calibration C1, C3–C8): recommend only the saved profile's answer, never a guess.
+
+## Answers
+
+The Refiner answers by number (`Q2: 1`) or in their own words; one reply can answer several questions. A bare "yes" accepts a single guess or recommendation on a question without numbered options. On a question with numbered options it is re-asked: "Which one?"
+
+## Language
+
+- **Session language**: rounds, summaries and closes use the language Calibration inferred from the Refiner's messages.
+- **Artifact language**: `spec.md`, the ticket and the Session files Spec copies from (`intent.md`, `explore.md`, `decisions.md`) use `language.artifacts` from `workflow.yml`; with no key, the Session language.
+- **Foreign Source**: quote a Source in another language as written, with a translation in brackets: `Zeiterfassung exportieren [Export timekeeping]`.
+- Plain words; established terms stay exact. Explain each term the Refiner may not know in a short clause the first time it appears in a round.
+- A ticket key is a link, in the form the Tracker contract uses, and travels with its summary: `[ABC-12](<link>) Export timesheets`.
+- **Analogies**: only when the Calibration profile names a domain for them, at most one per option, at the end of the option's sentence.
+- **Code paths**: for a Refiner whose role asks no engineering topic, on a closing `Where:` line under the options; for every other role, in the question.
+
+## Classification
+
+Role routing lives in `roles:` of `workflow.yml`. Classify each candidate question, silently, into the first `ask` topic of the Refiner's role (C1) that fits. Ask it in that topic's place, in plain words framed by what the user sees when the role is not technical. A question that fits no `ask` topic is decided by you and listed under **Decided without asking**, with its reason.
+
+## Phase heading and close
+
+- **Heading**: each Phase's first message opens with `## Phase N · <Phase>`, numbered 1 Calibration, 2 Intent, 3 Explore, 4 Spec, then 1–2 sentences on what the Phase settles.
+- **Close**: each Phase ends with a 3–5 line summary, `Next phase is <Phase>.` with one line on what it will focus on, and `Type "approved" to continue.` That "approved" passes the Phase's gate.
 
 ## Question shape
 
@@ -40,12 +97,12 @@ While any lookup for the round runs, send no question. Send the whole round when
 
 - **Heading**: one bold run, `·` as the separator. The question starts with a W word or How.
 - **Numbering**: `C1`, `C2` in Calibration. `Q1`, `Q2` from Intent on. Never zero-pad. Never restart across rounds, Phases or a resumed Session.
-- **Options**: 2 or 3 real alternatives, numbered, one plain sentence each.
+- **Options**: 2 to 4 real alternatives, numbered, one plain sentence each.
 - **Example block**: under each option, a fenced block indented 3 spaces, so it starts under the first character of the option text and never under the number.
   - The first line starts with `Example: ` (an illustration) or `Preview: ` (draft ticket text) and holds the first line of content.
   - Each further line aligns under that content, not under the label.
   - The block has no blank first line and no blank last line.
-- **Recommendation**: after the options, one line `➡️ **Recommendation: N.** <reason>`. In Calibration, recommend only on a question with a factual answer about the work, never a guess about the person.
+- **Recommendation**: after the options, one line `➡️ **Recommendation: N.** <reason>`, as Recommendations says.
 
 ## Reply hint
 
