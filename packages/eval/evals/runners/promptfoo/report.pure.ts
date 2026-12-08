@@ -2,6 +2,9 @@ import type { CheckScore } from '../../core/scoring.pure.ts';
 
 const MARKER = 'evals-result: ';
 
+/** What a skipped check's assertion reason starts with; the scoring function leaves these out. */
+export const SKIPPED_REASON_PREFIX = 'skipped, not counted: ';
+
 export interface ReportRun {
   readonly runId: string;
   readonly exitCode: number;
@@ -13,6 +16,8 @@ export interface ReportInput {
   readonly cli: string;
   readonly ref: string;
   readonly runs: readonly ReportRun[];
+  /** The configured run count, which names the metrics; the number of `runs` when absent. */
+  readonly plannedRuns?: number;
   readonly scores: readonly CheckScore[];
 }
 
@@ -34,14 +39,14 @@ function reasonOf(score: CheckScore): string {
 
 function assertionFor(score: CheckScore, atLeastOne: boolean): AssertionResult {
   if (score.skipped === true) {
-    return { pass: true, score: 1, reason: `skipped, not counted: ${[...new Set(score.reasons)].join(' | ')}` };
+    return { pass: true, score: 1, reason: `${SKIPPED_REASON_PREFIX}${[...new Set(score.reasons)].join(' | ')}` };
   }
   const pass = atLeastOne ? score.passAtK : score.passCaretK;
   return { pass: pass || score.informational, score: pass ? 1 : 0, reason: reasonOf(score) };
 }
 
 export function assertionsOf(input: ReportInput): { key: string; result: AssertionResult }[] {
-  const [atLeastOne, always] = metricKinds(input.runs.length);
+  const [atLeastOne, always] = metricKinds(input.plannedRuns ?? input.runs.length);
   return input.scores.flatMap((score) => [
     { key: `${score.id}:${atLeastOne}`, result: assertionFor(score, true) },
     { key: `${score.id}:${always}`, result: assertionFor(score, false) },
@@ -55,7 +60,7 @@ export function renderReport(input: ReportInput): string {
   const runs = input.runs.map(
     (run, index) => `run ${index + 1}: ${run.runId} exit ${run.exitCode} trace ${run.traceUrl ?? 'not found'}`,
   );
-  const [atLeastOne, always] = metricKinds(input.runs.length);
+  const [atLeastOne, always] = metricKinds(input.plannedRuns ?? input.runs.length);
   const checks = input.scores.map((score) =>
     score.skipped === true
       ? `check ${score.id}: skipped, not observable (${[...new Set(score.reasons)].join(' | ')})`

@@ -1,4 +1,4 @@
-# Workflow file for refine in hancrafted/skills. Owned by the Maintainer (Han Che).
+# Workflow file for refine in an example project. Owned by the Maintainer.
 # Read by refine at the start of every Session; each Phase reads only its Brief.
 # Override precedence: vanilla skill < refine core < the Refiner's local files < this file.
 # Every path in this file resolves relative to the skill home (the folder holding this file).

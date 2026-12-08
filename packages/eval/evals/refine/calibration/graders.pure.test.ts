@@ -79,6 +79,15 @@ describe('skipsQuestions', () => {
     expect(result.reason).toContain('C2');
     expect(result.reason).toContain('C3');
   });
+
+  it('fails a round that stopped at a migration and holds no question at all', () => {
+    // ACT
+    const result = skipsQuestions(['who', 'familiarity', 'reading'])(recorded('stops-at-migration.md'));
+
+    // ASSERT
+    expect(result.pass).toBe(false);
+    expect(result.reason).toContain('no question');
+  });
 });
 
 describe('asksQuestions', () => {

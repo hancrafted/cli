@@ -6,7 +6,7 @@ Headless evals of skills, starting with refine. Design: [decision record 0003](.
 
 ```bash
 EVALS_LIVE=1 npm run evals -- --suite calibration --cli claude --cli copilot
-EVALS_LIVE=1 npm run evals -- --suite calibration --ref a639531^1 --ref a639531
+EVALS_LIVE=1 npm run evals -- --suite calibration --cli claude --runs 1 --ref 'a639531^1' --ref a639531
 npm run evals -- view
 ```
 
@@ -74,7 +74,7 @@ export default suite;
 - **`checks`** each hold a `Grader`: `(evidence) => { pass, reason }`, sync or async. The evidence has `output` (the final answer), `files` (every text file the run left in the workspace, by relative path), `toolCalls` (name and input; Claude only for now, Copilot sets `toolCallsObserved: false`), `exitCode`, `timedOut` and `stderr`. A run that exited non-zero, timed out or printed nothing fails every check with `run failed: ...`: graders never see it, so a negative check cannot pass on nothing.
 - **Ready-made code graders** in `core/index.ts`: `outputContains`, `outputLacks`, `outputMatches`, `lastLineContains`, `fileMatches`, `toolCallMatches`. Suite-specific graders live in the suite folder.
 - **LLM judge**: `judgeGrader(rubric, ask)` builds the prompt and reads a `PASS: ...` or `FAIL: ...` line; `ask` is any `(prompt) => Promise<string>`; `claudeJudgeAsk()` in `agents/judge-ask.ts` is the ready one: `claude -p` with no tools, in an empty temporary folder, no saved session, project settings only and no tracing. The prompt carries the output and the files the run wrote. A reply with no verdict line fails.
-- **`clis`** on a case limits it to those CLIs (`clis: ['claude']`); `toolCallMatches` on a CLI that hides tool calls reports a skipped grade, not a failure, and the check is left out of the score.
+- **`clis`** on a case limits it to those CLIs (`clis: ['claude']`); `toolCallMatches` on a CLI that hides tool calls reports a skipped grade, not a failure, and the check is left out of the score (promptfoo's `assertScoringFunction`, `runners/promptfoo/scoring.ts`, averages only the observed checks). The promptfoo provider starts no run for a column whose CLI the case excludes.
 - **`informational: true`** on a check reports without failing.
 - Every grader needs a known-bad test: a recorded output it must fail.
 

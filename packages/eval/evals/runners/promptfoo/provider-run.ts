@@ -4,7 +4,7 @@ import { isRecord } from '../../core/guards.pure.ts';
 import { runCase } from '../../core/run-case.ts';
 import { discoverSuites } from '../../core/suites.ts';
 import { findTraceUrl } from '../../core/trace-link.ts';
-import { isCli, type Cli } from '../../core/types.ts';
+import { isCli, type Case, type Cli } from '../../core/types.ts';
 import { renderReport } from './report.pure.ts';
 
 export interface ProviderConfig {
@@ -41,8 +41,33 @@ async function findCase(target: string, evalsRoot: string) {
   return { suite, testCase };
 }
 
+const isExcluded = (testCase: Case, cli: Cli): boolean => testCase.clis !== undefined && !testCase.clis.includes(cli);
+
+/** A column whose CLI the case excludes: no run starts, and every check reports skipped. */
+function skippedReport(target: string, testCase: Case, config: ProviderConfig): string {
+  const reason = `the case applies only to ${(testCase.clis ?? []).join(', ')}, not ${config.cli}`;
+  return renderReport({
+    label: target,
+    cli: config.cli,
+    ref: config.ref,
+    runs: [],
+    plannedRuns: config.runs,
+    scores: testCase.checks.map((check) => ({
+      id: check.id,
+      informational: check.informational ?? false,
+      skipped: true,
+      runs: 0,
+      passes: 0,
+      passAtK: false,
+      passCaretK: false,
+      reasons: [reason],
+    })),
+  });
+}
+
 export async function runProvider(target: string, config: ProviderConfig): Promise<string> {
   const { suite, testCase } = await findCase(target, config.evalsRoot);
+  if (isExcluded(testCase, config.cli)) return skippedReport(target, testCase, config);
   const agent = agentFor(config.cli, {
     repoRoot: config.repoRoot,
     tracingScript: config.tracingScript,

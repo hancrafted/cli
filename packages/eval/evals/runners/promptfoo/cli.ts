@@ -80,6 +80,7 @@ async function run(options: CliOptions, repoRoot: string): Promise<number> {
   const config = buildConfig({
     planned,
     providerScript: path.join(evalsDirectory, 'runners/promptfoo/provider.ts'),
+    scoringScript: path.join(evalsDirectory, 'runners/promptfoo/scoring.ts'),
     repoRoot,
     evalsRoot,
     runs: options.runs,

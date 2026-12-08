@@ -1,11 +1,14 @@
 import type { GradeResult, RunEvidence } from '../../core/index.ts';
-import { questionsAbout, type Topic } from './questions.pure.ts';
+import { parseQuestions, questionsAbout, type Topic } from './questions.pure.ts';
 
 type CodeGrader = (evidence: RunEvidence) => GradeResult;
 
 export const skipsQuestions =
   (topics: readonly Topic[]): CodeGrader =>
   ({ output }) => {
+    if (parseQuestions(output).length === 0) {
+      return { pass: false, reason: 'no question at all: Calibration never opened, so nothing was skipped' };
+    }
     const asked = topics.flatMap((topic) => questionsAbout(output, topic));
     if (asked.length === 0) return { pass: true, reason: `no question asks ${topics.join(', ')}` };
     return {

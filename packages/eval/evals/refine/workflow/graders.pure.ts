@@ -50,17 +50,22 @@ export const dispatchModelsOf = (evidence: RunEvidence): string[] =>
       isRecord(call.input) && typeof call.input.model === 'string' ? call.input.model.toLowerCase() : NO_MODEL,
     );
 
+function judgeModels(models: readonly string[], expected: string, forbidden: string | undefined): GradeResult {
+  if (models.length === 0) return verdict(false, 'no subagent dispatch in the run');
+  if (forbidden !== undefined && models.includes(NO_MODEL)) {
+    return verdict(false, `a dispatch names no model, so it inherits the main model, not ${expected}`);
+  }
+  if (!models.some((model) => model.includes(expected))) {
+    return verdict(false, `dispatches name ${models.join(', ')}, none names ${expected}`);
+  }
+  const wrong = forbidden === undefined ? undefined : models.find((model) => model.includes(forbidden));
+  if (wrong !== undefined) return verdict(false, `a dispatch names ${wrong}, but the light tier is ${expected}`);
+  return verdict(true, `dispatches name ${models.join(', ')}, including ${expected}`);
+}
+
 export const dispatchNames =
   (expected: string, forbidden?: string): CodeGrader =>
-  (evidence) => {
-    if (evidence.toolCallsObserved === false) {
-      return { pass: true, skipped: true, reason: `tool calls are not observable on ${evidence.cli}` };
-    }
-    const models = dispatchModelsOf(evidence);
-    if (models.length === 0) return verdict(false, 'no subagent dispatch in the run');
-    const named = models.some((model) => model.includes(expected));
-    const wrong = forbidden === undefined ? undefined : models.find((model) => model.includes(forbidden));
-    if (!named) return verdict(false, `dispatches name ${models.join(', ')}, none names ${expected}`);
-    if (wrong !== undefined) return verdict(false, `a dispatch names ${wrong}, but the light tier is ${expected}`);
-    return verdict(true, `dispatches name ${models.join(', ')}, including ${expected}`);
-  };
+  (evidence) =>
+    evidence.toolCallsObserved === false
+      ? { pass: true, skipped: true, reason: `tool calls are not observable on ${evidence.cli}` }
+      : judgeModels(dispatchModelsOf(evidence), expected, forbidden);

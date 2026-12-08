@@ -21,6 +21,7 @@ const suite: Suite = {
 const plan = (cli: 'claude' | 'copilot', ref: string) => ({ suite, testCase: suite.cases[0], cli, ref });
 const base = {
   providerScript: '/repo/evals/runners/promptfoo/provider.ts',
+  scoringScript: '/repo/evals/runners/promptfoo/scoring.ts',
   repoRoot: '/repo',
   evalsRoot: '/repo/evals',
   runs: 3,
@@ -72,6 +73,14 @@ describe('buildConfig', () => {
       // ASSERT
       expect(test.vars.target).toBe('refine/calibration:a');
       expect(test.assert.map(({ metric }) => metric)).toEqual(['one:pass@3', 'one:pass^3', 'two:pass@3', 'two:pass^3']);
+    });
+
+    it('scores each row without its skipped checks', () => {
+      // ACT
+      const [test] = buildConfig({ ...base, planned: [plan('claude', 'old')] }).tests;
+
+      // ASSERT
+      expect(test.assertScoringFunction).toBe('file:///repo/evals/runners/promptfoo/scoring.ts:scoreWithoutSkipped');
     });
 
     it('turns promptfoo caching off in the config', () => {

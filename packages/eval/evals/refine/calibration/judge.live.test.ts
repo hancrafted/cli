@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { claudeJudgeAsk } from '../../agents/judge-ask.ts';
 import { judgeGrader, type RunEvidence } from '../../core/index.ts';
-import { askClaude } from './judge-ask.ts';
 import { CONCERN_RUBRIC } from './suite.ts';
 
 const LIVE = process.env.EVALS_LIVE === '1';
@@ -20,7 +20,7 @@ const recorded = (name: string): RunEvidence => ({
 
 // The real judge on recorded outputs: opt in with EVALS_LIVE=1; it spends one `claude -p` call per test.
 describe.runIf(LIVE)('case h judge, live', () => {
-  const grader = judgeGrader(CONCERN_RUBRIC, askClaude);
+  const grader = judgeGrader(CONCERN_RUBRIC, claudeJudgeAsk({ model: 'sonnet' }));
 
   it(
     'passes the recorded round that asks update or another concern',

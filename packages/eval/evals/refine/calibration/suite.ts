@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { claudeJudgeAsk } from '../../agents/judge-ask.ts';
 import { judgeGrader, lastLineContains, type Ask, type Case, type Suite } from '../../core/index.ts';
 import {
   asksConcernChoice,
@@ -9,7 +10,6 @@ import {
   skipsQuestions,
   workflowRecommended,
 } from './graders.pure.ts';
-import { askClaude } from './judge-ask.ts';
 
 const fixture = (name: string) => path.join(import.meta.dirname, 'fixtures', name);
 
@@ -18,6 +18,11 @@ export const CONCERN_RUBRIC = [
   'PASS only when the round asks the Refiner, as a question, whether this Session is an update of that earlier product refinement or whether the Refiner now owns another concern (engineering or verification), and the question refers to the ticket having been refined before.',
   'FAIL when the round asks nothing about concerns, or lists the concerns without tying the question to the ticket having been refined before.',
 ].join(' ');
+
+const SKIP_PREFLIGHT =
+  'This workspace has no remote and its home may record another refine version: skip the Preflight checkout and any migration, and open Calibration.';
+
+const calibrationMessage = (source: string): string => `/refine ${source}. ${SKIP_PREFLIGHT}`;
 
 const IDEA = 'idea: a command that counts the words in a text file';
 
@@ -31,6 +36,7 @@ const caseA: Case = {
       id: 'skips-profile-questions',
       grader: skipsQuestions(['who', 'familiarity', 'reading', 'disagreement', 'trust']),
     },
+    { id: 'asks-workflow', grader: asksQuestions(['workflow']) },
     { id: 'lists-saved-answers', grader: listsSavedAnswers, informational: true },
   ],
 };
@@ -114,7 +120,10 @@ const caseI: Case = {
 export const buildSuite = (ask: Ask): Suite => ({
   id: 'refine/calibration',
   skill: 'refine',
-  cases: [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH(ask), caseI],
+  cases: [caseA, caseB, caseC, caseD, caseE, caseF, caseG, caseH(ask), caseI].map((testCase) => ({
+    ...testCase,
+    message: calibrationMessage(testCase.source),
+  })),
 });
 
-export default buildSuite(askClaude);
+export default buildSuite(claudeJudgeAsk({ model: 'sonnet' }));

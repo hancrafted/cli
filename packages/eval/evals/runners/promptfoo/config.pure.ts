@@ -5,6 +5,8 @@ import { assertionExpression, metricKinds } from './report.pure.ts';
 export interface ConfigInput {
   readonly planned: readonly PlannedRun[];
   readonly providerScript: string;
+  /** The module whose `scoreWithoutSkipped` promptfoo uses to score each row. */
+  readonly scoringScript: string;
   readonly repoRoot: string;
   readonly evalsRoot: string;
   readonly runs: number;
@@ -31,6 +33,7 @@ interface TestEntry {
   readonly description: string;
   readonly vars: { readonly target: string };
   readonly assert: Assertion[];
+  readonly assertScoringFunction: string;
 }
 
 export interface PromptfooConfig {
@@ -85,6 +88,7 @@ export function buildConfig(input: ConfigInput): PromptfooConfig {
       description: `${suite.id}:${testCase.id} (${testCase.phase})`,
       vars: { target: `${suite.id}:${testCase.id}` },
       assert: testCase.checks.flatMap((check) => assertionsFor(check, input.runs)),
+      assertScoringFunction: `file://${input.scoringScript}:scoreWithoutSkipped`,
     }),
   );
   return {

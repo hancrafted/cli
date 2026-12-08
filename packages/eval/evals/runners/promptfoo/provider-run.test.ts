@@ -68,6 +68,20 @@ describe('runProvider', () => {
       expect(report).toMatch(/check informational \(informational\): pass@3 no/);
     });
 
+    it('starts no run and reports every check skipped when the case excludes the column CLI', async () => {
+      // ARRANGE
+      const target = 'fake/echo:claude-only';
+
+      // ACT
+      const report = await withFakeCli(() => runProvider(target, parseConfig(config(repo(), { cli: 'copilot' }))));
+
+      // ASSERT
+      expect(report).not.toMatch(/^run \d: /m);
+      expect(report).toMatch(/check saw-profile: skipped/);
+      expect(report).toContain('claude');
+      expect(report).toContain('saw-profile:pass@3');
+    });
+
     it('rejects a case no suite has', async () => {
       // ARRANGE
       const target = 'fake/echo:missing';
