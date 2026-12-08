@@ -3,29 +3,35 @@ import { parseClaudeStream } from './claude-stream.pure.ts';
 import { createCliAgent, type AgentOptions, type CliSpec } from './cli-agent.ts';
 import { claudeTraceArgs } from './tracing.ts';
 
-const ALLOWED_TOOLS = [
-  'Read',
-  'Write',
-  'Edit',
-  'Glob',
-  'Grep',
-  'Agent',
-  'Task',
-  'Skill',
-  'Bash(bash:*)',
-  'Bash(git:*)',
-  'Bash(ls:*)',
-  'Bash(cat:*)',
-  'Bash(mkdir:*)',
-  'Bash(date:*)',
-  'Bash(test:*)',
-].join(',');
+const READ_ONLY_GIT = ['status', 'diff', 'log', 'show', 'rev-parse', 'check-ignore', 'ls-files', 'mv'];
+const DENIED_COMMANDS = ['git push', 'git config', 'git remote', 'git -C', 'git --git-dir', 'git --work-tree'];
+
+/** The shell is limited to the skill's own scripts, read-only git and a few file commands; no `bash -c`, no `git -C`. */
+const allowedTools = (skill: string): string =>
+  [
+    'Read',
+    'Write',
+    'Edit',
+    'Glob',
+    'Grep',
+    'Agent',
+    'Task',
+    'Skill',
+    `Bash(bash .claude/skills/${skill}/scripts/:*)`,
+    ...READ_ONLY_GIT.map((subcommand) => `Bash(git ${subcommand}:*)`),
+    'Bash(ls:*)',
+    'Bash(mkdir:*)',
+    'Bash(date:*)',
+    'Bash(test:*)',
+  ].join(',');
+
+const DISALLOWED_TOOLS = DENIED_COMMANDS.map((command) => `Bash(${command}:*)`).join(',');
 
 export const claudeSpec: CliSpec = {
   cli: 'claude',
   binaryName: 'claude',
   skillDir: '.claude/skills',
-  args: ({ message, runId, model }) => [
+  args: ({ skill, message, runId, model }) => [
     '-p',
     message,
     '--output-format',
@@ -36,7 +42,9 @@ export const claudeSpec: CliSpec = {
     '--permission-mode',
     'acceptEdits',
     '--allowedTools',
-    ALLOWED_TOOLS,
+    allowedTools(skill),
+    '--disallowedTools',
+    DISALLOWED_TOOLS,
     '--setting-sources',
     'project,local',
     ...(model === undefined ? [] : ['--model', model]),

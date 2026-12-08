@@ -14,6 +14,14 @@ function sources(folder: string): string[] {
   });
 }
 
+const NOT_SCANNED = ['runners', 'tracing'];
+
+function scannedFolders(evalsRoot: string): string[] {
+  return readdirSync(evalsRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && !NOT_SCANNED.includes(entry.name))
+    .map((entry) => entry.name);
+}
+
 function importsOf(file: string): string[] {
   return [...readFileSync(file, 'utf8').matchAll(IMPORT)].map(([, specifier]) => specifier);
 }
@@ -33,7 +41,7 @@ function runnerImports(folder: string, evalsRoot: string): string[] {
 
 describe('runner swap: the core does not depend on the promptfoo adapter', () => {
   describe('success cases', () => {
-    it.each(['core', 'agents', 'fixtures'])('evals/%s imports nothing from evals/runners or promptfoo', (folder) => {
+    it.each(scannedFolders(EVALS))('evals/%s imports nothing from evals/runners or promptfoo', (folder) => {
       // ARRANGE
       const expected: string[] = [];
 
@@ -65,6 +73,19 @@ describe('runner swap: the core does not depend on the promptfoo adapter', () =>
   });
 
   describe('edge cases', () => {
+    it('scans every folder under evals except the runners and tracing, so suites added later are covered', () => {
+      // ARRANGE
+      const root = mkdtempSync(path.join(tmpdir(), 'swap-folders-'));
+      for (const folder of ['core', 'refine', 'runners', 'tracing', '.promptfoo']) mkdirSync(path.join(root, folder));
+
+      // ACT
+      const folders = scannedFolders(root);
+      rmSync(root, { recursive: true, force: true });
+
+      // ASSERT
+      expect(folders.sort()).toEqual(['core', 'refine']);
+    });
+
     it('checks every source file, not an empty folder', () => {
       // ACT
       const count = sources(path.join(EVALS, 'core')).length;

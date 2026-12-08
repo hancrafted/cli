@@ -34,6 +34,7 @@ export default defineConfig({
     include: ['**/*.slow.test.ts'],
     exclude: [...configDefaults.exclude, '.worktrees/**', '.references/**', '.agents/**', '.claude/**'],
     globalSetup: ['tests/slow-fence/strip-git-env.setup.ts'],
+    setupFiles: ['evals/core/strip-git-env.setup.ts'],
     testTimeout: 60_000,
     forceRerunTriggers: [
       ...configDefaults.forceRerunTriggers,

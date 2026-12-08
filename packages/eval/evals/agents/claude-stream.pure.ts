@@ -2,6 +2,8 @@ import { isRecord } from '../core/guards.pure.ts';
 import type { ToolCall } from '../core/types.ts';
 
 export interface ParsedRun {
+  /** False when the CLI exposes no tool calls. Default true. */
+  readonly toolCallsObserved?: boolean;
   readonly output: string;
   readonly toolCalls: readonly ToolCall[];
 }

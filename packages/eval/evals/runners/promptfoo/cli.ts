@@ -6,7 +6,7 @@ import { planRuns } from '../../core/selection.pure.ts';
 import { discoverSuites } from '../../core/suites.ts';
 import type { Cli } from '../../core/types.ts';
 import { parseCli, type CliOptions } from './cli-args.pure.ts';
-import { buildConfig, evalArgs } from './config.pure.ts';
+import { buildConfig, evalArgs, type PromptfooConfig } from './config.pure.ts';
 
 const PHOENIX_URL = 'http://127.0.0.1:6006';
 const PROMPTFOO_EXIT_WITH_FAILED_ROWS = 100;
@@ -21,6 +21,12 @@ function requireLiveOptIn(clis: readonly Cli[]): void {
       `runs against real CLIs (${unguarded.join(', ')}) spend subscription runs; set EVALS_LIVE=1 to opt in`,
     );
   }
+}
+
+/** Each ref becomes one commit SHA up front, so every run installs the same skill even if HEAD moves mid-run. */
+function resolveRefs(repoRoot: string, refs: readonly string[]) {
+  const shas = refs.map((ref) => git(repoRoot, 'rev-parse', '--verify', `${ref}^{commit}`));
+  return { shas, refNames: Object.fromEntries(shas.map((sha, index) => [sha, refs[index]])) };
 }
 
 function tracingFor(repoRoot: string, options: CliOptions): { script: string; phoenixUrl: string } | undefined {
@@ -50,14 +56,23 @@ function runPromptfoo(repoRoot: string, args: string[], evalsDirectory: string):
   return spawnSync(binary, args, { stdio: 'inherit', env: promptfooEnvironment(evalsDirectory) }).status ?? 1;
 }
 
+function writeConfig(evalsDirectory: string, config: PromptfooConfig): { configPath: string; resultsPath: string } {
+  const folder = path.join(evalsDirectory, '.promptfoo');
+  mkdirSync(folder, { recursive: true });
+  const configPath = path.join(folder, 'config.yaml');
+  writeFileSync(configPath, stringify(config));
+  const resultsPath = path.join(folder, `results-${new Date().toISOString().replaceAll(':', '-')}.json`);
+  return { configPath, resultsPath };
+}
+
 async function run(options: CliOptions, repoRoot: string): Promise<number> {
   const evalsRoot = path.resolve(options.root ?? path.join(repoRoot, 'evals'));
   const evalsDirectory = path.join(repoRoot, 'evals');
-  options.refs.forEach((ref) => git(repoRoot, 'rev-parse', '--verify', `${ref}^{commit}`));
+  const { shas, refNames } = resolveRefs(repoRoot, options.refs);
   const planned = planRuns(
     await discoverSuites(evalsRoot),
     { suites: options.suites, cases: options.cases, clis: options.clis },
-    options.refs,
+    shas,
   );
   console.log(`${planned.length} run groups x ${options.runs} runs`);
   if (planned.length === 0 || options.dryRun) return 0;
@@ -68,13 +83,11 @@ async function run(options: CliOptions, repoRoot: string): Promise<number> {
     repoRoot,
     evalsRoot,
     runs: options.runs,
+    concurrency: options.concurrency,
+    refNames,
     tracing: tracingFor(repoRoot, options),
   });
-  const folder = path.join(evalsDirectory, '.promptfoo');
-  mkdirSync(folder, { recursive: true });
-  const configPath = path.join(folder, 'config.yaml');
-  writeFileSync(configPath, stringify(config));
-  const resultsPath = path.join(folder, `results-${new Date().toISOString().replaceAll(':', '-')}.json`);
+  const { configPath, resultsPath } = writeConfig(evalsDirectory, config);
   const status = runPromptfoo(repoRoot, evalArgs(configPath, resultsPath), evalsDirectory);
   console.log('Open the viewer with: npm run evals -- view');
   return status === PROMPTFOO_EXIT_WITH_FAILED_ROWS ? 0 : status;

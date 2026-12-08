@@ -40,6 +40,10 @@ export function planRuns(suites: readonly Suite[], selection: Selection, refs: r
         (testCase) =>
           selection.cases.length === 0 || selection.cases.some((name) => matchesCase(suite, testCase, name)),
       )
-      .flatMap((testCase) => selection.clis.flatMap((cli) => refs.map((ref) => ({ suite, testCase, cli, ref })))),
+      .flatMap((testCase) =>
+        selection.clis
+          .filter((cli) => testCase.clis === undefined || testCase.clis.includes(cli))
+          .flatMap((cli) => refs.map((ref) => ({ suite, testCase, cli, ref }))),
+      ),
   );
 }

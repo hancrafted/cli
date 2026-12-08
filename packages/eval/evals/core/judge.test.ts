@@ -70,3 +70,38 @@ describe('judgeGrader', () => {
     });
   });
 });
+
+describe('judgeGrader with the files of a run', () => {
+  describe('edge cases', () => {
+    it('shows the judge the files the run wrote, so a rubric can judge them', async () => {
+      // ARRANGE
+      const prompts: string[] = [];
+      const grader = judgeGrader('The spec names a user.', async (prompt) => {
+        prompts.push(prompt);
+        return 'PASS: ok';
+      });
+
+      // ACT
+      await grader({ ...evidenceOf('done'), files: { '.scratch/refine/spec.md': 'For: Han' } });
+
+      // ASSERT
+      expect(prompts[0]).toContain('.scratch/refine/spec.md');
+      expect(prompts[0]).toContain('For: Han');
+    });
+
+    it('keeps the prompt unchanged when the run wrote no files', async () => {
+      // ARRANGE
+      const prompts: string[] = [];
+      const grader = judgeGrader('r', async (prompt) => {
+        prompts.push(prompt);
+        return 'PASS: ok';
+      });
+
+      // ACT
+      await grader(evidenceOf('done'));
+
+      // ASSERT
+      expect(prompts[0]).not.toContain('Files the run wrote');
+    });
+  });
+});

@@ -82,3 +82,32 @@ describe('scoreCase', () => {
     });
   });
 });
+
+describe('scoreCase with skipped grades', () => {
+  describe('edge cases', () => {
+    const skipped: GradeResult = { pass: true, skipped: true, reason: 'not observable on copilot' };
+
+    it('leaves skipped runs out of the counts and marks a fully skipped check', () => {
+      // ARRANGE
+      const runs = [{ a: skipped }, { a: skipped }];
+
+      // ACT
+      const [score] = scoreCase([checkOf('a')], runs);
+
+      // ASSERT
+      expect(score).toMatchObject({ skipped: true, runs: 0, passes: 0 });
+      expect(score.reasons).toEqual(['not observable on copilot', 'not observable on copilot']);
+    });
+
+    it('scores the other runs of a check normally', () => {
+      // ARRANGE
+      const runs = [{ a: skipped }, { a: fail }];
+
+      // ACT
+      const [score] = scoreCase([checkOf('a')], runs);
+
+      // ASSERT
+      expect(score).toMatchObject({ skipped: false, runs: 1, passes: 0, passAtK: false });
+    });
+  });
+});

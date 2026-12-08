@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -70,12 +71,23 @@ async function collect(root: string, skillRoot: string, directory = root): Promi
   return files;
 }
 
+async function copyFixture(options: WorkspaceOptions, root: string): Promise<void> {
+  const fixture = options.fixture ?? '';
+  const skillFolder = `${options.skillDir}/${options.skill}`;
+  if (existsSync(path.join(fixture, skillFolder))) {
+    throw new Error(
+      `fixture ${fixture} holds ${skillFolder}; the skill is installed from the ref, so the fixture must not carry it`,
+    );
+  }
+  await cp(fixture, root, { recursive: true });
+}
+
 export async function createWorkspace(options: WorkspaceOptions): Promise<Workspace> {
   const root = await mkdtemp(path.join(options.parent ?? tmpdir(), 'evals-'));
   try {
     await run('git', ['init', '-q'], { cwd: root });
-    if (options.fixture !== undefined) await cp(options.fixture, root, { recursive: true });
     await installSkill(options, root);
+    if (options.fixture !== undefined) await copyFixture(options, root);
   } catch (error) {
     await rm(root, { recursive: true, force: true });
     throw error;
