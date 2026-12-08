@@ -36,4 +36,6 @@ _Done when:_ the question was asked and answered, or the run was clean.
 
 Write `<session>/evolve.md`: each observation, its verdict, what was saved or recorded, and the date.
 
-_Done when:_ `<session>/evolve.md` exists.
+Close as the grilling format says: a 3–5 line summary of what was saved or recorded, and that the Session is done.
+
+_Done when:_ `<session>/evolve.md` exists and the close is shown.

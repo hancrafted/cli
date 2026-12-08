@@ -44,6 +44,7 @@ Context protocol (SKL-003), identical in every stateful skill:
 - Before Explore ends: the Refiner agrees nothing important is open, since Spec builds on it.
 - Before a user-only bound skill runs: the Refiner types its command, since the agent cannot invoke it.
 - Before setup continues without the Tracker contract or the `docs/agents/skill-home/refine/local/` gitignore entry: the Maintainer supplies it, since refine cannot work or stay private without it.
+- Before an Epic's preview: the Refiner approves the Story breakdown, since each Story becomes a ticket.
 - Before the Template is used: the Refiner confirms the workflow and a ticket type that serves it, since they fix the Template and the Must-haves.
 - Before the next Phase, a write outside the Session folder or a publish: the Refiner types "approved", since only that keyword moves on.
 - After the Review: the Refiner triages each finding (keep, fix, drop), since the spec is theirs.
@@ -101,7 +102,7 @@ _Done when:_ `<session>/published.md` exists.
 
 ### 7. Evolve
 
-Optional. Write `<session>/evolve.brief.md`, then follow [references/evolve.md](references/evolve.md): propose what the Session showed as profile changes and learnings, each saved only on the Refiner's yes; write `<session>/evolve.md`.
+Optional. Bind it as `workflow.yml` says (`phases.evolve`). Write `<session>/evolve.brief.md`, then follow [references/evolve.md](references/evolve.md): propose what the Session showed as profile changes and learnings, each saved only on the Refiner's yes; write `<session>/evolve.md`.
 
 _Done when:_ `<session>/evolve.md` exists.
 

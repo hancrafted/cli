@@ -8,7 +8,7 @@ Open with `## Phase 4 · Spec`. Every question is a round in the [grilling forma
 
 ### 1. Take the Template from the Session
 
-Read the Brief, `intent.md`, `explore.md`, `decisions.md` and the home's `TEMPLATE-MAP.md`. The workflow comes from `calibration.md` (C2), the ticket type from `decisions.md`; do not re-guess them from signals. When Intent was skipped, the ticket type is not yet chosen: offer the ticket types that serve the workflow in the first round, or decide it when only one does. Check the pair with `bash scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"`; on exit 1, ask again and draft nothing. When Explore widened the scope past the ticket type (a Story that became several), say so and offer a ticket type that fits.
+Read the Brief, `intent.md`, `explore.md`, `decisions.md` and the home's `TEMPLATE-MAP.md`. The workflow comes from `calibration.md` (C1), the ticket type from `decisions.md`; do not re-guess them from signals. When Intent was skipped, the ticket type is not yet chosen: offer the ticket types that serve the workflow in the first round, or decide it when only one does. Check the pair with `bash scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"`; on exit 1, ask again and draft nothing. When Explore widened the scope past the ticket type (a Story that became several), say so and offer a ticket type that fits.
 
 The Template is the ticket type's Template path. The extra Must-haves are the workflow's plus the ticket type's. List the pair under **Decided without asking** in the first round, with its reason; left uncontested, it is the Refiner's confirmation.
 
@@ -66,6 +66,6 @@ _Done when:_ the Refiner typed "approved" on the current preview and the tracker
 
 Write `<session>/published.md` with the key or URL, the workflow, the ticket type, the Template, the date and the findings kept.
 
-Then say that the optional Evolve Phase comes next ([evolve.md](evolve.md)).
+Then close with `Next phase is Evolve.` (optional, [evolve.md](evolve.md)), one line on its focus, and `Type "approved" to continue.`
 
 _Done when:_ `<session>/published.md` exists.
