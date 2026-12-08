@@ -4,6 +4,19 @@ All notable changes to the drive skill are documented in this file. The format f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the skill follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-08
+
+### Changed
+
+- **Breaking:** the skill home moved from `docs/drive/` to `docs/agents/skill-home/drive/`, and its contract file from
+  `README.md` to `AGENTS.md` (SKL-003). Setup, `drive status`, the config reader and every reference use the new path.
+
+### Added
+
+- Home migration: `drive setup --approve-learnings` moves an existing `docs/drive/` home with `git mv`, renames its
+  `README.md` to `AGENTS.md` and keeps every value the Operator wrote; without the approval it prints the step as pending.
+  It stops when the new home already exists, and a rerun does nothing.
+
 ## [2.2.0] - 2026-11-22
 
 ### Added

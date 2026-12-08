@@ -13,7 +13,7 @@ The `/learnings` skill owns the store, `docs/learnings/drive/`, and every comman
 
 Two candidates are the same failure mode when the same check would catch both, whatever their wording. A count of 3 or more is a **smell**: it leads every option list. A `fixed` failure mode that a later record cites means its Enforcer failed: the record says so under **Regressed:**.
 
-A lesson that holds for every project belongs in this skill's source, changed deliberately; `docs/drive/` keeps what holds for this project only.
+A lesson that holds for every project belongs in this skill's source, changed deliberately; `docs/agents/skill-home/drive/` keeps what holds for this project only.
 
 ## The record, at the end of Verify
 
@@ -42,7 +42,7 @@ You never edit the store yourself. A correction never waits for Fortify: log it 
 
    _Done when:_ each such skill is listed with the session names.
 
-2. **Evidence, delegated.** One Subagent on the Task branch `<Fortify branch>--evidence`, merged into the Fortify branch, writes `.scratch/<topic>/fortify-evidence.md` from the corrections added since the record, `learnings list --skill drive`, the result of each Evolve skill a Subagent can run that reviews sessions or surveys architecture, the Enforcers in `docs/drive/enforcers.yml` and the open tickets labelled `fortify`. It maps each finding to a failure mode, and lists 2-3 quick wins and 2-3 architectural options, each with every field of [the field table](#the-options). It fills **Existing state** by checking the current code and config for the proposed fix: a fix that already exists drops out or is reframed as a gap in it, with the file and date it appeared.
+2. **Evidence, delegated.** One Subagent on the Task branch `<Fortify branch>--evidence`, merged into the Fortify branch, writes `.scratch/<topic>/fortify-evidence.md` from the corrections added since the record, `learnings list --skill drive`, the result of each Evolve skill a Subagent can run that reviews sessions or surveys architecture, the Enforcers in `docs/agents/skill-home/drive/enforcers.yml` and the open tickets labelled `fortify`. It maps each finding to a failure mode, and lists 2-3 quick wins and 2-3 architectural options, each with every field of [the field table](#the-options). It fills **Existing state** by checking the current code and config for the proposed fix: a fix that already exists drops out or is reframed as a gap in it, with the file and date it appeared.
 
    _Done when:_ every option has all fields of the table, its Existing state checked against the code.
 
@@ -60,11 +60,11 @@ Each option has one target; the target decides where its fix lands. Name it in t
 
 First tell the skill's copy apart: `skills/drive/SKILL.md` is a real file in this repo, so the skill is authored here; a symlink in `.agents/skills/` or `.claude/skills/` pointing to `skills/drive/` changes nothing. Otherwise the skill is installed here, and nobody edits it here.
 
-| Target                                                    | Route                                                                                                                        |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Project context: `docs/drive/*`, the repo's own Enforcers | A branch in this repo, from the base branch                                                                                  |
-| The skill, authored here                                  | A branch in this repo, from the base branch                                                                                  |
-| The skill, installed                                      | An issue on the repo that is the `source` of `drive` in `skills-lock.json` (`owner/repo`): `gh issue create --repo <source>` |
+| Target                                                                      | Route                                                                                                                        |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Project context: `docs/agents/skill-home/drive/*`, the repo's own Enforcers | A branch in this repo, from the base branch                                                                                  |
+| The skill, authored here                                                    | A branch in this repo, from the base branch                                                                                  |
+| The skill, installed                                                        | An issue on the repo that is the `source` of `drive` in `skills-lock.json` (`owner/repo`): `gh issue create --repo <source>` |
 
 When the lock lacks `drive` or its `source`, the target is unknown: ask the Operator for the repo.
 
