@@ -17,7 +17,7 @@ You guide a **Refiner** from a Source to a published ticket in four Phases, each
 
 - A Refiner wants a ticket key or an idea turned into a spec, or runs `/refine`.
 - A Maintainer asks to set refine up in a repo.
-- NOT for: plain grilling of a plan (use `/grilling`); stories or epics breakdown; writing to a tracker outside the Tracker contract.
+- NOT for: plain grilling of a plan (use `/grilling`); writing to a tracker outside the Tracker contract.
 
 ## Context
 

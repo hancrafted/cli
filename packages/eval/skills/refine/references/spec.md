@@ -26,9 +26,13 @@ The first round asks the **route** (how the ticket reaches the tracker, from the
 
 1. The extra Must-haves.
 2. The **test seam**, under the Template's test section: the level where a test proves the change. For a Refiner whose concerns in `concerns:` do not list seams under `ask`, decide it with the reason; otherwise ask.
-3. Every section still empty, as `bash scripts/coverage.sh <template> <session>/spec.md [extra...]` lists it, passing each extra Must-have section title as an extra argument.
+3. When the Refiner owns `verification`, a **proof layer** per acceptance criterion under the Template's test section, from the trust pyramid (codebase, static analysis, verification, prose, human review). A missing proof tool becomes a Story that uses `/create-verification-skill` or `/create-formal-verification-skill` (pstack).
+4. For an Epic, the **Stories** (see below).
+5. Every section still empty, as `bash scripts/coverage.sh <template> <session>/spec.md [extra...]` lists it, passing each extra Must-have section title as an extra argument.
 
 Use the bound grilling skill when the Workflow file binds one (check with `bash scripts/invocable.sh <skill>`; when `user-only`, print the copy-paste prompt naming the Brief and wait). Write each answer into `spec.md` and append the decision to `decisions.md`, with who decided; a Refiner's correction of a fact is a domain veto. Run `coverage.sh` after each round.
+
+**Epic Stories.** Each Story is a vertical slice, verifiable on its own, sized for one fresh context window, prefactoring first, with blocking edges. Show the breakdown as a numbered list: title, blocked by, what it delivers, acceptance criteria. Iterate in rounds until the Refiner approves it, before the preview (`/to-tickets` "quiz the breakdown").
 
 Check coverage per intent line; an uncovered line is a question, not a close:
 

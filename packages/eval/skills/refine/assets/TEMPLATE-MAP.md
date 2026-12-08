@@ -76,7 +76,7 @@ Ticket types: one H3 per tracker issue type refine publishes, with these fields 
 - **Tracker issue type:** Epic
 - **Parent rule:** none required; link an initiative when the Refiner names one.
 - **Serves:** Feature, Change Request
-- **Extra Must-haves:** Stories (one line per Story, in build order).
+- **Extra Must-haves:** Stories, each a vertical slice that is verifiable on its own and sized for one fresh context window, prefactoring first, with blocking edges (`blocked by`) in build order.
 - **Domain guidance:**
   - Solution Description: <!-- where the current behaviour is documented -->
   - Out of Scope: <!-- migrations and consumers that stay as they are -->

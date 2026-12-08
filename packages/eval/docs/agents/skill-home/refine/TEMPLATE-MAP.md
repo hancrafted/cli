@@ -78,4 +78,4 @@ Ticket types: one H3 per tracker issue type refine publishes, with these fields 
 - **Tracker issue type:** plain GitHub issue, no label, with its Stories as sub-issues (see `docs/agents/issue-tracker.md`)
 - **Parent rule:** none required.
 - **Serves:** Feature, Change Request
-- **Extra Must-haves:** Stories (one line per Story, in build order).
+- **Extra Must-haves:** Stories, each a vertical slice that is verifiable on its own and sized for one fresh context window, prefactoring first, with blocking edges (`blocked by`) in build order.

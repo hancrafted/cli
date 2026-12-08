@@ -46,7 +46,8 @@ No file paths or code snippets: they go stale. Tag each fact checked or assumpti
 <!-- Must-have. What a good test is here: external behaviour, not implementation details.
 - The seams, and which modules are tested at each
 - Coverage: which seam covers which acceptance criterion and NFR
-- Prior art: similar tests in the codebase -->
+- Prior art: similar tests in the codebase
+- When verification is owned: a proof layer per acceptance criterion (trust pyramid: codebase, static analysis, verification, prose, human review). A missing proof tool becomes a Story that uses `/create-verification-skill` or `/create-formal-verification-skill` (pstack). -->
 
 ## Out of Scope
 

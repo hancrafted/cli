@@ -71,6 +71,14 @@ concerns:
     ask: [problem, users, outcome, scope, acceptance criteria, out of scope]
   engineering:
     ask: [contracts (data shapes, schemas, interfaces, APIs), seams, architecture, NFRs (security, performance)]
+  verification:
+    ask:
+      [
+        breakdown into reviewable pieces,
+        acceptance tests per criterion,
+        test strategy (pyramid layers),
+        proof per piece,
+      ]
 
 # Branch Preflight checks out read-only for Explore to read.
 base: main
