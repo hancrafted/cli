@@ -3,6 +3,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     passWithNoTests: true,
+    setupFiles: ['evals/core/strip-git-env.setup.ts'],
     include: ['**/*.{test,spec}.ts'],
     exclude: [
       ...configDefaults.exclude,
