@@ -11,12 +11,12 @@ When the Template map's entry for the workflow in `calibration.md` (C1) has **In
 ```markdown
 Intent skipped: <workflow> (C1).
 
-1. **<Headline 1>:** <Source summary line 1>
-2. **<Headline 2>:** <Source summary line 2>
-3. **<Headline 3>:** <Source summary line 3>
+1. **<Headline 1>** — <Source summary line 1>
+2. **<Headline 2>** — <Source summary line 2>
+3. **<Headline 3>** — <Source summary line 3>
 ```
 
-These numbered lines are the intent lines Explore's Relevant Intent lines name and Spec covers. Each starts with a bolded headline (about 40 characters, a guide) that names the line, with no punctuation inside the bold (`1. **Self-contained messages:** …`). Say in one line that Intent is skipped, and open Explore: the "approved" that closed Calibration covers the step.
+These numbered lines are the intent lines Explore's Relevant Intent lines name and Spec covers. Each starts with a bolded headline (about 40 characters, a guide) that names the line, with no punctuation inside the bold (`1. **Self-contained messages** — In a long Session …`). Say in one line that Intent is skipped, and open Explore: the "approved" that closed Calibration covers the step.
 
 _Done when:_ for a skipped workflow, `intent.md` holds the skip line and the numbered Source summary.
 
@@ -39,7 +39,7 @@ _Done when:_ `serves.sh` exits 0 for the workflow and the ticket type, and `deci
 
 ### 4. Close
 
-The close takes the place of the skill's terminal turn. It shows the skill's restate as six numbered lines: 1 Outcome, 2 User, 3 Why now, 4 Success, 5 Constraint, 6 Out of scope. Each line starts with a bolded headline of about 40 characters (a guide) that a reader recognises without the rest, then the line: `1. **Self-contained messages.** In a long Session …`. The headline says what the line is about, not its label. Then the ticket type, the Open for Explore list, `Next phase is Explore.` and `Type "approved" to continue.`
+The close takes the place of the skill's terminal turn. It shows the skill's restate as six numbered lines: 1 Outcome, 2 User, 3 Why now, 4 Success, 5 Constraint, 6 Out of scope. Each line starts with a bolded headline of about 40 characters (a guide) that a reader recognises without the rest, then the line: `1. **Self-contained messages** — In a long Session …`. The headline says what the line is about, not its label. Then the ticket type, the Open for Explore list, `Next phase is Explore.` and `Type "approved" to continue.`
 
 "approved" is the skill's explicit yes and the Refiner's approval of the intent: write the six lines, headlines included, to `<session>/intent.md` under `## Intent (final)`, followed by the Open for Explore list. A correction is folded in and shown in a new close.
 

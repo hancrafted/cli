@@ -6,6 +6,31 @@ All notable changes to the refine skill are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
+Breaking: `roles:` in `workflow.yml` becomes `concerns:` (Home migration renames the key on the Maintainer's yes and keeps a project's own keys), Calibration's C1 and C2 swap (workflow first, concerns second), and the `saved` keyword is removed.
+
+### Added
+
+- The optional fifth Phase Evolve (`references/evolve.md`, `evolve.md` in the Session, #156): it proposes profile changes and learnings from explicit observations, each saved only on the Refiner's yes, and writes one skip line when there is nothing to record. `phase.sh` names it after `published` and prints `Phase: evolve` once `evolve.md` exists.
+- Default concerns `product` and `engineering` in `assets/workflow.yml`, a `verification` concern, and Home migration step 2b; `home.sh` reports `migrate` for a current-version home that still has `roles:` (#153, #154).
+- A Left to implementation list in Classification, a proof layer per acceptance criterion when `verification` is owned, and numbered Epic Story breakdown rules (#154).
+- A multi-pick reply example for C2.
+
+### Changed
+
+- Explore defaults to `/grilling`, and the glossary and decision records are read only in Explore and Spec (#151).
+- Every intent line starts with a bolded headline, and Explore and Spec questions carry a Relevant Intent line with headlines; the question shape shows one filled example (#152).
+- C1 asks the workflow and C2 the concerns; a fresh saved profile turns Calibration into a listed review that asks only C1 and what the profile lacks (#153, #155).
+- The save-calibration question leaves Spec and the Learn step defers to Evolve; the human gate for saving moves to Evolve.
+- Classification and Code paths test for engineering topics, not the `engineering` key.
+
+### Removed
+
+- The `saved` keyword and "every question is asked, also when a saved default exists" (#155).
+- The /grill-with-docs recommendation in Explore and the spec step that proposed glossary terms or decision records (#151).
+- The fenced Example block rules in the grilling format and "Serves intent N" (#152).
+
 ## [0.3.0] - 2026-12-08
 
 Breaking: the home moves and its contract is renamed; Home migration moves a 0.2.0 home on the Maintainer's yes.

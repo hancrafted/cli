@@ -61,4 +61,4 @@ _Done when:_ the close is shown and the Refiner typed "approved".
 
 - Use the profile for length, tone, analogies and how disagreement is raised. Keep decisions, recommendations and Fact tags the same for every profile.
 - Concern routing from the Workflow file is separate and visible: it lists the topics asked and the topics decided with an explanation, and the Refiner can reclaim any.
-- Saving the profile as the default happens at the end of Spec, with the Refiner's yes.
+- Saving the profile as the default happens in Evolve, with the Refiner's yes.

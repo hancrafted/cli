@@ -8,7 +8,8 @@ const PHASE_FILES: [string, string, string][] = [
   ['intent.md', 'intent', 'Explore'],
   ['explore.md', 'explore', 'Spec phase: take the Template from the workflow and the ticket type'],
   ['spec.md', 'spec', 'coverage'],
-  ['published.md', 'published', 'ticket is published'],
+  ['published.md', 'published', 'optional Evolve phase'],
+  ['evolve.md', 'evolve', 'the Session is done'],
 ];
 
 function session(files: string[]): string {

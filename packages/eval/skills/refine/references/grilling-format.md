@@ -75,7 +75,7 @@ Concern routing lives in `concerns:` of `workflow.yml`. Classify each candidate 
 
 ## Phase heading and close
 
-- **Heading**: each Phase's first message opens with `## Phase N · <Phase>`, numbered 1 Calibration, 2 Intent, 3 Explore, 4 Spec, then 1–2 sentences on what the Phase settles.
+- **Heading**: each Phase's first message opens with `## Phase N · <Phase>`, numbered 1 Calibration, 2 Intent, 3 Explore, 4 Spec, 5 Evolve, then 1–2 sentences on what the Phase settles.
 - **Close**: each Phase ends with a 3–5 line summary, `Next phase is <Phase>.` with one line on what it will focus on, and `Type "approved" to continue.` That "approved" passes the Phase's gate.
 
 ## Question shape
