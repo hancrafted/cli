@@ -3,7 +3,7 @@ name: refine
 description: Turns a rough idea or a tracker ticket into a developer-ready, reviewed spec.md that the Refiner owns decision by decision, through calibration, intent, explore and spec phases bound to vanilla skills and the project's ticket Template. Use when a product manager or tech lead refines a ticket or idea, runs /refine, or when a repo needs refine set up.
 compatibility: git and bash for Sessions and User setup; Node.js 22.18 or later only for Project setup, which a Maintainer runs.
 metadata:
-  version: '0.1.1'
+  version: '0.2.0'
   state: stateful
 ---
 
@@ -23,9 +23,9 @@ You guide a **Refiner** from a Source to a published ticket in four Phases, each
 
 Homes this skill reads or writes:
 
-- `docs/refine/`: the skill home, committed: `README.md` (its contract), `workflow.yml` and `TEMPLATE-MAP.md`. Written by Project setup and the Maintainer.
-- `docs/refine/local/`: the Refiner's own files, gitignored: the saved Calibration profile and grilling format. Nothing else there is read.
-- `docs/agents/`: the domain home, read only: the Tracker contract `issue-tracker.md`, the glossary, the grilling format and templates. Project setup writes its `README.md` once when missing.
+- `docs/refine/`: the skill home, committed: `README.md` (its contract), `workflow.yml` and `TEMPLATE-MAP.md`, and optionally `grilling-format.md`, the project's round format. Written by Project setup and the Maintainer.
+- `docs/refine/local/`: the Refiner's own files, gitignored: the saved Calibration profile and `grilling-format.md`, which may only add rules. Nothing else there is read.
+- `docs/agents/`: the domain home, read only: the Tracker contract `issue-tracker.md`, the glossary and templates. Project setup writes its `README.md` once when missing.
 
 Session state is not a home: it lives in `.scratch/refine/<key>-<slug>/` (`<date>-<slug>` for an idea), written by you.
 
@@ -57,7 +57,7 @@ Run `bash scripts/phase.sh <session>` for the Session folder (create it for a ne
 - `docs/refine/README.md` missing: run Project setup ([references/setup.md](references/setup.md)); the Maintainer does this, so stop and say so when you are talking to a Refiner.
 - `generated.by` differs from `metadata.version` above: run Home migration (same file).
 - `docs/refine/local/` missing: run User setup (same file).
-- Read `docs/refine/workflow.yml` and `docs/refine/local/` (the Overrides, with the precedence below).
+- Read `docs/refine/workflow.yml`, `docs/refine/grilling-format.md` when it exists, and `docs/refine/local/` (the Overrides, with the precedence below).
 
 _Done when:_ `phase.sh` printed the Phase and the homes are set up and current.
 
@@ -79,13 +79,13 @@ _Done when:_ `<session>/calibration.md` exists.
 
 ### 4. Intent
 
-Write `<session>/intent.brief.md`, then run the bound skill (default `/interview-me`) until the Refiner and you share the problem, in the problem space. Write `<session>/intent.md`: an intent statement of at most five sentences.
+Write `<session>/intent.brief.md`, then run the bound skill (default `/interview-me`) until the Refiner and you share the problem, in the problem space. Ask one question per message, each in the [grilling format](references/grilling-format.md). Write `<session>/intent.md`: an intent statement of at most five sentences.
 
 _Done when:_ the Refiner approved the statement and `intent.md` holds it.
 
 ### 5. Explore
 
-Write `<session>/explore.brief.md`, naming the Retrieval locations. Run `bash scripts/preflight.sh <base> <session-name>` (the Session folder's name) for a read-only checkout of the base branch (`base:` in `workflow.yml`) and read from there. Run the bound skills (default `/grilling`, or `/grill-with-docs` when the project has a glossary or decision records) within the intent, not bound to any Template. Route by Role routing: ask the topics listed under the Refiner's role; decide the others, list each with its reason, and let the Refiner reclaim any. An unreachable Retrieval location is reported, never guessed. Write `<session>/explore.md`.
+Write `<session>/explore.brief.md`, naming the Retrieval locations. Run `bash scripts/preflight.sh <base> <session-name>` (the Session folder's name) for a read-only checkout of the base branch (`base:` in `workflow.yml`) and read from there. Run the bound skills (default `/grilling`, or `/grill-with-docs` when the project has a glossary or decision records) within the intent, not bound to any Template. Ask in rounds in the [grilling format](references/grilling-format.md). Route by Role routing: ask the topics listed under the Refiner's role; decide the others, list each with its reason, and let the Refiner reclaim any. An unreachable Retrieval location is reported, never guessed. Write `<session>/explore.md`.
 
 _Done when:_ `explore.md` holds the decisions, the open questions and the Fact-tagged findings, and the Refiner agreed nothing important is open.
 
@@ -99,7 +99,7 @@ _Done when:_ `<session>/published.md` exists and the Refiner answered the save-c
 
 ### 7. Briefs
 
-Before each Phase write `<session>/<phase>.brief.md`: the intent (once it exists), the Calibration profile under `## Calibration` (from Intent on; the Calibration Brief names the saved default `docs/refine/local/calibration.md` when it exists), the scope, the Retrieval locations, the Override that applies, and the contract files the Phase reads. A Phase reads only its Brief and what it names. Append every decision, with who decided, to `<session>/decisions.md`; never rewrite it.
+Before each Phase write `<session>/<phase>.brief.md`: the intent (once it exists), the Calibration profile under `## Calibration` (from Intent on; the Calibration Brief names the saved default `docs/refine/local/calibration.md` when it exists), the scope, the Retrieval locations, the Override that applies, the grilling format that applies (the project's `docs/refine/grilling-format.md` when it exists, else [references/grilling-format.md](references/grilling-format.md)), and the contract files the Phase reads. A Phase reads only its Brief and what it names. Append every decision, with who decided, to `<session>/decisions.md`; never rewrite it.
 
 _Done when:_ the Brief lists every input the Phase needs.
 
@@ -109,7 +109,7 @@ Before running a bound skill, run `bash scripts/invocable.sh <skill>`:
 
 - `invocable`: call the skill by name with the Brief.
 - `user-only`: print a copy-paste prompt (`Run /<skill> and read <session>/<phase>.brief.md first. When it ends, say 'done' here and I will write <session>/<phase>.md.`), then wait for the Refiner to run it and say done; then write the Phase's file.
-- `missing`: tell the Refiner the Maintainer can install it. For Intent, run the interview yourself to the same _Done when_; for Explore, ask one round at a time in the grilling format.
+- `missing`: tell the Refiner the Maintainer can install it. For Intent, run the interview yourself to the same _Done when_; for Explore, ask one round at a time in the [grilling format](references/grilling-format.md).
 
 _Done when:_ the skill ran, or the Refiner holds the prompt, or the fallback ran.
 
@@ -121,7 +121,7 @@ _Done when:_ no looked-up fact in a Phase's output is untagged.
 
 ### 10. Override precedence
 
-Instructions rank: vanilla skill < refine core < the Refiner's local files < Workflow file. A Phase's Override (`prompt:` or `override:` in `workflow.yml`, such as [the Teaching reference](references/teaching.md)) may overrule refine's defaults and goes into its Brief. Calibration shapes wording only; recommendations, decisions and Fact tags stay the same for every profile.
+Instructions rank: vanilla skill < refine core < the Refiner's local files < Workflow file. The project's `docs/refine/grilling-format.md` replaces the default [grilling format](references/grilling-format.md); the Refiner's `docs/refine/local/grilling-format.md` may only add rules that do not conflict with it. A Phase's Override (`prompt:` or `override:` in `workflow.yml`, such as [the Teaching reference](references/teaching.md)) may overrule refine's defaults and goes into its Brief. Calibration shapes wording only; recommendations, decisions and Fact tags stay the same for every profile.
 
 _Done when:_ each Brief names the Override that applies, or none.
 
@@ -132,7 +132,7 @@ _Done when:_ each Brief names the Override that applies, or none.
 - [ ] Every decision is a line in `<session>/decisions.md` with who decided.
 - [ ] `<session>/published.md` holds the tracker key or URL the Tracker contract returned.
 
-Reference files: [assets/SPEC.md](assets/SPEC.md) and [assets/BUG.md](assets/BUG.md) (shipped Templates), [assets/TEMPLATE-MAP.md](assets/TEMPLATE-MAP.md), [assets/workflow.yml](assets/workflow.yml) and [assets/README.md](assets/README.md) (setup seeds), [references/review-rubric.md](references/review-rubric.md) (the Review's questions).
+Reference files: [assets/SPEC.md](assets/SPEC.md) and [assets/BUG.md](assets/BUG.md) (shipped Templates), [assets/TEMPLATE-MAP.md](assets/TEMPLATE-MAP.md), [assets/workflow.yml](assets/workflow.yml) and [assets/README.md](assets/README.md) (setup seeds), [references/review-rubric.md](references/review-rubric.md) (the Review's questions), [references/grilling-format.md](references/grilling-format.md) (the default round format).
 
 ### 11. Learn
 
