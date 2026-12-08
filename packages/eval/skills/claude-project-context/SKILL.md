@@ -23,14 +23,14 @@ Voice sessions in Claude Desktop know only the documents uploaded to the Desktop
 
 Homes this skill reads or writes:
 
-- `docs/claude-project-context/`: the skill home, written only by this skill: the committed `config.yml`, the setup answers, and the version record in its `README.md`. The README is the contract (contents, format, naming, freshness). `config.yml` is a settings file and carries no `stale_after`, as drive's `project.yml` does not.
+- `docs/agents/skill-home/claude-project-context/`: the skill home, written only by this skill: the committed `config.yml`, the setup answers, and the version record in its `README.md`. The README is the contract (contents, format, naming, freshness). `config.yml` is a settings file and carries no `stale_after`, as drive's `project.yml` does not.
 
 Context protocol (SKL-003), identical in every stateful skill:
 
-1. Before reading or writing a home, read its `README.md`: it is the home's contract.
-2. When the README is missing, setup has not run: run the skill's setup, ask its questions once and write the README.
+1. Before reading or writing a home, read its `AGENTS.md`: it is the home's contract.
+2. When `AGENTS.md` is missing, setup has not run: run the skill's setup, ask its questions once and write `AGENTS.md`.
 3. When reading a context file, compare its `stale_after` with today; review or refresh a stale file before relying on it.
-4. When the README's `generated.by` differs from this skill's version, migrate the home.
+4. When `AGENTS.md`'s `generated.by` differs from this skill's version, migrate the home.
 
 ## Human gates
 

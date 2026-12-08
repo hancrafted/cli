@@ -78,7 +78,8 @@ async function run(rule: keyof typeof rules, files: Record<string, string>) {
 
 const skillMd = (opts: { state?: string; context?: string }) =>
   `---\nname: drive\nmetadata:\n  version: '1.0.0'${opts.state ? `\n  state: ${opts.state}` : ''}\n---\n\n# Drive\n\n## When to Use\n\nx\n\n${opts.context ?? ''}## Human gates\n\n- a: b.\n`;
-const context = (block: string, homes = 'Homes: `docs/drive/`.') => `## Context\n\n${homes}\n\n${block}\n`;
+const context = (block: string, homes = 'Homes: `docs/agents/skill-home/drive/`, `docs/agents/`.') =>
+  `## Context\n\n${homes}\n\n${block}\n`;
 
 describe('skill-context-section', () => {
   const RULE = 'skill-context-section';
@@ -109,6 +110,31 @@ describe('skill-context-section', () => {
     const violations = await run(RULE, files);
     expect(violations).toHaveLength(1);
     expect(violations[0].line).toBe(14);
+  });
+
+  it('fails a home outside docs/agents/', async () => {
+    const files = { [FILE]: skillMd({ state: 'stateful', context: context(BLOCK, 'Homes: `docs/drive/`.') + '\n' }) };
+    const violations = await run(RULE, files);
+    expect(violations).toHaveLength(1);
+    expect(violations[0].message).toContain('`docs/drive/`');
+    expect(violations[0].message).toContain('(SKL-003 [skill-context-section])');
+    expect(violations[0].line).toBe(14);
+  });
+
+  it("fails another skill's home", async () => {
+    const homes = 'Homes: `docs/agents/skill-home/refine/`.';
+    const violations = await run(RULE, {
+      [FILE]: skillMd({ state: 'stateful', context: context(BLOCK, homes) + '\n' }),
+    });
+    expect(violations).toHaveLength(1);
+    expect(violations[0].message).toContain('`docs/agents/skill-home/refine/`');
+  });
+
+  it('passes a folder inside its own skill home', async () => {
+    const homes = 'Homes: `docs/agents/skill-home/drive/local/`.';
+    expect(await run(RULE, { [FILE]: skillMd({ state: 'stateful', context: context(BLOCK, homes) + '\n' }) })).toEqual(
+      [],
+    );
   });
 
   it('ignores a Context heading inside a code fence', async () => {

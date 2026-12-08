@@ -26,7 +26,7 @@ Each decision cites its source in References; `[^house]` marks one with none.
 ### 1. Seven design rules
 
 1. **One job.** Split a skill when a second trigger should fire part of it alone, or another skill must call that part; otherwise every H2 serves a branch of the description. A monitor mode with its own trigger sits behind a link.[^anthropic][^mattpocock]
-2. **Self-contained.** Read only the skill's folder and a contract file; call another skill by name and skip it when absent. Read a home's `README.md`, not the skill that wrote it.[^spec][^addy][^mattpocock]
+2. **Self-contained.** Read only the skill's folder and a contract file; call another skill by name and skip it when absent. Read a home's `AGENTS.md`, not the skill that wrote it.[^spec][^addy][^mattpocock]
 3. **Progressive disclosure.** `SKILL.md` holds what every branch needs; what only some branches reach sits one link away.[^anthropic][^addy][^mattpocock]
 4. **Specific and checkable.** Each step names a command or artifact and ends `_Done when:_` with something observable: "`check` prints one line per store", not "the store is valid".[^addy][^mattpocock]
 5. **Decide before acting.** Settle impactful decisions early, so the rest runs unblocked: interview the user until you reach a shared understanding, in rounds or one question at a time. After the decision point, stop only at a listed gate.[^cursor][^gpt5]
@@ -70,7 +70,7 @@ Each decision cites its source in References; `[^house]` marks one with none.
 ### Do's
 
 1. **DO** split a skill whose description needs two unrelated triggers. (Decision 1)[^mattpocock]
-2. **DO** depend on a home's `README.md`, never on the skill that wrote it. (Decision 1)[^mattpocock]
+2. **DO** depend on a home's `AGENTS.md`, never on the skill that wrote it. (Decision 1)[^mattpocock]
 3. **DO** keep branch detail one link from `SKILL.md`. (Decision 1)[^anthropic]
 4. **DO** end every step with `_Done when:_` and an observable result. (Decision 1)[^addy]
 5. **DO** interview until shared understanding, in rounds or one question at a time, before acting, and store answers that hold across runs. (Decision 1)[^cursor]

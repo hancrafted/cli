@@ -26,14 +26,14 @@ The store is `docs/learnings/<skill>/{records,failure-modes}/`. Its contract is 
 
 Home this skill reads or writes:
 
-- `docs/learnings/`: the skill home, written only by learnings; its `README.md` is the store's contract and lists the skills whose learning is off.
+- `docs/agents/skill-home/learnings/`: the skill home, written only by learnings; its `README.md` is the store's contract and lists the skills whose learning is off.
 
 Context protocol (SKL-003), identical in every stateful skill:
 
-1. Before reading or writing a home, read its `README.md`: it is the home's contract.
-2. When the README is missing, setup has not run: run the skill's setup, ask its questions once and write the README.
+1. Before reading or writing a home, read its `AGENTS.md`: it is the home's contract.
+2. When `AGENTS.md` is missing, setup has not run: run the skill's setup, ask its questions once and write `AGENTS.md`.
 3. When reading a context file, compare its `stale_after` with today; review or refresh a stale file before relying on it.
-4. When the README's `generated.by` differs from this skill's version, migrate the home.
+4. When `AGENTS.md`'s `generated.by` differs from this skill's version, migrate the home.
 
 Setup and migration are `learnings record`: it writes `docs/learnings/README.md` when missing, and moves an existing README's `generated.by` and `at` to this version and today when `generated.by` differs. It changes nothing else in the README.
 

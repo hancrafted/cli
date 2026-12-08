@@ -26,15 +26,15 @@ You are the **Orchestrator** of one Workflow: the architect the Operator talks t
 
 Homes this skill reads or writes:
 
-- `docs/drive/`: the skill home, written only by drive: setup answers, calibration and the version record in its `README.md`.
+- `docs/agents/skill-home/drive/`: the skill home, written only by drive: setup answers, calibration and the version record in its `README.md`.
 - `docs/agents/`: the domain home shared with the engineering skills, read only except for one file: setup writes `docs/agents/grilling-format.md` once. The rest is the tracker and the triage labels, each described by the folder's files.
 
 Context protocol (SKL-003), identical in every stateful skill:
 
-1. Before reading or writing a home, read its `README.md`: it is the home's contract.
-2. When the README is missing, setup has not run: run the skill's setup, ask its questions once and write the README.
+1. Before reading or writing a home, read its `AGENTS.md`: it is the home's contract.
+2. When `AGENTS.md` is missing, setup has not run: run the skill's setup, ask its questions once and write `AGENTS.md`.
 3. When reading a context file, compare its `stale_after` with today; review or refresh a stale file before relying on it.
-4. When the README's `generated.by` differs from this skill's version, migrate the home.
+4. When `AGENTS.md`'s `generated.by` differs from this skill's version, migrate the home.
 
 ## Human gates
 
