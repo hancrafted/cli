@@ -1,40 +1,61 @@
 # Mental model: Calibration
 
-The Calibration Phase. It asks how to talk with the Refiner and writes the Calibration profile. The profile changes wording, never decisions: a stored profile raises agreement sycophancy (Jain et al., CHI '26, arXiv 2509.12517), and novice help gets in experts' way (expertise reversal, Kalyuga 2003; decision record 0006).
+The Calibration Phase. It asks the Refiner's role and the workflow, then how to talk with them, and writes the Calibration profile. The profile changes wording, never decisions: a stored profile raises agreement sycophancy (Jain et al., CHI '26, arXiv 2509.12517), and novice help gets in experts' way (expertise reversal, Kalyuga 2003; decision record 0006).
 
 ## Steps
 
-### 1. Start from the saved default
+### 1. Open
 
-Read the saved default the Brief names (`docs/refine/local/calibration.md`). When it exists and its `stale_after` is in the future, show it and ask "still right?"; on yes, copy it to `<session>/calibration.md` and stop here. When stale or missing, go on. Read the Brief for the Source's language.
+Open with `## Phase 1 · Calibration` (grilling format, Phase heading and close), one sentence on what Calibration fits to the Refiner and the Source, and "Nothing reaches the tracker until you approve a preview." Summarise the Source in 3 lines, a foreign title quoted with its translation in brackets.
 
-_Done when:_ `<session>/calibration.md` exists, or the Refiner said the saved profile is wrong.
+Read the saved default the Brief names (`local/calibration.md` in the home). When it exists and its `stale_after` is in the future, its answers become the recommendations of C1 and C3–C8; the Refiner may reply `saved` to take them all. A stale default is shown and reviewed, never used as is.
 
-### 2. Infer role and language
+_Done when:_ the opening and the Source summary are shown.
 
-From the Source and the Refiner's messages, infer their role and the language they write in. Do not ask. Show both back in one line for correction.
+### 2. Ask the blocking round
 
-_Done when:_ the Refiner confirmed or corrected the role and language.
+Every Calibration question is asked, also when a saved default exists. One round, in the [grilling format](grilling-format.md), each option with an example:
 
-### 3. Ask one round
+1. **C1 Role**: one option per key of `roles:` in `workflow.yml`, in plain words (`product-manager`: you decide what users get and why). The answer picks the Role routing. No recommendation without a saved default.
+2. **C2 Workflow**: one option per entry under Workflows in the Template map. Always recommend one, also while recommendations are off: `➡️ **Recommendation: N.** <workflow>: <reason quoting the Source>`. Decide by what the Source asks for, using each entry's signals; its issue type is only a hint. When two fit, recommend one and say what tipped it.
+3. **C3 AI familiarity**: new to agents, used chat assistants, used agents on real work.
 
-Send one round in the [grilling format](grilling-format.md) with five questions, C1 to C5. Give each option an example. Recommend nothing on a question about the person:
+Infer the Session language from the Refiner's messages; do not ask it.
 
-1. **AI familiarity**: new to agents, used chat assistants, used agents on real work.
-2. **Disagreement**: when I think you are wrong, push back, or flag it and move on.
-3. **Trust**: what makes you trust an answer: sources shown, guesses flagged, short reasoning, examples.
-4. **Reading habit and time**: how much you read per message, and how much time you have for this Session.
-5. **Wording and analogies** (optional): a domain whose analogies you like, or none.
+_Done when:_ C1, C2 and C3 are answered.
+
+### 3. Ask how to talk
+
+One round:
+
+1. **C4 Reading style**: offer 3 or 4 styles derived from C1 to C3, the best fit first, and "Other: describe your own" last. A style names length, order and form: "Inverted pyramid: the answer first, detail after", "Short bullets with code paths", "Plain words, one example per option", "Step by step, each with its reason". Ask nothing about time.
+2. **C5 Disagreement**: when I think you are wrong, push back until settled, or flag it once and move on.
+3. **C6 Trust**: what makes you trust an answer: sources shown, guesses flagged, short reasoning, examples.
+4. **C7 Analogies** (optional): a domain whose analogies you like, or none.
+5. **C8 Introduction** (optional): do you want a short list of how to answer and which keywords steer the Session?
 
 Ask no question about the goal (Intent's job), domain expertise or learning style (no evidence for it: Pashler et al. 2008).
 
-_Done when:_ every question is answered or skipped (question 5 only).
+_Done when:_ C4 to C6 are answered and C7 and C8 are answered or skipped.
 
 ### 4. Write the Calibration profile
 
-Write `<session>/calibration.md` with role, language, the answers (question 5 is optional) and their effect on wording, in plain sentences. State that it changes how things are said and never what is decided. Every later Brief copies it under `## Calibration`.
+Write `<session>/calibration.md` with:
 
-_Done when:_ `<session>/calibration.md` exists and holds every answered question.
+- **Role (C1):** the `roles:` key.
+- **Workflow (C2):** the workflow and the reason.
+- **Session language:** inferred; **Artifact language:** `language.artifacts` from `workflow.yml`.
+- **C3 to C8:** each answer and its effect on wording, in plain sentences.
+
+State that it changes how things are said and never what is decided. Every later Brief copies it under `## Calibration`.
+
+_Done when:_ `<session>/calibration.md` exists and holds C1, C2 and every answered question.
+
+### 5. Close
+
+Close as the grilling format says, showing the role, the workflow and the two languages for correction. When C8 is yes, add the introduction before the call to action: answer by number or in your own words; "approved" is the one word that moves on; `recommend on` and `recommend off`; and, when the `tips` Teaching part applies, `/btw <question>` and "no tips". The next Phase is Intent, or Explore when the workflow's **Intent:** is `skip`.
+
+_Done when:_ the close is shown and the Refiner typed "approved".
 
 ## Rules for later Phases
 

@@ -1,0 +1,46 @@
+# Intent
+
+Refine's defaults for the Intent Phase: how the bound skill's messages look and how the Phase hands on. The bound skill (default `interview-me`) runs as written; this file sets the skip, the message shape, the ticket type and the close. When the skill is missing, run the interview yourself in the same shape.
+
+## Steps
+
+### 1. Skip when the workflow says so
+
+When the Template map's entry for the workflow in `calibration.md` (C2) has **Intent:** `skip`, interview nobody. Write `<session>/intent.md`:
+
+```markdown
+Intent skipped: <workflow> (C2).
+
+1. <Source summary line 1>
+2. <Source summary line 2>
+3. <Source summary line 3>
+```
+
+These numbered lines are the intent lines Explore serves and Spec covers. Say in one line that Intent is skipped, and open Explore: the "approved" that closed Calibration covers the step.
+
+_Done when:_ for a skipped workflow, `intent.md` holds the skip line and the numbered Source summary.
+
+### 2. Interview
+
+Open with `## Phase 2 · Intent`, then run the bound skill, each message in the [grilling format](grilling-format.md):
+
+- **Hypothesis**: the skill's `HYPOTHESIS:` and `CONFIDENCE:` lines sit above the question, with the reason when confidence is below about 70%. After each answer they show the updated read.
+- **Question**: one per message, under a `❓ **Qn · <title>**` heading, open-ended. Numbered options with `Example:` blocks appear only when the Refiner chooses between real trade-offs.
+- **Guess**: the skill's guess is the `➡️ **Guess:** <guess and reason>` line under every question, whatever `recommend` says. A bare "yes" accepts it.
+- **Open for Explore**: a "how" question (a screen, a dialog, which modules, a default) is parked on this list, not asked.
+
+_Done when:_ the skill's stop test passed.
+
+### 3. Ask the ticket type
+
+Offer the Ticket types whose **Serves:** lists the workflow, numbered, one `Example:` block each. When exactly one serves it, decide it and list it under **Decided without asking**. Check the answer with `bash scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"`. On exit 1, ask again, naming the ticket types it prints, and draft nothing. A claim about sprint size is an `assumption`. Record the ticket type in `decisions.md`.
+
+_Done when:_ `serves.sh` exits 0 for the workflow and the ticket type, and `decisions.md` names it.
+
+### 4. Close
+
+The close takes the place of the skill's terminal turn. It shows the skill's restate as six numbered lines: 1 Outcome, 2 User, 3 Why now, 4 Success, 5 Constraint, 6 Out of scope. Then the ticket type, the Open for Explore list, `Next phase is Explore.` and `Type "approved" to continue.`
+
+"approved" is the skill's explicit yes and the Refiner's approval of the intent: write the six lines to `<session>/intent.md` under `## Intent (final)`, followed by the Open for Explore list. A correction is folded in and shown in a new close.
+
+_Done when:_ `intent.md` holds the six numbered lines under `## Intent (final)` and the Refiner typed "approved".

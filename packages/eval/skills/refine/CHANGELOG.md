@@ -6,6 +6,32 @@ All notable changes to the refine skill are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
+Breaking: the home moves and its contract is renamed; Home migration moves a 0.2.0 home on the Maintainer's yes.
+
+### Added
+
+- Subagents and model tiers: codebase facts come only from exploration subagents; exploration runs on `light`, web research on `mid`, the Review on `top`; `models:` in `workflow.yml` maps tiers to models (default haiku, sonnet, opus), and every dispatch names its model.
+- General round rules as refine defaults: one move-on keyword "approved", one decision per question with blocking questions first, `recommend on`/`off` (default on, `recommend:` in `workflow.yml`), a bare "yes" accepting only a single guess, Phase headings and closes, term explanations, ticket links, Classification through `roles:`.
+- `references/intent.md`: Intent runs `interview-me` as written, shows its hypothesis and guess, parks how-questions for Explore, skips when the workflow says so, asks the ticket type last and ends with the six-line restate under `## Intent (final)`.
+- Explore questions name the intent line they serve; Spec takes the Template from the workflow and the ticket type, asks route and parent first, and checks coverage per intent line before the close.
+- Template map sections Workflows (signals, Intent, extra Must-haves) and Ticket types (Template path, issue type, parent rule, `Serves:`); `scripts/serves.sh` rejects a ticket type that does not serve the workflow.
+- Teaching parts `tips`, `correct-me` and `principles`, selected by `teaching:` in `workflow.yml`; `tips` is the `💡 /btw` line, skipped when the harness has no side-question command.
+- `language: { artifacts: <code> }` in `workflow.yml` for `spec.md`, the ticket and the Session files Spec copies from; rounds use the Session language Calibration infers; a foreign Source is quoted with a bracketed translation.
+- `scripts/home.sh` prints the home's state (setup, move, migrate, conflict, user-setup, move-local, ready); `scripts/paths.sh` checks that every `workflow.yml` path resolves relative to the home and that no home file points into an installed skill.
+
+### Changed
+
+- The home moves from `docs/refine/` to `docs/agents/skill-home/refine/`, and its contract from `README.md` to `AGENTS.md` (seed `assets/AGENTS.md`).
+- All project prose lives under the home's `overrides/`; every path in `workflow.yml` resolves relative to the home; the project grilling format (`grilling_format:`) extends the default and wins only where it differs.
+- Calibration asks the role (C1, from `roles:`) and the workflow (C2) first, then AI familiarity (C3); C4 offers 3–4 reading styles derived from C1–C3, best fit first, "Other" last, and asks nothing about time; C8 offers an introduction to the Session keywords. A saved profile becomes the recommendations instead of skipping the round.
+- Home migration moves a 0.2.0 home, renames its contract, rewrites paths into the old home as home-relative ones, splits the Template map and adds the new keys, never changing a value the Maintainer wrote.
+
+### Removed
+
+- The `override: references/teaching.md` Phase binding (replaced by `teaching:`) and the intent statement's five-sentence limit.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added
