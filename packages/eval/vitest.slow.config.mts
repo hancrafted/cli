@@ -6,7 +6,7 @@ const TRIGGERS = [
   'package-lock.json',
   'package.json',
   'skills/**',
-  'docs/learnings/**',
+  'docs/agents/skill-home/learnings/**',
   'tests/skills-frontmatter/**',
   'eslint.config.mjs',
   'tools/lint/**',

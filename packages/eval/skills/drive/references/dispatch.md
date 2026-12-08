@@ -64,7 +64,7 @@ You are a Subagent on one ticket of <spec ref>. Words: <glossary path>. Design: 
 
 Intent: <the approved Intent statement, the pitch then the eight fields>. Flag drift against it.
 
-Profile: the implementer's, in <path to this skill>/references/profiles.md, extended by docs/drive/profiles.md.
+Profile: the implementer's, in <path to this skill>/references/profiles.md, extended by docs/agents/skill-home/drive/profiles.md.
 
 ## Rules
 

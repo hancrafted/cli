@@ -1,6 +1,6 @@
 # Setup
 
-Run once per project, and again whenever a skill was installed or removed: `node scripts/drive.ts setup` from this skill's folder, at the project's root (`--agent-type <type>` and `--tier mid|top` seed a new Binding only; `--approve-learnings` approves the learnings step below). It is idempotent and prints each file it wrote, or that `docs/drive/` is up to date.
+Run once per project, and again whenever a skill was installed or removed: `node scripts/drive.ts setup` from this skill's folder, at the project's root (`--agent-type <type>` and `--tier mid|top` seed a new Binding only; `--approve-learnings` approves the learnings step below). It is idempotent and prints each file it wrote, or that `docs/agents/skill-home/drive/` is up to date.
 
 ## What it writes
 
@@ -10,18 +10,22 @@ Run once per project, and again whenever a skill was installed or removed: `node
 | `project.yml`   | seeds the base branch, the install command a lockfile implies, the parallel defaults, the `models` tier mapping and the `decisionDocs` globs it finds; later adds only missing sections | every value; preflight, lock and hooks are the Operator's to add |
 | `enforcers.yml` | rewrites it each run from the project's manifests, hook folders and checkers                                                                                                            | none: change the repo, then rerun setup                          |
 | `profiles.md`   | the empty headings                                                                                                                                                                      | the project's rules per Profile                                  |
-| `README.md`     | the home's contract, with the version record `generated: {by: drive@<version>, at}`; later only that record, after the learnings step                                                   | the body, if the project wants more                              |
+| `AGENTS.md`     | the home's contract, with the version record `generated: {by: drive@<version>, at}`; later only that record, after the learnings step                                                   | the body, if the project wants more                              |
 | `review.md`     | an empty template when missing, never rewritten                                                                                                                                         | the calibration answers every decision page uses                 |
 
 Skills are found in the skills lockfile and in the project's skill folders, authored ones first.
 
 ## The learnings step
 
-drive depends on `/learnings`. Setup never creates a store: `/learnings` and Fortify write `docs/learnings/drive/`. One approved step does three things together: it installs `/learnings` when it is missing (`npx skills add hancrafted/skills --skill learnings`), moves an old `docs/drive/learnings/` to `docs/learnings/drive/` with `git mv` (history kept; it stops if the target exists), and records `drive@<version>` in `docs/drive/README.md`. Without `--approve-learnings`, setup changes none of these and prints the step as pending; show it to the Operator, and on a yes rerun `drive setup --approve-learnings`. A repo with `/learnings` installed and no old store has nothing to approve: setup only writes or updates the README's version record. Commit the move yourself.
+drive depends on `/learnings`. Setup never creates a store: `/learnings` and Fortify write `docs/agents/skill-home/learnings/drive/`. One approved step does these together: it installs `/learnings` when it is missing (`npx skills add hancrafted/skills --skill learnings`), moves an old `docs/agents/skill-home/drive/learnings/` to `docs/agents/skill-home/learnings/drive/` with `git mv` (history kept; it stops if the target exists), and records `drive@<version>` in `docs/agents/skill-home/drive/AGENTS.md`. Without `--approve-learnings`, setup changes none of these and prints the step as pending; show it to the Operator, and on a yes rerun `drive setup --approve-learnings`. A repo with `/learnings` installed and no old store has nothing to approve: setup only writes or updates the README's version record. Commit the move yourself.
+
+## Home migration
+
+A drive before 3.0.0 kept its home in `docs/drive/` with `README.md` as the contract. The same approved step (`--approve-learnings`) moves that home: first an old `docs/drive/learnings/` to `docs/agents/skill-home/learnings/drive/`, then `docs/drive/` to `docs/agents/skill-home/drive/` with `git mv`, then `README.md` to `AGENTS.md`. Every file keeps the Operator's values. Without the approval, setup writes nothing and prints the step as pending. It stops when `docs/agents/skill-home/drive/` already exists: merge by hand, then rerun. After the move `docs/drive/` is gone, so a rerun does nothing. Commit the move yourself.
 
 ## The checks setup wires
 
-`mh check --root docs/learnings/drive --config <skill>/markdown-harness.config.yaml` and `learnings check` go into the project's docs check only once `/learnings` is installed (setup installs it first, or prints the install command), so a record or failure-mode file that breaks the format fails the docs lane. Two async hooks, `SubagentStart` and `SubagentStop`, in `.claude/settings.json` run the skill's Claude adapter, which writes each Subagent's session and transcript path into `.scratch/<topic>/drive.log.jsonl` for `drive transcript`. `drive setup --check` writes nothing and reports Binding entries whose skill is not installed; it runs inside `npm run preflight`, so a renamed skill fails there. When the skill sits outside the repo, setup prints the line to add by hand instead of editing the file.
+`mh check --root docs/agents/skill-home/learnings/drive --config <skill>/markdown-harness.config.yaml` and `learnings check` go into the project's docs check only once `/learnings` is installed (setup installs it first, or prints the install command), so a record or failure-mode file that breaks the format fails the docs lane. Two async hooks, `SubagentStart` and `SubagentStop`, in `.claude/settings.json` run the skill's Claude adapter, which writes each Subagent's session and transcript path into `.scratch/<topic>/drive.log.jsonl` for `drive transcript`. `drive setup --check` writes nothing and reports Binding entries whose skill is not installed; it runs inside `npm run preflight`, so a renamed skill fails there. When the skill sits outside the repo, setup prints the line to add by hand instead of editing the file.
 
 ## The decision-doc guard
 
@@ -29,7 +33,7 @@ drive depends on `/learnings`. Setup never creates a store: `/learnings` and For
 
 ## Model tiers
 
-Setup seeds each phase's `model` from `PHASE_TIERS` in `scripts/core/binding.pure.ts`: reason and verify `top`, the rest `mid`. `project.yml` maps each tier to a provider's model (`models: { claude: { mid: sonnet, top: opus } }`); add an entry for another provider and its harness resolves the tiers the same way. Change a phase's tier in `binding.yml` when experience shows its Subagents need more or less, and log why in a record under `docs/learnings/drive/records/`. The Orchestrator's own session override, when the Operator gives one, beats the Binding for that session.
+Setup seeds each phase's `model` from `PHASE_TIERS` in `scripts/core/binding.pure.ts`: reason and verify `top`, the rest `mid`. `project.yml` maps each tier to a provider's model (`models: { claude: { mid: sonnet, top: opus } }`); add an entry for another provider and its harness resolves the tiers the same way. Change a phase's tier in `binding.yml` when experience shows its Subagents need more or less, and log why in a record under `docs/agents/skill-home/learnings/drive/records/`. The Orchestrator's own session override, when the Operator gives one, beats the Binding for that session.
 
 ## The grilling format step
 
@@ -38,7 +42,7 @@ Setup seeds each phase's `model` from `PHASE_TIERS` in `scripts/core/binding.pur
 1. Read the repo: its skills, docs, ADRs and recent tickets.
 2. Start from [assets/grilling-format.md](../assets/grilling-format.md). For each default bucket (Contract, Architecture, Workflow), propose two or three examples from this repo; the Operator may rename a bucket or add one.
 3. Ask the calibration questions: which buckets to focus on, and what the Orchestrator may decide alone (the "Decided without asking" list).
-4. Show the draft. On the Operator's yes, write `docs/agents/grilling-format.md` and set `grill.format: docs/agents/grilling-format.md` in `docs/drive/project.yml`.
+4. Show the draft. On the Operator's yes, write `docs/agents/grilling-format.md` and set `grill.format: docs/agents/grilling-format.md` in `docs/agents/skill-home/drive/project.yml`.
 
 _Done when:_ `drive status` reports the grill format `filled`.
 

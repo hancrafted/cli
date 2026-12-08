@@ -1,47 +1,65 @@
 # Spec
 
-The Spec Phase: pick the Template, grill until every Must-have is filled, Review, publish through the Tracker contract. Harvested from `/to-spec` (mattpocock-skills@abeeaf9:skills/engineering/to-spec/SKILL.md): synthesise from what the Session already holds, use the project's glossary words, respect decision records. Not taken: its fixed template and its own publish (decision record 0004).
+The Spec Phase: take the Template from the Session, grill until every Must-have is filled and every intent line is covered, Review, publish through the Tracker contract. Harvested from `/to-spec` (mattpocock-skills@abeeaf9:skills/engineering/to-spec/SKILL.md): synthesise from what the Session already holds, use the project's glossary words, respect decision records. Not taken: its fixed template and its own publish (decision record 0004).
+
+Open with `## Phase 4 · Spec`. Every question is a round in the [grilling format](grilling-format.md). Write `spec.md` in the artifact language.
 
 ## Steps
 
-### 1. Pick the Template
+### 1. Take the Template from the Session
 
-Read the Brief, `intent.md`, `explore.md` and `docs/refine/TEMPLATE-MAP.md`. Match the Session against each entry's signals and propose one entry, its Template and its issue type, with the signals that tipped it, in the words of the Session ("Correct me" in the recommendation when the Teaching reference is bound). When Explore widened the scope past a story, say so and offer the epic entry if the map has one. Wait for the Refiner's confirmation.
+Read the Brief, `intent.md`, `explore.md`, `decisions.md` and the home's `TEMPLATE-MAP.md`. The workflow comes from `calibration.md` (C2), the ticket type from `decisions.md`; do not re-guess them from signals. When Intent was skipped, the ticket type is not yet chosen: offer the ticket types that serve the workflow in the first round, or decide it when only one does. Check the pair with `bash scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"`; on exit 1, ask again and draft nothing. When Explore widened the scope past the ticket type (a Story that became several), say so and offer a ticket type that fits.
 
-_Done when:_ the Refiner confirmed one Template map entry and `decisions.md` names it.
+The Template is the ticket type's Template path. The extra Must-haves are the workflow's plus the ticket type's. List the pair under **Decided without asking** in the first round, with its reason; left uncontested, it is the Refiner's confirmation.
+
+_Done when:_ `serves.sh` exits 0 and `decisions.md` names the workflow, the ticket type and the Template.
 
 ### 2. Draft from what is known
 
-Copy the confirmed Template to `<session>/spec.md`. Fill each section from `intent.md`, `explore.md` and `decisions.md` without asking anything. Use the glossary's words when the project has one, and respect its decision records. Tag every looked-up fact `checked: <path or source>` or `assumption`. Add the entry's extra Must-haves and its domain guidance per section. Where the Session holds nothing, leave the section as the Template has it.
+Copy the Template to `<session>/spec.md`. Fill each section from `intent.md`, `explore.md` and `decisions.md` without asking anything. Use the glossary's words when the project has one, and respect its decision records. Tag every looked-up fact `checked: <path or source>` or `assumption`. Add the extra Must-haves and the ticket type's domain guidance per section. Where the Session holds nothing, leave the section as the Template has it.
 
 _Done when:_ `<session>/spec.md` exists and every filled fact carries a Fact tag.
 
-### 3. Grill the remaining Must-haves
+### 3. Grill route, parent and the remaining Must-haves
 
-Run `bash scripts/coverage.sh <template> <session>/spec.md [extra...]`, passing each section title of the Template map entry's extra Must-haves as an extra argument. It lists each empty Must-have. Ask the Refiner about them in the [grilling format](grilling-format.md), one round at a time, each question with your recommendation; use the bound grilling skill when the Workflow file binds one (check with `bash scripts/invocable.sh <skill>`; when `user-only`, print the copy-paste prompt naming the Brief and wait). Write each answer into `spec.md` and append the decision to `decisions.md`, with who decided; a Refiner's correction of a fact is a domain veto. When the project has domain modelling, propose a glossary term or decision record for the Refiner to accept. Run `coverage.sh` after each round.
+The first round asks the **route** (how the ticket reaches the tracker, from the Tracker contract) and the **parent** (from the ticket type's parent rule). Then ask, in this order, until each has content:
 
-_Done when:_ `coverage.sh` exits 0 and lists no empty Must-have.
+1. The extra Must-haves.
+2. The **test seam**, under the Template's test section: the level where a test proves the change. For a Refiner whose role lists test seams under `decide:` in `roles:`, decide it with the reason; otherwise ask.
+3. Every section still empty, as `bash scripts/coverage.sh <template> <session>/spec.md [extra...]` lists it, passing each extra Must-have section title as an extra argument.
+
+Use the bound grilling skill when the Workflow file binds one (check with `bash scripts/invocable.sh <skill>`; when `user-only`, print the copy-paste prompt naming the Brief and wait). Write each answer into `spec.md` and append the decision to `decisions.md`, with who decided; a Refiner's correction of a fact is a domain veto. When the project has domain modelling, propose a glossary term or decision record for the Refiner to accept. Run `coverage.sh` after each round.
+
+Check coverage per intent line; an uncovered line is a question, not a close:
+
+- Outcome (1) and Success (4): at least one acceptance criterion each.
+- Constraint (5): an acceptance criterion or a Dependency.
+- Out of scope (6): the Out of Scope section.
+- User (2) and Why now (3): context only, not checked.
+- A skipped Intent: every Source summary line has at least one expected result.
+
+_Done when:_ the route and the parent are decided, `coverage.sh` exits 0, and every checked intent line is covered.
 
 ### 4. Review
 
-Start a fresh-context subagent on the top model. Give it `intent.md`, `spec.md`, the Template and Template map entry, `references/review-rubric.md` and the project rubric the Workflow file names under `review.override`. It reports as `review-rubric.md` says.
+Dispatch a fresh-context Review subagent on the `top` tier, naming `models.top` from `workflow.yml` in the dispatch. Give it `intent.md`, `spec.md`, the Template and both Template map entries, `references/review-rubric.md` and the project rubric `review.override` names (inline, or a home-relative path). It reports as `review-rubric.md` says.
 
 _Done when:_ the subagent's report exists, either "all passed" or findings that quote `spec.md`.
 
 ### 5. Triage
 
-Show the Refiner each finding with its proposed fix. For each, ask: keep, fix or drop. Apply the fixes to `spec.md`, record each verdict in `decisions.md`, then run `coverage.sh` again.
+Put each finding to the Refiner as a question in a round, with its proposed fix: keep, fix or drop. Apply the fixes to `spec.md`, record each verdict in `decisions.md`, then run `coverage.sh` again.
 
 _Done when:_ every finding has a verdict in `decisions.md` and `coverage.sh` exits 0.
 
-### 6. Publish through the Tracker contract
+### 6. Close and publish through the Tracker contract
 
-Read `docs/agents/issue-tracker.md` and publish `spec.md` as it says, with the issue type and parent rule of the Template map entry. Follow its approval gate: show the preview, wait for the approval it names, then write. Refine adds no gate and no tracker command of its own.
+The close shows the coverage (each checked intent line with what covers it), the full approval preview the Tracker contract names, with the ticket type's issue type and parent, and `Type "approved" to continue.` Only "approved" approves: publish what the preview shows, as `docs/agents/issue-tracker.md` says, with no second preview. When anything changed since the preview, show it again with the same call to action. Refine adds no tracker command of its own.
 
-_Done when:_ the Tracker contract's approval was given and the tracker returned a ticket key or URL.
+_Done when:_ the Refiner typed "approved" on the current preview and the tracker returned a ticket key or URL.
 
 ### 7. Record and offer to save
 
-Write `<session>/published.md` with the key or URL, the Template, the date and the findings kept. When `docs/refine/local/calibration.md` is missing or differs from `<session>/calibration.md`, ask whether to save the Calibration profile as the default; on yes, copy it with `stale_after` set by the interval in `docs/refine/README.md`.
+Write `<session>/published.md` with the key or URL, the workflow, the ticket type, the Template, the date and the findings kept. When the home's `local/calibration.md` is missing or differs from `<session>/calibration.md`, ask whether to save the Calibration profile as the default; on yes, copy it with `stale_after` set by the interval in the home's `AGENTS.md`.
 
 _Done when:_ `<session>/published.md` exists, and the Refiner answered the save question.

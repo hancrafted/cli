@@ -3,7 +3,7 @@ name: learnings
 description: Keeps one append-only store of failure modes per skill, counts how often each recurs from its records and files a repeated one upstream. Use when a skill's last step asks "Record learnings from this run?", when recording what went wrong in a run of any skill, when listing the failure modes a skill keeps hitting, or when a repeated failure should be filed upstream.
 compatibility: git, gh for `file-upstream`, and Node.js 22.18 or later for the learnings CLI in scripts/ (it runs TypeScript directly). The consuming repo provides the `yaml` npm package (and `@hancrafted/markdown-harness` for `check:docs`); the scripts import it at runtime.
 metadata:
-  version: '0.3.0'
+  version: '0.4.0'
   state: stateful
 ---
 
@@ -13,29 +13,29 @@ metadata:
 
 Record what went wrong in a skill's run, count how often each failure mode recurs, and file a repeated one upstream. Words: [GLOSSARY.md](GLOSSARY.md).
 
-The store is `docs/learnings/<skill>/{records,failure-modes}/`. Its contract is `docs/learnings/README.md`, which also lists the skills whose learning is off: read it before writing. Run the CLI from the repo root: `node <skills>/learnings/scripts/learnings.ts <verb> --skill <name>`.
+The store is `docs/agents/skill-home/learnings/<skill>/{records,failure-modes}/`. Its contract is `docs/agents/skill-home/learnings/AGENTS.md`, which also lists the skills whose learning is off: read it before writing. Run the CLI from the repo root: `node <skills>/learnings/scripts/learnings.ts <verb> --skill <name>`.
 
 ## When to Use
 
 - A skill's last step asks "Record learnings from this run?" after a human correction or a failed step in the run.
 - Listing the failure modes a skill keeps hitting.
 - A repeated failure should be filed upstream.
-- NOT for: a clean run, which records nothing and asks nothing; a skill the README lists as off; fixing the failure itself.
+- NOT for: a clean run, which records nothing and asks nothing; a skill AGENTS.md lists as off; fixing the failure itself.
 
 ## Context
 
 Home this skill reads or writes:
 
-- `docs/learnings/`: the skill home, written only by learnings; its `README.md` is the store's contract and lists the skills whose learning is off.
+- `docs/agents/skill-home/learnings/`: the skill home, written only by learnings; its `AGENTS.md` is the store's contract and lists the skills whose learning is off.
 
 Context protocol (SKL-003), identical in every stateful skill:
 
-1. Before reading or writing a home, read its `README.md`: it is the home's contract.
-2. When the README is missing, setup has not run: run the skill's setup, ask its questions once and write the README.
+1. Before reading or writing a home, read its `AGENTS.md`: it is the home's contract.
+2. When `AGENTS.md` is missing, setup has not run: run the skill's setup, ask its questions once and write `AGENTS.md`.
 3. When reading a context file, compare its `stale_after` with today; review or refresh a stale file before relying on it.
-4. When the README's `generated.by` differs from this skill's version, migrate the home.
+4. When `AGENTS.md`'s `generated.by` differs from this skill's version, migrate the home.
 
-Setup and migration are `learnings record`: it writes `docs/learnings/README.md` when missing, and moves an existing README's `generated.by` and `at` to this version and today when `generated.by` differs. It changes nothing else in the README.
+Setup and migration are `learnings record`: it writes `docs/agents/skill-home/learnings/AGENTS.md` when missing, and first moves a pre-0.4.0 home (the `learnings` folder directly under `docs/`) into the skill home and its `README.md` to `AGENTS.md` (it stops, naming both, when the new home already exists: merge by hand, then rerun; the move is a plain rename because the store code runs without git, and git shows it as a rename once staged), then moves an existing `AGENTS.md`'s `generated.by` and `at` to this version and today when `generated.by` differs. It changes nothing else in `AGENTS.md`.
 
 ## Human gates
 
@@ -57,7 +57,7 @@ _Done when:_ the command prints `recorded <path>`.
 
 ### 3. Check the store
 
-Run `learnings check`: it validates every skill's store, and it runs in the repo's docs check beside `mh check --root docs/learnings/<skill> --config skills/learnings/markdown-harness.config.yaml`.
+Run `learnings check`: it validates every skill's store, and it runs in the repo's docs check beside `mh check --root docs/agents/skill-home/learnings/<skill> --config skills/learnings/markdown-harness.config.yaml`.
 
 _Done when:_ it prints a line per store and no `✖`.
 
@@ -89,18 +89,18 @@ A record is an append-only log and carries `type` only. A failure mode carries `
 
 ## Common Rationalizations
 
-| Excuse                                                      | Rebuttal                                                                                                                                                                                                                                                                                              |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "This looks like an existing failure mode, so cite it."     | Two candidates are the same failure mode only when the same check would catch both. A mode for a subagent skipping a criterion was not reused for a ticked-but-unmet one, because its Enforcer catches unchecked criteria, not ticked ones (`docs/learnings/drive/records/2026-11-20-drive-port.md`). |
-| "I will paraphrase the correction to keep the record tidy." | Pass `--correction` with the human's words verbatim: the store holds what was said. The Orchestrator's own corrections went into `docs/learnings/drive/records/2026-11-20-drive-port.md` verbatim.                                                                                                    |
-| "The value comes from a person, so it is safe in a path."   | Review 1 of the drive port found `--skill`, `--failure` and `--topic` unvalidated in path building, a path traversal (`docs/learnings/drive/failure-modes/cli-argument-becomes-path-unvalidated.md`). Pass slugs only and let the CLI refuse the rest.                                                |
+| Excuse                                                      | Rebuttal                                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "This looks like an existing failure mode, so cite it."     | Two candidates are the same failure mode only when the same check would catch both. A mode for a subagent skipping a criterion was not reused for a ticked-but-unmet one, because its Enforcer catches unchecked criteria, not ticked ones (`docs/agents/skill-home/learnings/drive/records/2026-11-20-drive-port.md`). |
+| "I will paraphrase the correction to keep the record tidy." | Pass `--correction` with the human's words verbatim: the store holds what was said. The Orchestrator's own corrections went into `docs/agents/skill-home/learnings/drive/records/2026-11-20-drive-port.md` verbatim.                                                                                                    |
+| "The value comes from a person, so it is safe in a path."   | Review 1 of the drive port found `--skill`, `--failure` and `--topic` unvalidated in path building, a path traversal (`docs/agents/skill-home/learnings/drive/failure-modes/cli-argument-becomes-path-unvalidated.md`). Pass slugs only and let the CLI refuse the rest.                                                |
 
 ## Red Flags
 
 - A failure mode file carries a count.
 - A record H2 names no failure mode, or `learnings check` prints a `✖`.
 - A correction in a record is paraphrased, not verbatim.
-- `learnings record` runs for a skill the README lists as off.
+- `learnings record` runs for a skill AGENTS.md lists as off.
 - `file-upstream --approved` runs before the human said yes.
 - A reused failure mode's Enforcer would not have caught this case.
 - A `--skill`, `--failure` or `--topic` value holds `/` or `..`.
@@ -109,11 +109,11 @@ A record is an append-only log and carries `type` only. A failure mode carries `
 
 - [ ] `learnings record` printed `recorded <path>`.
 - [ ] `learnings check` printed a line per store and no `✖`.
-- [ ] `mh check --root docs/learnings/<skill> --config skills/learnings/markdown-harness.config.yaml` exits 0.
+- [ ] `mh check --root docs/agents/skill-home/learnings/<skill> --config skills/learnings/markdown-harness.config.yaml` exits 0.
 - [ ] After a filed upstream ticket, `learnings list --skill <name>` shows the failure mode as `ticket`.
 
 ### 5. Learn
 
-When the run had a human correction or a failed step, record it against skill `learnings` itself with steps 1 to 3, unless `docs/learnings/README.md` lists `learnings` as off. A clean run asks nothing.
+When the run had a human correction or a failed step, record it against skill `learnings` itself with steps 1 to 3, unless `docs/agents/skill-home/learnings/AGENTS.md` lists `learnings` as off. A clean run asks nothing.
 
 _Done when:_ the record was written and checked, or the run was clean and the step skipped.

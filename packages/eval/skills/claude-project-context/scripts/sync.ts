@@ -1,33 +1,35 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { failAtOldHome, moveOldHome } from './home.ts';
 import {
   addGitignoreLine,
   CONFIG_PATH,
+  CONTRACT_PATH,
+  contractWriter,
   diffFolder,
   expandEntries,
+  HOME_PATH,
+  OLD_HOME_PATH,
   parseConfig,
   planCopies,
   proposeCandidates,
-  README_PATH,
-  readmeWriter,
   renderConfig,
-  renderReadme,
+  renderContract,
   starterList,
   type Config,
   type FolderDiff,
 } from './plan.pure.ts';
+import { sessionPaths } from './session.ts';
 
 const STAMP = '.synced';
 const LOOKBACK_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
-const EDITING_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 
 const git = (args: string[], cwd?: string): string =>
   execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
 
 const mainRoot = path.dirname(git(['rev-parse', '--path-format=absolute', '--git-common-dir']).trim());
-const contextRoot = path.join(mainRoot, 'docs', 'claude-project-context');
+const contextRoot = path.join(mainRoot, HOME_PATH);
 const here = git(['rev-parse', '--show-toplevel']).trim();
 const branch = git(['branch', '--show-current']).trim();
 const branchFolderSlug = (name: string) => name.replaceAll('/', '-');
@@ -76,36 +78,6 @@ function lastSync(folder: string): Date {
   return stamped !== null && !Number.isNaN(stamped.getTime()) ? stamped : new Date(Date.now() - LOOKBACK_MILLISECONDS);
 }
 
-function editedIn(line: string): string[] {
-  let entry: { message?: { content?: unknown } };
-  try {
-    entry = JSON.parse(line);
-  } catch {
-    return [];
-  }
-  const content = entry.message?.content;
-  if (!Array.isArray(content)) return [];
-  return content
-    .filter((part) => part?.type === 'tool_use' && EDITING_TOOLS.has(part.name))
-    .map((part) => part.input?.file_path ?? part.input?.notebook_path)
-    .filter((file): file is string => typeof file === 'string');
-}
-
-function sessionPaths(sessionEditCheckouts: string[], since: Date): string[] {
-  const projects = path.join(homedir(), '.claude', 'projects');
-  if (!existsSync(projects)) return [];
-  const logDirectoryPrefixOfEveryCheckout = mainRoot.replaceAll(/[/.]/g, '-');
-  const logs = readdirSync(projects)
-    .filter((dir) => dir.startsWith(logDirectoryPrefixOfEveryCheckout))
-    .flatMap((dir) => readdirSync(path.join(projects, dir)).map((name) => path.join(projects, dir, name)))
-    .filter((log) => log.endsWith('.jsonl') && statSync(log).mtime >= since);
-  const owner = (file: string) => worktreeRootsLongestFirst.find((root) => file.startsWith(root + '/'));
-  return logs
-    .flatMap((log) => readFileSync(log, 'utf8').split('\n').flatMap(editedIn))
-    .filter((file) => sessionEditCheckouts.includes(owner(file) ?? ''))
-    .map((file) => path.relative(owner(file) ?? '', file));
-}
-
 function commitPaths(range: string, since: Date): string[] {
   return git(['log', `--since=${since.toISOString()}`, '--name-only', '--format=', range])
     .split('\n')
@@ -116,7 +88,10 @@ const filesAt = (ref: string): string[] => git(['ls-tree', '-r', '--name-only', 
 
 function proposeStarter(): string[] {
   const since = new Date(Date.now() - LOOKBACK_MILLISECONDS);
-  const touched = [...sessionPaths(worktreeRootsLongestFirst, since), ...commitPaths('HEAD', since)];
+  const touched = [
+    ...sessionPaths({ mainRoot, worktreeRootsLongestFirst }, worktreeRootsLongestFirst, since),
+    ...commitPaths('HEAD', since),
+  ];
   return starterList(filesAt('HEAD'), touched);
 }
 
@@ -134,26 +109,32 @@ function writeSetup(files: string[]): void {
   const ignoreFile = path.join(here, '.gitignore');
   const existing = existsSync(ignoreFile) ? readFileSync(ignoreFile, 'utf8') : '';
   writeFileSync(ignoreFile, addGitignoreLine(existing));
-  writeReadme();
-  console.log(`✔ wrote ${CONFIG_PATH} (${files.length} files), ${README_PATH} and the .gitignore line`);
-  console.log(`commit ${CONFIG_PATH}, ${README_PATH} and .gitignore, then run the sync again`);
+  writeContract();
+  console.log(`✔ wrote ${CONFIG_PATH} (${files.length} files), ${CONTRACT_PATH} and the .gitignore line`);
+  console.log(`commit ${CONFIG_PATH}, ${CONTRACT_PATH} and .gitignore, then run the sync again`);
 }
 
-function writeReadme(): void {
-  writeFileSync(path.join(here, README_PATH), renderReadme(skillVersion(), new Date().toISOString().slice(0, 10)));
+function writeContract(): void {
+  writeFileSync(path.join(here, CONTRACT_PATH), renderContract(skillVersion(), new Date().toISOString().slice(0, 10)));
 }
 
 function migrate(): void {
-  if (!existsSync(path.join(here, README_PATH))) throw new Error(`${README_PATH} is missing; run --setup --write`);
-  writeReadme();
-  console.log(`✔ rewrote ${README_PATH} for claude-project-context@${skillVersion()}; commit it`);
+  const roots = [...new Set([here, mainRoot])];
+  const moved = roots.filter(moveOldHome).length > 0;
+  if (!existsSync(path.join(here, CONFIG_PATH)) && !existsSync(path.join(here, CONTRACT_PATH)))
+    throw new Error(`${CONTRACT_PATH} is missing; run --setup --write`);
+  const ignoreFile = path.join(here, '.gitignore');
+  if (existsSync(ignoreFile)) writeFileSync(ignoreFile, addGitignoreLine(readFileSync(ignoreFile, 'utf8')));
+  writeContract();
+  if (moved) console.log(`✔ moved ${OLD_HOME_PATH}/ to ${HOME_PATH}/`);
+  console.log(`✔ rewrote ${CONTRACT_PATH} for claude-project-context@${skillVersion()}; commit it`);
 }
 
 function warnIfReadmeStale(): void {
-  const file = path.join(here, README_PATH);
-  const writer = existsSync(file) ? readmeWriter(readFileSync(file, 'utf8')) : null;
+  const file = path.join(here, CONTRACT_PATH);
+  const writer = existsSync(file) ? contractWriter(readFileSync(file, 'utf8')) : null;
   if (writer !== skillVersion())
-    console.log(`! ${README_PATH} was written by ${writer ?? 'no version'}, not ${skillVersion()}; run --migrate`);
+    console.log(`! ${CONTRACT_PATH} was written by ${writer ?? 'no version'}, not ${skillVersion()}; run --migrate`);
 }
 
 function printReport(diff: FolderDiff, proposals: string[]): void {
@@ -179,7 +160,10 @@ function sync(target: Target, apply: boolean): boolean {
   const diff = diffFolder(planned, readFolder(target.folder));
   const since = lastSync(target.folder);
   const range = target.ref === 'main' ? 'main' : `main..${target.ref}`;
-  const touched = [...sessionPaths(target.sessionEditCheckouts, since), ...commitPaths(range, since)];
+  const touched = [
+    ...sessionPaths({ mainRoot, worktreeRootsLongestFirst }, target.sessionEditCheckouts, since),
+    ...commitPaths(range, since),
+  ];
   const proposals = proposeCandidates({ touched, listed, atRef, candidates: config.candidates });
 
   printReport(diff, proposals);
@@ -200,10 +184,11 @@ function reportOrphans(): void {
   );
   for (const entry of readdirSync(contextRoot, { withFileTypes: true }))
     if (entry.isDirectory() && !branchFolderSlugs.has(entry.name))
-      console.log(`! orphaned: docs/claude-project-context/${entry.name}/ has no branch; delete it by hand`);
+      console.log(`! orphaned: ${HOME_PATH}/${entry.name}/ has no branch; delete it by hand`);
 }
 
 function runSync(apply: boolean): void {
+  failAtOldHome(here);
   if (configAt('HEAD') === null) {
     printStarter();
     console.log(

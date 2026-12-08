@@ -1,25 +1,49 @@
-# Seed for docs/refine/workflow.yml. Project setup copies it and the Maintainer edits it.
+# Seed for docs/agents/skill-home/refine/workflow.yml. Project setup copies it and the Maintainer edits it.
 # Read by refine at the start of every Session; each Phase reads only its Brief.
 # Override precedence: vanilla skill < refine core < the Refiner's local files < this file.
+# Every path in this file resolves relative to the skill home (the folder holding this file).
 
 # Every Phase binds either `skills:` (candidates, the agent picks by need and says why)
-# or `reference:` (a refine reference file). `prompt:` or `override:` is optional prose
-# (inline, or a path to one reference file) the Brief carries; it may overrule refine's defaults.
-# Forms differ: `reference:` is a bare name resolved in `references/` (`mental-model`);
-# `override:` is a path with folder and extension (`references/teaching.md`).
+# or `reference:` (a bare name resolved in refine's `references/`, such as `mental-model`).
+# `prompt:` (inline prose) or `override:` (a home-relative path, such as `overrides/explore.md`)
+# is optional; the Brief carries it and it may overrule refine's defaults.
 phases:
   calibration:
     reference: mental-model
-    # override: references/teaching.md
+    # override: overrides/calibration.md
   intent:
     skills: [interview-me]
     # prompt: |
-    #   Ask in the project's language; keep the intent statement to five sentences.
+    #   Ask about the customer's contract before the users.
   explore:
     skills: [grilling, grill-with-docs]
-    # override: references/teaching.md
+    # override: overrides/explore.md
   spec:
     reference: spec
+
+# Model per tier. Every subagent dispatch names its tier's model explicitly:
+# exploration -> light, web research -> mid, review -> top.
+models:
+  light: haiku
+  mid: sonnet
+  top: opus
+
+# Recommendations: on shows a recommendation under each question; off hides every pick until
+# the Refiner types `recommend on`. Intent's guess and the workflow question always show theirs.
+recommend: on
+
+# Teaching parts refine applies to every round: tips (a `💡 /btw` line, skipped when the harness
+# has no side-question command), correct-me (the recommendation framed as a guess, pushback
+# invited), principles (a "Why I ask" line). Empty: none.
+teaching: []
+
+# Language of spec.md, the ticket and the Session files Spec copies from (ISO 639-1).
+# Rounds and summaries use the Refiner's language, inferred in Calibration.
+language:
+  artifacts: en
+
+# The project's grilling format: extends refine's default and wins only where it differs.
+# grilling_format: overrides/grilling-format.md
 
 # Where Explore may look. An unreachable location is reported, never guessed.
 explore:
@@ -37,8 +61,10 @@ explore:
       #   space: ABC
       #   use_for: product documentation
 
-# Who decides what. Topics under `ask` are put to the Refiner; topics under `decide` are
-# decided by the agent, listed with a reason, and the Refiner can reclaim any of them.
+# Who decides what, by the role the Refiner picks in Calibration (C1 offers these keys).
+# Topics under `ask` are put to the Refiner; topics under `decide` are decided by the agent,
+# listed with a reason, and the Refiner can reclaim any. A question is classified into the
+# first `ask` topic that fits; one that fits none is decided.
 roles:
   product-manager:
     ask: [problem, users, scope, priority, acceptance criteria, out of scope]
@@ -51,7 +77,7 @@ roles:
 base: main
 
 # Review: a fresh-context subagent checks spec.md against the intent, the Must-haves,
-# references/review-rubric.md and this rubric.
+# references/review-rubric.md and this rubric (inline prose, or a home-relative path).
 review:
   # Project rules the reviewer also checks, e.g. every Acceptance Criterion names a user story.
   override: ''

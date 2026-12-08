@@ -14,7 +14,14 @@ import {
 import { missingBindingSkills, parseSetupArgs, type SetupOptions } from './args.pure.ts';
 import { enforcerFacts, projectFacts } from './facts.ts';
 import { adapterHookNote, addAdapterHooks, SETTINGS_FILE } from './hooks.pure.ts';
-import { installLearnings, learningsInstalled, learningsStep } from './learnings.ts';
+import {
+  installLearnings,
+  learningsInstalled,
+  learningsStep,
+  moveOldHome,
+  oldHomeExists,
+  pendingNote,
+} from './learnings.ts';
 import {
   addGuardToHook,
   addLearningsCheck,
@@ -109,6 +116,10 @@ export function setup(root: string, scriptsRoot: string, options: SetupInput = {
   const written: string[] = [];
   const notes: string[] = [];
   const { write, createdOnly } = fileWriter(root, written);
+  if (oldHomeExists(root)) {
+    if (options.approveLearnings !== true) return { written, notes: [pendingNote(root)] };
+    notes.push(...moveOldHome(root));
+  }
   const entry = driveEntry(root, scriptsRoot);
   const facts = projectFacts(root, entry);
   write(

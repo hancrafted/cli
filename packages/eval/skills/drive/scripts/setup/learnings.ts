@@ -1,11 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmdirSync } from 'node:fs';
 import path from 'node:path';
 import { parseDocument } from 'yaml';
 import { DRIVE_FOLDER, run } from '../core/index.ts';
 import { LEARNINGS_INSTALL, readRecordedVersion, renderHomeReadme, SELF } from './readme.pure.ts';
 
-export const OLD_STORE = `${DRIVE_FOLDER}/learnings`;
-export const NEW_STORE = 'docs/learnings/drive';
+export const OLD_HOME = 'docs/drive';
+export const OLD_STORE = `${OLD_HOME}/learnings`;
+export const NEW_STORE = 'docs/agents/skill-home/learnings/drive';
 const LEARNINGS_HOMES = ['skills', '.agents/skills', '.claude/skills'];
 const OWN_SKILL_FILE = path.resolve(import.meta.dirname, '..', '..', 'SKILL.md');
 
@@ -30,13 +31,43 @@ export function moveOldStore(root: string): void {
   if (moved.status !== 0) throw new Error(`git mv ${OLD_STORE} ${NEW_STORE} failed:\n${moved.stderr}`);
 }
 
+export const oldHomeExists = (root: string): boolean => existsSync(path.join(root, OLD_HOME));
+
+function gitMove(root: string, from: string, to: string): void {
+  const moved = run('git', ['mv', from, to], { cwd: root });
+  if (moved.status !== 0) throw new Error(`git mv ${from} ${to} failed:\n${moved.stderr}`);
+}
+
+export function moveOldHome(root: string): string[] {
+  if (existsSync(path.join(root, DRIVE_FOLDER)))
+    throw new Error(`${DRIVE_FOLDER} already exists; merge it with ${OLD_HOME} by hand, then rerun setup`);
+  const notes: string[] = [];
+  if (oldStoreExists(root)) {
+    moveOldStore(root);
+    notes.push(`✔ moved ${OLD_STORE} to ${NEW_STORE} with git mv`);
+  }
+  if (readdirSync(path.join(root, OLD_HOME)).length === 0) {
+    rmdirSync(path.join(root, OLD_HOME));
+    return notes;
+  }
+  const mkdir = run('mkdir', ['-p', path.dirname(path.join(root, DRIVE_FOLDER))]);
+  if (mkdir.status !== 0) throw new Error(mkdir.stderr);
+  gitMove(root, OLD_HOME, DRIVE_FOLDER);
+  notes.push(`✔ moved ${OLD_HOME} to ${DRIVE_FOLDER} with git mv`);
+  if (existsSync(path.join(root, DRIVE_FOLDER, 'README.md')) && !existsSync(path.join(root, AGENTS_MD))) {
+    gitMove(root, `${DRIVE_FOLDER}/README.md`, AGENTS_MD);
+    notes.push(`✔ renamed ${DRIVE_FOLDER}/README.md to AGENTS.md`);
+  }
+  return notes;
+}
+
 export function installLearnings(root: string): void {
   const [command = '', ...args] = LEARNINGS_INSTALL.split(' ');
   const result = run(command, args, { cwd: root });
   if (result.status !== 0) throw new Error(`${LEARNINGS_INSTALL} failed:\n${result.stderr}`);
 }
 
-const README = `${DRIVE_FOLDER}/README.md`;
+const AGENTS_MD = `${DRIVE_FOLDER}/AGENTS.md`;
 
 export interface LearningsApproval {
   approve: boolean;
@@ -45,21 +76,22 @@ export interface LearningsApproval {
 
 type Write = (relative: string, text: string) => void;
 
-function pendingNote(root: string): string {
+export function pendingNote(root: string): string {
   const steps = [
     ...(learningsInstalled(root) ? [] : [`install learnings (${LEARNINGS_INSTALL})`]),
     ...(oldStoreExists(root) ? [`git mv ${OLD_STORE} ${NEW_STORE}`] : []),
-    `record ${SELF}@${ownVersion()} in ${README}`,
+    ...(oldHomeExists(root) ? [`git mv ${OLD_HOME} ${DRIVE_FOLDER}`, `rename README.md to AGENTS.md`] : []),
+    `record ${SELF}@${ownVersion()} in ${AGENTS_MD}`,
   ];
   return `! pending, one step: ${steps.join('; ')}. Rerun \`drive setup --approve-learnings\` to approve it.`;
 }
 
 function recordVersion(root: string, write: Write): void {
   const version = ownVersion();
-  const file = path.join(root, README);
+  const file = path.join(root, AGENTS_MD);
   const existing = existsSync(file) ? readFileSync(file, 'utf8') : null;
   if (readRecordedVersion(existing) === `${SELF}@${version}`) return;
-  write(README, renderHomeReadme(existing, version, new Date().toISOString().slice(0, 10)));
+  write(AGENTS_MD, renderHomeReadme(existing, version, new Date().toISOString().slice(0, 10)));
 }
 
 function approvedStep(root: string, install: (root: string) => void): string[] {

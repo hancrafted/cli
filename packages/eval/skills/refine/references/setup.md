@@ -1,16 +1,16 @@
 # Setup
 
-Project setup (the Maintainer, once per repo) and User setup (a Refiner, first Session). Project setup may use Node; User setup uses bash only.
+Project setup (the Maintainer, once per repo), User setup (a Refiner, first Session) and Home migration (the Maintainer, after a refine upgrade). Project setup may use Node; User setup uses bash only. `bash scripts/home.sh <version>`, run from the repo root, prints which one is due. The home is `docs/agents/skill-home/refine/`.
 
-## Contents
+Contents:
 
-- Project setup
-- User setup
-- Home migration
+- [Project setup](#project-setup)
+- [User setup](#user-setup)
+- [Home migration](#home-migration)
 
 ## Project setup
 
-Run it when `docs/refine/README.md` is missing. Every write below lands in one reviewable change, after the Maintainer's yes at step 1.
+Run it when `home.sh` prints `State: setup`. Every write below lands in one reviewable change, after the Maintainer's yes at step 1.
 
 ### 1. Confirm the Maintainer and the Tracker contract
 
@@ -20,30 +20,30 @@ _Done when:_ the Maintainer is named, `docs/agents/issue-tracker.md` is read and
 
 ### 2. Write the skill home
 
-Copy the seeds into `docs/refine/`: `assets/README.md`, `assets/workflow.yml`, `assets/TEMPLATE-MAP.md`. In the README, set `generated.by` to `refine@<version>` (the `metadata.version` in `SKILL.md`) and keep the freshness interval the seed states. Ask the Maintainer for the base branch and write it into the Workflow file.
+Copy the seeds into the home: `assets/AGENTS.md`, `assets/workflow.yml`, `assets/TEMPLATE-MAP.md`. In `AGENTS.md`, set `generated.by` to `refine@<version>` (the `metadata.version` in `SKILL.md`) and keep the freshness interval the seed states. Ask the Maintainer for the base branch and the artifact language and write them into the Workflow file. Project prose goes under `overrides/`, project Templates under `templates/`; every path the Workflow file names is home-relative.
 
-_Done when:_ `docs/refine/README.md`, `workflow.yml` and `TEMPLATE-MAP.md` exist and the README's `generated.by` names this version.
+_Done when:_ the home holds `AGENTS.md`, `workflow.yml` and `TEMPLATE-MAP.md`, `AGENTS.md`'s `generated.by` names this version, and `bash scripts/paths.sh docs/agents/skill-home/refine` prints `Paths: ok`.
 
 ### 3. Write the repo hygiene entries
 
 Append each line that is missing, never duplicating:
 
-- `.gitignore`: `.scratch/`, `.worktrees/` (Preflight checks out there) and `docs/refine/local/`
+- `.gitignore`: `.scratch/`, `.worktrees/` (Preflight checks out there) and `docs/agents/skill-home/refine/local/`
 - `.gitattributes`: `*.sh text eol=lf` (CRLF checkouts break bash scripts)
 
 _Done when:_ `grep -x` finds each of the four lines in its file.
 
 ### 4. Write the domain home README
 
-When `docs/agents/README.md` is missing, write it listing only what refine reads there: the Tracker contract, the glossary and the templates. Nothing about the grilling format goes in `docs/agents/`. When it exists, add only the missing refine lines.
+When `docs/agents/README.md` is missing, write it listing only what refine reads there: the Tracker contract, the glossary and the templates. Nothing about the grilling format goes there. When it exists, add only the missing refine lines.
 
 _Done when:_ `docs/agents/README.md` exists and names those three things.
 
 ### 5. Fill the Template map
 
-Look for the project's own ticket templates (`docs/agents/templates/`, `.github/ISSUE_TEMPLATE/`, a wiki export the Maintainer names). Per use case, ask the Maintainer for the signals that choose it, the tracker issue type and the parent rule; write one Template map entry. A project template becomes a Template path (repo-relative; the shipped `assets/` paths resolve in the installed skill folder); with none, the entry points to the shipped `assets/SPEC.md` or `assets/BUG.md`. Show the filled map back and correct it on request.
+Look for the project's own ticket templates (`docs/agents/templates/`, `.github/ISSUE_TEMPLATE/`, a wiki export the Maintainer names). Ask the Maintainer which workflows the project runs (the seed has Bug, Feature and Change Request) and, per workflow, its signals, whether Intent is skipped and its extra Must-haves. Ask which ticket types the tracker takes and, per type, its Template, issue type, parent rule and the workflows it serves. A project Template is copied under `templates/` or named by a home-relative path; with none, the type points to the shipped `assets/SPEC.md` or `assets/BUG.md`. Show the filled map back and correct it on request.
 
-_Done when:_ every Template map entry carries signals, Template path, issue type and parent rule, and each Template path resolves to a file (project paths from the repo root, `assets/` paths in the skill folder).
+_Done when:_ every workflow is served by at least one ticket type (`bash scripts/serves.sh` exits 0 for one pair per workflow), and each Template path resolves (`assets/` in the skill folder, any other path in the home).
 
 ### 6. Gate: install the bound skills
 
@@ -51,34 +51,58 @@ For each skill the Workflow file binds, run `bash scripts/invocable.sh <skill>`.
 
 _Done when:_ `invocable.sh` prints `invocable` or `user-only` for every bound skill.
 
-### 7. Offer the Teaching reference
+### 7. Choose the Teaching parts and recommendations
 
-Ask the Maintainer whether Phases should point at the Teaching reference. On yes, set `override: references/teaching.md` on the Phases they name in the Workflow file (Intent and Explore by default). On no, leave vanilla as it is.
+Ask the Maintainer which [Teaching parts](teaching.md) apply (`tips`, `correct-me`, `principles`, or none) and whether recommendations start on or off. Write `teaching:` and `recommend:` into the Workflow file.
 
-_Done when:_ the Workflow file carries the Override the Maintainer chose, or none.
+_Done when:_ the Workflow file carries `teaching:` and `recommend:` as the Maintainer chose.
 
 ## User setup
 
-Run it when `docs/refine/local/` is missing, in bash and nothing else: the Refiner never runs git, Node or npx.
+Run it when `home.sh` prints `State: user-setup` or `State: move-local`, in bash and nothing else: the Refiner never runs git, Node or npx.
 
-### 1. Create the user home
+### 1. Create or move the user home
 
-Run `mkdir -p docs/refine/local`. When `docs/refine/local/` is not covered by `.gitignore`, tell the Refiner to ask the Maintainer to run Project setup again, and write nothing there.
+For `move-local` (the Maintainer moved the home, and the old `docs/refine/local/` is still in this clone), run the `mv` command `home.sh` printed. Otherwise run `mkdir -p docs/agents/skill-home/refine/local`. When the folder is not covered by `.gitignore`, tell the Refiner to ask the Maintainer to run Home migration or Project setup again, and write nothing there.
 
-_Done when:_ `docs/refine/local/` exists and `git check-ignore docs/refine/local/` prints it.
+_Done when:_ `docs/agents/skill-home/refine/local/` exists and `git check-ignore docs/agents/skill-home/refine/local/` prints it.
 
 ## Home migration
 
-Run it at the start of a Session when `generated.by` in `docs/refine/README.md` differs from this skill's version.
+Run it at the start of a Session when `home.sh` prints `State: move` (a refine 0.2.0 home at `docs/refine/`) or `State: migrate` (`generated.by` differs from this skill's version). On `State: conflict` (both `docs/refine/` and the new home exist), ask the Maintainer which home holds the current values, have them merge by hand and stop; nothing moves. Every value the Maintainer wrote stays byte-identical; only paths, file locations and missing keys change.
 
-### 1. Compare and add
+### 1. List the changes and ask
 
-Diff the seeds in `assets/` against the home. Add each key or Template map field the seeds have and the home lacks, with the seed's default. Never overwrite a value the Maintainer wrote. Tell the Refiner what changed, in a sentence.
+List every move, rename, rewritten path and added key the steps below make, and wait for the Maintainer's yes. A Refiner who is not the Maintainer is told to ask the Maintainer, and the Session stops.
+
+_Done when:_ the Maintainer said yes to the listed changes.
+
+### 2. Move a 0.2.0 home
+
+For `State: move` only:
+
+1. `mkdir -p docs/agents/skill-home && git mv docs/refine docs/agents/skill-home/refine` (an untracked `local/` moves with the folder).
+2. `git mv` the contract `README.md` to `AGENTS.md`, and a project `grilling-format.md` to `overrides/grilling-format.md`; set `grilling_format: overrides/grilling-format.md`.
+3. Rewrite each path into the old home as the same file's home-relative path: `docs/refine/overrides/explore.md` becomes `overrides/explore.md`, in `workflow.yml`, the Template map and every Override.
+4. For a Phase's `override: references/teaching.md`, show the line and the proposed replacement, one top-level `teaching: [correct-me, principles]`, in step 1's list; replace it only on the Maintainer's yes. On no, leave it: `paths.sh` reports it, and the Maintainer resolves it before the next Session.
+5. Replace `docs/refine/local/` in `.gitignore` with `docs/agents/skill-home/refine/local/`.
+
+_Done when:_ `docs/refine/` is gone, `git status` shows renames into the home, and `.gitignore` names the new `local/`.
+
+### 3. Split a 0.2.0 Template map
+
+When the Template map has no `## Workflows` section, split each entry: its name, signals and extra Must-haves become a workflow (Intent `skip` for a Bug entry, else `interview`); its use case, Template path, issue type, parent rule and domain guidance become a ticket type, whose `Serves:` lists every entry that used it. Entries with the same issue type and Template merge into one ticket type, keeping each parent rule; name each type for its issue type, or ask the Maintainer when issue types do not tell the types apart. Show the split map to the Maintainer before writing it.
+
+_Done when:_ the map has Workflows and Ticket types sections, every old field value appears once in the new map, and `serves.sh` exits 0 for one pair per workflow.
+
+### 4. Add new keys
+
+Diff the seeds in `assets/` against the home. Add each key or Template map field the seeds have and the home lacks, with the seed's default (`models:`, `recommend:`, `teaching:`, `language:` for a 0.2.0 home). Never overwrite a value the Maintainer wrote.
 
 _Done when:_ each seed key exists in the home and the Maintainer's values are unchanged.
 
-### 2. Record the version
+### 5. Record the version
 
-Set `generated.by` to this version and refresh `stale_after` by the README's interval.
+Set `generated.by` to this version and refresh `stale_after` by `AGENTS.md`'s interval. Tell the Refiner what changed, in a sentence.
 
-_Done when:_ `generated.by` equals this skill's version.
+_Done when:_ `home.sh` prints `State: ready` or `State: user-setup`, and `bash scripts/paths.sh docs/agents/skill-home/refine` prints `Paths: ok`.

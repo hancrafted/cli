@@ -113,8 +113,8 @@ export function offSkills(readme: string): string[] {
   return names;
 }
 
-export const LEARNINGS_VERSION = '0.3.0';
-const TEMPLATE_DATE = '2026-11-22';
+export const LEARNINGS_VERSION = '0.4.0';
+const TEMPLATE_DATE = '2026-12-08';
 
 export const renderLearningsReadme = (date: string): string => `---
 type: readme
@@ -130,7 +130,7 @@ What went wrong in each skill's runs, kept so a skill that fails the same way th
 - \`<skill>/records/<date>-<topic>.md\`: one append-only record per run that went wrong. Each H2 names a failure mode. Front matter: \`type: record\`, \`workflow\`, \`date\`, \`fortify\`.
 - \`<skill>/failure-modes/<slug>.md\`: one per failure mode, holding its title, Enforcer and status, never a count. Front matter: \`type: failure-mode\`, \`stale_after\` (one month after the last write).
 
-The \`learnings\` skill's \`markdown-harness.config.yaml\` is the template for both: read what it asks with \`mh query --intents <skill>/records/<file>.md --config skills/learnings/markdown-harness.config.yaml --root docs/learnings\`. Before creating a failure mode, run \`learnings similar --skill <skill> "<failure>"\` and cite the match when its Enforcer would catch this case too. \`learnings list --skill <skill>\` prints each failure mode with its computed count; \`learnings check\` runs in the docs check.
+The \`learnings\` skill's \`markdown-harness.config.yaml\` is the template for both: read what it asks with \`mh query --intents <skill>/records/<file>.md --config skills/learnings/markdown-harness.config.yaml --root docs/agents/skill-home/learnings\`. Before creating a failure mode, run \`learnings similar --skill <skill> "<failure>"\` and cite the match when its Enforcer would catch this case too. \`learnings list --skill <skill>\` prints each failure mode with its computed count; \`learnings check\` runs in the docs check.
 
 ## Off
 

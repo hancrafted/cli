@@ -4,6 +4,12 @@ All notable changes to the learnings skill are documented in this file. The form
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the skill follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-08
+
+### Changed
+
+- The store moved from `docs/learnings/` to `docs/agents/skill-home/learnings/`, and its contract file from `README.md` to `AGENTS.md` (SKL-003). `learnings record` moves an existing `docs/learnings/` home and renames its README, keeping the Maintainer's Off list; it is idempotent. It stops, naming both, when the new home already exists beside the old one. The move is a plain rename because the store code runs without git; git shows it as a rename once the Maintainer stages it.
+
 ## [0.3.0] - 2026-11-22
 
 ### Added

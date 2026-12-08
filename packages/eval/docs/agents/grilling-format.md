@@ -5,7 +5,7 @@ title: Grilling Format
 
 # Grilling Format
 
-The round format for sessions with `/wayfinder`, `/grill-with-docs` and `/grilling`. `drive` reads this file as `grill.format` in `docs/drive/project.yml`.
+The round format for sessions with `/wayfinder`, `/grill-with-docs` and `/grilling`. `drive` reads this file as `grill.format` in `docs/agents/skill-home/drive/project.yml`.
 
 ## Each round
 

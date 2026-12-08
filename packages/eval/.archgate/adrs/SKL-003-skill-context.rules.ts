@@ -10,6 +10,8 @@ const H1_H2_RE = /^#{1,2}[ \t]+\S/;
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
 const STATEFUL_RE = /^[ \t]+state:[ \t]*(['"]?)stateful\1[ \t]*$/m;
 const HOME_RE = /`docs\/[^`\s]+\/`/;
+const HOME_SPAN_RE = /`(docs\/[^`\s]+\/)`/g;
+const DOMAIN_HOME = 'docs/agents/';
 
 function isStateful(content: string): boolean {
   const front = content.match(FRONTMATTER_RE);
@@ -35,6 +37,17 @@ function findContextSectionOrNull(content: string): { line: number; body: string
   return start >= 0 ? { line: start + 1, body: lines.slice(start + 1).join('\n') } : null;
 }
 
+function skillHome(file: string): string {
+  return `docs/agents/skill-home/${file.split('/')[1]}/`;
+}
+
+function foreignHomes(file: string, body: string): string[] {
+  const own = skillHome(file);
+  return [...body.matchAll(HOME_SPAN_RE)]
+    .map((match) => match[1])
+    .filter((home) => home !== DOMAIN_HOME && !home.startsWith(own));
+}
+
 async function statefulSkills(ctx: RuleContext): Promise<{ file: string; content: string }[]> {
   const found: { file: string; content: string }[] = [];
   for (const file of await ctx.glob(SKILL_FILE_GLOB)) {
@@ -54,15 +67,23 @@ export default {
           const section = findContextSectionOrNull(content);
           if (!section) {
             ctx.report.violation({
-              message: `Stateful skill has no \`${CONTEXT_HEADING}\` section — add it, naming each home as \`docs/<name>/\` (SKL-003 [skill-context-section]).`,
+              message: `Stateful skill has no \`${CONTEXT_HEADING}\` section — add it, naming each home as \`docs/agents/skill-home/<skill>/\` or \`docs/agents/\` (SKL-003 [skill-context-section]).`,
               file,
             });
           } else if (!HOME_RE.test(section.body)) {
             ctx.report.violation({
-              message: `\`${CONTEXT_HEADING}\` names no home — write each as a code span like \`docs/<name>/\` (SKL-003 [skill-context-section]).`,
+              message: `\`${CONTEXT_HEADING}\` names no home — write each as a code span like \`docs/agents/skill-home/<skill>/\` (SKL-003 [skill-context-section]).`,
               file,
               line: section.line,
             });
+          } else {
+            for (const home of foreignHomes(file, section.body)) {
+              ctx.report.violation({
+                message: `\`${CONTEXT_HEADING}\` names \`${home}\`, outside \`${skillHome(file)}\` and \`${DOMAIN_HOME}\` — move the home there (SKL-003 [skill-context-section]).`,
+                file,
+                line: section.line,
+              });
+            }
           }
         }
       },

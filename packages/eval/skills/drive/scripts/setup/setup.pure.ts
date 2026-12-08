@@ -167,7 +167,7 @@ export const guardHookLine = (hook: string, command: string): string =>
   guardLineNote(`the drive skill sits outside this repo, so ${hook} was left alone: add this line to it`, command);
 
 const DOCS_CHECK_SCRIPT = 'check:docs';
-const DRIVE_LEARNINGS_STORE = 'docs/learnings/drive';
+const DRIVE_LEARNINGS_STORE = 'docs/agents/skill-home/learnings/drive';
 export const HARNESS_CONFIG_FILE = 'markdown-harness.config.yaml';
 
 export function learningsCheckCommand(driveEntry: string): string {
