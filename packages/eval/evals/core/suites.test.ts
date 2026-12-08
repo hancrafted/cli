@@ -18,7 +18,7 @@ describe('discoverSuites', () => {
   describe('success cases', () => {
     it('finds a suite folder two levels down, <skill>/<suite>/suite.ts, with its cases and graders', async () => {
       // ARRANGE
-      const expected = ['profile-applied', 'known-bad'];
+      const expected = ['profile-applied', 'claude-only', 'known-bad'];
 
       // ACT
       const suites = await discoverSuites(FAKE_SUITES);

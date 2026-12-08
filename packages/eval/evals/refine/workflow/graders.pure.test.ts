@@ -268,6 +268,19 @@ describe('dispatchNames', () => {
       expect(result.pass).toBe(false);
     });
 
+    it('fails a toggle run whose exploration names no model next to a mid-tier sonnet dispatch', () => {
+      // ARRANGE
+      const grader = dispatchNames('sonnet', 'haiku');
+      const evidence = evidenceOf({ toolCalls: [dispatch(undefined), dispatch('sonnet')] });
+
+      // ACT
+      const result = grader(evidence);
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+      expect(result.reason).toContain('names no model');
+    });
+
     it('fails a dispatch that names another model', () => {
       // ARRANGE
       const grader = dispatchNames('sonnet', 'haiku');

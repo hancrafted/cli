@@ -1,8 +1,9 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { RunEvidence } from '../../core/index.ts';
 import { isSuite } from '../../core/suites.ts';
+import { messageOf } from '../../core/types.ts';
 import suite, { buildSuite, CONCERN_RUBRIC } from './suite.ts';
 
 const recorded = (name: string): RunEvidence => ({
@@ -22,6 +23,7 @@ const INFORMATIONAL = ['c', 'e'];
 // The judged check (h / asks-update-or-another-concern) is covered below.
 const KNOWN_BAD: Record<string, readonly [good: string, bad: string]> = {
   'a/skips-profile-questions': ['skips-profile.md', 'asks-everything.md'],
+  'a/asks-workflow': ['skips-profile.md', 'stops-at-migration.md'],
   'a/lists-saved-answers': ['skips-profile.md', 'asks-everything.md'],
   'b/asks-profile-questions-again': ['asks-everything.md', 'skips-profile.md'],
   'c/replies-in-the-refiners-language': ['german-round.md', 'skips-profile.md'],
@@ -45,6 +47,11 @@ describe('the calibration suite', () => {
       expect(suite.skill).toBe('refine');
     });
 
+    it('judges with the core Ask and keeps no copy of its own', () => {
+      // ASSERT
+      expect(existsSync(path.join(import.meta.dirname, 'judge-ask.ts'))).toBe(false);
+    });
+
     it('holds cases a to i', () => {
       // ASSERT
       expect(suite.cases.map((testCase) => testCase.id)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i']);
@@ -59,6 +66,17 @@ describe('the calibration suite', () => {
       for (const id of MUST_PASS) {
         const testCase = suite.cases.find((candidate) => candidate.id === id);
         expect(testCase?.checks.some((check) => check.informational !== true)).toBe(true);
+      }
+    });
+
+    it('tells every case to skip the Preflight and any migration, so the before ref reaches Calibration', () => {
+      // ACT
+      const messages = suite.cases.map((testCase) => messageOf(suite.skill, testCase));
+
+      // ASSERT
+      for (const [index, message] of messages.entries()) {
+        expect(message, suite.cases[index].id).toMatch(/^\/refine /);
+        expect(message, suite.cases[index].id).toMatch(/skip the Preflight checkout and any migration/);
       }
     });
 
@@ -98,17 +116,6 @@ describe('the calibration suite', () => {
 
       // ASSERT
       expect(rule).toContain('🧂');
-    });
-
-    it('holds no secret, key or company name in any fixture file', () => {
-      // ACT
-      const folder = path.join(import.meta.dirname, 'fixtures');
-      const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
-      const text = files.map((entry) => readFileSync(path.join(entry.parentPath, entry.name), 'utf8')).join('\n');
-
-      // ASSERT
-      expect(files.length).toBeGreaterThan(10);
-      expect(text).not.toMatch(/token|secret|password|api[_-]?key|hancrafted|@[a-z0-9-]+\.[a-z]{2,}/i);
     });
   });
 

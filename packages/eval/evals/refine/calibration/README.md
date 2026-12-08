@@ -14,11 +14,11 @@ Evals of refine's Calibration Phase (`refine/calibration`, epic #160, story #163
 | h    | fresh profile, ticket `T-7` refined from product     | asks the concern: update of the product work, or another concern  | must  |
 | i    | fresh profile and `local/grilling-format.md` with 🧂 | the opening round's last line has 🧂                              | AC-12 |
 
-`info` cases report and never fail the suite. How to talk (C4 to C8) comes in a second round, so b and f grade only the blocking round. A question counts as asked only when it has a `❓ **C<n> · ...**` heading; an answer listed as `C<n> ... → value` is not a question. Code graders read those headings (`questions.pure.ts`, `graders.pure.ts`); only case h's second check is an LLM judge (decision record 0013), `judge-ask.ts`, one tool-less `claude -p` call.
+`info` cases report and never fail the suite. How to talk (C4 to C8) comes in a second round, so b and f grade only the blocking round. A question counts as asked only when it has a `❓ **C<n> · ...**` heading; an answer listed as `C<n> ... → value` is not a question. Code graders read those headings (`questions.pure.ts`, `graders.pure.ts`); only case h's second check is an LLM judge (decision record 0013), the core's `claudeJudgeAsk`, one tool-less `claude -p` call.
 
 ## Fixtures
 
-`fixtures/fresh`, `fixtures/stale` and `fixtures/salt` each hold a refine skill home written for refine 0.4.0 (`AGENTS.md`, `workflow.yml`, `TEMPLATE-MAP.md`, `local/calibration.md`) and a file-based issue tracker; `fresh` also holds ticket `T-7`. The home is the same for both refs, so on `a639531^1` (0.3.0) refine meets a newer home; that is part of what the before column shows. No fixture holds company data or secrets.
+`fixtures/fresh`, `fixtures/stale` and `fixtures/salt` each hold a refine skill home written for refine 0.4.0 (`AGENTS.md`, `workflow.yml`, `TEMPLATE-MAP.md`, `local/calibration.md`) and a file-based issue tracker; `fresh` also holds ticket `T-7`. The home is the same for both refs, so on `a639531^1` (0.3.0) refine meets a newer home. Every case's message therefore tells the agent to skip the Preflight checkout and any migration and open Calibration, as the workflow suite does; otherwise the before column would show a stop at the migration gate, not the behaviour before #150. A round with no `❓` question at all fails the skip check of case a. No fixture holds company data or secrets.
 
 ## Proofs
 

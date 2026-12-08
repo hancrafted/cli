@@ -18,6 +18,13 @@ const suite: Suite = {
       ],
     },
     {
+      id: 'claude-only',
+      phase: 'calibration',
+      source: 'idea: only on claude',
+      clis: ['claude'],
+      checks: [{ id: 'saw-profile', grader: outputContains('fixture=saved-profile') }],
+    },
+    {
       id: 'known-bad',
       phase: 'calibration',
       source: 'idea: nothing',
