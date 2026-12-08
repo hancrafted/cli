@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFi
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONFIG_PATH, DEFAULT_CANDIDATES, GITIGNORE_LINE, parseConfig, README_PATH } from './plan.pure.ts';
+import { CONFIG_PATH, CONTRACT_PATH, DEFAULT_CANDIDATES, GITIGNORE_LINE, parseConfig } from './plan.pure.ts';
 
 const CLI = path.join(import.meta.dirname, 'sync.ts');
 const LONG_AGO = '2020-01-01T00:00:00Z';
@@ -61,6 +61,7 @@ function run(cwd: string, home: string, ...args: string[]) {
   return { status: result.status, out: result.stdout + result.stderr };
 }
 
+const OLD_HOME = 'docs/claude-project-context';
 const SKILL = '---\nname: x\n---\n# X\n';
 const BASE_FILES = {
   'README.md': 'readme',
@@ -86,7 +87,7 @@ describe('success cases', () => {
       expect(existsSync(path.join(main, CONFIG_PATH))).toBe(false);
     });
 
-    it('writes the home README as the contract, stamped with the skill version', () => {
+    it('writes the home AGENTS.md as the contract, stamped with the skill version', () => {
       // ARRANGE
       const { main, home } = fixture({ ...BASE_FILES });
       const version = /version: '([^']+)'/.exec(
@@ -95,15 +96,15 @@ describe('success cases', () => {
       // ACT
       const result = run(main, home, '--setup', '--write', 'README.md');
       // ASSERT
-      const readme = readFileSync(path.join(main, README_PATH), 'utf8');
+      const contract = readFileSync(path.join(main, CONTRACT_PATH), 'utf8');
       expect(result.status).toBe(0);
-      expect(readme).toContain(`by: claude-project-context@${version}`);
+      expect(contract).toContain(`by: claude-project-context@${version}`);
     });
 
-    it('rewrites the README stamp on --migrate and warns on a plain run when it differs', () => {
+    it('rewrites the AGENTS.md stamp on --migrate and warns on a plain run when it differs', () => {
       // ARRANGE
       const { main, home } = fixture({ ...BASE_FILES, [CONFIG_PATH]: configText(['README.md']) });
-      write(main, { [README_PATH]: '---\ngenerated:\n  by: claude-project-context@0.0.1\n---\n' });
+      write(main, { [CONTRACT_PATH]: '---\ngenerated:\n  by: claude-project-context@0.0.1\n---\n' });
       git(main, 'add', '-A');
       // ACT
       const warned = run(main, home);
@@ -112,8 +113,55 @@ describe('success cases', () => {
       // ASSERT
       expect(warned.out).toContain('--migrate');
       expect(migrated.status).toBe(0);
-      expect(readFileSync(path.join(main, README_PATH), 'utf8')).not.toContain('0.0.1');
+      expect(readFileSync(path.join(main, CONTRACT_PATH), 'utf8')).not.toContain('0.0.1');
       expect(after.out).not.toContain('--migrate');
+    });
+
+    it('moves an old home on --migrate, keeping the config and its upload folders, and is idempotent', () => {
+      // ARRANGE
+      const { main, home } = fixture({
+        ...BASE_FILES,
+        '.gitignore': `node_modules\n${OLD_HOME}/*/\n`,
+        [`${OLD_HOME}/config.yml`]: configText(['docs/a.md']),
+        [`${OLD_HOME}/README.md`]: '---\ngenerated:\n  by: claude-project-context@1.1.0\n---\n',
+      });
+      write(main, { [`${OLD_HOME}/main/a.md`]: 'uploaded', [`${OLD_HOME}/main/.synced`]: LONG_AGO });
+      // ACT
+      const first = run(main, home, '--migrate');
+      const second = run(main, home, '--migrate');
+      // ASSERT
+      expect(first.status).toBe(0);
+      expect(second.status).toBe(0);
+      expect(existsSync(path.join(main, OLD_HOME))).toBe(false);
+      expect(readFileSync(path.join(main, CONFIG_PATH), 'utf8')).toBe(configText(['docs/a.md']));
+      expect(readFileSync(path.join(main, CONTRACT_PATH), 'utf8')).not.toContain('1.1.0');
+      expect(readFileSync(path.join(main, path.dirname(CONFIG_PATH), 'main', 'a.md'), 'utf8')).toBe('uploaded');
+      expect(readFileSync(path.join(main, '.gitignore'), 'utf8')).toBe(`node_modules\n${GITIGNORE_LINE}\n`);
+    });
+
+    it('refuses to move an old home when the new one already has a config', () => {
+      // ARRANGE
+      const { main, home } = fixture({
+        ...BASE_FILES,
+        [`${OLD_HOME}/config.yml`]: configText(['docs/a.md']),
+        [CONFIG_PATH]: configText(['README.md']),
+      });
+      // ACT
+      const result = run(main, home, '--migrate');
+      // ASSERT
+      expect(result.status).toBe(1);
+      expect(result.out).toContain('both');
+      expect(existsSync(path.join(main, OLD_HOME, 'config.yml'))).toBe(true);
+    });
+
+    it('points a plain run at --migrate while the home is at the old path', () => {
+      // ARRANGE
+      const { main, home } = fixture({ ...BASE_FILES, [`${OLD_HOME}/config.yml`]: configText(['docs/a.md']) });
+      // ACT
+      const result = run(main, home);
+      // ASSERT
+      expect(result.status).toBe(1);
+      expect(result.out).toContain('--migrate');
     });
 
     it('writes the confirmed list as the config and adds the gitignore line once', () => {
@@ -138,7 +186,7 @@ describe('success cases', () => {
       const { main, home } = fixture({ ...BASE_FILES, 'docs/b.md': 'doc b', [CONFIG_PATH]: configText(['README.md']) });
       sessionEdit({ home, main }, 'one', [path.join(main, 'docs/b.md'), path.join(main, 'src/app.ts')]);
       const expected = ['added: README.md', 'propose adding: docs/b.md', 'dry run'];
-      const folder = path.join(main, 'docs', 'claude-project-context', 'main');
+      const folder = path.join(main, 'docs', 'agents', 'skill-home', 'claude-project-context', 'main');
       // ACT
       const result = run(main, home);
       // ASSERT
@@ -174,7 +222,7 @@ describe('success cases', () => {
       const tree = path.join(path.dirname(main), 'tree');
       git(main, 'worktree', 'add', '-q', tree, 'feat/x');
       sessionEdit({ home, main }, 'other', [path.join(main, 'docs/b.md')]);
-      const branchHeading = 'docs/claude-project-context/feat-x/ (feat/x)';
+      const branchHeading = 'docs/agents/skill-home/claude-project-context/feat-x/ (feat/x)';
       const proposal = 'propose adding: docs/b.md';
       // ACT
       const result = run(tree, home);
@@ -195,7 +243,7 @@ describe('success cases', () => {
         'skills/drive/references/worktrees.md': 'wt',
         [CONFIG_PATH]: configText(['README.md', 'skills/drive/**/*.md']),
       });
-      const folder = path.join(main, 'docs', 'claude-project-context', 'main');
+      const folder = path.join(main, 'docs', 'agents', 'skill-home', 'claude-project-context', 'main');
       const expectedNames = ['README.md', 'drive-SKILL.md', 'drive-worktrees.md'];
       // ACT
       const result = run(main, home, '--apply');
@@ -212,7 +260,7 @@ describe('success cases', () => {
       const { main, home } = fixture({ ...BASE_FILES });
       git(main, 'checkout', '-q', '-b', 'feat/x');
       commit(main, { [CONFIG_PATH]: configText(['README.md']) }, SOMETIME_RECENT);
-      const contextRoot = path.join(main, 'docs', 'claude-project-context');
+      const contextRoot = path.join(main, 'docs', 'agents', 'skill-home', 'claude-project-context');
       // ACT
       const result = run(main, home, '--apply');
       // ASSERT
@@ -223,7 +271,7 @@ describe('success cases', () => {
     it('falls back to the 7-day lookback when the .synced stamp is corrupt', () => {
       // ARRANGE
       const { main, home } = fixture({ ...BASE_FILES, [CONFIG_PATH]: configText(['README.md']) });
-      const folder = path.join(main, 'docs', 'claude-project-context', 'main');
+      const folder = path.join(main, 'docs', 'agents', 'skill-home', 'claude-project-context', 'main');
       write(folder, { '.synced': 'not a date\n' });
       // ACT
       const result = run(main, home);
@@ -237,7 +285,7 @@ describe('success cases', () => {
       const { main, home } = fixture({ ...BASE_FILES, [CONFIG_PATH]: configText(['README.md']) });
       git(main, 'checkout', '-q', '-b', 'feat/x');
       commit(main, { 'README.md': 'branch readme' }, SOMETIME_RECENT);
-      const contextRoot = path.join(main, 'docs', 'claude-project-context');
+      const contextRoot = path.join(main, 'docs', 'agents', 'skill-home', 'claude-project-context');
       // ACT
       const result = run(main, home, '--apply');
       // ASSERT
@@ -267,7 +315,7 @@ describe('failure cases', () => {
     // ARRANGE
     const { main, home } = fixture(BASE_FILES);
     const expected = ['  - README.md', 'commit'];
-    const folder = path.join(main, 'docs', 'claude-project-context');
+    const folder = path.join(main, 'docs', 'agents', 'skill-home', 'claude-project-context');
     // ACT
     const result = run(main, home, '--apply');
     // ASSERT
@@ -320,7 +368,7 @@ describe('edge cases', () => {
     const { main, home } = fixture({ ...BASE_FILES, [CONFIG_PATH]: configText(['README.md']) });
     git(main, 'checkout', '-q', '--detach');
     const notice = 'detached HEAD';
-    const contextRoot = path.join(main, 'docs', 'claude-project-context');
+    const contextRoot = path.join(main, 'docs', 'agents', 'skill-home', 'claude-project-context');
     // ACT
     const result = run(main, home, '--apply');
     // ASSERT
@@ -332,9 +380,9 @@ describe('edge cases', () => {
   it('reports a folder whose branch is gone as orphaned and leaves it on disk', () => {
     // ARRANGE
     const { main, home } = fixture({ ...BASE_FILES, [CONFIG_PATH]: configText(['README.md']) });
-    const orphan = path.join(main, 'docs', 'claude-project-context', 'gone-branch');
+    const orphan = path.join(main, 'docs', 'agents', 'skill-home', 'claude-project-context', 'gone-branch');
     write(orphan, { 'README.md': 'old' });
-    const expected = 'orphaned: docs/claude-project-context/gone-branch/';
+    const expected = 'orphaned: docs/agents/skill-home/claude-project-context/gone-branch/';
     // ACT
     const result = run(main, home, '--apply');
     // ASSERT
