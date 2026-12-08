@@ -18,7 +18,7 @@ _Done when:_ the Refiner confirmed or corrected the role and language.
 
 ### 3. Ask one round
 
-Send one message with five questions, each with numbered options and an example reply:
+Send one round in the [grilling format](grilling-format.md) with five questions, C1 to C5. Give each option an example. Recommend nothing on a question about the person:
 
 1. **AI familiarity**: new to agents, used chat assistants, used agents on real work.
 2. **Disagreement**: when I think you are wrong, push back, or flag it and move on.
@@ -26,7 +26,7 @@ Send one message with five questions, each with numbered options and an example 
 4. **Reading habit and time**: how much you read per message, and how much time you have for this Session.
 5. **Wording and analogies** (optional): a domain whose analogies you like, or none.
 
-Do not ask for the goal (Intent's job), domain expertise or learning style (no evidence for it: Pashler et al. 2008).
+Ask no question about the goal (Intent's job), domain expertise or learning style (no evidence for it: Pashler et al. 2008).
 
 _Done when:_ every question is answered or skipped (question 5 only).
 

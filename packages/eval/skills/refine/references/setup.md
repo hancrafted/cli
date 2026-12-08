@@ -35,9 +35,9 @@ _Done when:_ `grep -x` finds each of the four lines in its file.
 
 ### 4. Write the domain home README
 
-When `docs/agents/README.md` is missing, write it listing only what refine reads there: the Tracker contract, the glossary, the grilling format and the templates. When it exists, add only the missing refine lines.
+When `docs/agents/README.md` is missing, write it listing only what refine reads there: the Tracker contract, the glossary and the templates. Nothing about the grilling format goes in `docs/agents/`. When it exists, add only the missing refine lines.
 
-_Done when:_ `docs/agents/README.md` exists and names those four things.
+_Done when:_ `docs/agents/README.md` exists and names those three things.
 
 ### 5. Fill the Template map
 

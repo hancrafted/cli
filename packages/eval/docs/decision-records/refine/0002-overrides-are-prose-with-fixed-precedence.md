@@ -12,8 +12,9 @@ Behaviour such as teaching is not mechanical, so naming it with settings or mode
 
 1. **Precedence:** vanilla skill < refine core < the Refiner's local files < Workflow file.
 2. **Local files are limited** to the Calibration profile and the grilling format; anything else in `docs/refine/local/` is ignored.
-3. **Teaching is a shipped Override.** `references/teaching.md`: the recommendation up front as "my guess, correct me", pushback invited, one line naming the principle (shift left, low coupling, dependency inversion). Setup offers to point Phases at it; vanilla stays the default.
-4. **Tracker matters live in the Tracker contract.** Labels, test sessions and feedback commands are not Overrides; the Workflow file has no top-level Override.
+3. **The grilling format has a default and a project override.** Refine ships `references/grilling-format.md`. When `docs/refine/grilling-format.md` exists (a fixed path, no Workflow file key), it replaces the default. A Refiner's `docs/refine/local/grilling-format.md` may only add rules that do not conflict with the project file.
+4. **Teaching is a shipped Override.** `references/teaching.md`: the recommendation after the options framed as "correct me", pushback invited, a last line naming the principle (shift left, low coupling, dependency inversion). Setup offers to point Phases at it; vanilla stays the default.
+5. **Tracker matters live in the Tracker contract.** Labels, test sessions and feedback commands are not Overrides; the Workflow file has no top-level Override.
 
 ## Considered options
 

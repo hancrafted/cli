@@ -50,7 +50,10 @@ _Avoid_: config, binding, settings
 **Override**: prose a Phase's Brief carries from the Workflow file, a prompt or one reference file, that may overrule refine's defaults. Precedence: vanilla skill < refine core < the Refiner's local files < Workflow file.
 _Avoid_: setting, knob, mode
 
-**Teaching reference**: `references/teaching.md`, an Override shipped with refine: the recommendation up front as "my guess, correct me", plus a line naming the principle behind each question.
+**Grilling format**: the round layout every Phase question uses: a focus line, numbered questions with options and examples, a recommendation, a Decided without asking list and a reply hint. The default is `references/grilling-format.md`; a project replaces it with `docs/refine/grilling-format.md`, and a Refiner's `docs/refine/local/grilling-format.md` may only add rules that do not conflict with it.
+_Avoid_: round template, question style
+
+**Teaching reference**: `references/teaching.md`, an Override shipped with refine: the recommendation framed as a guess ("Correct me"), with a last line naming the principle behind each question.
 _Avoid_: teaching mode, tutorial
 
 **Template**: a ticket body skeleton whose sections each carry basic guidance for the agent; a section marked `<!-- Must-have … -->` is never published empty. Refine ships `SPEC.md` and `BUG.md`.

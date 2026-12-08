@@ -6,6 +6,20 @@ All notable changes to the refine skill are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
+### Added
+
+- The default grilling format `references/grilling-format.md`: a heading per question, numbered options with `Example:` or `Preview:` blocks, a recommendation after the options, a Decided without asking list and a reply hint.
+- The project override `docs/refine/grilling-format.md`, which replaces the default; a Refiner's `docs/refine/local/grilling-format.md` may only add rules.
+- The Grilling format term in the glossary.
+
+### Changed
+
+- Calibration, Explore and Spec ask in rounds of this format; Intent keeps one question per message in the same shape.
+- The Teaching reference puts the guess after the options as the recommendation, and "Why I ask" ends it.
+- Setup no longer lists the grilling format in the `docs/agents/` README.
+
 ### Fixed
 
 - Project setup confirms its writes once, gitignores `.worktrees/`, and states how Template paths resolve.

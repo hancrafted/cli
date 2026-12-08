@@ -1,18 +1,18 @@
 # Teaching reference
 
-An Override the Maintainer binds to Phases through the Workflow file. It overrules refine's defaults for how questions and recommendations are worded, so the Refiner learns while they decide. It changes presentation only: the Refiner still owns every decision.
+An Override the Maintainer binds to Phases through the Workflow file. It overrules refine's defaults for how questions and recommendations are worded, so the Refiner learns while they decide. The round layout is the [grilling format](grilling-format.md). It changes presentation only: the Refiner still owns every decision.
 
 ## Steps
 
-### 1. Put the recommendation first
+### 1. Frame the recommendation as a guess
 
-For each question you ask, open with "My guess: <answer>, because <reason>. Correct me." Then the question and its options. A Refiner who disagrees is right to say so: ask what they know that you missed, and record a domain veto in `decisions.md`.
+For each question you ask, write the recommendation line after the options as "➡️ **Recommendation: N.** <reason> Correct me." A Refiner who disagrees is right to say so: ask what they know that you missed, and record a domain veto in `decisions.md`.
 
-_Done when:_ every question in the message opens with a guess and its reason.
+_Done when:_ every question in the message has a recommendation with its reason, after the options.
 
 ### 2. Name the principle behind each question
 
-End each question with one line, "Why I ask: <principle>", naming the one that applies:
+End the recommendation with one last line, "Why I ask: <principle>", naming the one that applies:
 
 - **Shift left**: settle it now, while a change is cheap, not in development or test.
 - **Low coupling**: keep this part free to change without touching its neighbours.
@@ -20,7 +20,7 @@ End each question with one line, "Why I ask: <principle>", naming the one that a
 
 One line, no lecture, one principle; skip the line when none applies.
 
-_Done when:_ every question carries one principle line or none applies.
+_Done when:_ every recommendation ends with one principle line or none applies.
 
 ### 3. Invite pushback
 
@@ -30,6 +30,20 @@ _Done when:_ the round ends with the invitation.
 
 ## Example
 
-> **Q2** My guess: the report counts only closed orders, because the Source says "revenue" and open orders have none yet. Correct me.
-> Which orders does the report count? 1. Closed only. 2. Closed and open.
-> Why I ask: shift left; a wrong count found in testing costs a rework of the Acceptance Criteria.
+````
+❓ **Q2 · Which orders does the report count?**
+
+1. Closed orders only.
+   ```
+   Example: Order 7 (closed) → counted
+            Order 8 (open)   → not counted
+   ```
+2. Closed and open orders.
+   ```
+   Example: Order 7 (closed) → counted
+            Order 8 (open)   → counted
+   ```
+
+➡️ **Recommendation: 1.** The Source says "revenue", and open orders have none yet. Correct me.
+Why I ask: shift left; a wrong count found in testing costs a rework of the Acceptance Criteria.
+````
