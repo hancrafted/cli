@@ -78,30 +78,27 @@ Role routing lives in `roles:` of `workflow.yml`. Classify each candidate questi
 
 ## Question shape
 
-````
-❓ **Q2 · Which orders does the report count?**
+<!-- prettier-ignore-start -->
 
-1. Closed orders only.
-   ```
-   Example: Order 7 (closed, 120 EUR) → counted
-            Order 8 (open, 80 EUR)    → not counted
-   ```
-2. Closed and open orders.
-   ```
-   Preview: Revenue counts every order with a total.
-            Open orders appear in the sum when they have a total.
-   ```
+```
+❓ **Q2 · Which orders does the report count?**
+         `Relevant Intent: 1 Revenue is reliable · 4 Open orders are visible`
+
+1. Closed orders only.  
+   `Example: Order 7 (closed, 120 EUR) → counted; order 8 (open, 80 EUR) → not counted`
+2. Closed and open orders.  
+   `Preview: Revenue counts every order with a total, open ones included.`
 
 ➡️ **Recommendation: 1.** The Source says "revenue", and an open order has none yet.
-````
+```
+
+<!-- prettier-ignore-end -->
 
 - **Heading**: one bold run, `·` as the separator. The question starts with a W word or How.
+- **Relevant Intent**: the line directly under the heading, inline code, no blank line between. It lists each intent line the question serves as `<n> <headline>`, joined by `·`, quoting the headline from `intent.md` verbatim. Indent it with 9 no-break spaces (U+00A0), so it aligns with the question text. A candidate that serves no intent line is not asked as a question (Explore puts it as "Outside the intent").
 - **Numbering**: `C1`, `C2` in Calibration. `Q1`, `Q2` from Intent on. Never zero-pad. Never restart across rounds, Phases or a resumed Session.
 - **Options**: 2 or 3 real alternatives, numbered, one plain sentence each.
-- **Example block**: under each option, a fenced block indented 3 spaces, so it starts under the first character of the option text and never under the number.
-  - The first line starts with `Example: ` (an illustration) or `Preview: ` (draft ticket text) and holds the first line of content.
-  - Each further line aligns under that content, not under the label.
-  - The block has no blank first line and no blank last line.
+- **Example line**: directly under each option, inline code on one line, joined to the option by a hard line break (two trailing spaces) and indented 3 spaces. No blank line, no fenced block. It starts with `Example: ` (an illustration) or `Preview: ` (draft ticket text).
 - **Recommendation**: after the options, one line `➡️ **Recommendation: N.** <reason>`, as Recommendations says.
 
 ## Reply hint
