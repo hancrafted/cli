@@ -37,12 +37,16 @@ phases:
       - diagnosing-bugs
       - implement
       - tdd
+      - pstack:typescript-best-practices
+      - pstack:principle-prove-it-works
   verify:
     model: top
     skills:
       - code-review
       - improve-codebase-architecture
       - pr
+      - pstack:thermo-nuclear-review
+      - pstack:thermo-nuclear-code-quality-review
   evolve:
     model: mid
     skills:

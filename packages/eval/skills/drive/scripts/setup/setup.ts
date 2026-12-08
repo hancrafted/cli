@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import {
   CONFIG_PATH,
@@ -22,6 +23,7 @@ import {
   oldHomeExists,
   pendingNote,
 } from './learnings.ts';
+import { pluginSkillNames } from './plugins.pure.ts';
 import {
   addGuardToHook,
   addLearningsCheck,
@@ -186,12 +188,22 @@ function wireLearningsCheck(
   return null;
 }
 
+function installedPluginSkills(): string[] {
+  const claudeHome = process.env.CLAUDE_CONFIG_DIR ?? path.join(homedir(), '.claude');
+  const manifest = read(path.join(claudeHome, 'plugins', 'installed_plugins.json'));
+  const listSkills = (installPath: string) =>
+    subfolders(path.join(installPath, 'skills')).filter((name) =>
+      existsSync(path.join(installPath, 'skills', name, 'SKILL.md')),
+    );
+  return pluginSkillNames(manifest, listSkills);
+}
+
 export function checkBinding(root: string): string[] {
   const text = read(path.join(root, DRIVE_FOLDER, 'binding.yml'));
   if (text === null) return [`${DRIVE_FOLDER}/binding.yml does not exist; run \`drive setup\``];
   const binding = readBinding(text);
   if ('error' in binding) return [binding.error];
-  const installed = detectSkills(root).map((skill) => skill.name);
+  const installed = [...detectSkills(root).map((skill) => skill.name), ...installedPluginSkills()];
   return missingBindingSkills(binding, installed).map(
     ({ skill, phases }) =>
       `${DRIVE_FOLDER}/binding.yml binds '${skill}' (${phases.join(', ')}) but no such skill is installed; rename or remove it`,
