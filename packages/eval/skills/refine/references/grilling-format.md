@@ -65,11 +65,11 @@ The Refiner answers by number (`Q2: 1`) or in their own words; one reply can ans
 - Plain words; established terms stay exact. Explain each term the Refiner may not know in a short clause the first time it appears in a round.
 - A ticket key is a link, in the form the Tracker contract uses, and travels with its summary: `[ABC-12](<link>) Export timesheets`.
 - **Analogies**: only when the Calibration profile names a domain for them, at most one per option, at the end of the option's sentence.
-- **Code paths**: for a Refiner whose role asks no engineering topic, on a closing `Where:` line under the options; for every other role, in the question.
+- **Code paths**: for a Refiner whose concerns omit `engineering`, on a closing `Where:` line under the options; otherwise in the question.
 
 ## Classification
 
-Role routing lives in `roles:` of `workflow.yml`. Classify each candidate question, silently, into the first `ask` topic of the Refiner's role (C1) that fits. Ask it in that topic's place, in plain words framed by what the user sees when the role is not technical. A question that fits no `ask` topic is decided by you and listed under **Decided without asking**, with its reason.
+Concern routing lives in `concerns:` of `workflow.yml`. Classify each candidate question, silently, into the first `ask` topic of the Refiner's concerns (C1) that fits; several concerns route as the union of their topics. Ask it in that topic's place, in plain words framed by what the user sees when `engineering` is not owned. A question that fits no `ask` topic is decided by you and listed under **Decided without asking**, with its reason. Wording, section order and story IDs are always decided.
 
 ## Phase heading and close
 

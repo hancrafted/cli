@@ -1,6 +1,6 @@
 # Mental model: Calibration
 
-The Calibration Phase. It asks the Refiner's role and the workflow, then how to talk with them, and writes the Calibration profile. The profile changes wording, never decisions: a stored profile raises agreement sycophancy (Jain et al., CHI '26, arXiv 2509.12517), and novice help gets in experts' way (expertise reversal, Kalyuga 2003; decision record 0006).
+The Calibration Phase. It asks the Refiner's concerns and the workflow, then how to talk with them, and writes the Calibration profile. The profile changes wording, never decisions: a stored profile raises agreement sycophancy (Jain et al., CHI '26, arXiv 2509.12517), and novice help gets in experts' way (expertise reversal, Kalyuga 2003; decision record 0006).
 
 ## Steps
 
@@ -16,7 +16,7 @@ _Done when:_ the opening and the Source summary are shown.
 
 Every Calibration question is asked, also when a saved default exists. One round, in the [grilling format](grilling-format.md), each option with an example:
 
-1. **C1 Role**: one option per key of `roles:` in `workflow.yml`, in plain words (`product-manager`: you decide what users get and why). The answer picks the Role routing. No recommendation without a saved default.
+1. **C1 Concerns**: "Which concerns do you own in this Session?" One or more options, one per key of `concerns:` in `workflow.yml`, in plain words (`product`: what users get and why; `engineering`: contracts, seams, architecture, NFRs). The answer picks the Concern routing. No recommendation without a saved default.
 2. **C2 Workflow**: one option per entry under Workflows in the Template map. Always recommend one, also while recommendations are off: `➡️ **Recommendation: N.** <workflow>: <reason quoting the Source>`. Decide by what the Source asks for, using each entry's signals; its issue type is only a hint. When two fit, recommend one and say what tipped it.
 3. **C3 AI familiarity**: new to agents, used chat assistants, used agents on real work.
 
@@ -42,7 +42,7 @@ _Done when:_ C4 to C6 are answered and C7 and C8 are answered or skipped.
 
 Write `<session>/calibration.md` with:
 
-- **Role (C1):** the `roles:` key.
+- **Concerns (C1):** the `concerns:` keys, shown as values ("Product + Engineering"), never "both".
 - **Workflow (C2):** the workflow and the reason.
 - **Session language:** inferred; **Artifact language:** `language.artifacts` from `workflow.yml`.
 - **C3 to C8:** each answer and its effect on wording, in plain sentences.
@@ -53,12 +53,12 @@ _Done when:_ `<session>/calibration.md` exists and holds C1, C2 and every answer
 
 ### 5. Close
 
-Close as the grilling format says, showing the role, the workflow and the two languages for correction. When C8 is yes, add the introduction before the call to action: answer by number or in your own words; "approved" is the one word that moves on; `recommend on` and `recommend off`; and, when the `tips` Teaching part applies, `/btw <question>` and "no tips". The next Phase is Intent, or Explore when the workflow's **Intent:** is `skip`.
+Close as the grilling format says, showing the concerns, the workflow and the two languages for correction. When C8 is yes, add the introduction before the call to action: answer by number or in your own words; "approved" is the one word that moves on; `recommend on` and `recommend off`; and, when the `tips` Teaching part applies, `/btw <question>` and "no tips". The next Phase is Intent, or Explore when the workflow's **Intent:** is `skip`.
 
 _Done when:_ the close is shown and the Refiner typed "approved".
 
 ## Rules for later Phases
 
 - Use the profile for length, tone, analogies and how disagreement is raised. Keep decisions, recommendations and Fact tags the same for every profile.
-- Role routing from the Workflow file is separate and visible: it lists the topics asked and the topics decided with an explanation, and the Refiner can reclaim any.
+- Concern routing from the Workflow file is separate and visible: it lists the topics asked and the topics decided with an explanation, and the Refiner can reclaim any.
 - Saving the profile as the default happens at the end of Spec, with the Refiner's yes.

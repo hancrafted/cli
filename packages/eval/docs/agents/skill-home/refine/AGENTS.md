@@ -9,7 +9,7 @@ generated:
 
 The skill home of `/refine`: the project's answers to its setup, written by Project setup and read by every Session. Read this file, not the skill, to use the home. Every path a file here names resolves relative to this folder, except `assets/` Template paths, which resolve in the installed skill.
 
-- `workflow.yml`: the Workflow file, committed. Per Phase its `skills:` or `reference:` and an optional Override, the model tiers, recommendations, Teaching parts, the artifact language, the grilling format, the Retrieval locations, Role routing, the base branch and the review rubric. Owned by the Maintainer.
+- `workflow.yml`: the Workflow file, committed. Per Phase its `skills:` or `reference:` and an optional Override, the model tiers, recommendations, Teaching parts, the artifact language, the grilling format, the Retrieval locations, Concern routing, the base branch and the review rubric. Owned by the Maintainer.
 - `TEMPLATE-MAP.md`: the Template map, committed. Front matter `type: template-map`, `stale_after` (six months after the last write). A Workflows section (signals, extra Must-haves) and a Ticket types section (Template path, tracker issue type, parent rule, `Serves:`).
 - `overrides/`: optional, committed. All project prose: one Override file per Phase that needs one, and `grilling-format.md`, which extends refine's default round format and wins only where it differs. Owned by the Maintainer.
 - `templates/`: optional, committed. The project's own Templates, carrying `<!-- Must-have. ... -->` markers; the Template map names them.

@@ -69,7 +69,7 @@ _Done when:_ `docs/agents/skill-home/refine/local/` exists and `git check-ignore
 
 ## Home migration
 
-Run it at the start of a Session when `home.sh` prints `State: move` (a refine 0.2.0 home at `docs/refine/`) or `State: migrate` (`generated.by` differs from this skill's version). On `State: conflict` (both `docs/refine/` and the new home exist), ask the Maintainer which home holds the current values, have them merge by hand and stop; nothing moves. Every value the Maintainer wrote stays byte-identical; only paths, file locations and missing keys change.
+Run it at the start of a Session when `home.sh` prints `State: move` (a refine 0.2.0 home at `docs/refine/`) or `State: migrate` (`generated.by` differs from this skill's version, or `workflow.yml` still has `roles:`). On `State: conflict` (both `docs/refine/` and the new home exist), ask the Maintainer which home holds the current values, have them merge by hand and stop; nothing moves. Every value the Maintainer wrote stays byte-identical; only paths, file locations and missing keys change.
 
 ### 1. List the changes and ask
 
@@ -88,6 +88,12 @@ For `State: move` only:
 5. Replace `docs/refine/local/` in `.gitignore` with `docs/agents/skill-home/refine/local/`.
 
 _Done when:_ `docs/refine/` is gone, `git status` shows renames into the home, and `.gitignore` names the new `local/`.
+
+### 2b. Rename `roles:`
+
+When `workflow.yml` has a top-level `roles:` key (written before 0.4.0), rename it to `concerns:` in step 1's list and on the Maintainer's yes only. Keys and lists under it stay unchanged: a project's own role keys are kept as they are. Tell the Maintainer that the default `product` and `engineering` concerns come from `assets/workflow.yml`, and that the project's mapping wins.
+
+_Done when:_ `workflow.yml` has no top-level `roles:` and `home.sh` no longer prints `State: migrate` for it.
 
 ### 3. Split a 0.2.0 Template map
 

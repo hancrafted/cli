@@ -25,7 +25,7 @@ _Done when:_ `<session>/spec.md` exists and every filled fact carries a Fact tag
 The first round asks the **route** (how the ticket reaches the tracker, from the Tracker contract) and the **parent** (from the ticket type's parent rule). Then ask, in this order, until each has content:
 
 1. The extra Must-haves.
-2. The **test seam**, under the Template's test section: the level where a test proves the change. For a Refiner whose role lists test seams under `decide:` in `roles:`, decide it with the reason; otherwise ask.
+2. The **test seam**, under the Template's test section: the level where a test proves the change. For a Refiner whose concerns in `concerns:` do not list seams under `ask`, decide it with the reason; otherwise ask.
 3. Every section still empty, as `bash scripts/coverage.sh <template> <session>/spec.md [extra...]` lists it, passing each extra Must-have section title as an extra argument.
 
 Use the bound grilling skill when the Workflow file binds one (check with `bash scripts/invocable.sh <skill>`; when `user-only`, print the copy-paste prompt naming the Brief and wait). Write each answer into `spec.md` and append the decision to `decisions.md`, with who decided; a Refiner's correction of a fact is a domain veto. Run `coverage.sh` after each round.
