@@ -12,3 +12,5 @@ How agents work in this repo. `AGENTS.md` (also `CLAUDE.md`) links each file.
 - `domain.md`: glossaries and Decision records.
 - `reference-repos.md`: the index of reference repos.
 - `grilling-format.md`: the round format for grill and wayfinder sessions.
+
+`/refine` reads here: `issue-tracker.md` (the Tracker contract), the glossaries through `GLOSSARY-MAP.md` at the root (see `domain.md`), and project ticket templates under `templates/` (none yet; it falls back to its shipped ones).
