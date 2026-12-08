@@ -11,3 +11,4 @@ skills/to-review/evals/workspace/
 docs/agents/skill-home/refine/local/
 
 .venv/
+evals/.promptfoo/

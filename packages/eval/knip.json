@@ -5,7 +5,12 @@
     "skills/*/scripts/*.ts",
     "skills/*/scripts/**/index.ts",
     "skills/drive/scripts/harness/claude/adapter.ts",
-    "skills/*/evals/*.ts"
+    "skills/*/evals/*.ts",
+    "evals/runners/promptfoo/provider.ts",
+    "evals/*/*/suite.ts",
+    "evals/fixtures/fake-cli/suites/*/*/suite.ts",
+    "evals/core/index.ts",
+    "evals/core/strip-git-env.setup.ts"
   ],
   "project": [
     "*.ts",
@@ -15,8 +20,10 @@
     "tools/**/*.ts",
     "skills/*/scripts/**/*.ts",
     "skills/*/evals/**/*.ts",
+    "evals/**/*.ts",
     ".archgate/**/*.ts"
   ],
   "ignoreBinaries": ["archgate"],
+  "ignoreDependencies": ["promptfoo"],
   "ignoreExportsUsedInFile": true
 }

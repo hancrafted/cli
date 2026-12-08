@@ -14,6 +14,7 @@
   "include": [
     "skills/*/scripts/**/*.ts",
     "skills/*/evals/**/*.ts",
+    "evals/**/*.ts",
     "tools/**/*.ts",
     "tests/**/*.ts",
     ".archgate/**/*.ts",
