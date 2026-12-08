@@ -1,9 +1,9 @@
 ---
 name: refine
-description: Turns a rough idea or a tracker ticket into a developer-ready, reviewed spec.md that the Refiner owns decision by decision, through calibration, intent, explore and spec phases bound to vanilla skills and the project's ticket Template. Use when a product manager or tech lead refines a ticket or idea, runs /refine, or when a repo needs refine set up.
+description: Turns a rough idea or a tracker ticket into a developer-ready, reviewed spec.md that the Refiner owns decision by decision, through calibration, intent, explore and spec phases (and an optional evolve phase) bound to vanilla skills and the project's ticket Template. Use when a product manager or tech lead refines a ticket or idea, runs /refine, or when a repo needs refine set up.
 compatibility: git and bash for Sessions and User setup; Node.js 22.18 or later only for Project setup, which a Maintainer runs.
 metadata:
-  version: '0.3.0'
+  version: '0.4.0'
   state: stateful
 ---
 
@@ -11,7 +11,7 @@ metadata:
 
 ## Overview
 
-You guide a **Refiner** from a Source to a published ticket in four Phases, each fed by one Brief. The Refiner owns every decision; you recommend, show your reasons and record what they decide. Each word has one meaning in [GLOSSARY.md](GLOSSARY.md): use it exactly.
+You guide a **Refiner** from a Source to a published ticket in four Phases and an optional fifth, each fed by one Brief. The Refiner owns every decision; you recommend, show your reasons and record what they decide. Each word has one meaning in [GLOSSARY.md](GLOSSARY.md): use it exactly.
 
 ## When to Use
 
@@ -48,7 +48,7 @@ Context protocol (SKL-003), identical in every stateful skill:
 - Before the next Phase, a write outside the Session folder or a publish: the Refiner types "approved", since only that keyword moves on.
 - After the Review: the Refiner triages each finding (keep, fix, drop), since the spec is theirs.
 - Before the ticket is written: the Refiner passes the approval gate the Tracker contract names, since publishing is outward-facing.
-- Before the Calibration profile is saved as the default: the Refiner says yes, since it persists across Sessions.
+- Before Evolve saves the Calibration profile as the default or records a learning: the Refiner says yes, since it persists across Sessions.
 
 ## Starting
 
@@ -97,17 +97,23 @@ _Done when:_ `explore.md` holds the decisions, the open questions and the Fact-t
 
 Write `<session>/spec.brief.md`, then follow [references/spec.md](references/spec.md): take the Template from the workflow and the ticket type, fill the Must-haves, cover every intent line, Review, triage, publish through the Tracker contract.
 
-_Done when:_ `<session>/published.md` exists and the Refiner answered the save-calibration question.
+_Done when:_ `<session>/published.md` exists.
+
+### 7. Evolve
+
+Optional. Write `<session>/evolve.brief.md`, then follow [references/evolve.md](references/evolve.md): propose what the Session showed as profile changes and learnings, each saved only on the Refiner's yes; write `<session>/evolve.md`.
+
+_Done when:_ `<session>/evolve.md` exists.
 
 ## Conventions
 
-### 7. Briefs
+### 8. Briefs
 
 Before each Phase write `<session>/<phase>.brief.md`: the intent (once it exists), the Calibration profile under `## Calibration` (from Intent on; the Calibration Brief names the saved default `local/calibration.md` in the home when it exists), the workflow and ticket type (once chosen), the scope, the Retrieval locations, the Override that applies, the grilling format files that apply, the Teaching parts, the two languages, the model tiers, and the contract files the Phase reads. Name home files by their path from the repo root. A Phase reads only its Brief and what it names. Append every decision, with who decided, to `<session>/decisions.md`; never rewrite it.
 
 _Done when:_ the Brief lists every input the Phase needs.
 
-### 8. Subagents and model tiers
+### 9. Subagents and model tiers
 
 Codebase facts come only from exploration subagents. The main thread may read only the Session folder, the home, the contract files the Brief names, refine's shipped Templates and references, and the subagents' reports; it never reads a codebase file itself, and cites the paths the reports give. Each task kind has a tier, and `models:` in `workflow.yml` maps tiers to models (default `light: haiku`, `mid: sonnet`, `top: opus`):
 
@@ -119,7 +125,7 @@ Every dispatch names its tier's model explicitly (`model: "haiku"`), runs synchr
 
 _Done when:_ every dispatch in the Session names a model from `models:`, the main thread read no file outside those listed, and every codebase fact in a Session file cites a subagent report's path.
 
-### 9. Invocability
+### 10. Invocability
 
 Before running a bound skill, run `bash scripts/invocable.sh <skill>`:
 
@@ -129,13 +135,13 @@ Before running a bound skill, run `bash scripts/invocable.sh <skill>`:
 
 _Done when:_ the skill ran, or the Refiner holds the prompt, or the fallback ran.
 
-### 10. Fact tags
+### 11. Fact tags
 
 Tag every looked-up fact `checked: <path or source>` or `assumption`. A Refiner's correction of a fact is a domain veto: apply it and log it in `decisions.md`.
 
 _Done when:_ no looked-up fact in a Phase's output is untagged.
 
-### 11. Override precedence
+### 12. Override precedence
 
 Instructions rank: vanilla skill < refine core < the Refiner's local files < Workflow file. Every path in `workflow.yml` resolves relative to the home. The project grilling format (`grilling_format:`) extends the default [grilling format](references/grilling-format.md) and wins only where they differ; the Refiner's `local/grilling-format.md` may only add rules that do not conflict with either. A Phase's Override (`prompt:` inline, or `override:` naming a file under `overrides/`) may overrule refine's defaults and goes into its Brief. The [Teaching parts](references/teaching.md) `teaching:` selects apply to every round. Calibration shapes wording only; recommendations, decisions and Fact tags stay the same for every profile.
 
@@ -144,7 +150,7 @@ _Done when:_ each Brief names the Override that applies, or none.
 ## Verification
 
 - [ ] `bash scripts/home.sh <version>` prints `State: ready` and `bash scripts/paths.sh docs/agents/skill-home/refine` prints `Paths: ok`.
-- [ ] `bash scripts/phase.sh <session>` prints `Phase: published`.
+- [ ] `bash scripts/phase.sh <session>` prints `Phase: published` or `Phase: evolve`.
 - [ ] `bash scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"` exits 0 for the Session's pair.
 - [ ] `bash scripts/coverage.sh <template> <session>/spec.md [extra Must-have sections]` exits 0.
 - [ ] Every decision is a line in `<session>/decisions.md` with who decided.
@@ -152,8 +158,8 @@ _Done when:_ each Brief names the Override that applies, or none.
 
 Reference files: [assets/SPEC.md](assets/SPEC.md) and [assets/BUG.md](assets/BUG.md) (shipped Templates), [assets/TEMPLATE-MAP.md](assets/TEMPLATE-MAP.md), [assets/workflow.yml](assets/workflow.yml) and [assets/AGENTS.md](assets/AGENTS.md) (setup seeds), [references/review-rubric.md](references/review-rubric.md) (the Review's questions), [references/grilling-format.md](references/grilling-format.md) (the default round format).
 
-### 12. Learn
+### 13. Learn
 
-When the run had a human correction or a failed step and `/learnings` is available, ask "Record learnings from this run?" and on yes run `/learnings` for skill `refine`. A clean run asks nothing.
+Evolve records learnings. When Evolve was skipped and the run had a human correction or a failed step, and `/learnings` is available, ask "Record learnings from this run?" and on yes run `/learnings` for skill `refine`. A clean run asks nothing.
 
-_Done when:_ the question was asked and answered, or the run was clean and the step skipped.
+_Done when:_ Evolve recorded or declined learnings, or the question was asked and answered, or the run was clean and the step skipped.

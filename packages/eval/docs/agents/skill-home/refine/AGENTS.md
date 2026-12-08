@@ -1,7 +1,7 @@
 ---
 type: agent-guide
 generated:
-  by: refine@0.3.0
+  by: refine@0.4.0
   at: 2026-12-08
 ---
 

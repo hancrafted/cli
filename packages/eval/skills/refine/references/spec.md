@@ -62,8 +62,10 @@ The close shows the coverage (each checked intent line with what covers it), the
 
 _Done when:_ the Refiner typed "approved" on the current preview and the tracker returned a ticket key or URL.
 
-### 7. Record and offer to save
+### 7. Record
 
-Write `<session>/published.md` with the key or URL, the workflow, the ticket type, the Template, the date and the findings kept. When the home's `local/calibration.md` is missing or differs from `<session>/calibration.md`, ask whether to save the Calibration profile as the default; on yes, copy it with `stale_after` set by the interval in the home's `AGENTS.md`.
+Write `<session>/published.md` with the key or URL, the workflow, the ticket type, the Template, the date and the findings kept.
 
-_Done when:_ `<session>/published.md` exists, and the Refiner answered the save question.
+Then say that the optional Evolve Phase comes next ([evolve.md](evolve.md)).
+
+_Done when:_ `<session>/published.md` exists.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeDir, runBash, writeTree } from './test-helpers.ts';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const HOME = 'docs/agents/skill-home/refine';
 const OLD_HOME = 'docs/refine';
 
