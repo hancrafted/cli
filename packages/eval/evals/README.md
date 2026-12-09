@@ -82,6 +82,6 @@ Each run gets a temporary workspace: `git init`, the skill installed from the re
 
 ## Tests
 
-`npm run verify` runs the grader, adapter and runner tests against a fake CLI (`fixtures/fake-cli/`): no real CLI, Docker or network. The live smoke, `agents/live-smoke.test.ts`, runs one tiny message per real CLI and only with `EVALS_LIVE=1`; it never runs in `verify`, `test:slow` or CI.
+`npm run verify` runs the grader tests on recorded outputs; the adapter, process, workspace and runner tests that spawn the fake CLI, bash and git on disk (`*.slow.test.ts`) run in `npm run test:slow`. They use a fake CLI (`fixtures/fake-cli/`): no real CLI, Docker or network. The live smoke, `agents/live-smoke.test.ts`, runs one tiny message per real CLI and only with `EVALS_LIVE=1`; it never runs in `verify`, `test:slow` or CI.
 
 Permissions: Claude gets an allow-list (`--allowedTools`, `acceptEdits`), Copilot gets scoped `--allow-tool` rules and `--trust-folder` for the throwaway workspace. Neither gets allow-all or a bypass. The shell reaches only `bash .<cli skill dir>/<skill>/scripts/`, read-only `git` subcommands, `ls`, `mkdir`, `date` and `test`; `git push`, `git config` and `git remote` are denied. Copilot may write under `<workspace>/.scratch/**` and `<workspace>/docs/**`. The agent CLI and the tracing script run without `GIT_*` variables. A case's runs go one at a time unless `--concurrency` says otherwise; a run that throws becomes a failed run, and the others still count.

@@ -25,6 +25,12 @@ const TRIGGERS = [
   'tools/lint/**',
   'tools/references/**',
   'docs/agents/reference-repos.md',
+  // Eval tests spawn the fake CLI, bash and git against the eval sources and fixtures.
+  'evals/fixtures/fake-cli/**',
+  'evals/core/**',
+  'evals/agents/**',
+  'evals/runners/**',
+  'evals/refine/**',
   'vitest.slow.config.mts',
 ];
 
