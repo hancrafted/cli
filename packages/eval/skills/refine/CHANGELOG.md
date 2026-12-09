@@ -6,6 +6,10 @@ All notable changes to the refine skill are documented in this file. The format 
 
 ## [Unreleased]
 
+### Changed
+
+- Calibration asks C2 Concerns again, even with a fresh profile, when the Source is written for someone who owns another concern or is a ticket already refined under a named concern.
+
 ## [0.4.0] - 2026-12-08
 
 Breaking: `roles:` in `workflow.yml` becomes `concerns:` (Home migration renames the key on the Maintainer's yes and keeps a project's own keys), Calibration's C1 and C2 swap (workflow first, concerns second), and the `saved` keyword is removed.
