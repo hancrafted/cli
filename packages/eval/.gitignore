@@ -13,3 +13,4 @@ docs/agents/skill-home/refine/local/
 
 .venv/
 evals/.promptfoo/
+evals/skills/*/results/
