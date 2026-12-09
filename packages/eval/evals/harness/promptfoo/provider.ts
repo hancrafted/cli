@@ -1,7 +1,8 @@
+import path from 'node:path';
 import { claudeAgent } from '../adapters/claude.ts';
-import type { AgentOptions } from '../adapters/cli-agent.ts';
 import { copilotAgent } from '../adapters/copilot.ts';
 import { fakeAgent } from '../adapters/fake.ts';
+import type { AgentOptions } from '../cli-agent.ts';
 import { isRecord } from '../guards.pure.ts';
 import { fixtureFolder, runFailure, runMetadata } from '../metadata.pure.ts';
 import type { Agent } from '../ports.ts';
@@ -56,7 +57,7 @@ export default class AgentProvider {
         : undefined;
     const result = await this.agent.run({
       message: prompt,
-      skill: this.config.skill,
+      skill: this.config.skill ?? path.basename(requiredEnvironment('EVALS_SKILL_DIR')),
       fixture,
       ref: requiredEnvironment('EVALS_REF'),
       traceparent: context.traceparent,

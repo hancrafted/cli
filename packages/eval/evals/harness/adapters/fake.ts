@@ -1,7 +1,7 @@
 import path from 'node:path';
+import { createCliAgent, type AgentOptions, type CliSpec } from '../cli-agent.ts';
 import type { Agent } from '../ports.ts';
 import { parseClaudeStream } from './claude-stream.pure.ts';
-import { createCliAgent, type AgentOptions, type CliSpec } from './cli-agent.ts';
 
 export const FAKE_CLI = path.join(import.meta.dirname, 'fake-cli.sh');
 
