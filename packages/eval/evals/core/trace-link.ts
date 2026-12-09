@@ -9,12 +9,23 @@ export interface TraceLookup {
 
 const QUERY = `query($sessionId: String!) {
   getProjectSessionById(sessionId: $sessionId) {
-    ... on ProjectSession { project { id } traces(first: 1) { edges { node { traceId } } } }
+    ... on ProjectSession { project { id } traces(first: 20) { edges { node { traceId numSpans } } } }
   }
 }`;
 
 function field(value: unknown, ...keys: string[]): unknown {
   return keys.reduce<unknown>((current, key) => (isRecord(current) ? current[key] : undefined), value);
+}
+
+function largestTraceId(edges: unknown): unknown {
+  if (!Array.isArray(edges)) return undefined;
+  const nodes = edges.map((edge) => field(edge, 'node'));
+  const spanCount = (node: unknown): number => {
+    const count = field(node, 'numSpans');
+    return typeof count === 'number' ? count : 0;
+  };
+  const largest = nodes.reduce<unknown>((best, node) => (spanCount(node) > spanCount(best) ? node : best), nodes[0]);
+  return field(largest, 'traceId');
 }
 
 async function lookupOnce(runId: string, phoenixUrl: string): Promise<string | undefined> {
@@ -25,7 +36,7 @@ async function lookupOnce(runId: string, phoenixUrl: string): Promise<string | u
   });
   const session: unknown = field(await response.json(), 'data', 'getProjectSessionById');
   const projectId = field(session, 'project', 'id');
-  const traceId = field(field(session, 'traces', 'edges'), '0', 'node', 'traceId');
+  const traceId = largestTraceId(field(session, 'traces', 'edges'));
   return typeof projectId === 'string' && typeof traceId === 'string'
     ? `${phoenixUrl}/projects/${projectId}/traces/${traceId}`
     : undefined;

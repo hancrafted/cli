@@ -1,35 +1,55 @@
 # Tracing refine Sessions in Phoenix
 
-Local Arize Phoenix plus Arize's `coding-harness-tracing` hooks, so a `claude` or `copilot` run shows up as an OpenInference trace. Story A of the refine eval Epic.
+Local Arize Phoenix receives the OpenTelemetry traces that `claude` and `copilot` export themselves. No hooks, no plugin. Story A of the refine eval Epic.
 
-Nothing here changes user-level settings. Phoenix runs from `uvx`. The hooks live in `evals/tracing/.venv`, which is gitignored. Each run loads them itself.
+Nothing here changes user-level settings. Phoenix runs from `uvx`; each eval run sets the export variables on its own process only.
 
 ## Use
 
 ```bash
-evals/tracing/tracing.sh start      # Phoenix 22.2.0 on http://127.0.0.1:6006, OTLP gRPC on 4317
-evals/tracing/tracing.sh install    # hooks, pinned to coding-harness-tracing@e75fb46
+evals/tracing/tracing.sh start      # Phoenix 22.2.0 on http://127.0.0.1:6006
+npm run evals -- run --suite refine/calibration --case d --runs 3
 ```
 
-Claude Code: pass the hooks as per-run settings.
+With Phoenix up, `npm run evals` turns tracing on for every run and the report links each run's trace. `--no-trace` turns it off. Traces land in the Phoenix projects `claude-code` and `copilot`; data stays in `~/.phoenix`. `tracing.sh stop` stops Phoenix.
+
+The variables live in `evals/agents/trace-environment.pure.ts`. By hand:
 
 ```bash
-evals/tracing/tracing.sh claude-settings > /tmp/tracing.json
-EVAL_RUN_ATTRIBUTES="eval.run_id=r1" claude -p "/refine idea: ..." \
-  --settings /tmp/tracing.json --session-id "$(uuidgen | tr A-Z a-z)"
+CLAUDE_CODE_ENABLE_TELEMETRY=1 CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1 \
+OTEL_TRACES_EXPORTER=otlp OTEL_METRICS_EXPORTER=none OTEL_LOGS_EXPORTER=none \
+OTEL_LOG_USER_PROMPTS=1 OTEL_LOG_TOOL_DETAILS=1 \
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:6006 \
+OTEL_RESOURCE_ATTRIBUTES=openinference.project.name=claude-code,eval.run_id=r1 \
+  claude -p "/refine idea: ..." --session-id "$(uuidgen | tr A-Z a-z)"
+
+COPILOT_OTEL_ENABLED=1 COPILOT_OTEL_EXPORTER_TYPE=otlp-http \
+OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT=SPAN_ONLY \
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:6006 \
+OTEL_RESOURCE_ATTRIBUTES=openinference.project.name=copilot,eval.run_id=r1 \
+  copilot -p "/refine idea: ..." --session-id "$(uuidgen | tr A-Z a-z)"
 ```
 
-Copilot CLI: write the hooks into the run's workspace (a trusted folder), then run.
+## Native export (2026-12-09)
 
-```bash
-evals/tracing/tracing.sh copilot-hooks "$PWD"
-EVAL_RUN_ATTRIBUTES="eval.run_id=r1" copilot -p "/refine idea: ..." \
-  --session-id "$(uuidgen | tr A-Z a-z)" --allow-tool='shell(bash)' --allow-tool="write($PWD/.scratch)"
-```
+Evidence: `claude -p` (Claude Code 2.1.332) and `copilot -p` (Copilot CLI 1.0.123) into Phoenix 22.2.0, spans read back through Phoenix's REST and GraphQL APIs.
 
-Traces land in the Phoenix projects `claude-code` and `copilot`. Data stays in `~/.phoenix`. `tracing.sh stop` stops Phoenix.
+|                                 | `claude -p`                                                                 | `copilot -p`                                                                                    |
+| ------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Span kinds                      | AGENT `claude_code.interaction` → LLM `claude_code.llm_request`, TOOL spans | AGENT `invoke_agent`, LLM `chat <model>`; tool and setup timing spans show as UNKNOWN           |
+| Model input on LLM spans        | no: prompt text and request bodies go to the logs signal only               | yes: system prompt, input and output messages (Phoenix maps `gen_ai.*` to `llm.input_messages`) |
+| Tokens, model                   | yes                                                                         | yes, model name correct                                                                         |
+| `--session-id` → `session.id`   | yes, one trace per run                                                      | yes, two traces per run: a 1-span startup trace and the agent trace; the link picks the larger  |
+| `OTEL_RESOURCE_ATTRIBUTES` tags | copied onto every span (`eval.run_id`, `eval.cli`)                          | route the project, but do not show as span attributes                                           |
 
-## Findings (2026-12-08)
+- Phoenix's OTLP endpoint takes protobuf only (JSON gets 415), so both CLIs need `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`. A plain `http://` endpoint works for Copilot despite the docs' warning.
+- Claude spans carry `user.email` and account ids. Phoenix stays on loopback for that reason.
+- `OTEL_LOG_RAW_API_BODIES` stays off: Phoenix takes no logs, and the bodies would hold whole prompts.
+- Sources: https://code.claude.com/docs/en/monitoring-usage, https://docs.github.com/en/copilot/reference/enterprise-administrators/opentelemetry-reference.
+
+## Superseded: Arize hooks findings (2026-12-08)
+
+The section below records the first approach, Arize's `coding-harness-tracing` hooks. Their LLM spans held no model input either, and Copilot's model name was wrong. Native export replaced them.
 
 Evidence: one `claude -p` run (Claude Code 2.1.332) and one `copilot -p` run (Copilot CLI 1.0.122). Each invoked `/refine` with an idea Source and dispatched one explore subagent. Spans were read back through Phoenix's REST and GraphQL APIs.
 

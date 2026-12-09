@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Agent } from '../core/types.ts';
 import { createCliAgent, type AgentOptions, type CliSpec } from './cli-agent.ts';
-import { copilotTraceArgs } from './tracing.ts';
+import { copilotTraceEnvironment } from './trace-environment.pure.ts';
 
 const READ_ONLY_GIT = ['status', 'diff', 'log', 'show', 'rev-parse', 'check-ignore', 'ls-files', 'mv'];
 const DENIED_COMMANDS = ['git push', 'git config', 'git remote'];
@@ -34,7 +34,7 @@ export const copilotSpec: CliSpec = {
     ...(model === undefined ? [] : ['--model', model]),
   ],
   parse: (stdout) => ({ output: stdout.trim(), toolCalls: [], toolCallsObserved: false }),
-  traceArgs: copilotTraceArgs,
+  traceEnvironment: copilotTraceEnvironment,
 };
 
 export const copilotAgent = (options: AgentOptions): Agent => createCliAgent(copilotSpec, options);

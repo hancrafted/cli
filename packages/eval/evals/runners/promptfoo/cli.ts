@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { stringify } from 'yaml';
 import { planRuns } from '../../core/selection.pure.ts';
@@ -29,15 +29,12 @@ function resolveRefs(repoRoot: string, refs: readonly string[]) {
   return { shas, refNames: Object.fromEntries(shas.map((sha, index) => [sha, refs[index]])) };
 }
 
-function tracingFor(repoRoot: string, options: CliOptions): { script: string; phoenixUrl: string } | undefined {
+function tracingFor(repoRoot: string, options: CliOptions): { phoenixUrl: string } | undefined {
   if (!options.trace) return undefined;
   const script = path.join(repoRoot, 'evals/tracing/tracing.sh');
-  const harness = path.join(repoRoot, 'evals/tracing/.venv/bin/arize-harness');
   const up = spawnSync('bash', [script, 'status'], { encoding: 'utf8' }).stdout.startsWith('up');
-  if (up && existsSync(harness)) return { script, phoenixUrl: PHOENIX_URL };
-  console.warn(
-    'tracing is off: run `evals/tracing/tracing.sh start` and `install` for trace links (or pass --no-trace)',
-  );
+  if (up) return { phoenixUrl: PHOENIX_URL };
+  console.warn('tracing is off: run `evals/tracing/tracing.sh start` for trace links (or pass --no-trace)');
   return undefined;
 }
 

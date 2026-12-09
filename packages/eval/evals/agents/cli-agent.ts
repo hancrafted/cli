@@ -5,6 +5,7 @@ import { messageOf, type Agent, type AgentRequest, type Cli, type RunEvidence } 
 import { createWorkspace } from '../core/workspace.ts';
 import type { ParsedRun } from './claude-stream.pure.ts';
 import { runProcess } from './process.ts';
+import type { TraceEnvironment, TraceTarget } from './trace-environment.pure.ts';
 
 const DEFAULT_TIMEOUT_MILLISECONDS = 20 * 60_000;
 
@@ -35,20 +36,21 @@ export interface CliSpec {
   readonly skillDir: string;
   args(context: ArgsContext): string[];
   parse(stdout: string): ParsedRun;
-  traceArgs(script: string, root: string): Promise<string[]>;
+  traceEnvironment(target: TraceTarget): TraceEnvironment;
 }
 
 export interface AgentOptions {
   readonly repoRoot: string;
   readonly binary?: string;
-  readonly tracingScript?: string;
+  readonly phoenixUrl?: string;
   readonly model?: string;
   readonly timeoutMilliseconds?: number;
   readonly parent?: string;
 }
 
-function runEnvironment(runId: string): NodeJS.ProcessEnv {
-  return { ...withoutGitVariables(process.env), CLAUDECODE: undefined, EVAL_RUN_ATTRIBUTES: `eval.run_id=${runId}` };
+function runEnvironment(spec: CliSpec, phoenixUrl: string | undefined, runId: string): NodeJS.ProcessEnv {
+  const tracing = phoenixUrl === undefined ? {} : spec.traceEnvironment({ phoenixUrl, runId });
+  return { ...withoutGitVariables(process.env), CLAUDECODE: undefined, ...tracing };
 }
 
 interface Execution {
@@ -67,12 +69,11 @@ async function execute({ spec, options, request, root }: Execution): Promise<Run
     model: options.model,
     scripts: installedScripts(root, spec.skillDir, request.skill),
   };
-  const traceArgs = options.tracingScript === undefined ? [] : await spec.traceArgs(options.tracingScript, root);
   const result = await runProcess({
     command: options.binary ?? spec.binaryName,
-    args: [...spec.args(context), ...traceArgs],
+    args: spec.args(context),
     cwd: root,
-    env: runEnvironment(request.runId),
+    env: runEnvironment(spec, options.phoenixUrl, request.runId),
     timeoutMilliseconds: options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS,
   });
   const parsed = spec.parse(result.stdout);

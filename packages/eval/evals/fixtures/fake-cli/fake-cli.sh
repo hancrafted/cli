@@ -15,7 +15,7 @@ while (($#)); do
 done
 
 if [[ -n ${FAKE_CLI_LOG:-} ]]; then
-  printf '%s|%s|%s|%s\n' "$PWD" "$session" "${EVAL_RUN_ATTRIBUTES:-}" "$ARGS" >>"$FAKE_CLI_LOG"
+  printf '%s|%s|%s|%s\n' "$PWD" "$session" "${OTEL_RESOURCE_ATTRIBUTES:-}" "$ARGS" >>"$FAKE_CLI_LOG"
 fi
 
 if [[ -n ${FAKE_CLI_GIT_ENV_LOG:-} ]]; then
