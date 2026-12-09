@@ -18,6 +18,7 @@ const scopedTools = (skill: string, scripts: readonly string[]): string[] => [
 export const copilotSpec: CliSpec = {
   binaryName: 'copilot',
   skillDir: '.github/skills',
+  toolCallsObserved: false,
   args: ({ skill, message, sessionId, root, model, scripts }) => [
     '-p',
     message,

@@ -1,6 +1,4 @@
-interface Context {
-  readonly config?: { readonly text?: unknown };
-}
+import type { GraderContext } from '../../metadata.pure.ts';
 
 const lastNonBlankLine = (output: string): string | undefined =>
   output
@@ -10,7 +8,7 @@ const lastNonBlankLine = (output: string): string | undefined =>
 
 const needs = { pass: false, score: 0, reason: 'the assertion needs config.text, the text the last line must contain' };
 
-export default function grade(output: string, context: Context) {
+export default function grade(output: string, context: GraderContext) {
   const text = context.config?.text;
   if (typeof text !== 'string' || text === '') return needs;
   const last = lastNonBlankLine(output) ?? '';

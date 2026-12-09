@@ -43,4 +43,20 @@ describe('npm run evals -- fake-cli', () => {
     // promptfoo's exit code for a run with failed rows
     expect(run.status, run.stdout + run.stderr).toBe(100);
   });
+
+  it('errors the row of a run whose CLI exits non-zero, so a negative grader cannot pass on nothing', () => {
+    // ACT
+    const run = spawnSync('node', ['evals/harness/promptfoo/cli.ts', 'fake-cli'], {
+      cwd: repoRoot,
+      env: { ...environment, FAKE_CLI_EXIT: '1' },
+      encoding: 'utf8',
+    });
+
+    // ASSERT
+    const folder = created().at(-1) ?? '';
+    const saved = JSON.parse(readFileSync(path.join(results, folder, 'results.json'), 'utf8'));
+    expect(saved.results.stats).toMatchObject({ successes: 0, errors: 1 });
+    expect(JSON.stringify(saved.results.results)).toContain('run failed: exit 1');
+    expect(run.status, run.stdout + run.stderr).not.toBe(0);
+  });
 });

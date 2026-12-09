@@ -3,7 +3,7 @@ import type { AgentOptions } from '../adapters/cli-agent.ts';
 import { copilotAgent } from '../adapters/copilot.ts';
 import { fakeAgent } from '../adapters/fake.ts';
 import { isRecord } from '../guards.pure.ts';
-import { fixtureFolder, runMetadata } from '../metadata.pure.ts';
+import { fixtureFolder, runFailure, runMetadata } from '../metadata.pure.ts';
 import type { Agent } from '../ports.ts';
 import { binaryFor, parseProviderConfig, type AgentName, type ProviderConfig } from './agent-choice.pure.ts';
 
@@ -61,6 +61,8 @@ export default class AgentProvider {
       ref: requiredEnvironment('EVALS_REF'),
       traceparent: context.traceparent,
     });
-    return { output: result.output, metadata: runMetadata(result) };
+    const failure = runFailure(result);
+    const row = { output: result.output, metadata: runMetadata(result) };
+    return failure === undefined ? row : { ...row, error: failure };
   }
 }

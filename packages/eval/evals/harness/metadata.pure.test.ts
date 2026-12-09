@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixtureFolder, runMetadata } from './metadata.pure.ts';
+import { fixtureFolder, runFailure, runMetadata } from './metadata.pure.ts';
 
 describe('runMetadata', () => {
   it('exposes the tool calls and written files a code grader reads from context.metadata', () => {
@@ -7,6 +7,7 @@ describe('runMetadata', () => {
     const result = {
       output: 'done',
       toolCalls: [{ name: 'Write', input: { file_path: 'out/a.md' } }],
+      toolCallsObserved: true,
       files: { 'out/a.md': 'hello' },
       exitCode: 0,
       stderr: '',
@@ -19,6 +20,7 @@ describe('runMetadata', () => {
     // ASSERT
     expect(metadata).toEqual({
       toolCalls: result.toolCalls,
+      toolCallsObserved: true,
       files: result.files,
       exitCode: 0,
       stderr: '',
@@ -36,5 +38,37 @@ describe('fixtureFolder', () => {
 
   it.each(['../secrets', 'a/../../b', '/etc', ''])('refuses %j, which leaves fixtures/', (name) => {
     expect(() => fixtureFolder('/repo/evals/skills/refine', name)).toThrow(/fixture/);
+  });
+});
+
+describe('runFailure', () => {
+  const ok = {
+    output: 'a round',
+    toolCalls: [],
+    toolCallsObserved: true,
+    files: {},
+    exitCode: 0,
+    stderr: '',
+    timedOut: false,
+  };
+
+  it('names no failure for a run that exited cleanly with output', () => {
+    // ACT
+    const failure = runFailure(ok);
+
+    // ASSERT
+    expect(failure).toBeUndefined();
+  });
+
+  it.each([
+    ['timed out', { timedOut: true }],
+    ['exit 2', { exitCode: 2 }],
+    ['empty output', { output: '  \n' }],
+  ])('names %s as a failed run, so a negative grader cannot pass on nothing', (reason, change) => {
+    // ACT
+    const failure = runFailure({ ...ok, ...change });
+
+    // ASSERT
+    expect(failure).toBe(`run failed: ${reason}`);
   });
 });

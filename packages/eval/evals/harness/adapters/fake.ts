@@ -9,6 +9,7 @@ export const FAKE_CLI = path.join(import.meta.dirname, 'fake-cli.sh');
 export const fakeSpec: CliSpec = {
   binaryName: 'bash',
   skillDir: '.claude/skills',
+  toolCallsObserved: true,
   args: ({ message, sessionId }) => [
     FAKE_CLI,
     '-p',
