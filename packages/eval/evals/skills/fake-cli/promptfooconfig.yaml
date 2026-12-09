@@ -1,0 +1,10 @@
+description: fake-cli, the harness skeleton driven by a stand-in CLI
+providers:
+  - id: file://../../harness/promptfoo/provider.ts
+    label: fake
+    config:
+      agent: fake
+      skill: refine
+prompts:
+  - '{{message}}'
+tests: file://cases/*.json

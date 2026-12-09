@@ -7,6 +7,8 @@
     "skills/drive/scripts/harness/claude/adapter.ts",
     "skills/*/evals/*.ts",
     "evals/runners/promptfoo/provider.ts",
+    "evals/harness/promptfoo/provider.ts",
+    "evals/skills/*/graders/*/*.ts",
     "evals/*/*/suite.ts",
     "evals/fixtures/fake-cli/suites/*/*/suite.ts",
     "evals/core/index.ts",
@@ -25,5 +27,6 @@
   ],
   "ignoreBinaries": ["archgate"],
   "ignoreDependencies": ["promptfoo"],
-  "ignoreExportsUsedInFile": true
+  "ignoreExportsUsedInFile": true,
+  "ignoreIssues": { "evals/harness/ports.ts": ["types"] }
 }

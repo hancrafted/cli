@@ -1,0 +1,10 @@
+[
+  {
+    "description": "note-seen: the agent sees the fixture and the skill, and writes a file",
+    "vars": { "message": "idea: a tiny tool", "fixture": "note-present" },
+    "assert": [
+      { "type": "contains", "value": "note=a saved note" },
+      { "type": "javascript", "value": "file://graders/code/wrote-result-file.ts" }
+    ]
+  }
+]

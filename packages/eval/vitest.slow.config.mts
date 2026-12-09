@@ -27,6 +27,10 @@ const TRIGGERS = [
   'docs/agents/reference-repos.md',
   // Eval tests spawn the fake CLI, bash and git against the eval sources and fixtures.
   'evals/fixtures/fake-cli/**',
+  // The harness slow tests spawn its fake CLI, promptfoo, git and dependency-cruiser, and read each skill's config, cases, fixtures and graders.
+  'evals/harness/**',
+  'evals/skills/**',
+  '.dependency-cruiser.cjs',
   'evals/core/**',
   'evals/agents/**',
   'evals/runners/**',
