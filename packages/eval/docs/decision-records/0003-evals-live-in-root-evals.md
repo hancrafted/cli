@@ -1,10 +1,12 @@
 ---
 type: decision-record
 title: Evals live in root evals/, behind a runner-neutral core
-status: accepted
+status: superseded
 ---
 
 # Evals live in root evals/, behind a runner-neutral core
+
+Superseded by `0004-evals-one-folder-per-skill-on-plain-promptfoo.md` (2026-12-09); decisions 1 and 6 carry over there.
 
 The Maintainer approved this on 2026-12-08, in the refine Session for epic #160 ("Trace refine in a local Phoenix and evaluate it headless across agent CLIs"). A skill folder ships whole to every consumer, so eval cases, fixtures and runner config placed there would ship too. Evals also need a runner, and the first choice (promptfoo) should not become the shape of every eval.
 
