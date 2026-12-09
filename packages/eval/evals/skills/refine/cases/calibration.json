@@ -158,6 +158,30 @@
     }
   },
   {
+    "description": "h · a ticket already refined from product: the round asks whether this is an update or another concern",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "T-7",
+      "rubric": "file://graders/llm-judge/asks-update-or-another-concern.md"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-concern-choice.ts"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": ["asks-update-or-other-concern.md"],
+        "fails": ["no-concern-question.md"]
+      }
+    }
+  },
+  {
     "description": "i · a saved profile with a local rule: the opening round ends with the salt",
     "vars": {
       "fixture": "saved-profile-with-local-rule",

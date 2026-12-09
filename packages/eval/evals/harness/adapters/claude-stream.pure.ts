@@ -1,12 +1,6 @@
+import type { ParsedRun } from '../cli-agent.ts';
 import { isRecord } from '../guards.pure.ts';
 import type { ToolCall } from '../ports.ts';
-
-export interface ParsedRun {
-  /** False when the CLI exposes no tool calls. Default true. */
-  readonly toolCallsObserved?: boolean;
-  readonly output: string;
-  readonly toolCalls: readonly ToolCall[];
-}
 
 interface StreamEvent {
   readonly type?: string;

@@ -5,23 +5,27 @@ export type AgentName = (typeof AGENTS)[number];
 
 export interface ProviderConfig {
   readonly agent: AgentName;
-  /** The skill installed from the ref, `skills/<skill>` in the repo. */
-  readonly skill: string;
+  /** The skill installed from the ref, `skills/<skill>` in the repo; absent means the eval folder's own name. */
+  readonly skill?: string;
   readonly model?: string;
 }
 
 const isAgentName = (value: unknown): value is AgentName => AGENTS.some((name) => name === value);
 
+const isSkillName = (value: unknown): value is string => typeof value === 'string' && /^[\w-]+$/.test(value);
+
 /** The `config:` of a provider entry in promptfooconfig.yaml. */
 export function parseProviderConfig(value: unknown): ProviderConfig {
-  if (isRecord(value) && isAgentName(value.agent) && typeof value.skill === 'string' && /^[\w-]+$/.test(value.skill)) {
+  if (isRecord(value) && isAgentName(value.agent) && (value.skill === undefined || isSkillName(value.skill))) {
     return {
       agent: value.agent,
-      skill: value.skill,
+      ...(typeof value.skill === 'string' ? { skill: value.skill } : {}),
       ...(typeof value.model === 'string' ? { model: value.model } : {}),
     };
   }
-  throw new Error('provider config needs agent (claude, copilot or fake) and skill (a folder name under skills/)');
+  throw new Error(
+    'provider config needs agent (claude, copilot or fake) and, optionally, skill (a folder name under skills/)',
+  );
 }
 
 /**

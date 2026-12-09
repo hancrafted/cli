@@ -1,9 +1,8 @@
+import { createCliAgent, DENIED_GIT, READ_ONLY_GIT, type AgentOptions, type CliSpec } from '../cli-agent.ts';
 import type { Agent } from '../ports.ts';
 import { parseClaudeStream } from './claude-stream.pure.ts';
-import { createCliAgent, type AgentOptions, type CliSpec } from './cli-agent.ts';
 
-const READ_ONLY_GIT = ['status', 'diff', 'log', 'show', 'rev-parse', 'check-ignore', 'ls-files', 'mv'];
-const DENIED_COMMANDS = ['git push', 'git config', 'git remote', 'git -C', 'git --git-dir', 'git --work-tree'];
+const DENIED_COMMANDS = [...DENIED_GIT, 'git -C', 'git --git-dir', 'git --work-tree'];
 
 /** The shell is limited to one rule per script of the skill (a folder rule never matches), read-only git and a few file commands; no `bash -c`, no `git -C`. */
 const allowedTools = (skill: string, scripts: readonly string[]): string =>

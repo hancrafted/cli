@@ -36,7 +36,7 @@ function main(): number {
   const results = resultsFolder(skillFolder, new Date(), randomUUID().slice(0, 8));
   mkdirSync(results, { recursive: true });
   console.log(`${skill} at ${ref} (${sha.slice(0, 7)}), results in ${path.relative(repoRoot, results)}`);
-  const args = ['eval', '--config', config, '--output', path.join(results, 'results.json'), ...passthrough];
+  const args = ['eval', '--config', config, '--output', path.join(results, 'promptfoo.json'), ...passthrough];
   const binary = path.join(repoRoot, 'node_modules/.bin/promptfoo');
   return (
     spawnSync(binary, args, { stdio: 'inherit', env: runEnvironment({ repoRoot, skillFolder, results }, sha) })

@@ -15,6 +15,11 @@ prompts:
 defaultTest:
   vars:
     command: /refine
+  options:
+    provider:
+      id: file://../../harness/promptfoo/judge-provider.ts
+      config:
+        model: sonnet
 evaluateOptions:
   repeat: 3
 tests: file://cases/*.json

@@ -6,16 +6,17 @@ describe('parseProviderConfig', () => {
     expect(parseProviderConfig({ agent: 'fake', skill: 'refine' })).toEqual({ agent: 'fake', skill: 'refine' });
   });
 
+  it('leaves the skill out when the config names none, so the eval folder name stands in', () => {
+    expect(parseProviderConfig({ agent: 'fake' })).toEqual({ agent: 'fake' });
+  });
+
   it('keeps an optional model', () => {
     expect(parseProviderConfig({ agent: 'claude', skill: 'refine', model: 'haiku' }).model).toBe('haiku');
   });
 
-  it.each([undefined, {}, { agent: 'gemini', skill: 'x' }, { agent: 'fake' }, { agent: 'fake', skill: '../x' }])(
-    'refuses %j',
-    (value) => {
-      expect(() => parseProviderConfig(value)).toThrow(/provider config/);
-    },
-  );
+  it.each([undefined, {}, { agent: 'gemini', skill: 'x' }, { agent: 'fake', skill: '../x' }])('refuses %j', (value) => {
+    expect(() => parseProviderConfig(value)).toThrow(/provider config/);
+  });
 });
 
 describe('binaryFor', () => {

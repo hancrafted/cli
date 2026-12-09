@@ -1,9 +1,7 @@
 import path from 'node:path';
+import { createCliAgent, DENIED_GIT, READ_ONLY_GIT, type AgentOptions, type CliSpec } from '../cli-agent.ts';
 import type { Agent } from '../ports.ts';
-import { createCliAgent, type AgentOptions, type CliSpec } from './cli-agent.ts';
 
-const READ_ONLY_GIT = ['status', 'diff', 'log', 'show', 'rev-parse', 'check-ignore', 'ls-files', 'mv'];
-const DENIED_COMMANDS = ['git push', 'git config', 'git remote'];
 const WRITABLE_FOLDERS = ['.scratch', 'docs'];
 
 /** The shell is limited to the skill's own scripts, read-only git and a few file commands. */
@@ -29,7 +27,7 @@ export const copilotSpec: CliSpec = {
     sessionId,
     ...scopedTools(skill, scripts).map((tool) => `--allow-tool=${tool}`),
     ...WRITABLE_FOLDERS.map((folder) => `--allow-tool=write(${path.join(root, folder)}/**)`),
-    ...DENIED_COMMANDS.map((command) => `--deny-tool=shell(${command})`),
+    ...DENIED_GIT.map((command) => `--deny-tool=shell(${command})`),
     ...(model === undefined ? [] : ['--model', model]),
   ],
   parse: (stdout) => ({ output: stdout.trim(), toolCalls: [] }),

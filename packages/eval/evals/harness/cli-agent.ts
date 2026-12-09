@@ -1,13 +1,23 @@
 import { randomUUID } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
-import { withoutGitVariables } from '../git-environment.ts';
-import type { Agent, AgentRequest, AgentResult } from '../ports.ts';
-import { runProcess } from '../process.ts';
-import { createWorkspace } from '../workspace.ts';
-import type { ParsedRun } from './claude-stream.pure.ts';
+import { withoutGitVariables } from './git-environment.ts';
+import type { Agent, AgentRequest, AgentResult, ToolCall } from './ports.ts';
+import { runProcess } from './process.ts';
+import { createWorkspace } from './workspace.ts';
 
 const DEFAULT_TIMEOUT_MILLISECONDS = 20 * 60_000;
+
+/** Read-only git subcommands every CLI may run; each adapter spells them in its own tool syntax. */
+export const READ_ONLY_GIT = ['status', 'diff', 'log', 'show', 'rev-parse', 'check-ignore', 'ls-files', 'mv'];
+/** Git commands no CLI may run: they publish or rewire the workspace's repository. */
+export const DENIED_GIT = ['git push', 'git config', 'git remote'];
+
+/** What a CLI's stdout yields: the final text and the tool calls it reported. */
+export interface ParsedRun {
+  readonly output: string;
+  readonly toolCalls: readonly ToolCall[];
+}
 
 export interface ArgsContext {
   readonly skill: string;
