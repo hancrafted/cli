@@ -2,7 +2,8 @@
 type: record
 workflow: refine-evals
 date: 2026-12-09
-fortify: pending
+fortify: skipped
+skip-reason: 'Skip: the Operator wants to wrap up before the eval demo on 2026-12-10 and learn the evals hands-on; the six new failure modes stay proposed until a later run repeats them.'
 ---
 
 # refine-evals
