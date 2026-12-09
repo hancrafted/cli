@@ -18,7 +18,7 @@ The Maintainer approved this on 2026-12-08, in the refine Session for epic #160 
 3. **Runners are adapters.** promptfoo is the first runner and grader UI: its `exec:` provider calls an Agent adapter and its `javascript` assertions call Graders. A Phoenix Experiments runner (#166) plugs into the same core.
 4. **Phoenix observes, it does not run.** Traces go to a local Phoenix on loopback; each eval row links to its trace by run id.
 5. **Scoring.** Three runs per case per CLI; the core computes pass@3 and pass^3. Scored runs never use a cached response.
-6. **Tests.** Grader unit tests on recorded outputs (a passing and a failing one per check) and adapter contract tests with a fake CLI run in `npm run verify`. Runs against real CLIs are opt-in (`EVALS_LIVE=1`) and never in `verify`, `test:slow` or CI.
+6. **Tests.** Grader unit tests on recorded outputs (a passing and a failing one per check) run in `npm run verify`. Adapter contract tests with a fake CLI, and workspace tests, create real repositories on disk and start git, so they run in `npm run test:slow` (`*.slow.test.ts`), as ARCH-003 requires; amended 2026-12-09 by the Operator. Runs against real CLIs are opt-in (`EVALS_LIVE=1`) and never in `verify`, `test:slow` or CI.
 
 ## Considered options
 
