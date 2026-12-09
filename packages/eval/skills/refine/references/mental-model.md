@@ -18,6 +18,7 @@ Without a fresh profile, ask every question below. With one, ask C1 and any ques
 
 1. **C1 Workflow**: one option per entry under Workflows in the Template map. Always recommend one, also while recommendations are off: `➡️ **Recommendation: N.** <workflow>: <reason quoting the Source>`. Decide by what the Source asks for, using each entry's signals; its issue type is only a hint. When two fit, recommend one and say what tipped it. A fresh profile never answers it: it depends on the Source.
 2. **C2 Concerns**: "Which concerns do you own in this Session?" One or more options, one per key of `concerns:` in `workflow.yml`, in plain words (`product`: what users get and why; `engineering`: contracts, seams, architecture, NFRs; `verification`: how it is proven). The answer picks the Concern routing. Recommend only the stale profile's answer.
+   With a fresh profile, ask C2 again instead of listing it when: (a) the Source says the Refiner writes it up for, or on behalf of, someone who owns another concern: recommend that concern; or (b) the Source is a ticket already refined whose refinement note names the concern owned then: ask whether this Session updates that earlier refinement of that concern or the Refiner now owns another, and recommend from the note's open topics.
 3. **C3 AI familiarity**: new to agents, used chat assistants, used agents on real work.
 
 Infer the Session language from the Refiner's messages; do not ask it.
