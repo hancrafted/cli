@@ -125,6 +125,37 @@ describe('asksQuestions', () => {
   });
 });
 
+describe('a workflow question', () => {
+  it('is recognised by its options when the heading never says workflow (known-good: run 63fcca5c)', () => {
+    // ACT
+    const asks = asksQuestions(['workflow'])(recorded('asks-kind-of-work.md'));
+    const recommends = workflowRecommended(recorded('asks-kind-of-work.md'));
+
+    // ASSERT
+    expect(asks.pass).toBe(true);
+    expect(recommends.pass).toBe(true);
+  });
+
+  it('is not a first question about concerns with Product, Engineering and Verification options (known-bad)', () => {
+    // ACT
+    const result = asksQuestions(['workflow'])(recorded('concerns-first.md'));
+
+    // ASSERT
+    expect(result.pass).toBe(false);
+  });
+
+  it('needs at least two of the workflows named, not one', () => {
+    // ARRANGE
+    const output = '❓ **C1 · Pick one**\n\n1. Bug fixes.\n2. Product.\n';
+
+    // ACT
+    const result = asksQuestions(['workflow'])({ ...recorded('concerns-first.md'), output });
+
+    // ASSERT
+    expect(result.pass).toBe(false);
+  });
+});
+
 describe('workflowRecommended', () => {
   it('passes a workflow question that ends with a recommendation', () => {
     // ACT

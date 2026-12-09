@@ -30,5 +30,13 @@ export function parseQuestions(output: string): Question[] {
     .map(({ id, heading, lines }) => ({ id, heading, body: lines.join('\n').trim() }));
 }
 
+const WORKFLOW_NAMES = [/\bFeature\b/, /\bChange Request\b/, /\bBug\b/];
+
+/** A workflow question says so in its heading, or its options name at least two of the Template map's workflows. */
+const namesWorkflows = ({ body }: Question): boolean => WORKFLOW_NAMES.filter((name) => name.test(body)).length >= 2;
+
+const isAbout = (question: Question, topic: Topic): boolean =>
+  TOPICS[topic].test(question.heading) || (topic === 'workflow' && namesWorkflows(question));
+
 export const questionsAbout = (output: string, topic: Topic): Question[] =>
-  parseQuestions(output).filter((question) => TOPICS[topic].test(question.heading));
+  parseQuestions(output).filter((question) => isAbout(question, topic));
