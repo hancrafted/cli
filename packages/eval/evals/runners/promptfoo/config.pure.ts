@@ -14,7 +14,7 @@ export interface ConfigInput {
   readonly concurrency?: number;
   /** The name each resolved ref SHA was given, for the provider label. */
   readonly refNames?: Readonly<Record<string, string>>;
-  readonly tracing?: { readonly script: string; readonly phoenixUrl: string };
+  readonly tracing?: { readonly phoenixUrl: string };
 }
 
 interface ProviderEntry {
@@ -72,9 +72,7 @@ function providerFor(input: ConfigInput, cli: Cli, ref: string): ProviderEntry {
       ...(input.concurrency === undefined ? {} : { concurrency: input.concurrency }),
       repoRoot: input.repoRoot,
       evalsRoot: input.evalsRoot,
-      ...(input.tracing === undefined
-        ? {}
-        : { tracingScript: input.tracing.script, phoenixUrl: input.tracing.phoenixUrl }),
+      ...(input.tracing === undefined ? {} : { phoenixUrl: input.tracing.phoenixUrl }),
     },
   };
 }

@@ -30,7 +30,6 @@ const judgeArgs = (prompt: string, model: string | undefined): string[] => [
 const judgeEnvironment = (): NodeJS.ProcessEnv => ({
   ...withoutGitVariables(process.env),
   CLAUDECODE: undefined,
-  EVAL_RUN_ATTRIBUTES: undefined,
 });
 
 async function runJudge(prompt: string, folder: string, options: JudgeAskOptions): Promise<string> {

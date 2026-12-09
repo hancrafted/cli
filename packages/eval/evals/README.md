@@ -36,7 +36,7 @@ evals/
   agents/      one adapter per CLI: claude.ts, copilot.ts, over a shared cli-agent.ts
   runners/     promptfoo/: the adapter that turns the core into a promptfoo eval
   fixtures/    fake-cli/: a fake CLI and a demo suite for the contract tests
-  tracing/     local Phoenix and the Arize hooks
+  tracing/     local Phoenix; the CLIs export their own traces
   <skill>/<suite>/   suites (below)
 ```
 

@@ -14,7 +14,6 @@ export interface ProviderConfig {
   readonly concurrency?: number;
   readonly repoRoot: string;
   readonly evalsRoot: string;
-  readonly tracingScript?: string;
   readonly phoenixUrl?: string;
   readonly model?: string;
 }
@@ -70,7 +69,7 @@ export async function runProvider(target: string, config: ProviderConfig): Promi
   if (isExcluded(testCase, config.cli)) return skippedReport(target, testCase, config);
   const agent = agentFor(config.cli, {
     repoRoot: config.repoRoot,
-    tracingScript: config.tracingScript,
+    phoenixUrl: config.phoenixUrl,
     model: config.model,
   });
   const phoenixUrl = config.phoenixUrl;

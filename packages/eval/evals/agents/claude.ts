@@ -1,7 +1,7 @@
 import type { Agent } from '../core/types.ts';
 import { parseClaudeStream } from './claude-stream.pure.ts';
 import { createCliAgent, type AgentOptions, type CliSpec } from './cli-agent.ts';
-import { claudeTraceArgs } from './tracing.ts';
+import { claudeTraceEnvironment } from './trace-environment.pure.ts';
 
 const READ_ONLY_GIT = ['status', 'diff', 'log', 'show', 'rev-parse', 'check-ignore', 'ls-files', 'mv'];
 const DENIED_COMMANDS = ['git push', 'git config', 'git remote', 'git -C', 'git --git-dir', 'git --work-tree'];
@@ -50,7 +50,7 @@ export const claudeSpec: CliSpec = {
     ...(model === undefined ? [] : ['--model', model]),
   ],
   parse: parseClaudeStream,
-  traceArgs: claudeTraceArgs,
+  traceEnvironment: claudeTraceEnvironment,
 };
 
 export const claudeAgent = (options: AgentOptions): Agent => createCliAgent(claudeSpec, options);

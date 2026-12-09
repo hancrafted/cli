@@ -37,7 +37,7 @@ const noSession = { data: { getProjectSessionById: null } };
 
 describe('findTraceUrl', () => {
   describe('success cases', () => {
-    it('links the first trace of the session by project id and trace id', async () => {
+    it('links a trace of the session by project id and trace id', async () => {
       // ARRANGE
       const { url } = await phoenix([sessionReply]);
 
@@ -46,6 +46,28 @@ describe('findTraceUrl', () => {
 
       // ASSERT
       expect(link).toBe(`${url}/projects/UHJvamVjdDoz/traces/abc123`);
+    });
+
+    it('links the session trace with the most spans, not a short startup trace the CLI sends first', async () => {
+      // ARRANGE
+      const twoTraces = {
+        data: {
+          getProjectSessionById: {
+            project: { id: 'UHJvamVjdDoz' },
+            traces: {
+              edges: [{ node: { traceId: 'startup', numSpans: 1 } }, { node: { traceId: 'agent', numSpans: 3 } }],
+            },
+          },
+        },
+      };
+      const { url } = await phoenix([twoTraces]);
+      const expected = `${url}/projects/UHJvamVjdDoz/traces/agent`;
+
+      // ACT
+      const link = await findTraceUrl('run-1', { phoenixUrl: url, attempts: 1, delayMilliseconds: 0 });
+
+      // ASSERT
+      expect(link).toBe(expected);
     });
 
     it('asks Phoenix for the run id as the session id', async () => {

@@ -140,17 +140,31 @@ describe('agent adapters against a fake CLI', () => {
       expect(evidence.toolCalls).toEqual([{ name: 'Agent', input: { model: 'haiku' } }]);
     });
 
-    it('stamps the run id on the session and on the trace attributes', async () => {
+    it('stamps the run id on the session and, with Phoenix configured, on the trace resource attributes', async () => {
       // ARRANGE
       const log = logPath();
-      const { agent, first, env } = setup('claude', log);
+      const { agent, first, env } = setup('claude', log, { phoenixUrl: 'http://127.0.0.1:6006' });
+      const expected = ['run-42', 'openinference.project.name=claude-code,eval.cli=claude,eval.run_id=run-42'];
 
       // ACT
       await withEnv(env, () => agent.run({ skill: 'refine', testCase: caseOf(), ref: first, runId: 'run-42' }));
       const [, session, attributes] = calls(log)[0];
 
       // ASSERT
-      expect([session, attributes]).toEqual(['run-42', 'eval.run_id=run-42']);
+      expect([session, attributes]).toEqual(expected);
+    });
+
+    it('exports no telemetry when no Phoenix is configured', async () => {
+      // ARRANGE
+      const log = logPath();
+      const { agent, first, env } = setup('copilot', log);
+
+      // ACT
+      await withEnv(env, () => agent.run({ skill: 'refine', testCase: caseOf(), ref: first, runId: 'run-42' }));
+      const [, , attributes] = calls(log)[0];
+
+      // ASSERT
+      expect(attributes).toBe('');
     });
   });
 
@@ -305,23 +319,6 @@ describe('agent adapters against a fake CLI', () => {
       await withEnv(
         { ...env, FAKE_CLI_GIT_ENV_LOG: gitLog, GIT_DIR: '/somewhere/else/.git', GIT_WORK_TREE: '/x' },
         () => agent.run({ skill: 'refine', testCase: caseOf(), ref: first, runId: 'r1' }),
-      );
-
-      // ASSERT
-      expect(readFileSync(gitLog, 'utf8')).toBe('');
-    });
-
-    it('gives the tracing script no GIT_ variables', async () => {
-      // ARRANGE
-      const log = logPath();
-      const gitLog = logPath();
-      const script = path.join(scratch, 'tracing-probe.sh');
-      writeFileSync(script, `#!/usr/bin/env bash\nenv | grep '^GIT_' >>"${gitLog}" || true\necho '{}'\n`);
-      const { agent, first, env } = setup('claude', log, { tracingScript: script });
-
-      // ACT
-      await withEnv({ ...env, GIT_DIR: '/somewhere/else/.git' }, () =>
-        agent.run({ skill: 'refine', testCase: caseOf(), ref: first, runId: 'r1' }),
       );
 
       // ASSERT

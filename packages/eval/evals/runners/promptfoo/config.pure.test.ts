@@ -104,21 +104,18 @@ describe('buildConfig', () => {
   });
 
   describe('edge cases', () => {
-    it('forwards the tracing script and Phoenix URL only when tracing is on', () => {
+    it('forwards the Phoenix URL only when tracing is on', () => {
       // ACT
       const traced = buildConfig({
         ...base,
         planned: [plan('claude', 'old')],
-        tracing: { script: '/repo/evals/tracing/tracing.sh', phoenixUrl: 'http://127.0.0.1:6006' },
+        tracing: { phoenixUrl: 'http://127.0.0.1:6006' },
       });
       const plain = buildConfig({ ...base, planned: [plan('claude', 'old')] });
 
       // ASSERT
-      expect(traced.providers[0].config).toMatchObject({
-        tracingScript: '/repo/evals/tracing/tracing.sh',
-        phoenixUrl: 'http://127.0.0.1:6006',
-      });
-      expect(plain.providers[0].config).not.toHaveProperty('tracingScript');
+      expect(traced.providers[0].config).toMatchObject({ phoenixUrl: 'http://127.0.0.1:6006' });
+      expect(plain.providers[0].config).not.toHaveProperty('phoenixUrl');
     });
   });
 });
