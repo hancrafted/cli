@@ -27,7 +27,7 @@ describe('npm run evals -- fake-cli', () => {
     expect(run.status, run.stdout + run.stderr).toBe(0);
     const [folder] = created();
     expect(folder).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z-[0-9a-f]{8}$/);
-    const saved = JSON.parse(readFileSync(path.join(results, folder ?? '', 'results.json'), 'utf8'));
+    const saved = JSON.parse(readFileSync(path.join(results, folder ?? '', 'promptfoo.json'), 'utf8'));
     expect(saved.results.stats).toMatchObject({ successes: 1, failures: 0, errors: 0 });
   });
 
@@ -54,7 +54,7 @@ describe('npm run evals -- fake-cli', () => {
 
     // ASSERT
     const folder = created().at(-1) ?? '';
-    const saved = JSON.parse(readFileSync(path.join(results, folder, 'results.json'), 'utf8'));
+    const saved = JSON.parse(readFileSync(path.join(results, folder, 'promptfoo.json'), 'utf8'));
     expect(saved.results.stats).toMatchObject({ successes: 0, errors: 1 });
     expect(JSON.stringify(saved.results.results)).toContain('run failed: exit 1');
     expect(run.status, run.stdout + run.stderr).not.toBe(0);

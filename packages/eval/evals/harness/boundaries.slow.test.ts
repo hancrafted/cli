@@ -66,6 +66,8 @@ describe('evals boundaries', () => {
         'evals/harness/phoenix/export.ts': 'export {};\n',
       },
     ],
+    ['evals-harness-core-imports-no-adapter', { 'evals/harness/report/probe.ts': "import '../adapters/claude.ts';\n" }],
+    ['evals-harness-core-imports-no-adapter', { 'evals/harness/report/probe.ts': `import '${PACKAGE}';\n` }],
     ['evals-no-cross-skill', { 'evals/skills/a/probe.ts': "import '../b/grader.ts';\n" }],
   ] as [string, Files][])('fails naming %s when a probe import breaks it', (rule, probe) => {
     const { status, output } = cruise(probe);

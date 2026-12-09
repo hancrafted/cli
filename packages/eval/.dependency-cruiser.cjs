@@ -41,9 +41,14 @@ module.exports = {
       name: 'evals-harness-core-imports-no-adapter',
       severity: 'error',
       comment:
-        'evals-harness-core-imports-no-adapter: the harness core (evals/harness/*.ts) depends on ports; Claude, Copilot, promptfoo and Phoenix live in adapters/, promptfoo/ and phoenix/.',
-      from: { path: '^evals/harness/[^/]+\\.ts$' },
-      to: { path: ['^evals/harness/(adapters|promptfoo|phoenix)/', '(^|/)node_modules/(promptfoo|@arizeai)(/|$)'] },
+        'evals-harness-core-imports-no-adapter: everything under evals/harness/ except adapters/, promptfoo/ and phoenix/ is core and depends on ports; Claude, Copilot, promptfoo and Phoenix live in those three folders.',
+      from: { path: '^evals/harness/', pathNot: '^evals/harness/(adapters|promptfoo|phoenix)/' },
+      to: {
+        path: [
+          '^evals/harness/(adapters|promptfoo|phoenix)/',
+          '(^|/)node_modules/(promptfoo|@arizeai|@anthropic-ai|@github/copilot[^/]*)(/|$)',
+        ],
+      },
     },
     {
       name: 'evals-no-cross-skill',

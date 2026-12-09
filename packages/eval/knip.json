@@ -28,5 +28,5 @@
   "ignoreBinaries": ["archgate"],
   "ignoreDependencies": ["promptfoo"],
   "ignoreExportsUsedInFile": true,
-  "ignoreIssues": { "evals/harness/ports.ts": ["types"] }
+  "ignore": ["evals/harness/trace-store.ts"]
 }

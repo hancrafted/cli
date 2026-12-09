@@ -42,7 +42,7 @@ export function runFailure({ timedOut, exitCode, output }: AgentResult): string 
 
 /** A case's `vars.fixture` names a folder under the skill's `fixtures/`; it cannot leave that folder. */
 export function fixtureFolder(skillFolder: string, name: string): string {
-  const folder = path.join(skillFolder, 'fixtures');
+  const folder = path.resolve(skillFolder, 'fixtures');
   const resolved = path.resolve(folder, name);
   if (name === '' || path.isAbsolute(name) || !resolved.startsWith(`${folder}${path.sep}`)) {
     throw new Error(`fixture "${name}" must name a folder under ${folder}`);

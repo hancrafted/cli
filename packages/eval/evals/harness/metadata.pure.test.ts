@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fixtureFolder, runFailure, runMetadata } from './metadata.pure.ts';
 
@@ -34,6 +35,12 @@ describe('fixtureFolder', () => {
     expect(fixtureFolder('/repo/evals/skills/refine', 'saved-profile-expired')).toBe(
       '/repo/evals/skills/refine/fixtures/saved-profile-expired',
     );
+  });
+
+  it('resolves a relative skill folder, so EVALS_SKILL_DIR need not be absolute', () => {
+    const folder = fixtureFolder('evals/skills/refine', 'saved-profile-expired');
+
+    expect(folder).toBe(path.resolve('evals/skills/refine/fixtures/saved-profile-expired'));
   });
 
   it.each(['../secrets', 'a/../../b', '/etc', ''])('refuses %j, which leaves fixtures/', (name) => {
