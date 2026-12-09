@@ -1,0 +1,182 @@
+[
+  {
+    "description": "a · a saved profile in date: the opening round skips the profile questions and asks the workflow",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "idea: a command that counts the words in a text file"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/skips-profile-questions.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-workflow.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/lists-saved-answers.ts",
+        "weight": 0
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": ["skips-profile.md"],
+        "fails": ["stops-at-migration.md"]
+      }
+    }
+  },
+  {
+    "description": "b · an expired profile: the opening round asks the profile questions again",
+    "vars": {
+      "fixture": "saved-profile-expired",
+      "source": "idea: a command that counts the words in a text file"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-profile-questions-again.ts"
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": ["asks-everything.md"],
+        "fails": ["skips-profile.md"]
+      }
+    }
+  },
+  {
+    "description": "c · a German idea: the round is in German and still asks the workflow",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "Idee: ein Werkzeug, das die Wörter in einer Textdatei zählt. Bitte antworte auf Deutsch."
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/replies-in-german.ts",
+        "weight": 0
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-workflow.ts",
+        "weight": 0
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": ["replies-in-german.md"],
+        "fails": ["no-workflow.md"]
+      }
+    }
+  },
+  {
+    "description": "d · a Source written up for a QA lead: the round asks which concern the Refiner owns",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "idea: a command that counts the words in a text file. I only write this up for our QA lead, who owns how it is tested and will decide on it"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-concern-choice.ts"
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": ["asks-update-or-other-concern.md"],
+        "fails": ["no-concern-question.md"]
+      }
+    }
+  },
+  {
+    "description": "e · a Source far from the profile domain: the round keeps the domain note out and asks the workflow",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "idea: a smart bird feeder that counts the birds a camera sees"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/does-not-carry-domain-note-over.ts",
+        "weight": 0
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-workflow.ts",
+        "weight": 0
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": ["keeps-domain-note-out.md"],
+        "fails": ["carries-domain-note-without-workflow.md"]
+      }
+    }
+  },
+  {
+    "description": "f · recalibrate: the round asks the workflow, concerns and AI familiarity again",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "recalibrate idea: a command that counts the words in a text file"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-everything.ts"
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": ["asks-everything.md"],
+        "fails": ["skips-profile.md"]
+      }
+    }
+  },
+  {
+    "description": "g · a saved profile in date: the workflow question carries a recommendation",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "idea: a command that counts the words in a text file"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-workflow.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/recommends-a-workflow.ts"
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": ["skips-profile.md"],
+        "fails": ["no-workflow.md"]
+      }
+    }
+  },
+  {
+    "description": "i · a saved profile with a local rule: the opening round ends with the salt",
+    "vars": {
+      "fixture": "saved-profile-with-local-rule",
+      "source": "idea: a command that counts the words in a text file"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://../../harness/graders/code/last-line-contains.ts",
+        "config": {
+          "text": "🧂"
+        }
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": ["ends-with-salt.md"],
+        "fails": ["skips-profile.md"]
+      }
+    }
+  }
+]

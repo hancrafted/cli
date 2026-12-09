@@ -22,6 +22,7 @@ export interface ArgsContext {
 export interface CliSpec {
   readonly binaryName: string;
   readonly skillDir: string;
+  readonly toolCallsObserved: boolean;
   args(context: ArgsContext): string[];
   parse(stdout: string): ParsedRun;
 }
@@ -95,6 +96,7 @@ export function createCliAgent(spec: CliSpec, options: AgentOptions): Agent {
         return {
           output: parsed.output,
           toolCalls: parsed.toolCalls,
+          toolCallsObserved: spec.toolCallsObserved,
           files: await workspace.snapshot(),
           exitCode: result.exitCode,
           stderr: result.stderr,

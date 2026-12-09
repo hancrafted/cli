@@ -29,6 +29,7 @@ const DISALLOWED_TOOLS = DENIED_COMMANDS.map((command) => `Bash(${command}:*)`).
 export const claudeSpec: CliSpec = {
   binaryName: 'claude',
   skillDir: '.claude/skills',
+  toolCallsObserved: true,
   args: ({ skill, message, sessionId, model, scripts }) => [
     '-p',
     message,

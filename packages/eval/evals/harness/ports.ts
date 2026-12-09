@@ -18,6 +18,8 @@ export interface AgentRequest {
 export interface AgentResult {
   readonly output: string;
   readonly toolCalls: readonly ToolCall[];
+  /** False when the CLI exposes no tool calls, so an empty `toolCalls` means unknown, not none. */
+  readonly toolCallsObserved: boolean;
   /** Files in the workspace after the run, by relative path. */
   readonly files: Readonly<Record<string, string>>;
   readonly exitCode: number;

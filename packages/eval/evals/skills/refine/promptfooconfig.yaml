@@ -1,0 +1,20 @@
+description: refine calibration, the opening round of a Session
+providers:
+  - id: file://../../harness/promptfoo/provider.ts
+    label: claude
+    config:
+      agent: claude
+      skill: refine
+  - id: file://../../harness/promptfoo/provider.ts
+    label: copilot
+    config:
+      agent: copilot
+      skill: refine
+prompts:
+  - '{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.'
+defaultTest:
+  vars:
+    command: /refine
+evaluateOptions:
+  repeat: 3
+tests: file://cases/*.json
