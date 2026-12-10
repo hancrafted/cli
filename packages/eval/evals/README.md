@@ -1,6 +1,6 @@
 # Evals
 
-Headless evals of skills on plain [promptfoo](https://www.promptfoo.dev/docs/intro): one folder per skill under `evals/skills/`, one shared harness under `evals/harness/`. Design: [decision record 0004](../docs/decision-records/0004-evals-one-folder-per-skill-on-plain-promptfoo.md).
+Headless evals of skills on plain [promptfoo](https://www.promptfoo.dev/docs/intro): one folder per skill under `evals/skills/`, one shared harness under `evals/harness/`. Design: [decision record 0003](../docs/decision-records/0003-evals-one-folder-per-skill-on-plain-promptfoo.md).
 
 Words: a **case** is one test object (a message, a fixture, graders); a **fixture** is the folder a run starts from; a **grader** scores one output; a **labeled output** is an output with a known verdict; a **run** is one `npm run evals` call.
 
