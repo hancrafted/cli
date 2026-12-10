@@ -34,7 +34,7 @@ status: accepted
 {1-3 sentences: context, decision, why.}
 ```
 
-`status` is `proposed | accepted | deprecated | superseded by <path>`. Numbers repeat per folder, so cite a Decision record by its path from the repo root, `docs/decision-records/drive/0004-drive-is-distributed-from-the-skills-repo.md`, never by its number alone. In a code comment that is the `decision:` pointer of GEN-006.
+`status` is `proposed | accepted | deprecated`. A record that replaces another takes its number and path: fold what still holds into it, delete the old record, and update every link; no record is kept as superseded. Numbers repeat per folder, so cite a Decision record by its path from the repo root, `docs/decision-records/drive/0004-drive-is-distributed-from-the-skills-repo.md`, never by its number alone. In a code comment that is the `decision:` pointer of GEN-006.
 
 ## Before exploring, read
 
