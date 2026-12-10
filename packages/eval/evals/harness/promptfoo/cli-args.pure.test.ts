@@ -32,6 +32,10 @@ describe('parseArgs', () => {
     expect(() => parseArgs(argv)).toThrow(/usage/);
   });
 
+  it.each([[['--ref', 'a', '--ref', 'b']], [['--ref=a', '--ref', 'b']]])('refuses a second --ref in %j', (others) => {
+    expect(() => parseArgs(['refine', ...others])).toThrow('--ref takes one ref; run twice to compare refs');
+  });
+
   it('refuses --ref without a value', () => {
     expect(() => parseArgs(['refine', '--ref'])).toThrow(/--ref/);
   });

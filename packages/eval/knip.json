@@ -7,9 +7,8 @@
     "skills/drive/scripts/harness/claude/adapter.ts",
     "skills/*/evals/*.ts",
     "evals/harness/promptfoo/provider.ts",
-    "evals/harness/phoenix/export.ts",
     "evals/skills/*/graders/*/*.ts",
-    "evals/harness/strip-git-env.setup.ts"
+    "!evals/skills/*/graders/*/*.pure.ts"
   ],
   "project": [
     "*.ts",
@@ -23,6 +22,5 @@
     ".archgate/**/*.ts"
   ],
   "ignoreBinaries": ["archgate"],
-  "ignoreDependencies": ["promptfoo"],
   "ignoreExportsUsedInFile": true
 }

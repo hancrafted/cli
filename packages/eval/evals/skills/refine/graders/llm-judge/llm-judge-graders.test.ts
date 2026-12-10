@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { proofOutputs, type Proof } from '../../../../harness/proof.pure.ts';
 
 const graders = import.meta.dirname;
 const skill = path.join(graders, '../..');
@@ -10,7 +11,7 @@ interface Case {
   readonly description: string;
   readonly vars?: { readonly rubric?: string };
   readonly assert?: readonly { readonly type: string; readonly value?: unknown }[];
-  readonly metadata?: { readonly proof?: { passes: string[]; fails: string[] } };
+  readonly metadata?: { readonly proof?: Proof };
 }
 
 const rubrics = readdirSync(graders).filter((name) => name.endsWith('.md'));
@@ -46,7 +47,9 @@ describe('refine LLM-judge graders (AC-5, llm-judge)', () => {
       // ACT
       const wrong = cases.flatMap(({ description, metadata }) => {
         const { passes = [], fails = [] } = metadata?.proof ?? {};
-        const missing = [...passes, ...fails].filter((name) => !existsSync(path.join(skill, 'labeled-outputs', name)));
+        const missing = proofOutputs({ passes, fails }).filter(
+          (name) => !existsSync(path.join(skill, 'labeled-outputs', name)),
+        );
         return [
           ...(passes.length > 0 && fails.length > 0 ? [] : [`${description}: needs passes and fails`]),
           ...missing.map((name) => `${description}: no labeled output ${name}`),

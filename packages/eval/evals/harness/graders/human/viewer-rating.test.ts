@@ -17,8 +17,9 @@ describe('the shared human grader contract (AC-5, human)', () => {
       const text = read();
 
       // ASSERT
-      expect(text).toContain('promptfoo view');
-      expect(text).toContain('PROMPTFOO_CONFIG_DIR=evals/.promptfoo/db');
+      expect(text).toContain('npm run evals:view');
+      expect(text).toContain('PROMPTFOO_CONFIG_DIR');
+      expect(text).toContain('evals/.promptfoo/db');
     });
 
     it('names the three things a rating holds and where it lands', () => {
@@ -37,6 +38,7 @@ describe('the shared human grader contract (AC-5, human)', () => {
 
       // ASSERT
       expect(text).not.toMatch(/edit results\.json/i);
+      expect(text).not.toContain('results.json');
     });
   });
 });

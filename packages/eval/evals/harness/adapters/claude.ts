@@ -59,6 +59,7 @@ export const claudeSpec: CliSpec = {
     DISALLOWED_TOOLS,
     '--setting-sources',
     'project,local',
+    // tech-debt: https://github.com/hancrafted/skills/issues/193
     '--settings',
     SESSION_START_DELAY,
     ...(model === undefined ? [] : ['--model', model]),

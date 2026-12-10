@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { aimedGraders, failsFor, type Proof } from '../harness/proof.pure.ts';
 
 const skillsFolder = import.meta.dirname;
 const sharedGraders = path.join(skillsFolder, '../harness/graders');
@@ -15,14 +16,9 @@ interface Assertion {
   readonly config?: unknown;
 }
 
-interface Proof {
-  readonly passes: readonly string[];
-  readonly fails: readonly string[];
-}
-
 interface TestCase {
   readonly description?: string;
-  readonly vars?: { readonly fixture?: string };
+  readonly vars?: { readonly fixture?: string; readonly rubric?: string };
   readonly assert?: readonly Assertion[];
   readonly metadata?: { readonly proof?: Proof };
 }
@@ -72,6 +68,15 @@ const unresolvedGraders = (skill: string, testCase: TestCase): string[] =>
     .filter(({ file }) => !resolvesInside(skill, file))
     .map(({ assertion }) => `${skill}: ${testCase.description} grader ${String(assertion.value)}`);
 
+const unresolvedRubric = (skill: string, testCase: TestCase): string[] => {
+  const rubric = testCase.vars?.rubric;
+  if (rubric === undefined) return [];
+  const file = path.resolve(skillFolder(skill), rubric.replace(FILE_PREFIX, ''));
+  return rubric.startsWith(FILE_PREFIX) && resolvesInside(skill, file)
+    ? []
+    : [`${skill}: ${testCase.description} rubric ${rubric}`];
+};
+
 const namesOf = (skill: string) => {
   const folder = skillFolder(skill);
   const fixtures = entries(path.join(folder, 'fixtures')).map((name) => ({ kind: 'fixture', name }));
@@ -102,30 +107,59 @@ const loadGrader = async (file: string): Promise<CodeGrader> =>
 const labeledOutput = (skill: string, name: string): string =>
   readFileSync(path.join(skillFolder(skill), 'labeled-outputs', name), 'utf8');
 
+const codeGraders = (skill: string, testCase: TestCase) =>
+  fileGraders(skill, testCase).filter(({ assertion }) => assertion.type === 'javascript');
+
+/** A grader with no labeled output to run it on needs a unit test beside it: `<grader>.ts` has `<grader>.test.ts`. */
+const missingUnitTest = (skill: string, testCase: TestCase, proof: Proof): string[] =>
+  proof.passes.length + proof.fails.length > 0
+    ? []
+    : codeGraders(skill, testCase)
+        .map(({ file }) => file.replace(/\.ts$/, '.test.ts'))
+        .filter((test) => !existsSync(test))
+        .map((test) => `${testCase.description}: empty proof, and no ${path.basename(test)} beside the grader`);
+
+/** An aimed `fails` entry names a grader the case uses, as written in `assert` or `vars.rubric`. */
+const strayEntries = (testCase: TestCase, proof: Proof): string[] => {
+  const used = [...(testCase.assert ?? []).map(({ value }) => value), testCase.vars?.rubric];
+  return aimedGraders(proof)
+    .filter((grader) => !used.includes(grader))
+    .map((grader) => `${testCase.description}: a fails entry names ${grader}, which the case does not use`);
+};
+
+const graderVerdicts = async (
+  skill: string,
+  testCase: TestCase,
+  grader: { assertion: Assertion; file: string; proof: Proof },
+): Promise<{ wrong: string[]; proven: number }> => {
+  const { assertion, file, proof } = grader;
+  const grade = await loadGrader(file);
+  const expectations = [
+    ...proof.passes.map((name) => [name, true] as const),
+    ...failsFor(proof, String(assertion.value)).map((name) => [name, false] as const),
+  ];
+  const wrong = expectations
+    .filter(([name, expected]) => grade(labeledOutput(skill, name), { config: assertion.config }).pass !== expected)
+    .map(([name, expected]) => `${testCase.description}: ${path.basename(file)} on ${name} should be ${expected}`);
+  return { wrong, proven: expectations.length };
+};
+
 const proofFailures = async (skill: string, testCase: TestCase): Promise<{ wrong: string[]; proven: number }> => {
-  const wrong: string[] = [];
-  let proven = 0;
+  const graders = codeGraders(skill, testCase);
   const { proof } = testCase.metadata ?? {};
-  for (const { assertion, file } of fileGraders(skill, testCase).filter(
-    ({ assertion }) => assertion.type === 'javascript',
-  )) {
-    if (proof === undefined) {
-      wrong.push(`${skill}: ${testCase.description} has a code grader and no metadata.proof`);
-      continue;
-    }
-    const grade = await loadGrader(file);
-    const expectations = [
-      ...proof.passes.map((name) => [name, true] as const),
-      ...proof.fails.map((name) => [name, false] as const),
-    ];
-    for (const [name, expected] of expectations) {
-      proven += 1;
-      const { pass } = grade(labeledOutput(skill, name), { config: assertion.config });
-      if (pass !== expected)
-        wrong.push(`${testCase.description}: ${path.basename(file)} on ${name} should be ${expected}`);
-    }
+  if (proof === undefined) {
+    const wrong = graders.map(() => `${skill}: ${testCase.description} has a code grader and no metadata.proof`);
+    return { wrong, proven: 0 };
   }
-  return { wrong, proven };
+  const outcomes = await Promise.all(graders.map((grader) => graderVerdicts(skill, testCase, { ...grader, proof })));
+  return {
+    wrong: [
+      ...missingUnitTest(skill, testCase, proof),
+      ...strayEntries(testCase, proof),
+      ...outcomes.flatMap(({ wrong }) => wrong),
+    ],
+    proven: outcomes.reduce((total, { proven }) => total + proven, 0),
+  };
 };
 
 const skillsWithProofs = skills.filter((skill) =>
@@ -139,12 +173,13 @@ describe('every skill folder under evals/skills', () => {
       expect(skills).toContain('refine');
     });
 
-    it('resolves each case fixture and each file:// grader inside the skill folder or the shared graders (AC-1)', () => {
+    it('resolves each case fixture and each file:// grader and vars.rubric inside the skill folder or the shared graders (AC-1)', () => {
       // ACT
       const unresolved = skills.flatMap((skill) =>
         casesOf(skill).flatMap((testCase) => [
           ...unresolvedFixture(skill, testCase),
           ...unresolvedGraders(skill, testCase),
+          ...unresolvedRubric(skill, testCase),
         ]),
       );
 
@@ -201,6 +236,109 @@ describe('every skill folder under evals/skills', () => {
       // ASSERT
       expect(wrong).toHaveLength(contradicted.length);
       contradicted.forEach((label, index) => expect(wrong[index]).toContain(label));
+    });
+
+    it('holds a fails entry aimed at one grader to that grader only, and leaves the case other graders unchecked on it', async () => {
+      // ARRANGE: workflow-without-recommendation.md fails recommends-a-workflow and passes asks-workflow
+      const aimed: TestCase = {
+        description: 'aimed',
+        assert: [
+          { type: 'javascript', value: 'file://graders/code/asks-workflow.ts' },
+          { type: 'javascript', value: 'file://graders/code/recommends-a-workflow.ts' },
+        ],
+        metadata: {
+          proof: {
+            passes: ['skips-profile.md'],
+            fails: [
+              { output: 'workflow-without-recommendation.md', grader: 'file://graders/code/recommends-a-workflow.ts' },
+            ],
+          },
+        },
+      };
+
+      // ACT
+      const { wrong } = await proofFailures('refine', aimed);
+
+      // ASSERT
+      expect(wrong).toEqual([]);
+    });
+
+    it('flags an aimed fails entry that its grader passes', async () => {
+      // ARRANGE
+      const aimedAtTheWrongOne: TestCase = {
+        description: 'aimed wrong',
+        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow.ts' }],
+        metadata: {
+          proof: {
+            passes: [],
+            fails: [{ output: 'workflow-without-recommendation.md', grader: 'file://graders/code/asks-workflow.ts' }],
+          },
+        },
+      };
+
+      // ACT
+      const { wrong } = await proofFailures('refine', aimedAtTheWrongOne);
+
+      // ASSERT
+      expect(wrong).toEqual([expect.stringContaining('asks-workflow.ts on workflow-without-recommendation.md')]);
+    });
+
+    it('flags an aimed fails entry whose grader the case does not use', async () => {
+      // ARRANGE
+      const stray: TestCase = {
+        description: 'stray',
+        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow.ts' }],
+        metadata: {
+          proof: { passes: [], fails: [{ output: 'no-workflow.md', grader: 'file://graders/code/other.ts' }] },
+        },
+      };
+
+      // ACT
+      const { wrong } = await proofFailures('refine', stray);
+
+      // ASSERT
+      expect(wrong).toEqual([expect.stringContaining('file://graders/code/other.ts')]);
+    });
+
+    it('flags an empty proof whose code grader has no unit test beside it', async () => {
+      // ARRANGE: asks-workflow.ts has no asks-workflow.test.ts
+      const untested: TestCase = {
+        description: 'untested',
+        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow.ts' }],
+        metadata: { proof: { passes: [], fails: [] } },
+      };
+
+      // ACT
+      const { wrong } = await proofFailures('refine', untested);
+
+      // ASSERT
+      expect(wrong).toEqual([expect.stringContaining('no asks-workflow.test.ts')]);
+    });
+
+    it('accepts an empty proof whose code grader has a unit test beside it', async () => {
+      // ARRANGE
+      const tested: TestCase = {
+        description: 'tested',
+        assert: [{ type: 'javascript', value: 'file://graders/code/workflow-dispatch-names-model.ts' }],
+        metadata: { proof: { passes: [], fails: [] } },
+      };
+
+      // ACT
+      const { wrong } = await proofFailures('refine', tested);
+
+      // ASSERT
+      expect(wrong).toEqual([]);
+    });
+
+    it('flags a vars.rubric that names no file', () => {
+      // ARRANGE
+      const lost: TestCase = { description: 'lost', vars: { rubric: 'file://graders/llm-judge/nothing.md' } };
+
+      // ACT
+      const unresolved = unresolvedRubric('refine', lost);
+
+      // ASSERT
+      expect(unresolved).toEqual([expect.stringContaining('nothing.md')]);
     });
 
     it('flags a case with a code grader and no proof', async () => {

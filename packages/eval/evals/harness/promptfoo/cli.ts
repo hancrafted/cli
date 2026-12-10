@@ -1,8 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { lastRunName } from '../regrade/replay.pure.ts';
+import { passReport, reportMarkdown } from '../report.pure.ts';
 import { fileTraceStore } from '../traces/file-trace-store.ts';
 import { parseArgs, resultsFolder } from './cli-args.pure.ts';
 import { spansFromOutput } from './spans.pure.ts';
@@ -38,6 +39,15 @@ async function storeTraces(skillFolder: string, results: string, runId: string):
   const spans = spansFromOutput(JSON.parse(readFileSync(output, 'utf8')));
   await fileTraceStore(path.join(skillFolder, 'results')).store(runId, spans);
   console.log(`${spans.length} spans in ${path.join(path.relative(process.cwd(), results), 'traces.json')}`);
+}
+
+/** pass@3 / pass^3 per case, printed and written beside the results as `report.md`. */
+function storeReport(results: string): void {
+  const output = path.join(results, 'promptfoo.json');
+  if (!existsSync(output)) return;
+  const markdown = reportMarkdown(passReport(JSON.parse(readFileSync(output, 'utf8'))));
+  writeFileSync(path.join(results, 'report.md'), markdown);
+  console.log(`\n${markdown}report in ${path.join(path.relative(process.cwd(), results), 'report.md')}`);
 }
 
 /** The last run's `promptfoo.json`, the outputs a re-grade scores again. */
@@ -84,6 +94,7 @@ async function main(): Promise<number> {
     stdio: 'inherit',
     env: runEnvironment({ repoRoot, skillFolder, regradeFrom }, sha, runId),
   });
+  storeReport(results);
   await storeTraces(skillFolder, results, runId);
   return run.status ?? 1;
 }

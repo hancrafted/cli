@@ -39,7 +39,11 @@ describe('npm run evals -- fake-cli', () => {
     const [folder] = created();
     expect(folder).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z-[0-9a-f]{8}$/);
     const saved = JSON.parse(readFileSync(path.join(results, folder ?? '', 'promptfoo.json'), 'utf8'));
-    expect(saved.results.stats).toMatchObject({ successes: 1, failures: 0, errors: 0 });
+    expect(saved.results.stats).toMatchObject({ successes: 2, failures: 0, errors: 0 });
+    const report = readFileSync(path.join(results, folder ?? '', 'report.md'), 'utf8');
+    expect(report).toContain('| fake | note-seen');
+    expect(report).toContain('pass@1 yes | pass^1 yes');
+    expect(run.stdout).toContain('# Pass report');
   });
 
   it('stores each row trace in traces.json, matched by traceId, with the CLI spans under the provider span and tagged with the run id', () => {
@@ -103,7 +107,7 @@ describe('npm run evals -- fake-cli', () => {
     // ASSERT
     const folder = created().at(-1) ?? '';
     const saved = JSON.parse(readFileSync(path.join(results, folder, 'promptfoo.json'), 'utf8'));
-    expect(saved.results.stats).toMatchObject({ successes: 0, errors: 1 });
+    expect(saved.results.stats).toMatchObject({ successes: 0, errors: 2 });
     expect(JSON.stringify(saved.results.results)).toContain('run failed: exit 1');
     expect(run.status, run.stdout + run.stderr).not.toBe(0);
   });
@@ -134,6 +138,10 @@ beforeAll(() => {
     recursive: true,
     filter: (source) => !source.includes(`${path.sep}results`),
   });
+  // One case, so one CLI call per run and one row to read.
+  const casesFile = path.join(skillFolder, 'cases/echo.json');
+  const [noteSeen] = JSON.parse(readFileSync(casesFile, 'utf8'));
+  writeFileSync(casesFile, JSON.stringify([noteSeen]));
 });
 afterAll(() => {
   if (!process.env.KEEP_PROBE) rmSync(skillFolder, { recursive: true, force: true });

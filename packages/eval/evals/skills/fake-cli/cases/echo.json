@@ -1,14 +1,14 @@
 [
   {
-    "description": "note-seen: the agent sees the fixture and the skill, and writes a file",
+    "description": "note-seen: the agent sees the fixture and the skill",
     "vars": { "message": "idea: a tiny tool", "fixture": "note-present" },
-    "assert": [
-      { "type": "javascript", "value": "file://graders/code/saw-note.ts" },
-      {
-        "type": "javascript",
-        "value": "context.metadata.files['out/result.md'].includes('fake cli') && context.metadata.toolCalls.some((call) => call.name === 'Write')"
-      }
-    ],
+    "assert": [{ "type": "javascript", "value": "file://graders/code/saw-note.ts" }],
     "metadata": { "proof": { "passes": ["echoes-note.md"], "fails": ["misses-note.md"] } }
+  },
+  {
+    "description": "result-written: the agent writes a file with a Write call",
+    "vars": { "message": "idea: a tiny tool", "fixture": "note-present" },
+    "assert": [{ "type": "javascript", "value": "file://graders/code/wrote-result.ts" }],
+    "metadata": { "proof": { "passes": [], "fails": [] } }
   }
 ]
