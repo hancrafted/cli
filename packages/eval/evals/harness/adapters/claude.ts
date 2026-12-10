@@ -25,6 +25,12 @@ const allowedTools = (skill: string, scripts: readonly string[]): string =>
 
 const DISALLOWED_TOOLS = DENIED_COMMANDS.map((command) => `Bash(${command}:*)`).join(',');
 
+// tech-debt: https://github.com/hancrafted/skills/issues/193
+// Claude opens its first claude_code.interaction span before its telemetry is ready, so its spans lose their parent; a 2-second SessionStart delay fixes it.
+const SESSION_START_DELAY = JSON.stringify({
+  hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'sleep 2' }] }] },
+});
+
 export const claudeSpec: CliSpec = {
   binaryName: 'claude',
   skillDir: '.claude/skills',
@@ -53,6 +59,8 @@ export const claudeSpec: CliSpec = {
     DISALLOWED_TOOLS,
     '--setting-sources',
     'project,local',
+    '--settings',
+    SESSION_START_DELAY,
     ...(model === undefined ? [] : ['--model', model]),
   ],
   parse: parseClaudeStream,
