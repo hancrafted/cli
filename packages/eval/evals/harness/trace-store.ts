@@ -3,12 +3,15 @@ export interface Span {
   readonly spanId: string;
   readonly parentSpanId?: string;
   readonly name: string;
+  /** Milliseconds since the epoch; may be fractional. */
   readonly startTime: number;
   readonly endTime?: number;
   readonly attributes: Readonly<Record<string, unknown>>;
+  /** OpenTelemetry status: 0 unset, 1 ok, 2 error. */
+  readonly statusCode?: number;
 }
 
-/** Where a run's spans are kept; the harness writes `traces.json` into the run's results, #185 implements the port; knip ignores this file's unused types until then. */
+/** Where a run's spans are kept: the harness writes them as `traces.json` in the run's results, and the Phoenix export reads them back. */
 export interface TraceStore {
   store(runId: string, spans: readonly Span[]): Promise<void>;
   read(runId: string): Promise<readonly Span[]>;

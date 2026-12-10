@@ -29,6 +29,14 @@ export const claudeSpec: CliSpec = {
   binaryName: 'claude',
   skillDir: '.claude/skills',
   toolCallsObserved: true,
+  // Native OpenTelemetry export, traces only; `claude_code.interaction` joins the run's trace through TRACEPARENT.
+  traceEnvironment: {
+    CLAUDE_CODE_ENABLE_TELEMETRY: '1',
+    CLAUDE_CODE_ENHANCED_TELEMETRY_BETA: '1',
+    OTEL_TRACES_EXPORTER: 'otlp',
+    OTEL_METRICS_EXPORTER: 'none',
+    OTEL_LOGS_EXPORTER: 'none',
+  },
   args: ({ skill, message, sessionId, model, scripts }) => [
     '-p',
     message,

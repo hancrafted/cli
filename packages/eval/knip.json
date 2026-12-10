@@ -8,6 +8,7 @@
     "skills/*/evals/*.ts",
     "evals/runners/promptfoo/provider.ts",
     "evals/harness/promptfoo/provider.ts",
+    "evals/harness/phoenix/export.ts",
     "evals/skills/*/graders/*/*.ts",
     "evals/*/*/suite.ts",
     "evals/fixtures/fake-cli/suites/*/*/suite.ts",
@@ -27,6 +28,5 @@
   ],
   "ignoreBinaries": ["archgate"],
   "ignoreDependencies": ["promptfoo"],
-  "ignoreExportsUsedInFile": true,
-  "ignore": ["evals/harness/trace-store.ts"]
+  "ignoreExportsUsedInFile": true
 }

@@ -20,7 +20,7 @@ export interface AgentResult {
   readonly toolCalls: readonly ToolCall[];
   /** False when the CLI exposes no tool calls, so an empty `toolCalls` means unknown, not none. */
   readonly toolCallsObserved: boolean;
-  /** Files in the workspace after the run, by relative path. */
+  /** Files the run added or changed in the workspace, by relative path; the fixture's untouched files are left out. */
   readonly files: Readonly<Record<string, string>>;
   readonly exitCode: number;
   readonly stderr: string;

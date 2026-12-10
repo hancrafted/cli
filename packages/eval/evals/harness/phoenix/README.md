@@ -1,0 +1,32 @@
+# Traces and Phoenix
+
+Every run traces itself and stores its spans; one command loads them into a local Phoenix.
+
+## What a run stores
+
+`npm run evals -- <skill>` turns on promptfoo's tracing (the skill's `promptfooconfig.yaml`). The provider hands promptfoo's `traceparent` to the CLI as `TRACEPARENT`, and the CLI exports its own OpenTelemetry spans to promptfoo's receiver on `127.0.0.1:4318`, tagged `eval.run_id=<run id>`. The CLI's spans nest under promptfoo's provider span. After the run the harness writes `results/<timestamp>-<run id>/traces.json`: `{ "runId", "spans" }`, every span carrying its `traceId`. A row of `promptfoo.json` names its trace by the same `traceId`.
+
+`traces.json` holds prompts and user emails; it stays under git-ignored `results/`. Phoenix stays on loopback.
+
+Only one run can hold port 4318 at a time; a second run fails at start (`failOnReceiverStartFailure`).
+
+## Export to Phoenix
+
+```bash
+evals/harness/phoenix/phoenix.sh start             # Phoenix 22.2.0 on http://127.0.0.1:6006
+npm run evals:export -- refine                     # the latest run of the skill
+npm run evals:export -- refine a1b2c3d4            # a run id, or its results folder name
+```
+
+The spans appear in the Phoenix project named for the skill. Phoenix takes OTLP protobuf only, so `replay.ts` encodes with `@opentelemetry/otlp-transformer`. Phoenix need not run during an eval. `phoenix.sh stop` stops the instance that `start` began; data stays in `~/.phoenix`.
+
+## What each CLI exports
+
+Evidence 2026-12-09: `claude -p` (Claude Code 2.1.332) and `copilot -p` (Copilot CLI 1.0.123) into Phoenix 22.2.0.
+
+- Claude: AGENT `claude_code.interaction` → LLM `claude_code.llm_request` and TOOL spans; tokens and model yes; prompt text and request bodies go to the logs signal only, so LLM spans hold no model input. `OTEL_RESOURCE_ATTRIBUTES` copy onto every span.
+- Copilot: AGENT `invoke_agent`, LLM `chat <model>` with system prompt, input and output messages; tool and setup timing spans show as UNKNOWN. Resource attributes do not show as span attributes.
+- Claude spans carry `user.email` and account ids.
+- `OTEL_LOG_RAW_API_BODIES` stays off: whole prompts, and Phoenix takes no logs.
+
+Sources: https://code.claude.com/docs/en/monitoring-usage, https://docs.github.com/en/copilot/reference/enterprise-administrators/opentelemetry-reference.
