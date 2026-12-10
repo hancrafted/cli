@@ -7,9 +7,10 @@ test-results/
 fast-suite.json
 skills/to-review/evals/workspace/
 .scratch/
-!evals/refine/workflow/fixtures/*/.scratch/
+!evals/skills/*/fixtures/*/.scratch/
 .references
 docs/agents/skill-home/refine/local/
 
 .venv/
 evals/.promptfoo/
+evals/skills/*/results/

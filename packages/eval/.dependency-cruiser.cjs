@@ -31,6 +31,33 @@ module.exports = {
       },
     },
     {
+      name: 'evals-harness-imports-no-skill',
+      severity: 'error',
+      comment: 'evals-harness-imports-no-skill: skill folders import the harness, never the reverse.',
+      from: { path: '^evals/harness/' },
+      to: { path: '^evals/skills/' },
+    },
+    {
+      name: 'evals-harness-core-imports-no-adapter',
+      severity: 'error',
+      comment:
+        'evals-harness-core-imports-no-adapter: everything under evals/harness/ except adapters/, promptfoo/ and phoenix/ is core and depends on ports; Claude, Copilot, promptfoo and Phoenix live in those three folders.',
+      from: { path: '^evals/harness/', pathNot: '^evals/harness/(adapters|promptfoo|phoenix)/' },
+      to: {
+        path: [
+          '^evals/harness/(adapters|promptfoo|phoenix)/',
+          '(^|/)node_modules/(promptfoo|@arizeai|@anthropic-ai|@github/copilot[^/]*)(/|$)',
+        ],
+      },
+    },
+    {
+      name: 'evals-no-cross-skill',
+      severity: 'error',
+      comment: 'evals-no-cross-skill: one skill folder under evals/skills/ never imports another.',
+      from: { path: '^evals/skills/([^/]+)/' },
+      to: { path: '^evals/skills/[^/]+/', pathNot: '^evals/skills/$1/' },
+    },
+    {
       name: 'no-unresolved',
       severity: 'error',
       from: {},
@@ -41,6 +68,6 @@ module.exports = {
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)(node_modules|\\.worktrees|\\.references|\\.agents|\\.claude)/' },
+    exclude: { path: '(^|/)(\\.worktrees|\\.references|\\.agents|\\.claude)/' },
   },
 };

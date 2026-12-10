@@ -1,0 +1,92 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { fakeAgent } from './fake.ts';
+
+const scratch = mkdtempSync(path.join(tmpdir(), 'fake-agent-test-'));
+afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+
+const git = (cwd: string, ...args: string[]): string =>
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
+
+function repo(): { root: string; first: string; second: string } {
+  const root = mkdtempSync(path.join(scratch, 'repo-'));
+  git(root, 'init', '-q');
+  mkdirSync(path.join(root, 'skills/refine'), { recursive: true });
+  writeFileSync(path.join(root, 'skills/refine/SKILL.md'), 'skill-v1\n');
+  git(root, 'add', '.');
+  git(root, 'commit', '-q', '-m', 'one');
+  const first = git(root, 'rev-parse', 'HEAD');
+  writeFileSync(path.join(root, 'skills/refine/SKILL.md'), 'skill-v2\n');
+  git(root, 'commit', '-q', '-am', 'two');
+  return { root, first, second: git(root, 'rev-parse', 'HEAD') };
+}
+
+function fixture(): string {
+  const dir = mkdtempSync(path.join(scratch, 'fixture-'));
+  writeFileSync(path.join(dir, 'NOTE.md'), 'a saved note\n');
+  return dir;
+}
+
+describe('fake agent', () => {
+  describe('success cases', () => {
+    it('installs the skill from the ref, copies the fixture, runs one message and returns output, tool calls and the files it wrote', async () => {
+      // ARRANGE
+      const { root, first } = repo();
+      const agent = fakeAgent({ repoRoot: root, parent: scratch });
+
+      // ACT
+      const result = await agent.run({ message: 'hello', skill: 'refine', ref: first, fixture: fixture() });
+
+      // ASSERT
+      expect(result).toMatchObject({
+        output: 'skill=skill-v1 note=a saved note msg=hello',
+        toolCalls: [{ name: 'Write', input: { file_path: 'out/result.md' } }],
+        exitCode: 0,
+        timedOut: false,
+      });
+      expect(result.files).toEqual({ 'out/result.md': 'written by the fake cli\n' });
+    });
+
+    it('passes the traceparent to the CLI as TRACEPARENT and tags its spans with the run id', async () => {
+      // ARRANGE
+      const { root, second } = repo();
+      const log = path.join(scratch, 'calls.log');
+      const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
+      const runId = 'a1b2c3d4';
+      process.env.FAKE_CLI_LOG = log;
+      process.env.EVALS_RUN_ID = runId;
+
+      // ACT
+      try {
+        await fakeAgent({ repoRoot: root, parent: scratch }).run({
+          message: 'hi',
+          skill: 'refine',
+          ref: second,
+          traceparent,
+        });
+      } finally {
+        delete process.env.FAKE_CLI_LOG;
+        delete process.env.EVALS_RUN_ID;
+      }
+
+      // ASSERT
+      expect(readFileSync(log, 'utf8')).toContain(`|${traceparent}|eval.run_id=${runId}`);
+    });
+  });
+
+  describe('failure cases', () => {
+    it('refuses a ref that does not hold the skill, naming the skill and the ref', async () => {
+      // ARRANGE
+      const { root } = repo();
+
+      // ACT
+      const run = fakeAgent({ repoRoot: root, parent: scratch }).run({ message: 'hi', skill: 'missing', ref: 'HEAD' });
+
+      // ASSERT
+      await expect(run).rejects.toThrow(/cannot install missing at HEAD/);
+    });
+  });
+});

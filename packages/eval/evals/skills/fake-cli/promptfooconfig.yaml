@@ -1,0 +1,19 @@
+description: fake-cli, the harness skeleton driven by a stand-in CLI; it has no skills/fake-cli/ folder, so `skill` names refine, the skill the stand-in installs
+providers:
+  - id: file://../../harness/promptfoo/provider.ts
+    label: fake
+    config:
+      agent: fake
+      skill: refine
+prompts:
+  - '{{message}}'
+# promptfoo's OTLP receiver collects the spans of every run; the CLIs export to this host and port (harness/traces/export-environment.pure.ts).
+tracing:
+  enabled: true
+  failOnReceiverStartFailure: true
+  otlp:
+    http:
+      enabled: true
+      host: 127.0.0.1
+      port: 4318
+tests: file://cases/*.json

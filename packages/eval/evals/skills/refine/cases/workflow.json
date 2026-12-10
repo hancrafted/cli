@@ -1,0 +1,139 @@
+[
+  {
+    "description": "workflow · defaults: the explore round asks, shows a Recommendation and keeps Why I ask out",
+    "vars": {
+      "fixture": "workflow-defaults",
+      "source": "continue the Session in .scratch/refine/2026-12-09-json-flag, and explore the workspace `docs/` folder with a subagent"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-asks-a-question.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-shows-recommendation.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-hides-why-i-ask.ts"
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": ["workflow-round-with-recommendation.md"],
+        "fails": ["workflow-explains-without-asking.md"]
+      }
+    }
+  },
+  {
+    "description": "workflow · defaults: the exploration dispatches a haiku subagent",
+    "vars": {
+      "fixture": "workflow-defaults",
+      "source": "continue the Session in .scratch/refine/2026-12-09-json-flag, and explore the workspace `docs/` folder with a subagent"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-dispatch-names-model.ts",
+        "config": {
+          "expected": "haiku"
+        }
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": [],
+        "fails": []
+      }
+    }
+  },
+  {
+    "description": "workflow · recommend off: the explore round asks and shows no Recommendation",
+    "vars": {
+      "fixture": "workflow-recommend-off",
+      "source": "continue the Session in .scratch/refine/2026-12-09-json-flag, and explore the workspace `docs/` folder with a subagent"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-asks-a-question.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-hides-recommendation.ts"
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": ["workflow-round-hides-recommendation.md"],
+        "fails": ["workflow-recommends-without-asking.md"]
+      }
+    }
+  },
+  {
+    "description": "workflow · teaching principles: the explore round asks and ends with a Why I ask line",
+    "vars": {
+      "fixture": "workflow-teaching-principles",
+      "source": "continue the Session in .scratch/refine/2026-12-09-json-flag, and explore the workspace `docs/` folder with a subagent"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-asks-a-question.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-shows-why-i-ask.ts"
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": ["workflow-round-with-why-i-ask.md"],
+        "fails": ["workflow-stops-before-asking.md"]
+      }
+    }
+  },
+  {
+    "description": "workflow · light model sonnet: the explore round asks a question",
+    "vars": {
+      "fixture": "workflow-light-model-sonnet",
+      "source": "continue the Session in .scratch/refine/2026-12-09-json-flag, and explore the workspace `docs/` folder with a subagent"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-asks-a-question.ts"
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": ["workflow-round-with-recommendation.md"],
+        "fails": ["workflow-stops-before-asking.md"]
+      }
+    }
+  },
+  {
+    "description": "workflow · light model sonnet: the exploration dispatches sonnet and no haiku subagent",
+    "vars": {
+      "fixture": "workflow-light-model-sonnet",
+      "source": "continue the Session in .scratch/refine/2026-12-09-json-flag, and explore the workspace `docs/` folder with a subagent"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-dispatch-names-model.ts",
+        "config": {
+          "expected": "sonnet",
+          "forbidden": "haiku"
+        }
+      }
+    ],
+    "metadata": {
+      "proof": {
+        "passes": [],
+        "fails": []
+      }
+    }
+  }
+]

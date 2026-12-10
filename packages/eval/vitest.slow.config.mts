@@ -25,12 +25,10 @@ const TRIGGERS = [
   'tools/lint/**',
   'tools/references/**',
   'docs/agents/reference-repos.md',
-  // Eval tests spawn the fake CLI, bash and git against the eval sources and fixtures.
-  'evals/fixtures/fake-cli/**',
-  'evals/core/**',
-  'evals/agents/**',
-  'evals/runners/**',
-  'evals/refine/**',
+  // The harness slow tests spawn its fake CLI, promptfoo, git and dependency-cruiser, and read each skill's config, cases, fixtures and graders.
+  'evals/harness/**',
+  'evals/skills/**',
+  '.dependency-cruiser.cjs',
   'vitest.slow.config.mts',
 ];
 
@@ -40,7 +38,7 @@ export default defineConfig({
     include: ['**/*.slow.test.ts'],
     exclude: [...configDefaults.exclude, '.worktrees/**', '.references/**', '.agents/**', '.claude/**'],
     globalSetup: ['tests/slow-fence/strip-git-env.setup.ts'],
-    setupFiles: ['evals/core/strip-git-env.setup.ts'],
+    setupFiles: ['evals/harness/strip-git-env.setup.ts'],
     testTimeout: 60_000,
     forceRerunTriggers: [
       ...configDefaults.forceRerunTriggers,
