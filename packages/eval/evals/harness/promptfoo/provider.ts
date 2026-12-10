@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { claudeAgent } from '../adapters/claude.ts';
 import { copilotAgent } from '../adapters/copilot.ts';
@@ -6,6 +7,7 @@ import type { AgentOptions } from '../cli-agent.ts';
 import { isRecord } from '../guards.pure.ts';
 import { fixtureFolder, runFailure, runMetadata } from '../metadata.pure.ts';
 import type { Agent } from '../ports.ts';
+import { replayOf, type Replay } from '../regrade/replay.pure.ts';
 import { binaryFor, parseProviderConfig, type AgentName, type ProviderConfig } from './agent-choice.pure.ts';
 
 const FACTORIES: Record<AgentName, (options: AgentOptions) => Agent> = {
@@ -35,6 +37,9 @@ const requiredEnvironment = (name: string): string => {
 export default class AgentProvider {
   private readonly config: ProviderConfig;
   private readonly agent: Agent;
+  /** Set under `--regrade`: the last run's stored rows, answered instead of calling the CLI. */
+  private readonly replay?: Replay;
+  private readonly regradedFrom?: string;
 
   constructor(options: ProviderOptions = {}) {
     this.config = parseProviderConfig(options.config);
@@ -43,6 +48,11 @@ export default class AgentProvider {
       binary: binaryFor(this.config.agent, process.env),
       model: this.config.model,
     });
+    const stored = process.env.EVALS_REGRADE_FROM;
+    if (stored !== undefined && stored !== '') {
+      this.replay = replayOf(JSON.parse(readFileSync(stored, 'utf8')));
+      this.regradedFrom = path.basename(path.dirname(stored));
+    }
   }
 
   id(): string {
@@ -51,6 +61,7 @@ export default class AgentProvider {
 
   async callApi(prompt: string, context: CallContext = {}) {
     const vars = isRecord(context.vars) ? context.vars : {};
+    if (this.replay !== undefined) return this.replayed(this.replay, prompt, vars);
     const fixture =
       typeof vars.fixture === 'string'
         ? fixtureFolder(requiredEnvironment('EVALS_SKILL_DIR'), vars.fixture)
@@ -65,5 +76,15 @@ export default class AgentProvider {
     const failure = runFailure(result);
     const row = { output: result.output, metadata: runMetadata(result) };
     return failure === undefined ? row : { ...row, error: failure };
+  }
+
+  /** `--regrade`: the stored output and metadata go back to promptfoo, which scores them with the graders as they are now. */
+  private replayed(replay: Replay, prompt: string, vars: Record<string, unknown>) {
+    const stored = replay.next({ provider: this.id(), prompt, vars });
+    if (stored === undefined) {
+      return { error: 'no stored output for this case in the last run; run without --regrade first' };
+    }
+    const row = { output: stored.output, metadata: { ...stored.metadata, regradedFrom: this.regradedFrom } };
+    return stored.error === undefined ? row : { ...row, error: stored.error };
   }
 }

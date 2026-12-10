@@ -3,19 +3,29 @@ import { parseArgs, resultsFolder } from './cli-args.pure.ts';
 
 describe('parseArgs', () => {
   it('takes the skill first and defaults the ref to HEAD', () => {
-    expect(parseArgs(['refine'])).toEqual({ skill: 'refine', ref: 'HEAD', passthrough: [] });
+    expect(parseArgs(['refine'])).toEqual({ skill: 'refine', ref: 'HEAD', regrade: false, passthrough: [] });
   });
 
   it('takes --ref and passes every other argument to promptfoo untouched', () => {
     expect(parseArgs(['refine', '--ref', 'main', '--filter-pattern', 'a', '-j', '2'])).toEqual({
       skill: 'refine',
       ref: 'main',
+      regrade: false,
       passthrough: ['--filter-pattern', 'a', '-j', '2'],
     });
   });
 
   it('accepts --ref=value', () => {
     expect(parseArgs(['refine', '--ref=abc123']).ref).toBe('abc123');
+  });
+
+  it('takes --regrade anywhere after the skill, leaving the other arguments in order', () => {
+    expect(parseArgs(['refine', '-j', '2', '--regrade', '--filter-pattern', 'a'])).toEqual({
+      skill: 'refine',
+      ref: 'HEAD',
+      regrade: true,
+      passthrough: ['-j', '2', '--filter-pattern', 'a'],
+    });
   });
 
   it.each([[[]], [['--ref', 'main']], [['../x']]])('refuses %j, which names no skill', (argv) => {
