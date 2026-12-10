@@ -3,11 +3,13 @@ import path from 'node:path';
 export interface Args {
   readonly skill: string;
   readonly ref: string;
-  /** Everything but the skill and --ref goes to promptfoo as published. */
+  /** Re-score the last run's stored outputs with the graders as they are now; no CLI is called. */
+  readonly regrade: boolean;
+  /** Everything but the skill, --ref and --regrade goes to promptfoo as published. */
   readonly passthrough: readonly string[];
 }
 
-const USAGE = 'usage: npm run evals -- <skill> [--ref <git ref>] [promptfoo eval options]';
+const USAGE = 'usage: npm run evals -- <skill> [--ref <git ref>] [--regrade] [promptfoo eval options]';
 
 const isSkillName = (value: string | undefined): value is string => value !== undefined && /^\w[\w-]*$/.test(value);
 
@@ -31,7 +33,7 @@ export function parseArgs(argv: readonly string[]): Args {
   const [skill, ...others] = argv;
   if (!isSkillName(skill)) throw new Error(USAGE);
   const { ref, rest } = takeRef(others);
-  return { skill, ref, passthrough: rest };
+  return { skill, ref, regrade: rest.includes('--regrade'), passthrough: rest.filter((a) => a !== '--regrade') };
 }
 
 /** `results/<timestamp>-<run id>/`, the timestamp safe in a file name. */
