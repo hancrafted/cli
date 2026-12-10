@@ -1,87 +1,79 @@
 # Evals
 
-Headless evals of skills, starting with refine. Design: [decision record 0003](../docs/decision-records/0003-evals-live-in-root-evals.md). Tracing in Phoenix: [tracing/README.md](tracing/README.md).
+Headless evals of skills on plain [promptfoo](https://www.promptfoo.dev/docs/intro): one folder per skill under `evals/skills/`, one shared harness under `evals/harness/`. Design: [decision record 0004](../docs/decision-records/0004-evals-one-folder-per-skill-on-plain-promptfoo.md).
 
-## Run it
-
-```bash
-EVALS_LIVE=1 npm run evals -- --suite calibration --cli claude --cli copilot
-EVALS_LIVE=1 npm run evals -- --suite calibration --cli claude --runs 1 --ref 'a639531^1' --ref a639531
-npm run evals -- view
-```
-
-The first runs a suite on the chosen CLIs. The second is the before/after: each CLI gets one column per ref, so every check sits side by side. The third opens the promptfoo viewer on the saved results.
-
-| Flag                | Meaning                                                                            |
-| ------------------- | ---------------------------------------------------------------------------------- |
-| `--suite <name>`    | A suite by folder name (`calibration`) or id (`refine/calibration`).               |
-| `--case <id>`       | A case id, or `<suite>:<id>` when two suites share one. Repeatable.                |
-| `--cli <name>`      | `claude` or `copilot`. Repeatable; default both.                                   |
-| `--ref <git ref>`   | The skill is installed from this ref. Repeatable; default `HEAD`.                  |
-| `--runs <n>`        | Runs per case, per CLI and ref. Default 3.                                         |
-| `--concurrency <n>` | Runs of one case that start at once. Default 1: every run is a paid agent session. |
-| `--no-trace`        | Skip trace links. Without it, links appear when Phoenix is up.                     |
-| `--dry-run`         | Print how many runs the filters select and stop.                                   |
-| `--root <folder>`   | Discover suites under this folder instead of `evals/`.                             |
-
-A filter that names nothing that exists is an error that lists what does. Real CLIs spend subscription runs, so the command refuses without `EVALS_LIVE=1`. Setting `EVALS_CLAUDE_BIN` or `EVALS_COPILOT_BIN` points a CLI at another binary (the contract tests use a fake) and lifts the guard for that CLI. Runs never use a cache: the command passes `--no-cache` to promptfoo and the agents have no cache.
-
-Each row of the viewer is one case on one CLI and ref. It shows the three run ids with their Phoenix trace links, and for every check two assertions, `<check>:pass@<runs>` (some run passed) and `<check>:pass^<runs>` (every run passed), named after `--runs`. Each column is labelled `<cli> @ <ref> (<sha7>)`: the ref is resolved to a commit once, and every run installs the skill from that commit, so a commit made mid-run cannot change what is graded. A check marked `informational` is reported but never fails the row.
+Words: a **case** is one test object (a message, a fixture, graders); a **fixture** is the folder a run starts from; a **grader** scores one output; a **labeled output** is an output with a known verdict; a **run** is one `npm run evals` call.
 
 ## Layout
 
 ```text
 evals/
-  core/        runner-neutral: types, graders, judge, scoring, suite discovery, workspace, run-case
-  agents/      one adapter per CLI: claude.ts, copilot.ts, over a shared cli-agent.ts
-  runners/     promptfoo/: the adapter that turns the core into a promptfoo eval
-  fixtures/    fake-cli/: a fake CLI and a demo suite for the contract tests
-  tracing/     local Phoenix; the CLIs export their own traces
-  <skill>/<suite>/   suites (below)
+  harness/                      what promptfoo lacks; skill folders import it, never the reverse
+    adapters/                   claude.ts, copilot.ts, fake.ts (+ fake-cli.sh): one per CLI
+    promptfoo/                  cli.ts (npm run evals), provider.ts, judge-provider.ts
+    graders/{code,llm-judge,human}/   graders every skill may share
+    phoenix/                    phoenix.sh, export.ts (npm run evals:export)
+  skills/<skill>/               mirrors skills/<skill>/
+    promptfooconfig.yaml        providers, prompt, repeat: 3, tracing
+    cases/<suite>.json          promptfoo test objects: vars.fixture, assert, metadata.proof
+    fixtures/<subject>-<state>/ files a run starts from, named for the state they set up
+    graders/{code,llm-judge,human}/   this skill's graders, by kind
+    labeled-outputs/            outputs with a known verdict, named for the behaviour they show
+    results/<timestamp>-<run id>/     git-ignored: promptfoo.json, traces.json
 ```
 
-`core/` and `agents/` import nothing from `runners/` (`core/runner-swap.test.ts` proves it), so another runner can replace promptfoo without touching cases, adapters or graders.
+`evals/skills/layout.test.ts` checks the names, paths and proofs. `evals/skills/refine/` is the full example; `evals/skills/fake-cli/` is the smallest.
 
-## Write a suite
+## Run it
 
-A suite is a folder `evals/<skill>/<suite>/` whose `suite.ts` default-exports a `Suite`. The runner discovers it; nothing else registers it.
-
-```ts
-import path from 'node:path';
-import { outputContains, outputLacks, judgeGrader, type Suite } from '../../core/index.ts';
-
-const suite: Suite = {
-  id: 'refine/calibration',
-  skill: 'refine',
-  cases: [
-    {
-      id: 'a',
-      phase: 'calibration',
-      source: 'idea: a tool that counts words',
-      fixture: path.join(import.meta.dirname, 'fixtures/a'),
-      checks: [
-        { id: 'skips-answered', grader: outputLacks('Which language') },
-        { id: 'asks-workflow', grader: outputContains('workflow') },
-      ],
-    },
-  ],
-};
-export default suite;
+```bash
+npm run evals -- refine                       # refine names claude and copilot: needs EVALS_LIVE=1
+EVALS_LIVE=1 npm run evals -- refine          # real CLIs spend subscription runs; this opts in
+EVALS_LIVE=1 npm run evals -- refine --ref 'a639531^1' --ref a639531
+npm run evals -- refine --regrade             # score the last run's outputs again; no CLI call
+npm run evals -- fake-cli                     # the fake CLI: no subscription, no EVALS_LIVE
+npx promptfoo view                            # the viewer, with the saved runs
 ```
 
-- **`source`** is what follows `/<skill> ` in the one message; set `message` to send something else, such as `recalibrate`.
-- **`fixture`** is a folder copied over the root of the temporary workspace: the fixture skill home (`docs/agents/skill-home/refine/...`), `local/` files, a stub Source.
-- **`checks`** each hold a `Grader`: `(evidence) => { pass, reason }`, sync or async. The evidence has `output` (the final answer), `files` (every text file the run left in the workspace, by relative path), `toolCalls` (name and input; Claude only for now, Copilot sets `toolCallsObserved: false`), `exitCode`, `timedOut` and `stderr`. A run that exited non-zero, timed out or printed nothing fails every check with `run failed: ...`: graders never see it, so a negative check cannot pass on nothing.
-- **Ready-made code graders** in `core/index.ts`: `outputContains`, `outputLacks`, `outputMatches`, `lastLineContains`, `fileMatches`, `toolCallMatches`. Suite-specific graders live in the suite folder.
-- **LLM judge**: `judgeGrader(rubric, ask)` builds the prompt and reads a `PASS: ...` or `FAIL: ...` line; `ask` is any `(prompt) => Promise<string>`; `claudeJudgeAsk()` in `agents/judge-ask.ts` is the ready one: `claude -p` with no tools, in an empty temporary folder, no saved session, project settings only and no tracing. The prompt carries the output and the files the run wrote. A reply with no verdict line fails.
-- **`clis`** on a case limits it to those CLIs (`clis: ['claude']`); `toolCallMatches` on a CLI that hides tool calls reports a skipped grade, not a failure, and the check is left out of the score (promptfoo's `assertScoringFunction`, `runners/promptfoo/scoring.ts`, averages only the observed checks). The promptfoo provider starts no run for a column whose CLI the case excludes.
-- **`informational: true`** on a check reports without failing.
-- Every grader needs a known-bad test: a recorded output it must fail.
+- `<skill>` is the folder name under `evals/skills/`. The harness adds `--ref` and `--regrade`; every other argument goes to `promptfoo eval` as published: `--filter-pattern <regex>` (on case descriptions), `--filter-providers`, `--filter-first-n`, `--filter-failing <run>`.
+- `--ref <git ref>` is the commit the run installs the skill from (default `HEAD`); the harness resolves it to one SHA, so a commit made mid-run changes nothing.
+- A real CLI without `EVALS_LIVE=1` fails at start. `EVALS_CLAUDE_BIN` or `EVALS_COPILOT_BIN` names a stand-in binary instead and lifts the guard for that CLI.
+- Each case runs three times per CLI (`evaluateOptions.repeat: 3`). **pass@3**: some of the three rows pass. **pass^3**: all three pass. Read both; pass^3 is the one that says the behaviour is reliable.
+- Scored runs are uncached. `--regrade` replays the last run's stored rows (output and metadata) without calling a CLI and without promptfoo's cache; tags its rows `regradedFrom=<run>`. Decision record amendment pending in https://github.com/hancrafted/skills/pull/192.
+- Live Claude runs carry a 2-second SessionStart delay so the CLI's spans nest under the run's span. Tech debt: https://github.com/hancrafted/skills/issues/193.
+- Permissions: Claude gets an allow-list; Copilot gets scoped `--allow-tool` rules. Neither gets allow-all or a bypass.
 
-Each run gets a temporary workspace: `git init`, the skill installed from the ref (`git archive`), then the fixture copied in (a fixture that carries files under the skill folder is rejected), one headless message sent, the workspace snapshotted for the graders and removed, even when the run fails.
+## Traces
+
+Every run exports the CLI's own OpenTelemetry spans to promptfoo's receiver on `127.0.0.1:4318`; the harness stores them as `results/<run>/traces.json` (`{ runId, spans }`). The file is git-ignored: it holds prompts and user emails. Only one run holds port 4318 at a time.
+
+Load a stored run into a local Phoenix, loopback only:
+
+```bash
+evals/harness/phoenix/phoenix.sh start          # Phoenix on http://127.0.0.1:6006 (uvx; data in ~/.phoenix)
+npm run evals:export -- refine                  # the skill's latest run
+npm run evals:export -- refine a1b2c3d4         # a run id or its results folder name
+evals/harness/phoenix/phoenix.sh stop
+```
+
+The spans land in the Phoenix project named for the skill. Phoenix need not run during an eval. What each CLI exports: [harness/phoenix/README.md](harness/phoenix/README.md).
 
 ## Tests
 
-`npm run verify` runs the grader tests on recorded outputs; the adapter, process, workspace and runner tests that spawn the fake CLI, bash and git on disk (`*.slow.test.ts`) run in `npm run test:slow`. They use a fake CLI (`fixtures/fake-cli/`): no real CLI, Docker or network. The live smoke, `agents/live-smoke.test.ts`, runs one tiny message per real CLI and only with `EVALS_LIVE=1`; it never runs in `verify`, `test:slow` or CI.
+`npm run verify` runs the fast tests: every grader on its labeled outputs, every metadata grader's unit test. `npm run test:slow` adds the ones that spawn the fake CLI, promptfoo, git and dependency-cruiser. Real CLIs run only with `EVALS_LIVE=1`.
 
-Permissions: Claude gets an allow-list (`--allowedTools`, `acceptEdits`), Copilot gets scoped `--allow-tool` rules and `--trust-folder` for the throwaway workspace. Neither gets allow-all or a bypass. The shell reaches only `bash .<cli skill dir>/<skill>/scripts/`, read-only `git` subcommands, `ls`, `mkdir`, `date` and `test`; `git push`, `git config` and `git remote` are denied. Copilot may write under `<workspace>/.scratch/**` and `<workspace>/docs/**`. The agent CLI and the tracing script run without `GIT_*` variables. A case's runs go one at a time unless `--concurrency` says otherwise; a run that throws becomes a failed run, and the others still count.
+## Add a skill
+
+Goal: `evals/skills/<skill>/` with at least one case a person can read, and one code grader that reads the run's metadata. Touch nothing under `evals/harness/`.
+
+1. **Commit the skill first, or pass `--ref`.** A run installs `skills/<skill>` from a git ref (default `HEAD`), not from your working tree. An uncommitted skill is not installed.
+2. **Config.** `evals/skills/<skill>/promptfooconfig.yaml`, copied from `evals/skills/fake-cli/promptfooconfig.yaml`: a provider (`file://../../harness/promptfoo/provider.ts`) whose `config` holds `agent` (`claude`, `copilot` or `fake`) and `skill` (the folder under `skills/` to install; omit it when it equals the eval folder's name), a prompt (`'{{message}}'`), the `tracing` block, and `tests: file://cases/*.json`. Keep `repeat: 3` for real CLIs. `agent: fake` runs the stand-in CLI: it echoes the first line of the installed skill's `SKILL.md` (`---`, the frontmatter fence) and of the fixture's `NOTE.md`, writes `out/result.md` and makes one `Write` tool call. It installs a real skill, so a toy eval sets `skill: refine`.
+3. **Fixture.** `fixtures/<subject>-<state>/`, for example `note-present`. The name says the state it sets up. A case selects it with `vars.fixture`; the folder is copied over the run's workspace root. No company data, no secrets.
+4. **Case.** `cases/<suite>.json` is a list of promptfoo test objects: `description`, `vars` (`message` plus `fixture`), `assert`, `metadata.proof`.
+5. **One code grader that reads metadata.** A file under `graders/code/`, named for what a passing run does, default-exporting `(output, context) => ({ pass, score, reason })` and referenced from `assert` as `{ "type": "javascript", "value": "file://graders/code/<name>.ts", "config": {...} }`. Type `context` as `GraderContext` from `evals/harness/metadata.pure.ts`: `context.metadata` carries `toolCalls` (`{ name, input }`), `files` (the files the run added or changed, by relative path), `exitCode`, `stderr`, `timedOut` and `toolCallsObserved`; `context.config` is the assertion's `config`. Lint caps a function's complexity at 7: split a grader into small helpers. Example: `evals/skills/refine/graders/code/workflow-dispatch-names-model.ts`. A grader that reads `toolCalls` must pass a skipped grade when `toolCallsObserved` is `false` (Copilot hides tool calls). A run that failed, timed out or printed nothing never reaches a grader.
+6. **Prove it.** Labeled outputs prove output-text graders only: they are text, with no metadata. Two proofs, by what the grader reads:
+   - An output-text grader: put one passing and one failing output in `labeled-outputs/` and list them as `metadata.proof: { "passes": ["<name>.md"], "fails": ["<name>.md"] }`. `layout.test.ts` runs the grader on both.
+   - A metadata grader: write a fast unit test beside it (`graders/code/<name>.test.ts`) that calls the grader with a hand-built `GraderContext` that passes and one that fails (a missing or wrong tool call, a missing file). `npm run verify` runs every `*.test.ts` beside a grader. Give its case `metadata.proof: { "passes": [], "fails": [] }`: every case with a `file://` code grader declares a proof, and the empty one says labeled outputs prove nothing here.
+7. **Run it.** `npm run evals -- <skill>` (add `EVALS_LIVE=1` for a real CLI; `results/` is git-ignored, leave it uncommitted), then `npm run verify` and `npm run test:slow`.
+
+LLM-judge graders are Markdown rubrics in `graders/llm-judge/`, referenced as `file://` from `vars.rubric` and run by `llm-rubric`; human graders are instructions in `graders/human/` for promptfoo's viewer rating. Examples: `evals/skills/refine/`.

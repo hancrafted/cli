@@ -6,14 +6,10 @@
     "skills/*/scripts/**/index.ts",
     "skills/drive/scripts/harness/claude/adapter.ts",
     "skills/*/evals/*.ts",
-    "evals/runners/promptfoo/provider.ts",
     "evals/harness/promptfoo/provider.ts",
     "evals/harness/phoenix/export.ts",
     "evals/skills/*/graders/*/*.ts",
-    "evals/*/*/suite.ts",
-    "evals/fixtures/fake-cli/suites/*/*/suite.ts",
-    "evals/core/index.ts",
-    "evals/core/strip-git-env.setup.ts"
+    "evals/harness/strip-git-env.setup.ts"
   ],
   "project": [
     "*.ts",
