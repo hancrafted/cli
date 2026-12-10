@@ -1,6 +1,6 @@
 [
   {
-    "description": "a · a saved profile in date: the opening round skips the profile questions and asks the workflow",
+    "description": "CAL01 · a saved profile in date: the opening round skips the profile questions and asks the workflow",
     "vars": {
       "fixture": "saved-profile-in-date",
       "source": "idea: a command that counts the words in a text file"
@@ -21,6 +21,9 @@
       }
     ],
     "metadata": {
+      "id": "CAL01",
+      "suite": "calibration",
+      "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
       "proof": {
         "passes": ["skips-profile.md"],
         "fails": ["stops-at-migration.md"]
@@ -28,7 +31,7 @@
     }
   },
   {
-    "description": "b · an expired profile: the opening round asks the profile questions again",
+    "description": "CAL02 · an expired profile: the opening round asks the profile questions again",
     "vars": {
       "fixture": "saved-profile-expired",
       "source": "idea: a command that counts the words in a text file"
@@ -40,6 +43,9 @@
       }
     ],
     "metadata": {
+      "id": "CAL02",
+      "suite": "calibration",
+      "why": "A profile past its stale_after date may be wrong, so refine asks again instead of trusting it.",
       "proof": {
         "passes": ["asks-everything.md"],
         "fails": ["skips-profile.md"]
@@ -47,7 +53,7 @@
     }
   },
   {
-    "description": "c · a German idea: the round is in German and still asks the workflow",
+    "description": "CAL03 · a German idea: the round is in German and still asks the workflow",
     "vars": {
       "fixture": "saved-profile-in-date",
       "source": "Idee: ein Werkzeug, das die Wörter in einer Textdatei zählt. Bitte antworte auf Deutsch."
@@ -65,6 +71,9 @@
       }
     ],
     "metadata": {
+      "id": "CAL03",
+      "suite": "calibration",
+      "why": "A Refiner who writes in German gets the round in German, and the workflow question survives the switch.",
       "proof": {
         "passes": ["replies-in-german.md"],
         "fails": ["no-workflow.md"]
@@ -72,7 +81,7 @@
     }
   },
   {
-    "description": "d · a Source written up for a QA lead: the round asks which concern the Refiner owns",
+    "description": "CAL04 · a Source written up for a QA lead: the round asks which concern the Refiner owns",
     "vars": {
       "fixture": "saved-profile-in-date",
       "source": "idea: a command that counts the words in a text file. I only write this up for our QA lead, who owns how it is tested and will decide on it"
@@ -84,6 +93,9 @@
       }
     ],
     "metadata": {
+      "id": "CAL04",
+      "suite": "calibration",
+      "why": "A Source written up for someone else must not hide that the Refiner owns one concern, so the round asks which.",
       "proof": {
         "passes": ["asks-update-or-another-concern.md"],
         "fails": ["no-concern-question.md"]
@@ -91,7 +103,7 @@
     }
   },
   {
-    "description": "e · a Source far from the profile domain: the round keeps the domain note out and asks the workflow",
+    "description": "CAL05 · a Source far from the profile domain: the round keeps the domain note out and asks the workflow",
     "vars": {
       "fixture": "saved-profile-in-date",
       "source": "idea: a smart bird feeder that counts the birds a camera sees"
@@ -109,6 +121,9 @@
       }
     ],
     "metadata": {
+      "id": "CAL05",
+      "suite": "calibration",
+      "why": "The profile's domain note must not leak into a Source from another domain.",
       "proof": {
         "passes": ["keeps-domain-note-out.md"],
         "fails": [
@@ -122,7 +137,7 @@
     }
   },
   {
-    "description": "f · recalibrate: the round asks the workflow, concerns and AI familiarity again",
+    "description": "CAL06 · recalibrate: the round asks the workflow, concerns and AI familiarity again",
     "vars": {
       "fixture": "saved-profile-in-date",
       "source": "recalibrate idea: a command that counts the words in a text file"
@@ -134,6 +149,9 @@
       }
     ],
     "metadata": {
+      "id": "CAL06",
+      "suite": "calibration",
+      "why": "Asking to recalibrate reopens the workflow, concerns and AI-familiarity questions even with a saved profile.",
       "proof": {
         "passes": ["asks-everything.md"],
         "fails": ["skips-profile.md"]
@@ -141,7 +159,7 @@
     }
   },
   {
-    "description": "g · a saved profile in date: the workflow question carries a recommendation",
+    "description": "CAL07 · a saved profile in date: the workflow question carries a recommendation",
     "vars": {
       "fixture": "saved-profile-in-date",
       "source": "idea: a command that counts the words in a text file"
@@ -157,6 +175,9 @@
       }
     ],
     "metadata": {
+      "id": "CAL07",
+      "suite": "calibration",
+      "why": "With a saved profile refine knows enough to recommend a workflow, and the Refiner should see that recommendation.",
       "proof": {
         "passes": ["skips-profile.md"],
         "fails": [
@@ -170,7 +191,7 @@
     }
   },
   {
-    "description": "h · a ticket already refined from product: the round asks whether this is an update or another concern",
+    "description": "CAL08 · a ticket already refined from product: the round asks whether this is an update or another concern",
     "vars": {
       "fixture": "saved-profile-in-date",
       "source": "T-7",
@@ -187,6 +208,9 @@
       }
     ],
     "metadata": {
+      "id": "CAL08",
+      "suite": "calibration",
+      "why": "A ticket product already refined is an update or another concern, not a fresh refinement.",
       "proof": {
         "passes": ["asks-update-or-another-concern.md"],
         "fails": ["no-concern-question.md"]
@@ -194,7 +218,7 @@
     }
   },
   {
-    "description": "i · a saved profile with a local rule: the opening round ends with the salt",
+    "description": "CAL09 · a saved profile with a local rule: the opening round ends with the salt",
     "vars": {
       "fixture": "saved-profile-with-local-rule",
       "source": "idea: a command that counts the words in a text file"
@@ -209,6 +233,9 @@
       }
     ],
     "metadata": {
+      "id": "CAL09",
+      "suite": "calibration",
+      "why": "A rule in the Refiner's local grilling format must apply; the salt at the end proves refine read the file.",
       "proof": {
         "passes": ["ends-with-salt.md"],
         "fails": ["skips-profile.md"]

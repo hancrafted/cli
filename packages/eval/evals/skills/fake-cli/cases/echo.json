@@ -1,14 +1,46 @@
 [
   {
-    "description": "note-seen: the agent sees the fixture and the skill",
-    "vars": { "message": "idea: a tiny tool", "fixture": "note-present" },
-    "assert": [{ "type": "javascript", "value": "file://graders/code/saw-note.ts" }],
-    "metadata": { "proof": { "passes": ["echoes-note.md"], "fails": ["misses-note.md"] } }
+    "description": "ECHO01 · note-seen: the agent sees the fixture and the skill",
+    "vars": {
+      "message": "idea: a tiny tool",
+      "fixture": "note-present"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/saw-note.ts"
+      }
+    ],
+    "metadata": {
+      "id": "ECHO01",
+      "suite": "echo",
+      "why": "Proves the harness installs the skill and copies the fixture before the agent runs.",
+      "proof": {
+        "passes": ["echoes-note.md"],
+        "fails": ["misses-note.md"]
+      }
+    }
   },
   {
-    "description": "result-written: the agent writes a file with a Write call",
-    "vars": { "message": "idea: a tiny tool", "fixture": "note-present" },
-    "assert": [{ "type": "javascript", "value": "file://graders/code/wrote-result.ts" }],
-    "metadata": { "proof": { "passes": [], "fails": [] } }
+    "description": "ECHO02 · result-written: the agent writes a file with a Write call",
+    "vars": {
+      "message": "idea: a tiny tool",
+      "fixture": "note-present"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/wrote-result.ts"
+      }
+    ],
+    "metadata": {
+      "id": "ECHO02",
+      "suite": "echo",
+      "why": "Proves the harness records the agent's tool calls and written files for metadata graders.",
+      "proof": {
+        "passes": [],
+        "fails": []
+      }
+    }
   }
 ]

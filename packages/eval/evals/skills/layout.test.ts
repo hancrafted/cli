@@ -9,6 +9,10 @@ const sharedGraders = path.join(skillsFolder, '../harness/graders');
 const DENY_LIST = ['fresh', 'stale', 'salt', 'recorded'];
 const FILE_PREFIX = 'file://';
 const GRADER_EXTENSION: Record<string, string> = { code: '.ts', 'llm-judge': '.md', human: '.md' };
+const ID_PATTERN = /^([A-Z]{2,4})\d{2}$/;
+const ID_SEPARATOR = ' · ';
+const WHY_MAX_LENGTH = 200;
+const SECOND_SENTENCE = /[.!?]\s+\S/;
 
 interface Assertion {
   readonly type?: string;
@@ -20,7 +24,17 @@ interface TestCase {
   readonly description?: string;
   readonly vars?: { readonly fixture?: string; readonly rubric?: string };
   readonly assert?: readonly Assertion[];
-  readonly metadata?: { readonly proof?: Proof };
+  readonly metadata?: {
+    readonly proof?: Proof;
+    readonly id?: string;
+    readonly suite?: string;
+    readonly why?: string;
+  };
+}
+
+interface Suite {
+  readonly suite: string;
+  readonly cases: readonly TestCase[];
 }
 
 type CodeGrader = (output: string, context: { config?: unknown }) => { pass: boolean };
@@ -38,10 +52,66 @@ const filesBelow = (folder: string): string[] =>
     return statSync(full).isDirectory() ? filesBelow(full) : [full];
   });
 
-const casesOf = (skill: string): TestCase[] =>
+const suitesOf = (skill: string): Suite[] =>
   entries(path.join(skillFolder(skill), 'cases'))
     .filter((name) => name.endsWith('.json'))
-    .flatMap((name) => JSON.parse(readFileSync(path.join(skillFolder(skill), 'cases', name), 'utf8')) as TestCase[]);
+    .map((name) => ({
+      suite: stem(name),
+      cases: JSON.parse(readFileSync(path.join(skillFolder(skill), 'cases', name), 'utf8')) as TestCase[],
+    }));
+
+const casesOf = (skill: string): TestCase[] => suitesOf(skill).flatMap(({ cases }) => cases);
+
+const codeOf = (id: string | undefined): string | undefined => ID_PATTERN.exec(id ?? '')?.[1];
+
+const duplicates = (values: readonly string[]): string[] => [
+  ...new Set(values.filter((value, index) => values.indexOf(value) !== index)),
+];
+
+const whyFailure = (why: string | undefined): string | undefined => {
+  if (why === undefined || why.trim() === '') return 'no metadata.why';
+  if (why.includes('\n') || why.length > WHY_MAX_LENGTH || SECOND_SENTENCE.test(why))
+    return `metadata.why is not one sentence of at most ${WHY_MAX_LENGTH} characters`;
+  return undefined;
+};
+
+const idFailures = (id: string | undefined, description: string | undefined): (string | undefined)[] => {
+  if (codeOf(id) === undefined) return ['metadata.id is not a suite code plus two digits (CAL01)'];
+  const opening = `${id}${ID_SEPARATOR}`;
+  return [(description ?? '').startsWith(opening) ? undefined : `description does not open with "${opening}"`];
+};
+
+const caseNamingFailures = (suite: string, testCase: TestCase): string[] => {
+  const { id, why, suite: named } = testCase.metadata ?? {};
+  const label = `${suite}: ${id ?? testCase.description}`;
+  return [
+    ...idFailures(id, testCase.description),
+    named === suite ? undefined : `metadata.suite is ${String(named)}, not ${suite}`,
+    whyFailure(why),
+  ]
+    .filter((failure): failure is string => failure !== undefined)
+    .map((failure) => `${label}: ${failure}`);
+};
+
+const suiteNamingFailures = (suites: readonly Suite[]): string[] => {
+  const codes = suites.map(({ suite, cases }) => ({
+    suite,
+    codes: [...new Set(cases.map(({ metadata }) => codeOf(metadata?.id) ?? '?'))],
+  }));
+  const ids = suites.flatMap(({ cases }) => cases.flatMap(({ metadata }) => metadata?.id ?? []));
+  return [
+    ...codes
+      .filter(({ codes: used }) => used.length > 1)
+      .map(({ suite, codes: used }) => `${suite}: mixes codes ${used.join(', ')}`),
+    ...duplicates(codes.flatMap(({ codes: used }) => used)).map((code) => `code ${code} names more than one suite`),
+    ...duplicates(ids).map((id) => `ID ${id} names more than one case`),
+  ];
+};
+
+const namingFailures = (suites: readonly Suite[]): string[] => [
+  ...suites.flatMap(({ suite, cases }) => cases.flatMap((testCase) => caseNamingFailures(suite, testCase))),
+  ...suiteNamingFailures(suites),
+];
 
 const graderPath = (skill: string, assertion: Assertion): string | undefined =>
   typeof assertion.value === 'string' && assertion.value.startsWith(FILE_PREFIX)
@@ -162,6 +232,12 @@ const proofFailures = async (skill: string, testCase: TestCase): Promise<{ wrong
   };
 };
 
+const named = (id: string, overrides: Partial<TestCase> = {}): TestCase => ({
+  description: `${id} · a case`,
+  metadata: { id, suite: 'calibration', why: 'It proves one thing.' },
+  ...overrides,
+});
+
 const skillsWithProofs = skills.filter((skill) =>
   casesOf(skill).some((testCase) => testCase.metadata?.proof !== undefined),
 );
@@ -185,6 +261,30 @@ describe('every skill folder under evals/skills', () => {
 
       // ASSERT
       expect(unresolved).toEqual([]);
+    });
+
+    it('gives every case an ID that opens its description, its suite and why it exists, with one code per suite and no ID twice', () => {
+      // ARRANGE
+      const suites = skills.map((skill) => ({ skill, suites: suitesOf(skill) }));
+
+      // ACT
+      const failures = suites.flatMap(({ skill, suites: found }) =>
+        namingFailures(found).map((failure) => `${skill}/${failure}`),
+      );
+
+      // ASSERT
+      expect(failures).toEqual([]);
+    });
+
+    it('accepts a suite whose cases follow the naming', () => {
+      // ARRANGE
+      const followed = { suite: 'calibration', cases: [named('CAL01'), named('CAL02')] };
+
+      // ACT
+      const failures = namingFailures([followed]);
+
+      // ASSERT
+      expect(failures).toEqual([]);
     });
 
     it('names every fixture <subject>-<state>, and no fixture, grader or labeled output is on the deny-list (AC-2)', () => {
@@ -221,6 +321,81 @@ describe('every skill folder under evals/skills', () => {
   });
 
   describe('failure cases', () => {
+    it('flags an ID that is not a suite code plus two digits', () => {
+      // ARRANGE
+      const lettered = { suite: 'calibration', cases: [named('a')] };
+
+      // ACT
+      const failures = namingFailures([lettered]);
+
+      // ASSERT
+      expect(failures).toEqual([expect.stringContaining('not a suite code plus two digits')]);
+    });
+
+    it('flags a description that does not open with the ID', () => {
+      // ARRANGE
+      const unlabelled = { suite: 'calibration', cases: [named('CAL01', { description: 'a · a case' })] };
+      const expected = 'does not open with "CAL01 · "';
+
+      // ACT
+      const failures = namingFailures([unlabelled]);
+
+      // ASSERT
+      expect(failures).toEqual([expect.stringContaining(expected)]);
+    });
+
+    it('flags a missing why and a suite that is not the file name', () => {
+      // ARRANGE
+      const misfiled = {
+        suite: 'calibration',
+        cases: [named('CAL01', { metadata: { id: 'CAL01', suite: 'workflow' } })],
+      };
+      const expected = ['metadata.suite is workflow, not calibration', 'no metadata.why'];
+
+      // ACT
+      const failures = namingFailures([misfiled]);
+
+      // ASSERT
+      expect(failures).toEqual(expected.map((text) => expect.stringContaining(text)));
+    });
+
+    it.each([
+      ['longer than the limit', 'x'.repeat(WHY_MAX_LENGTH + 1)],
+      ['two sentences', 'It proves one thing. It also proves another.'],
+    ])('flags a why that is %s', (_name, why) => {
+      // ARRANGE
+      const wordy = {
+        suite: 'calibration',
+        cases: [named('CAL01', { metadata: { id: 'CAL01', suite: 'calibration', why } })],
+      };
+
+      // ACT
+      const failures = namingFailures([wordy]);
+
+      // ASSERT
+      expect(failures).toEqual([expect.stringContaining('not one sentence')]);
+    });
+
+    it('flags a suite that mixes codes, a code two suites share and an ID used twice', () => {
+      // ARRANGE
+      const workflow = (id: string): TestCase =>
+        named(id, { metadata: { id, suite: 'workflow', why: 'It proves one thing.' } });
+      const expected = [
+        'calibration: mixes codes CAL, WF',
+        'code WF names more than one suite',
+        'ID CAL01 names more than one case',
+      ];
+
+      // ACT
+      const failures = namingFailures([
+        { suite: 'calibration', cases: [named('CAL01'), named('CAL01'), named('WF01')] },
+        { suite: 'workflow', cases: [workflow('WF02')] },
+      ]);
+
+      // ASSERT
+      expect(failures).toEqual(expected);
+    });
+
     it('flags a code grader that contradicts the label of a labeled output', async () => {
       // ARRANGE
       const mislabeled: TestCase = {

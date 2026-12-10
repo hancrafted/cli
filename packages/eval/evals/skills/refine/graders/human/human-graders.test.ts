@@ -9,11 +9,11 @@ const SECTIONS = ['## Look at', '## A pass', '## A fail', '## Record it'];
 
 const instructions = readdirSync(graders).filter((name) => name.endsWith('.md'));
 const read = (name: string): string => readFileSync(path.join(graders, name), 'utf8');
-const caseLetters = (text: string): string[] =>
-  [...text.matchAll(/^- \*\*([a-z])\*\*/gm)].map((match) => match[1] ?? '');
-const knownLetters = (): string[] =>
-  (JSON.parse(readFileSync(path.join(skill, 'cases/calibration.json'), 'utf8')) as { description: string }[]).map(
-    ({ description }) => description.slice(0, 1),
+const caseIds = (text: string): string[] =>
+  [...text.matchAll(/^- \*\*([A-Z]{2,4}\d{2})\*\*/gm)].map((match) => match[1] ?? '');
+const knownIds = (): string[] =>
+  (JSON.parse(readFileSync(path.join(skill, 'cases/calibration.json'), 'utf8')) as { metadata: { id: string } }[]).map(
+    ({ metadata }) => metadata.id,
   );
 
 describe('refine human graders (AC-5, human)', () => {
@@ -44,8 +44,8 @@ describe('refine human graders (AC-5, human)', () => {
     it('lists the cases it applies to, each a case that exists in the calibration suite', () => {
       // ACT
       const unknown = instructions.flatMap((name) => {
-        const letters = caseLetters(read(name));
-        return letters.length === 0 ? [`${name}: no case`] : letters.filter((l) => !knownLetters().includes(l));
+        const ids = caseIds(read(name));
+        return ids.length === 0 ? [`${name}: no case`] : ids.filter((id) => !knownIds().includes(id));
       });
 
       // ASSERT
