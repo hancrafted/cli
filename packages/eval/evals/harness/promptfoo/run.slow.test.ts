@@ -41,7 +41,7 @@ describe('npm run evals -- fake-cli', () => {
     const saved = JSON.parse(readFileSync(path.join(results, folder ?? '', 'promptfoo.json'), 'utf8'));
     expect(saved.results.stats).toMatchObject({ successes: 2, failures: 0, errors: 0 });
     const report = readFileSync(path.join(results, folder ?? '', 'report.md'), 'utf8');
-    expect(report).toContain('| fake | note-seen');
+    expect(report).toContain('| fake | ECHO01 · note-seen');
     expect(report).toContain('pass@1 yes | pass^1 yes');
     expect(run.stdout).toContain('# Pass report');
   });

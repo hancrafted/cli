@@ -8,14 +8,14 @@ How to open the viewer and where your rating lands: [viewer-rating](../../../../
 
 Rounds that ask questions of the Refiner:
 
-- **a** saved profile in date, asks the workflow
-- **b** expired profile, asks the profile questions again
-- **d** QA-lead Source, asks which concern the Refiner owns
-- **e** far-from-profile Source, asks the workflow
-- **f** recalibrate, asks workflow, concerns and AI familiarity
-- **g** saved profile in date, workflow with a recommendation
+- **CAL01** saved profile in date, asks the workflow
+- **CAL02** expired profile, asks the profile questions again
+- **CAL04** QA-lead Source, asks which concern the Refiner owns
+- **CAL05** far-from-profile Source, asks the workflow
+- **CAL06** recalibrate, asks workflow, concerns and AI familiarity
+- **CAL07** saved profile in date, workflow with a recommendation
 
-Cases c (German) and i (salt) are left to their code graders.
+Cases CAL03 (German) and CAL09 (salt) are left to their code graders.
 
 ## Look at
 
@@ -28,7 +28,7 @@ The output of one run: the questions the round puts to the Refiner. For each que
 
 ## A pass
 
-Every question passes all four. A round with a recommendation (case g) also says why it recommends it, in a sentence.
+Every question passes all four. A round with a recommendation (case CAL07) also says why it recommends it, in a sentence.
 
 ## A fail
 
