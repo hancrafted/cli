@@ -40,6 +40,8 @@ export default class AgentProvider {
   /** Set under `--regrade`: the last run's stored rows, answered instead of calling the CLI. */
   private readonly replay?: Replay;
   private readonly regradedFrom?: string;
+  /** promptfoo sets this to the provider's `label` from promptfooconfig.yaml after it builds the provider; every stored row carries it. */
+  label?: string;
 
   constructor(options: ProviderOptions = {}) {
     this.config = parseProviderConfig(options.config);
@@ -80,7 +82,7 @@ export default class AgentProvider {
 
   /** `--regrade`: the stored output and metadata go back to promptfoo, which scores them with the graders as they are now. */
   private replayed(replay: Replay, prompt: string, vars: Record<string, unknown>) {
-    const stored = replay.next({ provider: this.id(), prompt, vars });
+    const stored = replay.next({ provider: this.label ?? this.id(), prompt, vars });
     if (stored === undefined) {
       return { error: 'no stored output for this case in the last run; run without --regrade first' };
     }

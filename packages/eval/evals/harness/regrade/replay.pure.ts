@@ -7,7 +7,7 @@ export interface StoredResponse {
   readonly error?: string;
 }
 
-/** What identifies a case's row in a run: the provider id, the rendered prompt and the vars. */
+/** What identifies a case's row in a run: the provider label (its id when it has none), the rendered prompt and the vars. */
 export interface CaseKey {
   readonly provider: string;
   readonly prompt: string;
@@ -48,7 +48,11 @@ const storedResponse = (row: Record<string, unknown>): StoredResponse => {
 /** The case a stored row belongs to, or undefined for a row without a provider, prompt and vars. */
 function caseOf(row: unknown): { key: string; response: StoredResponse } | undefined {
   if (!isRecord(row) || !isRecord(row.provider) || !isRecord(row.prompt) || !isRecord(row.vars)) return undefined;
-  const key = keyText({ provider: String(row.provider.id), prompt: String(row.prompt.raw), vars: row.vars });
+  const key = keyText({
+    provider: String(row.provider.label ?? row.provider.id),
+    prompt: String(row.prompt.raw),
+    vars: row.vars,
+  });
   return { key, response: storedResponse(row) };
 }
 

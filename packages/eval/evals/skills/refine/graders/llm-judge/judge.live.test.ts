@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { failsFor, type Proof } from '../../../../harness/proof.pure.ts';
 
 // The real judge on labeled outputs (AC-10): opt in with EVALS_LIVE=1; it spends one `claude -p` call per output.
 const LIVE = process.env.EVALS_LIVE === '1';
@@ -19,7 +20,7 @@ interface Case {
   readonly description: string;
   readonly vars?: { readonly rubric?: string };
   readonly assert?: readonly { readonly type: string }[];
-  readonly metadata?: { readonly proof?: { passes: string[]; fails: string[] } };
+  readonly metadata?: { readonly proof?: Proof };
 }
 
 const read = (...parts: string[]): string => readFileSync(path.join(skill, ...parts), 'utf8');
@@ -44,9 +45,10 @@ interface Row {
 
 function judgeOutputs(testCase: Case): { rows: Row[]; labels: Map<string, boolean> } {
   const proof = testCase.metadata?.proof ?? { passes: [], fails: [] };
+  // The judge is held to the bare fails names and the entries aimed at its rubric; entries aimed at a code grader are not its business.
   const labels = new Map([
     ...proof.passes.map((n) => [n, true] as const),
-    ...proof.fails.map((n) => [n, false] as const),
+    ...failsFor(proof, testCase.vars?.rubric ?? '').map((n) => [n, false] as const),
   ]);
   const rubric = path.join(skill, (testCase.vars?.rubric ?? '').slice(RUBRIC_PREFIX.length));
   const config = {

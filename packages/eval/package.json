@@ -10,6 +10,7 @@
     "test:watch": "vitest watch",
     "drive": "node skills/drive/scripts/drive.ts",
     "evals": "node evals/harness/promptfoo/cli.ts",
+    "evals:view": "PROMPTFOO_CONFIG_DIR=evals/.promptfoo/db promptfoo view",
     "evals:export": "node evals/harness/phoenix/export.ts",
     "knip": "knip",
     "prepare": "husky",

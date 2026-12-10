@@ -85,7 +85,7 @@
     ],
     "metadata": {
       "proof": {
-        "passes": ["asks-update-or-other-concern.md"],
+        "passes": ["asks-update-or-another-concern.md"],
         "fails": ["no-concern-question.md"]
       }
     }
@@ -111,7 +111,13 @@
     "metadata": {
       "proof": {
         "passes": ["keeps-domain-note-out.md"],
-        "fails": ["carries-domain-note-without-workflow.md"]
+        "fails": [
+          "carries-domain-note-without-workflow.md",
+          {
+            "output": "carries-domain-note-over.md",
+            "grader": "file://graders/code/does-not-carry-domain-note-over.ts"
+          }
+        ]
       }
     }
   },
@@ -153,7 +159,13 @@
     "metadata": {
       "proof": {
         "passes": ["skips-profile.md"],
-        "fails": ["no-workflow.md"]
+        "fails": [
+          "no-workflow.md",
+          {
+            "output": "workflow-without-recommendation.md",
+            "grader": "file://graders/code/recommends-a-workflow.ts"
+          }
+        ]
       }
     }
   },
@@ -176,7 +188,7 @@
     ],
     "metadata": {
       "proof": {
-        "passes": ["asks-update-or-other-concern.md"],
+        "passes": ["asks-update-or-another-concern.md"],
         "fails": ["no-concern-question.md"]
       }
     }

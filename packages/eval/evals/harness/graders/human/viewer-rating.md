@@ -7,10 +7,10 @@ A human grader is a person's rating, not a script. promptfoo's viewer takes it a
 Run a skill's eval first (`npm run evals -- <skill>`), then in the repo root:
 
 ```bash
-PROMPTFOO_CONFIG_DIR=evals/.promptfoo/db npx promptfoo view -y
+npm run evals:view -- -y
 ```
 
-`PROMPTFOO_CONFIG_DIR` is the folder `npm run evals` writes to; without it the viewer opens an empty store. `-y` opens the browser at `http://localhost:15500`; `-n` only prints the address, and `-p <port>` changes the port. Pick the latest eval in the viewer.
+`npm run evals:view` sets `PROMPTFOO_CONFIG_DIR` to `evals/.promptfoo/db`, the folder `npm run evals` writes to; a bare `npx promptfoo view` opens an empty store. `-y` opens the browser at `http://localhost:15500`; `-n` only prints the address, and `-p <port>` changes the port. Pick the latest eval in the viewer.
 
 ## Rate one output
 
@@ -23,7 +23,7 @@ PROMPTFOO_CONFIG_DIR=evals/.promptfoo/db npx promptfoo view -y
 
 - In the SQLite store `evals/.promptfoo/db/promptfoo.db` (git-ignored), on that result, as one assertion of type `human` whose reason reads "Manual result (overrides all other grading results)". It carries your comment.
 - In the viewer it shows as that result's Pass or Fail, with the comment beside it. A human rating overrides the result's other graders: the row's verdict and score follow you.
-- The `results.json` that `npm run evals` wrote is not updated. Read ratings in the viewer, or export from it.
+- The `promptfoo.json` that `npm run evals` wrote is not updated. Read ratings in the viewer, or export from it.
 
 ## What a human grader may do
 

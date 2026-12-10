@@ -13,20 +13,31 @@ const USAGE = 'usage: npm run evals -- <skill> [--ref <git ref>] [--regrade] [pr
 
 const isSkillName = (value: string | undefined): value is string => value !== undefined && /^\w[\w-]*$/.test(value);
 
-/** Takes `--ref <ref>` or `--ref=<ref>` out of the arguments; the rest stay in order. */
+const REF_FLAG = '--ref';
+
+/** The ref a `--ref <ref>` or `--ref=<ref>` argument carries, or undefined for any other argument; `next` is the argument after it. */
+function refOf(argument: string, next: string | undefined): { ref: string; consumed: number } | undefined {
+  if (argument.startsWith(`${REF_FLAG}=`)) return { ref: argument.slice(REF_FLAG.length + 1), consumed: 0 };
+  if (argument !== REF_FLAG) return undefined;
+  if (next === undefined) throw new Error(`--ref needs a git ref. ${USAGE}`);
+  return { ref: next, consumed: 1 };
+}
+
+/** Takes `--ref <ref>` or `--ref=<ref>` out of the arguments, once; the rest stay in order. */
 function takeRef(argv: readonly string[]): { ref: string; rest: string[] } {
   const rest: string[] = [];
-  let ref = 'HEAD';
+  const refs: string[] = [];
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index] ?? '';
-    if (argument === '--ref') {
-      const value = argv[(index += 1)];
-      if (value === undefined) throw new Error(`--ref needs a git ref. ${USAGE}`);
-      ref = value;
-    } else if (argument.startsWith('--ref=')) ref = argument.slice('--ref='.length);
-    else rest.push(argument);
+    const found = refOf(argument, argv[index + 1]);
+    if (found === undefined) rest.push(argument);
+    else {
+      refs.push(found.ref);
+      index += found.consumed;
+    }
   }
-  return { ref, rest };
+  if (refs.length > 1) throw new Error('--ref takes one ref; run twice to compare refs');
+  return { ref: refs[0] ?? 'HEAD', rest };
 }
 
 export function parseArgs(argv: readonly string[]): Args {

@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { lastRunName, replayOf } from './replay.pure.ts';
 
 const row = (provider: string, prompt: string, output: string) => ({
-  provider: { id: provider, label: `${provider} label` },
+  provider: { id: provider, label: provider },
   prompt: { raw: prompt },
   vars: { message: prompt, fixture: 'f', __repeatIndex: 0 },
   response: { output, metadata: { files: { 'out.md': output } } },
+});
+
+const labeled = <T extends { provider: { id: string } }>(stored: T, label: string) => ({
+  ...stored,
+  provider: { ...stored.provider, label },
 });
 
 describe('lastRunName', () => {
@@ -45,6 +50,30 @@ describe('replayOf', () => {
 
     expect(replay.next({ provider: 'copilot', prompt: 'p', vars: { message: 'p', fixture: 'f' } })?.output).toBe('b');
     expect(replay.next({ provider: 'claude', prompt: 'q', vars: { message: 'q', fixture: 'f' } })).toBeUndefined();
+  });
+
+  it('keeps two providers of one agent apart by label, since they share an id', () => {
+    const replay = replayOf({
+      results: {
+        results: [
+          labeled(row('agent:claude', 'p', 'on sonnet'), 'sonnet'),
+          labeled(row('agent:claude', 'p', 'on opus'), 'opus'),
+        ],
+      },
+    });
+    const vars = { message: 'p', fixture: 'f' };
+
+    expect(replay.next({ provider: 'opus', prompt: 'p', vars })?.output).toBe('on opus');
+    expect(replay.next({ provider: 'sonnet', prompt: 'p', vars })?.output).toBe('on sonnet');
+  });
+
+  it('falls back to the provider id for a row without a label', () => {
+    const unlabeled = { ...row('agent:fake', 'p', 'x'), provider: { id: 'agent:fake' } };
+    const replay = replayOf({ results: { results: [unlabeled] } });
+
+    expect(replay.next({ provider: 'agent:fake', prompt: 'p', vars: { message: 'p', fixture: 'f' } })?.output).toBe(
+      'x',
+    );
   });
 
   it('carries the stored error of a row whose run failed', () => {
