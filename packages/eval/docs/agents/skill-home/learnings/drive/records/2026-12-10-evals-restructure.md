@@ -2,7 +2,8 @@
 type: record
 workflow: evals-restructure
 date: 2026-12-10
-fortify: pending
+fortify: skipped
+skip-reason: 'Skip Fortify'
 ---
 
 # evals-restructure
