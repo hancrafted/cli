@@ -8,7 +8,6 @@ const repoRoot = path.resolve(import.meta.dirname, '../..');
 const scratch = mkdtempSync(path.join(tmpdir(), 'boundaries-test-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
-// Spelled apart so the legacy runner-swap scan does not read the probe as a real import.
 const PACKAGE = 'promptfoo';
 
 type Files = Record<string, string>;

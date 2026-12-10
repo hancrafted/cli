@@ -11,7 +11,6 @@
     "drive": "node skills/drive/scripts/drive.ts",
     "evals": "node evals/harness/promptfoo/cli.ts",
     "evals:export": "node evals/harness/phoenix/export.ts",
-    "evals:legacy": "node evals/runners/promptfoo/cli.ts",
     "knip": "knip",
     "prepare": "husky",
     "lint": "eslint . && npm run lint:boundaries",
