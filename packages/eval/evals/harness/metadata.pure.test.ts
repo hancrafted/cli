@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fixtureFolder, runFailure, runMetadata } from './metadata.pure.ts';
+import { changedFiles, fixtureFolder, runFailure, runMetadata } from './metadata.pure.ts';
 
 describe('runMetadata', () => {
   it('exposes the tool calls and written files a code grader reads from context.metadata', () => {
@@ -77,5 +77,30 @@ describe('runFailure', () => {
 
     // ASSERT
     expect(failure).toBe(`run failed: ${reason}`);
+  });
+});
+
+describe('changedFiles', () => {
+  it('keeps the files the run added or changed and drops the ones the fixture already held', () => {
+    // ARRANGE
+    const before = { 'NOTE.md': 'a saved note\n', 'docs/keep.md': 'same\n', 'docs/edit.md': 'old\n' };
+    const after = { ...before, 'docs/edit.md': 'new\n', 'out/result.md': 'written\n' };
+
+    // ACT
+    const files = changedFiles(before, after);
+
+    // ASSERT
+    expect(files).toEqual({ 'docs/edit.md': 'new\n', 'out/result.md': 'written\n' });
+  });
+
+  it('returns nothing when the run left the workspace as it found it', () => {
+    // ARRANGE
+    const before = { 'NOTE.md': 'a saved note\n' };
+
+    // ACT
+    const files = changedFiles(before, { ...before });
+
+    // ASSERT
+    expect(files).toEqual({});
   });
 });

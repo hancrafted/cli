@@ -32,7 +32,7 @@ function fixture(): string {
 
 describe('fake agent', () => {
   describe('success cases', () => {
-    it('installs the skill from the ref, copies the fixture, runs one message and returns output, tool calls and files', async () => {
+    it('installs the skill from the ref, copies the fixture, runs one message and returns output, tool calls and the files it wrote', async () => {
       // ARRANGE
       const { root, first } = repo();
       const agent = fakeAgent({ repoRoot: root, parent: scratch });
@@ -47,15 +47,17 @@ describe('fake agent', () => {
         exitCode: 0,
         timedOut: false,
       });
-      expect(result.files).toMatchObject({ 'out/result.md': 'written by the fake cli\n', 'NOTE.md': 'a saved note\n' });
+      expect(result.files).toEqual({ 'out/result.md': 'written by the fake cli\n' });
     });
 
-    it('passes the traceparent to the CLI as TRACEPARENT', async () => {
+    it('passes the traceparent to the CLI as TRACEPARENT and tags its spans with the run id', async () => {
       // ARRANGE
       const { root, second } = repo();
       const log = path.join(scratch, 'calls.log');
       const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
+      const runId = 'a1b2c3d4';
       process.env.FAKE_CLI_LOG = log;
+      process.env.EVALS_RUN_ID = runId;
 
       // ACT
       try {
@@ -67,10 +69,11 @@ describe('fake agent', () => {
         });
       } finally {
         delete process.env.FAKE_CLI_LOG;
+        delete process.env.EVALS_RUN_ID;
       }
 
       // ASSERT
-      expect(readFileSync(log, 'utf8')).toContain(`|${traceparent}`);
+      expect(readFileSync(log, 'utf8')).toContain(`|${traceparent}|eval.run_id=${runId}`);
     });
   });
 

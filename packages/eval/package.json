@@ -10,6 +10,7 @@
     "test:watch": "vitest watch",
     "drive": "node skills/drive/scripts/drive.ts",
     "evals": "node evals/harness/promptfoo/cli.ts",
+    "evals:export": "node evals/harness/phoenix/export.ts",
     "evals:legacy": "node evals/runners/promptfoo/cli.ts",
     "knip": "knip",
     "prepare": "husky",
@@ -30,6 +31,8 @@
   "devDependencies": {
     "@eslint/js": "~10.0.1",
     "@hancrafted/markdown-harness": "~0.0.7",
+    "@opentelemetry/otlp-transformer": "~0.301.2",
+    "@opentelemetry/resources": "~3.1.2",
     "@playwright/test": "~1.64.1",
     "@types/node": "~26.1.2",
     "@vitest/coverage-v8": "~4.1.10",

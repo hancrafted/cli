@@ -17,6 +17,12 @@ export const copilotSpec: CliSpec = {
   binaryName: 'copilot',
   skillDir: '.github/skills',
   toolCallsObserved: false,
+  // Native OpenTelemetry export; prompts and answers on the spans, nothing in logs.
+  traceEnvironment: {
+    COPILOT_OTEL_ENABLED: '1',
+    COPILOT_OTEL_EXPORTER_TYPE: 'otlp-http',
+    OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT: 'SPAN_ONLY',
+  },
   args: ({ skill, message, sessionId, root, model, scripts }) => [
     '-p',
     message,
