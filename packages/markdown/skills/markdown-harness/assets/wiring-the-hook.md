@@ -12,9 +12,9 @@ whatever the body of the document claims about itself.
 
 ## Installing it
 
-**1. Have the skill installed at project scope**, which [`init.md`](init.md) does. The
-command below hard-codes the path `.agents/skills/markdown-harness/`, so an install performed with
-`--copy` puts the script somewhere else and the hook never runs.
+**1. Put the `hancrafted` binary on the `PATH`** of the shell Claude Code starts hooks in. The hook
+is the binary itself, `hancrafted markdown assess --hook`; there is no script to install and no skill
+path to match. Check it with `command -v hancrafted` from the repository root.
 
 **2. Add the hook** to `.claude/settings.json` at the repository root. That is the one settings file
 meant to be committed and shared — `settings.local.json` is gitignored, and `~/.claude/settings.json`
@@ -69,7 +69,7 @@ in the file. It was not in the session. **Written is not wired, and wired is not
 | Requirement                                      | Why                                                                                |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------- |
 | `markdown-harness.config.yaml` above the file    | The hook walks up from the file to find it, and that directory becomes the root    |
-| `@hancrafted/markdown-harness` installed locally | Resolved through the package's own `bin.mh`, so a global-only install is not found |
+| `hancrafted` on the hook shell's `PATH`          | The command names the binary; Claude Code reports a hook error when it is missing  |
 | At least one rule with `assess.stale`            | Without a sentence there is nothing to say, though the evidence still travels      |
 
 The root is found from the **file**, never from the working directory. That is what makes it work in
@@ -89,33 +89,14 @@ once.
 
 That is a property of the host harness's tool choice, not something this hook can fix. It is also
 why the demo asks the user to say "read this file" in a fresh session rather than leaving the tool
-choice open, and why the activity log exists — a hook that could not fire leaves no row, and no row
-is a finding.
+choice open.
 
-## It records that it ran, even when it says nothing
+## It leaves no trace when it stays quiet
 
-Every invocation that finds a config root appends one line to
-`docs/markdown-harness/activity.csv`, silent ones included:
-
-```text
-time,command,file,result
-2026-09-09T15:51:22.118Z,assess,"docs/runbooks/deploy.md",stale
-2026-09-09T15:51:40.882Z,assess,"docs/notes/idea.md",fresh
-```
-
-With one governing Module, `result` is that Module's state — `stale`, `fresh`, `unassessable`,
-`unreadable` or `absent`; `ungoverned` is the whole-config state when no Module answers. If several
-Modules answer, the row preserves all of them as `module:state|module:state`. The other values are
-this hook's three refusals: `not-installed`, `config-rejected`, `no-answer`. Never a bare boolean,
-because "ran and found nothing" and "ran" are different facts.
-
-A `fresh` row is the useful one: it proves the hook ran and chose to stay quiet, which is the one
-thing stdout can never show you. **Nothing is written where the tool was not invited** — no config
-above the file means no root, and no `docs/markdown-harness/` means the repository never ran init.
-
-It is gitignored by `init.mjs`, capped at 1000 lines and 30 days
-(`MARKDOWN_HARNESS_LOG_MAX_LINES`, `MARKDOWN_HARNESS_LOG_MAX_DAYS`; `0` for unbounded). The log does
-not log itself: `.csv` fails the hook's own `.md` filter.
+The hook writes nothing: no log file, no row per read. A silent run and a run that never happened
+look the same from the outside. Two checks tell them apart: step 3 above proves the command answers,
+and `/hooks` proves this session will call it. When both hold and the hook is still silent, the
+corpus is fresh.
 
 ## When it speaks, and when it does not
 
@@ -129,7 +110,6 @@ the floor.
 | It answered anything else                             | Silent     |
 | Never asked — the file is not `.md`                   | Silent     |
 | Never asked — no config anywhere above the file       | Silent     |
-| Never asked — `markdown-harness` is not installed     | Silent     |
 | Could not answer — rejected config, malformed payload | Silent     |
 
 The answers are `hancrafted markdown assess`'s to define, not this hook's, so run it yourself on the file in
@@ -166,35 +146,33 @@ One claim worth keeping honest: the published docs we could reach confirm `addit
 `UserPromptSubmit`, and were truncated before the `PostToolUse` schema. Its use here rests on
 measurement rather than on a cited spec — the transcripts show it arriving, and
 `src/packages/cli/tests/assess-hook.test.ts` asserts the envelope. If a future release changes it,
-the log will still record that the hook ran while the agent stops hearing anything, which is exactly
-the pair of facts needed to tell that apart from a fresh corpus.
+step 3 will still print the envelope while the agent stops hearing anything, which tells that apart
+from a fresh corpus.
 
 ## It cannot block, and never fails the read
 
 The hook runs on `PostToolUse` — after the read has already happened. There is nothing left to block,
 which is the point: the agent asked to read a file and got it, and a layer that turned that into an
 error would be worse than no layer. Every refusal inside the hook exits 0 with empty output, and a
-malformed payload, a missing install or a rejected config all land there.
+malformed payload or a rejected config both land there. A missing `hancrafted` binary is the one
+case outside the hook: the shell cannot start it, Claude Code reports a non-blocking hook error, and
+the read still succeeds.
 
 ## Troubleshooting
 
-**Read `docs/markdown-harness/activity.csv` first.** No rows and a working step 3 narrows this to two
-causes in one look, and both are near the top of the table.
+**Run step 3 by hand first.** It separates the wiring from the corpus in one look.
 
-| Symptom                                | Cause                                                                                                                                                                 |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No rows in the log at all              | The hook never ran. Either the session has not picked up the settings edit — check `/hooks`, restart if absent — or the agent never used the `Read` tool              |
-| No rows, and `/hooks` lists the entry  | The agent is opening files with `Bash cat`, `grep` or `Glob`. A `Read` matcher never sees those. Ask for a `Read` explicitly                                          |
-| Rows say `not-installed`               | It ran and found no local `@hancrafted/markdown-harness`. A global-only install is not found, by design                                                               |
-| Rows say `config-rejected`             | It ran and the config does not load. `hancrafted markdown check` reports the faults and their locations                                                                                |
-| Rows say `fresh` or `ungoverned`       | It ran and correctly had nothing to say. The corpus is the answer, not the wiring                                                                                     |
-| Never says anything                    | Run step 3 by hand. If that speaks, the wiring is wrong; if it is silent, the corpus is                                                                               |
-| Silent, and step 3 is silent too       | No config above the file, no local install, or the file is not `.md`                                                                                                  |
-| Silent on a file you know is stale     | `hancrafted markdown query <path>` — check a rule actually selects it, and `hancrafted markdown audit` for a rule reporting `won: 0`                                                                    |
-| Speaks with no sentence, only evidence | The winning rule has no `assess.stale`. Add one to that rule, not module-wide                                                                                         |
-| Fires on files you do not care about   | The rule's `folders:` / `fileNames:` reach further than you meant. Narrow it, then re-run `hancrafted markdown audit`                                                                  |
-| Slows every `Read`                     | Every markdown read spawns one short-lived process. Non-markdown reads cost nothing                                                                                   |
-| Worked for one person, nobody else     | The skill was installed with `--copy`, which puts it somewhere per-agent instead of `.agents/skills/`. The command path above is fixed, so reinstall without the flag |
+| Symptom | Cause |
+| --- | --- |
+| Step 3 speaks, the session never does | The session has not picked up the settings edit (check `/hooks`, restart if absent), or the agent never used the `Read` tool |
+| `/hooks` lists the entry, still silent | The agent is opening files with `Bash cat`, `grep` or `Glob`. A `Read` matcher never sees those. Ask for a `Read` explicitly |
+| Step 3 prints nothing on a stale file | The config does not load, or no rule selects the file. `hancrafted markdown check` reports config faults; `hancrafted markdown query <path>` shows what governs the path, and `hancrafted markdown audit` shows a rule reporting `won: 0` |
+| Step 3 prints nothing at all | No config above the file, or the file is not `.md` |
+| Claude Code reports a hook error | `hancrafted` is not on the hook shell's `PATH`. Run `command -v hancrafted` in that shell |
+| Speaks with no sentence, only evidence | The winning rule has no `assess.stale`. Add one to that rule, not module-wide |
+| Fires on files you do not care about | The rule's `folders:` / `fileNames:` reach further than you meant. Narrow it, then re-run `hancrafted markdown audit` |
+| Slows every `Read` | Every markdown read spawns one short-lived process. Non-markdown reads cost nothing |
+| Worked for one person, nobody else | `hancrafted` is on that person's `PATH` only. Install the binary for everyone who runs the session |
 
 ## Reporting back
 
@@ -216,5 +194,4 @@ Open an issue at <https://github.com/hancrafted/markdown-harness/issues> with th
   _before_ a file is written is `hancrafted markdown query`'s job, and wiring that is a separate decision.
 - **No writes, ever.** The hook reads and reports. Moving a `stale_after` is the author's act.
 - **No second surface.** This is a hook, not an MCP tool.
-- **Not in the npm package.** `npm install` will never put this file in your tree — it arrives with
-  the skill. The README says why.
+- **Not in the binary.** This file arrives with the skill; `hancrafted` only runs the hook.
