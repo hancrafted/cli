@@ -7,8 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import { isConfigError } from './config-error.pure';
 
-describe('isConfigError', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('isConfigError', () => {
     it('recognises a rejection by its error key', () => {
       // ARRANGE
       const rejection = { error: 'CONFIG_REJECTED', faults: [] };
@@ -19,8 +19,10 @@ describe('isConfigError', () => {
       expect(actual).toBe(recognised);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('isConfigError', () => {
     it('leaves a governed query result unclaimed', () => {
       // ARRANGE
       const governed = { governance: 'governed', path: 'docs/a.md', requirements: { fields: [] } };
@@ -41,8 +43,10 @@ describe('isConfigError', () => {
       expect(actual).toBe(recognised);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('isConfigError', () => {
     it('keys on presence rather than value, so an undefined error still narrows', () => {
       // A sibling result never carries the key at all, so presence is the whole
       // test. Keying on the literal would make the guard disagree with its own

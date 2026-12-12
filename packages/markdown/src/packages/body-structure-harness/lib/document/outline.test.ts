@@ -15,8 +15,8 @@ const headingsOf = (body: string) => sectionsOf(body).map(({ heading }) => headi
 /** The kinds of each section's blocks, in document order, headed by the heading's content. */
 const kindsOf = (body: string) => sectionsOf(body).map(({ heading, blocks }) => [heading.content, blocks]);
 
-describe('headings of the outline', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('headings of the outline', () => {
     it('reads ATX headings at every level, in document order', () => {
       // ARRANGE
       const body = '# Title\n\nProse.\n\n## Findings\n\n### Detail\n\n###### Deepest\n';
@@ -66,152 +66,7 @@ describe('headings of the outline', () => {
     });
   });
 
-  describe('failure cases', () => {
-    it('reads no heading inside a backtick or tilde fence', () => {
-      // ARRANGE
-      const body = '```\n# not a title\n```\n\n~~~\n## nor this\n~~~\n';
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = headingsOf(body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reads no heading in a blockquote, a list item, or an HTML block', () => {
-      // A heading nested in a container belongs to the container, not to the
-      // document's own structure.
-      // ARRANGE
-      const body = '> # quoted\n\n- # listed\n\n<div>\n# inside html\n</div>\n\n<h1>element</h1>\n';
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = headingsOf(body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reads no heading from a missing space, seven hashes, an escape, or four leading spaces', () => {
-      // ARRANGE
-      const body = '#Title\n\n####### Seven\n\n\\# Escaped\n\n    # Indented code\n';
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = headingsOf(body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    // A heading opening admits a space, a tab or the line end after the `#` run,
-    // as CommonMark does. The lexer also accepts any other whitespace there,
-    // so each of these four would otherwise read as a heading.
-    it.each([
-      ['a non-breaking space', ' '],
-      ['a vertical tab', '\u000b'],
-      ['a form feed', '\u000c'],
-      ['an ideographic space', '　'],
-    ])('reads no heading when %s follows the # run', (_name, separator) => {
-      // ARRANGE
-      const body = `#${separator}Title\n\n###${separator}Detail\n`;
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = headingsOf(body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reads no heading from a line that continues a paragraph after a non-breaking space', () => {
-      // CommonMark reads both lines as one paragraph; the lexer had split the
-      // second off as a heading of its own.
-      // ARRANGE
-      const body = 'Prose.\n# Title\n';
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = headingsOf(body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reads no heading from a line that lazily continues a blockquote or a list item, underline or not', () => {
-      // In CommonMark each `#` line below is the lazy continuation of the
-      // container's paragraph, and so is the underline after it. Ending the
-      // container at that line would leave a setext heading at the top level.
-      // ARRANGE
-      const bodies = ['> Quoted\n# Title\n===\n', '- Item\n#\u000cTitle\n===\n', '- Item\n#Title\n===\n'];
-      const expected = [[], [], []];
-      // ACT
-      const actual = bodies.map(headingsOf);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('edge cases', () => {
-    it('reads a # line that is not an ATX heading as setext content when an underline follows', () => {
-      // Such a line is paragraph text, and a setext
-      // underline makes paragraph text a heading whose content it is. A form
-      // feed is the fourth character; it takes the setext path the same way.
-      // ARRANGE
-      const body = '# Title\n===\n\n#\u000bTitle\n---\n\nPara\n#　Title\n===\n\n#\u000cTitle\n---\n';
-      const expected = [
-        { level: 1, content: '# Title' },
-        { level: 2, content: '#\u000bTitle' },
-        { level: 1, content: 'Para\n#　Title' },
-        { level: 2, content: '#\u000cTitle' },
-      ];
-      // ACT
-      const actual = headingsOf(body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reads an empty heading with its level and empty content', () => {
-      // ARRANGE
-      const body = '##\n\n## \n';
-      const expected = [
-        { level: 2, content: '' },
-        { level: 2, content: '' },
-      ];
-      // ACT
-      const actual = headingsOf(body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('keeps the line break inside a two-line setext heading', () => {
-      // ARRANGE
-      const body = 'Source:\nOne\n---\n';
-      const expected = [{ level: 2, content: 'Source:\nOne' }];
-      // ACT
-      const actual = headingsOf(body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reads a thematic break after a blank line as no heading', () => {
-      // ARRANGE
-      const body = 'Prose.\n\n---\n';
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = headingsOf(body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reads CRLF line endings and up to three leading spaces as Markdown does', () => {
-      // ARRANGE
-      const body = '   # Title\r\n\r\n#\tTabbed\r\n';
-      const expected = [
-        { level: 1, content: 'Title' },
-        { level: 1, content: 'Tabbed' },
-      ];
-      // ACT
-      const actual = headingsOf(body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-});
-
-describe('sectionsOf', () => {
-  describe('success cases', () => {
+  describe('sectionsOf', () => {
     it('reads a paragraph as prose and each list as ordered or unordered by its own marker', () => {
       // ARRANGE
       const body = '## A\n\nProse.\n\n1. one\n2. two\n\n- bullet\n\n## B\n\n* star\n\n1) paren\n';
@@ -322,8 +177,87 @@ describe('sectionsOf', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('headings of the outline', () => {
+    it('reads no heading inside a backtick or tilde fence', () => {
+      // ARRANGE
+      const body = '```\n# not a title\n```\n\n~~~\n## nor this\n~~~\n';
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = headingsOf(body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reads no heading in a blockquote, a list item, or an HTML block', () => {
+      // A heading nested in a container belongs to the container, not to the
+      // document's own structure.
+      // ARRANGE
+      const body = '> # quoted\n\n- # listed\n\n<div>\n# inside html\n</div>\n\n<h1>element</h1>\n';
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = headingsOf(body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reads no heading from a missing space, seven hashes, an escape, or four leading spaces', () => {
+      // ARRANGE
+      const body = '#Title\n\n####### Seven\n\n\\# Escaped\n\n    # Indented code\n';
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = headingsOf(body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    // A heading opening admits a space, a tab or the line end after the `#` run,
+    // as CommonMark does. The lexer also accepts any other whitespace there,
+    // so each of these four would otherwise read as a heading.
+    it.each([
+      ['a non-breaking space', ' '],
+      ['a vertical tab', '\u000b'],
+      ['a form feed', '\u000c'],
+      ['an ideographic space', '　'],
+    ])('reads no heading when %s follows the # run', (_name, separator) => {
+      // ARRANGE
+      const body = `#${separator}Title\n\n###${separator}Detail\n`;
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = headingsOf(body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reads no heading from a line that continues a paragraph after a non-breaking space', () => {
+      // CommonMark reads both lines as one paragraph; the lexer had split the
+      // second off as a heading of its own.
+      // ARRANGE
+      const body = 'Prose.\n# Title\n';
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = headingsOf(body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reads no heading from a line that lazily continues a blockquote or a list item, underline or not', () => {
+      // In CommonMark each `#` line below is the lazy continuation of the
+      // container's paragraph, and so is the underline after it. Ending the
+      // container at that line would leave a setext heading at the top level.
+      // ARRANGE
+      const bodies = ['> Quoted\n# Title\n===\n', '- Item\n#\u000cTitle\n===\n', '- Item\n#Title\n===\n'];
+      const expected = [[], [], []];
+      // ACT
+      const actual = bodies.map(headingsOf);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('sectionsOf', () => {
     it('reads the blocks no kind names as transparent: they are neither a kind nor an end of the section', () => {
       // ARRANGE
       const body = [
@@ -390,8 +324,76 @@ describe('sectionsOf', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('headings of the outline', () => {
+    it('reads a # line that is not an ATX heading as setext content when an underline follows', () => {
+      // Such a line is paragraph text, and a setext
+      // underline makes paragraph text a heading whose content it is. A form
+      // feed is the fourth character; it takes the setext path the same way.
+      // ARRANGE
+      const body = '# Title\n===\n\n#\u000bTitle\n---\n\nPara\n#　Title\n===\n\n#\u000cTitle\n---\n';
+      const expected = [
+        { level: 1, content: '# Title' },
+        { level: 2, content: '#\u000bTitle' },
+        { level: 1, content: 'Para\n#　Title' },
+        { level: 2, content: '#\u000cTitle' },
+      ];
+      // ACT
+      const actual = headingsOf(body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reads an empty heading with its level and empty content', () => {
+      // ARRANGE
+      const body = '##\n\n## \n';
+      const expected = [
+        { level: 2, content: '' },
+        { level: 2, content: '' },
+      ];
+      // ACT
+      const actual = headingsOf(body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('keeps the line break inside a two-line setext heading', () => {
+      // ARRANGE
+      const body = 'Source:\nOne\n---\n';
+      const expected = [{ level: 2, content: 'Source:\nOne' }];
+      // ACT
+      const actual = headingsOf(body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reads a thematic break after a blank line as no heading', () => {
+      // ARRANGE
+      const body = 'Prose.\n\n---\n';
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = headingsOf(body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reads CRLF line endings and up to three leading spaces as Markdown does', () => {
+      // ARRANGE
+      const body = '   # Title\r\n\r\n#\tTabbed\r\n';
+      const expected = [
+        { level: 1, content: 'Title' },
+        { level: 1, content: 'Tabbed' },
+      ];
+      // ACT
+      const actual = headingsOf(body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('sectionsOf', () => {
     it('reads a list nested in a list item as part of the outer list, whatever its own marker', () => {
       // ARRANGE
       const body =

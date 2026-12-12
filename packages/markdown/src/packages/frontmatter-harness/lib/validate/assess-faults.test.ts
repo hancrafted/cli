@@ -29,8 +29,8 @@ const requiring = {
 /** The same rule, requiring nothing — so a prompt reaching it could never fire. */
 const silent = { ruleId: 'notes', intent: 'Notes say what they are', folders: ['docs/'] };
 
-describe('assessBlockFaults', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('assessBlockFaults', () => {
     it('accepts a block naming the one condition', () => {
       // ARRANGE
       const block = moduleBlock;
@@ -50,7 +50,32 @@ describe('assessBlockFaults', () => {
     });
   });
 
-  describe('failure cases', () => {
+  describe('unfireableAssessFaults', () => {
+    it('accepts a rule that requires the field its own prompt is answered from', () => {
+      // ARRANGE
+      const rule = { ...requiring, assess: { stale: SENTENCE } };
+      const noModuleBlock = undefined;
+      // ACT
+      const actual = unfireableAssessFaults(rule, AT, noModuleBlock);
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+
+    it('accepts a rule that requires the field when the MODULE carries the prompt', () => {
+      // THE MODULE-WIDE TIER. The rule wrote no block of its own, so the
+      // Module's prompt reaches it — and this rule can answer it.
+      // ARRANGE
+      const rule = requiring;
+      // ACT
+      const actual = unfireableAssessFaults(rule, AT, moduleBlock);
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('assessBlockFaults', () => {
     it('reports a condition the vocabulary does not define, at the key as written', () => {
       // ARRANGE
       const block = { stale: SENTENCE, unverified: 'Nobody has signed this off.' };
@@ -84,55 +109,7 @@ describe('assessBlockFaults', () => {
     });
   });
 
-  describe('edge cases', () => {
-    it('leaves an explicitly empty block legal and silent', () => {
-      // Under whole-block replacement this is the only way a rule can decline
-      // the Module-wide default without the default being deleted for everyone.
-      // ARRANGE
-      const declining = {};
-      // ACT
-      const actual = assessBlockFaults(declining, BLOCK_AT);
-      // ASSERT
-      expect(actual).toEqual([]);
-    });
-
-    it('does not treat a non-string prompt as a prompt', () => {
-      // ARRANGE
-      const block = { stale: ['a sentence in a list'] };
-      const expected = false;
-      // ACT
-      const actual = hasStalePrompt(block);
-      // ASSERT
-      expect(actual).toBe(expected);
-    });
-  });
-});
-
-describe('unfireableAssessFaults', () => {
-  describe('success cases', () => {
-    it('accepts a rule that requires the field its own prompt is answered from', () => {
-      // ARRANGE
-      const rule = { ...requiring, assess: { stale: SENTENCE } };
-      const noModuleBlock = undefined;
-      // ACT
-      const actual = unfireableAssessFaults(rule, AT, noModuleBlock);
-      // ASSERT
-      expect(actual).toEqual([]);
-    });
-
-    it('accepts a rule that requires the field when the MODULE carries the prompt', () => {
-      // THE MODULE-WIDE TIER. The rule wrote no block of its own, so the
-      // Module's prompt reaches it — and this rule can answer it.
-      // ARRANGE
-      const rule = requiring;
-      // ACT
-      const actual = unfireableAssessFaults(rule, AT, moduleBlock);
-      // ASSERT
-      expect(actual).toEqual([]);
-    });
-  });
-
-  describe('failure cases', () => {
+  describe('unfireableAssessFaults', () => {
     it('reports a Module-wide prompt reaching a rule that could never fire it', () => {
       // This is what makes a Module-wide default expensive to adopt: it forces
       // the discipline onto every constraining rule, and an Operator is better
@@ -157,8 +134,33 @@ describe('unfireableAssessFaults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('assessBlockFaults', () => {
+    it('leaves an explicitly empty block legal and silent', () => {
+      // Under whole-block replacement this is the only way a rule can decline
+      // the Module-wide default without the default being deleted for everyone.
+      // ARRANGE
+      const declining = {};
+      // ACT
+      const actual = assessBlockFaults(declining, BLOCK_AT);
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+
+    it('does not treat a non-string prompt as a prompt', () => {
+      // ARRANGE
+      const block = { stale: ['a sentence in a list'] };
+      const expected = false;
+      // ACT
+      const actual = hasStalePrompt(block);
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
+  });
+
+  describe('unfireableAssessFaults', () => {
     it('does not accept `presence: optional`, which is the accidental case', () => {
       // ARRANGE
       const rule = { ...silent, fields: { stale_after: { presence: 'optional' } } };

@@ -7,8 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import { childPath, inTreeOrder } from './tree-path.pure';
 
-describe('tree paths', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('tree paths', () => {
     it('joins a parent to a child with a forward slash', () => {
       // ARRANGE
       const expected = 'docs/research/notes.md';
@@ -28,8 +28,10 @@ describe('tree paths', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('tree paths', () => {
     it('never emits a leading slash for a root-level entry', () => {
       // An empty parent is the root, and a `/` here would put a leading slash
       // on every path the report carries.
@@ -53,8 +55,10 @@ describe('tree paths', () => {
       expect(actual).toEqual(byCodeUnit);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('tree paths', () => {
     it('leaves the array it was handed untouched', () => {
       // ARRANGE
       const planted = ['docs/b.md', 'docs/a.md'];

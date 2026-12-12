@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { compiles, dialectPattern } from './pattern-dialect.pure.ts';
 
-describe('pattern dialect', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('pattern dialect', () => {
     it('compiles an ordinary pattern', () => {
       // ARRANGE
       const expected = true;
@@ -28,8 +28,10 @@ describe('pattern dialect', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('pattern dialect', () => {
     it('refuses to compile what the u flag forbids: an unclosed group and an unnecessary escape', () => {
       // ARRANGE
       const expected = [false, false];
@@ -48,8 +50,10 @@ describe('pattern dialect', () => {
       expect(act).toThrow(SyntaxError);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('pattern dialect', () => {
     it('counts an astral character as one under `.`', () => {
       // ARRANGE
       const expected = true;

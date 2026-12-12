@@ -71,8 +71,8 @@ function checkOf(corpus: readonly string[], section: StandInSection | undefined)
   };
 }
 
-describe('corpusVerdict', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('corpusVerdict', () => {
     it("nests a file's findings under the Module that made them, in declared order", () => {
       // ARRANGE
       const corpus = ['docs/a.md'];
@@ -141,8 +141,10 @@ describe('corpusVerdict', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('corpusVerdict', () => {
     it('refuses the corpus when any Module could not read a governed file', () => {
       // ARRANGE
       const corpus = ['docs/a.md'];
@@ -213,8 +215,10 @@ describe('corpusVerdict', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('corpusVerdict', () => {
     it('counts a file two Modules govern once, and both its findings', () => {
       // `governedFiles` is a union rather than a sum: adding the two Modules'
       // own tallies would report two governed files over a corpus of one. The

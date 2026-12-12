@@ -52,8 +52,8 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-describe('checkCorpus', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('checkCorpus', () => {
     it('judges each file by the Rule its own type selects, from the bytes on disk', () => {
       // ARRANGE
       const files = ['docs/report.md', 'docs/thin-report.md', 'docs/page.md'];
@@ -93,8 +93,10 @@ describe('checkCorpus', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('checkCorpus', () => {
     it('refuses the whole corpus, naming the file, when a file a Rule reaches cannot be read', () => {
       // A report quietly missing a file looks complete, so there is no
       // partial answer. The refusal carries the path as the caller wrote it.
@@ -117,8 +119,10 @@ describe('checkCorpus', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('checkCorpus', () => {
     it('never opens a file no Rule reaches', () => {
       // `unreached.md` is a directory, so opening it would refuse the corpus.
       // A result coming back at all is the proof that nothing read it.

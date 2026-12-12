@@ -11,8 +11,8 @@ import { isInsideRoot } from './containment.pure';
 
 const ROOT = '/corpus';
 
-describe('isInsideRoot', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('isInsideRoot', () => {
     it('admits a file directly inside the root', () => {
       // ARRANGE
       const inside = '/corpus/docs/a.md';
@@ -31,8 +31,10 @@ describe('isInsideRoot', () => {
       expect(actual).toBe(true);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('isInsideRoot', () => {
     it('refuses a target that shares a prefix but sits beside the root', () => {
       // A bare prefix check reads this as contained, which is the one mistake
       // that would let a whole sibling repository into a corpus.
@@ -62,8 +64,10 @@ describe('isInsideRoot', () => {
       expect(actual).toBe(false);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('isInsideRoot', () => {
     it('admits a target below a root that already ends in a separator', () => {
       // ARRANGE
       const rootWithSeparator = '/corpus/';

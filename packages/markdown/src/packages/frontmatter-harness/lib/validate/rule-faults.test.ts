@@ -18,8 +18,8 @@ const AT = 'frontmatter.rules[0]';
 const NO_MODULE_ASSESS = undefined;
 const sound = { ruleId: 'research', intent: 'Research notes cite what they drew on', folders: ['docs/'] };
 
-describe('ruleFaults', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('ruleFaults', () => {
     it('accepts a sound rule', () => {
       // ARRANGE
       const rule = sound;
@@ -94,8 +94,10 @@ describe('ruleFaults', () => {
       expect(actual).toEqual([]);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('ruleFaults', () => {
     it('points a missing rule intent at the rule object', () => {
       // There is no `intent` key to point at, so the address is the rule.
       // ARRANGE
@@ -299,8 +301,10 @@ describe('ruleFaults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('ruleFaults', () => {
     it('separates an empty intent from an absent one', () => {
       // Written-and-blank is its own code, and points at the key that was written.
       // ARRANGE

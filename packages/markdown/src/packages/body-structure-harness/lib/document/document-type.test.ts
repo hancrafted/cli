@@ -9,8 +9,8 @@ import { documentTypeOf } from './document-type.pure.ts';
 /** The `type` of a file's text, parsed the way the Core parses it. */
 const typeOfText = (text: string): string | undefined => documentTypeOf(parseDocument(text).frontmatter);
 
-describe('documentTypeOf', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('documentTypeOf', () => {
     it('reads a string type', () => {
       // ARRANGE
       const text = '---\ntype: research\n---\n# Report\n';
@@ -31,8 +31,10 @@ describe('documentTypeOf', () => {
       expect(actual).toBe(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('documentTypeOf', () => {
     it('reads no type from a file with no block', () => {
       // ARRANGE
       const text = '# Report\n';
@@ -70,8 +72,10 @@ describe('documentTypeOf', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('documentTypeOf', () => {
     it('keeps a quoted type exactly as written, leading space and case included', () => {
       // Exact, case-sensitive equality and no trimming.
       // ARRANGE

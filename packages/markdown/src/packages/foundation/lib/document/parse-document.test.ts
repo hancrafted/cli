@@ -8,8 +8,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseDocument } from './parse-document.pure';
 
-describe('document parse', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('document parse', () => {
     it('parses a block into a mapping', () => {
       // ARRANGE
       const file = '---\ntype: plain\ntitle: A file\n---\n\n# Body\n';
@@ -40,8 +40,10 @@ describe('document parse', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('document parse', () => {
     it('reports bytes that are not valid YAML as unparseable', () => {
       // An unclosed flow sequence: the block exists and will not parse.
       // ARRANGE
@@ -86,8 +88,10 @@ describe('document parse', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('document parse', () => {
     it('reads an immediately closed fence as an empty mapping', () => {
       // THE TRAP. `parse('')` returns null, and null is not a mapping — so the
       // literal shape check would call this unparseable and skip every field

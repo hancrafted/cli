@@ -130,39 +130,66 @@ async function governanceAnswers(dir: string, expected: Frozen, actual: Frozen):
   actual.ungovernedAlone = counts(loose);
 }
 
-describe.concurrent('conformance fixtures', () => {
-  it.each(FOLDERS)('%s', async (folder) => {
-    const dir = join(ROOT, folder);
-    const expected: Frozen = {};
-    const actual: Frozen = {};
-    for (const answers of [
-      checkAnswers,
-      rejectionAnswers,
-      auditAnswers,
-      queryAnswers,
-      invocationAnswers,
-      governanceAnswers,
-    ]) {
-      await answers(dir, expected, actual);
-    }
+const REJECTED = FOLDERS.filter((folder) => existsSync(join(ROOT, folder, 'expected-rejection.json')));
+const ACCEPTED = FOLDERS.filter((folder) => !REJECTED.includes(folder));
+
+async function answersOf(folder: string): Promise<{ expected: Frozen; actual: Frozen }> {
+  const dir = join(ROOT, folder);
+  const expected: Frozen = {};
+  const actual: Frozen = {};
+  for (const answers of [
+    checkAnswers,
+    rejectionAnswers,
+    auditAnswers,
+    queryAnswers,
+    invocationAnswers,
+    governanceAnswers,
+  ]) {
+    await answers(dir, expected, actual);
+  }
+  return { expected, actual };
+}
+
+describe.concurrent('success cases', () => {
+  it.each(ACCEPTED)('%s', async (folder) => {
+    // ARRANGE
+    const answers = answersOf(folder);
+    // ACT
+    const { expected, actual } = await answers;
+    // ASSERT
     expect(actual).toEqual(expected);
   });
 });
 
-describe('conformance coverage', () => {
+describe.concurrent('failure cases', () => {
+  it.each(REJECTED)('%s', async (folder) => {
+    // ARRANGE
+    const answers = answersOf(folder);
+    // ACT
+    const { expected, actual } = await answers;
+    // ASSERT
+    expect(actual).toEqual(expected);
+  });
+});
+
+describe('edge cases', () => {
   it('freezes every declared CONFIG_ fault code in a rejected-config case, and no other', () => {
-    const frozen = FOLDERS.flatMap((folder) => {
-      const rejection = frozenJson<{ faults: { code: string }[] }>(join(ROOT, folder), 'expected-rejection.json');
-      return (rejection?.faults ?? []).map((fault) => fault.code);
-    });
-    const declared = [
+    // ARRANGE
+    const declaredIn = [
       'response-contract/lib/config-fault.types.ts',
       'frontmatter-harness/lib/validate/fault.types.ts',
       'body-structure-harness/lib/validate/fault.types.ts',
-    ].flatMap((file) => {
+    ];
+    // ACT
+    const frozen = REJECTED.flatMap((folder) => {
+      const rejection = frozenJson<{ faults: { code: string }[] }>(join(ROOT, folder), 'expected-rejection.json');
+      return (rejection?.faults ?? []).map((fault) => fault.code);
+    });
+    const declared = declaredIn.flatMap((file) => {
       const code = readFileSync(join(SRC, file), 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gmu, '');
       return [...code.matchAll(/'(CONFIG_[A-Z_]+)'/gu)].map((match) => match[1]);
     });
+    // ASSERT
     expect([...new Set(frozen)].sort()).toEqual([...new Set(declared)].sort());
   });
 });

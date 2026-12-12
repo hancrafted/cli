@@ -3,26 +3,44 @@ import { route, unknownCommandText, usageText } from './dispatch.pure.ts';
 
 const commands = [{ name: 'markdown', summary: 'Check markdown' }] as const;
 
-describe('route', () => {
-  it('answers usage for no argument, --help and -h', () => {
-    for (const argv of [[], ['--help'], ['-h']]) expect(route(argv)).toEqual({ kind: 'usage' });
+describe('success cases', () => {
+  it('hands the rest of argv to the named command', () => {
+    // ARRANGE
+    const argv = ['markdown', 'check', '--body'];
+    // ACT
+    const actual = route(argv);
+    // ASSERT
+    expect(actual).toEqual({ kind: 'run', name: 'markdown', argv: ['check', '--body'] });
   });
 
-  it('hands the rest of argv to the named command', () => {
-    expect(route(['markdown', 'check', '--body'])).toEqual({
-      kind: 'run',
-      name: 'markdown',
-      argv: ['check', '--body'],
-    });
+  it('lists every command with its summary', () => {
+    // ARRANGE
+    const expected = 'Usage: hancrafted <command> [flags]\n\nCommands:\n  markdown  Check markdown\n';
+    // ACT
+    const actual = usageText(commands);
+    // ASSERT
+    expect(actual).toBe(expected);
   });
 });
 
-describe('usage text', () => {
-  it('lists every command with its summary', () => {
-    expect(usageText(commands)).toBe('Usage: hancrafted <command> [flags]\n\nCommands:\n  markdown  Check markdown\n');
-  });
-
+describe('failure cases', () => {
   it('names the unknown command before the usage', () => {
-    expect(unknownCommandText('nope', commands)).toBe(`hancrafted: unknown command 'nope'\n\n${usageText(commands)}`);
+    // ARRANGE
+    const expected = `hancrafted: unknown command 'nope'\n\n${usageText(commands)}`;
+    // ACT
+    const actual = unknownCommandText('nope', commands);
+    // ASSERT
+    expect(actual).toBe(expected);
+  });
+});
+
+describe('edge cases', () => {
+  it('answers usage for no argument, --help and -h', () => {
+    // ARRANGE
+    const argvs = [[], ['--help'], ['-h']];
+    // ACT
+    const actual = argvs.map((argv) => route(argv));
+    // ASSERT
+    expect(actual).toEqual(argvs.map(() => ({ kind: 'usage' })));
   });
 });

@@ -6,8 +6,8 @@ import { intentFaults } from './intent-faults.pure.ts';
 
 const AT = 'section.rules[0]';
 
-describe('intent faults', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('intent faults', () => {
     it('finds nothing in a written sentence or an absent key', () => {
       // ARRANGE
       const carriers = [{ intent: 'Why the rule exists.' }, {}];
@@ -18,8 +18,10 @@ describe('intent faults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('intent faults', () => {
     it('reports an intent written and left blank, empty or null, at the key', () => {
       // ARRANGE
       const carriers = [{ intent: '' }, { intent: null }];
@@ -42,8 +44,10 @@ describe('intent faults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('intent faults', () => {
     it('reads a whitespace-only sentence as written, not blank', () => {
       // ARRANGE
       const expected: readonly unknown[] = [];

@@ -22,8 +22,8 @@ const tally = (paths: readonly string[], rules: readonly RuleHead[]): readonly R
 const counts = (rows: readonly RuleAudit[]) =>
   rows.map((row) => [row.rule.ruleId, row.won, row.shadowed, row.shadowedBy, row.excluded]);
 
-describe('tallyRules', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('tallyRules', () => {
     it('counts wins, shadows and shadowedBy in config order', () => {
       // ARRANGE
       const paths = ['docs/a.md', 'docs/index.md'];
@@ -57,8 +57,10 @@ describe('tallyRules', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('tallyRules', () => {
     it('still reports a Rule that governed nothing, which is the point', () => {
       // ARRANGE
       const paths = ['docs/a.md'];
@@ -86,8 +88,10 @@ describe('tallyRules', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('tallyRules', () => {
     it('names each winner once, ordered by config position rather than by the order files met it', () => {
       // ARRANGE
       const paths = ['index.md', 'docs/a.md', 'docs/b.md', 'docs/c.md'];

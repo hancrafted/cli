@@ -58,8 +58,8 @@ function counts(result: {
   }));
 }
 
-describe('auditRules', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('auditRules', () => {
     it('tallies the corpus against the literal axes, one row per rule in config order', () => {
       // Worked out by hand. `index-files` wins both index files. `research`
       // wins survey.md, is shadowed once by index-files, and its own exclude
@@ -99,8 +99,10 @@ describe('auditRules', () => {
       expect(actual).toContainEqual(folderOnly);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('auditRules', () => {
     it('still reports the rule that reached nothing, and it is the only silent one', () => {
       // ARRANGE
       const governedNothing = { ruleId: 'inert', won: 0, shadowed: 0, shadowedBy: [], excluded: 0 };
@@ -123,8 +125,10 @@ describe('auditRules', () => {
       expect(actual.rules).toEqual([]);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('auditRules', () => {
     it('keeps every row for an empty corpus, so the rules stay visible', () => {
       // ARRANGE
       const empty: readonly string[] = [];

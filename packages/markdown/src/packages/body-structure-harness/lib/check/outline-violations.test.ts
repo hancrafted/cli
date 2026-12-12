@@ -35,8 +35,8 @@ const undefinedHeading = (level: number, content: string) => ({
   requirement: { undefinedHeadings: 'forbid' },
 });
 
-describe('outline violations', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('outline violations', () => {
     it('reports every heading no matcher accepts, in outline order, with level and raw content', () => {
       // ARRANGE
       const outline = [TITLE, ASIDE];
@@ -71,8 +71,10 @@ describe('outline violations', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('outline violations', () => {
     it('reports a heading outside every stretch whose list could match it, though a list elsewhere would', () => {
       // ARRANGE
       const outline = [TITLE, h3('Stray'), ASIDE, h3('Added')];
@@ -96,8 +98,10 @@ describe('outline violations', () => {
       expect(actual).toBe(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('outline violations', () => {
     it('reports nothing on an open spine, for an empty outline, or for no limit', () => {
       // ARRANGE
       const expected = [[], [], []];

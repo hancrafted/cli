@@ -27,8 +27,8 @@ const INDEX: FrontmatterRule = {
   frontmatter: 'forbidden',
 };
 
-describe('one file verdict', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('one file verdict', () => {
     it('reports nothing for a file that satisfies its rule', () => {
       // ARRANGE
       const file = '---\ntype: plain\n---\n\n# Notes\n';
@@ -49,8 +49,10 @@ describe('one file verdict', () => {
       expect(actual).toEqual(clean);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('one file verdict', () => {
     it('reports a forbidden block by its top-level keys', () => {
       // ARRANGE
       const file = '---\ntype: research\ndescription: An index that carries frontmatter.\n---\n';
@@ -98,8 +100,10 @@ describe('one file verdict', () => {
       expect(actual).toStrictEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('one file verdict', () => {
     it('fires presence on a file that never opened a block', () => {
       // A file with no fence reads as `{}` under a constraining rule, which is
       // what lets `presence: required` speak at all here.

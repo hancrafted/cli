@@ -7,8 +7,8 @@ const USAGE_LEAD = 'usage: mh';
 /** Every refusal this command writes to stderr names the command first. */
 const PREFIX = 'mh: ';
 
-describe('unreadableGovernedFile', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('unreadableGovernedFile', () => {
     it('names the path that would not open', () => {
       // ARRANGE
       const path = 'docs/reference/api-limits.md';
@@ -27,8 +27,10 @@ describe('unreadableGovernedFile', () => {
       expect(refusal.startsWith(PREFIX)).toBe(true);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('unreadableGovernedFile', () => {
     it('is not the usage text, which is the whole point of it existing', () => {
       // The two exit-2 flavours are told apart by what the channel says. A
       // refusal that carried the synopsis would be the defect this replaces.
@@ -40,8 +42,10 @@ describe('unreadableGovernedFile', () => {
       expect(refusal).not.toContain(USAGE_LEAD);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('unreadableGovernedFile', () => {
     it('says why refusing beats reporting, not only that it refused', () => {
       // A sentence naming a file and nothing else leaves the Operator to guess
       // whether the tool gave up or found the file wrong.

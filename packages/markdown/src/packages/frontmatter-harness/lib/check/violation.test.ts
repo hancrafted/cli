@@ -8,8 +8,8 @@
 import { describe, expect, it } from 'vitest';
 import { FIELD_VIOLATION_CODES } from './violation.pure';
 
-describe('FIELD_VIOLATION_CODES', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('FIELD_VIOLATION_CODES', () => {
     it('ships the eighteen outcomes the specification names, in specification order', () => {
       // ARRANGE
       const eighteenCodes = [
@@ -54,8 +54,10 @@ describe('FIELD_VIOLATION_CODES', () => {
       expect(FIELD_VIOLATION_CODES).toMatchObject(sample);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('FIELD_VIOLATION_CODES', () => {
     it('withholds the unparseable-frontmatter code, which is file-level and outside the eighteen', () => {
       // ARRANGE
       const outsideTheEighteen = 'FRONTMATTER__UNPARSEABLE';
@@ -74,8 +76,10 @@ describe('FIELD_VIOLATION_CODES', () => {
       expect(prefixed).toEqual([]);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('FIELD_VIOLATION_CODES', () => {
     it('carries the six codes that discriminate violation shapes holding no field address', () => {
       // The catalog is named for field violations, but six of its members are
       // the discriminants of shapes whose `field` is `null`. Dropping one would

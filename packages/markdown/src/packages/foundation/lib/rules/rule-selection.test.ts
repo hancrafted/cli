@@ -8,8 +8,8 @@ import { firstMatch, reaches, selectionFor, selectorMatches, selectorRefFor } fr
 
 const rule = (fields: Partial<RuleHead> & { ruleId: string }): RuleHead => ({ intent: 'Because.', ...fields });
 
-describe('rule selection', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('rule selection', () => {
     it('selects a file sitting directly in a listed folder', () => {
       // ARRANGE
       const docs = rule({ ruleId: 'docs', folders: ['docs/'] });
@@ -80,8 +80,10 @@ describe('rule selection', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('rule selection', () => {
     it('does not reach a subfolder or the parent of a listed folder, so no subtree is governed by accident', () => {
       // ARRANGE
       const docs = rule({ ruleId: 'docs', folders: ['docs/vision/'] });
@@ -114,8 +116,10 @@ describe('rule selection', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('rule selection', () => {
     it('reports a path the Rule reaches and excludes as excluded, not unselected', () => {
       // ARRANGE
       const docs = rule({ ruleId: 'docs', folders: ['docs/'], excludeFiles: [{ fileNames: ['draft.md'] }] });

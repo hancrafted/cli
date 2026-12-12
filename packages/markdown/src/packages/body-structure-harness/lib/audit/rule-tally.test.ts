@@ -19,8 +19,8 @@ const UNTYPED: BodyStructureRule = { ruleId: 'untyped', intent: 'Untyped.', fold
 
 const RULES = [INDEX, REPORTS, UNTYPED];
 
-describe('tallyBodyRules', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('tallyBodyRules', () => {
     it('counts wins and shadows with each file read for its type, rows in config order', () => {
       // ARRANGE
       const files = [
@@ -57,8 +57,10 @@ describe('tallyBodyRules', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('tallyBodyRules', () => {
     it('does not count a file whose type the Rule does not take as shadowed or excluded there', () => {
       // ARRANGE
       const files = [{ path: 'docs/scratch.md', type: 'memo' }];
@@ -78,8 +80,10 @@ describe('tallyBodyRules', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('tallyBodyRules', () => {
     it('counts a file all three axes match and the Rule removes as excluded', () => {
       // ARRANGE
       const files = [{ path: 'docs/scratch.md', type: 'report' }];

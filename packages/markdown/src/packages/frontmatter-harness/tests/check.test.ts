@@ -41,8 +41,8 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-describe('checkCorpus', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('checkCorpus', () => {
     it('reports the governed file that has a violation', () => {
       // ARRANGE
       const files = ['docs/typed.md', 'docs/untyped.md'];
@@ -67,8 +67,10 @@ describe('checkCorpus', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('checkCorpus', () => {
     it('refuses the whole corpus when a governed file cannot be read', () => {
       // A governed file the report would have to be silent about makes an
       // incomplete verdict look like a clean one, so there is no partial answer.
@@ -101,8 +103,10 @@ describe('checkCorpus', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('checkCorpus', () => {
     it('never opens a file no rule selects', () => {
       // `ungoverned.md` is a directory, so reading it would throw and the whole
       // corpus would be refused. A result coming back at all is the proof that

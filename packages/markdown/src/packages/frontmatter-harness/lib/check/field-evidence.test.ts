@@ -10,8 +10,8 @@
 import { describe, expect, it } from 'vitest';
 import { evidenceFor, isEmptyValue } from './field-evidence.pure';
 
-describe('field evidence', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('field evidence', () => {
     it.each([
       ['a string', 'research'],
       ['a number', 5],
@@ -45,8 +45,10 @@ describe('field evidence', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('field evidence', () => {
     it.each([
       ['an empty string', ''],
       ['an empty list', []],
@@ -61,8 +63,10 @@ describe('field evidence', () => {
       expect(actual).toBe(empty);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('field evidence', () => {
     it.each([
       ['zero', 0],
       ['false', false],

@@ -8,8 +8,8 @@
 import { describe, expect, it } from 'vitest';
 import { matchesFormat } from './value-format.pure';
 
-describe('named formats', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('named formats', () => {
     it.each([
       '2026-08-25T09:00:00Z',
       '2026-08-25T11:30:00z',
@@ -50,8 +50,10 @@ describe('named formats', () => {
       },
     );
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('named formats', () => {
     it.each(['yesterday', '2026-08-24', '2026-08-25T09:00:00', '2026-08-25T09:00Z', '', '2026-08-25 09:00:00Z'])(
       'rejects %s as a datetime',
       (value) => {
@@ -85,8 +87,10 @@ describe('named formats', () => {
       },
     );
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('named formats', () => {
     it('accepts a date that never happened, because form is all this checks', () => {
       // `2026-02-30` is not a day. It is well-FORMED, which is the whole of what
       // `format: datetime` claims, and the spec says so outright.

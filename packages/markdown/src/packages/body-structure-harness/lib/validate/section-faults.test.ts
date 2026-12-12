@@ -12,8 +12,8 @@ const SOUND = {
   headings: [{ purpose: 'heading', level: 1 }],
 };
 
-describe('sectionFaults', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('sectionFaults', () => {
     it('finds nothing in a sound section, and narrows it to the section type', () => {
       // ARRANGE
       const section = { rules: [SOUND, { ...SOUND, ruleId: 'other', headings: [{ purpose: 'heading', level: 1 }] }] };
@@ -40,8 +40,10 @@ describe('sectionFaults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('sectionFaults', () => {
     it('refuses an unrecognised section key and an empty rule list', () => {
       // ARRANGE
       const expected = [
@@ -131,8 +133,10 @@ describe('sectionFaults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('sectionFaults', () => {
     it('refuses a Rule that writes neither maxLevel nor headings at the Rule', () => {
       // ARRANGE
       const payloadless = { ruleId: SOUND.ruleId, folders: SOUND.folders, intent: SOUND.intent };

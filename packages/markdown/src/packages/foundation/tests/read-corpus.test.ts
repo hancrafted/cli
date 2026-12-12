@@ -24,8 +24,8 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-describe('the corpus reader', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('the corpus reader', () => {
     it('answers each file parsed, in the order asked', () => {
       // ARRANGE
       const expected = {
@@ -50,8 +50,10 @@ describe('the corpus reader', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('the corpus reader', () => {
     it('keeps a block that never closes and a block that will not parse apart', () => {
       // ARRANGE
       const expected = {
@@ -85,8 +87,10 @@ describe('the corpus reader', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('the corpus reader', () => {
     it('hands a second asker the very parse the first one got', () => {
       // Two Modules governing one file must not each split and parse it. The
       // parse is observable only by identity: the same mapping object comes back.

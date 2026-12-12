@@ -24,8 +24,8 @@ const FRESH: ModuleAssess = {
   rule: { ruleId: 'reference', intent: 'References carry a review date' },
 };
 
-describe('pathAssessment', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('pathAssessment', () => {
     it('keeps each Module assessment separate, in declared order', () => {
       // ARRANGE
       const expected = [
@@ -45,8 +45,10 @@ describe('pathAssessment', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('pathAssessment', () => {
     it('claims ungoverned only when every Module passed the path by', () => {
       // ARRANGE
       const expected = { agentAction: 'PROCEED', state: 'ungoverned' };
@@ -59,8 +61,10 @@ describe('pathAssessment', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('pathAssessment', () => {
     it('omits a passing Module when another Module assesses the path', () => {
       // ARRANGE
       const expected = [{ module: 'alpha', ...FRESH }];

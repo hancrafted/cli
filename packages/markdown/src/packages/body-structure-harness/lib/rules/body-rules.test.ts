@@ -32,8 +32,8 @@ const INDEX: BodyStructureRule = { ruleId: 'index', intent: 'Index pages.', file
 
 const ids = (rules: readonly BodyStructureRule[]): readonly string[] => rules.map((rule) => rule.ruleId);
 
-describe('body rules', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('body rules', () => {
     it('selects a file whose path and type match every axis the Rule carries', () => {
       // ARRANGE
       const expected = 'selected';
@@ -87,8 +87,10 @@ describe('body rules', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('body rules', () => {
     it('selects nothing whose type is absent, differs in case, or carries a space', () => {
       // ARRANGE
       const expected = ['unselected', 'unselected', 'unselected'];
@@ -131,8 +133,10 @@ describe('body rules', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('body rules', () => {
     it('reports a file all three axes match and the Rule excludes as excluded, never selected', () => {
       // ARRANGE
       const expected = 'excluded';

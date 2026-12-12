@@ -11,8 +11,8 @@ import { faultForUnread } from './read-fault.pure';
 
 const LOCATION = 'markdown-harness.config.yaml';
 
-describe('faultForUnread', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('faultForUnread', () => {
     it('maps a missing entry to CONFIG_NOT_FOUND', () => {
       // ARRANGE
       const missing = { kind: 'absent', location: LOCATION } as const;
@@ -23,8 +23,10 @@ describe('faultForUnread', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('faultForUnread', () => {
     it('maps anything that is there and will not open to CONFIG_UNREADABLE', () => {
       // A directory standing where the file should be, and a permission
       // refusal, arrive as the same answer from the gate and earn the same
@@ -38,8 +40,10 @@ describe('faultForUnread', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('faultForUnread', () => {
     it('echoes the location it was given rather than resolving it', () => {
       // ARRANGE
       const relative = '../shared/mh.yaml';

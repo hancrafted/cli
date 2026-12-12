@@ -9,8 +9,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseYamlDocument } from './yaml-document.pure';
 
-describe('parseYamlDocument', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('parseYamlDocument', () => {
     it('returns the mapping a document parses to', () => {
       // ARRANGE
       const text = 'frontmatter:\n rules: []\n';
@@ -21,8 +21,10 @@ describe('parseYamlDocument', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('parseYamlDocument', () => {
     it('reports a fault, not the parser message, when the bytes do not parse', () => {
       // ARRANGE
       const text = 'frontmatter:\n rules: [\n unclosed';
@@ -43,8 +45,10 @@ describe('parseYamlDocument', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('parseYamlDocument', () => {
     it("reports a fault for an empty document under 'fault'", () => {
       // An empty document parses to `undefined` rather than throwing, so the
       // mapping gate is the only thing standing between it and a caller that

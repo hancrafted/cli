@@ -8,8 +8,8 @@
 import { describe, expect, it } from 'vitest';
 import { resolveAddress } from './field-address.pure';
 
-describe('field addressing', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('field addressing', () => {
     it('finds a top-level key', () => {
       // ARRANGE
       const data = { type: 'research', description: 'A note' };
@@ -48,8 +48,10 @@ describe('field addressing', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('field addressing', () => {
     it('reports a top-level key that was never written as absent', () => {
       // ARRANGE
       const data = { title: 'No type here' };
@@ -82,8 +84,10 @@ describe('field addressing', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('field addressing', () => {
     it('makes a per-entry constraint vacuous when the list is absent', () => {
       // A claim about every entry of no entries is true. Reporting here would
       // quietly turn every per-entry constraint into `required`.

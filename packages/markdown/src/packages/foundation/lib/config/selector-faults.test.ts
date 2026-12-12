@@ -21,8 +21,8 @@ const unrecognised = (location: string) => ({ code: 'CONFIG_UNRECOGNISED_KEY', l
 /** A stand-in Module axis: a non-empty list of non-empty strings. */
 const EXTRA = { tags: (tokens: readonly string[]) => tokens.length > 0 && tokens.every((token) => token !== '') };
 
-describe('selector faults', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('selector faults', () => {
     it('finds nothing in well-formed axes, with or without a Module axis', () => {
       // ARRANGE
       const rule = {
@@ -77,8 +77,10 @@ describe('selector faults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('selector faults', () => {
     it('refuses a Rule carrying no axis at all', () => {
       // ARRANGE
       const expected = [missing(AT)];
@@ -156,8 +158,10 @@ describe('selector faults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('selector faults', () => {
     it('reports an unrecognised exclusion key once however many entries carry it, in encounter order', () => {
       // ARRANGE
       const rule = {

@@ -7,8 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import { actionFor, isMarkdownFile, walksInto } from './corpus-entry.pure';
 
-describe('corpus entry admission', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('corpus entry admission', () => {
     it('descends into an ordinary directory', () => {
       // ARRANGE
       const admitted = true;
@@ -65,8 +65,10 @@ describe('corpus entry admission', () => {
       expect(actual).toBe(collected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('corpus entry admission', () => {
     it('refuses node_modules, which is the refusal no glob would have made', () => {
       // ARRANGE
       const refused = false;
@@ -113,8 +115,10 @@ describe('corpus entry admission', () => {
       expect(actual).toBe(ignored);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('corpus entry admission', () => {
     it('refuses every dot-directory, not only the two the spec names', () => {
       // ARRANGE
       const refused = false;

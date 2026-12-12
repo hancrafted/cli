@@ -28,8 +28,8 @@ if (section === undefined)
 /** What this Module answers for a path it passes by. */
 const UNCLAIMED = undefined;
 
-describe('queryPath', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('queryPath', () => {
     it('resolves a reference page to the reference rule, intent verbatim', () => {
       // ARRANGE
       const verbatim = 'Reference pages are looked up by slug and say how far they can be trusted';
@@ -100,8 +100,10 @@ describe('queryPath', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('queryPath', () => {
     it('passes by a path no rule selects', () => {
       // ARRANGE
       const unnamed = 'README.md';
@@ -132,8 +134,10 @@ describe('queryPath', () => {
       expect(actual).toBe(UNCLAIMED);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('queryPath', () => {
     it('lets the narrower rule written first beat the broad one below it', () => {
       // The exemplar sits above `research` deliberately; this is the pair that
       // proves first-match on real files rather than asserting it.

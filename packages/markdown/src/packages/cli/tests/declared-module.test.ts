@@ -105,8 +105,8 @@ function prefixOf(key: string): string {
   return `${key.toUpperCase().replaceAll('-', '_')}__`;
 }
 
-describe('the violation codes derived from the declared Module set', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('the violation codes derived from the declared Module set', () => {
     it('names a declared Module as the minter of every code', () => {
       // ARRANGE
       const declared = MODULE_SET.map((module) => module.key);
@@ -125,8 +125,10 @@ describe('the violation codes derived from the declared Module set', () => {
       expect(misprefixed).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('the violation codes derived from the declared Module set', () => {
     it('reads a bare outcome as no Module prefix at all', () => {
       // The pre-prefix spelling of a frontmatter code: it names no Module, which
       // is exactly what the grammar exists to rule out.
@@ -138,8 +140,10 @@ describe('the violation codes derived from the declared Module set', () => {
       expect(prefixed).toBe(false);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('the violation codes derived from the declared Module set', () => {
     it('gives every declared Module its own prefix, so no two can mint the same code', () => {
       // ARRANGE
       const prefixes = MODULE_SET.map((module) => prefixOf(module.key));

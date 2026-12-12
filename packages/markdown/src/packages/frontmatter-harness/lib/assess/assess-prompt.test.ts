@@ -20,8 +20,8 @@ const bare: FrontmatterRule = { ruleId: 'research', intent: 'Research is indexed
 /** The same rule, answering for itself. */
 const speaking: FrontmatterRule = { ...bare, assess: { stale: RULE_SENTENCE } };
 
-describe('effectivePrompt', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('effectivePrompt', () => {
     it("takes the rule's own sentence, and names the rule as its source", () => {
       // ARRANGE
       const expected = { prompt: RULE_SENTENCE, source: 'rule' };
@@ -40,8 +40,10 @@ describe('effectivePrompt', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('effectivePrompt', () => {
     it('answers with nothing when no block was written at all', () => {
       // ARRANGE
       const noModuleBlock = undefined;
@@ -60,8 +62,10 @@ describe('effectivePrompt', () => {
       expect(actual).toBeUndefined();
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('effectivePrompt', () => {
     it('replaces the Module block whole, so an empty rule block declines the default', () => {
       // The replacement reading, stated. Under a per-key merge this would
       // inherit the Module's sentence, which is exactly the silent

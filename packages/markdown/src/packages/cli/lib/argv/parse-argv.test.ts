@@ -31,8 +31,8 @@ const MODULES = [
 ] as const;
 const BOTH = ['frontmatter', 'body-structure'];
 
-describe('parseArgv', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('parseArgv', () => {
     it('reads a query, asks every Module implementing it, and defaults the config', () => {
       // ARRANGE
       const target = 'docs/reference/api-limits.md';
@@ -137,8 +137,10 @@ describe('parseArgv', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('parseArgv', () => {
     it('refuses a scoped command the Module does not implement, naming the Modules that do', () => {
       // ARRANGE
       const expected = { kind: 'refused', reason: 'body-structure does not implement assess; frontmatter does' };
@@ -286,8 +288,10 @@ describe('parseArgv', () => {
       expect(actual).toEqual(REFUSED);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('parseArgv', () => {
     it('refuses a query with no path', () => {
       // ARRANGE
       const expected = REFUSED;

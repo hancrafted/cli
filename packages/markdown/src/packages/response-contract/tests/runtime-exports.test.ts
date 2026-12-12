@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { configError, isConfigError } from '../index.ts';
 
-describe('response-contract runtime exports', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('response-contract runtime exports', () => {
     it('identifies a config error result', () => {
       // ARRANGE
       const result = { error: 'config unreadable' };
@@ -13,8 +13,10 @@ describe('response-contract runtime exports', () => {
       expect(actual).toBe(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('response-contract runtime exports', () => {
     it('does not identify a successful result as a config error', () => {
       // ARRANGE
       const result = { result: {} };
@@ -25,8 +27,10 @@ describe('response-contract runtime exports', () => {
       expect(actual).toBe(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('response-contract runtime exports', () => {
     it('identifies a rejection that carries no fault as a config error all the same', () => {
       // ARRANGE
       const result = configError([]);

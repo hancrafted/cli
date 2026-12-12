@@ -10,8 +10,8 @@ import { isFrontmatterConfig } from './section-narrowing.pure';
 
 const rule = { ruleId: 'research', intent: 'Research notes cite what they drew on', folders: ['docs/'] };
 
-describe('isFrontmatterConfig', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('isFrontmatterConfig', () => {
     it('accepts a section the validator finds no fault in', () => {
       // ARRANGE
       const section = { rules: [rule] };
@@ -38,8 +38,10 @@ describe('isFrontmatterConfig', () => {
       expect(actual).toBe(true);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('isFrontmatterConfig', () => {
     it('rejects a section that is not a mapping', () => {
       // ARRANGE
       const section = 'rules';
@@ -80,8 +82,10 @@ describe('isFrontmatterConfig', () => {
       expect(actual).toBe(false);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('isFrontmatterConfig', () => {
     it('rejects an absent section, which names no module at all', () => {
       // ARRANGE
       const section = undefined;

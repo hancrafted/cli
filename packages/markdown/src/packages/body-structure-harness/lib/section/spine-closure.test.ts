@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { closesSpine, writesClosureBeyondDefault } from './spine-closure.pure.ts';
 
-describe('spine closure', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('spine closure', () => {
     it('closes the spine on forbid and on nothing else', () => {
       // ARRANGE
       const expected = [true, false, false, false];
@@ -31,8 +31,10 @@ describe('spine closure', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('spine closure', () => {
     it('counts an invalid value as written beyond the default, though it closes nothing', () => {
       // ARRANGE
       const invalid = { undefinedHeadings: 'forbidden' };
@@ -43,8 +45,10 @@ describe('spine closure', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('spine closure', () => {
     it('counts a key written with nothing after it as written beyond the default', () => {
       // ARRANGE
       const blank = { undefinedHeadings: null };

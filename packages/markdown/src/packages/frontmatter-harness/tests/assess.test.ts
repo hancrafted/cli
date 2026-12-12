@@ -47,8 +47,8 @@ afterAll(() => {
   rmSync(unreadableRoot, { recursive: true, force: true });
 });
 
-describe('assessPath', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('assessPath', () => {
     it('answers a stale file in full: the action, the sentence, the evidence and the rule', () => {
       // ARRANGE
       const expected = {
@@ -82,8 +82,10 @@ describe('assessPath', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('assessPath', () => {
     it('asks for a repair when a governed file never said when it goes stale', () => {
       // ARRANGE
       const expected = {
@@ -128,8 +130,10 @@ describe('assessPath', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('assessPath', () => {
     it('passes by a path no rule selects, without opening anything', () => {
       // ARRANGE
       const expected = undefined;

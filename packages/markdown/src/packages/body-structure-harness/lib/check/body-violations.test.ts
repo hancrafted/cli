@@ -36,8 +36,69 @@ const violationsOf = (
   return bodyViolations(rule, bodyOf(outline));
 };
 
-describe('bodyViolations', () => {
-  describe('success cases', () => {
+const deep = (level: number) => h(level, `L${level}`);
+/** What `bodyViolations` finds in a raw `body` against a Rule of `headings` and the `undefinedHeadings` key. */
+const closedViolationsOf = (
+  headings: readonly HeadingEntry[] | undefined,
+  body: string,
+  undefinedHeadings: BodyStructureRule['undefinedHeadings'] = 'forbid',
+) => {
+  const rule: BodyStructureRule = {
+    ruleId: 'r',
+    intent: 'A test Rule.',
+    folders: ['docs/'],
+    headings,
+    undefinedHeadings,
+  };
+  return bodyViolations(rule, body);
+};
+/** One `BODY_STRUCTURE__HEADING_UNDEFINED` as the closure reports it. */
+const undefinedHeading = (level: number, content: string) => ({
+  violation: 'BODY_STRUCTURE__HEADING_UNDEFINED',
+  level,
+  content,
+  requirement: { undefinedHeadings: 'forbid' },
+});
+/** A Rule of `fields` over a hand-written markdown `body`, so a test states the document a reader sees. */
+const check = (fields: Partial<BodyStructureRule>, body: string) =>
+  bodyViolations({ ruleId: 'r', intent: 'A test Rule.', folders: ['docs/'], ...fields }, body);
+/** The violation codes alone, in order. */
+const codesOf = (violations: readonly { violation: string }[]) => violations.map(({ violation }) => violation);
+const RELEASE_CHANGES: readonly HeadingEntry[] = ['Added', 'Changed', 'Fixed'].map((title) => ({
+  purpose: 'heading',
+  level: 3,
+  presence: 'optional',
+  allowed: [{ title }],
+}));
+const RELEASES: HeadingEntry = {
+  purpose: 'enumeration',
+  level: 2,
+  pattern: '^\\[',
+  minCount: 1,
+  headings: RELEASE_CHANGES,
+};
+const CHANGELOG: readonly HeadingEntry[] = [
+  { purpose: 'heading', level: 1, allowed: [{ title: 'Changelog' }] },
+  RELEASES,
+];
+const CONTEXT: HeadingEntry = { purpose: 'heading', level: 2, pattern: '^Context$', mayHold: ['prose'] };
+const STEP: HeadingEntry = {
+  purpose: 'enumeration',
+  level: 3,
+  pattern: '^[0-9]+\\. ',
+  minCount: 1,
+  mayHold: ['ordered-list'],
+};
+/** The `[entry, content, kind, found]` of each content finding. */
+const contentOf = (violations: ReturnType<typeof bodyViolations>) =>
+  violations.flatMap((violation) =>
+    violation.violation === 'BODY_STRUCTURE__BLOCK_KIND_NOT_ALLOWED'
+      ? [[violation.entry, violation.content, violation.kind, violation.found]]
+      : [],
+  );
+
+describe('success cases', () => {
+  describe('bodyViolations', () => {
     it('claims every heading entry in order and counts the repeats of an enumeration', () => {
       // ARRANGE
       const outline = [h(1, 'Report'), h(2, 'Findings'), h(3, 'Detail'), h(2, 'Source: One'), h(2, 'Source: Two')];
@@ -69,7 +130,141 @@ describe('bodyViolations', () => {
     });
   });
 
-  describe('failure cases', () => {
+  describe('bodyViolations: maxLevel', () => {
+    it('reports one violation per level beyond the limit, ascending, counting the headings at it', () => {
+      // ARRANGE
+      const outline = [deep(1), deep(4), deep(3), deep(4), deep(6)];
+      const expected = [
+        { violation: 'BODY_STRUCTURE__LEVEL_TOO_DEEP', level: 4, found: 2, requirement: { maxLevel: 3 } },
+        { violation: 'BODY_STRUCTURE__LEVEL_TOO_DEEP', level: 6, found: 1, requirement: { maxLevel: 3 } },
+      ];
+      // ACT
+      const actual = violationsOf(undefined, outline, 3);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('bodyViolations: undefinedHeadings', () => {
+    it('passes a closed document whose every heading an entry matches', () => {
+      // ARRANGE
+      const outline = [h(1, 'Report'), h(2, 'Source: One'), h(2, 'Source: Two'), h(2, 'Conclusion')];
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = closedViolationsOf([TITLE, SOURCES, CONCLUSION], bodyOf(outline));
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reports one violation per undefined heading with its level and raw content, in document order', () => {
+      // ARRANGE
+      const outline = [h(1, 'Report'), h(2, 'Source: One'), h(2, 'Aside'), h(2, 'Conclusion'), h(2, 'Appendix')];
+      const expected = [undefinedHeading(2, 'Aside'), undefinedHeading(2, 'Appendix')];
+      // ACT
+      const actual = closedViolationsOf([TITLE, SOURCES, CONCLUSION], bodyOf(outline));
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('passes the same body under allow and under no key at all', () => {
+      // ARRANGE
+      const outline = [h(1, 'Report'), h(2, 'Aside'), h(2, 'Conclusion')];
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = [
+        closedViolationsOf([TITLE, CONCLUSION], bodyOf(outline), 'allow'),
+        violationsOf([TITLE, CONCLUSION], outline),
+      ];
+      // ASSERT
+      expect(actual).toEqual([expected, expected]);
+    });
+  });
+
+  describe('bodyViolations: nested spines and allowed titles', () => {
+    it('walks a nested list once per release, so each release may list its changes in order afresh', () => {
+      // ARRANGE
+      const body = '# Changelog\n\n## [2.0.0]\n\n### Added\n\n### Fixed\n\n## [1.0.0]\n\n### Added\n\n### Changed\n';
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = check({ undefinedHeadings: 'forbid', headings: CHANGELOG }, body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('matches an allowed title by whole, case-sensitive equality and never by search', () => {
+      // ARRANGE
+      const title: HeadingEntry = { purpose: 'heading', level: 1, allowed: [{ title: 'Notes' }, { title: 'Journal' }] };
+      const expected = [[], ['BODY_STRUCTURE__HEADING_MISSING'], ['BODY_STRUCTURE__HEADING_MISSING']];
+      // ACT
+      const actual = ['# Journal\n', '# notes\n', '# Notes and more\n'].map((body) =>
+        codesOf(check({ headings: [title] }, body)),
+      );
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('lets an allowed title repeat inside an enumeration run', () => {
+      // ARRANGE
+      const entries: HeadingEntry = { purpose: 'enumeration', level: 2, minCount: 2, allowed: [{ title: 'Entry' }] };
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = check({ headings: [entries] }, '## Entry\n\n## Entry\n');
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('bodyViolations: section content', () => {
+    it('passes a section whose blocks are all of listed kinds, and an empty section', () => {
+      // ARRANGE
+      const body = '## Context\n\nOne.\n\nTwo.\n\n## Decision\n';
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = check(
+        { headings: [CONTEXT, { purpose: 'heading', level: 2, pattern: '^Decision$', mayHold: ['prose'] }] },
+        body,
+      );
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('judges the section a claimed heading owns up to the next heading of any level', () => {
+      // ARRANGE
+      const body = '## Context\n\nProse.\n\n### Sub\n\n- a bullet\n';
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = check({ headings: [CONTEXT] }, body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('governs a subsection by its own entry and never its parent', () => {
+      // ARRANGE
+      const body = '## Decision\n\nProse.\n\n### 1. First\n\n1. one\n\n### 2. Second\n\n1. one\n';
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = check(
+        { headings: [{ purpose: 'heading', level: 2, pattern: '^Decision$', mayHold: ['prose'] }, STEP] },
+        body,
+      );
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('judges blocks before the first heading never, so a preamble is free', () => {
+      // ARRANGE
+      const body = '- a preamble bullet\n\n## Context\n\nProse.\n';
+      const expected: readonly unknown[] = [];
+      // ACT
+      const actual = check({ headings: [CONTEXT] }, body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('bodyViolations', () => {
     it('reports a required heading entry with no matching heading as missing, entry verbatim', () => {
       // ARRANGE
       const outline = [h(1, 'Report'), h(2, 'Source: One')];
@@ -130,7 +325,211 @@ describe('bodyViolations', () => {
     });
   });
 
-  describe('edge cases', () => {
+  describe('bodyViolations: maxLevel', () => {
+    it('reports a level beyond the limit even when nothing else is wrong', () => {
+      // ARRANGE
+      const expected = [
+        { violation: 'BODY_STRUCTURE__LEVEL_TOO_DEEP', level: 2, found: 1, requirement: { maxLevel: 1 } },
+      ];
+      // ACT
+      const actual = violationsOf(undefined, [deep(1), deep(2)], 1);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('bodyViolations: undefinedHeadings', () => {
+    it('reports undefined headings before the missing entries, so a renamed section reads undefined then missing', () => {
+      // ARRANGE
+      const outline = [h(1, 'Report'), h(2, 'Rationale')];
+      const expected = [
+        undefinedHeading(2, 'Rationale'),
+        { violation: 'BODY_STRUCTURE__HEADING_MISSING', entry: [1], requirement: FINDINGS },
+      ];
+      // ACT
+      const actual = closedViolationsOf([TITLE, FINDINGS], bodyOf(outline));
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reports a title when the spine names no level 1 entry', () => {
+      // ARRANGE
+      const expected = [undefinedHeading(1, 'Report')];
+      // ACT
+      const actual = closedViolationsOf([CONCLUSION], bodyOf([h(1, 'Report'), h(2, 'Conclusion')]));
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reports a heading whose text an entry names at a level the entry does not as undefined', () => {
+      // ARRANGE
+      const expected = [
+        undefinedHeading(3, 'Findings'),
+        { violation: 'BODY_STRUCTURE__HEADING_MISSING', entry: [1], requirement: FINDINGS },
+      ];
+      // ACT
+      const actual = closedViolationsOf([TITLE, FINDINGS], bodyOf([h(1, 'Report'), h(3, 'Findings')]));
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reports every heading as undefined when the Rule writes no headings', () => {
+      // ARRANGE
+      const expected = [undefinedHeading(1, 'Report'), undefinedHeading(2, 'Aside')];
+      // ACT
+      const actual = closedViolationsOf(undefined, bodyOf([h(1, 'Report'), h(2, 'Aside')]));
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reports two undefined headings of one level and one content as two violations', () => {
+      // ARRANGE
+      const expected = [undefinedHeading(2, 'Aside'), undefinedHeading(2, 'Aside')];
+      // ACT
+      const actual = closedViolationsOf([TITLE], bodyOf([h(1, 'Report'), h(2, 'Aside'), h(2, 'Aside')]));
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('bodyViolations: nested spines and allowed titles', () => {
+    it('reports a stray change heading before any release as undefined under a closed spine', () => {
+      // ARRANGE
+      const body = '# Changelog\n\n### Added\n\n## [1.0.0]\n\n### Added\n';
+      const expected = [undefinedHeading(3, 'Added')];
+      // ACT
+      const actual = check({ undefinedHeadings: 'forbid', headings: CHANGELOG }, body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reports a second change heading in one release as repeated, with its entry path and the release it is under', () => {
+      // ARRANGE
+      const body = '# Changelog\n\n## [1.0.0]\n\n### Added\n\n### Added\n';
+      const expected = [
+        {
+          violation: 'BODY_STRUCTURE__HEADING_REPEATED',
+          entry: [1, 0],
+          under: '[1.0.0]',
+          found: 2,
+          requirement: RELEASE_CHANGES[0],
+        },
+      ];
+      // ACT
+      const actual = check({ headings: CHANGELOG }, body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reports an entry missing under the immediate parent heading, at any depth', () => {
+      // ARRANGE
+      const details: HeadingEntry = { purpose: 'heading', level: 5, allowed: [{ title: 'Details' }] };
+      const summary: HeadingEntry = { purpose: 'heading', level: 3, headings: [details] };
+      const parts: HeadingEntry = { purpose: 'enumeration', level: 2, minCount: 1, headings: [summary] };
+      const body = '# Guide\n\n## One\n\n### Summary\n\n##### Details\n\n## Two\n\n### Summary\n';
+      const expected = [
+        { violation: 'BODY_STRUCTURE__HEADING_MISSING', entry: [0, 0, 0, 0], under: 'Summary', requirement: details },
+      ];
+      // ACT
+      const actual = check({ headings: [{ purpose: 'heading', level: 1, headings: [parts] }] }, body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reports a nested entry section holding an unlisted kind under its parent', () => {
+      // ARRANGE
+      const positive: HeadingEntry = { purpose: 'heading', level: 3, mayHold: ['unordered-list'] };
+      const consequences: HeadingEntry = { purpose: 'heading', level: 2, headings: [positive] };
+      const expected = [
+        {
+          violation: 'BODY_STRUCTURE__BLOCK_KIND_NOT_ALLOWED',
+          entry: [0, 0],
+          under: 'Consequences',
+          content: 'Positive',
+          kind: 'prose',
+          found: 1,
+          requirement: positive,
+        },
+      ];
+      // ACT
+      const actual = check({ headings: [consequences] }, '## Consequences\n\n### Positive\n\nProse.\n');
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reports a heading no nested list at its position names as undefined under a closed spine', () => {
+      // ARRANGE
+      const body = '# Changelog\n\n## [1.0.0]\n\n### Improved\n\n#### Detail\n';
+      const expected = [undefinedHeading(3, 'Improved'), undefinedHeading(4, 'Detail')];
+      // ACT
+      const actual = check({ undefinedHeadings: 'forbid', headings: CHANGELOG }, body);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('bodyViolations: section content', () => {
+    it('reports an unlisted kind with the entry index, the heading content, the kind and the count', () => {
+      // ARRANGE
+      const body = '# T\n\n## Context\n\n- a\n\n1. b\n\n- c\n';
+      const expected = [
+        [[1], 'Context', 'unordered-list', 2],
+        [[1], 'Context', 'ordered-list', 1],
+      ];
+      // ACT
+      const actual = contentOf(check({ headings: [{ purpose: 'heading', level: 1 }, CONTEXT] }, body));
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('carries the entry verbatim as the requirement, mayHold and intent included', () => {
+      // ARRANGE
+      const entry: HeadingEntry = { ...CONTEXT, intent: 'Why, in prose.' };
+      const expected = [
+        {
+          violation: 'BODY_STRUCTURE__BLOCK_KIND_NOT_ALLOWED',
+          entry: [0],
+          content: 'Context',
+          kind: 'unordered-list',
+          found: 1,
+          requirement: entry,
+        },
+      ];
+      // ACT
+      const actual = check({ headings: [entry] }, '## Context\n\n- a\n');
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('judges each repeat of an enumeration by its own section', () => {
+      // ARRANGE
+      const body = '### 1. A\n\n1. ok\n\n### 2. B\n\n- bad\n\n### 3. C\n\ntext\n';
+      const expected = [
+        [[0], '2. B', 'unordered-list', 1],
+        [[0], '3. C', 'prose', 1],
+      ];
+      // ACT
+      const actual = contentOf(check({ headings: [STEP] }, body));
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('orders content findings after every structural finding, by entry then section', () => {
+      // ARRANGE
+      const body = '## Context\n\n- a\n\n## Extra\n';
+      const expected = ['BODY_STRUCTURE__HEADING_MISSING', 'BODY_STRUCTURE__BLOCK_KIND_NOT_ALLOWED'];
+      // ACT
+      const actual = codesOf(
+        check({ headings: [CONTEXT, { purpose: 'heading', level: 2, pattern: '^Missing$' }] }, body),
+      );
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('bodyViolations', () => {
     it('reports level violations before spine violations for a Rule with both maxLevel and headings', () => {
       // ARRANGE
       const outline = [h(1, 'One'), h(1, 'Two'), h(2, 'Deep')];
@@ -220,40 +619,8 @@ describe('bodyViolations', () => {
       expect(actual).toEqual(expected);
     });
   });
-});
 
-const deep = (level: number) => h(level, `L${level}`);
-
-describe('bodyViolations: maxLevel', () => {
-  describe('success cases', () => {
-    it('reports one violation per level beyond the limit, ascending, counting the headings at it', () => {
-      // ARRANGE
-      const outline = [deep(1), deep(4), deep(3), deep(4), deep(6)];
-      const expected = [
-        { violation: 'BODY_STRUCTURE__LEVEL_TOO_DEEP', level: 4, found: 2, requirement: { maxLevel: 3 } },
-        { violation: 'BODY_STRUCTURE__LEVEL_TOO_DEEP', level: 6, found: 1, requirement: { maxLevel: 3 } },
-      ];
-      // ACT
-      const actual = violationsOf(undefined, outline, 3);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('failure cases', () => {
-    it('reports a level beyond the limit even when nothing else is wrong', () => {
-      // ARRANGE
-      const expected = [
-        { violation: 'BODY_STRUCTURE__LEVEL_TOO_DEEP', level: 2, found: 1, requirement: { maxLevel: 1 } },
-      ];
-      // ACT
-      const actual = violationsOf(undefined, [deep(1), deep(2)], 1);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('edge cases', () => {
+  describe('bodyViolations: maxLevel', () => {
     it('permits any depth when the Rule writes no maxLevel', () => {
       // ARRANGE
       const expected: readonly unknown[] = [];
@@ -272,123 +639,8 @@ describe('bodyViolations: maxLevel', () => {
       expect(actual).toEqual(expected);
     });
   });
-});
 
-/** What `bodyViolations` finds in a raw `body` against a Rule of `headings` and the `undefinedHeadings` key. */
-const closedViolationsOf = (
-  headings: readonly HeadingEntry[] | undefined,
-  body: string,
-  undefinedHeadings: BodyStructureRule['undefinedHeadings'] = 'forbid',
-) => {
-  const rule: BodyStructureRule = {
-    ruleId: 'r',
-    intent: 'A test Rule.',
-    folders: ['docs/'],
-    headings,
-    undefinedHeadings,
-  };
-  return bodyViolations(rule, body);
-};
-
-/** One `BODY_STRUCTURE__HEADING_UNDEFINED` as the closure reports it. */
-const undefinedHeading = (level: number, content: string) => ({
-  violation: 'BODY_STRUCTURE__HEADING_UNDEFINED',
-  level,
-  content,
-  requirement: { undefinedHeadings: 'forbid' },
-});
-
-describe('bodyViolations: undefinedHeadings', () => {
-  describe('success cases', () => {
-    it('passes a closed document whose every heading an entry matches', () => {
-      // ARRANGE
-      const outline = [h(1, 'Report'), h(2, 'Source: One'), h(2, 'Source: Two'), h(2, 'Conclusion')];
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = closedViolationsOf([TITLE, SOURCES, CONCLUSION], bodyOf(outline));
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reports one violation per undefined heading with its level and raw content, in document order', () => {
-      // ARRANGE
-      const outline = [h(1, 'Report'), h(2, 'Source: One'), h(2, 'Aside'), h(2, 'Conclusion'), h(2, 'Appendix')];
-      const expected = [undefinedHeading(2, 'Aside'), undefinedHeading(2, 'Appendix')];
-      // ACT
-      const actual = closedViolationsOf([TITLE, SOURCES, CONCLUSION], bodyOf(outline));
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('passes the same body under allow and under no key at all', () => {
-      // ARRANGE
-      const outline = [h(1, 'Report'), h(2, 'Aside'), h(2, 'Conclusion')];
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = [
-        closedViolationsOf([TITLE, CONCLUSION], bodyOf(outline), 'allow'),
-        violationsOf([TITLE, CONCLUSION], outline),
-      ];
-      // ASSERT
-      expect(actual).toEqual([expected, expected]);
-    });
-  });
-
-  describe('failure cases', () => {
-    it('reports undefined headings before the missing entries, so a renamed section reads undefined then missing', () => {
-      // ARRANGE
-      const outline = [h(1, 'Report'), h(2, 'Rationale')];
-      const expected = [
-        undefinedHeading(2, 'Rationale'),
-        { violation: 'BODY_STRUCTURE__HEADING_MISSING', entry: [1], requirement: FINDINGS },
-      ];
-      // ACT
-      const actual = closedViolationsOf([TITLE, FINDINGS], bodyOf(outline));
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reports a title when the spine names no level 1 entry', () => {
-      // ARRANGE
-      const expected = [undefinedHeading(1, 'Report')];
-      // ACT
-      const actual = closedViolationsOf([CONCLUSION], bodyOf([h(1, 'Report'), h(2, 'Conclusion')]));
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reports a heading whose text an entry names at a level the entry does not as undefined', () => {
-      // ARRANGE
-      const expected = [
-        undefinedHeading(3, 'Findings'),
-        { violation: 'BODY_STRUCTURE__HEADING_MISSING', entry: [1], requirement: FINDINGS },
-      ];
-      // ACT
-      const actual = closedViolationsOf([TITLE, FINDINGS], bodyOf([h(1, 'Report'), h(3, 'Findings')]));
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reports every heading as undefined when the Rule writes no headings', () => {
-      // ARRANGE
-      const expected = [undefinedHeading(1, 'Report'), undefinedHeading(2, 'Aside')];
-      // ACT
-      const actual = closedViolationsOf(undefined, bodyOf([h(1, 'Report'), h(2, 'Aside')]));
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reports two undefined headings of one level and one content as two violations', () => {
-      // ARRANGE
-      const expected = [undefinedHeading(2, 'Aside'), undefinedHeading(2, 'Aside')];
-      // ACT
-      const actual = closedViolationsOf([TITLE], bodyOf([h(1, 'Report'), h(2, 'Aside'), h(2, 'Aside')]));
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('edge cases', () => {
+  describe('bodyViolations: undefinedHeadings', () => {
     it('never reports a repeated or misplaced heading as undefined: its entry reports it', () => {
       // ARRANGE
       const outline = [h(2, 'Conclusion'), h(2, 'Findings'), h(2, 'Findings')];
@@ -461,145 +713,8 @@ describe('bodyViolations: undefinedHeadings', () => {
       expect(actual).toEqual(expected);
     });
   });
-});
 
-/** A Rule of `fields` over a hand-written markdown `body`, so a test states the document a reader sees. */
-const check = (fields: Partial<BodyStructureRule>, body: string) =>
-  bodyViolations({ ruleId: 'r', intent: 'A test Rule.', folders: ['docs/'], ...fields }, body);
-
-/** The violation codes alone, in order. */
-const codesOf = (violations: readonly { violation: string }[]) => violations.map(({ violation }) => violation);
-
-const RELEASE_CHANGES: readonly HeadingEntry[] = ['Added', 'Changed', 'Fixed'].map((title) => ({
-  purpose: 'heading',
-  level: 3,
-  presence: 'optional',
-  allowed: [{ title }],
-}));
-const RELEASES: HeadingEntry = {
-  purpose: 'enumeration',
-  level: 2,
-  pattern: '^\\[',
-  minCount: 1,
-  headings: RELEASE_CHANGES,
-};
-const CHANGELOG: readonly HeadingEntry[] = [
-  { purpose: 'heading', level: 1, allowed: [{ title: 'Changelog' }] },
-  RELEASES,
-];
-
-describe('bodyViolations: nested spines and allowed titles', () => {
-  describe('success cases', () => {
-    it('walks a nested list once per release, so each release may list its changes in order afresh', () => {
-      // ARRANGE
-      const body = '# Changelog\n\n## [2.0.0]\n\n### Added\n\n### Fixed\n\n## [1.0.0]\n\n### Added\n\n### Changed\n';
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = check({ undefinedHeadings: 'forbid', headings: CHANGELOG }, body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('matches an allowed title by whole, case-sensitive equality and never by search', () => {
-      // ARRANGE
-      const title: HeadingEntry = { purpose: 'heading', level: 1, allowed: [{ title: 'Notes' }, { title: 'Journal' }] };
-      const expected = [[], ['BODY_STRUCTURE__HEADING_MISSING'], ['BODY_STRUCTURE__HEADING_MISSING']];
-      // ACT
-      const actual = ['# Journal\n', '# notes\n', '# Notes and more\n'].map((body) =>
-        codesOf(check({ headings: [title] }, body)),
-      );
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('lets an allowed title repeat inside an enumeration run', () => {
-      // ARRANGE
-      const entries: HeadingEntry = { purpose: 'enumeration', level: 2, minCount: 2, allowed: [{ title: 'Entry' }] };
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = check({ headings: [entries] }, '## Entry\n\n## Entry\n');
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('failure cases', () => {
-    it('reports a stray change heading before any release as undefined under a closed spine', () => {
-      // ARRANGE
-      const body = '# Changelog\n\n### Added\n\n## [1.0.0]\n\n### Added\n';
-      const expected = [undefinedHeading(3, 'Added')];
-      // ACT
-      const actual = check({ undefinedHeadings: 'forbid', headings: CHANGELOG }, body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reports a second change heading in one release as repeated, with its entry path and the release it is under', () => {
-      // ARRANGE
-      const body = '# Changelog\n\n## [1.0.0]\n\n### Added\n\n### Added\n';
-      const expected = [
-        {
-          violation: 'BODY_STRUCTURE__HEADING_REPEATED',
-          entry: [1, 0],
-          under: '[1.0.0]',
-          found: 2,
-          requirement: RELEASE_CHANGES[0],
-        },
-      ];
-      // ACT
-      const actual = check({ headings: CHANGELOG }, body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reports an entry missing under the immediate parent heading, at any depth', () => {
-      // ARRANGE
-      const details: HeadingEntry = { purpose: 'heading', level: 5, allowed: [{ title: 'Details' }] };
-      const summary: HeadingEntry = { purpose: 'heading', level: 3, headings: [details] };
-      const parts: HeadingEntry = { purpose: 'enumeration', level: 2, minCount: 1, headings: [summary] };
-      const body = '# Guide\n\n## One\n\n### Summary\n\n##### Details\n\n## Two\n\n### Summary\n';
-      const expected = [
-        { violation: 'BODY_STRUCTURE__HEADING_MISSING', entry: [0, 0, 0, 0], under: 'Summary', requirement: details },
-      ];
-      // ACT
-      const actual = check({ headings: [{ purpose: 'heading', level: 1, headings: [parts] }] }, body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reports a nested entry section holding an unlisted kind under its parent', () => {
-      // ARRANGE
-      const positive: HeadingEntry = { purpose: 'heading', level: 3, mayHold: ['unordered-list'] };
-      const consequences: HeadingEntry = { purpose: 'heading', level: 2, headings: [positive] };
-      const expected = [
-        {
-          violation: 'BODY_STRUCTURE__BLOCK_KIND_NOT_ALLOWED',
-          entry: [0, 0],
-          under: 'Consequences',
-          content: 'Positive',
-          kind: 'prose',
-          found: 1,
-          requirement: positive,
-        },
-      ];
-      // ACT
-      const actual = check({ headings: [consequences] }, '## Consequences\n\n### Positive\n\nProse.\n');
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('reports a heading no nested list at its position names as undefined under a closed spine', () => {
-      // ARRANGE
-      const body = '# Changelog\n\n## [1.0.0]\n\n### Improved\n\n#### Detail\n';
-      const expected = [undefinedHeading(3, 'Improved'), undefinedHeading(4, 'Detail')];
-      // ACT
-      const actual = check({ undefinedHeadings: 'forbid', headings: CHANGELOG }, body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('edge cases', () => {
+  describe('bodyViolations: nested spines and allowed titles', () => {
     it('ends a nested list at the next heading of its parent level or shallower, so a later section is never counted', () => {
       // ARRANGE
       const options: HeadingEntry = {
@@ -639,134 +754,8 @@ describe('bodyViolations: nested spines and allowed titles', () => {
       expect(actual).toEqual(expected);
     });
   });
-});
 
-describe('bodyViolations: section content', () => {
-  const CONTEXT: HeadingEntry = { purpose: 'heading', level: 2, pattern: '^Context$', mayHold: ['prose'] };
-  const STEP: HeadingEntry = {
-    purpose: 'enumeration',
-    level: 3,
-    pattern: '^[0-9]+\\. ',
-    minCount: 1,
-    mayHold: ['ordered-list'],
-  };
-
-  /** The `[entry, content, kind, found]` of each content finding. */
-  const contentOf = (violations: ReturnType<typeof bodyViolations>) =>
-    violations.flatMap((violation) =>
-      violation.violation === 'BODY_STRUCTURE__BLOCK_KIND_NOT_ALLOWED'
-        ? [[violation.entry, violation.content, violation.kind, violation.found]]
-        : [],
-    );
-
-  describe('success cases', () => {
-    it('passes a section whose blocks are all of listed kinds, and an empty section', () => {
-      // ARRANGE
-      const body = '## Context\n\nOne.\n\nTwo.\n\n## Decision\n';
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = check(
-        { headings: [CONTEXT, { purpose: 'heading', level: 2, pattern: '^Decision$', mayHold: ['prose'] }] },
-        body,
-      );
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('judges the section a claimed heading owns up to the next heading of any level', () => {
-      // ARRANGE
-      const body = '## Context\n\nProse.\n\n### Sub\n\n- a bullet\n';
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = check({ headings: [CONTEXT] }, body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('governs a subsection by its own entry and never its parent', () => {
-      // ARRANGE
-      const body = '## Decision\n\nProse.\n\n### 1. First\n\n1. one\n\n### 2. Second\n\n1. one\n';
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = check(
-        { headings: [{ purpose: 'heading', level: 2, pattern: '^Decision$', mayHold: ['prose'] }, STEP] },
-        body,
-      );
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('judges blocks before the first heading never, so a preamble is free', () => {
-      // ARRANGE
-      const body = '- a preamble bullet\n\n## Context\n\nProse.\n';
-      const expected: readonly unknown[] = [];
-      // ACT
-      const actual = check({ headings: [CONTEXT] }, body);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('failure cases', () => {
-    it('reports an unlisted kind with the entry index, the heading content, the kind and the count', () => {
-      // ARRANGE
-      const body = '# T\n\n## Context\n\n- a\n\n1. b\n\n- c\n';
-      const expected = [
-        [[1], 'Context', 'unordered-list', 2],
-        [[1], 'Context', 'ordered-list', 1],
-      ];
-      // ACT
-      const actual = contentOf(check({ headings: [{ purpose: 'heading', level: 1 }, CONTEXT] }, body));
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('carries the entry verbatim as the requirement, mayHold and intent included', () => {
-      // ARRANGE
-      const entry: HeadingEntry = { ...CONTEXT, intent: 'Why, in prose.' };
-      const expected = [
-        {
-          violation: 'BODY_STRUCTURE__BLOCK_KIND_NOT_ALLOWED',
-          entry: [0],
-          content: 'Context',
-          kind: 'unordered-list',
-          found: 1,
-          requirement: entry,
-        },
-      ];
-      // ACT
-      const actual = check({ headings: [entry] }, '## Context\n\n- a\n');
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('judges each repeat of an enumeration by its own section', () => {
-      // ARRANGE
-      const body = '### 1. A\n\n1. ok\n\n### 2. B\n\n- bad\n\n### 3. C\n\ntext\n';
-      const expected = [
-        [[0], '2. B', 'unordered-list', 1],
-        [[0], '3. C', 'prose', 1],
-      ];
-      // ACT
-      const actual = contentOf(check({ headings: [STEP] }, body));
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('orders content findings after every structural finding, by entry then section', () => {
-      // ARRANGE
-      const body = '## Context\n\n- a\n\n## Extra\n';
-      const expected = ['BODY_STRUCTURE__HEADING_MISSING', 'BODY_STRUCTURE__BLOCK_KIND_NOT_ALLOWED'];
-      // ACT
-      const actual = codesOf(
-        check({ headings: [CONTEXT, { purpose: 'heading', level: 2, pattern: '^Missing$' }] }, body),
-      );
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('edge cases', () => {
+  describe('bodyViolations: section content', () => {
     it('judges nobody for a heading no entry claims, though its parent declares mayHold', () => {
       // ARRANGE
       const body = '## Context\n\nProse.\n\n### Unclaimed\n\n- bullets\n\n## Other\n\n- also unclaimed\n';

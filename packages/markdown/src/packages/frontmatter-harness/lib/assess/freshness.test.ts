@@ -13,8 +13,8 @@ function documentClaiming(staleAfter: string): string {
   return `---\ntitle: YAML\nstale_after: ${staleAfter}\n---\n\nBody.\n`;
 }
 
-describe('freshnessOf', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('freshnessOf', () => {
     it('reports a claim that has run out as stale, with what it read', () => {
       // ARRANGE
       const expired = '2026-11-24T00:00:00Z';
@@ -35,8 +35,10 @@ describe('freshnessOf', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('freshnessOf', () => {
     it('reports a governed file that made no claim as unassessable, never as fresh', () => {
       // The distinction the whole state exists for: a file with no
       // `stale_after` has said nothing, and saying nothing is not the same as
@@ -74,8 +76,10 @@ describe('freshnessOf', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('freshnessOf', () => {
     it('treats the boundary instant as stale, because the date names the expiry', () => {
       // `stale_after` names the moment the claim expires rather than the last
       // moment it holds, so equality belongs to the expiry.

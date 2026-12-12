@@ -11,8 +11,8 @@ import { crossFieldViolations } from './cross-field.pure';
 
 const SKILLS = { ruleId: 'skills', intent: 'A skill is addressed by exactly one of its two names' };
 
-describe('cross-field constraints', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('cross-field constraints', () => {
     it('reports nothing when exactly one of the set is satisfied', () => {
       // ARRANGE
       const rule: FrontmatterRule = { ...SKILLS, fileNames: ['SKILL.md'], exactlyOneOf: ['name', 'title'] };
@@ -50,8 +50,10 @@ describe('cross-field constraints', () => {
       expect(actual).toEqual(clean);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('cross-field constraints', () => {
     it('reports an empty satisfied set for exactlyOneOf as none present', () => {
       // ARRANGE
       const rule: FrontmatterRule = { ...SKILLS, fileNames: ['SKILL.md'], exactlyOneOf: ['name', 'title'] };
@@ -124,8 +126,10 @@ describe('cross-field constraints', () => {
       expect(actual).toStrictEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('cross-field constraints', () => {
     it('does not let a written-and-blank value satisfy a set', () => {
       // One definition of "empty" in this tool, not two: the same emptiness
       // `presence: required` uses and `EMPTY_REQUIRED_FIELD` reports.

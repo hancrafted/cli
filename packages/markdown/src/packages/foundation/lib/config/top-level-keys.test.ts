@@ -33,8 +33,8 @@ function moduleClaiming(key: string): ModuleDescriptor<unknown> {
 const FRONTMATTER = moduleClaiming('frontmatter');
 const INDEXES = moduleClaiming('indexes');
 
-describe('findUnrecognisedTopLevelKeys', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('findUnrecognisedTopLevelKeys', () => {
     it('accepts a document holding only a declared Module’s key', () => {
       // ARRANGE
       const document = { frontmatter: { rules: [] } };
@@ -59,7 +59,20 @@ describe('findUnrecognisedTopLevelKeys', () => {
     });
   });
 
-  describe('failure cases', () => {
+  describe('namesAnyModule', () => {
+    it('answers true for a document naming a declared Module', () => {
+      // ARRANGE
+      const document = { frontmatter: { rules: [] } };
+      // ACT
+      const actual = namesAnyModule(document, [FRONTMATTER, INDEXES]);
+      // ASSERT
+      expect(actual).toBe(true);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('findUnrecognisedTopLevelKeys', () => {
     it('reports a key no declared Module claims', () => {
       // ARRANGE
       const document = { backmatter: {} };
@@ -85,7 +98,22 @@ describe('findUnrecognisedTopLevelKeys', () => {
     });
   });
 
-  describe('edge cases', () => {
+  describe('namesAnyModule', () => {
+    it('answers false for a document naming only keys nobody claims', () => {
+      // The typo, which is the case this whole code exists for: a section
+      // addressed to nobody used to be ignored, and is now two reported facts.
+      // ARRANGE
+      const document = { frontmater: { rules: [] } };
+      // ACT
+      const actual = namesAnyModule(document, [FRONTMATTER]);
+      // ASSERT
+      expect(actual).toBe(false);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('findUnrecognisedTopLevelKeys', () => {
     it('leaves a claimed sibling alone', () => {
       // ARRANGE
       const document = { frontmatter: { rules: [] }, typos: {} };
@@ -120,34 +148,8 @@ describe('findUnrecognisedTopLevelKeys', () => {
       expect(actual).toEqual([]);
     });
   });
-});
 
-describe('namesAnyModule', () => {
-  describe('success cases', () => {
-    it('answers true for a document naming a declared Module', () => {
-      // ARRANGE
-      const document = { frontmatter: { rules: [] } };
-      // ACT
-      const actual = namesAnyModule(document, [FRONTMATTER, INDEXES]);
-      // ASSERT
-      expect(actual).toBe(true);
-    });
-  });
-
-  describe('failure cases', () => {
-    it('answers false for a document naming only keys nobody claims', () => {
-      // The typo, which is the case this whole code exists for: a section
-      // addressed to nobody used to be ignored, and is now two reported facts.
-      // ARRANGE
-      const document = { frontmater: { rules: [] } };
-      // ACT
-      const actual = namesAnyModule(document, [FRONTMATTER]);
-      // ASSERT
-      expect(actual).toBe(false);
-    });
-  });
-
-  describe('edge cases', () => {
+  describe('namesAnyModule', () => {
     it('answers true for a key written with a value the Module will refuse', () => {
       // PRESENCE, never soundness. A section that is present and wrong is the
       // Module's fault to report at its own key; answering false here would

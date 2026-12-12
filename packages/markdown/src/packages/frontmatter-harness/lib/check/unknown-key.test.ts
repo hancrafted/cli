@@ -11,8 +11,8 @@ import { unknownKeyViolations } from './unknown-key.pure';
 
 const REFERENCE = { ruleId: 'reference', intent: 'Reference pages are looked up by slug' };
 
-describe('unknown keys', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('unknown keys', () => {
     it('reports nothing when the rule leaves unknownKeys at its default', () => {
       // Absent means `allowed`: a permissive default is the only one that lets a
       // rule govern one key of a document without inheriting every other key.
@@ -57,8 +57,10 @@ describe('unknown keys', () => {
       expect(actual).toEqual(clean);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('unknown keys', () => {
     it('reports a key the rule does not name, with the permitted set derived', () => {
       // ARRANGE
       const rule: FrontmatterRule = {
@@ -100,8 +102,10 @@ describe('unknown keys', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('unknown keys', () => {
     it('permits the top-level key a nested address reaches through', () => {
       // `generated.by` permits `generated`, and nothing deeper: the rule named a
       // key inside it, so the key itself is plainly meant to be there.

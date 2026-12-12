@@ -12,8 +12,8 @@ function entryFaults(entry: Record<string, unknown>, maxLevel?: number) {
   return headingsFaults({ headings: [entry], ...(maxLevel === undefined ? {} : { maxLevel }) }, AT);
 }
 
-describe('spine faults', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('spine faults', () => {
     it('finds nothing in a sound spine and a sound maxLevel', () => {
       // ARRANGE
       const rule = {
@@ -56,8 +56,10 @@ describe('spine faults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('spine faults', () => {
     it('refuses a missing or unknown purpose once, silencing every purpose-dependent check', () => {
       // ARRANGE
       const expected = [
@@ -197,8 +199,10 @@ describe('spine faults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('spine faults', () => {
     it('refuses an empty headings list at the list, and a headings value that is no list', () => {
       // ARRANGE
       const expected = [

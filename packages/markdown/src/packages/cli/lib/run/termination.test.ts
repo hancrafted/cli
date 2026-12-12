@@ -39,8 +39,8 @@ const SAMPLE_ASSESS_RESULT: AssessResult = {
   state: 'ungoverned',
 };
 
-describe('termination', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('termination', () => {
     it('routes a valid query to a parsed invocation', () => {
       // ARRANGE
       const argv = ['query', 'docs/a.md'];
@@ -195,8 +195,10 @@ describe('termination', () => {
       expect(parsed.result.summary.invalidFiles).toBe(0);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('termination', () => {
     it('refuses invalid argv with argv-refused', () => {
       // ARRANGE
       const invalidArgv = ['--bogus-flag'];
@@ -407,8 +409,10 @@ describe('termination', () => {
       expect(parsed.result.summary.invalidFiles).toBe(1);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('termination', () => {
     it('answers audit no-root as usage error on stderr, refusing before config load (ordering contract 2)', () => {
       // When root cannot be enumerated, outcome is no-root.
       // ARRANGE

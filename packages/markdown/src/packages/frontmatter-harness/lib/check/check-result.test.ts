@@ -24,8 +24,8 @@ const PLAIN: FrontmatterRule = {
 const CONFORMING = '---\ntype: plain\n---\n';
 const UNTYPED = '---\ntitle: No type here\n---\n';
 
-describe("one Module's corpus check", () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe("one Module's corpus check", () => {
     it('reports an all-conforming corpus as governed but clean', () => {
       // ARRANGE
       const sources = [{ path: 'docs/plain/notes.md', rule: PLAIN, frontmatter: frontmatterOf(CONFORMING) }];
@@ -64,8 +64,10 @@ describe("one Module's corpus check", () => {
       expect(Object.keys(finding)).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe("one Module's corpus check", () => {
     it('lists only the files carrying a violation, in the order given', () => {
       // Conforming files are absent from the findings, and the order is the
       // walker's.
@@ -103,8 +105,10 @@ describe("one Module's corpus check", () => {
       expect(actual.files.map((finding) => finding.path)).toEqual(found);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe("one Module's corpus check", () => {
     it('keeps every finding about one file in one block', () => {
       // A file with three findings must not become three entries: the block is
       // per Module and per file, and what nests under it is the whole list.

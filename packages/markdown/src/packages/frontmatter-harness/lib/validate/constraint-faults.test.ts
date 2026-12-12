@@ -8,8 +8,8 @@ import { constraintFaults } from './constraint-faults.pure';
 
 const AT = 'frontmatter.rules[0].fields.slug';
 
-describe('constraintFaults', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('constraintFaults', () => {
     it('accepts a constraint stating something', () => {
       // ARRANGE
       const constraint = { presence: 'required', minLength: 3 };
@@ -46,8 +46,10 @@ describe('constraintFaults', () => {
       expect(actual).toEqual([]);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('constraintFaults', () => {
     it('rejects a constraint object stating nothing', () => {
       // ARRANGE
       const expected = [{ code: 'CONFIG_EMPTY_CONSTRAINT', location: AT }];
@@ -149,8 +151,10 @@ describe('constraintFaults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('constraintFaults', () => {
     it('rejects an intent written and left empty', () => {
       // A written-and-blank intent is worse than an absent one: it passes a
       // presence check while steering nothing.

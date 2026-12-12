@@ -6,8 +6,8 @@ import { mayHoldFaults } from './block-kind-faults.pure.ts';
 
 const AT = 'body-structure.rules[0].headings[0]';
 
-describe('block kind faults', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('block kind faults', () => {
     it('finds nothing in an absent key, one kind, or all three kinds in any order', () => {
       // ARRANGE
       const expected = [[], [], []];
@@ -21,8 +21,10 @@ describe('block kind faults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('block kind faults', () => {
     it('refuses a value that is not a list, at the key, whatever it is', () => {
       // ARRANGE
       const expected = Array.from({ length: 5 }, () => [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.mayHold` }]);
@@ -65,8 +67,10 @@ describe('block kind faults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('block kind faults', () => {
     it('reports an invalid kind once and never also as a repeat', () => {
       // ARRANGE
       const expected = [

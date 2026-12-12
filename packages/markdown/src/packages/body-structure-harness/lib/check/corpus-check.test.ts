@@ -32,8 +32,8 @@ const RULES = [REPORTS, UNTYPED];
 /** One corpus file, parsed the way the Core parses it. */
 const documentAt = (path: string, text: string) => ({ path, ...parseDocument(text) });
 
-describe('corpus check', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('corpus check', () => {
     it('governs each file by the Rule its type selects and reports only the failing ones', () => {
       // ARRANGE
       const sources = [
@@ -64,8 +64,10 @@ describe('corpus check', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('corpus check', () => {
     it('reports depth violations before spine violations', () => {
       // ARRANGE
       const sources = [documentAt('docs/a.md', '---\ntype: report\n---\n### Deep\n')];
@@ -80,8 +82,10 @@ describe('corpus check', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('corpus check', () => {
     it('leaves a file whose type selects no Rule ungoverned', () => {
       // ARRANGE
       const typedOnly = [REPORTS];

@@ -6,8 +6,8 @@ import { closedSpineFaults, undefinedHeadingsFaults } from './closed-spine-fault
 
 const AT = 'body-structure.rules[0]';
 
-describe('closed spine faults', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('closed spine faults', () => {
     it('finds nothing in allow, forbid or an absent key', () => {
       // ARRANGE
       const expected = [[], [], []];
@@ -34,8 +34,10 @@ describe('closed spine faults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('closed spine faults', () => {
     it('refuses every value but the two spellings, at the key, once', () => {
       // ARRANGE
       const expected = Array.from({ length: 8 }, () => [
@@ -58,8 +60,10 @@ describe('closed spine faults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('closed spine faults', () => {
     it('decides the exclusion only when both keys are valid, so one mistake is one fault', () => {
       // ARRANGE
       const expected = [[], [], []];

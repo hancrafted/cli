@@ -40,8 +40,8 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-describe('the gate reader', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('the gate reader', () => {
     it('answers the bytes of a file inside a tree', () => {
       // ARRANGE
       const expected = { kind: 'text', text: 'original\n' };
@@ -62,8 +62,10 @@ describe('the gate reader', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('the gate reader', () => {
     it('answers absent for a path with nothing at it, rather than throwing', () => {
       // ARRANGE
       const expected = { kind: 'absent', location: join(root, 'docs', 'never-written.md') };
@@ -85,8 +87,10 @@ describe('the gate reader', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('the gate reader', () => {
     it('keeps its first answer after the file changes on disk', () => {
       // ARRANGE
       const planted = join(root, 'docs', 'memoised.md');

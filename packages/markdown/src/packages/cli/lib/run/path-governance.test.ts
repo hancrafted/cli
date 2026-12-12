@@ -20,8 +20,8 @@ const ASKS_FOR_TITLE: ModuleClaim = {
   requirements: { fields: [{ field: 'title', presence: 'required' }] },
 };
 
-describe('pathGovernance', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('pathGovernance', () => {
     it('mirrors the check shape: one requirements block per governing Module, in declared order', () => {
       // ARRANGE
       const path = 'docs/a.md';
@@ -83,8 +83,10 @@ describe('pathGovernance', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('pathGovernance', () => {
     it('answers invisible when the only Module asked hands back no candidate at all', () => {
       // An empty candidate list is a Module passing the path by, said the
       // other way, and must not read as governed with no blocks.
@@ -112,8 +114,10 @@ describe('pathGovernance', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('pathGovernance', () => {
     it('answers governed when one Module claims the path and another passes by', () => {
       // One claim is enough. The Module that passed by is absent rather than
       // present and empty: an answer listing it would say the config asks

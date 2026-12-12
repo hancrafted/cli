@@ -3,8 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { fileNameOf, folderOf, isFileNameToken, isFolderToken } from './selector-grammar.pure.ts';
 
-describe('selector token grammar', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('selector token grammar', () => {
     it('admits literal folder and file-name tokens', () => {
       // ARRANGE
       const folder = 'docs/vision/';
@@ -26,8 +26,10 @@ describe('selector token grammar', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('selector token grammar', () => {
     it('refuses decorated, malformed, wildcard-bearing, and directory-entry tokens', () => {
       // ARRANGE
       const decoratedFolder = './docs/';
@@ -48,8 +50,10 @@ describe('selector token grammar', () => {
       expect(actual).toEqual([refused, refused, refused, refused, refused]);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('selector token grammar', () => {
     it('gives the corpus root and a root file their writable token spellings', () => {
       // ARRANGE
       const rootFolder = './';

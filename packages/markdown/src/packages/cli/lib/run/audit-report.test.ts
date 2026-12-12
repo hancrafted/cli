@@ -32,8 +32,8 @@ const ALPHA_AUDIT: ModuleAudit = {
   ],
 };
 
-describe('auditReport', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('auditReport', () => {
     it('keeps duplicate rule ids apart under their Modules, in declared order', () => {
       // ARRANGE
       const expected = [
@@ -54,31 +54,7 @@ describe('auditReport', () => {
     });
   });
 
-  describe('failure cases', () => {
-    it('names a Module that declares no rules instead of dropping its empty audit', () => {
-      // ARRANGE
-      const expected = [{ module: 'ruleless', rules: [] }];
-      // ACT
-      const actual = auditReport([{ module: 'ruleless', answer: { rules: [] } }]).modules;
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('edge cases', () => {
-    it('returns no Module blocks when no Module was declared', () => {
-      // ARRANGE
-      const noAnswers: readonly [] = [];
-      // ACT
-      const actual = auditReport(noAnswers);
-      // ASSERT
-      expect(actual.modules).toEqual([]);
-    });
-  });
-});
-
-describe('auditVerdict', () => {
-  describe('success cases', () => {
+  describe('auditVerdict', () => {
     it('composes every Module that tallied into the report, in declared order', () => {
       // ARRANGE
       const expected = {
@@ -99,8 +75,21 @@ describe('auditVerdict', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('auditReport', () => {
+    it('names a Module that declares no rules instead of dropping its empty audit', () => {
+      // ARRANGE
+      const expected = [{ module: 'ruleless', rules: [] }];
+      // ACT
+      const actual = auditReport([{ module: 'ruleless', answer: { rules: [] } }]).modules;
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('auditVerdict', () => {
     it('refuses the whole audit when one Module could not read a candidate file', () => {
       // A Module that selects on file content has to open a file to tally it.
       // A report leaving that file out would look complete, so the refusal
@@ -117,8 +106,21 @@ describe('auditVerdict', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('auditReport', () => {
+    it('returns no Module blocks when no Module was declared', () => {
+      // ARRANGE
+      const noAnswers: readonly [] = [];
+      // ACT
+      const actual = auditReport(noAnswers);
+      // ASSERT
+      expect(actual.modules).toEqual([]);
+    });
+  });
+
+  describe('auditVerdict', () => {
     it('reports the first refusal in declared Module order when two Modules refuse', () => {
       // ARRANGE
       const first = '/corpus/docs/first.md';

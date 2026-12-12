@@ -100,8 +100,8 @@ function contextFrom(stdout: string): string {
   return answered.hookSpecificOutput?.additionalContext ?? '';
 }
 
-describe('the assess hook', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('the assess hook', () => {
     it("hands the agent the Operator's own sentence when the file it just read is stale", () => {
       // ARRANGE
       const nothingWrong = 0;
@@ -148,8 +148,10 @@ describe('the assess hook', () => {
       expect(throughHook).toContain(STALE_INSTRUCTION);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('the assess hook', () => {
     it('says nothing when no config governs the tree, because governance is opt-in', () => {
       // ARRANGE
       const silent = '';
@@ -183,8 +185,10 @@ describe('the assess hook', () => {
       expect(run.code).toBe(0);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('the assess hook', () => {
     it.each([
       ['a file that is still fresh', 'docs/runbooks/fresh.md'],
       ['a file no rule names', 'notes/loose.md'],

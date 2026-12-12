@@ -212,8 +212,53 @@ function mh(...args: readonly string[]): { stdout: string; stderr: string; code:
   return { stdout: run.stdout, stderr: run.stderr, code: run.status };
 }
 
-describe('mh', () => {
-  describe('success cases', () => {
+// ---------------------------------------------------------------------------
+// mh check against the conformance corpus.
+// ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// `--help`, at the same process seam.
+// ---------------------------------------------------------------------------
+//
+// The one command that reads nothing. Every assertion below is about a channel
+// or an exit code rather than about wording, because the wording is prose that
+// should be free to improve without a test failing.
+/**
+ * Run the built entry from a STATED directory.
+ *
+ * `assess` anchors the config's globs at the current directory, because it
+ * names one file rather than a corpus and refuses `--root`. The Conformance
+ * config's globs are written relative to its own tier directory, so the only
+ * honest way to exercise it at the process boundary is to stand where an
+ * Operator running that config would stand.
+ *
+ * The entry is resolved to an ABSOLUTE path first. It is declared
+ * relative to the package root, so spawning it from anywhere else would look
+ * for the artefact under the wrong directory and report a Node module error as
+ * though the command had refused the invocation.
+ */
+function mhIn(cwd: string, ...args: readonly string[]): { stdout: string; stderr: string; code: number | null } {
+  const run = spawnSync(process.execPath, [entry, 'markdown', ...args], { encoding: 'utf8', cwd });
+  return { stdout: run.stdout, stderr: run.stderr, code: run.status };
+}
+/** The Conformance config, named from inside the corpus root rather than from the repo root. */
+const LOCAL_CONFIG = 'markdown-harness.config.yaml';
+const STALE_CASE = 'docs/freshness/stale.md';
+const PINNED = '2026-12-01T00:00:00Z';
+// ---------------------------------------------------------------------------
+// Module scoping: `mh <module-key> <command>`, at the same process seam.
+// ---------------------------------------------------------------------------
+//
+// The Module name is its config key exactly. Every response names the Modules
+// that ran, so a clean scoped run is never read as a clean full run, and a
+// scoped run's exit code reflects only that Module's findings.
+/** Both tiers' Module keys, in declared order — the order every response must name them in. */
+const BOTH_MODULES = ['frontmatter', 'body-structure'];
+/** One `integrated` spec folder, where both Modules govern one tree and both fail somewhere. */
+const INTEGRATED_ROOT = 'fixtures/conformance/integrated/docs/headings__nested-spine-beside-frontmatter';
+const INTEGRATED_CONFIG = `${INTEGRATED_ROOT}/markdown-harness.config.yaml`;
+
+describe('success cases', () => {
+  describe('mh', () => {
     it('associates every batch occurrence with its normalized answer', () => {
       // ARRANGE
       const envelope = {
@@ -466,7 +511,286 @@ describe('mh', () => {
     });
   });
 
-  describe('failure cases', () => {
+  describe('mh check', () => {
+    it('reproduces the expected conformance verdict and exits 1', () => {
+      // ARRANGE
+      const summary = { governedFiles: 39, invalidFiles: 25, totalViolations: 29 };
+      const corpusIsWrong = 1;
+      const empty = '';
+      // ACT
+      const run = mh('check', '--root', CORPUS_ROOT, '--config', CONFIG);
+      const body = JSON.parse(run.stdout);
+      // ASSERT
+      expect(body.result.summary).toEqual(summary);
+      expect(run.code).toBe(corpusIsWrong);
+      expect(run.stderr).toBe(empty);
+    });
+
+    it('lists every file carrying a violation, in walker order', () => {
+      // ARRANGE
+      const paths = [
+        'docs/datasets/quarterly-usage.md',
+        'docs/freshness/undated.md',
+        'docs/plain/blank-type.md',
+        'docs/plain/broken/index.md',
+        'docs/plain/broken/listed.md',
+        'docs/plain/broken/mangled.md',
+        'docs/plain/broken/unterminated.md',
+        'docs/plain/empty-block.md',
+        'docs/plain/index.md',
+        'docs/plain/prose-only.md',
+        'docs/plain/untyped.md',
+        'docs/reference/draft-page.md',
+        'docs/reference/legacy.md',
+        'docs/research/blank-description.md',
+        'docs/research/index.md',
+        'docs/research/long-tag.md',
+        'docs/research/overtagged.md',
+        'docs/research/unsourced.md',
+        'docs/research/untagged.md',
+        'docs/skills/anonymous/SKILL.md',
+        'docs/skills/legacy/SKILL.md',
+        'docs/workflows/listed-title.md',
+        'docs/workflows/onboarding.md',
+        'docs/workflows/tagging.md',
+        'docs/workflows/untitled.md',
+      ];
+      // ACT
+      const run = mh('check', '--root', CORPUS_ROOT, '--config', CONFIG);
+      const actual = JSON.parse(run.stdout).result.files.map((file: { path: string }) => file.path);
+      // ASSERT
+      expect(actual).toEqual(paths);
+    });
+
+    it('reaches all nineteen violation codes', () => {
+      // The corpus is built to reach every one.
+      // ARRANGE
+      const codes = [
+        'FRONTMATTER__ALL_OF_UNSATISFIED',
+        'FRONTMATTER__ANY_OF_UNSATISFIED',
+        'FRONTMATTER__CONSTRAINT_SHAPE_MISMATCH',
+        'FRONTMATTER__EMPTY_REQUIRED_FIELD',
+        'FRONTMATTER__EXACTLY_ONE_OF_MULTIPLE_PRESENT',
+        'FRONTMATTER__EXACTLY_ONE_OF_NONE_PRESENT',
+        'FRONTMATTER__FORBIDDEN',
+        'FRONTMATTER__FORBIDDEN_FIELD_PRESENT',
+        'FRONTMATTER__FORMAT_MISMATCH',
+        'FRONTMATTER__ITEM_TOO_LONG',
+        'FRONTMATTER__MISSING_REQUIRED_FIELD',
+        'FRONTMATTER__PATTERN_MISMATCH',
+        'FRONTMATTER__TOO_FEW_ITEMS',
+        'FRONTMATTER__TOO_MANY_ITEMS',
+        'FRONTMATTER__UNKNOWN_KEY_FORBIDDEN',
+        'FRONTMATTER__UNPARSEABLE',
+        'FRONTMATTER__VALUE_NOT_ALLOWED',
+        'FRONTMATTER__VALUE_TOO_LONG',
+        'FRONTMATTER__VALUE_TOO_SHORT',
+      ];
+      // ACT
+      const run = mh('check', '--root', CORPUS_ROOT, '--config', CONFIG);
+      const files = JSON.parse(run.stdout).result.files as { modules: { violations: { violation: string }[] }[] }[];
+      const reached = files.flatMap((file) =>
+        file.modules.flatMap((block) => block.violations.map((found) => found.violation)),
+      );
+      // ASSERT
+      expect([...new Set(reached)].sort()).toEqual(codes);
+    });
+
+    it('governs the corpus when an exclusion axis is spelled fileNames rather than filenames', () => {
+      // The other half of #175's two-sided canary: with the typo corrected, the
+      // exclusion narrows to the named file and the remaining files stay governed.
+      // ARRANGE
+      const nothingWrong = 0;
+      const expectedGovernedCount = 2;
+      // ACT
+      const run = mh('check', '--root', canaryRoot, '--config', correctedCanaryConfig);
+      const summary = JSON.parse(run.stdout).result.summary;
+      // ASSERT
+      expect(run.code).toBe(nothingWrong);
+      expect(summary.governedFiles).toBe(expectedGovernedCount);
+    });
+  });
+
+  describe('mh assess', () => {
+    it("answers a stale file with the Operator's sentence, echoes the instant, and exits 0", () => {
+      // ARRANGE
+      const expected = {
+        command: 'assess',
+        now: PINNED,
+        module: 'frontmatter',
+        agentAction: 'REVIEW',
+        instruction: 'Re-verify this against the source before quoting it, then move stale_after.',
+        code: 0,
+      };
+      // ACT
+      const run = mhIn(CORPUS_ROOT, 'assess', STALE_CASE, '--config', LOCAL_CONFIG, '--now', PINNED);
+      const answered = JSON.parse(run.stdout) as {
+        command: string;
+        now: string;
+        result: { modules: { module: string; agentAction: string; instruction: string }[] };
+      };
+      const assessment = answered.result.modules[0];
+      const actual = {
+        command: answered.command,
+        now: answered.now,
+        module: assessment.module,
+        agentAction: assessment.agentAction,
+        instruction: assessment.instruction,
+        code: run.code,
+      };
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('names an unreadable governed file as unreadable rather than unassessable', () => {
+      // ARRANGE
+      const expected = {
+        command: 'assess',
+        modules: ['frontmatter'],
+        path: 'sealed.md',
+        now: PINNED,
+        config: lockedConfig,
+        result: {
+          modules: [
+            {
+              module: 'frontmatter',
+              agentAction: 'FIX_FILE',
+              state: 'unreadable',
+              rule: {
+                ruleId: 'every-markdown-file',
+                intent: 'Governs every markdown file the walker enumerates',
+              },
+            },
+          ],
+        },
+        code: 0,
+      };
+      // ACT
+      const run = mhIn(locked, 'assess', 'sealed.md', '--config', lockedConfig, '--now', PINNED);
+      const answered = JSON.parse(run.stdout);
+      const actual = { ...answered, code: run.code };
+      // ASSERT
+      expect(sealed).toBe(REFUSED);
+      expect(actual).toEqual(expected);
+    });
+
+    it('echoes an instant a caller could hand straight back, when none was given', () => {
+      // The replayability claim at the process boundary: with no `--now`, the
+      // clock is read once and the value it produced is echoed — and it is a
+      // value this same command accepts. So a run nobody pinned can be
+      // reproduced exactly by pinning what it printed.
+      //
+      // Deliberately asserts the two runs AGREE rather than naming a verb: the
+      // undefaulted run is judged against the real clock, so which verb it
+      // reaches depends on the day this suite runs. Replayability does not.
+      // ARRANGE
+      const instantShape = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
+      const nothingWrong = 0;
+      // ACT
+      const first = mhIn(CORPUS_ROOT, 'assess', STALE_CASE, '--config', LOCAL_CONFIG);
+      const echoed = (JSON.parse(first.stdout) as { now: string }).now;
+      const again = mhIn(CORPUS_ROOT, 'assess', STALE_CASE, '--config', LOCAL_CONFIG, '--now', echoed);
+      const firstAnswer = (JSON.parse(first.stdout) as { result: { modules: { agentAction: string }[] } }).result
+        .modules[0].agentAction;
+      const replayed = (JSON.parse(again.stdout) as { result: { modules: { agentAction: string }[] } }).result
+        .modules[0].agentAction;
+      // ASSERT
+      expect(echoed).toMatch(instantShape);
+      expect(replayed).toBe(firstAnswer);
+      expect(again.code).toBe(nothingWrong);
+    });
+  });
+
+  describe('mh --help', () => {
+    it('answers on stdout and exits 0', () => {
+      // A question, not a mistake: the answer goes to the success channel.
+      // ARRANGE
+      const nothingWrong = 0;
+      const empty = '';
+      // ACT
+      const run = mh('--help');
+      // ASSERT
+      expect(run.code).toBe(nothingWrong);
+      expect(run.stderr).toBe(empty);
+      expect(run.stdout.slice(0, USAGE_LEAD.length)).toBe(USAGE_LEAD);
+    });
+
+    it('names all four reporting commands and the exit codes a caller must read', () => {
+      // What an agent cannot infer from a synopsis, and so the part worth pinning.
+      // ARRANGE
+      const commands = ['check', 'query', 'audit', 'assess'];
+      const contract = 'CONFIG_REJECTED';
+      const reference = 'https://github.com/hancrafted/markdown-harness';
+      // ACT
+      const help = mh('--help').stdout;
+      // ASSERT
+      for (const command of commands) expect(help).toContain(command);
+      expect(help).toContain(contract);
+      expect(help).toContain(reference);
+    });
+  });
+
+  describe('mh <module-key> <command>', () => {
+    it('names every Module that implements the command when no Module is named', () => {
+      // ARRANGE
+      const expected = { code: 1, modules: BOTH_MODULES };
+      // ACT
+      const run = mh('check', '--root', INTEGRATED_ROOT, '--config', INTEGRATED_CONFIG);
+      const actual = { code: run.code, modules: JSON.parse(run.stdout).modules };
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('runs only the named Module, and its exit code reflects only that Module', () => {
+      // The frontmatter tier fails on frontmatter and declares no
+      // body-structure section, so the full run exits 1 while the run scoped to
+      // body-structure has nothing to report and exits 0.
+      // ARRANGE
+      const expected = {
+        full: { code: 1, modules: BOTH_MODULES },
+        scoped: { code: 0, modules: ['body-structure'], invalidFiles: 0 },
+      };
+      // ACT
+      const full = mh('check', '--root', CORPUS_ROOT, '--config', CONFIG);
+      const scoped = mh('body-structure', 'check', '--root', CORPUS_ROOT, '--config', CONFIG);
+      const scopedBody = JSON.parse(scoped.stdout);
+      const actual = {
+        full: { code: full.code, modules: JSON.parse(full.stdout).modules },
+        scoped: {
+          code: scoped.code,
+          modules: scopedBody.modules,
+          invalidFiles: scopedBody.result.summary.invalidFiles,
+        },
+      };
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('answers a scoped query with only the claims of the named Module', () => {
+      // ARRANGE
+      const expected = { modules: ['frontmatter'], blocks: ['frontmatter'] };
+      // ACT
+      const run = mh('frontmatter', 'query', 'docs/titles/new.md', '--config', INTEGRATED_CONFIG);
+      const body = JSON.parse(run.stdout) as { modules: string[]; result: { modules?: { module: string }[] } };
+      const actual = { modules: body.modules, blocks: (body.result.modules ?? []).map((block) => block.module) };
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('names only the Modules that implement assess on an unscoped assessment', () => {
+      // ARRANGE
+      const expected = { code: 0, modules: ['frontmatter'] };
+      // ACT
+      const run = mhIn(CORPUS_ROOT, 'assess', STALE_CASE, '--config', LOCAL_CONFIG, '--now', PINNED);
+      const actual = { code: run.code, modules: JSON.parse(run.stdout).modules };
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('mh', () => {
     it('preserves ordered config faults in one batch rejection', () => {
       // ARRANGE
       const config = 'fixtures/conformance/rejected-config/frontmatter__fault-order/markdown-harness.config.yaml';
@@ -733,7 +1057,169 @@ describe('mh', () => {
     });
   });
 
-  describe('edge cases', () => {
+  describe('mh check', () => {
+    it('reports a too-short title under the Module whose rule won the file, with its intent', () => {
+      // The findings nest one level down. The Module is named by the top-level
+      // config key the Operator typed — never a Package name and never a short
+      // name minted for the report — because the point of naming it is to say
+      // which section of their own config to open.
+      // ARRANGE
+      const row = {
+        path: 'docs/workflows/tagging.md',
+        modules: [
+          {
+            module: 'frontmatter',
+            ruleId: 'workflows',
+            ruleIntent: 'A workflow names itself and says when to reach for it',
+            violations: [
+              {
+                field: 'title',
+                value: 'Go',
+                violation: 'FRONTMATTER__VALUE_TOO_SHORT',
+                requirement: { minLength: 3, maxLength: 80 },
+              },
+            ],
+          },
+        ],
+      };
+      // ACT
+      const run = mh('check', '--root', CORPUS_ROOT, '--config', CONFIG);
+      const files = JSON.parse(run.stdout).result.files as { path: string }[];
+      const actual = files.find((file) => file.path === row.path);
+      // ASSERT
+      expect(actual).toEqual(row);
+    });
+
+    it('names a governed file it cannot open, rather than printing the usage text', () => {
+      // Exit 2 was already right — "could not report at all". The CHANNEL was
+      // not: the invocation was well formed and the walker accepted the root, so
+      // a synopsis sent the Operator to check flags that were never wrong, and
+      // nothing anywhere named the file. §2 rule 3 tells the two exit-2 flavours
+      // apart by what the channel says, and this said the other one's line.
+      // ARRANGE
+      const cannotReport = 2;
+      const empty = '';
+      // ACT
+      const run = mh('check', '--root', locked, '--config', lockedConfig);
+      // ASSERT
+      expect(sealed).toBe(REFUSED);
+      expect(run.code).toBe(cannotReport);
+      expect(run.stdout).toBe(empty);
+      expect(run.stderr).toContain(lockedFile);
+      expect(run.stderr).not.toContain(USAGE_LEAD);
+    });
+
+    it('refuses an exclusion whose axis key is misspelled, rather than silently ungoverning the corpus', () => {
+      // The two-sided canary from #175: writing `filenames:` inside an exclusion
+      // previously widened it to the whole folder, taking 3 governed files down to 0
+      // while staying green. Now it is refused with CONFIG_UNRECOGNISED_KEY.
+      // ARRANGE
+      const cannotReport = 2;
+      const expectedFaults = [
+        { code: 'CONFIG_UNRECOGNISED_KEY', location: 'frontmatter.rules[0].excludeFiles.filenames' },
+      ];
+      // ACT
+      const run = mh('check', '--root', canaryRoot, '--config', misspelledCanaryConfig);
+      const actualFaults = JSON.parse(run.stdout).result.faults;
+      // ASSERT
+      expect(run.code).toBe(cannotReport);
+      expect(actualFaults).toEqual(expectedFaults);
+    });
+  });
+
+  describe('mh assess', () => {
+    it('refuses an instant it could not compare against, on stderr, with nothing on stdout', () => {
+      // ARRANGE
+      const empty = '';
+      const cannotReport = 2;
+      // ACT
+      const run = mhIn(CORPUS_ROOT, 'assess', STALE_CASE, '--config', LOCAL_CONFIG, '--now', '2026-02-30T00:00:00Z');
+      // ASSERT
+      expect(run.stderr.slice(0, USAGE_LEAD.length)).toBe(USAGE_LEAD);
+      expect(run.stdout).toBe(empty);
+      expect(run.code).toBe(cannotReport);
+    });
+
+    it('refuses an instant beside the one command that must stay clock-free', () => {
+      // ARRANGE
+      const empty = '';
+      const cannotReport = 2;
+      // ACT
+      const run = mhIn(CORPUS_ROOT, 'check', '--config', LOCAL_CONFIG, '--now', PINNED);
+      // ASSERT
+      expect(run.stderr.slice(0, USAGE_LEAD.length)).toBe(USAGE_LEAD);
+      expect(run.stdout).toBe(empty);
+      expect(run.code).toBe(cannotReport);
+    });
+  });
+
+  describe('mh --help', () => {
+    it('refuses help beside a real command, on stderr and exit 2', () => {
+      // `check --help` names two questions. Answering either one silently is
+      // the precedence this tool does not do.
+      // ARRANGE
+      const refused = 2;
+      const empty = '';
+      // ACT
+      const run = mh('check', '--help');
+      // ASSERT
+      expect(run.code).toBe(refused);
+      expect(run.stdout).toBe(empty);
+      expect(run.stderr.slice(0, USAGE_LEAD.length)).toBe(USAGE_LEAD);
+    });
+  });
+
+  describe('mh <module-key> <command>', () => {
+    it('refuses a scoped command the Module does not implement, naming the Modules that do', () => {
+      // "Nothing to report" must never be confused with "not supported".
+      // ARRANGE
+      const expected = { code: 2, stdout: '' };
+      const reason = 'body-structure does not implement assess; frontmatter does';
+      // ACT
+      const run = mhIn(CORPUS_ROOT, 'body-structure', 'assess', STALE_CASE, '--config', LOCAL_CONFIG);
+      // ASSERT
+      expect({ code: run.code, stdout: run.stdout }).toEqual(expected);
+      expect(run.stderr).toContain(reason);
+      expect(run.stderr).toContain(USAGE_LEAD);
+    });
+
+    it('refuses an unknown Module name, naming the known Modules', () => {
+      // ARRANGE
+      const expected = { code: 2, stdout: '' };
+      const reason =
+        '"frontmater" is neither a command nor a Module. Commands: check, query, audit, assess. Modules: frontmatter, body-structure';
+      // ACT
+      const run = mh('frontmater', 'check', '--root', CORPUS_ROOT, '--config', CONFIG);
+      // ASSERT
+      expect({ code: run.code, stdout: run.stdout }).toEqual(expected);
+      expect(run.stderr).toContain(reason);
+    });
+
+    it('refuses a Module name with no command, naming the commands it implements', () => {
+      // ARRANGE
+      const expected = { code: 2, stdout: '' };
+      const reason = 'body-structure needs a command: check, query, audit';
+      // ACT
+      const run = mh('body-structure', '--root', CORPUS_ROOT, '--config', CONFIG);
+      // ASSERT
+      expect({ code: run.code, stdout: run.stdout }).toEqual(expected);
+      expect(run.stderr).toContain(reason);
+    });
+
+    it('refuses the retired flag form of a command rather than aliasing it', () => {
+      // ARRANGE
+      const expected = { code: 2, stdout: '' };
+      // ACT
+      const run = mh('--check', '--root', CORPUS_ROOT, '--config', CONFIG);
+      // ASSERT
+      expect({ code: run.code, stdout: run.stdout }).toEqual(expected);
+      expect(run.stderr.slice(0, USAGE_LEAD.length)).toBe(USAGE_LEAD);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('mh', () => {
     it('treats command and Module words as paths and normalises Windows-shaped paths', () => {
       // ARRANGE
       const paths = ['query', 'frontmatter', '.\\docs\\missing.md'];
@@ -847,184 +1333,8 @@ describe('mh', () => {
       expect(run.stdout).toBe(empty);
     });
   });
-});
 
-// ---------------------------------------------------------------------------
-// mh check against the conformance corpus.
-// ---------------------------------------------------------------------------
-
-describe('mh check', () => {
-  describe('success cases', () => {
-    it('reproduces the expected conformance verdict and exits 1', () => {
-      // ARRANGE
-      const summary = { governedFiles: 39, invalidFiles: 25, totalViolations: 29 };
-      const corpusIsWrong = 1;
-      const empty = '';
-      // ACT
-      const run = mh('check', '--root', CORPUS_ROOT, '--config', CONFIG);
-      const body = JSON.parse(run.stdout);
-      // ASSERT
-      expect(body.result.summary).toEqual(summary);
-      expect(run.code).toBe(corpusIsWrong);
-      expect(run.stderr).toBe(empty);
-    });
-
-    it('lists every file carrying a violation, in walker order', () => {
-      // ARRANGE
-      const paths = [
-        'docs/datasets/quarterly-usage.md',
-        'docs/freshness/undated.md',
-        'docs/plain/blank-type.md',
-        'docs/plain/broken/index.md',
-        'docs/plain/broken/listed.md',
-        'docs/plain/broken/mangled.md',
-        'docs/plain/broken/unterminated.md',
-        'docs/plain/empty-block.md',
-        'docs/plain/index.md',
-        'docs/plain/prose-only.md',
-        'docs/plain/untyped.md',
-        'docs/reference/draft-page.md',
-        'docs/reference/legacy.md',
-        'docs/research/blank-description.md',
-        'docs/research/index.md',
-        'docs/research/long-tag.md',
-        'docs/research/overtagged.md',
-        'docs/research/unsourced.md',
-        'docs/research/untagged.md',
-        'docs/skills/anonymous/SKILL.md',
-        'docs/skills/legacy/SKILL.md',
-        'docs/workflows/listed-title.md',
-        'docs/workflows/onboarding.md',
-        'docs/workflows/tagging.md',
-        'docs/workflows/untitled.md',
-      ];
-      // ACT
-      const run = mh('check', '--root', CORPUS_ROOT, '--config', CONFIG);
-      const actual = JSON.parse(run.stdout).result.files.map((file: { path: string }) => file.path);
-      // ASSERT
-      expect(actual).toEqual(paths);
-    });
-
-    it('reaches all nineteen violation codes', () => {
-      // The corpus is built to reach every one.
-      // ARRANGE
-      const codes = [
-        'FRONTMATTER__ALL_OF_UNSATISFIED',
-        'FRONTMATTER__ANY_OF_UNSATISFIED',
-        'FRONTMATTER__CONSTRAINT_SHAPE_MISMATCH',
-        'FRONTMATTER__EMPTY_REQUIRED_FIELD',
-        'FRONTMATTER__EXACTLY_ONE_OF_MULTIPLE_PRESENT',
-        'FRONTMATTER__EXACTLY_ONE_OF_NONE_PRESENT',
-        'FRONTMATTER__FORBIDDEN',
-        'FRONTMATTER__FORBIDDEN_FIELD_PRESENT',
-        'FRONTMATTER__FORMAT_MISMATCH',
-        'FRONTMATTER__ITEM_TOO_LONG',
-        'FRONTMATTER__MISSING_REQUIRED_FIELD',
-        'FRONTMATTER__PATTERN_MISMATCH',
-        'FRONTMATTER__TOO_FEW_ITEMS',
-        'FRONTMATTER__TOO_MANY_ITEMS',
-        'FRONTMATTER__UNKNOWN_KEY_FORBIDDEN',
-        'FRONTMATTER__UNPARSEABLE',
-        'FRONTMATTER__VALUE_NOT_ALLOWED',
-        'FRONTMATTER__VALUE_TOO_LONG',
-        'FRONTMATTER__VALUE_TOO_SHORT',
-      ];
-      // ACT
-      const run = mh('check', '--root', CORPUS_ROOT, '--config', CONFIG);
-      const files = JSON.parse(run.stdout).result.files as { modules: { violations: { violation: string }[] }[] }[];
-      const reached = files.flatMap((file) =>
-        file.modules.flatMap((block) => block.violations.map((found) => found.violation)),
-      );
-      // ASSERT
-      expect([...new Set(reached)].sort()).toEqual(codes);
-    });
-
-    it('governs the corpus when an exclusion axis is spelled fileNames rather than filenames', () => {
-      // The other half of #175's two-sided canary: with the typo corrected, the
-      // exclusion narrows to the named file and the remaining files stay governed.
-      // ARRANGE
-      const nothingWrong = 0;
-      const expectedGovernedCount = 2;
-      // ACT
-      const run = mh('check', '--root', canaryRoot, '--config', correctedCanaryConfig);
-      const summary = JSON.parse(run.stdout).result.summary;
-      // ASSERT
-      expect(run.code).toBe(nothingWrong);
-      expect(summary.governedFiles).toBe(expectedGovernedCount);
-    });
-  });
-
-  describe('failure cases', () => {
-    it('reports a too-short title under the Module whose rule won the file, with its intent', () => {
-      // The findings nest one level down. The Module is named by the top-level
-      // config key the Operator typed — never a Package name and never a short
-      // name minted for the report — because the point of naming it is to say
-      // which section of their own config to open.
-      // ARRANGE
-      const row = {
-        path: 'docs/workflows/tagging.md',
-        modules: [
-          {
-            module: 'frontmatter',
-            ruleId: 'workflows',
-            ruleIntent: 'A workflow names itself and says when to reach for it',
-            violations: [
-              {
-                field: 'title',
-                value: 'Go',
-                violation: 'FRONTMATTER__VALUE_TOO_SHORT',
-                requirement: { minLength: 3, maxLength: 80 },
-              },
-            ],
-          },
-        ],
-      };
-      // ACT
-      const run = mh('check', '--root', CORPUS_ROOT, '--config', CONFIG);
-      const files = JSON.parse(run.stdout).result.files as { path: string }[];
-      const actual = files.find((file) => file.path === row.path);
-      // ASSERT
-      expect(actual).toEqual(row);
-    });
-
-    it('names a governed file it cannot open, rather than printing the usage text', () => {
-      // Exit 2 was already right — "could not report at all". The CHANNEL was
-      // not: the invocation was well formed and the walker accepted the root, so
-      // a synopsis sent the Operator to check flags that were never wrong, and
-      // nothing anywhere named the file. §2 rule 3 tells the two exit-2 flavours
-      // apart by what the channel says, and this said the other one's line.
-      // ARRANGE
-      const cannotReport = 2;
-      const empty = '';
-      // ACT
-      const run = mh('check', '--root', locked, '--config', lockedConfig);
-      // ASSERT
-      expect(sealed).toBe(REFUSED);
-      expect(run.code).toBe(cannotReport);
-      expect(run.stdout).toBe(empty);
-      expect(run.stderr).toContain(lockedFile);
-      expect(run.stderr).not.toContain(USAGE_LEAD);
-    });
-
-    it('refuses an exclusion whose axis key is misspelled, rather than silently ungoverning the corpus', () => {
-      // The two-sided canary from #175: writing `filenames:` inside an exclusion
-      // previously widened it to the whole folder, taking 3 governed files down to 0
-      // while staying green. Now it is refused with CONFIG_UNRECOGNISED_KEY.
-      // ARRANGE
-      const cannotReport = 2;
-      const expectedFaults = [
-        { code: 'CONFIG_UNRECOGNISED_KEY', location: 'frontmatter.rules[0].excludeFiles.filenames' },
-      ];
-      // ACT
-      const run = mh('check', '--root', canaryRoot, '--config', misspelledCanaryConfig);
-      const actualFaults = JSON.parse(run.stdout).result.faults;
-      // ASSERT
-      expect(run.code).toBe(cannotReport);
-      expect(actualFaults).toEqual(expectedFaults);
-    });
-  });
-
-  describe('edge cases', () => {
+  describe('mh check', () => {
     it('leaves the conformance tree untouched, having only read it', () => {
       // Compares the tree BEFORE the run against the tree AFTER it, rather than
       // asserting the tree is pristine. The pristine form conflated two
@@ -1057,158 +1367,8 @@ describe('mh check', () => {
       expect(JSON.parse(run.stdout).result.summary).toEqual(clean);
     });
   });
-});
 
-// ---------------------------------------------------------------------------
-// `--help`, at the same process seam.
-// ---------------------------------------------------------------------------
-//
-// The one command that reads nothing. Every assertion below is about a channel
-// or an exit code rather than about wording, because the wording is prose that
-// should be free to improve without a test failing.
-
-/**
- * Run the built entry from a STATED directory.
- *
- * `assess` anchors the config's globs at the current directory, because it
- * names one file rather than a corpus and refuses `--root`. The Conformance
- * config's globs are written relative to its own tier directory, so the only
- * honest way to exercise it at the process boundary is to stand where an
- * Operator running that config would stand.
- *
- * The entry is resolved to an ABSOLUTE path first. It is declared
- * relative to the package root, so spawning it from anywhere else would look
- * for the artefact under the wrong directory and report a Node module error as
- * though the command had refused the invocation.
- */
-function mhIn(cwd: string, ...args: readonly string[]): { stdout: string; stderr: string; code: number | null } {
-  const run = spawnSync(process.execPath, [entry, 'markdown', ...args], { encoding: 'utf8', cwd });
-  return { stdout: run.stdout, stderr: run.stderr, code: run.status };
-}
-
-/** The Conformance config, named from inside the corpus root rather than from the repo root. */
-const LOCAL_CONFIG = 'markdown-harness.config.yaml';
-const STALE_CASE = 'docs/freshness/stale.md';
-const PINNED = '2026-12-01T00:00:00Z';
-
-describe('mh assess', () => {
-  describe('success cases', () => {
-    it("answers a stale file with the Operator's sentence, echoes the instant, and exits 0", () => {
-      // ARRANGE
-      const expected = {
-        command: 'assess',
-        now: PINNED,
-        module: 'frontmatter',
-        agentAction: 'REVIEW',
-        instruction: 'Re-verify this against the source before quoting it, then move stale_after.',
-        code: 0,
-      };
-      // ACT
-      const run = mhIn(CORPUS_ROOT, 'assess', STALE_CASE, '--config', LOCAL_CONFIG, '--now', PINNED);
-      const answered = JSON.parse(run.stdout) as {
-        command: string;
-        now: string;
-        result: { modules: { module: string; agentAction: string; instruction: string }[] };
-      };
-      const assessment = answered.result.modules[0];
-      const actual = {
-        command: answered.command,
-        now: answered.now,
-        module: assessment.module,
-        agentAction: assessment.agentAction,
-        instruction: assessment.instruction,
-        code: run.code,
-      };
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('names an unreadable governed file as unreadable rather than unassessable', () => {
-      // ARRANGE
-      const expected = {
-        command: 'assess',
-        modules: ['frontmatter'],
-        path: 'sealed.md',
-        now: PINNED,
-        config: lockedConfig,
-        result: {
-          modules: [
-            {
-              module: 'frontmatter',
-              agentAction: 'FIX_FILE',
-              state: 'unreadable',
-              rule: {
-                ruleId: 'every-markdown-file',
-                intent: 'Governs every markdown file the walker enumerates',
-              },
-            },
-          ],
-        },
-        code: 0,
-      };
-      // ACT
-      const run = mhIn(locked, 'assess', 'sealed.md', '--config', lockedConfig, '--now', PINNED);
-      const answered = JSON.parse(run.stdout);
-      const actual = { ...answered, code: run.code };
-      // ASSERT
-      expect(sealed).toBe(REFUSED);
-      expect(actual).toEqual(expected);
-    });
-
-    it('echoes an instant a caller could hand straight back, when none was given', () => {
-      // The replayability claim at the process boundary: with no `--now`, the
-      // clock is read once and the value it produced is echoed — and it is a
-      // value this same command accepts. So a run nobody pinned can be
-      // reproduced exactly by pinning what it printed.
-      //
-      // Deliberately asserts the two runs AGREE rather than naming a verb: the
-      // undefaulted run is judged against the real clock, so which verb it
-      // reaches depends on the day this suite runs. Replayability does not.
-      // ARRANGE
-      const instantShape = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
-      const nothingWrong = 0;
-      // ACT
-      const first = mhIn(CORPUS_ROOT, 'assess', STALE_CASE, '--config', LOCAL_CONFIG);
-      const echoed = (JSON.parse(first.stdout) as { now: string }).now;
-      const again = mhIn(CORPUS_ROOT, 'assess', STALE_CASE, '--config', LOCAL_CONFIG, '--now', echoed);
-      const firstAnswer = (JSON.parse(first.stdout) as { result: { modules: { agentAction: string }[] } }).result
-        .modules[0].agentAction;
-      const replayed = (JSON.parse(again.stdout) as { result: { modules: { agentAction: string }[] } }).result
-        .modules[0].agentAction;
-      // ASSERT
-      expect(echoed).toMatch(instantShape);
-      expect(replayed).toBe(firstAnswer);
-      expect(again.code).toBe(nothingWrong);
-    });
-  });
-
-  describe('failure cases', () => {
-    it('refuses an instant it could not compare against, on stderr, with nothing on stdout', () => {
-      // ARRANGE
-      const empty = '';
-      const cannotReport = 2;
-      // ACT
-      const run = mhIn(CORPUS_ROOT, 'assess', STALE_CASE, '--config', LOCAL_CONFIG, '--now', '2026-02-30T00:00:00Z');
-      // ASSERT
-      expect(run.stderr.slice(0, USAGE_LEAD.length)).toBe(USAGE_LEAD);
-      expect(run.stdout).toBe(empty);
-      expect(run.code).toBe(cannotReport);
-    });
-
-    it('refuses an instant beside the one command that must stay clock-free', () => {
-      // ARRANGE
-      const empty = '';
-      const cannotReport = 2;
-      // ACT
-      const run = mhIn(CORPUS_ROOT, 'check', '--config', LOCAL_CONFIG, '--now', PINNED);
-      // ASSERT
-      expect(run.stderr.slice(0, USAGE_LEAD.length)).toBe(USAGE_LEAD);
-      expect(run.stdout).toBe(empty);
-      expect(run.code).toBe(cannotReport);
-    });
-  });
-
-  describe('edge cases', () => {
+  describe('mh assess', () => {
     it('claims ungoverned only after every Module passes the path by', () => {
       // The frontmatter Module returns no answer for this Conformance case.
       // `ungoverned` appears only in the composed command response, where the
@@ -1269,55 +1429,8 @@ describe('mh assess', () => {
       expect(printed).toContain(nowFlag);
     });
   });
-});
 
-describe('mh --help', () => {
-  describe('success cases', () => {
-    it('answers on stdout and exits 0', () => {
-      // A question, not a mistake: the answer goes to the success channel.
-      // ARRANGE
-      const nothingWrong = 0;
-      const empty = '';
-      // ACT
-      const run = mh('--help');
-      // ASSERT
-      expect(run.code).toBe(nothingWrong);
-      expect(run.stderr).toBe(empty);
-      expect(run.stdout.slice(0, USAGE_LEAD.length)).toBe(USAGE_LEAD);
-    });
-
-    it('names all four reporting commands and the exit codes a caller must read', () => {
-      // What an agent cannot infer from a synopsis, and so the part worth pinning.
-      // ARRANGE
-      const commands = ['check', 'query', 'audit', 'assess'];
-      const contract = 'CONFIG_REJECTED';
-      const reference = 'https://github.com/hancrafted/markdown-harness';
-      // ACT
-      const help = mh('--help').stdout;
-      // ASSERT
-      for (const command of commands) expect(help).toContain(command);
-      expect(help).toContain(contract);
-      expect(help).toContain(reference);
-    });
-  });
-
-  describe('failure cases', () => {
-    it('refuses help beside a real command, on stderr and exit 2', () => {
-      // `check --help` names two questions. Answering either one silently is
-      // the precedence this tool does not do.
-      // ARRANGE
-      const refused = 2;
-      const empty = '';
-      // ACT
-      const run = mh('check', '--help');
-      // ASSERT
-      expect(run.code).toBe(refused);
-      expect(run.stdout).toBe(empty);
-      expect(run.stderr.slice(0, USAGE_LEAD.length)).toBe(USAGE_LEAD);
-    });
-  });
-
-  describe('edge cases', () => {
+  describe('mh --help', () => {
     it('answers where the default command cannot, having opened no config', () => {
       // Run from a planted empty directory holding no config: the bare
       // invocation exits 2 for the missing default config, so help exiting 0 in
@@ -1378,130 +1491,8 @@ describe('mh --help', () => {
       for (const refusal of refusals) expect(help).toContain(refusal);
     });
   });
-});
 
-// ---------------------------------------------------------------------------
-// Module scoping: `mh <module-key> <command>`, at the same process seam.
-// ---------------------------------------------------------------------------
-//
-// The Module name is its config key exactly. Every response names the Modules
-// that ran, so a clean scoped run is never read as a clean full run, and a
-// scoped run's exit code reflects only that Module's findings.
-
-/** Both tiers' Module keys, in declared order — the order every response must name them in. */
-const BOTH_MODULES = ['frontmatter', 'body-structure'];
-/** One `integrated` spec folder, where both Modules govern one tree and both fail somewhere. */
-const INTEGRATED_ROOT = 'fixtures/conformance/integrated/docs/headings__nested-spine-beside-frontmatter';
-const INTEGRATED_CONFIG = `${INTEGRATED_ROOT}/markdown-harness.config.yaml`;
-
-describe('mh <module-key> <command>', () => {
-  describe('success cases', () => {
-    it('names every Module that implements the command when no Module is named', () => {
-      // ARRANGE
-      const expected = { code: 1, modules: BOTH_MODULES };
-      // ACT
-      const run = mh('check', '--root', INTEGRATED_ROOT, '--config', INTEGRATED_CONFIG);
-      const actual = { code: run.code, modules: JSON.parse(run.stdout).modules };
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('runs only the named Module, and its exit code reflects only that Module', () => {
-      // The frontmatter tier fails on frontmatter and declares no
-      // body-structure section, so the full run exits 1 while the run scoped to
-      // body-structure has nothing to report and exits 0.
-      // ARRANGE
-      const expected = {
-        full: { code: 1, modules: BOTH_MODULES },
-        scoped: { code: 0, modules: ['body-structure'], invalidFiles: 0 },
-      };
-      // ACT
-      const full = mh('check', '--root', CORPUS_ROOT, '--config', CONFIG);
-      const scoped = mh('body-structure', 'check', '--root', CORPUS_ROOT, '--config', CONFIG);
-      const scopedBody = JSON.parse(scoped.stdout);
-      const actual = {
-        full: { code: full.code, modules: JSON.parse(full.stdout).modules },
-        scoped: {
-          code: scoped.code,
-          modules: scopedBody.modules,
-          invalidFiles: scopedBody.result.summary.invalidFiles,
-        },
-      };
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('answers a scoped query with only the claims of the named Module', () => {
-      // ARRANGE
-      const expected = { modules: ['frontmatter'], blocks: ['frontmatter'] };
-      // ACT
-      const run = mh('frontmatter', 'query', 'docs/titles/new.md', '--config', INTEGRATED_CONFIG);
-      const body = JSON.parse(run.stdout) as { modules: string[]; result: { modules?: { module: string }[] } };
-      const actual = { modules: body.modules, blocks: (body.result.modules ?? []).map((block) => block.module) };
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-
-    it('names only the Modules that implement assess on an unscoped assessment', () => {
-      // ARRANGE
-      const expected = { code: 0, modules: ['frontmatter'] };
-      // ACT
-      const run = mhIn(CORPUS_ROOT, 'assess', STALE_CASE, '--config', LOCAL_CONFIG, '--now', PINNED);
-      const actual = { code: run.code, modules: JSON.parse(run.stdout).modules };
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('failure cases', () => {
-    it('refuses a scoped command the Module does not implement, naming the Modules that do', () => {
-      // "Nothing to report" must never be confused with "not supported".
-      // ARRANGE
-      const expected = { code: 2, stdout: '' };
-      const reason = 'body-structure does not implement assess; frontmatter does';
-      // ACT
-      const run = mhIn(CORPUS_ROOT, 'body-structure', 'assess', STALE_CASE, '--config', LOCAL_CONFIG);
-      // ASSERT
-      expect({ code: run.code, stdout: run.stdout }).toEqual(expected);
-      expect(run.stderr).toContain(reason);
-      expect(run.stderr).toContain(USAGE_LEAD);
-    });
-
-    it('refuses an unknown Module name, naming the known Modules', () => {
-      // ARRANGE
-      const expected = { code: 2, stdout: '' };
-      const reason =
-        '"frontmater" is neither a command nor a Module. Commands: check, query, audit, assess. Modules: frontmatter, body-structure';
-      // ACT
-      const run = mh('frontmater', 'check', '--root', CORPUS_ROOT, '--config', CONFIG);
-      // ASSERT
-      expect({ code: run.code, stdout: run.stdout }).toEqual(expected);
-      expect(run.stderr).toContain(reason);
-    });
-
-    it('refuses a Module name with no command, naming the commands it implements', () => {
-      // ARRANGE
-      const expected = { code: 2, stdout: '' };
-      const reason = 'body-structure needs a command: check, query, audit';
-      // ACT
-      const run = mh('body-structure', '--root', CORPUS_ROOT, '--config', CONFIG);
-      // ASSERT
-      expect({ code: run.code, stdout: run.stdout }).toEqual(expected);
-      expect(run.stderr).toContain(reason);
-    });
-
-    it('refuses the retired flag form of a command rather than aliasing it', () => {
-      // ARRANGE
-      const expected = { code: 2, stdout: '' };
-      // ACT
-      const run = mh('--check', '--root', CORPUS_ROOT, '--config', CONFIG);
-      // ASSERT
-      expect({ code: run.code, stdout: run.stdout }).toEqual(expected);
-      expect(run.stderr.slice(0, USAGE_LEAD.length)).toBe(USAGE_LEAD);
-    });
-  });
-
-  describe('edge cases', () => {
+  describe('mh <module-key> <command>', () => {
     it('names the scoped Module on a response refusing the config', () => {
       // The config is one file and fails whole, so a fault anywhere refuses a
       // scoped run too; `modules` still echoes the scope that was asked.

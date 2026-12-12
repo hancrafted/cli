@@ -12,8 +12,8 @@ const CROSS_FIELD = 'crossField';
 const FRONTMATTER = 'frontmatter';
 const FIELDS = 'fields';
 
-describe('requirementsForRule', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('requirementsForRule', () => {
     it('answers a frontmatter-forbidden rule with nothing else to ask', () => {
       // ARRANGE
       const rule: FrontmatterRule = {
@@ -66,8 +66,10 @@ describe('requirementsForRule', () => {
       expect(FIELDS in actual && actual.fields).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('requirementsForRule', () => {
     it('leaves an unwritten unknownKeys absent rather than spelling it allowed', () => {
       // Absent is not `allowed` spelled differently — writing it would put a
       // word in the Operator's mouth.
@@ -97,8 +99,10 @@ describe('requirementsForRule', () => {
       expect(actual).not.toHaveProperty(CROSS_FIELD);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('requirementsForRule', () => {
     it('always presents fields, empty when the rule names none', () => {
       // ARRANGE
       const rule: FrontmatterRule = { ruleId: 'r', intent: 'i', folders: ['docs/'] };

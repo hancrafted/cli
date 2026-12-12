@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { isMapping } from './yaml-mapping.pure';
 
-describe('isMapping', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('isMapping', () => {
     it('accepts a plain object', () => {
       // ARRANGE
       const value: unknown = { frontmatter: { rules: [] } };
@@ -17,8 +17,10 @@ describe('isMapping', () => {
       expect(actual).toBe(true);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('isMapping', () => {
     it('rejects a scalar', () => {
       // ARRANGE
       const value: unknown = 'nope';
@@ -37,8 +39,10 @@ describe('isMapping', () => {
       expect(actual).toBe(false);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('isMapping', () => {
     it('rejects an array', () => {
       // typeof [] === 'object', so this is the case a bare object check
       // would get wrong.

@@ -19,8 +19,8 @@ const STEPS: HeadingEntry = {
 
 const section = (content: string, ...blocks: BlockKind[]) => ({ heading: { level: 2, content }, blocks });
 
-describe('contentViolations', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('contentViolations', () => {
     it('admits any mix, order and count of the listed kinds', () => {
       // ARRANGE
       const entry: HeadingEntry = { ...PROSE_ONLY, mayHold: ['prose', 'ordered-list'] };
@@ -61,8 +61,10 @@ describe('contentViolations', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('contentViolations', () => {
     it('reports a kind the entry does not list once, with its count, naming the section and carrying the entry verbatim', () => {
       // ARRANGE
       const expected = [
@@ -145,8 +147,10 @@ describe('contentViolations', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('contentViolations', () => {
     it('reports a section of thirty bullets as one finding', () => {
       // ARRANGE
       const expected = [30];

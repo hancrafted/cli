@@ -10,8 +10,17 @@ const ZULU = { key: 'zulu' };
 const ALPHA = { key: 'alpha' };
 const unreadable = (path: string) => ({ kind: 'unreadable' as const, path });
 
-describe('gatherAnswers', () => {
-  describe('success cases', () => {
+// Port descriptors stand in by key and the one optional verb asked; `mike` lacks it.
+interface Descriptor {
+  key: string;
+  assess?: () => string;
+}
+const zulu: Descriptor = { key: 'zulu', assess: () => 'zulu assessed' };
+const mike: Descriptor = { key: 'mike' };
+const alpha: Descriptor = { key: 'alpha', assess: () => 'alpha assessed' };
+
+describe('success cases', () => {
+  describe('gatherAnswers', () => {
     it('names each answer by its own descriptor key, in declared Module order', () => {
       // ARRANGE
       const expected = [
@@ -25,41 +34,7 @@ describe('gatherAnswers', () => {
     });
   });
 
-  describe('failure cases', () => {
-    it('lets a Module that refuses surface as its own answer rather than being dropped', () => {
-      // ARRANGE
-      const refusal = unreadable('/corpus/docs/locked.md');
-      const expected = [{ module: 'zulu', answer: refusal }];
-      // ACT
-      const actual = gatherAnswers([ZULU], () => refusal);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('edge cases', () => {
-    it('answers an empty list for an empty Module set', () => {
-      // ARRANGE
-      const none: unknown[] = [];
-      // ACT
-      const actual = gatherAnswers([], () => 'never asked');
-      // ASSERT
-      expect(actual).toEqual(none);
-    });
-  });
-});
-
-describe('implementing', () => {
-  // Port descriptors stand in by key and the one optional verb asked; `mike` lacks it.
-  interface Descriptor {
-    key: string;
-    assess?: () => string;
-  }
-  const zulu: Descriptor = { key: 'zulu', assess: () => 'zulu assessed' };
-  const mike: Descriptor = { key: 'mike' };
-  const alpha: Descriptor = { key: 'alpha', assess: () => 'alpha assessed' };
-
-  describe('success cases', () => {
+  describe('implementing', () => {
     it('keeps every Module carrying the verb, in declared Module order', () => {
       // ARRANGE
       const expected = ['zulu', 'alpha'];
@@ -70,34 +45,7 @@ describe('implementing', () => {
     });
   });
 
-  describe('failure cases', () => {
-    it('skips a Module that does not implement the verb, so it is never asked', () => {
-      // ARRANGE
-      const expected = [
-        { module: 'zulu', answer: 'zulu assessed' },
-        { module: 'alpha', answer: 'alpha assessed' },
-      ];
-      // ACT
-      const actual = gatherAnswers(implementing([zulu, mike, alpha], 'assess'), (module) => module.assess());
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('edge cases', () => {
-    it('answers an empty list when no Module implements the verb', () => {
-      // ARRANGE
-      const none: unknown[] = [];
-      // ACT
-      const actual = implementing([mike], 'assess');
-      // ASSERT
-      expect(actual).toEqual(none);
-    });
-  });
-});
-
-describe('settledAnswers', () => {
-  describe('success cases', () => {
+  describe('settledAnswers', () => {
     it('hands every answer back, in order, when none refused', () => {
       // ARRANGE
       const answers = [
@@ -111,7 +59,66 @@ describe('settledAnswers', () => {
     });
   });
 
-  describe('failure cases', () => {
+  describe('moduleCommands', () => {
+    it('names each Module by its own key, with the commands it carries, in declared order', () => {
+      // ARRANGE
+      const answer = () => undefined;
+      const modules = [
+        { key: 'zulu', check: answer, assess: answer },
+        { key: 'alpha', query: answer, audit: answer, check: answer },
+      ];
+      const expected = [
+        { key: 'zulu', commands: ['check', 'assess'] },
+        { key: 'alpha', commands: ['check', 'query', 'audit'] },
+      ];
+      // ACT
+      const actual = moduleCommands(modules);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('inScope', () => {
+    it('keeps declared order, whatever order the keys arrive in', () => {
+      // ARRANGE
+      const modules = [{ key: 'zulu' }, { key: 'alpha' }];
+      const expected = [{ key: 'zulu' }, { key: 'alpha' }];
+      // ACT
+      const actual = inScope(modules, ['alpha', 'zulu']);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('gatherAnswers', () => {
+    it('lets a Module that refuses surface as its own answer rather than being dropped', () => {
+      // ARRANGE
+      const refusal = unreadable('/corpus/docs/locked.md');
+      const expected = [{ module: 'zulu', answer: refusal }];
+      // ACT
+      const actual = gatherAnswers([ZULU], () => refusal);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('implementing', () => {
+    it('skips a Module that does not implement the verb, so it is never asked', () => {
+      // ARRANGE
+      const expected = [
+        { module: 'zulu', answer: 'zulu assessed' },
+        { module: 'alpha', answer: 'alpha assessed' },
+      ];
+      // ACT
+      const actual = gatherAnswers(implementing([zulu, mike, alpha], 'assess'), (module) => module.assess());
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('settledAnswers', () => {
     it('answers the refusal alone when any Module could not read a file', () => {
       // ARRANGE
       const expected = unreadable('/corpus/docs/locked.md');
@@ -125,7 +132,56 @@ describe('settledAnswers', () => {
     });
   });
 
-  describe('edge cases', () => {
+  describe('moduleCommands', () => {
+    it('lists no command for a Module carrying a verb member set to undefined', () => {
+      // Presence of a defined member is the whole test, as in `implementing`.
+      // ARRANGE
+      const modules = [{ key: 'zulu', check: undefined }];
+      const expected = [{ key: 'zulu', commands: [] }];
+      // ACT
+      const actual = moduleCommands(modules);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('inScope', () => {
+    it('drops a key no declared Module carries', () => {
+      // ARRANGE
+      const modules = [{ key: 'zulu' }, { key: 'alpha' }];
+      const expected = [{ key: 'alpha' }];
+      // ACT
+      const actual = inScope(modules, ['alpha', 'yankee']);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('gatherAnswers', () => {
+    it('answers an empty list for an empty Module set', () => {
+      // ARRANGE
+      const none: unknown[] = [];
+      // ACT
+      const actual = gatherAnswers([], () => 'never asked');
+      // ASSERT
+      expect(actual).toEqual(none);
+    });
+  });
+
+  describe('implementing', () => {
+    it('answers an empty list when no Module implements the verb', () => {
+      // ARRANGE
+      const none: unknown[] = [];
+      // ACT
+      const actual = implementing([mike], 'assess');
+      // ASSERT
+      expect(actual).toEqual(none);
+    });
+  });
+
+  describe('settledAnswers', () => {
     it('answers the first refusal in declared Module order when two refuse', () => {
       // ARRANGE
       const expected = unreadable('/corpus/docs/first.md');
@@ -147,42 +203,8 @@ describe('settledAnswers', () => {
       expect(actual).toEqual(answers);
     });
   });
-});
 
-describe('moduleCommands', () => {
-  describe('success cases', () => {
-    it('names each Module by its own key, with the commands it carries, in declared order', () => {
-      // ARRANGE
-      const answer = () => undefined;
-      const modules = [
-        { key: 'zulu', check: answer, assess: answer },
-        { key: 'alpha', query: answer, audit: answer, check: answer },
-      ];
-      const expected = [
-        { key: 'zulu', commands: ['check', 'assess'] },
-        { key: 'alpha', commands: ['check', 'query', 'audit'] },
-      ];
-      // ACT
-      const actual = moduleCommands(modules);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('failure cases', () => {
-    it('lists no command for a Module carrying a verb member set to undefined', () => {
-      // Presence of a defined member is the whole test, as in `implementing`.
-      // ARRANGE
-      const modules = [{ key: 'zulu', check: undefined }];
-      const expected = [{ key: 'zulu', commands: [] }];
-      // ACT
-      const actual = moduleCommands(modules);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('edge cases', () => {
+  describe('moduleCommands', () => {
     it('answers nothing for an empty Module set', () => {
       // ARRANGE
       const modules: { key: string }[] = [];
@@ -192,34 +214,8 @@ describe('moduleCommands', () => {
       expect(actual).toEqual([]);
     });
   });
-});
 
-describe('inScope', () => {
-  describe('success cases', () => {
-    it('keeps declared order, whatever order the keys arrive in', () => {
-      // ARRANGE
-      const modules = [{ key: 'zulu' }, { key: 'alpha' }];
-      const expected = [{ key: 'zulu' }, { key: 'alpha' }];
-      // ACT
-      const actual = inScope(modules, ['alpha', 'zulu']);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('failure cases', () => {
-    it('drops a key no declared Module carries', () => {
-      // ARRANGE
-      const modules = [{ key: 'zulu' }, { key: 'alpha' }];
-      const expected = [{ key: 'alpha' }];
-      // ACT
-      const actual = inScope(modules, ['alpha', 'yankee']);
-      // ASSERT
-      expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('edge cases', () => {
+  describe('inScope', () => {
     it('asks no Module when no key was resolved', () => {
       // ARRANGE
       const modules = [{ key: 'zulu' }];

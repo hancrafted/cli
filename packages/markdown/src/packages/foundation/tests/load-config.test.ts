@@ -120,8 +120,8 @@ const betaModule: ModuleDescriptor<BetaSection> = {
  */
 const MODULES = [alphaModule, betaModule] as const satisfies readonly ModuleDescriptor<unknown>[];
 
-describe('loadConfig', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('loadConfig', () => {
     it('hands each Module back its own section and nothing else', () => {
       // ARRANGE
       const expectedAlpha = { alpha: 'written by the operator' };
@@ -166,8 +166,10 @@ describe('loadConfig', () => {
       expect(load.config?.sectionFor(betaModule)).toEqual(expectedBeta);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('loadConfig', () => {
     it('reports CONFIG_NOT_FOUND for a path with nothing at it', () => {
       // ARRANGE
       const expected = [{ code: 'CONFIG_NOT_FOUND', location: MISSING }];
@@ -234,8 +236,10 @@ describe('loadConfig', () => {
       expect(withBeta.faults).toEqual([]);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('loadConfig', () => {
     it('echoes the config path exactly as given, never resolved', () => {
       // A stored response must compare equal on another machine, so an absolute
       // path must never appear in a fault the caller wrote relatively.

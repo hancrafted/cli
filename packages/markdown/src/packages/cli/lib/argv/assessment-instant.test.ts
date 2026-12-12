@@ -7,8 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import { isAssessmentInstant } from './assessment-instant.pure';
 
-describe('isAssessmentInstant', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('isAssessmentInstant', () => {
     it('accepts an instant with an explicit UTC offset', () => {
       // ARRANGE
       const value = '2026-12-01T00:00:00Z';
@@ -31,8 +31,10 @@ describe('isAssessmentInstant', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('isAssessmentInstant', () => {
     it('refuses an instant with no offset, which would resolve through the host zone', () => {
       // ARRANGE
       const value = '2026-12-01T00:00:00';
@@ -53,8 +55,10 @@ describe('isAssessmentInstant', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('isAssessmentInstant', () => {
     it('refuses the days `Date.parse` would silently roll over', () => {
       // Measured on Node 26.5.0: `Date.parse` reads `2026-02-30T00:00:00Z` as
       // March 2nd, `2026-02-29` as March 1st in a common year, and

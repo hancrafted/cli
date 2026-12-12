@@ -67,8 +67,8 @@ beforeAll(() => {
 
 afterAll(() => rmSync(tree, { recursive: true, force: true }));
 
-describe('check paths at the process boundary', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('check paths at the process boundary', () => {
     it('counts a clean governed path even when other files are invalid', () => {
       // ARRANGE
       const paths = ['./docs/clean.md'];
@@ -157,7 +157,10 @@ describe('check paths at the process boundary', () => {
       expect(envelope.result).toEqual(expected);
     });
   });
-  describe('failure cases', () => {
+});
+
+describe('failure cases', () => {
+  describe('check paths at the process boundary', () => {
     it('reports violations on the full corpus', () => {
       // ARRANGE
       const args = ['check'];
@@ -329,7 +332,10 @@ describe('check paths at the process boundary', () => {
       expect(answer.stderr).toContain(diagnostic);
     });
   });
-  describe('edge cases', () => {
+});
+
+describe('edge cases', () => {
+  describe('check paths at the process boundary', () => {
     it('keeps the bare and explicit no-path envelopes byte-identical', () => {
       // ARRANGE
       const explicitArgs = ['check'];

@@ -15,8 +15,8 @@ const INDEX: FrontmatterRule = {
 };
 const PLAIN: FrontmatterRule = { ruleId: 'plain', intent: 'Say what you are', folders: ['docs/plain/'] };
 
-describe('corpus governance', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('corpus governance', () => {
     it('pairs each path with the rule that won it', () => {
       // ARRANGE
       const files = ['docs/plain/notes.md'];
@@ -38,8 +38,10 @@ describe('corpus governance', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('corpus governance', () => {
     it('drops a path no rule selects', () => {
       // ARRANGE
       const files = ['README.md', 'docs/plain/notes.md'];
@@ -60,8 +62,10 @@ describe('corpus governance', () => {
       expect(actual).toEqual(empty);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('corpus governance', () => {
     it('gives a file to the first rule that selects it, not the most specific', () => {
       // Written order IS the precedence, and `index.md` sits above the directory
       // rule that also selects this path.

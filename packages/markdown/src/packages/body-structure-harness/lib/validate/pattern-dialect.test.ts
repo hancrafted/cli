@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { isAnchoredLiteral, isPattern } from './pattern-dialect.pure.ts';
 
-describe('pattern dialect', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('pattern dialect', () => {
     it('recognises an anchored literal, escapes included', () => {
       // ARRANGE
       const literals = ['^Findings$', '^C\\+\\+$', '^$'];
@@ -26,8 +26,10 @@ describe('pattern dialect', () => {
       expect(actual).toBe(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('pattern dialect', () => {
     it('refuses an empty pattern, a non-string, and one the u flag forbids', () => {
       // ARRANGE
       const expected = [false, false, false];
@@ -47,8 +49,10 @@ describe('pattern dialect', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('pattern dialect', () => {
     it('reads the empty anchored pattern as a literal and the unanchored empty pattern as none', () => {
       // ARRANGE
       const expected = [true, false];

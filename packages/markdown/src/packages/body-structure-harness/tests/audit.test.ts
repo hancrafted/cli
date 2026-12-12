@@ -52,8 +52,8 @@ afterAll(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-describe('auditRules', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('auditRules', () => {
     it('tallies each Rule over all three axes, with every type read from disk', () => {
       // `memo.md` is reached by `reports` on its path but its type is not
       // taken, so it counts nowhere; `scratch.md` matches all three axes and
@@ -84,8 +84,10 @@ describe('auditRules', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('auditRules', () => {
     it('refuses, naming the file, when a file only a Rule without types reaches cannot be read', () => {
       // `check` opens `notes/locked.md` and refuses over it, so the audit
       // must too, although no `type` could change the `notes` row.
@@ -113,8 +115,10 @@ describe('auditRules', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('auditRules', () => {
     it('never opens a file no Rule matches on its path axes', () => {
       // `unreached.md` is a directory, so opening it would refuse the audit.
       // ARRANGE

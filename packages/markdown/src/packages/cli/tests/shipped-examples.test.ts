@@ -25,7 +25,7 @@ import { frontmatterModule } from '../../frontmatter-harness/module.ts';
 import { MODULE_SET } from '../module-set.ts';
 
 const README = 'README.md';
-const STARTER_CONFIG = '.agents/skills/markdown-harness/assets/starter-config.yaml';
+const STARTER_CONFIG = 'skills/markdown-harness/assets/starter-config.yaml';
 
 const scratch = mkdtempSync(join(tmpdir(), 'mh-shipped-examples-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -60,8 +60,8 @@ function loadFromText(yaml: string, name: string) {
   return loadConfig(path, MODULE_SET);
 }
 
-describe('shipped config examples', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('shipped config examples', () => {
     it('loads the starter config the skill points at, with no faults', () => {
       // ARRANGE
       const noFaults = 0;
@@ -86,8 +86,10 @@ describe('shipped config examples', () => {
       expect(actual).toEqual(blocks.map((_, index) => ({ index, faults: noFaults })));
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('shipped config examples', () => {
     it('reports the exact key when a rule in a shipped example loses its ruleId', () => {
       // ARRANGE
       const expected = [{ code: 'CONFIG_INVALID_VALUE', location: 'frontmatter.rules[0].ruleId' }];
@@ -99,8 +101,10 @@ describe('shipped config examples', () => {
       expect(actual.faults).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('shipped config examples', () => {
     it('finds config blocks in the README, so a broken extractor cannot pass over nothing', () => {
       // ARRANGE
       const atLeastOne = 0;

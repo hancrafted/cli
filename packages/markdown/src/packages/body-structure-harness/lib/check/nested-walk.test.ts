@@ -15,8 +15,8 @@ const shapeOf = (entries: readonly HeadingEntry[], outline: readonly { level: nu
     stretch: spine.outline.map(({ content }) => content),
   }));
 
-describe('the nested walk', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('the nested walk', () => {
     it('walks a nested list once under every repeat an enumeration claims, over the headings under it', () => {
       // ARRANGE
       const releases: HeadingEntry = {
@@ -47,8 +47,10 @@ describe('the nested walk', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('the nested walk', () => {
     it('walks no nested list under a parent entry that claimed nothing', () => {
       // ARRANGE
       const parent: HeadingEntry = { purpose: 'heading', level: 1, headings: [{ purpose: 'heading', level: 2 }] };
@@ -59,8 +61,10 @@ describe('the nested walk', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('the nested walk', () => {
     it('walks lists depth-first, a nested list before the next parent heading, with the index path growing per list', () => {
       // ARRANGE
       const inner: HeadingEntry = { purpose: 'heading', level: 3, headings: [{ purpose: 'heading', level: 4 }] };

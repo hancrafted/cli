@@ -9,8 +9,8 @@
 import { describe, expect, it } from 'vitest';
 import { frontmatterBlock } from './frontmatter-block.pure';
 
-describe('frontmatter block extraction', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('frontmatter block extraction', () => {
     it('returns the bytes between the fences', () => {
       // ARRANGE
       const file = '---\ntype: plain\ntitle: A file\n---\n\n# Body\n';
@@ -33,8 +33,10 @@ describe('frontmatter block extraction', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('frontmatter block extraction', () => {
     it('reports a file with no fence at all as absent', () => {
       // ARRANGE
       const file = '# Notes that never opened a block\n\nProse only.\n';
@@ -67,8 +69,10 @@ describe('frontmatter block extraction', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('frontmatter block extraction', () => {
     it('returns empty bytes for an immediately closed fence', () => {
       // Not the unparseable case: the block exists and is empty, which is what
       // `presence: required` has to fire against rather than skip.

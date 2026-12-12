@@ -3,8 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { normalisePath } from './path-shape.pure';
 
-describe('normalisePath', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('normalisePath', () => {
     it('leaves an already-normalised path alone', () => {
       // ARRANGE
       const path = 'docs/reference/api-limits.md';
@@ -34,8 +34,10 @@ describe('normalisePath', () => {
       expect(actual).toBe(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('normalisePath', () => {
     it('does not strip a dot-slash from the middle of a path', () => {
       // Only the leading segment is decoration; an interior `./` is a real
       // directory traversal the caller wrote, and rewriting it would answer
@@ -57,8 +59,10 @@ describe('normalisePath', () => {
       expect(actual).toBe(path);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('normalisePath', () => {
     it('converts backslashes so a Windows-shaped path keys the same', () => {
       // ARRANGE
       const path = 'docs\\reference\\api-limits.md';

@@ -3,8 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { isCorpusPath } from '../corpus-membership.ts';
 
-describe('corpus membership', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('corpus membership', () => {
     it('admits a markdown path in a nested folder', () => {
       // ARRANGE
       const path = 'docs/vision/product.md';
@@ -15,8 +15,10 @@ describe('corpus membership', () => {
       expect(actual).toBe(admitted);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('corpus membership', () => {
     it('refuses a non-markdown path', () => {
       // ARRANGE
       const path = 'docs/vision/product.txt';
@@ -27,8 +29,10 @@ describe('corpus membership', () => {
       expect(actual).toBe(refused);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('corpus membership', () => {
     it('refuses a dotfile at the corpus root', () => {
       // ARRANGE
       const path = '.draft.md';

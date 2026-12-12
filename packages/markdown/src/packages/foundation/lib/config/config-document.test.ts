@@ -8,8 +8,8 @@ import { parseConfigDocument } from './config-document.pure';
 
 const LOCATION = 'markdown-harness.config.yaml';
 
-describe('parseConfigDocument', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('parseConfigDocument', () => {
     it('returns the mapping and no faults', () => {
       // ARRANGE
       const text = 'frontmatter:\n  rules: []\n';
@@ -21,8 +21,10 @@ describe('parseConfigDocument', () => {
       expect(actual.document).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('parseConfigDocument', () => {
     it('reports CONFIG_NOT_YAML when the bytes do not parse', () => {
       // ARRANGE
       const text = 'frontmatter:\n  rules: [\n unclosed';
@@ -45,8 +47,10 @@ describe('parseConfigDocument', () => {
       expect(actual.document).toBeUndefined();
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('parseConfigDocument', () => {
     it('treats an empty document as not a mapping', () => {
       // An empty file parses to null rather than throwing, so the mapping gate
       // is the only thing standing between it and a config with no rules.

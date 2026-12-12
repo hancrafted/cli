@@ -12,8 +12,8 @@ import { fileReadFor } from './read-outcome.pure';
 
 const LOCATION = 'docs/read.md';
 
-describe('fileReadFor', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('fileReadFor', () => {
     it('passes the bytes through unchanged', () => {
       // ARRANGE
       const bytes = 'the file said this\n';
@@ -24,8 +24,10 @@ describe('fileReadFor', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('fileReadFor', () => {
     it('maps the one errno that proves absence to absent', () => {
       // ARRANGE
       const missing = 'ENOENT';
@@ -58,8 +60,10 @@ describe('fileReadFor', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('fileReadFor', () => {
     it('treats an errno the platform declined to name as unreadable rather than absent', () => {
       // Only ENOENT proves absence. Anything unnamed is "there but unusable",
       // because claiming a file is missing when it exists is the false negative

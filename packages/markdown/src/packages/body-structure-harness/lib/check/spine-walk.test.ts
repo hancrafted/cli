@@ -26,8 +26,8 @@ const found = (claimed: number | undefined, repeats: readonly number[] = [], mis
   misplaced,
 });
 
-describe('the spine walk', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('the spine walk', () => {
     it('claims each heading entry in order, moving the cursor past each claim', () => {
       // ARRANGE
       const entries = [heading(1), heading(2, 'Context'), heading(2, 'Decision')];
@@ -70,8 +70,10 @@ describe('the spine walk', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('the spine walk', () => {
     it('finds nothing for a heading entry whose title the outline lacks, and calls it missing', () => {
       // ARRANGE
       const entries = [heading(1), heading(2, 'Consequences')];
@@ -107,8 +109,10 @@ describe('the spine walk', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('the spine walk', () => {
     it('gives an enumeration the repeats it matches outside its run', () => {
       // ARRANGE
       // The run ends at `Notes` (2); the release at 3 is past it, so it is a

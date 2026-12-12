@@ -10,8 +10,8 @@ const RULES_AT = 'frontmatter.rules';
 const one = { ruleId: 'a', intent: 'first', folders: ['docs/'], fileNames: ['a.md'] };
 const two = { ruleId: 'b', intent: 'second', folders: ['docs/'], fileNames: ['b.md'] };
 
-describe('sectionFaults', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('sectionFaults', () => {
     it('accepts a section holding sound rules', () => {
       // ARRANGE
       const section = { rules: [one, two] };
@@ -21,8 +21,10 @@ describe('sectionFaults', () => {
       expect(actual).toEqual([]);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('sectionFaults', () => {
     it('rejects a value that is not a mapping at all', () => {
       // `undefined` no longer has a branch of its own. It used to answer
       // CONFIG_EMPTY_RULE_LIST on the reasoning that an absent section and an
@@ -70,8 +72,10 @@ describe('sectionFaults', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('sectionFaults', () => {
     it('reports a key the section vocabulary does not define', () => {
       // ARRANGE
       const section = { rules: [one], ruels: [] };

@@ -76,8 +76,8 @@ function assessedState(
   return module.assess(asked.file, asked.now, asked.config)?.state;
 }
 
-describe('the declared Module set', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('the declared Module set', () => {
     it('reaches every read verb through each declared descriptor', () => {
       // ARRANGE
       const configPath = 'fixtures/conformance/frontmatter/markdown-harness.config.yaml';
@@ -161,8 +161,10 @@ describe('the declared Module set', () => {
       expect(actual.length).toBeGreaterThan(atLeastOne);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('the declared Module set', () => {
     it('keeps an audit that refused apart from one that tallied nothing', () => {
       // The planted refusal. This body-structure spec folder's config reaches
       // every file under `docs/research/`, so a corpus naming one that does not exist makes
@@ -199,8 +201,10 @@ describe('the declared Module set', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('the declared Module set', () => {
     it('finds nothing to report in a set of distinct keys', () => {
       // The clean half of the canary: the check must pass a set it should pass,
       // or a `duplicateKeys` that returned every key would satisfy the case

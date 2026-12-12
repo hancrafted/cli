@@ -88,8 +88,8 @@ afterAll(() => {
   }
 });
 
-describe('listMarkdownFiles', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('listMarkdownFiles', () => {
     it('returns every corpus member, root-relative and lexicographically sorted', () => {
       // ARRANGE
       const corpus = ['LINK.md', 'README.md', 'docs/a.md', 'docs/b.md', 'docs/nested/c.md'];
@@ -120,8 +120,10 @@ describe('listMarkdownFiles', () => {
       expect(actual).toEqual([]);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('listMarkdownFiles', () => {
     it('refuses a root that does not exist, rather than answering empty', () => {
       // This is the answer `check` must never turn into `invalidFiles: 0`.
       // ARRANGE
@@ -155,8 +157,10 @@ describe('listMarkdownFiles', () => {
       expect(actual).toBeUndefined();
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('listMarkdownFiles', () => {
     it('refuses node_modules at any depth, which is the refusal no glob makes', () => {
       // ARRANGE
       const buried = 'node_modules/pkg/readme.md';

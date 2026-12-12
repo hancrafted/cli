@@ -32,8 +32,8 @@ const GUIDES: BodyStructureRule = {
 
 const RULES = [REPORTS, UNTYPED, GUIDES];
 
-describe('candidateClaims', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('candidateClaims', () => {
     it('lists each reaching Rule in config order with its requirements verbatim, ending at the first without types', () => {
       // ARRANGE
       const expected = [
@@ -104,8 +104,10 @@ describe('candidateClaims', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('candidateClaims', () => {
     it('answers no claim for a path no Rule reaches', () => {
       // ARRANGE
       const expected: readonly unknown[] = [];
@@ -115,8 +117,10 @@ describe('candidateClaims', () => {
       expect(actual).toEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('candidateClaims', () => {
     it('writes every key in the order the wire has it in: types, maxLevel, undefinedHeadings, headings', () => {
       // ARRANGE
       const rule: BodyStructureRule = {

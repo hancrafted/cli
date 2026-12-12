@@ -8,8 +8,8 @@
 import { describe, expect, it } from 'vitest';
 import { fieldViolations } from './field-constraint.pure';
 
-describe('field constraints', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('field constraints', () => {
     it('reports nothing for a value that satisfies every constraint', () => {
       // ARRANGE
       const constraints = { presence: 'required', maxLength: 200 } as const;
@@ -81,8 +81,10 @@ describe('field constraints', () => {
       expect(actual).toEqual(clean);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('field constraints', () => {
     it('reports a required field that was never written, with no value key', () => {
       // ARRANGE
       const constraints = { presence: 'required' } as const;
@@ -257,8 +259,10 @@ describe('field constraints', () => {
       expect(actual).toStrictEqual(expected);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('field constraints', () => {
     it('reports nothing at all for an absent field carrying only size constraints', () => {
       // `presence` is the only key that may make a field mandatory. A `minItems`
       // that fired on absence would quietly turn every size constraint into
