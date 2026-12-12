@@ -48,6 +48,7 @@ export function tokenFaults(
     .map((axis) => invalidValue(`${at}.${axis}`));
 }
 
+// spec: packages/markdown/docs/design-adr/0007-selector-is-two-literal-axes.md#a-selector-is-two-literal-axes--folders-and-file-names--and-carries-no-glob
 export function axisFaults(
   selector: Record<string, unknown>,
   at: string,

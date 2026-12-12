@@ -48,6 +48,7 @@ describe('success cases', () => {
       expect(actual).toEqual(expected);
     });
 
+    // spec: packages/markdown/docs/design-adr/0011-claim-is-what-a-module-asks-of-a-path.md#claim-is-what-one-candidate-rule-asks-of-one-path
     it('names one block per candidate when a Module answers with several claims, in the order it gave them', () => {
       // ARRANGE
       const path = 'docs/a.md';

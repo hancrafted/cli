@@ -44,6 +44,7 @@ function assessedState(
 
 describe('success cases', () => {
   describe('the declared Module set', () => {
+    // spec: packages/markdown/docs/design-adr/0010-module-dimension-in-audit-and-assess.md#audit-and-assessment-preserve-module-local-meaning-before-core-composes-them
     it('reaches every read verb through each declared descriptor', () => {
       // ARRANGE
       const configPath = 'fixtures/conformance/frontmatter/markdown-harness.config.yaml';

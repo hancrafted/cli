@@ -12,6 +12,7 @@ function requirementsOf(rule: BodyStructureRule): BodyStructureRequirements {
   };
 }
 
+// spec: packages/markdown/docs/design-adr/0011-claim-is-what-a-module-asks-of-a-path.md#claim-is-what-one-candidate-rule-asks-of-one-path
 export function candidateClaims(
   path: string,
   rules: readonly BodyStructureRule[],
