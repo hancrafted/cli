@@ -30,8 +30,8 @@ Imports and manifests drift on their own. fallow zones see imports but not `pack
 ### 2. One list, two checks (📜 Rule: `workspace-edges`)
 
 1. `zoneGlobs` MUST carry the edge list as allow lists. A zone named `<package>` or `<package>:<module>` belongs to that package.
-2. Every workspace package listed in the root `package.json` MUST have a zone.
-3. A dependency of one workspace package on another MUST be an edge its zones allow.
+2. Every workspace package listed in the root `package.json`, glob entries expanded, MUST be in the §1 list and have a zone; a manifest that cannot be read MUST fail.
+3. A dependency of one workspace package on another MUST be an edge both §1 and its zones allow, and `zoneGlobs` MUST allow no edge §1 forbids. The rule carries its own copy of the §1 list.
 4. The fallow zones in `.fallowrc.json` MUST allow the same edges on imports.
 
 ## Do's and Don'ts

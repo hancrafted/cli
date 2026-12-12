@@ -14,6 +14,10 @@ function makeCtx(files: Record<string, unknown>) {
     projectRoot: '/repo',
     scopedFiles: Object.keys(files),
     changedFiles: [],
+    async glob(pattern: string) {
+      const matcher = new RegExp(`^${pattern.replaceAll('.', '\\.').replaceAll('*', '[^/]+')}$`);
+      return Object.keys(files).filter((path) => matcher.test(path));
+    },
     async readJSON(path: string) {
       if (path in files) return files[path];
       throw new Error(`ENOENT: ${path}`);
@@ -73,15 +77,92 @@ describe('failure cases', () => {
 
   it('fails a workspace package with no zone', async () => {
     // ARRANGE
-    const { ctx, violations } = repo({ 'package.json': { workspaces: [...root.workspaces, 'packages/slots'] } });
+    const { ctx, violations } = repo({
+      'package.json': { workspaces: [...root.workspaces, 'packages/slots'] },
+      'packages/slots/package.json': manifest('@x/slots'),
+    });
     // ACT
     await edges.check(ctx);
     // ASSERT
     expect(violations.map((v) => v.message)).toEqual([expect.stringContaining("Workspace 'slots' has no zone")]);
   });
+
+  it('fails an edge the zones allow but the ARCH-003 edge list forbids', async () => {
+    // ARRANGE
+    const widened = { ...zoneGlobs, host: { globs: ['packages/host/src/**'], allow: ['kernel', 'cli'] } };
+    const { ctx, violations } = repo({
+      'harness.config.json': { zoneGlobs: widened },
+      'packages/host/package.json': manifest('@x/host', { '@x/cli': '*' }),
+    });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([
+      expect.objectContaining({ file: 'harness.config.json', message: expect.stringContaining("'host' reach 'cli'") }),
+      expect.objectContaining({ file: 'packages/host/package.json', message: expect.stringContaining("'@x/cli'") }),
+    ]);
+  });
+
+  it('fails a workspace package that is not in the ARCH-003 edge list', async () => {
+    // ARRANGE
+    const { ctx, violations } = repo({
+      'package.json': { workspaces: [...root.workspaces, 'packages/stray'] },
+      'harness.config.json': { zoneGlobs: { ...zoneGlobs, stray: { globs: ['packages/stray/src/**'], allow: [] } } },
+      'packages/stray/package.json': manifest('@x/stray'),
+    });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations.map((v) => v.message)).toEqual([
+      expect.stringContaining("Workspace 'stray' is not in the ARCH-003 edge list"),
+    ]);
+  });
+
+  it('fails a workspace whose manifest cannot be read instead of treating it as empty', async () => {
+    // ARRANGE
+    const { ctx, violations } = repo({ 'package.json': { workspaces: [...root.workspaces, 'packages/markdown'] } });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([
+      expect.objectContaining({ file: 'packages/markdown/package.json', message: expect.stringContaining('missing') }),
+    ]);
+  });
+
+  it('fails a manifest that is not a JSON object', async () => {
+    // ARRANGE
+    const { ctx, violations } = repo({ 'packages/host/package.json': ['@x/cli'] });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations.map((v) => v.file)).toEqual(['packages/host/package.json']);
+  });
+
+  it('fails when the root package.json cannot be read', async () => {
+    // ARRANGE
+    const { ctx, violations } = makeCtx({ 'harness.config.json': { zoneGlobs } });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations.map((v) => v.file)).toEqual(['package.json']);
+  });
 });
 
 describe('edge cases', () => {
+  it('expands a glob workspace entry and checks every package it matches', async () => {
+    // ARRANGE
+    const { ctx, violations } = repo({
+      'package.json': { workspaces: ['packages/*'] },
+      'packages/host/package.json': manifest('@x/host', { '@x/cli': '*' }),
+    });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([
+      expect.objectContaining({ file: 'packages/host/package.json', message: expect.stringContaining("'@x/cli'") }),
+    ]);
+  });
+
   it('counts devDependencies as edges', async () => {
     // ARRANGE
     const kernel = { name: '@x/kernel', devDependencies: { '@x/host': '*' } };
