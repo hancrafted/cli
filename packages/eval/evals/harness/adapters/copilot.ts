@@ -23,18 +23,17 @@ export const copilotSpec: CliSpec = {
     COPILOT_OTEL_EXPORTER_TYPE: 'otlp-http',
     OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT: 'SPAN_ONLY',
   },
-  args: ({ skill, message, sessionId, root, model, scripts }) => [
+  args: ({ skill, message, root, model, effort, scripts }) => [
     '-p',
     message,
     '--silent',
     '--no-ask-user',
     '--trust-folder',
-    '--session-id',
-    sessionId,
     ...scopedTools(skill, scripts).map((tool) => `--allow-tool=${tool}`),
     ...WRITABLE_FOLDERS.map((folder) => `--allow-tool=write(${path.join(root, folder)}/**)`),
     ...DENIED_GIT.map((command) => `--deny-tool=shell(${command})`),
     ...(model === undefined ? [] : ['--model', model]),
+    ...(effort === undefined ? [] : ['--reasoning-effort', effort]),
   ],
   parse: (stdout) => ({ output: stdout.trim(), toolCalls: [] }),
 };

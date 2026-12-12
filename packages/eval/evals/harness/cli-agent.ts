@@ -27,6 +27,7 @@ export interface ArgsContext {
   readonly sessionId: string;
   readonly root: string;
   readonly model: string | undefined;
+  readonly effort: string | undefined;
   /** File names of the shell scripts in the installed skill's `scripts/` folder, sorted. */
   readonly scripts: readonly string[];
 }
@@ -45,6 +46,7 @@ export interface AgentOptions {
   readonly repoRoot: string;
   readonly binary?: string;
   readonly model?: string;
+  readonly effort?: string;
   readonly timeoutMilliseconds?: number;
   readonly parent?: string;
 }
@@ -84,6 +86,7 @@ async function execute({ spec, options, request, root }: Execution) {
     sessionId: randomUUID(),
     root,
     model: options.model,
+    effort: options.effort,
     scripts: installedScripts(root, spec.skillDir, request.skill),
   };
   const result = await runProcess({
