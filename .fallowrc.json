@@ -248,6 +248,22 @@
         {
           "from": "cli:pure",
           "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "markdown:frontmatter",
+          "callee": ["process.*"]
+        },
+        {
+          "from": "markdown:body-structure",
+          "callee": ["process.*"]
+        },
+        {
+          "from": "markdown:contract",
+          "callee": ["process.*"]
+        },
+        {
+          "from": "markdown",
+          "callee": ["process.*"]
         }
       ]
     }

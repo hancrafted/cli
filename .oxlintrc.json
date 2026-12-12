@@ -57,9 +57,20 @@
     "no-restricted-imports": [
       "error",
       {
+        "paths": [
+          {
+            "name": "node:path",
+            "importNames": ["resolve"],
+            "message": "path.resolve reads the process cwd; resolve against a root only in packages/host"
+          }
+        ],
         "patterns": [
           {
-            "group": ["node:*", "!node:path", "fs", "fs/*", "child_process", "os"],
+            "group": ["node:*", "!node:path"],
+            "message": "Node builtins are imported only in packages/host and markdown's foundation platform gate"
+          },
+          {
+            "regex": "^(_http_agent|_http_client|_http_common|_http_incoming|_http_outgoing|_http_server|_tls_common|_tls_wrap|assert|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|domain|events|fs|http|http2|https|inspector|module|net|os|path|perf_hooks|process|punycode|querystring|readline|repl|stream|string_decoder|sys|timers|tls|trace_events|tty|url|util|v8|vm|wasi|worker_threads|zlib)(/.*)?$",
             "message": "Node builtins are imported only in packages/host and markdown's foundation platform gate"
           }
         ]
@@ -72,7 +83,24 @@
         "message": "Reach the process through a kernel port"
       },
       {
+        "name": "global",
+        "message": "Reach the process through a kernel port"
+      },
+      {
         "name": "console",
+        "message": "Write through Io"
+      }
+    ],
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "globalThis",
+        "property": "process",
+        "message": "Reach the process through a kernel port"
+      },
+      {
+        "object": "globalThis",
+        "property": "console",
         "message": "Write through Io"
       }
     ]
@@ -101,7 +129,8 @@
         "vitest.config.ts"
       ],
       "rules": {
-        "no-restricted-globals": "off"
+        "no-restricted-globals": "off",
+        "no-restricted-properties": "off"
       }
     },
     {
@@ -114,12 +143,26 @@
             "message": "Pure files read no ambient state"
           },
           {
+            "name": "global",
+            "message": "Pure files read no ambient state"
+          },
+          {
             "name": "console",
             "message": "Pure files write nothing"
           }
         ],
         "no-restricted-properties": [
           "error",
+          {
+            "object": "globalThis",
+            "property": "process",
+            "message": "Reach the process through a kernel port"
+          },
+          {
+            "object": "globalThis",
+            "property": "console",
+            "message": "Write through Io"
+          },
           {
             "object": "Math",
             "property": "random",
@@ -129,6 +172,21 @@
             "object": "Date",
             "property": "now",
             "message": "Pure files read no clock"
+          },
+          {
+            "object": "performance",
+            "property": "now",
+            "message": "Pure files read no clock"
+          },
+          {
+            "object": "crypto",
+            "property": "getRandomValues",
+            "message": "Pure files are deterministic"
+          },
+          {
+            "object": "crypto",
+            "property": "randomUUID",
+            "message": "Pure files are deterministic"
           }
         ]
       }
