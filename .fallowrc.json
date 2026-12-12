@@ -10,7 +10,6 @@
     ".claude/**"
   ],
   "entry": [
-    "packages/cli/src/dev.ts",
     "packages/markdown/src/packages/cli/cli.ts",
     "packages/markdown/src/packages/conformance/run-spec-folder.ts"
   ],

@@ -90,7 +90,6 @@
       "files": [
         "packages/host/**",
         "packages/cli/src/main.ts",
-        "packages/cli/src/dev.ts",
         "scripts/**",
         "packages/markdown/src/packages/foundation/lib/platform/**",
         "packages/markdown/src/packages/cli/cli.ts",

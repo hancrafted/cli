@@ -39,3 +39,4 @@ when	unit	decision	evidence
 2026-12-12	U1b	cli: dispatch.pure.ts holds route(argv) plus usageText/unknownCommandText (usage needs the command list, so route stays argv-only); execute.ts runs compose + route + io; main.ts and dev.ts are identical three-line entries until a node/bun difference exists; cwd is branded at the entry with `as AbsolutePath`	packages/cli/src
 2026-12-12	U1b	parity 12/12 after the move; hancrafted with no args, unknown command and markdown --help bytes unchanged	npm run parity:markdown
 2026-12-12	U1b	tests exempt from max-lines and max-lines-per-function, matching the operator preset in packages/init/src/integrations/oxlint/template.ts; 352 violations were all test describe blocks; other caps still apply to tests	.oxlintrc.json
+2026-12-12	U1b	deleted cli/src/dev.ts: identical to main.ts until U3 adds embedded assets; node runs main.ts directly	git rm
