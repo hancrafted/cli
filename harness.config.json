@@ -1,0 +1,50 @@
+{
+  "baseBranch": "main",
+  "sourceGlobs": [
+    "packages/kernel/src/**/*.ts",
+    "packages/host/src/**/*.ts",
+    "packages/markdown/src/**/*.ts",
+    "packages/cli/src/**/*.ts",
+    "scripts/**/*.ts"
+  ],
+  "jsdocGlobs": [],
+  "slots": "on",
+  "zoneGlobs": {
+    "kernel": {
+      "globs": ["packages/kernel/src/**/*.types.ts", "packages/kernel/src/index.ts"],
+      "allow": []
+    },
+    "host": {
+      "globs": ["packages/host/src/**"],
+      "allow": ["kernel"]
+    },
+    "markdown:contract": {
+      "globs": ["packages/markdown/src/packages/response-contract/**"],
+      "allow": ["kernel"]
+    },
+    "markdown:foundation": {
+      "globs": ["packages/markdown/src/packages/foundation/**"],
+      "allow": ["kernel", "markdown:contract"]
+    },
+    "markdown:frontmatter": {
+      "globs": ["packages/markdown/src/packages/frontmatter-harness/**"],
+      "allow": ["kernel", "markdown:contract", "markdown:foundation"]
+    },
+    "markdown:body-structure": {
+      "globs": ["packages/markdown/src/packages/body-structure-harness/**"],
+      "allow": ["kernel", "markdown:contract", "markdown:foundation"]
+    },
+    "markdown": {
+      "globs": ["packages/markdown/src/**"],
+      "allow": ["kernel", "markdown:contract", "markdown:foundation", "markdown:frontmatter", "markdown:body-structure"]
+    },
+    "cli": {
+      "globs": ["packages/cli/src/**"],
+      "allow": ["kernel", "host", "markdown"]
+    },
+    "tooling": {
+      "globs": ["scripts/**", "vitest.config.ts", "vitest.setup.ts"],
+      "allow": []
+    }
+  }
+}

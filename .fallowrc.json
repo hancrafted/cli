@@ -1,12 +1,10 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
   "ignorePatterns": [
+    ".archgate/**",
     "packages/init/**",
     "packages/eval/**",
     "packages/markdown/skills/**",
-    "packages/markdown/.agents/**",
-    "packages/markdown/.claude/**",
-    "packages/markdown/.archgate/**",
     ".claude/**"
   ],
   "rules": {

@@ -1,0 +1,1 @@
+../../.archgate/adrs/MD-001-conformance-fixtures.md

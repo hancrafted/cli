@@ -1,6 +1,8 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "ignorePatterns": [
+    ".archgate/rules.d.ts",
+    ".archgate/adrs/H*",
     "packages/init/**",
     "packages/eval/**",
     "dist/**",
@@ -9,9 +11,6 @@
     "packages/markdown/fixtures/**",
     "packages/markdown/docs/**",
     "packages/markdown/skills/**",
-    "packages/markdown/.agents/**",
-    "packages/markdown/.claude/**",
-    "packages/markdown/.archgate/**",
     ".claude/**",
     ".audit/**",
     "docs/**"

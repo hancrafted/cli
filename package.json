@@ -9,13 +9,14 @@
   ],
   "type": "module",
   "scripts": {
-    "gate": "tsc -p tsconfig.json && oxlint --type-aware && oxfmt --check && fallow architecture && fallow dead-code && knip && vitest run && npm run build:bin && npm run parity:markdown",
+    "gate": "tsc -p tsconfig.json && oxlint --type-aware && oxfmt --check && fallow architecture && fallow dead-code && knip && npx archgate check && vitest run && npm run build:bin && npm run parity:markdown",
     "build:bin": "bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted",
     "parity:markdown": "node scripts/parity-markdown.ts"
   },
   "devDependencies": {
     "@types/node": "~26.3.0",
     "@vitest/coverage-v8": "~5.1.2",
+    "archgate": "~0.62.0",
     "fallow": "~3.51.0",
     "fallow-type-aware": "~3.51.0",
     "knip": "~6.29.0",

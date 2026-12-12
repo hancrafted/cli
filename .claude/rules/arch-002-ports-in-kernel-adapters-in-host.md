@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-002-ports-in-kernel-adapters-in-host.md

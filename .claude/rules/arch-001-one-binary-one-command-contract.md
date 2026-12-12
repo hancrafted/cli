@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-001-one-binary-one-command-contract.md
