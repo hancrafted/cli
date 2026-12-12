@@ -41,7 +41,7 @@ _The format says not to rely on it._ YAML 1.2.2 §3.2.2.1: mapping keys "do not 
 that order is "a **serialization detail**" that "**should not be used**" when composing the
 representation graph, and "in every case where node order is significant, a sequence must be
 used." Quoted with the surrounding JSON and JSON Schema evidence in
-`docs/research/frontmatter-key-order.md` §0.
+the key-order survey §0 (git history).
 
 _Precedent is against it._ That survey's hard nulls include every static-site generator
 checked, Prettier, JSON Schema, markdownlint, and `remark-lint-frontmatter-schema` — the
@@ -80,13 +80,13 @@ be speculative.
    this records a decision rather than a change — which is precisely why it is worth recording:
    the absence is deliberate, and the performance argument for filling it is the obvious thing
    for a future reader to try.
-5. **`docs/research/frontmatter-key-order.md` is retained as the citation for this decision**,
+5. **The key-order survey (`docs/research/frontmatter-key-order.md`, git history) is the citation for this decision**,
    not as an open question. Its own research question — whether `files` joins `GEN-001`'s
    enforced prefix — was answered upstream and shipped; its value here is §0, §1, §3.4 and §4.
 
 This records reasoning only, and it stays reasoning. An earlier draft assigned points 1–3 to an
 `ARCH-002-config-language` ADR; under
-[`0002-archgate-records-disciplines-scoped-by-glob.md`](./0002-archgate-records-disciplines-scoped-by-glob.md)
+design-ADR 0002 (git history)
 that ADR will not exist, because the config language is a product contract rather than an ADR
 Discipline. The contract lives in `src/packages/config-contract/` and the fixture corpus. Points 1–3 bind
 whoever implements the fast-classify path, from here.

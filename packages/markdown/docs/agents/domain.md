@@ -27,7 +27,7 @@ An ADR records an **ADR Discipline**: one universal constraint on how the code i
 
 Product contracts are never ADRs, however architectural they feel. The config language, resolution semantics, the command surface, exit codes and the report format are contract decisions, and their home is `src/packages/config-contract/`, the fixture corpus, and design-ADRs. `config-contract` holds the shared vocabulary only — selector, constraint, fault, and the `ModuleDescriptor` port; a Module's own public **section type** lives behind a root entry point of that Module's own Package, `section.ts`, which re-exports the declarations from a `.types.ts` file below the root — `section.types.ts` AT a Package root is what ARCH-004 Decision 2.4 fails, and ARCH-005 Decision 1.3 admits the re-export instead. No Package outside that Module may name the type. Adopters never receive `.archgate/`, so the portable contract is the one thing an ADR must not hold. The predecessor repo is the cautionary case: it put feature governance into Archgate and ended with a 32 KB rule engine reachable from nothing.
 
-The derivation is `docs/design-adr/0002-archgate-records-disciplines-scoped-by-glob.md`; the test above is its operative summary.
+The derivation lives in git history (the retired design-ADR 0002); the test above is its operative summary.
 
 **This overrides the skill files.** `domain-modeling/SKILL.md` and `domain-modeling/ADR-FORMAT.md` say ADRs live in `docs/adr/` with no frontmatter. In this repo they don't: they are design-ADRs, they live in `docs/design-adr/`, and they carry the frontmatter below. Ignore the vendored default; those files are lock-managed copies that get overwritten on skill update, so don't edit them to match.
 

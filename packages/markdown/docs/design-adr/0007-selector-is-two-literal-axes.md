@@ -49,7 +49,7 @@ One wire-format casualty is accepted. `CONFIG_SELECTOR_AMBIGUOUS` is unreachable
 that INTERSECT cannot be ambiguous; it and its Conformance case were retired in one change.
 `CONFIG_SELECTOR_MISSING` keeps its spelling and means a Rule, or an exclusion, carrying neither
 axis. `glob-match.impure.ts` and the `GlobMatcher` seam are gone, and with them
-[`0005-host-dependent-glob-case-matching.md`](./0005-host-dependent-glob-case-matching.md). The
+design-ADR 0005 (git history). The
 runtime floor `>=24.16.0 <25 || >=26.1.0` was measured for that matcher and is now wider than the
 code needs; it is held unchanged here because widening it moves the refusal text, `engines` and the
 smoke matrix together. One residue is accepted knowingly: an interior wildcard such as

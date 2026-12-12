@@ -18,11 +18,8 @@ The first wording of this record said a claim was "which Rule won", one per Modu
 `frontmatter` was the only Module, and stopped holding when `body-structure` answered `query` with
 every candidate. The reword (#229) follows what `query` returns rather than changing it.
 
-The projection stays in
-[`0008-claim-vocabulary-and-extent.md`](./0008-claim-vocabulary-and-extent.md), body intact and
-disclaimed in that record's superseded note. This record is not an amendment of that record, and
-not an amendment of
-[`0009-retiring-the-whole-config-type.md`](./0009-retiring-the-whole-config-type.md). If the
+The projection stays in git history as design-ADR 0008, superseded. This record is not an amendment of that record, and
+not an amendment of design-ADR 0009. If the
 projection returns it takes a different name. That name is not chosen here. Stance and extent leave
 the glossary rather than retire in place: a retired entry would still describe behaviour no code
 performs.

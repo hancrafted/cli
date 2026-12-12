@@ -414,7 +414,7 @@ rather than a feature request. The right-hand column is what the product does in
 
 ## Why not an existing tool
 
-The tools surveyed in [`docs/research/`](docs/research/) split cleanly, and neither half does this
+The tools surveyed before this one (kept in git history) split cleanly, and neither half does this
 job. Path-attached **schemas** have a field vocabulary but no way to compose across paths;
 path-attached **settings** compose across paths but only set defaults and cannot assert anything.
 
@@ -463,7 +463,6 @@ always written out in full. The complete glossary is [`CONTEXT.md`](CONTEXT.md).
 | [`docs/vision/product.md`](docs/vision/product.md)           | The promise, the two roles, the boundaries, the horizons                |
 | [`docs/vision/architecture.md`](docs/vision/architecture.md) | The tenets, and the decisions that are cheap now and expensive later    |
 | [`docs/okf/`](docs/okf/)                                     | The pinned OKF v0.2 revision                                            |
-| [`docs/research/`](docs/research/)                           | The survey behind [Why not an existing tool](#why-not-an-existing-tool) |
 | [`CONTEXT.md`](CONTEXT.md)                                   | The complete glossary                                                   |
 | [`AGENTS.md`](AGENTS.md)                                     | Conventions, decision records and agent instructions                    |
 

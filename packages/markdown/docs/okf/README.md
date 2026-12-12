@@ -5,7 +5,7 @@ type: vendor-note
 # Vendored OKF specification
 
 `SPEC-v0.2.md` is a **byte-identical, unmodified copy** of the Open Knowledge Format
-specification. It is vendored here as evidence, on the same shelf as `docs/research/` — it is
+specification. It is vendored here as evidence, as evidence — it is
 not part of the package anyone installs.
 
 |               |                                                                                    |

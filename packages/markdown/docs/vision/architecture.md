@@ -194,10 +194,9 @@ corpus root is `./`. A tree token matches on **segment boundaries**, which the s
 
 That last sentence used to be a caution rather than a rule.
 [`0007-selector-is-two-literal-axes.md`](../design-adr/0007-selector-is-two-literal-axes.md) records
-the translation and the two-sided guard that proved it exact; the host-dependent case behaviour it
-supersedes is measured in
-[`0005-host-dependent-glob-case-matching.md`](../design-adr/0005-host-dependent-glob-case-matching.md),
-which is now unreachable because the builtin turns case-insensitive only inside a wildcard-bearing
+the translation; the host-dependent case behaviour it
+supersedes (retired design-ADR 0005, in git history)
+is now unreachable because the builtin turns case-insensitive only inside a wildcard-bearing
 segment. The behaviour is written down, and it is now chosen.
 
 ## Deliberately open
@@ -215,9 +214,8 @@ records what closed them and what was rejected on the way.
 Module _is_ — one top-level config key, one `ModuleDescriptor` on a declared Module set, its own
 section type in its own Package, and a Conformance tier of its own — is now decided.
 [`ARCH-008-module-boundaries`](../../.archgate/adrs/ARCH-008-module-boundaries.md) and
-[`0009-retiring-the-whole-config-type.md`](../design-adr/0009-retiring-the-whole-config-type.md)
-record what closed it. The projection into a vocabulary the Core owns was cut;
-[`0008-claim-vocabulary-and-extent.md`](../design-adr/0008-claim-vocabulary-and-extent.md) holds it
-as superseded. What stays open is narrower than the old sentence and belongs to whichever Module
+the retired design-ADR 0009 (git history)
+record what closed it. The projection into a vocabulary the Core owns was cut
+(retired design-ADR 0008, git history). What stays open is narrower than the old sentence and belongs to whichever Module
 ships second: its own config vocabulary and what it asserts about a file — not its shape, and not
 whether reviewability is the aim.

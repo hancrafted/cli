@@ -88,7 +88,7 @@ a Module's own section type, the vocabulary only that section uses (the Constrai
 the product — adopters and any reimplementation receive it and never receive `.archgate/`, which is
 why an ADR must not hold it.
 _Avoid_ as a name for this: schema, config types, the config API, the contract (unqualified — this
-repo also has Interface-level contracts, and design-ADR 0002 turns on the distinction)
+repo also has Interface-level contracts)
 
 **response contract**:
 The shape of everything `mh` writes to stdout: one envelope per command, discriminated on
@@ -209,7 +209,7 @@ senses of the word are now live at once, and denying one of them is no longer en
 | `markdown-harness`       | the product — see its own entry above                                         |
 
 Qualify whenever more than one could be meant. The npm sense is what
-`docs/design-adr/0004-compiled-entry-and-bounded-tarball.md` calls the artefact, and it contains
+the retired compiled-entry design-ADR calls the artefact, and it contains
 every Package at once rather than corresponding to any.
 _Avoid_: module (collides in both directions), library, workspace, folder; bare "package" where the
 npm sense and this one could both be read
@@ -306,8 +306,7 @@ _Avoid_ as a name for this: recursive glob, subtree, directory (unqualified)
 
 **glob** — _retired, defined only so the term resolves_:
 A wildcard pattern matched against a path — how a **selector** was written before it became two
-literal axes. The config language admits none now. It survives in `docs/research/`, in design-ADR
-0005, in every config an adopter has already written, and — until the new grammar ships in a release
+literal axes. The config language admits none now. It survives in git history, in every config an adopter has already written, and — until the new grammar ships in a release
 — in this repository's own root config, which the gate reads through the published version rather
 than the local build. So a reader will meet it; treat every such mention as history. Archgate's own
 `files:` and `paths:` keys are globs in the same sense and are not this repo's language to retire.
@@ -391,7 +390,7 @@ The requirements an earlier design enforced on **every** Governed file, uncondit
 no config key to switch off, above a repo-wide `types:` declaration it called the ceiling.
 Nothing here implements it: all five of its check families — `type` presence, `type`
 membership, `generated.by`, `sources[].resource`, Actor form, and timestamp format — are
-ordinary per-Rule Constraints now. It appears throughout `docs/research/` and the predecessor
+ordinary per-Rule Constraints now. It appears in git history and the predecessor
 repo, so a reader will meet it; treat every such mention as history.
 _Avoid_: using "Floor", "the ceiling" or "unrelaxable" for anything this repo currently does
 
