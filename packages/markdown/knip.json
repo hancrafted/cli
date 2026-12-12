@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [".archgate/adrs/*.rules.ts", "src/packages/cli/cli.ts"],
+  "project": ["src/**/*.ts", "*.ts", ".archgate/**/*.ts"],
+  "exclude": ["types", "nsTypes"]
+}
