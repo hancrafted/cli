@@ -1,6 +1,6 @@
 import type { HeadingEntry } from '../../section.ts';
 import type { OutlineHeading } from '../document/document.types.ts';
-import type { EntryFinding, WalkedSpine } from './body-check.types.ts';
+import type { WalkedSpine } from './body-check.types.ts';
 import { claimedPositions, matcherFor, walkSpine } from './spine-walk.pure.ts';
 
 interface Stretch extends Pick<WalkedSpine, 'prefix' | 'under' | 'start'> {
@@ -9,7 +9,7 @@ interface Stretch extends Pick<WalkedSpine, 'prefix' | 'under' | 'start'> {
 }
 
 export function endOfHeadingsUnder(outline: readonly OutlineHeading[], position: number): number {
-  const { level } = outline[position] as OutlineHeading;
+  const { level } = outline[position];
   const next = outline.findIndex((heading, index) => index > position && heading.level <= level);
   return next === -1 ? outline.length : next;
 }
@@ -25,9 +25,9 @@ function nestedStretches(outline: readonly OutlineHeading[], walked: WalkedSpine
   return spine.entries.flatMap((entry, index) => {
     const nested = entry.headings;
     if (nested === undefined) return [];
-    return claimedPositions(walk.findings[index] as EntryFinding).map((relative) => {
+    return claimedPositions(walk.findings[index]).map((relative) => {
       const position = start + relative;
-      const { content } = outline[position] as OutlineHeading;
+      const { content } = outline[position];
       return {
         entries: nested,
         prefix: [...prefix, index],

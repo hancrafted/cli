@@ -47,7 +47,7 @@ function locatorOf({ prefix, under }: WalkedSpine, index: number): EntryLocator 
 
 function spineViolations(walk: Walk, placements: readonly Placement[]): readonly BodyStructureViolation[] {
   return placements.flatMap((placement, index) => {
-    const finding = walk.findings[index] as EntryFinding;
+    const finding = walk.findings[index];
     const leftover = walk.leftovers.get(index) ?? 0;
     return placement.entry.purpose === 'heading'
       ? headingViolations(placement, finding, leftover)
@@ -60,9 +60,7 @@ function placementsOf(walked: WalkedSpine, sections: readonly OutlineSection[]):
   return spine.entries.map((entry, index) => ({
     entry,
     locator: locatorOf(walked, index),
-    sections: claimedPositions(walk.findings[index] as EntryFinding).map(
-      (position) => sections[start + position] as OutlineSection,
-    ),
+    sections: claimedPositions(walk.findings[index]).map((position) => sections[start + position]),
   }));
 }
 

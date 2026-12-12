@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc"],
   "ignorePatterns": [
     ".archgate/rules.d.ts",
     ".archgate/adrs/H*",
@@ -18,9 +19,11 @@
     ".worktrees/**"
   ],
   "categories": {
-    "correctness": "off"
+    "correctness": "error"
   },
   "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
     "complexity": [
       "error",
       {
@@ -135,6 +138,12 @@
       "rules": {
         "max-lines-per-function": "off",
         "max-lines": "off"
+      }
+    },
+    {
+      "files": [".archgate/adrs/*.ts"],
+      "rules": {
+        "typescript/triple-slash-reference": "off"
       }
     }
   ]

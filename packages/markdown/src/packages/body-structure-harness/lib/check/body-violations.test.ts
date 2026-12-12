@@ -736,7 +736,7 @@ describe('edge cases', () => {
       // ARRANGE
       const expected = [{ violation: 'BODY_STRUCTURE__HEADING_MISSING', entry: [0], requirement: CHANGELOG[0] }];
       // ACT
-      const actual = check({ headings: [CHANGELOG[0] as HeadingEntry] }, '# Other\n');
+      const actual = check({ headings: [CHANGELOG[0]] }, '# Other\n');
       // ASSERT
       expect(actual).toEqual(expected);
     });

@@ -34,7 +34,7 @@ const codes = [
 
 type Unlisted = Exclude<DeclaredViolationCode, (typeof codes)[number]>;
 
-const CODES = codes satisfies readonly DeclaredViolationCode[] & ([Unlisted] extends [never] ? unknown : never);
+const CODES = codes satisfies [Unlisted] extends [never] ? readonly DeclaredViolationCode[] : never;
 
 const MINTED_BY = {
   FRONTMATTER__MISSING_REQUIRED_FIELD: 'frontmatter',

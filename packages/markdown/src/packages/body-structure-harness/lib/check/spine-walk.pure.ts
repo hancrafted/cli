@@ -26,9 +26,8 @@ export function claimedPositions({ claimed, repeats }: EntryFinding): readonly n
 }
 
 function walkHeading(spine: Spine, index: number, state: WalkState): EntryFinding {
-  const matches = spine.matchers[index] as HeadingMatcher;
-  const free = (position: number): boolean =>
-    !state.taken.has(position) && matches(spine.outline[position] as OutlineHeading);
+  const matches = spine.matchers[index];
+  const free = (position: number): boolean => !state.taken.has(position) && matches(spine.outline[position]);
   const claimed = positions(spine.outline.length).find((position) => position >= state.cursor && free(position));
   if (claimed === undefined) {
     return { claimed, repeats: [], misplaced: positions(state.cursor).some(free) };
@@ -39,14 +38,12 @@ function walkHeading(spine: Spine, index: number, state: WalkState): EntryFindin
 }
 
 function walkEnumeration(spine: Spine, index: number, state: WalkState): EntryFinding {
-  const matches = spine.matchers[index] as HeadingMatcher;
+  const matches = spine.matchers[index];
   const later = spine.matchers.slice(index + 1);
-  const yielded = (position: number): boolean =>
-    later.some((match) => match(spine.outline[position] as OutlineHeading));
+  const yielded = (position: number): boolean => later.some((match) => match(spine.outline[position]));
   const boundary = positions(spine.outline.length).find((position) => position >= state.cursor && yielded(position));
   const repeats = positions(boundary ?? spine.outline.length).filter(
-    (position) =>
-      position >= state.cursor && !state.taken.has(position) && matches(spine.outline[position] as OutlineHeading),
+    (position) => position >= state.cursor && !state.taken.has(position) && matches(spine.outline[position]),
   );
   repeats.forEach((position) => state.taken.add(position));
   state.cursor = (repeats.at(-1) ?? state.cursor - 1) + 1;
@@ -80,7 +77,7 @@ function leftoversPerEntry(
 ): ReadonlyMap<number, number> {
   const given = new Map<number, number>();
   for (const position of leftovers) {
-    const owner = ownerOf(spine, findings, spine.outline[position] as OutlineHeading);
+    const owner = ownerOf(spine, findings, spine.outline[position]);
     if (owner !== undefined) given.set(owner, (given.get(owner) ?? 0) + 1);
   }
   return given;
