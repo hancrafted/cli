@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": true,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "printWidth": 120,
+  "tabWidth": 2,
+  "arrowParens": "always",
+  "endOfLine": "lf",
+  "ignorePatterns": [
+    "packages/init/**",
+    "packages/eval/**",
+    "packages/markdown/fixtures/**",
+    "packages/markdown/docs/**",
+    "packages/markdown/skills/**",
+    "packages/markdown/.agents/**",
+    "packages/markdown/.claude/**",
+    "packages/markdown/.archgate/**",
+    "**/*.md",
+    "**/*.yaml",
+    "**/*.yml",
+    "docs/**",
+    ".audit/**",
+    ".claude/**",
+    "dist/**",
+    "package-lock.json"
+  ]
+}

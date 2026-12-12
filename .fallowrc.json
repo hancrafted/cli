@@ -1,0 +1,266 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "ignorePatterns": [
+    "packages/init/**",
+    "packages/eval/**",
+    "packages/markdown/skills/**",
+    "packages/markdown/.agents/**",
+    "packages/markdown/.claude/**",
+    "packages/markdown/.archgate/**",
+    ".claude/**"
+  ],
+  "entry": [
+    "packages/cli/src/dev.ts",
+    "packages/markdown/src/packages/cli/cli.ts",
+    "packages/markdown/src/packages/conformance/run-spec-folder.ts"
+  ],
+  "rules": {
+    "circular-dependencies": "error",
+    "package-cycle": "error",
+    "unused-files": "error",
+    "unused-types": "off"
+  },
+  "boundaries": {
+    "zones": [
+      {
+        "name": "host:pure",
+        "patterns": ["packages/host/src/**/*.pure.ts"]
+      },
+      {
+        "name": "markdown:frontmatter:pure",
+        "patterns": ["packages/markdown/src/packages/frontmatter-harness/**/*.pure.ts"]
+      },
+      {
+        "name": "markdown:body-structure:pure",
+        "patterns": ["packages/markdown/src/packages/body-structure-harness/**/*.pure.ts"]
+      },
+      {
+        "name": "markdown:contract:pure",
+        "patterns": [
+          "packages/markdown/src/packages/config-contract/**/*.pure.ts",
+          "packages/markdown/src/packages/response-contract/**/*.pure.ts"
+        ]
+      },
+      {
+        "name": "markdown:foundation:pure",
+        "patterns": ["packages/markdown/src/packages/foundation/**/*.pure.ts"]
+      },
+      {
+        "name": "markdown:pure",
+        "patterns": ["packages/markdown/src/**/*.pure.ts"]
+      },
+      {
+        "name": "cli:pure",
+        "patterns": ["packages/cli/src/**/*.pure.ts"]
+      },
+      {
+        "name": "kernel",
+        "patterns": ["packages/kernel/src/**/*.types.ts", "packages/kernel/src/index.ts"]
+      },
+      {
+        "name": "host",
+        "patterns": ["packages/host/src/**"]
+      },
+      {
+        "name": "markdown:frontmatter",
+        "patterns": ["packages/markdown/src/packages/frontmatter-harness/**"]
+      },
+      {
+        "name": "markdown:body-structure",
+        "patterns": ["packages/markdown/src/packages/body-structure-harness/**"]
+      },
+      {
+        "name": "markdown:contract",
+        "patterns": [
+          "packages/markdown/src/packages/config-contract/**",
+          "packages/markdown/src/packages/response-contract/**"
+        ]
+      },
+      {
+        "name": "markdown:foundation",
+        "patterns": ["packages/markdown/src/packages/foundation/**"]
+      },
+      {
+        "name": "markdown",
+        "patterns": ["packages/markdown/src/**"]
+      },
+      {
+        "name": "cli",
+        "patterns": ["packages/cli/src/**"]
+      },
+      {
+        "name": "tooling",
+        "patterns": ["scripts/**", "vitest.config.ts", "vitest.setup.ts"]
+      }
+    ],
+    "rules": [
+      {
+        "from": "kernel",
+        "allow": []
+      },
+      {
+        "from": "tooling",
+        "allow": []
+      },
+      {
+        "from": "host",
+        "allow": ["kernel", "host", "host:pure"]
+      },
+      {
+        "from": "host:pure",
+        "allow": ["kernel", "host", "host:pure"]
+      },
+      {
+        "from": "markdown:frontmatter",
+        "allow": [
+          "kernel",
+          "markdown:contract",
+          "markdown:contract:pure",
+          "markdown:foundation",
+          "markdown:foundation:pure",
+          "markdown:frontmatter",
+          "markdown:frontmatter:pure"
+        ]
+      },
+      {
+        "from": "markdown:frontmatter:pure",
+        "allow": [
+          "kernel",
+          "markdown:contract",
+          "markdown:contract:pure",
+          "markdown:foundation",
+          "markdown:foundation:pure",
+          "markdown:frontmatter",
+          "markdown:frontmatter:pure"
+        ]
+      },
+      {
+        "from": "markdown:body-structure",
+        "allow": [
+          "kernel",
+          "markdown:contract",
+          "markdown:contract:pure",
+          "markdown:foundation",
+          "markdown:foundation:pure",
+          "markdown:body-structure",
+          "markdown:body-structure:pure"
+        ]
+      },
+      {
+        "from": "markdown:body-structure:pure",
+        "allow": [
+          "kernel",
+          "markdown:contract",
+          "markdown:contract:pure",
+          "markdown:foundation",
+          "markdown:foundation:pure",
+          "markdown:body-structure",
+          "markdown:body-structure:pure"
+        ]
+      },
+      {
+        "from": "markdown:contract",
+        "allow": ["kernel", "markdown:contract", "markdown:contract:pure"]
+      },
+      {
+        "from": "markdown:contract:pure",
+        "allow": ["kernel", "markdown:contract", "markdown:contract:pure"]
+      },
+      {
+        "from": "markdown:foundation",
+        "allow": [
+          "kernel",
+          "markdown:contract",
+          "markdown:contract:pure",
+          "markdown:foundation",
+          "markdown:foundation:pure"
+        ]
+      },
+      {
+        "from": "markdown:foundation:pure",
+        "allow": [
+          "kernel",
+          "markdown:contract",
+          "markdown:contract:pure",
+          "markdown:foundation",
+          "markdown:foundation:pure"
+        ]
+      },
+      {
+        "from": "markdown",
+        "allow": [
+          "kernel",
+          "markdown:contract",
+          "markdown:contract:pure",
+          "markdown:foundation",
+          "markdown:foundation:pure",
+          "markdown:frontmatter",
+          "markdown:frontmatter:pure",
+          "markdown:body-structure",
+          "markdown:body-structure:pure",
+          "markdown",
+          "markdown:pure"
+        ]
+      },
+      {
+        "from": "markdown:pure",
+        "allow": [
+          "kernel",
+          "markdown:contract",
+          "markdown:contract:pure",
+          "markdown:foundation",
+          "markdown:foundation:pure",
+          "markdown:frontmatter",
+          "markdown:frontmatter:pure",
+          "markdown:body-structure",
+          "markdown:body-structure:pure",
+          "markdown",
+          "markdown:pure"
+        ]
+      },
+      {
+        "from": "cli",
+        "allow": ["kernel", "host", "host:pure", "markdown", "markdown:pure", "cli", "cli:pure"]
+      },
+      {
+        "from": "cli:pure",
+        "allow": ["kernel", "host", "host:pure", "markdown", "markdown:pure", "cli", "cli:pure"]
+      }
+    ],
+    "coverage": {
+      "requireAllFiles": true
+    },
+    "calls": {
+      "forbidden": [
+        {
+          "from": "host:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "markdown:frontmatter:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "markdown:body-structure:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "markdown:contract:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "markdown:foundation:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "markdown:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "cli:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "exclude": ["types", "nsTypes"],
+  "ignore": ["packages/init/**", "packages/eval/**"],
+  "ignoreDependencies": ["fallow-type-aware"],
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.ts"],
+      "project": ["scripts/*.ts", "*.ts"]
+    },
+    "packages/kernel": { "project": ["src/**/*.ts"] },
+    "packages/host": { "project": ["src/**/*.ts"] },
+    "packages/markdown": {
+      "entry": ["src/packages/cli/cli.ts", "src/packages/conformance/run-spec-folder.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/cli": { "entry": ["src/main.ts", "src/dev.ts"], "project": ["src/**/*.ts"] }
+  }
+}

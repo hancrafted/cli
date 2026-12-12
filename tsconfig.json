@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "incremental": true,
+    "tsBuildInfoFile": "./.cache/root.tsbuildinfo"
+  },
+  "include": [
+    "packages/kernel/src",
+    "packages/host/src",
+    "packages/markdown/src",
+    "packages/cli/src",
+    "scripts",
+    "*.ts"
+  ]
+}

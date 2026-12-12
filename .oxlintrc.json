@@ -1,0 +1,136 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": [
+    "packages/init/**",
+    "packages/eval/**",
+    "dist/**",
+    ".cache/**",
+    "node_modules/**",
+    "packages/markdown/fixtures/**",
+    "packages/markdown/docs/**",
+    "packages/markdown/skills/**",
+    "packages/markdown/.agents/**",
+    "packages/markdown/.claude/**",
+    "packages/markdown/.archgate/**",
+    ".claude/**",
+    ".audit/**",
+    "docs/**"
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "complexity": [
+      "error",
+      {
+        "max": 7
+      }
+    ],
+    "max-lines-per-function": [
+      "error",
+      {
+        "max": 30
+      }
+    ],
+    "max-params": [
+      "error",
+      {
+        "max": 3
+      }
+    ],
+    "max-depth": [
+      "error",
+      {
+        "max": 3
+      }
+    ],
+    "max-lines": [
+      "error",
+      {
+        "max": 250
+      }
+    ],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["node:*", "!node:path", "fs", "fs/*", "child_process", "os"],
+            "message": "Node builtins are imported only in packages/host and markdown's foundation platform gate"
+          }
+        ]
+      }
+    ],
+    "no-restricted-globals": [
+      "error",
+      {
+        "name": "process",
+        "message": "Reach the process through a kernel port"
+      },
+      {
+        "name": "console",
+        "message": "Write through Io"
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "packages/host/**",
+        "packages/markdown/src/packages/foundation/lib/platform/**",
+        "**/*.test.ts",
+        "scripts/**",
+        "vitest.config.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/host/**",
+        "packages/cli/src/main.ts",
+        "packages/cli/src/dev.ts",
+        "scripts/**",
+        "packages/markdown/src/packages/foundation/lib/platform/**",
+        "packages/markdown/src/packages/cli/cli.ts",
+        "packages/markdown/src/packages/conformance/run-spec-folder.ts",
+        "**/*.test.ts",
+        "vitest.setup.ts",
+        "vitest.config.ts"
+      ],
+      "rules": {
+        "no-restricted-globals": "off"
+      }
+    },
+    {
+      "files": ["**/*.pure.ts"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "process",
+            "message": "Pure files read no ambient state"
+          },
+          {
+            "name": "console",
+            "message": "Pure files write nothing"
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "Pure files are deterministic"
+          },
+          {
+            "object": "Date",
+            "property": "now",
+            "message": "Pure files read no clock"
+          }
+        ]
+      }
+    }
+  ]
+}
