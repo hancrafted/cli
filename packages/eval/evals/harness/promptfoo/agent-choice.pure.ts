@@ -3,15 +3,22 @@ import { isRecord } from '../guards.pure.ts';
 export const AGENTS = ['claude', 'copilot', 'fake'] as const;
 export type AgentName = (typeof AGENTS)[number];
 
-export const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
 export type Effort = (typeof EFFORTS)[number];
+
+/** The effort levels each CLI accepts: Copilot's `--reasoning-effort`, Claude's `--effort`; the fake CLI takes none. */
+const EFFORTS_BY_AGENT: Record<AgentName, readonly Effort[]> = {
+  copilot: EFFORTS,
+  claude: ['low', 'medium', 'high', 'xhigh', 'max'],
+  fake: [],
+};
 
 export interface ProviderConfig {
   readonly agent: AgentName;
   /** The skill installed from the ref, `skills/<skill>` in the repo; absent means the eval folder's own name. */
   readonly skill?: string;
   readonly model?: string;
-  /** Copilot's `--reasoning-effort`; only the copilot agent takes it. */
+  /** The CLI's effort level, one of the levels `EFFORTS_BY_AGENT` lists for the agent. */
   readonly effort?: Effort;
 }
 
@@ -20,7 +27,7 @@ const isAgentName = (value: unknown): value is AgentName => AGENTS.some((name) =
 const isEffort = (value: unknown): value is Effort => EFFORTS.some((level) => level === value);
 
 const effortFits = (agent: AgentName, effort: unknown): boolean =>
-  effort === undefined || (agent === 'copilot' && isEffort(effort));
+  effort === undefined || EFFORTS_BY_AGENT[agent].some((level) => level === effort);
 
 const isSkillName = (value: unknown): value is string => typeof value === 'string' && /^[\w-]+$/.test(value);
 
@@ -41,7 +48,7 @@ const isValidConfig = (value: unknown): value is RawProviderConfig =>
 export function parseProviderConfig(value: unknown): ProviderConfig {
   if (!isValidConfig(value)) {
     throw new Error(
-      `provider config needs agent (claude, copilot or fake), optionally skill (a folder name under skills/), and, on copilot only, effort (${EFFORTS.join(', ')})`,
+      `provider config needs agent (claude, copilot or fake), optionally skill (a folder name under skills/), and an effort the agent's CLI accepts (copilot: ${EFFORTS_BY_AGENT.copilot.join(', ')}; claude: ${EFFORTS_BY_AGENT.claude.join(', ')})`,
     );
   }
   return {

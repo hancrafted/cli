@@ -18,6 +18,10 @@ describe('parseProviderConfig', () => {
     expect(parseProviderConfig({ agent: 'copilot', model: 'claude-opus-5.5', effort: 'low' }).effort).toBe('low');
   });
 
+  it('keeps an optional effort on claude', () => {
+    expect(parseProviderConfig({ agent: 'claude', model: 'claude-opus-5-5', effort: 'low' }).effort).toBe('low');
+  });
+
   it.each([
     undefined,
     {},
@@ -25,7 +29,7 @@ describe('parseProviderConfig', () => {
     { agent: 'fake', skill: '../x' },
     { agent: 'copilot', effort: 'turbo' },
     { agent: 'copilot', effort: 3 },
-    { agent: 'claude', effort: 'low' },
+    { agent: 'claude', effort: 'minimal' },
     { agent: 'fake', effort: 'low' },
   ])('refuses %j', (value) => {
     expect(() => parseProviderConfig(value)).toThrow(/provider config/);
