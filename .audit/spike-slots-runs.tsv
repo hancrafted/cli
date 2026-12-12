@@ -1,0 +1,6 @@
+round	cond	workload	rc	run_s	latency_s	makespan_s	load1	nfail	rerun_rc	failing_tests
+0	B	mh	1	107.5	107.7	107.67	4.90	5	0	cli.test.ts > mh failure cases refuses invalid batch invocations without a partial answer | conformance-script.test.ts > npm run conformance success cases compares the full check and all five scoped checks through the shared folder seam | conformance-script.test.ts > npm run conformance failure cases rejects a scoped frozen mismatch even when the full check agrees | integrated-tier.test.ts > each integrated spec folder answers as its frozen files state success cases check__paths | integrated-tier.test.ts > each integrated spec folder answers as its frozen files state success cases frontmatter__forbidden-beside-types
+0	B	skS	1	74.3	74.4	107.67	4.90	1	0	page-skeleton.slow.test.ts > success cases passes every check at both widths exactly as shipped
+0	B	tahS	0	52.4	52.6	107.67	4.90	0		
+0	B	tahS2	0	52.8	53.0	107.67	4.90	0		
+1	A	tahS	0	19.9	19.9		8.57	0		

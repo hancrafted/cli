@@ -14,10 +14,9 @@ npm workspaces, `packages/<name>/`. A workspace package is the unit of dependenc
                          cli  (composition root, the only composer)
         ┌───────┬────────┬──┴─────┬────────┬─────────┐
         v       v        v        v        v         v
-    markdown   adr <── init ──> verify    eval      host
-        │       │        │        │  │      │  │       │
-        │       │        │        │  └─> slots <┘      │
-        └───────┴────────┴────────┴─────┬─┴──────────┘
+    markdown   adr <── init ──> verify    eval   host   slots   (slots: optional, only cli wires it)
+        │       │        │        │         │      │      │
+        └───────┴────────┴────────┴────┬────┴──────┴──────┘
                                         v
                                      kernel  (types only)
 ```
@@ -26,15 +25,15 @@ npm workspaces, `packages/<name>/`. A workspace package is the unit of dependenc
 |---|---|---|
 | `kernel` | Types only: Command contract, port interfaces, branded primitives. Changes only when a contract changes. | none |
 | `host` | Node/Bun adapters that implement every kernel port. The only package that imports a Node builtin (except `node:path`). Also exports `memoryPorts()` for tests. | none |
-| `slots` | Machine-wide CPU and exclusive-resource leases shared by every `hancrafted` process on the machine, across repos and worktrees. | none |
+| `slots` | Machine-wide CPU and exclusive-resource leases shared by every `hancrafted` process on the machine, across repos and worktrees. **Optional:** implements kernel's `SlotPool`; only `cli` imports it; switched off by one flag and removable by deleting the package (§2, Slot pool isolation). | none |
 | `markdown` | `markdown check|query|audit|assess`: governs a markdown corpus against its config. | marked, yaml |
-| `adr` | The ADR pack catalog (embedded from root `.archgate/`), `adr check` (drives the archgate binary), `adr packs list|sync`. | none |
+| `adr` | The ADR pack product (`packages/adr/packs/`, versioned with the binary, embedded), `adr check` (drives the archgate binary), `adr sync [--check]`, `adr packs list`. | none |
 | `init` | Plans and applies the harness into a target project (`Action[]` → executor). | @clack/prompts |
 | `verify` | Gate plans (lanes, change kind, preflight, budget) and mutation, executed under slot leases. | none |
 | `eval` | promptfoo eval harness: `eval <skill>`, plus the hidden `eval provider|judge` that the provider shim calls. | @opentelemetry/* |
 | `cli` | argv[0] dispatch, the COMMANDS table, the two entry files (`main.ts` for bun, `dev.ts` for node). | all of the above |
 
-**Where the CPU scheduler lives.** `packages/slots`. Pool accounting is pure (`slots/src/pool/*.pure.ts`). The lease store is an impure shell over the kernel `Fs`/`Proc`/`Clock` ports, holding one file per lease under `<stateDirectory>/slots/` (`~/Library/Caches/hancrafted/slots`). It is machine-global by path, so worktrees and repos share it with no daemon. verify (step CPU) and eval (agent concurrency plus `port:4318` exclusivity) consume it. It replaces init's per-repo `test.lock` and the eval README's "one run holds 4318" convention.
+**Where the CPU scheduler lives.** `packages/slots`. Pool accounting is pure (`slots/src/pool/*.pure.ts`). The lease store is an impure shell over the kernel `Fs`/`Proc`/`Clock` ports, holding one file per lease under `<stateDirectory>/slots/` (`~/Library/Caches/hancrafted/slots`). It is machine-global by path, so worktrees and repos share it with no daemon. verify (step CPU) and eval (agent concurrency plus `port:4318` exclusivity) consume it **only through kernel's `SlotPool` interface**, never by importing `slots`. It replaces init's per-repo `test.lock` and the eval README's "one run holds 4318" convention.
 
 Allowed edges (the exhaustive list, everything else is red):
 
@@ -43,8 +42,8 @@ host    -> kernel
 slots   -> kernel
 markdown-> kernel
 adr     -> kernel
-verify  -> kernel, slots
-eval    -> kernel, slots
+verify  -> kernel
+eval    -> kernel
 init    -> kernel, adr/contract, verify/contract   # an installer depends on what it installs; types + constants only
 cli     -> kernel, host, slots, markdown, adr, init, verify, eval
 tests   -> own package + host (memoryPorts via "@hancrafted/host/testing")
@@ -134,7 +133,7 @@ Composition root (`packages/cli`). The two entries differ only in the `assets` a
 ```ts
 // cli/src/compose.ts — the only file that names every domain factory and narrows the ports for each
 export function compose(ports: Ports): readonly Command[] {
-  const slots = slotPool(ports, capacityFor(ports.machine));
+  const slots = slotsEnabled(ports.machine) ? slotPool(ports, capacityFor(ports.machine)) : unboundedPool(ports.machine);
   return [
     createMarkdownCommand(pick(ports, 'fs', 'clock', 'machine')),
     createInitCommand(pick(ports, 'fs', 'proc', 'machine', 'assets', 'clock')),
@@ -161,7 +160,7 @@ Domain package layout, shown for verify. The other domains follow the same shape
 ```
 packages/verify/
   package.json            { "name": "@hancrafted/verify", "exports": { ".": "./src/index.ts", "./contract": "./src/contract.ts" } }
-  tsconfig.json           composite, references: kernel, slots
+  tsconfig.json           composite, references: kernel
   src/index.ts            export function createVerifyCommand(ports: VerifyPorts): Command   (entry, no classifier)
   src/contract.ts         plan names + harness.config.json schema types (read by init; types and constants only)
   src/plan/               plans.pure.ts  change-kind.pure.ts  preflight.pure.ts  plan.types.ts  *.test.ts
@@ -179,7 +178,7 @@ type SchedulePorts = Pick<Ports, 'proc' | 'clock' | 'machine'>;
 export function runPlan(plan: Plan, pool: SlotPool, ports: SchedulePorts, io: Io): Promise<boolean>;
 export function execStep(step: Step, lease: Lease, ports: SchedulePorts): Promise<StepRun>;  // no Lease, no exec
 
-// slots/src/index.ts
+// kernel/src/slots.types.ts — the interface (two consumers: verify, eval). slots/src/index.ts implements it.
 export type SlotRequest =
   | { kind: 'cpu'; minimum: number; maximum: number }           // vitest: {2, cores-1}; oxlint/tsgo: {1, 4}
   | { kind: 'exclusive'; resource: `port:${number}` | `tool:${string}` };
@@ -189,6 +188,7 @@ export interface SlotPool {
   acquire(request: SlotRequest, owner: LeaseOwner, signal?: AbortSignal): Promise<Lease>;
   snapshot(): PoolSnapshot;                                     // `hancrafted verify --status`: who holds what, who waits
 }
+// slots/src/index.ts — the only export of the optional package
 export function slotPool(ports: Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine'>, capacity: number): SlotPool;
 // slots/src/pool/grant.pure.ts
 export function decide(snapshot: PoolSnapshot, ticket: Ticket, capacity: number): Grant | 'wait';
@@ -203,7 +203,14 @@ Pool semantics.
 - **Grant** is `min(maximum, free slots, floor(cores × idle))`, so load from processes outside hancrafted still counts. A grant below `minimum` means **wait**, never a smaller lease. `timeoutScale` keeps today's `load.ts` maths (`max(1/idle/1.5, 1)`, capped).
 - **Admission** is a short exclusive-mkdir mutex around each read-decide-write. The mutex carries owner pid and time; a waiter breaks it when the owner pid is dead or it is older than 10 s (the decision itself takes milliseconds).
 - **Tickets** are one file per waiter, FIFO by creation time. A ticket whose pid is dead is deleted by whoever next holds the mutex, so a crashed waiter never blocks the queue.
-- **Nesting.** Each child gets `HANCRAFTED_LEASE=<id>:<cpu>`. A process that has this variable never touches the pool: its `acquire` returns `min(request.maximum, parent cpu)` at once. Siblings under one parent may together exceed the parent's grant; that over-subscription is bounded by the parent's own step concurrency and is measured in U2, not assumed away. vitest receives `--maxWorkers=<lease.cpu>`. Tools with a thread flag get it. A tool without one is counted at its `maximum`.
+- **Nesting.** Each child gets `HANCRAFTED_LEASE=<id>:<cpu>`. A process that has this variable never touches the pool: its `acquire` returns `min(request.maximum, parent cpu)` at once. Siblings under one parent may together exceed the parent's grant; that over-subscription is bounded by the parent's own step concurrency and is measured in U2, not assumed away.
+
+**Slot pool isolation** (operator decision after the U-1 spike was stopped; see `slot-premise-spike.md`).
+- **One seam.** `SlotRequest`, `Lease`, `LeaseOwner`, `SlotPool` live in `kernel/src/slots.types.ts`. verify and eval depend on that interface only. `@hancrafted/slots` is imported by `cli/src/compose.ts` and nothing else (rule 21).
+- **Off switch.** `slotsEnabled` reads `HANCRAFTED_SLOTS=on|off` (env wins) and then `harness.config.json` `slots`. Off, `compose` wires `unboundedPool`: about 10 lines in `cli`, granting every request its `maximum` at once with `timeoutScale` from today's `load.ts` idle maths. That is today's behaviour minus the per-repo test lock. `CI=1` implies off. Default: **on**.
+- **Types stay honest.** `execStep` still needs a `Lease`, so the type-level guarantee holds either way. Only who grants it changes.
+- **Removal.** Delete `packages/slots`, its zone, ARCH-005 and one line in `compose`; nothing else references it. Rule 22 keeps both paths proven equivalent until then.
+- **Measurement hook.** The on/off flag makes the pending U2 comparison (K concurrent verifies, pool on vs off) a one-variable experiment. vitest receives `--maxWorkers=<lease.cpu>`. Tools with a thread flag get it. A tool without one is counted at its `maximum`.
 
 How each command plugs in:
 
@@ -218,7 +225,7 @@ How each command plugs in:
 ## 3. DIP, cohesion and SOLID, concretely
 
 - **DIP.** Domains import only `kernel` interfaces. `host` implements them. `cli` is the one place that names both. The 22 builtin-importing files in init and 12 in eval become port calls.
-- **SRP / cohesion.** Each package changes for one reason (table above). mutation stays inside verify because it shares lanes, config and change kind with the other gates. slots is separate because two packages consume it (verify, eval). The pack catalog sits in `adr`, apart from `init`, because three readers use it: init (install), `adr packs sync` (upgrade) and this repo (dogfood).
+- **SRP / cohesion.** Each package changes for one reason (table above). mutation stays inside verify because it shares lanes, config and change kind with the other gates. slots is separate because two packages consume it (verify, eval), and because it is the one component kept optional until measured. The pack catalog sits in `adr`, apart from `init`, because three readers use it: init (install), `adr packs sync` (upgrade) and this repo (dogfood).
 - **OCP.** A new command is a new package plus one line in `COMMANDS`. A new integration is a folder plus a registry line (already true in init). A new gate step is `extraVerifySteps` in config, with no code change.
 - **LSP.** `nodePorts` and `memoryPorts` run one shared contract suite (`host/src/ports.contract.test.ts`, parameterised over both). Domain tests on `memoryPorts` are only worth something because that suite passes.
 - **ISP.** Each shell takes `Pick<Ports, ...>`, never the full record. `Fs` is narrow, synchronous and never throws, which is markdown's `node-host` discipline adopted for the whole repo.
@@ -249,24 +256,28 @@ Abstractions I deliberately did not add:
 | 9 | Host adapters match kernel ports | `export const nodePorts = {...} satisfies Ports` (tsgo) + the shared contract suite run on node and memory | rename `Fs.read` to `Fs.readText` in host only |
 | 10 | Spawns carry an explicit environment | `environment` required and branded in `ProcessRequest` (tsgo) | `ports.proc.run({ command: 'git', args, cwd, output: 'capture' })` |
 | 11 | No CPU-heavy step outside a lease | `execStep(step, lease, ...)` signature (tsgo) + slow test: K=6 concurrent `verify unit` in 3 temp repos, sampled peak `Σ lease.cpu ≤ capacity` | change `decide` to `<= capacity + 1` → slow test red |
-| 12 | Assets only through the generated manifest. No `import.meta.url` / self-relative reads | archgate `ARCH-004` rule (grep `import.meta.url|import.meta.dirname` outside `packages/host`) + `scripts/gen-embedded.ts --check` in `verify static` | add `.archgate/adrs/HCODE-007-x.md` without regenerating → `--check` red |
+| 12 | Assets only through the generated manifest. No `import.meta.url` / self-relative reads | archgate `ARCH-004` rule (grep `import.meta.url|import.meta.dirname` outside `packages/host`) + `scripts/gen-embedded.ts --check` in `verify static` | add `packages/adr/packs/HCODE-007-x.md` without regenerating → `--check` red |
 | 13 | Binary behaves like source | `verify build`: `bun build --compile` then `scripts/parity-markdown.ts` (12/12) + `dist/hancrafted init --yes` render-report diff + `dist/hancrafted adr check` | point parity at `/usr/bin/true` → 12 differ |
 | 14 | Size/complexity caps (7 / 30 lines / 3 params / depth 3 / 250 lines) | root `.oxlintrc.json` | a 31-line function in `eval/src/report/report.pure.ts` |
 | 15 | Unused exports/files/deps across workspaces | knip `workspaces` map + fallow `unused-files: error` | `export function unusedHelper() {}` in `adr/src/catalog/pack.pure.ts` |
-| 16 | eval core imports no adapter. kit imports only kit | fallow zones `eval/core → core, kit`, `eval/adapters → core, kit`, `eval/kit → kit` (replaces depcruise rules) | `import { claudeAgent } from '../adapters/claude.impure.ts';` in `eval/src/core/run.impure.ts` |
+| 16 | eval's `*.pure.ts` do no I/O (the one eval depcruise rule that survives the audit; the core/adapter zones go with the `Agent` port) | covered by rule 1 (builtins only in host) + rule 8 (purity) | `import { readFileSync } from 'node:fs';` in `eval/src/report/report.pure.ts` |
 | 17 | Every command is registered and every registered name has a package | `COMMANDS ... satisfies readonly Command[]` + `CommandName` union + test asserting `COMMANDS.map(name)` equals the union | add `'doctor'` to `CommandName` only |
 | 18 | ADR shape, symlinks, suppressions, comments, naming, test shape | existing archgate `.rules.ts` (HADR/HCODE/HTEST) at root | `// oxlint-disable-next-line` anywhere in `packages/**` |
 
 | 19 | Every source file is in a zone | fallow `coverage.requireAllFiles` | add `packages/verify/src/util.ts` matching no zone glob |
 | 20 | The binary reads no asset from the source tree | `scripts/binary-smoke.ts` in `verify build`: compile, copy the binary into an empty temp dir, run `init --yes` and `adr packs list` there | delete one entry from the generated asset table |
 
+| 21 | Only `cli` imports `@hancrafted/slots` | fallow zones: `slots` is in no zone's `allow` list except `cli`'s | `import { slotPool } from '@hancrafted/slots';` in `packages/verify/src/schedule/run-plan.impure.ts` |
+| 22 | verify and eval behave the same with the pool off | vitest: one plan run under `unboundedPool` and under a real `slotPool` with capacity ≥ demand, identical step results | make `unboundedPool` grant `minimum` instead of `maximum` |
+| 23 | Synced ADR copies equal the pack | `hancrafted adr sync --check` in `verify static` | hand-edit one line of `.archgate/adrs/HCODE-003-comments.md` |
+
 Each planted line goes in a throwaway commit during U1 and must turn its check red before the rule counts as enforced (the parity check proved this pattern in U0).
 
-## 5. Root `.archgate` ADR set (47 → 33)
+## 5. ADR set (47 → 30: 22 synced pack ADRs + 8 repo-only): packs are a product, this repo syncs them
 
-Source of truth: root `.archgate/adrs/`. `.archgate/packs.json` (today `harness-bundle.json`) names the H* pack members that `init` and `adr packs sync` install. `packages/init/assets/core-bundle/` and the three package `.archgate/` folders are deleted. Domains in `config.json`: HADR, HCODE, HDEP, HMOD, HTEST (shipped), ARCH, MD, EVAL (repo-only).
+Direction **reversed in U-1** (subtraction audit). Source of truth for shipped ADRs: `packages/adr/packs/` (the ADR `.md` + `.rules.ts` files and `packs.json`, today `harness-bundle.json`), versioned with the binary and embedded in it. This repo installs them with `hancrafted adr sync` exactly as any target does; the synced copies under root `.archgate/adrs/` are committed and `adr sync --check` (rule 23) fails any hand edit. Repo-only ADRs live only in root `.archgate/adrs/` and are never packed. Deleted: `packages/init/scripts/capture.ts`, `scripts/self-apply.ts`, `packages/init/assets/core-bundle/`, the CI bundle-freshness job, and the three package `.archgate/` folders. Domains in `config.json`: HADR, HCODE, HDEP, HMOD, HTEST (synced; HCODE-006 is the one repo-only HCODE), ARCH, MD (repo-only).
 
-Shipped pack (23, dogfooded here and installed into targets):
+Shipped pack (22; synced here and installed into targets; HCODE-006 is repo-only per decision A). Rule-mechanism candidates from the audit, decided when `adr` is built: HADR-002's frontmatter checks duplicate markdown-harness's archgate-adr rule; HMOD-004's purity checks move to fallow `calls.forbidden`; HMOD-001 overlaps fallow `requireAllFiles`.
 
 | id | title | fate | absorbs |
 |---|---|---|---|
@@ -280,7 +291,6 @@ Shipped pack (23, dogfooded here and installed into targets):
 | HCODE-003 | Comments | keep | eval GEN-006 |
 | HCODE-004 | Pointer markers | rewrite: register `debt:` marker | |
 | HCODE-005 | Naming | keep | eval GEN-007 |
-| HCODE-006 | Escalated tech debt | new in pack | eval GEN-004, rewritten so `debt:` points to an in-repo record, not an external URL (HCODE-004 forbids URLs) |
 | HDEP-001 | Dependency admission bar | keep | md ARCH-001, eval ARCH-001 (review half) |
 | HDEP-002 | Version ranges | keep | md/eval ARCH-001 (mechanical half) |
 | HDEP-003 | Dependency graph base | keep | |
@@ -294,7 +304,7 @@ Shipped pack (23, dogfooded here and installed into targets):
 | HTEST-002 | Test shape | keep | md/eval ARCH-003 (three blocks, AAA) |
 | HTEST-003 | Test lanes | rewrite: lanes run under slot leases. The 3 s budget is measured inside a lease | |
 
-Repo-only (10):
+Repo-only (8):
 
 | id | title | scope (`files:`) | from |
 |---|---|---|---|
@@ -304,17 +314,15 @@ Repo-only (10):
 | ARCH-004 | Embedded assets through the generated manifest | `packages/**`, `scripts/gen-embedded.ts` | new |
 | ARCH-005 | The machine-wide slot pool | `packages/slots/**`, `packages/verify/**`, `packages/eval/**` | new (replaces test.lock) |
 | ARCH-006 | Dogfood: hooks and CI run hancrafted | `.husky/**`, `.github/**`, `package.json` | new |
-| MD-001 | Conformance corpus and specification | `packages/markdown/fixtures/conformance/**` | md ARCH-002 + ARCH-010 |
-| MD-002 | Markdown Modules and module-free contracts | `packages/markdown/src/**` | md ARCH-008 (Module half) + ARCH-012 |
-| MD-003 | Conformance runners and contract proofs | `packages/markdown/src/conformance/**` | md ARCH-009 + ARCH-011 |
-| EVAL-001 | Eval core, adapters and the materialized kit | `packages/eval/src/**` | eval depcruise rules + skills decision record 0003 |
+| MD-001 | Conformance fixtures and the data-driven runner (~40 lines) | `packages/markdown/fixtures/**`, `packages/markdown/src/**/conformance*.test.ts` | md ARCH-002, 009, 010, 011 |
+| HCODE-006 | Escalated tech debt (repo-only, decision A) | `**` | eval GEN-004, rewritten so `debt:` points to an in-repo record, not an external URL (HCODE-004 forbids URLs) |
 
 Fate of all 47:
-- **markdown (15).** ARCH-001→HDEP-001/002. ARCH-002→MD-001. ARCH-003→HTEST-001/002 ("two import homes" dropped, HMOD-002 covers it). ARCH-004→HMOD-001/002. ARCH-005→HMOD-003. ARCH-006→HMOD-004. ARCH-007→HMOD-005. ARCH-008→HMOD-006 + MD-002. ARCH-009→MD-003. ARCH-010→MD-001. ARCH-011→MD-003. ARCH-012→MD-002. GEN-001→HADR-001..004. GEN-002→HADR-005. GEN-003→HCODE-002 (the "what belongs" clause is dropped because fallow `unused-files` and knip hold it mechanically).
+- **markdown (15).** ARCH-001→HDEP-001/002. ARCH-002→MD-001. ARCH-003→HTEST-001/002 ("two import homes" dropped, HMOD-002 covers it). ARCH-004→HMOD-001/002. ARCH-005→HMOD-003. ARCH-006→HMOD-004. ARCH-007→HMOD-005. ARCH-008→HMOD-006 + fallow zones (Modules never import each other). ARCH-009→MD-001. ARCH-010→MD-001. ARCH-011→MD-001. ARCH-012→fallow zones (contract packages import no Module). GEN-001→HADR-001..004. GEN-002→HADR-005. GEN-003→HCODE-002 (the "what belongs" clause is dropped because fallow `unused-files` and knip hold it mechanically).
 - **eval (10).** ARCH-001→HDEP-001/002. ARCH-003→HTEST-001/002 (browser-grader clause dropped, it is skill content). GEN-001→HADR-001..004. GEN-002→HADR-005. GEN-004→HCODE-006. GEN-006→HCODE-003. GEN-007→HCODE-005. SKL-001, SKL-002 and SKL-003 are dropped here and move to hancrafted/skills, the repo that owns skill content.
 - **init (22).** All kept as the pack. HCODE-004, HMOD-001, HMOD-002, HMOD-004, HMOD-006 and HTEST-003 are rewritten as listed.
 
-Package-scoped by glob: MD-001..003 (markdown), EVAL-001 (eval), ARCH-005 (slots, verify, eval). HMOD-* are repo-wide by glob but narrowed by `harness.config.json` `sourceGlobs: ["packages/*/src/**/*.ts", "scripts/**/*.ts"]`. Temporary bounded exemption: `jsdocGlobs: ["packages/markdown/src/**"]`. HCODE-003 would otherwise flag 6.2k comment lines. The exemption is tracked by an HCODE-006 `debt:` record and burned down after parity, not during migration.
+Package-scoped by glob: MD-001 (markdown), ARCH-005 (slots, verify, eval). HMOD-* are repo-wide by glob but narrowed by `harness.config.json` `sourceGlobs: ["packages/*/src/**/*.ts", "scripts/**/*.ts"]`. No comment exemption: markdown's 6.2k comment lines go through a codemod in U1 (decision B, resolved by the audit). EVAL-001 is gone with the `Agent` port it governed.
 
 ## 6. Root tooling layout
 
@@ -329,9 +337,9 @@ tsconfig.json           solution file: references every packages/*/tsconfig.json
 .fallowrc.json          GENERATED from harness.config.json zoneGlobs (init's fallow template), drift-checked
 knip.json               workspaces map, entry = packages/*/src/index.ts + cli/src/{main,dev}.ts
 vitest.config.ts        test.projects = packages/*; vitest.slow.config.ts, vitest.build.config.ts, vitest.mutation.config.ts
-harness.config.json     baseBranch, sourceGlobs, packageGlob, zoneGlobs (with gate), jsdocGlobs, extraVerifySteps, mutation
+harness.config.json     baseBranch, sourceGlobs, packageGlob, zoneGlobs (with gate), extraVerifySteps, mutation, slots (on|off)
 markdown-harness.config.yaml   docs corpus (dogfooded by `hancrafted markdown check`)
-.archgate/              config.json, packs.json, rules.d.ts, adrs/ (33)
+.archgate/              config.json, rules.d.ts, adrs/ (synced pack copies + repo-only ADRs; packs.json lives in packages/adr/packs)
 .claude/rules/          symlinks (HADR-005)
 .husky/                 pre-commit: node packages/cli/src/dev.ts verify commit;  pre-push: ... verify push
 .github/workflows/      ci.yml (build binary, then dist/hancrafted verify verify + verify build), nightly.yml, release.yml, security.yml
@@ -346,11 +354,11 @@ Deleted per package: `.archgate/ .husky/ .github/ .claude/ eslint.config.mjs .de
 
 Survival percentages are estimates from reading the code. Line counts are measured.
 
-- **markdown (12.3k src lines). About 95% of files survive as-is in U1** (it keeps its gate and `src/packages/` paths; the cross-judge corrected the original 90% claim, which also flattened paths). Every `*.pure.ts`/`*.types.ts` under frontmatter, body-structure, response-contract, config-contract and conformance moves unchanged. Reshaped in U1: a `src/index.ts` exporting `createMarkdownCommand`, the `--body/--frontmatter` mapping in `parse-argv.pure.ts`, `cli/cli.ts` deleted (entry moves to `packages/cli`), conformance's `runHostEntry` stops spawning `process.execPath`. Later and optional: delete `node-host.impure.ts`, move the ~6 impure read/tree files onto `Pick<Ports,'fs'|'clock'|'machine'>`, flatten `src/packages/<m>` to `src/<m>`, collapse path wrappers to `node:path`. Unknown and measured first in U1: the count of oxlint cap violations (30 lines, complexity 7). markdown was linted by eslint with different caps.
-- **init (4.7k src lines). About 60% survives.** The 15 `integrations/*` plan builders, `plan.ts`, the `Action` union, `preset`, `json-merge`, `managed-block` and the manifest/retire logic move unchanged. Reshaped: `apply.ts` runs over `fs`/`proc`. `exec.ts`, `git.ts` and `git-env.ts` are deleted (host `Proc` + `baseEnvironment`). `bundle.ts` and `skills-lock.ts` move to the `assets` port, and the bundle reader moves to `adr`. `cli.ts` is split into `src/index.ts` (argv) and `src/prompt/ask.impure.ts` (clack). `verify/` and `mutation/` move to `packages/verify`. There, plans, change-kind, budget, preflight and config survive. The scheduler survives with `Hold` replaced by leases. `lock.ts`/`test-lock.ts` are rewritten as `slots` (N weighted slots, FIFO tickets, stale reclaim kept). `exec-step`, `git-facts` and `checkout-facts` are re-shelled on ports. `load.ts` keeps idle sampling only for `testTimeout`. mutation spawns `proc.which('fallow')`, which fixes the `process.execPath` break. `assets/core-bundle/` is deleted (now sourced from root `.archgate/`).
-- **eval (1.4k harness lines of a ~2.9k-file import). About 60% of the harness survives. About 90% of the imported tree is deleted.** Survive as-is: `report`, `spans`, `cli-args`, `judge-args`, `agent-choice`, `replay`, `export-args`, `loopback`, `claude-stream` and `metadata`/`guards`/`proof` (the last three become `src/kit/`). Reshaped: `promptfoo/cli.ts` becomes a ports shell, and `provider.ts`/`judge-provider.ts` become `eval provider|judge` behind the embedded `.mjs` shim. `process.ts` group-kill moves into host `Proc`. `workspace.ts` (git archive), `trace-store` and phoenix `export` are re-shelled on ports. `kit/` is materialized into `<repo>/evals/.hancrafted/kit/` on each run, so skill graders' imports resolve. `tools/verify` is replaced by `hancrafted verify`. `tools/lint/unit-suffixes` is covered by HCODE-005. `tools/references` and `tools/test-budget` stay in skills.
+- **markdown (12.3k src lines). About 95% of files survive as-is in U1** (it keeps its gate and `src/packages/` paths; the cross-judge corrected the original 90% claim, which also flattened paths). Every `*.pure.ts`/`*.types.ts` under frontmatter, body-structure, response-contract, config-contract and conformance moves unchanged. Reshaped in U1: a `src/index.ts` exporting `createMarkdownCommand`, the `--body/--frontmatter` mapping in `parse-argv.pure.ts`, `cli/cli.ts` deleted (entry moves to `packages/cli`), conformance's `runHostEntry` stops spawning `process.execPath`. Later and optional: delete `node-host.impure.ts`, move the ~6 impure read/tree files onto `Pick<Ports,'fs'|'clock'|'machine'>`, flatten `src/packages/<m>` to `src/<m>`, collapse path wrappers to `node:path`. Unknown and measured first in U1: the count of oxlint cap violations (30 lines, complexity 7). markdown was linted by eslint with different caps. **Cut in U1 (audit):** the conformance runner code shrinks to one data-driven vitest file (~150 lines; fixtures kept); `runHostEntry`/`run-entry.ts`, `cli/assessment.ts`, `node-support.pure.ts` and ~11 one-line re-export files go; a comment codemod strips name-restating JSDoc and depcruise-citing headers, and the invariants in the rest move into tests or types; `docs/research`, three `docs/agents` files and 6 of 12 design records go to git history; skill scripts: `assess-hook.mjs` becomes `hancrafted markdown assess --hook`, the other three are cut, skill text moves to hancrafted/skills.
+- **init (4.7k src lines). About 60% survives.** The 15 `integrations/*` plan builders, `plan.ts`, the `Action` union, `preset`, `json-merge`, `managed-block` and the manifest/retire logic move unchanged. Reshaped: `apply.ts` runs over `fs`/`proc`. `exec.ts`, `git.ts` and `git-env.ts` are deleted (host `Proc` + `baseEnvironment`). `bundle.ts` and `skills-lock.ts` move to the `assets` port, and the bundle reader moves to `adr`. `cli.ts` is split into `src/index.ts` (argv) and `src/prompt/ask.impure.ts` (clack). `verify/` and `mutation/` move to `packages/verify`. There, plans, change-kind, budget, preflight and config survive. The scheduler survives with `Hold` replaced by leases. `lock.ts`/`test-lock.ts` are rewritten as `slots` (N weighted slots, FIFO tickets, stale reclaim kept). `exec-step`, `git-facts` and `checkout-facts` are re-shelled on ports. `load.ts` keeps idle sampling only for `testTimeout`. mutation spawns `proc.which('fallow')`, which fixes the `process.execPath` break. `assets/core-bundle/`, `scripts/capture.ts` and `scripts/self-apply.ts` are deleted (packs move to `packages/adr/packs`). **Cut (audit):** the npm self-install of the harness package (a binary version pin in `harness.config.json` replaces it); apply-time skill scripts (`drive setup`, `setup-husky`) become planned `Action`s so `render` reports them; The per-repo `test.lock` is deleted; with slots off, verify runs unbounded as described in §2.
+- **eval (1.4k harness lines of a ~2.9k-file import). About 60% of the harness survives. About 90% of the imported tree is deleted.** Survive as-is: `report`, `spans`, `cli-args`, `judge-args`, `agent-choice`, `replay`, `export-args`, `loopback`, `claude-stream`, `metadata`, `guards`. **Cut (audit):** `TraceStore`/`file-trace-store`/`traces.json` (Phoenix export reads `promptfoo.json` via `spansFromOutput`), the `Agent` port and `fake` adapter (`EVALS_CLAUDE_BIN` + `fake-cli.sh` fixture), all of `tools/`. `proof.pure.ts` and `last-line-contains` move to hancrafted/skills. Graders get one types-only kit file (`GraderContext`, `RunMetadata`, `ToolCall`). Reshaped: `promptfoo/cli.ts` becomes a ports shell, and `provider.ts`/`judge-provider.ts` become `eval provider|judge` behind the embedded `.mjs` shim. `process.ts` group-kill moves into host `Proc`. `workspace.ts` (git archive) and phoenix `export` are re-shelled on ports. No per-run kit materialization: the types-only kit needs none (unverified that promptfoo's loader drops `import type`; spike before eval). `evals:view` becomes `hancrafted eval view` (parity gap found by the audit). The to-review runner stays in hancrafted/skills.
 
-Order (fits the existing U1..U7): U1 root toolchain + kernel/host + markdown onto ports (parity 12/12 stays green). U2 slots + verify. U3 adr + init (render-report parity). U4 eval. U5 dogfood hooks/CI. Each unit ends in its planted-red checks from §4.
+Order (fits the existing U1..U7): U1 root toolchain + kernel/host + markdown (own gate, audit cuts, comment codemod; parity 12/12 stays green). U2 verify with `unboundedPool`, then slots behind the flag, then the pool-on/off measurement. U3 adr + init (render-report parity). U4 eval. U5 dogfood hooks/CI. Each unit ends in its planted-red checks from §4.
 
 ## 8. Arena synthesis and open items
 
@@ -375,5 +383,8 @@ Not verified by anyone yet. Each becomes a planted-red or spike before anything 
 5. The promptfoo `.mjs` shim calling the compiled binary, with trace context intact (spike before eval).
 
 Decisions for the operator:
-- A. Adding HCODE-006 (escalated tech debt) to the shipped pack grows what `init` installs into every target. Ship it, or keep it repo-only?
-- B. markdown's 6.2k comment lines vs HCODE-003: a bounded `jsdocGlobs` exemption tracked as debt, or rewrite the comments during the port?
+- A. **Decided (operator): HCODE-006 stays repo-only**, not in the shipped pack.
+- ~~B. markdown's comment lines~~: resolved by the audit, codemod in U1, no exemption.
+- C. **Decided (operator): release targets are macOS (darwin-arm64) and Windows (windows-x64) first.** Consequences: the Windows branches stay (the audit's Windows cut is reversed); `Proc`, `Fs` and `Machine.stateDirectory` need Windows behaviour (`%LOCALAPPDATA%\hancrafted`, `.cmd` shims, process-group kill); `slots`' mkdir mutex and pid liveness need a Windows check. Still open: the CI `init` generates runs on `ubuntu-latest`, which has no binary under this decision; move generated CI to macOS/Windows runners or ship linux-x64 later (decide in U3).
+
+U-1 revisions (2026-12-12): ADR direction reversed (packs in `packages/adr/packs`, repo syncs like a target); `slots` kept as designed but isolated behind kernel's `SlotPool`, an on/off flag and a one-line removal; audit cuts folded into §5 and §7 (`subtraction-audit.md`). The slot premise spike was stopped by the operator after one round (`slot-premise-spike.md`); its pool-on/off comparison moves to U2. Accepted by: operator (slots isolation, in chat); ADR reversal and cuts pending the operator's review of this diff.

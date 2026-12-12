@@ -18,7 +18,9 @@ On a clean darwin-arm64 machine with only the `hancrafted` binary + git + node:
 5. This repo's hooks/CI call the binary it builds (dogfood).
 
 ## Units (Phase C), each ends in its gate
+- [x] U-1 subtraction audit (init, markdown, eval) + slot premise spike (measured) → docs/architecture/subtraction-audit.md, sketch revised, diff shown to operator before U1
 - [x] U0 history import + `hancrafted markdown` binary — gate: parity 12/12, planted red (c343e8b)
+- NEXT (after operator compaction): U1. Resume from docs/architecture/sketch.md (accepted incl. U-1 revisions), subtraction-audit.md, .audit/hancrafted-monorepo.tsv. Open: generated target CI runner (U3); pool on/off measurement + 6 flaky tests (U2); unverified tool behaviours listed in sketch §8.
 - [ ] U1 root toolchain (TS7, oxlint, oxfmt, fallow zones, vitest, knip); markdown package ported off eslint/prettier/depcruise; rename to @hancrafted/markdown — gate: markdown conformance + unit tests green, parity still 12/12
 - [ ] U2 verify: merge ts-ai-harness verify + skills verify; machine-wide CPU slot pool replacing the per-repo test lock (architect + arena) — gate: K concurrent verifies across repos, sampled load ≤ budget vs baseline without pool
 - [ ] U3 init: split packages/init; assets embedded via file imports; fix process.execPath spawn of fallow — gate: `hancrafted init --yes` tree == `typescript-ai-harness --yes` render report
