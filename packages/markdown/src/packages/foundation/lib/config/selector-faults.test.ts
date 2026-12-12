@@ -1,6 +1,3 @@
-// Colocated unit test for Core's selector validation: the two literal axes, the
-// exclusions, a Module's own axis passed in, and the two shared fault shapes.
-
 import { describe, expect, it } from 'vitest';
 import {
   axisFaults,
@@ -18,7 +15,6 @@ const invalid = (location: string) => ({ code: 'CONFIG_INVALID_VALUE', location 
 const missing = (location: string) => ({ code: 'CONFIG_SELECTOR_MISSING', location });
 const unrecognised = (location: string) => ({ code: 'CONFIG_UNRECOGNISED_KEY', location });
 
-/** A stand-in Module axis: a non-empty list of non-empty strings. */
 const EXTRA = { tags: (tokens: readonly string[]) => tokens.length > 0 && tokens.every((token) => token !== '') };
 
 describe('success cases', () => {
@@ -135,9 +131,6 @@ describe('failure cases', () => {
     });
 
     it('reports a wrongly shaped axis ahead of an axisless entry, one fault at the key, whichever entry comes first', () => {
-      // Core's one order: unrecognised key, wrong shape, no axis, malformed token.
-      // body-structure-harness used to report the axisless entry here; it now meets
-      // frontmatter-harness's order.
       // ARRANGE
       const shapeThenAxisless = { excludeFiles: [{ folders: 'x' }, {}] };
       const axislessThenShape = { excludeFiles: [{}, { folders: 'x' }] };
@@ -193,8 +186,6 @@ describe('edge cases', () => {
 
     it('refuses an empty Core axis at the axis, and leaves keys outside the axes alone', () => {
       // ARRANGE
-      // An empty list names no folder and no file name, so the Rule would
-      // select nothing; leaving the key out is what means every.
       const rule = { folders: [], fileNames: [], intent: 'x', ruleId: 'r' };
       const refused = [invalid(`${AT}.folders`), invalid(`${AT}.fileNames`)];
       const expected = [refused, refused];

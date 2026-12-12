@@ -1,7 +1,3 @@
-// Colocated unit test for judging a corpus: which files must be opened, which
-// Rule wins each, and what each winner finds — depth violations first, then
-// spine violations.
-
 import { describe, expect, it } from 'vitest';
 import { parseDocument } from '../../../foundation/read-corpus.ts';
 import type { BodyStructureRule } from '../../section.ts';
@@ -29,7 +25,6 @@ const UNTYPED: BodyStructureRule = {
 
 const RULES = [REPORTS, UNTYPED];
 
-/** One corpus file, parsed the way the Core parses it. */
 const documentAt = (path: string, text: string) => ({ path, ...parseDocument(text) });
 
 describe('success cases', () => {

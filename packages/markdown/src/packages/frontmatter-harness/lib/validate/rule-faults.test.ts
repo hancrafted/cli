@@ -1,20 +1,8 @@
-// Colocated unit test for validating one rule.
-//
-// Two of this file's assertions are named on the ticket: a missing rule intent
-// points at the rule object rather than at the absent key, because there is no
-// key to point at; and a malformed selector token points at the AXIS rather
-// than at the offending index, because one bad token makes the whole axis
-// unusable and an indexed fault would ask for the same repair once per element.
-
 import { describe, expect, it } from 'vitest';
 import { ruleFaults } from './rule-faults.pure';
 
 const AT = 'frontmatter.rules[0]';
 
-/**
- * No Module-wide `assess:` block. Every case in this file is about one rule on
- * its own, so the effective prompt is whatever the rule itself wrote.
- */
 const NO_MODULE_ASSESS = undefined;
 const sound = { ruleId: 'research', intent: 'Research notes cite what they drew on', folders: ['docs/'] };
 
@@ -80,8 +68,6 @@ describe('success cases', () => {
     });
 
     it('accepts literal folder and file name tokens that glob syntax would have approximated', () => {
-      // An Operator migrating from glob syntax might have written `docs/*/` or
-      // `*.md`. The literal replacements name their targets directly.
       // ARRANGE
       const rule = {
         ...sound,
@@ -99,7 +85,6 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('ruleFaults', () => {
     it('points a missing rule intent at the rule object', () => {
-      // There is no `intent` key to point at, so the address is the rule.
       // ARRANGE
       const rule = { ruleId: 'r', folders: ['docs/'] };
       const expected = [{ code: 'CONFIG_MISSING_RULE_INTENT', location: AT }];
@@ -260,8 +245,6 @@ describe('failure cases', () => {
     });
 
     it('rejects an unknownKeys outside allowed and forbidden', () => {
-      // The evaluator branches on `forbidden` alone, so any other spelling
-      // silently reads as the permissive default.
       // ARRANGE
       const rule = { ...sound, unknownKeys: 'sometimes' };
       const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.unknownKeys` }];
@@ -306,7 +289,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('ruleFaults', () => {
     it('separates an empty intent from an absent one', () => {
-      // Written-and-blank is its own code, and points at the key that was written.
       // ARRANGE
       const rule = { ruleId: 'r', intent: '', folders: ['docs/'] };
       const expected = [{ code: 'CONFIG_EMPTY_INTENT', location: `${AT}.intent` }];
@@ -348,9 +330,6 @@ describe('edge cases', () => {
 
     it('reports a key the rule vocabulary does not define', () => {
       // ARRANGE
-      // `path` is one of them now: the old selector keys are RETIRED rather
-      // than redefined, so a config written in the old grammar is told which
-      // key stopped existing instead of being read with half its rules silent.
       const rule = { ...sound, path: ['docs/**/*.md'] };
       const expected = [{ code: 'CONFIG_UNRECOGNISED_KEY', location: `${AT}.path` }];
       // ACT
@@ -360,9 +339,6 @@ describe('edge cases', () => {
     });
 
     it('points a wrong-typed element at the key rather than at its index', () => {
-      // §3.5 fixes the location as the key as written. One bad element makes
-      // the whole set unusable, so an indexed fault would ask for the same
-      // repair once per element.
       // ARRANGE
       const rule = { ...sound, anyOf: [true, false] };
       const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.anyOf` }];
@@ -393,9 +369,6 @@ describe('edge cases', () => {
 
     it('refuses an empty axis, which would select nothing, at the axis', () => {
       // ARRANGE
-      // An empty list names no folders, so the Rule would govern no file and a
-      // green run over it would read compliance out of absence. Leaving the
-      // axis out is what means every.
       const rule = { ruleId: 'r', intent: 'i', folders: [] };
       const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.folders` }];
       // ACT

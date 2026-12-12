@@ -1,7 +1,3 @@
-// Colocated unit test for what this Module asks of a heading pattern: a
-// non-empty string that compiles in the config's dialect, and what an anchored
-// literal is.
-
 import { describe, expect, it } from 'vitest';
 import { isAnchoredLiteral, isPattern } from './pattern-dialect.pure.ts';
 

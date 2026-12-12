@@ -1,7 +1,3 @@
-// Colocated unit test for the `body-structure:` section as a whole, walked in
-// validation order: section keys, an empty rule list, duplicate ids
-// across the whole list, then each Rule in turn.
-
 import { describe, expect, it } from 'vitest';
 import { isBodyStructureConfig, sectionFaults } from './section-faults.pure.ts';
 
@@ -161,9 +157,6 @@ describe('edge cases', () => {
     });
 
     it('reports a Rule intent written with no value as empty, the code the first Module gives it', () => {
-      // `intent:` with nothing after it parses to null. That is "written and
-      // left blank", not a value of the wrong type, and the
-      // reused code keeps the meaning `frontmatter` gives it.
       // ARRANGE
       const expected = [{ code: 'CONFIG_EMPTY_INTENT', location: 'body-structure.rules[0].intent' }];
       // ACT

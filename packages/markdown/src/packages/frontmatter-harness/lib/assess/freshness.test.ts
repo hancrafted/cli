@@ -1,14 +1,8 @@
-// Colocated unit test for the freshness judgement.
-//
-// Every instant in this file is written out by hand. Nothing here reads a
-// clock, which is the property under test as much as the comparison is.
-
 import { describe, expect, it } from 'vitest';
 import { freshnessOf } from './freshness.pure';
 
 const NOW = '2026-12-01T00:00:00Z';
 
-/** A document whose freshness claim is whatever is passed in. */
 function documentClaiming(staleAfter: string): string {
   return `---\ntitle: YAML\nstale_after: ${staleAfter}\n---\n\nBody.\n`;
 }
@@ -40,9 +34,6 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('freshnessOf', () => {
     it('reports a governed file that made no claim as unassessable, never as fresh', () => {
-      // The distinction the whole state exists for: a file with no
-      // `stale_after` has said nothing, and saying nothing is not the same as
-      // saying it is current.
       // ARRANGE
       const silent = '---\ntitle: YAML\n---\n\nBody.\n';
       const expected = { state: 'unassessable' };
@@ -53,8 +44,6 @@ describe('failure cases', () => {
     });
 
     it('reports every other way a file declines to answer as unassessable', () => {
-      // No frontmatter at all, an unterminated block, a claim written empty,
-      // one that is not a string, and one that names no moment.
       // ARRANGE
       const declining = [
         'Just prose.\n',
@@ -81,8 +70,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('freshnessOf', () => {
     it('treats the boundary instant as stale, because the date names the expiry', () => {
-      // `stale_after` names the moment the claim expires rather than the last
-      // moment it holds, so equality belongs to the expiry.
       // ARRANGE
       const expected = 'stale';
       // ACT
@@ -92,9 +79,6 @@ describe('edge cases', () => {
     });
 
     it('compares instants rather than strings, so offsets cannot invert the answer', () => {
-      // `2026-12-01T01:00:00+02:00` sorts AFTER the `Z` instant alphabetically
-      // and names 23:00 the previous day, so a string comparison would call
-      // this fresh. It is stale.
       // ARRANGE
       const offsetClaim = '2026-12-01T01:00:00+02:00';
       const expected = 'stale';

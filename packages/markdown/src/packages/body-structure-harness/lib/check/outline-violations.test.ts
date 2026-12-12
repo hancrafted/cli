@@ -1,12 +1,6 @@
-// Colocated unit test for the checks judged on a body's outline and the lists
-// walked over it: depth (`maxLevel`), and closure (`undefinedHeadings: forbid`),
-// which asks every list whose stretch holds a heading whether one of its
-// entries matches it.
-
 import { describe, expect, it } from 'vitest';
 import { levelViolations, unlistedViolations } from './outline-violations.pure.ts';
 
-/** One walked list, as `unlistedViolations` takes it. */
 type WalkedSpine = Parameters<typeof unlistedViolations>[0]['spines'][number];
 
 const TITLE = { level: 1, content: 'Report' };
@@ -16,7 +10,6 @@ const MATCHES_TITLE = (heading: { level: number }) => heading.level === 1;
 const MATCHES_H2 = (heading: { level: number }) => heading.level === 2;
 const MATCHES_H3 = (heading: { level: number }) => heading.level === 3;
 
-/** One walked list over `outline` from `start` to its end, with the given matchers; the walk itself is never read here. */
 const walked = (
   outline: readonly { level: number; content: string }[],
   matchers: readonly ((heading: { level: number }) => boolean)[],

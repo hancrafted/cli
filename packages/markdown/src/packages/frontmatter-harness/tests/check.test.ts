@@ -1,9 +1,3 @@
-// Integration suite for `check`, at the grain a caller sees.
-//
-// Exercises the entry point against real files in a tmpdir, which is what makes
-// the read edge observable: the pure units above it can be handed text, but only
-// this level can show that a governed file is opened and an invisible one is not.
-
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,7 +5,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkCorpus } from '../check.ts';
 import type { FrontmatterConfig } from '../section.ts';
 
-/** Governs `docs/` alone, and deliberately nothing else, so invisibility is testable. */
 const SECTION: FrontmatterConfig = {
   rules: [
     {
@@ -31,9 +24,6 @@ beforeAll(() => {
   writeFileSync(join(root, 'docs', 'typed.md'), '---\ntype: note\n---\n\n# Fine\n');
   writeFileSync(join(root, 'docs', 'untyped.md'), '---\ntitle: No type here\n---\n');
 
-  // A DIRECTORY carrying a markdown name. Reading it throws `EISDIR` for every
-  // user, root included, so it proves invisibility without depending on file
-  // permissions the test runner may or may not have.
   mkdirSync(join(root, 'ungoverned.md'), { recursive: true });
 });
 
@@ -72,12 +62,6 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('checkCorpus', () => {
     it('refuses the whole corpus when a governed file cannot be read', () => {
-      // A governed file the report would have to be silent about makes an
-      // incomplete verdict look like a clean one, so there is no partial answer.
-      //
-      // The refusal CARRIES the path. A bare absence tells the caller only that
-      // something failed, and the caller's only channel is a sentence for a
-      // human — so the path is the whole of what makes that sentence actionable.
       // ARRANGE
       const files = ['docs/typed.md', 'docs/phantom.md'];
       const refused = join(root, 'docs', 'phantom.md');
@@ -89,9 +73,6 @@ describe('failure cases', () => {
     });
 
     it('governs nothing when this Module has no section of its own', () => {
-      // Reachable whenever another Module's key carries the config on its own:
-      // the loader rejects a config naming no Module at all, so `undefined` here
-      // never means "nothing governs" — it means "not this Module".
       // ARRANGE
       const files = ['docs/untyped.md'];
       const noSection = undefined;
@@ -108,9 +89,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('checkCorpus', () => {
     it('never opens a file no rule selects', () => {
-      // `ungoverned.md` is a directory, so reading it would throw and the whole
-      // corpus would be refused. A result coming back at all is the proof that
-      // nothing read it.
       // ARRANGE
       const files = ['docs/typed.md', 'ungoverned.md'];
       const expected = { governed: ['docs/typed.md'], files: [] };

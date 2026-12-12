@@ -1,13 +1,3 @@
-// The response contract: the shape of everything `mh` writes to stdout.
-//
-// Every export is named explicitly rather than starred. `export *` would be the
-// barrel ARCH-004 bans: a re-exported subtree grows silently, so a declaration
-// added to a types file becomes public without anyone deciding it.
-//
-// Runtime exports sit in `pure` siblings because ARCH-005 keeps a `types` file
-// free of values. The constructors and serialiser own envelope construction,
-// so callers never re-spell the wire format.
-
 export type {
   AbsentFile,
   AgentAction,
@@ -45,14 +35,6 @@ export type {
   RuleFindings,
 } from './lib/check.types.ts';
 export { isConfigError } from './lib/config-error.pure.ts';
-// `ConfigFault` and `ConfigFaultCode` are re-exported from `config-contract`
-// rather than declared here: the Module port names a validation result, which
-// names a fault, so the fault lives beside the port. They are re-exported so
-// that every consumer that already reached for them at this address still can.
-//
-// Nothing a single Module owns is exported here — no requirement shape, no
-// violation shape, no violation code. Each lives in its Module's Package, and
-// `cli` derives the concrete response from the declared Module set.
 export type { ConfigFault, ConfigFaultCode } from './lib/config-fault.types.ts';
 export type { ConfigErrorResult } from './lib/config-error.types.ts';
 export { intentsOf } from './lib/intents.pure.ts';

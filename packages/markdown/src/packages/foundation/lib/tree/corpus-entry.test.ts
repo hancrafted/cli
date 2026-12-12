@@ -1,9 +1,3 @@
-// Colocated unit test for what the walker admits, name by name.
-//
-// The refusals carry the whole safety story, so they are asserted rather than
-// assumed: `node_modules/x.md` really does match `**\/*.md` under the platform
-// matcher, which is why no rule downstream would have removed it.
-
 import { describe, expect, it } from 'vitest';
 import { actionFor, isMarkdownFile, walksInto } from './corpus-entry.pure';
 
@@ -55,8 +49,6 @@ describe('success cases', () => {
     });
 
     it('collects a symlink that resolves to a markdown file', () => {
-      // A repository that symlinks a document -- this one symlinks CLAUDE.md to
-      // AGENTS.md -- would otherwise have it silently ungoverned.
       // ARRANGE
       const collected = 'collect';
       // ACT
@@ -97,7 +89,6 @@ describe('failure cases', () => {
     });
 
     it('never descends into a symlinked directory', () => {
-      // Following one could leave the tree entirely, or revisit it.
       // ARRANGE
       const ignored = 'ignore';
       // ACT
@@ -147,9 +138,6 @@ describe('edge cases', () => {
     });
 
     it('refuses an uppercase extension, where the platform matcher would admit it', () => {
-      // The platform matcher turns case-insensitive for any segment holding a
-      // wildcard, so `*.md` matches this while the literal `index.md` does not
-      // match `INDEX.MD`. The corpus keeps one answer instead of that one.
       // ARRANGE
       const refused = false;
       // ACT

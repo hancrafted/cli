@@ -1,12 +1,9 @@
-// Parity gate: `hancrafted markdown` must answer byte-for-byte like the published `mh`
-// it replaces, on every repo that uses it. Usage: node scripts/parity-markdown.ts [binary]
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const binary = resolve(process.argv[2] ?? 'dist/hancrafted');
 const dev = join(homedir(), 'Developer');
-// The baseline is mh 0.0.7 at the imported markdown-harness commit, run from source.
 const BASELINE = join(dev, 'markdown-harness/src/packages/cli/cli.ts');
 const corpora = [
   { repo: 'markdown-harness', scope: [] },

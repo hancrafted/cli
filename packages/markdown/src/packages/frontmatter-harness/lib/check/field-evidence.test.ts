@@ -1,12 +1,3 @@
-// Colocated unit test for what a violation says about the value it found.
-//
-// Two rules, and both are about what a report must NOT carry. A container
-// contributes its size and never its contents, because frontmatter lists are
-// unbounded and violations repeat per file across a corpus. And emptiness has
-// exactly one definition here, shared by `presence: required` and by every
-// cross-field set, so `title: ''` cannot satisfy `allOf` while also failing
-// `required`.
-
 import { describe, expect, it } from 'vitest';
 import { evidenceFor, isEmptyValue } from './field-evidence.pure';
 
@@ -71,8 +62,6 @@ describe('edge cases', () => {
       ['zero', 0],
       ['false', false],
     ])('does not count %s as empty', (_label, value) => {
-      // A falsy value is a value. Reading emptiness off truthiness would tell
-      // an author to fill in a field they deliberately set.
       // ARRANGE
       const empty = false;
       // ACT

@@ -1,18 +1,7 @@
-// Integration suite for `audit`'s tallies, through the entry point.
-//
-// What this adds over the unit suite is the whole entry point: normalisation,
-// the rule list off this Module's own section, and the selector echoed back onto
-// each row. The section is built here rather than read from a file, because what
-// is under test is resolution against paths and the loader has its own suite.
-
 import { describe, expect, it } from 'vitest';
 import { auditRules } from '../audit.ts';
 import type { FrontmatterConfig } from '../section.ts';
 
-/**
- * A section shaped like a real one: narrow rules first, broad last, with one
- * rule excluding a vendored subtree and one rule that reaches nothing.
- */
 const SECTION: FrontmatterConfig = {
   rules: [
     { ruleId: 'index-files', intent: 'An index enumerates a directory', fileNames: ['index.md'] },
@@ -39,7 +28,6 @@ const CORPUS: readonly string[] = [
   'docs/research/vendor/upstream.md',
 ];
 
-/** The counts alone, so a table of them reads as a table. */
 function counts(result: {
   rules: readonly {
     rule: { ruleId: string };
@@ -61,12 +49,6 @@ function counts(result: {
 describe('success cases', () => {
   describe('auditRules', () => {
     it('tallies the corpus against the literal axes, one row per rule in config order', () => {
-      // Worked out by hand. `index-files` wins both index files. `research`
-      // wins survey.md, is shadowed once by index-files, and its own exclude
-      // removes vendor/upstream.md. `everything` wins the two files left over
-      // -- plain/notes.md, and vendor/upstream.md, which fell THROUGH
-      // research's exclude to the broader rule, which is the only use exclusion
-      // has under first-match.
       // ARRANGE
       const table = [
         { ruleId: 'index-files', won: 2, shadowed: 0, shadowedBy: [], excluded: 0 },
@@ -113,10 +95,6 @@ describe('failure cases', () => {
     });
 
     it('reports no rows when this Module has no section of its own', () => {
-      // A Module whose key was not written governs nothing, and says so as an
-      // empty table rather than as an error. Reachable whenever another Module's
-      // key carries the config on its own: the loader rejects a config naming no
-      // Module at all, so `undefined` here never means "nothing governs".
       // ARRANGE
       const noSection = undefined;
       // ACT
@@ -142,8 +120,6 @@ describe('edge cases', () => {
     });
 
     it('normalises a decorated path before resolving it', () => {
-      // A caller-written `./` must not change which rule wins, or the same
-      // corpus would tally differently depending on how it was spelled.
       // ARRANGE
       const decorated = ['./docs/index.md'];
       const wonByIndexFiles = 1;

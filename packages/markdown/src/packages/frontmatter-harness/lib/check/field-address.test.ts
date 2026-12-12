@@ -1,10 +1,3 @@
-// Colocated unit test for field addressing.
-//
-// The interesting cases are all about what a CONTAINER does to the address
-// below it. An absent list makes a per-entry constraint vacuous, while a list
-// that is really a string makes the same constraint a shape collision — and
-// those are opposite findings, one silent and one reported.
-
 import { describe, expect, it } from 'vitest';
 import { resolveAddress } from './field-address.pure';
 
@@ -31,8 +24,6 @@ describe('success cases', () => {
     });
 
     it('reaches every entry of a list, carrying the index in the address', () => {
-      // The response carries no line or column, so the concrete address is the
-      // only locator a per-entry finding has.
       // ARRANGE
       const data = { sources: [{ resource: 'docs/a.md' }, { resource: 'has a space' }] };
       const expected = {
@@ -63,8 +54,6 @@ describe('failure cases', () => {
     });
 
     it('reports an entry address over a non-list as a shape mismatch', () => {
-      // The config asked a question the data cannot answer, and a constraint
-      // that reports nothing when it meets the wrong shape is a false negative.
       // ARRANGE
       const data = { sources: 'text' };
       const expected = { kind: 'shape-mismatch' };
@@ -89,8 +78,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('field addressing', () => {
     it('makes a per-entry constraint vacuous when the list is absent', () => {
-      // A claim about every entry of no entries is true. Reporting here would
-      // quietly turn every per-entry constraint into `required`.
       // ARRANGE
       const data = { type: 'research' };
       const expected = { kind: 'vacuous' };
@@ -111,10 +98,6 @@ describe('edge cases', () => {
     });
 
     it('treats a written-and-blank container as absent rather than misshapen', () => {
-      // `generated:` with nothing under it is the author writing an empty key,
-      // not the Operator misapplying a constraint — so the address names
-      // nothing and `CONSTRAINT_SHAPE_MISMATCH`, which no markdown edit can
-      // fix, would be addressed to the wrong person.
       // ARRANGE
       const data = { generated: null };
       const expected = { kind: 'sites', sites: [{ field: 'generated.by', present: false, value: undefined }] };

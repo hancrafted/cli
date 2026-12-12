@@ -1,5 +1,3 @@
-// Integration test for the public corpus-membership vocabulary.
-
 import { describe, expect, it } from 'vitest';
 import { isCorpusPath } from '../corpus-membership.ts';
 

@@ -1,7 +1,3 @@
-// Colocated unit test for Core's selection of one Rule on two literal axes:
-// which files a Rule reaches, which Rule wins under first-match, and the
-// selector a Rule reports as written.
-
 import { describe, expect, it } from 'vitest';
 import type { RuleHead } from './rule-selection.types.ts';
 import { firstMatch, reaches, selectionFor, selectorMatches, selectorRefFor } from './rule-selection.pure.ts';
@@ -31,7 +27,6 @@ describe('success cases', () => {
     });
 
     it('reaches every path from a selector carrying neither axis', () => {
-      // A loaded config never holds one (CONFIG_SELECTOR_MISSING refuses it); the predicate stays one expression.
       // ARRANGE
       const bare = rule({ ruleId: 'bare' });
       const expected = [true, true];

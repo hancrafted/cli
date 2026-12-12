@@ -1,9 +1,3 @@
-/**
- * Decide what one invocation should emit, from what the impure shell gathered.
- *
- * Exit codes, channel split, JSON formatting and rejection payloads depend only on gathered inputs.
- */
-
 import type { ExitCode } from '@hancrafted/kernel';
 import type { ConfigFault } from '../../../response-contract/index.ts';
 import {
@@ -32,59 +26,35 @@ import type {
 } from './termination.types.ts';
 import { unreadableGovernedFile } from './unreadable-file.pure.ts';
 
-/**
- * What the process should emit and exit with.
- *
- * A private local type beside its only consumer: never leaves this file.
- */
 interface Termination {
   stdout: string;
   stderr: string;
   code: ExitCode;
 }
 
-/** Could not report at all: a usage error, or a config that cannot be trusted. */
 const CANNOT_REPORT = 2;
-/** Ran, nothing wrong. Every command but `check` exits this whenever it reported. */
 const NOTHING_WRONG = 0;
-/** The corpus is wrong. `check` alone can exit this, and exactly when `invalidFiles > 0`. */
 const CORPUS_IS_WRONG = 1;
 
-/** Could not report: one refusal on stderr, nothing on stdout, exit 2. */
 function cannotReport(stderr: string): Termination {
   return { stdout: '', stderr, code: CANNOT_REPORT };
 }
 
-/** Usage text on stderr, nothing on stdout, exit 2. */
 const USAGE_ERROR: Termination = cannotReport(USAGE);
-/** Help text on stdout, nothing on stderr, exit 0. */
 const HELP_ANSWER: Termination = { stdout: HELP, stderr: '', code: NOTHING_WRONG };
 
-/** JSON on stdout: 2-space indentation, trailing newline. */
 function emit(response: DeclaredResponse, code: ExitCode): Termination {
   return { stdout: serializeResponse(response), stderr: '', code };
 }
 
-/** Every response uses the rejection guard to keep failure exit policy central. */
 function responseTermination(response: DeclaredResponse, answeredCode: ExitCode = NOTHING_WRONG): Termination {
   return emit(response, isConfigError(response.result) ? CANNOT_REPORT : answeredCode);
 }
 
-/**
- * `--now`, exactly as given — or the clock, when it was not.
- *
- * THE RULE, not the read: empty `--now` falls back to the host clock.
- */
 export function resolvedInstant(now: string, clock: string): string {
   return now === '' ? clock : now;
 }
 
-/**
- * Decide how far this invocation gets before it names a command.
- *
- * @param argv The arguments after the executable and script.
- * @param modules Every declared Module's key and commands, in declared order.
- */
 export function route(argv: readonly string[], modules: readonly ModuleCommands[]): Route {
   const parsed = parseArgv(argv, modules);
   if (parsed.kind === 'refused') return { kind: 'argv-refused', reason: parsed.reason };
@@ -92,17 +62,10 @@ export function route(argv: readonly string[], modules: readonly ModuleCommands[
   return { kind: 'routed', invocation: parsed.invocation };
 }
 
-/** Compile-time exhaustiveness: reached only if a switch left a case unhandled. */
 function assertNever(value: never): never {
   throw new Error(`unreachable gathered kind: ${JSON.stringify(value)}`);
 }
 
-/**
- * THE CONFIG GUARD, written once. Every reporting command loads the same
- * config the same way and answers a rejection the same way; only the envelope
- * around the payload differs per command, which is what the two callbacks are
- * for.
- */
 function fromConfigOutcome<Result>(
   outcome: ConfigOutcome<Result>,
   onRejected: (faults: readonly ConfigFault<string>[]) => Termination,
@@ -126,14 +89,6 @@ function queryTermination(gathered: QueryGathered): Termination {
   );
 }
 
-/**
- * THE CORPUS GUARD, written once.
- *
- * ORDERING CONTRACT 2: Evaluated BEFORE the config is read. If corpus files
- * cannot be enumerated, the invocation refuses as a usage error before reading
- * or validating any config. Calling `whenPresent` lazily guarantees that the
- * config loader is never invoked when the corpus root is absent.
- */
 export function withCorpusGuard<TCorpus, TResult>(
   corpus: TCorpus | undefined,
   whenPresent: (corpus: TCorpus) => TResult,
@@ -142,10 +97,6 @@ export function withCorpusGuard<TCorpus, TResult>(
   return whenPresent(corpus);
 }
 
-/**
- * Map a corpus outcome to a termination: a missing root emits usage error on
- * stderr, nothing on stdout, and exits 2.
- */
 function withCorpus<T extends { readonly kind: string }>(
   outcome: { readonly kind: 'no-root' } | T,
   whenPresent: (validOutcome: T) => Termination,
@@ -156,8 +107,6 @@ function withCorpus<T extends { readonly kind: string }>(
 
 function auditTermination(gathered: AuditGathered): Termination {
   return withCorpus(gathered.outcome, (outcome) => {
-    // A Module selecting on frontmatter `type` opens files to tally them, so an
-    // audit can be refused for an unreadable file on the same terms as a check.
     if (outcome.kind === 'unreadable') {
       return cannotReport(unreadableGovernedFile(outcome.path));
     }
@@ -189,9 +138,6 @@ function checkTermination(gathered: CheckGathered): Termination {
       outcome,
       (faults) => responseTermination(checkResponse(gathered, configError(faults))),
       (result) => {
-        // THE SECOND RULE ENCODED AS A CONDITIONAL RATHER THAN AN EFFECT: whether
-        // a corpus is wrong is a fact about `invalidFiles`, and only `check`
-        // ever exits on it.
         const wrong = result.summary.invalidFiles > 0;
         return responseTermination(checkResponse(gathered, result), wrong ? CORPUS_IS_WRONG : NOTHING_WRONG);
       },
@@ -199,13 +145,6 @@ function checkTermination(gathered: CheckGathered): Termination {
   });
 }
 
-/**
- * THE VERB DISPATCH for the four reporting commands, once an argv refusal,
- *  and `--help` are already ruled out — split out of
- * `terminationFor` below so neither switch's complexity crosses the budget on
- * its own. Made exhaustive by `assertNever`, which turns an unhandled case
- * into a compiler error instead of a command that routes nowhere.
- */
 function terminationForCommand(gathered: CommandGathered): Termination {
   switch (gathered.kind) {
     case 'query':
@@ -221,13 +160,6 @@ function terminationForCommand(gathered: CommandGathered): Termination {
   }
 }
 
-/**
- * THE ONE DETERMINISTIC COMPOSER. Everything the shell gathered, in; what the
- * process should emit, out. Narrows away a refusal and `--help` itself, then
- * hands the rest to `terminationForCommand` — TypeScript narrows `gathered` to
- * exactly `CommandGathered` by `default`, so a case added to `Gathered` with
- * no branch here fails to compile at that call rather than at runtime.
- */
 export function terminationFor(gathered: Gathered): Termination {
   switch (gathered.kind) {
     case 'argv-refused':

@@ -1,18 +1,8 @@
-// Colocated unit test for the outline: a body's top-level headings, in
-// document order, each with its level and its raw content, and the blocks of
-// the section each one opens.
-//
-// The expected outlines are written by hand from CommonMark's rules of
-// what counts as a heading and the three block kinds,
-// never read back off the lexer.
-
 import { describe, expect, it } from 'vitest';
 import { sectionsOf } from './outline.pure.ts';
 
-/** The headings alone, which is what the first `describe` states. */
 const headingsOf = (body: string) => sectionsOf(body).map(({ heading }) => heading);
 
-/** The kinds of each section's blocks, in document order, headed by the heading's content. */
 const kindsOf = (body: string) => sectionsOf(body).map(({ heading, blocks }) => [heading.content, blocks]);
 
 describe('success cases', () => {
@@ -164,7 +154,6 @@ describe('success cases', () => {
     });
 
     it('reads a line that cannot interrupt a paragraph as part of it', () => {
-      // Only a list starting at 1 may interrupt a paragraph.
       // ARRANGE
       const body = '## A\n\npara\n2. a\n\n## B\n\npara\n1. a\n';
       const expected = [
@@ -192,8 +181,6 @@ describe('failure cases', () => {
     });
 
     it('reads no heading in a blockquote, a list item, or an HTML block', () => {
-      // A heading nested in a container belongs to the container, not to the
-      // document's own structure.
       // ARRANGE
       const body = '> # quoted\n\n- # listed\n\n<div>\n# inside html\n</div>\n\n<h1>element</h1>\n';
       const expected: readonly unknown[] = [];
@@ -213,9 +200,6 @@ describe('failure cases', () => {
       expect(actual).toEqual(expected);
     });
 
-    // A heading opening admits a space, a tab or the line end after the `#` run,
-    // as CommonMark does. The lexer also accepts any other whitespace there,
-    // so each of these four would otherwise read as a heading.
     it.each([
       ['a non-breaking space', ' '],
       ['a vertical tab', '\u000b'],
@@ -232,8 +216,6 @@ describe('failure cases', () => {
     });
 
     it('reads no heading from a line that continues a paragraph after a non-breaking space', () => {
-      // CommonMark reads both lines as one paragraph; the lexer had split the
-      // second off as a heading of its own.
       // ARRANGE
       const body = 'Prose.\n# Title\n';
       const expected: readonly unknown[] = [];
@@ -244,9 +226,6 @@ describe('failure cases', () => {
     });
 
     it('reads no heading from a line that lazily continues a blockquote or a list item, underline or not', () => {
-      // In CommonMark each `#` line below is the lazy continuation of the
-      // container's paragraph, and so is the underline after it. Ending the
-      // container at that line would leave a setext heading at the top level.
       // ARRANGE
       const bodies = ['> Quoted\n# Title\n===\n', '- Item\n#\u000cTitle\n===\n', '- Item\n#Title\n===\n'];
       const expected = [[], [], []];
@@ -329,9 +308,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('headings of the outline', () => {
     it('reads a # line that is not an ATX heading as setext content when an underline follows', () => {
-      // Such a line is paragraph text, and a setext
-      // underline makes paragraph text a heading whose content it is. A form
-      // feed is the fourth character; it takes the setext path the same way.
       // ARRANGE
       const body = '# Title\n===\n\n#\u000bTitle\n---\n\nPara\n#　Title\n===\n\n#\u000cTitle\n---\n';
       const expected = [

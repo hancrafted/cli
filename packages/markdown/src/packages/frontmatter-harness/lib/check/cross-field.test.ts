@@ -1,10 +1,3 @@
-// Colocated unit test for the three set constraints.
-//
-// `exactlyOneOf` is the one that earns two codes, and the pair of tests for it
-// is the reason: satisfying none and satisfying both want OPPOSITE repairs, and
-// a consumer holding one code for both would have to count the satisfied set to
-// work out which way to move.
-
 import { describe, expect, it } from 'vitest';
 import type { FrontmatterRule } from '../../section.ts';
 import { crossFieldViolations } from './cross-field.pure';
@@ -131,8 +124,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('cross-field constraints', () => {
     it('does not let a written-and-blank value satisfy a set', () => {
-      // One definition of "empty" in this tool, not two: the same emptiness
-      // `presence: required` uses and `EMPTY_REQUIRED_FIELD` reports.
       // ARRANGE
       const rule: FrontmatterRule = { ...SKILLS, folders: ['docs/workflows/'], allOf: ['title', 'description'] };
       const data = { title: 'A title', description: '' };

@@ -1,13 +1,9 @@
-// Colocated unit test for the heading Constraints of one Rule: its `maxLevel:` and
-// its `headings:` spine, in walk order.
-
 import { describe, expect, it } from 'vitest';
 import { headingsFaults, maxLevelFaults } from './spine-faults.pure.ts';
 
 const AT = 'body-structure.rules[0]';
 const ENTRY = `${AT}.headings[0]`;
 
-/** The faults one lone entry carries beside a given `maxLevel`. */
 function entryFaults(entry: Record<string, unknown>, maxLevel?: number) {
   return headingsFaults({ headings: [entry], ...(maxLevel === undefined ? {} : { maxLevel }) }, AT);
 }

@@ -1,13 +1,3 @@
-// Colocated unit test for the section's Rule list asked of a path: the `types`
-// axis composed with Core's selection, the candidates before a file is opened,
-// and the paths a check or audit must open:
-// folders and file names are decided from the path (tested in `foundation`),
-// `types` from the file's `type`.
-//
-// Every axis a Rule carries must match, an absent axis means every, an
-// exclusion is decided from the path alone, and the first Rule matching on
-// every axis wins.
-
 import { describe, expect, it } from 'vitest';
 import type { BodyStructureRule } from '../../section.ts';
 import { candidatesFor, pathsToAudit, pathsToOpen, bodySelectionFor, winnerFor } from './body-rules.pure.ts';
@@ -77,7 +67,6 @@ describe('success cases', () => {
     });
 
     it('audits every file `check` opens, typed or not, so both refuse over the same unreadable file', () => {
-      // `other/index.md` is reached by `index` alone, which writes no `types`.
       // ARRANGE
       const corpus = ['README.md', 'docs/research/a.md', 'other/index.md'];
       const expected = ['docs/research/a.md', 'other/index.md'];
@@ -206,8 +195,6 @@ describe('edge cases', () => {
     });
 
     it('audits a file a typed Rule excludes and no Rule reaches, because its type decides that count', () => {
-      // `check` never opens `docs/research/scratch.md` here; the audit must,
-      // to learn whether the exclusion counts.
       // ARRANGE
       const corpus = ['docs/research/scratch.md', 'other/scratch.md'];
       const expected = [[], ['docs/research/scratch.md']];

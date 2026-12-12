@@ -8,13 +8,10 @@ import type {
 } from '../../../response-contract/index.ts';
 import { resolvedInstant, route, terminationFor, withCorpusGuard } from './termination.pure.ts';
 
-/** A stand-in for the declared Module set, as the argv parser sees it. */
 const MODULES = [{ key: 'frontmatter', commands: ['check', 'query', 'audit', 'assess'] }] as const;
 
 const SAMPLE_FAULTS: readonly ConfigFault[] = [{ code: 'CONFIG_NOT_FOUND', location: 'markdown-harness.config.yaml' }];
 
-// `never` for the Module-owned parameter: these results carry no claim and no
-// finding, so they fit whatever the declared Module set derives.
 const EMPTY_QUERY_RESULT: QueryResult<never> = {
   governance: 'invisible',
   path: 'docs/a.md',
@@ -366,8 +363,6 @@ describe('failure cases', () => {
     });
 
     it('terminates audit with an unreadable candidate file as exit 2 with message on stderr and empty stdout', () => {
-      // A Module selecting on frontmatter `type` must open a file to tally it,
-      // so an audit can now be refused the way a check is.
       // ARRANGE
       const cannotReport = 2;
       const empty = '';
@@ -414,7 +409,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('termination', () => {
     it('answers audit no-root as usage error on stderr, refusing before config load (ordering contract 2)', () => {
-      // When root cannot be enumerated, outcome is no-root.
       // ARRANGE
       const cannotReport = 2;
       const empty = '';

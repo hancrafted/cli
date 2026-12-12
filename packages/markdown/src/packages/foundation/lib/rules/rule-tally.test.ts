@@ -1,6 +1,3 @@
-// Colocated unit test for the audit tally: one row per Rule, in config order,
-// counted by whatever selection function the Module hands in.
-
 import { describe, expect, it } from 'vitest';
 import type { RuleAudit } from '../../../response-contract/index.ts';
 import type { RuleHead, Selection } from './rule-selection.types.ts';

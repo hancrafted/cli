@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { unreadableGovernedFile } from './unreadable-file.pure.ts';
 
-/** What the OTHER exit-2 flavour puts on this channel. */
 const USAGE_LEAD = 'usage: mh';
 
-/** Every refusal this command writes to stderr names the command first. */
 const PREFIX = 'mh: ';
 
 describe('success cases', () => {
@@ -32,8 +30,6 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('unreadableGovernedFile', () => {
     it('is not the usage text, which is the whole point of it existing', () => {
-      // The two exit-2 flavours are told apart by what the channel says. A
-      // refusal that carried the synopsis would be the defect this replaces.
       // ARRANGE
       const path = 'docs/note.md';
       // ACT
@@ -47,8 +43,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('unreadableGovernedFile', () => {
     it('says why refusing beats reporting, not only that it refused', () => {
-      // A sentence naming a file and nothing else leaves the Operator to guess
-      // whether the tool gave up or found the file wrong.
       // ARRANGE
       const path = 'docs/note.md';
       const reason = 'would read as a clean one';

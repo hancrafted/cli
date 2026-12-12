@@ -1,6 +1,3 @@
-// Colocated unit test for Core's judgement of a written `intent`: blank is one
-// code, the wrong type another, and an absent key is no fault here.
-
 import { describe, expect, it } from 'vitest';
 import { intentFaults } from './intent-faults.pure.ts';
 

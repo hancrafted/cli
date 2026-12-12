@@ -1,9 +1,3 @@
-// Colocated unit test for one path's assessment composed across Modules.
-//
-// Different Modules can answer differently about the same file. Their states
-// stay in separate blocks rather than being collapsed behind a precedence rule
-// that no Module can know and no config declares.
-
 import { describe, expect, it } from 'vitest';
 import type { ModuleAssess } from '../../../response-contract/index.ts';
 import { pathAssessment } from './path-assessment.pure.ts';

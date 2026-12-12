@@ -1,13 +1,9 @@
-// Colocated unit test for the nested walk: which lists are walked, over which
-// stretch of the outline, in which order, and where each sits in the config.
-
 import { describe, expect, it } from 'vitest';
 import type { HeadingEntry } from '../../section.ts';
 import { endOfHeadingsUnder, walkNested } from './nested-walk.pure.ts';
 
 const h = (level: number, content: string) => ({ level, content });
 
-/** What a walked list is located by, and the contents of its stretch, so a test reads where each list ran. */
 const shapeOf = (entries: readonly HeadingEntry[], outline: readonly { level: number; content: string }[]) =>
   walkNested(entries, outline).map(({ prefix, under, spine }) => ({
     prefix,

@@ -11,7 +11,6 @@ interface PathReading {
   readonly namedRelative: string;
 }
 
-/** The first unusable operand, or each operand's root-relative selection. */
 export function checkPathReading(absoluteRoot: string, realRoot: string | undefined, readings: readonly PathReading[]) {
   for (const reading of readings) {
     const reason = refusalFor(absoluteRoot, realRoot, reading);
@@ -41,7 +40,6 @@ function refusalFor(absoluteRoot: string, realRoot: string | undefined, reading:
   return undefined;
 }
 
-/** Parent aliases may name the same corpus; a file alias outside it still does not. */
 function namesInsideRoot(absoluteRoot: string, realRoot: string, reading: PathReading): boolean {
   return (
     isInsideRoot(absoluteRoot, reading.absolute) ||

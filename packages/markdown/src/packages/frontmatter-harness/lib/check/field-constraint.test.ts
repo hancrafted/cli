@@ -1,10 +1,3 @@
-// Colocated unit test for evaluating one field's constraints.
-//
-// Uses `toStrictEqual` throughout the failure cases on purpose: `toEqual`
-// treats an explicit `value: undefined` as equal to an absent `value` key, and
-// the difference between those two is contract here — absence is the key's
-// omission, so that `null` keeps its literal meaning.
-
 import { describe, expect, it } from 'vitest';
 import { fieldViolations } from './field-constraint.pure';
 
@@ -44,8 +37,6 @@ describe('success cases', () => {
     });
 
     it('reports nothing for an optional field written empty under string constraints', () => {
-      // The presence tier owns emptiness. An optional field left blank reports no
-      // violation, and must not collide with constraints naming strings.
       // ARRANGE
       const constraints = { presence: 'optional', maxLength: 200 } as const;
       const data = { description: null };
@@ -69,9 +60,6 @@ describe('success cases', () => {
 
     it('searches a pattern in the u-flag dialect, so a property escape names a letter class', () => {
       // ARRANGE
-      // Without the `u` flag, `\p{Lu}` is the literal text `p{Lu}` and an
-      // uppercase title would fail; with it, it is any uppercase letter, the
-      // meaning body-structure gives the same pattern.
       const constraints = { pattern: '\\p{Lu}', intent: 'A title holds a capital.' } as const;
       const data = { title: 'Émile' };
       const clean: readonly unknown[] = [];
@@ -97,8 +85,6 @@ describe('failure cases', () => {
     });
 
     it('reports a required field written and blank as empty, not missing', () => {
-      // Two mistakes, two repairs, two codes. Collapsed into one, the author of
-      // this file would be told to add a key they can see is already present.
       // ARRANGE
       const constraints = { presence: 'required' } as const;
       const data = { type: null };
@@ -112,7 +98,6 @@ describe('failure cases', () => {
     });
 
     it('reports a required field written empty under string constraints once, as empty', () => {
-      // Emptiness belongs to presence alone: no second report for `CONSTRAINT_SHAPE_MISMATCH`.
       // ARRANGE
       const constraints = { presence: 'required', maxLength: 200 } as const;
       const data = { description: null };
@@ -183,8 +168,6 @@ describe('failure cases', () => {
     });
 
     it('reports a pattern mismatch carrying the mandatory intent', () => {
-      // The whole reason the sibling intent is mandatory: the regex alone tells
-      // an agent to satisfy a regex, and the intent tells it what the repo wants.
       // ARRANGE
       const constraints = {
         pattern: '^[a-z0-9]+(-[a-z0-9]+)*$',
@@ -206,8 +189,6 @@ describe('failure cases', () => {
     });
 
     it('reports the two string-length bounds as opposite codes', () => {
-      // Separate codes rather than one range violation, because the repairs are
-      // opposite and an agent should not have to compare value against bound.
       // ARRANGE
       const constraints = { minLength: 3, maxLength: 8 } as const;
       const short = [
@@ -264,9 +245,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('field constraints', () => {
     it('reports nothing at all for an absent field carrying only size constraints', () => {
-      // `presence` is the only key that may make a field mandatory. A `minItems`
-      // that fired on absence would quietly turn every size constraint into
-      // `required`.
       // ARRANGE
       const constraints = { minItems: 1, maxItems: 5, itemMaxLength: 20 } as const;
       const data = { type: 'research' };
@@ -278,10 +256,6 @@ describe('edge cases', () => {
     });
 
     it('collides once when three list constraints meet a string', () => {
-      // The Operator's mistake, not the author's, and the one file in the kit
-      // corpus that is. Three collided constraints at one address are ONE
-      // finding: the violation carries the whole fragment verbatim, so
-      // reporting it three times would print the same fragment three times.
       // ARRANGE
       const constraints = { minItems: 1, maxItems: 5, itemMaxLength: 20 } as const;
       const data = { tags: 'okf, provenance, frontmatter' };
@@ -300,7 +274,6 @@ describe('edge cases', () => {
     });
 
     it('never reports a length violation on a list', () => {
-      // An agent told `VALUE_TOO_LONG` on a list would shorten it by characters.
       // ARRANGE
       const constraints = { maxLength: 3 } as const;
       const data = { title: ['a', 'b', 'c', 'd'] };
@@ -319,13 +292,6 @@ describe('edge cases', () => {
     });
 
     it('reports an entry address over a non-list once, at the address as written', () => {
-      // Not silence, and no per-entry violations: the config asked a question
-      // the data cannot answer.
-      //
-      // `value` is absent although `sources` itself is present, which is the
-      // point of pinning it here: the reported address is `sources[].id`, and
-      // nothing is at it. Reporting the container's `'text'` under this field
-      // would claim `sources[].id` holds it.
       // ARRANGE
       const constraints = { presence: 'required' } as const;
       const data = { sources: 'text' };
@@ -357,8 +323,6 @@ describe('edge cases', () => {
     });
 
     it('reports every value constraint a single field breaks', () => {
-      // Two failures on one field, which is the point of reporting each value
-      // constraint rather than stopping at the first.
       // ARRANGE
       const constraints = { minItems: 1, maxItems: 5, itemMaxLength: 20 } as const;
       const data = {

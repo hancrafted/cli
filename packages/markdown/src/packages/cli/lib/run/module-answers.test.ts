@@ -1,8 +1,3 @@
-// Colocated unit test for asking every Module one question and settling the answers.
-//
-// Modules are named `zulu` then `alpha`, never alphabetically: a gather that
-// sorted, or wrote a key as a literal, cannot pass.
-
 import { describe, expect, it } from 'vitest';
 import { gatherAnswers, implementing, inScope, moduleCommands, settledAnswers } from './module-answers.pure.ts';
 
@@ -10,7 +5,6 @@ const ZULU = { key: 'zulu' };
 const ALPHA = { key: 'alpha' };
 const unreadable = (path: string) => ({ kind: 'unreadable' as const, path });
 
-// Port descriptors stand in by key and the one optional verb asked; `mike` lacks it.
 interface Descriptor {
   key: string;
   assess?: () => string;
@@ -134,7 +128,6 @@ describe('failure cases', () => {
 
   describe('moduleCommands', () => {
     it('lists no command for a Module carrying a verb member set to undefined', () => {
-      // Presence of a defined member is the whole test, as in `implementing`.
       // ARRANGE
       const modules = [{ key: 'zulu', check: undefined }];
       const expected = [{ key: 'zulu', commands: [] }];

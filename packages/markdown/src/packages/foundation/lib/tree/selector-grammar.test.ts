@@ -1,5 +1,3 @@
-// Colocated unit test for the selector token grammar shared by every Module.
-
 import { describe, expect, it } from 'vitest';
 import { fileNameOf, folderOf, isFileNameToken, isFolderToken } from './selector-grammar.pure.ts';
 

@@ -1,10 +1,3 @@
-// Colocated unit test for the three named formats.
-//
-// Form only, and that means no calendar arithmetic: the datetime cases below
-// deliberately include a date that does not exist and expect it to pass. A
-// validator that reached for `Date` would fail it, and would be checking
-// something this constraint does not claim.
-
 import { describe, expect, it } from 'vitest';
 import { matchesFormat } from './value-format.pure';
 
@@ -92,8 +85,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('named formats', () => {
     it('accepts a date that never happened, because form is all this checks', () => {
-      // `2026-02-30` is not a day. It is well-FORMED, which is the whole of what
-      // `format: datetime` claims, and the spec says so outright.
       // ARRANGE
       const wellFormed = true;
       // ACT
@@ -103,8 +94,6 @@ describe('edge cases', () => {
     });
 
     it('rejects a month-13 date for want of a time and an offset, not for the month', () => {
-      // The same reading from the other side: what fails here is the missing
-      // time and offset. Adding them would make month 13 pass.
       // ARRANGE
       const bare = false;
       const stamped = true;
@@ -117,7 +106,6 @@ describe('edge cases', () => {
     });
 
     it('reserves the two colon-form producers from the slash form', () => {
-      // The rule that was previously discoverable only by reading a fixture.
       // ARRANGE
       const reserved = false;
       const ordinary = true;

@@ -1,6 +1,3 @@
-// Colocated unit test for the config's one regex dialect: ECMAScript under the
-// `u` flag and no other, searched and never anchored.
-
 import { describe, expect, it } from 'vitest';
 import { compiles, dialectPattern } from './pattern-dialect.pure.ts';
 

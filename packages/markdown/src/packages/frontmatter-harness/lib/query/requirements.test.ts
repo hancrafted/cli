@@ -1,8 +1,3 @@
-// Colocated unit test for projecting a winning rule into a query answer.
-//
-// The subject is fidelity: the config's own vocabulary, re-exposed verbatim,
-// down to which keys the Operator did and did not write.
-
 import { describe, expect, it } from 'vitest';
 import type { FrontmatterRule } from '../../section.ts';
 import { requirementsForRule } from './requirements.pure';
@@ -30,8 +25,6 @@ describe('success cases', () => {
     });
 
     it('sorts fields by address rather than by written order', () => {
-      // YAML mapping key order is a serialization detail nothing may depend on,
-      // so `fields` is the one computed thing in the answer.
       // ARRANGE
       const rule: FrontmatterRule = {
         ruleId: 'reference',
@@ -71,8 +64,6 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('requirementsForRule', () => {
     it('leaves an unwritten unknownKeys absent rather than spelling it allowed', () => {
-      // Absent is not `allowed` spelled differently — writing it would put a
-      // word in the Operator's mouth.
       // ARRANGE
       const rule: FrontmatterRule = { ruleId: 'r', intent: 'i', folders: ['docs/'], fields: {} };
       // ACT

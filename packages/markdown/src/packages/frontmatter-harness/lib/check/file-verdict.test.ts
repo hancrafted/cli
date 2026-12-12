@@ -1,16 +1,8 @@
-// Colocated unit test for one file's whole verdict.
-//
-// Two things are decided here and nowhere else. The PRECEDENCE between a broken
-// block and the rule that met it — reported alone under a constraining rule,
-// suppressed entirely under a forbidding one — and the ORDER violations come
-// back in, which four independent implementations got three different ways.
-
 import { describe, expect, it } from 'vitest';
 import { parseDocument } from '../../../foundation/read-corpus.ts';
 import type { FrontmatterRule } from '../../section.ts';
 import { violationsForFile } from './file-verdict.pure';
 
-/** A file's frontmatter, parsed the way the Core parses it. */
 const frontmatterOf = (text: string) => parseDocument(text).frontmatter;
 
 const PLAIN: FrontmatterRule = {
@@ -71,9 +63,6 @@ describe('failure cases', () => {
     });
 
     it('reports an unparseable block ALONE under a constraining rule', () => {
-      // Every field, `unknownKeys` and cross-field check is skipped, because
-      // none of them are answerable against data that never parsed. Reading a
-      // value out of the source text by eye is not available to the harness.
       // ARRANGE
       const file = '---\ntype: plain\ntags: [okf, provenance\n---\n';
       const expected = [{ field: null, violation: 'FRONTMATTER__UNPARSEABLE' }];
@@ -84,11 +73,6 @@ describe('failure cases', () => {
     });
 
     it('reports a broken block under a forbidding rule with its value key omitted', () => {
-      // The rule's complaint — that there is a block at all — is true whether or
-      // not the bytes are well-formed, so `FRONTMATTER__FORBIDDEN` fires and
-      // `FRONTMATTER__UNPARSEABLE` is not additionally reported: deletion is the
-      // fix either way. The keys cannot be extracted from bytes that never
-      // parsed, so there is no evidence to carry.
       // ARRANGE
       const file = '---\ntype: plain\n  title: indented under a scalar\n---\n';
       const expected = [
@@ -105,8 +89,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('one file verdict', () => {
     it('fires presence on a file that never opened a block', () => {
-      // A file with no fence reads as `{}` under a constraining rule, which is
-      // what lets `presence: required` speak at all here.
       // ARRANGE
       const file = '# Notes that never opened a block\n\nProse only.\n';
       const expected = ['FRONTMATTER__MISSING_REQUIRED_FIELD'];
@@ -117,8 +99,6 @@ describe('edge cases', () => {
     });
 
     it('treats an immediately closed fence as a block with no keys', () => {
-      // An empty mapping is what distinguishes this from a block whose bytes
-      // never parsed at all.
       // ARRANGE
       const file = '---\n---\n\n# Plain documents\n';
       const expected = [
@@ -146,8 +126,6 @@ describe('edge cases', () => {
     });
 
     it('orders fields first, then cross-field, then unknown keys', () => {
-      // Declared-field findings group together and the not-declared finding goes
-      // last. The choice is arbitrary; being written down is not.
       // ARRANGE
       const rule: FrontmatterRule = {
         ruleId: 'everything',
@@ -171,8 +149,6 @@ describe('edge cases', () => {
     });
 
     it('keeps field findings in the config own declaration order', () => {
-      // Not sorted, and not the file's order: the order the Operator wrote the
-      // constraints in, so a reader can follow the config down the page.
       // ARRANGE
       const rule: FrontmatterRule = {
         ruleId: 'datasets',

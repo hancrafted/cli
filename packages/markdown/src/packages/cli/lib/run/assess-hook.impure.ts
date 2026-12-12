@@ -31,7 +31,6 @@ function notice(stdin: string): string | undefined {
   return hookNotice(run(['assess', relativeHostPath(root, file).split('\\').join('/')]).stdout);
 }
 
-/** The PostToolUse hook: stdout to print, empty whenever there is nothing to say or anything went wrong. */
 export function assessHook(stdin: string): string {
   try {
     const context = notice(stdin);

@@ -1,10 +1,3 @@
-// Colocated unit test for `unknownKeys: forbidden`.
-//
-// `allowedKeys` is the ONE non-verbatim requirement in any response, so most of
-// these tests are about how it is derived: a Contributor cannot be required to
-// open the config to learn what was permitted, and an address that reaches into
-// a nested shape still permits only its own top-level key.
-
 import { describe, expect, it } from 'vitest';
 import type { FrontmatterRule } from '../../section.ts';
 import { unknownKeyViolations } from './unknown-key.pure';
@@ -14,8 +7,6 @@ const REFERENCE = { ruleId: 'reference', intent: 'Reference pages are looked up 
 describe('success cases', () => {
   describe('unknown keys', () => {
     it('reports nothing when the rule leaves unknownKeys at its default', () => {
-      // Absent means `allowed`: a permissive default is the only one that lets a
-      // rule govern one key of a document without inheriting every other key.
       // ARRANGE
       const rule: FrontmatterRule = {
         ...REFERENCE,
@@ -85,8 +76,6 @@ describe('failure cases', () => {
     });
 
     it('reports several unknown keys in the frontmatter own key order', () => {
-      // Not the config's order and not sorted: the file's own order, so a reader
-      // scanning the block top-down meets the findings in the same sequence.
       // ARRANGE
       const rule: FrontmatterRule = {
         ...REFERENCE,
@@ -107,8 +96,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('unknown keys', () => {
     it('permits the top-level key a nested address reaches through', () => {
-      // `generated.by` permits `generated`, and nothing deeper: the rule named a
-      // key inside it, so the key itself is plainly meant to be there.
       // ARRANGE
       const rule: FrontmatterRule = {
         ...REFERENCE,
@@ -146,8 +133,6 @@ describe('edge cases', () => {
     });
 
     it('permits a key a cross-field set names but no field constraint does', () => {
-      // A rule that requires a key through `allOf` cannot coherently forbid it
-      // as unknown.
       // ARRANGE
       const rule: FrontmatterRule = {
         ...REFERENCE,

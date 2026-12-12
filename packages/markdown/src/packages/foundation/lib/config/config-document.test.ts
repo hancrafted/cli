@@ -1,8 +1,3 @@
-// Colocated unit test for YAML parsing and the "is it a mapping" gate.
-//
-// Imports its same-name `.pure` sibling and nothing else, so the fault shapes
-// below are written out by hand rather than imported.
-
 import { describe, expect, it } from 'vitest';
 import { parseConfigDocument } from './config-document.pure';
 
@@ -52,8 +47,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('parseConfigDocument', () => {
     it('treats an empty document as not a mapping', () => {
-      // An empty file parses to null rather than throwing, so the mapping gate
-      // is the only thing standing between it and a config with no rules.
       // ARRANGE
       const text = '';
       const expected = [{ code: 'CONFIG_NOT_YAML', location: LOCATION }];

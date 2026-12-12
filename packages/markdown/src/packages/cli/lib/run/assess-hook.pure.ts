@@ -15,7 +15,6 @@ interface AssessAnswer {
   result?: { error?: unknown; state?: string; modules?: Assessment[] };
 }
 
-/** The markdown file a PostToolUse payload names, in forward slashes, or undefined for anything else. */
 export function hookFile(stdin: string): string | undefined {
   const payload = JSON.parse(stdin) as { tool_input?: { file_path?: unknown } } | null;
   const read = payload?.tool_input?.file_path;
@@ -42,7 +41,6 @@ function answeredModules(answer: AssessAnswer): Assessment[] | undefined {
   return modules;
 }
 
-/** What an agent should be told about one `assess` answer, or undefined when nothing is worth saying. */
 export function hookNotice(assessStdout: string): string | undefined {
   const answer = JSON.parse(assessStdout) as AssessAnswer;
   const notices = (answeredModules(answer) ?? [])
@@ -51,7 +49,6 @@ export function hookNotice(assessStdout: string): string | undefined {
   return notices.length === 0 ? undefined : notices.join('\n\n');
 }
 
-/** The one line a PostToolUse hook prints to hand context to the agent. */
 export function hookOutput(context: string): string {
   return `${JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: context } })}\n`;
 }

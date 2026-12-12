@@ -1,9 +1,3 @@
-// Integration suite for the `mh` entry point, at the process boundary.
-//
-// Exit codes and the stdout/stderr split are contract, and neither is
-// observable from inside the process. The entry is the source file, run by Node
-// directly: the monorepo has no per-package build and no `bin`.
-
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,78 +11,27 @@ const REJECTED = 'CONFIG_REJECTED';
 const GOVERNED = 'governed';
 const INVISIBLE = 'invisible';
 
-// The entry runs from source: `hancrafted markdown <args>` under Node.
 const entry = resolve('../cli/src/main.ts');
 
-/**
- * A corpus planted in a tmpdir, with a config that governs every markdown file
- * the walker enumerates.
- *
- * The refusals are only observable under a config broad enough to select what
- * the walker should never have handed over: a file no rule selects is invisible
- * either way, so a narrower config reads the same whether the walker refused
- * `node_modules/` or not.
- */
 let planted = '';
 let plantedConfig = '';
 
-/**
- * A corpus with nothing wrong with it, so exit 0 can be proven.
- *
- * The `frontmatter` tier is built to fail, and a `check` that always exited
- * 1 would satisfy every other assertion in this file.
- */
 let conforming = '';
 let conformingConfig = '';
 
-/**
- * A corpus holding one governed file the walker enumerates and the read edge
- * cannot open.
- *
- * It has to be a PERMISSION. Every other way a read refuses — a directory, a
- * dangling symlink, a socket — the walker already declines to enumerate, so
- * mode 000 is the only arrangement that reaches this branch at the process
- * boundary at all. That buys one dependency on ambient state, and `denied`
- * below is what stops it turning into a test that passes without testing.
- */
 let locked = '';
 let lockedConfig = '';
 let lockedFile = '';
 let sealed = '';
 
-/**
- * An empty directory holding no `markdown-harness.config.yaml`, so the default
- * config can be observed MISSING.
- *
- * This used to be the repo root, which held no config only by accident. Issue
- * #57 put one there to govern this repository's own `docs/`, and both tests
- * below turned green over the wrong thing — a bare run that found a config and
- * checked a real corpus. ARCH-003 §1.1 asks for zero dependence on ambient
- * state, and the absence of a file is exactly the kind of arrangement that has
- * to be made rather than assumed.
- */
 let configless = '';
 
-/** Temporary corpus and configs for #175 two-sided exclusion canary test. */
 let canaryRoot = '';
 let misspelledCanaryConfig = '';
 let correctedCanaryConfig = '';
 
-/** What a mode-000 file gives THIS uid when the arrangement worked. */
 const REFUSED = 'refused';
 
-/**
- * What opening a mode-000 file gives THIS uid.
- *
- * A uid that bypasses the mode bit reads the file anyway, and the refusal under
- * test would never fire — leaving a green assertion about a condition that was
- * never arranged. So the one test that needs it asserts this first.
- *
- * Returns a SENTENCE rather than a boolean, and the difference is the failure
- * message: `expected 'opened anyway ...' to be 'refused'` names what happened,
- * where `expected false to be true` would leave the reader to guess whether the
- * chmod failed, the uid is privileged, or the file was never planted.
- */
 function openingGives(path: string): string {
   try {
     readFileSync(path, 'utf8');
@@ -133,8 +76,6 @@ beforeAll(() => {
   lockedFile = join(locked, 'sealed.md');
   writeFileSync(lockedFile, '---\ntype: note\n---\n');
   chmodSync(lockedFile, 0o000);
-  // Recorded, not thrown. A throw here would abort every test in this file over
-  // a condition only one of them needs; the test that needs it asserts it.
   sealed = openingGives(lockedFile);
   lockedConfig = join(locked, 'locked.config.yaml');
   writeFileSync(
@@ -206,54 +147,19 @@ afterAll(() => {
   rmSync(canaryRoot, { recursive: true, force: true });
 });
 
-/** Run the built entry file the way a caller would, and report all three channels. */
 function mh(...args: readonly string[]): { stdout: string; stderr: string; code: number | null } {
   const run = spawnSync(process.execPath, [entry, 'markdown', ...args], { encoding: 'utf8' });
   return { stdout: run.stdout, stderr: run.stderr, code: run.status };
 }
 
-// ---------------------------------------------------------------------------
-// mh check against the conformance corpus.
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
-// `--help`, at the same process seam.
-// ---------------------------------------------------------------------------
-//
-// The one command that reads nothing. Every assertion below is about a channel
-// or an exit code rather than about wording, because the wording is prose that
-// should be free to improve without a test failing.
-/**
- * Run the built entry from a STATED directory.
- *
- * `assess` anchors the config's globs at the current directory, because it
- * names one file rather than a corpus and refuses `--root`. The Conformance
- * config's globs are written relative to its own tier directory, so the only
- * honest way to exercise it at the process boundary is to stand where an
- * Operator running that config would stand.
- *
- * The entry is resolved to an ABSOLUTE path first. It is declared
- * relative to the package root, so spawning it from anywhere else would look
- * for the artefact under the wrong directory and report a Node module error as
- * though the command had refused the invocation.
- */
 function mhIn(cwd: string, ...args: readonly string[]): { stdout: string; stderr: string; code: number | null } {
   const run = spawnSync(process.execPath, [entry, 'markdown', ...args], { encoding: 'utf8', cwd });
   return { stdout: run.stdout, stderr: run.stderr, code: run.status };
 }
-/** The Conformance config, named from inside the corpus root rather than from the repo root. */
 const LOCAL_CONFIG = 'markdown-harness.config.yaml';
 const STALE_CASE = 'docs/freshness/stale.md';
 const PINNED = '2026-12-01T00:00:00Z';
-// ---------------------------------------------------------------------------
-// Module scoping: `mh <module-key> <command>`, at the same process seam.
-// ---------------------------------------------------------------------------
-//
-// The Module name is its config key exactly. Every response names the Modules
-// that ran, so a clean scoped run is never read as a clean full run, and a
-// scoped run's exit code reflects only that Module's findings.
-/** Both tiers' Module keys, in declared order — the order every response must name them in. */
 const BOTH_MODULES = ['frontmatter', 'body-structure'];
-/** One `integrated` spec folder, where both Modules govern one tree and both fail somewhere. */
 const INTEGRATED_ROOT = 'fixtures/conformance/integrated/docs/headings__nested-spine-beside-frontmatter';
 const INTEGRATED_CONFIG = `${INTEGRATED_ROOT}/markdown-harness.config.yaml`;
 
@@ -462,13 +368,6 @@ describe('success cases', () => {
     });
 
     it('nests every rule row under the Module that declared it', () => {
-      // A rule that wins no file reports nothing anywhere else, so its row is
-      // the only place an ordering mistake or a glob typo becomes visible.
-      //
-      // The count tracks the `frontmatter` tier's own config. ARCH-002
-      // makes growing that config a reviewed act, so stating the number here
-      // rather than counting it back off the file keeps this test part of that
-      // review instead of silently agreeing with whatever the config now says.
       // ARRANGE
       const declaredRules = 10;
       const moduleName = 'frontmatter';
@@ -484,8 +383,6 @@ describe('success cases', () => {
     });
 
     it('nests what the config asks of a path under the Module asking it', () => {
-      // The steering answer mirrors the checking answer's shape: one block per
-      // governing Module, named by the top-level config key the Operator typed.
       // ARRANGE
       const expected = [{ module: 'frontmatter', ruleId: 'reference' }];
       // ACT
@@ -499,8 +396,6 @@ describe('success cases', () => {
     it('answers an ungoverned path as invisible and still exits 0', () => {
       // ARRANGE
       const success = 0;
-      // No declared Module claims it, which is what `invisible` says — a claim
-      // about the whole config rather than about a null rule.
       // ACT
       const run = mh('query', 'README.md', '--config', CONFIG);
       const body = JSON.parse(run.stdout);
@@ -563,7 +458,6 @@ describe('success cases', () => {
     });
 
     it('reaches all nineteen violation codes', () => {
-      // The corpus is built to reach every one.
       // ARRANGE
       const codes = [
         'FRONTMATTER__ALL_OF_UNSATISFIED',
@@ -597,8 +491,6 @@ describe('success cases', () => {
     });
 
     it('governs the corpus when an exclusion axis is spelled fileNames rather than filenames', () => {
-      // The other half of #175's two-sided canary: with the typo corrected, the
-      // exclusion narrows to the named file and the remaining files stay governed.
       // ARRANGE
       const nothingWrong = 0;
       const expectedGovernedCount = 2;
@@ -675,14 +567,6 @@ describe('success cases', () => {
     });
 
     it('echoes an instant a caller could hand straight back, when none was given', () => {
-      // The replayability claim at the process boundary: with no `--now`, the
-      // clock is read once and the value it produced is echoed — and it is a
-      // value this same command accepts. So a run nobody pinned can be
-      // reproduced exactly by pinning what it printed.
-      //
-      // Deliberately asserts the two runs AGREE rather than naming a verb: the
-      // undefaulted run is judged against the real clock, so which verb it
-      // reaches depends on the day this suite runs. Replayability does not.
       // ARRANGE
       const instantShape = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
       const nothingWrong = 0;
@@ -703,7 +587,6 @@ describe('success cases', () => {
 
   describe('mh --help', () => {
     it('answers on stdout and exits 0', () => {
-      // A question, not a mistake: the answer goes to the success channel.
       // ARRANGE
       const nothingWrong = 0;
       const empty = '';
@@ -716,7 +599,6 @@ describe('success cases', () => {
     });
 
     it('names all four reporting commands and the exit codes a caller must read', () => {
-      // What an agent cannot infer from a synopsis, and so the part worth pinning.
       // ARRANGE
       const commands = ['check', 'query', 'audit', 'assess'];
       const contract = 'CONFIG_REJECTED';
@@ -742,9 +624,6 @@ describe('success cases', () => {
     });
 
     it('runs only the named Module, and its exit code reflects only that Module', () => {
-      // The frontmatter tier fails on frontmatter and declares no
-      // body-structure section, so the full run exits 1 while the run scoped to
-      // body-structure has nothing to report and exits 0.
       // ARRANGE
       const expected = {
         full: { code: 1, modules: BOTH_MODULES },
@@ -975,7 +854,6 @@ describe('failure cases', () => {
     });
 
     it('puts usage on stderr, nothing on stdout, and exits 2', () => {
-      // The two flavours of exit 2 are told apart by channel, never by number.
       // ARRANGE
       const refused = 2;
       const empty = '';
@@ -1000,9 +878,6 @@ describe('failure cases', () => {
     });
 
     it('defaults the bare invocation to check and rejects the missing default config', () => {
-      // A CONTRACT CHANGE from the phase that refused `check` as a usage
-      // error: the bare invocation now runs, with both documented defaults
-      // applied, and fails on the config rather than on the argv.
       // ARRANGE
       const refused = 2;
       const checking = 'check';
@@ -1019,8 +894,6 @@ describe('failure cases', () => {
     });
 
     it('refuses a root that does not exist rather than auditing an empty corpus', () => {
-      // The acceptance criterion this exists for: a mistyped root is a usage
-      // error, never a report over nothing.
       // ARRANGE
       const refused = 2;
       const empty = '';
@@ -1033,7 +906,6 @@ describe('failure cases', () => {
     });
 
     it('rejects a config on stdout even though the command was audit', () => {
-      // "Never exits 1" is a statement about the corpus, not a promise of 0.
       // ARRANGE
       const refused = 2;
       const empty = '';
@@ -1059,10 +931,6 @@ describe('failure cases', () => {
 
   describe('mh check', () => {
     it('reports a too-short title under the Module whose rule won the file, with its intent', () => {
-      // The findings nest one level down. The Module is named by the top-level
-      // config key the Operator typed — never a Package name and never a short
-      // name minted for the report — because the point of naming it is to say
-      // which section of their own config to open.
       // ARRANGE
       const row = {
         path: 'docs/workflows/tagging.md',
@@ -1091,11 +959,6 @@ describe('failure cases', () => {
     });
 
     it('names a governed file it cannot open, rather than printing the usage text', () => {
-      // Exit 2 was already right — "could not report at all". The CHANNEL was
-      // not: the invocation was well formed and the walker accepted the root, so
-      // a synopsis sent the Operator to check flags that were never wrong, and
-      // nothing anywhere named the file. §2 rule 3 tells the two exit-2 flavours
-      // apart by what the channel says, and this said the other one's line.
       // ARRANGE
       const cannotReport = 2;
       const empty = '';
@@ -1110,9 +973,6 @@ describe('failure cases', () => {
     });
 
     it('refuses an exclusion whose axis key is misspelled, rather than silently ungoverning the corpus', () => {
-      // The two-sided canary from #175: writing `filenames:` inside an exclusion
-      // previously widened it to the whole folder, taking 3 governed files down to 0
-      // while staying green. Now it is refused with CONFIG_UNRECOGNISED_KEY.
       // ARRANGE
       const cannotReport = 2;
       const expectedFaults = [
@@ -1155,8 +1015,6 @@ describe('failure cases', () => {
 
   describe('mh --help', () => {
     it('refuses help beside a real command, on stderr and exit 2', () => {
-      // `check --help` names two questions. Answering either one silently is
-      // the precedence this tool does not do.
       // ARRANGE
       const refused = 2;
       const empty = '';
@@ -1171,7 +1029,6 @@ describe('failure cases', () => {
 
   describe('mh <module-key> <command>', () => {
     it('refuses a scoped command the Module does not implement, naming the Modules that do', () => {
-      // "Nothing to report" must never be confused with "not supported".
       // ARRANGE
       const expected = { code: 2, stdout: '' };
       const reason = 'body-structure does not implement assess; frontmatter does';
@@ -1283,11 +1140,6 @@ describe('edge cases', () => {
     });
 
     it('echoes path and config exactly as written, and normalises only inside the result', () => {
-      // Two spellings, deliberately. The envelope repeats the invocation so a
-      // stored response says what was asked; the result carries the normalised
-      // path so a caller can key on what it gets back. Neither is resolved
-      // against this machine, which is what lets a stored response compare
-      // equal on another one.
       // ARRANGE
       const written = './docs/reference/api-limits.md';
       const normalised = 'docs/reference/api-limits.md';
@@ -1301,10 +1153,6 @@ describe('edge cases', () => {
     });
 
     it('never lets a refused directory into the corpus it audits', () => {
-      // The config NAMES both refused directories on its folder axis, so this
-      // count is the only thing standing between an adopter and every
-      // dependency they ever installed. A config that simply failed to reach
-      // them would pass this test while proving nothing about the walker.
       // ARRANGE
       const onlyKeptMd = 1;
       // ACT
@@ -1336,17 +1184,6 @@ describe('edge cases', () => {
 
   describe('mh check', () => {
     it('leaves the conformance tree untouched, having only read it', () => {
-      // Compares the tree BEFORE the run against the tree AFTER it, rather than
-      // asserting the tree is pristine. The pristine form conflated two
-      // different claims — "the tool wrote nothing" and "the developer has
-      // nothing uncommitted" — and only the first is this test's subject.
-      //
-      // It also made the suite unrunnable during any change to the corpus: a
-      // staged edit under the tier shows in `--porcelain` too, so
-      // the pre-commit hook failed on the very commit that added a Conformance
-      // case. Measured 2026-09-09, on the first commit to touch the corpus since
-      // the assertion took that form. Proven still able to fail by writing a
-      // file between the two captures.
       // ARRANGE
       const treeBefore = spawnSync('git', ['status', '--porcelain', CORPUS_ROOT], { encoding: 'utf8' }).stdout;
       // ACT
@@ -1370,9 +1207,6 @@ describe('edge cases', () => {
 
   describe('mh assess', () => {
     it('claims ungoverned only after every Module passes the path by', () => {
-      // The frontmatter Module returns no answer for this Conformance case.
-      // `ungoverned` appears only in the composed command response, where the
-      // declared Module set is visible.
       // ARRANGE
       const expected = { agentAction: 'PROCEED', state: 'ungoverned' };
       // ACT
@@ -1403,9 +1237,6 @@ describe('edge cases', () => {
     });
 
     it('reports a config it could not trust in the same envelope, on stdout, and exits 2', () => {
-      // The shared rejection contract, unchanged by this command: the payload
-      // goes to stdout and stderr stays empty, so the channel tells a config
-      // failure from a usage failure without reading the number.
       // ARRANGE
       const expected = { error: REJECTED, command: 'assess', stderr: '', code: 2 };
       // ACT
@@ -1417,8 +1248,6 @@ describe('edge cases', () => {
     });
 
     it('names assess and --now in the synopsis it prints when refused', () => {
-      // The synopsis is the only thing stderr ever carries, so a command absent
-      // from it is a command a refused caller cannot discover.
       // ARRANGE
       const assessFlag = 'assess';
       const nowFlag = '--now';
@@ -1432,11 +1261,6 @@ describe('edge cases', () => {
 
   describe('mh --help', () => {
     it('answers where the default command cannot, having opened no config', () => {
-      // Run from a planted empty directory holding no config: the bare
-      // invocation exits 2 for the missing default config, so help exiting 0 in
-      // the same directory is evidence it read no config at all rather than
-      // evidence it found one. Not the repo root — that governs its own docs/
-      // since #57, so a bare run there finds a config and checks a real corpus.
       // ARRANGE
       const nothingWrong = 0;
       const cannotReport = 2;
@@ -1449,8 +1273,6 @@ describe('edge cases', () => {
     });
 
     it('opens with the very text a refusal puts on stderr, so the two cannot drift', () => {
-      // The help text is BUILT from the usage text. Asserting the containment
-      // rather than the wording is what keeps that true after an edit to either.
       // ARRANGE
       const refusedArgv = '--verbose';
       // ACT
@@ -1462,8 +1284,6 @@ describe('edge cases', () => {
     });
 
     it('never offers a Module name without a command, which the parser refuses', () => {
-      // `mh frontmatter` alone is a usage error, so no synopsis line may read as
-      // though the command after a Module name were optional.
       // ARRANGE
       const optionalAfterModule = /\[<module>\]\s+\[check\]/;
       const defaultCommand = 'check';
@@ -1476,8 +1296,6 @@ describe('edge cases', () => {
     });
 
     it('names all four refusals about a Module that add a line after the synopsis', () => {
-      // The parser names the alternatives for exactly these four; the help text
-      // promising fewer would leave a caller unable to read the fourth.
       // ARRANGE
       const refusals = [
         'an unknown name',
@@ -1494,8 +1312,6 @@ describe('edge cases', () => {
 
   describe('mh <module-key> <command>', () => {
     it('names the scoped Module on a response refusing the config', () => {
-      // The config is one file and fails whole, so a fault anywhere refuses a
-      // scoped run too; `modules` still echoes the scope that was asked.
       // ARRANGE
       const expected = { code: 2, modules: ['frontmatter'], error: REJECTED };
       // ACT

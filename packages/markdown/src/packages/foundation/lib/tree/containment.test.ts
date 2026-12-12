@@ -1,11 +1,3 @@
-// Colocated unit test for the containment comparison.
-//
-// Asserted without a tree because both arguments arrive already resolved: what
-// is left is a string comparison, and the cases worth pinning — a sibling one
-// character away, a root that already ends in a separator — are awkward to
-// plant and trivial to state. The tree half is proven in the walker's
-// integration suite, which plants a real escaping symlink.
-
 import { describe, expect, it } from 'vitest';
 import { isInsideRoot } from './containment.pure';
 
@@ -36,8 +28,6 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('isInsideRoot', () => {
     it('refuses a target that shares a prefix but sits beside the root', () => {
-      // A bare prefix check reads this as contained, which is the one mistake
-      // that would let a whole sibling repository into a corpus.
       // ARRANGE
       const sibling = '/corpus-backup/docs/a.md';
       // ACT
@@ -79,8 +69,6 @@ describe('edge cases', () => {
     });
 
     it('admits a target below a Windows-shaped root', () => {
-      // The separator is an ambient read, so both are accepted rather than the
-      // one this process happens to run under.
       // ARRANGE
       const windowsRoot = 'C:\\corpus';
       const inside = 'C:\\corpus\\docs\\a.md';

@@ -1,10 +1,3 @@
-// Integration suite for `audit`, at the grain a caller sees.
-//
-// Unlike the first Module's, this audit opens files: whether a Rule writing
-// `types` selected a file depends on its `type`. a
-// candidate that cannot be read refuse the audit at exit 2, as `check`
-// refuses, so this suite proves against real files which ones are candidates.
-
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,7 +5,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { auditRules } from '../audit.ts';
 import type { BodyStructureConfig } from '../section.ts';
 
-/** A typed Rule that excludes `scratch.md`, then an untyped Rule under `notes/` alone. */
 const SECTION: BodyStructureConfig = {
   rules: [
     {
@@ -42,8 +34,6 @@ beforeAll(() => {
   writeFileSync(join(root, 'docs', 'memo.md'), '---\ntype: memo\n---\n\n# Memo\n');
   writeFileSync(join(root, 'docs', 'scratch.md'), '---\ntype: report\n---\n');
   writeFileSync(join(root, 'notes', 'note.md'), '# Note\n');
-  // DIRECTORIES carrying a markdown name: reading one fails `EISDIR` for every
-  // user, root included.
   mkdirSync(join(root, 'notes', 'locked.md'), { recursive: true });
   mkdirSync(join(root, 'unreached.md'), { recursive: true });
 });
@@ -55,9 +45,6 @@ afterAll(() => {
 describe('success cases', () => {
   describe('auditRules', () => {
     it('tallies each Rule over all three axes, with every type read from disk', () => {
-      // `memo.md` is reached by `reports` on its path but its type is not
-      // taken, so it counts nowhere; `scratch.md` matches all three axes and
-      // is removed, so it counts as excluded.
       // ARRANGE
       const files = ['docs/report.md', 'docs/memo.md', 'docs/scratch.md', 'notes/note.md'];
       const expected = {
@@ -89,8 +76,6 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('auditRules', () => {
     it('refuses, naming the file, when a file only a Rule without types reaches cannot be read', () => {
-      // `check` opens `notes/locked.md` and refuses over it, so the audit
-      // must too, although no `type` could change the `notes` row.
       // ARRANGE
       const files = ['docs/report.md', 'notes/locked.md', 'notes/note.md'];
       const expected = { kind: 'unreadable', path: join(root, 'notes', 'locked.md') };
@@ -101,8 +86,6 @@ describe('failure cases', () => {
     });
 
     it('refuses when a file a typed Rule excludes is not there to read', () => {
-      // No Rule reaches `docs/scratch.md`, so `check` never opens it, but
-      // the `excluded` count needs its type.
       // ARRANGE
       const files = ['docs/report.md', 'docs/phantom-scratch.md'];
       const excluding: BodyStructureConfig = {
@@ -120,7 +103,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('auditRules', () => {
     it('never opens a file no Rule matches on its path axes', () => {
-      // `unreached.md` is a directory, so opening it would refuse the audit.
       // ARRANGE
       const files = ['notes/note.md', 'unreached.md'];
       const expectedWins = [0, 1];

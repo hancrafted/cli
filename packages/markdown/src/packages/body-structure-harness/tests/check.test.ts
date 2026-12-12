@@ -1,10 +1,3 @@
-// Integration suite for `check`, at the grain a caller sees.
-//
-// Exercises the entry point against real files in a tmpdir, which makes the
-// read edge observable: the pure units below are handed text, but only this
-// level can show that a file a Rule reaches is opened, that its `type` is read
-// out of it, and that a file no Rule reaches is never opened.
-
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,7 +5,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkCorpus } from '../check.ts';
 import type { BodyStructureConfig } from '../section.ts';
 
-/** A typed Rule ahead of an untyped one, both under `docs/`; nothing else is reached. */
 const SECTION: BodyStructureConfig = {
   rules: [
     {
@@ -38,12 +30,7 @@ beforeAll(() => {
   mkdirSync(join(root, 'docs'), { recursive: true });
   writeFileSync(join(root, 'docs', 'report.md'), '---\ntype: report\n---\n\n# Report\n\n## Findings\n');
   writeFileSync(join(root, 'docs', 'thin-report.md'), '---\ntype: report\n---\n\n# Report\n');
-  // A `# comment` inside the frontmatter block is YAML, not a title, so this
-  // page has none and the untyped Rule finds its one title missing.
   writeFileSync(join(root, 'docs', 'page.md'), '---\n# comment\ntitle: Page\n---\n\nNo heading here.\n');
-  // DIRECTORIES carrying a markdown name. Reading one fails `EISDIR` for every
-  // user, root included, so a refusal or its absence proves what was opened
-  // without depending on the file permissions the runner has.
   mkdirSync(join(root, 'docs', 'locked.md'), { recursive: true });
   mkdirSync(join(root, 'unreached.md'), { recursive: true });
 });
@@ -98,8 +85,6 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('checkCorpus', () => {
     it('refuses the whole corpus, naming the file, when a file a Rule reaches cannot be read', () => {
-      // A report quietly missing a file looks complete, so there is no
-      // partial answer. The refusal carries the path as the caller wrote it.
       // ARRANGE
       const files = ['docs/report.md', 'docs/locked.md', 'docs/page.md'];
       const expected = { kind: 'unreadable', path: join(root, 'docs', 'locked.md') };
@@ -124,8 +109,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('checkCorpus', () => {
     it('never opens a file no Rule reaches', () => {
-      // `unreached.md` is a directory, so opening it would refuse the corpus.
-      // A result coming back at all is the proof that nothing read it.
       // ARRANGE
       const files = ['docs/report.md', 'unreached.md'];
       const expected = { kind: 'checked', result: { governed: ['docs/report.md'], files: [] } };

@@ -1,8 +1,3 @@
-// Colocated unit test for validating one field constraint.
-//
-// The location string is the config's own notation, so every assertion names
-// the address an Operator would use to find the fault.
-
 import { describe, expect, it } from 'vitest';
 import { constraintFaults } from './constraint-faults.pure';
 
@@ -60,8 +55,6 @@ describe('failure cases', () => {
     });
 
     it('rejects a pattern with no sibling intent', () => {
-      // Without it the raw regex leaks into the message, which is the whole
-      // failure `intent` exists to prevent.
       // ARRANGE
       const constraint = { pattern: '^[a-z]+$' };
       const expected = [{ code: 'CONFIG_MISSING_PATTERN_INTENT', location: AT }];
@@ -82,10 +75,6 @@ describe('failure cases', () => {
     });
 
     it('rejects a key an allowed entry does not define', () => {
-      // The shape an unquoted YAML flow scalar produces: `intent: A, B.` splits
-      // on the comma, truncating the intent and leaving the tail as a null key.
-      // Without this check the truncation is invisible and the Operator's
-      // sentence is silently halved.
       // ARRANGE
       const constraint = {
         allowed: [{ value: 'log', intent: 'The update history of a scope', 'newest first.': null }],
@@ -118,8 +107,6 @@ describe('failure cases', () => {
     });
 
     it('rejects a presence outside the three named states', () => {
-      // §3.5 gives this exact example. Recognising the key and never reading
-      // its value leaves the field silently ungoverned.
       // ARRANGE
       const constraint = { presence: 'maybe' };
       const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.presence` }];
@@ -140,8 +127,6 @@ describe('failure cases', () => {
     });
 
     it('rejects a length bound holding a string that looks like a number', () => {
-      // The quoted form is the plausible slip, and it is the one a check on
-      // presence alone would wave through.
       // ARRANGE
       const constraint = { minLength: '3' };
       const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.minLength` }];
@@ -156,8 +141,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('constraintFaults', () => {
     it('rejects an intent written and left empty', () => {
-      // A written-and-blank intent is worse than an absent one: it passes a
-      // presence check while steering nothing.
       // ARRANGE
       const constraint = { presence: 'required', intent: '' };
       const expected = [{ code: 'CONFIG_EMPTY_INTENT', location: `${AT}.intent` }];
@@ -211,11 +194,6 @@ describe('edge cases', () => {
     });
 
     it('reports a blank pattern intent under one code, not two', () => {
-      // §3.5 gives each condition exactly one code. `MISSING_PATTERN_INTENT`
-      // means the sibling key is ABSENT; a key written and left blank is
-      // `EMPTY_INTENT` and nothing else. Deciding this by truthiness rather
-      // than presence reports one authoring mistake under two codes, one of
-      // them wrong — and `intent: ""` beside a pattern is an ordinary slip.
       // ARRANGE
       const constraint = { pattern: '^[a-z]+$', intent: '' };
       const expected = [{ code: 'CONFIG_EMPTY_INTENT', location: `${AT}.intent` }];
@@ -248,9 +226,6 @@ describe('edge cases', () => {
     });
 
     it('rejects a presence key written and left blank', () => {
-      // PRESENCE, not truthiness. A bare `presence:` parses to null, which is
-      // outside the vocabulary and so is the Operator saying something wrong,
-      // not saying nothing.
       // ARRANGE
       const constraint = { presence: null };
       const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.presence` }];
@@ -275,8 +250,6 @@ describe('edge cases', () => {
     });
 
     it('accepts a bound of zero, which is a finite number like any other', () => {
-      // No floor and no ceiling: `maxItems: 0` is a coherent thing to write, and
-      // a truthiness test would have called it absent.
       // ARRANGE
       const constraint = { maxItems: 0 };
       // ACT
@@ -286,11 +259,6 @@ describe('edge cases', () => {
     });
 
     it('rejects a bound of NaN, which a type check alone would admit', () => {
-      // `typeof NaN === 'number'`, so a check on type alone accepts `.nan` and
-      // the config governs its files. Every comparison against NaN is false, so
-      // the bound then cannot fire: `'ab'.length < NaN` is false, and
-      // VALUE_TOO_SHORT never reports. That is this ticket's opening sentence —
-      // a config the spec names invalid, accepted, and quietly doing nothing.
       // ARRANGE
       const constraint = { minLength: NaN };
       const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.minLength` }];
@@ -301,9 +269,6 @@ describe('edge cases', () => {
     });
 
     it('rejects an infinite bound, which fails in the same silent direction', () => {
-      // `.inf` parses to a real Infinity. A ceiling nothing can exceed is not a
-      // ceiling, and the spec gives no spelling for `maxItems: no limit`:
-      // omitting the key is how the config language already says that.
       // ARRANGE
       const constraint = { maxItems: Infinity };
       const expected = [{ code: 'CONFIG_INVALID_VALUE', location: `${AT}.maxItems` }];

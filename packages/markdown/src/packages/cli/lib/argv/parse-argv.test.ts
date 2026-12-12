@@ -1,12 +1,3 @@
-// Colocated unit test for the command surface.
-//
-// A refusal carries a reason only when a Module name was involved: every other
-// shape of conflicting input is explained by the synopsis alone, so the caller
-// needs to know only that it was refused, never which rule caught it.
-//
-// The Module set is a stand-in written here rather than the declared one, so a
-// case can name a Module that implements fewer commands than any shipped one.
-
 import { describe, expect, it } from 'vitest';
 import { parseArgv } from './parse-argv.pure';
 
@@ -18,13 +9,10 @@ const CHECK = 'check';
 const AUDIT = 'audit';
 const HELP = 'help';
 
-/** `--now` not given. The parser records absence rather than reading a clock. */
 const NO_INSTANT = '';
 
-/** A refusal the synopsis alone explains. */
 const REFUSED = { kind: 'refused', reason: '' };
 
-/** Two stand-in Modules: one implementing every command, one implementing three. */
 const MODULES = [
   { key: 'frontmatter', commands: [CHECK, QUERY, AUDIT, ASSESS] },
   { key: 'body-structure', commands: [CHECK, QUERY, AUDIT] },
@@ -52,8 +40,6 @@ describe('success cases', () => {
     });
 
     it('defaults a bare invocation to an unscoped check', () => {
-      // No command word means `check`: a missing command is not conflicting
-      // input, which is why it has a default and the conflicts do not.
       // ARRANGE
       const invocation = {
         command: CHECK,
@@ -108,8 +94,6 @@ describe('success cases', () => {
     });
 
     it('reads an assessment with no instant, leaving the clock to the impure edge', () => {
-      // The one default this parser does not apply. Absence is recorded rather
-      // than resolved, because resolving it would mean reading a clock.
       // ARRANGE
       const target = 'docs/research/yaml.md';
       const expected = NO_INSTANT;
@@ -171,8 +155,6 @@ describe('failure cases', () => {
     });
 
     it('refuses an unscoped command no Module implements', () => {
-      // Unreachable with the shipped Module set, where frontmatter implements
-      // all four; reachable the moment a set leaves one command uncovered.
       // ARRANGE
       const threeOnly = [{ key: 'body-structure', commands: [CHECK, QUERY, AUDIT] }] as const;
       const expected = { kind: 'refused', reason: 'no Module implements assess' };
@@ -219,8 +201,6 @@ describe('failure cases', () => {
     });
 
     it('refuses a flag given twice rather than taking the last', () => {
-      // Last-one-wins would silently discard what the caller asked for, and
-      // this tool answers about directories.
       // ARRANGE
       const argv = ['--root', 'a', '--root', 'b'];
       // ACT
@@ -248,8 +228,6 @@ describe('failure cases', () => {
     });
 
     it('refuses help beside a real command rather than letting help win', () => {
-      // Two commands name two different questions. Precedence would answer
-      // one of them silently, and this parser answers neither.
       // ARRANGE
       const argv = [CHECK, '--help'];
       // ACT
@@ -268,9 +246,6 @@ describe('failure cases', () => {
     });
 
     it('refuses an instant beside a command that reads no clock', () => {
-      // Refused rather than ignored: dropping it silently would let a caller
-      // believe a `check` had been pinned to an instant, and `check` is
-      // hermetic by contract.
       // ARRANGE
       const argv = [CHECK, '--now', '2026-12-01T00:00:00Z'];
       // ACT
@@ -302,8 +277,6 @@ describe('edge cases', () => {
     });
 
     it('takes a path that spells a command or a Module name as a path', () => {
-      // Only the words before the command are read as a scope; after it, a word
-      // is the operand whatever it spells.
       // ARRANGE
       const expected = ['check', 'frontmatter'];
       // ACT
@@ -323,8 +296,6 @@ describe('edge cases', () => {
     });
 
     it('refuses help beside a flag it would only have ignored', () => {
-      // `--help` reads neither a corpus nor a config, so a `--config` beside it
-      // is conflicting input on the same terms a `--root` beside `query` is.
       // ARRANGE
       const argv = ['--help', '--config', 'fixtures/valid-test-config.yaml'];
       // ACT

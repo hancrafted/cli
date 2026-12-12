@@ -1,9 +1,3 @@
-// Colocated unit test for the spine check at its one interface, `bodyViolations`:
-// the spine walk: `heading` entries claimed one heading
-// each, `enumeration` entries owning a run, and every leftover given to the
-// first rule that fits, and the `maxLevel` check, one
-// violation per level beyond the limit.
-
 import { describe, expect, it } from 'vitest';
 import type { BodyStructureRule, HeadingEntry } from '../../section.ts';
 import { bodyViolations } from './body-violations.pure.ts';
@@ -22,11 +16,9 @@ const CONCLUSION: HeadingEntry = { purpose: 'heading', level: 2, pattern: '^Conc
 
 const h = (level: number, content: string) => ({ level, content });
 
-/** The markdown body whose top-level headings are `outline`. */
 const bodyOf = (outline: readonly { level: number; content: string }[]): string =>
   outline.map(({ level, content }) => `${'#'.repeat(level)} ${content}\n`).join('\n');
 
-/** What `bodyViolations` finds in a body made of `outline` against a Rule of `headings` and `maxLevel`. */
 const violationsOf = (
   headings: readonly HeadingEntry[] | undefined,
   outline: readonly { level: number; content: string }[],
@@ -37,7 +29,6 @@ const violationsOf = (
 };
 
 const deep = (level: number) => h(level, `L${level}`);
-/** What `bodyViolations` finds in a raw `body` against a Rule of `headings` and the `undefinedHeadings` key. */
 const closedViolationsOf = (
   headings: readonly HeadingEntry[] | undefined,
   body: string,
@@ -52,17 +43,14 @@ const closedViolationsOf = (
   };
   return bodyViolations(rule, body);
 };
-/** One `BODY_STRUCTURE__HEADING_UNDEFINED` as the closure reports it. */
 const undefinedHeading = (level: number, content: string) => ({
   violation: 'BODY_STRUCTURE__HEADING_UNDEFINED',
   level,
   content,
   requirement: { undefinedHeadings: 'forbid' },
 });
-/** A Rule of `fields` over a hand-written markdown `body`, so a test states the document a reader sees. */
 const check = (fields: Partial<BodyStructureRule>, body: string) =>
   bodyViolations({ ruleId: 'r', intent: 'A test Rule.', folders: ['docs/'], ...fields }, body);
-/** The violation codes alone, in order. */
 const codesOf = (violations: readonly { violation: string }[]) => violations.map(({ violation }) => violation);
 const RELEASE_CHANGES: readonly HeadingEntry[] = ['Added', 'Changed', 'Fixed'].map((title) => ({
   purpose: 'heading',
@@ -89,7 +77,6 @@ const STEP: HeadingEntry = {
   minCount: 1,
   mayHold: ['ordered-list'],
 };
-/** The `[entry, content, kind, found]` of each content finding. */
 const contentOf = (violations: ReturnType<typeof bodyViolations>) =>
   violations.flatMap((violation) =>
     violation.violation === 'BODY_STRUCTURE__BLOCK_KIND_NOT_ALLOWED'

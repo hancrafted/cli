@@ -1,10 +1,3 @@
-// Colocated unit test for which `assess:` block answers.
-//
-// The edge cases are the whole point of this file: whole-block replacement and
-// a per-key merge behave identically while one condition ships, so what is
-// asserted here is the REPLACEMENT reading — a rule's own block answers alone,
-// and an empty one answers with nothing.
-
 import { describe, expect, it } from 'vitest';
 import type { AssessConditions, FrontmatterRule } from '../../section.ts';
 import { effectivePrompt } from './assess-prompt.pure';
@@ -14,10 +7,8 @@ const RULE_SENTENCE = 'Re-verify by web research before quoting this.';
 
 const moduleBlock: AssessConditions = { stale: MODULE_SENTENCE };
 
-/** A rule with no `assess:` block of its own. */
 const bare: FrontmatterRule = { ruleId: 'research', intent: 'Research is indexed', folders: ['docs/research/'] };
 
-/** The same rule, answering for itself. */
 const speaking: FrontmatterRule = { ...bare, assess: { stale: RULE_SENTENCE } };
 
 describe('success cases', () => {
@@ -67,9 +58,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('effectivePrompt', () => {
     it('replaces the Module block whole, so an empty rule block declines the default', () => {
-      // The replacement reading, stated. Under a per-key merge this would
-      // inherit the Module's sentence, which is exactly the silent
-      // reactivation whole-block replacement exists to prevent.
       // ARRANGE
       const declining = { ...bare, assess: {} } as FrontmatterRule;
       // ACT

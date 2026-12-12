@@ -1,9 +1,3 @@
-// Colocated unit test for the section-content check: given each entry and the
-// sections it claimed, which blocks does its `mayHold` not list.
-//
-// The walk that decides which sections an entry claimed is `bodyViolations`'s
-// and is tested there; this file states only what is reported for a placement.
-
 import { describe, expect, it } from 'vitest';
 import type { BlockKind, HeadingEntry } from '../../section.ts';
 import { contentViolations } from './content-violations.pure.ts';

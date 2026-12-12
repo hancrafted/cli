@@ -1,5 +1,3 @@
-// Colocated unit test for query-path normalisation.
-
 import { describe, expect, it } from 'vitest';
 import { normalisePath } from './path-shape.pure';
 
@@ -39,9 +37,6 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('normalisePath', () => {
     it('does not strip a dot-slash from the middle of a path', () => {
-      // Only the leading segment is decoration; an interior `./` is a real
-      // directory traversal the caller wrote, and rewriting it would answer
-      // about a path nobody asked about.
       // ARRANGE
       const path = 'docs/./a.md';
       // ACT

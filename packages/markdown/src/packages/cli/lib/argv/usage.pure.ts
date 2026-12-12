@@ -1,26 +1,7 @@
-/**
- * The two texts this tool prints as prose, and the flag defaults they quote.
- *
- * `USAGE` is what stderr carries whenever the invocation itself was wrong.
- * `HELP` is what stdout carries when the caller asked for it, and it is built
- * FROM `USAGE` rather than beside it so the synopsis cannot drift between the
- * text you get for asking and the text you get for getting it wrong.
- *
- * Quoted from the specification rather than reworded, because these are nearly
- * the only prose this tool prints. Everything else it says, it says as data —
- * the other exception being `HELP` here.
- */
-
-/** The `--config` default: resolved from the current directory, never from `--root`. */
 export const DEFAULT_CONFIG = 'markdown-harness.config.yaml';
 
-/** The `--root` default. */
 export const DEFAULT_ROOT = '.';
 
-/**
- * Printed on stderr for any usage error, and nothing else ever is — save the one
- * line `usageRefusal` appends when a Module name was involved.
- */
 export const USAGE = `usage: mh [[<module>] check [<path> ...]] [--root <dir>] [--config <file>]
        mh [<module>]  query  <path> [--config <file>]
        mh [<module>]  query  --batch <path> [<path> ...] [--config <file>]
@@ -45,36 +26,10 @@ export const USAGE = `usage: mh [[<module>] check [<path> ...]] [--root <dir>] [
   --help    this text, plus the flag defaults and the exit-code contract. Exits 0.
 `;
 
-/**
- * What stderr carries for one refused invocation: the synopsis, then — when the
- * parser named one — the reason, on a line of its own after it.
- *
- * The synopsis comes first so every usage error still opens with `usage: mh`,
- * and the reason comes last so it is the line a terminal leaves in view. The
- * reason exists only for the refusals the fixed synopsis cannot explain: those
- * about Module names, whose alternatives come from the declared Module set.
- *
- * @param reason The parser's reason, or empty when the synopsis alone explains it.
- */
 export function usageRefusal(reason: string): string {
   return reason === '' ? USAGE : `${USAGE}\nmh: ${reason}\n`;
 }
 
-/**
- * Printed on stdout when `--help` was asked for, and it exits 0.
- *
- * A caller who types `--help` is asking a question rather than making a
- * mistake, so the answer goes to stdout and succeeds — the convention every
- * command-line tool is read against. The reverse, help on stderr behind a
- * failing exit code, is what this tool did before `--help` existed: the flag
- * was simply unknown, so the likeliest first thing a new caller types looked
- * like an error.
- *
- * It carries the exit-code contract and the authoring loop because the reader
- * is usually an agent, and those are the two things it cannot infer from a
- * synopsis. Restating them here rather than only in the README keeps them
- * somewhere a reader can reach with one command instead of a fetch.
- */
 export const HELP = `${USAGE}
   --root <dir>     the directory whose markdown files form the corpus. Default \`.\`.
   --config <file>  the config file, resolved from the current directory and never

@@ -1,12 +1,10 @@
 import type { CheckPath, CheckResult } from './check.types.ts';
 
-/** Whether the operand selects a corpus spelling, on segment boundaries. */
 function reaches(operand: CheckPath, file: string): boolean {
   if (file === operand.relative) return true;
   return operand.directory && (operand.relative === '' || file.startsWith(`${operand.relative}/`));
 }
 
-/** Filter the full verdict without changing any file's findings or any Rule's evaluation. */
 export function scopedCheck<TViolation>(
   result: CheckResult<TViolation>,
   governed: readonly string[],

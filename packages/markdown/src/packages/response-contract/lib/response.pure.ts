@@ -1,10 +1,3 @@
-/**
- * The constructors and JSON serialisation for every response envelope.
- *
- * The response contract owns both the shapes and their construction, so every
- * caller names its invocation values without re-spelling the wire format.
- */
-
 import type { ConfigFault } from './config-fault.types.ts';
 import type { AssessResult } from './assess.types.ts';
 import type { AuditResult } from './audit.types.ts';
@@ -20,18 +13,10 @@ import type {
   QueryResponse,
 } from './response.types.ts';
 
-/** The result every command returns when it cannot trust the config. */
 export function configError(faults: readonly ConfigFault<string>[]): ConfigErrorResult {
   return { error: 'CONFIG_REJECTED', faults };
 }
 
-/**
- * Construct the envelope for `check`.
- *
- * Every constructor takes what was asked as one object and copies only the
- * fields its envelope names, so a caller can hand over everything it gathered
- * without an extra key reaching the wire.
- */
 export function checkResponse<TViolation>(
   invocation: Pick<CheckResponse, 'modules' | 'root' | 'config' | 'paths'>,
   result: CheckResult<TViolation> | ConfigErrorResult,
@@ -40,7 +25,6 @@ export function checkResponse<TViolation>(
   return { command: 'check', modules, root, config, ...(paths === undefined ? {} : { paths }), result };
 }
 
-/** Construct the envelope for `query`. */
 export function queryResponse<TRequirements>(
   invocation: Pick<QueryResponse, 'modules' | 'path' | 'config' | 'intents'>,
   result: QueryResult<TRequirements> | ConfigErrorResult,
@@ -49,7 +33,6 @@ export function queryResponse<TRequirements>(
   return { command: 'query', ...(intents ? { intents } : {}), modules, path, config, result };
 }
 
-/** Construct the batch query envelope. */
 export function batchQueryResponse<TRequirements>(
   invocation: Pick<BatchQueryResponse, 'modules' | 'paths' | 'config' | 'intents'>,
   result: BatchQueryResponse<TRequirements>['result'],
@@ -58,7 +41,6 @@ export function batchQueryResponse<TRequirements>(
   return { command: 'query', batch: true, ...(intents ? { intents } : {}), modules, paths, config, result };
 }
 
-/** Construct the envelope for `audit`. */
 export function auditResponse(
   invocation: Pick<AuditResponse, 'modules' | 'root' | 'config'>,
   result: AuditResult | ConfigErrorResult,
@@ -67,7 +49,6 @@ export function auditResponse(
   return { command: 'audit', modules, root, config, result };
 }
 
-/** Construct the envelope for `assess`. */
 export function assessResponse(
   invocation: Pick<AssessResponse, 'modules' | 'path' | 'now' | 'config'>,
   result: AssessResult | ConfigErrorResult,
@@ -76,7 +57,6 @@ export function assessResponse(
   return { command: 'assess', modules, path, now, config, result };
 }
 
-/** Serialize one response with the contract's two-space indentation and trailing newline. */
 export function serializeResponse<TRequirements, TViolation>(
   response: MarkdownHarnessResponse<TRequirements, TViolation>,
 ): string {

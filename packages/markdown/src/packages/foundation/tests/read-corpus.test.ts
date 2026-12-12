@@ -1,7 +1,3 @@
-// Integration suite for the Core's one-read-one-parse corpus reader, through
-// its entry point. Every case plants a real tree (ARCH-003 Decision 1.2) under
-// a root of its own, because the read memo outlives every case in the suite.
-
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -92,8 +88,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('the corpus reader', () => {
     it('hands a second asker the very parse the first one got', () => {
-      // Two Modules governing one file must not each split and parse it. The
-      // parse is observable only by identity: the same mapping object comes back.
       // ARRANGE
       const frontmatterOf = (path: string) => {
         const read = readCorpus(root, [path]);

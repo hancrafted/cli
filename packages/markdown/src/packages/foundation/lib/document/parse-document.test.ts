@@ -1,10 +1,3 @@
-// Colocated unit test for splitting a file into parsed frontmatter and body.
-//
-// The three outcomes are not interchangeable, and the tests below are mostly
-// about keeping them apart. A YAML reader hands back nothing for an empty block
-// and nothing for a missing one, and a harness that read those two the same way
-// would report nothing at all on a file whose rule requires a field.
-
 import { describe, expect, it } from 'vitest';
 import { parseDocument } from './parse-document.pure';
 
@@ -45,7 +38,6 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('document parse', () => {
     it('reports bytes that are not valid YAML as unparseable', () => {
-      // An unclosed flow sequence: the block exists and will not parse.
       // ARRANGE
       const file = '---\ntype: plain\ntags: [okf, provenance\n---\n';
       const expected = { kind: 'unparseable' };
@@ -56,8 +48,6 @@ describe('failure cases', () => {
     });
 
     it('reports a block that parses to a list as unparseable', () => {
-      // A parse that succeeds is not a parse that produced frontmatter: there
-      // is no top-level key to read from a sequence.
       // ARRANGE
       const file = '---\n- type: plain\n- title: A block that is a list\n---\n';
       const expected = { kind: 'unparseable' };
@@ -78,7 +68,6 @@ describe('failure cases', () => {
     });
 
     it('reports a fence that never closes as unterminated, and leaves no body', () => {
-      // Nothing after an unclosed fence is read as Markdown.
       // ARRANGE
       const file = '---\ntype: plain\ntitle: The fence that never closes\n\n# Looks like a title\n';
       const expected = { frontmatter: { kind: 'unterminated' }, body: '' };
@@ -93,9 +82,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('document parse', () => {
     it('reads an immediately closed fence as an empty mapping', () => {
-      // THE TRAP. `parse('')` returns null, and null is not a mapping — so the
-      // literal shape check would call this unparseable and skip every field
-      // check, when the spec says the block parses, to `{}`.
       // ARRANGE
       const file = '---\n---\n\n# Plain documents\n';
       const expected = { kind: 'mapping', data: {} };
@@ -106,8 +92,6 @@ describe('edge cases', () => {
     });
 
     it('reads a comment-only block as an empty mapping', () => {
-      // Same null from the parser, and the same reading: the author opened and
-      // closed a block, so there is a block, and it holds no keys.
       // ARRANGE
       const file = '---\n# nothing but a comment\n---\n';
       const expected = { kind: 'mapping', data: {} };
@@ -118,8 +102,6 @@ describe('edge cases', () => {
     });
 
     it('keeps a written-and-blank key as a null value rather than dropping it', () => {
-      // `type:` and no `type` at all are different mistakes with different
-      // fixes, so the key has to survive parsing.
       // ARRANGE
       const file = '---\ntype:\n---\n';
       const expected = { kind: 'mapping', data: { type: null } };

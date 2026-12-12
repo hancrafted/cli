@@ -1,21 +1,3 @@
-// The response's violation codes, as `cli` derives them from the declared Module set.
-//
-// The contracts are generic and each Module owns its codes, so the closed union
-// a consumer narrows on exists only as a derivation over `MODULE_SET`. Two
-// things are proved here, and the type checker holds the first:
-//
-// 1. The derived union is CLOSED. `CODES` is pinned against it from both
-//    sides, so a union that widened to `string` — a Module answering `unknown`,
-//    a contract losing its parameter — stops compiling, and so does a code a
-//    Module adds without this file naming it, or a code listed here that no
-//    Module can emit. `MINTED_BY` is keyed exhaustively by the same union.
-// 2. Every code follows the `<MODULE>__<OUTCOME>` grammar for the Module that
-//    mints it, under that Module's config key — so two Modules can never mint
-//    the same code.
-//
-// Both lists are written by hand rather than read off the Modules: a list
-// derived from the thing it checks agrees with every possible subject.
-
 import { describe, expect, it } from 'vitest';
 import type { DeclaredViolationCode } from '../lib/run/declared-module.types.ts';
 import { MODULE_SET } from '../module-set.ts';
@@ -50,21 +32,10 @@ const codes = [
   'BODY_STRUCTURE__ENUMERATION_ABOVE_MAXIMUM',
 ] as const;
 
-/** A code the derived union holds and the list above does not. */
 type Unlisted = Exclude<DeclaredViolationCode, (typeof codes)[number]>;
 
-/** Every code a response can carry, pinned against the derived union from both sides. */
 const CODES = codes satisfies readonly DeclaredViolationCode[] & ([Unlisted] extends [never] ? unknown : never);
 
-/**
- * The config key of the Module that mints each code — exhaustive over the derived union.
- *
- * A record rather than a `switch`: the two are the same proof (a missing code is
- * `TS2741`, a code no Module mints is `TS2353`), and a 27-way switch is a
- * function the complexity budget refuses. A record keyed by a union that widened
- * to `string` would accept anything, which is why `CODES` above also pins the
- * union from the other side.
- */
 const MINTED_BY = {
   FRONTMATTER__MISSING_REQUIRED_FIELD: 'frontmatter',
   FRONTMATTER__EMPTY_REQUIRED_FIELD: 'frontmatter',
@@ -95,12 +66,10 @@ const MINTED_BY = {
   BODY_STRUCTURE__ENUMERATION_ABOVE_MAXIMUM: 'body-structure',
 } as const satisfies Record<DeclaredViolationCode, string>;
 
-/** The config key of the Module that mints one code. */
 function mintedBy(code: DeclaredViolationCode): string {
   return MINTED_BY[code];
 }
 
-/** The prefix a Module's codes carry: its config key, upper-cased, `-` read as `_`, then `__`. */
 function prefixOf(key: string): string {
   return `${key.toUpperCase().replaceAll('-', '_')}__`;
 }
@@ -130,8 +99,6 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('the violation codes derived from the declared Module set', () => {
     it('reads a bare outcome as no Module prefix at all', () => {
-      // The pre-prefix spelling of a frontmatter code: it names no Module, which
-      // is exactly what the grammar exists to rule out.
       // ARRANGE
       const bare = 'MISSING_REQUIRED_FIELD';
       // ACT

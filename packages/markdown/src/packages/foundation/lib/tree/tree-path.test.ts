@@ -1,9 +1,3 @@
-// Colocated unit test for the shape and the order of paths inside the tree.
-//
-// Both properties exist so that a stored response compares equal on another
-// machine, so the cases that matter are the ones a host could otherwise decide:
-// the separator, and the collation.
-
 import { describe, expect, it } from 'vitest';
 import { childPath, inTreeOrder } from './tree-path.pure';
 
@@ -33,8 +27,6 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('tree paths', () => {
     it('never emits a leading slash for a root-level entry', () => {
-      // An empty parent is the root, and a `/` here would put a leading slash
-      // on every path the report carries.
       // ARRANGE
       const expected = 'README.md';
       // ACT
@@ -44,8 +36,6 @@ describe('failure cases', () => {
     });
 
     it('does not order by host collation, which would sort case together', () => {
-      // A locale collation puts `a.md` before `B.md`; code units do not. This is
-      // the assertion that fails if `localeCompare` is ever reached for.
       // ARRANGE
       const planted = ['a.md', 'B.md'];
       const byCodeUnit = ['B.md', 'a.md'];

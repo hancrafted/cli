@@ -1,12 +1,3 @@
-// Colocated unit test for the errno-to-answer rule.
-//
-// Extracted from the reader so the rule can be asserted without a filesystem.
-// Two of the four cases below cannot be planted at all: a permission refusal is
-// a mode change that does not survive a clone on every platform and that CI
-// runners routinely run past as root, and an errno the platform declines to
-// name has no reproducible cause. The integration suite plants what can be
-// planted; this states the rule for everything else.
-
 import { describe, expect, it } from 'vitest';
 import { fileReadFor } from './read-outcome.pure';
 
@@ -49,8 +40,6 @@ describe('failure cases', () => {
     });
 
     it('maps a directory standing where a file was expected to unreadable', () => {
-      // NOT absent. This is the line that keeps the rejected-config tier's
-      // not-found case and its unreadable case two cases rather than one.
       // ARRANGE
       const directory = 'EISDIR';
       const expected = { kind: 'unreadable', location: LOCATION };
@@ -65,9 +54,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('fileReadFor', () => {
     it('treats an errno the platform declined to name as unreadable rather than absent', () => {
-      // Only ENOENT proves absence. Anything unnamed is "there but unusable",
-      // because claiming a file is missing when it exists is the false negative
-      // this distinction exists to prevent.
       // ARRANGE
       const unnamed = undefined;
       const expected = { kind: 'unreadable', location: LOCATION };
@@ -78,8 +64,6 @@ describe('edge cases', () => {
     });
 
     it('treats a symlink chain that closes on itself as unreadable', () => {
-      // The host raises this rather than reporting absence, and an uncaught one
-      // is the stack trace a corpus cycle used to produce.
       // ARRANGE
       const looped = 'ELOOP';
       const expected = { kind: 'unreadable', location: LOCATION };

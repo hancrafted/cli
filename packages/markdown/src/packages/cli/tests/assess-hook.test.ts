@@ -1,4 +1,3 @@
-// `hancrafted markdown assess --hook`: a PostToolUse payload on stdin, additionalContext JSON on stdout.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -135,7 +134,6 @@ describe('success cases', () => {
     });
 
     it('relativises the absolute path it is handed, which is the whole of its work', () => {
-      // Assess anchors the config's globs at the working directory, so an absolute path alone reads ungoverned.
       // ARRANGE
       const unseen = 'ungoverned';
       const file = join(governed, 'docs', 'runbooks', 'stale.md');

@@ -1,5 +1,3 @@
-// fixtures/conformance is the spec: each folder holding expected-*.json is a synthetic repo root, and
-// `hancrafted markdown` run inside it must answer exactly what those files freeze.
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -105,7 +103,6 @@ async function invocationAnswers(dir: string, expected: Frozen, actual: Frozen):
   }
 }
 
-/** Every markdown file is stated once: failing in the check, or listed governed or ungoverned. */
 async function governanceAnswers(dir: string, expected: Frozen, actual: Frozen): Promise<void> {
   const check = frozenJson<Check>(dir, 'expected-check.json');
   if (check === undefined) return;

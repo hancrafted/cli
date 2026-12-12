@@ -1,9 +1,3 @@
-// Colocated unit test for the audit report composed across Modules.
-//
-// Both Modules declare `reference` on purpose. A flat rule list cannot tell
-// those rows apart, while the Module blocks below keep each row attributable
-// without inventing a globally unique rule identity.
-
 import { describe, expect, it } from 'vitest';
 import type { ModuleAudit } from '../../../response-contract/index.ts';
 import { auditReport, auditVerdict } from './audit-report.pure.ts';
@@ -91,9 +85,6 @@ describe('failure cases', () => {
 
   describe('auditVerdict', () => {
     it('refuses the whole audit when one Module could not read a candidate file', () => {
-      // A Module that selects on file content has to open a file to tally it.
-      // A report leaving that file out would look complete, so the refusal
-      // wins over every other Module's tally.
       // ARRANGE
       const unreadable = '/corpus/docs/locked.md';
       const expected = { kind: 'unreadable', path: unreadable };

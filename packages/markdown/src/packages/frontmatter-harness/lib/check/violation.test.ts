@@ -1,10 +1,3 @@
-// Colocated unit test for the catalog of field violation codes.
-//
-// It imports its same-name `.pure` sibling and nothing else: the colocated test
-// lane admits exactly that one edge. The eighteen codes are written out by hand
-// below rather than read back off the catalog, because a test that derives its
-// expectation from the subject agrees with every possible subject.
-
 import { describe, expect, it } from 'vitest';
 import { FIELD_VIOLATION_CODES } from './violation.pure';
 
@@ -39,8 +32,6 @@ describe('success cases', () => {
     });
 
     it('answers every outcome with its wire code under the frontmatter Module prefix', () => {
-      // The `<MODULE>__<OUTCOME>` grammar: the key is the outcome, the value is
-      // what a response carries, so two Modules can never mint the same code.
       // ARRANGE
       const sample = {
         VALUE_TOO_SHORT: 'FRONTMATTER__VALUE_TOO_SHORT',
@@ -81,9 +72,6 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   describe('FIELD_VIOLATION_CODES', () => {
     it('carries the six codes that discriminate violation shapes holding no field address', () => {
-      // The catalog is named for field violations, but six of its members are
-      // the discriminants of shapes whose `field` is `null`. Dropping one would
-      // leave a shipped violation carrying a code the catalog cannot name.
       // ARRANGE
       const fieldlessDiscriminants = [
         'UNKNOWN_KEY_FORBIDDEN',
@@ -100,9 +88,6 @@ describe('edge cases', () => {
     });
 
     it('gives no two keys the same value, which is what keeps the derived union eighteen wide', () => {
-      // The union is `(typeof FIELD_VIOLATION_CODES)[keyof typeof ...]`, so it
-      // is built from the VALUES. A duplicated value narrows the contract to
-      // seventeen members while the object still reports eighteen keys.
       // ARRANGE
       const eighteen = 18;
       // ACT
