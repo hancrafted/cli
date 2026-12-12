@@ -1,0 +1,22 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "error": "CONFIG_REJECTED",
+    "faults": [
+      {
+        "code": "CONFIG_NO_MODULE_SECTION",
+        "location": "markdown-harness.config.yaml"
+      },
+      {
+        "code": "CONFIG_UNRECOGNISED_KEY",
+        "location": "frontmater"
+      }
+    ]
+  }
+}

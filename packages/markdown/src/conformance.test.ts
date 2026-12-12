@@ -17,13 +17,31 @@ type Frozen = Record<string, unknown>;
 type Invocation = { name: string; args: string[]; code: number; stdout: unknown; stderr: string };
 type Check = { result: { summary: { governedFiles: number; invalidFiles: number }; files: { path: string }[] } };
 
+const EXPECTED_FILE = /^expected-.*\.json$/u;
+const CASE_MARKERS = (file: string): boolean =>
+  EXPECTED_FILE.test(basename(file)) || basename(file) === 'markdown-harness.config.yaml';
+
 const FOLDERS = [
   ...new Set(
     readdirSync(ROOT, { recursive: true, encoding: 'utf8' })
-      .filter((file) => /^expected-.*\.json$/u.test(basename(file)))
+      .filter(CASE_MARKERS)
       .map((file) => dirname(file)),
   ),
 ].sort();
+
+const EXPECTED_FILES_BY_KIND = {
+  accepted: {
+    required: ['expected-check.json', 'expected-governance.json'],
+    optional: [
+      'expected-audit.json',
+      'expected-query.json',
+      'expected-assess.json',
+      'expected-batch-query.json',
+      'expected-check-paths.json',
+    ],
+  },
+  rejected: { required: ['expected-rejection.json', 'expected-check-response.json'], optional: [] },
+} as const;
 
 function hancrafted(dir: string, args: readonly string[]): Promise<Answer> {
   return new Promise((settle) => {
@@ -43,6 +61,24 @@ function frozenText(dir: string, file: string): string | undefined {
 function frozenJson<T>(dir: string, file: string): T | undefined {
   const text = frozenText(dir, file);
   return text === undefined ? undefined : (JSON.parse(text) as T);
+}
+
+function isEmptyExpectation(dir: string, file: string): boolean {
+  const value = frozenJson<unknown>(dir, file);
+  if (Array.isArray(value)) return value.length === 0;
+  return typeof value !== 'object' || value === null || Object.keys(value).length === 0;
+}
+
+function layoutProblems(dir: string): string[] {
+  const present = readdirSync(dir).filter((file) => EXPECTED_FILE.test(file));
+  const kind = present.includes('expected-rejection.json') ? 'rejected' : 'accepted';
+  const { required, optional } = EXPECTED_FILES_BY_KIND[kind];
+  const known: readonly string[] = [...required, ...optional];
+  return [
+    ...present.filter((file) => !known.includes(file)).map((file) => `unknown ${file} in a ${kind} folder`),
+    ...required.filter((file) => !present.includes(file)).map((file) => `missing ${file}`),
+    ...present.filter((file) => isEmptyExpectation(dir, file)).map((file) => `empty ${file}`),
+  ];
 }
 
 const printed = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
@@ -67,7 +103,7 @@ async function rejectionAnswers(dir: string, expected: Frozen, actual: Frozen): 
   if (rejection === undefined) return;
   const run = await hancrafted(dir, []);
   const whole = frozenText(dir, 'expected-check-response.json');
-  expected.rejection = { code: 2, result: rejection, stdout: whole ?? run.stdout, stderr: '' };
+  expected.rejection = { code: 2, result: rejection, stdout: whole, stderr: '' };
   const result = (JSON.parse(run.stdout) as { result: unknown }).result;
   actual.rejection = { code: run.code, result, stdout: run.stdout, stderr: run.stderr };
 }
@@ -132,8 +168,8 @@ const ACCEPTED = FOLDERS.filter((folder) => !REJECTED.includes(folder));
 
 async function answersOf(folder: string): Promise<{ expected: Frozen; actual: Frozen }> {
   const dir = join(ROOT, folder);
-  const expected: Frozen = {};
-  const actual: Frozen = {};
+  const expected: Frozen = { layout: [] };
+  const actual: Frozen = { layout: layoutProblems(dir) };
   for (const answers of [
     checkAnswers,
     rejectionAnswers,

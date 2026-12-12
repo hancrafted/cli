@@ -1,0 +1,18 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "error": "CONFIG_REJECTED",
+    "faults": [
+      {
+        "code": "CONFIG_PATTERN_WITH_ALLOWED",
+        "location": "body-structure.rules[0].headings[0].allowed"
+      }
+    ]
+  }
+}
