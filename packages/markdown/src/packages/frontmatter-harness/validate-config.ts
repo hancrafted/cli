@@ -16,7 +16,7 @@
 // once against the whole declared Module set rather than once per Module — so
 // nothing below describes a config this Module was never named in.
 
-import type { SectionValidation } from '../config-contract/index.ts';
+import type { SectionValidation } from '../response-contract/lib/config-module.types.ts';
 import type { FrontmatterFaultCode } from './lib/validate/fault.types.ts';
 import { sectionFaults } from './lib/validate/section-faults.pure.ts';
 import { isFrontmatterConfig } from './lib/validate/section-narrowing.pure.ts';

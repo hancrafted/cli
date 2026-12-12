@@ -12,8 +12,8 @@
  * only the composing Package can see that none of them claimed it.
  */
 
-import type { LoadedConfig } from '../../../config-contract/index.ts';
-import { normalisePath } from '../../../foundation/path-shape.ts';
+import type { LoadedConfig } from '../../../response-contract/lib/config-module.types.ts';
+import { normalisePath } from '../../../foundation/lib/tree/path-shape.pure.ts';
 import type { ModuleRequirements, QueryResult } from '../../../response-contract/index.ts';
 import { intentsOf } from '../../../response-contract/index.ts';
 import type { Invocation } from '../argv/argv.types.ts';

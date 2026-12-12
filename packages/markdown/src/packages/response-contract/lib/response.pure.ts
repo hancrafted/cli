@@ -5,7 +5,7 @@
  * caller names its invocation values without re-spelling the wire format.
  */
 
-import type { ConfigFault } from '../../config-contract/index.ts';
+import type { ConfigFault } from './config-fault.types.ts';
 import type { AssessResult } from './assess.types.ts';
 import type { AuditResult } from './audit.types.ts';
 import type { CheckResult } from './check.types.ts';

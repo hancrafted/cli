@@ -9,7 +9,7 @@
  * the two are decided here rather than left to each constraint.
  */
 
-import { isMapping } from '../../../foundation/yaml-document.ts';
+import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import type { AddressResolution, AddressSite, FrontmatterMapping } from './check.types.ts';
 
 /** The list marker, OKF's own notation: `sources[].resource`. */

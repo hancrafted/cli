@@ -9,8 +9,9 @@
 // per-Module, and `shadowed` needs every rule that selected each file rather
 // than only the winner — a subset would have thrown that away upstream.
 
-import { normalisePath } from '../foundation/path-shape.ts';
-import { selectionFor, selectorRefFor, tallyRules } from '../foundation/rule-selection.ts';
+import { normalisePath } from '../foundation/lib/tree/path-shape.pure.ts';
+import { selectionFor, selectorRefFor } from '../foundation/lib/rules/rule-selection.pure.ts';
+import { tallyRules } from '../foundation/lib/rules/rule-tally.pure.ts';
 import type { ModuleAudit } from '../response-contract/index.ts';
 import type { FrontmatterConfig } from './section.ts';
 

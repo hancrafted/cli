@@ -3,8 +3,8 @@
 // selector a Rule reports as written.
 
 import { describe, expect, it } from 'vitest';
-import type { RuleHead } from '../../rule-selection.ts';
-import { firstMatch, reaches, selectionFor, selectorMatches, selectorRefFor } from '../../rule-selection.ts';
+import type { RuleHead } from './rule-selection.types.ts';
+import { firstMatch, reaches, selectionFor, selectorMatches, selectorRefFor } from './rule-selection.pure.ts';
 
 const rule = (fields: Partial<RuleHead> & { ruleId: string }): RuleHead => ({ intent: 'Because.', ...fields });
 

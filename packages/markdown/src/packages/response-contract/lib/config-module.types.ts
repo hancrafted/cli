@@ -12,7 +12,7 @@
  * a section comes back under the type its own validation earned.
  */
 
-import type { ConfigFault } from './fault.types.ts';
+import type { ConfigFault } from './config-fault.types.ts';
 
 /**
  * What validating one Module's section hands back.

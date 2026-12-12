@@ -32,10 +32,7 @@
       },
       {
         "name": "markdown:contract:pure",
-        "patterns": [
-          "packages/markdown/src/packages/config-contract/**/*.pure.ts",
-          "packages/markdown/src/packages/response-contract/**/*.pure.ts"
-        ]
+        "patterns": ["packages/markdown/src/packages/response-contract/**/*.pure.ts"]
       },
       {
         "name": "markdown:foundation:pure",
@@ -67,10 +64,7 @@
       },
       {
         "name": "markdown:contract",
-        "patterns": [
-          "packages/markdown/src/packages/config-contract/**",
-          "packages/markdown/src/packages/response-contract/**"
-        ]
+        "patterns": ["packages/markdown/src/packages/response-contract/**"]
       },
       {
         "name": "markdown:foundation",

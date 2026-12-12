@@ -13,7 +13,7 @@
  * ever say so.
  */
 
-import { isMapping } from '../../../foundation/yaml-document.ts';
+import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import { STALE_AFTER } from '../assess/freshness.pure.ts';
 import type { FrontmatterFault } from './fault.types.ts';
 

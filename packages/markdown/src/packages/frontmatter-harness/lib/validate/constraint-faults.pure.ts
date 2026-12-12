@@ -7,9 +7,9 @@
  * caller concatenates.
  */
 
-import { intentFaults } from '../../../foundation/intent-faults.ts';
-import { compiles } from '../../../foundation/pattern-dialect.ts';
-import { isMapping } from '../../../foundation/yaml-document.ts';
+import { intentFaults } from '../../../foundation/lib/config/intent-faults.pure.ts';
+import { compiles } from '../../../foundation/lib/config/pattern-dialect.pure.ts';
+import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import type { AllowedValue, FieldConstraints, Format } from '../section/constraints.types.ts';
 import type { FrontmatterFault } from './fault.types.ts';
 

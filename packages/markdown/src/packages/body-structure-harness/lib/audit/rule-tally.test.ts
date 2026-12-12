@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { BodyStructureRule } from '../../section.ts';
-import { tallyRules } from './rule-tally.pure.ts';
+import { tallyBodyRules } from './rule-tally.pure.ts';
 
 const INDEX: BodyStructureRule = { ruleId: 'index', intent: 'Index pages.', fileNames: ['index.md'] };
 
@@ -19,7 +19,7 @@ const UNTYPED: BodyStructureRule = { ruleId: 'untyped', intent: 'Untyped.', fold
 
 const RULES = [INDEX, REPORTS, UNTYPED];
 
-describe('tallyRules', () => {
+describe('tallyBodyRules', () => {
   describe('success cases', () => {
     it('counts wins and shadows with each file read for its type, rows in config order', () => {
       // ARRANGE
@@ -52,7 +52,7 @@ describe('tallyRules', () => {
         },
       ];
       // ACT
-      const actual = tallyRules(files, RULES);
+      const actual = tallyBodyRules(files, RULES);
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -68,7 +68,7 @@ describe('tallyRules', () => {
         { ruleId: 'untyped', won: 1, shadowed: 0, excluded: 0 },
       ];
       // ACT
-      const actual = tallyRules(files, RULES).map((row) => ({
+      const actual = tallyBodyRules(files, RULES).map((row) => ({
         ruleId: row.rule.ruleId,
         won: row.won,
         shadowed: row.shadowed,
@@ -85,7 +85,7 @@ describe('tallyRules', () => {
       const files = [{ path: 'docs/scratch.md', type: 'report' }];
       const expected = { excluded: 1, won: 0 };
       // ACT
-      const row = tallyRules(files, RULES)[1];
+      const row = tallyBodyRules(files, RULES)[1];
       const actual = { excluded: row.excluded, won: row.won };
       // ASSERT
       expect(actual).toEqual(expected);

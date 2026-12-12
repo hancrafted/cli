@@ -19,7 +19,7 @@
  * section-content claims, so it is walked once and handed to both.
  */
 
-import { dialectPattern } from '../../../foundation/pattern-dialect.ts';
+import { dialectPattern } from '../../../foundation/lib/config/pattern-dialect.pure.ts';
 import type { HeadingEntry } from '../../section.ts';
 import type { OutlineHeading } from '../document/document.types.ts';
 import type { EntryFinding, HeadingMatcher, Spine, Walk } from './body-check.types.ts';

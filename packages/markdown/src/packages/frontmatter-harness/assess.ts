@@ -30,12 +30,12 @@
 
 import { isCorpusPath } from '../foundation/corpus-membership.ts';
 import { readTextIn } from '../foundation/read-text.ts';
-import { firstMatch } from '../foundation/rule-selection.ts';
+import { firstMatch } from '../foundation/lib/rules/rule-selection.pure.ts';
 import type { ModuleAssess, WinningRule } from '../response-contract/index.ts';
 import { effectivePrompt } from './lib/assess/assess-prompt.pure.ts';
 import { assessResultFor } from './lib/assess/assess-result.pure.ts';
 
-import { normalisePath } from '../foundation/path-shape.ts';
+import { normalisePath } from '../foundation/lib/tree/path-shape.pure.ts';
 import { freshnessOf } from './lib/assess/freshness.pure.ts';
 import type { FrontmatterConfig } from './section.ts';
 

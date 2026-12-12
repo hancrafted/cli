@@ -36,7 +36,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseYamlDocument } from '../../foundation/yaml-document.ts';
+import { parseYamlDocument } from '../../foundation/lib/yaml/yaml-document.pure.ts';
 import { casesIn } from '../case-corpus.ts';
 import { FAILS, PASSES, UNGOVERNED } from '../case-marker.ts';
 import { compareSpecFolder, EXPECTED_CHECK, specFolderPath, specFoldersIn, statedVerdictsIn } from '../spec-folder.ts';

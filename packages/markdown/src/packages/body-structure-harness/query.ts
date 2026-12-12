@@ -7,7 +7,7 @@
 // claim about the whole config that only the composing Package can make.
 
 import { isCorpusPath } from '../foundation/corpus-membership.ts';
-import { normalisePath } from '../foundation/path-shape.ts';
+import { normalisePath } from '../foundation/lib/tree/path-shape.pure.ts';
 import type { ModuleClaim } from '../response-contract/index.ts';
 import { candidateClaims } from './lib/query/candidates.pure.ts';
 import type { BodyStructureRequirements } from './lib/query/requirements.types.ts';

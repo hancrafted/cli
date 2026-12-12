@@ -25,7 +25,7 @@
  * What a rule asserts about one field lives in `./constraints.types.ts`.
  */
 
-import type { Selector } from '../../../config-contract/index.ts';
+import type { Selector } from '../../../response-contract/lib/config-selector.types.ts';
 import type { FieldAddress, FieldConstraints } from './constraints.types.ts';
 
 /**

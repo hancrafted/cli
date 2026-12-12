@@ -11,7 +11,7 @@
  * Module's `CONFIG_MISSING_RULE_INTENT`, and other carriers may omit it.
  */
 
-import type { ConfigFault } from '../../../config-contract/index.ts';
+import type { ConfigFault } from '../../../response-contract/lib/config-fault.types.ts';
 import { invalidValue } from './selector-faults.pure.ts';
 
 /**

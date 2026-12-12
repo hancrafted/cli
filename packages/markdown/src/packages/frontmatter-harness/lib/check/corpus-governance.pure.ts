@@ -9,7 +9,7 @@
  * Nothing here sorts: the walker's order is the report's order.
  */
 
-import { firstMatch } from '../../../foundation/rule-selection.ts';
+import { firstMatch } from '../../../foundation/lib/rules/rule-selection.pure.ts';
 import type { FrontmatterRule } from '../../section.ts';
 import type { GovernedFile } from './check.types.ts';
 

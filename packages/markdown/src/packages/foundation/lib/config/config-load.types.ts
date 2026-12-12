@@ -17,7 +17,8 @@
  * that answer earns.
  */
 
-import type { ConfigFault, LoadedConfig, ModuleDescriptor } from '../../../config-contract/index.ts';
+import type { ConfigFault } from '../../../response-contract/lib/config-fault.types.ts';
+import type { LoadedConfig, ModuleDescriptor } from '../../../response-contract/lib/config-module.types.ts';
 
 /** A YAML mapping, before any key of it has been recognised. */
 export type ConfigMapping = Record<string, unknown>;

@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../../foundation/load-config.ts';
-import { fileNameOf, folderOf } from '../../foundation/selector-grammar.ts';
+import { fileNameOf, folderOf } from '../../foundation/lib/tree/selector-grammar.pure.ts';
 import { frontmatterModule } from '../module.ts';
 import { queryPath } from '../query.ts';
 import { validateFrontmatterSection } from '../validate-config.ts';

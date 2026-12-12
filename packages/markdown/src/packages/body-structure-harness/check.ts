@@ -8,7 +8,7 @@
 // Enumeration is NOT here: the corpus arrives as a list of paths, and the
 // walker's refusals belong to `foundation`.
 
-import { normalisePath } from '../foundation/path-shape.ts';
+import { normalisePath } from '../foundation/lib/tree/path-shape.pure.ts';
 import { readCorpus } from '../foundation/read-corpus.ts';
 import { moduleCheckFor } from './lib/check/corpus-check.pure.ts';
 import type { CorpusCheck } from './lib/check/corpus-check.types.ts';

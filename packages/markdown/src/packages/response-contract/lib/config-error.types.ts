@@ -15,7 +15,7 @@
  * derives that closed catalog from it.
  */
 
-import type { ConfigFault } from '../../config-contract/index.ts';
+import type { ConfigFault } from './config-fault.types.ts';
 
 /** The result variant returned when the config could not be trusted. */
 export interface ConfigErrorResult {

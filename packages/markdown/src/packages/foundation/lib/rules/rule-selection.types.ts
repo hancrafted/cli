@@ -8,7 +8,7 @@
  * which is what keeps the Core selector at two literal axes (design-ADR 0007).
  */
 
-import type { Selector } from '../../../config-contract/index.ts';
+import type { Selector } from '../../../response-contract/lib/config-selector.types.ts';
 import type { SelectorRef } from '../../../response-contract/index.ts';
 
 /** What the Core needs to read off one Rule to select with it and to report it. */

@@ -8,7 +8,7 @@
  * the whole catalog from the declared Module set.
  */
 
-import type { ConfigFault, ConfigFaultCode } from '../../../config-contract/index.ts';
+import type { ConfigFault, ConfigFaultCode } from '../../../response-contract/lib/config-fault.types.ts';
 
 /** Every code a fault in this Module's section can carry. */
 export type BodyStructureFaultCode =

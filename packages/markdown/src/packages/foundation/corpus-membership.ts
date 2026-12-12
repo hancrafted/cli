@@ -15,7 +15,7 @@
 // `docs/design-adr/0007-selector-is-two-literal-axes.md`.
 
 import { isMarkdownFile } from './lib/tree/corpus-entry.pure.ts';
-import { fileNameOf } from './selector-grammar.ts';
+import { fileNameOf } from './lib/tree/selector-grammar.pure.ts';
 
 /**
  * Whether the corpus walk would collect a normalised path.

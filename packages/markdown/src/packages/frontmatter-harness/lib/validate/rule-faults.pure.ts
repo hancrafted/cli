@@ -10,7 +10,7 @@
  * what was actually written.
  */
 
-import { intentFaults } from '../../../foundation/intent-faults.ts';
+import { intentFaults } from '../../../foundation/lib/config/intent-faults.pure.ts';
 import {
   exclusionFaults,
   invalidValue,
@@ -18,8 +18,8 @@ import {
   selectorMissingFaults,
   tokenFaults,
   unrecognisedKeys,
-} from '../../../foundation/selector-faults.ts';
-import { isMapping } from '../../../foundation/yaml-document.ts';
+} from '../../../foundation/lib/config/selector-faults.pure.ts';
+import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import type { FrontmatterRule, NoFrontmatterPayload, UnknownKeys } from '../../section.ts';
 import { assessBlockFaults, unfireableAssessFaults } from './assess-faults.pure.ts';
 import { constraintFaults } from './constraint-faults.pure.ts';

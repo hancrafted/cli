@@ -12,7 +12,7 @@
  * simultaneously failing `required`.
  */
 
-import { isMapping } from '../../../foundation/yaml-document.ts';
+import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import type { FieldValue } from './violation.types.ts';
 
 /**

@@ -13,7 +13,7 @@
  * Module.
  */
 
-import type { ConfigFault } from '../../../config-contract/index.ts';
+import type { ConfigFault } from '../../../response-contract/lib/config-fault.types.ts';
 import type { FileRead } from '../read/file-read.types.ts';
 
 /**

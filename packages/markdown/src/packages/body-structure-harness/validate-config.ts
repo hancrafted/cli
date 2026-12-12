@@ -5,7 +5,7 @@
 // Called only for a key that was WRITTEN: an absent `body-structure:` is the
 // loader's answer, decided once against the whole declared Module set.
 
-import type { SectionValidation } from '../config-contract/index.ts';
+import type { SectionValidation } from '../response-contract/lib/config-module.types.ts';
 import type { BodyStructureFaultCode } from './lib/validate/fault.types.ts';
 import { isBodyStructureConfig, sectionFaults } from './lib/validate/section-faults.pure.ts';
 import type { BodyStructureConfig } from './section.ts';

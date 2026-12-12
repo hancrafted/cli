@@ -40,7 +40,7 @@ import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MODULE_SET } from '../../cli/module-set.ts';
 import { loadConfig } from '../../foundation/load-config.ts';
-import { parseYamlDocument } from '../../foundation/yaml-document.ts';
+import { parseYamlDocument } from '../../foundation/lib/yaml/yaml-document.pure.ts';
 import { casesIn } from '../case-corpus.ts';
 import { FAILS, PASSES, UNGOVERNED } from '../case-marker.ts';
 import { coverageAndClosure } from '../coverage-closure.ts';

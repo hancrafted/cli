@@ -5,7 +5,7 @@
  * Reached only for a valid `purpose`, so one mistake is reported once.
  */
 
-import { invalidValue } from '../../../foundation/selector-faults.ts';
+import { invalidValue } from '../../../foundation/lib/config/selector-faults.pure.ts';
 import type { HeadingEntry, HeadingPresence, HeadingPurpose } from '../../section.ts';
 import { fault } from './fault.pure.ts';
 import type { BodyStructureFault } from './fault.types.ts';

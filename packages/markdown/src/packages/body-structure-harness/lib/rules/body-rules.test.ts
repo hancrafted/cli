@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { BodyStructureRule } from '../../section.ts';
-import { candidatesFor, pathsToAudit, pathsToOpen, selectionFor, winnerFor } from './body-rules.pure.ts';
+import { candidatesFor, pathsToAudit, pathsToOpen, bodySelectionFor, winnerFor } from './body-rules.pure.ts';
 
 const RESEARCH: BodyStructureRule = {
   ruleId: 'research',
@@ -38,7 +38,7 @@ describe('body rules', () => {
       // ARRANGE
       const expected = 'selected';
       // ACT
-      const actual = selectionFor(RESEARCH, 'docs/research/report.md', 'research');
+      const actual = bodySelectionFor(RESEARCH, 'docs/research/report.md', 'research');
       // ASSERT
       expect(actual).toBe(expected);
     });
@@ -94,7 +94,7 @@ describe('body rules', () => {
       const expected = ['unselected', 'unselected', 'unselected'];
       // ACT
       const actual = [undefined, 'Research', ' research'].map((type) =>
-        selectionFor(RESEARCH, 'docs/research/report.md', type),
+        bodySelectionFor(RESEARCH, 'docs/research/report.md', type),
       );
       // ASSERT
       expect(actual).toEqual(expected);
@@ -137,7 +137,7 @@ describe('body rules', () => {
       // ARRANGE
       const expected = 'excluded';
       // ACT
-      const actual = selectionFor(RESEARCH, 'docs/research/scratch.md', 'research');
+      const actual = bodySelectionFor(RESEARCH, 'docs/research/scratch.md', 'research');
       // ASSERT
       expect(actual).toBe(expected);
     });
@@ -146,7 +146,7 @@ describe('body rules', () => {
       // ARRANGE
       const expected = 'unselected';
       // ACT
-      const actual = selectionFor(RESEARCH, 'docs/research/scratch.md', 'note');
+      const actual = bodySelectionFor(RESEARCH, 'docs/research/scratch.md', 'note');
       // ASSERT
       expect(actual).toBe(expected);
     });

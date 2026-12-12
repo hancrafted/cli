@@ -5,7 +5,7 @@
 // costs one file like this one plus one entry there.
 // Core still knows no Module by name.
 
-import type { ModuleDescriptor } from '../config-contract/index.ts';
+import type { ModuleDescriptor } from '../response-contract/lib/config-module.types.ts';
 import { auditRules } from './audit.ts';
 import { checkCorpus } from './check.ts';
 import type { BodyStructureFaultCode } from './lib/validate/fault.types.ts';

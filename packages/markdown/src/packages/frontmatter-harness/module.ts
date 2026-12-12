@@ -10,7 +10,7 @@
 // already exposes four narrow ones. A barrel re-exporting the subtree is what
 // ARCH-004 bans; a fifth narrow entry point is what it asks for.
 
-import type { ModuleDescriptor } from '../config-contract/index.ts';
+import type { ModuleDescriptor } from '../response-contract/lib/config-module.types.ts';
 import type { ModuleClaim } from '../response-contract/index.ts';
 import { assessPath } from './assess.ts';
 import { auditRules } from './audit.ts';

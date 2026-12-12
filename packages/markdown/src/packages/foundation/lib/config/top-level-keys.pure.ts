@@ -12,7 +12,8 @@
  * rule language, and gaining a second Module would mean editing it.
  */
 
-import type { ConfigFault, ModuleDescriptor } from '../../../config-contract/index.ts';
+import type { ConfigFault } from '../../../response-contract/lib/config-fault.types.ts';
+import type { ModuleDescriptor } from '../../../response-contract/lib/config-module.types.ts';
 import type { ConfigMapping } from './config-load.types.ts';
 
 /**

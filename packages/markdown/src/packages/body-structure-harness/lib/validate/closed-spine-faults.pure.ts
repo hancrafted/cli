@@ -3,7 +3,7 @@
  * exclusion of `maxLevel:`.
  */
 
-import { invalidValue } from '../../../foundation/selector-faults.ts';
+import { invalidValue } from '../../../foundation/lib/config/selector-faults.pure.ts';
 import type { UndefinedHeadings } from '../../section.ts';
 import { closesSpine } from '../section/spine-closure.pure.ts';
 import { fault } from './fault.pure.ts';

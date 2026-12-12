@@ -11,7 +11,7 @@
 // The contract is the WHOLE catalog: the Core's codes and every declared
 // Module's own. `config-contract` holds only the Core's, so the union is the one
 // `cli` derives from the declared Module set.
-import type { DeclaredFaultCode } from '../cli/declared-module.ts';
+import type { DeclaredFaultCode } from '../cli/lib/run/declared-module.types.ts';
 
 /**
  * Every code the tier undertakes to reach, in the order §3.5's catalog declares

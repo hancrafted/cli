@@ -9,9 +9,9 @@
  * reported once.
  */
 
-import { intentFaults } from '../../../foundation/intent-faults.ts';
-import { invalidValue, unrecognisedKeys } from '../../../foundation/selector-faults.ts';
-import { isMapping } from '../../../foundation/yaml-document.ts';
+import { intentFaults } from '../../../foundation/lib/config/intent-faults.pure.ts';
+import { invalidValue, unrecognisedKeys } from '../../../foundation/lib/config/selector-faults.pure.ts';
+import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import type { AllowedTitle } from '../../section.ts';
 import { fault } from './fault.pure.ts';
 import type { BodyStructureFault } from './fault.types.ts';

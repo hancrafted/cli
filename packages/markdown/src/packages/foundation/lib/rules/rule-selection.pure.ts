@@ -17,7 +17,7 @@
  * match it and its own `excludeFiles` does not remove it.
  */
 
-import type { Selector } from '../../../config-contract/index.ts';
+import type { Selector } from '../../../response-contract/lib/config-selector.types.ts';
 import type { SelectorRef } from '../../../response-contract/index.ts';
 import { fileNameOf, folderOf } from '../tree/selector-grammar.pure.ts';
 import type { RuleHead, Selection } from './rule-selection.types.ts';

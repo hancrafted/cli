@@ -17,7 +17,7 @@
 // derived from the thing it checks agrees with every possible subject.
 
 import { describe, expect, it } from 'vitest';
-import type { DeclaredViolationCode } from '../declared-module.ts';
+import type { DeclaredViolationCode } from '../lib/run/declared-module.types.ts';
 import { MODULE_SET } from '../module-set.ts';
 
 const codes = [

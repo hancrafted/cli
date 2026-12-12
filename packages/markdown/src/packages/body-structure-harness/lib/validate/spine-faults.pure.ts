@@ -22,9 +22,9 @@
  * `CONFIG_INVALID_VALUE`, a key written with a value outside its declared type.
  */
 
-import { intentFaults } from '../../../foundation/intent-faults.ts';
-import { invalidValue, unrecognisedKeys } from '../../../foundation/selector-faults.ts';
-import { isMapping } from '../../../foundation/yaml-document.ts';
+import { intentFaults } from '../../../foundation/lib/config/intent-faults.pure.ts';
+import { invalidValue, unrecognisedKeys } from '../../../foundation/lib/config/selector-faults.pure.ts';
+import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import type { HeadingEntry, HeadingPurpose } from '../../section.ts';
 import { closesSpine } from '../section/spine-closure.pure.ts';
 import { allowedFaults, writesAllowedList } from './allowed-faults.pure.ts';

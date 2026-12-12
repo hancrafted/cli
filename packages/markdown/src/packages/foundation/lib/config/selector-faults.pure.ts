@@ -14,7 +14,7 @@
  * so an indexed fault would ask for the same repair once per element.
  */
 
-import type { ConfigFault } from '../../../config-contract/index.ts';
+import type { ConfigFault } from '../../../response-contract/lib/config-fault.types.ts';
 import { isFileNameToken, isFolderToken } from '../tree/selector-grammar.pure.ts';
 import { isMapping } from '../yaml/yaml-mapping.pure.ts';
 

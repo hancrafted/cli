@@ -4,7 +4,7 @@
  * it is an anchored literal.
  */
 
-import { compiles } from '../../../foundation/pattern-dialect.ts';
+import { compiles } from '../../../foundation/lib/config/pattern-dialect.pure.ts';
 
 /**
  * One literal character of an anchored literal: any character the dialect gives

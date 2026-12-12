@@ -13,7 +13,7 @@
  * are in the specs #221, #225 and #227.
  */
 
-import type { Selector } from '../../../config-contract/index.ts';
+import type { Selector } from '../../../response-contract/lib/config-selector.types.ts';
 import type { BlockKind } from '../document/document.types.ts';
 
 /** Everything the `body-structure` section holds. */

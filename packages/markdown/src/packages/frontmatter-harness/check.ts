@@ -13,7 +13,7 @@
 // file is what lets them be proven before frontmatter parsing can confuse a
 // failure.
 
-import { normalisePath } from '../foundation/path-shape.ts';
+import { normalisePath } from '../foundation/lib/tree/path-shape.pure.ts';
 import { readCorpus } from '../foundation/read-corpus.ts';
 import { moduleCheckFor } from './lib/check/check-result.pure.ts';
 import type { CorpusCheck } from './lib/check/check.types.ts';

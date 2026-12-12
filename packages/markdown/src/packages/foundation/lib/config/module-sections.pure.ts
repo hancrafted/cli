@@ -15,7 +15,8 @@
  * the loader's.
  */
 
-import type { ConfigFault, LoadedConfig, ModuleDescriptor } from '../../../config-contract/index.ts';
+import type { ConfigFault } from '../../../response-contract/lib/config-fault.types.ts';
+import type { LoadedConfig, ModuleDescriptor } from '../../../response-contract/lib/config-module.types.ts';
 import type { ConfigMapping, SectionOutcome } from './config-load.types.ts';
 
 /**

@@ -25,7 +25,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import type { ModuleDescriptor } from '../../config-contract/index.ts';
+import type { ModuleDescriptor } from '../../response-contract/lib/config-module.types.ts';
 import { loadConfig } from '../load-config.ts';
 
 const VALID = 'fixtures/conformance/frontmatter/valid-test-config.yaml';

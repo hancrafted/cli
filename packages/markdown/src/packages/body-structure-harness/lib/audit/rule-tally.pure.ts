@@ -10,13 +10,11 @@
  * Operator needs to see.
  */
 
-import {
-  selectorRefFor as coreSelectorRefFor,
-  tallyRules as coreTallyRules,
-} from '../../../foundation/rule-selection.ts';
+import { selectorRefFor as coreSelectorRefFor } from '../../../foundation/lib/rules/rule-selection.pure.ts';
+import { tallyRules as coreTallyRules } from '../../../foundation/lib/rules/rule-tally.pure.ts';
 import type { RuleAudit, SelectorRef } from '../../../response-contract/index.ts';
 import type { BodyStructureRule } from '../../section.ts';
-import { selectionFor } from '../rules/body-rules.pure.ts';
+import { bodySelectionFor } from '../rules/body-rules.pure.ts';
 
 /** One corpus file and the `type` read out of it, `undefined` when there is none to read. */
 interface TypedFile {
@@ -36,9 +34,9 @@ function selectorRefFor(rule: BodyStructureRule): SelectorRef {
  * @param files Every corpus file with its `type`, in walker order.
  * @param rules The section's Rules, in config order.
  */
-export function tallyRules(files: readonly TypedFile[], rules: readonly BodyStructureRule[]): readonly RuleAudit[] {
+export function tallyBodyRules(files: readonly TypedFile[], rules: readonly BodyStructureRule[]): readonly RuleAudit[] {
   return coreTallyRules(files, rules, {
-    selection: (rule, file) => selectionFor(rule, file.path, file.type),
+    selection: (rule, file) => bodySelectionFor(rule, file.path, file.type),
     refOf: selectorRefFor,
   });
 }

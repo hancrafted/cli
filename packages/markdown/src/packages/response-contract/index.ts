@@ -53,7 +53,7 @@ export { isConfigError } from './lib/config-error.pure.ts';
 // Nothing a single Module owns is exported here — no requirement shape, no
 // violation shape, no violation code. Each lives in its Module's Package, and
 // `cli` derives the concrete response from the declared Module set.
-export type { ConfigFault, ConfigFaultCode } from '../config-contract/index.ts';
+export type { ConfigFault, ConfigFaultCode } from './lib/config-fault.types.ts';
 export type { ConfigErrorResult } from './lib/config-error.types.ts';
 export { intentsOf } from './lib/intents.pure.ts';
 export type {

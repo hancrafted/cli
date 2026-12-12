@@ -16,8 +16,12 @@
  * cannot win the file whatever its `type`.
  */
 
-import type { Selection } from '../../../foundation/rule-selection.ts';
-import { selectionFor as pathSelectionFor, reaches, selectorMatches } from '../../../foundation/rule-selection.ts';
+import type { Selection } from '../../../foundation/lib/rules/rule-selection.types.ts';
+import {
+  selectionFor as pathSelectionFor,
+  reaches,
+  selectorMatches,
+} from '../../../foundation/lib/rules/rule-selection.pure.ts';
 import type { BodyStructureRule } from '../../section.ts';
 
 /**
@@ -40,7 +44,7 @@ function typeMatches(rule: BodyStructureRule, type: string | undefined): boolean
  * @param path A normalised, root-relative path.
  * @param type The file's frontmatter `type`, or `undefined` when it has none to read.
  */
-export function selectionFor(rule: BodyStructureRule, path: string, type: string | undefined): Selection {
+export function bodySelectionFor(rule: BodyStructureRule, path: string, type: string | undefined): Selection {
   return typeMatches(rule, type) ? pathSelectionFor(rule, path) : 'unselected';
 }
 
@@ -56,7 +60,7 @@ export function winnerFor(
   type: string | undefined,
   rules: readonly BodyStructureRule[],
 ): BodyStructureRule | undefined {
-  return rules.find((rule) => selectionFor(rule, path, type) === 'selected');
+  return rules.find((rule) => bodySelectionFor(rule, path, type) === 'selected');
 }
 
 /**

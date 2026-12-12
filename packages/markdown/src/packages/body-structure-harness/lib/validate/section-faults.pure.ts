@@ -14,15 +14,15 @@
  * `undefinedHeadings: forbid`, then `headings`, at every depth.
  */
 
-import { intentFaults } from '../../../foundation/intent-faults.ts';
+import { intentFaults } from '../../../foundation/lib/config/intent-faults.pure.ts';
 import {
   axisFaults,
   exclusionFaults,
   invalidValue,
   selectorMissingFaults,
   unrecognisedKeys,
-} from '../../../foundation/selector-faults.ts';
-import { isMapping } from '../../../foundation/yaml-document.ts';
+} from '../../../foundation/lib/config/selector-faults.pure.ts';
+import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import type { BodyStructureConfig, BodyStructureRule } from '../../section.ts';
 import { writesClosureBeyondDefault } from '../section/spine-closure.pure.ts';
 import { closedSpineFaults, undefinedHeadingsFaults } from './closed-spine-faults.pure.ts';

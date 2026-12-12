@@ -13,7 +13,7 @@
  * and the table's order is the reporting order.
  */
 
-import { dialectPattern } from '../../../foundation/pattern-dialect.ts';
+import { dialectPattern } from '../../../foundation/lib/config/pattern-dialect.pure.ts';
 import type { FieldConstraints } from '../section/constraints.types.ts';
 import type { AddressSite, FrontmatterMapping } from './check.types.ts';
 import { resolveAddress } from './field-address.pure.ts';

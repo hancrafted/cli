@@ -11,10 +11,10 @@
  * every branch below.
  */
 
-import { readCheckPaths } from '../../../foundation/check-paths.ts';
+import { readCheckPaths } from '../../../foundation/lib/tree/check-paths.impure.ts';
 import { listMarkdownFiles } from '../../../foundation/list-markdown-files.ts';
 import { loadConfig } from '../../../foundation/load-config.ts';
-import { normalisePath } from '../../../foundation/path-shape.ts';
+import { normalisePath } from '../../../foundation/lib/tree/path-shape.pure.ts';
 import { scopedCheck } from '../../../response-contract/index.ts';
 import { MODULE_SET } from '../../module-set.ts';
 import type { Invocation, ReportingCommand } from '../argv/argv.types.ts';

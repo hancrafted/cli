@@ -5,10 +5,10 @@
 // every file `check` opens, plus any a typed Rule excludes, and one that will
 // not open refuses the whole audit rather than leaving a row quietly short.
 
-import { normalisePath } from '../foundation/path-shape.ts';
+import { normalisePath } from '../foundation/lib/tree/path-shape.pure.ts';
 import { readCorpus } from '../foundation/read-corpus.ts';
 import type { CorpusAudit } from './lib/audit/corpus-audit.types.ts';
-import { tallyRules } from './lib/audit/rule-tally.pure.ts';
+import { tallyBodyRules } from './lib/audit/rule-tally.pure.ts';
 import { documentTypeOf } from './lib/document/document-type.pure.ts';
 import { pathsToAudit } from './lib/rules/body-rules.pure.ts';
 import type { BodyStructureConfig } from './section.ts';
@@ -34,7 +34,7 @@ export function auditRules(
 
   const types = new Map(read.documents.map((document) => [document.path, documentTypeOf(document.frontmatter)]));
   return {
-    rules: tallyRules(
+    rules: tallyBodyRules(
       paths.map((path) => ({ path, type: types.get(path) })),
       rules,
     ),

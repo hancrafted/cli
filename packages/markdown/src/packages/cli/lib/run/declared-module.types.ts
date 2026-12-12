@@ -12,7 +12,7 @@
  * exhaustively by them.
  */
 
-import type { ConfigFaultCode } from '../../../config-contract/index.ts';
+import type { ConfigFaultCode } from '../../../response-contract/lib/config-fault.types.ts';
 import type {
   CheckResult,
   IntentRequirements,

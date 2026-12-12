@@ -17,7 +17,8 @@
 // IS a mapping, every validating layer runs and their faults merge, so a config
 // fails whole rather than one fault at a time.
 
-import type { ConfigFault, ModuleDescriptor } from '../config-contract/index.ts';
+import type { ConfigFault } from '../response-contract/lib/config-fault.types.ts';
+import type { ModuleDescriptor } from '../response-contract/lib/config-module.types.ts';
 import { parseConfigDocument } from './lib/config/config-document.pure.ts';
 import type { ConfigLoad, ConfigMapping } from './lib/config/config-load.types.ts';
 import { configOf, validateDeclaredSections } from './lib/config/module-sections.pure.ts';
