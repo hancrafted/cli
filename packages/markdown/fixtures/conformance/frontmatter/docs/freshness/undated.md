@@ -4,9 +4,6 @@ type: note
 
 # Rate limits, undated
 
-<!-- expect: FAILS -->
-<!-- assess: FIX_FILE -->
-
 The `freshness` rule requires `stale_after`, so this file FAILS `--check` on a
 missing required field. `--assess` answers `FIX_FILE` about the same absence,
 and deliberately does not answer `PROCEED`.

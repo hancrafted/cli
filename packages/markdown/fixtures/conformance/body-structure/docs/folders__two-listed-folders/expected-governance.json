@@ -1,0 +1,7 @@
+{
+  "governed": [
+    "docs/handbook/deep.md",
+    "docs/handbook/overview-only.md"
+  ],
+  "ungoverned": []
+}

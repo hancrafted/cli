@@ -3,7 +3,6 @@ type: adr
 id: DEMO-001
 title: 'Demo'
 ---
-<!-- expect: PASSES -->
 
 The contract has no text directly under `Decision`, only its anchors, and this Rule cannot say so: an empty `mayHold` is refused as a config fault, so the `Decision` entry writes none and its own section is unconstrained. A paragraph there passes. It is a limit of the allowed-set design, recorded rather than worked around, and a form for "holds nothing" is a later decision.
 

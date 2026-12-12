@@ -3,7 +3,6 @@ type: adr
 id: DEMO-001
 title: 'Demo'
 ---
-<!-- expect: FAILS -->
 
 A decision anchor holds a numbered list and nothing else. A paragraph in the first anchor is reported against the enumeration entry, with the anchor’s raw content.
 

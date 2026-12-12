@@ -1,0 +1,168 @@
+// fixtures/conformance is the spec: each folder holding expected-*.json is a synthetic repo root, and
+// `hancrafted markdown` run inside it must answer exactly what those files freeze.
+import { spawn } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const ROOT = fileURLToPath(new URL('../fixtures/conformance', import.meta.url));
+const MAIN = resolve('..', 'cli', 'src', 'main.ts');
+const SRC = fileURLToPath(new URL('./packages', import.meta.url));
+
+interface Answer {
+  code: number | null;
+  stdout: string;
+  stderr: string;
+}
+type Frozen = Record<string, unknown>;
+type Invocation = { name: string; args: string[]; code: number; stdout: unknown; stderr: string };
+type Check = { result: { summary: { governedFiles: number; invalidFiles: number }; files: { path: string }[] } };
+
+const FOLDERS = [
+  ...new Set(
+    readdirSync(ROOT, { recursive: true, encoding: 'utf8' })
+      .filter((file) => /^expected-.*\.json$/u.test(basename(file)))
+      .map((file) => dirname(file)),
+  ),
+].sort();
+
+function hancrafted(dir: string, args: readonly string[]): Promise<Answer> {
+  return new Promise((settle) => {
+    const child = spawn(process.execPath, [MAIN, 'markdown', ...args], { cwd: dir });
+    const chunks = { stdout: '', stderr: '' };
+    child.stdout.on('data', (chunk: Buffer) => (chunks.stdout += chunk));
+    child.stderr.on('data', (chunk: Buffer) => (chunks.stderr += chunk));
+    child.on('close', (code) => settle({ code, ...chunks }));
+  });
+}
+
+function frozenText(dir: string, file: string): string | undefined {
+  const path = join(dir, file);
+  return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+}
+
+function frozenJson<T>(dir: string, file: string): T | undefined {
+  const text = frozenText(dir, file);
+  return text === undefined ? undefined : (JSON.parse(text) as T);
+}
+
+const printed = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
+
+function markdownCases(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.md'))
+    .sort();
+}
+
+async function checkAnswers(dir: string, expected: Frozen, actual: Frozen): Promise<void> {
+  const text = frozenText(dir, 'expected-check.json');
+  if (text === undefined) return;
+  const run = await hancrafted(dir, []);
+  const invalid = (JSON.parse(text) as Check).result.summary.invalidFiles;
+  expected.check = { code: invalid > 0 ? 1 : 0, stdout: text, stderr: '' };
+  actual.check = run;
+}
+
+async function rejectionAnswers(dir: string, expected: Frozen, actual: Frozen): Promise<void> {
+  const rejection = frozenJson(dir, 'expected-rejection.json');
+  if (rejection === undefined) return;
+  const run = await hancrafted(dir, []);
+  const whole = frozenText(dir, 'expected-check-response.json');
+  expected.rejection = { code: 2, result: rejection, stdout: whole ?? run.stdout, stderr: '' };
+  const result = (JSON.parse(run.stdout) as { result: unknown }).result;
+  actual.rejection = { code: run.code, result, stdout: run.stdout, stderr: run.stderr };
+}
+
+async function auditAnswers(dir: string, expected: Frozen, actual: Frozen): Promise<void> {
+  const text = frozenText(dir, 'expected-audit.json');
+  if (text === undefined) return;
+  expected.audit = { code: 0, stdout: text, stderr: '' };
+  actual.audit = await hancrafted(dir, ['audit']);
+}
+
+async function queryAnswers(dir: string, expected: Frozen, actual: Frozen): Promise<void> {
+  const queries = frozenJson<Frozen>(dir, 'expected-query.json') ?? {};
+  const runs = await Promise.all(Object.keys(queries).map((path) => hancrafted(dir, ['query', path])));
+  Object.entries(queries).forEach(([path, answer], index) => {
+    expected[`query ${path}`] = { code: 0, stdout: printed(answer), stderr: '' };
+    actual[`query ${path}`] = runs[index];
+  });
+}
+
+async function invocationAnswers(dir: string, expected: Frozen, actual: Frozen): Promise<void> {
+  const files = readdirSync(dir).filter((file) => /^expected-.*\.json$/u.test(file));
+  for (const file of files) {
+    const cases = frozenJson<unknown>(dir, file);
+    if (!Array.isArray(cases)) continue;
+    const runs = await Promise.all((cases as Invocation[]).map((one) => hancrafted(dir, one.args)));
+    (cases as Invocation[]).forEach((one, index) => {
+      const stdout = typeof one.stdout === 'string' ? one.stdout : printed(one.stdout);
+      const usage = one.stderr === 'usage' && runs[index].stderr.startsWith('usage: mh');
+      expected[`${file} ${one.name}`] = { code: one.code, stdout, stderr: one.stderr };
+      actual[`${file} ${one.name}`] = { ...runs[index], stderr: usage ? 'usage' : runs[index].stderr };
+    });
+  }
+}
+
+/** Every markdown file is stated once: failing in the check, or listed governed or ungoverned. */
+async function governanceAnswers(dir: string, expected: Frozen, actual: Frozen): Promise<void> {
+  const check = frozenJson<Check>(dir, 'expected-check.json');
+  if (check === undefined) return;
+  const lists = frozenJson<Record<'governed' | 'ungoverned', string[]>>(dir, 'expected-governance.json');
+  const governed = lists?.governed ?? [];
+  const ungoverned = lists?.ungoverned ?? [];
+  const failing = check.result.files.map((file) => file.path);
+  expected.cases = markdownCases(dir);
+  actual.cases = [...failing, ...governed, ...ungoverned].sort();
+  expected.governedFiles = check.result.summary.governedFiles;
+  actual.governedFiles = failing.length + governed.length;
+  const scoped = async (paths: string[]) =>
+    paths.length === 0 ? undefined : (JSON.parse((await hancrafted(dir, ['check', ...paths])).stdout) as Check);
+  expected.governedAlone = { governedFiles: governed.length, invalidFiles: 0 };
+  expected.ungovernedAlone = { governedFiles: 0, invalidFiles: 0 };
+  const [clean, loose] = await Promise.all([scoped(governed), scoped(ungoverned)]);
+  const counts = (one: Check | undefined) => ({
+    governedFiles: one?.result.summary.governedFiles ?? 0,
+    invalidFiles: one?.result.summary.invalidFiles ?? 0,
+  });
+  actual.governedAlone = counts(clean);
+  actual.ungovernedAlone = counts(loose);
+}
+
+describe.concurrent('conformance fixtures', () => {
+  it.each(FOLDERS)('%s', async (folder) => {
+    const dir = join(ROOT, folder);
+    const expected: Frozen = {};
+    const actual: Frozen = {};
+    for (const answers of [
+      checkAnswers,
+      rejectionAnswers,
+      auditAnswers,
+      queryAnswers,
+      invocationAnswers,
+      governanceAnswers,
+    ]) {
+      await answers(dir, expected, actual);
+    }
+    expect(actual).toEqual(expected);
+  });
+});
+
+describe('conformance coverage', () => {
+  it('freezes every declared CONFIG_ fault code in a rejected-config case, and no other', () => {
+    const frozen = FOLDERS.flatMap((folder) => {
+      const rejection = frozenJson<{ faults: { code: string }[] }>(join(ROOT, folder), 'expected-rejection.json');
+      return (rejection?.faults ?? []).map((fault) => fault.code);
+    });
+    const declared = [
+      'response-contract/lib/config-fault.types.ts',
+      'frontmatter-harness/lib/validate/fault.types.ts',
+      'body-structure-harness/lib/validate/fault.types.ts',
+    ].flatMap((file) => {
+      const code = readFileSync(join(SRC, file), 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gmu, '');
+      return [...code.matchAll(/'(CONFIG_[A-Z_]+)'/gu)].map((match) => match[1]);
+    });
+    expect([...new Set(frozen)].sort()).toEqual([...new Set(declared)].sort());
+  });
+});

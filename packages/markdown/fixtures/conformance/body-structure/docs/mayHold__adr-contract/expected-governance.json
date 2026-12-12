@@ -1,0 +1,10 @@
+{
+  "governed": [
+    "anchor-sequence.md",
+    "compliance-numbered.md",
+    "item-shape.md",
+    "passes-condensed.md",
+    "stray-decision-prose.md"
+  ],
+  "ungoverned": []
+}

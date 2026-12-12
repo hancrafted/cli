@@ -11,7 +11,6 @@
     "packages/kernel": { "project": ["src/**/*.ts"] },
     "packages/host": { "project": ["src/**/*.ts"] },
     "packages/markdown": {
-      "entry": ["src/packages/conformance/run-spec-folder.ts"],
       "project": ["src/**/*.ts"]
     },
     "packages/cli": { "entry": ["src/main.ts"], "project": ["src/**/*.ts"] }

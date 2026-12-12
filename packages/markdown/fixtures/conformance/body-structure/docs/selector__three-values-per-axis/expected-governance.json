@@ -1,0 +1,14 @@
+{
+  "governed": [
+    "docs/tp/one/c.md"
+  ],
+  "ungoverned": [
+    "docs/tp/four/c.md",
+    "docs/tp/one/b.md",
+    "docs/tp/one/sub/a.md",
+    "docs/tp/three/d.md",
+    "docs/tp/two/a.md",
+    "docs/tp/two/c.md",
+    "docs/tp/two/untyped.md"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "governed": [
+    "adr-no-optional.md",
+    "adr-pass.md",
+    "adr-with-h3.md"
+  ],
+  "ungoverned": []
+}

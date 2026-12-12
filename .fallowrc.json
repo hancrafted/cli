@@ -9,7 +9,6 @@
     "packages/markdown/.archgate/**",
     ".claude/**"
   ],
-  "entry": ["packages/markdown/src/packages/conformance/run-spec-folder.ts"],
   "rules": {
     "circular-dependencies": "error",
     "package-cycle": "error",

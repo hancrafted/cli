@@ -3,7 +3,6 @@ type: adr
 id: DEMO-001
 title: 'Demo'
 ---
-<!-- expect: FAILS -->
 
 Every section of the contract is required, so a document without `Consequences` is reported as missing it, by the entry’s index.
 

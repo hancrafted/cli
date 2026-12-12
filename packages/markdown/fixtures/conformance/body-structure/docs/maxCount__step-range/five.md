@@ -1,5 +1,3 @@
-<!-- expect: FAILS -->
-
 Five repeats are one past the maximum.
 
 # Brew

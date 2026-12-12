@@ -1,0 +1,9 @@
+{
+  "governed": [
+    "docs/passes/README.md"
+  ],
+  "ungoverned": [
+    "docs/lower/readme.md",
+    "docs/names/NOTES-2.md"
+  ]
+}

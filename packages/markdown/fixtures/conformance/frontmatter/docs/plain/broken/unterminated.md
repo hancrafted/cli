@@ -2,8 +2,6 @@
 type: plain
 title: The fence that never closes
 
-<!-- expect: FAILS -->
-
 The opening fence is never matched by a closing one, so there is no point at which
 the frontmatter ends and no block to hand a parser. The spec folds this into the
 first `FRONTMATTER__UNPARSEABLE` edge — "including a fence that never closes" — rather

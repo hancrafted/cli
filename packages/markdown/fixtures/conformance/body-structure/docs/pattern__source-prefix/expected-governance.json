@@ -1,0 +1,8 @@
+{
+  "governed": [
+    "prefix-double-space.md",
+    "prefix-many.md",
+    "prefix-markup-after.md"
+  ],
+  "ungoverned": []
+}

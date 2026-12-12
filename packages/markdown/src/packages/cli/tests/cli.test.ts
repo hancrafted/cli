@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const CONFIG = 'fixtures/conformance/frontmatter/valid-test-config.yaml';
+const CONFIG = 'fixtures/conformance/frontmatter/markdown-harness.config.yaml';
 const CORPUS_ROOT = 'fixtures/conformance/frontmatter';
 const USAGE_LEAD = 'usage: mh';
 const REJECTED = 'CONFIG_REJECTED';
@@ -1087,7 +1087,7 @@ function mhIn(cwd: string, ...args: readonly string[]): { stdout: string; stderr
 }
 
 /** The Conformance config, named from inside the corpus root rather than from the repo root. */
-const LOCAL_CONFIG = 'valid-test-config.yaml';
+const LOCAL_CONFIG = 'markdown-harness.config.yaml';
 const STALE_CASE = 'docs/freshness/stale.md';
 const PINNED = '2026-12-01T00:00:00Z';
 

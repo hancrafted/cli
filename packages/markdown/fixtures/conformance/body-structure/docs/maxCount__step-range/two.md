@@ -1,5 +1,3 @@
-<!-- expect: PASSES -->
-
 Two repeats sit exactly at the minimum, the lower boundary, and pass.
 
 # Brew

@@ -3,7 +3,6 @@ type: adr
 id: DEMO-001
 title: 'Demo'
 ---
-<!-- expect: FAILS -->
 
 The spine is closed, so a seventh second-level section, which the contract does not have, is undefined and reported once. Its bulleted list is judged by nobody.
 

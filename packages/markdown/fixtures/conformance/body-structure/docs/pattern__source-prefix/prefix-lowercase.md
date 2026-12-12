@@ -1,7 +1,6 @@
 ---
 type: research
 ---
-<!-- expect: FAILS -->
 
 A pattern compares case-sensitively.
 

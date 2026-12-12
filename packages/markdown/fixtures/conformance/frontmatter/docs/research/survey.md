@@ -7,6 +7,4 @@ sources:
     resource: https://example.invalid/survey
 ---
 
-<!-- expect: PASSES -->
-
 Minimal research document.

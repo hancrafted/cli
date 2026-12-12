@@ -5,9 +5,6 @@ stale_after: 2026-11-24T00:00:00Z
 
 # Rate limits, as of last autumn
 
-<!-- expect: PASSES -->
-<!-- assess: REVIEW -->
-
 This document is CONFORMANT and STALE at once, which is the whole reason it is
 here. `--check` reads the form of `stale_after` and finds it well-formed, so the
 file passes; `--assess` compares the same value against the suite's pinned

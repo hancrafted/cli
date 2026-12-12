@@ -7,8 +7,6 @@ generated:
   at: 2026-08-25T09:00:00Z
 ---
 
-<!-- expect: PASSES -->
-
 `human/hancrafted` is a malformed Actor, and the narrow `provenance.md` rule
 would report it — but that rule did not win here, and the broad research rule
 says nothing about `generated`. Nothing merges, so an unmatched constraint is

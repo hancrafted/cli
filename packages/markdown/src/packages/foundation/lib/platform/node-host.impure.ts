@@ -22,7 +22,6 @@
 
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, join, normalize, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { HostEntry, HostEntryKind, HostRead } from './node-host.types.ts';
 
 /**
@@ -146,23 +145,4 @@ export function relativeHostPath(root: string, location: string): string {
 export function namedHostPath(location: string): string | undefined {
   const parent = realHostPath(dirname(location));
   return parent === undefined ? undefined : join(parent, basename(location));
-}
-
-/**
- * The directory the module at `moduleUrl` sits in.
- *
- * `import.meta.url` is the only address a module has for itself that survives
- * both a working directory it was not started from and a compile into `dist/`.
- * The trailing slash on `'.'` is load-bearing: without it the last segment
- * would be replaced rather than descended into.
- *
- * @param moduleUrl A module's own `import.meta.url`.
- */
-export function directoryOfModule(moduleUrl: string): string {
-  return fileURLToPath(new URL('.', moduleUrl));
-}
-
-/** The filename of the module at `moduleUrl`. */
-export function fileNameOfModule(moduleUrl: string): string {
-  return basename(fileURLToPath(moduleUrl));
 }

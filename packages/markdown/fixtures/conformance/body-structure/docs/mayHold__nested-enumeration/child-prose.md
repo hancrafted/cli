@@ -1,5 +1,3 @@
-<!-- expect: FAILS -->
-
 The second anchor holds a paragraph, which its own entry does not list. Only the anchor that breaks the constraint is reported, with its raw content, against the enumeration entry.
 
 ## Decision

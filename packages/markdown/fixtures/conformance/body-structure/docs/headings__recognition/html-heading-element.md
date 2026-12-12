@@ -1,5 +1,3 @@
-<!-- expect: PASSES -->
-
 An `<h1>` element is HTML and not a heading, so only the Markdown title counts.
 
 # Title

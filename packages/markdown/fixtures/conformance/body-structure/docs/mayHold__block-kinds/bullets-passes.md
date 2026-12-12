@@ -1,5 +1,3 @@
-<!-- expect: PASSES -->
-
 A section that lists `unordered-list` holds a bulleted list. A task list is a bulleted list, and the three bullet markers, `-`, `*` and `+`, are all bullets.
 
 ## Bullets

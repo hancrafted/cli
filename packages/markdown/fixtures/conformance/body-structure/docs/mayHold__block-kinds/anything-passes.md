@@ -1,5 +1,3 @@
-<!-- expect: PASSES -->
-
 A set that lists all three kinds admits all three, together.
 
 ## Anything

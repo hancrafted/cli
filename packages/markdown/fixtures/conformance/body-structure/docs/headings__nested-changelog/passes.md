@@ -1,5 +1,3 @@
-<!-- expect: PASSES -->
-
 A strict changelog that follows the convention. Each release's change headings are judged inside that release alone, so the second release's `Added` after the first release's `Fixed` is in order: a flat spine walked once over the whole file would call it out of order. `Unreleased` is a release heading too, because it opens with a bracket.
 
 # Changelog

@@ -5,8 +5,6 @@ type: plain
 
 # Broken blocks
 
-<!-- expect: FAILS -->
-
 The block will not parse, and the rule that wins here forbids frontmatter outright.
 The rule's complaint — that there is a block at all — is true whether or not the
 bytes are well-formed, so `FRONTMATTER__FORBIDDEN` is what fires, with its `value` key

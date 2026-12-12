@@ -1,0 +1,10 @@
+{
+  "governed": [
+    "title-any-level-one.md",
+    "title-closing-hashes.md",
+    "title-extra-leading-space.md",
+    "title-setext.md",
+    "title-trailing-spaces.md"
+  ],
+  "ungoverned": []
+}

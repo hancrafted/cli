@@ -3,7 +3,6 @@ type: adr
 id: DEMO-001
 title: 'Demo'
 ---
-<!-- expect: FAILS -->
 
 Consequences are prose and numbered lists. A bulleted list is not in that set and is reported against the `Consequences` entry.
 

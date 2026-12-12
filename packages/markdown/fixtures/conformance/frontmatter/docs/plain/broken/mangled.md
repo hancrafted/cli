@@ -3,8 +3,6 @@ type: plain
 tags: [okf, provenance
 ---
 
-<!-- expect: FAILS -->
-
 The flow sequence on `tags` is never closed, so the bytes between the fences are not
 valid YAML. The block exists and will not parse, which is the first of the two
 `FRONTMATTER__UNPARSEABLE` edges, and under a constraining rule that code is reported

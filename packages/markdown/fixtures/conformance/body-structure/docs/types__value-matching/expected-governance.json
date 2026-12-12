@@ -1,0 +1,13 @@
+{
+  "governed": [
+    "docs/research/bom-frontmatter.md",
+    "docs/research/capitalised-type.md",
+    "docs/research/list-type.md",
+    "docs/research/no-type.md",
+    "docs/research/null-type.md",
+    "docs/research/number-type.md",
+    "docs/research/padded-type.md",
+    "docs/research/unparseable-frontmatter.md"
+  ],
+  "ungoverned": []
+}

@@ -1,0 +1,21 @@
+{
+  "governed": [
+    "docs/datasets/usage-events.md",
+    "docs/freshness/fresh.md",
+    "docs/freshness/stale.md",
+    "docs/index.md",
+    "docs/log.md",
+    "docs/plain/notes.md",
+    "docs/reference/blank-slug.md",
+    "docs/reference/labels.md",
+    "docs/research/bad-actor.md",
+    "docs/research/blank-tags.md",
+    "docs/research/provenance.md",
+    "docs/research/survey.md",
+    "docs/skills/writing/SKILL.md",
+    "docs/workflows/release.md"
+  ],
+  "ungoverned": [
+    "docs/research/vendor/upstream.md"
+  ]
+}

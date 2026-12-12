@@ -1,0 +1,8 @@
+{
+  "governed": [
+    "loose-titles.md",
+    "no-headings.md",
+    "shallow.md"
+  ],
+  "ungoverned": []
+}

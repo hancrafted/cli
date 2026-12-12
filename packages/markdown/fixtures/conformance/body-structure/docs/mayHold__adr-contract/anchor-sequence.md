@@ -3,7 +3,6 @@ type: adr
 id: DEMO-001
 title: 'Demo'
 ---
-<!-- expect: PASSES -->
 
 GEN-001 numbers its anchors from 1 in sequence and this Rule does not: the enumeration’s pattern is `^[0-9]+\. `, so anchors numbered 1, 3 and 7 pass. Sequence is a property of the values of headings, which a pattern cannot count.
 

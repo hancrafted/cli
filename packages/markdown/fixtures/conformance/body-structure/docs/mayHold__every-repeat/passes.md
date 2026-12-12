@@ -1,5 +1,3 @@
-<!-- expect: PASSES -->
-
 The constraint of an enumeration entry applies to each repeat’s section. Both steps hold a numbered list and nothing else.
 
 # Procedure

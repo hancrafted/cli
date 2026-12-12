@@ -5,9 +5,6 @@ stale_after: 2027-06-01T00:00:00Z
 
 # Rate limits, still current
 
-<!-- expect: PASSES -->
-<!-- assess: PROCEED -->
-
 The mirror of `stale.md`: same rule, same required fields, a freshness date that
 has not arrived. `--check` cannot tell the two apart, because both carry a
 well-formed `datetime` — which is exactly the point of pairing them.

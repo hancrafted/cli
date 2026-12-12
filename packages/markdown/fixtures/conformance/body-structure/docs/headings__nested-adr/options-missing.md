@@ -1,5 +1,3 @@
-<!-- expect: FAILS -->
-
 There is no `Options` heading, so the entry is missing and its nested list is never walked: it is checked once per heading its parent matches, and here the parent matches none. The two option headings under `Context` are not counted anywhere.
 
 # Use a queue

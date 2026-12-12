@@ -1,0 +1,8 @@
+{
+  "governed": [
+    "passes.md"
+  ],
+  "ungoverned": [
+    "misspelt-type.md"
+  ]
+}

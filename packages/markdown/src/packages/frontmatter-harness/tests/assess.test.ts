@@ -21,7 +21,7 @@ import { frontmatterModule } from '../module.ts';
 // Loaded through this Module's own descriptor, which is also what makes the
 // section below typed: `sectionFor` keys on the descriptor, so what comes back
 // is the section this Module's own validation earned and nothing else.
-const loaded = loadConfig('fixtures/conformance/frontmatter/valid-test-config.yaml', [frontmatterModule]);
+const loaded = loadConfig('fixtures/conformance/frontmatter/markdown-harness.config.yaml', [frontmatterModule]);
 if (loaded.config === undefined) throw new Error('the conformance config must load for this suite to mean anything');
 const section = loaded.config.sectionFor(frontmatterModule);
 if (section === undefined)

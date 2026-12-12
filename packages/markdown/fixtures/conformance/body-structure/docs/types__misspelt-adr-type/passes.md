@@ -4,8 +4,6 @@ id: DEMO-002
 title: 'Demo'
 ---
 
-<!-- expect: PASSES -->
-
 The governed partner: `type: adr` is spelt as the Rule lists it, so the Rule selects the file, and the body is the ADR Contract in miniature, which it satisfies.
 
 # Demo ADR

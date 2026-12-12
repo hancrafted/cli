@@ -1,0 +1,23 @@
+{
+  "governed": [
+    "blockquote.md",
+    "closing-hashes.md",
+    "crlf.md",
+    "empty-h2-once.md",
+    "fence-backtick.md",
+    "fence-nested-ticks.md",
+    "fence-tilde.md",
+    "fence-unclosed.md",
+    "frontmatter-comments.md",
+    "html-block.md",
+    "html-heading-element.md",
+    "indent-four-after-text.md",
+    "indented-code.md",
+    "list-item.md",
+    "setext-h1.md",
+    "seven-hashes.md",
+    "tab-after-hash.md",
+    "thematic-break.md"
+  ],
+  "ungoverned": []
+}

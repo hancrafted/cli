@@ -28,7 +28,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { ModuleDescriptor } from '../../response-contract/lib/config-module.types.ts';
 import { loadConfig } from '../load-config.ts';
 
-const VALID = 'fixtures/conformance/frontmatter/valid-test-config.yaml';
+const VALID = 'fixtures/conformance/frontmatter/markdown-harness.config.yaml';
 const A_DIRECTORY = 'fixtures/conformance/frontmatter';
 const NOT_YAML = 'fixtures/conformance/frontmatter/docs/log.md';
 const MISSING = 'fixtures/conformance/frontmatter/no-such-config.yaml';

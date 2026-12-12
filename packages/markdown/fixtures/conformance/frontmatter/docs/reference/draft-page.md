@@ -6,8 +6,6 @@ slug: draft-page
 draft: true
 ---
 
-<!-- expect: FAILS -->
-
 `draft` carries `presence: forbidden`, so `FRONTMATTER__FORBIDDEN_FIELD_PRESENT` fires and the fix
 is deletion, never a corrected value. `status: draft` is a different key with a
 different answer: it appears in the rule's `allowed` records and passes. A rule that

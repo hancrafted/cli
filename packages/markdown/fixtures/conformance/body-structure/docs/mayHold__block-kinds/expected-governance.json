@@ -1,0 +1,22 @@
+{
+  "governed": [
+    "anything-passes.md",
+    "bullets-nested-ordered.md",
+    "bullets-passes.md",
+    "empty-sections.md",
+    "free-passes.md",
+    "mixed-bold-labels.md",
+    "mixed-passes.md",
+    "ordered-loose.md",
+    "ordered-nested.md",
+    "ordered-passes.md",
+    "preamble.md",
+    "prose-passes.md",
+    "quote-heading.md",
+    "setext-ends-section.md",
+    "transparent.md",
+    "unclaimed-section.md",
+    "unclaimed-subsection.md"
+  ],
+  "ungoverned": []
+}

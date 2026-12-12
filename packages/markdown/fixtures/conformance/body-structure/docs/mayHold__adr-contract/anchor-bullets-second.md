@@ -3,7 +3,6 @@ type: adr
 id: DEMO-001
 title: 'Demo'
 ---
-<!-- expect: FAILS -->
 
 Each anchor is judged on its own. The first anchor is a numbered list and passes; the second holds a bulleted list and is reported by itself.
 

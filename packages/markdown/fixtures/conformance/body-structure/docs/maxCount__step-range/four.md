@@ -1,5 +1,3 @@
-<!-- expect: PASSES -->
-
 Four repeats sit exactly at the maximum, the upper boundary, and pass.
 
 # Brew

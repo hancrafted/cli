@@ -6,7 +6,5 @@ slug: Legacy_Reference
 reviewedBy: nobody
 ---
 
-<!-- expect: FAILS -->
-
 Three violations: `status` outside its `allowed` records, `slug` against
 `pattern`, and `reviewedBy` under `unknownKeys: forbidden`.

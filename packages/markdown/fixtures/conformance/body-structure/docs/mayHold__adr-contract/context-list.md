@@ -3,7 +3,6 @@ type: adr
 id: DEMO-001
 title: 'Demo'
 ---
-<!-- expect: FAILS -->
 
 The context is prose. A numbered list in it is reported against the `Context` entry, and nothing else about the document is wrong.
 

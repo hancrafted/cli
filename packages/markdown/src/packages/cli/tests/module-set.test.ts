@@ -80,7 +80,7 @@ describe('the declared Module set', () => {
   describe('success cases', () => {
     it('reaches every read verb through each declared descriptor', () => {
       // ARRANGE
-      const configPath = 'fixtures/conformance/frontmatter/valid-test-config.yaml';
+      const configPath = 'fixtures/conformance/frontmatter/markdown-harness.config.yaml';
       const root = 'fixtures/conformance/frontmatter';
       const stalePath = 'docs/freshness/stale.md';
       const logPath = 'docs/log.md';

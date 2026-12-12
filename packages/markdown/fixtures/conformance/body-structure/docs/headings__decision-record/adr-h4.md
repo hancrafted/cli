@@ -1,7 +1,6 @@
 ---
 type: decision
 ---
-<!-- expect: FAILS -->
 
 Level four is deeper than `maxLevel: 3`, even when every entry is satisfied.
 

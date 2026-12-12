@@ -1,0 +1,9 @@
+{
+  "governed": [
+    "fenced.md",
+    "frontmatter-comment.md",
+    "optional-absent.md",
+    "passes.md"
+  ],
+  "ungoverned": []
+}

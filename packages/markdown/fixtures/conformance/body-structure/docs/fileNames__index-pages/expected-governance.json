@@ -1,0 +1,9 @@
+{
+  "governed": [
+    "docs/plain/index.md",
+    "docs/research/index.md"
+  ],
+  "ungoverned": [
+    "docs/upper/INDEX.md"
+  ]
+}

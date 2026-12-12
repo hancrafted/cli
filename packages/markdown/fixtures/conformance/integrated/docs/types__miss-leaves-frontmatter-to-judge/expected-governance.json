@@ -1,0 +1,10 @@
+{
+  "governed": [
+    "docs/closed-typed/misspelt-type.md",
+    "docs/lenient/misspelt-type.md",
+    "docs/titles-typed/misspelt-type.md"
+  ],
+  "ungoverned": [
+    "docs/closed-only/misspelt-type.md"
+  ]
+}

@@ -1,0 +1,599 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 39,
+      "invalidFiles": 25,
+      "totalViolations": 29
+    },
+    "files": [
+      {
+        "path": "docs/datasets/quarterly-usage.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "datasets",
+            "ruleIntent": "A dataset card says who fetched it, when, and where it came from",
+            "violations": [
+              {
+                "field": "retrieved.by",
+                "value": "human/hancrafted",
+                "violation": "FRONTMATTER__FORMAT_MISMATCH",
+                "requirement": {
+                  "presence": "required",
+                  "format": "actor"
+                }
+              },
+              {
+                "field": "retrieved.at",
+                "value": "2026-08-24",
+                "violation": "FRONTMATTER__FORMAT_MISMATCH",
+                "requirement": {
+                  "presence": "required",
+                  "format": "datetime"
+                }
+              },
+              {
+                "field": "origin",
+                "value": "s3://hancrafted-exports/quarterly usage.parquet",
+                "violation": "FRONTMATTER__FORMAT_MISMATCH",
+                "requirement": {
+                  "presence": "required",
+                  "format": "uri"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/freshness/undated.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "freshness",
+            "ruleIntent": "A page that goes out of date says when to stop trusting it",
+            "violations": [
+              {
+                "field": "stale_after",
+                "violation": "FRONTMATTER__MISSING_REQUIRED_FIELD",
+                "requirement": {
+                  "presence": "required",
+                  "format": "datetime"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/plain/blank-type.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "plain",
+            "ruleIntent": "Everything under plain/ still has to say what it is",
+            "violations": [
+              {
+                "field": "type",
+                "value": null,
+                "violation": "FRONTMATTER__EMPTY_REQUIRED_FIELD",
+                "requirement": {
+                  "presence": "required"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/plain/broken/index.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "index-files",
+            "ruleIntent": "OKF §8 (Index files): an index enumerates a directory, and carries no frontmatter",
+            "violations": [
+              {
+                "field": null,
+                "violation": "FRONTMATTER__FORBIDDEN",
+                "requirement": {
+                  "frontmatter": "forbidden"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/plain/broken/listed.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "plain",
+            "ruleIntent": "Everything under plain/ still has to say what it is",
+            "violations": [
+              {
+                "field": null,
+                "violation": "FRONTMATTER__UNPARSEABLE"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/plain/broken/mangled.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "plain",
+            "ruleIntent": "Everything under plain/ still has to say what it is",
+            "violations": [
+              {
+                "field": null,
+                "violation": "FRONTMATTER__UNPARSEABLE"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/plain/broken/unterminated.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "plain",
+            "ruleIntent": "Everything under plain/ still has to say what it is",
+            "violations": [
+              {
+                "field": null,
+                "violation": "FRONTMATTER__UNPARSEABLE"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/plain/empty-block.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "plain",
+            "ruleIntent": "Everything under plain/ still has to say what it is",
+            "violations": [
+              {
+                "field": "type",
+                "violation": "FRONTMATTER__MISSING_REQUIRED_FIELD",
+                "requirement": {
+                  "presence": "required"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/plain/index.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "index-files",
+            "ruleIntent": "OKF §8 (Index files): an index enumerates a directory, and carries no frontmatter",
+            "violations": [
+              {
+                "field": null,
+                "value": {
+                  "keys": []
+                },
+                "violation": "FRONTMATTER__FORBIDDEN",
+                "requirement": {
+                  "frontmatter": "forbidden"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/plain/prose-only.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "plain",
+            "ruleIntent": "Everything under plain/ still has to say what it is",
+            "violations": [
+              {
+                "field": "type",
+                "violation": "FRONTMATTER__MISSING_REQUIRED_FIELD",
+                "requirement": {
+                  "presence": "required"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/plain/untyped.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "plain",
+            "ruleIntent": "Everything under plain/ still has to say what it is",
+            "violations": [
+              {
+                "field": "type",
+                "violation": "FRONTMATTER__MISSING_REQUIRED_FIELD",
+                "requirement": {
+                  "presence": "required"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/reference/draft-page.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "reference",
+            "ruleIntent": "Reference pages are looked up by slug and say how far they can be trusted",
+            "violations": [
+              {
+                "field": "draft",
+                "value": true,
+                "violation": "FRONTMATTER__FORBIDDEN_FIELD_PRESENT",
+                "requirement": {
+                  "presence": "forbidden",
+                  "intent": "Reference material ships finished or not at all"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/reference/legacy.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "reference",
+            "ruleIntent": "Reference pages are looked up by slug and say how far they can be trusted",
+            "violations": [
+              {
+                "field": "status",
+                "value": "retired",
+                "violation": "FRONTMATTER__VALUE_NOT_ALLOWED",
+                "requirement": {
+                  "allowed": [
+                    {
+                      "value": "draft",
+                      "intent": "Written down, not yet trusted."
+                    },
+                    {
+                      "value": "stable",
+                      "intent": "Safe to rely on."
+                    },
+                    {
+                      "value": "deprecated",
+                      "intent": "Still here, no longer to be followed."
+                    }
+                  ]
+                }
+              },
+              {
+                "field": "slug",
+                "value": "Legacy_Reference",
+                "violation": "FRONTMATTER__PATTERN_MISMATCH",
+                "requirement": {
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                  "intent": "Slugs are lowercase words joined by single hyphens"
+                }
+              },
+              {
+                "field": "reviewedBy",
+                "value": "nobody",
+                "violation": "FRONTMATTER__UNKNOWN_KEY_FORBIDDEN",
+                "requirement": {
+                  "unknownKeys": "forbidden",
+                  "allowedKeys": [
+                    "type",
+                    "description",
+                    "status",
+                    "slug",
+                    "draft"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/research/blank-description.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "research",
+            "ruleIntent": "Research is indexed, and an index entry copies the description",
+            "violations": [
+              {
+                "field": "description",
+                "value": null,
+                "violation": "FRONTMATTER__EMPTY_REQUIRED_FIELD",
+                "requirement": {
+                  "presence": "required",
+                  "maxLength": 200
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/research/index.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "index-files",
+            "ruleIntent": "OKF §8 (Index files): an index enumerates a directory, and carries no frontmatter",
+            "violations": [
+              {
+                "field": null,
+                "value": {
+                  "keys": [
+                    "type",
+                    "description"
+                  ]
+                },
+                "violation": "FRONTMATTER__FORBIDDEN",
+                "requirement": {
+                  "frontmatter": "forbidden"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/research/long-tag.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "research",
+            "ruleIntent": "Research is indexed, and an index entry copies the description",
+            "violations": [
+              {
+                "field": "tags[0]",
+                "value": "retrieval-augmented-generation",
+                "violation": "FRONTMATTER__ITEM_TOO_LONG",
+                "requirement": {
+                  "minItems": 1,
+                  "maxItems": 5,
+                  "itemMaxLength": 20
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/research/overtagged.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "research",
+            "ruleIntent": "Research is indexed, and an index entry copies the description",
+            "violations": [
+              {
+                "field": "tags",
+                "value": {
+                  "items": 6
+                },
+                "violation": "FRONTMATTER__TOO_MANY_ITEMS",
+                "requirement": {
+                  "minItems": 1,
+                  "maxItems": 5,
+                  "itemMaxLength": 20
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/research/unsourced.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "research",
+            "ruleIntent": "Research is indexed, and an index entry copies the description",
+            "violations": [
+              {
+                "field": null,
+                "satisfied": [],
+                "violation": "FRONTMATTER__ANY_OF_UNSATISFIED",
+                "requirement": {
+                  "anyOf": [
+                    "sources",
+                    "generated"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/research/untagged.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "research",
+            "ruleIntent": "Research is indexed, and an index entry copies the description",
+            "violations": [
+              {
+                "field": "tags",
+                "value": {
+                  "items": 0
+                },
+                "violation": "FRONTMATTER__TOO_FEW_ITEMS",
+                "requirement": {
+                  "minItems": 1,
+                  "maxItems": 5,
+                  "itemMaxLength": 20
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/skills/anonymous/SKILL.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "skills",
+            "ruleIntent": "A skill is addressed by exactly one of its two names",
+            "violations": [
+              {
+                "field": null,
+                "satisfied": [],
+                "violation": "FRONTMATTER__EXACTLY_ONE_OF_NONE_PRESENT",
+                "requirement": {
+                  "exactlyOneOf": [
+                    "name",
+                    "title"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/skills/legacy/SKILL.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "skills",
+            "ruleIntent": "A skill is addressed by exactly one of its two names",
+            "violations": [
+              {
+                "field": null,
+                "satisfied": [
+                  "name",
+                  "title"
+                ],
+                "violation": "FRONTMATTER__EXACTLY_ONE_OF_MULTIPLE_PRESENT",
+                "requirement": {
+                  "exactlyOneOf": [
+                    "name",
+                    "title"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/workflows/listed-title.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "workflows",
+            "ruleIntent": "A workflow names itself and says when to reach for it",
+            "violations": [
+              {
+                "field": "title",
+                "value": {
+                  "items": 3
+                },
+                "violation": "FRONTMATTER__CONSTRAINT_SHAPE_MISMATCH",
+                "requirement": {
+                  "minLength": 3,
+                  "maxLength": 80
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/workflows/onboarding.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "workflows",
+            "ruleIntent": "A workflow names itself and says when to reach for it",
+            "violations": [
+              {
+                "field": "title",
+                "value": "Onboarding a new contributor to the repository, the toolchain, the review conventions and the release",
+                "violation": "FRONTMATTER__VALUE_TOO_LONG",
+                "requirement": {
+                  "minLength": 3,
+                  "maxLength": 80
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/workflows/tagging.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "workflows",
+            "ruleIntent": "A workflow names itself and says when to reach for it",
+            "violations": [
+              {
+                "field": "title",
+                "value": "Go",
+                "violation": "FRONTMATTER__VALUE_TOO_SHORT",
+                "requirement": {
+                  "minLength": 3,
+                  "maxLength": 80
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "path": "docs/workflows/untitled.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "workflows",
+            "ruleIntent": "A workflow names itself and says when to reach for it",
+            "violations": [
+              {
+                "field": null,
+                "satisfied": [
+                  "description"
+                ],
+                "violation": "FRONTMATTER__ALL_OF_UNSATISFIED",
+                "requirement": {
+                  "allOf": [
+                    "title",
+                    "description"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -4,8 +4,6 @@ title: [Cutting, a, release]
 description: A title written as a list of words rather than a sentence.
 ---
 
-<!-- expect: FAILS -->
-
 `minLength` and `maxLength` apply to strings, and `title` here is a list, so
 `FRONTMATTER__CONSTRAINT_SHAPE_MISMATCH` fires — the one code addressed to the Operator rather
 than to the agent editing this file, because no markdown edit fixes a constraint

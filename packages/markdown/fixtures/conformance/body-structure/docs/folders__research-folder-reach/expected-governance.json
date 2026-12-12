@@ -1,0 +1,8 @@
+{
+  "governed": [
+    "docs/research/passes.md"
+  ],
+  "ungoverned": [
+    "docs/research/deep/report.md"
+  ]
+}

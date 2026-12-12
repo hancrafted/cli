@@ -1,7 +1,6 @@
 ---
 type: decision
 ---
-<!-- expect: PASSES -->
 
 All five entries appear in order, including the optional one.
 

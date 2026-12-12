@@ -78,7 +78,6 @@
       "files": [
         "packages/host/**",
         "packages/markdown/src/packages/foundation/lib/platform/**",
-        "packages/markdown/src/packages/conformance/run-node.ts",
         "**/*.test.ts",
         "scripts/**",
         "vitest.config.ts"
@@ -93,8 +92,6 @@
         "packages/cli/src/main.ts",
         "scripts/**",
         "packages/markdown/src/packages/foundation/lib/platform/**",
-        "packages/markdown/src/packages/conformance/run-spec-folder.ts",
-        "packages/markdown/src/packages/conformance/run-node.ts",
         "**/*.test.ts",
         "vitest.setup.ts",
         "vitest.config.ts"

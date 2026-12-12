@@ -1,0 +1,8 @@
+{
+  "governed": [
+    "report-pass.md",
+    "report-unclaimed-h3.md",
+    "report-with-h3.md"
+  ],
+  "ungoverned": []
+}

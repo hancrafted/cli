@@ -1,0 +1,13 @@
+{
+  "governed": [
+    "docs/releases/CHANGELOG.md",
+    "docs/releases/archive-guide.md"
+  ],
+  "ungoverned": [
+    "docs/changelogs/CHANGELOG.md",
+    "docs/decisions/rfc-0001.md",
+    "docs/other/essay.md",
+    "docs/releases/NEWS.md",
+    "docs/releases/typed-wrong.md"
+  ]
+}

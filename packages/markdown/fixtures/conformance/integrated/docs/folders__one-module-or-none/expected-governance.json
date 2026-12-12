@@ -1,0 +1,8 @@
+{
+  "governed": [
+    "docs/plain/frontmatter-only.md"
+  ],
+  "ungoverned": [
+    "docs/loose/none.md"
+  ]
+}

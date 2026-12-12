@@ -3,7 +3,6 @@ type: adr
 id: DEMO-001
 title: 'Demo'
 ---
-<!-- expect: FAILS -->
 
 References are a bulleted list. A numbered list is reported against the `References` entry.
 

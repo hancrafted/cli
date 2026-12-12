@@ -1,0 +1,8 @@
+{
+  "governed": [
+    "setup.md"
+  ],
+  "ungoverned": [
+    "untyped.md"
+  ]
+}

@@ -3,7 +3,6 @@ type: adr
 id: DEMO-001
 title: 'Demo'
 ---
-<!-- expect: FAILS -->
 
 The do block is a numbered list. A paragraph above the list is reported against the `Do’s` entry.
 

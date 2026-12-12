@@ -7,8 +7,6 @@ sources:
     resource: https://example.invalid/blank-tags
 ---
 
-<!-- expect: PASSES -->
-
 `tags` is written with no value under list constraints (`minItems: 1`, `maxItems: 5`,
 `itemMaxLength: 20`). The field is optional, so writing it empty reports no violation.
 The collision tier does not speak about a value that is absent in substance, and emptiness

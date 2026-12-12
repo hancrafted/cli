@@ -1,0 +1,8 @@
+{
+  "governed": [
+    "docs/scoped/clean.md"
+  ],
+  "ungoverned": [
+    "loose.md"
+  ]
+}

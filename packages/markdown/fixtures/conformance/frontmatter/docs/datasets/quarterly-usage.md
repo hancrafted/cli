@@ -6,8 +6,6 @@ retrieved:
 origin: s3://hancrafted-exports/quarterly usage.parquet
 ---
 
-<!-- expect: FAILS -->
-
 Three `FRONTMATTER__FORMAT_MISMATCH` violations, one per named format, reported in the config's
 own `fields:` order. `human/hancrafted` is the reserved-producer trap: `human` and
 `process` belong to the colon form, so the slash form is a mismatch however

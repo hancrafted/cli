@@ -1,0 +1,135 @@
+[
+  {
+    "name": "docs/freshness/fresh.md is PROCEED",
+    "args": [
+      "assess",
+      "docs/freshness/fresh.md",
+      "--now",
+      "2026-12-01T00:00:00Z"
+    ],
+    "code": 0,
+    "stdout": {
+      "command": "assess",
+      "modules": [
+        "frontmatter"
+      ],
+      "path": "docs/freshness/fresh.md",
+      "now": "2026-12-01T00:00:00Z",
+      "config": "markdown-harness.config.yaml",
+      "result": {
+        "modules": [
+          {
+            "module": "frontmatter",
+            "agentAction": "PROCEED",
+            "state": "fresh",
+            "evidence": {
+              "field": "stale_after",
+              "value": "2027-06-01T00:00:00Z"
+            },
+            "rule": {
+              "ruleId": "freshness",
+              "intent": "A page that goes out of date says when to stop trusting it"
+            }
+          }
+        ]
+      }
+    },
+    "stderr": ""
+  },
+  {
+    "name": "docs/freshness/stale.md is REVIEW",
+    "args": [
+      "assess",
+      "docs/freshness/stale.md",
+      "--now",
+      "2026-12-01T00:00:00Z"
+    ],
+    "code": 0,
+    "stdout": {
+      "command": "assess",
+      "modules": [
+        "frontmatter"
+      ],
+      "path": "docs/freshness/stale.md",
+      "now": "2026-12-01T00:00:00Z",
+      "config": "markdown-harness.config.yaml",
+      "result": {
+        "modules": [
+          {
+            "module": "frontmatter",
+            "agentAction": "REVIEW",
+            "instruction": "Re-verify this against the source before quoting it, then move stale_after.",
+            "state": "stale",
+            "source": "rule",
+            "evidence": {
+              "field": "stale_after",
+              "value": "2026-11-24T00:00:00Z"
+            },
+            "rule": {
+              "ruleId": "freshness",
+              "intent": "A page that goes out of date says when to stop trusting it"
+            }
+          }
+        ]
+      }
+    },
+    "stderr": ""
+  },
+  {
+    "name": "docs/freshness/undated.md is FIX_FILE",
+    "args": [
+      "assess",
+      "docs/freshness/undated.md",
+      "--now",
+      "2026-12-01T00:00:00Z"
+    ],
+    "code": 0,
+    "stdout": {
+      "command": "assess",
+      "modules": [
+        "frontmatter"
+      ],
+      "path": "docs/freshness/undated.md",
+      "now": "2026-12-01T00:00:00Z",
+      "config": "markdown-harness.config.yaml",
+      "result": {
+        "modules": [
+          {
+            "module": "frontmatter",
+            "agentAction": "FIX_FILE",
+            "state": "unassessable",
+            "rule": {
+              "ruleId": "freshness",
+              "intent": "A page that goes out of date says when to stop trusting it"
+            }
+          }
+        ]
+      }
+    },
+    "stderr": ""
+  },
+  {
+    "name": "docs/research/vendor/upstream.md is PROCEED",
+    "args": [
+      "assess",
+      "docs/research/vendor/upstream.md",
+      "--now",
+      "2026-12-01T00:00:00Z"
+    ],
+    "code": 0,
+    "stdout": {
+      "command": "assess",
+      "modules": [
+        "frontmatter"
+      ],
+      "path": "docs/research/vendor/upstream.md",
+      "now": "2026-12-01T00:00:00Z",
+      "config": "markdown-harness.config.yaml",
+      "result": {
+        "agentAction": "PROCEED",
+        "state": "ungoverned"
+      }
+    },
+    "stderr": ""
+  }
+]

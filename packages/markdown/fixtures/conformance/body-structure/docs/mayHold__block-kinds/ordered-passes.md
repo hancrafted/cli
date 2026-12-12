@@ -1,5 +1,3 @@
-<!-- expect: PASSES -->
-
 A section that lists `ordered-list` holds a numbered list, and nothing else is in it.
 
 ## Ordered
