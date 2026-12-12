@@ -1,0 +1,8 @@
+{
+  "name": "@hancrafted/cli",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hancrafted/markdown-harness": "*"
+  }
+}

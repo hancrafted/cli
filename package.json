@@ -1,0 +1,16 @@
+{
+  "name": "hancrafted-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/cli",
+    "packages/markdown"
+  ],
+  "engines": {
+    "node": ">=24 <25 || >=26"
+  },
+  "scripts": {
+    "build:bin": "bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted",
+    "parity:markdown": "node scripts/parity-markdown.ts"
+  }
+}
