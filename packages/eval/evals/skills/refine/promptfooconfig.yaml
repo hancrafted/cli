@@ -1,0 +1,34 @@
+description: refine calibration, the opening round of a Session
+providers:
+  - id: file://../../harness/promptfoo/provider.ts
+    label: claude
+    config:
+      agent: claude
+      skill: refine
+  - id: file://../../harness/promptfoo/provider.ts
+    label: copilot
+    config:
+      agent: copilot
+      skill: refine
+prompts:
+  - '{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.'
+defaultTest:
+  vars:
+    command: /refine
+  options:
+    provider:
+      id: file://../../harness/promptfoo/judge-provider.ts
+      config:
+        model: sonnet
+# promptfoo's OTLP receiver collects the spans of every run; the CLIs export to this host and port (harness/traces/export-environment.pure.ts).
+tracing:
+  enabled: true
+  failOnReceiverStartFailure: true
+  otlp:
+    http:
+      enabled: true
+      host: 127.0.0.1
+      port: 4318
+evaluateOptions:
+  repeat: 3
+tests: file://cases/*.json

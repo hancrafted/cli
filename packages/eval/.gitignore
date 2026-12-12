@@ -1,0 +1,16 @@
+node_modules/
+.env
+coverage/
+.worktrees/
+playwright-report/
+test-results/
+fast-suite.json
+skills/to-review/evals/workspace/
+.scratch/
+!evals/skills/*/fixtures/*/.scratch/
+.references
+docs/agents/skill-home/refine/local/
+
+.venv/
+evals/.promptfoo/
+evals/skills/*/results/
