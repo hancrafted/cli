@@ -5,7 +5,6 @@ const workspaces = ['kernel', 'host', 'markdown', 'cli'];
 
 export default defineConfig({
   test: {
-    passWithNoTests: true,
     coverage: { provider: 'v8' },
     projects: [
       ...workspaces.map((name) => ({
