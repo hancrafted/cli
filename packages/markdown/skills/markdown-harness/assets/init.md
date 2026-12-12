@@ -13,7 +13,7 @@ whichever command CI actually runs, which is not reliably the one named `verify`
 Read `.github/workflows/*.yml` (or the equivalent) for the command it invokes, then read that script
 in `package.json`. A repository scaffolded by `@hancrafted/typescript-ai-harness` already has
 `verify`, so extending it is the common case. One that runs `npm test` and has no `verify` should get
-`mh check` in `test` instead.
+`hancrafted markdown check` in `test` instead.
 
 **A repository with both `verify` and `verify:commit` has already made this decision, and it is not
 yours to re-make.** They are different gates: `verify:commit` is the fast pre-commit pass and
@@ -40,7 +40,7 @@ to re-run after a partial failure, and safe to run on a repository somebody else
 | Step         | What it does                                                                                                                    |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `dependency` | `npm install --save-dev @hancrafted/markdown-harness`, unless `package.json` has it                                             |
-| `gate`       | Appends `&& mh check` to the named script, or creates it if absent; rewrites a retired `mh --check` there in place (`migrated`) |
+| `gate`       | Appends `&& hancrafted markdown check` to the named script, or creates it if absent; rewrites a retired `hancrafted markdown --check` there in place (`migrated`) |
 | `folder`     | Creates `docs/markdown-harness/.gitkeep`, so the folder survives a clone                                                        |
 | `log`        | Gitignores `docs/markdown-harness/activity.csv`, and writes its first row                                                       |
 | `hook`       | Merges a `PostToolUse` entry into `.claude/settings.json`                                                                       |

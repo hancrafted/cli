@@ -32,7 +32,7 @@ the file it was handed, stops at the first `markdown-harness.config.yaml`, and r
 package and the hook goes silent on a file that is genuinely stale. Measured 2026-09-09.
 
 It is inserted **first** in the rule list, because rules are first-match and a broader rule above it
-would swallow the demo paths. The script does not trust its own YAML edit: it asks `mh query` which
+would swallow the demo paths. The script does not trust its own YAML edit: it asks `hancrafted markdown query` which
 rule actually wins and fails loudly unless the answer is `markdown-harness-demo`. If the repository
 had no config yet, it creates one holding only the demo block.
 
@@ -58,14 +58,14 @@ _Done when_ the report says `"governedBy": "markdown-harness-demo"`.
 ## 2. Show the two commands
 
 ```sh
-mh check
+hancrafted markdown check
 ```
 
 Exits **1**, reporting one violation: `coffee-machine.md` declares no `stale_after`. That is the exit
 code that fails a build, so run the gate too and let them watch it go red.
 
 ```sh
-mh assess docs/markdown-harness/demo/tomorrows-weather.md
+hancrafted markdown assess docs/markdown-harness/demo/tomorrows-weather.md
 ```
 
 Answers `REVIEW`, and carries back the sentence the demo rule configured — not a sentence
@@ -109,7 +109,7 @@ what came after it:
 | an `assess` row for the weather file, result `stale` | It fired and it spoke. This is the pass                                      |
 | no rows at all                                       | The hook never ran: the session predates the wiring, or the agent used `cat` |
 | a `not-installed` row                                | It ran, and found no local `@hancrafted/markdown-harness` to answer          |
-| a `config-rejected` row                              | It ran, and the config is currently broken — `mh check` will say how         |
+| a `config-rejected` row                              | It ran, and the config is currently broken — `hancrafted markdown check` will say how         |
 
 If the reply quoted the rule id `markdown-harness-demo`, that settles it on its own. The id appears
 in the config and in none of the three files, so there is nowhere else it could have been read from.

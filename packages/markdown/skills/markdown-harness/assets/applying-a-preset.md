@@ -23,7 +23,7 @@ real location with the user. Change `folders:` and `fileNames:` on **every** rul
 match, because the frontmatter rule and the body rule select separately. A folder token is one
 folder with no recursion: name each subfolder that holds documents, or none of them is governed.
 
-**`archgate-adr` sits in a dot-directory, and `mh check` does not walk dot-directories.** `query`,
+**`archgate-adr` sits in a dot-directory, and `hancrafted markdown check` does not walk dot-directories.** `query`,
 `assess` and the freshness hook reach `.archgate/adrs/` files, so an agent writing an ADR is steered
 by the rules. But the corpus walk behind `check` and `audit` skips every directory whose name starts
 with a dot, so the gate reports `governedFiles` without the ADRs and stays green over a broken one.
@@ -40,7 +40,7 @@ Read the project config. For each section of the preset:
   the preset's and show the user every line that differs. The update replaces the whole rule, so a
   local edit is lost unless the user carries it into the new copy.
 - **No such rule.** This is an append. The first matching rule is the only one applied, so placement
-  decides whether the preset governs anything. Run `mh query <path>` on one real path at the
+  decides whether the preset governs anything. Run `hancrafted markdown query <path>` on one real path at the
   location and read which rule wins today. Insert the preset's rule **above** that rule. When
   nothing wins, the rule goes at the end of the section.
 - **Another rule already wins the path and says something about it**, for example a project rule
@@ -63,7 +63,7 @@ cannot clash with the project's own. Leave every rule the preset does not own un
 Then run:
 
 ```sh
-mh query <path> --config markdown-harness.config.yaml
+hancrafted markdown query <path> --config markdown-harness.config.yaml
 ```
 
 on one path at the location. Exit 2 names the key to fix in its `location`. Exit 0 should name the
@@ -73,22 +73,22 @@ _Done when_ the query names the preset's `ruleId` in every module the preset cov
 
 ## 4. Report what it costs
 
-Run `mh check` and give the user the number of violations the preset's rules found, grouped by
+Run `hancrafted markdown check` and give the user the number of violations the preset's rules found, grouped by
 code. A changelog or an ADR set written before the preset usually goes red on its first run, so the
 number is the real cost of adopting it. As in `wiring-the-gate.md`, the user chooses between two
 ways forward. One is to fix the documents. The other is to loosen the rule in the project config,
 for example dropping a `mayHold` or opening a closed spine. A rule loosened this way has drifted
 from the preset, and the next update shows that drift as a diff in step 2.
 
-`archgate-adr` needs a check of its own, because `mh check` never reaches it. Copy the preset into
+`archgate-adr` needs a check of its own, because `hancrafted markdown check` never reaches it. Copy the preset into
 the scratchpad with `folders: [./]` on both rules and run:
 
 ```sh
-mh check --root .archgate/adrs --config <that copy>
+hancrafted markdown check --root .archgate/adrs --config <that copy>
 ```
 
 Read `governedFiles` first. It should equal the number of ADR markdown files. Zero means the check
 looked at nothing.
 
 _Done when_ the user has the violation count for the preset's documents, and `governedFiles`
-includes them: in `mh check` for a changelog, in the rooted run for ADRs.
+includes them: in `hancrafted markdown check` for a changelog, in the rooted run for ADRs.

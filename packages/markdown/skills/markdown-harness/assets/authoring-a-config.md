@@ -4,7 +4,7 @@ Reference for the `Author the first config, or add, change or debug one rule` ro
 
 Six steps, in order. They are the same six whether the config is new or already exists — an edit is
 this workflow entered at step 2, with step 1 spent reading the config that is there instead of the
-tree. `mh query` is the whole validation loop, so nothing here restates the schema. Ask the tool.
+tree. `hancrafted markdown query` is the whole validation loop, so nothing here restates the schema. Ask the tool.
 
 ## 1. Survey before asking
 
@@ -23,7 +23,7 @@ already carry `sources:`" is a question the user can answer; "what would you lik
 **If a config is already there, read its selectors before its rules.** A `path:` key, a `fileName:`
 key, any glob (a `*` inside a selector value), or a `vocabulary:` key is a grammar the current CLI
 refuses — run [`migrating.md`](migrating.md) before doing anything else, since a gate on that config
-usually still carries the retired `mh --check` too. The rest of this workflow assumes the config in
+usually still carries the retired `hancrafted markdown --check` too. The rest of this workflow assumes the config in
 front of you loads.
 
 _Done when_ you can name each governable directory, roughly how many files it holds, and what its
@@ -114,7 +114,7 @@ _Done when_ each rule either carries both keys or neither.
 Run the query against a path the rule should govern. It needs no file to exist:
 
 ```sh
-mh query docs/research/anything.md --config markdown-harness.config.yaml
+hancrafted markdown query docs/research/anything.md --config markdown-harness.config.yaml
 ```
 
 **Exit 0** returns the winning rule and the requirements it imposes. Read them back — a config that
@@ -129,16 +129,16 @@ parses is not yet a config that asks for what the user meant.
 Edit that key and re-run. Faults come back all at once, so work the list rather than re-running after
 each edit.
 
-**Several paths take one batch.** `mh query --batch <path> [<path> ...]` loads the config once and
+**Several paths take one batch.** `hancrafted markdown query --batch <path> [<path> ...]` loads the config once and
 answers each path in order, as `result.results[n]` beside the echoed `paths[n]`; zero paths is a usage
-error. Add `--intents` (`mh query --batch --intents <path> ...`, or one path without `--batch`) to read
+error. Add `--intents` (`hancrafted markdown query --batch --intents <path> ...`, or one path without `--batch`) to read
 back only each rule's `intent` and the requirement nodes that carry one — the Steering content, which
 is what "asks for what the user meant" checks. A rejected config answers as `CONFIG_REJECTED` directly in
 `result`, with no `results` array.
 
 Two mechanical points that cost real time otherwise. **Capture the exit code directly** — piping into
 `head` or `jq` puts _that_ command's status in `$?`, which reports success over a failed run. Use
-`out=$(mh ...); code=$?`.
+`out=$(hancrafted markdown ...); code=$?`.
 
 And **quote any `intent` containing a comma.** Unquoted, YAML splits the value on it and the fault
 location carries a fragment of the user's own prose, which is the tell:
@@ -154,7 +154,7 @@ _Done when_ the query exits 0 and the requirements it prints are the ones intend
 A rule that parses can still govern zero files. Run the audit over the real corpus:
 
 ```sh
-mh audit --config markdown-harness.config.yaml
+hancrafted markdown audit --config markdown-harness.config.yaml
 ```
 
 Each rule reports `won`, `shadowed` and `shadowedBy`. **`won: 0` means the rule is dead** — and
@@ -180,12 +180,12 @@ Report what changed in the user's terms before touching the file: which paths ar
 each rule asks for, what contributors have to add to existing files, and any follow-up left over. A
 YAML dump is not a summary — the user already has the file.
 
-Then run `mh check` and tell them the count. A config that governs existing files usually goes red
+Then run `hancrafted markdown check` and tell them the count. A config that governs existing files usually goes red
 on the first run, and that number is the real cost of the rules they just approved. To see one
-document or folder, run `mh check <path> [<path> ...]`: it reports only governed files at or under the
+document or folder, run `hancrafted markdown check <path> [<path> ...]`: it reports only governed files at or under the
 paths, plus any ungoverned input. A governed file's verdict equals its verdict in the full run.
 
-_Done when_ the user has approved the change, the file is written, and they know what `mh check`
+_Done when_ the user has approved the change, the file is written, and they know what `hancrafted markdown check`
 currently reports.
 
 ## A rule over headings
@@ -195,7 +195,7 @@ The steps above write the `frontmatter:` section. A rule over a document's **hea
 workflow, entry by entry. One habit decides whether the rule says what the user meant: when a `pattern`
 names a fixed title, anchor it, `^Decision$`, with any metacharacter escaped, and drop the anchors only
 when the user asks for a substring match. A pattern is searched, so an unanchored `Decision` also
-passes `## Decision record`: the rule loosens silently and `mh check` stays green.
+passes `## Decision record`: the rule loosens silently and `hancrafted markdown check` stays green.
 
 More choices belong to that section, and steps 4 to 6 of `authoring-body-structure.md` hold them.
 Name a fixed title with an exact `allowed` list and a shape with a `pattern`, and put the headings that

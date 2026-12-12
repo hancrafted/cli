@@ -1,5 +1,0 @@
-node_modules
-coverage
-dist
-package-lock.json
-.archgate/rules.d.ts

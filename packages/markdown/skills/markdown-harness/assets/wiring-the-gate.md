@@ -1,10 +1,10 @@
-# Putting `mh check` in the gate
+# Putting `hancrafted markdown check` in the gate
 
-Reference for the "Put `mh check` in the gate on its own" row of `SKILL.md`.
+Reference for the "Put `hancrafted markdown check` in the gate on its own" row of `SKILL.md`.
 
-`mh check` reports every governed file's violations and sets its exit code from the result. Putting
+`hancrafted markdown check` reports every governed file's violations and sets its exit code from the result. Putting
 it in the command CI already runs is what turns "the build is green" into a claim about the corpus
-rather than only about the code. The gate runs it bare; `mh check <path> ...` is the
+rather than only about the code. The gate runs it bare; `hancrafted markdown check <path> ...` is the
 narrower form for one document or folder, and not a substitute in the gate.
 
 ## 1. Find the real gate
@@ -12,7 +12,7 @@ narrower form for one document or folder, and not a substitute in the gate.
 Whichever script CI actually runs, which is not reliably the one named `verify`. Look in
 `.github/workflows/*.yml` (or the equivalent) for the command it invokes, and read `package.json`
 scripts to see what that command chains together. A repository whose CI runs `npm test` and has no
-`verify` script gets `mh check` in `test`; one with a `Makefile` gate gets it there.
+`verify` script gets `hancrafted markdown check` in `test`; one with a `Makefile` gate gets it there.
 
 Appending to a script nobody runs is the failure mode this step exists to prevent, and it looks
 exactly like success.
@@ -22,7 +22,7 @@ _Done when_ you can name the script CI runs, having read it rather than assumed 
 ## 2. Append the command
 
 ```json
-{ "scripts": { "verify": "... && mh check" } }
+{ "scripts": { "verify": "... && hancrafted markdown check" } }
 ```
 
 Last in the chain is usually right: the fast, cheap checks fail first, and a corpus report is more
@@ -51,17 +51,17 @@ one governed file in violation     exit 1
 `&&` already does the right thing with both, because the shell stops on any non-zero status. So the
 work here is refusing two temptations rather than adding anything:
 
-- **Never `mh check || true`.** That is the "governance drifts while checks stay green" failure the
+- **Never `hancrafted markdown check || true`.** That is the "governance drifts while checks stay green" failure the
   tool exists to prevent, written in one command.
-- **Never pipe it.** `mh check | head` puts `head`'s status in `$?` and reports success over a
-  failed run. To read the JSON, capture it first: `out=$(mh check); code=$?`.
+- **Never pipe it.** `hancrafted markdown check | head` puts `head`'s status in `$?` and reports success over a
+  failed run. To read the JSON, capture it first: `out=$(hancrafted markdown check); code=$?`.
 
 ## 4. Break something and watch it go red
 
 A gate that has never failed is not yet known to be wired. Delete a required field from one governed
 file, run the gate, and confirm it fails with exit 1 — then put the field back.
 
-Do this. A misspelled script name, a `--config` pointing at a path that moved, or an `mh` that is not
+Do this. A misspelled script name, a `--config` pointing at a path that moved, or an `hancrafted markdown` that is not
 on `PATH` in CI all produce a gate that passes without checking anything, and none of them announce
 themselves.
 
@@ -80,5 +80,5 @@ Two honest ways forward, and the user picks:
   Governance is opt-in, so a rule that matches less is a smaller promise rather than a broken one.
 
 There is no ignore list, and that is deliberate. The way to exempt a path is a rule that does not
-match it, which is visible in the config and reported by `mh audit`, rather than a suppression that
+match it, which is visible in the config and reported by `hancrafted markdown audit`, rather than a suppression that
 is visible nowhere.

@@ -146,3 +146,13 @@ export function namedHostPath(location: string): string | undefined {
   const parent = realHostPath(dirname(location));
   return parent === undefined ? undefined : join(parent, basename(location));
 }
+
+/** The directory containing `location`; a root is its own parent. */
+export function parentHostPath(location: string): string {
+  return dirname(location);
+}
+
+/** Make `location` the working directory of this process. */
+export function enterHostDirectory(location: string): void {
+  process.chdir(location);
+}

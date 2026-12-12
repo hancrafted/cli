@@ -1,13 +1,13 @@
 ---
 name: markdown-harness
 description: Govern a folder of markdown with markdown-harness — set it up in a repository, author or change a
-  markdown-harness.config.yaml, put `mh check` in the gate, or wire the Claude Code hook that reads a freshness
+  markdown-harness.config.yaml, put `hancrafted markdown check` in the gate, or wire the Claude Code hook that reads a freshness
   sentence back to an agent. Use when installing or setting up markdown-harness, deciding what a document must declare
   about its provenance or freshness, adding or changing a rule, converting a document template into a rule over its
   headings, applying or updating a preset such as Keep a Changelog or Archgate ADRs, migrating an existing setup off the
   `--check` flag forms or an old config grammar, working out why a rule governs nothing, or demonstrating what the tool
   does.
-compatibility: Requires @hancrafted/markdown-harness >= 0.0.2, as `mh` or `npx mh`. Confirm with `mh --help`.
+compatibility: Requires the `hancrafted` binary. Confirm with `hancrafted markdown --help`.
 ---
 
 **Being handed this skill is a request to act.** Run the probes, say where the repository stands, and
@@ -27,17 +27,17 @@ than a record of it, so none can go stale.
 | `markdown-harness.config.yaml` at the repo root  | not configured |
 | `docs/markdown-harness/`                         | init never ran |
 | `@hancrafted/markdown-harness` in `package.json` | not installed  |
-| the gate script contains `mh check`              | not gated      |
+| the gate script contains `hancrafted markdown check`              | not gated      |
 | a `PostToolUse` entry in `.claude/settings.json` | not hooked     |
 
 A sixth read works the other way round: if a **retired form** is present, the setup needs migrating.
-A retired form is `mh --check`, `--query`, `--audit` or `--assess` in a script or workflow, or a
+A retired form is `hancrafted markdown --check`, `--query`, `--audit` or `--assess` in a script or workflow, or a
 `path:`, `fileName:` or `vocabulary:` key in the config.
 
 ## 2. Say where the repository stands
 
 One line, from what the probes found — not a report of five probes. "You have a config and the gate
-runs `mh check`, but nothing is hooked" is the whole of step 2.
+runs `hancrafted markdown check`, but nothing is hooked" is the whole of step 2.
 
 A one-line welcome explaining what the tool is belongs **only** in the never-set-up state. Anywhere
 else the repository has already answered that question and the user is mid-task.
@@ -68,7 +68,7 @@ one digit.
 | Apply or update a preset: Keep a Changelog, Archgate ADRs    | [`assets/applying-a-preset.md`](assets/applying-a-preset.md)               |
 | Convert a document template into a rule over its headings    | [`assets/authoring-body-structure.md`](assets/authoring-body-structure.md) |
 | Migrate an existing setup to the current commands and config | [`assets/migrating.md`](assets/migrating.md)                               |
-| Put `mh check` in the gate on its own                        | [`assets/wiring-the-gate.md`](assets/wiring-the-gate.md)                   |
+| Put `hancrafted markdown check` in the gate on its own                        | [`assets/wiring-the-gate.md`](assets/wiring-the-gate.md)                   |
 | Wire the freshness hook on its own, on Claude Code           | [`assets/wiring-the-hook.md`](assets/wiring-the-hook.md)                   |
 
 `init.md` covers the last two through a script; reach for them directly when init has already run, or
@@ -87,4 +87,4 @@ complete set of constraints, and a file no rule names is invisible to the tool.
 hook works, the evidence is a row in `docs/markdown-harness/activity.csv`. `demo.md` step 4 is the
 worked example.
 
-`mh --help` lists the commands and the exit codes. Ask the tool rather than trusting a restatement.
+`hancrafted markdown --help` lists the commands and the exit codes. Ask the tool rather than trusting a restatement.

@@ -3,7 +3,7 @@
 Reference for the `Migrate an existing setup` row of `SKILL.md`.
 
 Two things changed under repositories that already use the tool. The commands became words:
-`mh --check` is `mh check`, and the same holds for `query`, `audit` and `assess`. The flag forms were
+`hancrafted markdown --check` is `hancrafted markdown check`, and the same holds for `query`, `audit` and `assess`. The flag forms were
 removed, not aliased, so every gate still carrying one exits 2. The config grammar moved too, and the
 current CLI refuses the old keys. A migration lands both changes together with the dependency bump.
 Done in parts, the gate breaks in between, and it either fails or reports on nothing.
@@ -56,14 +56,14 @@ node .agents/skills/markdown-harness/scripts/migrate.mjs --write
 ```
 
 It rewrites `package.json` and the workflow files in place. A retired `--verb` moves to just after the
-binary, so `mh --config c.yaml --query p` becomes `mh query --config c.yaml p`, and the other flags
+binary, so `hancrafted markdown --config c.yaml --query p` becomes `hancrafted markdown query --config c.yaml p`, and the other flags
 stay as they were. It is safe to re-run: a second pass finds nothing.
 
 Then read `elsewhere`. Every hit there needs a decision, so the script leaves each one alone. A
 husky hook or a `Makefile` invokes the CLI, and it gets the same rewrite by hand. A README or a
 changelog entry may be describing the old form on purpose, so ask before changing prose.
 
-**Leave the gate unscoped.** `mh check` runs every Module the config declares. `mh frontmatter check`
+**Leave the gate unscoped.** `hancrafted markdown check` runs every Module the config declares. `hancrafted markdown frontmatter check`
 runs one, and a gate scoped to one Module stays green while the other goes unchecked. Split a CI step
 by Module only when the user asks for it, and then give every Module its own step. The `modules`
 field in each response names the Modules that ran.
@@ -73,7 +73,7 @@ rewritten or kept with the user's say-so.
 
 ## 4. Translate the config
 
-The current CLI is the authority now. Run `mh check` and read its `faults`: each one names the key to
+The current CLI is the authority now. Run `hancrafted markdown check` and read its `faults`: each one names the key to
 fix by `location`. The script's `config` lines show the same keys by line number.
 
 - **`glob-selector` or `wildcard-in-selector`**, a `path:`, a `fileName:` or a `*` in a selector, is a
@@ -90,7 +90,7 @@ fix by `location`. The script's `config` lines show the same keys by line number
 A repository with no `body-structure:` section has nothing to migrate there. Adopting one is new
 authoring. Offer it after the migration, as its own option.
 
-_Done when_ `mh check` exits 0 or 1. Exit 2 means some fault is still unread.
+_Done when_ `hancrafted markdown check` exits 0 or 1. Exit 2 means some fault is still unread.
 
 ## 5. Prove the gate on the new form
 
@@ -99,7 +99,7 @@ Run the gate script CI runs, the one step 3 rewrote, and compare it with `baseli
 for example a rule that lost recursion or an exclusion that now reaches fewer files.
 
 Then break one governed file the way a rule forbids, run the gate, watch it exit 1, and put the file
-back. A gate rewritten to `mh check` has not yet been seen to fail, and a misspelled script name
+back. A gate rewritten to `hancrafted markdown check` has not yet been seen to fail, and a misspelled script name
 passes just as quietly as a working one.
 
 If the hook is wired, read one governed file and check the fresh row in
