@@ -120,7 +120,7 @@ cannot rename, so the table states what each one is rather than banning any of t
 | **Core**, capitalised       | the role above — every Package that is not a Module                        |
 | `foundation`                | the one Package the Modules share — its own entry is below                 |
 | a deterministic core        | `docs/vision/architecture.md` tenet 1 — the deterministic half of the tool |
-| a Functional Core           | `ARCH-007-file-suffix-impure` — the pure middle of one call                |
+| a Functional Core           | `HMOD-005-impure-classifier` — the pure middle of one call                 |
 | a core rule                 | ESLint's own word for a rule it ships                                      |
 | `dependencyTypes: ['core']` | dependency-cruiser's word for a Node platform builtin                      |
 
@@ -453,9 +453,8 @@ root is the synthetic repo root its selectors are written relative to, which is 
 moves whole or not at all. One
 runner per tier, named `<tier>-tier.test.ts`, with both sets derived from the tree and asserted
 equal, so a tier added without a runner fails rather than sitting unnoticed. Say **corpus tier** in
-full wherever ARCH-002 is also in view: that record calls the config vocabulary's four levels
-(rule, constraint, `allowed` entry, named format) **vocabulary tiers**, and a bare "tier" there
-reads as either.
+full wherever the config vocabulary is also in view: its four levels (rule, constraint, `allowed`
+entry, named format) are called **vocabulary tiers**, and a bare "tier" there reads as either.
 _Avoid_: suite, corpus, fixture group, category
 
 **spec folder**:

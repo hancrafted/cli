@@ -1,0 +1,37 @@
+# Agent guide
+
+`CLAUDE.md` is a symlink to this file. Edit `AGENTS.md`.
+
+This repository builds one binary from npm workspaces under `packages/`. Read [`docs/architecture/sketch.md`](docs/architecture/sketch.md) before you add a package, a dependency edge, a port or a command.
+
+## Decisions
+
+The repository has two kinds of decision record. Check the frontmatter `type` value to tell them apart.
+
+- An ADR has `type: adr` and lives in [`.archgate/adrs/`](.archgate/adrs/). An ADR constrains how the code is built. `npx archgate check` enforces the ADRs that have a `.rules.ts` file.
+- A design-ADR has `type: design-adr` and lives in [`packages/markdown/docs/design-adr/`](packages/markdown/docs/design-adr/). A design-ADR records a product decision about the markdown command and constrains nothing.
+
+The `HADR`, `HCODE`, `HDEP`, `HMOD` and `HTEST` ADRs are copies of the shipped packs. Do not edit them here. Repository decisions use the `ARCH` and `MD` domains. Create or edit an ADR with the `archgate:adr-author` skill.
+
+Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads the ADR when you read a file it governs.
+
+## Gate
+
+`npm run gate` runs the whole gate: tsc, oxlint, oxfmt, fallow, knip, archgate, vitest, the binary build and the markdown parity check.
+
+Any check can pass over nothing. Before you trust a check that passed, break what it guards and watch it fail.
+
+`harness.config.json` holds the values the ADR rules read: the source globs, the zones and their allowed edges, and any exemption. An exemption names the unit that removes it in `.audit/hancrafted-monorepo.tsv`.
+
+## Words
+
+Two things are called a harness. Always say which one you mean.
+
+- The markdown command, `hancrafted markdown`, was published as `markdown-harness`.
+- A host harness is the agent CLI that runs you, such as Claude Code or Codex.
+
+The markdown glossary is [`packages/markdown/CONTEXT.md`](packages/markdown/CONTEXT.md). Read it before you name a markdown concept.
+
+## Reporting back
+
+Answer in notes, not prose. Keep nouns, numbers and paths, and drop filler. For example, write `gate green; 3 files changed; HCODE-003 on render.pure.ts`. Documents, commit messages and issue bodies stay in full sentences.

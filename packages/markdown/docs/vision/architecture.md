@@ -139,8 +139,8 @@ layer of its own. It never reads another Module's config section and never impor
 contradiction between two declarations is the Core's to find — which is why it is found at all.
 Whatever the shared vocabulary cannot express stays hand-writable by the Core, permanently.
 
-Its failable form is
-[`ARCH-008-module-boundaries`](../../.archgate/adrs/ARCH-008-module-boundaries.md).
+Its failable form is the markdown zones in the root
+[`.fallowrc.json`](../../../../.fallowrc.json).
 
 ## Four decisions that are cheap now and expensive later
 
@@ -213,7 +213,7 @@ records what closed them and what was rejected on the way.
 **The shape of the second Module** is struck on the same terms, and for the same reason: what a
 Module _is_ — one top-level config key, one `ModuleDescriptor` on a declared Module set, its own
 section type in its own Package, and a Conformance tier of its own — is now decided.
-[`ARCH-008-module-boundaries`](../../.archgate/adrs/ARCH-008-module-boundaries.md) and
+The markdown zones in the root [`.fallowrc.json`](../../../../.fallowrc.json) and
 the retired design-ADR 0009 (git history)
 record what closed it. The projection into a vocabulary the Core owns was cut
 (retired design-ADR 0008, git history). What stays open is narrower than the old sentence and belongs to whichever Module

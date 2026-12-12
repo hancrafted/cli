@@ -464,12 +464,11 @@ always written out in full. The complete glossary is [`CONTEXT.md`](CONTEXT.md).
 | [`docs/vision/architecture.md`](docs/vision/architecture.md) | The tenets, and the decisions that are cheap now and expensive later    |
 | [`docs/okf/`](docs/okf/)                                     | The pinned OKF v0.2 revision                                            |
 | [`CONTEXT.md`](CONTEXT.md)                                   | The complete glossary                                                   |
-| [`AGENTS.md`](AGENTS.md)                                     | Conventions, decision records and agent instructions                    |
+| [`AGENTS.md`](../../AGENTS.md)                               | Conventions, decision records and agent instructions                    |
 
 ## Development
 
-Verification scripts are in `package.json`; `npm run verify` runs the full gate, and the husky hooks
-run it on commit and push. Start at [`AGENTS.md`](AGENTS.md) — it names the traps a check can fall
+`npm run gate` at the repository root runs the full gate. Start at [`AGENTS.md`](../../AGENTS.md) — it names the traps a check can fall
 into and report success over nothing.
 
 Issues and discussion: [github.com/hancrafted/markdown-harness/issues](https://github.com/hancrafted/markdown-harness/issues).
