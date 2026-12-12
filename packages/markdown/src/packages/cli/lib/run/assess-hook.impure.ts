@@ -1,10 +1,10 @@
 import {
   absoluteHostPath,
-  enterHostDirectory,
   hostPathOf,
   parentHostPath,
   relativeHostPath,
   resolvedKindOf,
+  useHostBase,
 } from '../../../foundation/lib/platform/node-host.impure.ts';
 import { hookFile, hookNotice, hookOutput } from './assess-hook.pure.ts';
 import { run } from './invocation-run.impure.ts';
@@ -21,19 +21,19 @@ function rootHolding(file: string): string | undefined {
   }
 }
 
-function notice(stdin: string): string | undefined {
+function notice(stdin: string, cwd: string): string | undefined {
+  useHostBase(cwd);
   const read = hookFile(stdin);
   if (read === undefined) return undefined;
   const file = absoluteHostPath(read);
   const root = rootHolding(file);
   if (root === undefined) return undefined;
-  enterHostDirectory(root);
-  return hookNotice(run(['assess', relativeHostPath(root, file).split('\\').join('/')]).stdout);
+  return hookNotice(run(['assess', relativeHostPath(root, file).split('\\').join('/')], root).stdout);
 }
 
-export function assessHook(stdin: string): string {
+export function assessHook(stdin: string, cwd: string): string {
   try {
-    const context = notice(stdin);
+    const context = notice(stdin, cwd);
     return context === undefined ? '' : hookOutput(context);
   } catch {
     return '';

@@ -67,11 +67,11 @@ One binary built with `bun build --compile` removes the runtime floor and the in
 ## Compliance and Enforcement
 
 1. **tsc:** each factory returns `Command`.
-2. **oxlint** `no-restricted-globals`: `process` and `console` outside `host` and the entry.
+2. **oxlint** `no-restricted-globals`, `no-restricted-properties` and `no-restricted-imports`: `process`, `globalThis.process`, `console` and every Node builtin outside `host` and the entry; **fallow** `calls.forbidden`: `process.*` in the impure markdown zones.
 3. **fallow** zones: only `cli` imports command packages and `host` (ARCH-003).
 4. **Review:** a new command lands as a package plus one table line.
 
-**Exceptions:** raise a separate ADR; human approval required.
+**Exceptions:** raise a separate ADR; human approval required. One bounded exception stands: markdown's declared platform gate (`packages/markdown/src/packages/foundation/lib/platform/`) reads the file system with Node directly instead of through a kernel port. It resolves every path against the `cwd` its command receives and never changes the process directory. The exception ends with the unit that moves markdown onto the kernel `Fs` port (architecture sketch §2, the `markdown` row), which is not yet scheduled.
 
 ## References
 

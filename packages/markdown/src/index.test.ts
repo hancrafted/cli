@@ -1,0 +1,88 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { AbsolutePath, Io } from '@hancrafted/kernel';
+import { afterAll, describe, expect, it } from 'vitest';
+import { createMarkdownCommand } from './index.ts';
+
+const FRONTMATTER_CASE = fileURLToPath(new URL('../fixtures/conformance/frontmatter', import.meta.url));
+const STALE_RUNBOOK = '---\nstale_after: 2000-01-01T00:00:00Z\n---\n\nbody\n';
+const RUNBOOK_CONFIG = [
+  'frontmatter:',
+  '  rules:',
+  '    - ruleId: runbooks',
+  '      folders: [docs/]',
+  '      intent: x',
+  '      assess:',
+  '        stale: Re-check the runbook.',
+  '      fields:',
+  '        stale_after: { presence: required, format: datetime }',
+  '',
+].join('\n');
+const scratch: string[] = [];
+
+function memoryIo(stdin = ''): Io & { stdout: string[] } {
+  const stdout: string[] = [];
+  return { stdout, out: (text) => stdout.push(text), err: () => undefined, readStdin: async () => stdin };
+}
+
+function runbookRepository(): AbsolutePath {
+  const root = mkdtempSync(join(tmpdir(), 'markdown-cwd-'));
+  scratch.push(root);
+  mkdirSync(join(root, 'docs'));
+  writeFileSync(join(root, 'markdown-harness.config.yaml'), RUNBOOK_CONFIG);
+  writeFileSync(join(root, 'docs', 'deploy.md'), STALE_RUNBOOK);
+  return root as AbsolutePath;
+}
+
+afterAll(() => {
+  for (const root of scratch) rmSync(root, { recursive: true, force: true });
+});
+
+describe('success cases', () => {
+  it('checks the corpus at the cwd it is given, not the process directory', async () => {
+    // ARRANGE
+    const io = memoryIo();
+    const expected = readFileSync(join(FRONTMATTER_CASE, 'expected-check.json'), 'utf8');
+    // ACT
+    await createMarkdownCommand().run(['check'], io, FRONTMATTER_CASE as AbsolutePath);
+    // ASSERT
+    expect(io.stdout.join('')).toBe(expected);
+  });
+
+  it('resolves a relative hook path against the cwd it is given', async () => {
+    // ARRANGE
+    const root = runbookRepository();
+    const io = memoryIo(JSON.stringify({ tool_input: { file_path: 'docs/deploy.md' } }));
+    // ACT
+    await createMarkdownCommand().run(['assess', '--hook'], io, root);
+    // ASSERT
+    expect(io.stdout.join('')).toContain('Re-check the runbook.');
+  });
+});
+
+describe('failure cases', () => {
+  it('refuses a check at a cwd with no config, even when the process directory has one', async () => {
+    // ARRANGE
+    const io = memoryIo();
+    const bare = mkdtempSync(join(tmpdir(), 'markdown-bare-'));
+    scratch.push(bare);
+    // ACT
+    const code = await createMarkdownCommand().run(['check'], io, bare as AbsolutePath);
+    // ASSERT
+    expect({ code, notFound: io.stdout.join('').includes('CONFIG_NOT_FOUND') }).toEqual({ code: 2, notFound: true });
+  });
+});
+
+describe('edge cases', () => {
+  it('finds the root from an absolute hook path whatever cwd it is given', async () => {
+    // ARRANGE
+    const root = runbookRepository();
+    const io = memoryIo(JSON.stringify({ tool_input: { file_path: join(root, 'docs', 'deploy.md') } }));
+    // ACT
+    await createMarkdownCommand().run(['assess', '--hook'], io, FRONTMATTER_CASE as AbsolutePath);
+    // ASSERT
+    expect(io.stdout.join('')).toContain('Re-check the runbook.');
+  });
+});

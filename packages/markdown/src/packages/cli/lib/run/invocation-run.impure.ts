@@ -1,3 +1,4 @@
+import { useHostBase } from '../../../foundation/lib/platform/node-host.impure.ts';
 import { readCheckPaths } from '../../../foundation/lib/tree/check-paths.impure.ts';
 import { listMarkdownFiles } from '../../../foundation/list-markdown-files.ts';
 import { loadConfig } from '../../../foundation/load-config.ts';
@@ -120,7 +121,8 @@ function gatherCommand(invocation: Invocation): Gathered {
   }
 }
 
-export function run(argv: readonly string[]) {
+export function run(argv: readonly string[], base: string) {
+  useHostBase(base);
   const routed = route(argv, moduleCommands(MODULE_SET));
   if (routed.kind !== 'routed') return terminationFor(routed);
 

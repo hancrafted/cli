@@ -2,9 +2,19 @@ import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, join, normalize, relative, resolve } from 'node:path';
 import type { HostEntry, HostEntryKind, HostRead } from './node-host.types.ts';
 
+let hostBase = '.';
+
+export function useHostBase(location: string): void {
+  hostBase = location;
+}
+
+function located(location: string): string {
+  return resolve(hostBase, location);
+}
+
 export function readHostFile(location: string): HostRead {
   try {
-    return { kind: 'text', text: readFileSync(location, 'utf8') };
+    return { kind: 'text', text: readFileSync(located(location), 'utf8') };
   } catch (error) {
     return { kind: 'failed', errorCode: (error as { code?: string }).code };
   }
@@ -12,7 +22,7 @@ export function readHostFile(location: string): HostRead {
 
 export function readHostDirectory(location: string): readonly HostEntry[] | undefined {
   try {
-    return readdirSync(location, { withFileTypes: true }).map((entry) => ({
+    return readdirSync(located(location), { withFileTypes: true }).map((entry) => ({
       name: entry.name,
       kind: entryKindOf(entry.isDirectory(), entry.isFile(), entry.isSymbolicLink()),
     }));
@@ -29,7 +39,7 @@ function entryKindOf(directory: boolean, file: boolean, symlink: boolean): HostE
 
 export function resolvedKindOf(location: string): HostEntryKind | undefined {
   try {
-    const target = statSync(location, { throwIfNoEntry: false });
+    const target = statSync(located(location), { throwIfNoEntry: false });
     if (target === undefined) return undefined;
     return entryKindOf(target.isDirectory(), target.isFile(), false);
   } catch {
@@ -39,7 +49,7 @@ export function resolvedKindOf(location: string): HostEntryKind | undefined {
 
 export function realHostPath(location: string): string | undefined {
   try {
-    return realpathSync(location);
+    return realpathSync(located(location));
   } catch {
     return undefined;
   }
@@ -54,11 +64,11 @@ export function normaliseHostPath(location: string): string {
 }
 
 export function absoluteHostPath(location: string): string {
-  return resolve(location);
+  return located(location);
 }
 
 export function relativeHostPath(root: string, location: string): string {
-  return relative(root, location);
+  return relative(located(root), located(location));
 }
 
 export function namedHostPath(location: string): string | undefined {
@@ -68,8 +78,4 @@ export function namedHostPath(location: string): string | undefined {
 
 export function parentHostPath(location: string): string {
   return dirname(location);
-}
-
-export function enterHostDirectory(location: string): void {
-  process.chdir(location);
 }
