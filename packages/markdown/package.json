@@ -1,14 +1,6 @@
 {
   "name": "@hancrafted/markdown",
-  "description": "Governance for a markdown knowledge base that agents help maintain — one config declares what each path must carry, and a steering query answers what governs a path before the file exists.",
-  "homepage": "https://github.com/hancrafted/markdown-harness#readme",
-  "bugs": "https://github.com/hancrafted/markdown-harness/issues",
-  "license": "MIT",
-  "author": "Han Che",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/hancrafted/markdown-harness.git"
-  },
+  "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

@@ -5,7 +5,9 @@
     "packages/init/**",
     "packages/eval/**",
     "packages/markdown/skills/**",
-    ".claude/**"
+    ".claude/**",
+    ".agents/**",
+    ".worktrees/**"
   ],
   "rules": {
     "circular-dependencies": "error",

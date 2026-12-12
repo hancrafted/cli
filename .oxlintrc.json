@@ -13,7 +13,9 @@
     "packages/markdown/skills/**",
     ".claude/**",
     ".audit/**",
-    "docs/**"
+    "docs/**",
+    ".agents/**",
+    ".worktrees/**"
   ],
   "categories": {
     "correctness": "off"

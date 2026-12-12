@@ -10,6 +10,8 @@
     "packages/markdown/src",
     "packages/cli/src",
     "scripts",
-    "*.ts"
+    "*.ts",
+    ".archgate/rules.d.ts",
+    ".archgate/adrs/*.ts"
   ]
 }
