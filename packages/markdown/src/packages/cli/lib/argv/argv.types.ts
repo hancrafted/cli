@@ -83,4 +83,5 @@ export interface Invocation {
  * where the synopsis cannot list what this declared Module set accepts.
  */
 export type ParsedArgv =
-  { readonly kind: 'parsed'; readonly invocation: Invocation } | { readonly kind: 'refused'; readonly reason: string };
+  | { readonly kind: 'parsed'; readonly invocation: Invocation }
+  | { readonly kind: 'refused'; readonly reason: string };

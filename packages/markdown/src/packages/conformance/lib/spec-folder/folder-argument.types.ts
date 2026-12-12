@@ -32,4 +32,6 @@ export interface TierShape {
  * no path, the listed paths when it does, or a refusal with the reason.
  */
 export type ConformanceArguments =
-  { readonly kind: 'every-tier' } | { readonly kind: 'paths'; readonly paths: readonly string[] } | ConformanceRefusal;
+  | { readonly kind: 'every-tier' }
+  | { readonly kind: 'paths'; readonly paths: readonly string[] }
+  | ConformanceRefusal;

@@ -31,7 +31,8 @@ export type AssessAnswer = ModuleAssess | undefined;
 
 /** A Module's checked extent and findings, or the first governed file it could not read. */
 export type CheckAnswer<TViolation = unknown> =
-  { readonly kind: 'checked'; readonly result: ModuleCheck<TViolation> } | Unreadable;
+  | { readonly kind: 'checked'; readonly result: ModuleCheck<TViolation> }
+  | Unreadable;
 
 /** The Module port with every verb's answer pinned: what each declared descriptor must satisfy. */
 export type PinnedModule = ModuleDescriptor<unknown, QueryAnswer, AuditAnswer, AssessAnswer, CheckAnswer>;

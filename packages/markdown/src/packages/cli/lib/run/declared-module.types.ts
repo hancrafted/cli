@@ -60,7 +60,8 @@ export type DeclaredViolationCode = DeclaredViolation['violation'];
  * pins its hand-written list against, not what the loader returns.
  */
 export type DeclaredFaultCode =
-  ConfigFaultCode | ReturnType<DeclaredModule['validateSection']>['faults'][number]['code'];
+  | ConfigFaultCode
+  | ReturnType<DeclaredModule['validateSection']>['faults'][number]['code'];
 
 /** What `query` answers once the declared set has answered it. */
 export type DeclaredQueryResult = QueryResult<DeclaredRequirements>;
