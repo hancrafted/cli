@@ -1,11 +1,11 @@
-const MODULE_FLAGS: Readonly<Record<string, string>> = {
-  '--frontmatter': 'frontmatter',
-  '--body': 'body-structure',
-};
+const MODULE_FLAGS: ReadonlyMap<string, string> = new Map([
+  ['--frontmatter', 'frontmatter'],
+  ['--body', 'body-structure'],
+]);
 
 export function moduleScopedArgv(argv: readonly string[]): readonly string[] {
-  const rest = argv.filter((arg) => !(arg in MODULE_FLAGS));
-  const keys = argv.filter((arg) => arg in MODULE_FLAGS).map((flag) => MODULE_FLAGS[flag]);
+  const rest = argv.filter((arg) => !MODULE_FLAGS.has(arg));
+  const keys = argv.flatMap((arg) => MODULE_FLAGS.get(arg) ?? []);
   const unique = [...new Set(keys)];
   return unique.length === 1 ? [unique[0], ...rest] : rest;
 }

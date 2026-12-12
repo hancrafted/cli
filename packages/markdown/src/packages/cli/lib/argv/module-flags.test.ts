@@ -27,6 +27,15 @@ describe('failure cases', () => {
     // ASSERT
     expect(actual).toEqual(['check', '--bodies']);
   });
+
+  it('treats an Object.prototype member name as a plain argument', () => {
+    // ARRANGE
+    const argv = ['query', 'constructor', 'toString', '__proto__'];
+    // ACT
+    const actual = moduleScopedArgv(argv);
+    // ASSERT
+    expect(actual).toEqual(['query', 'constructor', 'toString', '__proto__']);
+  });
 });
 
 describe('edge cases', () => {
