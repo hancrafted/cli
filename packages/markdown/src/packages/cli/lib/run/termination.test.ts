@@ -41,15 +41,14 @@ const SAMPLE_ASSESS_RESULT: AssessResult = {
 
 describe('termination', () => {
   describe('success cases', () => {
-    it('routes a valid query under a supported runtime to a parsed invocation', () => {
+    it('routes a valid query to a parsed invocation', () => {
       // ARRANGE
-      const nodeVersion = '24.0.0';
       const argv = ['query', 'docs/a.md'];
       const expectedKind = 'routed';
       const expectedCommand = 'query';
       const expectedPath = 'docs/a.md';
       // ACT
-      const actual = route(nodeVersion, argv, MODULES);
+      const actual = route(argv, MODULES);
       const actualCommand = actual.kind === 'routed' ? actual.invocation.command : '';
       const actualPath =
         actual.kind === 'routed' && actual.invocation.command === 'query' ? actual.invocation.path : '';
@@ -59,14 +58,13 @@ describe('termination', () => {
       expect(actualPath).toBe(expectedPath);
     });
 
-    it('routes --help under a supported runtime to help invocation', () => {
+    it('routes --help to help invocation', () => {
       // ARRANGE
-      const nodeVersion = '26.0.0';
       const argv = ['--help'];
       const expectedKind = 'routed';
       const expectedCommand = 'help';
       // ACT
-      const actual = route(nodeVersion, argv, MODULES);
+      const actual = route(argv, MODULES);
       const actualCommand = actual.kind === 'routed' ? actual.invocation.command : '';
       // ASSERT
       expect(actual.kind).toBe(expectedKind);
@@ -199,40 +197,14 @@ describe('termination', () => {
   });
 
   describe('failure cases', () => {
-    it('refuses an unsupported runtime before inspecting argv (ordering contract 1)', () => {
-      // The two ordering contracts: runtime floor is checked before argv.
+    it('refuses invalid argv with argv-refused', () => {
       // ARRANGE
-      const unsupportedNode = '20.0.0';
-      const invalidArgv = ['--not-a-valid-flag'];
-      const expectedKind = 'runtime-refused';
-      // ACT
-      const actual = route(unsupportedNode, invalidArgv, MODULES);
-      // ASSERT
-      expect(actual.kind).toBe(expectedKind);
-    });
-
-    it('refuses invalid argv under a supported runtime with argv-refused', () => {
-      // ARRANGE
-      const supportedNode = '24.16.0';
       const invalidArgv = ['--bogus-flag'];
       const expectedKind = 'argv-refused';
       // ACT
-      const actual = route(supportedNode, invalidArgv, MODULES);
+      const actual = route(invalidArgv, MODULES);
       // ASSERT
       expect(actual.kind).toBe(expectedKind);
-    });
-
-    it('terminates runtime-refused with exit 2, refusal on stderr, and empty stdout', () => {
-      // ARRANGE
-      const cannotReport = 2;
-      const empty = '';
-      const refusalText = 'node version unsupported';
-      // ACT
-      const actual = terminationFor({ kind: 'runtime-refused', refusal: refusalText });
-      // ASSERT
-      expect(actual.code).toBe(cannotReport);
-      expect(actual.stdout).toBe(empty);
-      expect(actual.stderr).toBe(refusalText);
     });
 
     it('appends the reason naming the alternatives after the synopsis', () => {

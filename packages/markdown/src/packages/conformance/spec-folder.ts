@@ -12,15 +12,15 @@
 // answer against its frozen file byte for byte. The tier runners and the script
 // both call it, so the two can never disagree about what a folder states.
 //
-// It judges the LAST BUILD, never the source: `toolEntry()` names `dist/`, so
+// It judges the LAST BUILD, never the source: `toolArgv()` names `dist/`, so
 // build before trusting a run (trap 9 in docs/agents/verification.md).
 
 import { hostPath } from '../foundation/host-path.ts';
 import { directoryNamesIn } from '../foundation/list-directory.ts';
 import { listMarkdownFiles } from '../foundation/list-markdown-files.ts';
 import { readTextIn } from '../foundation/read-text.ts';
-import type { HostRun } from '../foundation/run-entry.ts';
-import { runEntry } from '../foundation/run-entry.ts';
+import type { HostRun } from './run-node.ts';
+import { runNode } from './run-node.ts';
 import { tierRoot } from './case-corpus.ts';
 import { expectMarkersIn } from './lib/marker/marker-scan.pure.ts';
 import {
@@ -33,7 +33,7 @@ import {
 import type { FrozenComparison, SpecFolderReport } from './lib/spec-folder/spec-folder.types.ts';
 import { envelopeOf } from './lib/tool/tool-answer.pure.ts';
 import { ADOPTER_CONFIG_FILE } from './tier-record.ts';
-import { toolEntry } from './tool-answer.ts';
+import { toolArgv } from './tool-answer.ts';
 
 export type { CaseLine, FrozenComparison, SpecFolderReport } from './lib/spec-folder/spec-folder.types.ts';
 export { renderReport };
@@ -106,7 +106,7 @@ export function statedVerdictsIn(folder: string): readonly { readonly path: stri
  * @param args The command words after `mh`.
  */
 function mhIn(folder: string, args: readonly string[]): HostRun {
-  return runEntry(toolEntry(), args, folder);
+  return runNode(toolArgv(args), folder);
 }
 
 /** Every `query` the folder freezes, each asked afresh and held against its frozen answer. */

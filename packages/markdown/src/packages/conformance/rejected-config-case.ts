@@ -13,7 +13,7 @@
 
 import { hostPath } from '../foundation/host-path.ts';
 import { readTextIn } from '../foundation/read-text.ts';
-import { runEntry } from '../foundation/run-entry.ts';
+import { runNode } from './run-node.ts';
 import { caseDirectoriesIn, tierRoot } from './case-corpus.ts';
 import { CASE_EXPECTATION_FILE, caseConfigPath, readFrozenExpectation } from './lib/rejection/case-files.impure.ts';
 import { frozenRejection } from './lib/rejection/frozen-rejection.pure.ts';
@@ -23,7 +23,7 @@ import type { RejectedCaseReport } from './lib/rejection/rejected-case.types.ts'
 import { frozenComparison } from './lib/spec-folder/spec-folder.pure.ts';
 import type { FrozenComparison } from './lib/spec-folder/spec-folder.types.ts';
 import { ADOPTER_CONFIG_FILE, type ConformanceTier } from './tier-record.ts';
-import { toolEntry } from './tool-answer.ts';
+import { toolArgv } from './tool-answer.ts';
 
 export type { FrozenRejection } from './lib/rejection/frozen-rejection.types.ts';
 export type { RejectedCaseReport } from './lib/rejection/rejected-case.types.ts';
@@ -93,7 +93,7 @@ function textIn(directory: string, file: string): string | undefined {
  * @param name What the report calls the case.
  */
 export function compareRejectedCase(directory: string, name: string): RejectedCaseReport {
-  const check = runEntry(toolEntry(), [], directory);
+  const check = runNode(toolArgv([]), directory);
   const frozen: FrozenComparison[] = [
     payloadComparison(CASE_EXPECTATION_FILE, textIn(directory, CASE_EXPECTATION_FILE) ?? '', check.stdout),
   ];

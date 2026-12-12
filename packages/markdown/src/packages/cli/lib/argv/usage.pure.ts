@@ -8,9 +8,7 @@
  *
  * Quoted from the specification rather than reworded, because these are nearly
  * the only prose this tool prints. Everything else it says, it says as data —
- * the other two exceptions being `HELP` here and the runtime-floor refusal in
- * `lib/runtime/node-support.pure.ts`, which answers "not on this machine"
- * rather than "not that invocation" and so cannot be either text.
+ * the other exception being `HELP` here.
  */
 
 /** The `--config` default: resolved from the current directory, never from `--root`. */

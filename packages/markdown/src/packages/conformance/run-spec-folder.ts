@@ -27,7 +27,7 @@
 
 import { hostPath } from '../foundation/host-path.ts';
 import { readTextIn } from '../foundation/read-text.ts';
-import { runEntry } from '../foundation/run-entry.ts';
+import { runNode } from './run-node.ts';
 import { conformanceRoot } from './case-corpus.ts';
 import { conformanceArgumentsOf, folderRequestOf } from './lib/spec-folder/folder-argument.pure.ts';
 import type { FolderRequest, RunnableUnit } from './lib/spec-folder/folder-argument.types.ts';
@@ -113,7 +113,7 @@ function runCaseDirectory(request: RequestOf<'case-directory'>): number {
 function runTierRunner(request: RequestOf<'tier-runner'>): number {
   const runner = `src/packages/conformance/tests/${runnerFileFor(request.tier)}`;
   process.stdout.write(`the ${request.tier} tier has no spec folders; running its runner, ${runner}\n`);
-  const run = runEntry(hostPath(REPOSITORY, 'node_modules', 'vitest', 'vitest.mjs'), ['run', runner], REPOSITORY);
+  const run = runNode([hostPath(REPOSITORY, 'node_modules', 'vitest', 'vitest.mjs'), 'run', runner], REPOSITORY);
   process.stdout.write(run.stdout);
   process.stderr.write(run.stderr);
   return run.code ?? DISAGREES;

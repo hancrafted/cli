@@ -40,3 +40,6 @@ when	unit	decision	evidence
 2026-12-12	U1b	parity 12/12 after the move; hancrafted with no args, unknown command and markdown --help bytes unchanged	npm run parity:markdown
 2026-12-12	U1b	tests exempt from max-lines and max-lines-per-function, matching the operator preset in packages/init/src/integrations/oxlint/template.ts; 352 violations were all test describe blocks; other caps still apply to tests	.oxlintrc.json
 2026-12-12	U1b	deleted cli/src/dev.ts: identical to main.ts until U3 adds embedded assets; node runs main.ts directly	git rm
+2026-12-12	U1c	delete markdown cli.ts, run-entry.ts, node-version.ts, node-support.pure.ts (runtime floor) and its route branch, cli/assessment.ts	process-boundary tests now spawn packages/cli/src/main.ts `markdown <args>` under node; gate green, 1990 -> 1983 tests (7 Node-floor cases removed with the floor; bun binary ships its own runtime)
+2026-12-12	U1c	conformance keeps a temporary conformance/run-node.ts (child_process spawn) in place of runHostEntry	run-spec-folder/spec-folder/rejected-config-case still need a spawn until group 3 deletes them; run-node.ts and its two oxlint exemptions die there
+2026-12-12	U1c	frontmatter-tier test imports pathAssessment from lib/run/path-assessment.pure.ts instead of the cli/assessment.ts facade	0 prod importers of the facade; the test itself is replaced in group 3

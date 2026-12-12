@@ -19,7 +19,6 @@ import {
 import type { ModuleCommands } from '../argv/argv.types.ts';
 import { parseArgv } from '../argv/parse-argv.pure.ts';
 import { HELP, USAGE, usageRefusal } from '../argv/usage.pure.ts';
-import { unsupportedRuntime } from '../runtime/node-support.pure.ts';
 import type { DeclaredResponse } from './declared-module.types.ts';
 import type {
   AssessGathered,
@@ -83,17 +82,10 @@ export function resolvedInstant(now: string, clock: string): string {
 /**
  * Decide how far this invocation gets before it names a command.
  *
- * ORDERING CONTRACT 1: The runtime floor is decided BEFORE argv is parsed.
- * Feeding an unsupported Node version beside invalid argv yields runtime refusal.
- *
- * @param nodeVersion `process.versions.node`, read once by the caller.
  * @param argv The arguments after the executable and script.
  * @param modules Every declared Module's key and commands, in declared order.
  */
-export function route(nodeVersion: string, argv: readonly string[], modules: readonly ModuleCommands[]): Route {
-  const refusal = unsupportedRuntime(nodeVersion);
-  if (refusal !== undefined) return { kind: 'runtime-refused', refusal };
-
+export function route(argv: readonly string[], modules: readonly ModuleCommands[]): Route {
   const parsed = parseArgv(argv, modules);
   if (parsed.kind === 'refused') return { kind: 'argv-refused', reason: parsed.reason };
 
@@ -208,8 +200,8 @@ function checkTermination(gathered: CheckGathered): Termination {
 }
 
 /**
- * THE VERB DISPATCH for the four reporting commands, once a runtime refusal,
- * an argv refusal and `--help` are already ruled out — split out of
+ * THE VERB DISPATCH for the four reporting commands, once an argv refusal,
+ *  and `--help` are already ruled out — split out of
  * `terminationFor` below so neither switch's complexity crosses the budget on
  * its own. Made exhaustive by `assertNever`, which turns an unhandled case
  * into a compiler error instead of a command that routes nowhere.
@@ -238,8 +230,6 @@ function terminationForCommand(gathered: CommandGathered): Termination {
  */
 export function terminationFor(gathered: Gathered): Termination {
   switch (gathered.kind) {
-    case 'runtime-refused':
-      return cannotReport(gathered.refusal);
     case 'argv-refused':
       return cannotReport(usageRefusal(gathered.reason));
     case 'help':

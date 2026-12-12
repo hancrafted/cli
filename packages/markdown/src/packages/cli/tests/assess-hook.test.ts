@@ -155,12 +155,19 @@ function dated(instant: string): string {
 
 /**
  * Stand in for `npm install`: the hook resolves the entry from the installed manifest's `bin.mh`.
- * The monorepo ships no `bin`, so the stub points it at the source entry.
+ * The binary has no `bin`, so the stub wraps `hancrafted markdown` run from source.
  */
 function install(root: string): void {
   const installed = join(root, INSTALLED_AT);
   mkdirSync(installed, { recursive: true });
-  writeFileSync(join(installed, 'package.json'), JSON.stringify({ bin: { mh: resolve('src/packages/cli/cli.ts') } }));
+  const stub = join(installed, 'mh-stub.mjs');
+  const main = resolve('../cli/src/main.ts');
+  const body = `import { spawnSync } from 'node:child_process';
+const run = spawnSync(process.execPath, [${JSON.stringify(main)}, 'markdown', ...process.argv.slice(2)], { stdio: 'inherit' });
+process.exitCode = run.status ?? 2;
+`;
+  writeFileSync(stub, body);
+  writeFileSync(join(installed, 'package.json'), JSON.stringify({ bin: { mh: stub } }));
 }
 
 /** What `init.mjs` leaves behind, which is the gate the hook checks before writing a row. */
@@ -234,7 +241,7 @@ beforeAll(() => {
   capped = corpus('mh-hook-capped-');
   uninvited = corpus('mh-hook-uninvited-', false);
 
-  entry = resolve('src/packages/cli/cli.ts');
+  entry = resolve('../cli/src/main.ts');
 });
 
 afterAll(() => {
@@ -364,7 +371,7 @@ describe('the assess hook', () => {
       const unseen = 'ungoverned';
       const file = join(governed, 'docs', 'runbooks', 'stale.md');
       // ACT
-      const raw = spawnSync(process.execPath, [entry, 'assess', file], { encoding: 'utf8', cwd: governed });
+      const raw = spawnSync(process.execPath, [entry, 'markdown', 'assess', file], { encoding: 'utf8', cwd: governed });
       const straightThrough = (JSON.parse(raw.stdout) as { result: { state: string } }).result.state;
       const throughHook = contextFrom(onRead(governed, file).stdout);
       // ASSERT

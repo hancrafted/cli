@@ -8,7 +8,6 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const CONFIG = 'fixtures/conformance/frontmatter/valid-test-config.yaml';
@@ -18,19 +17,8 @@ const REJECTED = 'CONFIG_REJECTED';
 const GOVERNED = 'governed';
 const INVISIBLE = 'invisible';
 
-const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as { engines?: { node?: string } };
-// The entry runs from source: the monorepo has no per-package build and no `bin`.
-const entry = 'src/packages/cli/cli.ts';
-
-/**
- * The supported Node range, read off the manifest rather than written out here.
- *
- * An adopter's installer reads `engines.node`; the command prints its own range
- * when it refuses. Asserting that the printed text carries this value is what
- * keeps the two from drifting apart — there is no third place to check.
- */
-const engines = manifest.engines?.node;
-if (engines === undefined) throw new Error('package.json must declare engines.node for this suite to run');
+// The entry runs from source: `hancrafted markdown <args>` under Node.
+const entry = resolve('../cli/src/main.ts');
 
 /**
  * A corpus planted in a tmpdir, with a config that governs every markdown file
@@ -86,9 +74,6 @@ let canaryRoot = '';
 let misspelledCanaryConfig = '';
 let correctedCanaryConfig = '';
 
-/** Where the one-line Node-version stand-ins are written. See `mhOnNode`. */
-let shimmed = '';
-
 /** What a mode-000 file gives THIS uid when the arrangement worked. */
 const REFUSED = 'refused';
 
@@ -123,7 +108,6 @@ beforeAll(() => {
   writeFileSync(join(planted, 'node_modules', 'pkg', 'refused.md'), '');
   writeFileSync(join(planted, '.git', 'refused.md'), '');
 
-  shimmed = mkdtempSync(join(tmpdir(), 'mh-node-shim-'));
   configless = mkdtempSync(join(tmpdir(), 'mh-no-config-'));
 
   conforming = mkdtempSync(join(tmpdir(), 'mh-check-clean-'));
@@ -218,42 +202,13 @@ afterAll(() => {
   rmSync(locked, { recursive: true, force: true });
   rmSync(planted, { recursive: true, force: true });
   rmSync(conforming, { recursive: true, force: true });
-  rmSync(shimmed, { recursive: true, force: true });
   rmSync(configless, { recursive: true, force: true });
   rmSync(canaryRoot, { recursive: true, force: true });
 });
 
 /** Run the built entry file the way a caller would, and report all three channels. */
 function mh(...args: readonly string[]): { stdout: string; stderr: string; code: number | null } {
-  const run = spawnSync(process.execPath, [entry, ...args], { encoding: 'utf8' });
-  return { stdout: run.stdout, stderr: run.stderr, code: run.status };
-}
-
-/**
- * Run the entry under a STATED Node version rather than under this one.
- *
- * The runtime floor is only observable from a Node the floor rejects, and there
- * is no such Node here to run on. The honest way to arrange one is to hand the
- * spawned process a stand-in for the single ambient read the floor makes — one
- * line, written out below where a reader can see it does nothing else. It runs
- * in the CHILD, so this suite's own process keeps its real version, and the
- * shipped code carries no test hook: `process.versions.node` is what every real
- * Node reports and what the floor reads.
- *
- * `defineProperty` rather than assignment: the property is read-only, and a
- * plain write is discarded without a word outside strict mode.
- */
-function mhOnNode(
-  version: string,
-  ...args: readonly string[]
-): { stdout: string; stderr: string; code: number | null } {
-  const shim = join(shimmed, `node-${version}.mjs`);
-  const stand = `Object.defineProperty(process.versions, 'node', { value: ${JSON.stringify(version)} });\n`;
-  writeFileSync(shim, stand);
-
-  const run = spawnSync(process.execPath, ['--import', pathToFileURL(shim).href, entry, ...args], {
-    encoding: 'utf8',
-  });
+  const run = spawnSync(process.execPath, [entry, 'markdown', ...args], { encoding: 'utf8' });
   return { stdout: run.stdout, stderr: run.stderr, code: run.status };
 }
 
@@ -1127,7 +1082,7 @@ describe('mh check', () => {
  * though the command had refused the invocation.
  */
 function mhIn(cwd: string, ...args: readonly string[]): { stdout: string; stderr: string; code: number | null } {
-  const run = spawnSync(process.execPath, [resolve(entry), ...args], { encoding: 'utf8', cwd });
+  const run = spawnSync(process.execPath, [entry, 'markdown', ...args], { encoding: 'utf8', cwd });
   return { stdout: run.stdout, stderr: run.stderr, code: run.status };
 }
 
@@ -1568,115 +1523,6 @@ describe('mh <module-key> <command>', () => {
       const actual = { code: run.code, modules: JSON.parse(run.stdout).modules };
       // ASSERT
       expect(actual).toEqual(expected);
-    });
-  });
-});
-
-// ---------------------------------------------------------------------------
-// The runtime floor, at the same process seam.
-// ---------------------------------------------------------------------------
-//
-// `engines` is advisory — npm enforces it only for an adopter who opted into
-// strictness — so the command refuses for itself rather than trusting the
-// installer to have done it. The range admits currently supported release
-// lines: 24 is Active LTS, 25 is EOL, and 26 is Current before its LTS
-// transition. A refusal is the only honest answer available outside it.
-
-describe('mh under a stated Node version', () => {
-  describe('success cases', () => {
-    it('answers normally on the first release of the upper supported line', () => {
-      // ARRANGE
-      const supported = '26.0.0';
-      const success = 0;
-      const empty = '';
-      // ACT
-      const run = mhOnNode(supported, 'query', 'docs/reference/api-limits.md', '--config', CONFIG);
-      // ASSERT
-      expect(run.code).toBe(success);
-      expect(run.stderr).toBe(empty);
-      expect(JSON.parse(run.stdout).result.governance).toBe(GOVERNED);
-    });
-  });
-
-  describe('failure cases', () => {
-    it('refuses a Node the range excludes, naming the range on stderr, and exits 2', () => {
-      // A THIRD thing stderr carries, and deliberately so: the usage text
-      // answers "what did you ask for", and this answers "not on this machine".
-      // Both are refusals to report at all, which is what stderr is for here.
-      // ARRANGE
-      const unsupported = '25.4.0';
-      const refused = 2;
-      const empty = '';
-      // ACT
-      const run = mhOnNode(unsupported, 'query', 'README.md', '--config', CONFIG);
-      // ASSERT
-      expect(run.code).toBe(refused);
-      expect(run.stdout).toBe(empty);
-      expect(run.stderr).toContain(engines);
-      expect(run.stderr).toContain(unsupported);
-    });
-
-    it('refuses before it reads anything, so a doomed invocation still names the runtime', () => {
-      // The bare invocation would otherwise reject a missing default config on
-      // stdout and exit 2 for THAT reason. Both exit 2, so the channel is the
-      // only thing telling "wrong runtime" from "wrong config" apart — and only
-      // one of the two is worth an Operator's next five minutes.
-      // ARRANGE
-      const unsupported = '22.20.0';
-      const refused = 2;
-      const empty = '';
-      // ACT
-      const run = mhOnNode(unsupported);
-      // ASSERT
-      expect(run.code).toBe(refused);
-      expect(run.stdout).toBe(empty);
-      expect(run.stderr).toContain(engines);
-    });
-  });
-
-  describe('edge cases', () => {
-    it('takes each supported release line and refuses the EOL line', () => {
-      // Written out by hand, because the supported lines ARE the decision. A
-      // prerelease is read as its release: this guard compares release lines,
-      // not SemVer precedence.
-      // ARRANGE
-      const nothingWrong = 0;
-      const cannotReport = 2;
-      const boundaries = [
-        { version: '22.20.0', code: cannotReport },
-        { version: '23.99.9', code: cannotReport },
-        { version: '24.0.0', code: nothingWrong },
-        { version: '24.99.0', code: nothingWrong },
-        { version: '25.0.0', code: cannotReport },
-        { version: '25.99.9', code: cannotReport },
-        { version: '26.0.0', code: nothingWrong },
-        { version: '26.0.0-rc.1', code: nothingWrong },
-        { version: '27.0.0', code: nothingWrong },
-      ];
-      // ACT
-      const actual = boundaries.map(({ version }) => ({
-        version,
-        code: mhOnNode(version, 'query', 'README.md', '--config', CONFIG).code,
-      }));
-      // ASSERT
-      expect(actual).toEqual(boundaries);
-      // Nine CLI spawns in series. Under a loaded CI runner that outlasts
-      // vitest's 5s default — measured red on PR #223 at 5s, while 0.6s locally.
-    }, 30_000);
-
-    it('refuses a version it cannot read rather than assuming it is new enough', () => {
-      // Nothing reports this; a nightly reports `27.0.0-nightly…`, which parses.
-      // What the case pins is the direction of the doubt.
-      // ARRANGE
-      const unreadable = 'not-a-version';
-      const refused = 2;
-      const empty = '';
-      // ACT
-      const run = mhOnNode(unreadable, 'query', 'README.md', '--config', CONFIG);
-      // ASSERT
-      expect(run.code).toBe(refused);
-      expect(run.stdout).toBe(empty);
-      expect(run.stderr).toContain(engines);
     });
   });
 });

@@ -1,9 +1,8 @@
 /**
  * Gather one invocation's ambient inputs and hand them to the composer.
  *
- * §184 split this file in two. What is left is the SHELL: it reads the runtime
- * version, walks the corpus, loads the config and reads the clock — the four
- * ambient inputs a command can need — and sequences them only where a real
+ * §184 split this file in two. What is left is the SHELL: it walks the
+ * corpus, loads the config and reads the clock — the ambient inputs a command can need — and sequences them only where a real
  * dependency forces it (a config cannot be loaded through a root that could
  * not be walked; a governed file cannot be read before the corpus that names
  * it is known). It decides nothing about what those inputs MEAN: every exit
@@ -15,7 +14,6 @@
 import { readCheckPaths } from '../../../foundation/check-paths.ts';
 import { listMarkdownFiles } from '../../../foundation/list-markdown-files.ts';
 import { loadConfig } from '../../../foundation/load-config.ts';
-import { nodeVersion } from '../../../foundation/node-version.ts';
 import { normalisePath } from '../../../foundation/path-shape.ts';
 import { scopedCheck } from '../../../response-contract/index.ts';
 import { MODULE_SET } from '../../module-set.ts';
@@ -200,19 +198,10 @@ function gatherCommand(invocation: Invocation): Gathered {
 /**
  * Run one invocation.
  *
- * The runtime is checked BEFORE the argv — `route` is the assertable half of
- * that contract; this is the sequencing half. `--help` sits behind the
- * runtime floor too, which is a choice rather than an oversight: many tools
- * answer help on any runtime, but a caller on an unsupported Node is one
- * command away from a report they must not trust, and the refusal names the
- * supported range while the help text does not. `route` places `--help`
- * behind the floor along with every reporting command, which keeps the
- * ordering above a single rule instead of one with an exception.
- *
  * @param argv The arguments after the executable and script.
  */
 export function run(argv: readonly string[]) {
-  const routed = route(nodeVersion(), argv, moduleCommands(MODULE_SET));
+  const routed = route(argv, moduleCommands(MODULE_SET));
   if (routed.kind !== 'routed') return terminationFor(routed);
 
   return terminationFor(gatherCommand(routed.invocation));

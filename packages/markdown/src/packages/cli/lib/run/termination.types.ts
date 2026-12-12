@@ -3,7 +3,7 @@
  *
  * An exported type declaration belongs in *.types.ts, so these moved out of
  * the composer that used to declare them inline: `Route`, what `route`
- * decides from the runtime version and the raw argv alone, and `Gathered`,
+ * decides from the raw argv alone, and `Gathered`,
  * everything the impure shell can have gathered by the time it asks
  * `terminationFor` what to emit.
  */
@@ -15,11 +15,10 @@ import type { DeclaredCheckResult, DeclaredQueryView } from './declared-module.t
 
 /** Refused before a command could even be identified. */
 export type Refusal =
-  | { readonly kind: 'runtime-refused'; readonly refusal: string }
   /** `reason` is empty when the synopsis alone explains the refusal. */
-  | { readonly kind: 'argv-refused'; readonly reason: string };
+  { readonly kind: 'argv-refused'; readonly reason: string };
 
-/** Where `route` got to, given only the runtime version and the raw argv. */
+/** Where `route` got to, given only the raw argv. */
 export type Route = Refusal | { readonly kind: 'routed'; readonly invocation: Invocation };
 
 /** A config load's outcome, once a command is already known to want one. */
@@ -86,7 +85,7 @@ export interface CheckGathered {
 
 /**
  * The four command-shaped gathers, once a command is already known — what is
- * left of `Gathered` once a runtime refusal, an argv refusal and `--help` are
+ * left of `Gathered` once an argv refusal and `--help` are
  * excluded. Named so `terminationFor` can delegate to a second function
  * without repeating the four-way union at both ends of the call.
  */

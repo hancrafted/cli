@@ -54,7 +54,7 @@ import {
 } from '../spec-folder.ts';
 import { ADOPTER_CONFIG_FILE, tierForRunner } from '../tier-record.ts';
 import type { ToolBlock, ToolRun } from '../tool-answer.ts';
-import { envelopeOf, refusalOf, toolEntry } from '../tool-answer.ts';
+import { envelopeOf, refusalOf, toolArgv } from '../tool-answer.ts';
 
 const TIER = tierForRunner(import.meta.url);
 if (TIER.caseKind !== 'spec-folder') throw new Error(`${TIER.name} is not a spec-folder tier`);
@@ -588,11 +588,9 @@ describe('each body-structure spec folder answers as its frozen files state', ()
 // Each case asked alone, against what it states.
 // ---------------------------------------------------------------------------
 
-const ENTRY = toolEntry();
-
 function mh(args: readonly string[], cwd?: string): Promise<ToolRun> {
   return new Promise((settle, refuse) => {
-    const child = spawn(process.execPath, [ENTRY, ...args], { cwd });
+    const child = spawn(process.execPath, toolArgv(args), { cwd });
     let stdout = '';
     let stderr = '';
     child.stdout.setEncoding('utf8');

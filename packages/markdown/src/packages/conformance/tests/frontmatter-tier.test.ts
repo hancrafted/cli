@@ -22,7 +22,7 @@
 
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { pathAssessment } from '../../cli/assessment.ts';
+import { pathAssessment } from '../../cli/lib/run/path-assessment.pure.ts';
 import { MODULE_SET } from '../../cli/module-set.ts';
 import { loadConfig } from '../../foundation/load-config.ts';
 import { assessPath } from '../../frontmatter-harness/assess.ts';

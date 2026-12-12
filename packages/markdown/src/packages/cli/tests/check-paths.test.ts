@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const entry = resolve('src/packages/cli/cli.ts');
+const entry = resolve('../cli/src/main.ts');
 let tree = '';
 const config = 'markdown-harness.config.yaml';
 const expectedModules = ['frontmatter', 'body-structure'];
@@ -17,7 +17,7 @@ const indentation = 2;
 const moduleConfig = 'modules.yaml';
 
 function mh(args: readonly string[], cwd = tree) {
-  const child = spawnSync(process.execPath, [entry, ...args], { cwd, encoding: 'utf8' });
+  const child = spawnSync(process.execPath, [entry, 'markdown', ...args], { cwd, encoding: 'utf8' });
   if (child.error) throw child.error;
   return { code: child.status, stdout: child.stdout, stderr: child.stderr };
 }

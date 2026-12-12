@@ -42,7 +42,7 @@ import { FAILS, PASSES, UNGOVERNED } from '../case-marker.ts';
 import { compareSpecFolder, EXPECTED_CHECK, specFolderPath, specFoldersIn, statedVerdictsIn } from '../spec-folder.ts';
 import { ADOPTER_CONFIG_FILE, tierForRunner } from '../tier-record.ts';
 import type { ToolEnvelope, ToolRun } from '../tool-answer.ts';
-import { refusalOf, toolEntry } from '../tool-answer.ts';
+import { refusalOf, toolArgv } from '../tool-answer.ts';
 
 const TIER = tierForRunner(import.meta.url);
 if (TIER.caseKind !== 'spec-folder') throw new Error(`${TIER.name} is not a spec-folder tier`);
@@ -128,7 +128,7 @@ const statedIn = (folder: SpecFolder, verdict: string): readonly string[] =>
 
 /** `mh` spawned inside a spec folder with `args` and nothing else, as a human runs it. */
 function mhIn(root: string, args: readonly string[]): ToolRun {
-  const spawned = spawnSync(process.execPath, [toolEntry(), ...args], { cwd: root, encoding: 'utf8' });
+  const spawned = spawnSync(process.execPath, toolArgv(args), { cwd: root, encoding: 'utf8' });
   return { stdout: spawned.stdout, stderr: spawned.stderr, code: spawned.status };
 }
 
