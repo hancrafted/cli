@@ -5,8 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as { bin: { mh: string } };
-const entry = resolve(manifest.bin.mh);
+const entry = resolve('src/packages/cli/cli.ts');
 let tree = '';
 const config = 'markdown-harness.config.yaml';
 const expectedModules = ['frontmatter', 'body-structure'];

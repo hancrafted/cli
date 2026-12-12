@@ -1,6 +1,5 @@
-import { dispatch } from './dispatch.ts';
+import type { AbsolutePath } from '@hancrafted/kernel';
+import { nodeIo } from '@hancrafted/host';
+import { execute } from './execute.ts';
 
-const termination = await dispatch(process.argv.slice(2));
-if (termination.stdout !== '') process.stdout.write(termination.stdout);
-if (termination.stderr !== '') process.stderr.write(termination.stderr);
-process.exitCode = termination.code;
+process.exitCode = await execute(process.argv.slice(2), nodeIo(), process.cwd() as AbsolutePath);

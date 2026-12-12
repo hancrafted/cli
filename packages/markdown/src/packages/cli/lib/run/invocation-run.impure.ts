@@ -15,6 +15,7 @@
 import { readCheckPaths } from '../../../foundation/check-paths.ts';
 import { listMarkdownFiles } from '../../../foundation/list-markdown-files.ts';
 import { loadConfig } from '../../../foundation/load-config.ts';
+import { nodeVersion } from '../../../foundation/node-version.ts';
 import { normalisePath } from '../../../foundation/path-shape.ts';
 import { scopedCheck } from '../../../response-contract/index.ts';
 import { MODULE_SET } from '../../module-set.ts';
@@ -211,7 +212,7 @@ function gatherCommand(invocation: Invocation): Gathered {
  * @param argv The arguments after the executable and script.
  */
 export function run(argv: readonly string[]) {
-  const routed = route(process.versions.node, argv, moduleCommands(MODULE_SET));
+  const routed = route(nodeVersion(), argv, moduleCommands(MODULE_SET));
   if (routed.kind !== 'routed') return terminationFor(routed);
 
   return terminationFor(gatherCommand(routed.invocation));

@@ -4,6 +4,7 @@
  * Exit codes, channel split, JSON formatting and rejection payloads depend only on gathered inputs.
  */
 
+import type { ExitCode } from '@hancrafted/kernel';
 import type { ConfigFault } from '../../../response-contract/index.ts';
 import {
   assessResponse,
@@ -40,7 +41,7 @@ import { unreadableGovernedFile } from './unreadable-file.pure.ts';
 interface Termination {
   stdout: string;
   stderr: string;
-  code: number;
+  code: ExitCode;
 }
 
 /** Could not report at all: a usage error, or a config that cannot be trusted. */
@@ -61,12 +62,12 @@ const USAGE_ERROR: Termination = cannotReport(USAGE);
 const HELP_ANSWER: Termination = { stdout: HELP, stderr: '', code: NOTHING_WRONG };
 
 /** JSON on stdout: 2-space indentation, trailing newline. */
-function emit(response: DeclaredResponse, code: number): Termination {
+function emit(response: DeclaredResponse, code: ExitCode): Termination {
   return { stdout: serializeResponse(response), stderr: '', code };
 }
 
 /** Every response uses the rejection guard to keep failure exit policy central. */
-function responseTermination(response: DeclaredResponse, answeredCode = NOTHING_WRONG): Termination {
+function responseTermination(response: DeclaredResponse, answeredCode: ExitCode = NOTHING_WRONG): Termination {
   return emit(response, isConfigError(response.result) ? CANNOT_REPORT : answeredCode);
 }
 

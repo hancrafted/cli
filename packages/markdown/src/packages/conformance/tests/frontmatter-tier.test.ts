@@ -136,7 +136,7 @@ describe('valid-test-config.yaml is a complete test surface', () => {
       // ARRANGE
       const expected = ['frontmatter'];
       // ACT
-      const actual = MODULE_SET.filter((module) => loaded.config?.sectionFor(module) !== undefined).map(
+      const actual = MODULE_SET.filter((module) => loaded.config?.sectionFor<unknown>(module) !== undefined).map(
         (module) => module.key,
       );
       // ASSERT

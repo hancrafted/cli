@@ -146,17 +146,21 @@ let capped = '';
  */
 let uninvited = '';
 
-/** The built entry the hook will find, resolved the way the hook resolves it. */
+/** The source entry the hook will find, resolved the way the hook resolves it. */
 let entry = '';
 
 function dated(instant: string): string {
   return `---\nstale_after: ${instant}\n---\n\nbody\n`;
 }
 
-/** Point a corpus at this checkout the way `npm install` would, so `bin.mh` resolves for real. */
+/**
+ * Stand in for `npm install`: the hook resolves the entry from the installed manifest's `bin.mh`.
+ * The monorepo ships no `bin`, so the stub points it at the source entry.
+ */
 function install(root: string): void {
-  mkdirSync(join(root, 'node_modules', '@hancrafted'), { recursive: true });
-  symlinkSync(resolve('.'), join(root, INSTALLED_AT), 'junction');
+  const installed = join(root, INSTALLED_AT);
+  mkdirSync(installed, { recursive: true });
+  writeFileSync(join(installed, 'package.json'), JSON.stringify({ bin: { mh: resolve('src/packages/cli/cli.ts') } }));
 }
 
 /** What `init.mjs` leaves behind, which is the gate the hook checks before writing a row. */
@@ -230,15 +234,7 @@ beforeAll(() => {
   capped = corpus('mh-hook-capped-');
   uninvited = corpus('mh-hook-uninvited-', false);
 
-  // Trap 9 in docs/agents/verification.md: the hook spawns a built artefact, so
-  // a suite that ran against a stale `dist/` would be measuring the last build.
-  // Resolved through `bin.mh` rather than hard-coded, so a moved artefact fails
-  // here by name instead of turning every test below silently green.
-  const manifest = join(governed, INSTALLED_AT, 'package.json');
-  const declared = (JSON.parse(readFileSync(manifest, 'utf8')) as { bin?: { mh?: string } }).bin?.mh;
-  if (declared === undefined) throw new Error('package.json must declare bin.mh for this suite to run');
-  entry = resolve(dirname(manifest), declared);
-  if (!existsSync(entry)) throw new Error(`bin.mh names "${declared}", and nothing is there — run \`npm run build\`.`);
+  entry = resolve('src/packages/cli/cli.ts');
 });
 
 afterAll(() => {

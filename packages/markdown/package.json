@@ -1,74 +1,24 @@
 {
-  "name": "@hancrafted/markdown-harness",
-  "version": "0.0.7",
+  "name": "@hancrafted/markdown",
   "description": "Governance for a markdown knowledge base that agents help maintain — one config declares what each path must carry, and a steering query answers what governs a path before the file exists.",
-  "keywords": [
-    "markdown",
-    "frontmatter",
-    "governance",
-    "knowledge-base",
-    "llm-wiki",
-    "agents",
-    "okf",
-    "cli"
-  ],
   "homepage": "https://github.com/hancrafted/markdown-harness#readme",
   "bugs": "https://github.com/hancrafted/markdown-harness/issues",
+  "license": "MIT",
+  "author": "Han Che",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/hancrafted/markdown-harness.git"
   },
-  "license": "MIT",
-  "author": "Han Che",
   "type": "module",
-  "engines": {
-    "node": ">=24 <25 || >=26"
-  },
-  "bin": {
-    "markdown-harness": "dist/packages/cli/cli.js",
-    "mh": "dist/packages/cli/cli.js"
-  },
-  "files": [
-    "dist"
-  ],
-  "scripts": {
-    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
-    "prepack": "npm run build",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "lint:boundaries": "depcruise src",
-    "test": "vitest run",
-    "conformance": "node src/packages/conformance/run-spec-folder.ts",
-    "test:watch": "vitest watch",
-    "knip": "knip",
-    "prepare": "husky",
-    "verify": "archgate check && mh --check && eslint . && prettier --check . && tsc --noEmit && npm run lint:boundaries && npm run build && npm run conformance && vitest run && knip",
-    "verify:commit": "lint-staged --no-stash && archgate check && tsc --noEmit && npm run build && vitest run"
+  "exports": {
+    ".": "./src/index.ts"
   },
   "dependencies": {
+    "@hancrafted/kernel": "*",
     "marked": "~18.0.14",
     "yaml": "~2.9.0"
   },
-  "devDependencies": {
-    "@eslint/js": "~10.0.1",
-    "@hancrafted/markdown-harness": "~0.0.5",
-    "@types/node": "~26.3.0",
-    "@vitest/coverage-v8": "~4.1.11",
-    "archgate": "~0.55.0",
-    "dependency-cruiser": "~18.2.0",
-    "eslint": "~10.9.1",
-    "eslint-config-prettier": "~10.1.8",
-    "eslint-plugin-check-file": "~3.3.2",
-    "husky": "~9.1.7",
-    "knip": "~6.32.2",
-    "lint-staged": "~17.3.0",
-    "prettier": "~3.9.6",
-    "prettier-plugin-organize-imports": "~4.3.0",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "~8.68.0",
-    "vitest": "~4.1.11"
-  },
-  "exports": {
-    "./run": "./src/packages/cli/lib/run/invocation-run.impure.ts"
+  "engines": {
+    "node": ">=24 <25 || >=26"
   }
 }

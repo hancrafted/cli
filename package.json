@@ -1,16 +1,31 @@
 {
   "name": "hancrafted-monorepo",
   "private": true,
-  "type": "module",
   "workspaces": [
-    "packages/cli",
-    "packages/markdown"
+    "packages/kernel",
+    "packages/host",
+    "packages/markdown",
+    "packages/cli"
   ],
-  "engines": {
-    "node": ">=24 <25 || >=26"
-  },
+  "type": "module",
   "scripts": {
+    "gate": "tsc -p tsconfig.json && oxlint --type-aware && oxfmt --check && fallow architecture && fallow dead-code && knip && vitest run && npm run build:bin && npm run parity:markdown",
     "build:bin": "bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted",
     "parity:markdown": "node scripts/parity-markdown.ts"
+  },
+  "devDependencies": {
+    "@types/node": "~26.3.0",
+    "@vitest/coverage-v8": "~5.1.2",
+    "fallow": "~3.51.0",
+    "fallow-type-aware": "~3.51.0",
+    "knip": "~6.29.0",
+    "oxfmt": "~0.81.0",
+    "oxlint": "~1.96.0",
+    "oxlint-tsgolint": "~7.0.2009",
+    "typescript": "~7.0.2",
+    "vitest": "~5.1.2"
+  },
+  "engines": {
+    "node": ">=24 <25 || >=26"
   }
 }

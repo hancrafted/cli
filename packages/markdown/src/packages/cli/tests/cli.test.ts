@@ -1,11 +1,8 @@
 // Integration suite for the `mh` entry point, at the process boundary.
 //
 // Exit codes and the stdout/stderr split are contract, and neither is
-// observable from inside the process. The entry file is resolved from
-// `package.json`'s `bin.mh` rather than hard-coded, so a declaration that goes
-// missing fails this suite instead of being quietly worked around — and since
-// that declaration now names a build artefact, so does one that was never
-// built.
+// observable from inside the process. The entry is the source file, run by Node
+// directly: the monorepo has no per-package build and no `bin`.
 
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,27 +18,9 @@ const REJECTED = 'CONFIG_REJECTED';
 const GOVERNED = 'governed';
 const INVISIBLE = 'invisible';
 
-const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as {
-  bin?: { mh?: string };
-  engines?: { node?: string };
-};
-const declared = manifest.bin?.mh;
-if (declared === undefined) throw new Error('package.json must declare bin.mh for this suite to run');
-const entry = declared;
-
-// The forgotten build, named. Measured 2026-09-07 with the guard off and
-// `dist/` moved aside: 24 of this file's 26 tests failed — 15 value mismatches
-// and 9 `SyntaxError: Unexpected end of JSON input` from parsing an empty
-// stdout — and not one of them mentioned a build. So the suite refuses to start
-// instead, in one sentence that does. The shape is the acceptance kit's own
-// runner's, which refuses when the manifest declares no entry and names the
-// manifest key in its message.
-//
-// The ordinary path never meets this, because `npm run verify` builds before it
-// tests. It exists for the direct and watch-mode runs that bypass that chain.
-if (!existsSync(entry)) {
-  throw new Error(`package.json bin.mh names "${entry}", and nothing is there — run \`npm run build\` first.`);
-}
+const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as { engines?: { node?: string } };
+// The entry runs from source: the monorepo has no per-package build and no `bin`.
+const entry = 'src/packages/cli/cli.ts';
 
 /**
  * The supported Node range, read off the manifest rather than written out here.
@@ -1142,7 +1121,7 @@ describe('mh check', () => {
  * honest way to exercise it at the process boundary is to stand where an
  * Operator running that config would stand.
  *
- * The entry is resolved to an ABSOLUTE path first. `bin.mh` is declared
+ * The entry is resolved to an ABSOLUTE path first. It is declared
  * relative to the package root, so spawning it from anywhere else would look
  * for the artefact under the wrong directory and report a Node module error as
  * though the command had refused the invocation.

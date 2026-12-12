@@ -186,3 +186,8 @@ export function runHostEntry(entry: string, args: readonly string[], cwd: string
   if (child.error !== undefined) return { stdout: '', stderr: child.error.message, code: null };
   return { stdout: child.stdout, stderr: child.stderr, code: child.status };
 }
+
+/** The version of the Node runtime executing this process, as `process.versions.node` reports it. */
+export function hostNodeVersion(): string {
+  return process.versions.node;
+}

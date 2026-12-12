@@ -7,7 +7,7 @@
 // is paired with a speaking one it differs from by one arranged fact.
 
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -110,9 +110,14 @@ let nested = '';
 let frontmatterOnly = '';
 let unconfigured = '';
 
+/**
+ * Stand in for `npm install`: the hook resolves the entry from the installed manifest's `bin.mh`.
+ * The monorepo ships no `bin`, so the stub points it at the source entry.
+ */
 function install(root: string): void {
-  mkdirSync(join(root, 'node_modules', '@hancrafted'), { recursive: true });
-  symlinkSync(resolve('.'), join(root, INSTALLED_AT), 'junction');
+  const installed = join(root, INSTALLED_AT);
+  mkdirSync(installed, { recursive: true });
+  writeFileSync(join(installed, 'package.json'), JSON.stringify({ bin: { mh: resolve('src/packages/cli/cli.ts') } }));
 }
 
 function corpus(prefix: string, config?: string): string {

@@ -1,0 +1,11 @@
+{
+  "name": "@hancrafted/host",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@hancrafted/kernel": "*"
+  }
+}
