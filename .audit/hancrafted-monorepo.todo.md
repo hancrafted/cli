@@ -3,8 +3,8 @@
 - [x] Read Principles section of poteto-mode
 - [x] Phase A: Frame — surveys done (ts-ai-harness 9.1k LOC src, skills eval harness, markdown-harness Core/Module)
   - spike VERIFIED: `bun build --compile` of markdown-harness cli.ts runs `check` on its own repo (36 governed, 0 violations, exit 0); `with {type:"file"}` assets read from /$bunfs with source dir removed. Bare positional asset args did NOT embed.
-- [ ] Phase A checkpoint: present framing + open decisions to user  ← waiting
-- [ ] Phase B: Design workflow (units, sequencing, architect for verify slot pool)
+- [x] Phase A checkpoint: user chose history import, ts-ai-harness toolchain, deprecate+archive, eval harness only
+- [x] Phase B: Design workflow (units below)
 - [ ] Phase C: Run the loop
 - [ ] Phase D: Audit trail (.audit/hancrafted-monorepo.tsv)
 - [ ] Phase E: Verify against predicate, hand back
@@ -17,5 +17,12 @@ On a clean darwin-arm64 machine with only the `hancrafted` binary + git + node:
 4. `hancrafted verify` passes in this repo, and K concurrent `verify` runs across repos keep machine load ≤ budget (measured, not asserted).
 5. This repo's hooks/CI call the binary it builds (dogfood).
 
-## Draft units (riskiest unknown first after scaffold)
-U0 scaffold+binary smoke · U1 markdown lift (parity gate) · U2 verify + machine slot pool (architect/arena) · U3 init + embedded assets (execPath fix) · U4 adr (archgate) · U5 eval · U6 dogfood switch · U7 release/install
+## Units (Phase C), each ends in its gate
+- [x] U0 history import + `hancrafted markdown` binary — gate: parity 12/12, planted red (c343e8b)
+- [ ] U1 root toolchain (TS7, oxlint, oxfmt, fallow zones, vitest, knip); markdown package ported off eslint/prettier/depcruise; rename to @hancrafted/markdown — gate: markdown conformance + unit tests green, parity still 12/12
+- [ ] U2 verify: merge ts-ai-harness verify + skills verify; machine-wide CPU slot pool replacing the per-repo test lock (architect + arena) — gate: K concurrent verifies across repos, sampled load ≤ budget vs baseline without pool
+- [ ] U3 init: split packages/init; assets embedded via file imports; fix process.execPath spawn of fallow — gate: `hancrafted init --yes` tree == `typescript-ai-harness --yes` render report
+- [ ] U4 adr: ADR packs + archgate wrapper — gate: `hancrafted adr check` == `archgate check` on 3 repos
+- [ ] U5 eval: strip packages/eval to evals/harness; `hancrafted eval <skill> --repo` — gate: refine suite same pass set as `npm run evals refine`
+- [ ] U6 dogfood: this repo hooks + CI call dist/hancrafted
+- [ ] U7 release: darwin-arm64 binary on GitHub release + install script; deprecate npm packages, archive repos (irreversible, pause first)
