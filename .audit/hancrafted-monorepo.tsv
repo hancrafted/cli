@@ -5,3 +5,6 @@ when	unit	decision	evidence
 2026-12-12	U0	every domain exposes `run(argv) -> Termination{stdout,stderr,code}`; cli is a Command table	markdown-harness already had that seam (invocation-run.impure.ts:213)
 2026-12-12	U0	`--body`/`--frontmatter` map to mh Module keys; both/neither = all Modules	packages/cli/src/markdown.ts
 2026-12-12	U0	parity baseline = mh 0.0.7 source at a10f676, not repo node_modules (markdown-harness dogfoods 0.0.5, old grammar)	scripts/parity-markdown.ts: 12/12 same; planted /usr/bin/true → 12 differ, exit 1
+2026-12-12	arch	arena: 3 candidates (opus, fable, sonnet), cross-judge fable; base C1 (judge 24/22/16, own read agrees)	.audit/arena-architecture/judge.md
+2026-12-12	arch	grafts: narrow factories, markdown own gate in U1, load-aware grant, contract.ts, LeaseOwner+snapshot, binary smoke outside repo; rejected lazy registry, node:fs in shells, git/testkit pkgs, ADR renumbering	docs/architecture/sketch.md §8
+2026-12-12	arch	sketch consistency: all 47 ADRs mapped (scripted check), no stale CommandContext/edge refs	grep over docs/architecture/sketch.md
