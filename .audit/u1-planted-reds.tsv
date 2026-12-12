@@ -1,0 +1,18 @@
+rule	check	clean_exit	planted_exit	verdict
+1 builtin import outside host	npx oxlint --type-aware	0	1	RED
+2 process global outside entry	npx oxlint --type-aware	0	1	RED
+3 forbidden package edge (import)	npx fallow architecture	0	1	RED
+3 forbidden package edge (package.json)	npx archgate check	0	1	RED
+4 deep import into another package	npx tsc -p tsconfig.json	0	1	RED
+5 Module imports another Module	npx fallow architecture	0	1	RED
+7 cycle kernel -> host	npx fallow architecture	0	1	RED
+8 Date.now in pure file (oxlint)	npx oxlint --type-aware	0	1	RED
+8 Date.now in pure file (fallow)	npx fallow architecture	0	1	RED
+14 31-line function	npx oxlint --type-aware	0	1	RED
+15 unused export (knip)	npx knip	0	1	RED
+15 unused export (fallow dead-code)	npx fallow dead-code	0	1	RED
+17 CommandName without a package	npx tsc -p tsconfig.json	0	2	RED (rerun after compose fix; first run invalid, harness revert wiped the uncommitted fix)
+18 suppression directive	npx archgate check	0	1	RED
+18 prose comment	npx archgate check	0	1	RED
+19 file in no zone	npx fallow architecture	0	1	RED
+13 binary behaves like source	npm run -s build:bin && npm run -s parity:markdown	0	1	RED

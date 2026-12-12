@@ -25,8 +25,8 @@ On a clean darwin-arm64 machine with only the `hancrafted` binary + git + node:
   - [x] U1a spike sketch §8 items 1-3 (fallow workspace specifiers + calls.forbidden + requireAllFiles; tsgo -b composite+noEmit, file imports; oxlint per-glob restricted imports/globals) in scratch
   - [x] U1b root toolchain + kernel (Command/Io/brands only; Ports land with their first consumer in U2) + host (nodeIo) + cli on the Command contract + markdown createMarkdownCommand; per-package configs deleted; gate: typecheck/lint/test/fallow/knip green, parity 12/12
   - [x] U1c markdown audit cuts (conformance -> one data-driven vitest file, runHostEntry, assessment, node-support, re-export facades, docs to history, skill scripts, assess --hook); gate: tests green, parity 12/12
-  - [ ] U1d comment codemod (no exemption); gate: HCODE-003 rule green on markdown, parity 12/12
-  - [ ] U1e planted violations for every rule applicable in U1 turn red
+  - [x] U1d comment codemod (no exemption); gate: HCODE-003 rule green on markdown, parity 12/12
+  - [x] U1e planted violations for every rule applicable in U1 turn red
   - [ ] (original line) U1 root toolchain (TS7, oxlint, oxfmt, fallow zones, vitest, knip); markdown package ported off eslint/prettier/depcruise; rename to @hancrafted/markdown — gate: markdown conformance + unit tests green, parity still 12/12
 - [ ] U2 verify: merge ts-ai-harness verify + skills verify; machine-wide CPU slot pool replacing the per-repo test lock (architect + arena) — gate: K concurrent verifies across repos, sampled load ≤ budget vs baseline without pool
 - [ ] U3 init: split packages/init; assets embedded via file imports; fix process.execPath spawn of fallow — gate: `hancrafted init --yes` tree == `typescript-ai-harness --yes` render report
