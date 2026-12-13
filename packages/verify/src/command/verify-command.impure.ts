@@ -1,5 +1,6 @@
 import type { PlanRequest, Session } from './verify-command.types.ts';
 import type { ExitCode, Io } from '@hancrafted/kernel';
+import { errorText } from '../lib/error-text.pure.ts';
 import { readCheckoutFacts } from '../facts/checkout-facts.impure.ts';
 import { readConfig } from '../facts/config.impure.ts';
 import { gitCommonDir, readChanges } from '../facts/git-facts.impure.ts';
@@ -62,7 +63,7 @@ export async function runVerify(request: PlanRequest, session: Session): Promise
   try {
     return await execute(request, session);
   } catch (error) {
-    session.io.err(`✖ verify ${request.name}: ${error instanceof Error ? error.message : String(error)}\n`);
+    session.io.err(`✖ verify ${request.name}: ${errorText(error)}\n`);
     return 1;
   }
 }

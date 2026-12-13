@@ -2,6 +2,7 @@ import type { Io, Lease, SlotRequest } from '@hancrafted/kernel';
 import { budgetReport, overBudget, scaledBudget } from '../budget/budget.pure.ts';
 import { readCapabilities } from '../facts/capabilities.impure.ts';
 import type { Capabilities } from '../facts/capabilities.types.ts';
+import { errorText } from '../lib/error-text.pure.ts';
 import type { Plan, Step, StepRun } from '../plan/plan.types.ts';
 import { cpuRequestFor } from './cpu-request.pure.ts';
 import { execStep } from './exec-step.impure.ts';
@@ -16,7 +17,7 @@ interface Outcome {
 function failureRun(error: unknown): StepRun {
   return {
     code: 1,
-    output: `${error instanceof Error ? error.message : String(error)}\n`,
+    output: `${errorText(error)}\n`,
     milliseconds: 0,
     timeoutScale: 1,
   };

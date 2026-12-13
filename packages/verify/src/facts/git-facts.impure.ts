@@ -1,5 +1,6 @@
 import type { ChangeRequest, GitCommand } from './git-facts.types.ts';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import { errorText } from '../lib/error-text.pure.ts';
 import type { Changes } from '../plan/plan.types.ts';
 import { baseBranchFrom, hiddenFromStatus, hookIndex, splitLines } from './git-facts.pure.ts';
 
@@ -22,7 +23,7 @@ export async function runGit(ports: GitPorts, cwd: AbsolutePath, command: string
     const run = await ports.proc.run(input === undefined ? request : { ...request, input });
     return { status: run.code, stdout: run.stdout.trim(), stderr: run.stderr.trim() };
   } catch (error) {
-    return { status: null, stdout: '', stderr: error instanceof Error ? error.message : String(error) };
+    return { status: null, stdout: '', stderr: errorText(error) };
   }
 }
 

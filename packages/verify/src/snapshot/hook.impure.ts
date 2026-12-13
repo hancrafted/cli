@@ -10,10 +10,9 @@ import { findViolations, violationLines } from '../plan/preflight.pure.ts';
 import { runPlan } from '../schedule/run-plan.impure.ts';
 import { coveringStamp, stampCommit } from '../stamp/stamp.impure.ts';
 import { dependencyDriftOf, indexTree, pathsBetween, peelCommit, snapshotBase } from './snapshot-git.impure.ts';
-import { groupByCommit, pushLines, sendsObject } from './snapshot.pure.ts';
-import type { PushedCommit } from './snapshot.types.ts';
+import { groupByCommit, pushLines, sendsObject, shortObject } from './snapshot.pure.ts';
+import type { PushedCommit, SnapshotTree } from './snapshot.types.ts';
 import { addWorktree, linkDependencies, removeWorktree } from './worktree.impure.ts';
-import type { SnapshotTree } from './worktree.types.ts';
 
 interface Planned {
   plan: Plan;
@@ -24,8 +23,6 @@ interface Planned {
 interface Snapshot extends SnapshotTree, Planned {
   drift: (files: string) => string[];
 }
-
-const short = (object: string): string => object.slice(0, 12);
 
 function print(io: Io, lines: readonly string[]): void {
   for (const line of lines) io.out(`${line}\n`);
@@ -74,12 +71,12 @@ async function planPushed(pushed: PushedCommit, { ports, cwd }: HookSession): Pr
   const config = await configAt(ports, cwd, pushed.commit);
   const since = await changesSinceBase(ports, cwd, { baseBranch: config.baseBranch, commit: pushed.commit });
   const { plan, notes } = planFor('push', config, { ...since, pushedRefs: pushed.refs });
-  return { plan: { ...plan, label: `verify:push ${short(pushed.commit)}` }, notes, config };
+  return { plan: { ...plan, label: `verify:push ${shortObject(pushed.commit)}` }, notes, config };
 }
 
 const pushDrift = (commit: string) => (files: string) => [
-  `${short(commit)} has another ${files} than this checkout, so this checkout's node_modules cannot verify it`,
-  `check out ${short(commit)}, run npm ci, then hancrafted verify push; its pass stamp lets this push through`,
+  `${shortObject(commit)} has another ${files} than this checkout, so this checkout's node_modules cannot verify it`,
+  `check out ${shortObject(commit)}, run npm ci, then hancrafted verify push; its pass stamp lets this push through`,
 ];
 
 async function verifyPushed(pushed: PushedCommit, dryRun: boolean, session: HookSession): Promise<boolean> {
@@ -91,7 +88,7 @@ async function verifyPushed(pushed: PushedCommit, dryRun: boolean, session: Hook
   }
   const steps = stepNames(planned.plan);
   if ((await coveringStamp(ports, cwd, { commit: pushed.commit, steps })) !== undefined) {
-    io.out(`✔ verify:push: skipped, ${short(pushed.commit)} already passed with this config and lockfile\n`);
+    io.out(`✔ verify:push: skipped, ${shortObject(pushed.commit)} already passed with this config and lockfile\n`);
     return true;
   }
   io.out(`▶ ${planned.plan.label}: runs in a temporary worktree of ${pushed.refs.join(', ')}\n`);
@@ -143,7 +140,7 @@ async function verifyCommitHook(dryRun: boolean, session: HookSession): Promise<
   if (prepare.phases.length > 0 && !(await runAt(session, { root: session.cwd, plan: prepare, config: first.config })))
     return false;
   const snapshot = prepare.phases.length > 0 ? await stagedSnapshot(session) : first;
-  session.io.out(`▶ verify:commit: runs in a temporary worktree of the staged tree ${short(snapshot.tree)}\n`);
+  session.io.out(`▶ verify:commit: runs in a temporary worktree of the staged tree ${shortObject(snapshot.tree)}\n`);
   return runSnapshot({ ...snapshot, plan: splitAtSnapshot(snapshot.plan).onSnapshot }, session);
 }
 

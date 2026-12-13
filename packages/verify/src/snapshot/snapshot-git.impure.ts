@@ -1,10 +1,9 @@
-import type { SnapshotRange } from './snapshot-git.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { headCommit, mustGit, runGit } from '../facts/git-facts.impure.ts';
 import { hookIndex, splitLines } from '../facts/git-facts.pure.ts';
 import { DEPENDENCY_INPUTS, dependencyDrift, treeBlobs } from './snapshot.pure.ts';
-import type { Blobs } from './snapshot.types.ts';
+import type { Blobs, SnapshotTree } from './snapshot.types.ts';
 
 type SnapshotPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
 
@@ -28,7 +27,7 @@ export async function snapshotBase(ports: SnapshotPorts, cwd: AbsolutePath): Pro
   return (await mustGit(ports, cwd, [...SNAPSHOT_IDENTITY, 'commit-tree', empty, '-m', message])).stdout;
 }
 
-export async function pathsBetween(ports: SnapshotPorts, cwd: AbsolutePath, range: SnapshotRange): Promise<string[]> {
+export async function pathsBetween(ports: SnapshotPorts, cwd: AbsolutePath, range: SnapshotTree): Promise<string[]> {
   return splitLines((await mustGit(ports, cwd, ['diff', '--name-only', range.base, range.tree])).stdout);
 }
 

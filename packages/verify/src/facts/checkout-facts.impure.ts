@@ -1,7 +1,9 @@
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import { isRecord } from '../lib/json.pure.ts';
 import type { CheckoutFacts } from '../plan/preflight.types.ts';
 import { runGit } from './git-facts.impure.ts';
+import { readPackageJson } from './package-json.impure.ts';
 
 type CheckoutPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
 
@@ -18,14 +20,8 @@ function nodeModulesKind(ports: CheckoutPorts, root: AbsolutePath): CheckoutFact
 
 function declaresHusky(ports: CheckoutPorts, root: AbsolutePath): boolean {
   if (ports.fs.kindOf(join(root, '.husky') as AbsolutePath, true) !== undefined) return true;
-  const file = ports.fs.read(join(root, 'package.json') as AbsolutePath);
-  if (file.kind !== 'text') return false;
-  try {
-    const pkg = JSON.parse(file.text) as { devDependencies?: Record<string, string> };
-    return pkg.devDependencies?.husky !== undefined;
-  } catch {
-    return false;
-  }
+  const { devDependencies } = readPackageJson(ports, root);
+  return isRecord(devDependencies) && devDependencies.husky !== undefined;
 }
 
 const HUSKY_GENERATED = '_';

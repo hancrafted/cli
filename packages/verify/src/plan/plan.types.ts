@@ -1,4 +1,6 @@
-export type PlanName = 'quick' | 'commit' | 'all' | 'push' | 'static' | 'unit' | 'nightly' | 'build';
+import type { PLAN_NAMES } from './plan-names.pure.ts';
+
+export type PlanName = (typeof PLAN_NAMES)[number];
 
 export type LaneId = 'always' | 'docs' | 'code' | 'slow' | 'build' | 'mutation';
 
@@ -60,7 +62,6 @@ export interface MutationSettings {
 
 export interface VerifyConfig {
   baseBranch: string;
-  packageGlob: readonly string[];
   buildScript: string | null;
   buildGlobs: string[];
   extraSteps: ExtraStep[];

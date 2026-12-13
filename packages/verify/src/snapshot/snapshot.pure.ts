@@ -1,6 +1,7 @@
 import type { PushLine, PushedCommit, Blobs, WorktreeOwner, OwnerNow } from './snapshot.types.ts';
 import { isAbsolute, relative, sep } from 'node:path';
 import { splitLines } from '../facts/git-facts.pure.ts';
+import { isRecord, parseJson } from '../lib/json.pure.ts';
 
 const NO_OBJECT = /^0+$/;
 
@@ -30,6 +31,8 @@ const LOCKFILES: readonly string[] = [
 
 export const DEPENDENCY_INPUTS: readonly string[] = ['package.json', ...LOCKFILES];
 
+export const shortObject = (object: string): string => object.slice(0, 12);
+
 export function dependencyDrift(snapshot: Blobs, checkout: Blobs): string[] {
   const lockfiles = LOCKFILES.filter((name) => snapshot[name] !== undefined || checkout[name] !== undefined);
   const compared = lockfiles.length > 0 ? lockfiles : ['package.json'];
@@ -47,7 +50,7 @@ export function treeBlobs(lsTree: string): Blobs {
 export const OWNER_SUFFIX = '.owner.json';
 
 export function worktreeName(pid: number, object: string): string {
-  return `${pid}-${object.slice(0, 12)}`;
+  return `${pid}-${shortObject(object)}`;
 }
 
 export function encodeOwner(owner: WorktreeOwner): string {
@@ -57,13 +60,11 @@ export function encodeOwner(owner: WorktreeOwner): string {
 const stringOrUndefined = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
 
 export function parseOwner(text: string): WorktreeOwner | undefined {
-  try {
-    const { pid, start, startUtc } = JSON.parse(text) as { pid?: unknown; start?: unknown; startUtc?: unknown };
-    if (typeof pid !== 'number' || !Number.isInteger(pid) || pid <= 0) return undefined;
-    return { pid, start: stringOrUndefined(start), startUtc: stringOrUndefined(startUtc) };
-  } catch {
-    return undefined;
-  }
+  const parsed = parseJson(text);
+  if (!isRecord(parsed)) return undefined;
+  const { pid, start, startUtc } = parsed;
+  if (typeof pid !== 'number' || !Number.isInteger(pid) || pid <= 0) return undefined;
+  return { pid, start: stringOrUndefined(start), startUtc: stringOrUndefined(startUtc) };
 }
 
 export function ownerGone(recorded: WorktreeOwner | undefined, now: OwnerNow): boolean {

@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { parseVerifyConfig } from '../plan/config.pure.ts';
+import { errorText } from '../lib/error-text.pure.ts';
 import type { VerifyConfig } from '../plan/plan.types.ts';
 import { detectBaseBranch, runGit } from './git-facts.impure.ts';
 
@@ -27,7 +28,7 @@ function parsedJson(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch (error) {
-    throw new Error(`${CONFIG_FILE}: not valid JSON (${error instanceof Error ? error.message : String(error)})`);
+    throw new Error(`${CONFIG_FILE}: not valid JSON (${errorText(error)})`);
   }
 }
 

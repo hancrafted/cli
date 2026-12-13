@@ -1,16 +1,9 @@
+import { isRecord, parseJson } from '../lib/json.pure.ts';
+import { DEPENDENCY_INPUTS } from '../snapshot/snapshot.pure.ts';
 import type { PassStamp, InputHash, PushToCover } from './stamp.types.ts';
 export const STAMP_PATH = 'hancrafted/push-stamp.json';
 
-export const STAMPED_INPUTS: readonly string[] = [
-  'harness.config.json',
-  'package.json',
-  'package-lock.json',
-  'npm-shrinkwrap.json',
-  'pnpm-lock.yaml',
-  'yarn.lock',
-  'bun.lock',
-  'bun.lockb',
-];
+export const STAMPED_INPUTS: readonly string[] = ['harness.config.json', ...DEPENDENCY_INPUTS];
 
 export function inputsFingerprint(hashes: readonly InputHash[]): string {
   return hashes.map(({ name, hash }) => `${hash} ${name}`).join('\n');
@@ -26,13 +19,11 @@ const isStepList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((step) => isNonEmptyString(step));
 
 export function parseStamp(text: string): PassStamp | undefined {
-  try {
-    const { commit, inputs, steps } = JSON.parse(text) as Partial<Record<keyof PassStamp, unknown>>;
-    const valid = isNonEmptyString(commit) && isNonEmptyString(inputs) && isStepList(steps);
-    return valid ? { commit, inputs, steps } : undefined;
-  } catch {
-    return undefined;
-  }
+  const parsed = parseJson(text);
+  if (!isRecord(parsed)) return undefined;
+  const { commit, inputs, steps } = parsed;
+  const valid = isNonEmptyString(commit) && isNonEmptyString(inputs) && isStepList(steps);
+  return valid ? { commit, inputs, steps } : undefined;
 }
 
 export function stampCovers(stamp: PassStamp | undefined, push: PushToCover): boolean {

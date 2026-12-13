@@ -4,6 +4,7 @@ import type { AbsolutePath, ExitCode, LeaseOwner } from '@hancrafted/kernel';
 import { gitCommonDir, readChanges } from '../facts/git-facts.impure.ts';
 import { readConfig } from '../facts/config.impure.ts';
 import type { VerifyConfig } from '../plan/plan.types.ts';
+import { errorText } from '../lib/error-text.pure.ts';
 import { cpuRequest } from '../schedule/cpu-request.pure.ts';
 import { cacheDirectory, invocation, outcome, RUNNER_CONFIG } from './invocation.pure.ts';
 import type { MutationMode } from './invocation.types.ts';
@@ -53,8 +54,7 @@ export async function runMutation(gate: boolean, context: MutationContext): Prom
   try {
     return await execute(mode, context);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    context.io.err(`✖ mutation${mode === 'advisory' ? ' (advisory): not run' : ' gate'}: ${message}\n`);
+    context.io.err(`✖ mutation${mode === 'advisory' ? ' (advisory): not run' : ' gate'}: ${errorText(error)}\n`);
     return mode === 'advisory' ? 0 : 1;
   }
 }

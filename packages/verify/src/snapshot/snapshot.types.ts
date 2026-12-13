@@ -1,3 +1,8 @@
+export interface SnapshotTree {
+  base: string;
+  tree: string;
+}
+
 export interface PushLine {
   local: string;
   remoteRef: string;

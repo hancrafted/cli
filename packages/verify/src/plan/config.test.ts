@@ -32,16 +32,6 @@ describe('success cases', () => {
       expect(mutation).toEqual({ minScore: 80, timeBudgetSeconds: 120 });
     });
 
-    it('reads the package glob as one folder glob or a list of them', () => {
-      // ARRANGE
-      const one = { packageGlob: 'packages/*/src' };
-      const several = { packageGlob: ['packages/kernel/src', 'packages/markdown/src/packages/*'] };
-      // ACT
-      const parsed = [one, several].map((raw) => parseVerifyConfig(raw, 'main').packageGlob);
-      // ASSERT
-      expect(parsed).toEqual([['packages/*/src'], ['packages/kernel/src', 'packages/markdown/src/packages/*']]);
-    });
-
     it('reads the project values', () => {
       // ARRANGE
       // ACT
@@ -78,21 +68,6 @@ describe('failure cases', () => {
       const actual = entries.map((hooks) => () => parseVerifyConfig({ hooks }, 'main'));
       // ASSERT
       for (const parse of actual) expect(parse).toThrow(/hooks/);
-    });
-
-    it.each([
-      ['an empty list', []],
-      ['a glob that reaches into a file', 'src/**'],
-      ['an absolute folder', '/src/packages/*'],
-      ['a parent folder', '../packages/*'],
-      ['a partial wildcard', 'src/pack*/*'],
-      ['a non-string entry', [1]],
-    ])('rejects a package glob that is %s', (_label, packageGlob) => {
-      // ARRANGE
-      // ACT
-      const actual = () => parseVerifyConfig({ packageGlob }, 'main');
-      // ASSERT
-      expect(actual).toThrow(/packageGlob/);
     });
 
     it('rejects a mutation score above 100 percent', () => {
@@ -165,7 +140,6 @@ describe('edge cases', () => {
       // ASSERT
       expect(actual).toEqual({
         baseBranch: 'trunk',
-        packageGlob: ['src/packages/*'],
         buildScript: null,
         buildGlobs: [],
         extraSteps: [],

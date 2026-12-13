@@ -2,6 +2,7 @@ import { delimiter, join } from 'node:path';
 import type { AbsolutePath, Lease } from '@hancrafted/kernel';
 import { testArgs } from '../budget/load.pure.ts';
 import { hookIndex } from '../facts/git-facts.pure.ts';
+import { parseJson } from '../lib/json.pure.ts';
 import type { Step, StepRun, VitestJsonReport } from '../plan/plan.types.ts';
 import type { RunContext } from './schedule.types.ts';
 
@@ -11,12 +12,7 @@ const TIMEOUT_SCALE_VARIABLE = 'HANCRAFTED_TIMEOUT_SCALE';
 
 function readReport({ ports }: ExecContext, file: AbsolutePath): VitestJsonReport | undefined {
   const text = ports.fs.read(file);
-  if (text.kind !== 'text') return undefined;
-  try {
-    return JSON.parse(text.text) as VitestJsonReport;
-  } catch {
-    return undefined;
-  }
+  return text.kind === 'text' ? (parseJson(text.text) as VitestJsonReport | undefined) : undefined;
 }
 
 function binPath(context: ExecContext): string {
