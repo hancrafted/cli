@@ -25,7 +25,7 @@ npm workspaces, `packages/<name>/`. A workspace package is the unit of dependenc
 |---|---|---|
 | `kernel` | Types only: Command contract, port interfaces, branded primitives. Changes only when a contract changes. | none |
 | `host` | Node/Bun adapters that implement every kernel port. The only package that imports a Node builtin (except `node:path`). Also exports `memoryPorts()` for tests. | none |
-| `slots` | Machine-wide CPU and exclusive-resource leases shared by every `hancrafted` process on the machine, across repos and worktrees. **Optional:** implements kernel's `SlotPool`; only `cli` imports it; switched off by one flag and removable by deleting the package (§2, Slot pool isolation). | none |
+| `slots` | Machine-wide CPU and exclusive-resource leases shared by every `hancrafted` process on the machine, across repos and worktrees. **Optional:** implements kernel's `SlotPool`; only `cli` imports it; off by default, switched on by one flag, and removable by deleting the package (§2, Slot pool isolation). | none |
 | `markdown` | `markdown check|query|audit|assess`: governs a markdown corpus against its config. | marked, yaml |
 | `adr` | The ADR pack product (`packages/adr/packs/`, versioned with the binary, embedded), `adr check` (drives the archgate binary), `adr sync [--check]`, `adr packs list`. | none |
 | `init` | Plans and applies the harness into a target project (`Action[]` → executor). | @clack/prompts |
@@ -92,6 +92,7 @@ export interface Fs {                                   // synchronous, answers 
   makeDirectory(path: AbsolutePath, exclusive: boolean): 'made' | 'exists';   // exclusive = lock primitive
   makeTemporaryDirectory(prefix: string): AbsolutePath;            // eval workspaces, init render
   remove(path: AbsolutePath): void;
+  rename(from: AbsolutePath, to: AbsolutePath): 'renamed' | 'exists' | 'missing';   // never replaces: the pool's mutex lock and break
   symlink(path: AbsolutePath, target: string): void;
   modifiedAt(path: AbsolutePath): EpochMilliseconds | undefined;
 }
@@ -119,6 +120,7 @@ export interface Machine {
   readonly home: AbsolutePath;
   readonly stateDirectory: AbsolutePath;   // ~/Library/Caches/hancrafted
   readonly cores: number;
+  readonly platform: string;                // `process.platform`; the pool is off on 'win32'
   cpuTimes(): readonly { idle: number; busy: number }[];
   randomId(): string;                      // eval run ids (today randomUUID in cli.ts, cli-agent.ts)
 }
@@ -180,7 +182,7 @@ export function execStep(step: Step, lease: Lease, ports: SchedulePorts): Promis
 
 // kernel/src/slots.types.ts — the interface (two consumers: verify, eval). slots/src/index.ts implements it.
 export type SlotRequest =
-  | { kind: 'cpu'; minimum: number; maximum: number }           // vitest: {2, cores-1}; oxlint/tsgo: {1, 4}
+  | { kind: 'cpu'; minimum: number; maximum: number; priority?: 'push' | 'commit' | 'other' }   // vitest: {2, cores-1}; oxlint/tsgo: {1, 4}
   | { kind: 'exclusive'; resource: `port:${number}` | `tool:${string}` };
 export interface LeaseOwner { readonly repo: AbsolutePath; readonly worktree: AbsolutePath; readonly label: string; readonly session?: string }
 export interface Lease { readonly id: LeaseId; readonly cpu: number; readonly timeoutScale: number; release(): void }   // only acquire() makes one
@@ -192,7 +194,7 @@ export interface SlotPool {
 export function slotPool(ports: Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine'>, capacity: number): SlotPool;
 // slots/src/pool/grant.pure.ts
 export function decide(snapshot: PoolSnapshot, ticket: Ticket, capacity: number): Grant | 'wait';
-//   FIFO tickets; backfill a later ticket only if it fits without delaying the head
+//   tickets by class (push, commit, other), FIFO within a class; backfill a later ticket only if it fits without delaying the blocked head
 // slots/src/pool/reclaim.pure.ts
 export function reclaimable(lease: LeaseRecord, alive: boolean, now: EpochMilliseconds): boolean;
 //   pid dead, or heartbeat older than 60 s (init's lock.ts timings carry over)
@@ -200,14 +202,18 @@ export function reclaimable(lease: LeaseRecord, alive: boolean, now: EpochMillis
 
 Pool semantics.
 - **Capacity** is `cores - 1` (override `HANCRAFTED_CPU_SLOTS`). Under `CI=1` the pool is bypassed: every request gets its `maximum`.
-- **Grant** is `min(maximum, free slots, floor(cores × idle))`, so load from processes outside hancrafted still counts. A grant below `minimum` means **wait**, never a smaller lease. `timeoutScale` keeps today's `load.ts` maths (`max(1/idle/1.5, 1)`, capped).
-- **Admission** is a short exclusive-mkdir mutex around each read-decide-write. The mutex carries owner pid and time; a waiter breaks it when the owner pid is dead or it is older than 10 s (the decision itself takes milliseconds).
-- **Tickets** are one file per waiter, FIFO by creation time. A ticket whose pid is dead is deleted by whoever next holds the mutex, so a crashed waiter never blocks the queue.
+- **Grant** is `min(maximum, free slots, floor(cores × idle))`, so load from processes outside hancrafted still counts. A grant below `minimum` means **wait**, never a smaller lease. `timeoutScale` keeps today's `load.ts` maths (`max(1/idle/1.5, 1)`, capped), read at every acquire in both pools, so a run that began on an idle machine still sees it get busy. A reading under 1 s old is reused, one between 1 and 5 s old is extended by the change since it, and an older one is replaced by a fresh 200 ms sample, so a long gap is never averaged into the number.
+- **The valve** (operator decision, kept after the U2c measurement). A cpu request that finds no cpu lease held gets its `minimum` even when outside load alone would make it wait. With no holder in the pool, waiting cannot free anything, so the wait would last as long as the outside load and no hancrafted process could end it. A gate that hangs on load it cannot relieve is worse than a gate that runs slower. The valve applies only to the `minimum`: a second request still waits for the load ceiling.
+- **Admission** is a short mutex around each read-decide-write. The mutex is a directory holding its owner's pid, time and a unique token. An acquirer stages that directory under a private name and renames it into place, so the mutex is never visible without a token, and the rename fails while a mutex exists. A waiter breaks the mutex when the owner pid is dead or it is older than 10 s (the decision itself takes milliseconds): it renames the mutex to a private name, reads the token inside, deletes it only if that is the token it judged stale, and otherwise renames it back, which refuses to replace a mutex that exists. A holder releases the same way, deleting only a mutex that still carries its own token. This is **narrowed, not closed**. While a mistaken breaker holds a live mutex aside, the name is free, so a third process can make a new mutex and enter beside the live holder; the breaker then deletes the orphan. The window needs three processes and a few microseconds, and its worst case is two requests granted the same slots, which later admissions count as two leases.
+- **Priority** (operator decision after U2c). A cpu request carries a class: `push` before `commit` before `other`, which is also the default. `verify` sets it from the plan name, so a `verify push` gets CPU before a `verify all` that queued earlier. Tickets are served by class and first in, first out within a class. Backfill stays: a lower class may start only when the blocked higher-class head keeps the slots it needs, so it never delays a higher class. A running lease is never pre-empted, so a push waits for a running lease to finish. Classes are strict, so a stream of pushes can keep `other` waiting; a push is a human act and ends.
+- **Tickets** are one file per waiter, ordered by class and then by creation time. A ticket whose pid is dead is deleted by whoever next holds the mutex, so a crashed waiter never blocks the queue.
 - **Nesting.** Each child gets `HANCRAFTED_LEASE=<id>:<cpu>`. A process that has this variable never touches the pool: its `acquire` returns `min(request.maximum, parent cpu)` at once. Siblings under one parent may together exceed the parent's grant; that over-subscription is bounded by the parent's own step concurrency and is measured in U2, not assumed away.
 
 **Slot pool isolation** (operator decision after the U-1 spike was stopped; see `slot-premise-spike.md`).
 - **One seam.** `SlotRequest`, `Lease`, `LeaseOwner`, `SlotPool` live in `kernel/src/slots.types.ts`. verify and eval depend on that interface only. `@hancrafted/slots` is imported by `cli/src/compose.ts` and nothing else (rule 21).
-- **Off switch.** `slotsEnabled` reads `HANCRAFTED_SLOTS=on|off` (env wins) and then `harness.config.json` `slots`. Off, `compose` wires `unboundedPool`: about 10 lines in `cli`, granting every request its `maximum` at once with `timeoutScale` from today's `load.ts` idle maths. That is today's behaviour minus the per-repo test lock. `CI=1` implies off. Default: **on**.
+- **Off switch.** `slotsEnabled` returns off on `win32` first, even when `HANCRAFTED_SLOTS=on`; elsewhere `HANCRAFTED_SLOTS=on|off` wins, then `CI` set means off, then `harness.config.json` `slots` (`"on"`, `"off"`, `true` or `false`), and with none of them the pool is **off**. Off, `compose` wires `unboundedPool`: about 10 lines in `cli`, granting every request its `maximum` at once with `timeoutScale` from today's `load.ts` idle maths. That is today's behaviour minus the per-repo test lock. Default: **off**.
+- **Default off** (operator decision after the U2c measurement, `slot-pool-measurement.md`). Once verify's `--testTimeout` override is fixed, the pool prevented no failure at K≤8 concurrent verifies and cost 14 to 25 % of the makespan; its one gain is responsiveness (p95 of `node -e 0` at 200 to 400 ms instead of 0.7 to 2.4 s). The package stays behind the flag, and the default is revisited after a K=16 run. `HANCRAFTED_SLOTS=on` or `slots` on in `harness.config.json` turns it on; `CI` still forces it off unless `HANCRAFTED_SLOTS=on`, and Windows always does.
+- **Windows is off** (operator decision). The mutex break and every record write rely on atomic renames, and a Windows rename can fail while another process holds a file inside open; no test has run the pool there, so a Windows gate could fail on the pool instead of on its own checks. The platform comes from `Machine.platform`, so the rule is tested on darwin. A Windows CI job that runs the pool tests lands before release (U7); until it is green the pool stays off there.
 - **Types stay honest.** `execStep` still needs a `Lease`, so the type-level guarantee holds either way. Only who grants it changes.
 - **Removal.** Delete `packages/slots`, its zone, ARCH-005 and one line in `compose`; nothing else references it. Rule 22 keeps both paths proven equivalent until then.
 - **Measurement hook.** The on/off flag makes the pending U2 comparison (K concurrent verifies, pool on vs off) a one-variable experiment. vitest receives `--maxWorkers=<lease.cpu>`. Tools with a thread flag get it. A tool without one is counted at its `maximum`.

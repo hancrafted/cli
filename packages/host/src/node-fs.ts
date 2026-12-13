@@ -84,4 +84,16 @@ export const nodeFs = {
   remove(path) {
     rmSync(path, { recursive: true, force: true });
   },
+  rename(from, to) {
+    if (lstatSync(to, { throwIfNoEntry: false }) !== undefined) return 'exists';
+    try {
+      renameSync(from, to);
+      return 'renamed';
+    } catch (error) {
+      const code = errorCode(error);
+      if (code === 'ENOTEMPTY' || code === 'EEXIST') return 'exists';
+      if (code === 'ENOENT' && lstatSync(from, { throwIfNoEntry: false }) === undefined) return 'missing';
+      throw error;
+    }
+  },
 } satisfies Fs;

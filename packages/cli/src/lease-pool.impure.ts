@@ -10,7 +10,7 @@ export interface LeasePools {
 function withinParent(request: SlotRequest, parentCpu: number): SlotRequest {
   if (request.kind === 'exclusive') return request;
   const maximum = Math.min(request.maximum, parentCpu);
-  return { kind: 'cpu', minimum: Math.min(request.minimum, maximum), maximum };
+  return { ...request, minimum: Math.min(request.minimum, maximum), maximum };
 }
 
 function nestedPool(inherited: InheritedLease, unbounded: SlotPool): SlotPool {

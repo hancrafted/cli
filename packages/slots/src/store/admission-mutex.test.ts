@@ -9,6 +9,8 @@ const directory = `${root}/mutex` as AbsolutePath;
 const ownerFile = `${directory}/owner.json` as AbsolutePath;
 const OWN_PID = 10;
 const OTHER_PID = 20;
+const THIRD_PID = 30;
+const DEAD_PID = 99;
 const FUSE_SLEEPS = 1_000;
 
 function counted(ports: Ports, onSleep: (count: number) => void = () => undefined) {
@@ -25,10 +27,35 @@ function counted(ports: Ports, onSleep: (count: number) => void = () => undefine
   return { ports: { ...ports, clock }, sleeps: () => sleeps };
 }
 
-function heldBy(ports: Ports, pid: number, acquiredAgo: number): void {
+interface Holder {
+  readonly pid: number;
+  readonly acquiredAgo?: number;
+  readonly token?: string;
+}
+
+function heldBy(ports: Ports, { pid, acquiredAgo = 0, token = `held-by-${pid}` }: Holder): void {
   ports.fs.makeDirectory(directory, false);
   const acquiredAt = (ports.clock.now() - acquiredAgo) as EpochMilliseconds;
-  ports.fs.write(ownerFile, encode({ pid, acquiredAt }));
+  ports.fs.write(ownerFile, encode({ pid, acquiredAt, token }));
+}
+
+function ownerOnDisk(ports: Ports): { pid?: number; token?: string } | undefined {
+  const read = ports.fs.read(ownerFile);
+  return read.kind === 'text' ? JSON.parse(read.text) : undefined;
+}
+
+function strandedUnder(ports: Ports): string[] {
+  return (ports.fs.list(root) ?? []).map((entry) => entry.name).filter((name) => name !== 'mutex');
+}
+
+type Rename = Ports['fs']['rename'];
+
+function withRename(
+  ports: Ports,
+  hook: (real: Rename, from: AbsolutePath, to: AbsolutePath) => ReturnType<Rename>,
+): Ports {
+  const real: Rename = (from, to) => ports.fs.rename(from, to);
+  return { ...ports, fs: { ...ports.fs, rename: (from, to) => hook(real, from, to) } };
 }
 
 describe('success cases', () => {
@@ -48,23 +75,33 @@ describe('success cases', () => {
       expect(base.fs.kindOf(directory, false)).toBeUndefined();
     });
 
-    it('writes its pid and the time into the mutex while it holds it', async () => {
+    it('writes its pid, the time and a unique token into the mutex while it holds it', async () => {
       // ARRANGE
       const base = memoryPorts({ pid: OWN_PID, startedAt: 5_000 });
-      let owner: string | undefined;
+      let owner: { pid?: number; acquiredAt?: number; token?: string } | undefined;
       // ACT
       await withMutex(base, root, () => {
-        const read = base.fs.read(ownerFile);
-        owner = read.kind === 'text' ? read.text : undefined;
+        owner = ownerOnDisk(base);
       });
       // ASSERT
-      expect(JSON.parse(owner ?? '{}')).toEqual({ pid: OWN_PID, acquiredAt: 5_000 });
+      expect(owner).toEqual({ pid: OWN_PID, acquiredAt: 5_000, token: expect.stringMatching(/^10-5000-\d+$/) });
+    });
+
+    it('hands every entry a token no other entry has, even from one pid at one instant', async () => {
+      // ARRANGE
+      const base = memoryPorts({ pid: OWN_PID });
+      const tokens: (string | undefined)[] = [];
+      // ACT
+      await withMutex(base, root, () => tokens.push(ownerOnDisk(base)?.token));
+      await withMutex(base, root, () => tokens.push(ownerOnDisk(base)?.token));
+      // ASSERT
+      expect(new Set(tokens).size).toBe(2);
     });
 
     it('waits while a live owner holds the mutex and enters once it is released', async () => {
       // ARRANGE
       const base = memoryPorts({ pid: OWN_PID, isAlive: () => true });
-      heldBy(base, OTHER_PID, 0);
+      heldBy(base, { pid: OTHER_PID });
       const world = counted(base, (count) => {
         if (count === 3) base.fs.remove(directory);
       });
@@ -81,7 +118,7 @@ describe('failure cases', () => {
     it('breaks a mutex whose owner pid is dead without waiting', async () => {
       // ARRANGE
       const base = memoryPorts({ pid: OWN_PID });
-      heldBy(base, OTHER_PID, 0);
+      heldBy(base, { pid: OTHER_PID });
       const world = counted(base);
       // ACT
       await withMutex(world.ports, root, () => undefined);
@@ -92,12 +129,89 @@ describe('failure cases', () => {
     it('breaks a mutex a live owner has held for more than 10 seconds without waiting', async () => {
       // ARRANGE
       const base = memoryPorts({ pid: OWN_PID, startedAt: 50_000, isAlive: () => true });
-      heldBy(base, OTHER_PID, 10_001);
+      heldBy(base, { pid: OTHER_PID, acquiredAgo: 10_001 });
       const world = counted(base);
       // ACT
       await withMutex(world.ports, root, () => undefined);
       // ASSERT
       expect(world.sleeps()).toBe(0);
+    });
+
+    it('does not take a live mutex that another waiter broke and re-acquired after both judged the old one stale', async () => {
+      // ARRANGE
+      const base = memoryPorts({ pid: OWN_PID, isAlive: (pid) => pid !== DEAD_PID });
+      heldBy(base, { pid: DEAD_PID, token: 'dead-token' });
+      const holder = { ...base, proc: { ...base.proc, pid: OTHER_PID } };
+      const events: string[] = [];
+      let holderRun: Promise<void> | undefined;
+      const racer = withRename(base, (rename, from, to) => {
+        if (holderRun === undefined && from === directory) {
+          holderRun = withMutex(holder, root, () => {
+            events.push(`holder saw pid ${ownerOnDisk(base)?.pid}`);
+          });
+        }
+        return rename(from, to);
+      });
+      // ACT
+      await withMutex(racer, root, () => {
+        events.push(`racer saw pid ${ownerOnDisk(base)?.pid}`);
+      });
+      await holderRun;
+      // ASSERT
+      expect(events).toEqual([`holder saw pid ${OTHER_PID}`, `racer saw pid ${OWN_PID}`]);
+      expect(base.fs.kindOf(directory, false)).toBeUndefined();
+      expect(strandedUnder(base)).toEqual([]);
+    });
+
+    it('puts a live mutex back when it took it by mistake, so the holder still owns it afterwards', async () => {
+      // ARRANGE
+      const base = memoryPorts({ pid: OWN_PID, isAlive: (pid) => pid !== DEAD_PID });
+      heldBy(base, { pid: DEAD_PID, token: 'dead-token' });
+      let swapped = false;
+      const racer = withRename(base, (rename, from, to) => {
+        if (!swapped && from === directory) {
+          swapped = true;
+          base.fs.remove(directory);
+          heldBy(base, { pid: OTHER_PID, token: 'live-token' });
+        }
+        return rename(from, to);
+      });
+      const seenWhileWaiting: (string | undefined)[] = [];
+      const world = counted(racer, (count) => {
+        if (count === 1) seenWhileWaiting.push(ownerOnDisk(base)?.token);
+        if (count === 2) base.fs.remove(directory);
+      });
+      // ACT
+      await withMutex(world.ports, root, () => undefined);
+      // ASSERT
+      expect(seenWhileWaiting).toEqual(['live-token']);
+      expect(strandedUnder(base)).toEqual([]);
+    });
+
+    it('refuses to put a taken mutex back over a new one and discards the orphan instead', async () => {
+      // ARRANGE
+      const base = memoryPorts({ pid: OWN_PID, isAlive: (pid) => pid !== DEAD_PID });
+      heldBy(base, { pid: DEAD_PID, token: 'dead-token' });
+      let raced = false;
+      const racer = withRename(base, (rename, from, to) => {
+        if (raced || from !== directory) return rename(from, to);
+        raced = true;
+        base.fs.remove(directory);
+        heldBy(base, { pid: OTHER_PID, token: 'first-live-token' });
+        const answer = rename(from, to);
+        heldBy(base, { pid: THIRD_PID, token: 'second-live-token' });
+        return answer;
+      });
+      const seenWhileWaiting: (string | undefined)[] = [];
+      const world = counted(racer, (count) => {
+        if (count === 1) seenWhileWaiting.push(ownerOnDisk(base)?.token);
+        if (count === 2) base.fs.remove(directory);
+      });
+      // ACT
+      await withMutex(world.ports, root, () => undefined);
+      // ASSERT
+      expect(seenWhileWaiting).toEqual(['second-live-token']);
+      expect(strandedUnder(base)).toEqual([]);
     });
 
     it('removes the mutex when the body throws, and rethrows', async () => {
@@ -149,7 +263,7 @@ describe('edge cases', () => {
       // ACT
       await withMutex(base, root, () => {
         base.fs.remove(directory);
-        heldBy(base, OTHER_PID, 0);
+        heldBy(base, { pid: OTHER_PID });
       });
       // ASSERT
       expect(base.fs.kindOf(directory, false)).toBe('directory');

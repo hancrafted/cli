@@ -12,6 +12,7 @@ export function nodeMachine(
     variables,
     baseEnvironment: (extra = {}) => baseEnvironmentOf(variables, extra),
     cores: cpus().length,
+    platform,
     stateDirectory: stateDirectoryOf({ platform, home, variables }),
     cpuTimes: () =>
       cpus().map(({ times }) => ({ idle: times.idle, busy: times.user + times.nice + times.sys + times.irq })),

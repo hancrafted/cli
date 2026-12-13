@@ -10,6 +10,14 @@ const owner: LeaseOwner = { repo: '/repo' as AbsolutePath, worktree: '/repo' as 
 const FUSE_SLEEPS = 5_000;
 const quarterIdle = [[{ idle: 0, busy: 0 }], [{ idle: 25, busy: 75 }]];
 const saturated = [[{ idle: 0, busy: 0 }], [{ idle: 0, busy: 100 }]];
+const idleThenBusy = [[{ idle: 0, busy: 0 }], [{ idle: 100, busy: 0 }], [{ idle: 100, busy: 300 }]];
+const idleThenBusyThenEasing = [
+  [{ idle: 0, busy: 0 }],
+  [{ idle: 100, busy: 0 }],
+  [{ idle: 100, busy: 300 }],
+  [{ idle: 160, busy: 340 }],
+];
+const SCALE_AT_NO_IDLE = 1 / 0.01 / 1.5;
 
 function machine(seed: MemorySeed = {}) {
   const alive = new Set<number>();
@@ -126,7 +134,7 @@ describe('success cases', () => {
       expect(waiter.cpu).toBe(0);
     });
 
-    it('measures the machine load once and scales the timeout and the grant by it', async () => {
+    it('scales the timeout and the grant by the machine load it measures when it acquires', async () => {
       // ARRANGE
       const world = machine({ cpuTimes: quarterIdle });
       const pool = world.poolFor(11, 8);
@@ -135,6 +143,45 @@ describe('success cases', () => {
       // ASSERT
       expect(lease.cpu).toBe(2);
       expect(lease.timeoutScale).toBeCloseTo(1 / 0.25 / 1.5, 5);
+    });
+
+    it('measures the load again at a later acquire, so a machine that got busy stretches the next timeout', async () => {
+      // ARRANGE
+      const world = machine({ cpuTimes: idleThenBusy });
+      const pool = world.poolFor(11, 8);
+      const first = await pool.acquire(cpu(1, 1), owner);
+      first.release();
+      await world.base.clock.sleep(1_500);
+      // ACT
+      const second = await pool.acquire(cpu(1, 1), owner);
+      // ASSERT
+      expect([first.timeoutScale, second.timeoutScale]).toEqual([1, SCALE_AT_NO_IDLE]);
+    });
+
+    it('reuses a load reading less than a second old instead of sampling again', async () => {
+      // ARRANGE
+      const world = machine({ cpuTimes: idleThenBusy });
+      const pool = world.poolFor(11, 8);
+      const first = await pool.acquire(cpu(1, 1), owner);
+      first.release();
+      await world.base.clock.sleep(500);
+      // ACT
+      const second = await pool.acquire(cpu(1, 1), owner);
+      // ASSERT
+      expect(second.timeoutScale).toBe(1);
+    });
+
+    it('measures afresh when the last reading is older than five seconds, not an average over the gap', async () => {
+      // ARRANGE
+      const world = machine({ cpuTimes: idleThenBusyThenEasing });
+      const pool = world.poolFor(11, 8);
+      const first = await pool.acquire(cpu(1, 1), owner);
+      first.release();
+      await world.base.clock.sleep(60_000);
+      // ACT
+      const second = await pool.acquire(cpu(1, 1), owner);
+      // ASSERT
+      expect(second.timeoutScale).toBeCloseTo(1 / 0.6 / 1.5, 5);
     });
 
     it('rewrites the heartbeat of a held lease and stops once it is released', async () => {
@@ -282,6 +329,30 @@ describe('edge cases', () => {
       await Promise.all([first, second]);
       // ASSERT
       expect(order).toEqual(['early', 'late']);
+    });
+
+    it('serves a push waiter before an earlier waiter of a lower class', async () => {
+      // ARRANGE
+      const world = machine();
+      const holder = await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
+      const order: string[] = [];
+      const early = world.poolFor(12, 4, (count) => {
+        if (count === 4) holder.release();
+      });
+      const late = world.poolFor(13, 4);
+      const serve = async (pool: SlotPool, name: string, priority: 'push' | 'other'): Promise<Lease> => {
+        const lease = await pool.acquire({ ...cpu(4, 4), priority }, owner);
+        order.push(name);
+        lease.release();
+        return lease;
+      };
+      // ACT
+      const first = serve(early, 'early other', 'other');
+      await world.base.clock.sleep(10);
+      const second = serve(late, 'late push', 'push');
+      await Promise.all([first, second]);
+      // ASSERT
+      expect(order).toEqual(['late push', 'early other']);
     });
 
     it('re-files its ticket when another process reclaimed it while it waited', async () => {

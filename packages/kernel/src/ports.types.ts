@@ -13,6 +13,7 @@ export interface Fs {
   makeDirectory(path: AbsolutePath, exclusive: boolean): 'made' | 'exists';
   makeTemporaryDirectory(prefix: string): AbsolutePath;
   remove(path: AbsolutePath): void;
+  rename(from: AbsolutePath, to: AbsolutePath): 'renamed' | 'exists' | 'missing';
 }
 
 export type ProcessEnvironment = Readonly<Record<string, string>> & { readonly __brand: 'ProcessEnvironment' };
@@ -55,6 +56,7 @@ export interface Machine {
   readonly variables: Readonly<Record<string, string | undefined>>;
   baseEnvironment(extra?: Readonly<Record<string, string>>): ProcessEnvironment;
   readonly cores: number;
+  readonly platform: string;
   readonly stateDirectory: AbsolutePath;
   cpuTimes(): readonly CpuTimes[];
 }

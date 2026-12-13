@@ -1,4 +1,4 @@
-import type { SlotRequest } from '@hancrafted/kernel';
+import type { SlotPriority, SlotRequest } from '@hancrafted/kernel';
 import type { Conditions, Holding, LeaseRecord, Resource, Standing, TicketRecord } from './pool.types.ts';
 
 interface Free {
@@ -8,8 +8,18 @@ interface Free {
 
 const MINIMUM_CPU = 1;
 
-export function arrivalOrder(left: TicketRecord, right: TicketRecord): number {
-  return left.createdAt - right.createdAt || left.id.localeCompare(right.id);
+const CLASS_RANK: Readonly<Record<SlotPriority, number>> = { push: 0, commit: 1, other: 2 };
+
+function classRank(request: SlotRequest): number {
+  return CLASS_RANK[(request.kind === 'cpu' ? request.priority : undefined) ?? 'other'];
+}
+
+export function serviceOrder(left: TicketRecord, right: TicketRecord): number {
+  return (
+    classRank(left.request) - classRank(right.request) ||
+    left.createdAt - right.createdAt ||
+    left.id.localeCompare(right.id)
+  );
 }
 
 function freeAfter(leases: readonly LeaseRecord[], capacity: number): Free {
@@ -54,7 +64,7 @@ function admissible(holding: Holding | undefined, reserved: number | undefined, 
 export function decide(standing: Standing, ticket: TicketRecord, conditions: Conditions): Holding | 'wait' {
   let free = freeAfter(standing.leases, conditions.capacity);
   let reserved: number | undefined;
-  for (const candidate of [...standing.queue].sort(arrivalOrder)) {
+  for (const candidate of [...standing.queue].sort(serviceOrder)) {
     const holding = admissible(startable(candidate.request, free, conditions), reserved, free);
     if (candidate.id === ticket.id) return holding ?? 'wait';
     if (holding !== undefined) free = take(free, holding);

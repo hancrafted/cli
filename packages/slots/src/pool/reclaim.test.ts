@@ -5,7 +5,11 @@ import { mutexBroken, reclaimable } from './reclaim.pure.ts';
 
 const at = (milliseconds: number) => milliseconds as EpochMilliseconds;
 const NOW = at(100_000);
-const owner = (acquiredAgo: number): MutexOwner => ({ pid: 5, acquiredAt: at(100_000 - acquiredAgo) });
+const owner = (acquiredAgo: number): MutexOwner => ({
+  pid: 5,
+  acquiredAt: at(100_000 - acquiredAgo),
+  token: 'five',
+});
 
 describe('success cases', () => {
   describe('reclaimable', () => {

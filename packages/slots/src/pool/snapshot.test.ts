@@ -55,6 +55,19 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('snapshotOf', () => {
+    it('lists the waiters in the order they will be served, a push waiter ahead of an earlier other waiter', () => {
+      // ARRANGE
+      const other = ticket('other', 1);
+      const push: TicketRecord = {
+        ...ticket('push', 2),
+        request: { kind: 'cpu', minimum: 1, maximum: 2, priority: 'push' },
+      };
+      // ACT
+      const actual = snapshotOf({ leases: [], queue: [other, push] }, 8);
+      // ASSERT
+      expect(actual.waiting.map((waiter) => waiter.owner.label)).toEqual(['push', 'other']);
+    });
+
     it('reports an empty pool as no holders and no waiters', () => {
       // ARRANGE
       const standing = { leases: [], queue: [] };

@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { nodeMachine } from './node-machine.ts';
+
+describe('success cases', () => {
+  describe('nodeMachine', () => {
+    it('reports the platform of the process by default', () => {
+      // ARRANGE
+      const machine = nodeMachine({});
+      // ACT
+      const actual = machine.platform;
+      // ASSERT
+      expect(actual).toBe(process.platform);
+    });
+
+    it('reports the platform it is given', () => {
+      // ARRANGE
+      const machine = nodeMachine({}, 'win32', 'C:\\Users\\han');
+      // ACT
+      const actual = machine.platform;
+      // ASSERT
+      expect(actual).toBe('win32');
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('nodeMachine', () => {
+    it('derives the state directory from the platform it reports, not from the host it runs on', () => {
+      // ARRANGE
+      const machine = nodeMachine({ LOCALAPPDATA: 'D:\\Local' }, 'win32', 'C:\\Users\\han');
+      // ACT
+      const actual = machine.stateDirectory;
+      // ASSERT
+      expect(actual).toBe('D:\\Local\\hancrafted');
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('nodeMachine', () => {
+    it('keeps the cpu count and idle times of the real machine whatever platform it reports', () => {
+      // ARRANGE
+      const machine = nodeMachine({}, 'win32', 'C:\\Users\\han');
+      // ACT
+      const actual = [machine.cores, machine.cpuTimes().length];
+      // ASSERT
+      expect(actual[0]).toBeGreaterThanOrEqual(1);
+      expect(actual[1]).toBe(actual[0]);
+    });
+  });
+});

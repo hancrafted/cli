@@ -42,6 +42,18 @@ describe('success cases', () => {
   });
 
   describe('decodeTicket', () => {
+    it('reads back the priority of a cpu request', () => {
+      // ARRANGE
+      const pushTicket: TicketRecord = {
+        ...ticket,
+        request: { kind: 'cpu', minimum: 2, maximum: 7, priority: 'push' },
+      };
+      // ACT
+      const actual = decodeTicket(encode(pushTicket));
+      // ASSERT
+      expect(actual).toEqual(pushTicket);
+    });
+
     it('reads back an exclusive request and a cpu request', () => {
       // ARRANGE
       const cpuTicket: TicketRecord = { ...ticket, request: { kind: 'cpu', minimum: 2, maximum: 7 } };
@@ -53,9 +65,9 @@ describe('success cases', () => {
   });
 
   describe('decodeMutexOwner', () => {
-    it('reads back the pid and the time', () => {
+    it('reads back the pid, the time and the token', () => {
       // ARRANGE
-      const mutex: MutexOwner = { pid: 9, acquiredAt: at(77) };
+      const mutex: MutexOwner = { pid: 9, acquiredAt: at(77), token: '9-77-1' };
       // ACT
       const actual = decodeMutexOwner(encode(mutex));
       // ASSERT
@@ -87,6 +99,15 @@ describe('failure cases', () => {
   });
 
   describe('decodeTicket', () => {
+    it('drops a priority it does not know instead of refusing the ticket', () => {
+      // ARRANGE
+      const text = JSON.stringify({ ...ticket, request: { kind: 'cpu', minimum: 2, maximum: 7, priority: 'urgent' } });
+      // ACT
+      const actual = decodeTicket(text);
+      // ASSERT
+      expect(actual?.request).toEqual({ kind: 'cpu', minimum: 2, maximum: 7 });
+    });
+
     it('answers nothing for an exclusive request that names no port or tool', () => {
       // ARRANGE
       const text = JSON.stringify({ ...ticket, request: { kind: 'exclusive', resource: 'file:x' } });
@@ -98,6 +119,15 @@ describe('failure cases', () => {
   });
 
   describe('decodeMutexOwner', () => {
+    it('reads an owner file written before tokens existed as an owner without a token', () => {
+      // ARRANGE
+      const text = JSON.stringify({ pid: 9, acquiredAt: 77 });
+      // ACT
+      const actual = decodeMutexOwner(text);
+      // ASSERT
+      expect(actual).toEqual({ pid: 9, acquiredAt: at(77), token: undefined });
+    });
+
     it('answers nothing for an empty owner file left by a crash', () => {
       // ARRANGE
       const text = '';
