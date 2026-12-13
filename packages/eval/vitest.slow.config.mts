@@ -47,6 +47,7 @@ export default defineConfig({
     globalSetup: ['tests/slow-fence/strip-git-env.setup.ts'],
     setupFiles: ['evals/harness/strip-git-env.setup.ts'],
     testTimeout: 60_000,
+    hookTimeout: 60_000,
     forceRerunTriggers: [
       ...configDefaults.forceRerunTriggers,
       ...TRIGGERS.map((glob) => path.join(import.meta.dirname, glob)),
