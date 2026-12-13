@@ -53,6 +53,7 @@ export default class AgentProvider {
       binary: binaryFor(this.config.agent, process.env),
       model: this.config.model,
       effort: this.config.effort,
+      environment: process.env,
     });
     const stored = process.env.EVALS_REGRADE_FROM;
     if (stored !== undefined && stored !== '') {

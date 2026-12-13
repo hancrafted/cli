@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
-import { withoutGitVariables } from './git-environment.ts';
+import { launchCli } from './launcher.ts';
 import { changedFiles } from './metadata.pure.ts';
 import type { Agent, AgentRequest, AgentResult, ToolCall } from './ports.ts';
-import { runProcess } from './process.ts';
 import { exportEnvironment } from './traces/export-environment.pure.ts';
 import { createWorkspace } from './workspace.ts';
 
@@ -30,6 +29,8 @@ export interface ArgsContext {
 
 export interface CliSpec {
   readonly binaryName: string;
+  readonly efforts: readonly string[];
+  binary(environment: NodeJS.ProcessEnv): string | undefined;
   readonly skillDir: string;
   readonly toolCallsObserved: boolean;
   readonly traceEnvironment?: Readonly<Record<string, string>>;
@@ -44,6 +45,19 @@ export interface AgentOptions {
   readonly effort?: string;
   readonly timeoutMilliseconds?: number;
   readonly parent?: string;
+  readonly environment?: NodeJS.ProcessEnv;
+}
+
+export function binaryFromEnvironment(
+  cli: string,
+  variable: string,
+  environment: NodeJS.ProcessEnv,
+): string | undefined {
+  const binary = environment[variable];
+  if (binary === undefined && environment.EVALS_LIVE !== '1') {
+    throw new Error(`a run against the real ${cli} CLI spends subscription runs; set EVALS_LIVE=1 to opt in`);
+  }
+  return binary;
 }
 
 function installedScripts(root: string, skillDir: string, skill: string): string[] {
@@ -56,13 +70,13 @@ function installedScripts(root: string, skillDir: string, skill: string): string
   }
 }
 
-function traceVariables(spec: CliSpec, traceparent: string | undefined): NodeJS.ProcessEnv {
+function traceVariables(
+  spec: CliSpec,
+  traceparent: string | undefined,
+  parentEnvironment: NodeJS.ProcessEnv,
+): Record<string, string> {
   if (traceparent === undefined) return {};
-  return { TRACEPARENT: traceparent, ...spec.traceEnvironment, ...exportEnvironment(process.env.EVALS_RUN_ID) };
-}
-
-function environment(spec: CliSpec, traceparent: string | undefined): NodeJS.ProcessEnv {
-  return { ...withoutGitVariables(process.env), CLAUDECODE: undefined, ...traceVariables(spec, traceparent) };
+  return { TRACEPARENT: traceparent, ...spec.traceEnvironment, ...exportEnvironment(parentEnvironment.EVALS_RUN_ID) };
 }
 
 interface Execution {
@@ -82,11 +96,13 @@ async function execute({ spec, options, request, root }: Execution) {
     effort: options.effort,
     scripts: installedScripts(root, spec.skillDir, request.skill),
   };
-  const result = await runProcess({
+  const parentEnvironment = options.environment ?? process.env;
+  const result = await launchCli({
     command: options.binary ?? spec.binaryName,
     args: spec.args(context),
     cwd: root,
-    env: environment(spec, request.traceparent),
+    parentEnvironment,
+    environment: traceVariables(spec, request.traceparent, parentEnvironment),
     timeoutMilliseconds: options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS,
   });
   return { result, parsed: spec.parse(result.stdout) };

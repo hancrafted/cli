@@ -1,12 +1,6 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { withoutGitVariables } from '../git-environment.ts';
-import { runProcess } from '../process.ts';
+import { runClaudeJudge } from '../adapters/claude.ts';
 import { binaryFor } from './agent-choice.pure.ts';
-import { judgeArgs, parseJudgeConfig, type JudgeConfig } from './judge-args.pure.ts';
-
-const TIMEOUT_MILLISECONDS = 5 * 60_000;
+import { parseJudgeConfig, type JudgeConfig } from './judge-args.pure.ts';
 
 interface ProviderOptions {
   readonly id?: string;
@@ -15,11 +9,11 @@ interface ProviderOptions {
 
 export default class JudgeProvider {
   private readonly config: JudgeConfig;
-  private readonly binary: string;
+  private readonly binary: string | undefined;
 
   constructor(options: ProviderOptions = {}) {
     this.config = parseJudgeConfig(options.config);
-    this.binary = binaryFor('claude', process.env) ?? 'claude';
+    this.binary = binaryFor('claude', process.env);
   }
 
   id(): string {
@@ -27,21 +21,14 @@ export default class JudgeProvider {
   }
 
   async callApi(prompt: string): Promise<{ output: string } | { error: string }> {
-    const folder = await mkdtemp(path.join(tmpdir(), 'evals-judge-'));
-    try {
-      const result = await runProcess({
-        command: this.binary,
-        args: judgeArgs(prompt, this.config.model),
-        cwd: folder,
-        env: { ...withoutGitVariables(process.env), CLAUDECODE: undefined },
-        timeoutMilliseconds: TIMEOUT_MILLISECONDS,
-      });
-      if (result.timedOut) return { error: 'the judge timed out' };
-      if (result.exitCode !== 0)
-        return { error: `the judge exited with exit ${result.exitCode}: ${result.stderr.trim()}` };
-      return { output: result.stdout.trim() };
-    } finally {
-      await rm(folder, { recursive: true, force: true });
-    }
+    const result = await runClaudeJudge(prompt, {
+      binary: this.binary,
+      model: this.config.model,
+      parentEnvironment: process.env,
+    });
+    if (result.timedOut) return { error: 'the judge timed out' };
+    if (result.exitCode !== 0)
+      return { error: `the judge exited with exit ${result.exitCode}: ${result.stderr.trim()}` };
+    return { output: result.stdout.trim() };
   }
 }
