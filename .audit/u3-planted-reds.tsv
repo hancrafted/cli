@@ -154,3 +154,60 @@ the moved tests still drive the real command	U3f: the hook branch is dropped fro
 the relative paths rewritten by the move are read	U3f: the conformance runner finds no fixture folder (ROOT points at src/packages)	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/conformance.test.ts	0	1	RED
 the relative paths rewritten by the move are read	U3f: the CONFIG_ closure reads from one folder too high (SRC)	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/conformance.test.ts	0	1	RED
 the relative paths rewritten by the move are read	U3f: the command test reads the fixture one folder short	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/markdown-command.test.ts	0	1	RED
+HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: HCODE-006 listed in the core pack while packs.json still marks it project-owned	npm run -s adr:sync-check	0	3	RED
+HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: HCODE-006 shipped in the core pack and dropped from projectOwned (shipped-packs tests)	npx vitest run --project adr packages/adr/src/catalog/shipped-packs.test.ts	0	1	RED
+HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: HCODE-006 shipped in the core pack and dropped from projectOwned (the init render differs from typescript-ai-harness)	npm run -s build:bin >/dev/null 2>&1; ! npm run -s parity:init 2>&1 | grep -q 'HCODE-006'	0	1	RED
+HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: projectOwned emptied, so adr sync would retire the repo HCODE-006	npm run -s adr:sync-check	0	1	RED
+HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: retire deletes a project-owned ADR (shipped-packs test on a real folder)	npx vitest run --project adr packages/adr/src/catalog/shipped-packs.test.ts	0	1	RED
+HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: the HCODE-006 link under .claude/rules removed (HADR-005)	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HADR-005"'	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: an allow list of .fallowrc.json widened by hand	! npm run -s gen:fallowrc:check 2>&1 | grep -qF rule\ differs:\ host	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a call ban dropped from .fallowrc.json by hand	! npm run -s gen:fallowrc:check 2>&1 | grep -qF call\ ban\ missing\ from\ .fallowrc.json:\ verify	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone pattern of .fallowrc.json changed by hand	! npm run -s gen:fallowrc:check 2>&1 | grep -qF zone\ differs:\ cli	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a trailing blank line added to .fallowrc.json	! npm run -s gen:fallowrc:check 2>&1 | grep -qF differs\ from\ the\ generated\ text	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: .fallowrc.json deleted	! npm run -s gen:fallowrc:check 2>&1 | grep -qF .fallowrc.json\ does\ not\ exist	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: an allow list widened in harness.config.json without regenerating	! npm run -s gen:fallowrc:check 2>&1 | grep -qF rule\ differs:\ slots	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone glob narrowed in harness.config.json without regenerating	! npm run -s gen:fallowrc:check 2>&1 | grep -qF zone\ differs:\ slots	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone listed after a broader zone (slots:test after slots)	! npm run -s gen:fallowrc:check 2>&1 | grep -qF zone\ \'slots:test\'\ is\ listed\ after\ \'slots\'	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: an allow entry that names no zone	! npm run -s gen:fallowrc:check 2>&1 | grep -qF \'kernal\'\ is\ no\ zone\ in\ zoneGlobs	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone with no globs	! npm run -s gen:fallowrc:check 2>&1 | grep -qF zoneGlobs.host.globs\ must\ be\ a\ non-empty\ list\ of\ globs	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: the gen-fallowrc step dropped from harness.config.json	npx vitest run --project cli	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: the gen-fallowrc step leaves the commit plan	npx vitest run --project cli	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: the gen-fallowrc step moved to the code lane	npx vitest run --project cli	0	1	RED
+the generator keeps its derivation rules	U3d: a pure zone is placed after its parent	npx vitest run --project tooling	0	1	RED
+the generator keeps its derivation rules	U3d: a gate zone is banned from process.*	npx vitest run --project tooling	0	1	RED
+the generator keeps its derivation rules	U3d: a zone that imports a gate of its own package is exempt from process.*	npx vitest run --project tooling	0	1	RED
+the generator keeps its derivation rules	U3d: Date is dropped from the pure bans	npx vitest run --project tooling	0	1	RED
+the generator keeps its derivation rules	U3d: the shadow check is off	npx vitest run --project tooling	0	1	RED
+the generator keeps its derivation rules	U3d: an unknown allow entry is ignored	npx vitest run --project tooling	0	1	RED
+the generator keeps its derivation rules	U3d: a file-list zone gets no pure bans	npx vitest run --project tooling	0	1	RED
+the generator keeps its derivation rules	U3d: a zone outside every Package gets a pure zone	npx vitest run --project tooling	0	1	RED
+the generator keeps its derivation rules	U3d: call bans are left out of the drift report	npx vitest run --project tooling	0	1	RED
+the generator keeps its derivation rules	U3d: the generator skips the formatter	npx vitest run --project tooling	0	1	RED
+the generator keeps its derivation rules	U3d: --check passes whatever the file holds	npx vitest run --project tooling	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: an exemption added with no unit	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HCODE-006"'	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: an exemption whose unit is ticked in the todo	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HCODE-006"'	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: an exemption whose unit is not in the todo	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HCODE-006"'	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: an exemption whose unit value is not a unit id	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HCODE-006"'	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: a unit entry for an ADR with no exemption	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HCODE-006"'	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: the unit id no longer leads its todo line	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HCODE-006"'	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: the audit todo is deleted while an exemption names a unit	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HCODE-006"'	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: the rule ignores a ticked unit	npx vitest run --project archgate .archgate/adrs/HCODE-006-escalated-tech-debt.rules.test.ts	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: a stale unit entry is not reported	npx vitest run --project archgate .archgate/adrs/HCODE-006-escalated-tech-debt.rules.test.ts	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: an empty glob list counts as an exemption	npx vitest run --project archgate .archgate/adrs/HCODE-006-escalated-tech-debt.rules.test.ts	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: a unit value is not checked against the unit id form	npx vitest run --project archgate .archgate/adrs/HCODE-006-escalated-tech-debt.rules.test.ts	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: a missing todo passes as an empty todo	npx vitest run --project archgate .archgate/adrs/HCODE-006-escalated-tech-debt.rules.test.ts	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: HCODE-006 rules file is formatted by hand (oxfmt reaches it)	npm run -s format:check	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: HCODE-006 rules file breaks a lint cap (oxlint reaches it)	npm run -s lint	0	1	RED
+the regenerated fallow config still enforces the zones	U3d: a pure file calls new Date (call ban on the generated pure zone)	npx fallow architecture	0	1	RED
+the regenerated fallow config still enforces the zones	U3d: an impure verify file calls process.cwd (call ban on the generated process zone)	npx fallow architecture	0	1	RED
+the regenerated fallow config still enforces the zones	U3d: adr imports host outside a test (generated edge)	npx fallow architecture	0	1	RED
+the regenerated fallow config still enforces the zones	U3d: slots imports verify (generated edge)	npx fallow architecture	0	1	RED
+the regenerated fallow config still enforces the zones	U3d: a new kernel file that no generated zone covers	npx fallow architecture	0	1	RED
+the generated CI runs on ubuntu-latest and installs the linux-x64 binary	U3d: a generated CI job runs on macos-latest	npx vitest run --project init packages/init/src/integrations/github-ci.test.ts	0	1	RED
+the generated CI runs on ubuntu-latest and installs the linux-x64 binary	U3d: the generated CI downloads the darwin asset	npx vitest run --project init packages/init/src/integrations/github-ci.test.ts	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: an allow list of .fallowrc.json widened by hand (gate)	npm run -s gate	0	1	RED (FAIL in gen-fallowrc)
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone added to harness.config.json without regenerating	! npm run -s gen:fallowrc:check 2>&1 | grep -qF zone\ missing\ from\ .fallowrc.json:\ stray	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone added to harness.config.json without regenerating (gate)	npm run -s gate	0	1	RED (FAIL in gen-fallowrc)
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone gains gate in harness.config.json without regenerating	! npm run -s gen:fallowrc:check 2>&1 | grep -qF call\ ban\ not\ in\ zoneGlobs:\ slots	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: a token that only starts like a unit id opens a unit (U3dd opens U3d)	npx vitest run --project archgate .archgate/adrs/HCODE-006-escalated-tech-debt.rules.test.ts	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: an exemption added with no unit (gate)	npm run -s gate	0	1	RED (FAIL in archgate)

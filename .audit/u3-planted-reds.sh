@@ -3,7 +3,7 @@ cd ~/Developer/cli || exit 9
 OUT=.audit/u3-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 revert() {
-  git checkout -q -- packages package.json harness.config.json .archgate .claude .husky scripts vitest.config.ts vitest.slow.config.ts vitest.setup.ts .fallowrc.json
+  git checkout -q -- packages package.json harness.config.json .archgate .claude .husky scripts vitest.config.ts vitest.slow.config.ts vitest.setup.ts .fallowrc.json .audit/hancrafted-monorepo.todo.md
   git clean -qfd packages scripts .archgate .claude/rules >/dev/null
 }
 plant() {
@@ -299,3 +299,96 @@ P='the relative paths rewritten by the move are read'
 plantswap "$P" 'U3f: the conformance runner finds no fixture folder (ROOT points at src/packages)' "$CONFT" $MDCLI/tests/conformance.test.ts "new URL('../../../../fixtures/conformance', import.meta.url)" "new URL('../..', import.meta.url)"
 plantswap "$P" 'U3f: the CONFIG_ closure reads from one folder too high (SRC)' "$CONFT" $MDCLI/tests/conformance.test.ts "new URL('../..', import.meta.url)" "new URL('..', import.meta.url)"
 plantswap "$P" 'U3f: the command test reads the fixture one folder short' "$CMDT" $MDCLI/tests/markdown-command.test.ts "'../../../../fixtures/conformance/frontmatter'" "'../../../fixtures/conformance/frontmatter'"
+
+
+# ---- U3d: repo-only HCODE-006, generated .fallowrc.json, exemption units, CI runner ----------------------
+# Run only these: APPEND=1 ONLY_PLANT='U3d:' bash .audit/u3-planted-reds.sh   (commit first; a plant ends in git checkout)
+# The parity plant builds dist/hancrafted from the plant; rebuild it afterwards (npm run -s build:bin).
+HC6=.archgate/adrs/HCODE-006-escalated-tech-debt; CFG=harness.config.json; FC=scripts/fallow-config.ts; GR=scripts/gen-fallowrc.ts
+TODO=.audit/hancrafted-monorepo.todo.md; K=packages/kernel/src; A=packages/adr/src; PACKS=packages/adr/packs; AGD=.archgate/adrs
+G='npm run -s gate'; AG='npx archgate check'; FA='npx fallow architecture'; SYNC='npm run -s adr:sync-check'; CLI='npx vitest run --project cli'
+GENRC='npm run -s gen:fallowrc:check'; TOOLT='npx vitest run --project tooling'; ADRT='npx vitest run --project adr'
+SHIPT='npx vitest run --project adr packages/adr/src/catalog/shipped-packs.test.ts'
+HC6T="npx vitest run --project archgate $HC6.rules.test.ts"
+INITCI='npx vitest run --project init packages/init/src/integrations/github-ci.test.ts'
+says() { printf '! %s 2>&1 | grep -qF %q' "$1" "$2"; }
+AGH6="! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '\"adrId\":\"HCODE-006\"'"
+AGH5="! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '\"adrId\":\"HADR-005\"'"
+PARITY6="npm run -s build:bin >/dev/null 2>&1; ! npm run -s parity:init 2>&1 | grep -q 'HCODE-006'"
+LEAK="cp $AGD/HCODE-006-escalated-tech-debt.md $AGD/HCODE-006-escalated-tech-debt.rules.ts $AGD/HCODE-006-escalated-tech-debt.rules.test.ts $PACKS/adrs/"
+LEAK_LIST="swap $PACKS/packs.json '\"HCODE-005\",' '\"HCODE-005\", \"HCODE-006\",'"
+UNOWN="swap $PACKS/packs.json '\"projectOwned\": [\"HCODE-006\"],' '\"projectOwned\": [],'"
+
+R6='HCODE-006 is repo-only: never shipped in a pack, never retired in a project'
+plant "$R6" 'U3d: HCODE-006 listed in the core pack while packs.json still marks it project-owned' "$SYNC" "$LEAK && $LEAK_LIST"
+plant "$R6" 'U3d: HCODE-006 shipped in the core pack and dropped from projectOwned (shipped-packs tests)' "$SHIPT" "$LEAK && $LEAK_LIST && $UNOWN"
+plant "$R6" 'U3d: HCODE-006 shipped in the core pack and dropped from projectOwned (the init render differs from typescript-ai-harness)' "$PARITY6" "$LEAK && $LEAK_LIST && $UNOWN && npm run -s gen:embedded >/dev/null"
+plant "$R6" 'U3d: projectOwned emptied, so adr sync would retire the repo HCODE-006' "$SYNC" "$UNOWN"
+plantswap "$R6" 'U3d: retire deletes a project-owned ADR (shipped-packs test on a real folder)' "$SHIPT" $A/sync/retire.pure.ts 'if (owned.has(id)) return false;' ''
+plant "$R6" 'U3d: the HCODE-006 link under .claude/rules removed (HADR-005)' "$AGH5" "rm .claude/rules/hcode-006-escalated-tech-debt.md"
+
+RB='.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red'
+plant "$RB" 'U3d: an allow list of .fallowrc.json widened by hand' "$(says "$GENRC" 'rule differs: host')" "$(node_edit .fallowrc.json "p.boundaries.rules.find((r)=>r.from==='host').allow.push('cli')")"
+plantswap "$RB" 'U3d: an allow list of .fallowrc.json widened by hand (gate)' "$G" .fallowrc.json '"allow": ["kernel", "host:pure"]' '"allow": ["kernel", "host:pure", "cli"]'
+plant "$RB" 'U3d: a call ban dropped from .fallowrc.json by hand' "$(says "$GENRC" 'call ban missing from .fallowrc.json: verify')" "$(node_edit .fallowrc.json "p.boundaries.calls.forbidden=p.boundaries.calls.forbidden.filter((c)=>c.from!=='verify')")"
+plant "$RB" 'U3d: a zone pattern of .fallowrc.json changed by hand' "$(says "$GENRC" 'zone differs: cli')" "$(node_edit .fallowrc.json "p.boundaries.zones.find((z)=>z.name==='cli').patterns=['packages/cli/**']")"
+plant "$RB" 'U3d: a trailing blank line added to .fallowrc.json' "$(says "$GENRC" 'differs from the generated text')" "printf '\\n' >> .fallowrc.json"
+plant "$RB" 'U3d: .fallowrc.json deleted' "$(says "$GENRC" '.fallowrc.json does not exist')" "rm .fallowrc.json"
+plant "$RB" 'U3d: a zone added to harness.config.json without regenerating' "$(says "$GENRC" 'zone missing from .fallowrc.json: stray')" "$(node_edit $CFG "p.zoneGlobs.stray=Object.fromEntries([['globs',['packages/stray/src/**']],['allow',['kernel']]])")"
+plantswap "$RB" 'U3d: a zone added to harness.config.json without regenerating (gate)' "$G" $CFG '    "tooling": {' '    "stray": { "globs": ["packages/stray/src/**"], "allow": ["kernel"] },
+    "tooling": {'
+plant "$RB" 'U3d: an allow list widened in harness.config.json without regenerating' "$(says "$GENRC" 'rule differs: slots')" "$(node_edit $CFG "p.zoneGlobs.slots.allow.push('verify')")"
+plant "$RB" 'U3d: a zone glob narrowed in harness.config.json without regenerating' "$(says "$GENRC" 'zone differs: slots')" "$(node_edit $CFG "p.zoneGlobs.slots.globs=['packages/slots/src/lib/**']")"
+plant "$RB" 'U3d: a zone gains gate in harness.config.json without regenerating' "$(says "$GENRC" 'call ban not in zoneGlobs: slots')" "$(node_edit $CFG "p.zoneGlobs.slots.gate=true")"
+plant "$RB" 'U3d: a zone listed after a broader zone (slots:test after slots)' "$(says "$GENRC" "zone 'slots:test' is listed after 'slots'")" "$(node_edit $CFG "const n=p.zoneGlobs['slots:test'];delete p.zoneGlobs['slots:test'];p.zoneGlobs['slots:test']=n")"
+plant "$RB" 'U3d: an allow entry that names no zone' "$(says "$GENRC" "'kernal' is no zone in zoneGlobs")" "$(node_edit $CFG "p.zoneGlobs.host.allow.push('kernal')")"
+plant "$RB" 'U3d: a zone with no globs' "$(says "$GENRC" 'zoneGlobs.host.globs must be a non-empty list of globs')" "$(node_edit $CFG "p.zoneGlobs.host.globs=[]")"
+plant "$RB" 'U3d: the gen-fallowrc step dropped from harness.config.json' "$CLI" "$(node_edit $CFG "p.extraVerifySteps=p.extraVerifySteps.filter((s)=>s.name!=='gen-fallowrc')")"
+plant "$RB" 'U3d: the gen-fallowrc step leaves the commit plan' "$CLI" "$(node_edit $CFG "p.extraVerifySteps.find((s)=>s.name==='gen-fallowrc').plans=['static','all','push']")"
+plant "$RB" 'U3d: the gen-fallowrc step moved to the code lane' "$CLI" "sed -i '' '/\"gen:fallowrc:check\"/,/\"phase\"/ s/\"lane\": \"docs\"/\"lane\": \"code\"/' $CFG"
+
+RG='the generator keeps its derivation rules'
+plantswap "$RG" 'U3d: a pure zone is placed after its parent' "$TOOLT" $FC '? [{ name: `${name}${PURE_SUFFIX}`, patterns: pure, parent: name }, own]' '? [own, { name: `${name}${PURE_SUFFIX}`, patterns: pure, parent: name }]'
+plantswap "$RG" 'U3d: a gate zone is banned from process.*' "$TOOLT" $FC 'return gate === true || allow.some(' 'return allow.some('
+plantswap "$RG" 'U3d: a zone that imports a gate of its own package is exempt from process.*' "$TOOLT" $FC ' && packageOf(other) !== packageOf(name)' ''
+plantswap "$RG" 'U3d: Date is dropped from the pure bans' "$TOOLT" $FC "const PURE_BANS = ['Date', 'Date.now', 'Math.random', 'process.*'];" "const PURE_BANS = ['Date.now', 'Math.random', 'process.*'];"
+plantswap "$RG" 'U3d: the shadow check is off' "$TOOLT" $FC '  assertNoShadow(entries);
+' ''
+plantswap "$RG" 'U3d: an unknown allow entry is ignored' "$TOOLT" $FC '  assertKnownAllows(zones);
+' ''
+plantswap "$RG" 'U3d: a file-list zone gets no pure bans' "$TOOLT" $FC "entry.patterns.every((glob) => !glob.includes('*'))" 'false'
+plantswap "$RG" 'U3d: a zone outside every Package gets a pure zone' "$TOOLT" $FC '.filter((base) => packageGlobs.some(' '.filter((base) => true || packageGlobs.some('
+plantswap "$RG" 'U3d: call bans are left out of the drift report' "$TOOLT" $FC "    ...keyedDrift({ label: 'call ban', field: 'from' }, calls, expected.boundaries.calls.forbidden),
+" ''
+plantswap "$RG" 'U3d: the generator skips the formatter' "$TOOLT" $GR '  return result.stdout;' '  return input;'
+plantswap "$RG" 'U3d: --check passes whatever the file holds' "$TOOLT" $GR '  if (current === formatted(config)) return 0;' '  return 0;'
+
+RE='every exemption names an open unit (HCODE-006)'
+EX="p.adrExemptions={'HMOD-002':['packages/host/src/lib/loose.ts']}"
+plant "$RE" 'U3d: an exemption added with no unit' "$AGH6" "$(node_edit $CFG "$EX")"
+plantswap "$RE" 'U3d: an exemption added with no unit (gate)' "$G" $CFG '"adrExemptions": {},' '"adrExemptions": { "HMOD-002": ["packages/host/src/lib/loose.ts"] },'
+plant "$RE" 'U3d: an exemption whose unit is ticked in the todo' "$AGH6" "$(node_edit $CFG "$EX;p.adrExemptionUnits={'HMOD-002':'U3e'}")"
+plant "$RE" 'U3d: an exemption whose unit is not in the todo' "$AGH6" "$(node_edit $CFG "$EX;p.adrExemptionUnits={'HMOD-002':'U99'}")"
+plant "$RE" 'U3d: an exemption whose unit value is not a unit id' "$AGH6" "$(node_edit $CFG "$EX;p.adrExemptionUnits={'HMOD-002':'soon'}")"
+plant "$RE" 'U3d: a unit entry for an ADR with no exemption' "$AGH6" "$(node_edit $CFG "p.adrExemptionUnits={'HMOD-002':'U4'}")"
+plant "$RE" 'U3d: the unit id no longer leads its todo line' "$AGH6" "$(node_edit $CFG "$EX;p.adrExemptionUnits={'HMOD-002':'U4'}") && sed -i '' 's/^- \\[ \\] U4 adr/- [ ] adr U4/' $TODO"
+plant "$RE" 'U3d: the audit todo is deleted while an exemption names a unit' "$AGH6" "$(node_edit $CFG "$EX;p.adrExemptionUnits={'HMOD-002':'U4'}") && rm $TODO"
+plantswap "$RE" 'U3d: the rule ignores a ticked unit' "$HC6T" $HC6.rules.ts '  if (open) return undefined;' '  return undefined;'
+plantswap "$RE" 'U3d: a token that only starts like a unit id opens a unit (U3dd opens U3d)' "$HC6T" $HC6.rules.ts '(?![A-Za-z0-9])' ''
+plantswap "$RE" 'U3d: a stale unit entry is not reported' "$HC6T" $HC6.rules.ts ', ...stale.map(staleProblem)]' ']'
+plantswap "$RE" 'U3d: an empty glob list counts as an exemption' "$HC6T" $HC6.rules.ts 'Array.isArray(globs) && globs.length > 0' 'Array.isArray(globs)'
+plantswap "$RE" 'U3d: a unit value is not checked against the unit id form' "$HC6T" $HC6.rules.ts "typeof unit !== 'string' || !UNIT_ID_RE.test(unit)" "typeof unit !== 'string'"
+plantswap "$RE" 'U3d: a missing todo passes as an empty todo' "$HC6T" $HC6.rules.ts '  if (todo !== undefined) return unitStates(todo);' '  if (true) return unitStates(todo ?? "");'
+plant "$RE" 'U3d: HCODE-006 rules file is formatted by hand (oxfmt reaches it)' 'npm run -s format:check' "printf 'const   loose =   1;\\n' >> $HC6.rules.ts"
+plant "$RE" 'U3d: HCODE-006 rules file breaks a lint cap (oxlint reaches it)' 'npm run -s lint' "printf 'export function planted(a: number, b: number, c: number, d: number) { return a + b + c + d; }\\n' >> $HC6.rules.ts"
+
+RF='the regenerated fallow config still enforces the zones'
+plant "$RF" 'U3d: a pure file calls new Date (call ban on the generated pure zone)' "$FA" "printf 'export const plantedNow = () => new Date();\\n' >> packages/verify/src/plan/plans.pure.ts"
+plant "$RF" 'U3d: an impure verify file calls process.cwd (call ban on the generated process zone)' "$FA" "printf 'export const plantedCwd = () => process.cwd();\\n' >> packages/verify/src/command/verify-command.impure.ts"
+plant "$RF" 'U3d: adr imports host outside a test (generated edge)' "$FA" "printf \"import { nodeIo } from '@hancrafted/host';\\nexport const plantedIo = nodeIo;\\n\" >> $A/index.ts"
+plant "$RF" 'U3d: slots imports verify (generated edge)' "$FA" "printf \"import { createVerifyCommand } from '@hancrafted/verify';\\nexport const plantedVerify = createVerifyCommand;\\n\" >> packages/slots/src/index.ts"
+plant "$RF" 'U3d: a new kernel file that no generated zone covers' "$FA" "printf 'export function plantedHere() { return 1; }\\n' > $K/clock.ts"
+
+RC='the generated CI runs on ubuntu-latest and installs the linux-x64 binary'
+plantswap "$RC" 'U3d: a generated CI job runs on macos-latest' "$INITCI" packages/init/src/integrations/github-ci-workflow.pure.ts "'runs-on: ubuntu-latest'," "'runs-on: macos-latest',"
+plantswap "$RC" 'U3d: the generated CI downloads the darwin asset' "$INITCI" packages/init/src/integrations/github-ci-steps.pure.ts "const HANCRAFTED_LINUX_ASSET = 'hancrafted-linux-x64';" "const HANCRAFTED_LINUX_ASSET = 'hancrafted-darwin-arm64';"
