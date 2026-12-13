@@ -67,7 +67,7 @@ function withoutDotSlash(path: string): string {
 }
 
 async function globAll(ctx: RuleContext, globs: string[]): Promise<Set<string>> {
-  return new Set((await Promise.all(globs.map((glob) => ctx.glob(glob)))).flat().map(withoutDotSlash));
+  return new Set((await Promise.all(globs.map((glob) => ctx.glob(withoutDotSlash(glob))))).flat());
 }
 
 async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<string[]> {

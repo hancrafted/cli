@@ -61,9 +61,9 @@ function fileApi(files: Readonly<Record<string, string>>, symlinks: readonly str
     return files[path];
   };
   const glob = async (pattern: string): Promise<string[]> => {
-    const prefix = pattern.startsWith('./') ? './' : '';
-    const matcher = globToRegExp(pattern.slice(prefix.length));
-    return paths.filter((path) => matcher.test(path)).map((path) => `${prefix}${path}`);
+    if (pattern.startsWith('./')) return [];
+    const matcher = globToRegExp(pattern);
+    return paths.filter((path) => matcher.test(path));
   };
   const grep = async (file: string, pattern: RegExp): Promise<GrepMatch[]> => {
     const lines = (await readFile(file)).split('\n');

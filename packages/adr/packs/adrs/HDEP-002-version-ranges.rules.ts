@@ -22,13 +22,17 @@ type ManifestEntry = readonly [string, Manifest | null];
 const isMap = (value: unknown): value is Manifest =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+function withoutDotSlash(path: string): string {
+  return path.replace(/^(?:\.\/)+/, '');
+}
+
 async function isExempt(ctx: RuleContext, file: string): Promise<boolean> {
   try {
     const raw = (await ctx.readJSON('harness.config.json')) as { adrExemptions?: Record<string, unknown> };
     const globs = raw?.adrExemptions?.[ADR_ID];
     if (!Array.isArray(globs)) return false;
     if (globs.includes(file)) return true;
-    const matched = await Promise.all(globs.map((glob) => ctx.glob(String(glob))));
+    const matched = await Promise.all(globs.map((glob) => ctx.glob(withoutDotSlash(String(glob)))));
     return matched.flat().includes(file);
   } catch {
     return false;

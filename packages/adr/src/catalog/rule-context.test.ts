@@ -125,6 +125,7 @@ function archgateProbe(files: Record<string, string>): Probe {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
+  execFileSync('git', ['init', '-q'], { cwd: root });
   const binary = join(sourceTreeRoot(), 'node_modules', '.bin', 'archgate');
   let stdout: string;
   try {

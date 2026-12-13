@@ -215,6 +215,21 @@ describe('edge cases', () => {
     expect(violations).toEqual([]);
   });
 
+  it('skips a file that adrExemptions names with a leading ./', async () => {
+    // ARRANGE
+    const config = JSON.stringify({ adrExemptions: { 'HDEP-002': ['./package.json', './.npmrc'] } });
+    const { ctx, violations } = fakeRuleContext({
+      'harness.config.json': config,
+      'package.json': pkg({ a: '^1.0.0' }),
+      '.npmrc': 'save-prefix=^\n',
+    });
+    // ACT
+    await ranges.check(ctx);
+    await npmrc.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
   it('reads the workspaces of the object form and skips a negated folder', async () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
