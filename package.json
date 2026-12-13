@@ -24,6 +24,8 @@
     "parity:init": "node scripts/parity-init.ts",
     "gen:embedded": "node scripts/gen-embedded.ts",
     "gen:embedded:check": "node scripts/gen-embedded.ts --check",
+    "gen:fallowrc": "node scripts/gen-fallowrc.ts",
+    "gen:fallowrc:check": "node scripts/gen-fallowrc.ts --check",
     "smoke:bin": "node scripts/binary-smoke.ts",
     "adr:sync-check": "node packages/cli/src/main.ts adr sync --check"
   },

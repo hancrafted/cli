@@ -19,20 +19,85 @@
   "boundaries": {
     "zones": [
       {
+        "name": "kernel",
+        "patterns": ["packages/kernel/src/**/*.types.ts", "packages/kernel/src/index.ts"]
+      },
+      {
+        "name": "host:pure",
+        "patterns": ["packages/host/src/**/*.pure.ts"]
+      },
+      {
+        "name": "host",
+        "patterns": ["packages/host/src/**"]
+      },
+      {
         "name": "slots:test",
         "patterns": ["packages/slots/src/**/*.test.ts"]
+      },
+      {
+        "name": "slots:pure",
+        "patterns": ["packages/slots/src/**/*.pure.ts"]
+      },
+      {
+        "name": "slots",
+        "patterns": ["packages/slots/src/**"]
       },
       {
         "name": "verify:test",
         "patterns": ["packages/verify/src/**/*.test.ts"]
       },
       {
-        "name": "adr:test",
-        "patterns": ["packages/adr/src/**/*.test.ts"]
+        "name": "verify:contract",
+        "patterns": [
+          "packages/verify/src/contract.ts",
+          "packages/verify/src/plan/config.pure.ts",
+          "packages/verify/src/plan/plan.types.ts",
+          "packages/verify/src/plan/plan-names.pure.ts"
+        ]
       },
       {
-        "name": "init:test",
-        "patterns": ["packages/init/src/**/*.test.ts"]
+        "name": "verify:pure",
+        "patterns": ["packages/verify/src/**/*.pure.ts"]
+      },
+      {
+        "name": "verify",
+        "patterns": ["packages/verify/src/**"]
+      },
+      {
+        "name": "markdown:contract:pure",
+        "patterns": ["packages/markdown/src/packages/response-contract/**/*.pure.ts"]
+      },
+      {
+        "name": "markdown:contract",
+        "patterns": ["packages/markdown/src/packages/response-contract/**"]
+      },
+      {
+        "name": "markdown:foundation:pure",
+        "patterns": ["packages/markdown/src/packages/foundation/**/*.pure.ts"]
+      },
+      {
+        "name": "markdown:foundation",
+        "patterns": ["packages/markdown/src/packages/foundation/**"]
+      },
+      {
+        "name": "markdown:frontmatter:pure",
+        "patterns": ["packages/markdown/src/packages/frontmatter-harness/**/*.pure.ts"]
+      },
+      {
+        "name": "markdown:frontmatter",
+        "patterns": ["packages/markdown/src/packages/frontmatter-harness/**"]
+      },
+      {
+        "name": "markdown:body-structure:pure",
+        "patterns": ["packages/markdown/src/packages/body-structure-harness/**/*.pure.ts"]
+      },
+      {
+        "name": "markdown:body-structure",
+        "patterns": ["packages/markdown/src/packages/body-structure-harness/**"]
+      },
+      {
+        "name": "adr:test",
+        "patterns": ["packages/adr/src/**/*.test.ts"]
       },
       {
         "name": "adr:contract",
@@ -47,101 +112,36 @@
         ]
       },
       {
-        "name": "verify:contract",
-        "patterns": [
-          "packages/verify/src/contract.ts",
-          "packages/verify/src/plan/config.pure.ts",
-          "packages/verify/src/plan/plan.types.ts",
-          "packages/verify/src/plan/plan-names.pure.ts"
-        ]
-      },
-      {
-        "name": "host:pure",
-        "patterns": ["packages/host/src/**/*.pure.ts"]
-      },
-      {
-        "name": "slots:pure",
-        "patterns": ["packages/slots/src/**/*.pure.ts"]
-      },
-      {
-        "name": "verify:pure",
-        "patterns": ["packages/verify/src/**/*.pure.ts"]
-      },
-      {
         "name": "adr:pure",
         "patterns": ["packages/adr/src/**/*.pure.ts"]
-      },
-      {
-        "name": "init:pure",
-        "patterns": ["packages/init/src/**/*.pure.ts"]
-      },
-      {
-        "name": "markdown:frontmatter:pure",
-        "patterns": ["packages/markdown/src/packages/frontmatter-harness/**/*.pure.ts"]
-      },
-      {
-        "name": "markdown:body-structure:pure",
-        "patterns": ["packages/markdown/src/packages/body-structure-harness/**/*.pure.ts"]
-      },
-      {
-        "name": "markdown:contract:pure",
-        "patterns": ["packages/markdown/src/packages/response-contract/**/*.pure.ts"]
-      },
-      {
-        "name": "markdown:foundation:pure",
-        "patterns": ["packages/markdown/src/packages/foundation/**/*.pure.ts"]
-      },
-      {
-        "name": "markdown:pure",
-        "patterns": ["packages/markdown/src/**/*.pure.ts"]
-      },
-      {
-        "name": "cli:pure",
-        "patterns": ["packages/cli/src/**/*.pure.ts"]
-      },
-      {
-        "name": "kernel",
-        "patterns": ["packages/kernel/src/**/*.types.ts", "packages/kernel/src/index.ts"]
-      },
-      {
-        "name": "host",
-        "patterns": ["packages/host/src/**"]
-      },
-      {
-        "name": "slots",
-        "patterns": ["packages/slots/src/**"]
-      },
-      {
-        "name": "verify",
-        "patterns": ["packages/verify/src/**"]
       },
       {
         "name": "adr",
         "patterns": ["packages/adr/src/**"]
       },
       {
+        "name": "init:test",
+        "patterns": ["packages/init/src/**/*.test.ts"]
+      },
+      {
+        "name": "init:pure",
+        "patterns": ["packages/init/src/**/*.pure.ts"]
+      },
+      {
         "name": "init",
         "patterns": ["packages/init/src/**"]
       },
       {
-        "name": "markdown:frontmatter",
-        "patterns": ["packages/markdown/src/packages/frontmatter-harness/**"]
-      },
-      {
-        "name": "markdown:body-structure",
-        "patterns": ["packages/markdown/src/packages/body-structure-harness/**"]
-      },
-      {
-        "name": "markdown:contract",
-        "patterns": ["packages/markdown/src/packages/response-contract/**"]
-      },
-      {
-        "name": "markdown:foundation",
-        "patterns": ["packages/markdown/src/packages/foundation/**"]
+        "name": "markdown:pure",
+        "patterns": ["packages/markdown/src/**/*.pure.ts"]
       },
       {
         "name": "markdown",
         "patterns": ["packages/markdown/src/**"]
+      },
+      {
+        "name": "cli:pure",
+        "patterns": ["packages/cli/src/**/*.pure.ts"]
       },
       {
         "name": "cli",
@@ -158,84 +158,56 @@
         "allow": []
       },
       {
-        "from": "tooling",
-        "allow": []
+        "from": "host:pure",
+        "allow": ["kernel", "host"]
       },
       {
         "from": "host",
-        "allow": ["kernel", "host", "host:pure"]
-      },
-      {
-        "from": "host:pure",
-        "allow": ["kernel", "host", "host:pure"]
+        "allow": ["kernel", "host:pure"]
       },
       {
         "from": "slots:test",
-        "allow": ["kernel", "host", "host:pure", "slots", "slots:pure", "slots:test"]
-      },
-      {
-        "from": "slots",
-        "allow": ["kernel", "slots", "slots:pure"]
+        "allow": ["kernel", "host", "host:pure", "slots", "slots:pure"]
       },
       {
         "from": "slots:pure",
-        "allow": ["kernel", "slots", "slots:pure"]
+        "allow": ["kernel", "slots"]
+      },
+      {
+        "from": "slots",
+        "allow": ["kernel", "slots:pure"]
       },
       {
         "from": "verify:test",
-        "allow": ["kernel", "host", "host:pure", "verify", "verify:pure", "verify:test", "verify:contract"]
-      },
-      {
-        "from": "verify",
-        "allow": ["kernel", "verify", "verify:pure", "verify:contract"]
-      },
-      {
-        "from": "verify:pure",
-        "allow": ["kernel", "verify", "verify:pure", "verify:contract"]
-      },
-      {
-        "from": "adr:test",
-        "allow": ["kernel", "host", "host:pure", "adr", "adr:pure", "adr:test", "adr:contract"]
-      },
-      {
-        "from": "adr",
-        "allow": ["kernel", "adr", "adr:pure", "adr:contract"]
-      },
-      {
-        "from": "adr:pure",
-        "allow": ["kernel", "adr", "adr:pure", "adr:contract"]
-      },
-      {
-        "from": "adr:contract",
-        "allow": ["kernel", "adr", "adr:pure", "adr:contract"]
+        "allow": ["kernel", "host", "host:pure", "verify", "verify:pure", "verify:contract"]
       },
       {
         "from": "verify:contract",
-        "allow": ["kernel", "verify", "verify:pure", "verify:contract"]
+        "allow": ["kernel", "verify", "verify:pure"]
       },
       {
-        "from": "init:test",
-        "allow": ["kernel", "host", "host:pure", "adr:contract", "verify:contract", "init", "init:pure", "init:test"]
+        "from": "verify:pure",
+        "allow": ["kernel", "verify:contract", "verify"]
       },
       {
-        "from": "init",
-        "allow": ["kernel", "adr:contract", "verify:contract", "init", "init:pure"]
+        "from": "verify",
+        "allow": ["kernel", "verify:contract", "verify:pure"]
       },
       {
-        "from": "init:pure",
-        "allow": ["kernel", "adr:contract", "verify:contract", "init", "init:pure"]
+        "from": "markdown:contract:pure",
+        "allow": ["kernel", "markdown:contract"]
       },
       {
-        "from": "markdown:frontmatter",
-        "allow": [
-          "kernel",
-          "markdown:contract",
-          "markdown:contract:pure",
-          "markdown:foundation",
-          "markdown:foundation:pure",
-          "markdown:frontmatter",
-          "markdown:frontmatter:pure"
-        ]
+        "from": "markdown:contract",
+        "allow": ["kernel", "markdown:contract:pure"]
+      },
+      {
+        "from": "markdown:foundation:pure",
+        "allow": ["kernel", "markdown:contract", "markdown:contract:pure", "markdown:foundation"]
+      },
+      {
+        "from": "markdown:foundation",
+        "allow": ["kernel", "markdown:contract", "markdown:contract:pure", "markdown:foundation:pure"]
       },
       {
         "from": "markdown:frontmatter:pure",
@@ -245,20 +217,18 @@
           "markdown:contract:pure",
           "markdown:foundation",
           "markdown:foundation:pure",
-          "markdown:frontmatter",
-          "markdown:frontmatter:pure"
+          "markdown:frontmatter"
         ]
       },
       {
-        "from": "markdown:body-structure",
+        "from": "markdown:frontmatter",
         "allow": [
           "kernel",
           "markdown:contract",
           "markdown:contract:pure",
           "markdown:foundation",
           "markdown:foundation:pure",
-          "markdown:body-structure",
-          "markdown:body-structure:pure"
+          "markdown:frontmatter:pure"
         ]
       },
       {
@@ -269,36 +239,61 @@
           "markdown:contract:pure",
           "markdown:foundation",
           "markdown:foundation:pure",
-          "markdown:body-structure",
+          "markdown:body-structure"
+        ]
+      },
+      {
+        "from": "markdown:body-structure",
+        "allow": [
+          "kernel",
+          "markdown:contract",
+          "markdown:contract:pure",
+          "markdown:foundation",
+          "markdown:foundation:pure",
           "markdown:body-structure:pure"
         ]
       },
       {
-        "from": "markdown:contract",
-        "allow": ["kernel", "markdown:contract", "markdown:contract:pure"]
+        "from": "adr:test",
+        "allow": ["kernel", "host", "host:pure", "adr", "adr:pure", "adr:contract"]
       },
       {
-        "from": "markdown:contract:pure",
-        "allow": ["kernel", "markdown:contract", "markdown:contract:pure"]
+        "from": "adr:contract",
+        "allow": ["kernel", "adr", "adr:pure"]
       },
       {
-        "from": "markdown:foundation",
+        "from": "adr:pure",
+        "allow": ["kernel", "adr:contract", "adr"]
+      },
+      {
+        "from": "adr",
+        "allow": ["kernel", "adr:contract", "adr:pure"]
+      },
+      {
+        "from": "init:test",
+        "allow": ["kernel", "host", "host:pure", "adr:contract", "verify:contract", "init", "init:pure"]
+      },
+      {
+        "from": "init:pure",
+        "allow": ["kernel", "adr:contract", "verify:contract", "init"]
+      },
+      {
+        "from": "init",
+        "allow": ["kernel", "adr:contract", "verify:contract", "init:pure"]
+      },
+      {
+        "from": "markdown:pure",
         "allow": [
           "kernel",
           "markdown:contract",
           "markdown:contract:pure",
           "markdown:foundation",
-          "markdown:foundation:pure"
-        ]
-      },
-      {
-        "from": "markdown:foundation:pure",
-        "allow": [
-          "kernel",
-          "markdown:contract",
-          "markdown:contract:pure",
-          "markdown:foundation",
-          "markdown:foundation:pure"
+          "markdown:foundation:pure",
+          "markdown:frontmatter",
+          "markdown:frontmatter:pure",
+          "markdown:body-structure",
+          "markdown:body-structure:pure",
+          "markdown"
         ]
       },
       {
@@ -313,44 +308,7 @@
           "markdown:frontmatter:pure",
           "markdown:body-structure",
           "markdown:body-structure:pure",
-          "markdown",
           "markdown:pure"
-        ]
-      },
-      {
-        "from": "markdown:pure",
-        "allow": [
-          "kernel",
-          "markdown:contract",
-          "markdown:contract:pure",
-          "markdown:foundation",
-          "markdown:foundation:pure",
-          "markdown:frontmatter",
-          "markdown:frontmatter:pure",
-          "markdown:body-structure",
-          "markdown:body-structure:pure",
-          "markdown",
-          "markdown:pure"
-        ]
-      },
-      {
-        "from": "cli",
-        "allow": [
-          "kernel",
-          "host",
-          "host:pure",
-          "markdown",
-          "markdown:pure",
-          "adr",
-          "adr:pure",
-          "init",
-          "init:pure",
-          "cli",
-          "cli:pure",
-          "slots",
-          "slots:pure",
-          "verify",
-          "verify:pure"
         ]
       },
       {
@@ -365,13 +323,35 @@
           "adr:pure",
           "init",
           "init:pure",
-          "cli",
-          "cli:pure",
           "slots",
           "slots:pure",
           "verify",
-          "verify:pure"
+          "verify:pure",
+          "cli"
         ]
+      },
+      {
+        "from": "cli",
+        "allow": [
+          "kernel",
+          "host",
+          "host:pure",
+          "markdown",
+          "markdown:pure",
+          "adr",
+          "adr:pure",
+          "init",
+          "init:pure",
+          "slots",
+          "slots:pure",
+          "verify",
+          "verify:pure",
+          "cli:pure"
+        ]
+      },
+      {
+        "from": "tooling",
+        "allow": []
       }
     ],
     "coverage": {
@@ -384,44 +364,16 @@
           "callee": ["Date", "Date.now", "Math.random", "process.*"]
         },
         {
-          "from": "markdown:frontmatter:pure",
+          "from": "slots:pure",
           "callee": ["Date", "Date.now", "Math.random", "process.*"]
         },
         {
-          "from": "markdown:body-structure:pure",
-          "callee": ["Date", "Date.now", "Math.random", "process.*"]
-        },
-        {
-          "from": "markdown:contract:pure",
-          "callee": ["Date", "Date.now", "Math.random", "process.*"]
-        },
-        {
-          "from": "markdown:foundation:pure",
-          "callee": ["Date", "Date.now", "Math.random", "process.*"]
-        },
-        {
-          "from": "markdown:pure",
-          "callee": ["Date", "Date.now", "Math.random", "process.*"]
-        },
-        {
-          "from": "cli:pure",
-          "callee": ["Date", "Date.now", "Math.random", "process.*"]
-        },
-        {
-          "from": "markdown:frontmatter",
+          "from": "slots",
           "callee": ["process.*"]
         },
         {
-          "from": "markdown:body-structure",
-          "callee": ["process.*"]
-        },
-        {
-          "from": "markdown:contract",
-          "callee": ["process.*"]
-        },
-        {
-          "from": "markdown",
-          "callee": ["process.*"]
+          "from": "verify:contract",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
         },
         {
           "from": "verify:pure",
@@ -432,19 +384,43 @@
           "callee": ["process.*"]
         },
         {
+          "from": "markdown:contract:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "markdown:contract",
+          "callee": ["process.*"]
+        },
+        {
+          "from": "markdown:foundation:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "markdown:frontmatter:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "markdown:frontmatter",
+          "callee": ["process.*"]
+        },
+        {
+          "from": "markdown:body-structure:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "markdown:body-structure",
+          "callee": ["process.*"]
+        },
+        {
+          "from": "adr:contract",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
           "from": "adr:pure",
           "callee": ["Date", "Date.now", "Math.random", "process.*"]
         },
         {
           "from": "adr",
-          "callee": ["process.*"]
-        },
-        {
-          "from": "slots:pure",
-          "callee": ["Date", "Date.now", "Math.random", "process.*"]
-        },
-        {
-          "from": "slots",
           "callee": ["process.*"]
         },
         {
@@ -456,11 +432,15 @@
           "callee": ["process.*"]
         },
         {
-          "from": "adr:contract",
+          "from": "markdown:pure",
           "callee": ["Date", "Date.now", "Math.random", "process.*"]
         },
         {
-          "from": "verify:contract",
+          "from": "markdown",
+          "callee": ["process.*"]
+        },
+        {
+          "from": "cli:pure",
           "callee": ["Date", "Date.now", "Math.random", "process.*"]
         }
       ]

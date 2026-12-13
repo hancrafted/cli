@@ -32,7 +32,7 @@ Imports and manifests drift on their own. fallow zones see imports but not `pack
 1. `zoneGlobs` MUST carry the edge list as allow lists. A zone named `<package>` or `<package>:<module>` belongs to that package.
 2. Every workspace package listed in the root `package.json`, glob entries expanded, MUST be in the §1 list and have a zone; a manifest that cannot be read MUST fail.
 3. A dependency of one workspace package on another MUST be an edge both §1 and its zones allow, and `zoneGlobs` MUST allow no edge §1 forbids. The one exception is §1 item 5: a `<package>:test` zone MAY allow `host`, and its `devDependencies` MAY name `host`. The rule carries its own copy of the §1 list.
-4. The fallow zones in `.fallowrc.json` MUST allow the same edges on imports.
+4. The fallow zones in `.fallowrc.json` MUST be generated from `zoneGlobs` by `npm run gen:fallowrc`, so they allow the same edges on imports. The `gen-fallowrc` step of `verify` regenerates the file in memory and fails on any difference.
 
 ## Do's and Don'ts
 
@@ -46,7 +46,7 @@ Imports and manifests drift on their own. fallow zones see imports but not `pack
 
 1. **DON'T** add `host` or another domain to a domain's `dependencies`. (Decision 1)
 2. **DON'T** import from `cli`. (Decision 1)
-3. **DON'T** widen an allow list in `.fallowrc.json` alone. (Decision 2)
+3. **DON'T** edit `.fallowrc.json` by hand; change `zoneGlobs` and run `npm run gen:fallowrc`. (Decision 2)
 
 ## Consequences
 
@@ -57,17 +57,18 @@ Imports and manifests drift on their own. fallow zones see imports but not `pack
 
 **Negative:**
 
-1. **Two files to edit:** until init's fallow template generates `.fallowrc.json`, a zone change touches both files.
+1. **A regenerate step:** a zone change in `zoneGlobs` needs `npm run gen:fallowrc` before it passes.
 
 **Risks:**
 
-1. **`.fallowrc.json` and `zoneGlobs` drift apart.** **Mitigation:** review checks both together until the template generates `.fallowrc.json` and `verify static` drift-checks it.
+1. **A hand edit of `.fallowrc.json` slips in.** **Mitigation:** the `gen-fallowrc` step fails in the commit, static, all and push plans.
 
 ## Compliance and Enforcement
 
 1. **Rule** `workspace-edges` (archgate, error): every workspace `package.json` against `zoneGlobs`.
 2. **fallow** zones, `unlisted-dependencies` and `circular-dependencies`: imports.
-3. **Review:** any change to an allow list.
+3. **`verify` step** `gen-fallowrc` (`scripts/gen-fallowrc.ts --check`): `.fallowrc.json` equals the zones generated from `zoneGlobs`.
+4. **Review:** any change to an allow list.
 
 **Exceptions:** raise a separate ADR; human approval required.
 

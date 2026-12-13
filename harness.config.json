@@ -42,21 +42,30 @@
       "allow": ["kernel"],
       "gate": true
     },
-    "slots": {
-      "globs": ["packages/slots/src/**"],
-      "allow": ["kernel"]
-    },
     "slots:test": {
       "globs": ["packages/slots/src/**/*.test.ts"],
       "allow": ["kernel", "host", "slots"]
     },
-    "verify": {
-      "globs": ["packages/verify/src/**"],
-      "allow": ["kernel", "verify:contract"]
+    "slots": {
+      "globs": ["packages/slots/src/**"],
+      "allow": ["kernel"]
     },
     "verify:test": {
       "globs": ["packages/verify/src/**/*.test.ts"],
       "allow": ["kernel", "host", "verify", "verify:contract"]
+    },
+    "verify:contract": {
+      "globs": [
+        "packages/verify/src/contract.ts",
+        "packages/verify/src/plan/config.pure.ts",
+        "packages/verify/src/plan/plan.types.ts",
+        "packages/verify/src/plan/plan-names.pure.ts"
+      ],
+      "allow": ["kernel", "verify"]
+    },
+    "verify": {
+      "globs": ["packages/verify/src/**"],
+      "allow": ["kernel", "verify:contract"]
     },
     "markdown:contract": {
       "globs": ["packages/markdown/src/packages/response-contract/**"],
@@ -64,7 +73,8 @@
     },
     "markdown:foundation": {
       "globs": ["packages/markdown/src/packages/foundation/**"],
-      "allow": ["kernel", "markdown:contract"]
+      "allow": ["kernel", "markdown:contract"],
+      "gate": true
     },
     "markdown:frontmatter": {
       "globs": ["packages/markdown/src/packages/frontmatter-harness/**"],
@@ -73,18 +83,6 @@
     "markdown:body-structure": {
       "globs": ["packages/markdown/src/packages/body-structure-harness/**"],
       "allow": ["kernel", "markdown:contract", "markdown:foundation"]
-    },
-    "adr": {
-      "globs": ["packages/adr/src/**"],
-      "allow": ["kernel", "adr:contract"]
-    },
-    "init:test": {
-      "globs": ["packages/init/src/**/*.test.ts"],
-      "allow": ["kernel", "host", "adr:contract", "verify:contract", "init"]
-    },
-    "init": {
-      "globs": ["packages/init/src/**"],
-      "allow": ["kernel", "adr:contract", "verify:contract"]
     },
     "adr:test": {
       "globs": ["packages/adr/src/**/*.test.ts"],
@@ -102,14 +100,17 @@
       ],
       "allow": ["kernel", "adr"]
     },
-    "verify:contract": {
-      "globs": [
-        "packages/verify/src/contract.ts",
-        "packages/verify/src/plan/config.pure.ts",
-        "packages/verify/src/plan/plan.types.ts",
-        "packages/verify/src/plan/plan-names.pure.ts"
-      ],
-      "allow": ["kernel", "verify"]
+    "adr": {
+      "globs": ["packages/adr/src/**"],
+      "allow": ["kernel", "adr:contract"]
+    },
+    "init:test": {
+      "globs": ["packages/init/src/**/*.test.ts"],
+      "allow": ["kernel", "host", "adr:contract", "verify:contract", "init"]
+    },
+    "init": {
+      "globs": ["packages/init/src/**"],
+      "allow": ["kernel", "adr:contract", "verify:contract"]
     },
     "markdown": {
       "globs": ["packages/markdown/src/**"],
@@ -194,6 +195,14 @@
       "command": "npm",
       "args": ["run", "-s", "gen:embedded:check"],
       "plans": ["static", "all", "push"],
+      "lane": "docs",
+      "phase": 1
+    },
+    {
+      "name": "gen-fallowrc",
+      "command": "npm",
+      "args": ["run", "-s", "gen:fallowrc:check"],
+      "plans": ["commit", "static", "all", "push"],
       "lane": "docs",
       "phase": 1
     },
