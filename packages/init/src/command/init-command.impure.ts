@@ -30,9 +30,23 @@ function noticeLines(actions: readonly Action[], followUps: readonly string[]): 
   return [...own, ...followUps].map((message) => `warning: ${message}`);
 }
 
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+async function restoredOutcome(restore: () => Promise<void>): Promise<string> {
+  try {
+    await restore();
+    return 'The project is back as it was before init. Fix the cause and run init again.';
+  } catch (restoreError) {
+    return (
+      `Putting the project back failed too: ${messageOf(restoreError)}\n` +
+      'The project may not be as it was before init; check `git status` before you run init again.'
+    );
+  }
+}
+
 async function applyOrRestore(actions: Action[], tree: TreeState, session: Session): Promise<string[]> {
   const { ports, cwd, io } = session;
-  const restore = await checkpoint(ports, cwd, tree);
+  const restore = await checkpoint(ports, cwd, { tree, actions });
   try {
     const report = await apply(actions, ports, {
       cwd,
@@ -41,9 +55,7 @@ async function applyOrRestore(actions: Action[], tree: TreeState, session: Sessi
     });
     return report.notices;
   } catch (error) {
-    await restore();
-    const cause = error instanceof Error ? error.message : String(error);
-    throw new Error(`${cause}\nThe project is back as it was before init. Fix the cause and run init again.`);
+    throw new Error(`${messageOf(error)}\n${await restoredOutcome(restore)}`);
   }
 }
 

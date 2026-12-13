@@ -40,8 +40,9 @@ const DIRTY =
   'then a failed init can put the tree back exactly. Nothing was changed.';
 
 const NOT_A_REPOSITORY =
-  'This folder is not a git repository and is not empty. Run `git init` and commit your files first, so init ' +
-  'can never lose them, or run init in an empty folder. Nothing was changed.';
+  'This folder is not empty, and git does not hold its files: it is not a git repository, or a parent repository ' +
+  'ignores it or does not track it. Run `git init` and commit your files first, so init can never lose them, or ' +
+  'run init in an empty folder. Nothing was changed.';
 
 export function assertSafeTree(tree: TreeState): void {
   if (tree.kind === 'repository' && !tree.clean) throw new HarnessStop(DIRTY, 'unsafe-tree');
@@ -53,7 +54,8 @@ export function assertNoConflicts(conflicts: readonly string[]): void {
   throw new HarnessStop(
     `init never replaces what a project already has, and these would be replaced:\n` +
       `${conflicts.map((conflict) => `  - ${conflict}`).join('\n')}\n` +
-      'Upgrading an existing harness is not supported yet. Nothing was changed.',
+      'Move or rename each file named, and remove or rename each script or value named; then commit, and run init ' +
+      'again. Nothing was changed.',
     'conflict',
   );
 }

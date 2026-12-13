@@ -28,7 +28,7 @@ const PROCESS_DECLARATION = 'declare const process: { env: Record<string, string
 const TIMEOUTS = `    testTimeout: Math.round(30_000 * timeoutScale),
     hookTimeout: Math.round(10_000 * timeoutScale),`;
 
-const SCALE_IMPORT = "import { timeoutScale } from './vitest.timeout-scale';";
+const SCALE_IMPORT = "import { timeoutScale } from './vitest.timeout-scale.ts';";
 
 function excludeList(globs: string[]): string {
   const entries = globs.map((glob) => `'${glob}'`);

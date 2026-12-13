@@ -9,6 +9,7 @@ import { createInitCommand } from '../index.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
+let root: AbsolutePath;
 let cwd: AbsolutePath;
 
 const cleanEnvironment = (): Record<string, string> =>
@@ -42,11 +43,15 @@ interface Outcome {
 
 const isHusky = (request: ProcessRequest): boolean => request.command === 'npx' && request.args[0] === 'husky';
 
-async function init(argv: string[], failing?: string): Promise<Outcome> {
+const isGitDiff = (request: ProcessRequest): boolean => request.command === 'git' && request.args[0] === 'diff';
+
+async function init(argv: string[], failing?: string, restoreFails = false): Promise<Outcome> {
   const real = nodePorts(assets);
   const run = async (request: ProcessRequest) => {
+    if (restoreFails && isGitDiff(request)) return { code: 128, stdout: '', stderr: '', milliseconds: 0 };
     if (request.command === 'git') return real.proc.run(request);
     if (isHusky(request)) git('config', 'core.hooksPath', '.husky/_');
+    if (request.command === 'npm') createdByNpm();
     const code = request.command === failing ? 1 : 0;
     return { code, stdout: '', stderr: '', milliseconds: 0 };
   };
@@ -57,16 +62,30 @@ async function init(argv: string[], failing?: string): Promise<Outcome> {
   return { code, err };
 }
 
-const listing = (): string[] => readdirSync(cwd).sort();
+const listing = (relative = '.'): string[] => readdirSync(join(cwd, relative)).sort();
+
+function createdByNpm(): void {
+  mkdirSync(join(cwd, 'node_modules', 'x'), { recursive: true });
+  write('node_modules/x/index.js', 'module.exports = 1;\n');
+}
+
+function insideIgnoredFolder(): void {
+  committedRepository({ 'README.md': '# parent\n', '.gitignore': 'tmp/\n' });
+  cwd = join(root, 'tmp', 'app') as AbsolutePath;
+  mkdirSync(cwd, { recursive: true });
+}
+
+const everyPath = (): string => git('status', '--porcelain', '--ignored', '--untracked-files=all');
 
 const PACKAGE_JSON = `${JSON.stringify({ name: 'app', version: '1.0.0', scripts: { build: 'tsc' } }, null, 2)}\n`;
 
 beforeEach(() => {
-  cwd = realpathSync(mkdtempSync(join(tmpdir(), 'init-safety-'))) as AbsolutePath;
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'init-safety-'))) as AbsolutePath;
+  cwd = root;
 });
 
 afterEach(() => {
-  rmSync(cwd, { recursive: true, force: true });
+  rmSync(root, { recursive: true, force: true });
 });
 
 describe('success cases', () => {
@@ -80,6 +99,20 @@ describe('success cases', () => {
       expect(code).toBe(0);
       const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
       expect(scripts).toMatchObject({ build: 'tsc', test: 'vitest run' });
+    });
+  });
+
+  describe('init --yes on the package.json that npm init -y writes', () => {
+    it('replaces npm placeholders: type commonjs and the failing test script', async () => {
+      // ARRANGE
+      const scripts = { test: 'echo "Error: no test specified" && exit 1' };
+      const manifest = { name: 'app', version: '1.0.0', main: 'index.js', scripts, license: 'ISC', type: 'commonjs' };
+      committedRepository({ 'package.json': `${JSON.stringify(manifest, null, 2)}\n` });
+      // ACT
+      const { code, err } = await init(['--yes']);
+      // ASSERT
+      expect({ code, err }).toEqual({ code: 0, err: '' });
+      expect(JSON.parse(read('package.json'))).toMatchObject({ type: 'module', scripts: { test: 'vitest run' } });
     });
   });
 });
@@ -109,6 +142,18 @@ describe('failure cases', () => {
       expect(code).toBe(1);
       expect(err).toContain('not a git repository');
       expect(listing()).toEqual(before);
+    });
+
+    it('refuses a non-empty folder that a parent repository ignores', async () => {
+      // ARRANGE
+      insideIgnoredFolder();
+      write('notes.txt', 'draft\n');
+      // ACT
+      const { code, err } = await init(['--yes']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('not empty');
+      expect(listing()).toEqual(['notes.txt']);
     });
 
     it('refuses to replace a script the project defines differently, and names it', async () => {
@@ -171,6 +216,25 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('init --yes', () => {
+    it('removes what it wrote inside a folder that held only ignored files, so a re-run works', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, '.gitignore': '.claude/settings.local.json\nsecrets/\n' });
+      mkdirSync(join(cwd, '.claude'));
+      mkdirSync(join(cwd, 'secrets'));
+      write('.claude/settings.local.json', '{ "model": "mine" }\n');
+      write('secrets/token', 'abc\n');
+      const before = everyPath();
+      // ACT
+      const failed = await init(['--yes'], 'npm');
+      const after = { paths: everyPath(), claude: listing('.claude'), secrets: listing('secrets') };
+      const rerun = await init(['--yes', '--dry-run']);
+      // ASSERT
+      expect(failed.code).toBe(3);
+      expect(after).toEqual({ paths: before, claude: ['settings.local.json'], secrets: ['token'] });
+      expect(read('.claude/settings.local.json')).toBe('{ "model": "mine" }\n');
+      expect(rerun.code).toBe(0);
+    });
+
     it('empties a folder it started from empty when a command fails', async () => {
       // ARRANGE
       // ACT
@@ -178,6 +242,30 @@ describe('edge cases', () => {
       // ASSERT
       expect(code).toBe(3);
       expect(listing()).toEqual([]);
+    });
+
+    it('empties a folder that a parent repository ignores, and restores its git config, when a command fails', async () => {
+      // ARRANGE
+      insideIgnoredFolder();
+      const parent = { paths: everyPath(), config: git('config', '--local', '--list') };
+      // ACT
+      const { code } = await init(['--yes'], 'node');
+      // ASSERT
+      expect(code).toBe(3);
+      expect(listing()).toEqual([]);
+      expect({ paths: everyPath(), config: git('config', '--local', '--list') }).toEqual(parent);
+    });
+
+    it('reports both the failure and a failed restore, and does not claim the project is back', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      // ACT
+      const { code, err } = await init(['--yes'], 'npm', true);
+      // ASSERT
+      expect(code).toBe(3);
+      expect(err).toContain('npm install --save-dev');
+      expect(err).toContain('git diff --name-only --relative -z exited with code 128');
+      expect(err).not.toContain('back as it was');
     });
 
     it('restores the repository and its git config after a failure late in the run', async () => {
