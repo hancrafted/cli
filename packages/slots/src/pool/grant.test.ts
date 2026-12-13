@@ -199,24 +199,26 @@ describe('edge cases', () => {
       expect(actual).toBe('wait');
     });
 
-    it('backfills a later ticket when the head is blocked by idle load and the free slots still cover the head', () => {
+    it('does not backfill a later ticket of the same class past a head that idle load blocks, since every grant spends the idle cores the head waits for', () => {
       // ARRANGE
       const queue = [ticket('head', cpu(4, 8), 1), ticket('small', cpu(1, 2), 2)];
       const loaded = conditions({ idle: 0.25 });
       // ACT
       const actual = verdict({ leases: [holding(1)], queue }, 'small', loaded);
       // ASSERT
-      expect(actual).toEqual({ kind: 'cpu', cpu: 2 });
+      expect(actual).toBe('wait');
     });
 
-    it('backfills a lower class past a blocked higher class when the higher class keeps the slots it needs', () => {
+    it('does not let a lower class overtake a push that idle load blocks, so the push starts once the leases ahead of it end', () => {
       // ARRANGE
-      const queue = [ticket('push', cpu(4, 8, 'push'), 1), ticket('small', cpu(1, 2, 'other'), 2)];
-      const loaded = conditions({ idle: 0.25 });
+      const queue = [ticket('push', cpu(2, 7, 'push'), 1), ticket('other', cpu(1, 4, 'other'), 2)];
+      const loaded = conditions({ capacity: 7, cores: 8, idle: 0.2 });
       // ACT
-      const actual = verdict({ leases: [holding(1)], queue }, 'small', loaded);
+      const whileHeld = ['push', 'other'].map((id) => verdict({ leases: [holding(1)], queue }, id, loaded));
+      const onceEmpty = ['push', 'other'].map((id) => verdict({ leases: [], queue }, id, loaded));
       // ASSERT
-      expect(actual).toEqual({ kind: 'cpu', cpu: 2 });
+      expect(whileHeld).toEqual(['wait', 'wait']);
+      expect(onceEmpty).toEqual([{ kind: 'cpu', cpu: 2 }, 'wait']);
     });
 
     it('backfills a cpu ticket past a head that waits for an exclusive resource', () => {

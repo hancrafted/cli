@@ -3,7 +3,9 @@ import type { Conditions, Holding, LeaseRecord, Resource, Standing, TicketRecord
 
 interface Free {
   readonly cpu: number;
+  readonly idleCores: number;
   readonly held: ReadonlySet<Resource>;
+  readonly cpuTicketWaits: boolean;
 }
 
 const MINIMUM_CPU = 1;
@@ -22,53 +24,46 @@ export function serviceOrder(left: TicketRecord, right: TicketRecord): number {
   );
 }
 
-function freeAfter(leases: readonly LeaseRecord[], capacity: number): Free {
+function freeAfter(leases: readonly LeaseRecord[], conditions: Conditions): Free {
   const held = new Set<Resource>();
-  let cpu = capacity;
+  let cpu = conditions.capacity;
   for (const { holding } of leases) {
     if (holding.kind === 'cpu') cpu -= holding.cpu;
     else held.add(holding.resource);
   }
-  return { cpu, held };
+  return { cpu, idleCores: Math.floor(conditions.cores * conditions.idle), held, cpuTicketWaits: false };
 }
 
 function take(free: Free, holding: Holding): Free {
-  if (holding.kind === 'cpu') return { ...free, cpu: free.cpu - holding.cpu };
+  if (holding.kind === 'cpu') return { ...free, cpu: free.cpu - holding.cpu, idleCores: free.idleCores - holding.cpu };
   return { ...free, held: new Set([...free.held, holding.resource]) };
+}
+
+function passOver(free: Free, request: SlotRequest): Free {
+  return request.kind === 'cpu' ? { ...free, cpuTicketWaits: true } : free;
 }
 
 function minimumOf(request: Extract<SlotRequest, { kind: 'cpu' }>, capacity: number): number {
   return Math.max(Math.min(request.minimum, request.maximum, capacity), MINIMUM_CPU);
 }
 
-function startable(request: SlotRequest, free: Free, conditions: Conditions): Holding | undefined {
+function startable(request: SlotRequest, free: Free, capacity: number): Holding | undefined {
   if (request.kind === 'exclusive') {
     return free.held.has(request.resource) ? undefined : { kind: 'exclusive', resource: request.resource };
   }
-  const minimum = minimumOf(request, conditions.capacity);
-  const loadCeiling = Math.floor(conditions.cores * conditions.idle);
-  const ceiling = free.cpu === conditions.capacity ? Math.max(loadCeiling, minimum) : loadCeiling;
+  if (free.cpuTicketWaits) return undefined;
+  const minimum = minimumOf(request, capacity);
+  const ceiling = free.cpu === capacity ? Math.max(free.idleCores, minimum) : free.idleCores;
   const cpu = Math.min(request.maximum, free.cpu, ceiling);
   return cpu >= minimum ? { kind: 'cpu', cpu } : undefined;
 }
 
-function reservationOf(request: SlotRequest, capacity: number): number {
-  return request.kind === 'cpu' ? minimumOf(request, capacity) : 0;
-}
-
-function admissible(holding: Holding | undefined, reserved: number | undefined, free: Free): Holding | undefined {
-  if (holding === undefined || reserved === undefined || holding.kind === 'exclusive') return holding;
-  return free.cpu - holding.cpu >= reserved ? holding : undefined;
-}
-
 export function decide(standing: Standing, ticket: TicketRecord, conditions: Conditions): Holding | 'wait' {
-  let free = freeAfter(standing.leases, conditions.capacity);
-  let reserved: number | undefined;
+  let free = freeAfter(standing.leases, conditions);
   for (const candidate of [...standing.queue].sort(serviceOrder)) {
-    const holding = admissible(startable(candidate.request, free, conditions), reserved, free);
+    const holding = startable(candidate.request, free, conditions.capacity);
     if (candidate.id === ticket.id) return holding ?? 'wait';
-    if (holding !== undefined) free = take(free, holding);
-    else reserved ??= reservationOf(candidate.request, conditions.capacity);
+    free = holding === undefined ? passOver(free, candidate.request) : take(free, holding);
   }
   return 'wait';
 }
