@@ -90,6 +90,24 @@ describe('success cases', () => {
       expect(actual).toEqual(['ts-jest', 'typedoc']);
     });
 
+    it.each([
+      'ts-node',
+      'ts-loader',
+      'ts-morph',
+      '@rollup/plugin-typescript',
+      'rollup-plugin-dts',
+      'svelte-check',
+      'astro',
+      'fork-ts-checker-webpack-plugin',
+    ])('reports %s as needing the TypeScript compiler API', async (tool) => {
+      // ARRANGE
+      const files = pkg({ devDependencies: { [tool]: '1.0.0' } });
+      // ACT
+      const actual = (await factsOf(files)).apiDependentTools;
+      // ASSERT
+      expect(actual).toEqual([tool]);
+    });
+
     it('reads the comment string git will strip, commentString before commentChar, unset meaning #', async () => {
       // ARRANGE
       const both = { commentString: '//', commentChar: ';' };
@@ -173,6 +191,27 @@ describe('failure cases', () => {
       const actual = (await factsOf(files)).packageManager;
       // ASSERT
       expect(actual).toBe(name);
+    });
+
+    it.each([
+      ['https://git.example.org/acme/app.git', 'git.example.org'],
+      ['git@gitlab.com:acme/app.git', 'gitlab.com'],
+      ['ssh://git@Code.Corp.test:2222/acme/app.git', 'code.corp.test'],
+    ])('names the host of the origin remote %s', async (remote, name) => {
+      // ARRANGE
+      const repository = { remote };
+      // ACT
+      const actual = (await factsOf({}, repository)).remoteHost;
+      // ASSERT
+      expect(actual).toBe(name);
+    });
+
+    it('names no remote host when the project has no origin', async () => {
+      // ARRANGE
+      // ACT
+      const actual = (await factsOf()).remoteHost;
+      // ASSERT
+      expect(actual).toBeUndefined();
     });
 
     it('reads a GitLab remote as the gitlab host', async () => {

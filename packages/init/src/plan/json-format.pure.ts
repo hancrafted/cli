@@ -1,6 +1,6 @@
 import type { JsonObject, JsonValue } from './plan.types.ts';
 
-const PRINT_WIDTH = 120;
+export const PRINT_WIDTH = 120;
 
 const isObject = (value: JsonValue): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

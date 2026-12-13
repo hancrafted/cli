@@ -2,20 +2,10 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Facts } from '../plan/facts.types.ts';
 import type { IntegrationId } from '../plan/plan.types.ts';
-import { runHarness } from './run-harness.impure.ts';
-
-const facts: Facts = {
-  defaultBranch: 'main',
-  packageManager: 'npm',
-  host: 'github',
-  apiDependentTools: [],
-  commentString: '#',
-  existing: [],
-};
+import { recordingPorts, runHarness } from '../testing.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
@@ -23,14 +13,11 @@ let cwd: AbsolutePath;
 
 let installs: string[][];
 
-const ports = () => {
-  const real = nodePorts(assets);
-  const run = async (request: ProcessRequest) => {
+const ports = () =>
+  recordingPorts(nodePorts(assets), [], (request) => {
     if (request.command === 'npm') installs.push([...request.args]);
-    return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
-  };
-  return { ...real, proc: { ...real.proc, run } };
-};
+    return undefined;
+  });
 
 beforeEach(() => {
   cwd = mkdtempSync(join(tmpdir(), 'harness-mutation-int-')) as AbsolutePath;
@@ -41,8 +28,7 @@ afterEach(() => {
   rmSync(cwd, { recursive: true, force: true });
 });
 
-const generate = (integrations: IntegrationId[]): Promise<unknown> =>
-  runHarness(ports(), { integrations }, { cwd, facts, yes: true, version: '0.2.0' });
+const generate = (integrations: IntegrationId[]): Promise<unknown> => runHarness(ports(), { integrations }, { cwd });
 
 const scripts = (): Record<string, string> =>
   (JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;

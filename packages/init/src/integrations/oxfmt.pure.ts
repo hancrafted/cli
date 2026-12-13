@@ -1,14 +1,23 @@
-import type { Integration } from '../plan/plan.types.ts';
-import { oxfmtConfig } from './oxfmt-template.pure.ts';
+import { formatJson } from '../plan/json-format.pure.ts';
+import type { Integration, JsonObject } from '../plan/plan.types.ts';
+import { ARCHGATE_TS, ignoredPaths } from './ignores.pure.ts';
 
 export const oxfmt: Integration = {
   id: 'oxfmt',
   label: 'oxfmt — formatting with import sorting',
 
-  plan(ctx) {
+  plan(input) {
+    const config: JsonObject = {
+      $schema: './node_modules/oxfmt/configuration_schema.json',
+      printWidth: 120,
+      singleQuote: true,
+      sortImports: {},
+      sortPackageJson: false,
+      ignorePatterns: ignoredPaths(input, ARCHGATE_TS),
+    };
     return [
       { kind: 'installDeps', dev: ['oxfmt'] },
-      { kind: 'writeFile', path: '.oxfmtrc.json', contents: oxfmtConfig(ctx.selected), overwrite: true },
+      { kind: 'writeFile', path: '.oxfmtrc.json', contents: formatJson(config), overwrite: true },
       { kind: 'mergePackageJson', patch: { scripts: { format: 'oxfmt .', 'format:check': 'oxfmt --check .' } } },
     ];
   },

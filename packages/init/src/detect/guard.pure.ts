@@ -1,14 +1,10 @@
-import type { Facts } from '../plan/facts.types.ts';
-import type { StopReason } from './guard.types.ts';
+import type { Facts } from './facts.types.ts';
 import type { TreeState } from './tree.types.ts';
 
 export class HarnessStop extends Error {
-  readonly reason: StopReason;
-
-  constructor(message: string, reason: StopReason) {
+  constructor(message: string) {
     super(message);
     this.name = 'HarnessStop';
-    this.reason = reason;
   }
 }
 
@@ -16,13 +12,13 @@ export function assertCanApply(facts: Facts): void {
   if (facts.packageManager !== 'npm') {
     throw new HarnessStop(
       `Package manager "${facts.packageManager}" is not supported yet (npm only). Nothing was changed.`,
-      'unsupported',
     );
   }
   if (facts.host !== 'github' && facts.host !== 'none') {
     throw new HarnessStop(
-      `Git host "${facts.host}" is not supported yet (GitHub only). Nothing was changed.`,
-      'unsupported',
+      `The origin remote is on ${facts.remoteHost ?? facts.host}. init works with a GitHub origin or with no origin remote, ` +
+        'because it writes GitHub Actions workflows and creates issue labels with gh. Point origin at GitHub, or ' +
+        'remove the origin remote, and run init again. Nothing was changed.',
     );
   }
   if (facts.existing.length) {
@@ -30,7 +26,6 @@ export function assertCanApply(facts: Facts): void {
     throw new HarnessStop(
       `Found an existing harness or toolchain. This CLI only sets up new projects.\n${found}\n` +
         'Upgrading an existing harness is not supported yet. Nothing was changed.',
-      'brownfield',
     );
   }
 }
@@ -45,8 +40,8 @@ const NOT_A_REPOSITORY =
   'run init in an empty folder. Nothing was changed.';
 
 export function assertSafeTree(tree: TreeState): void {
-  if (tree.kind === 'repository' && !tree.clean) throw new HarnessStop(DIRTY, 'unsafe-tree');
-  if (tree.kind === 'folder' && !tree.empty) throw new HarnessStop(NOT_A_REPOSITORY, 'unsafe-tree');
+  if (tree.kind === 'repository' && !tree.clean) throw new HarnessStop(DIRTY);
+  if (tree.kind === 'folder' && !tree.empty) throw new HarnessStop(NOT_A_REPOSITORY);
 }
 
 export function assertNoConflicts(conflicts: readonly string[]): void {
@@ -56,6 +51,5 @@ export function assertNoConflicts(conflicts: readonly string[]): void {
       `${conflicts.map((conflict) => `  - ${conflict}`).join('\n')}\n` +
       'Move or rename each file named, and remove or rename each script or value named; then commit, and run init ' +
       'again. Nothing was changed.',
-    'conflict',
   );
 }

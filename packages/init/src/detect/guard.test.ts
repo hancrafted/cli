@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Facts } from '../plan/facts.types.ts';
+import { GREENFIELD } from '../testing.ts';
+import type { Facts } from './facts.types.ts';
 import { assertCanApply, assertNoConflicts, HarnessStop } from './guard.pure.ts';
-
-const greenfield: Facts = {
-  defaultBranch: 'main',
-  packageManager: 'npm',
-  host: 'github',
-  apiDependentTools: [],
-  commentString: '#',
-  existing: [],
-};
 
 const stopOf = (facts: Facts): HarnessStop | undefined => {
   try {
@@ -31,9 +23,9 @@ const conflictStopOf = (conflicts: string[]): HarnessStop | undefined => {
 
 describe('success cases', () => {
   describe('assertCanApply', () => {
-    it.each(['github', 'none'] as const)('lets a greenfield npm project on the %s host through', (host) => {
+    it.each(['github', 'none'] as const)('lets a GREENFIELD npm project on the %s host through', (host) => {
       // ARRANGE
-      const facts = { ...greenfield, host };
+      const facts = { ...GREENFIELD, host };
       // ACT
       const actual = stopOf(facts);
       // ASSERT
@@ -46,31 +38,32 @@ describe('failure cases', () => {
   describe('assertCanApply', () => {
     it.each(['pnpm', 'yarn', 'bun'] as const)('stops on %s as unsupported', (packageManager) => {
       // ARRANGE
-      const facts = { ...greenfield, packageManager };
+      const facts = { ...GREENFIELD, packageManager };
       // ACT
       const actual = stopOf(facts);
       // ASSERT
       expect(actual).toBeInstanceOf(HarnessStop);
-      expect(actual?.reason).toBe('unsupported');
       expect(actual?.message).toMatch(new RegExp(`${packageManager}.*not supported`, 's'));
     });
 
-    it('stops on a GitLab remote as unsupported', () => {
+    it('names the host of a remote that is not GitHub, and says what init works with', () => {
       // ARRANGE
-      const facts: Facts = { ...greenfield, host: 'gitlab' };
+      const facts: Facts = { ...GREENFIELD, host: 'other', remoteHost: 'git.example.org' };
       // ACT
       const actual = stopOf(facts);
       // ASSERT
-      expect(actual?.message).toMatch(/gitlab.*not supported/s);
+      expect(actual?.message).toContain('git.example.org');
+      expect(actual?.message).toContain('GitHub origin');
+      expect(actual?.message).toContain('no origin remote');
+      expect(actual?.message).toContain('Nothing was changed.');
     });
 
     it('stops on an existing toolchain, names it and says upgrading is not supported yet', () => {
       // ARRANGE
-      const facts: Facts = { ...greenfield, existing: [{ where: 'eslint.config.mjs', what: 'ESLint config' }] };
+      const facts: Facts = { ...GREENFIELD, existing: [{ where: 'eslint.config.mjs', what: 'ESLint config' }] };
       // ACT
       const actual = stopOf(facts);
       // ASSERT
-      expect(actual?.reason).toBe('brownfield');
       expect(actual?.message).toContain('eslint.config.mjs');
       expect(actual?.message).toContain('Upgrading an existing harness is not supported yet');
     });
@@ -82,7 +75,6 @@ describe('failure cases', () => {
       // ACT
       const actual = conflictStopOf(conflicts);
       // ASSERT
-      expect(actual?.reason).toBe('conflict');
       expect(actual?.message).toContain('  - package.json: script "test" is "jest"');
       expect(actual?.message).toContain('  - knip.json exists');
       expect(actual?.message).toContain('commit, and run init again');
@@ -96,14 +88,15 @@ describe('edge cases', () => {
     it('names the package manager before it reports an existing toolchain', () => {
       // ARRANGE
       const facts: Facts = {
-        ...greenfield,
+        ...GREENFIELD,
         packageManager: 'yarn',
         existing: [{ where: '.archgate/', what: 'archgate harness' }],
       };
       // ACT
       const actual = stopOf(facts);
       // ASSERT
-      expect(actual?.reason).toBe('unsupported');
+      expect(actual?.message).toContain('Package manager "yarn"');
+      expect(actual?.message).not.toContain('existing harness');
     });
   });
 });

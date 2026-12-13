@@ -1,6 +1,6 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, ExitCode, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, ExitCode, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { createInitCommand } from '../index.ts';
 
@@ -49,6 +49,8 @@ describe('success cases', () => {
       expect(ports.modeOf(`${CWD}/.husky/pre-commit`)).toBe(0o755);
       const commands = ports.ran().map((request) => `${request.command} ${request.args[0]}`);
       expect(commands).toEqual(expect.arrayContaining(['git init', 'npm install', 'npx husky']));
+      const gitInit = ports.ran().find((request) => request.command === 'git' && request.args[0] === 'init');
+      expect(gitInit?.args).toEqual(['init', '--quiet', '-b', 'main']);
     });
 
     it('pins the binary version and the slots default in the seeded harness.config.json', async () => {
@@ -60,14 +62,63 @@ describe('success cases', () => {
       expect(config).toMatchObject({ slots: 'off', hancraftedVersion: '9.9.9', baseBranch: 'main' });
     });
 
+    it('seeds docsGlobs with the markdown folders of the generated project, and not the ADR folder', async () => {
+      // ARRANGE
+      // ACT
+      const { ports } = await run(['--yes']);
+      // ASSERT
+      const config = JSON.parse(text(ports, 'harness.config.json') ?? '{}') as { docsGlobs?: string[] };
+      expect(config.docsGlobs).toEqual(['*.md', 'docs/**/*.md']);
+    });
+
     it('names the planned changes and the follow-up before it reports done', async () => {
       // ARRANGE
       // ACT
       const { out } = await run(['--yes']);
       // ASSERT
       expect(out).toContain('Planned changes:');
-      expect(out).toContain('Run `archgate plugin install`');
+      expect(out).toContain('Run `npx archgate plugin install`');
+      expect(out).toContain('run `hancrafted` from your PATH');
+      expect(out).toContain('command -v hancrafted');
       expect(out.trimEnd().endsWith('Done. Review the changes and commit when ready.')).toBe(true);
+    });
+  });
+
+  describe('init --help', () => {
+    it.each([[['--help']], [['render', '-h']]])(
+      'prints the usage on stdout, exits 0 and runs nothing for %j',
+      async (argv) => {
+        // ARRANGE
+        // ACT
+        const { code, out, err, ports } = await run(argv);
+        // ASSERT
+        expect(code).toBe(0);
+        expect(out).toContain('usage: hancrafted init');
+        expect(err).toBe('');
+        expect(ports.ran()).toEqual([]);
+      },
+    );
+  });
+
+  describe('init --yes output', () => {
+    const insideARepository = (request: ProcessRequest): ProcessResult | undefined =>
+      request.args[0] === 'rev-parse' ? { code: 0, stdout: 'true\n', stderr: '', milliseconds: 0 } : undefined;
+
+    it('prints each planned change and each notice once, and the apply log adds only commands', async () => {
+      // ARRANGE
+      const manifest = JSON.stringify({ name: 'app', devDependencies: { 'ts-jest': '^29.0.0' } });
+      const seed: MemorySeed = {
+        files: { [`${CWD}/package.json`]: manifest },
+        respond: (request) => insideARepository(request) ?? { code: 0, stdout: '', stderr: '', milliseconds: 0 },
+      };
+      // ACT
+      const { out } = await run(['--yes'], seed);
+      // ASSERT
+      const lines = out.split('\n');
+      expect(lines.filter((line) => line === 'write  .oxlintrc.json')).toHaveLength(1);
+      expect(lines.filter((line) => line.startsWith('warning: TypeScript 6'))).toHaveLength(1);
+      const applyLog = lines.filter((line) => line.startsWith('  '));
+      expect(applyLog.filter((line) => !/^ {2}(init|install|run|eol|skip|label) /.test(line))).toEqual([]);
     });
   });
 

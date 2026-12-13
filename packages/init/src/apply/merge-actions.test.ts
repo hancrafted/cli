@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts } from '@hancrafted/host';
@@ -19,10 +19,16 @@ afterEach(() => {
   rmSync(cwd, { recursive: true, force: true });
 });
 
-const go = async (actions: Action[], dryRun = false): Promise<void> => {
+const go = async (actions: Action[]): Promise<void> => {
   const real = nodePorts();
   const proc = { ...real.proc, run: async () => ({ code: 0, stdout: '', stderr: '', milliseconds: 0 }) };
-  await apply(actions, { ...real, proc }, { cwd, dryRun });
+  await apply(actions, {
+    ports: { ...real, proc },
+    cwd,
+    defaultBranch: 'main',
+    interrupted: () => false,
+    log: () => undefined,
+  });
 };
 
 const read = (path: string): string => readFileSync(join(cwd, path), 'utf8');
@@ -181,21 +187,14 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  describe('merge Actions', () => {
-    it('writes nothing on dry run', async () => {
+  describe('mergeJson', () => {
+    it('treats an empty file as an empty object', async () => {
       // ARRANGE
+      seed('s.json', '');
       // ACT
-      await go(
-        [
-          { kind: 'mergeJson', path: 's.json', patch: { a: 1 } },
-          { kind: 'managedBlock', path: 'AGENTS.md', body: 'x', comment: 'html' },
-        ],
-        true,
-      );
+      await go([{ kind: 'mergeJson', path: 's.json', patch: { a: 1 } }]);
       // ASSERT
-      const actual = existsSync(join(cwd, 's.json'));
-      expect(actual).toBe(false);
-      expect(existsSync(join(cwd, 'AGENTS.md'))).toBe(false);
+      expect(read('s.json')).toBe('{\n  "a": 1\n}\n');
     });
   });
 });

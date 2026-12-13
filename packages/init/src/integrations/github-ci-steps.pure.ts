@@ -1,4 +1,3 @@
-import type { SetupOptions } from './github-ci-steps.types.ts';
 const CHECKOUT = 'actions/checkout@v7';
 const SETUP_NODE = 'actions/setup-node@v7';
 export const CACHE = 'actions/cache@v6';
@@ -6,9 +5,7 @@ export const GITHUB_SCRIPT = 'actions/github-script@v8';
 const HANCRAFTED_RELEASE_URL = 'https://github.com/hancrafted/cli/releases/download';
 const HANCRAFTED_LINUX_ASSET = 'hancrafted-linux-x64';
 
-export const yamlString = (text: string): string => `'${text.replaceAll("'", "''")}'`;
-
-export const exprString = (text: string): string => `'${text.replaceAll("'", "''")}'`;
+export const yamlQuote = (text: string): string => `'${text.replaceAll("'", "''")}'`;
 
 export const indent = (lines: readonly string[], spaces: number): string[] =>
   lines.map((line) => (line === '' ? line : `${' '.repeat(spaces)}${line}`));
@@ -31,10 +28,19 @@ const INSTALL_HANCRAFTED = [
   '    })();',
 ];
 
-export function setupSteps({ fullHistory, archgate }: SetupOptions): string[] {
-  const lines = [
+const ARCHGATE_CACHE = [
+  '- name: Restore the archgate binary',
+  `  uses: ${CACHE}`,
+  '  with:',
+  '    path: ~/.archgate/bin',
+  "    key: archgate-${{ runner.os }}-${{ hashFiles('package-lock.json') }}",
+];
+
+export function setupSteps(archgate: boolean): string[] {
+  return [
     `- uses: ${CHECKOUT}`,
-    ...(fullHistory ? ['  with:', '    fetch-depth: 0'] : []),
+    '  with:',
+    '    fetch-depth: 0',
     `- uses: ${SETUP_NODE}`,
     '  with:',
     '    node-version-file: .nvmrc',
@@ -48,15 +54,7 @@ export function setupSteps({ fullHistory, archgate }: SetupOptions): string[] {
     '- name: Install dependencies',
     "  if: steps.modules.outputs.cache-hit != 'true'",
     '  run: npm ci',
-  ];
-  if (!archgate) return [...lines, ...INSTALL_HANCRAFTED];
-  return [
-    ...lines,
-    '- name: Restore the archgate binary',
-    `  uses: ${CACHE}`,
-    '  with:',
-    '    path: ~/.archgate/bin',
-    "    key: archgate-${{ runner.os }}-${{ hashFiles('package-lock.json') }}",
+    ...(archgate ? ARCHGATE_CACHE : []),
     ...INSTALL_HANCRAFTED,
   ];
 }

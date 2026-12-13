@@ -1,5 +1,4 @@
-import type { Finding, Host, PackageManager, ZoneGlobs } from '../plan/facts.types.ts';
-import type { DepMap, TsupFacts, HarnessSigns } from './facts.types.ts';
+import type { DepMap, Finding, HarnessSigns, Host, PackageManager, TsupFacts, ZoneGlobs } from './facts.types.ts';
 
 const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [
   ['pnpm-lock.yaml', 'pnpm'],
@@ -8,7 +7,22 @@ const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [
   ['bun.lockb', 'bun'],
 ];
 
-const API_DEPENDENT = ['ts-jest', 'typedoc', 'vue-tsc', '@angular/core', '@angular/cli', 'next'];
+const API_DEPENDENT = [
+  'ts-jest',
+  'typedoc',
+  'vue-tsc',
+  '@angular/core',
+  '@angular/cli',
+  'next',
+  'ts-node',
+  'ts-loader',
+  'ts-morph',
+  '@rollup/plugin-typescript',
+  'rollup-plugin-dts',
+  'svelte-check',
+  'astro',
+  'fork-ts-checker-webpack-plugin',
+];
 
 const ESLINT_CONFIG = /^(eslint\.config\.[cm]?[jt]s|\.eslintrc(\..+)?)$/;
 
@@ -18,10 +32,13 @@ const KNOWN_HOSTS: Record<string, Host> = {
   'bitbucket.org': 'bitbucket',
 };
 
+export function hostnameOf(url: string | undefined): string | undefined {
+  return url ? /^(?:[a-z+]+:\/\/)?(?:[^@/]+@)?([^/:]+)/i.exec(url)?.[1]?.toLowerCase() : undefined;
+}
+
 export function hostOf(url: string | undefined): Host {
   if (!url) return 'none';
-  const name = /^(?:[a-z+]+:\/\/)?(?:[^@/]+@)?([^/:]+)/i.exec(url)?.[1]?.toLowerCase() ?? '';
-  return KNOWN_HOSTS[name] ?? 'other';
+  return KNOWN_HOSTS[hostnameOf(url) ?? ''] ?? 'other';
 }
 
 export function packageManagerOf(files: readonly string[]): PackageManager {

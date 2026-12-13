@@ -5,19 +5,12 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import type { Facts } from '../plan/facts.types.ts';
+import type { Facts } from '../detect/facts.types.ts';
 import type { Answers, IntegrationId } from '../plan/plan.types.ts';
 import { ciWorkflow } from './github-ci-workflow.pure.ts';
-import { runHarness } from './run-harness.impure.ts';
+import { GREENFIELD, recordingPorts, runHarness } from '../testing.ts';
 
-const facts = (defaultBranch: string): Facts => ({
-  defaultBranch,
-  packageManager: 'npm',
-  host: 'github',
-  apiDependentTools: [],
-  commentString: '#',
-  existing: [],
-});
+const facts = (defaultBranch: string): Facts => ({ ...GREENFIELD, defaultBranch });
 
 const assets = treeAssets(sourceTreeRoot());
 
@@ -35,6 +28,7 @@ interface Step {
 interface Job {
   needs?: string | string[];
   if?: string;
+  outputs?: Record<string, string>;
   steps: Step[];
   permissions?: Record<string, string>;
 }
@@ -140,18 +134,11 @@ afterEach(() => {
   rmSync(cwd, { recursive: true, force: true });
 });
 
-const ports = () => {
-  const real = nodePorts(assets);
-  const run = async (request: ProcessRequest) => {
-    calls.push(request);
-    return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
-  };
-  return { ...real, proc: { ...real.proc, run } };
-};
+const ports = () => recordingPorts(nodePorts(assets), calls);
 
 async function generate(integrations: IntegrationId[], branch = 'main'): Promise<Record<'ci' | 'nightly', Workflow>> {
   const answers: Answers = { integrations };
-  await runHarness(ports(), answers, { cwd, facts: facts(branch), yes: true, version: '0.2.0' });
+  await runHarness(ports(), answers, { cwd, facts: facts(branch) });
   const read = (name: string): Workflow =>
     parse(readFileSync(join(cwd, `.github/workflows/${name}.yml`), 'utf8')) as Workflow;
   return { ci: read('ci'), nightly: read('nightly') };
@@ -216,6 +203,7 @@ describe('success cases', () => {
       expect(detect?.shell).toBe('node {0}');
       expect(detect?.run).toContain("hasOwn(scripts, 'build')");
       expect(ci.jobs.build?.if).toBe("needs.static.outputs.build == 'true'");
+      expect(ci.jobs.static?.outputs).toEqual({ build: '${{ steps.scripts.outputs.build }}' });
     });
   });
 });
@@ -319,9 +307,9 @@ describe('edge cases', () => {
 
     it('quotes a default branch name that holds a quote', () => {
       // ARRANGE
-      const selected: IntegrationId[] = FULL;
+      const answers: Answers = { integrations: FULL };
       // ACT
-      const ci = parse(ciWorkflow({ facts: facts("it's"), selected })) as Workflow;
+      const ci = parse(ciWorkflow({ facts: facts("it's"), answers })) as Workflow;
       // ASSERT
       expect(ci.on.push?.branches).toEqual(["it's"]);
       expect(ci.concurrency['cancel-in-progress']).toBe("${{ github.ref != 'refs/heads/it''s' }}");

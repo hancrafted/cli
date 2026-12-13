@@ -1,5 +1,23 @@
-import type { ZoneGlobs, ZoneSpec } from '../plan/facts.types.ts';
-import type { Zone, ZoneRule, ZoneModel } from './fallow-zones.types.ts';
+import type { ZoneGlobs, ZoneSpec } from '../detect/facts.types.ts';
+import type { JsonObject } from '../plan/plan.types.ts';
+
+interface Zone extends JsonObject {
+  name: string;
+  patterns: string[];
+  publicFiles: string[];
+}
+
+interface ZoneRule extends JsonObject {
+  from: string;
+  allow: string[];
+  allowTypeOnly: string[];
+}
+
+interface ZoneModel {
+  zones: Zone[];
+  rules: ZoneRule[];
+  noBuiltinZones: string[];
+}
 
 const zoneOf = (name: string, patterns: string[], publicFiles: string[] = []): Zone => ({
   name,
@@ -49,15 +67,15 @@ function packageModel(zoneGlobs: ZoneGlobs): ZoneModel {
 }
 
 export function classifierModel(): ZoneModel {
-  const all = ['entry', 'pure', 'impure', 'types', 'tests'];
+  const all = ['entry', 'pure', 'impure', 'types', TEST_ZONE];
   return {
     zones: [
-      zoneOf('tests', TEST_GLOBS),
+      zoneOf(TEST_ZONE, TEST_GLOBS),
       ...CLASSIFIERS.map((part) => zoneOf(part, [`src/packages/**/*.${part}.${EXT}`])),
       zoneOf('entry', [`src/packages/*/*.${EXT}`]),
     ],
     rules: [
-      ruleOf('tests', all),
+      ruleOf(TEST_ZONE, all),
       ruleOf('entry', ['entry', 'pure', 'impure', 'types']),
       ruleOf('impure', ['entry', 'pure', 'impure', 'types']),
       ruleOf('pure', ['entry', 'pure', 'types']),

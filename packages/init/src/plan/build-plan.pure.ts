@@ -1,0 +1,69 @@
+import type { Facts } from '../detect/facts.types.ts';
+import { formatJson } from './json-format.pure.ts';
+import type { Action, JsonObject, PlanInput } from './plan.types.ts';
+import { has } from './selection.pure.ts';
+import { decideTypescript } from './typescript-policy.pure.ts';
+import { registry } from './registry.pure.ts';
+
+const NODE_RANGE = '>=24 <25 || >=26';
+
+const DOCS_GLOBS = ['*.md', 'docs/**/*.md'];
+
+function seedConfig({ facts, answers, version }: PlanInput): string {
+  const packs = answers.archgate?.packs ?? [];
+  const config: JsonObject = {
+    baseBranch: facts.defaultBranch,
+    sourceGlobs: ['src/**/*.ts'],
+    docsGlobs: DOCS_GLOBS,
+    buildScript: null,
+    extraVerifySteps: [],
+    adrExemptions: {},
+    jsdocGlobs: [],
+    zoneGlobs: {},
+    slots: 'off',
+    ...(packs.length > 0 ? { adrPacks: packs } : {}),
+    hancraftedVersion: version,
+  };
+  return formatJson(config);
+}
+
+const TSCONFIG = formatJson({
+  compilerOptions: {
+    target: 'ES2022',
+    module: 'ESNext',
+    moduleResolution: 'Bundler',
+    strict: true,
+    esModuleInterop: true,
+    skipLibCheck: true,
+    forceConsistentCasingInFileNames: true,
+    resolveJsonModule: true,
+    allowImportingTsExtensions: true,
+    noEmit: true,
+  },
+  include: ['src', '*.ts', '*.mts'],
+});
+
+function typescriptActions(facts: Facts): Action[] {
+  const { install, notice } = decideTypescript(facts);
+  const actions: Action[] = [];
+  if (install) actions.push({ kind: 'installDeps', dev: [install] });
+  if (notice) actions.push({ kind: 'notice', message: notice });
+  return actions;
+}
+
+export function buildPlan(input: PlanInput): Action[] {
+  const { facts } = input;
+  const actions: Action[] = [
+    { kind: 'managedBlock', path: '.npmrc', body: 'save-prefix=~', comment: 'hash' },
+    { kind: 'mergeJson', path: 'package.json', patch: { type: 'module', engines: { node: NODE_RANGE } } },
+    { kind: 'writeFile', path: '.nvmrc', contents: '24\n', overwrite: false },
+    { kind: 'writeFile', path: 'harness.config.json', contents: seedConfig(input), overwrite: false },
+    ...typescriptActions(facts),
+    { kind: 'appendLines', path: '.gitignore', lines: ['node_modules/', '.env'] },
+    { kind: 'writeFile', path: 'tsconfig.json', contents: TSCONFIG, overwrite: false },
+  ];
+  for (const integration of registry) {
+    if (has(input, integration.id)) actions.push(...integration.plan(input));
+  }
+  return actions;
+}

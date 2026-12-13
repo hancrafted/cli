@@ -1,20 +1,20 @@
 import type { ExitCode } from '@hancrafted/kernel';
 import { apply } from '../apply/apply.impure.ts';
-import { ghTracker } from '../apply/labels.impure.ts';
 import { detect } from '../detect/detect.impure.ts';
 import { conflictsInProject } from '../apply/conflicts.impure.ts';
 import { checkpoint } from '../apply/rollback.impure.ts';
 import { assertCanApply, assertNoConflicts, assertSafeTree, HarnessStop } from '../detect/guard.pure.ts';
 import { treeState } from '../detect/tree.impure.ts';
 import type { TreeState } from '../detect/tree.types.ts';
-import { optionalPacks } from '../integrations/bundle.impure.ts';
-import { planHarness } from '../integrations/plan-harness.impure.ts';
-import { fullPreset } from '../integrations/preset.pure.ts';
+import { optionalPacks } from '../plan/bundle.impure.ts';
+import { planHarness } from '../plan/plan-harness.impure.ts';
+import { fullPreset } from '../plan/preset.pure.ts';
 import { askAnswers, askToApply } from '../prompt/ask.impure.ts';
 import { summarize } from '../plan/summary.pure.ts';
-import type { Facts } from '../plan/facts.types.ts';
+import type { Facts } from '../detect/facts.types.ts';
 import type { Action, Answers } from '../plan/plan.types.ts';
 import type { InitArgs } from './args.types.ts';
+import { closingNotes } from './closing.pure.ts';
 import type { Session } from './session.types.ts';
 
 type InitRun = Extract<InitArgs, { kind: 'init' }>;
@@ -23,11 +23,6 @@ async function gatherAnswers(yes: boolean, session: Session): Promise<Answers | 
   const preset = fullPreset();
   if (yes) return preset;
   return askAnswers(preset, optionalPacks(session.ports.assets));
-}
-
-function noticeLines(actions: readonly Action[], followUps: readonly string[]): string[] {
-  const own = actions.flatMap((action) => (action.kind === 'notice' ? [action.message] : []));
-  return [...own, ...followUps].map((message) => `warning: ${message}`);
 }
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -44,29 +39,36 @@ async function restoredOutcome(restore: () => Promise<void>): Promise<string> {
   }
 }
 
-async function applyOrRestore(actions: Action[], tree: TreeState, session: Session): Promise<string[]> {
+async function applyOrRestore(actions: Action[], chosen: Chosen, session: Session): Promise<string[]> {
   const { ports, cwd, io } = session;
+  const { tree, facts } = chosen;
   const restore = await checkpoint(ports, cwd, { tree, actions });
+  let interrupted = false;
+  const stop = ports.machine.onInterrupt(() => {
+    interrupted = true;
+  });
   try {
-    const report = await apply(actions, ports, {
+    const report = await apply(actions, {
+      ports,
       cwd,
-      tracker: ghTracker(ports),
+      defaultBranch: facts.defaultBranch,
+      interrupted: () => interrupted,
       log: (message) => io.out(`  ${message}\n`),
     });
     return report.notices;
   } catch (error) {
-    throw new Error(`${messageOf(error)}\n${await restoredOutcome(restore)}`);
+    throw new Error(`${interrupted ? 'init was interrupted.' : messageOf(error)}\n${await restoredOutcome(restore)}`);
+  } finally {
+    stop();
   }
 }
 
 async function applyPlan(chosen: Chosen, actions: Action[], session: Session): Promise<void> {
-  const { answers, tree } = chosen;
+  const { answers } = chosen;
   const { io } = session;
-  const notices = await applyOrRestore(actions, tree, session);
-  for (const line of noticeLines(actions, notices)) io.out(`${line}\n`);
-  if (answers.integrations.includes('archgate')) {
-    io.out('Run `archgate plugin install` to enable the archgate Claude plugin.\n');
-  }
+  const notices = await applyOrRestore(actions, chosen, session);
+  for (const message of notices) io.out(`warning: ${message}\n`);
+  for (const note of closingNotes(answers)) io.out(`${note}\n`);
   io.out('Done. Review the changes and commit when ready.\n');
 }
 
@@ -78,7 +80,7 @@ interface Chosen {
 
 async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise<ExitCode> {
   const { ports, cwd, io, version } = session;
-  const actions = planHarness(ports, chosen.answers, { cwd, facts: chosen.facts, yes: args.yes, version });
+  const actions = planHarness(ports, cwd, { answers: chosen.answers, facts: chosen.facts, version });
   assertNoConflicts(conflictsInProject(actions, ports.fs, cwd));
   io.out(`Planned changes${args.dryRun ? ' (dry run)' : ''}:\n${summarize(actions).join('\n')}\n`);
   if (args.dryRun) {

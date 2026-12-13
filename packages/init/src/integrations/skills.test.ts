@@ -4,21 +4,74 @@ import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Facts } from '../plan/facts.types.ts';
+import type { Facts } from '../detect/facts.types.ts';
 import type { Answers } from '../plan/plan.types.ts';
-import { runHarness } from './run-harness.impure.ts';
-import { lockProblems, parseSkillsLock } from './skills-lock.pure.ts';
-import type { SkillsLock } from './skills-lock.types.ts';
-import { CURATED } from './skills-template.pure.ts';
+import { GREENFIELD, recordingPorts, runHarness } from '../testing.ts';
+import type { LockEntry, SkillsLock } from './skills-lock.types.ts';
 
-const greenfield: Facts = {
-  defaultBranch: 'main',
-  packageManager: 'npm',
-  host: 'github',
-  apiDependentTools: [],
-  commentString: '#',
-  existing: [],
-};
+const parseSkillsLock = (text: string): SkillsLock => JSON.parse(text) as SkillsLock;
+
+interface CuratedSource {
+  source: string;
+  skills: string[];
+}
+
+const COMMIT = /^[0-9a-f]{40}$/;
+
+const HANCRAFTED = ['commit', 'to-review', 'cleanup', 'drive', 'learnings'];
+
+const MATT_POCOCK = [
+  'ask-matt',
+  'code-review',
+  'codebase-design',
+  'diagnosing-bugs',
+  'domain-modeling',
+  'grill-me',
+  'grill-with-docs',
+  'grilling',
+  'handoff',
+  'implement',
+  'implement-spec',
+  'improve-codebase-architecture',
+  'pr',
+  'prototype',
+  'research',
+  'retro',
+  'tdd',
+  'teach',
+  'to-questionnaire',
+  'to-spec',
+  'to-tickets',
+  'triage',
+  'wait-what',
+  'wayfinder',
+  'wizard',
+  'writing-for-agents',
+];
+
+const CURATED: CuratedSource[] = [
+  { source: 'hancrafted/skills', skills: HANCRAFTED },
+  { source: 'hancrafted/markdown-harness', skills: ['markdown-harness'] },
+  { source: 'mattpocock/skills', skills: MATT_POCOCK },
+];
+
+function entryProblems(name: string, entry: LockEntry, source: string | undefined): string[] {
+  const problems: string[] = [];
+  if (!COMMIT.test(entry.commit ?? '')) problems.push(`${name}: no pinned commit`);
+  if (entry.skillPath.split('/').includes('in-progress')) problems.push(`${name}: in-progress skill`);
+  if (source === undefined) problems.push(`${name}: not in the curated set`);
+  else if (source !== entry.source) problems.push(`${name}: source ${entry.source} is not curated`);
+  return problems;
+}
+
+function lockProblems(lock: SkillsLock, curated: readonly CuratedSource[]): string[] {
+  const expected = new Map(curated.flatMap(({ source, skills }) => skills.map((name) => [name, source] as const)));
+  const problems = Object.entries(lock.skills).flatMap(([name, entry]) =>
+    entryProblems(name, entry, expected.get(name)),
+  );
+  for (const name of expected.keys()) if (!(name in lock.skills)) problems.push(`${name}: missing from the lock`);
+  return problems;
+}
 
 const SKILLS: Answers = { integrations: ['husky', 'skills'], husky: { hooks: ['pre-commit', 'pre-push'] } };
 
@@ -40,18 +93,14 @@ afterEach(() => {
   rmSync(cwd, { recursive: true, force: true });
 });
 
-const ports = () => {
-  const real = nodePorts(assets);
-  const run = async (request: ProcessRequest) => {
+const ports = () =>
+  recordingPorts(nodePorts(assets), [], (request) => {
     calls.push([request.command, ...request.args].join(' '));
     onRun(request);
-    return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
-  };
-  return { ...real, proc: { ...real.proc, run } };
-};
+    return undefined;
+  });
 
-const run = (answers: Answers, facts: Facts = greenfield) =>
-  runHarness(ports(), answers, { cwd, facts, yes: false, version: '0.2.0' });
+const run = (answers: Answers, facts: Facts = GREENFIELD) => runHarness(ports(), answers, { cwd, facts });
 
 const read = (relative: string): string => readFileSync(join(cwd, relative), 'utf8');
 
@@ -168,10 +217,18 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('skills Integration', () => {
-    it('installs from the lock, then sets drive up without prompts', async () => {
+    it('leaves the archgate agent type out of the drive setup when archgate is not selected', async () => {
       // ARRANGE
       // ACT
       await run(SKILLS);
+      // ASSERT
+      expect(calls).toContain('node .agents/skills/drive/scripts/drive.ts setup --approve-learnings');
+    });
+
+    it('installs from the lock, then sets drive up without prompts', async () => {
+      // ARRANGE
+      // ACT
+      await run({ ...SKILLS, integrations: [...SKILLS.integrations, 'archgate'] });
       // ASSERT
       const restore = calls.findIndex((call) => call.includes('experimental_install'));
       const drive = calls.indexOf(
@@ -206,7 +263,7 @@ describe('edge cases', () => {
       ['auto', []],
     ])('sets core.commentChar only when git would strip a ### heading (%s)', async (commentString, expected) => {
       // ARRANGE
-      const facts: Facts = { ...greenfield, commentString };
+      const facts: Facts = { ...GREENFIELD, commentString };
       // ACT
       await run(SKILLS, facts);
       // ASSERT

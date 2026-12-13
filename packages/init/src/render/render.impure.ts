@@ -1,21 +1,22 @@
 import { basename, isAbsolute, join } from 'node:path';
 import type { AbsolutePath, ExitCode, Proc } from '@hancrafted/kernel';
 import { detect } from '../detect/detect.impure.ts';
-import { loadBundle } from '../integrations/bundle.impure.ts';
-import { runHarness } from '../integrations/run-harness.impure.ts';
-import { registry } from '../integrations/registry.pure.ts';
+import { loadBundle } from '../plan/bundle.impure.ts';
+import { apply } from '../apply/apply.impure.ts';
+import { planHarness } from '../plan/plan-harness.impure.ts';
+import { registry } from '../plan/registry.pure.ts';
 import type { Answers } from '../plan/plan.types.ts';
 import { parseRenderArgs, RENDER_USAGE } from './args.pure.ts';
 import { renderReport } from './report.pure.ts';
 import type { RenderReport } from './report.types.ts';
-import type { RenderSession } from './render.types.ts';
+import type { Session } from '../command/session.types.ts';
 
 const recordOnly = (proc: Proc): Proc => ({
   ...proc,
   run: async () => ({ code: 0, stdout: '', stderr: '', milliseconds: 0 }),
 });
 
-function retiredAdrs({ ports, cwd }: RenderSession, packs: readonly string[]): string[] {
+function retiredAdrs({ ports, cwd }: Session, packs: readonly string[]): string[] {
   const { adrSync } = loadBundle(ports, cwd, packs);
   return adrSync.changes.flatMap((change) => (change.kind === 'delete' ? [basename(change.path)] : [])).sort();
 }
@@ -29,18 +30,24 @@ function summary(report: RenderReport, out: string): string {
   ].join('\n');
 }
 
-async function render(out: AbsolutePath, packs: string[], session: RenderSession): Promise<RenderReport> {
+async function render(out: AbsolutePath, packs: string[], session: Session): Promise<RenderReport> {
   const { ports, cwd, version } = session;
   const facts = await detect(ports, cwd);
   const target = join(out, 'target') as AbsolutePath;
   ports.fs.makeDirectory(target, false);
   const answers: Answers = { integrations: registry.map((integration) => integration.id), archgate: { packs } };
-  const request = { cwd: target, facts: { ...facts, existing: [] }, yes: true, version };
-  const { actions } = await runHarness({ ...ports, proc: recordOnly(ports.proc) }, answers, request);
+  const actions = planHarness(ports, target, { answers, facts: { ...facts, existing: [] }, version });
+  await apply(actions, {
+    ports: { ...ports, proc: recordOnly(ports.proc) },
+    cwd: target,
+    defaultBranch: facts.defaultBranch,
+    interrupted: () => false,
+    log: () => undefined,
+  });
   return renderReport({ harnessVersion: version, packs, facts, actions, retiredAdrs: retiredAdrs(session, packs) });
 }
 
-function refusal(args: readonly string[], session: RenderSession): { out: AbsolutePath; packs: string[] } | string {
+function refusal(args: readonly string[], session: Session): { out: AbsolutePath; packs: string[] } | string {
   const { ports, cwd } = session;
   const parsed = parseRenderArgs(args);
   if (!parsed) return `${RENDER_USAGE}\n`;
@@ -49,7 +56,7 @@ function refusal(args: readonly string[], session: RenderSession): { out: Absolu
   return { out, packs: parsed.packs };
 }
 
-export async function renderCommand(args: readonly string[], session: RenderSession): Promise<ExitCode> {
+export async function renderCommand(args: readonly string[], session: Session): Promise<ExitCode> {
   const { ports, io } = session;
   const checked = refusal(args, session);
   if (typeof checked === 'string') {

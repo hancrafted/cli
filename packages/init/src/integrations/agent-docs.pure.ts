@@ -1,9 +1,61 @@
-import type { Action, Ctx, Integration } from '../plan/plan.types.ts';
-import { agentsBlock, CLAUDE_MD, codingStandardsBlock, TRACKER_LABELS } from './agent-docs-template.pure.ts';
+import type { CatalogAdr } from '@hancrafted/adr/contract';
+import type { Action, Integration, Label, PlanInput } from '../plan/plan.types.ts';
+import { has } from '../plan/selection.pure.ts';
 
-function standardsActions(ctx: Ctx): Action[] {
-  if (!ctx.selected.includes('archgate')) return [];
-  const body = codingStandardsBlock(ctx.bundle.packs.adrs);
+const CLAUDE_MD = '@AGENTS.md\n';
+
+const TRACKER_LABELS: Label[] = [
+  { name: 'needs-triage', color: 'fbca04', description: 'Maintainer needs to evaluate this issue' },
+  { name: 'needs-info', color: 'd876e3', description: 'Waiting on reporter for more information' },
+  { name: 'ready-for-agent', color: '0e8a16', description: 'Fully specified, ready for an AFK agent' },
+  { name: 'ready-for-human', color: '1d76db', description: 'Requires human implementation' },
+  { name: 'wontfix', color: 'ffffff', description: 'Will not be actioned' },
+  { name: 'wayfinder:map', color: '5319e7', description: 'Wayfinder: the shared map issue' },
+  { name: 'wayfinder:research', color: '0e8a16', description: 'Wayfinder ticket: research (AFK)' },
+  { name: 'wayfinder:prototype', color: '1d76db', description: 'Wayfinder ticket: prototype (HITL)' },
+  { name: 'wayfinder:grilling', color: 'fbca04', description: 'Wayfinder ticket: grilling or decision (HITL)' },
+  { name: 'wayfinder:task', color: 'd93f0b', description: 'Wayfinder ticket: task (HITL or AFK)' },
+];
+
+function agentsBlock(standards: boolean): string {
+  const rules = [
+    '- Commit with `/commit`. Build features and fix bugs with `/tdd`, test first.',
+    '- Run `npm run verify` before you finish: it runs the checks CI runs.',
+    '- Worktrees, branch names and handoffs (any work with more than one agent): the `/drive` skill. Its project state is `docs/drive/`.',
+    ...(standards
+      ? [
+          '- Coding standards: `CODING_STANDARDS.md` lists the harness ADRs in `.archgate/adrs/`. They are binding, and `archgate check` enforces their rules.',
+        ]
+      : []),
+    '- Grilling rounds (`/grilling`, `/grill-with-docs`, `/wayfinder`): read `docs/agents/grilling-format.md` first; it overrides the round format of the skill. In a voice session, read `docs/agents/grilling-voice.md`.',
+  ];
+  return `## Harness rules
+
+${rules.join('\n')}
+
+## Decision records and glossary
+
+When \`/domain-modeling\` or another engineering skill says "ADR" or \`docs/adr/\`, it means a decision record. Write it to \`docs/decision-records/\` with the frontmatter \`type: decision-record\` and \`title\`. Keep \`type: glossary\` in the frontmatter of \`GLOSSARY.md\`. Engineering skills never write into \`.archgate/adrs/\`. See \`docs/agents/domain.md\`.
+
+## Agent skills
+
+- **Issue tracker**: GitHub Issues through the \`gh\` CLI. See \`docs/agents/issue-tracker.md\`.
+- **Triage labels**: the default vocabulary (\`needs-triage\`, \`needs-info\`, \`ready-for-agent\`, \`ready-for-human\`, \`wontfix\`). See \`docs/agents/triage-labels.md\`.
+- **Domain docs**: single-context, one \`GLOSSARY.md\` and \`docs/decision-records/\` at the repo root. See \`docs/agents/domain.md\`.`;
+}
+
+function codingStandardsBlock(adrs: readonly CatalogAdr[]): string {
+  const links = adrs.map((adr) => `- [${adr.id}: ${adr.title}](.archgate/adrs/${adr.doc})`);
+  return `# Coding standards
+
+The harness ADRs in \`.archgate/adrs/\` are the coding standards of this project. Each one is binding. \`archgate check\` enforces the ADRs that have rules; review checks the rest. Read the ADR that governs the code you change.
+
+${links.join('\n')}`;
+}
+
+function standardsActions(input: PlanInput): Action[] {
+  if (!has(input, 'archgate')) return [];
+  const body = codingStandardsBlock(input.bundle.packs.adrs);
   return [{ kind: 'managedBlock', path: 'CODING_STANDARDS.md', body, comment: 'html' }];
 }
 
@@ -11,9 +63,9 @@ export const agentDocs: Integration = {
   id: 'agent-docs',
   label: 'agent docs — docs/agents, AGENTS.md rules, CODING_STANDARDS.md, tracker labels',
 
-  plan(ctx) {
+  plan(input) {
     return [
-      ...Object.entries(ctx.bundle.agentDocs).map(([path, contents]): Action => ({
+      ...Object.entries(input.bundle.agentDocs).map(([path, contents]): Action => ({
         kind: 'writeFile',
         path,
         contents,
@@ -22,11 +74,11 @@ export const agentDocs: Integration = {
       {
         kind: 'managedBlock',
         path: 'AGENTS.md',
-        body: agentsBlock(ctx.selected.includes('archgate')),
+        body: agentsBlock(has(input, 'archgate')),
         comment: 'html',
       },
       { kind: 'writeFile', path: 'CLAUDE.md', contents: CLAUDE_MD, overwrite: false },
-      ...standardsActions(ctx),
+      ...standardsActions(input),
       { kind: 'ensureLabels', labels: TRACKER_LABELS },
     ];
   },

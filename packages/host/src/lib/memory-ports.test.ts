@@ -18,6 +18,20 @@ describe('success cases', () => {
       expect(ports.ran().map((request) => request.command)).toEqual(['a', 'b']);
     });
 
+    it('calls every registered interrupt handler once per interrupt() until it is unregistered', () => {
+      // ARRANGE
+      const ports = memoryPorts();
+      const seen: string[] = [];
+      const stop = ports.machine.onInterrupt(() => seen.push('first'));
+      ports.machine.onInterrupt(() => seen.push('second'));
+      // ACT
+      ports.interrupt();
+      stop();
+      ports.interrupt();
+      // ASSERT
+      expect(seen).toEqual(['first', 'second', 'second']);
+    });
+
     it('reports darwin as its platform unless the seed names another', () => {
       // ARRANGE
       const seeded = memoryPorts({ platform: 'win32' });

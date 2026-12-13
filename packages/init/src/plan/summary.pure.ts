@@ -1,51 +1,24 @@
 import type { Action } from './plan.types.ts';
 
-export function summarize(actions: readonly Action[]): string[] {
-  return actions.map(describe);
-}
+type Describe = { [K in Action['kind']]: (action: Extract<Action, { kind: K }>) => string };
 
-function describe(action: Action): string {
-  switch (action.kind) {
-    case 'writeFile':
-      return describeWrite(action);
-    case 'mergePackageJson':
-      return `merge  package.json scripts: ${Object.keys(action.patch.scripts ?? {}).join(', ')}`;
-    case 'appendLines':
-      return `append ${action.path} += ${action.lines.join(', ')}`;
-    case 'installDeps':
-      return `install ${action.dev.join(', ')}`;
-    case 'runCommand':
-      return `run    ${action.command} ${action.args.join(' ')}`;
-    default:
-      return describeOther(action);
-  }
-}
+const names = (items: readonly string[]): string => [...new Set(items)].join(', ');
 
-function describeWrite(action: Extract<Action, { kind: 'writeFile' }>): string {
-  return `${action.overwrite ? 'write ' : 'write?'} ${action.path}`;
-}
+const DESCRIBE: Describe = {
+  writeFile: (action) => `write  ${action.path}${action.overwrite ? '' : ' (unless it exists)'}`,
+  mergePackageJson: (action) => `merge  package.json scripts: ${names(Object.keys(action.patch.scripts ?? {}))}`,
+  mergeJson: (action) => `merge  ${action.path} keys: ${names(Object.keys(action.patch))}`,
+  appendLines: (action) => `append ${action.path} += ${names(action.lines)}`,
+  managedBlock: (action) => `block  ${action.path} (harness:begin..harness:end)`,
+  installDeps: (action) => `install ${action.dev.join(', ')}`,
+  runCommand: (action) => `run    ${action.command} ${action.args.join(' ')}`,
+  normalizeLineEndings: (action) => `eol    ${action.dir} (CRLF to LF)`,
+  symlink: (action) => `symlink ${action.path} -> ${action.target}`,
+  remove: (action) => `delete ${action.path}`,
+  ensureLabels: (action) => `labels ensure ${names(action.labels.map((label) => label.name))} (gh)`,
+  notice: (action) => `warning: ${action.message}`,
+};
 
-type Basic = 'writeFile' | 'mergePackageJson' | 'appendLines' | 'installDeps' | 'runCommand';
+export const describeAction = (action: Action): string => (DESCRIBE[action.kind] as (action: Action) => string)(action);
 
-function describeOther(action: Exclude<Action, { kind: Basic }>): string {
-  switch (action.kind) {
-    case 'mergeJson':
-      return `merge  ${action.path} keys: ${Object.keys(action.patch).join(', ')}`;
-    case 'managedBlock':
-      return `block  ${action.path} (harness:begin..harness:end)`;
-    case 'symlink':
-      return `symlink ${action.path} -> ${action.target}`;
-    case 'remove':
-      return `delete ${action.path}`;
-    default:
-      return describeMessage(action);
-  }
-}
-
-function describeMessage(
-  action: Extract<Action, { kind: 'notice' | 'ensureLabels' | 'normalizeLineEndings' }>,
-): string {
-  if (action.kind === 'normalizeLineEndings') return `eol    ${action.dir} (CRLF to LF)`;
-  if (action.kind === 'notice') return `notice ${action.message}`;
-  return `labels ensure ${action.labels.map((label) => label.name).join(', ')} (gh)`;
-}
+export const summarize = (actions: readonly Action[]): string[] => actions.map(describeAction);

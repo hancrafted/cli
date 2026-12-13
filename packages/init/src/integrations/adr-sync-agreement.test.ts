@@ -3,8 +3,8 @@ import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import type { Facts } from '../plan/facts.types.ts';
-import { runHarness } from './run-harness.impure.ts';
+import type { Facts } from '../detect/facts.types.ts';
+import { GREENFIELD, runHarness } from '../testing.ts';
 
 const CWD = '/project' as AbsolutePath;
 const ROOT = 'packages/adr/packs';
@@ -29,18 +29,11 @@ const ASSETS: Readonly<Record<string, string>> = {
   [`${ROOT}/adrs/HADR-002-plain.md`]: markdown('HADR-002', 'Plain', '[]'),
 };
 
-const FACTS: Facts = {
-  defaultBranch: 'main',
-  packageManager: 'npm',
-  host: 'none',
-  apiDependentTools: [],
-  commentString: '#',
-  existing: [],
-};
+const FACTS: Facts = { ...GREENFIELD, host: 'none' };
 
 async function initThenDrift(seed: MemorySeed = {}): Promise<string[]> {
   const ports = memoryPorts({ assets: ASSETS, directories: [CWD], ...seed });
-  const request = { cwd: CWD, facts: FACTS, yes: true, version: '9.9.9' };
+  const request = { cwd: CWD, facts: FACTS, version: '9.9.9' };
   await runHarness(ports, { integrations: ['archgate'], archgate: { packs: [] } }, request);
   const { desired } = planPacks(ports.assets, []);
   const { changes, conflicts } = planSync(desired, observe(ports.fs, CWD, desired));
@@ -83,7 +76,7 @@ describe('edge cases', () => {
       const path = `${CWD}/.claude/rules/hadr-001-content.md`;
       const mine = 'my notes\n';
       const ports = memoryPorts({ assets: ASSETS, directories: [CWD], files: { [path]: mine } });
-      const request = { cwd: CWD, facts: FACTS, yes: true, version: '9.9.9' };
+      const request = { cwd: CWD, facts: FACTS, version: '9.9.9' };
       // ACT
       const outcome = runHarness(ports, { integrations: ['archgate'], archgate: { packs: [] } }, request);
       // ASSERT

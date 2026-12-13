@@ -5,18 +5,8 @@ import { dirname, join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Facts } from '../plan/facts.types.ts';
 import type { Answers } from '../plan/plan.types.ts';
-import { runHarness } from './run-harness.impure.ts';
-
-const greenfield: Facts = {
-  defaultBranch: 'main',
-  packageManager: 'npm',
-  host: 'github',
-  apiDependentTools: [],
-  commentString: '#',
-  existing: [],
-};
+import { recordingPorts, runHarness } from '../testing.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
@@ -26,17 +16,9 @@ let cwd: AbsolutePath;
 
 let calls: ProcessRequest[];
 
-const ports = () => {
-  const real = nodePorts(assets);
-  const run = async (request: ProcessRequest) => {
-    calls.push(request);
-    return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
-  };
-  return { ...real, proc: { ...real.proc, run } };
-};
+const ports = () => recordingPorts(nodePorts(assets), calls);
 
-const run = (answers: Answers) =>
-  runHarness(ports(), answers, { cwd, facts: greenfield, yes: false, version: '0.2.0' });
+const run = (answers: Answers) => runHarness(ports(), answers, { cwd });
 
 beforeEach(async () => {
   cwd = mkdtempSync(join(tmpdir(), 'harness-mh-')) as AbsolutePath;

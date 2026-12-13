@@ -1,7 +1,7 @@
-import type { Ctx } from '../plan/plan.types.ts';
+import type { PlanInput } from '../plan/plan.types.ts';
+import { has } from '../plan/selection.pure.ts';
 import { verifyCommand } from '../plan/verify-command.pure.ts';
-import { exprString, indent, job, setupSteps, yamlString } from './github-ci-steps.pure.ts';
-import type { SetupOptions } from './github-ci-steps.types.ts';
+import { indent, job, setupSteps, yamlQuote } from './github-ci-steps.pure.ts';
 
 const DETECT_BUILD = [
   '- name: Detect the build script',
@@ -17,11 +17,11 @@ const DETECT_BUILD = [
 const GATE_FAILS =
   "needs.static.result != 'success' || needs.unit.result != 'success' || (needs.build.result != 'success' && needs.build.result != 'skipped')";
 
-type Facing = Pick<Ctx, 'facts' | 'selected'>;
+type Facing = Pick<PlanInput, 'answers' | 'facts'>;
 
 function header(ctx: Facing): string[] {
   const branch = ctx.facts.defaultBranch;
-  const mainRef = exprString(`refs/heads/${branch}`);
+  const mainRef = yamlQuote(`refs/heads/${branch}`);
   return [
     'name: CI',
     '',
@@ -30,7 +30,7 @@ function header(ctx: Facing): string[] {
     '# The gate job is the one check to require in branch protection.',
     'on:',
     '  push:',
-    `    branches: [${yamlString(branch)}]`,
+    `    branches: [${yamlQuote(branch)}]`,
     '  pull_request:',
     '',
     'permissions:',
@@ -47,20 +47,21 @@ function header(ctx: Facing): string[] {
 
 interface CheckJob {
   id: string;
-  setup: SetupOptions;
+  archgate: boolean;
   steps: string[];
   head?: string[];
+  outputs?: string[];
 }
 
-function checkJob({ id, setup, steps, head = [] }: CheckJob): string[] {
+function checkJob({ id, archgate, steps, head = [], outputs = [] }: CheckJob): string[] {
   return job(id, [
     `name: ${id}`,
     ...head,
     'runs-on: ubuntu-latest',
     'timeout-minutes: 15',
-    ...(id === 'static' ? ['outputs:', '  build: ${{ steps.scripts.outputs.build }}'] : []),
+    ...outputs,
     'steps:',
-    ...indent([...setupSteps(setup), ...steps], 2),
+    ...indent([...setupSteps(archgate), ...steps], 2),
   ]);
 }
 
@@ -82,25 +83,26 @@ function gateJob(): string[] {
 }
 
 export function ciWorkflow(ctx: Facing): string {
-  const archgate = ctx.selected.includes('archgate');
+  const archgate = has(ctx, 'archgate');
   const lines = [
     ...header(ctx),
     ...checkJob({
       id: 'static',
-      setup: { fullHistory: true, archgate },
+      archgate,
       steps: [...DETECT_BUILD, '- name: Static checks', `  run: ${verifyCommand('static')}`],
+      outputs: ['outputs:', '  build: ${{ steps.scripts.outputs.build }}'],
     }),
     '',
     ...checkJob({
       id: 'unit',
-      setup: { fullHistory: true, archgate },
+      archgate,
       steps: ['- name: Fast test suite', `  run: ${verifyCommand('unit')}`],
     }),
     '',
     '  # Skipped when the project has no build script (decided by the static job).',
     ...checkJob({
       id: 'build',
-      setup: { fullHistory: true, archgate },
+      archgate,
       steps: ['- name: Build and build tests', `  run: ${verifyCommand('build')}`],
       head: ['needs: static', "if: needs.static.outputs.build == 'true'"],
     }),

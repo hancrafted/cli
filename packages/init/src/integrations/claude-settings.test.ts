@@ -4,18 +4,9 @@ import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Facts } from '../plan/facts.types.ts';
+import type { Facts } from '../detect/facts.types.ts';
 import type { Answers } from '../plan/plan.types.ts';
-import { runHarness } from './run-harness.impure.ts';
-
-const greenfield: Facts = {
-  defaultBranch: 'main',
-  packageManager: 'npm',
-  host: 'github',
-  apiDependentTools: [],
-  commentString: '#',
-  existing: [],
-};
+import { recordingPorts, runHarness } from '../testing.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
@@ -23,21 +14,12 @@ let cwd: AbsolutePath;
 
 let calls: ProcessRequest[];
 
-const ports = () => {
-  const real = nodePorts(assets);
-  const run = async (request: ProcessRequest) => {
-    calls.push(request);
-    return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
-  };
-  return { ...real, proc: { ...real.proc, run } };
-};
+const ports = () => recordingPorts(nodePorts(assets), calls);
 
-const run = (answers: Answers, options: { yes?: boolean; facts?: Facts } = {}) =>
+const run = (answers: Answers, options: { facts?: Facts } = {}) =>
   runHarness(ports(), answers, {
     cwd,
-    facts: options.facts ?? greenfield,
-    yes: options.yes ?? false,
-    version: '0.2.0',
+    facts: options.facts,
   });
 
 const ANSWERS: Answers = { integrations: ['archgate', 'claude-settings'] };
@@ -81,6 +63,20 @@ describe('success cases', () => {
       expect(result.autoMemoryEnabled).toBe(false);
       expect(result.enabledPlugins).toEqual({ 'archgate@archgate': true });
       expect(result.extraKnownMarketplaces.archgate.source.url).toBe('https://plugins.archgate.dev/archgate.git');
+    });
+
+    it('sets no archgate agent, plugin, marketplace or skill allowance when archgate is not selected', async () => {
+      // ARRANGE
+      const answers: Answers = { integrations: ['claude-settings'] };
+      // ACT
+      await run(answers);
+      // ASSERT
+      const result = settings();
+      expect(result.agent).toBeUndefined();
+      expect(result.enabledPlugins).toBeUndefined();
+      expect(result.extraKnownMarketplaces).toBeUndefined();
+      expect(result.permissions.allow.filter((entry) => entry.includes('archgate'))).toEqual([]);
+      expect(result.autoMemoryEnabled).toBe(false);
     });
 
     it('allows the unattended commands and denies reading .env files', async () => {

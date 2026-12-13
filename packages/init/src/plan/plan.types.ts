@@ -1,6 +1,5 @@
 import type { PackPlan, SyncPlan } from '@hancrafted/adr/contract';
-import type { AbsolutePath } from '@hancrafted/kernel';
-import type { Facts } from './facts.types.ts';
+import type { Facts } from '../detect/facts.types.ts';
 
 export type IntegrationId =
   | 'archgate'
@@ -67,22 +66,15 @@ export interface Bundle {
   readonly skillsLock: string;
 }
 
-export interface Target {
-  cwd: AbsolutePath;
-  facts: Facts;
-  yes: boolean;
-  version: string;
-  bundle: Bundle;
-}
-
-export interface Ctx extends Target {
-  selected: IntegrationId[];
-  answers: Answers;
-  packs: string[];
+export interface PlanInput {
+  readonly answers: Answers;
+  readonly facts: Facts;
+  readonly bundle: Bundle;
+  readonly version: string;
 }
 
 export interface Integration {
   id: IntegrationId;
   label: string;
-  plan(ctx: Ctx): Action[];
+  plan(input: PlanInput): Action[];
 }
