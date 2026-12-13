@@ -2,7 +2,7 @@ import type { AbsolutePath, ExitCode, Io, Ports, SlotPool } from '@hancrafted/ke
 import { readCheckoutFacts } from '../facts/checkout-facts.impure.ts';
 import { readConfig } from '../facts/config.impure.ts';
 import { gitCommonDir, readChanges } from '../facts/git-facts.impure.ts';
-import { planFor } from '../plan/plans.pure.ts';
+import { planFor, stepNames } from '../plan/plans.pure.ts';
 import { findViolations, violationLines } from '../plan/preflight.pure.ts';
 import { runPlan } from '../schedule/run-plan.impure.ts';
 import { coveringStamp, readBasis, recordPass } from '../stamp/stamp.impure.ts';
@@ -40,8 +40,9 @@ function print(lines: readonly string[], io: Io): void {
   for (const line of lines) io.out(`${line}\n`);
 }
 
-async function passedBefore(pushStdin: string, { ports, cwd, io }: Session): Promise<boolean> {
-  const stamp = await coveringStamp(ports, cwd, pushedCommitsOf(pushStdin));
+async function passedBefore(chosen: Chosen, { ports, cwd, io }: Session): Promise<boolean> {
+  const push = { commits: pushedCommitsOf(chosen.pushStdin), steps: stepNames(chosen.plan) };
+  const stamp = await coveringStamp(ports, cwd, push);
   if (stamp === undefined) return false;
   io.out(`✔ verify:push: skipped, ${stamp.commit.slice(0, 12)} already passed with this config and lockfile\n`);
   return true;
@@ -54,7 +55,8 @@ async function runAndStamp(request: PlanRequest, chosen: Chosen, session: Sessio
   const context = { pool: ports.slots, ports, root: cwd, owner, testBudgetMilliseconds };
   const basis = request.name === 'push' ? await readBasis(ports, cwd) : undefined;
   const passed = await runPlan(chosen.plan, context, io);
-  if (passed && request.name === 'push') io.out(`${await recordPass(ports, cwd, basis)}\n`);
+  if (passed && request.name === 'push')
+    io.out(`${await recordPass(ports, cwd, { before: basis, steps: stepNames(chosen.plan) })}\n`);
   return passed;
 }
 
@@ -70,7 +72,7 @@ async function execute(request: PlanRequest, session: Session): Promise<ExitCode
     print(describePlan(chosen.plan, chosen.notes), session.io);
     return 0;
   }
-  if (request.fromHook && (await passedBefore(chosen.pushStdin, session))) return 0;
+  if (request.fromHook && (await passedBefore(chosen, session))) return 0;
   return runChosen(request, chosen, session);
 }
 

@@ -1,6 +1,7 @@
 export interface PassStamp {
   commit: string;
   inputs: string;
+  steps: string[];
 }
 
 export interface InputHash {
@@ -31,16 +32,27 @@ export function encodeStamp(stamp: PassStamp): string {
 
 const isNonEmptyString = (value: unknown): value is string => typeof value === 'string' && value !== '';
 
+const isStepList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((step) => isNonEmptyString(step));
+
 export function parseStamp(text: string): PassStamp | undefined {
   try {
-    const { commit, inputs } = JSON.parse(text) as Partial<Record<keyof PassStamp, unknown>>;
-    return isNonEmptyString(commit) && isNonEmptyString(inputs) ? { commit, inputs } : undefined;
+    const { commit, inputs, steps } = JSON.parse(text) as Partial<Record<keyof PassStamp, unknown>>;
+    const valid = isNonEmptyString(commit) && isNonEmptyString(inputs) && isStepList(steps);
+    return valid ? { commit, inputs, steps } : undefined;
   } catch {
     return undefined;
   }
 }
 
-export function stampCovers(stamp: PassStamp | undefined, pushed: readonly string[], inputs: string): boolean {
-  if (stamp === undefined || stamp.inputs === '' || stamp.inputs !== inputs) return false;
-  return pushed.length > 0 && pushed.every((commit) => commit === stamp.commit);
+export interface PushToCover {
+  commits: readonly string[];
+  inputs: string;
+  steps: readonly string[];
+}
+
+export function stampCovers(stamp: PassStamp | undefined, push: PushToCover): boolean {
+  if (stamp === undefined || stamp.inputs === '' || stamp.inputs !== push.inputs) return false;
+  if (!push.steps.every((step) => stamp.steps.includes(step))) return false;
+  return push.commits.length > 0 && push.commits.every((commit) => commit === stamp.commit);
 }

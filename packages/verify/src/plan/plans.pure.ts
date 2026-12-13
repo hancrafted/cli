@@ -196,3 +196,7 @@ export function planFor(name: PlanName, config: VerifyConfig, changes: Changes =
     .filter((phase) => phase.length > 0);
   return { plan: { ...plan, phases }, notes: [...notes, 'docs-only change: running the docs lane only'] };
 }
+
+export function stepNames(plan: Plan): string[] {
+  return [...new Set(plan.phases.flat().map((step) => step.name))].sort();
+}

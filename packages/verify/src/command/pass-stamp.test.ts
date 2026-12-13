@@ -41,17 +41,32 @@ const files = {
 
 const ok = (stdout = ''): ProcessResult => ({ code: 0, stdout, stderr: '', milliseconds: 0 });
 
+type GitAnswer = (repository: Repository, args: readonly string[]) => string;
+
+const GIT_ANSWERS: readonly (readonly [string, GitAnswer])[] = [
+  ['rev-parse --path-format=absolute --git-path hancrafted/push-stamp.json', () => `${STAMP}\n`],
+  ['rev-parse HEAD', (repository) => `${repository.head}\n`],
+  ['rev-parse --verify --quiet origin/main^{commit}', () => `${FIRST}\n`],
+  ['merge-base ', () => `${FIRST}\n`],
+  ['diff --name-only ', () => ''],
+  [
+    'status --porcelain --untracked-files=all --ignore-submodules=none',
+    (repository) => (repository.dirty ? ' M src/a.ts\n' : ''),
+  ],
+  [
+    'hash-object ',
+    (repository, args) =>
+      args
+        .slice(args.indexOf('--') + 1)
+        .map((name) => `${repository.hashes[name] ?? 'unknown'}\n`)
+        .join(''),
+  ],
+];
+
 function git(repository: Repository, args: readonly string[]): ProcessResult {
   const line = args.join(' ');
-  if (line === 'rev-parse --path-format=absolute --git-path hancrafted/push-stamp.json') return ok(`${STAMP}\n`);
-  if (line === 'rev-parse HEAD') return ok(`${repository.head}\n`);
-  if (line === 'status --porcelain --untracked-files=all --ignore-submodules=none')
-    return ok(repository.dirty ? ' M src/a.ts\n' : '');
-  if (args[0] === 'hash-object') {
-    const names = args.slice(args.indexOf('--') + 1);
-    return ok(names.map((name) => `${repository.hashes[name] ?? 'unknown'}\n`).join(''));
-  }
-  return { code: 1, stdout: '', stderr: '', milliseconds: 0 };
+  const answer = GIT_ANSWERS.find(([key]) => line === key || (key.endsWith(' ') && line.startsWith(key)));
+  return answer === undefined ? { code: 1, stdout: '', stderr: '', milliseconds: 0 } : ok(answer[1](repository, args));
 }
 
 function setup(overrides: Partial<Repository> = {}, seed: MemorySeed = {}) {
@@ -84,7 +99,9 @@ function setup(overrides: Partial<Repository> = {}, seed: MemorySeed = {}) {
   const steps = () => ports.ran().filter((request) => request.command !== 'git').length;
   const stamp = () => {
     const read = ports.fs.read(STAMP as AbsolutePath);
-    return read.kind === 'text' ? (JSON.parse(read.text) as { commit: string; inputs: string }) : undefined;
+    return read.kind === 'text'
+      ? (JSON.parse(read.text) as { commit: string; inputs: string; steps: string[] })
+      : undefined;
   };
   return { repository, run, steps, stamp, out, err, reads };
 }
@@ -103,6 +120,7 @@ describe('success cases', () => {
       expect(stamp()).toEqual({
         commit: FIRST,
         inputs: 'c1 harness.config.json\np1 package.json\nl1 package-lock.json',
+        steps: ['archgate', 'boundaries', 'docs', 'format', 'knip', 'lint', 'mutation', 'slow', 'test', 'typecheck'],
       });
     });
 
@@ -201,6 +219,19 @@ describe('failure cases', () => {
       expect(out.join('')).toContain('○ no pass stamp written: the working tree has uncommitted changes');
     });
 
+    it('runs the plan in the hook for a push to the base branch, which needs the build a manual run skipped', async () => {
+      // ARRANGE
+      const config = { '/project/harness.config.json': '{"buildScript":"build"}' };
+      const { run, steps, out } = setup({}, { files: { ...files, ...config } });
+      await run(['push']);
+      const before = steps();
+      // ACT
+      await run(['push', '--from-hook'], hookInput(FIRST));
+      // ASSERT
+      expect(out.join('')).toContain('push to main: building');
+      expect(steps()).toBeGreaterThan(before);
+    });
+
     it.each([
       ['the commit', (repository: Repository) => void (repository.head = SECOND)],
       ['the config', (repository: Repository) => void (repository.hashes['harness.config.json'] = 'c2')],
@@ -218,6 +249,19 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('verify push', () => {
+    it('lets the hook through for a push to another branch, which needs no step the manual run skipped', async () => {
+      // ARRANGE
+      const config = { '/project/harness.config.json': '{"buildScript":"build"}' };
+      const { run, steps } = setup({}, { files: { ...files, ...config } });
+      await run(['push']);
+      const before = steps();
+      // ACT
+      const code = await run(['push', '--from-hook'], `refs/heads/topic ${FIRST} refs/heads/topic ${NOBODY}\n`);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(steps()).toBe(before);
+    });
+
     it('reads no stdin for a manual run, which has none to give', async () => {
       // ARRANGE
       const { run, reads } = setup();
