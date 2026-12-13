@@ -3,21 +3,12 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, w
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts } from '@hancrafted/host';
-import type {
-  AbsolutePath,
-  Lease,
-  LeaseId,
-  LeaseOwner,
-  Ports,
-  SlotPool,
-  SlotPriority,
-  SlotRequest,
-} from '@hancrafted/kernel';
+import type { AbsolutePath, Lease, LeaseId, Ports, SlotPool } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
+import { cpu, owner } from '../fixtures/records.pure.ts';
 import { leaseStore } from '../store/lease-store.impure.ts';
 import { slotPool } from './slot-pool.impure.ts';
 
-const owner: LeaseOwner = { repo: '/repo' as AbsolutePath, worktree: '/repo' as AbsolutePath, label: 'disk' };
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
@@ -154,8 +145,6 @@ function deadPid(): number {
   return spawnSync(process.execPath, ['-e', '']).pid;
 }
 
-const cpu = (minimum: number, maximum: number, priority?: SlotPriority): SlotRequest =>
-  priority === undefined ? { kind: 'cpu', minimum, maximum } : { kind: 'cpu', minimum, maximum, priority };
 const pause = (milliseconds: number) => new Promise<void>((done) => setTimeout(done, milliseconds));
 
 describe('success cases', () => {

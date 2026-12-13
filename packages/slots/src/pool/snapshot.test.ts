@@ -1,28 +1,13 @@
-import type { EpochMilliseconds, LeaseId, LeaseOwner } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+import { at, cpu, leaseRecord, owner, ticketRecord } from '../fixtures/records.pure.ts';
 import type { LeaseRecord, TicketRecord } from '../store/records.types.ts';
 import { snapshotOf } from './snapshot.pure.ts';
 
-const owner: LeaseOwner = { repo: '/repo' as never, worktree: '/repo' as never, label: 'x' };
-const at = (milliseconds: number) => milliseconds as EpochMilliseconds;
+const lease = (id: string, grantedAt: number, holding: LeaseRecord['holding']): LeaseRecord =>
+  leaseRecord({ id, holding, grantedAt: at(grantedAt) });
 
-const lease = (id: string, grantedAt: number, holding: LeaseRecord['holding']): LeaseRecord => ({
-  id: id as LeaseId,
-  pid: 1,
-  owner,
-  holding,
-  grantedAt: at(grantedAt),
-  heartbeatAt: at(0),
-});
-
-const ticket = (id: string, createdAt: number): TicketRecord => ({
-  id: id as LeaseId,
-  pid: 1,
-  owner: { ...owner, label: id },
-  request: { kind: 'cpu', minimum: 1, maximum: 2 },
-  createdAt: at(createdAt),
-  heartbeatAt: at(0),
-});
+const ticket = (id: string, createdAt: number): TicketRecord =>
+  ticketRecord({ id, owner: { ...owner, label: id }, request: cpu(1, 2), createdAt: at(createdAt) });
 
 describe('success cases', () => {
   describe('snapshotOf', () => {

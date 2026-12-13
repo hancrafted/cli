@@ -1,8 +1,7 @@
-import type { EpochMilliseconds } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+import { at } from '../fixtures/records.pure.ts';
 import { reclaimable } from './reclaim.pure.ts';
 
-const at = (milliseconds: number) => milliseconds as EpochMilliseconds;
 const NOW = at(100_000);
 describe('success cases', () => {
   describe('reclaimable', () => {

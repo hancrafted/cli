@@ -1,33 +1,32 @@
-import type { EpochMilliseconds, LeaseId, LeaseOwner } from '@hancrafted/kernel';
+import type { AbsolutePath, LeaseOwner } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+import { at, leaseRecord, ticketRecord } from '../fixtures/records.pure.ts';
 import type { LeaseRecord, TicketRecord } from './records.types.ts';
 import { decodeLease, decodeTicket, encode } from './record-codec.pure.ts';
 
 const owner: LeaseOwner = {
-  repo: '/repo' as never,
-  worktree: '/repo/wt' as never,
+  repo: '/repo' as AbsolutePath,
+  worktree: '/repo/wt' as AbsolutePath,
   label: 'verify:test',
   session: 's1',
 };
-const at = (milliseconds: number) => milliseconds as EpochMilliseconds;
 
-const lease: LeaseRecord = {
-  id: '12-34-1-1' as LeaseId,
+const lease: LeaseRecord = leaseRecord({
+  id: '12-34-1-1',
   pid: 12,
   owner,
   holding: { kind: 'cpu', cpu: 4 },
   grantedAt: at(10),
   heartbeatAt: at(20),
-};
+});
 
-const ticket: TicketRecord = {
-  id: '12-34-1-2' as LeaseId,
+const ticket: TicketRecord = ticketRecord({
+  id: '12-34-1-2',
   pid: 12,
-  owner: { repo: '/repo' as never, worktree: '/repo' as never, label: 'eval' },
   request: { kind: 'exclusive', resource: 'port:4318' },
   createdAt: at(5),
   heartbeatAt: at(6),
-};
+});
 
 describe('success cases', () => {
   describe('decodeLease', () => {

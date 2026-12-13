@@ -1,9 +1,8 @@
-import type { EpochMilliseconds } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+import { at } from '../fixtures/records.pure.ts';
 import { decodeMutexOwner, mutexBroken } from './lock-state.pure.ts';
 import type { MutexOwner } from './mutex.types.ts';
 
-const at = (milliseconds: number) => milliseconds as EpochMilliseconds;
 const NOW = at(100_000);
 const owner = (acquiredAgo: number): MutexOwner => ({
   pid: 5,

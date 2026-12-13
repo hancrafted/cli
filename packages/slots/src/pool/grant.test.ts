@@ -1,11 +1,10 @@
-import type { EpochMilliseconds, LeaseId, LeaseOwner, SlotPriority, SlotRequest } from '@hancrafted/kernel';
+import type { SlotRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+import { at, cpu, leaseRecord, port, ticketRecord } from '../fixtures/records.pure.ts';
 import { decide, heldAs } from './grant.pure.ts';
 import type { Holding, LeaseRecord, TicketRecord } from '../store/records.types.ts';
 import type { Conditions, Standing } from './pool.types.ts';
 
-const owner: LeaseOwner = { repo: '/repo' as never, worktree: '/repo' as never, label: 'test' };
-const at = (milliseconds: number) => milliseconds as EpochMilliseconds;
 const conditions = (overrides: Partial<Conditions> = {}): Conditions => ({
   capacity: 8,
   cores: 8,
@@ -13,17 +12,10 @@ const conditions = (overrides: Partial<Conditions> = {}): Conditions => ({
   ...overrides,
 });
 
-const cpu = (minimum: number, maximum: number, priority?: SlotPriority): SlotRequest =>
-  priority === undefined ? { kind: 'cpu', minimum, maximum } : { kind: 'cpu', minimum, maximum, priority };
-const port = (number: number): SlotRequest => ({ kind: 'exclusive', resource: `port:${number}` });
+const ticket = (id: string, request: SlotRequest, createdAt = 0): TicketRecord =>
+  ticketRecord({ id, request, createdAt: at(createdAt) });
 
-function ticket(id: string, request: SlotRequest, createdAt = 0): TicketRecord {
-  return { id: id as LeaseId, pid: 1, owner, request, createdAt: at(createdAt), heartbeatAt: at(0) };
-}
-
-function lease(id: string, holding: Holding): LeaseRecord {
-  return { id: id as LeaseId, pid: 2, owner, holding, grantedAt: at(0), heartbeatAt: at(0) };
-}
+const lease = (id: string, holding: Holding): LeaseRecord => leaseRecord({ id, pid: 2, holding });
 
 const holding = (cpus: number): LeaseRecord => lease(`held-${cpus}`, { kind: 'cpu', cpu: cpus });
 
