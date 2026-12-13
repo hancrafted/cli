@@ -83,3 +83,5 @@ budget ignores CI	budgetBreachFails drops the CI check	npx vitest run packages/v
 35 prepare installs the hooks	U2f: the pre-push hook drops --from-hook	npx vitest run --project cli src/repo-hooks.test.ts	0	1	RED
 36 preflight catches hooks git does not run	U2f: checkout facts never report hooks-not-installed	npx vitest run --project verify src/facts/checkout-facts.test.ts	0	1	RED
 36 preflight catches hooks git does not run	U2f: preflight drops the hooks-not-installed violation	npx vitest run --project verify src/plan/preflight.test.ts	0	1	RED
+28 pass stamp sees every untracked file	U2f: the stamp clean check obeys status.showUntrackedFiles	npx vitest run --project verify	0	1	RED
+30 slow tests stretch their own timeouts	U2f: pool-capacity passes a fixed 60 s timeout again	npx vitest run --project tooling	0	1	RED
