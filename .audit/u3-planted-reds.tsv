@@ -137,3 +137,4 @@ HDEP-002 reads the workspace manifests	U3e: HDEP-002 a caret on a workspace depe
 HDEP-002 reads the workspace manifests	U3e: HDEP-002 a caret on a devDependency of a workspace manifest	npx archgate check --base refs/hancrafted/no-base	0	1	RED
 HDEP-002 reads the workspace manifests	U3e: HDEP-002 allows * for every dependency name	npx vitest run --project archgate	0	1	RED
 HDEP-002 reads the workspace manifests	U3e: HDEP-002 reads the root manifest only	npx vitest run --project archgate	0	1	RED
+ARCH-004 and HDEP-002 files: reach the manifests	U3e: a manifest-only change triggers ARCH-004 over a committed import.meta use	clone with origin/main at the plant, then: node -e "const fs=require('fs');const f='package.json';const p=JSON.parse(fs.readFileSync(f));p.description='edited';fs.writeFileSync(f,JSON.stringify(p,null,2)+'\n')"; node_modules/.bin/archgate check	0	1	RED
