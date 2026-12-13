@@ -7,10 +7,18 @@
     "packages/verify/src/**/*.ts",
     "packages/markdown/src/**/*.ts",
     "packages/adr/src/**/*.ts",
+    "packages/init/src/**/*.ts",
     "packages/cli/src/**/*.ts",
     "scripts/**/*.ts"
   ],
   "jsdocGlobs": [],
+  "adrExemptions": {
+    "HMOD-004": [
+      "packages/init/src/integrations/vitest-template.pure.ts",
+      "packages/init/src/integrations/github-ci-steps.pure.ts",
+      "packages/init/src/integrations/github-ci-workflow.pure.ts"
+    ]
+  },
   "slots": "off",
   "adrPacks": ["hmod"],
   "testBudgetMilliseconds": 10000,
@@ -34,11 +42,11 @@
     },
     "verify": {
       "globs": ["packages/verify/src/**"],
-      "allow": ["kernel"]
+      "allow": ["kernel", "verify:contract"]
     },
     "verify:test": {
       "globs": ["packages/verify/src/**/*.test.ts"],
-      "allow": ["kernel", "host", "verify"]
+      "allow": ["kernel", "host", "verify", "verify:contract"]
     },
     "markdown:contract": {
       "globs": ["packages/markdown/src/packages/response-contract/**"],
@@ -58,11 +66,38 @@
     },
     "adr": {
       "globs": ["packages/adr/src/**"],
-      "allow": ["kernel"]
+      "allow": ["kernel", "adr:contract"]
+    },
+    "init:test": {
+      "globs": ["packages/init/src/**/*.test.ts"],
+      "allow": ["kernel", "host", "adr:contract", "verify:contract", "init"]
+    },
+    "init": {
+      "globs": ["packages/init/src/**"],
+      "allow": ["kernel", "adr:contract", "verify:contract"]
     },
     "adr:test": {
       "globs": ["packages/adr/src/**/*.test.ts"],
-      "allow": ["kernel", "host", "adr"]
+      "allow": ["kernel", "host", "adr", "adr:contract"]
+    },
+    "adr:contract": {
+      "globs": [
+        "packages/adr/src/contract.ts",
+        "packages/adr/src/catalog/catalog.types.ts",
+        "packages/adr/src/catalog/pack-ids.pure.ts",
+        "packages/adr/src/sync/sync.types.ts",
+        "packages/adr/src/sync/pack-plan.impure.ts",
+        "packages/adr/src/sync/retire.pure.ts"
+      ],
+      "allow": ["kernel", "adr"]
+    },
+    "verify:contract": {
+      "globs": [
+        "packages/verify/src/contract.ts",
+        "packages/verify/src/plan/plan.types.ts",
+        "packages/verify/src/plan/plan-names.pure.ts"
+      ],
+      "allow": ["kernel", "verify"]
     },
     "markdown": {
       "globs": ["packages/markdown/src/**"],
@@ -70,7 +105,7 @@
     },
     "cli": {
       "globs": ["packages/cli/src/**"],
-      "allow": ["kernel", "host", "markdown", "adr", "slots", "verify"]
+      "allow": ["kernel", "host", "markdown", "adr", "init", "slots", "verify"]
     },
     "tooling": {
       "globs": ["scripts/**", "vitest.config.ts", "vitest.slow.config.ts", "vitest.setup.ts"],

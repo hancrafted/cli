@@ -1,6 +1,6 @@
 ---
 name: harness-update
-description: Move an existing project onto the current typescript-ai-harness — a 0.1.x harness with ESLint and Prettier, an older 0.2.x harness, or a project the setup CLI refused as brownfield. Renders the greenfield harness, compares it with the project, merges it in, and ends with `npm run verify` green. Use when the user wants to update or upgrade the harness, adopt it in an existing repo, or the CLI stopped with "Found an existing harness or toolchain". Also use after editing `zoneGlobs` in `harness.config.json`, to regenerate the fallow config.
+description: Move an existing project onto the current hancrafted harness — a 0.1.x harness with ESLint and Prettier, an older 0.2.x harness, or a project the setup CLI refused as brownfield. Renders the greenfield harness, compares it with the project, merges it in, and ends with `npm run verify` green. Use when the user wants to update or upgrade the harness, adopt it in an existing repo, or the CLI stopped with "Found an existing harness or toolchain". Also use after editing `zoneGlobs` in `harness.config.json`, to regenerate the fallow config.
 metadata:
   version: 0.2.0
 ---
@@ -22,10 +22,10 @@ Work the steps in order. Run every command from the project root.
 2. Render into a new folder outside the project (`<render>`):
 
    ```bash
-   npx --yes @hancrafted/typescript-ai-harness@0.2.0 render <render> [--packs hmod]
+   hancrafted init render <render> [--packs hmod]
    ```
 
-   In the typescript-ai-harness repo itself, the version is not published yet: run `npx tsx bin/typescript-ai-harness.mjs render <render>` instead.
+   Use the `hancrafted` binary of version 0.2.0, the version this skill carries: the render reports it as `harnessVersion`, and a project that pins it in `harness.config.json` (`hancraftedVersion`) reads the same number. Run the binary from the project root, so the render reads the project's facts.
 
 3. Read `<render>/report.json`. It holds the greenfield files in `<render>/target/`, how the harness owns each one (`files[].owner`), the `scripts`, `devDependencies`, `commands`, `labels`, the project's `existing` harness parts, its `retiredAdrs`, and `notices` (for example why TypeScript 6 stays).
 
@@ -33,7 +33,7 @@ Work the steps in order. Run every command from the project root.
 
 ## 3. Remove the retired toolchain
 
-When the project has ESLint, Prettier, a 0.1.x harness or no `.archgate/harness-bundle.json`, work through [references/legacy.md](references/legacy.md) first.
+When the project has ESLint, Prettier, a 0.1.x harness or an npm-installed harness (it holds `.archgate/harness-bundle.json`), work through [references/legacy.md](references/legacy.md) first.
 
 **Done when:** `git grep -niE "eslint|prettier"` shows only hits you chose to keep, and each one has a reason.
 
@@ -63,8 +63,8 @@ Then:
 ## 5. Install and run
 
 1. `.npmrc` must hold the harness block (`save-prefix=~`) before this step.
-2. Install every entry of `devDependencies` in one call: `npm install --save-dev <entries>`. Then make every range in `package.json` `~` or exact (HDEP-002) and run `npm install` again. In the typescript-ai-harness repo itself, leave out `@hancrafted/typescript-ai-harness` and point the `typescript-ai-harness` calls in scripts, hooks and workflows at the repo's own `bin/typescript-ai-harness.mjs`.
-3. Run each `commands` entry in order. `(normalize CRLF to LF below <dir>)` means: rewrite CRLF line endings to LF in the text files below `<dir>`. drive's setup edits `.claude/settings.json` and `check:docs`; keep its changes.
+2. Install every entry of `devDependencies` in one call: `npm install --save-dev <entries>`. Then make every range in `package.json` `~` or exact (HDEP-002) and run `npm install` again. Uninstall `@hancrafted/typescript-ai-harness` and `@hancrafted/markdown-harness` when the project has them: the `hancrafted` binary replaces both.
+3. Run each `commands` entry in order. `(normalize CRLF to LF below <dir>)` means: rewrite CRLF line endings to LF in the text files below `<dir>`. drive's setup edits `.claude/settings.json` and `check:docs`; keep its changes. A `files` entry with owner `script` is written by such a command, so do not copy it from the render.
 4. Create the missing `labels` with `gh label create <name> --color <color> --description "<description>"`. Without `gh` access, give the commands to the user.
 
 **Done when:** every command exits 0 and `npm ls --depth=0` reports no problem.

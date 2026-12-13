@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "exclude": ["types", "nsTypes"],
-  "ignore": ["packages/init/**", "packages/eval/**", ".agents/**", ".claude/**", ".worktrees/**"],
+  "ignore": ["packages/eval/**", ".agents/**", ".claude/**", ".worktrees/**"],
   "ignoreDependencies": ["archgate", "fallow-type-aware"],
   "workspaces": {
     ".": {
@@ -24,6 +24,9 @@
       "project": ["src/**/*.ts"]
     },
     "packages/adr": {
+      "project": ["src/**/*.ts"]
+    },
+    "packages/init": {
       "project": ["src/**/*.ts"]
     },
     "packages/cli": {

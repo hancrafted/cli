@@ -71,10 +71,10 @@ export const nodeFs = {
       return undefined;
     }
   },
-  write(path, text) {
+  write(path, text, mode) {
     const staging = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
     try {
-      writeFileSync(staging, text);
+      writeFileSync(staging, text, mode === undefined ? undefined : { mode });
       renameSync(staging, path);
     } catch (error) {
       rmSync(staging, { force: true });

@@ -11,7 +11,7 @@ export interface Fs {
   realPath(path: AbsolutePath): AbsolutePath | undefined;
   link(target: string, path: AbsolutePath): void;
   modifiedAt(path: AbsolutePath): EpochMilliseconds | undefined;
-  write(path: AbsolutePath, text: string): void;
+  write(path: AbsolutePath, text: string, mode?: number): void;
   makeDirectory(path: AbsolutePath, exclusive: boolean): 'made' | 'exists';
   makeTemporaryDirectory(prefix: string): AbsolutePath;
   remove(path: AbsolutePath): void;

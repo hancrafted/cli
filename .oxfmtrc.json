@@ -10,7 +10,7 @@
   "ignorePatterns": [
     ".archgate/rules.d.ts",
     ".archgate/adrs/H*",
-    "packages/init/**",
+    "packages/init/assets/**",
     "packages/adr/packs/**",
     "**/*.generated.ts",
     "packages/eval/**",

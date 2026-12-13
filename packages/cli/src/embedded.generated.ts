@@ -56,6 +56,11 @@ import asset52 from '../../adr/packs/adrs/HTEST-002-test-shape.rules.ts' with { 
 import asset53 from '../../adr/packs/adrs/HTEST-003-test-lanes.md' with { type: 'file' };
 import asset54 from '../../adr/packs/packs.json' with { type: 'file' };
 import asset55 from '../../adr/packs/rules.d.ts' with { type: 'file' };
+import asset56 from '../../init/assets/agent-docs/domain.md' with { type: 'file' };
+import asset57 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
+import asset58 from '../../init/assets/agent-docs/issue-tracker.md' with { type: 'file' };
+import asset59 from '../../init/assets/agent-docs/triage-labels.md' with { type: 'file' };
+import asset60 from '../../init/assets/skills-lock.json' with { type: 'file' };
 
 export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/HADR-001-adr-content.md': asset0,
@@ -114,4 +119,9 @@ export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/HTEST-003-test-lanes.md': asset53,
   'packages/adr/packs/packs.json': asset54,
   'packages/adr/packs/rules.d.ts': asset55,
+  'packages/init/assets/agent-docs/domain.md': asset56,
+  'packages/init/assets/agent-docs/grilling-voice.md': asset57,
+  'packages/init/assets/agent-docs/issue-tracker.md': asset58,
+  'packages/init/assets/agent-docs/triage-labels.md': asset59,
+  'packages/init/assets/skills-lock.json': asset60,
 };

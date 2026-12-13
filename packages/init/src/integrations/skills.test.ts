@@ -1,0 +1,214 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Facts } from '../plan/facts.types.ts';
+import type { Answers } from '../plan/plan.types.ts';
+import { runHarness } from './run-harness.impure.ts';
+import { lockProblems, parseSkillsLock, type SkillsLock } from './skills-lock.pure.ts';
+import { COMMIT_MSG_HOOK, CURATED } from './skills-template.pure.ts';
+
+const greenfield: Facts = {
+  defaultBranch: 'main',
+  packageManager: 'npm',
+  host: 'github',
+  apiDependentTools: [],
+  commentString: '#',
+  existing: [],
+};
+
+const SKILLS: Answers = { integrations: ['husky', 'skills'], husky: { hooks: ['pre-commit', 'pre-push'] } };
+
+const assets = treeAssets(sourceTreeRoot());
+
+let cwd: AbsolutePath;
+
+let calls: string[];
+
+let onRun: (request: ProcessRequest) => void;
+
+beforeEach(() => {
+  cwd = mkdtempSync(join(tmpdir(), 'harness-skills-')) as AbsolutePath;
+  calls = [];
+  onRun = () => undefined;
+});
+
+afterEach(() => {
+  rmSync(cwd, { recursive: true, force: true });
+});
+
+const ports = () => {
+  const real = nodePorts(assets);
+  const run = async (request: ProcessRequest) => {
+    calls.push([request.command, ...request.args].join(' '));
+    onRun(request);
+    return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+  };
+  return { ...real, proc: { ...real.proc, run } };
+};
+
+const run = (answers: Answers, facts: Facts = greenfield) =>
+  runHarness(ports(), answers, { cwd, facts, yes: false, version: '0.2.0' });
+
+const read = (relative: string): string => readFileSync(join(cwd, relative), 'utf8');
+
+const shippedLock = (): SkillsLock =>
+  parseSkillsLock(readFileSync(join(sourceTreeRoot(), 'packages/init/assets/skills-lock.json'), 'utf8'));
+
+describe('success cases', () => {
+  describe('shipped skills lock', () => {
+    it('pins every curated skill to a commit and lists no in-progress skill', () => {
+      // ARRANGE
+      const lock = shippedLock();
+      // ACT
+      const problems = lockProblems(lock, CURATED);
+      // ASSERT
+      expect(problems).toEqual([]);
+      expect(Object.keys(lock.skills)).toEqual(expect.arrayContaining(['commit', 'to-review', 'cleanup', 'drive']));
+      expect(Object.keys(lock.skills)).toEqual(expect.arrayContaining(['learnings', 'markdown-harness', 'tdd']));
+    });
+
+    it('reports an unpinned, in-progress or uncurated entry', () => {
+      // ARRANGE
+      const entry = shippedLock().skills.commit;
+      const lock: SkillsLock = {
+        version: 2,
+        skills: {
+          commit: { ...entry, commit: '' },
+          loop: { ...entry, skillPath: 'skills/in-progress/loop/SKILL.md' },
+        },
+      };
+      // ACT
+      const problems = lockProblems(lock, CURATED);
+      // ASSERT
+      expect(problems).toContain('commit: no pinned commit');
+      expect(problems).toContain('loop: in-progress skill');
+      expect(problems).toContain('loop: not in the curated set');
+      expect(problems).toContain('drive: missing from the lock');
+    });
+  });
+
+  describe('skills Integration', () => {
+    it('writes the lock, ignores local folders and adds yaml', async () => {
+      // ARRANGE
+      // ACT
+      await run(SKILLS);
+      // ASSERT
+      expect(parseSkillsLock(read('skills-lock.json')).skills.drive?.commit).toMatch(/^[0-9a-f]{40}$/);
+      expect(read('.gitignore')).toContain('.worktrees/');
+      expect(read('.gitignore')).toContain('.scratch/');
+      expect(calls.find((call) => call.startsWith('npm install'))).toContain(' yaml');
+    });
+
+    it('writes the commit-msg hook the commit skill defines, executable', async () => {
+      // ARRANGE
+      // ACT
+      await run(SKILLS);
+      // ASSERT
+      expect(read('.husky/commit-msg')).toBe(COMMIT_MSG_HOOK);
+      expect(statSync(join(cwd, '.husky/commit-msg')).mode & 0o777).toBe(0o755);
+    });
+  });
+
+  describe('line endings of restored skills', () => {
+    it('converts CRLF files below the folder to LF, in order between the commands', async () => {
+      // ARRANGE
+      const skill = join(cwd, '.agents/skills/drive/SKILL.md');
+      let seenBySetup = '';
+      onRun = (request) => {
+        if (request.args.includes('experimental_install')) {
+          mkdirSync(join(cwd, '.agents/skills/drive'), { recursive: true });
+          writeFileSync(skill, '---\r\nname: drive\r\n---\r\nbody\r\n');
+        }
+        if (request.args.includes('setup')) seenBySetup = readFileSync(skill, 'utf8');
+      };
+      // ACT
+      await run(SKILLS);
+      // ASSERT
+      expect(seenBySetup).toBe('---\nname: drive\n---\nbody\n');
+      expect(readFileSync(skill, 'utf8')).toBe('---\nname: drive\n---\nbody\n');
+    });
+
+    it('asks git to check out LF everywhere', async () => {
+      // ARRANGE
+      // ACT
+      await run(SKILLS);
+      // ASSERT
+      expect(read('.gitattributes')).toContain('* text=auto eol=lf');
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('skills Integration', () => {
+    it('keeps the drive guard in a managed block of the pre-commit hook and sets no Claude settings', async () => {
+      // ARRANGE
+      // ACT
+      await run(SKILLS);
+      // ASSERT
+      expect(read('.husky/pre-commit')).toBe(
+        '# harness:begin drive\nnode .agents/skills/drive/scripts/drive.ts guard\n# harness:end drive\n\n# harness:begin checks\nnpx lint-staged\n# harness:end checks\n',
+      );
+      expect(() => read('.claude/settings.json')).toThrow();
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('skills Integration', () => {
+    it('installs from the lock, then sets drive up without prompts', async () => {
+      // ARRANGE
+      // ACT
+      await run(SKILLS);
+      // ASSERT
+      const restore = calls.findIndex((call) => call.includes('experimental_install'));
+      const drive = calls.indexOf(
+        'node .agents/skills/drive/scripts/drive.ts setup --approve-learnings --agent-type archgate:developer',
+      );
+      expect(calls.indexOf('npx husky')).toBeLessThan(restore);
+      expect(restore).toBeLessThan(drive);
+      expect(calls[restore]).toMatch(/skills@\d+\.\d+\.\d+ experimental_install/);
+    });
+
+    it('runs no script the commit skill ships, because the plan writes the hook itself', async () => {
+      // ARRANGE
+      // ACT
+      await run(SKILLS);
+      // ASSERT
+      expect(calls.filter((call) => call.includes('setup-husky'))).toEqual([]);
+    });
+
+    it('declares the drive files its setup writes, so a render can report them', async () => {
+      // ARRANGE
+      // ACT
+      const { actions } = await run(SKILLS);
+      // ASSERT
+      const setup = actions.find((action) => action.kind === 'runCommand' && action.args.includes('setup'));
+      expect(setup).toMatchObject({ writes: expect.arrayContaining(['docs/drive/binding.yml']) });
+    });
+
+    it.each([
+      ['#', ['git config core.commentChar ;']],
+      ['#!', ['git config core.commentChar ;']],
+      [';', []],
+      ['auto', []],
+    ])('sets core.commentChar only when git would strip a ### heading (%s)', async (commentString, expected) => {
+      // ARRANGE
+      const facts: Facts = { ...greenfield, commentString };
+      // ACT
+      await run(SKILLS, facts);
+      // ASSERT
+      expect(calls.filter((call) => call.startsWith('git config'))).toEqual(expected);
+    });
+
+    it('never enables the Matt Pocock plugin', async () => {
+      // ARRANGE
+      // ACT
+      await run(SKILLS);
+      // ASSERT
+      expect(calls.join('\n')).not.toContain('plugin');
+    });
+  });
+});

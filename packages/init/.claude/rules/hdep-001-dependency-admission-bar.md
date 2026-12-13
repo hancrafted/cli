@@ -1,1 +1,0 @@
-../../.archgate/adrs/HDEP-001-dependency-admission-bar.md

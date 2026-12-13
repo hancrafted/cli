@@ -26,7 +26,8 @@ The harness dropped ESLint and Prettier for oxlint and oxfmt, and replaced the 0
 | `.archgate/config.json` with empty `domains`                                        | `merged`: the render adds the `H*` domains and `baseBranch`.                                                           |
 | `.claude/settings.local.json` with three `Skill(archgate:*)` allows                 | Now in `.claude/settings.json`. Delete these three entries from the local file; delete the file when it is then empty. |
 | `.typescript-ai-harness.json`                                                       | Gone. Delete it.                                                                                                       |
-| `.husky/commit-msg` (header check in shell)                                         | Owned by the `commit` skill: its `setup-husky` command in `commands` rewrites it.                                      |
+| `.husky/commit-msg` (header check in shell)                                         | `tool`: the render writes the hook body of the `commit` skill.                                                         |
+| `.archgate/harness-bundle.json`                                                     | Gone. Delete it; `hancrafted adr sync` keeps the packs and their domains in step.                                      |
 | `.husky/pre-commit` (`npm run verify:commit`), `.husky/pre-push` (`npm run verify`) | `tool`: replaced by the rendered hooks.                                                                                |
 | Scripts `verify`, `verify:commit` (a `&&` chain)                                    | Calls of the `verify` subcommand. The render sets them.                                                                |
 | `harness.config.json` with build config (`ADR_CORE`, versions)                      | `seeded` project values: move the file aside, take the rendered seed, keep no build keys.                              |

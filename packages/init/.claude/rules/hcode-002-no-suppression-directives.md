@@ -1,1 +1,0 @@
-../../.archgate/adrs/HCODE-002-no-suppression-directives.md

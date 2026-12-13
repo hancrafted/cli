@@ -1,1 +1,0 @@
-../../.archgate/adrs/HADR-005-adr-symlink-claude-rules.md

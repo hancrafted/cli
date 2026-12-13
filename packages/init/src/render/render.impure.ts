@@ -1,0 +1,74 @@
+import { isAbsolute, join } from 'node:path';
+import type { AbsolutePath, ExitCode, Io, Ports, Proc } from '@hancrafted/kernel';
+import { detect } from '../detect/detect.impure.ts';
+import { runHarness } from '../integrations/run-harness.impure.ts';
+import { registry } from '../integrations/registry.pure.ts';
+import type { Answers } from '../plan/plan.types.ts';
+import { parseRenderArgs, RENDER_USAGE } from './args.pure.ts';
+import { type RenderReport, renderReport } from './report.pure.ts';
+
+export type RenderPorts = Pick<Ports, 'fs' | 'proc' | 'machine' | 'assets'>;
+
+export interface RenderSession {
+  ports: RenderPorts;
+  cwd: AbsolutePath;
+  io: Io;
+  version: string;
+}
+
+const recordOnly = (proc: Proc): Proc => ({
+  ...proc,
+  run: async () => ({ code: 0, stdout: '', stderr: '', milliseconds: 0 }),
+});
+
+function projectAdrs({ ports, cwd }: RenderSession): string[] {
+  const names = ports.fs.list(join(cwd, '.archgate', 'adrs') as AbsolutePath)?.map((entry) => entry.name);
+  return (names ?? []).sort();
+}
+
+function summary(report: RenderReport, out: string): string {
+  return [
+    `Rendered the greenfield harness ${report.harnessVersion} into ${join(out, 'target')}`,
+    `Report: ${join(out, 'report.json')} (${report.files.length} files, ${report.devDependencies.length} dev dependencies, ${report.commands.length} commands)`,
+    ...report.existing.map((finding) => `  existing: ${finding.where} (${finding.what})`),
+    ...report.retiredAdrs.map((file) => `  retired ADR: .archgate/adrs/${file}`),
+  ].join('\n');
+}
+
+async function render(out: AbsolutePath, packs: string[], session: RenderSession): Promise<RenderReport> {
+  const { ports, cwd, version } = session;
+  const facts = await detect(ports, cwd);
+  const target = join(out, 'target') as AbsolutePath;
+  ports.fs.makeDirectory(target, false);
+  const answers: Answers = { integrations: registry.map((integration) => integration.id), archgate: { packs } };
+  const request = { cwd: target, facts: { ...facts, existing: [] }, yes: true, version };
+  const { actions } = await runHarness({ ...ports, proc: recordOnly(ports.proc) }, answers, request);
+  return renderReport({ harnessVersion: version, packs, facts, actions, projectAdrs: projectAdrs(session) });
+}
+
+function refusal(args: readonly string[], session: RenderSession): { out: AbsolutePath; packs: string[] } | string {
+  const { ports, cwd } = session;
+  const parsed = parseRenderArgs(args);
+  if (!parsed) return `${RENDER_USAGE}\n`;
+  const out = (isAbsolute(parsed.out) ? parsed.out : join(cwd, parsed.out)) as AbsolutePath;
+  if ((ports.fs.list(out)?.length ?? 0) > 0) return `${out} is not empty. Pass a new or empty folder.\n`;
+  return { out, packs: parsed.packs };
+}
+
+export async function renderCommand(args: readonly string[], session: RenderSession): Promise<ExitCode> {
+  const { ports, io } = session;
+  const checked = refusal(args, session);
+  if (typeof checked === 'string') {
+    io.err(checked);
+    return 2;
+  }
+  try {
+    const report = await render(checked.out, checked.packs, session);
+    ports.fs.write(join(checked.out, 'report.json') as AbsolutePath, `${JSON.stringify(report, null, 2)}\n`);
+    io.out(`${summary(report, checked.out)}\n`);
+    return 0;
+  } catch (error) {
+    io.err(`init: ${error instanceof Error ? error.message : String(error)}\n`);
+    return 3;
+  }
+}

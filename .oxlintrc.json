@@ -4,7 +4,6 @@
   "ignorePatterns": [
     ".archgate/rules.d.ts",
     ".archgate/adrs/H*",
-    "packages/init/**",
     "packages/adr/packs/**",
     "**/*.generated.ts",
     "packages/eval/**",
@@ -64,6 +63,10 @@
             "name": "node:path",
             "importNames": ["resolve"],
             "message": "path.resolve reads the process cwd; resolve against a root only in packages/host"
+          },
+          {
+            "name": "@clack/prompts",
+            "message": "Prompts are asked only from packages/init/src/prompt"
           }
         ],
         "patterns": [
@@ -119,6 +122,33 @@
       ],
       "rules": {
         "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": ["packages/init/src/prompt/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "node:path",
+                "importNames": ["resolve"],
+                "message": "path.resolve reads the process cwd; resolve against a root only in packages/host"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["node:*", "!node:path"],
+                "message": "Node builtins are imported only in packages/host and markdown's foundation platform gate"
+              },
+              {
+                "regex": "^(_http_agent|_http_client|_http_common|_http_incoming|_http_outgoing|_http_server|_tls_common|_tls_wrap|assert|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|domain|events|fs|http|http2|https|inspector|module|net|os|path|perf_hooks|process|punycode|querystring|readline|repl|stream|string_decoder|sys|timers|tls|trace_events|tty|url|util|v8|vm|wasi|worker_threads|zlib)(/.*)?$",
+                "message": "Node builtins are imported only in packages/host and markdown's foundation platform gate"
+              }
+            ]
+          }
+        ]
       }
     },
     {

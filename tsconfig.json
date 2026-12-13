@@ -11,6 +11,7 @@
     "packages/verify/src",
     "packages/markdown/src",
     "packages/adr/src",
+    "packages/init/src",
     "packages/cli/src",
     "scripts",
     "*.ts",

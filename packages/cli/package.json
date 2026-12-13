@@ -5,6 +5,7 @@
   "dependencies": {
     "@hancrafted/adr": "*",
     "@hancrafted/host": "*",
+    "@hancrafted/init": "*",
     "@hancrafted/kernel": "*",
     "@hancrafted/markdown": "*",
     "@hancrafted/slots": "*",

@@ -122,7 +122,9 @@ function memoryAssets(table: Readonly<Record<string, string>>): Assets {
   };
 }
 
-export function memoryPorts(seed: MemorySeed = {}): Ports & { ran(): readonly ProcessRequest[] } {
+export function memoryPorts(
+  seed: MemorySeed = {},
+): Ports & { ran(): readonly ProcessRequest[]; modeOf(path: string): number | undefined } {
   const entries = seedEntries(seed);
   const requests: ProcessRequest[] = [];
   const clock = memoryClock(seed.startedAt ?? 0);
@@ -134,5 +136,9 @@ export function memoryPorts(seed: MemorySeed = {}): Ports & { ran(): readonly Pr
     machine: memoryMachine(seed),
     assets: memoryAssets(seed.assets ?? {}),
     ran: () => requests,
+    modeOf: (path) => {
+      const entry = entries.get(path);
+      return entry?.kind === 'file' ? entry.mode : undefined;
+    },
   };
 }
