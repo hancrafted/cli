@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { passReport, reportMarkdown } from './report.pure.ts';
 
-const component = (value: string, pass: boolean) => ({ pass, assertion: { type: 'javascript', value } });
-const row = (label: string, description: string, graders: Record<string, boolean>) => ({
+const NOT_GRADED = 'not-graded';
+const component = (value: string, result: boolean | typeof NOT_GRADED) => ({
+  pass: result !== false,
+  ...(result === NOT_GRADED ? { metadata: { outcome: NOT_GRADED } } : {}),
+  assertion: { type: 'javascript', value },
+});
+const row = (label: string, description: string, graders: Record<string, boolean | typeof NOT_GRADED>) => ({
   provider: { id: `agent:${label}`, label },
   testCase: { description },
-  success: Object.values(graders).every(Boolean),
-  gradingResult: { componentResults: Object.entries(graders).map(([name, pass]) => component(name, pass)) },
+  success: Object.values(graders).every((result) => result !== false),
+  gradingResult: { componentResults: Object.entries(graders).map(([name, result]) => component(name, result)) },
 });
 const saved = (...rows: unknown[]) => ({ results: { results: rows } });
 
@@ -57,8 +62,8 @@ describe('passReport', () => {
     );
 
     expect(entry?.graders).toEqual([
-      { name: 'first', runs: 2, passed: 2, atLeastOne: true, all: true },
-      { name: 'second', runs: 2, passed: 1, atLeastOne: true, all: false },
+      { name: 'first', runs: 2, passed: 2, notGraded: 0, atLeastOne: true, all: true },
+      { name: 'second', runs: 2, passed: 1, notGraded: 0, atLeastOne: true, all: false },
     ]);
   });
 
@@ -75,6 +80,55 @@ describe('passReport', () => {
   });
 });
 
+const FIRST = 'file://graders/code/first.ts';
+const SECOND = 'file://graders/code/second.ts';
+const INFO = 'file://graders/code/info.ts';
+
+describe('passReport with not graded runs', () => {
+  it('fails a row where one grader fails and another is not graded', () => {
+    const [entry] = passReport(saved(row('claude', 'a', { [FIRST]: false, [SECOND]: NOT_GRADED })));
+
+    expect(entry).toMatchObject({ runs: 1, passed: 0, notGraded: 0, atLeastOne: false, all: false });
+  });
+
+  it('leaves a row whose every grader is not graded outside pass@N and pass^N', () => {
+    const [entry] = passReport(
+      saved(row('claude', 'a', { [FIRST]: NOT_GRADED, [SECOND]: NOT_GRADED }), row('claude', 'a', { [FIRST]: true })),
+    );
+
+    expect(entry).toMatchObject({ runs: 1, passed: 1, notGraded: 1, atLeastOne: true, all: true });
+  });
+
+  it('passes a row where one grader passes and another is not graded', () => {
+    const [entry] = passReport(saved(row('claude', 'a', { [FIRST]: true, [SECOND]: NOT_GRADED })));
+
+    expect(entry).toMatchObject({ runs: 1, passed: 1, notGraded: 0, all: true });
+    expect(entry?.graders).toEqual([
+      { name: 'first', runs: 1, passed: 1, notGraded: 0, atLeastOne: true, all: true },
+      { name: 'second', runs: 0, passed: 0, notGraded: 1, atLeastOne: false, all: false },
+    ]);
+  });
+
+  it('judges a row by its weighted graders: an informational pass does not grade a row of not graded ones', () => {
+    const informational = { ...row('claude', 'a', { [FIRST]: NOT_GRADED, [INFO]: true }) };
+    informational.gradingResult.componentResults[1] = {
+      ...component(INFO, true),
+      assertion: { type: 'javascript', value: INFO, weight: 0 },
+    } as never;
+
+    const [entry] = passReport(saved(informational));
+
+    expect(entry).toMatchObject({ runs: 0, notGraded: 1, atLeastOne: false, all: false });
+  });
+
+  it('prints a case that was never graded as not graded, not as a pass', () => {
+    const markdown = reportMarkdown(passReport(saved(row('claude', 'a', { [FIRST]: NOT_GRADED }))));
+
+    expect(markdown).toContain('| claude | a | (all graders) | 0/0 | 1 | not graded | not graded |');
+    expect(markdown).toContain('| claude | a | first | 0/0 | 1 | not graded | not graded |');
+  });
+});
+
 describe('reportMarkdown', () => {
   it('prints one table row per case and one per grader, with both numbers', () => {
     const markdown = reportMarkdown(
@@ -86,8 +140,8 @@ describe('reportMarkdown', () => {
       ),
     );
 
-    expect(markdown).toContain('| claude | a | (all graders) | 1/2 | pass@2 yes | pass^2 no |');
-    expect(markdown).toContain('| claude | a | x | 1/2 | pass@2 yes | pass^2 no |');
+    expect(markdown).toContain('| claude | a | (all graders) | 1/2 | 0 | pass@2 yes | pass^2 no |');
+    expect(markdown).toContain('| claude | a | x | 1/2 | 0 | pass@2 yes | pass^2 no |');
   });
 
   it('says so when the run holds no rows', () => {

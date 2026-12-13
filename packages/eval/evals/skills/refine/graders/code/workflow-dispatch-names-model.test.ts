@@ -93,12 +93,36 @@ describe('workflow dispatch-names-model', () => {
   });
 
   describe('edge cases', () => {
-    it('reports a skipped grade, not a failure, when the CLI exposes no tool calls', () => {
+    it('reports not graded, not a pass, when the CLI exposes no tool calls', () => {
+      // ARRANGE
+      const reasonPrefix = 'not graded:';
+
       // ACT
       const result = run({ expected: 'haiku' }, [], { toolCallsObserved: false });
 
       // ASSERT
-      expect(result).toMatchObject({ pass: true, skipped: true });
+      expect(result).toMatchObject({ pass: true, metadata: { outcome: 'not-graded' } });
+      expect(result.reason.startsWith(reasonPrefix)).toBe(true);
+    });
+
+    it('is not graded even when unobserved tool calls hold a dispatch that would fail', () => {
+      // ARRANGE
+      const wrongModel = dispatch('opus');
+
+      // ACT
+      const result = run({ expected: 'haiku' }, [wrongModel], { toolCallsObserved: false });
+
+      // ASSERT
+      expect(result.metadata).toEqual({ outcome: 'not-graded' });
+    });
+
+    it('leaves a graded fail without an outcome, so the report counts it as a fail', () => {
+      // ACT
+      const result = run({ expected: 'haiku' }, []);
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+      expect(result.metadata).toBeUndefined();
     });
 
     it('fails a run whose tool calls were observed and hold no dispatch', () => {
