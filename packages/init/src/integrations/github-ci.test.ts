@@ -28,6 +28,7 @@ interface Step {
 interface Job {
   needs?: string | string[];
   if?: string;
+  outputs?: Record<string, string>;
   steps: Step[];
   permissions?: Record<string, string>;
 }
@@ -202,6 +203,7 @@ describe('success cases', () => {
       expect(detect?.shell).toBe('node {0}');
       expect(detect?.run).toContain("hasOwn(scripts, 'build')");
       expect(ci.jobs.build?.if).toBe("needs.static.outputs.build == 'true'");
+      expect(ci.jobs.static?.outputs).toEqual({ build: '${{ steps.scripts.outputs.build }}' });
     });
   });
 });
