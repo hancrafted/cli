@@ -57,7 +57,7 @@ const RECOMMENDED_MARK = /\(recommended\)/i;
 const PICKED_NUMBERS = /Recommendation[:*\s]*(\d+(?:\s*(?:,|\+|&|and)\s*\d+)*)/i;
 const OPTION_LINE = /^[ \t]*(\d+)\./;
 const NUMBERED_RECOMMENDATION = /\*\*Recommendation:?(?:\*\*)?[ \t]*\d|\d\.[^\n]*\(recommended\)/i;
-const WHY_I_ASK_LINE = /^[ \t]*[*_]{0,2}Why I ask[*_]{0,2}:/m;
+const WHY_I_ASK_LINE = /^[ \t]*(?:💡[ \t]*)?[*_]{0,2}Why I ask[*_]{0,2}:/m;
 const SAVED_ANSWER_LINE = /\bC\d+\b.*→/;
 
 export const hasRecommendationLine = (text: string): boolean =>

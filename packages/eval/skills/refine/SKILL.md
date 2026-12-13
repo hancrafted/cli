@@ -62,7 +62,7 @@ From the repo root, run each script as one plain command, `bash <this skill's fo
 - `user-setup` or `move-local`: run User setup (same file).
 - `ready`: go on.
 
-Then run `bash <this skill's folder>/scripts/paths.sh docs/agents/skill-home/refine`; on exit 1, report each line to the Maintainer and stop. Read the home's `AGENTS.md`, `workflow.yml`, the grilling format files and `local/` (the Overrides, with the precedence below). Run `bash <this skill's folder>/scripts/phase.sh <session>` for the Session folder (create it for a new Source). It prints `Phase:` and `Next:`; start there and tell the Refiner both.
+Then run `bash <this skill's folder>/scripts/paths.sh docs/agents/skill-home/refine`; on exit 1, report each line to the Maintainer and stop. Read the home's `AGENTS.md`, `workflow.yml`, the grilling format files and `local/` (the Overrides, with the precedence below), and [references/teaching.md](references/teaching.md) when `teaching:` selects any part. Run `bash <this skill's folder>/scripts/phase.sh <session>` for the Session folder (create it for a new Source). It prints `Phase:` and `Next:`; start there and tell the Refiner both.
 
 _Done when:_ `home.sh` printed `State: ready`, `paths.sh` printed `Paths: ok` and `phase.sh` printed the Phase.
 

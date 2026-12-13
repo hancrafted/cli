@@ -18,6 +18,17 @@ describe('workflow-shows-why-i-ask', () => {
       expect(result.pass).toBe(true);
     });
 
+    it('passes when a 💡-prefixed Why I ask line sits directly under the Recommendation', () => {
+      // ARRANGE
+      const output = example('emoji-line-under-recommendation.md');
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
+
     it('passes when an italic Why I ask line follows the Recommendation after a blank line', () => {
       // ARRANGE
       const output = example('italic-line-after-recommendation.md');
