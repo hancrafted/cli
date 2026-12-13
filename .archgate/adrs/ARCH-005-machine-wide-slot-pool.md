@@ -43,10 +43,11 @@ Options:
 
 ### 4. Pool semantics
 
-1. A grant MUST be `min(maximum, free slots, floor(cores * idle))`, never below `minimum`; a lone request in an empty pool MUST get its minimum. Both pools MUST read the load per acquire, reusing one under 1 s old.
-2. Tickets MUST be served `push`, `commit`, `other`, FIFO within a class. A cpu ticket MUST wait while one ahead of it waits; each grant MUST count against the idle cores left behind it. No lease is pre-empted.
+1. A grant MUST be `min(maximum, free slots, floor(cores * idle))`, never below `minimum`; a lone request in an empty pool and a `push` request MUST get at least their minimum while free slots allow. A `commit` or `other` grant MUST leave `min(2, floor(capacity / 6))` slots free for `push`. Both pools MUST read the load per acquire, reusing one under 1 s old.
+2. Tickets MUST be served `push`, `commit`, `other`, FIFO within a class. The mutex holder MUST decide the whole queue and write a lease for every ticket it grants, whichever process owns it. A cpu ticket MUST wait while one ahead of it waits; each grant MUST count against the idle cores left behind it. No lease is pre-empted.
 3. State MUST be a file per lease and ticket under `<state directory>/slots`, admitted under a token-carrying mutex directory broken at a dead owner or after 10 s. A breaker MUST hold a break lock (broken only by age), judge again under it and never rename a mutex back.
-4. A record MUST be reclaimed at a dead pid or a heartbeat older than 60 s; a held lease MUST heartbeat and `release()` MUST be idempotent.
+4. A record MUST be reclaimed at a dead pid or a heartbeat older than 60 s; a held lease MUST heartbeat under the mutex and `release()` MUST be idempotent. A heartbeat MUST NOT recreate a lease file another process removed: the holder MUST re-queue what it holds, with its first arrival time, and keep running.
+5. `acquire` MUST throw for a request whose ticket the record codec cannot read back. Admission MUST remove a staging or taken directory older than 10 s and a `.tmp` record older than 60 s.
 
 ### 5. Removal
 
@@ -60,7 +61,8 @@ Options:
 2. **DO** take a `SlotPool` as a port argument in a domain. (Decision 1)
 3. **DO** run `HANCRAFTED_SLOTS=on` and `HANCRAFTED_SLOTS=off` to compare a run with and without the pool. (Decision 2)
 4. **DO** merge `Lease.environment` into the environment of every process a lease covers. (Decision 3)
-5. **DO** put a test for each timing in a record's lifetime: reclaim at a dead pid, at 60 s, a mutex break at 10 s, and a break lock that waits out a dead breaker until 10 s. (Decision 4)
+5. **DO** put a test for each timing in a record's lifetime: reclaim at a dead pid, at 60 s, a mutex break at 10 s, a break lock that waits out a dead breaker until 10 s, and a reclaimed live lease that re-queues. (Decision 4)
+6. **DO** test a cross-process rule with several pools over one real directory, each with its own capacity, idle reading or clock. (Decision 4)
 
 ### Don'ts
 
@@ -83,21 +85,24 @@ Options:
 1. **Two idle meters:** `cli` and `slots` each carry the load maths and its reading cache, so `slots` stays deletable.
 2. **No backfill:** a cpu ticket behind a waiting one waits even when an idle core would run it, because under load that core is what the head waits for.
 3. **Nested over-subscription:** siblings under one parent may together exceed the parent's grant, bounded by the parent's own step concurrency.
+4. **Push reserve:** while no push runs, up to 2 of 15 slots on 16 cores stay idle, measured by the K=16 run.
 
 **Risks:**
 
-1. **A stalled process can still meet a successor inside the mutex.** Breakers queue behind the break lock and judge again under it, and only a breaker or the holder removes a mutex, so a stale judgement no longer removes a live one. What remains needs a stall past 10 s: a holder stalled that long is broken and overlaps its successor, and a breaker stalled that long inside the break lock can be broken by age, so two breakers judge at once. **Mitigation:** an admission takes milliseconds, and the worst case is two requests granted the same slots, which later admissions count as two leases. A process killed inside the break lock delays breaking, never a normal entry, for up to 10 s; a crash mid-break leaves one `<lock>.taken.<token>` directory that nothing reads.
-2. **A saturated machine keeps a waiter waiting.** **Mitigation:** no cpu ticket passes a waiting one, so once a ticket heads the queue the cpu leases only end, and a request alone in an empty pool gets its minimum. The head therefore waits no longer than the leases held when it reached the head.
+1. **A stalled process can still meet a successor inside the mutex.** Breakers queue behind the break lock and judge again under it, and only a breaker or the holder removes a mutex, so a stale judgement no longer removes a live one. What remains needs a stall past 10 s: a holder stalled that long is broken and overlaps its successor, and a breaker stalled that long inside the break lock can be broken by age, so two breakers judge at once. **Mitigation:** an admission takes milliseconds, and the worst case is two requests granted the same slots, which later admissions count as two leases. A process killed inside the break lock delays breaking, never a normal entry, for up to 10 s; admission sweeps what a crash leaves. Two breakers that both judge a dead breaker's lock stale can still take one lock twice (open, U3i).
+2. **A saturated machine keeps a waiter waiting.** **Mitigation:** one decision covers the whole queue and never grants past a waiting cpu ticket, whatever capacity or idle reading each process has, so once a ticket heads the queue the cpu leases only end, and a request alone in an empty pool gets its minimum. The head waits no longer than the leases held when it reached the head. A push waits only for leases of earlier pushes.
 3. **A pid is reused by an unrelated process.** **Mitigation:** the 60 s heartbeat limit reclaims a record that nobody refreshes.
 4. **A run of push tickets keeps a lower class waiting.** Classes are strict, so `other` waits while pushes keep arriving. **Mitigation:** a push is a human act and ends, so a lower class waits only as long as the pushes ahead of it; no lease is ever pre-empted.
-5. **The pool is unproven on Windows.** The mutex break and every record write rely on atomic renames, and a Windows rename can fail while another process holds a file inside open. No test has run the pool there. **Mitigation:** `slotsEnabled` returns off on `win32`, so Windows runs the unbounded pool; a Windows CI job that runs the pool tests comes before the pool may be switched on there.
+5. **Processes disagree on capacity.** Each process decides with its own `HANCRAFTED_CPU_SLOTS`, so a mismatch moves the ceiling to whoever decides. **Mitigation:** the head is never passed either way; one environment sets one value for a measurement.
+6. **A lost lease runs uncounted.** A holder whose lease was reclaimed runs until its re-queued ticket is granted. **Mitigation:** that ticket keeps its first arrival time, so no cpu ticket behind it is granted while it waits.
+7. **The pool is unproven on Windows.** The mutex break and every record write rely on atomic renames, and a Windows rename can fail while another process holds a file inside open. No test has run the pool there. **Mitigation:** `slotsEnabled` returns off on `win32`, so Windows runs the unbounded pool; a Windows CI job that runs the pool tests comes before the pool may be switched on there.
 
 ## Compliance and Enforcement
 
 1. **Rule** `slot-seam` (archgate, error): every `@hancrafted/slots` import outside `packages/slots`.
 2. **fallow** zones and ARCH-003: `slots` is allowed in no zone but `cli`'s, and `slots` itself reaches only `kernel`.
 3. **knip:** an import of `@hancrafted/slots` without a manifest entry fails.
-4. **vitest:** the pool-off and pool-on equivalence test, and the slow-lane capacity test that samples the sum of lease cpu across processes at a fixed idle reading.
+4. **vitest:** the pool-off and pool-on equivalence test, and the slow-lane capacity test that samples the sum of lease cpu across processes at a fixed idle reading, and the real-directory tests of a passed head, a reclaimed live lease and crash leftovers.
 5. **Review:** a change to the grant rule, the mutex or the reclaim timings.
 
 **Exceptions:** raise a separate ADR; human approval required.
