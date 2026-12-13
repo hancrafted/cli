@@ -1,6 +1,6 @@
 import { ProtobufTraceSerializer } from '@opentelemetry/otlp-transformer';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import type { Span } from '../trace-store.ts';
+import type { Span } from '../run-rows.types.ts';
 import { assertLoopback, PHOENIX_URL } from './loopback.pure.ts';
 
 type ReadableSpan = Parameters<typeof ProtobufTraceSerializer.serializeRequest>[0][number];
@@ -45,13 +45,13 @@ function toReadable(span: Span, project: string): ReadableSpan {
   return readable as unknown as ReadableSpan;
 }
 
-export interface Replay {
+export interface PhoenixReplay {
   readonly spans: readonly Span[];
   readonly project: string;
   readonly url?: string;
 }
 
-export async function replayToPhoenix({ spans, project, url = PHOENIX_URL }: Replay): Promise<number> {
+export async function replayToPhoenix({ spans, project, url = PHOENIX_URL }: PhoenixReplay): Promise<number> {
   const base = assertLoopback(url);
   if (spans.length === 0) return 0;
   const body = ProtobufTraceSerializer.serializeRequest(spans.map((span) => toReadable(span, project)));

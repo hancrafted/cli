@@ -1,5 +1,5 @@
 import { isRecord } from '../guards.pure.ts';
-import type { Span } from '../trace-store.ts';
+import type { Span } from '../run-rows.types.ts';
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
 const numeric = (value: unknown): number | undefined => (typeof value === 'number' ? value : undefined);

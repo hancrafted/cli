@@ -1,12 +1,12 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { lastRunName } from '../regrade/replay.pure.ts';
 import { passReport, reportMarkdown } from '../report.pure.ts';
 import { fileTraceStore } from '../traces/file-trace-store.ts';
 import { parseArgs, resultsFolder } from './cli-args.pure.ts';
-import { spansFromOutput } from './spans.pure.ts';
+import { readRows, readSpans } from './results-reader.ts';
 
 const git = (cwd: string, ...args: string[]): string => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
@@ -33,7 +33,7 @@ function runEnvironment(
 async function storeTraces(skillFolder: string, results: string, runId: string): Promise<void> {
   const output = path.join(results, 'promptfoo.json');
   if (!existsSync(output)) return;
-  const spans = spansFromOutput(JSON.parse(readFileSync(output, 'utf8')));
+  const spans = readSpans(output);
   await fileTraceStore(path.join(skillFolder, 'results')).store(runId, spans);
   console.log(`${spans.length} spans in ${path.join(path.relative(process.cwd(), results), 'traces.json')}`);
 }
@@ -41,7 +41,7 @@ async function storeTraces(skillFolder: string, results: string, runId: string):
 function storeReport(results: string): void {
   const output = path.join(results, 'promptfoo.json');
   if (!existsSync(output)) return;
-  const markdown = reportMarkdown(passReport(JSON.parse(readFileSync(output, 'utf8'))));
+  const markdown = reportMarkdown(passReport(readRows(output)));
   writeFileSync(path.join(results, 'report.md'), markdown);
   console.log(`\n${markdown}report in ${path.join(path.relative(process.cwd(), results), 'report.md')}`);
 }

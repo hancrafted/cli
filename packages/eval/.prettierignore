@@ -10,3 +10,4 @@ dist
 # Frozen eval inputs and grader fixtures are byte-addressed artifacts.
 skills/to-review/evals/cases/
 skills/to-review/scripts/fixtures/
+evals/harness/fixtures/

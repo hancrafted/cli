@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import type { Span } from '../trace-store.ts';
+import type { Span } from '../run-rows.types.ts';
 import { fileTraceStore, latestRunId } from './file-trace-store.ts';
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'trace-store-test-'));

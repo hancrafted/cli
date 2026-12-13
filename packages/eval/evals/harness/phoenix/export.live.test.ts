@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { readRows } from '../promptfoo/results-reader.ts';
 import { PHOENIX_URL } from './loopback.pure.ts';
 
 const PROJECT = 'fake-cli';
@@ -45,8 +46,7 @@ describe('success cases', () => {
     });
     expect(run.status, run.stdout + run.stderr).toBe(0);
     createdRun = readdirSync(results).find((name) => !before.has(name)) ?? '';
-    const saved = JSON.parse(readFileSync(path.join(results, createdRun, 'promptfoo.json'), 'utf8'));
-    const traceIds: string[] = saved.results.results.map((row: { traceId: string }) => row.traceId);
+    const traceIds = readRows(path.join(results, createdRun, 'promptfoo.json')).flatMap((row) => row.traceId ?? []);
     const phoenixWaitMilliseconds = 30_000;
 
     // ACT
