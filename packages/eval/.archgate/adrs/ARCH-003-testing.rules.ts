@@ -23,6 +23,65 @@ const BLOCK_START_RE = /^\s*(?:test\.)?describe(?:\.\w+)*\(/;
 const MARKER_COMMENT_RE = /^\s*\/\/\s*(arrange|act|assert)\b(.*)$/i;
 const SECOND_MARKER_RE = /\b(arrange|act|assert)\b/i;
 
+const GRADER_FOLDER_RE = /(?:^|\/)graders\/[^/]+\/([^/]+)\/[^/]+\.test\.ts$/;
+const INNER_DESCRIBE_RE = /^ {2}(?:test\.)?describe(?:\.\w+)*\(\s*(['"`])(.*?)\1/;
+const TOP_LEVEL = { re: TOP_DESCRIBE_RE, where: (name: string) => `Top-level describe '${name}'` };
+const insideOf = (grader: string) => ({
+  re: INNER_DESCRIBE_RE,
+  where: (name: string) => `Describe '${name}' inside '${grader}'`,
+});
+
+interface Named {
+  name: string;
+  line: number;
+}
+
+function describesAt(lines: string[], re: RegExp): Named[] {
+  return lines.flatMap((text, index) => {
+    const m = re.exec(text);
+    return m === null ? [] : [{ name: m[2], line: index + 1 }];
+  });
+}
+
+function reportWrappers(ctx: RuleContext, file: string, tops: Named[], grader: string): void {
+  for (const { name, line } of tops.filter((top) => top.name !== grader)) {
+    ctx.report.violation({
+      message: `Top-level describe '${name}' sits outside a describe named '${grader}' — a test in a grader folder wraps success cases, failure cases and edge cases in one describe named for its folder (ARCH-003 [suite-three-blocks]).`,
+      file,
+      line,
+    });
+  }
+  const extra = tops.filter((top) => top.name === grader).slice(1);
+  for (const { line } of extra) {
+    ctx.report.violation({
+      message: `Top-level describe '${grader}' appears twice — merge the two (ARCH-003 [suite-three-blocks]).`,
+      file,
+      line,
+    });
+  }
+}
+
+function reportBlocks(ctx: RuleContext, file: string, found: Named[], where: (name: string) => string): string[] {
+  const seen: string[] = [];
+  for (const { name, line } of found) {
+    if (!BLOCKS.includes(name)) {
+      ctx.report.violation({
+        message: `${where(name)} is not one of success cases, failure cases, edge cases — fold it into the block it belongs to (ARCH-003 [suite-three-blocks]).`,
+        file,
+        line,
+      });
+    } else if (seen.includes(name)) {
+      ctx.report.violation({
+        message: `${where(name)} appears twice — merge the two blocks (ARCH-003 [suite-three-blocks]).`,
+        file,
+        line,
+      });
+    }
+    seen.push(name);
+  }
+  return seen;
+}
+
 interface Body {
   line: number;
   markers: string[];
@@ -159,44 +218,29 @@ export default {
   rules: {
     'suite-three-blocks': {
       description:
-        'Every test file in skill scripts and repository tools splits at top level into exactly three describe blocks — success cases, failure cases, edge cases — once each, with no fourth name; a *.slow.test.ts and its fast sibling hold the three between them (§2.1).',
+        'Every test file in skill scripts and repository tools splits at top level into exactly three describe blocks — success cases, failure cases, edge cases — once each, with no fourth name; a test in a graders/<kind>/<name>/ folder wraps the three in one top-level describe named <name>; a *.slow.test.ts and its fast sibling hold the three between them (§2.1).',
       severity: 'error',
       async check(ctx) {
         const files = await testFiles(ctx);
         const blocksOf = new Map<string, string[]>();
         for (const file of files) {
           const lines = (await ctx.readFile(file)).split('\n');
-          const seen: string[] = [];
-          blocksOf.set(file, seen);
-          lines.forEach((text, index) => {
-            const m = TOP_DESCRIBE_RE.exec(text);
-            if (m === null) return;
-            const name = m[2];
-            if (!BLOCKS.includes(name)) {
-              ctx.report.violation({
-                message: `Top-level describe '${name}' is not one of success cases, failure cases, edge cases — fold it into the block it belongs to (ARCH-003 [suite-three-blocks]).`,
-                file,
-                line: index + 1,
-              });
-            } else if (seen.includes(name)) {
-              ctx.report.violation({
-                message: `Top-level describe '${name}' appears twice — merge the two blocks (ARCH-003 [suite-three-blocks]).`,
-                file,
-                line: index + 1,
-              });
-            }
-            seen.push(name);
-          });
+          const grader = GRADER_FOLDER_RE.exec(file)?.[1];
+          if (grader !== undefined) reportWrappers(ctx, file, describesAt(lines, TOP_DESCRIBE_RE), grader);
+          const level = grader === undefined ? TOP_LEVEL : insideOf(grader);
+          blocksOf.set(file, reportBlocks(ctx, file, describesAt(lines, level.re), level.where));
         }
         for (const file of files) {
           const held = [...(blocksOf.get(file) ?? []), ...(blocksOf.get(laneSibling(file)) ?? [])];
           const missing = BLOCKS.filter((name) => !held.includes(name));
-          if (missing.length > 0) {
-            ctx.report.violation({
-              message: `Test file has no top-level describe '${missing.join("', '")}' — every suite splits into success cases, failure cases and edge cases (ARCH-003 [suite-three-blocks]).`,
-              file,
-            });
-          }
+          if (missing.length === 0) continue;
+          const grader = GRADER_FOLDER_RE.exec(file)?.[1];
+          const where = grader === undefined ? 'top-level describe' : 'describe';
+          const inside = grader === undefined ? '' : ` inside '${grader}'`;
+          ctx.report.violation({
+            message: `Test file has no ${where} '${missing.join("', '")}'${inside} — every suite splits into success cases, failure cases and edge cases (ARCH-003 [suite-three-blocks]).`,
+            file,
+          });
         }
       },
     },

@@ -7,7 +7,7 @@ import type { AgentOptions } from '../cli-agent.ts';
 import { isRecord } from '../guards.pure.ts';
 import { fixtureFolder, runFailure, runMetadata } from '../metadata.pure.ts';
 import type { Agent } from '../ports.ts';
-import { replayOf, type Replay } from '../regrade/replay.pure.ts';
+import { replayOf, type CaseKey, type Replay } from '../regrade/replay.pure.ts';
 import { binaryFor, parseProviderConfig, type AgentName, type ProviderConfig } from './agent-choice.pure.ts';
 
 const FACTORIES: Record<AgentName, (options: AgentOptions) => Agent> = {
@@ -24,7 +24,13 @@ interface ProviderOptions {
 interface CallContext {
   readonly vars?: Record<string, unknown>;
   readonly traceparent?: string;
+  readonly test?: { readonly metadata?: Record<string, unknown> };
 }
+
+const caseIdOf = (context: CallContext): string | undefined => {
+  const id = context.test?.metadata?.id;
+  return typeof id === 'string' ? id : undefined;
+};
 
 const requiredEnvironment = (name: string): string => {
   const value = process.env[name];
@@ -64,7 +70,7 @@ export default class AgentProvider {
 
   async callApi(prompt: string, context: CallContext = {}) {
     const vars = isRecord(context.vars) ? context.vars : {};
-    if (this.replay !== undefined) return this.replayed(this.replay, prompt, vars);
+    if (this.replay !== undefined) return this.replayed(this.replay, { prompt, vars, id: caseIdOf(context) });
     const fixture =
       typeof vars.fixture === 'string'
         ? fixtureFolder(requiredEnvironment('EVALS_SKILL_DIR'), vars.fixture)
@@ -82,8 +88,8 @@ export default class AgentProvider {
   }
 
   /** `--regrade`: the stored output and metadata go back to promptfoo, which scores them with the graders as they are now. */
-  private replayed(replay: Replay, prompt: string, vars: Record<string, unknown>) {
-    const stored = replay.next({ provider: this.label ?? this.id(), prompt, vars });
+  private replayed(replay: Replay, call: Omit<CaseKey, 'provider'>) {
+    const stored = replay.next({ ...call, provider: this.label ?? this.id() });
     if (stored === undefined) {
       return { error: 'no stored output for this case in the last run; run without --regrade first' };
     }
