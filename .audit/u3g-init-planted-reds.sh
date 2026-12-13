@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-cd ~/Developer/cli/.claude/worktrees/agent-a8f069eb06b26511a || exit 9
+cd "$(dirname "$0")/.." || exit 9
 OUT=.audit/u3g-init-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 revert() {
@@ -52,14 +52,14 @@ plantswap 'T3.3 dirty tree and no overwrite' 'U3g: a non-empty folder outside gi
 plantswap 'T3.3 dirty tree and no overwrite' 'U3g: a differing package.json script is no conflict' "$INIT" \
   $I/apply/conflicts.pure.ts 'if (existing === undefined || existing === command) return [];' 'return [];'
 plantswap 'T3.3 dirty tree and no overwrite' 'U3g: the plan conflict check finds nothing' "$INIT" \
-  $I/apply/conflicts.pure.ts 'return [...new Set(actions.flatMap((action) => conflictsOf(action, existingAt)))];' 'return [];'
+  $I/apply/conflicts.pure.ts 'return [...new Set(actions.flatMap((action) => conflictsOf(action, project)))];' 'return [];'
 plantswap 'T3.4 a failed init is undone' 'U3g: no restore after a failure' "$INIT" \
   $I/command/init-command.impure.ts '    await restore();
 ' ''
 plantswap 'T3.4 a failed init is undone' 'U3g: restore keeps the paths init created' "$INIT" \
-  $I/apply/rollback.impure.ts 'if (!before.has(entry)) fs.remove' 'if (before.has(entry)) fs.remove'
+  $I/apply/rollback.impure.ts 'if (!before.has(entry)) ports.fs.remove' 'if (before.has(entry)) ports.fs.remove'
 plantswap 'T3.4 a failed init is undone' 'U3g: restore leaves .git/config as init left it' "$INIT" \
-  $I/apply/rollback.impure.ts "if (config.kind === 'text') fs.write(configPath, config.text);" ''
+  $I/apply/rollback.impure.ts "if (config.kind === 'text') ports.fs.write(configPath, config.text);" ''
 plantswap 'T3.5 no terminal and no --yes' 'U3g: init asks without a terminal again' "$INIT" \
   $I/command/init-command.impure.ts 'if (!args.yes && !session.ports.machine.interactive) {' 'if (args.yes && !args.yes) {'
 plantswap 'T3.6 init plans with the adr planner' 'U3g: an unlink change is dropped' "$INIT" \
@@ -68,3 +68,49 @@ plantswap 'T3.6 init plans with the adr planner' 'U3g: a link blocked by a file 
   $I/integrations/archgate.pure.ts '      ...linksInTheWay.map(' '      ...[].map('
 plantswap 'T3.6 init plans with the adr planner' 'U3g: the symlink step removes a file at a link path again' "$INIT" \
   $I/apply/apply-files.impure.ts "if (existing !== undefined && existing !== 'symlink') {" "if (existing === 'directory') {"
+
+REPRO_C1='npm run build:bin >/dev/null 2>&1 && bash .audit/u3g-repro-c1.sh'
+REPRO_P='npm run build:bin >/dev/null 2>&1 && bash .audit/u3g-repro-p.sh'
+R='U3g review'
+
+plantswap "$R 1 rollback from the plan" 'U3g review: restore skips the planned paths' "$INIT" \
+  $I/apply/rollback.impure.ts '    putBack(ports, cwd, priors);
+' ''
+plantswap "$R 1 rollback from the plan" 'U3g review: C1 replay, restore skips the planned paths' "$REPRO_C1" \
+  $I/apply/rollback.impure.ts '    putBack(ports, cwd, priors);
+' ''
+plantswap "$R 1 rollback from the plan" 'U3g review: the untracked backstop excludes ignored paths' "$INIT" \
+  $I/apply/rollback.impure.ts "['ls-files', '--others', '--directory', '-z']" "['ls-files', '--others', '--exclude-standard', '--directory', '-z']"
+plantswap "$R 2 a folder git does not hold" 'U3g review: an ignored folder counts as a clean repository' "$INIT" \
+  $I/detect/tree.impure.ts "!untracked.split('\0').includes(FOLDER_ITSELF)" 'true'
+plantswap "$R 2 a folder git does not hold" 'U3g review: P replay, an ignored folder counts as a clean repository' "$REPRO_P" \
+  $I/detect/tree.impure.ts "!untracked.split('\0').includes(FOLDER_ITSELF)" 'true'
+plantswap "$R 2 a folder git does not hold" 'U3g review: folder mode leaves the parent git config' "$INIT" \
+  $I/apply/rollback.impure.ts '    restoreConfig();
+' ''
+plantswap "$R 3 npm init placeholders" 'U3g review: the npm test placeholder is a conflict again' "$INIT" \
+  $I/apply/conflicts.pure.ts "    if (name === 'test' && existing === NPM_TEST_PLACEHOLDER) return [];
+" ''
+plantswap "$R 3 npm init placeholders" 'U3g review: type commonjs is replaced over JavaScript files' "$INIT" \
+  $I/apply/conflicts.pure.ts "current === 'commonjs' && !signs.javaScriptFiles" "current === 'commonjs'"
+plantswap "$R 4 one test per conflict judge" 'U3g review: the writeFile judge is dropped' "$INIT" \
+  $I/apply/conflicts.pure.ts '  writeFile: replacedFile,' '  writeFile: () => [],'
+plantswap "$R 4 one test per conflict judge" 'U3g review: the symlink judge is dropped' "$INIT" \
+  $I/apply/conflicts.pure.ts '  symlink: replacedLink,' '  symlink: () => [],'
+plantswap "$R 4 one test per conflict judge" 'U3g review: the remove judge is dropped' "$INIT" \
+  $I/apply/conflicts.pure.ts '  remove: (action, { existingAt }) =>' '  remove: (action, { existingAt }) => [] ||'
+plantswap "$R 4 one test per conflict judge" 'U3g review: the mergePackageJson judge is dropped' "$INIT" \
+  $I/apply/conflicts.pure.ts '  mergePackageJson: replacedScripts,' '  mergePackageJson: () => [],'
+plantswap "$R 4 one test per conflict judge" 'U3g review: the mergeJson judge is dropped' "$INIT" \
+  $I/apply/conflicts.pure.ts '  mergeJson: replacedJson,' '  mergeJson: () => [],'
+plantswap "$R 4 one test per conflict judge" 'U3g review: the runCommand judge is dropped' "$INIT" \
+  $I/apply/conflicts.pure.ts '  runCommand: (action, { existingAt }) =>' '  runCommand: (action, { existingAt }) => [] ||'
+plantswap "$R 5 D8 vitest imports carry .ts" 'U3g review: the timeout-scale import loses its extension' "$INIT" \
+  $I/integrations/vitest-template.pure.ts "from './vitest.timeout-scale.ts';" "from './vitest.timeout-scale';"
+plantswap "$R 5 D8 vitest imports carry .ts" 'U3g review: the mutation config imports vitest.config without an extension' "$INIT" \
+  $I/integrations/mutation-template.pure.ts "import base from './vitest.config.ts';" "import base from './vitest.config';"
+plantswap "$R 6 D9 conflict message" 'U3g review: the conflict refusal blames an existing harness again' "$INIT" \
+  $I/detect/guard.pure.ts "'Move or rename each file named, and remove or rename each script or value named; then commit, and run init ' +" "'Upgrading an existing harness is not supported yet. ' +"
+plantswap "$R 7 a failed restore is reported" 'U3g review: a restore error replaces the cause' "$INIT" \
+  $I/command/init-command.impure.ts '  } catch (restoreError) {' '  } catch (restoreError) {
+    throw restoreError;'
