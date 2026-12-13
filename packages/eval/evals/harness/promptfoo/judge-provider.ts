@@ -7,13 +7,19 @@ interface ProviderOptions {
   readonly config?: unknown;
 }
 
+interface JudgeSettings {
+  readonly environment: NodeJS.ProcessEnv;
+}
+
 export default class JudgeProvider {
   private readonly config: JudgeConfig;
+  private readonly settings: JudgeSettings;
   private readonly binary: string | undefined;
 
   constructor(options: ProviderOptions = {}) {
     this.config = parseJudgeConfig(options.config);
-    this.binary = binaryFor('claude', process.env);
+    this.settings = { environment: process.env };
+    this.binary = binaryFor('claude', this.settings.environment);
   }
 
   id(): string {
@@ -24,7 +30,7 @@ export default class JudgeProvider {
     const result = await runClaudeJudge(prompt, {
       binary: this.binary,
       model: this.config.model,
-      parentEnvironment: process.env,
+      parentEnvironment: this.settings.environment,
     });
     if (result.timedOut) return { error: 'the judge timed out' };
     if (result.exitCode !== 0)

@@ -45,7 +45,8 @@ export interface AgentOptions {
   readonly effort?: string;
   readonly timeoutMilliseconds?: number;
   readonly parent?: string;
-  readonly environment?: NodeJS.ProcessEnv;
+  readonly environment: NodeJS.ProcessEnv;
+  readonly runId?: string;
 }
 
 export function binaryFromEnvironment(
@@ -73,10 +74,10 @@ function installedScripts(root: string, skillDir: string, skill: string): string
 function traceVariables(
   spec: CliSpec,
   traceparent: string | undefined,
-  parentEnvironment: NodeJS.ProcessEnv,
+  runId: string | undefined,
 ): Record<string, string> {
   if (traceparent === undefined) return {};
-  return { TRACEPARENT: traceparent, ...spec.traceEnvironment, ...exportEnvironment(parentEnvironment.EVALS_RUN_ID) };
+  return { TRACEPARENT: traceparent, ...spec.traceEnvironment, ...exportEnvironment(runId) };
 }
 
 interface Execution {
@@ -96,13 +97,12 @@ async function execute({ spec, options, request, root }: Execution) {
     effort: options.effort,
     scripts: installedScripts(root, spec.skillDir, request.skill),
   };
-  const parentEnvironment = options.environment ?? process.env;
   const result = await launchCli({
     command: options.binary ?? spec.binaryName,
     args: spec.args(context),
     cwd: root,
-    parentEnvironment,
-    environment: traceVariables(spec, request.traceparent, parentEnvironment),
+    parentEnvironment: options.environment,
+    environment: traceVariables(spec, request.traceparent, options.runId),
     timeoutMilliseconds: options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS,
   });
   return { result, parsed: spec.parse(result.stdout) };
@@ -118,6 +118,7 @@ export function createCliAgent(spec: CliSpec, options: AgentOptions): Agent {
         skillDir: spec.skillDir,
         fixture: request.fixture,
         parent: options.parent,
+        environment: options.environment,
       });
       try {
         const before = await workspace.snapshot();
