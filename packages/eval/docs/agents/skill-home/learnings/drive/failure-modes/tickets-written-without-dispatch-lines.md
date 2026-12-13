@@ -1,10 +1,9 @@
 ---
 type: failure-mode
-stale_after: 2026-12-21
+stale_after: 2027-01-13
 title: 'Tickets are published without the lines dispatch.md requires'
 enforcer: 'check: Reason step 3 runs drive dispatch check on the filed tickets before the Decision PR opens'
-status: ticket
-ticket: https://github.com/hancrafted/skills/issues/95
+status: proposed
 ---
 
 # Tickets are published without the lines dispatch.md requires
