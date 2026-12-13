@@ -61,11 +61,11 @@ function isAlive(pid: number): boolean {
   }
 }
 
-function startTime(pid: number, platform: string): string | undefined {
+function startTime(pid: number, platform: string, timeZone: 'UTC' | undefined): string | undefined {
   if (platform === 'win32' || !isAlive(pid)) return undefined;
   const run = spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
     encoding: 'utf8',
-    env: { ...process.env, LC_ALL: 'C' },
+    env: { ...process.env, LC_ALL: 'C', ...(timeZone === undefined ? {} : { TZ: timeZone }) },
   });
   const started = run.status === 0 ? run.stdout.trim() : '';
   return started === '' ? undefined : started;
@@ -77,6 +77,6 @@ export function createNodeProc(platform: string): Proc {
     which: (tool, cwd) => which(tool, cwd, platform),
     pid: process.pid,
     isAlive,
-    startTime: (pid) => startTime(pid, platform),
+    startTime: (pid, timeZone) => startTime(pid, platform, timeZone),
   } satisfies Proc;
 }

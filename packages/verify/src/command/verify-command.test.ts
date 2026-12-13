@@ -119,6 +119,18 @@ describe('failure cases', () => {
       expect(code).toBe(1);
       expect(err.join('')).toContain('✖ verify all: harness.config.json: extraVerifySteps must be a list');
     });
+
+    it('fails loudly, naming the file and the parse error, when the config is not valid JSON', async () => {
+      // ARRANGE
+      const files = { ...healthy, '/project/harness.config.json': '{"hooks": ["pre-commit"],}' };
+      const { ports, err, run } = setup({ files });
+      // ACT
+      const code = await run(['all']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err.join('')).toMatch(/✖ verify all: harness\.config\.json: not valid JSON \(.+\)/);
+      expect(steps(ports)).toEqual([]);
+    });
   });
 });
 

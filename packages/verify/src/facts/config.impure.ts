@@ -23,12 +23,14 @@ export async function configAt(
   return configFrom(shown.status === 0 ? shown.stdout : undefined, await detectBaseBranch(ports, cwd));
 }
 
-function configFrom(text: string | undefined, baseBranch: string): VerifyConfig {
-  let raw: unknown = {};
+function parsedJson(text: string): unknown {
   try {
-    if (text !== undefined) raw = JSON.parse(text);
-  } catch {
-    raw = {};
+    return JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${CONFIG_FILE}: not valid JSON (${error instanceof Error ? error.message : String(error)})`);
   }
-  return parseVerifyConfig(raw, baseBranch);
+}
+
+function configFrom(text: string | undefined, baseBranch: string): VerifyConfig {
+  return parseVerifyConfig(text === undefined ? {} : parsedJson(text), baseBranch);
 }

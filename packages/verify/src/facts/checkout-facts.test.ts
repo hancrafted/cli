@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 const violations = async (required: readonly string[] = []) =>
-  findViolations(await readCheckoutFacts(ports, dir, required));
+  findViolations(await readCheckoutFacts(ports, { root: dir, checkout: dir }, required));
 const ids = async (required: readonly string[] = []): Promise<string[]> =>
   (await violations(required)).map((violation) => violation.id);
 

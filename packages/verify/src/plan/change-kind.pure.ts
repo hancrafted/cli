@@ -11,10 +11,9 @@ export function globMatcher(glob: string): RegExp {
   return new RegExp(`^${source}$`);
 }
 
-const DOCS_MATCHER = globMatcher('**/*.md');
-
-export function changeKind(paths: readonly string[]): ChangeKind {
-  return { docsOnly: paths.length > 0 && paths.every((path) => DOCS_MATCHER.test(path)) };
+export function changeKind(paths: readonly string[], docsGlobs: readonly string[]): ChangeKind {
+  const matchers = docsGlobs.map(globMatcher);
+  return { docsOnly: paths.length > 0 && paths.every((path) => matchers.some((matcher) => matcher.test(path))) };
 }
 
 export function touches(paths: readonly string[], globs: readonly string[]): boolean {

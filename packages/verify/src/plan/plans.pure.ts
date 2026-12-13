@@ -1,6 +1,6 @@
 import type { PlanResult, SnapshotSplit } from './plans.types.ts';
 import { changeKind, touches } from './change-kind.pure.ts';
-import type { BudgetBreach, Changes, LaneId, Plan, PlanName, Step, VerifyConfig } from './plan.types.ts';
+import type { Changes, LaneId, Plan, PlanAudience, PlanName, Step, VerifyConfig } from './plan.types.ts';
 
 const npmScript = (name: string, scriptName: string, lane: LaneId): Step => ({
   name,
@@ -48,14 +48,14 @@ const LINT_STAGED: Step = {
 interface PlanShape {
   name: PlanName;
   preflight: boolean;
-  budgetBreach: BudgetBreach;
+  audience: PlanAudience;
   phases: Step[][];
 }
 
-const shaped = ({ name, preflight, budgetBreach, phases }: PlanShape): Plan => ({
+const shaped = ({ name, preflight, audience, phases }: PlanShape): Plan => ({
   label: `verify:${name}`,
   preflight,
-  budgetBreach,
+  audience,
   phases,
 });
 
@@ -95,7 +95,7 @@ function pushToBase(config: VerifyConfig, pushedRefs: readonly string[]): boolea
 }
 
 function slowStep(mergeBase: string | null | undefined): Step {
-  if (mergeBase === null || mergeBase === undefined) return vitest('slow', SLOW_CONFIG);
+  if (mergeBase === null || mergeBase === undefined) return vitest('slow', [...SLOW_CONFIG, '--passWithNoTests']);
   return vitest('slow', [...SLOW_CONFIG, '--changed', mergeBase, '--passWithNoTests']);
 }
 
@@ -151,7 +151,7 @@ function ciPlan(name: CiPlanName, config: VerifyConfig): Plan {
     nightly: NIGHTLY_PHASES,
     build: () => ciBuildPhases(config.buildScript),
   }[name];
-  return shaped({ name, preflight: false, budgetBreach: 'fail', phases: phases() });
+  return shaped({ name, preflight: false, audience: 'ci', phases: phases() });
 }
 
 function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { plan: Plan; notes: string[] } {
@@ -159,26 +159,26 @@ function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { pla
   switch (name) {
     case 'quick': {
       const phases = [[LINT_FAST, FORMAT, TYPECHECK, vitest('fast', ['--changed'])]];
-      return { plan: shaped({ name, preflight: false, budgetBreach: 'warn', phases }), notes: [] };
+      return { plan: shaped({ name, preflight: false, audience: 'developer', phases }), notes: [] };
     }
     case 'commit': {
       const phases = [[LINT_STAGED], [ARCHGATE_CHANGED_ADRS, DOCS, TYPECHECK, vitest('fast', ['--changed'])]];
-      return { plan: shaped({ name, preflight: true, budgetBreach: 'warn', phases }), notes: [] };
+      return { plan: shaped({ name, preflight: true, audience: 'developer', phases }), notes: [] };
     }
     case 'all':
-      return { plan: shaped({ name, preflight: true, budgetBreach: 'warn', phases: ALL_PHASES() }), notes: [] };
+      return { plan: shaped({ name, preflight: true, audience: 'developer', phases: ALL_PHASES() }), notes: [] };
     case 'push': {
       const { phases, notes } = pushPhases(config, changes);
-      return { plan: shaped({ name, preflight: true, budgetBreach: 'warn', phases }), notes };
+      return { plan: shaped({ name, preflight: true, audience: 'developer', phases }), notes };
     }
   }
 }
 
 const CLASSIFIED_PLANS: ReadonlySet<PlanName> = new Set<PlanName>(['commit', 'push', 'static', 'unit', 'build']);
 
-function activeLanes(name: PlanName, paths: readonly string[] | undefined): ReadonlySet<LaneId> | 'all' {
+function activeLanes(name: PlanName, paths: readonly string[] | undefined, docsGlobs: readonly string[]) {
   const classifies = CLASSIFIED_PLANS.has(name) && paths !== undefined;
-  return classifies && changeKind(paths).docsOnly ? new Set<LaneId>(['always', 'docs']) : 'all';
+  return classifies && changeKind(paths, docsGlobs).docsOnly ? new Set<LaneId>(['always', 'docs']) : 'all';
 }
 
 function withExtraSteps(plan: Plan, name: PlanName, config: VerifyConfig): Plan {
@@ -194,7 +194,7 @@ function withExtraSteps(plan: Plan, name: PlanName, config: VerifyConfig): Plan 
 
 export function planFor(name: PlanName, config: VerifyConfig, changes: Changes = {}): PlanResult {
   const { plan: base, notes } = basePlan(name, config, changes);
-  const lanes = activeLanes(name, changes.paths);
+  const lanes = activeLanes(name, changes.paths, config.docsGlobs);
   const plan = withExtraSteps(base, name, config);
   if (lanes === 'all') return { plan, notes };
   const phases = plan.phases

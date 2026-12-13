@@ -10,6 +10,7 @@ const config: VerifyConfig = {
   buildGlobs: [],
   extraSteps: [],
   hooks: [],
+  docsGlobs: ['**/*.md'],
   testBudgetMilliseconds: 3_000,
   mutation: { minScore: 60, timeBudgetSeconds: 300 },
 };
@@ -71,9 +72,9 @@ describe('success cases', () => {
       const local = ['quick', 'commit', 'all', 'push'] as const;
       const continuousIntegration = ['static', 'unit', 'nightly', 'build'] as const;
       // ACT
-      const actual = [...local, ...continuousIntegration].map((name) => planFor(name, config).plan.budgetBreach);
+      const actual = [...local, ...continuousIntegration].map((name) => planFor(name, config).plan.audience);
       // ASSERT
-      expect(actual).toEqual(['warn', 'warn', 'warn', 'warn', 'fail', 'fail', 'fail', 'fail']);
+      expect(actual).toEqual(['developer', 'developer', 'developer', 'developer', 'ci', 'ci', 'ci', 'ci']);
     });
   });
 
@@ -123,6 +124,19 @@ describe('success cases', () => {
       expect(names(plan)).toEqual([['archgate', 'docs', 'format']]);
     });
 
+    it('push runs every lane for a Markdown change outside the docs globs, since tests may read it', () => {
+      // ARRANGE
+      const docsOutsidePackages = { ...config, docsGlobs: ['docs/**/*.md'] };
+      // ACT
+      const { plan, notes } = planFor('push', docsOutsidePackages, {
+        paths: ['packages/adr/packs/adrs/HCODE-003-comments.md'],
+        mergeBase: 'abc',
+      });
+      // ASSERT
+      expect(names(plan).flat()).toContain('test');
+      expect(notes).not.toContain('docs-only change: running the docs lane only');
+    });
+
     it('a mixed change set runs every lane', () => {
       // ARRANGE
       // ACT
@@ -170,7 +184,7 @@ describe('success cases', () => {
       expect(slow?.requires).toEqual({ file: 'vitest.slow.config.ts' });
     });
 
-    it('runs the whole slow lane and says so when there is no merge-base', () => {
+    it('runs the whole slow lane, which may be empty, and says so when there is no merge-base', () => {
       // ARRANGE
       // ACT
       const { plan, notes } = planFor('push', config, { paths: [], mergeBase: null });
@@ -179,6 +193,7 @@ describe('success cases', () => {
         'run',
         '--config',
         'vitest.slow.config.ts',
+        '--passWithNoTests',
       ]);
       expect(notes).toContain(
         'no merge-base with main (no origin/main or main ref in this checkout, or no shared history): running the whole slow lane',

@@ -43,8 +43,8 @@ async function runAt({ ports, cwd, io }: HookSession, { root, plan, config }: Ru
   return runPlan(plan, context, io);
 }
 
-async function preflightPasses({ ports, io }: HookSession, root: AbsolutePath, hooks: readonly string[]) {
-  const violations = findViolations(await readCheckoutFacts(ports, root, hooks));
+async function preflightPasses({ ports, cwd, io }: HookSession, root: AbsolutePath, hooks: readonly string[]) {
+  const violations = findViolations(await readCheckoutFacts(ports, { root, checkout: cwd }, hooks));
   for (const line of violationLines(violations)) io.err(`${line}\n`);
   if (violations.length === 0) io.out('✔ preflight: node_modules, hooks and links are healthy\n');
   return violations.length === 0;
@@ -58,13 +58,15 @@ async function runSnapshot(snapshot: Snapshot, session: HookSession): Promise<bo
     return false;
   }
   print(io, snapshot.notes);
-  const worktree = await addWorktree(ports, cwd, snapshot);
+  const warn = (line: string) => io.err(`⚠ ${snapshot.plan.label}: ${line}\n`);
+  const scope = { ports, cwd, warn };
+  const worktree = await addWorktree(scope, snapshot);
   try {
     linkDependencies(ports, cwd, worktree);
     if (snapshot.plan.preflight && !(await preflightPasses(session, worktree, snapshot.config.hooks))) return false;
     return await runAt(session, { root: worktree, plan: snapshot.plan, config: snapshot.config });
   } finally {
-    await removeWorktree(ports, cwd, worktree);
+    await removeWorktree(scope, worktree);
   }
 }
 

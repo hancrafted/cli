@@ -1,4 +1,3 @@
-import { budgetBreachFails } from '../plan/budget-breach.pure.ts';
 import type { Io, Lease, SlotRequest } from '@hancrafted/kernel';
 import { budgetReport, overBudget, scaledBudget } from '../budget/budget.pure.ts';
 import { readCapabilities } from '../facts/capabilities.impure.ts';
@@ -33,8 +32,9 @@ async function underLease(step: Step, { plan, context }: Scope): Promise<StepRun
   const request: SlotRequest = cpuRequestFor(step, context.ports.machine.cores, plan.label);
   const owner = { ...context.owner, label: `${plan.label}:${step.name}` };
   const lease: Lease = await context.pool.acquire(request, owner);
+  const pinned = plan.audience === 'ci' && context.ports.machine.continuousIntegration;
   try {
-    return await execStep(step, lease, context);
+    return await execStep(step, pinned ? { ...lease, timeoutScale: 1 } : lease, context);
   } finally {
     lease.release();
   }
@@ -83,7 +83,7 @@ export async function runPlan(plan: Plan, context: RunContext, io: Io): Promise<
     }
   }
   if (printBudget(all, context, io)) {
-    if (budgetBreachFails(plan.budgetBreach, context.ports.machine.continuousIntegration)) {
+    if (plan.audience === 'ci') {
       io.out(`✖ ${plan.label}: FAIL in the test budget\n`);
       return false;
     }

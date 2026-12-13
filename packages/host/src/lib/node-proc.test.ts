@@ -131,6 +131,26 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('nodeProc.startTime', () => {
+    it('reports one UTC start time for a process whatever TZ the caller runs under', () => {
+      // ARRANGE
+      const zones = ['Asia/Tokyo', 'UTC', 'America/Los_Angeles'];
+      const before = process.env.TZ;
+      cleanups.push(() => {
+        if (before === undefined) delete process.env.TZ;
+        else process.env.TZ = before;
+      });
+      // ACT
+      const actual = zones.map((zone) => {
+        process.env.TZ = zone;
+        return nodeProc.startTime(process.pid, 'UTC');
+      });
+      // ASSERT
+      expect(new Set(actual).size).toBe(1);
+      expect(actual[0]).toEqual(expect.any(String));
+    });
+  });
+
   describe('nodeProc.run', () => {
     it('gives the child the environment it is handed and none of the parent', async () => {
       // ARRANGE

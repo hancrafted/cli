@@ -52,6 +52,30 @@ function hook(name: string, call: string): void {
   chmodSync(file, 0o755);
 }
 
+function huskyNine(name: string, call: string): void {
+  mkdirSync(join(repo, '.husky', '_'), { recursive: true });
+  write(
+    `.husky/${name}`,
+    `export PATH="${HOOK_PATH}" HANCRAFTED_STATE_DIRECTORY="${state}"\n"${process.execPath}" "${ENTRY}" ${call}\n`,
+  );
+  write('.husky/_/.gitignore', '*');
+  write(
+    '.husky/_/h',
+    'n=$(basename "$0")\ns=$(dirname "$(dirname "$0")")/$n\n[ ! -f "$s" ] && exit 0\nsh -e "$s" "$@"\n',
+  );
+  write(`.husky/_/${name}`, '#!/usr/bin/env sh\n. "$(dirname "$0")/h"');
+  chmodSync(join(repo, '.husky', '_', name), 0o755);
+}
+
+function fixingLintStaged(): void {
+  const fixer = join(repo, 'node_modules', '.bin', 'lint-staged');
+  mkdirSync(dirname(fixer));
+  writeFileSync(fixer, '#!/bin/sh\necho "export const fixed = true;" >> code.ts && git add code.ts\n');
+  chmodSync(fixer, 0o755);
+  const steps = [{ name: 'fixed', command: 'grep', args: ['-q', 'fixed', 'code.ts'], plans: ['commit'], phase: 2 }];
+  write('harness.config.json', `${JSON.stringify({ extraVerifySteps: steps })}\n`);
+}
+
 const ranIn = (): string[] => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []);
 const committed = async (file: string): Promise<string> => (await git('show', `HEAD:${file}`)).output;
 
@@ -82,7 +106,14 @@ beforeEach(async () => {
   await git('config', 'core.hooksPath', '.hooks');
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await ports.proc.run({
+    command: 'chmod',
+    args: ['-R', 'u+w', root],
+    cwd: root,
+    environment: ports.machine.baseEnvironment(),
+    output: 'capture',
+  });
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -103,12 +134,7 @@ describe('success cases', () => {
 
     it('runs lint-staged in the checkout before the snapshot, so the commit and the checks hold its fixes', async () => {
       // ARRANGE
-      const fixer = join(repo, 'node_modules', '.bin', 'lint-staged');
-      mkdirSync(dirname(fixer));
-      writeFileSync(fixer, '#!/bin/sh\necho "export const fixed = true;" >> code.ts && git add code.ts\n');
-      chmodSync(fixer, 0o755);
-      const steps = [{ name: 'fixed', command: 'grep', args: ['-q', 'fixed', 'code.ts'], plans: ['commit'], phase: 2 }];
-      write('harness.config.json', `${JSON.stringify({ extraVerifySteps: steps })}\n`);
+      fixingLintStaged();
       write('code.ts', 'export const a = 2;\n');
       await git('add', '.');
       // ACT
@@ -116,6 +142,24 @@ describe('success cases', () => {
       // ASSERT
       expect(commit.code).toBe(0);
       expect(await committed('code.ts')).toContain('export const fixed = true;');
+    });
+  });
+
+  describe('the pre-commit hook', () => {
+    it('commits through husky 9, whose core.hooksPath is the relative, gitignored .husky/_', async () => {
+      // ARRANGE
+      huskyNine('pre-commit', 'verify commit --from-hook');
+      await git('add', '.husky/pre-commit');
+      await git('commit', '--quiet', '--no-verify', '-m', 'husky');
+      await git('config', 'core.hooksPath', '.husky/_');
+      write('code.ts', 'export const a = 2;\n');
+      await git('add', 'code.ts');
+      // ACT
+      const commit = await git('commit', '--quiet', '-m', 'second');
+      // ASSERT
+      expect(commit.output).not.toContain('hooks-not-installed');
+      expect(commit.code).toBe(0);
+      expect(ranIn()).toEqual([expect.stringContaining(join(state, 'verify-worktrees'))]);
     });
   });
 
@@ -164,6 +208,22 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('the pre-commit hook', () => {
+    it.each([
+      ['git commit -a', ['-a']],
+      ['git commit <path>', ['--', 'code.ts']],
+    ])('runs lint-staged on the index %s builds, so its fixes land in the commit', async (_label, form) => {
+      // ARRANGE
+      fixingLintStaged();
+      await git('add', 'harness.config.json');
+      await git('commit', '--quiet', '--no-verify', '-m', 'lint-staged');
+      write('code.ts', 'export const a = 2;\n');
+      // ACT
+      const commit = await git('commit', '--quiet', '-m', 'second', ...form);
+      // ASSERT
+      expect(commit.code).toBe(0);
+      expect(await committed('code.ts')).toContain('export const fixed = true;');
+    });
+
     it('verifies the index git commit -a builds, not the one on disk', async () => {
       // ARRANGE
       write('broken.txt', 'tracked\n');
@@ -175,6 +235,28 @@ describe('edge cases', () => {
       // ASSERT
       expect(commit.code).toBe(0);
       expect((await git('ls-files', 'broken.txt')).output).toBe('');
+    });
+  });
+
+  describe('the pre-commit hook', () => {
+    it('warns and still commits when a step leaves a worktree it cannot remove, and so does the next commit', async () => {
+      // ARRANGE
+      const locked = 'mkdir -p locked/inner && touch locked/inner/file && chmod 500 locked/inner';
+      const steps = [{ name: 'lock', command: 'sh', args: ['-c', locked], plans: ['commit'], phase: 2 }];
+      write('harness.config.json', `${JSON.stringify({ extraVerifySteps: steps })}\n`);
+      await git('add', 'harness.config.json');
+      await git('commit', '--quiet', '--no-verify', '-m', 'lock');
+      write('code.ts', 'export const a = 2;\n');
+      await git('add', 'code.ts');
+      const first = await git('commit', '--quiet', '-m', 'second');
+      write('code.ts', 'export const a = 3;\n');
+      await git('add', 'code.ts');
+      // ACT
+      const second = await git('commit', '--quiet', '-m', 'third');
+      // ASSERT
+      expect([first.code, second.code]).toEqual([0, 0]);
+      expect(first.output).toContain('could not remove');
+      expect(second.output).toContain('could not remove');
     });
   });
 

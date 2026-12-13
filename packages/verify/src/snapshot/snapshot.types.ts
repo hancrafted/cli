@@ -13,9 +13,10 @@ export type Blobs = Readonly<Record<string, string>>;
 export interface WorktreeOwner {
   pid: number;
   start: string | undefined;
+  startUtc: string | undefined;
 }
 
 export interface OwnerNow {
   alive: boolean;
-  start: string | undefined;
+  startUtc: string | undefined;
 }

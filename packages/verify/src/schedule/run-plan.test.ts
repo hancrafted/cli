@@ -52,8 +52,8 @@ function setup(seed: MemorySeed = {}, pool = handPool()) {
   return { ports, printed, pool, run };
 }
 
-const plan = (...phases: Step[][]): Plan => ({ label: 'verify', preflight: false, budgetBreach: 'fail', phases });
-const hookPlan = (...phases: Step[][]): Plan => ({ ...plan(...phases), budgetBreach: 'warn' });
+const plan = (...phases: Step[][]): Plan => ({ label: 'verify', preflight: false, audience: 'ci', phases });
+const hookPlan = (...phases: Step[][]): Plan => ({ ...plan(...phases), audience: 'developer' });
 function reportOf(durations: readonly (readonly [string, number])[]): NonNullable<MemorySeed['respond']> {
   const report = {
     testResults: [
@@ -210,14 +210,34 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('runPlan', () => {
-    it('fails a hook plan on a budget breach under CI=1 and warns under CI=false or CI=0', async () => {
+    it('warns and never fails a developer plan on a budget breach, whatever CI says', async () => {
       // ARRANGE
       const respond = reportOf([['slow one', 9_000]]);
       const runs = ['1', 'false', '0'].map((CI) => setup({ respond, variables: { CI } }));
       // ACT
       const actual = await Promise.all(runs.map(({ run }) => run(hookPlan([testStep('test')]))));
       // ASSERT
-      expect(actual).toEqual([false, true, true]);
+      expect(actual).toEqual([true, true, true]);
+    });
+
+    it('keeps the timeout scale of the lease for a developer plan under CI', async () => {
+      // ARRANGE
+      const loadScale = '2';
+      const { ports, run } = setup({ variables: { CI: '1' } }, handPool(5, 2));
+      // ACT
+      await run(hookPlan([testStep('vitest')]));
+      // ASSERT
+      expect(ports.ran()[0]?.environment.HANCRAFTED_TIMEOUT_SCALE).toBe(loadScale);
+    });
+
+    it('runs a CI plan at timeout scale 1 under CI, whatever load its lease measured', async () => {
+      // ARRANGE
+      const unstretched = '1';
+      const { ports, run } = setup({ variables: { CI: '1' } }, handPool(5, 3));
+      // ACT
+      await run(plan([testStep('vitest')]));
+      // ASSERT
+      expect(ports.ran()[0]?.environment.HANCRAFTED_TIMEOUT_SCALE).toBe(unstretched);
     });
 
     it('starts every step of a phase before any of them finishes', async () => {

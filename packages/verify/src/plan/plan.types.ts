@@ -19,12 +19,12 @@ export interface Step {
   beforeSnapshot?: true;
 }
 
-export type BudgetBreach = 'fail' | 'warn';
+export type PlanAudience = 'ci' | 'developer';
 
 export interface Plan {
   label: string;
   preflight: boolean;
-  budgetBreach: BudgetBreach;
+  audience: PlanAudience;
   phases: Step[][];
 }
 
@@ -64,6 +64,7 @@ export interface VerifyConfig {
   buildGlobs: string[];
   extraSteps: ExtraStep[];
   hooks: string[];
+  docsGlobs: string[];
   testBudgetMilliseconds: number;
   mutation: MutationSettings;
 }

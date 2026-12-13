@@ -11,7 +11,7 @@ import { readBasis, recordPass } from '../stamp/stamp.impure.ts';
 import { describePlan } from './describe-plan.pure.ts';
 
 async function preflightPasses({ ports, cwd, io }: Session, requiredHooks: readonly string[]): Promise<boolean> {
-  const violations = findViolations(await readCheckoutFacts(ports, cwd, requiredHooks));
+  const violations = findViolations(await readCheckoutFacts(ports, { root: cwd, checkout: cwd }, requiredHooks));
   for (const line of violationLines(violations)) io.err(`${line}\n`);
   if (violations.length === 0) io.out('✔ preflight: node_modules, hooks and links are healthy\n');
   return violations.length === 0;
