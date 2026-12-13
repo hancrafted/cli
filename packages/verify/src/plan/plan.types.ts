@@ -19,12 +19,12 @@ export interface Step {
   beforeSnapshot?: true;
 }
 
-export type BudgetBreach = 'fail' | 'warn';
+export type PlanAudience = 'ci' | 'developer';
 
 export interface Plan {
   label: string;
   preflight: boolean;
-  budgetBreach: BudgetBreach;
+  audience: PlanAudience;
   phases: Step[][];
 }
 

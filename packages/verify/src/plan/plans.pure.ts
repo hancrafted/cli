@@ -1,6 +1,6 @@
 import type { PlanResult, SnapshotSplit } from './plans.types.ts';
 import { changeKind, touches } from './change-kind.pure.ts';
-import type { BudgetBreach, Changes, LaneId, Plan, PlanName, Step, VerifyConfig } from './plan.types.ts';
+import type { Changes, LaneId, Plan, PlanAudience, PlanName, Step, VerifyConfig } from './plan.types.ts';
 
 const npmScript = (name: string, scriptName: string, lane: LaneId): Step => ({
   name,
@@ -48,14 +48,14 @@ const LINT_STAGED: Step = {
 interface PlanShape {
   name: PlanName;
   preflight: boolean;
-  budgetBreach: BudgetBreach;
+  audience: PlanAudience;
   phases: Step[][];
 }
 
-const shaped = ({ name, preflight, budgetBreach, phases }: PlanShape): Plan => ({
+const shaped = ({ name, preflight, audience, phases }: PlanShape): Plan => ({
   label: `verify:${name}`,
   preflight,
-  budgetBreach,
+  audience,
   phases,
 });
 
@@ -151,7 +151,7 @@ function ciPlan(name: CiPlanName, config: VerifyConfig): Plan {
     nightly: NIGHTLY_PHASES,
     build: () => ciBuildPhases(config.buildScript),
   }[name];
-  return shaped({ name, preflight: false, budgetBreach: 'fail', phases: phases() });
+  return shaped({ name, preflight: false, audience: 'ci', phases: phases() });
 }
 
 function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { plan: Plan; notes: string[] } {
@@ -159,17 +159,17 @@ function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { pla
   switch (name) {
     case 'quick': {
       const phases = [[LINT_FAST, FORMAT, TYPECHECK, vitest('fast', ['--changed'])]];
-      return { plan: shaped({ name, preflight: false, budgetBreach: 'warn', phases }), notes: [] };
+      return { plan: shaped({ name, preflight: false, audience: 'developer', phases }), notes: [] };
     }
     case 'commit': {
       const phases = [[LINT_STAGED], [ARCHGATE_CHANGED_ADRS, DOCS, TYPECHECK, vitest('fast', ['--changed'])]];
-      return { plan: shaped({ name, preflight: true, budgetBreach: 'warn', phases }), notes: [] };
+      return { plan: shaped({ name, preflight: true, audience: 'developer', phases }), notes: [] };
     }
     case 'all':
-      return { plan: shaped({ name, preflight: true, budgetBreach: 'warn', phases: ALL_PHASES() }), notes: [] };
+      return { plan: shaped({ name, preflight: true, audience: 'developer', phases: ALL_PHASES() }), notes: [] };
     case 'push': {
       const { phases, notes } = pushPhases(config, changes);
-      return { plan: shaped({ name, preflight: true, budgetBreach: 'warn', phases }), notes };
+      return { plan: shaped({ name, preflight: true, audience: 'developer', phases }), notes };
     }
   }
 }

@@ -34,6 +34,15 @@ describe('success cases', () => {
       // ASSERT
       expect(lease.timeoutScale).toBeCloseTo(1 / 0.25 / 1.5, 5);
     });
+
+    it('stretches the timeout under CI as well, since the plan decides whether to pin it', async () => {
+      // ARRANGE
+      const pool = unboundedPool(memoryPorts({ cpuTimes: quarterIdle, variables: { CI: 'true' } }));
+      // ACT
+      const lease = await pool.acquire({ kind: 'cpu', minimum: 1, maximum: 4 }, owner);
+      // ASSERT
+      expect(lease.timeoutScale).toBeCloseTo(1 / 0.25 / 1.5, 5);
+    });
   });
 });
 
@@ -58,17 +67,6 @@ describe('failure cases', () => {
       const lease = await pool.acquire({ kind: 'exclusive', resource: 'port:4318' }, owner);
       // ASSERT
       expect(lease.cpu).toBe(0);
-    });
-
-    it('never measures under CI and keeps the idle timeout', async () => {
-      // ARRANGE
-      const ports = memoryPorts({ variables: { CI: '1' }, cpuTimes: quarterIdle });
-      const pool = unboundedPool(ports);
-      // ACT
-      const lease = await pool.acquire({ kind: 'cpu', minimum: 1, maximum: 4 }, owner);
-      // ASSERT
-      expect(lease.timeoutScale).toBe(1);
-      expect(ports.clock.now()).toBe(0);
     });
 
     it('measures the load under CI=false, which says this is not CI', async () => {

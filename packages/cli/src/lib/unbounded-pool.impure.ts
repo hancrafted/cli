@@ -9,7 +9,7 @@ export function unboundedPool(ports: { clock: Clock; machine: Machine }): SlotPo
     async acquire(request) {
       granted += 1;
       const id = `unbounded-${granted}` as LeaseId;
-      const timeoutScale = ports.machine.continuousIntegration ? 1 : timeoutScaleFor(await idle());
+      const timeoutScale = timeoutScaleFor(await idle());
       const lease: Lease = {
         id,
         cpu: request.kind === 'cpu' ? request.maximum : 0,

@@ -71,9 +71,9 @@ describe('success cases', () => {
       const local = ['quick', 'commit', 'all', 'push'] as const;
       const continuousIntegration = ['static', 'unit', 'nightly', 'build'] as const;
       // ACT
-      const actual = [...local, ...continuousIntegration].map((name) => planFor(name, config).plan.budgetBreach);
+      const actual = [...local, ...continuousIntegration].map((name) => planFor(name, config).plan.audience);
       // ASSERT
-      expect(actual).toEqual(['warn', 'warn', 'warn', 'warn', 'fail', 'fail', 'fail', 'fail']);
+      expect(actual).toEqual(['developer', 'developer', 'developer', 'developer', 'ci', 'ci', 'ci', 'ci']);
     });
   });
 
