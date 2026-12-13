@@ -11,8 +11,3 @@ export interface SkillsLock {
   version: 2;
   skills: Record<string, LockEntry>;
 }
-
-export interface CuratedSource {
-  source: string;
-  skills: string[];
-}

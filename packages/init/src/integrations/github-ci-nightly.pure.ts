@@ -2,33 +2,23 @@ import type { PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
 import { mutationCommand, verifyCommand } from '../plan/verify-command.pure.ts';
 import { CACHE, GITHUB_SCRIPT, indent, job, setupSteps } from './github-ci-steps.pure.ts';
-import type { NightlyJob } from './github-ci-nightly.types.ts';
 
-const MUTATION_CACHE = '.fallow';
-
-function mutationJob(archgate: boolean): NightlyJob {
-  return {
-    id: 'mutation',
-    body: [
-      'name: mutation gate',
-      'runs-on: ubuntu-latest',
-      'timeout-minutes: 120',
-      'steps:',
-      ...indent(setupSteps({ fullHistory: true, archgate }), 2),
-      '  - name: Restore the mutation cache',
-      `    uses: ${CACHE}`,
-      '    with:',
-      `      path: ${MUTATION_CACHE}`,
-      '      key: mutation-${{ runner.os }}-${{ github.sha }}',
-      '      restore-keys: mutation-${{ runner.os }}-',
-      '  - name: Mutation testing over the whole codebase',
-      `    run: ${mutationCommand('--gate')}`,
-    ],
-  };
-}
-
-function extraNightlyJobs(ctx: Pick<PlanInput, 'answers'>): NightlyJob[] {
-  return has(ctx, 'mutation') ? [mutationJob(has(ctx, 'archgate'))] : [];
+function mutationJob(archgate: boolean): string[] {
+  return job('mutation', [
+    'name: mutation gate',
+    'runs-on: ubuntu-latest',
+    'timeout-minutes: 120',
+    'steps:',
+    ...indent(setupSteps(archgate), 2),
+    '  - name: Restore the mutation cache',
+    `    uses: ${CACHE}`,
+    '    with:',
+    '      path: .fallow',
+    '      key: mutation-${{ runner.os }}-${{ github.sha }}',
+    '      restore-keys: mutation-${{ runner.os }}-',
+    '  - name: Mutation testing over the whole codebase',
+    `    run: ${mutationCommand('--gate')}`,
+  ]);
 }
 
 const ISSUE_SCRIPT = [
@@ -40,10 +30,10 @@ const ISSUE_SCRIPT = [
   "await github.rest.issues.create({ ...context.repo, title, body, labels: ['needs-triage'] });",
 ];
 
-function reportJob(needs: string[]): string[] {
+function reportJob(mutation: boolean): string[] {
   return job('report', [
     'name: file an issue',
-    `needs: [${needs.join(', ')}]`,
+    `needs: [${mutation ? 'slow, mutation' : 'slow'}]`,
     "if: always() && contains(needs.*.result, 'failure')",
     'runs-on: ubuntu-latest',
     'permissions:',
@@ -63,7 +53,7 @@ function slowJob(archgate: boolean): string[] {
     'runs-on: ubuntu-latest',
     'timeout-minutes: 60',
     'steps:',
-    ...indent(setupSteps({ fullHistory: true, archgate }), 2),
+    ...indent(setupSteps(archgate), 2),
     '  - name: Slow lane and test budget',
     `    run: ${verifyCommand('nightly')}`,
   ]);
@@ -88,15 +78,15 @@ const HEADER = [
   'jobs:',
 ];
 
-export function nightlyWorkflow(ctx: Pick<PlanInput, 'answers' | 'facts'>): string {
-  const extra = extraNightlyJobs(ctx);
-  const needs = ['slow', ...extra.map((extraJob) => extraJob.id)];
+export function nightlyWorkflow(input: Pick<PlanInput, 'answers' | 'facts'>): string {
+  const archgate = has(input, 'archgate');
+  const mutation = has(input, 'mutation');
   const lines = [
     ...HEADER,
-    ...slowJob(has(ctx, 'archgate')),
-    ...extra.flatMap((extraJob) => ['', ...job(extraJob.id, extraJob.body)]),
+    ...slowJob(archgate),
+    ...(mutation ? ['', ...mutationJob(archgate)] : []),
     '',
-    ...reportJob(needs),
+    ...reportJob(mutation),
   ];
   return `${lines.join('\n')}\n`;
 }

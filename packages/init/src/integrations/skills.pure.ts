@@ -1,30 +1,82 @@
 import type { Action, Integration, PlanInput } from '../plan/plan.types.ts';
-import { formatLock, parseSkillsLock } from './skills-lock.pure.ts';
-import {
-  COMMENT_CHAR_COMMAND,
-  COMMIT_MSG_HOOK,
-  COMMIT_MSG_HOOK_FILE,
-  DRIVE_SETUP_COMMAND,
-  DRIVE_SETUP_WRITES,
-  GITIGNORE_LINES,
-  INSTALL_COMMAND,
-  LEARNINGS_STORE_KEEP,
-  LOCK_FILE,
-  SKILL_RUNTIME_DEPS,
-} from './skills-template.pure.ts';
+import type { SkillsLock } from './skills-lock.types.ts';
+
+const SKILLS_CLI = 'skills@1.9.1';
+
+const SKILL_RUNTIME_DEPS = ['yaml'];
+
+const LOCK_FILE = 'skills-lock.json';
+
+const INSTALL_COMMAND = {
+  command: 'npx',
+  args: ['--yes', SKILLS_CLI, 'experimental_install', '--agent', 'claude-code'],
+};
+
+const DRIVE_SETUP_COMMAND = {
+  command: 'node',
+  args: ['.agents/skills/drive/scripts/drive.ts', 'setup', '--approve-learnings', '--agent-type', 'archgate:developer'],
+};
+
+const COMMIT_MSG_HOOK_FILE = '.husky/commit-msg';
+
+const COMMENT_CHAR_COMMAND = { command: 'git', args: ['config', 'core.commentChar', ';'] };
+
+const DRIVE_SETUP_WRITES = [
+  'docs/drive/README.md',
+  'docs/drive/binding.yml',
+  'docs/drive/enforcers.yml',
+  'docs/drive/profiles.md',
+  'docs/drive/project.yml',
+  'docs/drive/review.md',
+];
+
+const COMMIT_MSG_HOOK = [
+  '# Managed by the `commit` skill — rewritten by `/commit --setup-husky`.',
+  "# Edit the skill's contract, not this file.",
+  '#',
+  '# Delegates to the gate that ships inside the skill, so the enforced contract',
+  '# and the documented contract cannot drift apart.',
+  'root=$(git rev-parse --show-toplevel) || exit 1',
+  '',
+  "for gate in '.agents/skills/commit/scripts/commit-msg' 'skills/commit/scripts/commit-msg'; do",
+  '  if [ -f "$root/$gate" ]; then',
+  '    exec sh "$root/$gate" "$1"',
+  '  fi',
+  'done',
+  '',
+  'echo "✖ commit gate not found — the commit skill is not installed where this hook expects it." >&2',
+  'echo "  looked for: .agents/skills/commit/scripts/commit-msg" >&2',
+  'echo "         and: skills/commit/scripts/commit-msg" >&2',
+  'echo "  install it with: npx skills add hancrafted/skills" >&2',
+  'echo "  project scope, and never --copy — copy mode breaks the single canonical path." >&2',
+  'exit 1',
+]
+  .join('\n')
+  .concat('\n');
+
+const GITIGNORE_LINES = ['.worktrees/', '.scratch/'];
+
+export const DRIVE_GUARD = 'node .agents/skills/drive/scripts/drive.ts guard';
+
+const LEARNINGS_STORE_KEEP = 'docs/agents/skill-home/learnings/drive/.gitkeep';
+
+function formatLock(lock: SkillsLock): string {
+  const skills = Object.fromEntries(Object.entries(lock.skills).sort(([a], [b]) => a.localeCompare(b)));
+  return `${JSON.stringify({ version: lock.version, skills }, null, 2)}\n`;
+}
 
 const eatsHeadings = (commentString: string): boolean => commentString.startsWith('#');
 
-function commentCharActions(ctx: PlanInput): Action[] {
-  return eatsHeadings(ctx.facts.commentString) ? [{ kind: 'runCommand', ...COMMENT_CHAR_COMMAND }] : [];
+function commentCharActions(input: PlanInput): Action[] {
+  return eatsHeadings(input.facts.commentString) ? [{ kind: 'runCommand', ...COMMENT_CHAR_COMMAND }] : [];
 }
 
 export const skills: Integration = {
   id: 'skills',
   label: 'skills — curated agent skills pinned by commit, drive set up for worktrees',
 
-  plan(ctx) {
-    const lock = formatLock(parseSkillsLock(ctx.bundle.skillsLock));
+  plan(input) {
+    const lock = formatLock(JSON.parse(input.bundle.skillsLock) as SkillsLock);
     return [
       { kind: 'installDeps', dev: [...SKILL_RUNTIME_DEPS] },
       { kind: 'appendLines', path: '.gitignore', lines: GITIGNORE_LINES },
@@ -35,7 +87,7 @@ export const skills: Integration = {
       { kind: 'normalizeLineEndings', dir: '.agents/skills' },
       { kind: 'runCommand', ...DRIVE_SETUP_COMMAND, writes: DRIVE_SETUP_WRITES },
       { kind: 'writeFile', path: COMMIT_MSG_HOOK_FILE, contents: COMMIT_MSG_HOOK, overwrite: true },
-      ...commentCharActions(ctx),
+      ...commentCharActions(input),
     ];
   },
 };
