@@ -110,3 +110,6 @@ budget ignores CI	budgetBreachFails drops the CI check	npx vitest run packages/v
 44 a hook pass stamps its commit	U2g: the hook writes no stamp	npx vitest run --project verify src/snapshot	0	1	RED
 45 the hooks call verify in hook mode	U2g: the pre-commit hook drops --from-hook	npx vitest run --project cli src/repo-hooks.test.ts	0	1	RED
 45 the hooks call verify in hook mode	U2g: --from-hook is refused for commit	npx vitest run --project verify src/command/args.test.ts	0	1	RED
+40 node_modules is linked entry by entry	U2g: dot-directories are linked to the checkout	npx vitest run --project verify src/snapshot	0	1	RED
+43 leftover worktrees are swept by owner	U2g: startTime reads one value for every pid	npx vitest run --project host src/ports.contract.test.ts	0	1	RED
+10 spawn carries environment	proc.run without environment in git-facts	npx tsc -p tsconfig.json	0	1	RED
