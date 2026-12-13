@@ -78,9 +78,11 @@ function grant(context: PoolContext, ticket: TicketRecord, won: { holding: Holdi
 
 function admit(context: PoolContext, ticket: TicketRecord, idle: number): Lease | undefined {
   const standing = reclaim(context);
-  if (!standing.queue.some((queued) => queued.id === ticket.id)) context.store.putTicket(ticket);
+  const filed = standing.queue.some((queued) => queued.id === ticket.id);
+  if (!filed) context.store.putTicket(ticket);
+  const queue = filed ? standing.queue : [...standing.queue, ticket];
   const conditions = { capacity: context.capacity, cores: context.ports.machine.cores, idle };
-  const verdict = decide(standing, ticket, conditions);
+  const verdict = decide({ leases: standing.leases, queue }, ticket, conditions);
   return verdict === 'wait' ? undefined : grant(context, ticket, { holding: verdict, idle });
 }
 

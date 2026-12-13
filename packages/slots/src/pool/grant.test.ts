@@ -159,13 +159,13 @@ describe('failure cases', () => {
       expect(actual).toBe('wait');
     });
 
-    it('waits when its ticket is not in the queue', () => {
+    it('throws when its ticket is not in the queue, since that ticket could never be granted', () => {
       // ARRANGE
       const absent = ticket('ghost', cpu(1, 1));
       // ACT
-      const actual = decide({ leases: [], queue: [ticket('a', cpu(1, 1))] }, absent, conditions());
+      const actual = () => decide({ leases: [], queue: [ticket('a', cpu(1, 1))] }, absent, conditions());
       // ASSERT
-      expect(actual).toBe('wait');
+      expect(actual).toThrow(/ghost is not in the queue/);
     });
   });
 });

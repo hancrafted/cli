@@ -65,5 +65,5 @@ export function decide(standing: Standing, ticket: TicketRecord, conditions: Con
     if (candidate.id === ticket.id) return holding ?? 'wait';
     free = holding === undefined ? passOver(free, candidate.request) : take(free, holding);
   }
-  return 'wait';
+  throw new Error(`ticket ${ticket.id} is not in the queue it is decided on`);
 }

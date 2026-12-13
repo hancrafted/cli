@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { AbsolutePath, LeaseId, LeaseOwner, SlotPool, SlotRequest } from '@hancrafted/kernel';
 import { leaseStore } from '../store/lease-store.impure.ts';
+import { decodeTicket, encode } from '../store/record-codec.pure.ts';
 import { attempt, inspect } from './admission.impure.ts';
 import type { PoolContext, SlotPorts } from './admission.types.ts';
 import { loadMeter } from './load-meter.impure.ts';
@@ -65,6 +66,9 @@ function refreshed(context: PoolContext, ticket: TicketRecord): TicketRecord {
 async function acquireLease(context: PoolContext, want: Want, signal: AbortSignal | undefined) {
   signal?.throwIfAborted();
   let ticket = newTicket(context, want);
+  if (decodeTicket(encode(ticket)) === undefined) {
+    throw new TypeError(`slot request ${JSON.stringify(want.request)} cannot be recorded in the pool`);
+  }
   context.store.putTicket(ticket);
   try {
     for (;;) {

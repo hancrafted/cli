@@ -242,6 +242,26 @@ describe('failure cases', () => {
       expect(waiterPool.snapshot().waiting).toEqual([]);
     });
 
+    it('refuses at once a request its own ticket could not record, instead of waiting without end', async () => {
+      // ARRANGE
+      const world = machine();
+      const pool = world.poolFor(11, 4);
+      const unrecordable = [
+        { kind: 'exclusive', resource: 'port:1.5' },
+        { kind: 'exclusive', resource: 'tool:' },
+        { kind: 'cpu', minimum: 1, maximum: Number.POSITIVE_INFINITY },
+        { kind: 'cpu', minimum: -1, maximum: 2 },
+      ] as const;
+      // ACT
+      const outcomes = await Promise.allSettled(unrecordable.map((request) => pool.acquire(request, owner)));
+      // ASSERT
+      expect(outcomes.map((outcome) => outcome.status)).toEqual(['rejected', 'rejected', 'rejected', 'rejected']);
+      for (const outcome of outcomes) {
+        expect(outcome.status === 'rejected' ? String(outcome.reason) : '').toMatch(/cannot be recorded/);
+      }
+      expect(world.store.tickets()).toEqual([]);
+    });
+
     it('keeps the lease of a live process with a fresh heartbeat, so a waiter keeps waiting', async () => {
       // ARRANGE
       const world = machine({ startedAt: 100_000 });
@@ -367,6 +387,20 @@ describe('edge cases', () => {
       const waiter = await waiterPool.acquire(cpu(2, 4), owner);
       // ASSERT
       expect(waiter.cpu).toBe(4);
+    });
+
+    it('grants a re-filed ticket in the same attempt that re-files it, not one poll later', async () => {
+      // ARRANGE
+      const world = machine();
+      const pool = world.poolFor(12, 4, (count) => {
+        if (count === 1) for (const ticket of world.store.tickets()) world.store.removeTicket(ticket.id);
+      });
+      const started = world.base.clock.now();
+      // ACT
+      const lease = await pool.acquire(cpu(2, 4), owner);
+      // ASSERT
+      expect(lease.cpu).toBe(4);
+      expect(world.base.clock.now() - started).toBeLessThan(250);
     });
 
     it('keeps its ticket fresh while it waits past 60 seconds, so it is still granted when the holder releases', async () => {
