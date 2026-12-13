@@ -4,7 +4,7 @@ import { errorText } from '../lib/error-text.pure.ts';
 import { readCheckoutFacts } from '../facts/checkout-facts.impure.ts';
 import { readConfig } from '../facts/config.impure.ts';
 import { gitCommonDir, readChanges } from '../facts/git-facts.impure.ts';
-import { planFor, stepNames } from '../plan/plans.pure.ts';
+import { PLANS, planFor, stepNames } from '../plan/plans.pure.ts';
 import { findViolations, violationLines } from '../plan/preflight.pure.ts';
 import { runPlan } from '../schedule/run-plan.impure.ts';
 import { verifyFromHook } from '../snapshot/hook.impure.ts';
@@ -36,20 +36,15 @@ async function runAndStamp(request: PlanRequest, chosen: Chosen, session: Sessio
   const owner = { repo: (await gitCommonDir(ports, cwd)) ?? cwd, worktree: cwd };
   const { testBudgetMilliseconds } = chosen.config;
   const context = { pool: ports.slots, ports, root: cwd, owner, testBudgetMilliseconds };
-  const basis = request.name === 'push' ? await readBasis(ports, cwd) : undefined;
+  const { stamps } = PLANS[request.name];
+  const basis = stamps ? await readBasis(ports, cwd) : undefined;
   const passed = await runPlan(chosen.plan, context, io);
-  if (passed && request.name === 'push')
-    io.out(`${await recordPass(ports, cwd, { before: basis, steps: stepNames(chosen.plan) })}\n`);
+  if (passed && stamps) io.out(`${await recordPass(ports, cwd, { before: basis, steps: stepNames(chosen.plan) })}\n`);
   return passed;
 }
 
-async function fromHook(request: PlanRequest, session: Session): Promise<ExitCode> {
-  const hook = request.name === 'push' ? 'push' : 'commit';
-  return (await verifyFromHook(hook, request.dryRun, session)) ? 0 : 1;
-}
-
 async function execute(request: PlanRequest, session: Session): Promise<ExitCode> {
-  if (request.fromHook) return fromHook(request, session);
+  if (request.hook !== null) return (await verifyFromHook(request.hook, request.dryRun, session)) ? 0 : 1;
   const chosen = await choose(request, session);
   if (request.dryRun) {
     print(describePlan(chosen.plan, chosen.notes), session.io);

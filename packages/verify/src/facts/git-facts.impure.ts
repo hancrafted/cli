@@ -1,7 +1,8 @@
 import type { ChangeRequest, GitCommand } from './git-facts.types.ts';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { errorText } from '../lib/error-text.pure.ts';
-import type { Changes } from '../plan/plan.types.ts';
+import type { Changes, SinceBase } from '../plan/plan.types.ts';
+import { NO_CHANGES, PLANS } from '../plan/plans.pure.ts';
 import { baseBranchFrom, hiddenFromStatus, hookIndex, splitLines } from './git-facts.pure.ts';
 
 type GitPorts = Pick<Ports, 'proc' | 'machine'>;
@@ -59,14 +60,14 @@ export async function changesSinceBase(
   ports: GitPorts,
   cwd: AbsolutePath,
   { baseBranch, commit = 'HEAD' }: { baseBranch: string; commit?: string },
-): Promise<Required<Pick<Changes, 'mergeBase' | 'paths'>>> {
+): Promise<SinceBase> {
   const ref = await baseRef(ports, cwd, baseBranch);
-  if (ref === null) return { mergeBase: null, paths: [] };
+  if (ref === null) return { kind: 'sinceBase', mergeBase: null, paths: [], pushedRefs: [] };
   const base = await runGit(ports, cwd, ['merge-base', commit, ref]);
-  if (base.status === 1) return { mergeBase: null, paths: [] };
+  if (base.status === 1) return { kind: 'sinceBase', mergeBase: null, paths: [], pushedRefs: [] };
   if (base.status !== 0) throw new Error(`git merge-base ${commit} ${ref} failed: ${base.stderr}`);
   const diff = await mustGit(ports, cwd, ['diff', '--name-only', base.stdout, commit]);
-  return { mergeBase: base.stdout, paths: splitLines(diff.stdout) };
+  return { kind: 'sinceBase', mergeBase: base.stdout, paths: splitLines(diff.stdout), pushedRefs: [] };
 }
 
 export async function workingTreeStatus(ports: GitPorts, cwd: AbsolutePath): Promise<string | undefined> {
@@ -89,8 +90,8 @@ async function stagedPaths(ports: GitPorts, cwd: AbsolutePath): Promise<string[]
 
 export async function readChanges(ports: GitPorts, request: ChangeRequest): Promise<Changes> {
   const { name, cwd, baseBranch } = request;
-  if (name === 'commit') return { paths: await stagedPaths(ports, cwd) };
-  if (name === 'push' || name === 'static' || name === 'unit' || name === 'build')
-    return changesSinceBase(ports, cwd, { baseBranch });
-  return {};
+  const kind = PLANS[name].changes;
+  if (kind === 'staged') return { kind, paths: await stagedPaths(ports, cwd) };
+  if (kind === 'sinceBase') return changesSinceBase(ports, cwd, { baseBranch });
+  return NO_CHANGES;
 }

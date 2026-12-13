@@ -5,6 +5,7 @@ import { configAt } from '../facts/config.impure.ts';
 import { readCheckoutFacts } from '../facts/checkout-facts.impure.ts';
 import { changesSinceBase, gitCommonDir } from '../facts/git-facts.impure.ts';
 import type { Plan, VerifyConfig } from '../plan/plan.types.ts';
+import type { HookKind } from '../plan/plans.types.ts';
 import { planFor, splitAtSnapshot, stepNames } from '../plan/plans.pure.ts';
 import { findViolations, violationLines } from '../plan/preflight.pure.ts';
 import { runPlan } from '../schedule/run-plan.impure.ts';
@@ -121,7 +122,10 @@ async function stagedSnapshot({ ports, cwd }: HookSession): Promise<Snapshot> {
   const tree = await indexTree(ports, cwd);
   const base = await snapshotBase(ports, cwd);
   const config = await configAt(ports, cwd, tree);
-  const { plan, notes } = planFor('commit', config, { paths: await pathsBetween(ports, cwd, { base, tree }) });
+  const { plan, notes } = planFor('commit', config, {
+    kind: 'staged',
+    paths: await pathsBetween(ports, cwd, { base, tree }),
+  });
   const drift = (files: string) => [
     `the staged ${files} differs from the one in this checkout, so this checkout's node_modules cannot verify the commit`,
     'stage the lockfile node_modules were installed from, or run npm ci on the staged one, then commit again',
@@ -144,6 +148,6 @@ async function verifyCommitHook(dryRun: boolean, session: HookSession): Promise<
   return runSnapshot({ ...snapshot, plan: splitAtSnapshot(snapshot.plan).onSnapshot }, session);
 }
 
-export function verifyFromHook(name: 'commit' | 'push', dryRun: boolean, session: HookSession): Promise<boolean> {
+export function verifyFromHook(name: HookKind, dryRun: boolean, session: HookSession): Promise<boolean> {
   return name === 'push' ? verifyPushHook(dryRun, session) : verifyCommitHook(dryRun, session);
 }

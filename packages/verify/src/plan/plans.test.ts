@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { planFor } from './plans.pure.ts';
-import type { Plan, VerifyConfig } from './plan.types.ts';
+import type { Changes, Plan, VerifyConfig } from './plan.types.ts';
 
 const config: VerifyConfig = {
   baseBranch: 'main',
@@ -13,6 +13,14 @@ const config: VerifyConfig = {
   testBudgetMilliseconds: 3_000,
   mutation: { minScore: 60, timeBudgetSeconds: 300 },
 };
+
+const staged = (paths: string[]): Changes => ({ kind: 'staged', paths });
+const sinceBase = (paths: string[], mergeBase: string | null, pushedRefs: string[] = []): Changes => ({
+  kind: 'sinceBase',
+  mergeBase,
+  paths,
+  pushedRefs,
+});
 
 const names = (plan: Plan): string[][] => plan.phases.map((phase) => phase.map((step) => step.name));
 
@@ -104,7 +112,7 @@ describe('success cases', () => {
     it('commit runs the docs lane and the staged autofix only', () => {
       // ARRANGE
       // ACT
-      const { plan, notes } = planFor('commit', config, { paths: ['README.md', 'docs/a.md'] });
+      const { plan, notes } = planFor('commit', config, staged(['README.md', 'docs/a.md']));
       // ASSERT
       expect(names(plan)).toEqual([['lint-staged'], ['archgate', 'docs']]);
       expect(notes).toContain('docs-only change: running the docs lane only');
@@ -114,11 +122,7 @@ describe('success cases', () => {
       // ARRANGE
       const withBuild = { ...config, buildScript: 'build' };
       // ACT
-      const { plan } = planFor('push', withBuild, {
-        paths: ['README.md'],
-        mergeBase: 'abc',
-        pushedRefs: ['refs/heads/main'],
-      });
+      const { plan } = planFor('push', withBuild, sinceBase(['README.md'], 'abc', ['refs/heads/main']));
       // ASSERT
       expect(names(plan)).toEqual([['archgate', 'docs', 'format']]);
     });
@@ -127,10 +131,11 @@ describe('success cases', () => {
       // ARRANGE
       const docsOutsidePackages = { ...config, docsGlobs: ['docs/**/*.md'] };
       // ACT
-      const { plan, notes } = planFor('push', docsOutsidePackages, {
-        paths: ['packages/adr/packs/adrs/HCODE-003-comments.md'],
-        mergeBase: 'abc',
-      });
+      const { plan, notes } = planFor(
+        'push',
+        docsOutsidePackages,
+        sinceBase(['packages/adr/packs/adrs/HCODE-003-comments.md'], 'abc'),
+      );
       // ASSERT
       expect(names(plan).flat()).toContain('test');
       expect(notes).not.toContain('docs-only change: running the docs lane only');
@@ -139,7 +144,7 @@ describe('success cases', () => {
     it('a mixed change set runs every lane', () => {
       // ARRANGE
       // ACT
-      const { plan } = planFor('commit', config, { paths: ['README.md', 'src/a.ts'] });
+      const { plan } = planFor('commit', config, staged(['README.md', 'src/a.ts']));
       // ASSERT
       expect(names(plan)).toEqual([['lint-staged'], ['archgate', 'docs', 'typecheck', 'test']]);
     });
@@ -147,27 +152,19 @@ describe('success cases', () => {
     it('static runs the docs lane only, unit and build run nothing', () => {
       // ARRANGE
       const withBuild = { ...config, buildScript: 'build' };
-      const changes = { paths: ['README.md', 'docs/a.md'], mergeBase: 'abc' };
+      const changes = sinceBase(['README.md', 'docs/a.md'], 'abc');
       // ACT
       const actual = (['static', 'unit', 'build'] as const).map((name) => planFor(name, withBuild, changes));
       // ASSERT
       expect(actual.map(({ plan }) => names(plan))).toEqual([[['archgate', 'docs', 'format']], [], []]);
       for (const { notes } of actual) expect(notes).toContain('docs-only change: running the docs lane only');
     });
-
-    it('does not classify the verify and quick plans', () => {
-      // ARRANGE
-      // ACT
-      const actual = names(planFor('all', config, { paths: ['README.md'] }).plan);
-      // ASSERT
-      expect(actual).toHaveLength(2);
-    });
   });
 
   describe('push plan slow lane', () => {
     it('limits the slow lane to the changes since the merge-base', () => {
       // ARRANGE
-      const changes = { paths: ['src/a.ts'], mergeBase: 'abc123' };
+      const changes = sinceBase(['src/a.ts'], 'abc123');
       // ACT
       const { plan } = planFor('push', config, changes);
       // ASSERT
@@ -186,7 +183,7 @@ describe('success cases', () => {
     it('runs the whole slow lane, which may be empty, and says so when there is no merge-base', () => {
       // ARRANGE
       // ACT
-      const { plan, notes } = planFor('push', config, { paths: [], mergeBase: null });
+      const { plan, notes } = planFor('push', config, sinceBase([], null));
       // ASSERT
       expect(plan.phases.flat().find((step) => step.name === 'slow')?.args).toEqual([
         'run',
@@ -208,7 +205,7 @@ describe('success cases', () => {
     it('builds when there is no merge-base', () => {
       // ARRANGE
       // ACT
-      const actual = buildOf(planFor('push', withBuild, { paths: [], mergeBase: null }).plan);
+      const actual = buildOf(planFor('push', withBuild, sinceBase([], null)).plan);
       // ASSERT
       expect(actual).toBe(true);
     });
@@ -255,7 +252,7 @@ describe('success cases', () => {
       // ACT
       const docsExtra = { ...extra, extraSteps: [{ ...extra.extraSteps[0], plans: ['commit' as const] }] };
       // ASSERT
-      expect(names(planFor('commit', docsExtra, { paths: ['a.md'] }).plan).flat()).not.toContain('spell');
+      expect(names(planFor('commit', docsExtra, staged(['a.md'])).plan).flat()).not.toContain('spell');
     });
   });
 });
@@ -287,7 +284,7 @@ describe('edge cases', () => {
   describe('push plan slow lane', () => {
     it('keeps the mutation lane as an advisory Step that needs a test:mutation script', () => {
       // ARRANGE
-      const changes = { paths: ['src/a.ts'], mergeBase: 'abc' };
+      const changes = sinceBase(['src/a.ts'], 'abc');
       // ACT
       const { plan } = planFor('push', config, changes);
       // ASSERT
@@ -305,11 +302,7 @@ describe('edge cases', () => {
     it('builds on a push to the default branch', () => {
       // ARRANGE
       // ACT
-      const { plan, notes } = planFor('push', withBuild, {
-        paths: ['x.ts'],
-        mergeBase: 'abc',
-        pushedRefs: ['refs/heads/main'],
-      });
+      const { plan, notes } = planFor('push', withBuild, sinceBase(['x.ts'], 'abc', ['refs/heads/main']));
       // ASSERT
       expect(buildOf(plan)).toBe(true);
       expect(notes).toContain('push to main: building');
@@ -317,7 +310,7 @@ describe('edge cases', () => {
 
     it('runs the build tests in a phase after the build', () => {
       // ARRANGE
-      const inputs = { paths: ['src/a.ts'], mergeBase: 'abc', pushedRefs: [] };
+      const inputs = sinceBase(['src/a.ts'], 'abc');
       // ACT
       const { plan } = planFor('push', withBuild, inputs);
       // ASSERT
@@ -329,12 +322,10 @@ describe('edge cases', () => {
     it('builds when a build input changed, skips when none did', () => {
       // ARRANGE
       // ACT
-      const actual = buildOf(
-        planFor('push', withBuild, { paths: ['src/a.ts'], mergeBase: 'abc', pushedRefs: [] }).plan,
-      );
+      const actual = buildOf(planFor('push', withBuild, sinceBase(['src/a.ts'], 'abc')).plan);
       // ASSERT
       expect(actual).toBe(true);
-      const skipped = planFor('push', withBuild, { paths: ['scripts/a.ts'], mergeBase: 'abc', pushedRefs: [] });
+      const skipped = planFor('push', withBuild, sinceBase(['scripts/a.ts'], 'abc'));
       expect(buildOf(skipped.plan)).toBe(false);
       expect(skipped.notes).toContain('no build input changed since abc: skipping the build');
     });
@@ -347,7 +338,7 @@ describe('failure cases', () => {
 
     it('never runs build tests without a build', () => {
       // ARRANGE
-      const inputs = { paths: ['src/a.ts'], mergeBase: null };
+      const inputs = sinceBase(['src/a.ts'], null);
       // ACT
       const { plan } = planFor('push', config, inputs);
       // ASSERT
@@ -365,7 +356,7 @@ describe('failure cases', () => {
     it('never builds without a build script', () => {
       // ARRANGE
       // ACT
-      const actual = buildOf(planFor('push', config, { paths: ['src/a.ts'], mergeBase: null }).plan);
+      const actual = buildOf(planFor('push', config, sinceBase(['src/a.ts'], null)).plan);
       // ASSERT
       expect(actual).toBe(false);
     });

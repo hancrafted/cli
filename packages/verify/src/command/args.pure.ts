@@ -1,6 +1,7 @@
 import type { VerifyArgs } from './args.types.ts';
 import { PLAN_NAMES } from '../plan/plan-names.pure.ts';
 import type { PlanName } from '../plan/plan.types.ts';
+import { PLANS } from '../plan/plans.pure.ts';
 
 const DEFAULT_PLAN: PlanName = 'all';
 
@@ -28,7 +29,7 @@ export function parseArgs(argv: readonly string[]): VerifyArgs {
 
 function planArgs(name: PlanName, flags: readonly string[]): VerifyArgs {
   if (flags.includes('--status')) return onlyFlags(flags, ['--status']) ? { kind: 'status' } : USAGE_ARGS;
-  const allowed = name === 'push' || name === 'commit' ? ['--dry-run', '--from-hook'] : ['--dry-run'];
-  if (!onlyFlags(flags, allowed)) return USAGE_ARGS;
-  return { kind: 'plan', name, dryRun: flags.includes('--dry-run'), fromHook: flags.includes('--from-hook') };
+  const { hook } = PLANS[name];
+  if (!onlyFlags(flags, hook === null ? ['--dry-run'] : ['--dry-run', '--from-hook'])) return USAGE_ARGS;
+  return { kind: 'plan', name, dryRun: flags.includes('--dry-run'), hook: flags.includes('--from-hook') ? hook : null };
 }

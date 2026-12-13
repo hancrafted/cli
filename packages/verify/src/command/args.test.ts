@@ -9,7 +9,7 @@ describe('success cases', () => {
       // ACT
       const actual = parseArgs(argv);
       // ASSERT
-      expect(actual).toEqual({ kind: 'plan', name: 'push', dryRun: true, fromHook: false });
+      expect(actual).toEqual({ kind: 'plan', name: 'push', dryRun: true, hook: null });
     });
 
     it('reads --from-hook as a git hook calling the push or the commit plan', () => {
@@ -23,9 +23,9 @@ describe('success cases', () => {
       const actual = argvs.map((argv) => parseArgs(argv));
       // ASSERT
       expect(actual).toEqual([
-        { kind: 'plan', name: 'push', dryRun: false, fromHook: true },
-        { kind: 'plan', name: 'push', dryRun: true, fromHook: true },
-        { kind: 'plan', name: 'commit', dryRun: false, fromHook: true },
+        { kind: 'plan', name: 'push', dryRun: false, hook: 'push' },
+        { kind: 'plan', name: 'push', dryRun: true, hook: 'push' },
+        { kind: 'plan', name: 'commit', dryRun: false, hook: 'commit' },
       ]);
     });
 
@@ -45,9 +45,9 @@ describe('success cases', () => {
       const actual = argvs.map((argv) => parseArgs(argv));
       // ASSERT
       expect(actual).toEqual([
-        { kind: 'plan', name: 'all', dryRun: false, fromHook: false },
-        { kind: 'plan', name: 'all', dryRun: true, fromHook: false },
-        { kind: 'plan', name: 'all', dryRun: true, fromHook: false },
+        { kind: 'plan', name: 'all', dryRun: false, hook: null },
+        { kind: 'plan', name: 'all', dryRun: true, hook: null },
+        { kind: 'plan', name: 'all', dryRun: true, hook: null },
       ]);
     });
 

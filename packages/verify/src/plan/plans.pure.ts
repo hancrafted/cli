@@ -1,6 +1,6 @@
-import type { PlanResult, SnapshotSplit } from './plans.types.ts';
+import type { PlanBuilt, PlanResult, PlanSpec, SnapshotSplit } from './plans.types.ts';
 import { changeKind, touches } from './change-kind.pure.ts';
-import type { Changes, LaneId, Plan, PlanAudience, PlanName, Step, VerifyConfig } from './plan.types.ts';
+import type { Changes, LaneId, Plan, PlanName, SinceBase, Step, VerifyConfig } from './plan.types.ts';
 
 const npmScript = (name: string, scriptName: string, lane: LaneId): Step => ({
   name,
@@ -45,21 +45,6 @@ const LINT_STAGED: Step = {
   beforeSnapshot: true,
 };
 
-interface PlanShape {
-  name: PlanName;
-  preflight: boolean;
-  audience: PlanAudience;
-  phases: Step[][];
-}
-
-const shaped = ({ name, preflight, audience, phases }: PlanShape): Plan => ({
-  name,
-  label: `verify:${name}`,
-  preflight,
-  audience,
-  phases,
-});
-
 const vitest = (suite: 'fast' | 'slow', args: string[]): Step => ({
   name: suite === 'fast' ? 'test' : 'slow',
   command: 'vitest',
@@ -95,8 +80,8 @@ function pushToBase(config: VerifyConfig, pushedRefs: readonly string[]): boolea
   return pushedRefs.includes(`refs/heads/${config.baseBranch}`);
 }
 
-function slowStep(mergeBase: string | null | undefined): Step {
-  if (mergeBase === null || mergeBase === undefined) return vitest('slow', [...SLOW_CONFIG, '--passWithNoTests']);
+function slowStep(mergeBase: string | null): Step {
+  if (mergeBase === null) return vitest('slow', [...SLOW_CONFIG, '--passWithNoTests']);
   return vitest('slow', [...SLOW_CONFIG, '--changed', mergeBase, '--passWithNoTests']);
 }
 
@@ -105,8 +90,8 @@ interface BuildDecision {
   note: string;
 }
 
-function decideBuild(config: VerifyConfig, changes: Changes): BuildDecision {
-  const { mergeBase = null, paths = [], pushedRefs = [] } = changes;
+function decideBuild(config: VerifyConfig, since: SinceBase): BuildDecision {
+  const { mergeBase, paths, pushedRefs } = since;
   const { baseBranch, buildScript, buildGlobs } = config;
   if (buildScript === null) return { build: false, note: 'no build script is configured: skipping the build' };
   const reason = [
@@ -122,13 +107,16 @@ function buildStep(scriptName: string): Step {
   return npmScript('build', scriptName, 'build');
 }
 
-function pushPhases(config: VerifyConfig, changes: Changes): { phases: Step[][]; notes: string[] } {
-  const decision = decideBuild(config, changes);
-  const phases = [...ALL_PHASES(), [slowStep(changes.mergeBase)], [MUTATION]];
+const WITHOUT_BASE: SinceBase = { kind: 'sinceBase', mergeBase: null, paths: [], pushedRefs: [] };
+
+function pushPhases(config: VerifyConfig, changes: Changes): PlanBuilt {
+  const since = changes.kind === 'sinceBase' ? changes : WITHOUT_BASE;
+  const decision = decideBuild(config, since);
+  const phases = [...ALL_PHASES(), [slowStep(since.mergeBase)], [MUTATION]];
   if (decision.build && config.buildScript !== null) phases.push([buildStep(config.buildScript)], [BUILD_TESTS]);
   const { baseBranch } = config;
   const noBase =
-    changes.mergeBase === null
+    since.mergeBase === null
       ? [
           `no merge-base with ${baseBranch} (no origin/${baseBranch} or ${baseBranch} ref in this checkout, or no shared history): running the whole slow lane`,
         ]
@@ -136,54 +124,41 @@ function pushPhases(config: VerifyConfig, changes: Changes): { phases: Step[][];
   return { phases, notes: [...noBase, decision.note] };
 }
 
-type CiPlanName = 'static' | 'unit' | 'nightly' | 'build';
-
-const isCiPlan = (name: PlanName): name is CiPlanName =>
-  name === 'static' || name === 'unit' || name === 'nightly' || name === 'build';
-
 function ciBuildPhases(buildScript: string | null): Step[][] {
   return buildScript === null ? [] : [[buildStep(buildScript)], [BUILD_TESTS]];
 }
 
-function ciPlan(name: CiPlanName, config: VerifyConfig): Plan {
-  const phases = {
-    static: STATIC_PHASES,
-    unit: () => [[vitest('fast', [])]],
-    nightly: NIGHTLY_PHASES,
-    build: () => ciBuildPhases(config.buildScript),
-  }[name];
-  return shaped({ name, preflight: false, audience: 'ci', phases: phases() });
-}
+const LOCAL = { audience: 'developer', preflight: true, priority: 'other', hook: null, stamps: false } as const;
+const CI = { audience: 'ci', preflight: false, priority: 'other', hook: null, stamps: false } as const;
 
-function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { plan: Plan; notes: string[] } {
-  if (isCiPlan(name)) return { plan: ciPlan(name, config), notes: [] };
-  switch (name) {
-    case 'quick': {
-      const phases = [[LINT_FAST, FORMAT, TYPECHECK, vitest('fast', ['--changed'])]];
-      return { plan: shaped({ name, preflight: false, audience: 'developer', phases }), notes: [] };
-    }
-    case 'commit': {
-      const phases = [[LINT_STAGED], [ARCHGATE_CHANGED_ADRS, DOCS, TYPECHECK, vitest('fast', ['--changed'])]];
-      return { plan: shaped({ name, preflight: true, audience: 'developer', phases }), notes: [] };
-    }
-    case 'all':
-      return { plan: shaped({ name, preflight: true, audience: 'developer', phases: ALL_PHASES() }), notes: [] };
-    case 'push': {
-      const { phases, notes } = pushPhases(config, changes);
-      return { plan: shaped({ name, preflight: true, audience: 'developer', phases }), notes };
-    }
-  }
-}
+export const PLANS: Readonly<Record<PlanName, PlanSpec>> = {
+  quick: {
+    ...LOCAL,
+    preflight: false,
+    changes: 'none',
+    phases: () => ({ phases: [[LINT_FAST, FORMAT, TYPECHECK, vitest('fast', ['--changed'])]] }),
+  },
+  commit: {
+    ...LOCAL,
+    priority: 'commit',
+    hook: 'commit',
+    changes: 'staged',
+    phases: () => ({
+      phases: [[LINT_STAGED], [ARCHGATE_CHANGED_ADRS, DOCS, TYPECHECK, vitest('fast', ['--changed'])]],
+    }),
+  },
+  all: { ...LOCAL, changes: 'none', phases: () => ({ phases: ALL_PHASES() }) },
+  push: { ...LOCAL, priority: 'push', hook: 'push', stamps: true, changes: 'sinceBase', phases: pushPhases },
+  static: { ...CI, changes: 'sinceBase', phases: () => ({ phases: STATIC_PHASES() }) },
+  unit: { ...CI, changes: 'sinceBase', phases: () => ({ phases: [[vitest('fast', [])]] }) },
+  nightly: { ...CI, changes: 'none', phases: () => ({ phases: NIGHTLY_PHASES() }) },
+  build: { ...CI, changes: 'sinceBase', phases: (config) => ({ phases: ciBuildPhases(config.buildScript) }) },
+};
 
-const CLASSIFIED_PLANS: ReadonlySet<PlanName> = new Set<PlanName>(['commit', 'push', 'static', 'unit', 'build']);
+export const NO_CHANGES: Changes = { kind: 'none' };
 
-function activeLanes(name: PlanName, paths: readonly string[] | undefined, docsGlobs: readonly string[]) {
-  const classifies = CLASSIFIED_PLANS.has(name) && paths !== undefined;
-  return classifies && changeKind(paths, docsGlobs).docsOnly ? new Set<LaneId>(['always', 'docs']) : 'all';
-}
-
-function withExtraSteps(plan: Plan, name: PlanName, config: VerifyConfig): Plan {
-  const extra = config.extraSteps.filter((step) => step.plans.includes(name));
+function withExtraSteps(plan: Plan, config: VerifyConfig): Plan {
+  const extra = config.extraSteps.filter((step) => step.plans.includes(plan.name));
   if (extra.length === 0) return plan;
   const phases = plan.phases.map((phase) => [...phase]);
   for (const { phase, name: stepName, command, args, lane } of extra) {
@@ -193,15 +168,17 @@ function withExtraSteps(plan: Plan, name: PlanName, config: VerifyConfig): Plan 
   return { ...plan, phases: phases.filter((phase) => phase.length > 0) };
 }
 
-export function planFor(name: PlanName, config: VerifyConfig, changes: Changes = {}): PlanResult {
-  const { plan: base, notes } = basePlan(name, config, changes);
-  const lanes = activeLanes(name, changes.paths, config.docsGlobs);
-  const plan = withExtraSteps(base, name, config);
-  if (lanes === 'all') return { plan, notes };
-  const phases = plan.phases
-    .map((phase) => phase.filter((step) => lanes.has(step.lane)))
-    .filter((phase) => phase.length > 0);
-  return { plan: { ...plan, phases }, notes: [...notes, 'docs-only change: running the docs lane only'] };
+export function planFor(name: PlanName, config: VerifyConfig, changes: Changes = NO_CHANGES): PlanResult {
+  const spec = PLANS[name];
+  const { phases, notes = [] } = spec.phases(config, changes);
+  const { audience, preflight } = spec;
+  const plan = withExtraSteps({ name, label: `verify:${name}`, preflight, audience, phases }, config);
+  const docsOnly = changes.kind !== 'none' && changeKind(changes.paths, config.docsGlobs).docsOnly;
+  if (!docsOnly) return { plan, notes };
+  const docsLanes = new Set<LaneId>(['always', 'docs']);
+  const kept = plan.phases.map((phase) => phase.filter((step) => docsLanes.has(step.lane)));
+  const docsPlan = { ...plan, phases: kept.filter((phase) => phase.length > 0) };
+  return { plan: docsPlan, notes: [...notes, 'docs-only change: running the docs lane only'] };
 }
 
 export function stepNames(plan: Plan): string[] {

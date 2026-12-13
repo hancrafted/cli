@@ -71,8 +71,16 @@ export interface VerifyConfig {
   mutation: MutationSettings;
 }
 
-export interface Changes {
-  paths?: readonly string[];
-  mergeBase?: string | null;
-  pushedRefs?: readonly string[];
+export interface StagedChanges {
+  kind: 'staged';
+  paths: readonly string[];
 }
+
+export interface SinceBase {
+  kind: 'sinceBase';
+  mergeBase: string | null;
+  paths: readonly string[];
+  pushedRefs: readonly string[];
+}
+
+export type Changes = { kind: 'none' } | StagedChanges | SinceBase;
