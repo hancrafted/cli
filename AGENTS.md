@@ -23,6 +23,8 @@ Any check can pass over nothing. Before you trust a check that passed, break wha
 
 `harness.config.json` holds the values the ADR rules read: the source globs, the package glob, the zones and their allowed edges, and any exemption. An exemption names the unit that removes it in `adrExemptionUnits`, and that unit must be open in `.audit/hancrafted-monorepo.todo.md` (HCODE-006). The audit log `.audit/hancrafted-monorepo.tsv` records why.
 
+`.fallowrc.json` is generated from `zoneGlobs` and `packageGlob`: change the zones in `harness.config.json`, run `npm run gen:fallowrc`, and the gate fails a hand edit. A narrower zone is listed before a broader one, since fallow takes the first zone that matches.
+
 ## Words
 
 Two things are called a harness. Always say which one you mean.
