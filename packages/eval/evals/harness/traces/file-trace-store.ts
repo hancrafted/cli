@@ -2,7 +2,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isRecord } from '../guards.pure.ts';
-import type { Span, TraceStore } from '../trace-store.ts';
+import type { Span } from '../run-rows.types.ts';
+import type { TraceStore } from '../trace-store.ts';
 
 const TRACES_FILE = 'traces.json';
 

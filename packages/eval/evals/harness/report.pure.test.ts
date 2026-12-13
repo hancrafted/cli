@@ -1,20 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { passReport, reportMarkdown } from './report.pure.ts';
+import type { GraderResult, RunRow } from './run-rows.types.ts';
 
 const NOT_GRADED = 'not-graded';
 type Result = boolean | typeof NOT_GRADED;
-const component = (value: string, result: Result) => ({
-  pass: result !== false,
-  ...(result === NOT_GRADED ? { metadata: { outcome: NOT_GRADED } } : {}),
+const grader = (value: string, result: Result): GraderResult => ({
   assertion: { type: 'javascript', value },
+  pass: result !== false,
+  notGraded: result === NOT_GRADED,
 });
-const row = (label: string, description: string, graders: Record<string, Result>) => ({
-  provider: { id: `agent:${label}`, label },
-  testCase: { description },
+const row = (label: string, description: string, graders: Record<string, Result>): RunRow => ({
+  provider: label,
+  description,
+  prompt: 'p',
+  vars: {},
   success: Object.values(graders).every((result) => result !== false),
-  gradingResult: { componentResults: Object.entries(graders).map(([name, result]) => component(name, result)) },
+  output: '',
+  metadata: {},
+  graders: Object.entries(graders).map(([name, result]) => grader(name, result)),
 });
-const saved = (...rows: unknown[]) => ({ results: { results: rows } });
+const saved = (...rows: RunRow[]) => rows;
+const withCaseId = (run: RunRow, caseId: string): RunRow => ({ ...run, caseId });
 
 const X = 'file://graders/code/x.ts';
 const FIRST = 'file://graders/code/first.ts';
@@ -104,10 +110,10 @@ describe('success cases', () => {
 
   it('names an llm-rubric grader by the folder of the rubric its var points at, or by its metric', () => {
     // ARRANGE
-    const judged = (assertion: Record<string, unknown>, rubric: string) => ({
+    const judged = (assertion: GraderResult['assertion'], rubric: string): RunRow => ({
       ...row('claude', 'a', {}),
-      testCase: { description: 'a', vars: { rubric } },
-      gradingResult: { componentResults: [{ pass: true, assertion }] },
+      vars: { rubric },
+      graders: [{ assertion, pass: true, notGraded: false }],
     });
     const rows = [
       judged({ type: 'llm-rubric', value: '{{rubric}}' }, RUBRIC),
@@ -124,16 +130,23 @@ describe('success cases', () => {
     expect(names).toEqual(expected);
   });
 
-  it('keeps providers apart by label, and falls back to the id when there is no label', () => {
+  it('keeps providers apart, and groups a case by its ID when its description is renamed', () => {
     // ARRANGE
-    const unlabeled = { ...row('x', 'a', { g: true }), provider: { id: 'agent:copilot' } };
-    const expected = ['claude', 'agent:copilot'];
+    const rows = [
+      withCaseId(row('claude', 'CAL01 · old title', { g: true }), 'CAL01'),
+      withCaseId(row('claude', 'CAL01 · new title', { g: false }), 'CAL01'),
+      withCaseId(row('copilot', 'CAL01 · old title', { g: true }), 'CAL01'),
+    ];
+    const expected = [
+      ['claude', 2],
+      ['copilot', 1],
+    ];
 
     // ACT
-    const report = passReport(saved(row('claude', 'a', { g: true }), unlabeled));
+    const report = passReport(saved(...rows));
 
     // ASSERT
-    expect(report.map(({ provider }) => provider)).toEqual(expected);
+    expect(report.map(({ provider, runs }) => [provider, runs])).toEqual(expected);
   });
 
   it('passes a row where one grader passes and another is not graded', () => {
@@ -168,17 +181,6 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('refuses a file that is not promptfoo output', () => {
-    // ARRANGE
-    const notPromptfoo = { nope: true };
-
-    // ACT
-    const read = () => passReport(notPromptfoo);
-
-    // ASSERT
-    expect(read).toThrow(/promptfoo/);
-  });
-
   it('refuses a row where two graders share a name, instead of dropping one result', () => {
     // ARRANGE
     const clashing = row('claude', 'a', {
@@ -222,11 +224,11 @@ describe('edge cases', () => {
 
   it('judges a row by its weighted graders: an informational pass does not grade a row of not graded ones', () => {
     // ARRANGE
-    const informational = row('claude', 'a', { [FIRST]: NOT_GRADED });
-    informational.gradingResult.componentResults.push({
-      ...component(INFO, true),
-      assertion: { type: 'javascript', value: INFO, weight: 0 },
-    } as never);
+    const base = row('claude', 'a', { [FIRST]: NOT_GRADED });
+    const informational = {
+      ...base,
+      graders: [...base.graders, { ...grader(INFO, true), assertion: { type: 'javascript', value: INFO, weight: 0 } }],
+    };
 
     // ACT
     const [entry] = passReport(saved(informational));

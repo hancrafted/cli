@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { claudeAgent } from '../adapters/claude.ts';
 import { copilotAgent } from '../adapters/copilot.ts';
@@ -7,8 +6,9 @@ import type { AgentOptions } from '../cli-agent.ts';
 import { isRecord } from '../guards.pure.ts';
 import { fixtureFolder, runFailure, runMetadata } from '../metadata.pure.ts';
 import type { Agent } from '../ports.ts';
-import { replayOf, type CaseKey, type Replay } from '../regrade/replay.pure.ts';
+import { replayOf, type CaseKey, type RegradeReplay } from '../regrade/replay.pure.ts';
 import { binaryFor, parseProviderConfig, type AgentName, type ProviderConfig } from './agent-choice.pure.ts';
+import { readRows } from './results-reader.ts';
 
 const FACTORIES: Record<AgentName, (options: AgentOptions) => Agent> = {
   claude: claudeAgent,
@@ -42,7 +42,7 @@ const requiredEnvironment = (name: string): string => {
 export default class AgentProvider {
   private readonly config: ProviderConfig;
   private readonly agent: Agent;
-  private readonly replay?: Replay;
+  private readonly replay?: RegradeReplay;
   private readonly regradedFrom?: string;
   label?: string;
 
@@ -56,7 +56,7 @@ export default class AgentProvider {
     });
     const stored = process.env.EVALS_REGRADE_FROM;
     if (stored !== undefined && stored !== '') {
-      this.replay = replayOf(JSON.parse(readFileSync(stored, 'utf8')));
+      this.replay = replayOf(readRows(stored));
       this.regradedFrom = path.basename(path.dirname(stored));
     }
   }
@@ -84,7 +84,7 @@ export default class AgentProvider {
     return failure === undefined ? row : { ...row, error: failure };
   }
 
-  private replayed(replay: Replay, call: Omit<CaseKey, 'provider'>) {
+  private replayed(replay: RegradeReplay, call: Omit<CaseKey, 'provider'>) {
     const stored = replay.next({ ...call, provider: this.label ?? this.id() });
     if (stored === undefined) {
       return { error: 'no stored output for this case in the last run; run without --regrade first' };
