@@ -71,7 +71,7 @@
       "name": "fallow-dead-code",
       "command": "fallow",
       "args": ["dead-code"],
-      "plans": ["all"],
+      "plans": ["all", "push"],
       "lane": "code",
       "phase": 2
     },
@@ -84,12 +84,44 @@
       "phase": 3
     },
     {
+      "name": "build-bin",
+      "command": "npm",
+      "args": ["run", "-s", "build:bin"],
+      "plans": ["push"],
+      "lane": "code",
+      "phase": 5
+    },
+    {
       "name": "parity-markdown",
       "command": "npm",
       "args": ["run", "-s", "parity:markdown"],
       "plans": ["all"],
       "lane": "code",
       "phase": 4
+    },
+    {
+      "name": "parity-markdown",
+      "command": "npm",
+      "args": ["run", "-s", "parity:markdown"],
+      "plans": ["push"],
+      "lane": "code",
+      "phase": 6
+    },
+    {
+      "name": "format",
+      "command": "npm",
+      "args": ["run", "-s", "format:check"],
+      "plans": ["commit"],
+      "lane": "docs",
+      "phase": 2
+    },
+    {
+      "name": "lint",
+      "command": "npm",
+      "args": ["run", "-s", "lint"],
+      "plans": ["commit"],
+      "lane": "code",
+      "phase": 2
     }
   ]
 }

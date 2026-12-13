@@ -163,7 +163,9 @@ describe('success cases', () => {
         '--config',
         'vitest.slow.config.ts',
       ]);
-      expect(notes).toContain('no merge-base with the default branch: running the whole slow lane');
+      expect(notes).toContain(
+        'no merge-base with main (no origin/main or main ref in this checkout, or no shared history): running the whole slow lane',
+      );
     });
   });
 

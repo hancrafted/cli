@@ -114,8 +114,13 @@ function pushPhases(config: VerifyConfig, changes: Changes): { phases: Step[][];
   const decision = decideBuild(config, changes);
   const phases = [...ALL_PHASES(), [slowStep(changes.mergeBase)], [MUTATION]];
   if (decision.build && config.buildScript !== null) phases.push([buildStep(config.buildScript)], [BUILD_TESTS]);
+  const { baseBranch } = config;
   const noBase =
-    changes.mergeBase === null ? ['no merge-base with the default branch: running the whole slow lane'] : [];
+    changes.mergeBase === null
+      ? [
+          `no merge-base with ${baseBranch} (no origin/${baseBranch} or ${baseBranch} ref in this checkout, or no shared history): running the whole slow lane`,
+        ]
+      : [];
   return { phases, notes: [...noBase, decision.note] };
 }
 
