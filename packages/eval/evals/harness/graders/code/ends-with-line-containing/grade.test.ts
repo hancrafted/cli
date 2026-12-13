@@ -5,7 +5,7 @@ import grade from './grade.ts';
 
 const example = (name: string): string => readFileSync(path.join(import.meta.dirname, 'examples', name), 'utf8');
 
-describe('last-line-contains', () => {
+describe('ends-with-line-containing', () => {
   describe('success cases', () => {
     it('passes when the last non-blank line holds the configured text', () => {
       // ARRANGE

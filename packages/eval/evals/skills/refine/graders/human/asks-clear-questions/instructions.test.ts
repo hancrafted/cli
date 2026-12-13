@@ -5,7 +5,7 @@ import { parseQuestions } from '../../lib/round.pure.ts';
 
 const folder = import.meta.dirname;
 const skill = path.join(folder, '../../..');
-const SHARED_PART = '../../../../../harness/graders/human/viewer-rating/instructions.md';
+const SHARED_PART = '../../../../../harness/human-rating.md';
 const SECTIONS = ['## Look at', '## A pass', '## A fail', '## Record it'];
 
 const instructions = readFileSync(path.join(folder, 'instructions.md'), 'utf8');
@@ -17,7 +17,7 @@ const knownIds = (): string[] =>
     ({ metadata }) => metadata.id,
   );
 
-describe('questions-are-clear-to-a-person', () => {
+describe('asks-clear-questions', () => {
   describe('success cases', () => {
     it('passes when the instructions give the four sections a reviewer works through', () => {
       // ARRANGE

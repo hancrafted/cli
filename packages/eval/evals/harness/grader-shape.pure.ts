@@ -5,8 +5,11 @@ export const GRADER_ENTRY: Readonly<Record<string, string>> = {
 };
 export const GRADER_TEST: Readonly<Record<string, string>> = {
   code: 'grade.test.ts',
-  'llm-judge': 'rubric.live.test.ts',
+  'llm-judge': 'rubric.test.ts',
   human: 'instructions.test.ts',
+};
+const GRADER_LIVE_TEST: Readonly<Record<string, string>> = {
+  'llm-judge': 'rubric.live.test.ts',
 };
 export const EXAMPLES = 'examples';
 
@@ -51,13 +54,15 @@ const nameFailures = (name: string): string[] =>
   ].filter(isDefined);
 
 const folderFailures = ({ kind, name, files }: GraderFolder): string[] => {
-  const test = GRADER_TEST[kind] ?? '';
-  const needed = [GRADER_ENTRY[kind] ?? '', test];
+  const tests = [GRADER_TEST[kind] ?? '', GRADER_LIVE_TEST[kind]].filter(isDefined);
+  const needed = [GRADER_ENTRY[kind] ?? '', ...tests];
   const allowed = (file: string): boolean => needed.includes(file) || isExample(file);
   return [
     ...needed.filter((file) => !files.includes(file)).map((file) => `no ${file}`),
     files.some(isExample) ? undefined : `no ${EXAMPLES}/`,
-    ...files.filter((file) => !allowed(file)).map((file) => `${file} is not its entry, ${test} or an example`),
+    ...files
+      .filter((file) => !allowed(file))
+      .map((file) => `${file} is not its entry, ${tests.join(', ')} or an example`),
     ...nameFailures(name),
   ]
     .filter(isDefined)

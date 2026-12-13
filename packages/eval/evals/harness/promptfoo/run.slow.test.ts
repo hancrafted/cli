@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { type SpawnSyncReturns, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -27,13 +27,15 @@ interface StoredSpan {
 }
 
 const skill = `regrade-probe-${process.pid}`;
+const emptySkill = `regrade-empty-${process.pid}`;
 const skillFolder = path.join(repoRoot, 'evals/skills', skill);
+const emptySkillFolder = path.join(repoRoot, 'evals/skills', emptySkill);
 const probeResults = path.join(skillFolder, 'results');
 const invocations = path.join(skillFolder, 'cli-invocations.log');
 const grader = path.join(skillFolder, 'graders/code/saw-note/grade.ts');
 
-const runProbe = (args: string[], environment: Record<string, string> = {}) =>
-  spawnSync('node', ['evals/harness/promptfoo/cli.ts', skill, ...args], {
+const runProbe = (args: string[], environment: Record<string, string> = {}, probe = skill) =>
+  spawnSync('node', ['evals/harness/promptfoo/cli.ts', probe, ...args], {
     cwd: repoRoot,
     env: { ...process.env, EVALS_LIVE: undefined, FAKE_CLI_LOG: invocations, ...environment },
     encoding: 'utf8',
@@ -44,16 +46,38 @@ const cliCalls = (): number =>
 const probeSaved = (folder: string) =>
   JSON.parse(readFileSync(path.join(probeResults, folder, 'promptfoo.json'), 'utf8'));
 
-beforeAll(() => {
-  cpSync(path.join(repoRoot, 'evals/skills/fake-cli'), skillFolder, {
+const copyFakeCli = (folder: string): void => {
+  cpSync(path.join(repoRoot, 'evals/skills/fake-cli'), folder, {
     recursive: true,
     filter: (source) => !source.includes(`${path.sep}results`),
   });
-  const casesFile = path.join(skillFolder, 'cases/echo.json');
+  const casesFile = path.join(folder, 'cases/echo.json');
   const [noteSeen] = JSON.parse(readFileSync(casesFile, 'utf8'));
   writeFileSync(casesFile, JSON.stringify([noteSeen]));
+};
+
+interface Regrade {
+  readonly scored: SpawnSyncReturns<string>;
+  readonly regraded: SpawnSyncReturns<string>;
+  readonly original: string;
+  readonly folder: string;
+  readonly callsAfterScoring: number;
+  readonly callsAfterRegrade: number;
+}
+
+let regrade: Regrade;
+beforeAll(() => {
+  copyFakeCli(skillFolder);
+  copyFakeCli(emptySkillFolder);
+  const scored = runProbe([]);
+  const callsAfterScoring = cliCalls();
+  writeFileSync(grader, "export default () => ({ pass: false, score: 0, reason: 'stricter grader' });\n");
+  const regraded = runProbe(['--regrade'], { FAKE_CLI_EXIT: '1' });
+  const [original = '', folder = ''] = probeFolders();
+  regrade = { scored, regraded, original, folder, callsAfterScoring, callsAfterRegrade: cliCalls() };
 });
 afterAll(() => {
+  rmSync(emptySkillFolder, { recursive: true, force: true });
   if (!process.env.KEEP_PROBE) rmSync(skillFolder, { recursive: true, force: true });
 });
 
@@ -63,7 +87,7 @@ describe('failure cases', () => {
     const refusal = 'no run to re-grade';
 
     // ACT
-    const attempt = runProbe(['--regrade']);
+    const attempt = runProbe(['--regrade'], {}, emptySkill);
 
     // ASSERT
     expect(attempt.status).toBe(1);
@@ -168,26 +192,22 @@ describe('success cases', () => {
 
   it('re-scores the last run after a grader change without calling the CLI, and marks its rows', () => {
     // ARRANGE
-    const scored = runProbe([]);
+    const { scored, regraded, original, folder, callsAfterScoring, callsAfterRegrade } = regrade;
     expect(scored.status, scored.stdout + scored.stderr).toBe(0);
-    const [original] = probeFolders();
-    expect(cliCalls()).toBe(1);
-    writeFileSync(grader, "export default () => ({ pass: false, score: 0, reason: 'stricter grader' });\n");
 
     // ACT
-    const regraded = runProbe(['--regrade'], { FAKE_CLI_EXIT: '1' });
+    const output = probeSaved(folder);
 
     // ASSERT
     expect(regraded.status, regraded.stdout + regraded.stderr).toBe(PROMPTFOO_EXIT_ROWS_FAILED);
-    expect(cliCalls()).toBe(1);
-    const [, folder] = probeFolders();
+    expect(callsAfterScoring).toBe(1);
+    expect(callsAfterRegrade).toBe(callsAfterScoring);
     expect(folder).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z-[0-9a-f]{8}$/);
-    const output = probeSaved(folder ?? '');
     expect(output.results.stats).toMatchObject({ successes: 0, failures: 1, errors: 0 });
     const [row] = output.results.results;
     expect(JSON.stringify(row.gradingResult)).toContain('stricter grader');
     expect(row.response.metadata.regradedFrom).toBe(original);
-    expect(row.response.output).toBe(probeSaved(original ?? '').results.results[0].response.output);
+    expect(row.response.output).toBe(probeSaved(original).results.results[0].response.output);
     expect(output.config.tags).toMatchObject({ regradedFrom: original });
   });
 });
@@ -195,9 +215,9 @@ describe('success cases', () => {
 describe('edge cases', () => {
   it('stores no CLI spans for a re-grade, which called none', () => {
     // ARRANGE
-    const [, folder] = probeFolders();
-    const runId = (folder ?? '').slice(-8);
-    const stored = JSON.parse(readFileSync(path.join(probeResults, folder ?? '', 'traces.json'), 'utf8'));
+    const { folder } = regrade;
+    const runId = folder.slice(-8);
+    const stored = JSON.parse(readFileSync(path.join(probeResults, folder, 'traces.json'), 'utf8'));
 
     // ACT
     const fromCli = stored.spans.filter(
