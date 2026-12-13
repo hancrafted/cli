@@ -29,7 +29,7 @@ interface Scope {
 }
 
 async function underLease(step: Step, { plan, context }: Scope): Promise<StepRun> {
-  const request: SlotRequest = cpuRequestFor(step, context.ports.machine.cores, plan.label);
+  const request: SlotRequest = cpuRequestFor(step, context.ports.machine.cores, plan.name);
   const owner = { ...context.owner, label: `${plan.label}:${step.name}` };
   const lease: Lease = await context.pool.acquire(request, owner);
   const pinned = plan.audience === 'ci' && context.ports.machine.continuousIntegration;

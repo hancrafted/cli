@@ -3,6 +3,7 @@ import type { Plan } from '../plan/plan.types.ts';
 import { describePlan } from './describe-plan.pure.ts';
 
 const plan: Plan = {
+  name: 'push',
   label: 'verify:push',
   preflight: true,
   audience: 'developer',
@@ -37,7 +38,7 @@ describe('failure cases', () => {
   describe('describePlan', () => {
     it('describes a plan with no phase as its label alone', () => {
       // ARRANGE
-      const empty: Plan = { label: 'verify:build', preflight: false, audience: 'ci', phases: [] };
+      const empty: Plan = { name: 'build', label: 'verify:build', preflight: false, audience: 'ci', phases: [] };
       // ACT
       const actual = describePlan(empty, []);
       // ASSERT

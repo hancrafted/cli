@@ -52,7 +52,13 @@ function setup(seed: MemorySeed = {}, pool = handPool()) {
   return { ports, printed, pool, run };
 }
 
-const plan = (...phases: Step[][]): Plan => ({ label: 'verify', preflight: false, audience: 'ci', phases });
+const plan = (...phases: Step[][]): Plan => ({
+  name: 'all',
+  label: 'verify',
+  preflight: false,
+  audience: 'ci',
+  phases,
+});
 const hookPlan = (...phases: Step[][]): Plan => ({ ...plan(...phases), audience: 'developer' });
 function reportOf(durations: readonly (readonly [string, number])[]): NonNullable<MemorySeed['respond']> {
   const report = {

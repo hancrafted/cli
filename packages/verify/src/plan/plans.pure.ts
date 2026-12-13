@@ -53,6 +53,7 @@ interface PlanShape {
 }
 
 const shaped = ({ name, preflight, audience, phases }: PlanShape): Plan => ({
+  name,
   label: `verify:${name}`,
   preflight,
   audience,

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Step } from '../plan/plan.types.ts';
+import type { PlanName, Step } from '../plan/plan.types.ts';
 import { cpuRequestFor } from './cpu-request.pure.ts';
 
 const tool: Step = { name: 'lint', command: 'oxlint', args: [], lane: 'code' };
 const vitest: Step = { ...tool, name: 'test', test: { suite: 'fast' } };
-const ALL = 'verify:all';
+const ALL: PlanName = 'all';
 
 describe('success cases', () => {
   describe('cpuRequestFor', () => {
@@ -32,9 +32,9 @@ describe('failure cases', () => {
   describe('cpuRequestFor', () => {
     it('ranks a request by the plan it serves: push first, commit next, every other plan last', () => {
       // ARRANGE
-      const labels = ['verify:push', 'verify:commit', 'verify:all', 'verify:quick', 'something else'];
+      const names: PlanName[] = ['push', 'commit', 'all', 'quick', 'nightly'];
       // ACT
-      const actual = labels.map((label) => cpuRequestFor(tool, 10, label));
+      const actual = names.map((name) => cpuRequestFor(tool, 10, name));
       // ASSERT
       expect(actual.map((request) => (request.kind === 'cpu' ? request.priority : undefined))).toEqual([
         'push',

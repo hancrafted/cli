@@ -14,7 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { nodePorts } from '@hancrafted/host';
-import type { AbsolutePath, Io, Lease, LeaseId, SlotPool } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Lease, LeaseId, SlotPool, SlotRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createVerifyCommand } from '../index.ts';
 
@@ -30,9 +30,12 @@ let main: AbsolutePath;
 let state: AbsolutePath;
 let log: string;
 
+const requests: SlotRequest[] = [];
 const pool: SlotPool = {
-  acquire: async () =>
-    ({ id: 'l' as LeaseId, cpu: 1, timeoutScale: 1, environment: {}, release: () => undefined }) satisfies Lease,
+  acquire: async (request) => {
+    requests.push(request);
+    return { id: 'l' as LeaseId, cpu: 1, timeoutScale: 1, environment: {}, release: () => undefined } satisfies Lease;
+  },
   snapshot: () => ({ bounded: false, capacity: 1, holders: [], waiting: [] }),
 };
 
@@ -84,6 +87,7 @@ async function guardWith(script: string): Promise<string> {
 }
 
 beforeEach(async () => {
+  requests.length = 0;
   root = realpathSync(mkdtempSync(path.join(tmpdir(), 'harness-pushed-')));
   main = path.join(root, 'main') as AbsolutePath;
   state = path.join(root, 'state') as AbsolutePath;
@@ -114,6 +118,19 @@ describe('success cases', () => {
       // ASSERT
       expect(hook.code).toBe(0);
       expect(ranIn()).toEqual([expect.stringContaining(worktrees())]);
+    });
+
+    it('asks the pool at push priority for every step of a pre-push run', async () => {
+      // ARRANGE
+      const head = await git('rev-parse', 'HEAD');
+      // ACT
+      const hook = await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));
+      // ASSERT
+      expect(hook.code).toBe(0);
+      expect(requests.length).toBeGreaterThan(0);
+      expect(new Set(requests.map((request) => (request.kind === 'cpu' ? request.priority : 'exclusive')))).toEqual(
+        new Set(['push']),
+      );
     });
 
     it('verifies the pushed commit in a temporary worktree even when the clean checkout sits at it', async () => {

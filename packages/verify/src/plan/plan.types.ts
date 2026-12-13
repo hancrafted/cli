@@ -22,6 +22,7 @@ export interface Step {
 export type PlanAudience = 'ci' | 'developer';
 
 export interface Plan {
+  name: PlanName;
   label: string;
   preflight: boolean;
   audience: PlanAudience;

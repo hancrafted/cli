@@ -1,5 +1,5 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
-import type { AbsolutePath, Io, Lease, LeaseId, SlotPool } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Lease, LeaseId, LeaseOwner, SlotPool, SlotRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { runMutation } from './mutation.impure.ts';
 
@@ -65,6 +65,28 @@ describe('success cases', () => {
       // ASSERT
       const fallow = ports.ran().find((request) => request.command === FALLOW);
       expect(fallow?.environment.HANCRAFTED_LEASE).toBe('l:2');
+    });
+
+    it('asks the pool for a test-sized lease at other priority, owned by the git common directory', async () => {
+      // ARRANGE
+      const asked: { request: SlotRequest; owner: LeaseOwner }[] = [];
+      const recording: SlotPool = {
+        ...pool,
+        acquire: async (request, owner) => {
+          asked.push({ request, owner });
+          return pool.acquire(request, owner);
+        },
+      };
+      const { run } = setup({ cores: 8 }, 0, recording);
+      // ACT
+      await run(true);
+      // ASSERT
+      expect(asked).toEqual([
+        {
+          request: { kind: 'cpu', minimum: 2, maximum: 7, priority: 'other' },
+          owner: { repo: '/project/.git', worktree: cwd, label: 'mutation' },
+        },
+      ]);
     });
 
     it('never blocks in advisory mode, whatever fallow answers', async () => {

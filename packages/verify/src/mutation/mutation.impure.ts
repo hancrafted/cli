@@ -4,6 +4,7 @@ import type { AbsolutePath, ExitCode, LeaseOwner } from '@hancrafted/kernel';
 import { gitCommonDir, readChanges } from '../facts/git-facts.impure.ts';
 import { readConfig } from '../facts/config.impure.ts';
 import type { VerifyConfig } from '../plan/plan.types.ts';
+import { cpuRequest } from '../schedule/cpu-request.pure.ts';
 import { cacheDirectory, invocation, outcome, RUNNER_CONFIG } from './invocation.pure.ts';
 import type { MutationMode } from './invocation.types.ts';
 
@@ -17,11 +18,11 @@ async function runFallow(args: string[], context: MutationContext): Promise<numb
   const { ports, pool, cwd } = context;
   const launcher = ports.proc.which('fallow', cwd);
   if (launcher === undefined) throw new Error('fallow is not installed: run npm install');
-  const cache = cacheDirectory(await gitCommonDir(ports, cwd), ports.machine.continuousIntegration);
+  const commonDir = await gitCommonDir(ports, cwd);
+  const cache = cacheDirectory(commonDir, ports.machine.continuousIntegration);
   if (cache !== null) ports.fs.makeDirectory(cache as AbsolutePath, false);
-  const available = Math.max(ports.machine.cores - 1, 1);
-  const owner: LeaseOwner = { repo: cwd, worktree: cwd, label: 'mutation' };
-  const lease = await pool.acquire({ kind: 'cpu', minimum: Math.min(2, available), maximum: available }, owner);
+  const owner: LeaseOwner = { repo: commonDir ?? cwd, worktree: cwd, label: 'mutation' };
+  const lease = await pool.acquire(cpuRequest('test', ports.machine.cores, 'other'), owner);
   try {
     const environment = ports.machine.baseEnvironment({
       ...(cache === null ? {} : { FALLOW_CACHE_DIR: cache }),
