@@ -14,6 +14,9 @@
     "packages/host": {
       "project": ["src/**/*.ts"]
     },
+    "packages/slots": {
+      "project": ["src/**/*.ts"]
+    },
     "packages/verify": {
       "project": ["src/**/*.ts"]
     },

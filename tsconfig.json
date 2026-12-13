@@ -7,6 +7,7 @@
   "include": [
     "packages/kernel/src",
     "packages/host/src",
+    "packages/slots/src",
     "packages/verify/src",
     "packages/markdown/src",
     "packages/cli/src",

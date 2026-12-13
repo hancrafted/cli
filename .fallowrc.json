@@ -18,12 +18,20 @@
   "boundaries": {
     "zones": [
       {
+        "name": "slots:test",
+        "patterns": ["packages/slots/src/**/*.test.ts"]
+      },
+      {
         "name": "verify:test",
         "patterns": ["packages/verify/src/**/*.test.ts"]
       },
       {
         "name": "host:pure",
         "patterns": ["packages/host/src/**/*.pure.ts"]
+      },
+      {
+        "name": "slots:pure",
+        "patterns": ["packages/slots/src/**/*.pure.ts"]
       },
       {
         "name": "verify:pure",
@@ -60,6 +68,10 @@
       {
         "name": "host",
         "patterns": ["packages/host/src/**"]
+      },
+      {
+        "name": "slots",
+        "patterns": ["packages/slots/src/**"]
       },
       {
         "name": "verify",
@@ -110,6 +122,18 @@
       {
         "from": "host:pure",
         "allow": ["kernel", "host", "host:pure"]
+      },
+      {
+        "from": "slots:test",
+        "allow": ["kernel", "host", "host:pure", "slots", "slots:pure", "slots:test"]
+      },
+      {
+        "from": "slots",
+        "allow": ["kernel", "slots", "slots:pure"]
+      },
+      {
+        "from": "slots:pure",
+        "allow": ["kernel", "slots", "slots:pure"]
       },
       {
         "from": "verify:test",
@@ -241,6 +265,8 @@
           "markdown:pure",
           "cli",
           "cli:pure",
+          "slots",
+          "slots:pure",
           "verify",
           "verify:pure"
         ]
@@ -255,6 +281,8 @@
           "markdown:pure",
           "cli",
           "cli:pure",
+          "slots",
+          "slots:pure",
           "verify",
           "verify:pure"
         ]
@@ -315,6 +343,14 @@
         },
         {
           "from": "verify",
+          "callee": ["process.*"]
+        },
+        {
+          "from": "slots:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "slots",
           "callee": ["process.*"]
         }
       ]

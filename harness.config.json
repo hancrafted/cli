@@ -3,6 +3,7 @@
   "sourceGlobs": [
     "packages/kernel/src/**/*.ts",
     "packages/host/src/**/*.ts",
+    "packages/slots/src/**/*.ts",
     "packages/verify/src/**/*.ts",
     "packages/markdown/src/**/*.ts",
     "packages/cli/src/**/*.ts",
@@ -18,6 +19,14 @@
     "host": {
       "globs": ["packages/host/src/**"],
       "allow": ["kernel"]
+    },
+    "slots": {
+      "globs": ["packages/slots/src/**"],
+      "allow": ["kernel"]
+    },
+    "slots:test": {
+      "globs": ["packages/slots/src/**/*.test.ts"],
+      "allow": ["kernel", "host", "slots"]
     },
     "verify": {
       "globs": ["packages/verify/src/**"],
@@ -49,7 +58,7 @@
     },
     "cli": {
       "globs": ["packages/cli/src/**"],
-      "allow": ["kernel", "host", "markdown", "verify"]
+      "allow": ["kernel", "host", "markdown", "slots", "verify"]
     },
     "tooling": {
       "globs": ["scripts/**", "vitest.config.ts", "vitest.setup.ts"],

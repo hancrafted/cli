@@ -1,0 +1,17 @@
+{
+  "name": "@hancrafted/slots",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@hancrafted/kernel": "*"
+  },
+  "devDependencies": {
+    "@hancrafted/host": "*"
+  },
+  "engines": {
+    "node": ">=24 <25 || >=26"
+  }
+}

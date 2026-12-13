@@ -1,0 +1,194 @@
+import type { EpochMilliseconds, LeaseId, LeaseOwner, SlotRequest } from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
+import { decide } from './grant.pure.ts';
+import type { Conditions, Holding, LeaseRecord, Standing, TicketRecord } from './pool.types.ts';
+
+const owner: LeaseOwner = { repo: '/repo' as never, worktree: '/repo' as never, label: 'test' };
+const at = (milliseconds: number) => milliseconds as EpochMilliseconds;
+const conditions = (overrides: Partial<Conditions> = {}): Conditions => ({
+  capacity: 8,
+  cores: 8,
+  idle: 1,
+  ...overrides,
+});
+
+const cpu = (minimum: number, maximum: number): SlotRequest => ({ kind: 'cpu', minimum, maximum });
+const port = (number: number): SlotRequest => ({ kind: 'exclusive', resource: `port:${number}` });
+
+function ticket(id: string, request: SlotRequest, createdAt = 0): TicketRecord {
+  return { id: id as LeaseId, pid: 1, owner, request, createdAt: at(createdAt), heartbeatAt: at(0) };
+}
+
+function lease(id: string, holding: Holding): LeaseRecord {
+  return { id: id as LeaseId, pid: 2, owner, holding, grantedAt: at(0), heartbeatAt: at(0) };
+}
+
+const holding = (cpus: number): LeaseRecord => lease(`held-${cpus}`, { kind: 'cpu', cpu: cpus });
+
+function verdict(standing: Standing, target: string, given = conditions()) {
+  const own = standing.queue.find((candidate) => candidate.id === target) as TicketRecord;
+  return decide(standing, own, given);
+}
+
+describe('success cases', () => {
+  describe('decide', () => {
+    it('grants the maximum when the pool has room', () => {
+      // ARRANGE
+      const queue = [ticket('a', cpu(2, 5))];
+      // ACT
+      const actual = verdict({ leases: [], queue }, 'a');
+      // ASSERT
+      expect(actual).toEqual({ kind: 'cpu', cpu: 5 });
+    });
+
+    it('grants the free slots when fewer than the maximum are free', () => {
+      // ARRANGE
+      const queue = [ticket('a', cpu(2, 8))];
+      // ACT
+      const actual = verdict({ leases: [holding(5)], queue }, 'a');
+      // ASSERT
+      expect(actual).toEqual({ kind: 'cpu', cpu: 3 });
+    });
+
+    it('grants no more than the cores the machine has idle, so outside load counts', () => {
+      // ARRANGE
+      const queue = [ticket('a', cpu(1, 8))];
+      const busy = conditions({ idle: 0.5 });
+      // ACT
+      const actual = verdict({ leases: [holding(1)], queue }, 'a', busy);
+      // ASSERT
+      expect(actual).toEqual({ kind: 'cpu', cpu: 4 });
+    });
+
+    it('grants an exclusive resource nobody holds', () => {
+      // ARRANGE
+      const queue = [ticket('a', port(4318))];
+      // ACT
+      const actual = verdict({ leases: [holding(8)], queue }, 'a');
+      // ASSERT
+      expect(actual).toEqual({ kind: 'exclusive', resource: 'port:4318' });
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('decide', () => {
+    it('waits when the free slots fall below the minimum, never granting a smaller lease', () => {
+      // ARRANGE
+      const queue = [ticket('a', cpu(3, 8))];
+      // ACT
+      const actual = verdict({ leases: [holding(6)], queue }, 'a');
+      // ASSERT
+      expect(actual).toBe('wait');
+    });
+
+    it('waits when the idle cores fall below the minimum while another lease is held', () => {
+      // ARRANGE
+      const queue = [ticket('a', cpu(2, 8))];
+      const saturated = conditions({ idle: 0.1 });
+      // ACT
+      const actual = verdict({ leases: [holding(1)], queue }, 'a', saturated);
+      // ASSERT
+      expect(actual).toBe('wait');
+    });
+
+    it('waits for an exclusive resource another lease holds', () => {
+      // ARRANGE
+      const queue = [ticket('a', port(4318))];
+      const held = lease('holder', { kind: 'exclusive', resource: 'port:4318' });
+      // ACT
+      const actual = verdict({ leases: [held], queue }, 'a');
+      // ASSERT
+      expect(actual).toBe('wait');
+    });
+
+    it('waits when its ticket is not in the queue', () => {
+      // ARRANGE
+      const absent = ticket('ghost', cpu(1, 1));
+      // ACT
+      const actual = decide({ leases: [], queue: [ticket('a', cpu(1, 1))] }, absent, conditions());
+      // ASSERT
+      expect(actual).toBe('wait');
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('decide', () => {
+    it('lets an earlier ticket take its share first, so a later one sees what is left', () => {
+      // ARRANGE
+      const queue = [ticket('first', cpu(1, 6), 1), ticket('second', cpu(3, 6), 2)];
+      // ACT
+      const actual = verdict({ leases: [], queue }, 'second');
+      // ASSERT
+      expect(actual).toBe('wait');
+    });
+
+    it('orders tickets by arrival, then by id', () => {
+      // ARRANGE
+      const queue = [ticket('b', cpu(5, 8), 1), ticket('a', cpu(5, 8), 1)];
+      // ACT
+      const actual = [verdict({ leases: [], queue }, 'a'), verdict({ leases: [], queue }, 'b')];
+      // ASSERT
+      expect(actual).toEqual([{ kind: 'cpu', cpu: 8 }, 'wait']);
+    });
+
+    it('does not backfill a later ticket that would take slots the blocked head needs', () => {
+      // ARRANGE
+      const queue = [ticket('head', cpu(4, 8), 1), ticket('small', cpu(1, 2), 2)];
+      // ACT
+      const actual = verdict({ leases: [holding(5)], queue }, 'small');
+      // ASSERT
+      expect(actual).toBe('wait');
+    });
+
+    it('backfills a later ticket when the head is blocked by idle load and the free slots still cover the head', () => {
+      // ARRANGE
+      const queue = [ticket('head', cpu(4, 8), 1), ticket('small', cpu(1, 2), 2)];
+      const loaded = conditions({ idle: 0.25 });
+      // ACT
+      const actual = verdict({ leases: [holding(1)], queue }, 'small', loaded);
+      // ASSERT
+      expect(actual).toEqual({ kind: 'cpu', cpu: 2 });
+    });
+
+    it('backfills a cpu ticket past a head that waits for an exclusive resource', () => {
+      // ARRANGE
+      const held = lease('holder', { kind: 'exclusive', resource: 'port:4318' });
+      const queue = [ticket('head', port(4318), 1), ticket('worker', cpu(2, 4), 2)];
+      // ACT
+      const actual = verdict({ leases: [held], queue }, 'worker');
+      // ASSERT
+      expect(actual).toEqual({ kind: 'cpu', cpu: 4 });
+    });
+
+    it('keeps a later ticket for the same resource behind an earlier one even when the resource is free', () => {
+      // ARRANGE
+      const queue = [ticket('first', port(4318), 1), ticket('second', port(4318), 2)];
+      // ACT
+      const actual = [verdict({ leases: [], queue }, 'first'), verdict({ leases: [], queue }, 'second')];
+      // ASSERT
+      expect(actual).toEqual([{ kind: 'exclusive', resource: 'port:4318' }, 'wait']);
+    });
+
+    it('grants a lone request its minimum when load alone would make it wait, since waiting cannot help', () => {
+      // ARRANGE
+      const queue = [ticket('a', cpu(2, 8))];
+      const saturated = conditions({ idle: 0 });
+      // ACT
+      const actual = verdict({ leases: [], queue }, 'a', saturated);
+      // ASSERT
+      expect(actual).toEqual({ kind: 'cpu', cpu: 2 });
+    });
+
+    it('clamps a minimum above the capacity or the maximum so the request can ever start', () => {
+      // ARRANGE
+      const queue = [ticket('big', cpu(10, 12), 1)];
+      const small = conditions({ capacity: 4 });
+      // ACT
+      const actual = verdict({ leases: [], queue }, 'big', small);
+      // ASSERT
+      expect(actual).toEqual({ kind: 'cpu', cpu: 4 });
+    });
+  });
+});

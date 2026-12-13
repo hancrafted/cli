@@ -1,0 +1,311 @@
+import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import type { AbsolutePath, EpochMilliseconds, Lease, LeaseId, LeaseOwner, SlotPool } from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
+import { leaseStore } from '../store/lease-store.impure.ts';
+import type { LeaseRecord, TicketRecord } from './pool.types.ts';
+import { slotPool } from './slot-pool.impure.ts';
+
+const root = '/state/slots' as AbsolutePath;
+const owner: LeaseOwner = { repo: '/repo' as AbsolutePath, worktree: '/repo' as AbsolutePath, label: 'test' };
+const FUSE_SLEEPS = 5_000;
+const quarterIdle = [[{ idle: 0, busy: 0 }], [{ idle: 25, busy: 75 }]];
+const saturated = [[{ idle: 0, busy: 0 }], [{ idle: 0, busy: 100 }]];
+
+function machine(seed: MemorySeed = {}) {
+  const alive = new Set<number>();
+  const base = memoryPorts({ cores: 8, ...seed, isAlive: (pid) => alive.has(pid) });
+  const store = leaseStore(base.fs, root);
+  function processWith(pid: number, onSleep: (count: number) => void = () => undefined) {
+    alive.add(pid);
+    let sleeps = 0;
+    const clock = {
+      ...base.clock,
+      sleep: async (milliseconds: number) => {
+        sleeps += 1;
+        if (sleeps > FUSE_SLEEPS) throw new Error('the pool waited without end');
+        await base.clock.sleep(milliseconds);
+        onSleep(sleeps);
+      },
+    };
+    return { ...base, clock, proc: { ...base.proc, pid } };
+  }
+  const poolFor = (pid: number, capacity: number, onSleep?: (count: number) => void): SlotPool =>
+    slotPool(processWith(pid, onSleep), capacity);
+  return { base, store, alive, processWith, poolFor };
+}
+
+const cpu = (minimum: number, maximum: number) => ({ kind: 'cpu', minimum, maximum }) as const;
+const port = (number: number) => ({ kind: 'exclusive', resource: `port:${number}` }) as const;
+const at = (milliseconds: number) => milliseconds as EpochMilliseconds;
+
+function leaseRecord(pid: number, cpus: number, heartbeatAt: number): LeaseRecord {
+  return {
+    id: `${pid}-seed` as LeaseId,
+    pid,
+    owner,
+    holding: { kind: 'cpu', cpu: cpus },
+    grantedAt: at(heartbeatAt),
+    heartbeatAt: at(heartbeatAt),
+  };
+}
+
+function ticketRecord(pid: number, request: TicketRecord['request'], createdAt: number): TicketRecord {
+  return { id: `${pid}-ticket` as LeaseId, pid, owner, request, createdAt: at(createdAt), heartbeatAt: at(createdAt) };
+}
+
+describe('success cases', () => {
+  describe('slotPool', () => {
+    it('grants a cpu request the free slots up to its maximum and lists the holder', async () => {
+      // ARRANGE
+      const world = machine();
+      const pool = world.poolFor(11, 4);
+      // ACT
+      const lease = await pool.acquire(cpu(2, 8), owner);
+      // ASSERT
+      expect(lease.cpu).toBe(4);
+      expect(pool.snapshot()).toEqual({
+        bounded: true,
+        capacity: 4,
+        holders: [{ id: lease.id, owner, cpu: 4 }],
+        waiting: [],
+      });
+    });
+
+    it('splits the capacity between two processes and never grants more than the pool owns', async () => {
+      // ARRANGE
+      const world = machine();
+      const first = world.poolFor(11, 4);
+      const second = world.poolFor(12, 4);
+      // ACT
+      const early = await first.acquire(cpu(1, 2), owner);
+      const late = await second.acquire(cpu(1, 4), owner);
+      // ASSERT
+      expect([early.cpu, late.cpu]).toEqual([2, 2]);
+    });
+
+    it('grants an exclusive resource as a lease with no cpu and lists the resource', async () => {
+      // ARRANGE
+      const world = machine();
+      const pool = world.poolFor(11, 4);
+      // ACT
+      const lease = await pool.acquire(port(4318), owner);
+      // ASSERT
+      expect(lease.cpu).toBe(0);
+      expect(pool.snapshot().holders).toEqual([{ id: lease.id, owner, cpu: 0, resource: 'port:4318' }]);
+    });
+
+    it('keeps a waiter waiting until the holder releases, then grants it the freed slots', async () => {
+      // ARRANGE
+      const world = machine();
+      const holder = await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
+      let whileWaiting: ReturnType<SlotPool['snapshot']> | undefined;
+      const waiterPool = world.poolFor(12, 4, (count) => {
+        if (count !== 3) return;
+        whileWaiting = waiterPool.snapshot();
+        holder.release();
+      });
+      // ACT
+      const waiter = await waiterPool.acquire(cpu(2, 4), owner);
+      // ASSERT
+      expect(whileWaiting?.waiting.map((waiting) => waiting.request)).toEqual([cpu(2, 4)]);
+      expect(whileWaiting?.holders.map((held) => held.cpu)).toEqual([4]);
+      expect(waiter.cpu).toBe(4);
+    });
+
+    it('waits for an exclusive resource another process holds and takes it on release', async () => {
+      // ARRANGE
+      const world = machine();
+      const holder = await world.poolFor(11, 4).acquire(port(4318), owner);
+      const waiterPool = world.poolFor(12, 4, (count) => {
+        if (count === 3) holder.release();
+      });
+      // ACT
+      const waiter = await waiterPool.acquire(port(4318), owner);
+      // ASSERT
+      expect(waiterPool.snapshot().holders.map((held) => held.resource)).toEqual(['port:4318']);
+      expect(waiter.cpu).toBe(0);
+    });
+
+    it('measures the machine load once and scales the timeout and the grant by it', async () => {
+      // ARRANGE
+      const world = machine({ cpuTimes: quarterIdle });
+      const pool = world.poolFor(11, 8);
+      // ACT
+      const lease = await pool.acquire(cpu(1, 8), owner);
+      // ASSERT
+      expect(lease.cpu).toBe(2);
+      expect(lease.timeoutScale).toBeCloseTo(1 / 0.25 / 1.5, 5);
+    });
+
+    it('rewrites the heartbeat of a held lease and stops once it is released', async () => {
+      // ARRANGE
+      const world = machine();
+      const lease = await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
+      const before = world.store.leases()[0]?.heartbeatAt ?? 0;
+      // ACT
+      await world.base.clock.sleep(5_000);
+      const during = world.store.leases()[0]?.heartbeatAt ?? 0;
+      lease.release();
+      await world.base.clock.sleep(10_000);
+      // ASSERT
+      expect(during).toBeGreaterThan(before);
+      expect(world.store.leases()).toEqual([]);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('slotPool', () => {
+    it('releases idempotently, so a second release frees nothing that another lease holds', async () => {
+      // ARRANGE
+      const world = machine();
+      const first = await world.poolFor(11, 8).acquire(cpu(1, 2), owner);
+      const second = await world.poolFor(12, 8).acquire(cpu(1, 2), owner);
+      // ACT
+      first.release();
+      first.release();
+      // ASSERT
+      expect(world.store.leases().map((record) => record.id)).toEqual([second.id]);
+    });
+
+    it('rejects a request whose signal is already aborted and writes no ticket', async () => {
+      // ARRANGE
+      const world = machine();
+      const controller = new AbortController();
+      controller.abort();
+      // ACT
+      const outcome = world.poolFor(11, 4).acquire(cpu(1, 4), owner, controller.signal);
+      // ASSERT
+      await expect(outcome).rejects.toThrow();
+      expect(world.store.tickets()).toEqual([]);
+    });
+
+    it('rejects a waiting request when its signal aborts and removes its ticket', async () => {
+      // ARRANGE
+      const world = machine();
+      await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
+      const controller = new AbortController();
+      const waiterPool = world.poolFor(12, 4, (count) => {
+        if (count === 3) controller.abort();
+      });
+      // ACT
+      const outcome = waiterPool.acquire(cpu(2, 4), owner, controller.signal);
+      // ASSERT
+      await expect(outcome).rejects.toThrow();
+      expect(waiterPool.snapshot().waiting).toEqual([]);
+    });
+
+    it('keeps the lease of a live process with a fresh heartbeat, so a waiter keeps waiting', async () => {
+      // ARRANGE
+      const world = machine({ startedAt: 100_000 });
+      world.alive.add(99);
+      world.store.putLease(leaseRecord(99, 4, 100_000));
+      const controller = new AbortController();
+      const waiterPool = world.poolFor(12, 4, (count) => {
+        if (count === 6) controller.abort();
+      });
+      // ACT
+      const outcome = waiterPool.acquire(cpu(1, 4), owner, controller.signal);
+      // ASSERT
+      await expect(outcome).rejects.toThrow();
+      expect(world.store.leases().map((record) => record.pid)).toEqual([99]);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('slotPool', () => {
+    it('reclaims the lease of a process that died and grants its slots', async () => {
+      // ARRANGE
+      const world = machine({ startedAt: 100_000 });
+      world.store.putLease(leaseRecord(99, 4, 100_000));
+      // ACT
+      const lease = await world.poolFor(12, 4).acquire(cpu(1, 4), owner);
+      // ASSERT
+      expect(lease.cpu).toBe(4);
+      expect(world.store.leases().map((record) => record.pid)).toEqual([12]);
+    });
+
+    it('reclaims the lease of a live process whose heartbeat is older than 60 seconds', async () => {
+      // ARRANGE
+      const world = machine({ startedAt: 100_000 });
+      world.alive.add(99);
+      world.store.putLease(leaseRecord(99, 4, 100_000 - 60_001));
+      // ACT
+      const lease = await world.poolFor(12, 4).acquire(cpu(1, 4), owner);
+      // ASSERT
+      expect(lease.cpu).toBe(4);
+    });
+
+    it('drops the ticket of a waiter whose process died, so it never blocks the queue', async () => {
+      // ARRANGE
+      const world = machine({ startedAt: 100_000 });
+      world.store.putTicket(ticketRecord(99, cpu(4, 4), 99_000));
+      // ACT
+      const lease = await world.poolFor(12, 4).acquire(cpu(4, 4), owner);
+      // ASSERT
+      expect(lease.cpu).toBe(4);
+      expect(world.store.tickets()).toEqual([]);
+    });
+
+    it('lists only live records in a snapshot and removes nothing', () => {
+      // ARRANGE
+      const world = machine({ startedAt: 100_000 });
+      world.store.putLease(leaseRecord(99, 4, 100_000));
+      const pool = world.poolFor(12, 4);
+      // ACT
+      const snapshot = pool.snapshot();
+      // ASSERT
+      expect(snapshot.holders).toEqual([]);
+      expect(world.store.leases()).toHaveLength(1);
+    });
+
+    it('serves waiters in arrival order across processes', async () => {
+      // ARRANGE
+      const world = machine();
+      const holder = await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
+      const order: string[] = [];
+      const early = world.poolFor(12, 4, (count) => {
+        if (count === 4) holder.release();
+      });
+      const late = world.poolFor(13, 4);
+      const serve = async (pool: SlotPool, name: string): Promise<Lease> => {
+        const lease = await pool.acquire(cpu(4, 4), owner);
+        order.push(name);
+        lease.release();
+        return lease;
+      };
+      // ACT
+      const first = serve(early, 'early');
+      await world.base.clock.sleep(10);
+      const second = serve(late, 'late');
+      await Promise.all([first, second]);
+      // ASSERT
+      expect(order).toEqual(['early', 'late']);
+    });
+
+    it('re-files its ticket when another process reclaimed it while it waited', async () => {
+      // ARRANGE
+      const world = machine();
+      const holder = await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
+      const waiterPool = world.poolFor(12, 4, (count) => {
+        if (count === 2) for (const ticket of world.store.tickets()) world.store.removeTicket(ticket.id);
+        if (count === 4) holder.release();
+      });
+      // ACT
+      const waiter = await waiterPool.acquire(cpu(2, 4), owner);
+      // ASSERT
+      expect(waiter.cpu).toBe(4);
+    });
+
+    it('grants a lone request its minimum even when outside load leaves no idle core', async () => {
+      // ARRANGE
+      const world = machine({ cpuTimes: saturated });
+      const pool = world.poolFor(11, 8);
+      // ACT
+      const lease = await pool.acquire(cpu(2, 8), owner);
+      // ASSERT
+      expect(lease.cpu).toBe(2);
+    });
+  });
+});

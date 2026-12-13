@@ -1,0 +1,156 @@
+import { memoryPorts } from '@hancrafted/host/testing';
+import type { AbsolutePath, EpochMilliseconds, Ports } from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
+import { withMutex } from './admission-mutex.impure.ts';
+import { encode } from './record-codec.pure.ts';
+
+const root = '/state/slots' as AbsolutePath;
+const directory = `${root}/mutex` as AbsolutePath;
+const ownerFile = `${directory}/owner.json` as AbsolutePath;
+const OWN_PID = 10;
+const OTHER_PID = 20;
+
+function counted(ports: Ports, onSleep: (count: number) => void = () => undefined) {
+  let sleeps = 0;
+  const clock: Ports['clock'] = {
+    ...ports.clock,
+    sleep: async (milliseconds) => {
+      sleeps += 1;
+      await ports.clock.sleep(milliseconds);
+      onSleep(sleeps);
+    },
+  };
+  return { ports: { ...ports, clock }, sleeps: () => sleeps };
+}
+
+function heldBy(ports: Ports, pid: number, acquiredAgo: number): void {
+  ports.fs.makeDirectory(directory, false);
+  const acquiredAt = (ports.clock.now() - acquiredAgo) as EpochMilliseconds;
+  ports.fs.write(ownerFile, encode({ pid, acquiredAt }));
+}
+
+describe('success cases', () => {
+  describe('withMutex', () => {
+    it('runs the body inside the mutex and removes the mutex afterwards', async () => {
+      // ARRANGE
+      const base = memoryPorts({ pid: OWN_PID });
+      let heldInside: string | undefined;
+      // ACT
+      const result = await withMutex(base, root, () => {
+        heldInside = base.fs.kindOf(directory, false);
+        return 'done';
+      });
+      // ASSERT
+      expect(result).toBe('done');
+      expect(heldInside).toBe('directory');
+      expect(base.fs.kindOf(directory, false)).toBeUndefined();
+    });
+
+    it('writes its pid and the time into the mutex while it holds it', async () => {
+      // ARRANGE
+      const base = memoryPorts({ pid: OWN_PID, startedAt: 5_000 });
+      let owner: string | undefined;
+      // ACT
+      await withMutex(base, root, () => {
+        const read = base.fs.read(ownerFile);
+        owner = read.kind === 'text' ? read.text : undefined;
+      });
+      // ASSERT
+      expect(JSON.parse(owner ?? '{}')).toEqual({ pid: OWN_PID, acquiredAt: 5_000 });
+    });
+
+    it('waits while a live owner holds the mutex and enters once it is released', async () => {
+      // ARRANGE
+      const base = memoryPorts({ pid: OWN_PID, isAlive: () => true });
+      heldBy(base, OTHER_PID, 0);
+      const world = counted(base, (count) => {
+        if (count === 3) base.fs.remove(directory);
+      });
+      // ACT
+      await withMutex(world.ports, root, () => undefined);
+      // ASSERT
+      expect(world.sleeps()).toBe(3);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('withMutex', () => {
+    it('breaks a mutex whose owner pid is dead without waiting', async () => {
+      // ARRANGE
+      const base = memoryPorts({ pid: OWN_PID });
+      heldBy(base, OTHER_PID, 0);
+      const world = counted(base);
+      // ACT
+      await withMutex(world.ports, root, () => undefined);
+      // ASSERT
+      expect(world.sleeps()).toBe(0);
+    });
+
+    it('breaks a mutex a live owner has held for more than 10 seconds without waiting', async () => {
+      // ARRANGE
+      const base = memoryPorts({ pid: OWN_PID, startedAt: 50_000, isAlive: () => true });
+      heldBy(base, OTHER_PID, 10_001);
+      const world = counted(base);
+      // ACT
+      await withMutex(world.ports, root, () => undefined);
+      // ASSERT
+      expect(world.sleeps()).toBe(0);
+    });
+
+    it('removes the mutex when the body throws, and rethrows', async () => {
+      // ARRANGE
+      const base = memoryPorts({ pid: OWN_PID });
+      // ACT
+      const outcome = withMutex(base, root, () => {
+        throw new Error('boom');
+      });
+      // ASSERT
+      await expect(outcome).rejects.toThrow('boom');
+      expect(base.fs.kindOf(directory, false)).toBeUndefined();
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('withMutex', () => {
+    it('breaks a mutex directory that never received an owner file once it is 10 seconds old', async () => {
+      // ARRANGE
+      const base = memoryPorts({ pid: OWN_PID, isAlive: () => true });
+      base.fs.makeDirectory(root, false);
+      base.fs.makeDirectory(directory, true);
+      await base.clock.sleep(10_001);
+      const world = counted(base);
+      // ACT
+      await withMutex(world.ports, root, () => undefined);
+      // ASSERT
+      expect(world.sleeps()).toBe(0);
+    });
+
+    it('waits on a mutex directory that is still inside its 10 second grace for an owner file', async () => {
+      // ARRANGE
+      const base = memoryPorts({ pid: OWN_PID, isAlive: () => true });
+      base.fs.makeDirectory(root, false);
+      base.fs.makeDirectory(directory, true);
+      const world = counted(base, (count) => {
+        if (count === 2) base.fs.remove(directory);
+      });
+      // ACT
+      await withMutex(world.ports, root, () => undefined);
+      // ASSERT
+      expect(world.sleeps()).toBe(2);
+    });
+
+    it('leaves a mutex that another process took over while the body ran', async () => {
+      // ARRANGE
+      const base = memoryPorts({ pid: OWN_PID, isAlive: () => true });
+      // ACT
+      await withMutex(base, root, () => {
+        base.fs.remove(directory);
+        heldBy(base, OTHER_PID, 0);
+      });
+      // ASSERT
+      expect(base.fs.kindOf(directory, false)).toBe('directory');
+    });
+  });
+});
