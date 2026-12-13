@@ -103,13 +103,13 @@ plantswap '26 preflight catches a missing hook' 'U2e: preflight stops looking fo
 plantswap '27 verify push runs the gate steps' 'U2e: harness.config.json lists fallow-dead-code for all only' 'npx vitest run --project cli src/repo-plans.test.ts' harness.config.json '"plans": ["all", "push"],' '"plans": ["all"],'
 plantswap '27 verify commit checks format and lint' 'U2e: harness.config.json drops the commit format step' 'npx vitest run --project cli src/repo-plans.test.ts' harness.config.json '"plans": ["commit"],' '"plans": [],'
 GITFACTS=$V/facts/git-facts.impure.ts
-plantswap '28 pass stamp sees every untracked file' 'U2f: the stamp clean check obeys status.showUntrackedFiles' "$VT" "$GITFACTS" $'    \'--untracked-files=all\',\n' ''
+plantswap '28 pass stamp sees every untracked file' 'U2f: the stamp clean check obeys status.showUntrackedFiles' "$VT" "$GITFACTS" "'--untracked-files=all', " ''
 CIRULE=packages/host/src/continuous-integration.pure.ts
 plantswap '29 CI=false and CI=0 are not CI' 'U2f: the CI rule counts any non-empty value' 'npx vitest run --project host src/continuous-integration.test.ts' "$CIRULE" "return !NOT_CI.has((variables['CI'] ?? '').trim().toLowerCase());" "return (variables['CI'] ?? '') !== '';"
 plantswap '29 CI=false and CI=0 are not CI' 'U2f: runPlan reads CI raw for the budget' "$VT src/schedule/run-plan.test.ts" "$RUNPLAN" 'budgetBreachFails(plan.budgetBreach, context.ports.machine.continuousIntegration)' "budgetBreachFails(plan.budgetBreach, (context.ports.machine.variables.CI ?? '') !== '')"
 plantswap '29 CI=false and CI=0 are not CI' 'U2f: unboundedPool reads CI raw' 'npx vitest run --project cli src/unbounded-pool.test.ts' packages/cli/src/unbounded-pool.impure.ts 'ports.machine.continuousIntegration ?' 'ports.machine.variables.CI ?'
 plantswap '29 CI=false and CI=0 are not CI' 'U2f: slotsEnabled reads CI raw' 'npx vitest run --project cli src/slots-setting.test.ts' packages/cli/src/slots-setting.pure.ts 'if (machine.continuousIntegration) return false;' 'if (machine.variables.CI) return false;'
-plantswap '30 slow tests stretch their own timeouts' 'U2f: pool-capacity passes a fixed 60 s timeout again' 'npx vitest run --project tooling' packages/cli/src/pool-capacity.slow.test.ts '    }, scaled(60_000));' '    }, 60_000);'
+plantswap '30 slow tests stretch their own timeouts' 'U2f: pool-capacity passes a fixed 60 s timeout again' 'npx vitest run --project tooling' packages/cli/src/pool-capacity.slow.test.ts '      scaled(60_000),' '      60_000,'
 plantswap '30 slow tests stretch their own timeouts' 'U2f: the slow config stops handing the scale to the tests' 'npx vitest run --project tooling' vitest.slow.config.ts $'        provide: { timeoutScale },\n' ''
 WSPAWN=packages/host/src/windows-spawn.pure.ts
 WST='npx vitest run --project host src/windows-spawn.test.ts'

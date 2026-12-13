@@ -57,3 +57,29 @@ bare verify runs all	DEFAULT_PLAN = quick in args.pure.ts	npx vitest run package
 25 manual verify push always runs in full	U2e: a manual run reads the stdin it has none of	npx vitest run --project verify	0	1	RED
 25 manual verify push always runs in full	U2e: a manual run reads the stdin it is given and honours the stamp	npx vitest run --project verify	0	1	RED
 budget ignores CI	budgetBreachFails drops the CI check	npx vitest run packages/verify/src/plan/budget-breach.test.ts	0	1	RED
+29 CI=false and CI=0 are not CI	U2f: the CI rule counts any non-empty value	npx vitest run --project host src/continuous-integration.test.ts	0	1	RED
+29 CI=false and CI=0 are not CI	U2f: runPlan reads CI raw for the budget	npx vitest run --project verify src/schedule/run-plan.test.ts	0	1	RED
+29 CI=false and CI=0 are not CI	U2f: unboundedPool reads CI raw	npx vitest run --project cli src/unbounded-pool.test.ts	0	1	RED
+29 CI=false and CI=0 are not CI	U2f: slotsEnabled reads CI raw	npx vitest run --project cli src/slots-setting.test.ts	0	1	RED
+30 slow tests stretch their own timeouts	U2f: the slow config stops handing the scale to the tests	npx vitest run --project tooling	0	1	RED
+31 win32 command line keeps every argument	U2f: an empty argument is dropped again	npx vitest run --project host src/windows-spawn.test.ts	0	1	RED
+31 win32 command line keeps every argument	U2f: a trailing backslash is not doubled before the closing quote	npx vitest run --project host src/windows-spawn.test.ts	0	1	RED
+31 win32 command line keeps every argument	U2f: percent signs reach cmd unescaped	npx vitest run --project host src/windows-spawn.test.ts	0	1	RED
+32 verify commit reads the index the hook commits	U2f: the staged diff drops the hook GIT_INDEX_FILE	npx vitest run --project cli src/commit-hook.test.ts	0	1	RED
+32 step children get no git repository variables	U2f: base environment keeps GIT_INDEX_FILE	npx vitest run --project host --project verify	0	1	RED
+32 step children get no git repository variables	U2f: base environment keeps GIT_DIR	npx vitest run --project host --project verify	0	1	RED
+33 pass stamp covers only the steps it ran	U2f: stampCovers ignores the steps	npx vitest run --project verify	0	1	RED
+33 pass stamp covers only the steps it ran	U2f: the hook asks the stamp to cover no steps	npx vitest run --project verify	0	1	RED
+34 the hook verifies the pushed commit, not the tree	U2f: every pushed commit runs in the checkout again	npx vitest run --project verify src/push	0	1	RED
+34 the hook verifies the pushed commit, not the tree	U2f: a dirty tree counts as clean	npx vitest run --project verify src/push	0	1	RED
+34 the hook verifies the pushed commit, not the tree	U2f: only the first pushed commit is verified	npx vitest run --project verify src/push	0	1	RED
+34 the worktree runs on the commit code	U2f: workspace links point at the checkout packages	npx vitest run --project verify src/push	0	1	RED
+34 the worktree is removed afterwards	U2f: the worktree is left behind	npx vitest run --project verify src/push	0	1	RED
+34 the worktree is removed afterwards	U2f: an abandoned worktree is never swept	npx vitest run --project verify src/push	0	1	RED
+34 a dependency drift falls back loudly	U2f: lockfile drift is ignored	npx vitest run --project verify src/push	0	1	RED
+35 prepare installs the hooks	U2f: prepare points git at a folder with no hooks	npx vitest run --project cli src/repo-hooks.test.ts	0	1	RED
+35 prepare installs the hooks	U2f: prepare is gone	npx vitest run --project cli src/repo-hooks.test.ts	0	1	RED
+35 prepare installs the hooks	U2f: prepare fails outside a git repository	npx vitest run --project cli src/repo-hooks.test.ts	0	1	RED
+35 prepare installs the hooks	U2f: the pre-push hook drops --from-hook	npx vitest run --project cli src/repo-hooks.test.ts	0	1	RED
+36 preflight catches hooks git does not run	U2f: checkout facts never report hooks-not-installed	npx vitest run --project verify src/facts/checkout-facts.test.ts	0	1	RED
+36 preflight catches hooks git does not run	U2f: preflight drops the hooks-not-installed violation	npx vitest run --project verify src/plan/preflight.test.ts	0	1	RED
