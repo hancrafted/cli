@@ -1,5 +1,5 @@
 import { changeKind, touches } from './change-kind.pure.ts';
-import type { Changes, LaneId, Plan, PlanName, Step, VerifyConfig } from './plan.types.ts';
+import type { BudgetBreach, Changes, LaneId, Plan, PlanName, Step, VerifyConfig } from './plan.types.ts';
 
 const npmScript = (name: string, scriptName: string, lane: LaneId): Step => ({
   name,
@@ -33,6 +33,20 @@ const TYPECHECK = tool({ name: 'typecheck', bin: 'tsc', args: ['--noEmit'], lane
 const KNIP = npmScript('knip', 'knip', 'code');
 const BOUNDARIES = npmScript('boundaries', 'boundaries', 'code');
 const LINT_STAGED = tool({ name: 'lint-staged', bin: 'lint-staged', args: [], lane: 'always' });
+
+interface PlanShape {
+  name: PlanName;
+  preflight: boolean;
+  budgetBreach: BudgetBreach;
+  phases: Step[][];
+}
+
+const shaped = ({ name, preflight, budgetBreach, phases }: PlanShape): Plan => ({
+  label: `verify:${name}`,
+  preflight,
+  budgetBreach,
+  phases,
+});
 
 const vitest = (suite: 'fast' | 'slow', args: string[]): Step => ({
   name: suite === 'fast' ? 'test' : 'slow',
@@ -121,35 +135,25 @@ function ciPlan(name: CiPlanName, config: VerifyConfig): Plan {
     nightly: NIGHTLY_PHASES,
     build: () => ciBuildPhases(config.buildScript),
   }[name];
-  return { label: `verify:${name}`, preflight: false, phases: phases() };
+  return shaped({ name, preflight: false, budgetBreach: 'fail', phases: phases() });
 }
 
 function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { plan: Plan; notes: string[] } {
   if (isCiPlan(name)) return { plan: ciPlan(name, config), notes: [] };
   switch (name) {
-    case 'quick':
-      return {
-        plan: {
-          label: 'verify:quick',
-          preflight: false,
-          phases: [[LINT_FAST, FORMAT, TYPECHECK, vitest('fast', ['--changed'])]],
-        },
-        notes: [],
-      };
-    case 'commit':
-      return {
-        plan: {
-          label: 'verify:commit',
-          preflight: true,
-          phases: [[LINT_STAGED], [ARCHGATE, DOCS, TYPECHECK, vitest('fast', ['--changed'])]],
-        },
-        notes: [],
-      };
+    case 'quick': {
+      const phases = [[LINT_FAST, FORMAT, TYPECHECK, vitest('fast', ['--changed'])]];
+      return { plan: shaped({ name, preflight: false, budgetBreach: 'fail', phases }), notes: [] };
+    }
+    case 'commit': {
+      const phases = [[LINT_STAGED], [ARCHGATE, DOCS, TYPECHECK, vitest('fast', ['--changed'])]];
+      return { plan: shaped({ name, preflight: true, budgetBreach: 'warn', phases }), notes: [] };
+    }
     case 'all':
-      return { plan: { label: 'verify:all', preflight: true, phases: ALL_PHASES() }, notes: [] };
+      return { plan: shaped({ name, preflight: true, budgetBreach: 'fail', phases: ALL_PHASES() }), notes: [] };
     case 'push': {
       const { phases, notes } = pushPhases(config, changes);
-      return { plan: { label: 'verify:push', preflight: true, phases }, notes };
+      return { plan: shaped({ name, preflight: true, budgetBreach: 'warn', phases }), notes };
     }
   }
 }

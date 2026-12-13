@@ -51,6 +51,16 @@ describe('success cases', () => {
       expect(target.ports.ran()[0]?.environment.HANCRAFTED_LEASE).toBe('l:4');
     });
 
+    it('reports the timeout scale of its lease beside the run, so a later check can stretch its own limits', async () => {
+      // ARRANGE
+      const target = context();
+      const loaded: Lease = { ...lease, timeoutScale: 4 };
+      // ACT
+      const run = await execStep(fast, loaded, target);
+      // ASSERT
+      expect(run.timeoutScale).toBe(4);
+    });
+
     it('returns the exit code and the output of the command, stdout first', async () => {
       // ARRANGE
       const target = context({ respond: () => ({ code: 3, stdout: 'out\n', stderr: 'err\n', milliseconds: 0 }) });

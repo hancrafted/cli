@@ -5,6 +5,7 @@ import { describePlan } from './describe-plan.pure.ts';
 const plan: Plan = {
   label: 'verify:push',
   preflight: true,
+  budgetBreach: 'warn',
   phases: [
     [
       { name: 'lint', command: 'oxlint', args: [], lane: 'code' },
@@ -36,7 +37,7 @@ describe('failure cases', () => {
   describe('describePlan', () => {
     it('describes a plan with no phase as its label alone', () => {
       // ARRANGE
-      const empty: Plan = { label: 'verify:build', preflight: false, phases: [] };
+      const empty: Plan = { label: 'verify:build', preflight: false, budgetBreach: 'fail', phases: [] };
       // ACT
       const actual = describePlan(empty, []);
       // ASSERT

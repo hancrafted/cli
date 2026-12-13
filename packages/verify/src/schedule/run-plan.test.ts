@@ -52,7 +52,24 @@ function setup(seed: MemorySeed = {}, pool = handPool()) {
   return { ports, printed, pool, run };
 }
 
-const plan = (...phases: Step[][]): Plan => ({ label: 'verify', preflight: false, phases });
+const plan = (...phases: Step[][]): Plan => ({ label: 'verify', preflight: false, budgetBreach: 'fail', phases });
+const hookPlan = (...phases: Step[][]): Plan => ({ ...plan(...phases), budgetBreach: 'warn' });
+function reportOf(durations: readonly (readonly [string, number])[]): NonNullable<MemorySeed['respond']> {
+  const report = {
+    testResults: [
+      {
+        name: '/project/src/a.test.ts',
+        assertionResults: durations.map(([fullName, duration]) => ({ fullName, duration })),
+      },
+    ],
+  };
+  return (request, files) => {
+    const target = request.args.find((arg) => arg.startsWith('--outputFile.json='))?.split('=')[1] ?? '';
+    files.write(target, JSON.stringify(report));
+    return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+  };
+}
+
 const ranCommands = (requests: readonly ProcessRequest[]): string[] => requests.map((request) => request.command);
 
 describe('success cases', () => {
@@ -87,6 +104,27 @@ describe('success cases', () => {
       expect(request?.args).toContain('--maxWorkers=5');
       expect(request?.args.filter((arg) => arg.startsWith('--testTimeout'))).toEqual([]);
       expect(request?.environment.HANCRAFTED_TIMEOUT_SCALE).toBe('2');
+    });
+
+    it('stretches the test budget by the timeout scale of the lease the test step had', async () => {
+      // ARRANGE
+      const { printed, run } = setup({ respond: reportOf([['busy machine', 8_000]]) }, handPool(3, 3));
+      // ACT
+      const passed = await run(plan([testStep('test')]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(printed.at(-1)).toBe('✔ verify: PASS\n');
+    });
+
+    it('passes a hook plan with a warning when a fast test ran past the budget', async () => {
+      // ARRANGE
+      const { printed, run } = setup({ respond: reportOf([['slow one', 9_000]]) });
+      // ACT
+      const passed = await run(hookPlan([testStep('test')]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(printed.join('')).toContain('9.0 s  src/a.test.ts > slow one');
+      expect(printed.at(-1)).toBe('✔ verify: PASS (test budget exceeded: a warning in this plan)\n');
     });
 
     it('prints the output of a passing step that asks for it', async () => {
@@ -149,23 +187,23 @@ describe('failure cases', () => {
 
     it('fails the plan when a fast test ran past the budget, though every step passed', async () => {
       // ARRANGE
-      const report = {
-        testResults: [
-          { name: '/project/src/a.test.ts', assertionResults: [{ fullName: 'slow one', duration: 9_000 }] },
-        ],
-      };
-      const respond: MemorySeed['respond'] = (request, files) => {
-        const target = request.args.find((arg) => arg.startsWith('--outputFile.json='))?.split('=')[1] ?? '';
-        files.write(target, JSON.stringify(report));
-        return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
-      };
-      const { printed, run } = setup({ respond });
+      const { printed, run } = setup({ respond: reportOf([['slow one', 9_000]]) });
       // ACT
       const passed = await run(plan([testStep('test')]));
       // ASSERT
       expect(passed).toBe(false);
       expect(printed.join('')).toContain('9.0 s  src/a.test.ts > slow one');
       expect(printed.at(-1)).toBe('✖ verify: FAIL in the test budget\n');
+    });
+
+    it('still fails a test that ran past the budget stretched by the load of its lease', async () => {
+      // ARRANGE
+      const { printed, run } = setup({ respond: reportOf([['slow one', 9_500]]) }, handPool(3, 3));
+      // ACT
+      const passed = await run(plan([testStep('test')]));
+      // ASSERT
+      expect(passed).toBe(false);
+      expect(printed.join('')).toContain('ran past the 9 s budget (stretched by 3 for load)');
     });
   });
 });

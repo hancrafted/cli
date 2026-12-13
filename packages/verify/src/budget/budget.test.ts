@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { budgetReport, overBudget } from './budget.pure.ts';
+import { budgetReport, overBudget, scaledBudget } from './budget.pure.ts';
 
 const root = path.resolve('project');
 
@@ -37,10 +37,30 @@ describe('success cases', () => {
     it('names the budget, the count and every slow test', () => {
       // ARRANGE
       // ACT
-      const lines = budgetReport(overBudget(report, 3_000, root), 3_000);
+      const lines = budgetReport(overBudget(report, 3_000, root), 3_000, 1);
       // ASSERT
       expect(lines[0]).toContain('2 fast tests ran past the 3 s budget');
       expect(lines[1]).toContain('9.0 s  src/b.test.ts > slowest');
+    });
+
+    it('says how far the load stretched the budget', () => {
+      // ARRANGE
+      const over = overBudget(report, 4_000, root);
+      // ACT
+      const lines = budgetReport(over, 4_000, 2);
+      // ASSERT
+      expect(lines[0]).toContain('ran past the 4 s budget (stretched by 2 for load)');
+    });
+  });
+
+  describe('scaledBudget', () => {
+    it('stretches the budget by the timeout scale of the lease', () => {
+      // ARRANGE
+      const scales = [1, 3, 2.5];
+      // ACT
+      const actual = scales.map((scale) => scaledBudget(3_000, scale));
+      // ASSERT
+      expect(actual).toEqual([3_000, 9_000, 7_500]);
     });
   });
 });
@@ -50,7 +70,7 @@ describe('edge cases', () => {
     it('is empty when nothing ran over', () => {
       // ARRANGE
       // ACT
-      const actual = budgetReport([], 3_000);
+      const actual = budgetReport([], 3_000, 1);
       // ASSERT
       expect(actual).toEqual([]);
     });

@@ -18,9 +18,12 @@ export interface Step {
   test?: TestRun;
 }
 
+export type BudgetBreach = 'fail' | 'warn';
+
 export interface Plan {
   label: string;
   preflight: boolean;
+  budgetBreach: BudgetBreach;
   phases: Step[][];
 }
 
@@ -35,6 +38,7 @@ export interface StepRun {
   code: number;
   output: string;
   milliseconds: number;
+  timeoutScale: number;
   report?: VitestJsonReport;
 }
 

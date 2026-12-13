@@ -48,6 +48,18 @@ describe('success cases', () => {
     });
   });
 
+  describe('test budget', () => {
+    it('is a warning in the hook plans and a failure in every other plan', () => {
+      // ARRANGE
+      const hooks = ['commit', 'push'] as const;
+      const others = ['quick', 'all', 'static', 'unit', 'nightly', 'build'] as const;
+      // ACT
+      const actual = [...hooks, ...others].map((name) => planFor(name, config).plan.budgetBreach);
+      // ASSERT
+      expect(actual).toEqual(['warn', 'warn', 'fail', 'fail', 'fail', 'fail', 'fail', 'fail']);
+    });
+  });
+
   describe('CI plans', () => {
     it('unit is the whole fast suite alone', () => {
       // ARRANGE

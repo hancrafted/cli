@@ -21,12 +21,17 @@ export function overBudget(report: VitestJsonReport, budgetMilliseconds: number,
     .sort((a, b) => b.milliseconds - a.milliseconds);
 }
 
-export function budgetReport(over: readonly OverBudget[], budgetMilliseconds: number): string[] {
+export function scaledBudget(budgetMilliseconds: number, timeoutScale: number): number {
+  return Math.round(budgetMilliseconds * timeoutScale);
+}
+
+export function budgetReport(over: readonly OverBudget[], budgetMilliseconds: number, timeoutScale: number): string[] {
   if (over.length === 0) return [];
   const count = over.length === 1 ? '1 fast test' : `${over.length} fast tests`;
   const lines = over.map((test) => `  ${(test.milliseconds / 1000).toFixed(1)} s  ${test.file} > ${test.test}`);
+  const stretched = timeoutScale > 1 ? ` (stretched by ${Number(timeoutScale.toFixed(1))} for load)` : '';
   return [
-    `! ${count} ran past the ${budgetMilliseconds / 1000} s budget (move it to a *.slow.test.ts or speed it up):`,
+    `! ${count} ran past the ${budgetMilliseconds / 1000} s budget${stretched} (move it to a *.slow.test.ts or speed it up):`,
     ...lines,
   ];
 }

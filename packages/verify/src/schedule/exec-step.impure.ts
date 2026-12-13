@@ -51,6 +51,7 @@ export async function execStep(step: Step, lease: Lease, context: ExecContext): 
       code: result.code ?? 1,
       output: result.stdout + result.stderr,
       milliseconds: clock.now() - started,
+      timeoutScale: lease.timeoutScale,
     };
     if (reportFile !== undefined) run.report = readReport(context, reportFile);
     return run;

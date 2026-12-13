@@ -1,5 +1,5 @@
 import type { Io, Lease, SlotRequest } from '@hancrafted/kernel';
-import { budgetReport, overBudget } from '../budget/budget.pure.ts';
+import { budgetReport, overBudget, scaledBudget } from '../budget/budget.pure.ts';
 import { readCapabilities, type Capabilities } from '../facts/capabilities.impure.ts';
 import type { Plan, Step, StepRun } from '../plan/plan.types.ts';
 import { cpuRequestFor } from './cpu-request.pure.ts';
@@ -13,7 +13,12 @@ interface Outcome {
 }
 
 function failureRun(error: unknown): StepRun {
-  return { code: 1, output: `${error instanceof Error ? error.message : String(error)}\n`, milliseconds: 0 };
+  return {
+    code: 1,
+    output: `${error instanceof Error ? error.message : String(error)}\n`,
+    milliseconds: 0,
+    timeoutScale: 1,
+  };
 }
 
 interface Scope {
@@ -43,8 +48,9 @@ function printBudget(outcomes: readonly Outcome[], context: RunContext, io: Io):
   let exceeded = false;
   for (const { step, run } of outcomes) {
     if (step.test?.suite !== 'fast' || run.report === undefined) continue;
-    const over = overBudget(run.report, context.testBudgetMilliseconds, context.root);
-    for (const line of budgetReport(over, context.testBudgetMilliseconds)) io.out(`${line}\n`);
+    const budget = scaledBudget(context.testBudgetMilliseconds, run.timeoutScale);
+    const over = overBudget(run.report, budget, context.root);
+    for (const line of budgetReport(over, budget, run.timeoutScale)) io.out(`${line}\n`);
     exceeded ||= over.length > 0;
   }
   return exceeded;
@@ -75,8 +81,12 @@ export async function runPlan(plan: Plan, context: RunContext, io: Io): Promise<
     }
   }
   if (printBudget(all, context, io)) {
-    io.out(`✖ ${plan.label}: FAIL in the test budget\n`);
-    return false;
+    if (plan.budgetBreach === 'fail') {
+      io.out(`✖ ${plan.label}: FAIL in the test budget\n`);
+      return false;
+    }
+    io.out(`✔ ${plan.label}: PASS (test budget exceeded: a warning in this plan)\n`);
+    return true;
   }
   io.out(`✔ ${plan.label}: PASS\n`);
   return true;
