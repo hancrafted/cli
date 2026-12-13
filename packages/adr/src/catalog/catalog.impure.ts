@@ -1,5 +1,5 @@
 import type { AssetId, Assets } from '@hancrafted/kernel';
-import { ADRS_FOLDER, adrMembers, describeAdr, shippedAndRetired, unlistedFiles } from './adr-files.pure.ts';
+import { ADRS_FOLDER, adrMembers, describeAdr, unlistedFiles, unrecordedStems } from './adr-files.pure.ts';
 import type { Catalog, CatalogAdr, PackManifest } from './catalog.types.ts';
 import { MANIFEST_FILE, parseManifest } from './manifest.pure.ts';
 
@@ -26,9 +26,9 @@ export function readCatalog(assets: Assets): Catalog {
   const unlisted = unlistedFiles(listing, adrs);
   if (unlisted.length > 0)
     throw new Error(`${PACKS_ROOT}/${ADRS_FOLDER} holds files no pack lists: ${unlisted.join(', ')}`);
-  const contradicting = shippedAndRetired(manifest.retired, adrs);
-  if (contradicting.length > 0)
-    throw new Error(`${MANIFEST_FILE}: shipped and retired at once: ${contradicting.join(', ')}`);
+  const unrecorded = unrecordedStems(manifest.history, adrs);
+  if (unrecorded.length > 0)
+    throw new Error(`${MANIFEST_FILE}: "history" does not list the shipped ${unrecorded.join(', ')}`);
   const relatives = [...adrs.flatMap((adr) => adr.files), ...manifest.supportingFiles];
   const texts = new Map(relatives.map((relative) => [relative, assets.text(packFile(relative))]));
   return { manifest, adrs, texts };

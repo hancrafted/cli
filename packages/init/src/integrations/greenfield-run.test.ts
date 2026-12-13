@@ -686,34 +686,29 @@ describe('edge cases', () => {
       symlinkSync(`../../.archgate/adrs/${target}`, join(cwd, '.claude/rules', name));
     };
 
-    it('deletes a harness ADR the manifest no longer lists, with its link, and keeps user ADRs', async () => {
+    it('deletes a harness ADR the packs shipped before, with its link, and keeps ADRs the packs never shipped', async () => {
       // ARRANGE
-      seed('.archgate/adrs/HADR-099-dropped.md');
-      seed('.archgate/adrs/HADR-099-dropped.rules.ts');
-      seed('.archgate/adrs/HADR-099-dropped.rules.test.ts');
-      seed('.archgate/adrs/HADR-001-old-slug.md');
+      seed('.archgate/adrs/GEN-002-adr-symlink-claude-rules.md');
       seed('.archgate/adrs/GEN-001-adr.md');
+      seed('.archgate/adrs/GEN-001-adr.rules.ts');
       seed('.archgate/adrs/GEN-001-mine.md', 'user ADR');
+      seed('.archgate/adrs/HADR-099-ours.md', 'user ADR');
       seed('.archgate/adrs/ARCH-002-layers.md', 'user ADR');
-      link('hadr-099-dropped.md', 'HADR-099-dropped.md');
+      link('gen-002-adr-symlink-claude-rules.md', 'GEN-002-adr-symlink-claude-rules.md');
       link('arch-002-layers.md', 'ARCH-002-layers.md');
 
       // ACT
       await run(FULL, { yes: true });
 
       // ASSERT
-      for (const gone of [
-        'HADR-099-dropped.md',
-        'HADR-099-dropped.rules.ts',
-        'HADR-099-dropped.rules.test.ts',
-        'HADR-001-old-slug.md',
-        'GEN-001-adr.md',
-      ]) {
+      for (const gone of ['GEN-002-adr-symlink-claude-rules.md', 'GEN-001-adr.md', 'GEN-001-adr.rules.ts']) {
         expect(has(`.archgate/adrs/${gone}`)).toBe(false);
       }
-      expect(existsSync(join(cwd, '.claude/rules/hadr-099-dropped.md'))).toBe(false);
-      expect(lstatSync(join(cwd, '.claude/rules/hadr-099-dropped.md'), { throwIfNoEntry: false })).toBeUndefined();
+      expect(
+        lstatSync(join(cwd, '.claude/rules/gen-002-adr-symlink-claude-rules.md'), { throwIfNoEntry: false }),
+      ).toBeUndefined();
       expect(read('.archgate/adrs/GEN-001-mine.md')).toBe('user ADR');
+      expect(read('.archgate/adrs/HADR-099-ours.md')).toBe('user ADR');
       expect(read('.archgate/adrs/ARCH-002-layers.md')).toBe('user ADR');
       expect(lstatSync(join(cwd, '.claude/rules/arch-002-layers.md')).isSymbolicLink()).toBe(true);
       expect(has('.archgate/adrs/HADR-001-adr-content.md')).toBe(true);

@@ -14,12 +14,7 @@ const desired: Desired = {
   domains: { 'harness-adr': 'HADR' },
   links: [{ path: LINK, target: '../../.archgate/adrs/HADR-001-content.md', adr: DOC }],
   unscopedLinks: ['.claude/rules/hadr-002-plain.md'],
-  retire: {
-    keep: ['HADR-001-content', 'HADR-002-plain', 'HMOD-001-layout'],
-    reservedPrefixes: ['HADR', 'HMOD'],
-    legacy: ['GEN-001-adr'],
-    projectOwned: ['HADR-009'],
-  },
+  retire: { stems: ['HADR-001-old', 'GEN-001-adr'] },
 };
 
 const inSync: Observed = {
@@ -127,7 +122,7 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('planSync', () => {
-    it('never touches a repo-only ADR, its link or a project-owned ADR in a reserved domain', () => {
+    it('never touches a repo-only ADR, its link or an ADR in a pack domain that the packs never shipped', () => {
       // ARRANGE
       const repoOnly = observed({
         adrFolder: ['HADR-001-content.md', 'ARCH-001-binary.md', 'ARCH-001-binary.rules.ts', 'HADR-009-ours.md'],

@@ -10,16 +10,12 @@ export interface Pack {
 export interface PackManifest {
   readonly domains: Readonly<Record<string, string>>;
   readonly packs: readonly Pack[];
-  readonly retired: readonly string[];
-  readonly projectOwned: readonly string[];
+  readonly history: readonly string[];
   readonly supportingFiles: readonly string[];
 }
 
 export interface RetirePolicy {
-  readonly keep: readonly string[];
-  readonly reservedPrefixes: readonly string[];
-  readonly legacy: readonly string[];
-  readonly projectOwned: readonly string[];
+  readonly stems: readonly string[];
 }
 
 export interface CatalogAdr {

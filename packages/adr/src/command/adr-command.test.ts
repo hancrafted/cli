@@ -15,8 +15,7 @@ const MANIFEST = {
     { id: 'core', label: 'Core ADRs', optional: false, adrs: ['HADR-001', 'HADR-002'] },
     { id: 'hmod', label: 'Module ADRs', optional: true, adrs: ['HMOD-001'] },
   ],
-  retired: ['GEN-001-adr'],
-  projectOwned: ['HADR-009'],
+  history: ['GEN-001-adr', 'HADR-001-old', 'HADR-001-content', 'HADR-002-plain', 'HMOD-001-layout'],
   supportingFiles: ['rules.d.ts'],
 };
 
@@ -126,14 +125,14 @@ describe('success cases', () => {
       expect(actual.out).toContain('wrote .archgate/adrs/HADR-002-plain.md');
     });
 
-    it('retires a dropped pack ADR with its link, and keeps a repo-only ADR and a project-owned one', async () => {
+    it('retires a dropped pack ADR with its link, and keeps a repo-only ADR and one in a pack domain the packs never shipped', async () => {
       // ARRANGE
       const seed: MemorySeed = {
         files: {
           '/project/.archgate/adrs/HADR-001-old.md': 'retired',
           '/project/.archgate/adrs/GEN-001-adr.md': 'legacy',
           '/project/.archgate/adrs/ARCH-001-binary.md': 'repo-only',
-          '/project/.archgate/adrs/HADR-009-ours.md': 'project-owned',
+          '/project/.archgate/adrs/HADR-009-ours.md': 'never shipped',
         },
         symlinks: { '/project/.claude/rules/hadr-001-old.md': '../../.archgate/adrs/HADR-001-old.md' },
       };
@@ -147,7 +146,7 @@ describe('success cases', () => {
       expect(actual.ports.fs.kindOf('/project/.claude/rules/hadr-001-old.md' as AbsolutePath, false)).toBeUndefined();
       expect(
         ['ARCH-001-binary.md', 'HADR-009-ours.md'].map((name) => textAt(actual, `.archgate/adrs/${name}`)),
-      ).toEqual(['repo-only', 'project-owned']);
+      ).toEqual(['repo-only', 'never shipped']);
     });
   });
 

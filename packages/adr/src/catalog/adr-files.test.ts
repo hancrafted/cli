@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { adrMembers, describeAdr, frontmatterValue, shippedAndRetired, unlistedFiles } from './adr-files.pure.ts';
+import {
+  adrMembers,
+  describeAdr,
+  frontmatterValue,
+  retiredStems,
+  unlistedFiles,
+  unrecordedStems,
+} from './adr-files.pure.ts';
 import type { CatalogAdr, Pack } from './catalog.types.ts';
 
 const pack: Pack = { id: 'core', label: 'Core', optional: false, adrs: ['HADR-001'] };
@@ -64,17 +71,32 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  describe('shippedAndRetired', () => {
-    it('names a retired stem that a pack still ships', () => {
+  describe('unrecordedStems', () => {
+    it('names a shipped stem that the history does not list', () => {
+      // ARRANGE
+      const shipped = [
+        describeAdr({ id: 'HADR-001', pack, members: ['HADR-001-adr-content.md'] }, document('title: T')),
+        describeAdr({ id: 'HADR-002', pack, members: ['HADR-002-layout.md'] }, document('title: T')),
+      ];
+      const history = ['GEN-001-adr', 'HADR-002-layout'];
+      // ACT
+      const actual = unrecordedStems(history, shipped);
+      // ASSERT
+      expect(actual).toEqual(['HADR-001-adr-content']);
+    });
+  });
+
+  describe('retiredStems', () => {
+    it('retires only the history stems that no pack ships now', () => {
       // ARRANGE
       const shipped = [
         describeAdr({ id: 'HADR-001', pack, members: ['HADR-001-adr-content.md'] }, document('title: T')),
       ];
-      const retired = ['GEN-001-adr', 'HADR-001-adr-content'];
+      const history = ['GEN-001-adr', 'HADR-001-old-name', 'HADR-001-adr-content'];
       // ACT
-      const actual = shippedAndRetired(retired, shipped);
+      const actual = retiredStems(history, shipped);
       // ASSERT
-      expect(actual).toEqual(['HADR-001-adr-content']);
+      expect(actual).toEqual(['GEN-001-adr', 'HADR-001-old-name']);
     });
   });
 

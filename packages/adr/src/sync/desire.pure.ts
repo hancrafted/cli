@@ -1,4 +1,4 @@
-import { stemOf } from '../catalog/adr-files.pure.ts';
+import { retiredStems } from '../catalog/adr-files.pure.ts';
 import { domainsOf } from '../catalog/manifest.pure.ts';
 import type { Catalog, Pack } from '../catalog/catalog.types.ts';
 import type { Desired } from './sync.types.ts';
@@ -28,11 +28,6 @@ export function desire(catalog: Catalog, packs: readonly Pack[]): Desired {
         adr: `${ADRS_TARGET}/${adr.doc}`,
       })),
     unscopedLinks: adrs.filter((adr) => !adr.scoped).map((adr) => linkPathOf(adr.doc)),
-    retire: {
-      keep: catalog.adrs.map((adr) => stemOf(adr.doc)),
-      reservedPrefixes: Object.values(catalog.manifest.domains),
-      legacy: catalog.manifest.retired,
-      projectOwned: catalog.manifest.projectOwned,
-    },
+    retire: { stems: retiredStems(catalog.manifest.history, catalog.adrs) },
   };
 }

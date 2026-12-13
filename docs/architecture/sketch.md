@@ -280,7 +280,7 @@ Abstractions I deliberately did not add:
 
 | 24 | Every `adrExemptions` glob names the unit that removes it, and the unit is still open | HCODE-006 rule `exemption-names-removing-unit`: `adrExemptionUnits` in `harness.config.json` against the unit lines of `.audit/hancrafted-monorepo.todo.md` | add `"adrExemptions": { "HMOD-001": ["packages/markdown/src/*.ts"] }` with no `adrExemptionUnits` entry |
 | 25 | `.fallowrc.json` equals the zones generated from `zoneGlobs` | `node scripts/gen-fallowrc.ts --check` as the `gen-fallowrc` step of `verify commit`, `static`, `all` and `push` | widen one `allow` list in `.fallowrc.json` by hand |
-| 26 | HCODE-006 is never shipped in a pack | `packs.json` `projectOwned` (the manifest refuses a project-owned ADR that a pack also ships), the shipped-packs tests, `parity:init` | list `HCODE-006` in the core pack |
+| 26 | HCODE-006 is never shipped in a pack | the shipped-packs tests (no pack ships it and `packs.json` `history` does not list it, so `adr sync` neither writes nor retires it; U3g), `parity:init` | list `HCODE-006` in the core pack |
 
 Each planted line goes in a throwaway commit during U1 and must turn its check red before the rule counts as enforced (the parity check proved this pattern in U0).
 

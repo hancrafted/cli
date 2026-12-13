@@ -67,23 +67,15 @@ function parsePacks(raw: unknown, prefixes: ReadonlySet<string>): Pack[] {
   return packs;
 }
 
-function parseProjectOwned(raw: unknown, packs: readonly Pack[], prefixes: ReadonlySet<string>): string[] {
-  if (!isStringList(raw)) fail('"projectOwned" must be a list of ADR ids');
-  assertReserved(raw, '"projectOwned"', prefixes);
-  const shipped = new Set(packs.flatMap((pack) => pack.adrs));
-  for (const id of raw) if (shipped.has(id)) fail(`ADR "${id}" is both shipped in a pack and "projectOwned"`);
-  return raw;
-}
-
 export function parseManifest(raw: unknown): PackManifest {
   if (!isObject(raw)) fail('expected a JSON object');
   const domains = parseDomains(raw.domains);
   const prefixes = new Set(Object.values(domains));
   const packs = parsePacks(raw.packs, prefixes);
-  if (!isStringList(raw.retired)) fail('"retired" must be a list of ADR stems');
+  if (!isStringList(raw.history)) fail('"history" must list every ADR stem the packs have shipped');
+  assertUnique(raw.history, 'history stem');
   if (!isStringList(raw.supportingFiles)) fail('"supportingFiles" must be a list of paths');
-  const projectOwned = parseProjectOwned(raw.projectOwned, packs, prefixes);
-  return { domains, packs, retired: raw.retired, projectOwned, supportingFiles: raw.supportingFiles };
+  return { domains, packs, history: raw.history, supportingFiles: raw.supportingFiles };
 }
 
 export function selectPacks(manifest: PackManifest, chosen: readonly string[]): Selection {

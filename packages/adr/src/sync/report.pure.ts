@@ -13,7 +13,7 @@ export function describeApplied(change: Change): string {
     case 'config':
       return `registered the pack domains in ${change.path}`;
     case 'delete':
-      return `deleted ${change.path} (retired)`;
+      return `deleted ${change.path} (a pack ADR the packs no longer ship)`;
     case 'unlink':
       return `removed ${change.path} (its ADR is gone or unscoped)`;
     case 'link':

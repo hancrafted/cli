@@ -2,12 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RetirePolicy } from '../catalog/catalog.types.ts';
 import { retiredAdrFiles } from './retire.pure.ts';
 
-const policy: RetirePolicy = {
-  keep: ['HADR-001-content'],
-  reservedPrefixes: ['HADR', 'HMOD'],
-  legacy: ['GEN-001-adr'],
-  projectOwned: ['HMOD-009'],
-};
+const policy: RetirePolicy = { stems: ['HADR-001-old-name', 'GEN-001-adr', 'HMOD-007-dropped'] };
 
 describe('success cases', () => {
   describe('retiredAdrFiles', () => {
@@ -20,7 +15,7 @@ describe('success cases', () => {
       expect(actual).toEqual(listing);
     });
 
-    it('retires a legacy ADR whose prefix is not reserved', () => {
+    it('retires a legacy ADR whose prefix is not a pack domain', () => {
       // ARRANGE
       const listing = ['GEN-001-adr.md', 'GEN-001-adr.rules.ts'];
       // ACT
@@ -29,7 +24,7 @@ describe('success cases', () => {
       expect(actual).toEqual(listing);
     });
 
-    it('retires an ADR of a reserved domain that no pack ships any more', () => {
+    it('retires a pack ADR that no pack ships any more', () => {
       // ARRANGE
       const listing = ['HMOD-007-dropped.md'];
       // ACT
@@ -51,7 +46,7 @@ describe('failure cases', () => {
       expect(actual).toEqual([]);
     });
 
-    it('keeps a repo-only ADR outside the reserved domains', () => {
+    it('keeps a repo-only ADR outside the pack domains', () => {
       // ARRANGE
       const listing = ['ARCH-001-binary.md', 'ARCH-001-binary.rules.ts', 'MD-001-fixtures.md'];
       // ACT
@@ -60,9 +55,9 @@ describe('failure cases', () => {
       expect(actual).toEqual([]);
     });
 
-    it('keeps a project-owned ADR inside a reserved domain', () => {
+    it('keeps an ADR in a pack domain that the packs never shipped', () => {
       // ARRANGE
-      const listing = ['HMOD-009-ours.md', 'HMOD-009-ours.rules.ts'];
+      const listing = ['HMOD-009-ours.md', 'HMOD-009-ours.rules.ts', 'HADR-001-old-name-ours.md'];
       // ACT
       const actual = retiredAdrFiles(listing, policy);
       // ASSERT
@@ -73,9 +68,9 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('retiredAdrFiles', () => {
-    it('ignores a file that is not an ADR file, and a prefix neighbour of a reserved id', () => {
+    it('ignores a file that is not an ADR file, and a retired stem in another casing or extension', () => {
       // ARRANGE
-      const listing = ['README.md', 'config.json', 'hadr-001-lowercase.md', 'HADRX-001-neighbour.md'];
+      const listing = ['README.md', 'config.json', 'hadr-001-old-name.md', 'GEN-001-adr.txt', 'GEN-001-adr.md.bak'];
       // ACT
       const actual = retiredAdrFiles(listing, policy);
       // ASSERT

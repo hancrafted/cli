@@ -13,8 +13,7 @@ const MANIFEST = {
     { id: 'core', label: 'Core ADRs', optional: false, adrs: ['HADR-001'] },
     { id: 'hmod', label: 'Module ADRs', optional: true, adrs: ['HMOD-001'] },
   ],
-  retired: [],
-  projectOwned: [],
+  history: ['HADR-001-content', 'HMOD-001-layout'],
   supportingFiles: ['rules.d.ts'],
 };
 

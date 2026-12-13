@@ -37,7 +37,31 @@
       "adrs": ["HMOD-001", "HMOD-002", "HMOD-003", "HMOD-004", "HMOD-005", "HMOD-006"]
     }
   ],
-  "retired": ["GEN-001-adr", "GEN-002-adr-symlink-claude-rules"],
-  "projectOwned": ["HCODE-006"],
+  "history": [
+    "GEN-001-adr",
+    "GEN-002-adr-symlink-claude-rules",
+    "HADR-001-adr-content",
+    "HADR-002-adr-layout-and-frontmatter",
+    "HADR-003-adr-body-shape",
+    "HADR-004-adr-rules-files",
+    "HADR-005-adr-symlink-claude-rules",
+    "HCODE-001-lint-and-format-toolchain",
+    "HCODE-002-no-suppression-directives",
+    "HCODE-003-comments",
+    "HCODE-004-pointer-markers",
+    "HCODE-005-naming",
+    "HDEP-001-dependency-admission-bar",
+    "HDEP-002-version-ranges",
+    "HDEP-003-dependency-graph-base",
+    "HMOD-001-source-layout",
+    "HMOD-002-file-classifiers-and-names",
+    "HMOD-003-types-classifier",
+    "HMOD-004-pure-classifier",
+    "HMOD-005-impure-classifier",
+    "HMOD-006-package-boundaries",
+    "HTEST-001-test-determinism",
+    "HTEST-002-test-shape",
+    "HTEST-003-test-lanes"
+  ],
   "supportingFiles": ["rules.d.ts"]
 }

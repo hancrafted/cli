@@ -40,7 +40,12 @@ export function unlistedFiles(listing: readonly string[], adrs: readonly Catalog
 
 export const stemOf = (doc: string): string => doc.replace(/\.md$/, '');
 
-export function shippedAndRetired(retired: readonly string[], adrs: readonly CatalogAdr[]): string[] {
+export function unrecordedStems(history: readonly string[], adrs: readonly CatalogAdr[]): string[] {
+  const recorded = new Set(history);
+  return adrs.map((adr) => stemOf(adr.doc)).filter((stem) => !recorded.has(stem));
+}
+
+export function retiredStems(history: readonly string[], adrs: readonly CatalogAdr[]): string[] {
   const shipped = new Set(adrs.map((adr) => stemOf(adr.doc)));
-  return retired.filter((stem) => shipped.has(stem));
+  return history.filter((stem) => !shipped.has(stem));
 }

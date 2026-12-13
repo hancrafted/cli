@@ -7,8 +7,7 @@ const valid = {
     { id: 'core', label: 'Core', optional: false, adrs: ['HADR-001', 'HADR-002'] },
     { id: 'hmod', label: 'Modules', optional: true, adrs: ['HMOD-001'] },
   ],
-  retired: ['GEN-001-adr'],
-  projectOwned: ['HADR-009'],
+  history: ['GEN-001-adr', 'HADR-001-content', 'HADR-002-plain', 'HMOD-001-layout'],
   supportingFiles: ['rules.d.ts'],
 };
 
@@ -72,10 +71,9 @@ describe('failure cases', () => {
         { ...valid, packs: [valid.packs[0], { ...valid.packs[1], adrs: ['HADR-001'] }] },
         /ADR "HADR-001" is listed twice/,
       ],
-      ['a retired list that is not strings', { ...valid, retired: [1] }, /"retired" must be a list/],
-      ['no projectOwned', { ...valid, projectOwned: undefined }, /"projectOwned" must be a list/],
-      ['a projectOwned id the pack ships', { ...valid, projectOwned: ['HADR-001'] }, /both shipped in a pack and/],
-      ['a projectOwned id outside the reserved domains', { ...valid, projectOwned: ['ARCH-001'] }, /reserved domain/],
+      ['a history that is not strings', { ...valid, history: [1] }, /"history" must list every ADR stem/],
+      ['no history', { ...valid, history: undefined }, /"history" must list every ADR stem/],
+      ['a history stem listed twice', { ...valid, history: ['GEN-001-adr', 'GEN-001-adr'] }, /listed twice/],
     ])('rejects %s', (_name, raw, message) => {
       // ARRANGE
       const parse = () => parseManifest(raw);
@@ -100,11 +98,11 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('parseManifest', () => {
-    it('accepts an empty projectOwned list', () => {
+    it('accepts an empty history', () => {
       // ARRANGE
-      const raw = { ...valid, projectOwned: [] };
+      const raw = { ...valid, history: [] };
       // ACT
-      const actual = parseManifest(raw).projectOwned;
+      const actual = parseManifest(raw).history;
       // ASSERT
       expect(actual).toEqual([]);
     });

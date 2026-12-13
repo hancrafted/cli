@@ -66,24 +66,13 @@ describe('success cases', () => {
       expect(actual).toEqual([...PACK_IDS]);
     });
 
-    it('ships no ADR that it also retires', () => {
-      // ARRANGE
-      const catalog = readCatalog(assets);
-      const shipped = catalog.adrs.map((adr) => stemOf(adr.doc));
-      // ACT
-      const actual = catalog.manifest.retired.filter((stem) => shipped.includes(stem));
-      // ASSERT
-      expect(actual).toEqual([]);
-    });
-
-    it('ships no HCODE-006 in any pack and lists it as the one project-owned ADR', () => {
+    it('neither ships HCODE-006 nor lists it in the history, so sync never writes or retires it', () => {
       // ARRANGE
       const catalog = readCatalog(assets);
       // ACT
-      const shipped = catalog.adrs.filter((adr) => adr.doc.startsWith(`${REPO_ONLY_ADR}-`));
+      const stems = [...catalog.adrs.map((adr) => stemOf(adr.doc)), ...catalog.manifest.history];
       // ASSERT
-      expect(shipped).toEqual([]);
-      expect(catalog.manifest.projectOwned).toEqual([REPO_ONLY_ADR]);
+      expect(stems.filter((stem) => stem.startsWith(`${REPO_ONLY_ADR}-`))).toEqual([]);
     });
   });
 
@@ -154,7 +143,26 @@ describe('edge cases', () => {
       expect(lstatSync(join(target, '.archgate', 'adrs', 'HADR-001-adr-content.md')).isFile()).toBe(true);
     });
 
-    it('keeps a project-owned HCODE-006 with its rules, its test and its link, and --check still passes', async () => {
+    it('keeps a target ADR in a pack domain that the packs never shipped, with its rules, its test and its link', async () => {
+      // ARRANGE
+      const target = scratchTarget();
+      await syncInto(['sync'], target);
+      const adrs = join(target, '.archgate', 'adrs');
+      const own = ['HCODE-007-ours.md', 'HCODE-007-ours.rules.ts', 'HCODE-007-ours.rules.test.ts'];
+      for (const file of own) writeFileSync(join(adrs, file), 'own\n');
+      symlinkSync('../../.archgate/adrs/HCODE-007-ours.md', join(target, '.claude', 'rules', 'hcode-007-ours.md'));
+      // ACT
+      const synced = await syncInto(['sync'], target);
+      const checked = await syncInto(['sync', '--check'], target);
+      // ASSERT
+      expect([synced.code, checked.code]).toEqual([0, 0]);
+      expect(readdirSync(adrs).filter((name) => name.startsWith('HCODE-007-'))).toEqual(own.toSorted());
+      expect(readlinkSync(join(target, '.claude', 'rules', 'hcode-007-ours.md'))).toBe(
+        '../../.archgate/adrs/HCODE-007-ours.md',
+      );
+    });
+
+    it('keeps the repo-only HCODE-006 with its rules, its test and its link, and --check still passes', async () => {
       // ARRANGE
       const target = scratchTarget();
       const adrs = join(target, '.archgate', 'adrs');
