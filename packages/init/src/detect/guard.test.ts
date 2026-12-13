@@ -55,7 +55,7 @@ describe('failure cases', () => {
       expect(actual?.message).toMatch(/gitlab.*not supported/s);
     });
 
-    it('stops on an existing toolchain, names it and points to the update skill', () => {
+    it('stops on an existing toolchain, names it and says upgrading is not supported yet', () => {
       // ARRANGE
       const facts: Facts = { ...greenfield, existing: [{ where: 'eslint.config.mjs', what: 'ESLint config' }] };
       // ACT
@@ -63,7 +63,7 @@ describe('failure cases', () => {
       // ASSERT
       expect(actual?.reason).toBe('brownfield');
       expect(actual?.message).toContain('eslint.config.mjs');
-      expect(actual?.message).toContain('npx skills add hancrafted/typescript-ai-harness --skill harness-update');
+      expect(actual?.message).toContain('Upgrading an existing harness is not supported yet');
     });
   });
 });

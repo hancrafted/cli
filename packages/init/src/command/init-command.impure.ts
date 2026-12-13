@@ -2,7 +2,11 @@ import type { ExitCode } from '@hancrafted/kernel';
 import { apply } from '../apply/apply.impure.ts';
 import { ghTracker } from '../apply/labels.impure.ts';
 import { detect } from '../detect/detect.impure.ts';
-import { assertCanApply, HarnessStop } from '../detect/guard.pure.ts';
+import { conflictsInProject } from '../apply/conflicts.impure.ts';
+import { checkpoint } from '../apply/rollback.impure.ts';
+import { assertCanApply, assertNoConflicts, assertSafeTree, HarnessStop } from '../detect/guard.pure.ts';
+import { treeState } from '../detect/tree.impure.ts';
+import type { TreeState } from '../detect/tree.types.ts';
 import { optionalPacks } from '../integrations/bundle.impure.ts';
 import { planHarness } from '../integrations/plan-harness.impure.ts';
 import { fullPreset } from '../integrations/preset.pure.ts';
@@ -21,19 +25,33 @@ async function gatherAnswers(yes: boolean, session: Session): Promise<Answers | 
   return askAnswers(preset, optionalPacks(session.ports.assets));
 }
 
-function notices(actions: readonly Action[], followUps: readonly string[]): string[] {
+function noticeLines(actions: readonly Action[], followUps: readonly string[]): string[] {
   const own = actions.flatMap((action) => (action.kind === 'notice' ? [action.message] : []));
   return [...own, ...followUps].map((message) => `warning: ${message}`);
 }
 
-async function applyPlan(answers: Answers, actions: Action[], session: Session): Promise<void> {
+async function applyOrRestore(actions: Action[], tree: TreeState, session: Session): Promise<string[]> {
   const { ports, cwd, io } = session;
-  const report = await apply(actions, ports, {
-    cwd,
-    tracker: ghTracker(ports),
-    log: (message) => io.out(`  ${message}\n`),
-  });
-  for (const line of notices(actions, report.notices)) io.out(`${line}\n`);
+  const restore = await checkpoint(ports, cwd, tree);
+  try {
+    const report = await apply(actions, ports, {
+      cwd,
+      tracker: ghTracker(ports),
+      log: (message) => io.out(`  ${message}\n`),
+    });
+    return report.notices;
+  } catch (error) {
+    await restore();
+    const cause = error instanceof Error ? error.message : String(error);
+    throw new Error(`${cause}\nThe project is back as it was before init. Fix the cause and run init again.`);
+  }
+}
+
+async function applyPlan(chosen: Chosen, actions: Action[], session: Session): Promise<void> {
+  const { answers, tree } = chosen;
+  const { io } = session;
+  const notices = await applyOrRestore(actions, tree, session);
+  for (const line of noticeLines(actions, notices)) io.out(`${line}\n`);
   if (answers.integrations.includes('archgate')) {
     io.out('Run `archgate plugin install` to enable the archgate Claude plugin.\n');
   }
@@ -43,18 +61,20 @@ async function applyPlan(answers: Answers, actions: Action[], session: Session):
 interface Chosen {
   answers: Answers;
   facts: Facts;
+  tree: TreeState;
 }
 
-async function proceed(args: InitRun, { answers, facts }: Chosen, session: Session): Promise<ExitCode> {
+async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise<ExitCode> {
   const { ports, cwd, io, version } = session;
-  const actions = planHarness(ports, answers, { cwd, facts, yes: args.yes, version });
+  const actions = planHarness(ports, chosen.answers, { cwd, facts: chosen.facts, yes: args.yes, version });
+  assertNoConflicts(conflictsInProject(actions, ports.fs, cwd));
   io.out(`Planned changes${args.dryRun ? ' (dry run)' : ''}:\n${summarize(actions).join('\n')}\n`);
   if (args.dryRun) {
     io.out('Dry run — nothing was changed.\n');
     return 0;
   }
   if (!args.yes && !(await askToApply())) return 0;
-  await applyPlan(answers, actions, session);
+  await applyPlan(chosen, actions, session);
   return 0;
 }
 
@@ -69,8 +89,10 @@ export async function runInit(args: InitRun, session: Session): Promise<ExitCode
   try {
     const facts = await detect(session.ports, session.cwd);
     assertCanApply(facts);
+    const tree = await treeState(session.ports, session.cwd);
+    assertSafeTree(tree);
     const answers = await gatherAnswers(args.yes, session);
-    return answers === undefined ? 0 : await proceed(args, { answers, facts }, session);
+    return answers === undefined ? 0 : await proceed(args, { answers, facts, tree }, session);
   } catch (error) {
     if (error instanceof HarnessStop) {
       session.io.err(`${error.message}\n`);

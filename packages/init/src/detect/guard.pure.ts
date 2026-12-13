@@ -1,5 +1,6 @@
 import type { Facts } from '../plan/facts.types.ts';
 import type { StopReason } from './guard.types.ts';
+import type { TreeState } from './tree.types.ts';
 
 export class HarnessStop extends Error {
   readonly reason: StopReason;
@@ -10,9 +11,6 @@ export class HarnessStop extends Error {
     this.reason = reason;
   }
 }
-
-const UPDATE_SKILL =
-  'the harness-update agent skill (npx skills add hancrafted/typescript-ai-harness --skill harness-update)';
 
 export function assertCanApply(facts: Facts): void {
   if (facts.packageManager !== 'npm') {
@@ -31,8 +29,31 @@ export function assertCanApply(facts: Facts): void {
     const found = facts.existing.map((finding) => `  - ${finding.where}: ${finding.what}`).join('\n');
     throw new HarnessStop(
       `Found an existing harness or toolchain. This CLI only sets up new projects.\n${found}\n` +
-        `Use ${UPDATE_SKILL} to move this project over. Nothing was changed.`,
+        'Upgrading an existing harness is not supported yet. Nothing was changed.',
       'brownfield',
     );
   }
+}
+
+const DIRTY =
+  'The working tree has uncommitted changes. init changes many files, so commit or stash your changes first; ' +
+  'then a failed init can put the tree back exactly. Nothing was changed.';
+
+const NOT_A_REPOSITORY =
+  'This folder is not a git repository and is not empty. Run `git init` and commit your files first, so init ' +
+  'can never lose them, or run init in an empty folder. Nothing was changed.';
+
+export function assertSafeTree(tree: TreeState): void {
+  if (tree.kind === 'repository' && !tree.clean) throw new HarnessStop(DIRTY, 'unsafe-tree');
+  if (tree.kind === 'folder' && !tree.empty) throw new HarnessStop(NOT_A_REPOSITORY, 'unsafe-tree');
+}
+
+export function assertNoConflicts(conflicts: readonly string[]): void {
+  if (conflicts.length === 0) return;
+  throw new HarnessStop(
+    `init never replaces what a project already has, and these would be replaced:\n` +
+      `${conflicts.map((conflict) => `  - ${conflict}`).join('\n')}\n` +
+      'Upgrading an existing harness is not supported yet. Nothing was changed.',
+    'conflict',
+  );
 }

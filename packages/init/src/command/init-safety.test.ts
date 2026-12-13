@@ -1,0 +1,181 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import type { AbsolutePath, ExitCode, Io, ProcessRequest } from '@hancrafted/kernel';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createInitCommand } from '../index.ts';
+
+const assets = treeAssets(sourceTreeRoot());
+
+let cwd: AbsolutePath;
+
+const cleanEnvironment = (): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(process.env).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined && !entry[0].startsWith('GIT_'),
+    ),
+  );
+
+function git(...args: string[]): string {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', env: cleanEnvironment() });
+  if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
+  return result.stdout;
+}
+
+const write = (relative: string, text: string): void => writeFileSync(join(cwd, relative), text);
+
+const read = (relative: string): string => readFileSync(join(cwd, relative), 'utf8');
+
+function committedRepository(files: Readonly<Record<string, string>>): void {
+  git('init', '--quiet', '-b', 'main');
+  for (const [relative, text] of Object.entries(files)) write(relative, text);
+  git('add', '-A');
+  git('-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '--quiet', '-m', 'start');
+}
+
+interface Outcome {
+  code: ExitCode;
+  err: string;
+}
+
+const isHusky = (request: ProcessRequest): boolean => request.command === 'npx' && request.args[0] === 'husky';
+
+async function init(argv: string[], failing?: string): Promise<Outcome> {
+  const real = nodePorts(assets);
+  const run = async (request: ProcessRequest) => {
+    if (request.command === 'git') return real.proc.run(request);
+    if (isHusky(request)) git('config', 'core.hooksPath', '.husky/_');
+    const code = request.command === failing ? 1 : 0;
+    return { code, stdout: '', stderr: '', milliseconds: 0 };
+  };
+  const ports = { ...real, proc: { ...real.proc, run } };
+  let err = '';
+  const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
+  const code = await createInitCommand(ports, { version: '9.9.9' }).run(argv, io, cwd);
+  return { code, err };
+}
+
+const listing = (): string[] => readdirSync(cwd).sort();
+
+const PACKAGE_JSON = `${JSON.stringify({ name: 'app', version: '1.0.0', scripts: { build: 'tsc' } }, null, 2)}\n`;
+
+beforeEach(() => {
+  cwd = realpathSync(mkdtempSync(join(tmpdir(), 'init-safety-'))) as AbsolutePath;
+});
+
+afterEach(() => {
+  rmSync(cwd, { recursive: true, force: true });
+});
+
+describe('success cases', () => {
+  describe('init --yes on a clean repository', () => {
+    it('keeps the scripts the project already has and adds the missing ones', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      // ACT
+      const { code } = await init(['--yes']);
+      // ASSERT
+      expect(code).toBe(0);
+      const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+      expect(scripts).toMatchObject({ build: 'tsc', test: 'vitest run' });
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('init --yes', () => {
+    it('refuses a working tree with uncommitted changes and changes nothing', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      write('notes.txt', 'draft\n');
+      const before = listing();
+      // ACT
+      const { code, err } = await init(['--yes']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('uncommitted changes');
+      expect(listing()).toEqual(before);
+    });
+
+    it('refuses a folder that is neither empty nor a git repository', async () => {
+      // ARRANGE
+      write('package.json', PACKAGE_JSON);
+      const before = listing();
+      // ACT
+      const { code, err } = await init(['--yes']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('not a git repository');
+      expect(listing()).toEqual(before);
+    });
+
+    it('refuses to replace a script the project defines differently, and names it', async () => {
+      // ARRANGE
+      const manifest = `${JSON.stringify({ name: 'app', scripts: { test: 'jest' } }, null, 2)}\n`;
+      committedRepository({ 'package.json': manifest });
+      // ACT
+      const { code, err } = await init(['--yes']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('package.json: script "test" is "jest"');
+      expect(read('package.json')).toBe(manifest);
+      expect(git('status', '--porcelain')).toBe('');
+    });
+
+    it('refuses to overwrite an existing tool config, and names it', async () => {
+      // ARRANGE
+      const knip = '{ "ignore": ["mine/**"] }\n';
+      committedRepository({ 'package.json': PACKAGE_JSON, 'knip.json': knip });
+      // ACT
+      const { code, err } = await init(['--yes']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('knip.json');
+      expect(read('knip.json')).toBe(knip);
+      expect(git('status', '--porcelain')).toBe('');
+    });
+
+    it('puts a clean repository back as it was when a command fails, so a re-run works', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'README.md': '# app\n' });
+      const expected = ['.git', 'README.md', 'package.json'];
+      // ACT
+      const failed = await init(['--yes'], 'npm');
+      const tree = { status: git('status', '--porcelain', '--ignored'), files: listing() };
+      const rerun = await init(['--yes']);
+      // ASSERT
+      expect(failed.code).toBe(3);
+      expect(failed.err).toContain('back as it was');
+      expect(tree).toEqual({ status: '', files: expected });
+      expect(rerun.code).toBe(0);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('init --yes', () => {
+    it('empties a folder it started from empty when a command fails', async () => {
+      // ARRANGE
+      // ACT
+      const { code } = await init(['--yes'], 'npx');
+      // ASSERT
+      expect(code).toBe(3);
+      expect(listing()).toEqual([]);
+    });
+
+    it('restores the repository and its git config after a failure late in the run', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      const config = git('config', '--local', '--list');
+      // ACT
+      const { code } = await init(['--yes'], 'node');
+      // ASSERT
+      expect(code).toBe(3);
+      expect(git('status', '--porcelain', '--ignored')).toBe('');
+      expect(git('config', '--local', '--list')).toBe(config);
+      expect(read('package.json')).toBe(PACKAGE_JSON);
+    });
+  });
+});

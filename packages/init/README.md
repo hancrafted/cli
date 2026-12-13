@@ -6,17 +6,17 @@ description: 'Project README — what the harness installs, how to run the CLI, 
 
 # hancrafted init
 
-An interactive CLI that installs and updates a standard dev-tooling **harness** in
-any Node/TypeScript project — so you stop re-deriving the same boilerplate by hand.
+An interactive CLI that installs a standard dev-tooling **harness** in a new
+Node/TypeScript project, so you stop re-deriving the same boilerplate by hand.
 
 One command stands up [archgate](https://www.npmjs.com/package/archgate), oxlint
 (type-aware), oxfmt, TypeScript 7, Vitest 5, Knip, Husky, and a Trivy CI scan, wires the `verify` scripts and git
-hooks, and applies everything in a single pass. Re-run it any time to pull the latest version of the
-harness — it updates in place without clobbering your project metadata.
+hooks, and applies everything in a single pass.
 
 - **One binary** — `hancrafted init` is a subcommand of the `hancrafted` binary; nothing is installed from npm to run it.
 - **Pick what you want** — a multiselect of nine integrations, each with its own sub-options.
-- **Safe to re-run** — tool-owned configs are refreshed; your `package.json` is surgically merged, never overwritten.
+- **Never overwrites** — init refuses a working tree with uncommitted changes, and refuses a plan that would replace a file, a script or a JSON value the project already has. Your `package.json` only gains the scripts it lacks.
+- **All or nothing** — when a step fails, init puts the project back as it was, so you fix the cause and run it again.
 - **Preview first** — `--dry-run` prints the full plan and touches nothing.
 - **Scriptable** — `--yes` skips every prompt and applies the full harness with defaults.
 
@@ -26,7 +26,7 @@ harness — it updates in place without clobbering your project metadata.
 
 - The **`hancrafted`** binary on your `PATH` (macOS, Linux or Windows build). Nothing else is installed to run it.
 - **Node.js** 24+ and **npm** in the project (the tool assumes npm for installs and hooks).
-- **git** — Husky wires git hooks, so the tool runs inside a git repository.
+- **git** — run init in a git repository whose working tree is clean (everything committed), or in an empty folder, where init runs `git init`. Anywhere else it stops before any change.
 
 ---
 
@@ -59,11 +59,11 @@ instead to get a multiselect with **all of them preselected**; use the arrow key
 | **knip** — unused files, deps & exports                                            | A `knip.json` + the `knip` script, joined into `verify`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **mutation** — mutation testing (fallow)                                           | The `test:mutation` script, `fallow-type-aware` (same version as fallow) and `vite` as devDependencies, `vitest.mutation.config.ts`; the nightly gate job joins `nightly.yml`                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | **markdown-harness** — frontmatter governance for agent-maintained docs            | A root `markdown-harness.config.yaml` (written once) for `docs/decision-records/`, `docs/agents/`, `.archgate/adrs/` and `GLOSSARY.md`, + the `check:docs` script, joined into `verify` and `verify:commit`. Other paths stay ungoverned.                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **agent docs** — docs/agents, AGENTS.md rules, CODING_STANDARDS.md, tracker labels | The `docs/agents/*` docs the engineering skills read (issue tracker, triage labels, domain, voice grilling; rewritten on every run), a managed block in `AGENTS.md` (rules + the decision-records and glossary override; your text around it stays), a `CLAUDE.md` that imports `AGENTS.md` (written once), `CODING_STANDARDS.md` listing the installed harness ADRs (with archgate), and the triage + `wayfinder:*` labels created with `gh`. When `gh` cannot reach the tracker, the summary prints the `gh label create` commands.                                                                                                      |
+| **agent docs** — docs/agents, AGENTS.md rules, CODING_STANDARDS.md, tracker labels | The `docs/agents/*` docs the engineering skills read (issue tracker, triage labels, domain, voice grilling), a managed block in `AGENTS.md` (rules + the decision-records and glossary override; your text around it stays), a `CLAUDE.md` that imports `AGENTS.md` (written once), `CODING_STANDARDS.md` listing the installed harness ADRs (with archgate), and the triage + `wayfinder:*` labels created with `gh`. When `gh` cannot reach the tracker, the summary prints the `gh label create` commands.                                                                                                      |
 | **verify** — local CI plans run by the binary                                      | The `verify*` scripts; `vitest.slow.config.ts` and `vitest.timeout-scale.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **husky** — git hooks + commit verification                                        | Git hooks that call the `verify` plans                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **skills** — curated agent skills, drive set up                                    | A commit-pinned `skills-lock.json` restored into `.agents/skills` (`commit`, `to-review`, `cleanup`, `drive`, `learnings`, `markdown-harness` and the stable Matt Pocock set; the Matt Pocock plugin is not enabled), `yaml` as a dev dependency, `.worktrees/` and `.scratch/` in `.gitignore`, `docs/drive/*` from `drive setup`, and `.husky/commit-msg` from the `commit` skill's `setup-husky`. Needs network access and `sh` (Git Bash on Windows).                                                                                                                                                                                  |
-| **github-ci** — CI and nightly workflows (GitHub Actions)                          | `.github/workflows/ci.yml` (jobs `static`, `unit`, `build`, `gate`; push to the detected default branch and every PR; older runs of a branch cancel, a run of the default branch never does; `node_modules` and the archgate binary cached; the build job runs only when `package.json` has a `build` script) and `nightly.yml` (the whole slow lane and the test budget; files a `needs-triage` issue when it fails). The workflows call the `verify static`, `verify unit` and `verify nightly` plans, so the harness package is a devDependency. Every step is one command or a Node script, never POSIX shell. Rewritten on every run. |
+| **github-ci** — CI and nightly workflows (GitHub Actions)                          | `.github/workflows/ci.yml` (jobs `static`, `unit`, `build`, `gate`; push to the detected default branch and every PR; older runs of a branch cancel, a run of the default branch never does; `node_modules` and the archgate binary cached; the build job runs only when `package.json` has a `build` script) and `nightly.yml` (the whole slow lane and the test budget; files a `needs-triage` issue when it fails). The workflows call the `verify static`, `verify unit` and `verify nightly` plans, so the harness package is a devDependency. Every step is one command or a Node script, never POSIX shell. |
 | **trivy** — vulnerability scanning (CI)                                            | A `.github/workflows/security.yml` Trivy scan (PR + weekly)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ### 3. Answer each integration's sub-options
@@ -88,7 +88,7 @@ hancrafted init --dry-run
 ```
 
 `--dry-run` runs the prompts and prints the full plan, then exits **without touching the
-project**. Ideal for previewing an update.
+project**.
 
 ### Non-interactive mode
 
@@ -100,28 +100,36 @@ hancrafted init --yes
 sub-options — and applies the full preset: every integration,
 the core ADR pack only (the optional HMOD pack presumes a module layout, so it stays opt-in), all five oxlint clean-code rules, husky's `pre-commit` + `pre-push` hooks. It still prints the plan
 summary before applying, but never blocks for input. Combine with `--dry-run` to
-preview the default plan non-interactively without applying it.
+preview the default plan non-interactively without applying it. Without `--yes` init needs a
+terminal to ask in: with no terminal it exits 2 and asks for `--yes`, `--dry-run` included.
 
-### Re-running = update
+### On an existing repository
 
-Running the tool again performs an **update from this repo as the single source of truth**:
+init never damages what is already there:
 
-- **Tool-owned config files** are overwritten with the latest canonical versions.
-- **`package.json`** is surgically merged — only the tool's scripts are set/replaced; your
-  name, version, dependencies, and own scripts are preserved.
-- The merge is **idempotent** — a second run converges and won't keep churning `package.json`.
+- **A clean tree first.** With uncommitted changes, init stops before any change. Commit or
+  stash them, then run it again.
+- **Nothing is replaced.** Before any change, init checks the plan against the project. A
+  tool config it would write that already exists with other content, a `package.json` script
+  the project defines differently, a JSON value it would change, or a file it would delete stops
+  the run, and init names each one. Seed files (`tsconfig.json`, `.nvmrc`,
+  `harness.config.json`, `skills-lock.json`) that already exist are kept as they are.
+- **A failure is undone.** When an install or a command fails, init removes the files it
+  created, restores the files it changed, and puts back `.git/config`, so the tree is as it
+  was and a re-run works.
+- **No upgrades yet.** Upgrading an existing harness is not supported yet.
 
 ---
 
 ## What gets written
 
-| Path                                                                                                 | On re-run                                                                                                                                                               |
+| Path                                                                                                 | When the path already exists                                                                                                                                            |
 | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `knip.json`, `.lintstagedrc.json`, `.husky/*` | **Overwritten** with the canonical version                                                                                                                              |
-| `package.json`                                                                                       | **Surgically merged** — only the tool's scripts; everything else preserved                                                                                              |
+| `.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `knip.json`, `.lintstagedrc.json`, `.husky/commit-msg` | init **stops** unless the content is already the same                                                                                                           |
+| `package.json`                                                                                       | **Merged**: missing scripts are added, `type` and `engines` set when absent; a different existing value stops init                                                     |
 | `.gitignore`                                                                                         | **Appended** (missing entries only); never overwritten                                                                                                                  |
 | `tsconfig.json`                                                                                      | Written **only if absent**; never overwritten                                                                                                                           |
-| `.archgate/*`                                                                                        | **Overwritten** with the harness ADR bundle (see below); retired harness ADRs are deleted; `.archgate/config.json` is **merged** (the `H*` domains and the base branch) |
+| `.archgate/*`                                                                                        | init **stops**: an existing `.archgate/` counts as an existing harness                                                                                                  |
 
 ### Scripts added to `package.json`
 
@@ -136,7 +144,7 @@ Only the scripts for the integrations you selected are added. The `verify*` scri
 | `format`        | oxfmt            | `oxfmt .`                                                                                                                   |
 | `format:check`  | oxfmt            | `oxfmt --check .`                                                                                                           |
 | `knip`          | knip             | `knip`                                                                                                                      |
-| `check:docs`    | markdown-harness | `mh check && mh check --root .archgate --config .archgate/markdown-harness.config.yaml` (the second run only with archgate) |
+| `check:docs`    | markdown-harness | `hancrafted markdown check && hancrafted markdown check --root .archgate --config .archgate/markdown-harness.config.yaml` (the second run only with archgate) |
 | `verify`        | verify           | `hancrafted verify all` (see below)                                                                           |
 | `verify:quick`  | verify           | `hancrafted verify quick`                                                                                        |
 | `verify:commit` | verify           | `hancrafted verify commit`                                                                                       |
@@ -188,7 +196,7 @@ repo (so a staged change can never commit a red tree).
 
 - **Distribution.** The `hancrafted` binary, built with `bun build --compile` from the monorepo. The harness it installs pins the binary version in `harness.config.json` (`hancraftedVersion`), and the generated CI installs the linux-x64 binary at that version. The release URL is a placeholder until the first release.
 - **Greenfield only.** On a project that already has a harness or toolchain, the CLI stops before
-  any write and points to the `harness-update` skill (see "Update an existing project").
+  any write. Upgrading an existing harness is not supported yet.
 - **Known limits.** 0.2.0 supports GitHub (or no remote), npm, husky and Node `>=24 <25 || >=26`,
   on Windows, Linux and macOS. pnpm, yarn, bun, GitLab and Bitbucket stop with a message. The
   skills setup needs network access and `sh` (Git Bash on Windows). TypeScript 7 is the default;
@@ -198,12 +206,10 @@ repo (so a staged change can never commit a red tree).
   core bundle. They live in reserved domains — `HADR-` (ADRs), `HCODE-` (code), `HDEP-`
   (dependencies), `HTEST-` (tests) and the optional `HMOD-` (module structure) — so they never
   clash with your own `GEN-`, `ARCH-` or `FE-` ADRs. Each ADR is a `.md`, plus a `.rules.ts` and
-  `.rules.test.ts` when it has rules. `.archgate/harness-bundle.json` (the bundle manifest) lists
-  every harness ADR; a run deletes harness ADRs the manifest no longer lists, and their
-  `.claude/rules` links, and never touches your ADRs. Project values (source globs, exemptions,
+  `.rules.test.ts` when it has rules. init writes exactly what `hancrafted adr sync` would, so
+  `hancrafted adr sync --check` passes right after it; later pack changes reach the project
+  through `adr sync`. Project values (source globs, exemptions,
   the JSDoc allowlist, zones) come from `harness.config.json`, which is written once.
-- **Deselecting HMOD.** Deselecting HMOD on a later run does not delete its ADRs; only a manifest
-  drop does. The `harness-update` skill handles it.
 - **Pre-push mutation.** Without a merge-base with the default branch, the pre-push mutation run
   mutates everything, bounded by `mutationTimeBudgetSeconds`.
 - Deferred: an adaptation skill that fits the generic templates to a project's actual layout,
@@ -211,22 +217,10 @@ repo (so a staged change can never commit a red tree).
 
 ## Update an existing project
 
-The CLI sets up new projects only. On an existing harness or toolchain (a 0.1.x harness,
-an ESLint config, `typescript-eslint`, `.archgate/`) it stops before any write. Move such a
-project with the `harness-update` agent skill, which is versioned with the CLI:
-
-```bash
-npx skills add hancrafted/typescript-ai-harness --skill harness-update
-```
-
-Then ask your agent to update the harness. The skill renders the greenfield harness for your
-project into a temporary folder (`hancrafted init render <dir>`
-writes `<dir>/target/` and an ownership report, `<dir>/report.json`), removes ESLint and
-Prettier, retires the 0.1.x ADRs (`GEN-001-adr`, `GEN-002-adr-symlink-claude-rules`), merges
-the managed blocks, hooks and `.claude/settings.json`, and fixes or records the findings until
-`npm run verify` is green. It keeps your ADRs, your text outside `harness:begin`/`harness:end`
-markers and your `harness.config.json` values. Run it again after you edit `zoneGlobs`, to
-regenerate the fallow config.
+Not supported yet. init sets up new projects only: on an existing harness or toolchain (a 0.1.x
+harness, an ESLint config, `typescript-eslint`, `.archgate/`) it stops before any write.
+`hancrafted init render <dir>` still renders the greenfield harness for a project into
+`<dir>/target/`, with an ownership report in `<dir>/report.json`, for a manual comparison.
 
 ---
 

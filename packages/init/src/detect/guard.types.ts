@@ -1,1 +1,1 @@
-export type StopReason = 'unsupported' | 'brownfield';
+export type StopReason = 'unsupported' | 'brownfield' | 'unsafe-tree' | 'conflict';
