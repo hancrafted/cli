@@ -5,3 +5,9 @@ export function timeoutScaleFrom(value: string | undefined): number {
   if (!Number.isFinite(scale) || scale < 1) return 1;
   return Math.min(scale, MAXIMUM_TIMEOUT_SCALE);
 }
+
+declare module 'vitest' {
+  interface ProvidedContext {
+    timeoutScale: number;
+  }
+}

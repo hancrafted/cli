@@ -1,4 +1,5 @@
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { createVitest } from 'vitest/node';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -17,6 +18,32 @@ async function timeoutsOf(config: string, scale: string | undefined): Promise<nu
   } finally {
     await vitest.close();
   }
+}
+
+async function providedScales(config: string, scale: string): Promise<unknown[]> {
+  process.env[SCALE_VARIABLE] = scale;
+  const vitest = await createVitest('test', { watch: false, root: repository, config, reporters: [] });
+  try {
+    return vitest.projects
+      .filter((project) => ['cli', 'verify'].includes(project.name))
+      .map((project) => (project.config.provide as Record<string, unknown>).timeoutScale);
+  } finally {
+    await vitest.close();
+  }
+}
+
+const FIXED_TIMEOUT = /^\s*\}, \d[\d_]*\);$/m;
+
+const WORKSPACES = ['kernel', 'host', 'slots', 'verify', 'markdown', 'cli'];
+
+function testFilesWithFixedTimeouts(): string[] {
+  return WORKSPACES.flatMap((name) => {
+    const source = join(repository, 'packages', name, 'src');
+    return readdirSync(source, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.test.ts'))
+      .filter((file) => FIXED_TIMEOUT.test(readFileSync(join(source, file), 'utf8')))
+      .map((file) => join(name, file));
+  });
 }
 
 afterEach(() => {
@@ -48,6 +75,31 @@ describe('success cases', () => {
         [360_000, 30_000],
         [360_000, 30_000],
       ]);
+    });
+
+    it('hand the timeout scale to the tests, so a test that sets its own timeout can stretch it', async () => {
+      // ARRANGE
+      const scale = '3';
+      // ACT
+      const actual = [
+        await providedScales('vitest.config.ts', scale),
+        await providedScales('vitest.slow.config.ts', scale),
+      ];
+      // ASSERT
+      expect(actual).toEqual([
+        [3, 3],
+        [3, 3],
+      ]);
+    });
+  });
+
+  describe('the test files of this repository', () => {
+    it('pass no fixed number as a per-test timeout, which would override the stretched config', () => {
+      // ARRANGE
+      // ACT
+      const actual = testFilesWithFixedTimeouts();
+      // ASSERT
+      expect(actual).toEqual([]);
     });
   });
 });

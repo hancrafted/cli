@@ -19,6 +19,7 @@ export default defineConfig({
           testTimeout: Math.round(30_000 * timeoutScale),
           hookTimeout: Math.round(10_000 * timeoutScale),
           env: { PACKAGE_ROOT: resolve('packages', name) },
+          provide: { timeoutScale },
           setupFiles: [resolve('vitest.setup.ts')],
         },
       })),

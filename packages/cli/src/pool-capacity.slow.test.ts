@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, Ports, ProcessResult } from '@hancrafted/kernel';
 import { slotPool } from '@hancrafted/slots';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, inject, it } from 'vitest';
 
 const CAPACITY = 6;
 const REPOSITORIES = 3;
@@ -28,6 +28,7 @@ const FIXED_IDLE_PRELOAD = [
   'syncBuiltinESMExports();',
 ].join('\n');
 const cleanups: (() => void)[] = [];
+const scaled = (milliseconds: number): number => Math.round(milliseconds * inject('timeoutScale'));
 
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
@@ -128,49 +129,57 @@ async function sampleWhile(work: Promise<unknown>, ports: Ports): Promise<Peaks>
 
 describe('success cases', () => {
   describe('verify unit across repositories sharing one state directory', () => {
-    it('never holds more cpu at once than the capacity while six runs over three repositories all pass', async () => {
-      // ARRANGE
-      const ports = machineOn(temporaryDirectory('pool-capacity-state-'));
-      const repositories = Array.from({ length: REPOSITORIES }, () => makeRepository(STEP_SECONDS, STEPS_PER_RUN));
-      const runs = Array.from({ length: PROCESSES }, (_, index) =>
-        verifyUnit(ports, repositories[index % REPOSITORIES], CAPACITY),
-      );
-      // ACT
-      const [results, peaks] = await Promise.all([Promise.all(runs), sampleWhile(Promise.all(runs), ports)]);
-      // ASSERT
-      expect(results.map((result) => result.code)).toEqual(Array(PROCESSES).fill(0));
-      expect(peaks.cpu).toBeLessThanOrEqual(CAPACITY);
-      expect(peaks.cpu).toBeGreaterThan(0);
-      expect(peaks.holders).toBeGreaterThanOrEqual(2);
-      expect(peaks.waiting).toBeGreaterThanOrEqual(1);
-    }, 120_000);
+    it(
+      'never holds more cpu at once than the capacity while six runs over three repositories all pass',
+      async () => {
+        // ARRANGE
+        const ports = machineOn(temporaryDirectory('pool-capacity-state-'));
+        const repositories = Array.from({ length: REPOSITORIES }, () => makeRepository(STEP_SECONDS, STEPS_PER_RUN));
+        const runs = Array.from({ length: PROCESSES }, (_, index) =>
+          verifyUnit(ports, repositories[index % REPOSITORIES], CAPACITY),
+        );
+        // ACT
+        const [results, peaks] = await Promise.all([Promise.all(runs), sampleWhile(Promise.all(runs), ports)]);
+        // ASSERT
+        expect(results.map((result) => result.code)).toEqual(Array(PROCESSES).fill(0));
+        expect(peaks.cpu).toBeLessThanOrEqual(CAPACITY);
+        expect(peaks.cpu).toBeGreaterThan(0);
+        expect(peaks.holders).toBeGreaterThanOrEqual(2);
+        expect(peaks.waiting).toBeGreaterThanOrEqual(1);
+      },
+      scaled(120_000),
+    );
   });
 });
 
 describe('failure cases', () => {
   describe('verify unit after a holder was killed', () => {
-    it('reclaims the lease of a killed run so a waiting run finishes', async () => {
-      // ARRANGE
-      const ports = machineOn(temporaryDirectory('pool-capacity-state-'));
-      const long = makeRepository('20', 1);
-      const short = makeRepository('0.2', 1);
-      const holder = spawn(process.execPath, entryArguments(), {
-        cwd: long,
-        env: environmentFor(ports, 1),
-        detached: true,
-        stdio: 'ignore',
-      });
-      cleanups.push(() => holder.pid !== undefined && killGroup(holder.pid));
-      const pool = slotPool(ports, 1);
-      while (pool.snapshot().holders.length === 0) await pause(SAMPLE_MILLISECONDS);
-      const waiter = verifyUnit(ports, short, 1);
-      await pause(500);
-      // ACT
-      killGroup(holder.pid as number);
-      const result = await waiter;
-      // ASSERT
-      expect(result.code).toBe(0);
-    }, 60_000);
+    it(
+      'reclaims the lease of a killed run so a waiting run finishes',
+      async () => {
+        // ARRANGE
+        const ports = machineOn(temporaryDirectory('pool-capacity-state-'));
+        const long = makeRepository('20', 1);
+        const short = makeRepository('0.2', 1);
+        const holder = spawn(process.execPath, entryArguments(), {
+          cwd: long,
+          env: environmentFor(ports, 1),
+          detached: true,
+          stdio: 'ignore',
+        });
+        cleanups.push(() => holder.pid !== undefined && killGroup(holder.pid));
+        const pool = slotPool(ports, 1);
+        while (pool.snapshot().holders.length === 0) await pause(SAMPLE_MILLISECONDS);
+        const waiter = verifyUnit(ports, short, 1);
+        await pause(500);
+        // ACT
+        killGroup(holder.pid as number);
+        const result = await waiter;
+        // ASSERT
+        expect(result.code).toBe(0);
+      },
+      scaled(60_000),
+    );
   });
 });
 
@@ -184,25 +193,29 @@ function killGroup(pid: number): void {
 
 describe('edge cases', () => {
   describe('verify unit nested in a step', () => {
-    it('finishes although its parent holds the whole pool, since a nested run never touches the pool', async () => {
-      // ARRANGE
-      const ports = machineOn(temporaryDirectory('pool-capacity-state-'));
-      const inner = makeRepository('0.2', 2);
-      const outer = makeRepository('0.1', 0);
-      const innerRun = `${process.execPath} ${ENTRY} verify unit`;
-      writeFileSync(
-        join(outer, 'harness.config.json'),
-        JSON.stringify({
-          extraVerifySteps: [
-            { name: 'inner', command: 'sh', args: ['-c', `cd ${inner} && ${innerRun}`], plans: ['unit'], phase: 1 },
-          ],
-        }),
-      );
-      // ACT
-      const result = await verifyUnit(ports, outer, 2);
-      // ASSERT
-      expect(result.code).toBe(0);
-      expect(result.stdout).toContain('✔ inner');
-    }, 30_000);
+    it(
+      'finishes although its parent holds the whole pool, since a nested run never touches the pool',
+      async () => {
+        // ARRANGE
+        const ports = machineOn(temporaryDirectory('pool-capacity-state-'));
+        const inner = makeRepository('0.2', 2);
+        const outer = makeRepository('0.1', 0);
+        const innerRun = `${process.execPath} ${ENTRY} verify unit`;
+        writeFileSync(
+          join(outer, 'harness.config.json'),
+          JSON.stringify({
+            extraVerifySteps: [
+              { name: 'inner', command: 'sh', args: ['-c', `cd ${inner} && ${innerRun}`], plans: ['unit'], phase: 1 },
+            ],
+          }),
+        );
+        // ACT
+        const result = await verifyUnit(ports, outer, 2);
+        // ASSERT
+        expect(result.code).toBe(0);
+        expect(result.stdout).toContain('✔ inner');
+      },
+      scaled(30_000),
+    );
   });
 });
