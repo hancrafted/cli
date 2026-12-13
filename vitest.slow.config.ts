@@ -1,7 +1,9 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
+import { timeoutScaleFrom } from './scripts/timeout-scale.ts';
 
 const workspaces = ['kernel', 'host', 'slots', 'verify', 'markdown', 'cli'];
+const timeoutScale = timeoutScaleFrom(process.env.HANCRAFTED_TIMEOUT_SCALE);
 
 export default defineConfig({
   test: {
@@ -10,7 +12,8 @@ export default defineConfig({
         name,
         root: `./packages/${name}`,
         include: ['src/**/*.slow.test.ts'],
-        testTimeout: 120_000,
+        testTimeout: Math.round(120_000 * timeoutScale),
+        hookTimeout: Math.round(10_000 * timeoutScale),
         env: { PACKAGE_ROOT: resolve('packages', name) },
         setupFiles: [resolve('vitest.setup.ts')],
       },

@@ -6,6 +6,8 @@ import type { RunContext } from './schedule.types.ts';
 
 type ExecContext = Pick<RunContext, 'ports' | 'root'>;
 
+const TIMEOUT_SCALE_VARIABLE = 'HANCRAFTED_TIMEOUT_SCALE';
+
 function readReport({ ports }: ExecContext, file: AbsolutePath): VitestJsonReport | undefined {
   const text = ports.fs.read(file);
   if (text.kind !== 'text') return undefined;
@@ -38,7 +40,11 @@ export async function execStep(step: Step, lease: Lease, context: ExecContext): 
       command: step.command,
       args: [...step.args, ...extra],
       cwd: context.root,
-      environment: machine.baseEnvironment({ PATH: binPath(context), ...lease.environment }),
+      environment: machine.baseEnvironment({
+        PATH: binPath(context),
+        [TIMEOUT_SCALE_VARIABLE]: String(lease.timeoutScale),
+        ...lease.environment,
+      }),
       output: 'capture',
     });
     const run: StepRun = {

@@ -3,48 +3,48 @@ import { testArgs } from './load.pure.ts';
 
 describe('success cases', () => {
   describe('testArgs', () => {
-    it('caps workers at the lease and keeps the idle timeout when the machine is idle', () => {
+    it('caps workers at the lease', () => {
       // ARRANGE
-      const lease = { cpu: 3, timeoutScale: 1 };
+      const lease = { cpu: 3 };
       // ACT
       const actual = testArgs(lease);
       // ASSERT
-      expect(actual).toEqual(['--maxWorkers=3', '--testTimeout=5000']);
+      expect(actual).toEqual(['--maxWorkers=3']);
     });
 
     it('asks for the json report beside the default one', () => {
       // ARRANGE
-      const lease = { cpu: 2, timeoutScale: 1 };
+      const lease = { cpu: 2 };
       // ACT
       const actual = testArgs(lease, '/tmp/r.json');
       // ASSERT
-      expect(actual.slice(2)).toEqual(['--reporter=default', '--reporter=json', '--outputFile.json=/tmp/r.json']);
+      expect(actual.slice(1)).toEqual(['--reporter=default', '--reporter=json', '--outputFile.json=/tmp/r.json']);
     });
   });
 });
 
 describe('failure cases', () => {
   describe('testArgs', () => {
-    it('stretches the timeout with the load', () => {
+    it('never passes a test timeout, which would override the one the project sets', () => {
       // ARRANGE
-      const lease = { cpu: 2, timeoutScale: 2 };
+      const leases = [{ cpu: 1 }, { cpu: 8 }];
       // ACT
-      const actual = testArgs(lease);
+      const actual = leases.flatMap((lease) => testArgs(lease, '/tmp/r.json'));
       // ASSERT
-      expect(actual).toContain('--testTimeout=10000');
+      expect(actual.filter((arg) => /timeout/i.test(arg))).toEqual([]);
     });
   });
 });
 
 describe('edge cases', () => {
   describe('testArgs', () => {
-    it('never waits longer than the ceiling however loaded the machine is', () => {
+    it('asks for no report when there is no report file', () => {
       // ARRANGE
-      const lease = { cpu: 1, timeoutScale: 66 };
+      const lease = { cpu: 1 };
       // ACT
-      const actual = testArgs(lease);
+      const actual = testArgs(lease, undefined);
       // ASSERT
-      expect(actual).toContain('--testTimeout=20000');
+      expect(actual).toEqual(['--maxWorkers=1']);
     });
   });
 });

@@ -25,7 +25,20 @@ describe('success cases', () => {
       const [request] = target.ports.ran();
       expect(request?.cwd).toBe(root);
       expect(request?.args).toEqual(['--type-aware']);
-      expect(request?.environment).toEqual({ PATH: '/project/node_modules/.bin:/usr/bin' });
+      expect(request?.environment).toEqual({
+        PATH: '/project/node_modules/.bin:/usr/bin',
+        HANCRAFTED_TIMEOUT_SCALE: '1',
+      });
+    });
+
+    it('tells the command how much to stretch its timeouts by handing it the timeout scale of its lease', async () => {
+      // ARRANGE
+      const target = context();
+      const loaded: Lease = { ...lease, timeoutScale: 3 };
+      // ACT
+      await execStep(fast, loaded, target);
+      // ASSERT
+      expect(target.ports.ran()[0]?.environment.HANCRAFTED_TIMEOUT_SCALE).toBe('3');
     });
 
     it('hands the command the environment its lease says children inherit', async () => {
@@ -62,7 +75,7 @@ describe('success cases', () => {
       const run = await execStep(fast, lease, target);
       // ASSERT
       const args = target.ports.ran()[0]?.args ?? [];
-      expect(args.slice(0, 3)).toEqual(['run', '--maxWorkers=4', '--testTimeout=5000']);
+      expect(args.slice(0, 2)).toEqual(['run', '--maxWorkers=4']);
       expect(run.report).toEqual(report);
       expect(target.ports.fs.kindOf('/tmp/harness-verify-1' as AbsolutePath, false)).toBeUndefined();
     });

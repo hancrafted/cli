@@ -77,15 +77,16 @@ describe('success cases', () => {
       expect(pool.events).toEqual(['acquire verify:lint 1-4', 'release verify:lint']);
     });
 
-    it('gives a test step its lease cpu as the worker count and stretches its timeout by the load', async () => {
+    it('gives a test step its lease cpu as the worker count and the load as a timeout scale, not as a timeout', async () => {
       // ARRANGE
       const { ports, run } = setup({}, handPool(5, 2));
       // ACT
       await run(plan([testStep('vitest')]));
       // ASSERT
-      const args = ports.ran()[0]?.args ?? [];
-      expect(args).toContain('--maxWorkers=5');
-      expect(args).toContain('--testTimeout=10000');
+      const [request] = ports.ran();
+      expect(request?.args).toContain('--maxWorkers=5');
+      expect(request?.args.filter((arg) => arg.startsWith('--testTimeout'))).toEqual([]);
+      expect(request?.environment.HANCRAFTED_TIMEOUT_SCALE).toBe('2');
     });
 
     it('prints the output of a passing step that asks for it', async () => {

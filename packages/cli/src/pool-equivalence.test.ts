@@ -44,16 +44,16 @@ const pooled = { HANCRAFTED_SLOTS: 'on', HANCRAFTED_CPU_SLOTS: String(DEMAND) };
 
 describe('success cases', () => {
   describe('verify with the pool off and on', () => {
-    it('runs a test plan to identical step results, workers and timeouts included', async () => {
+    it('runs a test plan to identical step results, workers included, and passes no test timeout', async () => {
       // ARRANGE
       const argv = ['unit'];
       // ACT
       const [off, on] = [await run(argv, unbounded), await run(argv, pooled)];
       // ASSERT
       expect(on).toEqual(off);
-      expect(on.steps.flatMap((step) => step.args)).toEqual(
-        expect.arrayContaining(['--maxWorkers=7', '--testTimeout=5000']),
-      );
+      const args = on.steps.flatMap((step) => step.args);
+      expect(args).toEqual(expect.arrayContaining(['--maxWorkers=7']));
+      expect(args.filter((arg) => arg.startsWith('--testTimeout'))).toEqual([]);
     });
 
     it('runs two concurrent test steps to identical step results when the pool holds both', async () => {

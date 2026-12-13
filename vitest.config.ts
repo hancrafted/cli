@@ -1,7 +1,9 @@
 import { resolve } from 'node:path';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { timeoutScaleFrom } from './scripts/timeout-scale.ts';
 
 const workspaces = ['kernel', 'host', 'slots', 'verify', 'markdown', 'cli'];
+const timeoutScale = timeoutScaleFrom(process.env.HANCRAFTED_TIMEOUT_SCALE);
 
 export default defineConfig({
   test: {
@@ -14,11 +16,13 @@ export default defineConfig({
           include: ['src/**/*.test.ts'],
           exclude: [...configDefaults.exclude, 'src/**/*.slow.test.ts'],
           // Suites that spawn the source entry as a child process run slower under a parallel run.
-          testTimeout: 30_000,
+          testTimeout: Math.round(30_000 * timeoutScale),
+          hookTimeout: Math.round(10_000 * timeoutScale),
           env: { PACKAGE_ROOT: resolve('packages', name) },
           setupFiles: [resolve('vitest.setup.ts')],
         },
       })),
+      { test: { name: 'tooling', root: './scripts', include: ['*.test.ts'] } },
       { test: { name: 'archgate', root: './.archgate', include: ['adrs/*.rules.test.ts'] } },
     ],
   },
