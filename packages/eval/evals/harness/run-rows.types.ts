@@ -9,29 +9,29 @@ export interface Span {
   readonly statusCode?: number;
 }
 
-export interface AssertionRef {
-  readonly type?: string;
-  readonly value?: unknown;
-  readonly metric?: string;
-  readonly weight?: number;
-}
+export type Outcome = 'pass' | 'fail' | 'not-graded';
 
 export interface GraderResult {
-  readonly assertion?: AssertionRef;
-  readonly pass: boolean;
-  readonly notGraded: boolean;
+  readonly name: string;
+  readonly outcome: Outcome;
+  readonly informational: boolean;
 }
 
 export interface RunRow {
   readonly provider: string;
   readonly caseId?: string;
   readonly description?: string;
-  readonly prompt: string;
-  readonly vars: Readonly<Record<string, unknown>>;
+  readonly prompt?: string;
+  readonly vars?: Readonly<Record<string, unknown>>;
   readonly success: boolean;
   readonly output: string;
   readonly metadata: Readonly<Record<string, unknown>>;
   readonly error?: string;
   readonly traceId?: string;
   readonly graders: readonly GraderResult[];
+}
+
+export interface RunRecord {
+  readonly rows: RunRow[];
+  readonly spans: Span[];
 }

@@ -4,16 +4,18 @@ import type { GraderResult, RunRow } from './run-rows.types.ts';
 
 const NOT_GRADED = 'not-graded';
 type Result = boolean | typeof NOT_GRADED;
-const grader = (value: string, result: Result): GraderResult => ({
-  assertion: { type: 'javascript', value },
-  pass: result !== false,
-  notGraded: result === NOT_GRADED,
+const outcomeOf = (result: Result): GraderResult['outcome'] => {
+  if (result === NOT_GRADED) return NOT_GRADED;
+  return result ? 'pass' : 'fail';
+};
+const grader = (name: string, result: Result): GraderResult => ({
+  name,
+  outcome: outcomeOf(result),
+  informational: false,
 });
 const row = (label: string, description: string, graders: Record<string, Result>): RunRow => ({
   provider: label,
   description,
-  prompt: 'p',
-  vars: {},
   success: Object.values(graders).every((result) => result !== false),
   output: '',
   metadata: {},
@@ -22,11 +24,10 @@ const row = (label: string, description: string, graders: Record<string, Result>
 const saved = (...rows: RunRow[]) => rows;
 const withCaseId = (run: RunRow, caseId: string): RunRow => ({ ...run, caseId });
 
-const X = 'file://graders/code/x.ts';
-const FIRST = 'file://graders/code/first.ts';
-const SECOND = 'file://graders/code/second.ts';
-const INFO = 'file://graders/code/info.ts';
-const RUBRIC = 'file:///checkout/evals/skills/refine/graders/llm-judge/asks-update/rubric.md';
+const X = 'x';
+const FIRST = 'first';
+const SECOND = 'second';
+const INFO = 'info';
 
 describe('success cases', () => {
   it('counts pass@N as some run passing and pass^N as every run passing, per case', () => {
@@ -72,7 +73,7 @@ describe('success cases', () => {
     expect(report.map(({ description, atLeastOne, all }) => [description, atLeastOne, all])).toEqual(expected);
   });
 
-  it('gives each assertion its own pass@ and pass^, named for the grader file', () => {
+  it('gives each grader its own pass@ and pass^', () => {
     // ARRANGE
     const rows = [
       row('claude', 'a', { [FIRST]: true, [SECOND]: false }),
@@ -91,43 +92,27 @@ describe('success cases', () => {
     expect(entry?.graders).toEqual(expected);
   });
 
-  it('names a grader by its folder when its file is an entry, and by its stem otherwise', () => {
+  it('groups rows by case ID alone, naming the case by its ID when no description was stored', () => {
     // ARRANGE
-    const graders = {
-      'file://graders/code/asks-workflow/grade.ts': true,
-      'file://graders/code/lists-saved-answers/grade.ts': false,
-      'file://graders/llm-judge/is-calm/rubric.md': true,
-      'file://graders/code/unmoved.ts': true,
-    };
-    const expected = ['asks-workflow', 'is-calm', 'lists-saved-answers', 'unmoved'];
-
-    // ACT
-    const [entry] = passReport(saved(row('claude', 'a', graders)));
-
-    // ASSERT
-    expect(entry?.graders.map(({ name }) => name).sort()).toEqual(expected);
-  });
-
-  it('names an llm-rubric grader by the folder of the rubric its var points at, or by its metric', () => {
-    // ARRANGE
-    const judged = (assertion: GraderResult['assertion'], rubric: string): RunRow => ({
-      ...row('claude', 'a', {}),
-      vars: { rubric },
-      graders: [{ assertion, pass: true, notGraded: false }],
+    const bare = (caseId: string): RunRow => ({
+      provider: 'claude',
+      caseId,
+      success: true,
+      output: '',
+      metadata: {},
+      graders: [grader('g', true)],
     });
-    const rows = [
-      judged({ type: 'llm-rubric', value: '{{rubric}}' }, RUBRIC),
-      judged({ type: 'llm-rubric', value: 'The round is calm.', metric: 'is-calm' }, RUBRIC),
+    const rows = [bare('CAL01'), bare('CAL01'), bare('CAL02')];
+    const expected = [
+      ['CAL01', 2],
+      ['CAL02', 1],
     ];
-    const expected = ['asks-update', 'is-calm'];
 
     // ACT
-    const names = rows.flatMap((judgedRow) =>
-      passReport(saved(judgedRow)).flatMap(({ graders }) => graders.map(({ name }) => name)),
-    );
+    const report = passReport(saved(...rows));
 
     // ASSERT
-    expect(names).toEqual(expected);
+    expect(report.map(({ description, runs }) => [description, runs])).toEqual(expected);
   });
 
   it('keeps providers apart, and groups a case by its ID when its description is renamed', () => {
@@ -183,10 +168,10 @@ describe('success cases', () => {
 describe('failure cases', () => {
   it('refuses a row where two graders share a name, instead of dropping one result', () => {
     // ARRANGE
-    const clashing = row('claude', 'a', {
-      'file://graders/code/asks-workflow/grade.ts': true,
-      'file://../../harness/graders/code/asks-workflow/grade.ts': false,
-    });
+    const clashing: RunRow = {
+      ...row('claude', 'a', {}),
+      graders: [grader('asks-workflow', true), grader('asks-workflow', false)],
+    };
 
     // ACT
     const read = () => passReport(saved(clashing));
@@ -227,7 +212,7 @@ describe('edge cases', () => {
     const base = row('claude', 'a', { [FIRST]: NOT_GRADED });
     const informational = {
       ...base,
-      graders: [...base.graders, { ...grader(INFO, true), assertion: { type: 'javascript', value: INFO, weight: 0 } }],
+      graders: [...base.graders, { ...grader(INFO, true), informational: true }],
     };
 
     // ACT

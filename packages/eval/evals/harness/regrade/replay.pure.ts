@@ -2,7 +2,7 @@ import type { RunRow } from '../run-rows.types.ts';
 
 export interface StoredResponse {
   readonly output: string;
-  readonly metadata: Record<string, unknown>;
+  readonly metadata: Readonly<Record<string, unknown>>;
   readonly error?: string;
 }
 
@@ -10,7 +10,7 @@ export interface CaseKey {
   readonly provider: string;
   readonly id?: string;
   readonly prompt: string;
-  readonly vars: Record<string, unknown>;
+  readonly vars: Readonly<Record<string, unknown>>;
 }
 
 export interface RegradeReplay {
@@ -25,7 +25,7 @@ export function lastRunName(folders: readonly string[]): string {
 
 const isBookkeepingVar = (name: string): boolean => name.startsWith('__');
 
-const caseVarsText = (vars: Record<string, unknown>): string =>
+const caseVarsText = (vars: Readonly<Record<string, unknown>>): string =>
   JSON.stringify(
     Object.entries(vars)
       .filter(([name]) => !isBookkeepingVar(name))
@@ -38,20 +38,21 @@ const varsKeyText = ({ provider, prompt, vars }: CaseKey): string => `${provider
 
 const storedResponse = (row: RunRow): StoredResponse => ({
   output: row.output,
-  metadata: row.metadata as Record<string, unknown>,
+  metadata: row.metadata,
   ...(row.error === undefined ? {} : { error: row.error }),
 });
 
-const rowKeyText = (row: RunRow): string =>
-  row.caseId === undefined
-    ? varsKeyText({ provider: row.provider, prompt: row.prompt, vars: row.vars as Record<string, unknown> })
-    : idKeyText(row.provider, row.caseId);
+function rowKeyText(row: RunRow): string | undefined {
+  if (row.prompt === undefined || row.vars === undefined) return undefined;
+  if (row.caseId !== undefined) return idKeyText(row.provider, row.caseId);
+  return varsKeyText({ provider: row.provider, prompt: row.prompt, vars: row.vars });
+}
 
 export function replayOf(rows: readonly RunRow[]): RegradeReplay {
   const queues = new Map<string, StoredResponse[]>();
   for (const row of rows) {
     const key = rowKeyText(row);
-    queues.set(key, [...(queues.get(key) ?? []), storedResponse(row)]);
+    if (key !== undefined) queues.set(key, [...(queues.get(key) ?? []), storedResponse(row)]);
   }
   const queueOf = (key: CaseKey) =>
     (key.id === undefined ? undefined : queues.get(idKeyText(key.provider, key.id))) ?? queues.get(varsKeyText(key));

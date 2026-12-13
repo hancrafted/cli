@@ -4,28 +4,36 @@ import { describe, expect, it } from 'vitest';
 
 const harness = import.meta.dirname;
 const READER_FOLDER = 'promptfoo';
-const FIELD_NAMES = [
-  ['results', 'results'].join('.'),
-  ['grading', 'Result'].join(''),
-  ['component', 'Results'].join(''),
-];
+const SOURCE_EXTENSIONS = ['.ts', '.mts', '.cts', '.tsx', '.js', '.mjs'];
+const QUOTE = '[\'"`]';
+const GAP = '\\s*\\??\\s*';
+const GRADING = ['grading', 'Result'].join('');
+const COMPONENTS = ['component', 'Results'].join('');
+const FIELD_ACCESS = [
+  `results${GAP}\\.${GAP}results`,
+  `\\[\\s*${QUOTE}results${QUOTE}\\s*\\]${GAP}(?:\\.|\\[\\s*${QUOTE})\\s*results`,
+  `\\b${GRADING}\\b`,
+  `\\b${COMPONENTS}\\b`,
+  `${QUOTE}\\s*grading\\s*${QUOTE}\\s*\\+`,
+  `${QUOTE}\\s*component\\s*${QUOTE}\\s*\\+`,
+  `\\[\\s*${QUOTE}(?:${GRADING}|${COMPONENTS})${QUOTE}\\s*\\]`,
+  `\\{\\s*results\\s*:\\s*\\{\\s*results\\b`,
+].join('|');
+const FIELD_PATTERN = new RegExp(FIELD_ACCESS);
 
 const sourceFiles = (folder: string): string[] =>
   readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(folder, entry.name);
     if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : sourceFiles(full);
-    return entry.name.endsWith('.ts') ? [full] : [];
+    return SOURCE_EXTENSIONS.includes(path.extname(entry.name)) ? [full] : [];
   });
 
 const readingPromptfooFields = (files: readonly string[]): string[] =>
-  files
-    .filter((file) => {
-      const text = readFileSync(file, 'utf8');
-      return FIELD_NAMES.some((name) => text.includes(name));
-    })
-    .map((file) => path.relative(harness, file));
+  files.filter((file) => FIELD_PATTERN.test(readFileSync(file, 'utf8'))).map((file) => path.relative(harness, file));
 
 const outsideReader = (file: string): boolean => path.relative(harness, file).split(path.sep)[0] !== READER_FOLDER;
+
+const probe = (name: string): string => path.join(harness, 'fixtures/field-probe', name);
 
 describe('success cases', () => {
   it('keeps promptfoo output access paths inside promptfoo/, test files included', () => {
@@ -38,20 +46,33 @@ describe('success cases', () => {
     // ASSERT
     expect(offenders).toEqual([]);
   });
+
+  it('scans the core, so a clean result is not an empty walk', () => {
+    // ARRANGE
+    const core = path.join(harness, 'report.pure.ts');
+
+    // ACT
+    const scanned = sourceFiles(harness).filter(outsideReader);
+
+    // ASSERT
+    expect(scanned).toContain(core);
+  });
 });
 
 describe('failure cases', () => {
-  it('flags a file outside promptfoo/ that reads a grading field', () => {
-    // ARRANGE
-    const probeFolder = path.join(harness, 'fixtures/field-probe');
-    const probe = path.join(probeFolder, 'reads-grading.txt');
+  it.each(['reads-grading.txt', 'optional-chain.txt', 'bracket-access.txt', 'split-lines.txt', 'destructure.txt'])(
+    'flags the access path in %s',
+    (name) => {
+      // ARRANGE
+      const file = probe(name);
 
-    // ACT
-    const offenders = readingPromptfooFields([probe]);
+      // ACT
+      const offenders = readingPromptfooFields([file]);
 
-    // ASSERT
-    expect(offenders).toEqual([path.relative(harness, probe)]);
-  });
+      // ASSERT
+      expect(offenders).toEqual([path.relative(harness, file)]);
+    },
+  );
 });
 
 describe('edge cases', () => {
@@ -64,5 +85,16 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(allowed).toBe(true);
+  });
+
+  it('scans every TypeScript and JavaScript extension', () => {
+    // ARRANGE
+    const extensions = ['a.mts', 'a.cts', 'a.tsx', 'a.js', 'a.mjs', 'a.ts'];
+
+    // ACT
+    const scanned = extensions.map((name) => SOURCE_EXTENSIONS.includes(path.extname(name)));
+
+    // ASSERT
+    expect(scanned).toEqual(extensions.map(() => true));
   });
 });

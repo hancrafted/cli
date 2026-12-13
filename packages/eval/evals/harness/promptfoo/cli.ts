@@ -4,9 +4,10 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { lastRunName } from '../regrade/replay.pure.ts';
 import { passReport, reportMarkdown } from '../report.pure.ts';
+import type { RunRow, Span } from '../run-rows.types.ts';
 import { fileTraceStore } from '../traces/file-trace-store.ts';
 import { parseArgs, resultsFolder } from './cli-args.pure.ts';
-import { readRows, readSpans } from './results-reader.ts';
+import { readRun } from './results-reader.ts';
 
 const git = (cwd: string, ...args: string[]): string => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
@@ -30,18 +31,14 @@ function runEnvironment(
   };
 }
 
-async function storeTraces(skillFolder: string, results: string, runId: string): Promise<void> {
-  const output = path.join(results, 'promptfoo.json');
-  if (!existsSync(output)) return;
-  const spans = readSpans(output);
+async function storeTraces(run: { skillFolder: string; results: string; runId: string }, spans: Span[]): Promise<void> {
+  const { skillFolder, results, runId } = run;
   await fileTraceStore(path.join(skillFolder, 'results')).store(runId, spans);
   console.log(`${spans.length} spans in ${path.join(path.relative(process.cwd(), results), 'traces.json')}`);
 }
 
-function storeReport(results: string): void {
-  const output = path.join(results, 'promptfoo.json');
-  if (!existsSync(output)) return;
-  const markdown = reportMarkdown(passReport(readRows(output)));
+function storeReport(results: string, rows: RunRow[]): void {
+  const markdown = reportMarkdown(passReport(rows));
   writeFileSync(path.join(results, 'report.md'), markdown);
   console.log(`\n${markdown}report in ${path.join(path.relative(process.cwd(), results), 'report.md')}`);
 }
@@ -87,8 +84,12 @@ async function main(): Promise<number> {
     stdio: 'inherit',
     env: runEnvironment({ repoRoot, skillFolder, regradeFrom }, sha, runId),
   });
-  storeReport(results);
-  await storeTraces(skillFolder, results, runId);
+  const output = path.join(results, 'promptfoo.json');
+  if (existsSync(output)) {
+    const { rows, spans } = readRun(output);
+    storeReport(results, rows);
+    await storeTraces({ skillFolder, results, runId }, spans);
+  }
   return run.status ?? 1;
 }
 

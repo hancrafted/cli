@@ -8,7 +8,7 @@ import { fixtureFolder, runFailure, runMetadata } from '../metadata.pure.ts';
 import type { Agent } from '../ports.ts';
 import { replayOf, type CaseKey, type RegradeReplay } from '../regrade/replay.pure.ts';
 import { binaryFor, parseProviderConfig, type AgentName, type ProviderConfig } from './agent-choice.pure.ts';
-import { readRows } from './results-reader.ts';
+import { readRun } from './results-reader.ts';
 
 const FACTORIES: Record<AgentName, (options: AgentOptions) => Agent> = {
   claude: claudeAgent,
@@ -56,7 +56,7 @@ export default class AgentProvider {
     });
     const stored = process.env.EVALS_REGRADE_FROM;
     if (stored !== undefined && stored !== '') {
-      this.replay = replayOf(readRows(stored));
+      this.replay = replayOf(readRun(stored).rows);
       this.regradedFrom = path.basename(path.dirname(stored));
     }
   }

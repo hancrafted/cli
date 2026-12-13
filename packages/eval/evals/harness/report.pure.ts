@@ -1,5 +1,4 @@
-import { graderName as fileGraderName } from './grader-shape.pure.ts';
-import type { AssertionRef, GraderResult, RunRow } from './run-rows.types.ts';
+import type { Outcome, RunRow } from './run-rows.types.ts';
 
 export interface Tally {
   readonly runs: number;
@@ -19,8 +18,6 @@ export interface CaseReport extends Tally {
   readonly graders: readonly GraderTally[];
 }
 
-type Outcome = 'pass' | 'fail' | 'not-graded';
-
 interface Run {
   readonly provider: string;
   readonly caseId?: string;
@@ -28,8 +25,6 @@ interface Run {
   readonly outcome: Outcome;
   readonly graders: ReadonlyMap<string, Outcome>;
 }
-
-const FILE_PREFIX = 'file://';
 
 const tally = (outcomes: readonly Outcome[]): Tally => {
   const graded = outcomes.filter((outcome) => outcome !== 'not-graded');
@@ -43,58 +38,32 @@ const tally = (outcomes: readonly Outcome[]): Tally => {
   };
 };
 
-const VAR_REFERENCE = /^\{\{\s*(\w+)\s*\}\}$/;
-
-const fileValue = (value: unknown, vars: Readonly<Record<string, unknown>>): string | undefined => {
-  const named = typeof value === 'string' ? VAR_REFERENCE.exec(value)?.[1] : undefined;
-  const resolved = named === undefined ? value : vars[named];
-  return typeof resolved === 'string' && resolved.startsWith(FILE_PREFIX) ? resolved : undefined;
-};
-
-function graderName(assertion: AssertionRef | undefined, vars: Readonly<Record<string, unknown>>): string {
-  if (assertion === undefined) return 'assertion';
-  const { type, value, metric } = assertion;
-  if (metric !== undefined) return metric;
-  const file = fileValue(value, vars);
-  if (file !== undefined) return fileGraderName(file);
-  return type ?? 'assertion';
-}
-
-const outcomeOf = (grader: GraderResult): Outcome => {
-  if (!grader.pass) return 'fail';
-  return grader.notGraded ? 'not-graded' : 'pass';
-};
-
-const isInformational = (grader: GraderResult): boolean => grader.assertion?.weight === 0;
-
-function gradersOf(row: RunRow & { readonly description: string }) {
+function gradersOf(label: string, row: RunRow) {
   const graders = new Map<string, Outcome>();
-  for (const grader of row.graders) {
-    const name = graderName(grader.assertion, row.vars);
-    if (graders.has(name))
-      throw new Error(`two graders of case ${row.description} are both named ${name}; name each apart`);
-    graders.set(name, outcomeOf(grader));
+  for (const { name, outcome } of row.graders) {
+    if (graders.has(name)) throw new Error(`two graders of case ${label} are both named ${name}; name each apart`);
+    graders.set(name, outcome);
   }
   return graders;
 }
 
 function rowOutcome(row: RunRow): Outcome {
   if (!row.success) return 'fail';
-  const weighted = row.graders.filter((grader) => !isInformational(grader));
+  const weighted = row.graders.filter((grader) => !grader.informational);
   const counting = weighted.length > 0 ? weighted : row.graders;
-  const allNotGraded = counting.length > 0 && counting.every((grader) => outcomeOf(grader) === 'not-graded');
+  const allNotGraded = counting.length > 0 && counting.every((grader) => grader.outcome === 'not-graded');
   return allNotGraded ? 'not-graded' : 'pass';
 }
 
 function runOf(row: RunRow): Run | undefined {
-  if (row.description === undefined) return undefined;
-  const described = { ...row, description: row.description };
+  const label = row.description ?? row.caseId;
+  if (label === undefined) return undefined;
   return {
     provider: row.provider,
     caseId: row.caseId,
-    description: row.description,
+    description: label,
     outcome: rowOutcome(row),
-    graders: gradersOf(described),
+    graders: gradersOf(label, row),
   };
 }
 
@@ -116,7 +85,8 @@ export function passReport(rows: readonly RunRow[]): CaseReport[] {
   const groups = new Map<string, Run[]>();
   for (const run of rows.map(runOf)) {
     if (run === undefined) continue;
-    const key = JSON.stringify([run.provider, run.caseId ?? run.description]);
+    const identity = run.caseId === undefined ? ['description', run.description] : ['id', run.caseId];
+    const key = JSON.stringify([run.provider, identity]);
     groups.set(key, [...(groups.get(key) ?? []), run]);
   }
   return [...groups.values()].map(reportOf);
