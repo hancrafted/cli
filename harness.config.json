@@ -10,7 +10,7 @@
     "scripts/**/*.ts"
   ],
   "jsdocGlobs": [],
-  "slots": "on",
+  "slots": "off",
   "zoneGlobs": {
     "kernel": {
       "globs": ["packages/kernel/src/**/*.types.ts", "packages/kernel/src/index.ts"],
