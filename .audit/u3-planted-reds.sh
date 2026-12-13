@@ -103,3 +103,103 @@ plantswap 'adr sync behaviour' 'a hand edit is not seen' "$ADRT" $A/sync/plan.pu
 plantswap 'adr check' '--base is not passed to archgate' "$ADRT" $A/check/archgate.impure.ts "['check', '--base', base]" "['check']"
 plantswap 'adr check' 'a violation exits 3 instead of 1' "$ADRT" $A/check/archgate.impure.ts 'code === 1 ? 1 : 3' '3'
 plantswap 'main entry' 'main.ts node branch reads an empty table' "$CLI" packages/cli/src/main.ts 'return treeAssets(sourceTreeRoot());' 'return embeddedAssets({});'
+
+# ---- U3b: layout-aware pack ADRs, rule 6, commit plan --------------------------------------------
+# Run only these: APPEND=1 ONLY_PLANT='U3b:' SCRATCH_ROOT=<empty folder> bash .audit/u3-planted-reds.sh
+# The scratch plants need dist/hancrafted built from the committed packs (npm run -s build:bin).
+SCRATCH_ROOT="${SCRATCH_ROOT:-$(mktemp -d)}"
+BIN="$PWD/dist/hancrafted"; AGBIN="$PWD/node_modules/.bin/archgate"
+VERIFYT='npx vitest run --project verify'; ARCHT='npx vitest run --project archgate'
+K=packages/kernel/src; V=packages/verify/src; AGD=.archgate/adrs
+
+default_target() {
+  local dir="$1" write
+  rm -rf "$dir"; mkdir -p "$dir"; git -C "$dir" init -q
+  write() { mkdir -p "$dir/$(dirname "$1")"; printf '%s\n' "$2" > "$dir/$1"; }
+  write harness.config.json '{ "baseBranch": "main", "sourceGlobs": ["src/**/*.ts"], "adrPacks": ["hmod"] }'
+  write docs/source.md '# Source'
+  write src/packages/billing/index.ts "export { total } from './lib/total.pure.ts';"
+  write src/packages/billing/lib/total.pure.ts 'export const total = (a: number, b: number): number => a + Math.max(b, 0);'
+  write src/packages/billing/lib/invoice.types.ts 'export interface Invoice { total: number }'
+  write src/packages/billing/lib/store.impure.ts "import type { Invoice } from './invoice.types.ts';"$'\n''export const keep = (invoice: Invoice): Invoice => invoice;'
+  (cd "$dir" && "$BIN" adr sync >/dev/null)
+}
+
+scratch() {
+  local rule="$1" what="$2" adr="$3" doit="$4"
+  [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
+  local dir="$SCRATCH_ROOT/target" clean planted log
+  default_target "$dir"
+  (cd "$dir" && "$AGBIN" check --adr "$adr" >/dev/null 2>&1); clean=$?
+  (cd "$dir" && bash -c "$doit")
+  log=$(cd "$dir" && "$AGBIN" check --adr "$adr" 2>&1); planted=$?
+  local v=RED; [ "$clean" -ne 0 ] && v=DIRTY-BASELINE; [ "$planted" -eq 0 ] && v=STAYED-GREEN
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "archgate check --adr $adr (default-layout target synced by dist/hancrafted)" "$clean" "$planted" "$v" | tee -a "$OUT"
+  rm -rf "$dir"
+}
+
+R6='6 kernel is types only'
+plant "$R6" 'U3b: a constant exported from a kernel types file' "$AG" "printf 'export const DEFAULT_CAPACITY = 7;\n' >> $K/ports.types.ts"
+plant "$R6" 'U3b: a function exported from kernel index.ts' "$AG" "printf 'export function plantedHere() { return 1; }\n' >> $K/index.ts"
+plant "$R6" 'U3b: an executable statement in a kernel types file' "$AG" "printf 'console.log(1);\n' >> $K/ports.types.ts"
+plant "$R6" 'U3b: a new kernel file that is not .types.ts or index.ts' "$AG" "printf 'export function plantedHere() { return 1; }\n' > $K/clock.ts"
+plant "$R6" 'U3b: a new kernel file that no fallow zone covers' "$FA" "printf 'export function plantedHere() { return 1; }\n' > $K/clock.ts"
+plant "$R6" 'U3b: a runtime function in a kernel types file (gate)' "$G" "printf 'export function plantedHere() { return 1; }\n' >> $K/ports.types.ts"
+plantswap "$R6" 'U3b: kernel-types-only stops reading the erased program' "$ARCHT" $AGD/ARCH-002-ports-in-kernel-adapters-in-host.rules.ts 'if (body.length === 0) continue;' 'continue;'
+plantswap "$R6" 'U3b: kernel-types-only accepts any file name' "$ARCHT" $AGD/ARCH-002-ports-in-kernel-adapters-in-host.rules.ts 'if (!KERNEL_FILE_RE.test(file)) {' 'if (false) {'
+
+L='this repository layout (packages/<p>/src)'
+plant "HMOD-001 $L" 'U3b: HMOD-001 a source file beside markdown Package folders' "$AG" "printf 'export const stray = 1;\n' > packages/markdown/src/packages/stray.ts"
+plant "HMOD-001 $L" 'U3b: HMOD-001 a Package folder that is not kebab-case' "$AG" "mkdir -p packages/markdown/src/packages/Stray && printf 'export const stray = 1;\n' > packages/markdown/src/packages/Stray/index.ts"
+plantswap "HMOD-001 $L" 'U3b: HMOD-001 verify dropped from packageGlob' "$AG" harness.config.json '    "packages/verify/src",
+' ''
+plant "HMOD-002 $L" 'U3b: HMOD-002 an unclassified file below the Package root' "$AG" "printf 'export const loose = 1;\n' > $V/plan/loose.ts"
+plant "HMOD-002 $L" 'U3b: HMOD-002 a classified file at a Package root' "$AG" "printf 'export const loose = 1;\n' > $V/loose.pure.ts"
+plant "HMOD-002 $L" 'U3b: HMOD-002 a mechanism folder' "$AG" "mkdir -p $V/utils && printf 'export const loose = 1;\n' > $V/utils/round.pure.ts"
+plantswap "HMOD-002 $L" 'U3b: HMOD-002 kernel exemption removed' "$AG" harness.config.json '"packages/kernel/src/*.types.ts",
+' ''
+plant "HMOD-003 $L" 'U3b: HMOD-003 an exported interface in a pure file' "$AG" "printf 'export interface Planted { a: 1 }\n' >> $V/plan/plans.pure.ts"
+plant "HMOD-003 $L" 'U3b: HMOD-003 a runtime export in a types file' "$AG" "printf 'export const planted = 1;\n' >> $V/plan/plan.types.ts"
+plant "HMOD-004 $L" 'U3b: HMOD-004 path.resolve in a pure file' "$AG" "printf \"import { resolve } from 'node:path';\nexport const plantedPath = resolve('x');\n\" >> $V/plan/plans.pure.ts"
+plant "HMOD-004 $L" 'U3b: HMOD-004 path.resolve through a namespace in a pure file' "$AG" "printf \"import path from 'node:path';\nexport const plantedPath = path.resolve('x');\n\" >> $V/plan/plans.pure.ts"
+plant "HCODE-004 $L" 'U3b: HCODE-004 a debt marker whose record is missing' "$AG" "printf '// debt: .audit/no-such-record.tsv\nexport const plantedDebt = 1;\n' >> $V/plan/plans.pure.ts"
+plant "HCODE-004 $L" 'U3b: HCODE-004 a debt marker that points at a URL' "$AG" "printf '// debt: https://example.test/issues/1\nexport const plantedDebt = 1;\n' >> $V/plan/plans.pure.ts"
+
+D='a default-layout target (src/packages/<p>)'
+scratch "HMOD-001 $D" 'U3b: HMOD-001 a source file under src/ outside a Package' HMOD-001 "printf 'export const stray = 1;\n' > src/stray.ts"
+scratch "HMOD-001 $D" 'U3b: HMOD-001 a source file directly in src/packages/' HMOD-001 "printf 'export const stray = 1;\n' > src/packages/stray.ts"
+scratch "HMOD-001 $D" 'U3b: HMOD-001 a Package folder that is not kebab-case' HMOD-001 "mkdir -p src/packages/PriceEngine && printf 'export const stray = 1;\n' > src/packages/PriceEngine/index.ts"
+scratch "HMOD-002 $D" 'U3b: HMOD-002 an unclassified file below the Package root' HMOD-002 "printf 'export const loose = 1;\n' > src/packages/billing/lib/round.ts"
+scratch "HMOD-002 $D" 'U3b: HMOD-002 a classified file at a Package root' HMOD-002 "printf 'export const loose = 1;\n' > src/packages/billing/loose.pure.ts"
+scratch "HMOD-002 $D" 'U3b: HMOD-002 a mechanism name directly in src/packages/' HMOD-002 "printf 'export const loose = 1;\n' > src/packages/utils.ts"
+scratch "HMOD-003 $D" 'U3b: HMOD-003 an exported interface in a pure file' HMOD-003 "printf 'export interface Planted { a: 1 }\n' >> src/packages/billing/lib/total.pure.ts"
+scratch "HMOD-003 $D" 'U3b: HMOD-003 a runtime export in a types file' HMOD-003 "printf 'export const planted = 1;\n' >> src/packages/billing/lib/invoice.types.ts"
+scratch "HMOD-004 $D" 'U3b: HMOD-004 path.resolve in a pure file' HMOD-004 "printf \"import { resolve } from 'node:path';\nexport const plantedPath = resolve('x');\n\" >> src/packages/billing/lib/total.pure.ts"
+scratch "HMOD-004 $D" 'U3b: HMOD-004 Date.now in a pure file' HMOD-004 "printf 'export const plantedNow = () => Date.now();\n' >> src/packages/billing/lib/total.pure.ts"
+scratch "HCODE-004 $D" 'U3b: HCODE-004 a debt marker whose record is missing' HCODE-004 "printf '// debt: docs/no-such-record.md\nexport const plantedDebt = 1;\n' >> src/packages/billing/index.ts"
+scratch "HCODE-004 $D" 'U3b: HCODE-004 a debt marker that points at a URL' HCODE-004 "printf '// debt: https://example.test/issues/1\nexport const plantedDebt = 1;\n' >> src/packages/billing/index.ts"
+scratch "HCODE-003 $D" 'U3b: HCODE-003 a prose comment still fails beside the debt marker' HCODE-003 "printf '// debt: docs/source.md\n// this explains the line below\nexport const plantedDebt = 1;\n' >> src/packages/billing/index.ts"
+
+RT='rule tests of the rewritten rules'
+plantswap "$RT" 'U3b: HMOD-001 any file under src/ passes' "$ARCHT" $AGD/HMOD-001-source-layout.rules.ts '!SOURCE_FOLDER_RE.test(file) || sitsInPackage' 'true || sitsInPackage'
+plantswap "$RT" 'U3b: HMOD-001 packageGlob is ignored for the default glob' "$ARCHT" $AGD/HMOD-001-source-layout.rules.ts 'packageGlob: packageGlobs(raw.packageGlob),' 'packageGlob: DEFAULT_PACKAGE_GLOB,'
+plantswap "$RT" 'U3b: HMOD-002 a classified Package root file passes' "$ARCHT" $AGD/HMOD-002-file-classifiers-and-names.rules.ts 'if (inside.length === 0 && !ENTRY_POINT_RE.test(name)) {' 'if (false) {'
+plantswap "$RT" 'U3b: HMOD-002 a file beside the Packages is judged as inside one' "$ARCHT" $AGD/HMOD-002-file-classifiers-and-names.rules.ts 'if (beside) {' 'if (false) {'
+plantswap "$RT" 'U3b: HMOD-002 the wildcard folder name is not checked' "$ARCHT" $AGD/HMOD-002-file-classifiers-and-names.rules.ts '[...names, ...inside].find(' '[...inside].find('
+plantswap "$RT" 'U3b: HMOD-003 only src/packages/ is read' "$ARCHT" $AGD/HMOD-003-types-classifier.rules.ts 'packageGlob: packageGlobs(raw.packageGlob),' 'packageGlob: DEFAULT_PACKAGE_GLOB,'
+plantswap "$RT" 'U3b: HMOD-003 a file beside the Packages is not judged' "$ARCHT" $AGD/HMOD-003-types-classifier.rules.ts '|| (beside?.test(file) ?? false)' ''
+plantswap "$RT" 'U3b: HMOD-004 path.resolve is not a clock-like read' "$ARCHT" $AGD/HMOD-004-pure-classifier.rules.ts "{ pattern: /\\b(?:path|posix|win32)\\.resolve\\b/, what: 'a working-directory read (path.resolve)' }," ''
+plantswap "$RT" 'U3b: HMOD-004 a multi-line resolve import passes' "$ARCHT" $AGD/HMOD-004-pure-classifier.rules.ts 'for (const found of source.matchAll(RESOLVE_IMPORT_RE)) {' 'for (const found of []) {'
+plantswap "$RT" 'U3b: HCODE-004 has no debt label' "$ARCHT" $AGD/HCODE-004-pointer-markers.rules.ts "  debt: repoPathCheck('debt'),
+" ''
+plantswap "$RT" 'U3b: HCODE-003 does not admit the debt marker' "$ARCHT" $AGD/HCODE-003-comments.rules.ts '(?:decision|spec|evidence|debt):/;' '(?:decision|spec|evidence):/;'
+
+SCH='harness.config.json packageGlob schema'
+plantswap "$SCH" 'U3b: verify skips the packageGlob validity check' "$VERIFYT" $V/plan/config.pure.ts "  if (!valid) fail('packageGlob'," "  if (false) fail('packageGlob',"
+plantswap "$SCH" 'U3b: verify default package glob is src/*' "$VERIFYT" $V/plan/config.pure.ts "DEFAULT_PACKAGE_GLOB: readonly string[] = ['src/packages/*']" "DEFAULT_PACKAGE_GLOB: readonly string[] = ['src/*']"
+plantswap "$SCH" 'U3b: verify reads only the first packageGlob of a list' "$VERIFYT" $V/plan/config.pure.ts "typeof value === 'string' ? [value] : value, null" "typeof value === 'string' ? [value] : [value[0]], null"
+
+CP='commit plan checks the synced ADRs (23)'
+plantswap "$CP" 'U3b: adr-sync leaves the commit plan' "$CLI" harness.config.json '"plans": ["commit", "static", "all", "push"],' '"plans": ["static", "all", "push"],'
+CHECKCOMMIT='node packages/cli/src/main.ts verify commit --from-hook; rc=$?; git reset -q; exit $rc'
+plant "$CP" 'U3b: a hand-edited synced ADR staged for commit' "$CHECKCOMMIT" "sed -i '' 's/^## Context\$/## Context (edited)/' $AGD/HCODE-003-comments.md && git add $AGD/HCODE-003-comments.md"
