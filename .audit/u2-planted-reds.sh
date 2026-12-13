@@ -133,4 +133,11 @@ plantswap '34 the worktree runs on the commit code' 'U2f: workspace links point 
 plantswap '34 the worktree is removed afterwards' 'U2f: the worktree is left behind' "$PUSHT" "$VP" '    await removeWorktree(ports, cwd, worktree);' ''
 plantswap '34 the worktree is removed afterwards' 'U2f: an abandoned worktree is never swept' "$PUSHT" "$WT" 'if (owner !== undefined && !ports.proc.isAlive(owner))' 'if (owner === -1)'
 plantswap '34 a dependency drift falls back loudly' 'U2f: lockfile drift is ignored' "$PUSHT" "$PT" 'return compared.filter((name) => committed[name] !== working[name]);' 'return [];'
+RH='npx vitest run --project cli src/repo-hooks.test.ts'
+plantswap '35 prepare installs the hooks' 'U2f: prepare points git at a folder with no hooks' "$RH" package.json 'core.hooksPath .husky ||' 'core.hooksPath .husk ||'
+plantswap '35 prepare installs the hooks' 'U2f: prepare is gone' "$RH" package.json $'    "prepare": "git config core.hooksPath .husky || true",\n' ''
+plantswap '35 prepare installs the hooks' 'U2f: prepare fails outside a git repository' "$RH" package.json 'core.hooksPath .husky || true' 'core.hooksPath .husky'
+plantswap '35 prepare installs the hooks' 'U2f: the pre-push hook drops --from-hook' "$RH" .husky/pre-push 'verify push --from-hook' 'verify push'
+plantswap '36 preflight catches hooks git does not run' 'U2f: checkout facts never report hooks-not-installed' "$VT src/facts/checkout-facts.test.ts" "$V/facts/checkout-facts.impure.ts" 'if (hooks === undefined) return { hooksNotInstalled: true, missingHooks: [] };' 'if (hooks === undefined) return { hooksNotInstalled: false, missingHooks: [] };'
+plantswap '36 preflight catches hooks git does not run' 'U2f: preflight drops the hooks-not-installed violation' "$VT src/plan/preflight.test.ts" "$V/plan/preflight.pure.ts" 'facts.hooksNotInstalled' 'facts.hooksNotInstalled && false'
 npm run -s build:bin >/dev/null 2>&1
