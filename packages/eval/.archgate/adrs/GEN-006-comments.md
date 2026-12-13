@@ -4,8 +4,8 @@ id: GEN-006
 title: 'Comments'
 domain: general
 rules: true
-files: ['{tests,tools}/**/*', 'skills/*/scripts/**/*', '.archgate/adrs/*.rules*.ts']
-paths: ['{tests,tools}/**/*', 'skills/*/scripts/**/*', '.archgate/adrs/*.rules*.ts']
+files: ['{tests,tools,evals}/**/*', 'skills/*/scripts/**/*', '.archgate/adrs/*.rules*.ts']
+paths: ['{tests,tools,evals}/**/*', 'skills/*/scripts/**/*', '.archgate/adrs/*.rules*.ts']
 description: 'Governed code carries no prose comment, JSDoc included: a reason moves down a fixed ladder into a name, a type, a test, a pointer marker or the commit body, and only machine-read markers survive.'
 ---
 
@@ -41,22 +41,22 @@ Existing comments were retired in one sweep; every authored code file is now gov
 2. A security invariant: a test or lint rule.
 3. A decision: its ADR.
 4. A rejected alternative: its ADR, else the commit body.
-5. A timing or coupling reason: a name stating it, `beginMotionBeforePaint`; the rest in the commit body.
+5. A timing or coupling reason: a name stating it; the rest in the commit body.
 6. A change's narrative: the commit body.
 7. A reason held elsewhere, visible at the line: a pointer marker.
 
 ### 4. Marker registry
 
 1. A marker is admitted only if a gate tool reads it; nothing may follow it.
-2. The registry (see Compliance and Enforcement) mirrors the rule; they may not differ.
-3. No pragma (`/* @vitest-environment */`, `// #__PURE__`) is in use; one enters only by §4.1 and an amendment.
+2. The registry in Compliance and Enforcement mirrors the rule exactly.
+3. No pragma is in use; one enters only by §4.1 and an amendment.
 
 ### 5. Pointer markers
 
-1. Shape: `// <label>: <target>`, or `/* <label>: <target> */` in CSS: one target, on its own line above the code; pointers may stack.
-2. The closed labels are listed in Compliance and Enforcement.
+1. Shape: `// <label>: <target>`, or `/* <label>: <target> */` in CSS: one target; pointers may stack.
+2. Labels are closed; see Compliance and Enforcement.
 3. An ADR section is `<ID> §<n>[.<m>]`: anchor n, item m.
-4. Every target is checked offline; a missing or external one fails: put an outside fact in the commit body.
+4. Every target is checked offline; a missing or external one fails.
 5. `tech-debt:` is checked for format only.
 
 ### 6. Lint directives
@@ -68,6 +68,10 @@ Existing comments were retired in one sweep; every authored code file is now gov
 1. Commit: staged files. Pre-push and CI: the whole repo.
 2. A partly staged file is checked whole.
 
+### 8. Grader markers (📜 Rule: `grader-body-markers`)
+
+1. A code grader's `grade.ts` MUST carry `// SETUP`, `// CHECK`, `// VERDICT` once each, in order, and no other comment.
+
 ## Do's and Don'ts
 
 ### Do's
@@ -77,6 +81,7 @@ Existing comments were retired in one sweep; every authored code file is now gov
 3. **DO** point at the reason when the reader must see it at the line — `// decision: ARCH-003 §2`. (Decision 5)
 4. **DO** keep markers bare — `// ARRANGE`, `// @ts-expect-error`. (Decision 4)
 5. **DO** write working comments freely; clear them before you stage the file. (Decision 7)
+6. **DO** split a grader's `grade.ts` into `// SETUP`, `// CHECK`, `// VERDICT`, and nothing else. (Decision 8, 📜 Rule: `grader-body-markers`)
 
 ### Don'ts
 
@@ -85,6 +90,7 @@ Existing comments were retired in one sweep; every authored code file is now gov
 3. **DON'T** put a URL other than this repo's issue in a pointer. (Decision 5)
 4. **DON'T** suppress lint inline — `// eslint-disable-next-line`. (Decision 6)
 5. **DON'T** leave a comment in an empty `catch`; remove the `try` if nothing throws, or handle the error. (Decision 1)
+6. **DON'T** mark a `grade.ts` with `// ARRANGE`, `// ACT`, `// ASSERT`, or add a pointer to it. (Decision 8)
 
 ## Consequences
 
@@ -110,14 +116,16 @@ Existing comments were retired in one sweep; every authored code file is now gov
 ## Compliance and Enforcement
 
 1. **Rule** `no-comments` (archgate, error): every file in `files:` that the run changed; at commit the staged files, in `npm run verify` every file. It finds comments with its own lexer and checks the registry table against its own.
-2. **Lint:** a bare `@ts-expect-error` passes the lint config; any other TS directive still fails.
-3. **Review:** a why deleted as a what; a § renumbered under a pointer; name quality.
+2. **Rule** `grader-body-markers` (archgate, error): every `grade.ts` under `evals/**/graders/code/<name>/`, found by its own glob, on every run; it alone reports a comment in one, and `no-comments` skips it.
+3. **Lint:** a bare `@ts-expect-error` passes the lint config; any other TS directive still fails.
+4. **Review:** a why deleted as a what; a § renumbered under a pointer; name quality.
 
 ### Marker registry
 
 | Marker                                            | Read by                          |
 | ------------------------------------------------- | -------------------------------- |
 | `// ARRANGE`, `// ACT`, `// ASSERT`               | the Testing ADR, `test-body-aaa` |
+| `// SETUP`, `// CHECK`, `// VERDICT`              | this ADR, `grader-body-markers`  |
 | `// @ts-expect-error`, `{/* @ts-expect-error */}` | tsc                              |
 | `/// <reference … />`                             | tsc                              |
 | `// <label>: <target>`, `/* <label>: <target> */` | this ADR                         |
@@ -140,12 +148,15 @@ Qualifications the Decision's short form drops; each binds as part of the Decisi
 5. §2.2: names have no length cap.
 6. §3.2: a security invariant is a test or a lint rule, never a pointer.
 7. §3.4: a rejected alternative goes to its ADR's options, or to the commit body when too local for one.
-8. §5.1: the pointer sits on its own line, directly above the code.
-9. §5.3: the section is a Decision anchor n, item m: a § outside the Decision section fails.
-10. §5.4: an external URL fails.
-11. §5.5: the issue holds the cost.
-12. §6.1: no directive in any form; the lint config entry states its reason.
-13. §7.2: the staged check picks files by the index but reads the working copy, so unstaged hunks are included.
+8. §3.5: a name such as `beginMotionBeforePaint`.
+9. §4.3: a pragma such as `/* @vitest-environment */` or `// #__PURE__`.
+10. §5.1: the pointer sits on its own line, directly above the code.
+11. §5.3: the section is a Decision anchor n, item m: a § outside the Decision section fails.
+12. §5.4: an external URL fails; an outside fact goes to the commit body.
+13. §5.5: the issue holds the cost.
+14. §6.1: no directive in any form; the lint config entry states its reason.
+15. §7.2: the staged check picks files by the index but reads the working copy, so unstaged hunks are included.
+16. §8.1: the entry is `evals/**/graders/code/<name>/grade.ts`; the markers are not AAA, so it is never read as a test; elsewhere `no-comments` reports them.
 
 **Known gaps:** name quality and a missing pointer are checked by review only.
 

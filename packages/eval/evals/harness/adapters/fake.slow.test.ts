@@ -30,63 +30,81 @@ function fixture(): string {
   return dir;
 }
 
-describe('fake agent', () => {
-  describe('success cases', () => {
-    it('installs the skill from the ref, copies the fixture, runs one message and returns output, tool calls and the files it wrote', async () => {
-      // ARRANGE
-      const { root, first } = repo();
-      const agent = fakeAgent({ repoRoot: root, parent: scratch });
+describe('success cases', () => {
+  it('installs the skill from the ref, copies the fixture, runs one message and returns output, tool calls and the files it wrote', async () => {
+    // ARRANGE
+    const { root, first } = repo();
+    const agent = fakeAgent({ repoRoot: root, parent: scratch });
 
-      // ACT
-      const result = await agent.run({ message: 'hello', skill: 'refine', ref: first, fixture: fixture() });
+    // ACT
+    const result = await agent.run({ message: 'hello', skill: 'refine', ref: first, fixture: fixture() });
 
-      // ASSERT
-      expect(result).toMatchObject({
-        output: 'skill=skill-v1 note=a saved note msg=hello',
-        toolCalls: [{ name: 'Write', input: { file_path: 'out/result.md' } }],
-        exitCode: 0,
-        timedOut: false,
-      });
-      expect(result.files).toEqual({ 'out/result.md': 'written by the fake cli\n' });
+    // ASSERT
+    expect(result).toMatchObject({
+      output: 'skill=skill-v1 note=a saved note msg=hello',
+      toolCalls: [{ name: 'Write', input: { file_path: 'out/result.md' } }],
+      exitCode: 0,
+      timedOut: false,
     });
-
-    it('passes the traceparent to the CLI as TRACEPARENT and tags its spans with the run id', async () => {
-      // ARRANGE
-      const { root, second } = repo();
-      const log = path.join(scratch, 'calls.log');
-      const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
-      const runId = 'a1b2c3d4';
-      process.env.FAKE_CLI_LOG = log;
-      process.env.EVALS_RUN_ID = runId;
-
-      // ACT
-      try {
-        await fakeAgent({ repoRoot: root, parent: scratch }).run({
-          message: 'hi',
-          skill: 'refine',
-          ref: second,
-          traceparent,
-        });
-      } finally {
-        delete process.env.FAKE_CLI_LOG;
-        delete process.env.EVALS_RUN_ID;
-      }
-
-      // ASSERT
-      expect(readFileSync(log, 'utf8')).toContain(`|${traceparent}|eval.run_id=${runId}`);
-    });
+    expect(result.files).toEqual({ 'out/result.md': 'written by the fake cli\n' });
   });
 
-  describe('failure cases', () => {
-    it('refuses a ref that does not hold the skill, naming the skill and the ref', async () => {
-      // ARRANGE
-      const { root } = repo();
+  it('passes the traceparent to the CLI as TRACEPARENT and tags its spans with the run id', async () => {
+    // ARRANGE
+    const { root, second } = repo();
+    const log = path.join(scratch, 'calls.log');
+    const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
+    const runId = 'a1b2c3d4';
+    process.env.FAKE_CLI_LOG = log;
+    process.env.EVALS_RUN_ID = runId;
 
-      // ACT
-      const run = fakeAgent({ repoRoot: root, parent: scratch }).run({ message: 'hi', skill: 'missing', ref: 'HEAD' });
+    // ACT
+    try {
+      await fakeAgent({ repoRoot: root, parent: scratch }).run({
+        message: 'hi',
+        skill: 'refine',
+        ref: second,
+        traceparent,
+      });
+    } finally {
+      delete process.env.FAKE_CLI_LOG;
+      delete process.env.EVALS_RUN_ID;
+    }
 
-      // ASSERT
-      await expect(run).rejects.toThrow(/cannot install missing at HEAD/);
+    // ASSERT
+    expect(readFileSync(log, 'utf8')).toContain(`|${traceparent}|eval.run_id=${runId}`);
+  });
+});
+
+describe('failure cases', () => {
+  it('refuses a ref that does not hold the skill, naming the skill and the ref', async () => {
+    // ARRANGE
+    const { root } = repo();
+
+    const refusal = /cannot install missing at HEAD/;
+
+    // ACT
+    const run = fakeAgent({ repoRoot: root, parent: scratch }).run({ message: 'hi', skill: 'missing', ref: 'HEAD' });
+
+    // ASSERT
+    await expect(run).rejects.toThrow(refusal);
+  });
+});
+
+describe('edge cases', () => {
+  it('runs a case with no fixture, so the CLI finds no note', async () => {
+    // ARRANGE
+    const { root, second } = repo();
+    const expected = 'skill=skill-v2 note=none msg=hi';
+
+    // ACT
+    const result = await fakeAgent({ repoRoot: root, parent: scratch }).run({
+      message: 'hi',
+      skill: 'refine',
+      ref: second,
     });
+
+    // ASSERT
+    expect(result.output).toBe(expected);
   });
 });

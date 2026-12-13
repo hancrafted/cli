@@ -1,5 +1,14 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -31,196 +40,200 @@ function fixtureDir(): string {
   return dir;
 }
 
-describe('createWorkspace', () => {
-  describe('success cases', () => {
-    it('installs the skill as it was at the given ref, not as it is now', async () => {
-      // ARRANGE
-      const { root, first } = repoWithTwoRefs();
+describe('success cases', () => {
+  it('installs the skill as it was at the given ref, not as it is now', async () => {
+    // ARRANGE
+    const { root, first } = repoWithTwoRefs();
 
-      // ACT
-      const workspace = await createWorkspace({
-        repoRoot: root,
-        skill: 'refine',
-        ref: first,
-        skillDir: '.claude/skills',
-      });
-      const installed = readFileSync(path.join(workspace.root, '.claude/skills/refine/SKILL.md'), 'utf8');
-      await workspace.remove();
-
-      // ASSERT
-      expect(installed).toBe('version one\n');
+    // ACT
+    const workspace = await createWorkspace({
+      repoRoot: root,
+      skill: 'refine',
+      ref: first,
+      skillDir: '.claude/skills',
     });
+    const installed = readFileSync(path.join(workspace.root, '.claude/skills/refine/SKILL.md'), 'utf8');
+    await workspace.remove();
 
-    it('copies the fixture over the workspace root', async () => {
-      // ARRANGE
-      const { root, second } = repoWithTwoRefs();
-      const fixture = fixtureDir();
-
-      // ACT
-      const workspace = await createWorkspace({
-        repoRoot: root,
-        skill: 'refine',
-        ref: second,
-        skillDir: '.claude/skills',
-        fixture,
-      });
-      const profile = readFileSync(
-        path.join(workspace.root, 'docs/agents/skill-home/refine/local/calibration.md'),
-        'utf8',
-      );
-      await workspace.remove();
-
-      // ASSERT
-      expect(profile).toBe('profile\n');
-    });
-
-    it('removes the whole workspace', async () => {
-      // ARRANGE
-      const { root, second } = repoWithTwoRefs();
-      const workspace = await createWorkspace({
-        repoRoot: root,
-        skill: 'refine',
-        ref: second,
-        skillDir: '.claude/skills',
-      });
-
-      // ACT
-      await workspace.remove();
-
-      // ASSERT
-      expect(existsSync(workspace.root)).toBe(false);
-    });
-
-    it('snapshots what the run wrote but leaves the installed skill out', async () => {
-      // ARRANGE
-      const { root, second } = repoWithTwoRefs();
-      const workspace = await createWorkspace({
-        repoRoot: root,
-        skill: 'refine',
-        ref: second,
-        skillDir: '.claude/skills',
-      });
-      mkdirSync(path.join(workspace.root, '.scratch/refine/x'), { recursive: true });
-      writeFileSync(path.join(workspace.root, '.scratch/refine/x/calibration.md'), 'asked\n');
-
-      // ACT
-      const files = await workspace.snapshot();
-      await workspace.remove();
-
-      // ASSERT
-      expect(files).toEqual({ '.scratch/refine/x/calibration.md': 'asked\n' });
-    });
+    // ASSERT
+    expect(installed).toBe('version one\n');
   });
 
-  describe('failure cases', () => {
-    it('throws for a ref the repository does not have and leaves no workspace behind', async () => {
-      // ARRANGE
-      const { root } = repoWithTwoRefs();
-      const parent = mkdtempSync(path.join(scratch, 'parent-'));
+  it('copies the fixture over the workspace root', async () => {
+    // ARRANGE
+    const { root, second } = repoWithTwoRefs();
+    const fixture = fixtureDir();
 
-      // ACT
-      const attempt = createWorkspace({
-        repoRoot: root,
-        skill: 'refine',
-        ref: 'no-such-ref',
-        skillDir: '.claude/skills',
-        parent,
-      });
-
-      // ASSERT
-      await expect(attempt).rejects.toThrow(/no-such-ref/);
-      expect(readdirSync(parent)).toEqual([]);
+    // ACT
+    const workspace = await createWorkspace({
+      repoRoot: root,
+      skill: 'refine',
+      ref: second,
+      skillDir: '.claude/skills',
+      fixture,
     });
+    const profile = readFileSync(
+      path.join(workspace.root, 'docs/agents/skill-home/refine/local/calibration.md'),
+      'utf8',
+    );
+    await workspace.remove();
+
+    // ASSERT
+    expect(profile).toBe('profile\n');
   });
 
-  describe('edge cases', () => {
-    it('gives two workspaces different folders', async () => {
-      // ARRANGE
-      const { root, second } = repoWithTwoRefs();
-      const options = { repoRoot: root, skill: 'refine', ref: second, skillDir: '.claude/skills' };
-
-      // ACT
-      const [a, b] = await Promise.all([createWorkspace(options), createWorkspace(options)]);
-      await Promise.all([a.remove(), b.remove()]);
-
-      // ASSERT
-      expect(a.root).not.toBe(b.root);
+  it('removes the whole workspace', async () => {
+    // ARRANGE
+    const { root, second } = repoWithTwoRefs();
+    const workspace = await createWorkspace({
+      repoRoot: root,
+      skill: 'refine',
+      ref: second,
+      skillDir: '.claude/skills',
     });
+
+    // ACT
+    await workspace.remove();
+
+    // ASSERT
+    expect(existsSync(workspace.root)).toBe(false);
+  });
+
+  it('snapshots what the run wrote but leaves the installed skill out', async () => {
+    // ARRANGE
+    const { root, second } = repoWithTwoRefs();
+    const workspace = await createWorkspace({
+      repoRoot: root,
+      skill: 'refine',
+      ref: second,
+      skillDir: '.claude/skills',
+    });
+    mkdirSync(path.join(workspace.root, '.scratch/refine/x'), { recursive: true });
+    writeFileSync(path.join(workspace.root, '.scratch/refine/x/calibration.md'), 'asked\n');
+
+    // ACT
+    const files = await workspace.snapshot();
+    await workspace.remove();
+
+    // ASSERT
+    expect(files).toEqual({ '.scratch/refine/x/calibration.md': 'asked\n' });
+  });
+
+  it('installs the skill first and then copies the fixture next to it', async () => {
+    // ARRANGE
+    const { root, second } = repoWithTwoRefs();
+    const fixture = fixtureDir();
+    mkdirSync(path.join(fixture, '.claude'), { recursive: true });
+    writeFileSync(path.join(fixture, '.claude/settings.json'), '{}\n');
+
+    // ACT
+    const workspace = await createWorkspace({
+      repoRoot: root,
+      skill: 'refine',
+      ref: second,
+      skillDir: '.claude/skills',
+      fixture,
+    });
+    const skill = readFileSync(path.join(workspace.root, '.claude/skills/refine/SKILL.md'), 'utf8');
+    const settings = existsSync(path.join(workspace.root, '.claude/settings.json'));
+    await workspace.remove();
+
+    // ASSERT
+    expect([skill, settings]).toEqual(['version two\n', true]);
   });
 });
 
-describe('createWorkspace with a fixture and the git environment', () => {
-  describe('success cases', () => {
-    it('installs the skill first and then copies the fixture next to it', async () => {
-      // ARRANGE
-      const { root, second } = repoWithTwoRefs();
-      const fixture = fixtureDir();
-      mkdirSync(path.join(fixture, '.claude'), { recursive: true });
-      writeFileSync(path.join(fixture, '.claude/settings.json'), '{}\n');
+describe('failure cases', () => {
+  it('throws for a ref the repository does not have and leaves no workspace behind', async () => {
+    // ARRANGE
+    const { root } = repoWithTwoRefs();
+    const parent = mkdtempSync(path.join(scratch, 'parent-'));
 
-      // ACT
-      const workspace = await createWorkspace({
-        repoRoot: root,
-        skill: 'refine',
-        ref: second,
-        skillDir: '.claude/skills',
-        fixture,
-      });
-      const skill = readFileSync(path.join(workspace.root, '.claude/skills/refine/SKILL.md'), 'utf8');
-      const settings = existsSync(path.join(workspace.root, '.claude/settings.json'));
-      await workspace.remove();
-
-      // ASSERT
-      expect([skill, settings]).toEqual(['version two\n', true]);
+    // ACT
+    const attempt = createWorkspace({
+      repoRoot: root,
+      skill: 'refine',
+      ref: 'no-such-ref',
+      skillDir: '.claude/skills',
+      parent,
     });
+
+    // ASSERT
+    await expect(attempt).rejects.toThrow(/no-such-ref/);
+    expect(readdirSync(parent)).toEqual([]);
   });
 
-  describe('failure cases', () => {
-    it('rejects a fixture that carries files under the skill folder, naming the folder', async () => {
-      // ARRANGE
-      const { root, second } = repoWithTwoRefs();
-      const fixture = fixtureDir();
-      mkdirSync(path.join(fixture, '.claude/skills/refine'), { recursive: true });
-      writeFileSync(path.join(fixture, '.claude/skills/refine/SKILL.md'), 'stale copy\n');
+  it('rejects a fixture that carries files under the skill folder, naming the folder', async () => {
+    // ARRANGE
+    const { root, second } = repoWithTwoRefs();
+    const fixture = fixtureDir();
+    mkdirSync(path.join(fixture, '.claude/skills/refine'), { recursive: true });
+    writeFileSync(path.join(fixture, '.claude/skills/refine/SKILL.md'), 'stale copy\n');
 
-      // ACT
-      const attempt = createWorkspace({
-        repoRoot: root,
-        skill: 'refine',
-        ref: second,
-        skillDir: '.claude/skills',
-        fixture,
-        parent: scratch,
-      });
-
-      // ASSERT
-      await expect(attempt).rejects.toThrow(/\.claude\/skills\/refine/);
+    // ACT
+    const attempt = createWorkspace({
+      repoRoot: root,
+      skill: 'refine',
+      ref: second,
+      skillDir: '.claude/skills',
+      fixture,
+      parent: scratch,
     });
+
+    // ASSERT
+    await expect(attempt).rejects.toThrow(/\.claude\/skills\/refine/);
+  });
+});
+
+describe('edge cases', () => {
+  it('gives two workspaces different folders', async () => {
+    // ARRANGE
+    const { root, second } = repoWithTwoRefs();
+    const options = { repoRoot: root, skill: 'refine', ref: second, skillDir: '.claude/skills' };
+
+    // ACT
+    const [a, b] = await Promise.all([createWorkspace(options), createWorkspace(options)]);
+    await Promise.all([a.remove(), b.remove()]);
+
+    // ASSERT
+    expect(a.root).not.toBe(b.root);
   });
 
-  describe('edge cases', () => {
-    it('leaves another repository alone when GIT_DIR points at it', async () => {
-      // ARRANGE
-      const { root, second } = repoWithTwoRefs();
-      const other = mkdtempSync(path.join(scratch, 'other-'));
-      git(other, 'init', '-q');
-      const before = git(other, 'config', 'core.bare');
-      const saved = process.env.GIT_DIR;
-      process.env.GIT_DIR = path.join(other, '.git');
+  it('names the root by its real path, as the agent sees its working folder', async () => {
+    // ARRANGE
+    const { root, second } = repoWithTwoRefs();
+    const options = { repoRoot: root, skill: 'refine', ref: second, skillDir: '.claude/skills' };
 
-      // ACT
-      let workspace;
-      try {
-        workspace = await createWorkspace({ repoRoot: root, skill: 'refine', ref: second, skillDir: '.claude/skills' });
-      } finally {
-        if (saved === undefined) delete process.env.GIT_DIR;
-        else process.env.GIT_DIR = saved;
-      }
-      await workspace.remove();
+    // ACT
+    const workspace = await createWorkspace(options);
+    const real = realpathSync(workspace.root);
+    await workspace.remove();
 
-      // ASSERT
-      expect(git(other, 'config', 'core.bare')).toBe(before);
-      expect(existsSync(path.join(other, '.git/HEAD'))).toBe(true);
-    });
+    // ASSERT
+    expect(workspace.root).toBe(real);
+  });
+
+  it('leaves another repository alone when GIT_DIR points at it', async () => {
+    // ARRANGE
+    const { root, second } = repoWithTwoRefs();
+    const other = mkdtempSync(path.join(scratch, 'other-'));
+    git(other, 'init', '-q');
+    const before = git(other, 'config', 'core.bare');
+    const saved = process.env.GIT_DIR;
+    process.env.GIT_DIR = path.join(other, '.git');
+
+    // ACT
+    let workspace;
+    try {
+      workspace = await createWorkspace({ repoRoot: root, skill: 'refine', ref: second, skillDir: '.claude/skills' });
+    } finally {
+      if (saved === undefined) delete process.env.GIT_DIR;
+      else process.env.GIT_DIR = saved;
+    }
+    await workspace.remove();
+
+    // ASSERT
+    expect(git(other, 'config', 'core.bare')).toBe(before);
+    expect(existsSync(path.join(other, '.git/HEAD'))).toBe(true);
   });
 });

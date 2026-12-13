@@ -5,7 +5,6 @@ import { parseClaudeStream } from './claude-stream.pure.ts';
 
 export const FAKE_CLI = path.join(import.meta.dirname, 'fake-cli.sh');
 
-/** A stand-in CLI that speaks Claude's stream-json, so a run needs no subscription and no EVALS_LIVE. */
 export const fakeSpec: CliSpec = {
   binaryName: 'bash',
   skillDir: '.claude/skills',

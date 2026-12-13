@@ -4,8 +4,8 @@ id: GEN-007
 title: 'Naming'
 domain: general
 rules: false
-files: ['{tests,tools}/**/*', 'skills/*/scripts/**/*', '.archgate/adrs/*.rules*.ts']
-paths: ['{tests,tools}/**/*', 'skills/*/scripts/**/*', '.archgate/adrs/*.rules*.ts']
+files: ['{tests,tools,evals}/**/*', 'skills/*/scripts/**/*', '.archgate/adrs/*.rules*.ts']
+paths: ['{tests,tools,evals}/**/*', 'skills/*/scripts/**/*', '.archgate/adrs/*.rules*.ts']
 description: "A name is a glossary term, the value's role and its unit; units are suffixes spelled in full, and lint rejects abbreviated ones."
 ---
 
@@ -77,7 +77,7 @@ Options:
 
 ## Compliance and Enforcement
 
-1. **Lint** (error): the abbreviation denylist on declared identifiers — variables, parameters, destructured bindings, object, class and interface keys, functions, classes and types — under `tests/`, `tools/` and `skills/*/scripts/`; a probe suite plants each abbreviation in each casing, each full word and a third-party read.
+1. **Lint** (error): the abbreviation denylist on declared identifiers — variables, parameters, destructured bindings, object, class and interface keys, functions, classes and types — under `tests/`, `tools/`, `evals/` and `skills/*/scripts/`; a probe suite plants each abbreviation in each casing, each full word and a third-party read.
 2. **Review:** a unit suffix is present on every value that has a unit; names hold a glossary term; rules files under `.archgate/`, which lint does not read, follow §2.
 
 **Exceptions:** raise a separate ADR; human approval required.

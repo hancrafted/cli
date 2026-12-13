@@ -19,6 +19,7 @@ const REGISTRY_TABLE = [
   '| Marker | Read by |',
   '| --- | --- |',
   '| `// ARRANGE`, `// ACT`, `// ASSERT` | the Testing ADR, `test-body-aaa` |',
+  '| `// SETUP`, `// CHECK`, `// VERDICT` | this ADR, `grader-body-markers` |',
   '| `// @ts-expect-error`, `{/* @ts-expect-error */}` | tsc |',
   '| `/// <reference … />` | tsc |',
   '| `// <label>: <target>`, `/* <label>: <target> */` | this ADR |',
@@ -36,6 +37,18 @@ const DOCS: Record<string, string> = {
 };
 
 const TS = 'tests/probe/probe.test.ts';
+const GRADER = 'evals/skills/probe/graders/code/asks-probe/grade.ts';
+const MARKED_GRADER = [
+  'const grade: Grader = (output) => {',
+  '  // SETUP',
+  '  const seen = output.length;',
+  '  // CHECK',
+  '  const pass = seen > 0;',
+  '  // VERDICT',
+  "  return verdict(pass, 'seen');",
+  '};',
+  '',
+].join('\n');
 const TSX = 'tests/probe/probe.tsx';
 const CSS = 'tests/probe/probe.module.css';
 
@@ -76,6 +89,12 @@ function makeCtx(planted: Record<string, string>, scope: Scope) {
 async function check(planted: Record<string, string>, scope: Scope = {}): Promise<Reported[]> {
   const { ctx, violations } = makeCtx(planted, scope);
   await ruleSet.rules['no-comments'].check(ctx);
+  return violations;
+}
+
+async function checkGraders(planted: Record<string, string>): Promise<Reported[]> {
+  const { ctx, violations } = makeCtx(planted, { scoped: [], changed: [] });
+  await ruleSet.rules['grader-body-markers'].check(ctx);
   return violations;
 }
 
@@ -565,6 +584,109 @@ describe('no-comments', () => {
       const violations = await check(planted);
       // ASSERT
       expect(violations.map((v) => v.line)).toEqual([expectedLine]);
+    });
+  });
+});
+
+describe('grader-body-markers', () => {
+  describe('success cases', () => {
+    it('passes a grader entry marked SETUP, CHECK, VERDICT once each, in order, outside the files: scope', async () => {
+      // ARRANGE
+      const planted = { [GRADER]: MARKED_GRADER };
+      // ACT
+      const violations = await checkGraders(planted);
+      // ASSERT
+      expect(violations).toEqual([]);
+    });
+
+    it('lets no-comments take the three markers as bare in a grader entry', async () => {
+      // ARRANGE
+      const planted = { [GRADER]: MARKED_GRADER };
+      // ACT
+      const violations = await check(planted);
+      // ASSERT
+      expect(violations).toEqual([]);
+    });
+  });
+
+  describe('failure cases', () => {
+    const misordered: [label: string, source: string][] = [
+      ['a missing VERDICT', MARKED_GRADER.replace('  // VERDICT\n', '')],
+      [
+        'CHECK before SETUP',
+        MARKED_GRADER.replace('// SETUP', '// TEMP').replace('// CHECK', '// SETUP').replace('// TEMP', '// CHECK'),
+      ],
+      ['a second CHECK', MARKED_GRADER.replace('  // VERDICT\n', '  // CHECK\n  // VERDICT\n')],
+      [
+        'AAA markers in place of the grader ones',
+        MARKED_GRADER.replace('SETUP', 'ARRANGE').replace('CHECK', 'ACT').replace('VERDICT', 'ASSERT'),
+      ],
+    ];
+    for (const [label, source] of misordered) {
+      it(`reports an entry with ${label}`, async () => {
+        // ARRANGE
+        const planted = { [GRADER]: source };
+        // ACT
+        const violations = await checkGraders(planted);
+        // ASSERT
+        expect(violations.map((v) => v.file)).toContain(GRADER);
+        expect(violations.every((v) => v.message.includes('(GEN-006 [grader-body-markers])'))).toBe(true);
+      });
+    }
+
+    it('reports any other comment in the entry, pointers included, at its line', async () => {
+      // ARRANGE
+      const source = `// decision: ARCH-003 §4\n${MARKED_GRADER.replace('  const pass', '  // why it passes\n  const pass')}`;
+      const expectedLines = [1, 6];
+      // ACT
+      const violations = await checkGraders({ [GRADER]: source });
+      // ASSERT
+      expect(violations.map((v) => v.line)).toEqual(expectedLines);
+    });
+
+    it('reports a marker with trailing text', async () => {
+      // ARRANGE
+      const planted = { [GRADER]: MARKED_GRADER.replace('// CHECK', '// CHECK the count') };
+      // ACT
+      const violations = await checkGraders(planted);
+      // ASSERT
+      expect(violations.length).toBeGreaterThan(0);
+    });
+
+    it('lets no-comments report the grader markers outside a grader entry', async () => {
+      // ARRANGE
+      const planted = { [TS]: 'export const a = 1;\n// SETUP\nexport const b = a;\n' };
+      // ACT
+      const violations = await check(planted);
+      // ASSERT
+      expect(violations).toHaveLength(1);
+    });
+  });
+
+  describe('edge cases', () => {
+    it('leaves a grader test, a helper and a loose grader file alone', async () => {
+      // ARRANGE
+      const planted = {
+        'evals/skills/probe/graders/code/asks-probe/grade.test.ts': '// note\n',
+        'evals/skills/probe/graders/lib/round.pure.ts': '// note\n',
+        'evals/skills/probe/graders/code/asks-other.ts': '// note\n',
+      };
+      // ACT
+      const violations = await checkGraders(planted);
+      // ASSERT
+      expect(violations).toEqual([]);
+    });
+
+    it('reports a stray comment in a scoped grader entry once, by grader-body-markers alone', async () => {
+      // ARRANGE
+      const planted = { [GRADER]: MARKED_GRADER.replace('  const pass', '  // why it passes\n  const pass') };
+      const expectedLines = [5];
+      // ACT
+      const fromNoComments = await check(planted);
+      const fromGraderMarkers = await checkGraders(planted);
+      // ASSERT
+      expect(fromNoComments).toEqual([]);
+      expect(fromGraderMarkers.map((v) => v.line)).toEqual(expectedLines);
     });
   });
 });

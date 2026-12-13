@@ -1,4 +1,4 @@
-export const NAMING_FILES = ['{tests,tools}/**/*.{ts,mts,js,mjs}', 'skills/*/scripts/**/*.{ts,mts,js,mjs}'];
+export const NAMING_FILES = ['{tests,tools,evals}/**/*.{ts,mts,js,mjs}', 'skills/*/scripts/**/*.{ts,mts,js,mjs}'];
 
 export const UNIT_SUFFIX_DENYLIST = {
   Ms: 'Milliseconds',

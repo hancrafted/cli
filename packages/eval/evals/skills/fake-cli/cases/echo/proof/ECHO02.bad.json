@@ -1,0 +1,10 @@
+{
+  "output": "done",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      "out/result.md": "fake cli was here"
+    }
+  }
+}

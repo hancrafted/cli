@@ -1,6 +1,5 @@
 export interface ExportArgs {
   readonly skill: string;
-  /** A run id; absent means the latest run. */
   readonly run: string | undefined;
 }
 

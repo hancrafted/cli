@@ -7,7 +7,7 @@ import type { AgentOptions } from '../cli-agent.ts';
 import { isRecord } from '../guards.pure.ts';
 import { fixtureFolder, runFailure, runMetadata } from '../metadata.pure.ts';
 import type { Agent } from '../ports.ts';
-import { replayOf, type Replay } from '../regrade/replay.pure.ts';
+import { replayOf, type CaseKey, type Replay } from '../regrade/replay.pure.ts';
 import { binaryFor, parseProviderConfig, type AgentName, type ProviderConfig } from './agent-choice.pure.ts';
 
 const FACTORIES: Record<AgentName, (options: AgentOptions) => Agent> = {
@@ -24,7 +24,13 @@ interface ProviderOptions {
 interface CallContext {
   readonly vars?: Record<string, unknown>;
   readonly traceparent?: string;
+  readonly test?: { readonly metadata?: Record<string, unknown> };
 }
+
+const caseIdOf = (context: CallContext): string | undefined => {
+  const id = context.test?.metadata?.id;
+  return typeof id === 'string' ? id : undefined;
+};
 
 const requiredEnvironment = (name: string): string => {
   const value = process.env[name];
@@ -33,14 +39,11 @@ const requiredEnvironment = (name: string): string => {
   return value;
 };
 
-/** promptfoo loads this file as the case's provider: one message to an agent in a fresh workspace. */
 export default class AgentProvider {
   private readonly config: ProviderConfig;
   private readonly agent: Agent;
-  /** Set under `--regrade`: the last run's stored rows, answered instead of calling the CLI. */
   private readonly replay?: Replay;
   private readonly regradedFrom?: string;
-  /** promptfoo sets this to the provider's `label` from promptfooconfig.yaml after it builds the provider; every stored row carries it. */
   label?: string;
 
   constructor(options: ProviderOptions = {}) {
@@ -64,7 +67,7 @@ export default class AgentProvider {
 
   async callApi(prompt: string, context: CallContext = {}) {
     const vars = isRecord(context.vars) ? context.vars : {};
-    if (this.replay !== undefined) return this.replayed(this.replay, prompt, vars);
+    if (this.replay !== undefined) return this.replayed(this.replay, { prompt, vars, id: caseIdOf(context) });
     const fixture =
       typeof vars.fixture === 'string'
         ? fixtureFolder(requiredEnvironment('EVALS_SKILL_DIR'), vars.fixture)
@@ -81,9 +84,8 @@ export default class AgentProvider {
     return failure === undefined ? row : { ...row, error: failure };
   }
 
-  /** `--regrade`: the stored output and metadata go back to promptfoo, which scores them with the graders as they are now. */
-  private replayed(replay: Replay, prompt: string, vars: Record<string, unknown>) {
-    const stored = replay.next({ provider: this.label ?? this.id(), prompt, vars });
+  private replayed(replay: Replay, call: Omit<CaseKey, 'provider'>) {
+    const stored = replay.next({ ...call, provider: this.label ?? this.id() });
     if (stored === undefined) {
       return { error: 'no stored output for this case in the last run; run without --regrade first' };
     }

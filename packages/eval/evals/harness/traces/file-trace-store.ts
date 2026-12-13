@@ -6,7 +6,6 @@ import type { Span, TraceStore } from '../trace-store.ts';
 
 const TRACES_FILE = 'traces.json';
 
-/** Run folders are `<timestamp>-<run id>`, so a plain sort puts the latest last. */
 const runFolders = (resultsRoot: string): string[] =>
   existsSync(resultsRoot)
     ? readdirSync(resultsRoot, { withFileTypes: true })
@@ -29,7 +28,6 @@ function runFolder(resultsRoot: string, runId: string): string {
   return path.join(resultsRoot, folder);
 }
 
-/** `traces.json` in each run's folder under a skill's `results/`. It carries prompts and user emails, so `results/` stays git-ignored. */
 export function fileTraceStore(resultsRoot: string): TraceStore {
   return {
     async store(runId, spans) {
