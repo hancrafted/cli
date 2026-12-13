@@ -21,3 +21,18 @@ What the one round suggests, not shows:
 - No limiter was sampled (no `top`/`ps` during the round), so whether CPU was saturated is unknown.
 
 Follow-up kept open in U2: classify the 6 failing tests (fixed timeouts or wall-clock assumptions are test fixes regardless of `slots`), and run the K-concurrent measurement with the pool on and off, which the isolation seam makes a one-flag comparison.
+
+## U2d: the 6 failures classified
+
+The scratch directory holds raw logs for rounds 1 to 3 (conditions A, B, CL, CN, CT) that the table above and `.audit/spike-slots-runs.tsv` do not tabulate. In them, the same 5 markdown-harness tests failed in every concurrent run (B, CN) and in no serialized run (A, CL).
+
+| test | class | cause | in this repo |
+|---|---|---|---|
+| markdown-harness `cli.test.ts` batch invocations | fixed timeout | 12 sequential spawns, 3.7 to 4.5 s alone, on vitest's 5 s default | `packages/markdown/src/packages/cli/tests/cli.test.ts`, under the 30 s project timeout |
+| markdown-harness `conformance-script.test.ts` (2 tests) | fixed timeout | a spawn chain of 6 or more processes, 2.6 to 4.1 s alone, on the 5 s default | deleted in U1c |
+| markdown-harness `integrated-tier.test.ts` (2 folders) | fixed timeout | 6 or more sequential spawns per folder, 2.4 to 3.9 s alone, on the 5 s default | `conformance.test.ts`, which spawns in parallel under the 30 s timeout |
+| skills `page-skeleton.slow.test.ts` | determinism bug | the contrast check samples right after `emulateMedia`, inside a 120 ms background transition | not in this repo's gate |
+
+No failure is CPU contention without a test defect behind it. Reproduced in this repo: 216 markdown CLI and conformance tests pass with 32 CPU hogs on 16 cores. With 48 hogs and the old 5 s timeout, the batch test fails; with the 30 s timeout it keeps about 4.5× headroom.
+
+Consequence for the pool: the premise "contention causes the failures" holds only through tight timeouts, which the 30 s timeout already removes. The pool's remaining case is wall time and machine responsiveness under K concurrent agents, which U2c measures. The skills contrast race is a grader bug that a pool would only hide; it belongs upstream in skills.

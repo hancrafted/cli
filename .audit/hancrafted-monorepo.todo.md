@@ -28,6 +28,10 @@ On a clean darwin-arm64 machine with only the `hancrafted` binary + git + node:
   - [x] U1d comment codemod (no exemption); gate: HCODE-003 rule green on markdown, parity 12/12
   - [x] U1e planted violations for every rule applicable in U1 turn red
   - [x] (original line) U1 root toolchain (TS7, oxlint, oxfmt, fallow zones, vitest, knip); markdown package ported off eslint/prettier/depcruise; rename to @hancrafted/markdown — gate: markdown conformance + unit tests green, parity still 12/12
+- [x] U2a kernel Ports (Fs/Proc/Clock/Machine) + SlotPool types + host nodePorts/memoryPorts with one shared contract suite; verify package ported from ts-ai-harness src/verify+src/mutation on ports, no lock; cli wires unboundedPool; root `gate` script becomes `hancrafted verify` — gate: verify runs this repo's gate green, rules 9/10/22-off-half planted red
+  - [ ] U2b slots package (decide/reclaim pure, lease store impure) behind HANCRAFTED_SLOTS/harness.config slots; only cli imports it (rule 21) — skip arena: sketch §2 already fixes the design; architect check only — gate: rule 11 slow test, rule 21/22 planted red
+  - [ ] U2c measurement: K concurrent verifies across repos, pool on vs off, sampled load (benchmark-checklist)
+  - [x] U2d classify the 6 flaky tests from slot-premise-spike.md (timeouts/wall-clock vs contention)
 - [ ] U2 verify: merge ts-ai-harness verify + skills verify; machine-wide CPU slot pool replacing the per-repo test lock (architect + arena) — gate: K concurrent verifies across repos, sampled load ≤ budget vs baseline without pool
 - [ ] U3 init: split packages/init; assets embedded via file imports; fix process.execPath spawn of fallow — gate: `hancrafted init --yes` tree == `typescript-ai-harness --yes` render report
 - [ ] U4 adr: ADR packs + archgate wrapper — gate: `hancrafted adr check` == `archgate check` on 3 repos
