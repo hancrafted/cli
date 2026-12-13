@@ -7,7 +7,22 @@ const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [
   ['bun.lockb', 'bun'],
 ];
 
-const API_DEPENDENT = ['ts-jest', 'typedoc', 'vue-tsc', '@angular/core', '@angular/cli', 'next'];
+const API_DEPENDENT = [
+  'ts-jest',
+  'typedoc',
+  'vue-tsc',
+  '@angular/core',
+  '@angular/cli',
+  'next',
+  'ts-node',
+  'ts-loader',
+  'ts-morph',
+  '@rollup/plugin-typescript',
+  'rollup-plugin-dts',
+  'svelte-check',
+  'astro',
+  'fork-ts-checker-webpack-plugin',
+];
 
 const ESLINT_CONFIG = /^(eslint\.config\.[cm]?[jt]s|\.eslintrc(\..+)?)$/;
 

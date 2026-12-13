@@ -90,6 +90,24 @@ describe('success cases', () => {
       expect(actual).toEqual(['ts-jest', 'typedoc']);
     });
 
+    it.each([
+      'ts-node',
+      'ts-loader',
+      'ts-morph',
+      '@rollup/plugin-typescript',
+      'rollup-plugin-dts',
+      'svelte-check',
+      'astro',
+      'fork-ts-checker-webpack-plugin',
+    ])('reports %s as needing the TypeScript compiler API', async (tool) => {
+      // ARRANGE
+      const files = pkg({ devDependencies: { [tool]: '1.0.0' } });
+      // ACT
+      const actual = (await factsOf(files)).apiDependentTools;
+      // ASSERT
+      expect(actual).toEqual([tool]);
+    });
+
     it('reads the comment string git will strip, commentString before commentChar, unset meaning #', async () => {
       // ARRANGE
       const both = { commentString: '//', commentChar: ';' };
