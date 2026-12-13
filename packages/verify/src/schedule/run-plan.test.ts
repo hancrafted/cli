@@ -1,0 +1,202 @@
+import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import type { AbsolutePath, Io, Lease, LeaseId, ProcessRequest, SlotPool } from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
+import type { Plan, Step } from '../plan/plan.types.ts';
+import { runPlan } from './run-plan.impure.ts';
+
+const root = '/project' as AbsolutePath;
+
+const step = (name: string, extra: Partial<Step> = {}): Step => ({
+  name,
+  command: name,
+  args: [],
+  lane: 'code',
+  ...extra,
+});
+
+const testStep = (name: string): Step => step(name, { test: { suite: 'fast' } });
+
+function handPool(cpu = 3, timeoutScale = 1): SlotPool & { events: string[] } {
+  const events: string[] = [];
+  return {
+    events,
+    async acquire(request, owner) {
+      events.push(
+        `acquire ${owner.label} ${request.kind === 'cpu' ? `${request.minimum}-${request.maximum}` : ''}`.trim(),
+      );
+      const lease: Lease = {
+        id: `lease-${events.length}` as LeaseId,
+        cpu,
+        timeoutScale,
+        release: () => events.push(`release ${owner.label}`),
+      };
+      return lease;
+    },
+    snapshot: () => ({ capacity: cpu, holders: [], waiting: [] }),
+  };
+}
+
+function setup(seed: MemorySeed = {}, pool = handPool()) {
+  const ports = memoryPorts({ cores: 8, files: { '/project/package.json': '{"scripts":{}}' }, ...seed });
+  const printed: string[] = [];
+  const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => '' };
+  const context = {
+    pool,
+    ports,
+    root,
+    owner: { repo: root, worktree: root },
+    testBudgetMilliseconds: 3_000,
+  };
+  const run = (plan: Plan) => runPlan(plan, context, io);
+  return { ports, printed, pool, run };
+}
+
+const plan = (...phases: Step[][]): Plan => ({ label: 'verify', preflight: false, phases });
+const ranCommands = (requests: readonly ProcessRequest[]): string[] => requests.map((request) => request.command);
+
+describe('success cases', () => {
+  describe('runPlan', () => {
+    it('runs the phases in order and prints PASS', async () => {
+      // ARRANGE
+      const { ports, printed, run } = setup();
+      // ACT
+      const passed = await run(plan([step('a'), step('b')], [step('c')]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(ranCommands(ports.ran()).indexOf('c')).toBe(2);
+      expect(printed.at(-1)).toBe('✔ verify: PASS\n');
+    });
+
+    it('runs every step under a lease it releases afterwards', async () => {
+      // ARRANGE
+      const { pool, run } = setup();
+      // ACT
+      await run(plan([step('lint')]));
+      // ASSERT
+      expect(pool.events).toEqual(['acquire verify:lint 1-4', 'release verify:lint']);
+    });
+
+    it('gives a test step its lease cpu as the worker count and stretches its timeout by the load', async () => {
+      // ARRANGE
+      const { ports, run } = setup({}, handPool(5, 2));
+      // ACT
+      await run(plan([testStep('vitest')]));
+      // ASSERT
+      const args = ports.ran()[0]?.args ?? [];
+      expect(args).toContain('--maxWorkers=5');
+      expect(args).toContain('--testTimeout=10000');
+    });
+
+    it('prints the output of a passing step that asks for it', async () => {
+      // ARRANGE
+      const { printed, run } = setup({
+        respond: () => ({ code: 0, stdout: 'Score 80%\n', stderr: '', milliseconds: 0 }),
+      });
+      // ACT
+      await run(plan([step('mutation', { showOutput: true })]));
+      // ASSERT
+      expect(printed.join('')).toContain('✔ mutation (0.0s)\nScore 80%');
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('runPlan', () => {
+    it('skips a step whose requirement the target does not meet, and names why', async () => {
+      // ARRANGE
+      const { ports, printed, run } = setup();
+      // ACT
+      const passed = await run(plan([step('knip', { requires: { script: 'knip' } }), step('lint')]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(ranCommands(ports.ran())).toEqual(['lint']);
+      expect(printed).toContain('○ knip skipped (no "knip" script in package.json)\n');
+    });
+
+    it('stops after the first phase with a failure and names the failed steps', async () => {
+      // ARRANGE
+      const respond = (request: ProcessRequest) => ({
+        code: request.command === 'b' ? 2 : 0,
+        stdout: 'boom\n',
+        stderr: '',
+        milliseconds: 0,
+      });
+      const { ports, printed, run } = setup({ respond });
+      // ACT
+      const passed = await run(plan([step('a'), step('b')], [step('c')]));
+      // ASSERT
+      expect(passed).toBe(false);
+      expect(ranCommands(ports.ran())).not.toContain('c');
+      expect(printed.at(-1)).toBe('✖ verify: FAIL in b\n');
+      expect(printed.join('')).toContain('✖ b (0.0s)\nboom');
+    });
+
+    it('turns a spawn error into a failed step and still releases the lease', async () => {
+      // ARRANGE
+      const respond = () => {
+        throw new Error('spawn nope ENOENT');
+      };
+      const { pool, printed, run } = setup({ respond });
+      // ACT
+      const passed = await run(plan([step('nope')]));
+      // ASSERT
+      expect(passed).toBe(false);
+      expect(printed.join('')).toContain('spawn nope ENOENT');
+      expect(pool.events.at(-1)).toBe('release verify:nope');
+    });
+
+    it('fails the plan when a fast test ran past the budget, though every step passed', async () => {
+      // ARRANGE
+      const report = {
+        testResults: [
+          { name: '/project/src/a.test.ts', assertionResults: [{ fullName: 'slow one', duration: 9_000 }] },
+        ],
+      };
+      const respond: MemorySeed['respond'] = (request, files) => {
+        const target = request.args.find((arg) => arg.startsWith('--outputFile.json='))?.split('=')[1] ?? '';
+        files.write(target, JSON.stringify(report));
+        return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+      };
+      const { printed, run } = setup({ respond });
+      // ACT
+      const passed = await run(plan([testStep('test')]));
+      // ASSERT
+      expect(passed).toBe(false);
+      expect(printed.join('')).toContain('9.0 s  src/a.test.ts > slow one');
+      expect(printed.at(-1)).toBe('✖ verify: FAIL in the test budget\n');
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('runPlan', () => {
+    it('starts every step of a phase before any of them finishes', async () => {
+      // ARRANGE
+      const { pool, run } = setup();
+      // ACT
+      await run(plan([step('a'), step('b'), step('c')]));
+      // ASSERT
+      expect(pool.events.slice(0, 3)).toEqual(['acquire verify:a 1-4', 'acquire verify:b 1-4', 'acquire verify:c 1-4']);
+    });
+
+    it('passes an empty plan', async () => {
+      // ARRANGE
+      const { printed, run } = setup();
+      // ACT
+      const passed = await run(plan());
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(printed).toEqual(['✔ verify: PASS\n']);
+    });
+
+    it('counts a bin requirement met when the tool sits in node_modules/.bin', async () => {
+      // ARRANGE
+      const files = { '/project/package.json': '{}', '/project/node_modules/.bin/oxlint': '#!/bin/sh' };
+      const { ports, run } = setup({ files });
+      // ACT
+      await run(plan([step('lint', { command: 'oxlint', requires: { bin: 'oxlint' } })]));
+      // ASSERT
+      expect(ranCommands(ports.ran())).toEqual(['oxlint']);
+    });
+  });
+});

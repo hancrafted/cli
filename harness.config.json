@@ -3,6 +3,7 @@
   "sourceGlobs": [
     "packages/kernel/src/**/*.ts",
     "packages/host/src/**/*.ts",
+    "packages/verify/src/**/*.ts",
     "packages/markdown/src/**/*.ts",
     "packages/cli/src/**/*.ts",
     "scripts/**/*.ts"
@@ -17,6 +18,14 @@
     "host": {
       "globs": ["packages/host/src/**"],
       "allow": ["kernel"]
+    },
+    "verify": {
+      "globs": ["packages/verify/src/**"],
+      "allow": ["kernel"]
+    },
+    "verify:test": {
+      "globs": ["packages/verify/src/**/*.test.ts"],
+      "allow": ["kernel", "host", "verify"]
     },
     "markdown:contract": {
       "globs": ["packages/markdown/src/packages/response-contract/**"],
@@ -40,7 +49,7 @@
     },
     "cli": {
       "globs": ["packages/cli/src/**"],
-      "allow": ["kernel", "host", "markdown"]
+      "allow": ["kernel", "host", "markdown", "verify"]
     },
     "tooling": {
       "globs": ["scripts/**", "vitest.config.ts", "vitest.setup.ts"],

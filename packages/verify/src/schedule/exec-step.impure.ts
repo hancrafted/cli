@@ -1,0 +1,54 @@
+import { delimiter, join } from 'node:path';
+import type { AbsolutePath, Lease } from '@hancrafted/kernel';
+import { testArgs } from '../budget/load.pure.ts';
+import type { Step, StepRun, VitestJsonReport } from '../plan/plan.types.ts';
+import type { RunContext } from './schedule.types.ts';
+
+type ExecContext = Pick<RunContext, 'ports' | 'root'>;
+
+function readReport({ ports }: ExecContext, file: AbsolutePath): VitestJsonReport | undefined {
+  const text = ports.fs.read(file);
+  if (text.kind !== 'text') return undefined;
+  try {
+    return JSON.parse(text.text) as VitestJsonReport;
+  } catch {
+    return undefined;
+  }
+}
+
+function binPath(context: ExecContext): string {
+  const inherited = context.ports.machine.variables.PATH ?? '';
+  return `${join(context.root, 'node_modules', '.bin')}${delimiter}${inherited}`;
+}
+
+function reportSlot({ ports }: ExecContext, step: Step): { directory: AbsolutePath; file: AbsolutePath } | undefined {
+  if (step.test?.suite !== 'fast') return undefined;
+  const directory = ports.fs.makeTemporaryDirectory('harness-verify-');
+  return { directory, file: join(directory, 'report.json') as AbsolutePath };
+}
+
+export async function execStep(step: Step, lease: Lease, context: ExecContext): Promise<StepRun> {
+  const { fs, proc, clock, machine } = context.ports;
+  const slot = reportSlot(context, step);
+  const reportFile = slot?.file;
+  const extra = step.test === undefined ? [] : testArgs(lease, reportFile);
+  const started = clock.now();
+  try {
+    const result = await proc.run({
+      command: step.command,
+      args: [...step.args, ...extra],
+      cwd: context.root,
+      environment: machine.baseEnvironment({ PATH: binPath(context) }),
+      output: 'capture',
+    });
+    const run: StepRun = {
+      code: result.code ?? 1,
+      output: result.stdout + result.stderr,
+      milliseconds: clock.now() - started,
+    };
+    if (reportFile !== undefined) run.report = readReport(context, reportFile);
+    return run;
+  } finally {
+    if (slot !== undefined) fs.remove(slot.directory);
+  }
+}

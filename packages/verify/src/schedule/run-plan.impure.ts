@@ -1,0 +1,83 @@
+import type { Io, Lease, SlotRequest } from '@hancrafted/kernel';
+import { budgetReport, overBudget } from '../budget/budget.pure.ts';
+import { readCapabilities, type Capabilities } from '../facts/capabilities.impure.ts';
+import type { Plan, Step, StepRun } from '../plan/plan.types.ts';
+import { cpuRequestFor } from './cpu-request.pure.ts';
+import { execStep } from './exec-step.impure.ts';
+import type { RunContext } from './schedule.types.ts';
+import { describeRequirement, stepReport } from './step-report.pure.ts';
+
+interface Outcome {
+  step: Step;
+  run: StepRun;
+}
+
+function failureRun(error: unknown): StepRun {
+  return { code: 1, output: `${error instanceof Error ? error.message : String(error)}\n`, milliseconds: 0 };
+}
+
+interface Scope {
+  plan: Plan;
+  context: RunContext;
+  io: Io;
+}
+
+async function underLease(step: Step, { plan, context }: Scope): Promise<StepRun> {
+  const request: SlotRequest = cpuRequestFor(step, context.ports.machine.cores);
+  const owner = { ...context.owner, label: `${plan.label}:${step.name}` };
+  const lease: Lease = await context.pool.acquire(request, owner);
+  try {
+    return await execStep(step, lease, context);
+  } finally {
+    lease.release();
+  }
+}
+
+async function runStep(step: Step, scope: Scope): Promise<Outcome> {
+  const run = await underLease(step, scope).catch(failureRun);
+  scope.io.out(`${stepReport(step, run)}\n`);
+  return { step, run };
+}
+
+function printBudget(outcomes: readonly Outcome[], context: RunContext, io: Io): boolean {
+  let exceeded = false;
+  for (const { step, run } of outcomes) {
+    if (step.test?.suite !== 'fast' || run.report === undefined) continue;
+    const over = overBudget(run.report, context.testBudgetMilliseconds, context.root);
+    for (const line of budgetReport(over, context.testBudgetMilliseconds)) io.out(`${line}\n`);
+    exceeded ||= over.length > 0;
+  }
+  return exceeded;
+}
+
+function runnable(plan: Plan, capabilities: Capabilities, io: Io): Plan {
+  const phases = plan.phases.map((phase) =>
+    phase.filter((step) => {
+      if (step.requires === undefined || capabilities.has(step.requires)) return true;
+      io.out(`○ ${step.name} skipped (${describeRequirement(step.requires)})\n`);
+      return false;
+    }),
+  );
+  return { ...plan, phases };
+}
+
+export async function runPlan(plan: Plan, context: RunContext, io: Io): Promise<boolean> {
+  const { phases } = runnable(plan, readCapabilities(context.ports, context.root), io);
+  const all: Outcome[] = [];
+  for (const phase of phases) {
+    const outcomes = await Promise.all(phase.map((step) => runStep(step, { plan, context, io })));
+    all.push(...outcomes);
+    const failed = outcomes.filter(({ run }) => run.code !== 0).map(({ step }) => step.name);
+    if (failed.length > 0) {
+      printBudget(all, context, io);
+      io.out(`✖ ${plan.label}: FAIL in ${failed.join(', ')}\n`);
+      return false;
+    }
+  }
+  if (printBudget(all, context, io)) {
+    io.out(`✖ ${plan.label}: FAIL in the test budget\n`);
+    return false;
+  }
+  io.out(`✔ ${plan.label}: PASS\n`);
+  return true;
+}

@@ -1,0 +1,80 @@
+import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import type { Changes, PlanName } from '../plan/plan.types.ts';
+import { baseBranchFrom, pushedRefsOf, splitLines } from './git-facts.pure.ts';
+
+type GitPorts = Pick<Ports, 'proc' | 'machine'>;
+
+interface GitRun {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}
+
+export interface ChangeRequest {
+  name: PlanName;
+  cwd: AbsolutePath;
+  baseBranch: string;
+  pushStdin: string;
+}
+
+export async function runGit(ports: GitPorts, cwd: AbsolutePath, args: string[]): Promise<GitRun> {
+  const environment = ports.machine.baseEnvironment();
+  try {
+    const run = await ports.proc.run({ command: 'git', args, cwd, environment, output: 'capture' });
+    return { status: run.code, stdout: run.stdout.trim(), stderr: run.stderr.trim() };
+  } catch (error) {
+    return { status: null, stdout: '', stderr: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+async function mustGit(ports: GitPorts, cwd: AbsolutePath, args: string[]): Promise<GitRun> {
+  const run = await runGit(ports, cwd, args);
+  if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
+  return run;
+}
+
+export async function gitCommonDir(ports: GitPorts, cwd: AbsolutePath): Promise<AbsolutePath | null> {
+  const run = await runGit(ports, cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+  return run.status === 0 ? (run.stdout as AbsolutePath) : null;
+}
+
+export async function detectBaseBranch(ports: GitPorts, cwd: AbsolutePath): Promise<string> {
+  const head = await runGit(ports, cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']);
+  const configured = await runGit(ports, cwd, ['config', 'init.defaultBranch']);
+  return baseBranchFrom(
+    head.status === 0 ? head.stdout : undefined,
+    configured.status === 0 ? configured.stdout : undefined,
+  );
+}
+
+async function baseRef(ports: GitPorts, cwd: AbsolutePath, baseBranch: string): Promise<string | null> {
+  for (const ref of [`origin/${baseBranch}`, baseBranch]) {
+    const run = await runGit(ports, cwd, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
+    if (run.status === 0) return ref;
+  }
+  return null;
+}
+
+async function changesSinceBase(
+  ports: GitPorts,
+  cwd: AbsolutePath,
+  baseBranch: string,
+): Promise<Required<Pick<Changes, 'mergeBase' | 'paths'>>> {
+  const ref = await baseRef(ports, cwd, baseBranch);
+  if (ref === null) return { mergeBase: null, paths: [] };
+  const base = await runGit(ports, cwd, ['merge-base', 'HEAD', ref]);
+  if (base.status === 1) return { mergeBase: null, paths: [] };
+  if (base.status !== 0) throw new Error(`git merge-base HEAD ${ref} failed: ${base.stderr}`);
+  const diff = await mustGit(ports, cwd, ['diff', '--name-only', base.stdout, 'HEAD']);
+  return { mergeBase: base.stdout, paths: splitLines(diff.stdout) };
+}
+
+export async function readChanges(ports: GitPorts, request: ChangeRequest): Promise<Changes> {
+  const { name, cwd, baseBranch, pushStdin } = request;
+  if (name === 'commit')
+    return { paths: splitLines((await mustGit(ports, cwd, ['diff', '--cached', '--name-only'])).stdout) };
+  if (name === 'push')
+    return { ...(await changesSinceBase(ports, cwd, baseBranch)), pushedRefs: pushedRefsOf(pushStdin) };
+  if (name === 'static' || name === 'unit' || name === 'build') return changesSinceBase(ports, cwd, baseBranch);
+  return {};
+}

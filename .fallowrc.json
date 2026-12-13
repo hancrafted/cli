@@ -18,8 +18,16 @@
   "boundaries": {
     "zones": [
       {
+        "name": "verify:test",
+        "patterns": ["packages/verify/src/**/*.test.ts"]
+      },
+      {
         "name": "host:pure",
         "patterns": ["packages/host/src/**/*.pure.ts"]
+      },
+      {
+        "name": "verify:pure",
+        "patterns": ["packages/verify/src/**/*.pure.ts"]
       },
       {
         "name": "markdown:frontmatter:pure",
@@ -52,6 +60,10 @@
       {
         "name": "host",
         "patterns": ["packages/host/src/**"]
+      },
+      {
+        "name": "verify",
+        "patterns": ["packages/verify/src/**"]
       },
       {
         "name": "markdown:frontmatter",
@@ -98,6 +110,18 @@
       {
         "from": "host:pure",
         "allow": ["kernel", "host", "host:pure"]
+      },
+      {
+        "from": "verify:test",
+        "allow": ["kernel", "host", "host:pure", "verify", "verify:pure", "verify:test"]
+      },
+      {
+        "from": "verify",
+        "allow": ["kernel", "verify", "verify:pure"]
+      },
+      {
+        "from": "verify:pure",
+        "allow": ["kernel", "verify", "verify:pure"]
       },
       {
         "from": "markdown:frontmatter",
@@ -209,11 +233,31 @@
       },
       {
         "from": "cli",
-        "allow": ["kernel", "host", "host:pure", "markdown", "markdown:pure", "cli", "cli:pure"]
+        "allow": [
+          "kernel",
+          "host",
+          "host:pure",
+          "markdown",
+          "markdown:pure",
+          "cli",
+          "cli:pure",
+          "verify",
+          "verify:pure"
+        ]
       },
       {
         "from": "cli:pure",
-        "allow": ["kernel", "host", "host:pure", "markdown", "markdown:pure", "cli", "cli:pure"]
+        "allow": [
+          "kernel",
+          "host",
+          "host:pure",
+          "markdown",
+          "markdown:pure",
+          "cli",
+          "cli:pure",
+          "verify",
+          "verify:pure"
+        ]
       }
     ],
     "coverage": {
@@ -263,6 +307,14 @@
         },
         {
           "from": "markdown",
+          "callee": ["process.*"]
+        },
+        {
+          "from": "verify:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "verify",
           "callee": ["process.*"]
         }
       ]

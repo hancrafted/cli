@@ -4,6 +4,7 @@
   "workspaces": [
     "packages/kernel",
     "packages/host",
+    "packages/verify",
     "packages/markdown",
     "packages/cli"
   ],

@@ -1,0 +1,55 @@
+import { isAbsolute, join } from 'node:path';
+import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import type { CheckoutFacts } from '../plan/preflight.pure.ts';
+import { runGit } from './git-facts.impure.ts';
+
+type CheckoutPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
+
+async function gitConfig(ports: CheckoutPorts, root: AbsolutePath, key: string): Promise<string> {
+  const run = await runGit(ports, root, ['config', '--get', key]);
+  return run.status === 0 ? run.stdout : '';
+}
+
+function nodeModulesKind(ports: CheckoutPorts, root: AbsolutePath): CheckoutFacts['nodeModules'] {
+  const kind = ports.fs.kindOf(join(root, 'node_modules') as AbsolutePath, false);
+  if (kind === undefined) return 'missing';
+  return kind === 'symlink' ? 'symlink' : 'directory';
+}
+
+function declaresHusky(ports: CheckoutPorts, root: AbsolutePath): boolean {
+  if (ports.fs.kindOf(join(root, '.husky') as AbsolutePath, true) !== undefined) return true;
+  const file = ports.fs.read(join(root, 'package.json') as AbsolutePath);
+  if (file.kind !== 'text') return false;
+  try {
+    const pkg = JSON.parse(file.text) as { devDependencies?: Record<string, string> };
+    return pkg.devDependencies?.husky !== undefined;
+  } catch {
+    return false;
+  }
+}
+
+async function huskyMissing(ports: CheckoutPorts, root: AbsolutePath): Promise<boolean> {
+  if (!declaresHusky(ports, root)) return false;
+  const hooksPath = await gitConfig(ports, root, 'core.hooksPath');
+  if (hooksPath === '') return true;
+  const hooks = (isAbsolute(hooksPath) ? hooksPath : join(root, hooksPath)) as AbsolutePath;
+  return ports.fs.kindOf(hooks, true) === undefined;
+}
+
+function claudeRulesNotLinks(ports: CheckoutPorts, root: AbsolutePath): string[] {
+  const entries = ports.fs.list(join(root, '.claude', 'rules') as AbsolutePath) ?? [];
+  return entries
+    .filter((entry) => entry.kind !== 'symlink')
+    .map((entry) => entry.name)
+    .sort();
+}
+
+export async function readCheckoutFacts(ports: CheckoutPorts, root: AbsolutePath): Promise<CheckoutFacts> {
+  return {
+    nodeModules: nodeModulesKind(ports, root),
+    huskyMissing: await huskyMissing(ports, root),
+    coreBare: (await gitConfig(ports, root, 'core.bare')) === 'true',
+    coreSymlinksDisabled: (await gitConfig(ports, root, 'core.symlinks')) === 'false',
+    claudeRulesNotLinks: claudeRulesNotLinks(ports, root),
+  };
+}

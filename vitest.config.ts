@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 
-const workspaces = ['kernel', 'host', 'markdown', 'cli'];
+const workspaces = ['kernel', 'host', 'verify', 'markdown', 'cli'];
 
 export default defineConfig({
   test: {

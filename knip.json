@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "exclude": ["types", "nsTypes"],
   "ignore": ["packages/init/**", "packages/eval/**", ".agents/**", ".claude/**", ".worktrees/**"],
-  "ignoreDependencies": ["fallow-type-aware"],
+  "ignoreDependencies": ["archgate", "fallow-type-aware"],
   "workspaces": {
     ".": {
       "entry": ["scripts/*.ts"],
@@ -12,6 +12,9 @@
       "project": ["src/**/*.ts"]
     },
     "packages/host": {
+      "project": ["src/**/*.ts"]
+    },
+    "packages/verify": {
       "project": ["src/**/*.ts"]
     },
     "packages/markdown": {

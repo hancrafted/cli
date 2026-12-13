@@ -1,0 +1,109 @@
+import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import type { AbsolutePath, Io, Lease, LeaseId, SlotPool } from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
+import { runMutation } from './mutation.impure.ts';
+
+const cwd = '/project' as AbsolutePath;
+const FALLOW = '/project/node_modules/.bin/fallow';
+
+const pool: SlotPool = {
+  acquire: async () => ({ id: 'l' as LeaseId, cpu: 2, timeoutScale: 1, release: () => undefined }) satisfies Lease,
+  snapshot: () => ({ capacity: 4, holders: [], waiting: [] }),
+};
+
+function setup(seed: MemorySeed = {}, fallowCode = 0) {
+  const respond: MemorySeed['respond'] = (request) => {
+    const git = request.command === 'git';
+    const common = request.args.includes('--git-common-dir');
+    const code = git ? (common ? 0 : 1) : fallowCode;
+    return { code, stdout: common ? '/project/.git\n' : '', stderr: '', milliseconds: 0 };
+  };
+  const ports = memoryPorts({
+    files: { [FALLOW]: '#!/bin/sh', '/project/harness.config.json': '{}' },
+    respond,
+    ...seed,
+  });
+  const out: string[] = [];
+  const err: string[] = [];
+  const io: Io = { out: (text) => out.push(text), err: (text) => err.push(text), readStdin: async () => '' };
+  const run = (gate: boolean) => runMutation(gate, { ports, pool, cwd, io });
+  return { ports, out, err, run };
+}
+
+describe('success cases', () => {
+  describe('runMutation', () => {
+    it('runs the fallow in node_modules/.bin with its cache under the git common directory, streaming its output', async () => {
+      // ARRANGE
+      const { ports, run } = setup();
+      // ACT
+      const code = await run(true);
+      // ASSERT
+      const fallow = ports.ran().find((request) => request.command === FALLOW);
+      expect(code).toBe(0);
+      expect(fallow?.args.slice(0, 2)).toEqual(['mutation', '--all']);
+      expect(fallow?.output).toBe('inherit');
+      expect(fallow?.environment.FALLOW_CACHE_DIR).toBe('/project/.git/harness-cache/fallow');
+      expect(ports.fs.kindOf('/project/.git/harness-cache/fallow' as AbsolutePath, false)).toBe('directory');
+    });
+
+    it('never blocks in advisory mode, whatever fallow answers', async () => {
+      // ARRANGE
+      const { out, run } = setup({}, 2);
+      // ACT
+      const code = await run(false);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(out.at(-1)).toContain('mutation (advisory): fallow failed with exit code 2');
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('runMutation', () => {
+    it('fails the gate when the score is below the threshold', async () => {
+      // ARRANGE
+      const { out, run } = setup({}, 1);
+      // ACT
+      const code = await run(true);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(out.at(-1)).toContain('the score is below 60%');
+    });
+
+    it('says fallow is missing instead of spawning the running binary: advisory passes, gate fails', async () => {
+      // ARRANGE
+      const { ports, err, run } = setup({ files: { '/project/harness.config.json': '{}' } });
+      // ACT
+      const codes = [await run(false), await run(true)];
+      // ASSERT
+      expect(codes).toEqual([0, 1]);
+      expect(err[0]).toBe('✖ mutation (advisory): not run: fallow is not installed: run npm install\n');
+      expect(ports.ran().some((request) => request.command !== 'git')).toBe(false);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('runMutation', () => {
+    it('skips the cache folder under CI', async () => {
+      // ARRANGE
+      const { ports, run } = setup({ variables: { CI: '1' } });
+      // ACT
+      await run(true);
+      // ASSERT
+      const fallow = ports.ran().find((request) => request.command === FALLOW);
+      expect(fallow?.environment.FALLOW_CACHE_DIR).toBeUndefined();
+    });
+
+    it('passes the runner config to fallow only when the repository has one', async () => {
+      // ARRANGE
+      const files = { [FALLOW]: '#!/bin/sh', '/project/vitest.mutation.config.ts': '' };
+      const { ports, run } = setup({ files });
+      // ACT
+      await run(true);
+      // ASSERT
+      const fallow = ports.ran().find((request) => request.command === FALLOW);
+      expect(fallow?.args).toContain('--runner-config');
+    });
+  });
+});

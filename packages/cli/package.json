@@ -5,6 +5,7 @@
   "dependencies": {
     "@hancrafted/host": "*",
     "@hancrafted/kernel": "*",
-    "@hancrafted/markdown": "*"
+    "@hancrafted/markdown": "*",
+    "@hancrafted/verify": "*"
   }
 }
