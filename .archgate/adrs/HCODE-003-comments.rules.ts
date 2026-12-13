@@ -27,6 +27,9 @@ const REFERENCE_OPEN = /^\/ <reference\b/;
 const SUPPRESSION_DIRECTIVE = /^\s*(?:(?:eslint|oxlint)-(?:disable|enable)|fallow-(?:ignore|override-threshold))\b/;
 const POINTER_OPEN = /^\s*(?:decision|spec|evidence|debt):/;
 
+const EMPTY_CATCH_RE = /\bcatch\s*(?:\([^()]*\))?\s*\{$/;
+const BLANK_LINE_RE = /^[ \t]*\r?\n[ \t]*\r?\n/;
+const DIRECTIVE_PROLOGUE_RE = /^(?:(['"])use (?:client|server)\1;?\s*)*$/;
 const GENERIC_ARROW_PARAMETERS = /^[A-Za-z_$][\w$]*>\s*\((?:[^()]|\([^()]*\))*\)\s*(?::[^=]*)?=>/;
 
 const SCRIPT_EXTENSION = /\.(?:[cm]?[jt]s|[jt]sx)$/;
@@ -157,21 +160,28 @@ function skipQuoted(s: Scan, quote: string, escapes: boolean): void {
   while (s.i < s.src.length) {
     const ch = s.src[s.i];
     if (escapes && ch === '\\') s.i += 2;
-    else if (ch === quote || (escapes && ch === '\n')) return void (s.i += ch === quote ? 1 : 0);
+    else if (ch === quote) {
+      s.i++;
+      return;
+    } else if (escapes && ch === '\n') return;
     else s.i++;
   }
 }
 
-function skipRegex(s: Scan): void {
+function skipRegexBody(s: Scan): void {
   let inClass = false;
-  s.i++;
   while (s.i < s.src.length && s.src[s.i] !== '\n') {
     const ch = s.src[s.i];
     if (ch === '\\') s.i++;
-    else if (ch === '[' || ch === ']') inClass = ch === '[';
-    else if (ch === '/' && !inClass) break;
+    else if ('[]'.includes(ch)) inClass = ch === '[';
+    else if (ch === '/' && !inClass) return;
     s.i++;
   }
+}
+
+function skipRegex(s: Scan): void {
+  s.i++;
+  skipRegexBody(s);
   s.i++;
   while (/[a-z]/.test(s.src[s.i] ?? '')) s.i++;
 }
@@ -198,43 +208,61 @@ function readWord(s: Scan): void {
   s.valueBefore = !REGEX_AFTER_WORDS.has(word);
 }
 
+function stepSlash(s: Scan): void {
+  if (s.valueBefore) s.i++;
+  else skipRegex(s);
+  s.valueBefore = !s.valueBefore;
+}
+
+function opensJsxTag(s: Scan, ch: string): boolean {
+  return ch === '<' && s.jsx && !s.valueBefore && startsJsx(s);
+}
+
 function stepPunctuation(s: Scan, ch: string): void {
-  if ((ch === '+' || ch === '-') && s.src[s.i + 1] === ch) {
-    s.i += 2;
-    return;
-  }
-  if (ch === '/') {
-    if (s.valueBefore) s.i++;
-    else skipRegex(s);
-    s.valueBefore = !s.valueBefore;
-    return;
-  }
-  if (ch === '<' && s.jsx && !s.valueBefore && startsJsx(s)) {
+  if ((ch === '+' || ch === '-') && s.src[s.i + 1] === ch) s.i += 2;
+  else if (ch === '/') stepSlash(s);
+  else if (opensJsxTag(s, ch)) {
     s.stack.push(frame('tag'));
     s.i++;
-    return;
+  } else {
+    s.valueBefore = ')]'.includes(ch);
+    s.i++;
   }
-  s.valueBefore = ch === ')' || ch === ']';
+}
+
+function stepQuoted(s: Scan, quote: string): void {
+  skipQuoted(s, quote, true);
+  s.valueBefore = true;
+}
+
+function openTemplate(s: Scan): void {
+  s.stack.push(frame('template'));
   s.i++;
 }
+
+function openBrace(s: Scan): void {
+  top(s).depth++;
+  s.i++;
+  s.valueBefore = false;
+}
+
+function stepWordOrPunctuation(s: Scan, ch: string): void {
+  if (/[\w$]/.test(ch)) readWord(s);
+  else stepPunctuation(s, ch);
+}
+
+const CODE_STEP: Record<string, (s: Scan, ch: string) => void> = {
+  "'": stepQuoted,
+  '"': stepQuoted,
+  '`': openTemplate,
+  '{': openBrace,
+  '}': closeBrace,
+};
 
 function stepCode(s: Scan): void {
   const ch = s.src[s.i];
   if (/\s/.test(ch)) s.i++;
-  else if (readCommentAt(s)) return;
-  else if (ch === "'" || ch === '"') {
-    skipQuoted(s, ch, true);
-    s.valueBefore = true;
-  } else if (ch === '`') {
-    s.stack.push(frame('template'));
-    s.i++;
-  } else if (ch === '{') {
-    top(s).depth++;
-    s.i++;
-    s.valueBefore = false;
-  } else if (ch === '}') closeBrace(s);
-  else if (/[\w$]/.test(ch)) readWord(s);
-  else stepPunctuation(s, ch);
+  else if (!readCommentAt(s)) (CODE_STEP[ch] ?? stepWordOrPunctuation)(s, ch);
 }
 
 function stepTemplate(s: Scan): void {
@@ -256,31 +284,34 @@ function closeElement(s: Scan, tagFrames: number): void {
   if (top(s).mode === 'code') s.valueBefore = true;
 }
 
+function openExpression(s: Scan): void {
+  s.stack.push(frame('code'));
+  s.i++;
+  s.valueBefore = false;
+}
+
+function endTag(s: Scan): void {
+  s.i++;
+  if (top(s).closing) closeElement(s, 2);
+  else s.stack[s.stack.length - 1] = frame('children');
+}
+
 function stepTag(s: Scan): void {
   const ch = s.src[s.i];
   if (readCommentAt(s)) return;
-  if (ch === '"' || ch === "'") skipQuoted(s, ch, false);
-  else if (ch === '{') {
-    s.stack.push(frame('code'));
-    s.i++;
-    s.valueBefore = false;
-  } else if (ch === '/' && s.src[s.i + 1] === '>') {
+  if (`"'`.includes(ch)) skipQuoted(s, ch, false);
+  else if (ch === '{') openExpression(s);
+  else if (ch === '/' && s.src[s.i + 1] === '>') {
     s.i += 2;
     closeElement(s, 1);
-  } else if (ch === '>') {
-    s.i++;
-    if (top(s).closing) closeElement(s, 2);
-    else s.stack[s.stack.length - 1] = frame('children');
-  } else s.i++;
+  } else if (ch === '>') endTag(s);
+  else s.i++;
 }
 
 function stepChildren(s: Scan): void {
   const ch = s.src[s.i];
-  if (ch === '{') {
-    s.stack.push(frame('code'));
-    s.valueBefore = false;
-    s.i++;
-  } else if (ch === '<') {
+  if (ch === '{') openExpression(s);
+  else if (ch === '<') {
     const closing = s.src[s.i + 1] === '/';
     s.stack.push(frame('tag', true, closing));
     s.i += closing ? 2 : 1;
@@ -344,40 +375,72 @@ async function readOrNull(ctx: RuleContext, path: string): Promise<string | null
   }
 }
 
-function markerVerdict(comment: Comment, jsxSlot: boolean): 'bare' | 'trailing' | null {
+type Verdict = 'bare' | 'trailing';
+
+function lineMarkerVerdict(comment: Comment): Verdict | null {
   const body = comment.body.trim();
-  if (!comment.block && AAA_MARKERS.some((m) => body === m)) return 'bare';
-  if (!comment.block && AAA_MARKERS.some((m) => new RegExp(`^${m}\\b`).test(body))) return 'trailing';
-  if (!comment.block && REFERENCE_OPEN.test(comment.body))
-    return REFERENCE_BARE.test(comment.body.trim()) ? 'bare' : 'trailing';
-  if (comment.block && !jsxSlot) return null;
+  if (AAA_MARKERS.includes(body)) return 'bare';
+  if (AAA_MARKERS.some((marker) => new RegExp(`^${marker}\\b`).test(body))) return 'trailing';
+  if (!REFERENCE_OPEN.test(comment.body)) return null;
+  return REFERENCE_BARE.test(body) ? 'bare' : 'trailing';
+}
+
+function tsExpectVerdict(body: string): Verdict | null {
   if (body === TS_EXPECT_ERROR) return 'bare';
   return body.startsWith(TS_EXPECT_ERROR) ? 'trailing' : null;
 }
 
-function scriptPosition(code: string, src: string, comment: Comment, jsx: boolean): Position {
-  const before = code.slice(0, comment.start).trimEnd();
-  const after = code.slice(comment.end).trimStart();
-  if (jsx && comment.block && before.endsWith('{') && after.startsWith('}')) return 'jsx';
-  if (/\bcatch\s*(?:\([^()]*\))?\s*\{$/.test(before) && after.startsWith('}')) return 'catch';
-  const docBlock = comment.block && comment.body.startsWith('*');
-  if (docBlock && !/^[ \t]*\r?\n[ \t]*\r?\n/.test(src.slice(comment.end)))
-    return after.startsWith('export') ? 'exportDoc' : 'localDoc';
-  if (/^(?:(['"])use (?:client|server)\1;?\s*)*$/.test(before)) return 'header';
-  return 'body';
+function markerVerdict(comment: Comment, jsxSlot: boolean): Verdict | null {
+  const body = comment.body.trim();
+  if (comment.block) return jsxSlot ? tsExpectVerdict(body) : null;
+  return lineMarkerVerdict(comment) ?? tsExpectVerdict(body);
+}
+
+interface Source {
+  src: string;
+  code: string;
+  jsx: boolean;
+}
+
+interface Edges {
+  before: string;
+  after: string;
+}
+
+function bracedPosition(file: Source, comment: Comment, edges: Edges): Position | null {
+  if (!edges.after.startsWith('}')) return null;
+  if (file.jsx && comment.block && edges.before.endsWith('{')) return 'jsx';
+  return EMPTY_CATCH_RE.test(edges.before) ? 'catch' : null;
+}
+
+function docPosition(file: Source, comment: Comment, after: string): Position | null {
+  const doc = comment.block && comment.body.startsWith('*');
+  if (!doc || BLANK_LINE_RE.test(file.src.slice(comment.end))) return null;
+  return after.startsWith('export') ? 'exportDoc' : 'localDoc';
+}
+
+function scriptPosition(file: Source, comment: Comment): Position {
+  const edges = {
+    before: file.code.slice(0, comment.start).trimEnd(),
+    after: file.code.slice(comment.end).trimStart(),
+  };
+  const found = bracedPosition(file, comment, edges) ?? docPosition(file, comment, edges.after);
+  if (found !== null) return found;
+  return DIRECTIVE_PROLOGUE_RE.test(edges.before) ? 'header' : 'body';
 }
 
 const positionMessage = (position: Position) => `${HELP[position][0]}: ${HELP[position][1]} ${LADDER} ${PROVENANCE}`;
 
-function scriptFinding(code: string, src: string, comment: Comment, jsx: boolean, jsdoc: boolean): string | null {
-  const jsxSlot = jsx && code.slice(0, comment.start).trimEnd().endsWith('{');
-  if (SUPPRESSION_DIRECTIVE.test(comment.body) || POINTER_OPEN.test(comment.body)) return null;
+const isJudgedElsewhere = (comment: Comment): boolean =>
+  SUPPRESSION_DIRECTIVE.test(comment.body) || POINTER_OPEN.test(comment.body);
+
+function scriptFinding(file: Source, comment: Comment, jsdoc: boolean): string | null {
+  if (isJudgedElsewhere(comment)) return null;
+  const jsxSlot = file.jsx && file.code.slice(0, comment.start).trimEnd().endsWith('{');
   const marker = markerVerdict(comment, jsxSlot);
-  if (marker === 'bare') return null;
-  if (marker === 'trailing') return positionMessage('trailing');
-  const position = scriptPosition(code, src, comment, jsx);
-  if (position === 'exportDoc' && jsdoc) return null;
-  return positionMessage(position);
+  if (marker !== null) return marker === 'bare' ? null : positionMessage('trailing');
+  const position = scriptPosition(file, comment);
+  return position === 'exportDoc' && jsdoc ? null : positionMessage(position);
 }
 
 function cssFinding(comment: Comment): string | null {
@@ -389,10 +452,10 @@ async function findingsIn(ctx: RuleContext, file: string, jsdoc: boolean): Promi
   const css = CSS_EXTENSION.test(file);
   const jsx = JSX_EXTENSION.test(file);
   const comments = css ? scanCss(src) : scanScript(src, jsx);
-  const code = blankComments(src, comments);
+  const source: Source = { src, code: blankComments(src, comments), jsx };
   const findings: Finding[] = [];
   for (const comment of comments) {
-    const text = css ? cssFinding(comment) : scriptFinding(code, src, comment, jsx, jsdoc);
+    const text = css ? cssFinding(comment) : scriptFinding(source, comment, jsdoc);
     if (text !== null) findings.push({ line: lineOf(src, comment.start), text });
   }
   return findings;

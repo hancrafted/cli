@@ -120,15 +120,35 @@ describe('failure cases', () => {
 
   describe('the lexer', () => {
     it.each([
-      ['after JSX children', 'src/a.tsx', 'export const A = () => <b>x</b>; // c\n', [1]],
-      ['in a JSX expression slot', 'src/a.tsx', 'export const A = () => <b>{/* c */}</b>;\n', [1]],
-      ['after a generic arrow in a tsx file', 'src/a.tsx', 'export const id = <T,>(x: T) => x; // c\n', [1]],
-      ['after a regex literal', 'src/a.ts', 'export const r = /ab+c/g; // c\n', [1]],
-      ['after a template literal with a nested template', 'src/a.ts', 'export const t = `a ${`b`}`; // c\n', [1]],
-      ['after a division', 'src/a.ts', 'export const d = a / b; // c\n', [1]],
-      ['on the line after a multi-line template', 'src/a.ts', 'export const t = `a\nb`;\n// c\n', [3]],
-      ['in CSS', 'src/a.css', 'a {\n  color: red; /* c */\n}\n', [2]],
-    ])('fails a comment %s, on the right line', async (_label, path, source, lines) => {
+      { label: 'after JSX children', path: 'src/a.tsx', source: 'export const A = () => <b>x</b>; // c\n', lines: [1] },
+      {
+        label: 'in a JSX expression slot',
+        path: 'src/a.tsx',
+        source: 'export const A = () => <b>{/* c */}</b>;\n',
+        lines: [1],
+      },
+      {
+        label: 'after a generic arrow in a tsx file',
+        path: 'src/a.tsx',
+        source: 'export const id = <T,>(x: T) => x; // c\n',
+        lines: [1],
+      },
+      { label: 'after a regex literal', path: 'src/a.ts', source: 'export const r = /ab+c/g; // c\n', lines: [1] },
+      {
+        label: 'after a template literal with a nested template',
+        path: 'src/a.ts',
+        source: 'export const t = `a ${`b`}`; // c\n',
+        lines: [1],
+      },
+      { label: 'after a division', path: 'src/a.ts', source: 'export const d = a / b; // c\n', lines: [1] },
+      {
+        label: 'on the line after a multi-line template',
+        path: 'src/a.ts',
+        source: 'export const t = `a\nb`;\n// c\n',
+        lines: [3],
+      },
+      { label: 'in CSS', path: 'src/a.css', source: 'a {\n  color: red; /* c */\n}\n', lines: [2] },
+    ])('fails a comment $label, on the right line', async ({ path, source, lines }) => {
       // ARRANGE
       const expected = lines;
       // ACT
