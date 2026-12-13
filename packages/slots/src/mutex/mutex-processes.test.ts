@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
+const WORKER_DEADLINE_MILLISECONDS = 4_000;
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
@@ -75,9 +76,12 @@ function start(
   ];
   return Array.from({ length: run.processes }, (_, index) => {
     const args = [...modules, scene.root, scene.out, String(index), String(run.entries), String(run.holdMilliseconds)];
-    return spawn(process.execPath, [join(scene.out, 'worker.mjs'), ...args], {
+    const child = spawn(process.execPath, [join(scene.out, 'worker.mjs'), ...args], {
       stdio: ['ignore', 'ignore', 'inherit'],
+      timeout: WORKER_DEADLINE_MILLISECONDS,
     });
+    cleanups.unshift(() => child.kill('SIGKILL'));
+    return child;
   });
 }
 
