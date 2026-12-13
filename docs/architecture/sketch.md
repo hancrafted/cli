@@ -112,6 +112,7 @@ export interface Proc {
   readonly self: readonly string[];        // bun: [execPath]; node: [execPath, <repo>/packages/cli/src/dev.ts]
   readonly pid: number;
   isAlive(pid: number): boolean;
+  startTime(pid: number): string | undefined; // ps lstart on POSIX, none on win32; tells a reused pid from its recorder
 }
 export interface Clock { now(): EpochMilliseconds; sleep(milliseconds: number): Promise<void> }
 export interface Machine {
@@ -226,7 +227,7 @@ How each command plugs in:
 | `init [--yes] [--dry-run]`, `init render <out>` | `init/src/index.ts` | fs, proc, machine, assets, clock | `plan(answers, facts) → Action[]` unchanged. `apply` executes over ports. Prompts stay in `init/src/prompt/ask.impure.ts` (clack). The archgate integration calls `adr`'s `packPlan`. |
 | `eval <skill> [--ref] [--regrade] [--repo <dir>] [-- promptfoo args]` | `eval/src/index.ts` | fs, proc, clock, machine, assets + slots | Writes an embedded `provider.mjs` shim next to the results. The shim spawns `[...self, 'eval', 'provider']` and exchanges JSON over stdin/stdout. The `file://.../provider.ts` ids in a skill's promptfooconfig are rewritten to the shim. |
 | `adr check [--base <ref>]`, `adr packs list|sync` | `adr/src/index.ts` | fs, proc, assets | `check` spawns `archgate check` (tool from PATH or `.bin`). `sync` writes packs and applies the retire policy. |
-| `verify [quick|commit|all|push|static|unit|nightly|build|mutation] [--gate] [--dry-run] [--status] [--from-hook]` | `verify/src/index.ts` | fs, proc, clock, machine + slots | A bare `verify` runs `all`; generated callers write the plan name. Plans read `harness.config.json` and `package.json` in `cwd`. Works on any repo, this one included. A passing `verify push` writes a pass stamp (commit plus a fingerprint of `harness.config.json`, `package.json` and the lockfile) under the git folder; `verify push --from-hook` reads the pre-push refs from stdin and exits 0 at once when the stamp covers every pushed commit, so a long hook does not idle the connection git already opened. A manual `verify push` always runs in full. |
+| `verify [quick|commit|all|push|static|unit|nightly|build|mutation] [--gate] [--dry-run] [--status] [--from-hook]` | `verify/src/index.ts` | fs, proc, clock, machine + slots | A bare `verify` runs `all`; generated callers write the plan name. Plans read `harness.config.json` and `package.json` in `cwd`. Works on any repo, this one included. A passing `verify push` writes a pass stamp (commit plus a fingerprint of `harness.config.json`, `package.json` and the lockfile) under the git folder; `verify push --from-hook` reads the pre-push refs from stdin and exits 0 at once when the stamp covers every pushed commit, so a long hook does not idle the connection git already opened. A manual `verify push` always runs in full. Hook mode (`verify commit --from-hook` from pre-commit, `verify push --from-hook` from pre-push) never runs a plan in the checkout: pre-push peels each pushed object to a commit and verifies every distinct commit in its own temporary detached worktree under `<stateDirectory>/verify-worktrees`, and pre-commit writes the hook's index as a tree and verifies it in a worktree at HEAD (lint-staged alone runs in the checkout first, since its fixes belong in the commit). Plan, config and change set come from git objects. A snapshot whose lockfile differs from the checkout's fails closed with what to run. node_modules is linked entry by entry, workspace links and bins point into the worktree, and each worktree carries an owner record (pid, start time) so a later run sweeps the ones whose owner is gone. Manual runs test the working tree. |
 
 ## 3. DIP, cohesion and SOLID, concretely
 
@@ -347,7 +348,7 @@ harness.config.json     baseBranch, sourceGlobs, packageGlob, zoneGlobs (with ga
 markdown-harness.config.yaml   docs corpus (dogfooded by `hancrafted markdown check`)
 .archgate/              config.json, rules.d.ts, adrs/ (synced pack copies + repo-only ADRs; packs.json lives in packages/adr/packs)
 .claude/rules/          symlinks (HADR-005)
-.husky/                 pre-commit: node packages/cli/src/dev.ts verify commit;  pre-push: ... verify push
+.husky/                 pre-commit: node packages/cli/src/main.ts verify commit --from-hook;  pre-push: ... verify push --from-hook
 .github/workflows/      ci.yml (build binary, then dist/hancrafted verify all + verify build), nightly.yml, release.yml, security.yml
 scripts/                gen-embedded.ts, parity-markdown.ts, parity-init.ts, parity-adr.ts
 AGENTS.md  CLAUDE.md -> AGENTS.md

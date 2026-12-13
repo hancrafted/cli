@@ -19,7 +19,7 @@ V=packages/verify/src
 if [ -z "${U2B_ONLY:-}" ]; then
 plant '9 host adapter matches kernel port' 'rename Fs.read to readText in nodeFs only' "$TS" "sed -i '' 's/^  read(path) {/  readText(path) {/' packages/host/src/node-fs.ts"
 plant '9 host adapter matches kernel port' 'rename Fs.read to readText in memoryFs only' "$TS" "sed -i '' 's/read: (path) => readText/readText: (path) => readText/' packages/host/src/memory-fs.ts"
-plant '10 spawn carries environment' 'proc.run without environment in git-facts' "$TS" "sed -i '' 's/cwd, environment, output: .capture. });/cwd, output: \"capture\" });/' $V/facts/git-facts.impure.ts"
+plant '10 spawn carries environment' 'proc.run without environment in git-facts' "$TS" "sed -i '' 's/args, cwd, environment, output: .capture. as const/args, cwd, output: \"capture\" as const/' $V/facts/git-facts.impure.ts"
 plant '22 pool off grants maximum' 'unboundedPool grants minimum' 'npx vitest run --project cli' "sed -i '' 's/request.maximum : 0/request.minimum : 0/' packages/cli/src/unbounded-pool.impure.ts"
 plant '11 no step outside a lease (type half)' 'call execStep without a lease' "$TS" "sed -i '' 's/execStep(step, lease, context)/execStep(step, context)/' $V/schedule/run-plan.impure.ts"
 plant '1 builtin import outside host' 'node:fs in verify shell' "$OX" "printf \"import { readFileSync } from 'node:fs';\nexport const plantedRead = readFileSync;\n\" >> $V/facts/config.impure.ts"
@@ -91,13 +91,8 @@ plantswap '23 vitest configs stretch by the scale' 'U2e: the slow config ignores
 plantswap '24 test budget stretches by the load' 'U2e: the budget is unscaled under a scale of 3' "$VT" "$RUNPLAN" 'const budget = scaledBudget(context.testBudgetMilliseconds, run.timeoutScale);' 'const budget = context.testBudgetMilliseconds;'
 plantswap '24 budget breach is a warning in the hook plans' 'U2e: a budget breach fails the commit plan' "$VT" "$PLANS" "budgetBreach: 'warn', phases }), notes: [] }" "budgetBreach: 'fail', phases }), notes: [] }"
 plantswap '24 budget breach is a warning in the hook plans' 'U2e: a budget breach fails the push plan' "$VT" "$PLANS" "budgetBreach: 'warn', phases }), notes }" "budgetBreach: 'fail', phases }), notes }"
-plantswap '25 pass stamp never matches another commit' 'U2e: the stamp matches a different commit' "$VT" "$STAMP" 'return pushed.length > 0 && pushed.every((commit) => commit === stamp.commit);' 'return pushed.length > 0;'
-plantswap '25 pass stamp never matches changed inputs' 'U2e: the stamp matches after the inputs changed' "$VT" "$STAMP" ' || stamp.inputs !== inputs' ''
 plantswap '25 pass stamp never matches changed inputs' 'U2e: the fingerprint leaves harness.config.json out' "$VT" "$STAMP" $'  \'harness.config.json\',\n' ''
 plantswap '25 pass stamp vouches for a clean tree only' 'U2e: a stamp is written for a dirty tree' "$VT" "$STAMPIO" "if (!before.clean || !after.clean) return 'the working tree has uncommitted changes';" ''
-plantswap '25 manual verify push always runs in full' 'U2e: a manual run reads the stdin it has none of' "$VT" "$V/command/verify-command.impure.ts" "const pushStdin = fromHook ? await io.readStdin() : '';" 'const pushStdin = await io.readStdin();'
-export VC="$V/command/verify-command.impure.ts" O1="const pushStdin = fromHook ? await io.readStdin() : '';" N1='const pushStdin = await io.readStdin();' O2='if (request.fromHook && (await passedBefore' N2='if ((await passedBefore'
-plant '25 manual verify push always runs in full' 'U2e: a manual run reads the stdin it is given and honours the stamp' "$VT" 'swap "$VC" "$O1" "$N1" && swap "$VC" "$O2" "$N2"'
 plant '26 preflight catches a missing hook' 'U2e: .husky/pre-push is removed' 'node packages/cli/src/main.ts verify commit' 'rm .husky/pre-push'
 plantswap '26 preflight catches a missing hook' 'U2e: preflight stops looking for hook files' "$VT" "$V/facts/checkout-facts.impure.ts" "const missingHooks = required.filter((name) => ports.fs.kindOf(hookSource(hooks, name), true) !== 'file');" 'const missingHooks: string[] = [];'
 plantswap '27 verify push runs the gate steps' 'U2e: harness.config.json lists fallow-dead-code for all only' 'npx vitest run --project cli src/repo-plans.test.ts' harness.config.json '"plans": ["all", "push"],' '"plans": ["all"],'
@@ -117,22 +112,9 @@ plantswap '31 win32 command line keeps every argument' 'U2f: an empty argument i
 plantswap '31 win32 command line keeps every argument' 'U2f: a trailing backslash is not doubled before the closing quote' "$WST" "$WSPAWN" $'.replace(/(\\\\*)$/, \'$1$1\')' ''
 plantswap '31 win32 command line keeps every argument' 'U2f: percent signs reach cmd unescaped' "$WST" "$WSPAWN" 'const CMD_METACHARACTERS = /[()[\]%!' 'const CMD_METACHARACTERS = /[()[\]!'
 BASEENV=packages/host/src/base-environment.pure.ts
-plantswap '32 verify commit reads the index the hook commits' 'U2f: the staged diff drops the hook GIT_INDEX_FILE' 'npx vitest run --project cli src/commit-hook.test.ts' "$GITFACTS" 'baseEnvironment(hookIndex(ports.machine.variables))' 'baseEnvironment()'
 plantswap '32 step children get no git repository variables' 'U2f: base environment keeps GIT_INDEX_FILE' "npx vitest run --project host --project verify" "$BASEENV" $'  \'GIT_INDEX_FILE\',\n' ''
 plantswap '32 step children get no git repository variables' 'U2f: base environment keeps GIT_DIR' "npx vitest run --project host --project verify" "$BASEENV" $'  \'GIT_DIR\',\n' ''
 plantswap '33 pass stamp covers only the steps it ran' 'U2f: stampCovers ignores the steps' "$VT" "$STAMP" $'  if (!push.steps.every((step) => stamp.steps.includes(step))) return false;\n' ''
-plantswap '33 pass stamp covers only the steps it ran' 'U2f: the hook asks the stamp to cover no steps' "$VT" "$VC" 'steps: stepNames(chosen.plan) };' 'steps: [] };'
-PT=$V/push/push-target.pure.ts
-WT=$V/push/worktree.impure.ts
-VP=$V/push/verify-pushed.impure.ts
-PUSHT="$VT src/push"
-plantswap '34 the hook verifies the pushed commit, not the tree' 'U2f: every pushed commit runs in the checkout again' "$PUSHT" "$PT" "const where = commit === checkout.head && checkout.clean ? 'checkout' : 'worktree';" "const where = 'checkout';"
-plantswap '34 the hook verifies the pushed commit, not the tree' 'U2f: a dirty tree counts as clean' "$PUSHT" "$PT" 'commit === checkout.head && checkout.clean ?' 'commit === checkout.head ?'
-plantswap '34 the hook verifies the pushed commit, not the tree' 'U2f: only the first pushed commit is verified' "$PUSHT" "$VP" 'for (const pushed of reusable)' 'for (const pushed of reusable.slice(0, 1))'
-plantswap '34 the worktree runs on the commit code' 'U2f: workspace links point at the checkout packages' "$PUSHT" "$WT" 'if (inside === undefined) return from;' "if (inside !== '') return from;"
-plantswap '34 the worktree is removed afterwards' 'U2f: the worktree is left behind' "$PUSHT" "$VP" '    await removeWorktree(ports, cwd, worktree);' ''
-plantswap '34 the worktree is removed afterwards' 'U2f: an abandoned worktree is never swept' "$PUSHT" "$WT" 'if (owner !== undefined && !ports.proc.isAlive(owner))' 'if (owner === -1)'
-plantswap '34 a dependency drift falls back loudly' 'U2f: lockfile drift is ignored' "$PUSHT" "$PT" 'return compared.filter((name) => committed[name] !== working[name]);' 'return [];'
 RH='npx vitest run --project cli src/repo-hooks.test.ts'
 plantswap '35 prepare installs the hooks' 'U2f: prepare points git at a folder with no hooks' "$RH" package.json 'core.hooksPath .husky ||' 'core.hooksPath .husk ||'
 plantswap '35 prepare installs the hooks' 'U2f: prepare is gone' "$RH" package.json $'    "prepare": "git config core.hooksPath .husky || true",\n' ''
@@ -140,4 +122,36 @@ plantswap '35 prepare installs the hooks' 'U2f: prepare fails outside a git repo
 plantswap '35 prepare installs the hooks' 'U2f: the pre-push hook drops --from-hook' "$RH" .husky/pre-push 'verify push --from-hook' 'verify push'
 plantswap '36 preflight catches hooks git does not run' 'U2f: checkout facts never report hooks-not-installed' "$VT src/facts/checkout-facts.test.ts" "$V/facts/checkout-facts.impure.ts" 'if (hooks === undefined) return { hooksNotInstalled: true, missingHooks: [] };' 'if (hooks === undefined) return { hooksNotInstalled: false, missingHooks: [] };'
 plantswap '36 preflight catches hooks git does not run' 'U2f: preflight drops the hooks-not-installed violation' "$VT src/plan/preflight.test.ts" "$V/plan/preflight.pure.ts" 'facts.hooksNotInstalled' 'facts.hooksNotInstalled && false'
+HOOK=$V/snapshot/hook.impure.ts
+SNAP=$V/snapshot/snapshot.pure.ts
+SGIT=$V/snapshot/snapshot-git.impure.ts
+WTREE=$V/snapshot/worktree.impure.ts
+VC=$V/command/verify-command.impure.ts
+HP="$VT src/snapshot"
+SH='npx vitest run --project cli src/snapshot-hooks.test.ts'
+plantswap '25 pass stamp never matches another commit' 'U2g: stampCovers ignores the commit' "$VT" "$STAMP" 'return push.commit === stamp.commit;' 'return true;'
+plantswap '25 pass stamp never matches changed inputs' 'U2g: stampCovers ignores the inputs' "$VT" "$STAMP" ' || stamp.inputs !== push.inputs' ''
+plantswap '25 manual verify push always runs in full' 'U2g: a manual push takes the hook path' "$VT" "$VC" 'if (request.fromHook) return fromHook(request, session);' "if (request.fromHook || request.name === 'push') return fromHook(request, session);"
+plantswap '32 verify commit reads the index the hook commits' 'U2g: the manual staged diff drops the hook GIT_INDEX_FILE' 'npx vitest run --project cli src/commit-hook.test.ts' "$GITFACTS" "{ args: ['diff', '--cached', '--name-only'], variables }" "{ args: ['diff', '--cached', '--name-only'] }"
+plantswap '33 pass stamp covers only the steps it ran' 'U2g: the hook asks the stamp to cover no steps' "$VT" "$HOOK" 'const steps = stepNames(planned.plan);' 'const steps: string[] = [];'
+plantswap '37 a hook verifies a snapshot, never the checkout' 'U2g: the pushed commit runs in the checkout' "$HP" "$HOOK" 'return await runAt(session, { root: worktree, plan: snapshot.plan, config: snapshot.config });' 'return await runAt(session, { root: cwd, plan: snapshot.plan, config: snapshot.config });'
+plantswap '37 a hook verifies a snapshot, never the checkout' 'U2g: pre-commit runs the plan in the checkout' "$SH" "$HOOK" 'return runSnapshot({ ...snapshot, plan: splitAtSnapshot(snapshot.plan).onSnapshot }, session);' 'return runAt(session, { root: session.cwd, plan: splitAtSnapshot(snapshot.plan).onSnapshot, config: snapshot.config });'
+plantswap '37 a hook verifies a snapshot, never the checkout' 'U2g: pre-commit snapshots the default index' "$SH" "$SGIT" "{ args: ['write-tree'], variables }" "['write-tree']"
+plantswap '37 a hook verifies a snapshot, never the checkout' 'U2g: only the first pushed commit is verified' "$HP" "$HOOK" 'for (const pushed of await pushedCommits(session))' 'for (const pushed of (await pushedCommits(session)).slice(0, 1))'
+plantswap '37 a hook verifies a snapshot, never the checkout' 'U2g: lint-staged runs in the snapshot' "$SH" "$PLANS" $'  beforeSnapshot: true,\n};' '};'
+plantswap '38 a lockfile drift fails closed' 'U2g: lockfile drift is ignored' "$HP" "$SNAP" 'return compared.filter((name) => snapshot[name] !== checkout[name]);' 'return [];'
+plantswap '38 a lockfile drift fails closed' 'U2g: the stamp is read after the drift check' "$HP" "$HOOK" 'if ((await coveringStamp(ports, cwd, { commit: pushed.commit, steps })) !== undefined) {' 'if ((await dependencyDriftOf(ports, cwd, pushed.commit)).length === 0 && (await coveringStamp(ports, cwd, { commit: pushed.commit, steps })) !== undefined) {'
+plantswap '39 hidden index bits count as uncommitted' 'U2g: ls-files -v tags are ignored' "$VT src/stamp" "$V/facts/git-facts.pure.ts" 'const HIDDEN_TAG = /^[a-zS] /;' 'const HIDDEN_TAG = /^\0/;'
+plantswap '40 node_modules is linked entry by entry' 'U2g: .bin is linked whole' "$HP" "$WTREE" "if (entry.name === '.bin') linkBins(linking, from, to);" "if (entry.name === '.bin') linking.ports.fs.link(from, to);"
+plantswap '40 node_modules is linked entry by entry' 'U2g: a workspace nested node_modules is linked whole' "$HP" "$WTREE" "    linkModules(linking, source, join(into, 'node_modules') as AbsolutePath);" "    if (workspace === '') linkModules(linking, source, join(into, 'node_modules') as AbsolutePath); else ports.fs.link(source, join(into, 'node_modules') as AbsolutePath);"
+plantswap '40 node_modules is linked entry by entry' 'U2g: dot-directories are linked to the checkout' "$HP" "$WTREE" "else if (!entry.name.startsWith('.')) linkPackage(linking, from, to);" 'else linkPackage(linking, from, to);'
+plantswap '40 node_modules is linked entry by entry' 'U2g: workspace links and bins point at the checkout' "$HP" "$WTREE" 'if (inside === undefined) return { target: real };' 'if (inside !== undefined || real !== undefined) return { target: real };'
+plantswap '41 empty pre-push stdin passes' 'U2g: an empty stdin fails' "$HP" "$HOOK" "if (lines.length === 0) io.out('✔ verify:push: nothing to verify, git sends no ref\n');" "if (lines.length === 0) throw new Error('no ref');"
+plantswap '42 pushed objects are peeled to commits' 'U2g: the pushed object is not peeled' "$HP" "$SGIT" '`${object}^{commit}`' 'object'
+plantswap '43 leftover worktrees are swept by owner' 'U2g: a reused pid keeps its worktree' "$HP" "$SNAP" ' || recorded.start !== now.start' ''
+plantswap '43 leftover worktrees are swept by owner' 'U2g: no owner is ever gone' "$HP" "$SNAP" 'return recorded === undefined || !now.alive || recorded.start !== now.start;' 'return recorded === undefined;'
+plantswap '43 leftover worktrees are swept by owner' 'U2g: startTime reads one value for every pid' 'npx vitest run --project host src/ports.contract.test.ts' packages/host/src/node-proc.ts "  if (platform === 'win32' || !isAlive(pid)) return undefined;" "  if (platform === 'win32') return 'same';"
+plantswap '44 a hook pass stamps its commit' 'U2g: the hook writes no stamp' "$HP" "$HOOK" '  io.out(`${await stampCommit(ports, cwd, { commit: pushed.commit, steps })}\n`);' ''
+plantswap '45 the hooks call verify in hook mode' 'U2g: the pre-commit hook drops --from-hook' "$RH" .husky/pre-commit 'verify commit --from-hook' 'verify commit'
+plantswap '45 the hooks call verify in hook mode' 'U2g: --from-hook is refused for commit' "$VT src/command/args.test.ts" "$V/command/args.pure.ts" "name === 'push' || name === 'commit' ?" "name === 'push' ?"
 npm run -s build:bin >/dev/null 2>&1
