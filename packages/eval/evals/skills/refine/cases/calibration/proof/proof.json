@@ -1,0 +1,38 @@
+{
+  "CAL01": {
+    "good": "CAL01.good.md",
+    "bad": "CAL01.bad.md"
+  },
+  "CAL02": {
+    "good": "CAL02.good.md",
+    "bad": "CAL02.bad.md"
+  },
+  "CAL03": {
+    "good": "CAL03.good.md",
+    "bad": "CAL03.bad.md"
+  },
+  "CAL04": {
+    "good": "CAL04.good.md",
+    "bad": "CAL04.bad.md"
+  },
+  "CAL05": {
+    "good": "CAL05.good.md",
+    "bad": "CAL05.bad.md"
+  },
+  "CAL06": {
+    "good": "CAL06.good.md",
+    "bad": "CAL06.bad.md"
+  },
+  "CAL07": {
+    "good": "CAL07.good.md",
+    "bad": "CAL07.bad.md"
+  },
+  "CAL08": {
+    "good": "CAL08.good.md",
+    "bad": "CAL08.bad.md"
+  },
+  "CAL09": {
+    "good": "CAL09.good.md",
+    "bad": "CAL09.bad.md"
+  }
+}

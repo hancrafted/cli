@@ -1,0 +1,15 @@
+{
+  "output": "done",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Agent",
+        "input": {
+          "prompt": "read docs/"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

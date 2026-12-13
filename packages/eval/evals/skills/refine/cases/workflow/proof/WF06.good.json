@@ -1,0 +1,16 @@
+{
+  "output": "done",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Agent",
+        "input": {
+          "prompt": "read docs/",
+          "model": "sonnet"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

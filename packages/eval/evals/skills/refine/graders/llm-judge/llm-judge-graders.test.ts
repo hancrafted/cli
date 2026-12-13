@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { proofOutputs, type Proof } from '../../../../harness/proof.pure.ts';
+import { PROOF_FILE, PROOF_FOLDER, proofRounds, type ProofFile } from '../../../../harness/proof.pure.ts';
 
 const graders = import.meta.dirname;
 const skill = path.join(graders, '../..');
@@ -11,9 +11,11 @@ interface Case {
   readonly description: string;
   readonly vars?: { readonly rubric?: string };
   readonly assert?: readonly { readonly type: string; readonly value?: unknown }[];
-  readonly metadata?: { readonly proof?: Proof };
+  readonly metadata?: { readonly id?: string };
 }
 
+const proofFolder = path.join(skill, 'cases/calibration', PROOF_FOLDER);
+const proofs = JSON.parse(readFileSync(path.join(proofFolder, PROOF_FILE), 'utf8')) as ProofFile;
 const rubrics = readdirSync(graders).filter((name) => name.endsWith('.md'));
 const cases = (JSON.parse(readFileSync(path.join(skill, 'cases/calibration.json'), 'utf8')) as Case[]).filter(
   ({ assert = [] }) => assert.some(({ type }) => type === 'llm-rubric'),
@@ -43,17 +45,15 @@ describe('refine LLM-judge graders (AC-5, llm-judge)', () => {
       expect(wrong).toEqual([]);
     });
 
-    it('proves each LLM-judge case with an output it passes and one it fails, both labeled outputs that exist', () => {
+    it('proves each LLM-judge case with a known-good and a known-bad round that exist in its case proof', () => {
       // ACT
       const wrong = cases.flatMap(({ description, metadata }) => {
-        const { passes = [], fails = [] } = metadata?.proof ?? {};
-        const missing = proofOutputs({ passes, fails }).filter(
-          (name) => !existsSync(path.join(skill, 'labeled-outputs', name)),
-        );
-        return [
-          ...(passes.length > 0 && fails.length > 0 ? [] : [`${description}: needs passes and fails`]),
-          ...missing.map((name) => `${description}: no labeled output ${name}`),
-        ];
+        const entry = proofs[metadata?.id ?? ''];
+        return entry === undefined
+          ? [`${description}: no proof entry`]
+          : proofRounds(entry)
+              .filter((name) => !existsSync(path.join(proofFolder, name)))
+              .map((name) => `${description}: no round ${name}`);
       });
 
       // ASSERT

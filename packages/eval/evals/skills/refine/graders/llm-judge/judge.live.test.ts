@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { failsFor, type Proof } from '../../../../harness/proof.pure.ts';
+import { PROOF_FILE, PROOF_FOLDER, type ProofFile } from '../../../../harness/proof.pure.ts';
 
 // The real judge on labeled outputs (AC-10): opt in with EVALS_LIVE=1; it spends one `claude -p` call per output.
 const LIVE = process.env.EVALS_LIVE === '1';
@@ -20,13 +20,15 @@ interface Case {
   readonly description: string;
   readonly vars?: { readonly rubric?: string };
   readonly assert?: readonly { readonly type: string }[];
-  readonly metadata?: { readonly proof?: Proof };
+  readonly metadata?: { readonly id?: string };
 }
 
 const read = (...parts: string[]): string => readFileSync(path.join(skill, ...parts), 'utf8');
 const judged = (JSON.parse(read('cases/calibration.json')) as Case[]).filter(({ assert = [] }) =>
   assert.some(({ type }) => type === 'llm-rubric'),
 );
+const proofFolder = path.join(skill, 'cases/calibration', PROOF_FOLDER);
+const proofs = JSON.parse(read('cases/calibration', PROOF_FOLDER, PROOF_FILE)) as ProofFile;
 // The judge's model comes from the skill's own promptfooconfig.yaml, so the proof runs the judge as a run does.
 const judgeConfig = (
   parse(read('promptfooconfig.yaml')) as { defaultTest: { options: { provider: { config: unknown } } } }
@@ -44,11 +46,10 @@ interface Row {
 }
 
 function judgeOutputs(testCase: Case): { rows: Row[]; labels: Map<string, boolean> } {
-  const proof = testCase.metadata?.proof ?? { passes: [], fails: [] };
-  // The judge is held to the bare fails names and the entries aimed at its rubric; entries aimed at a code grader are not its business.
+  const { good, bad } = proofs[testCase.metadata?.id ?? ''] ?? { good: '', bad: '' };
   const labels = new Map([
-    ...proof.passes.map((n) => [n, true] as const),
-    ...failsFor(proof, testCase.vars?.rubric ?? '').map((n) => [n, false] as const),
+    [good, true],
+    [bad, false],
   ]);
   const rubric = path.join(skill, (testCase.vars?.rubric ?? '').slice(RUBRIC_PREFIX.length));
   const config = {
@@ -56,7 +57,7 @@ function judgeOutputs(testCase: Case): { rows: Row[]; labels: Map<string, boolea
     prompts: ['{{labeled}}'],
     defaultTest: { options: { provider: { id: `file://${judgeProvider}`, config: judgeConfig } } },
     tests: [...labels.keys()].map((name) => ({
-      vars: { labeled: `file://${path.join(skill, 'labeled-outputs', name)}`, rubric: `file://${rubric}` },
+      vars: { labeled: `file://${path.join(proofFolder, name)}`, rubric: `file://${rubric}` },
       assert: [{ type: 'llm-rubric', value: '{{rubric}}' }],
       metadata: { label: name },
     })),
