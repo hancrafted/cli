@@ -1,12 +1,11 @@
 import { formatJson } from '../plan/json-format.pure.ts';
-import type { IntegrationId, Integration, JsonObject, PlanInput } from '../plan/plan.types.ts';
+import type { Integration, JsonObject, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
+import { CALLS_THE_BINARY } from '../plan/verify-command.pure.ts';
 import { ARCHGATE_TS } from './ignores.pure.ts';
 
-const RUN_BY_THE_BINARY: readonly IntegrationId[] = ['verify', 'mutation', 'markdown-harness'];
-
 const binariesOutsideTheProject = (input: PlanInput): JsonObject =>
-  RUN_BY_THE_BINARY.some((id) => has(input, id)) ? { ignoreBinaries: ['hancrafted'] } : {};
+  CALLS_THE_BINARY.some((id) => has(input, id)) ? { ignoreBinaries: ['hancrafted'] } : {};
 
 function toolsRunByScriptsOfOthers(input: PlanInput): string[] {
   return [

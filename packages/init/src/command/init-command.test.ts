@@ -68,9 +68,27 @@ describe('success cases', () => {
       const { out } = await run(['--yes']);
       // ASSERT
       expect(out).toContain('Planned changes:');
-      expect(out).toContain('Run `archgate plugin install`');
+      expect(out).toContain('Run `npx archgate plugin install`');
+      expect(out).toContain('run `hancrafted` from your PATH');
+      expect(out).toContain('command -v hancrafted');
       expect(out.trimEnd().endsWith('Done. Review the changes and commit when ready.')).toBe(true);
     });
+  });
+
+  describe('init --help', () => {
+    it.each([[['--help']], [['render', '-h']]])(
+      'prints the usage on stdout, exits 0 and runs nothing for %j',
+      async (argv) => {
+        // ARRANGE
+        // ACT
+        const { code, out, err, ports } = await run(argv);
+        // ASSERT
+        expect(code).toBe(0);
+        expect(out).toContain('usage: hancrafted init');
+        expect(err).toBe('');
+        expect(ports.ran()).toEqual([]);
+      },
+    );
   });
 
   describe('init --yes output', () => {

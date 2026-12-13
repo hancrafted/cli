@@ -16,6 +16,17 @@ describe('success cases', () => {
       expect(actual).toEqual(expected);
     });
 
+    it.each([[['--help']], [['-h']], [['render', '--help']], [['--yes', '--help']]])(
+      'reads %j as a request for the usage',
+      (argv) => {
+        // ARRANGE
+        // ACT
+        const actual = parseArgs(argv);
+        // ASSERT
+        expect(actual).toEqual({ kind: 'help' });
+      },
+    );
+
     it('hands everything after render to the render command', () => {
       // ARRANGE
       const argv = ['render', '/tmp/out', '--packs', 'hmod'];

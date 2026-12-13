@@ -12,6 +12,10 @@ export function createInitCommand(ports: InitPorts, { version }: InitSetup): Com
     run: async (argv, io, cwd) => {
       const args = parseArgs(argv);
       const session = { ports, cwd, io, version };
+      if (args.kind === 'help') {
+        io.out(`${USAGE}\n`);
+        return 0;
+      }
       if (args.kind === 'usage') {
         io.err(`${USAGE}\n`);
         return 2;

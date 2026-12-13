@@ -14,6 +14,7 @@ import { summarize } from '../plan/summary.pure.ts';
 import type { Facts } from '../detect/facts.types.ts';
 import type { Action, Answers } from '../plan/plan.types.ts';
 import type { InitArgs } from './args.types.ts';
+import { closingNotes } from './closing.pure.ts';
 import type { Session } from './session.types.ts';
 
 type InitRun = Extract<InitArgs, { kind: 'init' }>;
@@ -56,9 +57,7 @@ async function applyPlan(chosen: Chosen, actions: Action[], session: Session): P
   const { io } = session;
   const notices = await applyOrRestore(actions, chosen, session);
   for (const message of notices) io.out(`warning: ${message}\n`);
-  if (answers.integrations.includes('archgate')) {
-    io.out('Run `archgate plugin install` to enable the archgate Claude plugin.\n');
-  }
+  for (const note of closingNotes(answers)) io.out(`${note}\n`);
   io.out('Done. Review the changes and commit when ready.\n');
 }
 
