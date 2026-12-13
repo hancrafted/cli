@@ -23,7 +23,7 @@ Test-driven development (TDD) and the red-green-refactor cycle are the primary a
 
 ### 2. Suite structure
 
-1. Skill-script and tool tests MUST have exactly three top-level blocks: `success cases`, `failure cases`, `edge cases`, each with a test; a fast/slow sibling pair MAY share them. (📜 Rule: `suite-three-blocks`)
+1. Skill-script and tool tests MUST have exactly three top-level blocks: `success cases`, `failure cases`, `edge cases`, each with a test; a fast/slow sibling pair MAY share them. A test inside a grader folder (`graders/<kind>/<name>/`) MUST instead wrap the three blocks in exactly one top-level `describe` named `<name>`, so its suite names the grader it proves. (📜 Rule: `suite-three-blocks`)
 2. Tests MUST sit in suites nested at most twice.
 
 ### 3. Test-body structure
@@ -50,7 +50,7 @@ Test-driven development (TDD) and the red-green-refactor cycle are the primary a
 
 1. **DO** supply explicit inputs and handwritten expectations. (Decision 1)
 2. **DO** keep handwritten boundary stand-ins visible in the test file. (Decision 1)
-3. **DO** fill `success cases`, `failure cases`, `edge cases`; an unfillable block questions the subject. (Decision 2, 📜 Rule: `suite-three-blocks`)
+3. **DO** fill `success cases`, `failure cases`, `edge cases`; an unfillable block questions the subject. In a grader folder, wrap them in `describe('<name>')`. (Decision 2, 📜 Rule: `suite-three-blocks`)
 4. **DO** mark ARRANGE, ACT, ASSERT and name expectations before asserting. (Decision 3, 📜 Rule: `test-body-aaa`)
 5. **DO** test `*.pure.ts` from same-name siblings. (Decision 4)
 6. **DO** put expensive/browser tests in the slow lane with disk rerun triggers. (Decision 4)
