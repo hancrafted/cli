@@ -106,7 +106,14 @@ beforeEach(async () => {
   await git('config', 'core.hooksPath', '.hooks');
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await ports.proc.run({
+    command: 'chmod',
+    args: ['-R', 'u+w', root],
+    cwd: root,
+    environment: ports.machine.baseEnvironment(),
+    output: 'capture',
+  });
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -228,6 +235,28 @@ describe('edge cases', () => {
       // ASSERT
       expect(commit.code).toBe(0);
       expect((await git('ls-files', 'broken.txt')).output).toBe('');
+    });
+  });
+
+  describe('the pre-commit hook', () => {
+    it('warns and still commits when a step leaves a worktree it cannot remove, and so does the next commit', async () => {
+      // ARRANGE
+      const locked = 'mkdir -p locked/inner && touch locked/inner/file && chmod 500 locked/inner';
+      const steps = [{ name: 'lock', command: 'sh', args: ['-c', locked], plans: ['commit'], phase: 2 }];
+      write('harness.config.json', `${JSON.stringify({ extraVerifySteps: steps })}\n`);
+      await git('add', 'harness.config.json');
+      await git('commit', '--quiet', '--no-verify', '-m', 'lock');
+      write('code.ts', 'export const a = 2;\n');
+      await git('add', 'code.ts');
+      const first = await git('commit', '--quiet', '-m', 'second');
+      write('code.ts', 'export const a = 3;\n');
+      await git('add', 'code.ts');
+      // ACT
+      const second = await git('commit', '--quiet', '-m', 'third');
+      // ASSERT
+      expect([first.code, second.code]).toEqual([0, 0]);
+      expect(first.output).toContain('could not remove');
+      expect(second.output).toContain('could not remove');
     });
   });
 

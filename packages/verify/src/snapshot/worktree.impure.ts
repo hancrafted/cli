@@ -1,4 +1,4 @@
-import type { SnapshotTree } from './worktree.types.ts';
+import type { SnapshotTree, WorktreeScope } from './worktree.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { runGit } from '../facts/git-facts.impure.ts';
@@ -23,7 +23,16 @@ function abandoned(ports: WorktreePorts, path: AbsolutePath): boolean {
   return ownerGone(owner, { alive: ports.proc.isAlive(owner.pid), startUtc: ports.proc.startTime(owner.pid, 'UTC') });
 }
 
-async function sweepAbandoned(ports: WorktreePorts, cwd: AbsolutePath): Promise<void> {
+function removeOrWarn({ ports, warn }: WorktreeScope, path: AbsolutePath): void {
+  try {
+    ports.fs.remove(path);
+  } catch (error) {
+    warn(`could not remove ${path} (${error instanceof Error ? error.message : String(error)}); remove it by hand`);
+  }
+}
+
+async function sweepAbandoned(scope: WorktreeScope): Promise<void> {
+  const { ports, cwd } = scope;
   const folder = folderOf(ports);
   const names = (ports.fs.list(folder) ?? []).map(({ name }) =>
     name.endsWith(OWNER_SUFFIX) ? name.slice(0, -OWNER_SUFFIX.length) : name,
@@ -31,24 +40,21 @@ async function sweepAbandoned(ports: WorktreePorts, cwd: AbsolutePath): Promise<
   for (const name of new Set(names)) {
     const path = join(folder, name) as AbsolutePath;
     if (!abandoned(ports, path)) continue;
-    ports.fs.remove(path);
-    ports.fs.remove(ownerFileOf(path));
+    removeOrWarn(scope, path);
+    removeOrWarn(scope, ownerFileOf(path));
   }
   await runGit(ports, cwd, ['worktree', 'prune']);
 }
 
-export async function removeWorktree(ports: WorktreePorts, cwd: AbsolutePath, path: AbsolutePath): Promise<void> {
-  ports.fs.remove(path);
-  ports.fs.remove(ownerFileOf(path));
-  await runGit(ports, cwd, ['worktree', 'prune']);
+export async function removeWorktree(scope: WorktreeScope, path: AbsolutePath): Promise<void> {
+  removeOrWarn(scope, path);
+  removeOrWarn(scope, ownerFileOf(path));
+  await runGit(scope.ports, scope.cwd, ['worktree', 'prune']);
 }
 
-export async function addWorktree(
-  ports: WorktreePorts,
-  cwd: AbsolutePath,
-  snapshot: SnapshotTree,
-): Promise<AbsolutePath> {
-  await sweepAbandoned(ports, cwd);
+export async function addWorktree(scope: WorktreeScope, snapshot: SnapshotTree): Promise<AbsolutePath> {
+  const { ports, cwd } = scope;
+  await sweepAbandoned(scope);
   ports.fs.makeDirectory(folderOf(ports), false);
   const path = join(folderOf(ports), worktreeName(ports.proc.pid, snapshot.tree)) as AbsolutePath;
   const { pid } = ports.proc;
@@ -61,7 +67,7 @@ export async function addWorktree(
   for (const [where, args] of steps) {
     const run = await runGit(ports, where, args);
     if (run.status === 0) continue;
-    await removeWorktree(ports, cwd, path);
+    await removeWorktree(scope, path);
     throw new Error(`git ${args[0]} for ${snapshot.tree.slice(0, 12)} failed: ${run.stderr}`);
   }
   return path;

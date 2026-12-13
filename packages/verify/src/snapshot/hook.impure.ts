@@ -58,13 +58,15 @@ async function runSnapshot(snapshot: Snapshot, session: HookSession): Promise<bo
     return false;
   }
   print(io, snapshot.notes);
-  const worktree = await addWorktree(ports, cwd, snapshot);
+  const warn = (line: string) => io.err(`⚠ ${snapshot.plan.label}: ${line}\n`);
+  const scope = { ports, cwd, warn };
+  const worktree = await addWorktree(scope, snapshot);
   try {
     linkDependencies(ports, cwd, worktree);
     if (snapshot.plan.preflight && !(await preflightPasses(session, worktree, snapshot.config.hooks))) return false;
     return await runAt(session, { root: worktree, plan: snapshot.plan, config: snapshot.config });
   } finally {
-    await removeWorktree(ports, cwd, worktree);
+    await removeWorktree(scope, worktree);
   }
 }
 
