@@ -25,9 +25,9 @@ const CONFIG_FILE = 'harness.config.json';
 const DEFAULT_SOURCE_GLOBS = ['src/**/*.ts'];
 
 interface ProjectValues {
+  raw: Record<string, unknown>;
   sourceGlobs: string[];
   exempt: string[];
-  jsdocGlobs: string[];
 }
 
 function stringList(value: unknown, label: string, fallback: string[]): string[] {
@@ -65,9 +65,9 @@ async function projectValues(ctx: RuleContext): Promise<ProjectValues> {
   const raw = await readConfigOrEmpty(ctx);
   const exemptions = exemptionsOf(raw);
   return {
+    raw,
     sourceGlobs: stringList(raw.sourceGlobs, 'sourceGlobs', DEFAULT_SOURCE_GLOBS),
     exempt: stringList(exemptions[ADR_ID], `adrExemptions.${ADR_ID}`, []),
-    jsdocGlobs: stringList(raw.jsdocGlobs, 'jsdocGlobs', []),
   };
 }
 
@@ -75,8 +75,7 @@ async function globAll(ctx: RuleContext, globs: string[]): Promise<Set<string>> 
   return new Set((await Promise.all(globs.map((glob) => ctx.glob(glob)))).flat());
 }
 
-async function governedFiles(ctx: RuleContext): Promise<string[]> {
-  const values = await projectValues(ctx);
+async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<string[]> {
   const exempt = await globAll(ctx, values.exempt);
   return [...(await globAll(ctx, values.sourceGlobs))].filter((file) => !exempt.has(file)).sort();
 }
@@ -93,7 +92,8 @@ export default {
         'A declared identifier never ends in an abbreviated unit (Ms, Sec, Min, Px, Pct, Deg, Hz, Fps) in any casing: the unit is a suffix spelled in full.',
       severity: 'error',
       async check(ctx) {
-        for (const file of await governedFiles(ctx)) {
+        const values = await projectValues(ctx);
+        for (const file of await governedFiles(ctx, values)) {
           const lines = (await ctx.readFile(file)).split('\n');
           lines.forEach((text, index) => {
             if (COMMENT_LINE_RE.test(text)) return;

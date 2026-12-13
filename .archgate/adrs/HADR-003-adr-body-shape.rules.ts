@@ -25,21 +25,6 @@ function adrFiles(files: string[]): string[] {
   return files.filter((f) => ADR_BASENAME_RE.test(basename(f)));
 }
 
-function extractFrontmatter(content: string): string | null {
-  const m = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  return m ? m[1] : null;
-}
-
-function getFrontmatterValue(fm: string, key: string): string | null {
-  const re = new RegExp(`^${key}[ \\t]*:[ \\t]*(.*)$`, 'm');
-  const m = fm.match(re);
-  if (!m) return null;
-  return m[1]
-    .trim()
-    .replace(/^["']|["']$/g, '')
-    .trim();
-}
-
 async function tryReadFile(ctx: RuleContext, path: string): Promise<string | null> {
   try {
     return await ctx.readFile(path);

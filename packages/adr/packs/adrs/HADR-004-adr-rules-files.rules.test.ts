@@ -4,93 +4,13 @@ import { describe, expect, it } from 'vitest';
 import ruleSet from './HADR-004-adr-rules-files.rules';
 import { fakeRuleContext } from '../rule-context.testing';
 
-const ADR_PATH = '.archgate/adrs/GEN-001-adr.md';
 const RULES_PATH = '.archgate/adrs/GEN-001-adr.rules.ts';
-
-const FM = `---
-type: adr
-id: GEN-001
-title: "ADR Contract"
-domain: general
-rules: true
-files: [".archgate/adrs/**/*.{md,ts}"]
-paths: [".archgate/adrs/**/*.md"]
-description: "A well-formed fixture ADR."
----`;
-
-const BODY = `
-# ADR Contract
-
-## Context
-
-Why.
-
-## Decision
-
-Decided.
-
-## Do's and Don'ts
-
-Do this.
-
-## Consequences
-
-So.
-
-## Compliance and Enforcement
-
-Enforced.
-
-## References
-
-Links.
-`;
-
-const VALID_ADR = `${FM}\n${BODY}`;
-
-function passingFiles(): Record<string, string> {
-  return {
-    [ADR_PATH]: VALID_ADR,
-    [RULES_PATH]: 'export default { rules: {} };',
-  };
-}
 
 const rules = ruleSet.rules;
 
 const TEST_PATH = '.archgate/adrs/GEN-001-adr.rules.test.ts';
 
 const DEMO_RULES = "export default { rules: { 'demo-rule': { async check() {} } } };";
-
-function adrWith(decision: string, dosDonts: string): string {
-  return `${FM}
-
-# T
-
-## Context
-
-Why.
-
-## Decision
-
-${decision}
-
-## Do's and Don'ts
-
-${dosDonts}
-
-## Consequences
-
-So.
-
-## Compliance and Enforcement
-
-Enforced.
-
-## References
-
-Links.
-`;
-}
 
 describe('success cases', () => {
   describe('adr-rules-test-sibling', () => {

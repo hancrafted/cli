@@ -18,7 +18,7 @@ const configRuleFiles = readdirSync(ADRS)
   .filter((name) => readFileSync(join(ADRS, name), 'utf8').includes(READS_CONFIG))
   .sort();
 
-const readsPackageGlob = (file: string): boolean => readFileSync(join(ADRS, file), 'utf8').includes('raw.packageGlob');
+const readsKey = (file: string, key: string): boolean => readFileSync(join(ADRS, file), 'utf8').includes(`raw.${key}`);
 
 async function rulesOf(file: string): Promise<[string, FakeRule][]> {
   const module = (await import(pathToFileURL(join(ADRS, file)).href)) as {
@@ -81,16 +81,18 @@ describe('failure cases', () => {
   });
 
   it.each([
-    ['sourceGlobs', '{"sourceGlobs": "src/**/*.ts"}'],
-    ['sourceGlobs', '{"sourceGlobs": ["src/**/*.ts", 7]}'],
-    ['jsdocGlobs', '{"jsdocGlobs": [true]}'],
-    ['adrExemptions', '{"adrExemptions": ["src/**"]}'],
-  ])('every rules file fails on a wrong type for %s', async (key, config) => {
+    ['sourceGlobs', '{"sourceGlobs": "src/**/*.ts"}', 10],
+    ['sourceGlobs', '{"sourceGlobs": ["src/**/*.ts", 7]}', 10],
+    ['jsdocGlobs', '{"jsdocGlobs": [true]}', 1],
+    ['adrExemptions', '{"adrExemptions": ["src/**"]}', 10],
+  ])('every rules file that reads %s fails on a wrong type for it', async (key, config, readers) => {
     // ARRANGE
+    const files = configRuleFiles.filter((file) => readsKey(file, key));
     const expected = `${CONFIG}: "${key}"`;
     // ACT
-    const actual = (await Promise.all(configRuleFiles.map((file) => errorOf(file, config)))).flat();
+    const actual = (await Promise.all(files.map((file) => errorOf(file, config)))).flat();
     // ASSERT
+    expect(files).toHaveLength(readers);
     expect(actual.filter((line) => !line.includes(expected))).toEqual([]);
   });
 });
@@ -108,7 +110,7 @@ describe('edge cases', () => {
 
   it('every rules file that reads packageGlob fails on a packageGlob that is neither a folder glob nor a list of them', async () => {
     // ARRANGE
-    const files = configRuleFiles.filter(readsPackageGlob);
+    const files = configRuleFiles.filter((file) => readsKey(file, 'packageGlob'));
     // ACT
     const actual = (await Promise.all(files.map((file) => errorOf(file, '{"packageGlob": []}')))).flat();
     // ASSERT

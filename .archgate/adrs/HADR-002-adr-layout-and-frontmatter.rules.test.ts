@@ -61,37 +61,6 @@ const TEST_PATH = '.archgate/adrs/GEN-001-adr.rules.test.ts';
 
 const DEMO_RULES = "export default { rules: { 'demo-rule': { async check() {} } } };";
 
-function adrWith(decision: string, dosDonts: string): string {
-  return `${FM}
-
-# T
-
-## Context
-
-Why.
-
-## Decision
-
-${decision}
-
-## Do's and Don'ts
-
-${dosDonts}
-
-## Consequences
-
-So.
-
-## Compliance and Enforcement
-
-Enforced.
-
-## References
-
-Links.
-`;
-}
-
 describe('success cases', () => {
   describe('adr-frontmatter', () => {
     it('passes a well-formed ADR', async () => {

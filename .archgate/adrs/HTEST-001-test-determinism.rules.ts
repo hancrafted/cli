@@ -23,9 +23,9 @@ const CONFIG_FILE = 'harness.config.json';
 const DEFAULT_SOURCE_GLOBS = ['src/**/*.ts'];
 
 interface ProjectValues {
+  raw: Record<string, unknown>;
   sourceGlobs: string[];
   exempt: string[];
-  jsdocGlobs: string[];
 }
 
 function stringList(value: unknown, label: string, fallback: string[]): string[] {
@@ -63,9 +63,9 @@ async function projectValues(ctx: RuleContext): Promise<ProjectValues> {
   const raw = await readConfigOrEmpty(ctx);
   const exemptions = exemptionsOf(raw);
   return {
+    raw,
     sourceGlobs: stringList(raw.sourceGlobs, 'sourceGlobs', DEFAULT_SOURCE_GLOBS),
     exempt: stringList(exemptions[ADR_ID], `adrExemptions.${ADR_ID}`, []),
-    jsdocGlobs: stringList(raw.jsdocGlobs, 'jsdocGlobs', []),
   };
 }
 
@@ -73,8 +73,7 @@ async function globAll(ctx: RuleContext, globs: string[]): Promise<Set<string>> 
   return new Set((await Promise.all(globs.map((glob) => ctx.glob(glob)))).flat());
 }
 
-async function governedFiles(ctx: RuleContext): Promise<string[]> {
-  const values = await projectValues(ctx);
+async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<string[]> {
   const exempt = await globAll(ctx, values.exempt);
   return [...(await globAll(ctx, values.sourceGlobs))].filter((file) => !exempt.has(file)).sort();
 }
@@ -86,7 +85,8 @@ export default {
         'A governed test file uses no mock, spy, stub, snapshot, skipped or focused test, ambient clock or ambient randomness: every input is passed in, and every assertion checks real code against a written expected value.',
       severity: 'error',
       async check(ctx) {
-        for (const file of (await governedFiles(ctx)).filter((path) => TEST_FILE_RE.test(path))) {
+        const values = await projectValues(ctx);
+        for (const file of (await governedFiles(ctx, values)).filter((path) => TEST_FILE_RE.test(path))) {
           const lines = (await ctx.readFile(file)).split('\n');
           lines.forEach((text, index) => {
             if (COMMENT_LINE_RE.test(text)) return;

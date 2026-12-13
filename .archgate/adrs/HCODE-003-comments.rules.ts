@@ -429,9 +429,9 @@ const CONFIG_FILE = 'harness.config.json';
 const DEFAULT_SOURCE_GLOBS = ['src/**/*.ts'];
 
 interface ProjectValues {
+  raw: Record<string, unknown>;
   sourceGlobs: string[];
   exempt: string[];
-  jsdocGlobs: string[];
 }
 
 function stringList(value: unknown, label: string, fallback: string[]): string[] {
@@ -469,9 +469,9 @@ async function projectValues(ctx: RuleContext): Promise<ProjectValues> {
   const raw = await readConfigOrEmpty(ctx);
   const exemptions = exemptionsOf(raw);
   return {
+    raw,
     sourceGlobs: stringList(raw.sourceGlobs, 'sourceGlobs', DEFAULT_SOURCE_GLOBS),
     exempt: stringList(exemptions[ADR_ID], `adrExemptions.${ADR_ID}`, []),
-    jsdocGlobs: stringList(raw.jsdocGlobs, 'jsdocGlobs', []),
   };
 }
 
@@ -479,8 +479,7 @@ async function globAll(ctx: RuleContext, globs: string[]): Promise<Set<string>> 
   return new Set((await Promise.all(globs.map((glob) => ctx.glob(glob)))).flat());
 }
 
-async function governedFiles(ctx: RuleContext): Promise<string[]> {
-  const values = await projectValues(ctx);
+async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<string[]> {
   const exempt = await globAll(ctx, values.exempt);
   return [...(await globAll(ctx, values.sourceGlobs))].filter((file) => !exempt.has(file)).sort();
 }
@@ -493,8 +492,9 @@ export default {
       severity: 'error',
       async check(ctx) {
         await checkRegistryParity(ctx);
-        const jsdocFiles = await globAll(ctx, (await projectValues(ctx)).jsdocGlobs);
-        for (const file of (await governedFiles(ctx)).filter(governed)) {
+        const values = await projectValues(ctx);
+        const jsdocFiles = await globAll(ctx, stringList(values.raw.jsdocGlobs, 'jsdocGlobs', []));
+        for (const file of (await governedFiles(ctx, values)).filter(governed)) {
           for (const finding of await findingsIn(ctx, file, jsdocFiles.has(file))) {
             ctx.report.violation({ message: finding.text, file, line: finding.line });
           }

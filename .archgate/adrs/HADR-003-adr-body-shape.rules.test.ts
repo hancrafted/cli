@@ -57,8 +57,6 @@ function passingFiles(): Record<string, string> {
 
 const rules = ruleSet.rules;
 
-const TEST_PATH = '.archgate/adrs/GEN-001-adr.rules.test.ts';
-
 const DEMO_RULES = "export default { rules: { 'demo-rule': { async check() {} } } };";
 
 function adrWith(decision: string, dosDonts: string): string {
