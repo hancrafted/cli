@@ -201,6 +201,20 @@ describe('edge cases', () => {
       ]);
     });
 
+    it('does not open a unit for a line that only starts like one, such as U3dd for U3d', async () => {
+      // ARRANGE
+      const { ctx, violations } = repo(
+        { adrExemptions: { 'HMOD-001': GLOBS }, adrExemptionUnits: { 'HMOD-001': 'U3d' } },
+        '- [ ] U3dd a typo',
+      );
+      // ACT
+      await rule.check(ctx);
+      // ASSERT
+      expect(violations.map((reported) => reported.message)).toEqual([
+        `adrExemptionUnits['HMOD-001'] names U3d, which no line of ${TODO} starts with. ${SUFFIX}`,
+      ]);
+    });
+
     it('reads the unit that leads a line of several, such as U2e/U2f', async () => {
       // ARRANGE
       const { ctx, violations } = repo(
