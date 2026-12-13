@@ -120,6 +120,15 @@ describe('edge cases', () => {
   });
 
   describe('decodeTicket', () => {
+    it('keeps only the kind and resource of an exclusive request, whatever else the file holds', () => {
+      // ARRANGE
+      const text = JSON.stringify({ ...ticket, request: { kind: 'exclusive', resource: 'port:4318', extra: 1 } });
+      // ACT
+      const actual = decodeTicket(text);
+      // ASSERT
+      expect(actual?.request).toEqual({ kind: 'exclusive', resource: 'port:4318' });
+    });
+
     it('reads a tool resource', () => {
       // ARRANGE
       const toolTicket: TicketRecord = { ...ticket, request: { kind: 'exclusive', resource: 'tool:promptfoo' } };

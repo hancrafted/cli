@@ -1,5 +1,12 @@
-import type { EpochMilliseconds, LeaseId, LeaseOwner, SlotPriority, SlotRequest } from '@hancrafted/kernel';
-import type { Holding, LeaseRecord, TicketRecord } from './records.types.ts';
+import type {
+  AbsolutePath,
+  EpochMilliseconds,
+  LeaseId,
+  LeaseOwner,
+  SlotPriority,
+  SlotRequest,
+} from '@hancrafted/kernel';
+import type { Holding, LeaseRecord, RecordBase, Resource, TicketRecord } from './records.types.ts';
 
 type Fields = Record<string, unknown>;
 
@@ -9,20 +16,20 @@ const isText = (value: unknown): value is string => typeof value === 'string';
 const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const isPriority = (value: unknown): value is SlotPriority =>
   value === 'push' || value === 'commit' || value === 'other';
-const isResource = (value: unknown): value is string => isText(value) && /^(port:\d+|tool:.+)$/.test(value);
+const isStamp = (value: unknown): value is EpochMilliseconds => isCount(value);
+const isResource = (value: unknown): value is Resource => isText(value) && /^(port:\d+|tool:.+)$/.test(value);
 
 function ownerOf(value: unknown): LeaseOwner | undefined {
   if (!isFields(value) || !isText(value.repo) || !isText(value.worktree) || !isText(value.label)) return undefined;
   const session = isText(value.session) ? { session: value.session } : {};
-  return { repo: value.repo, worktree: value.worktree, label: value.label, ...session } as LeaseOwner;
+  const [repo, worktree] = [value.repo as AbsolutePath, value.worktree as AbsolutePath];
+  return { repo, worktree, label: value.label, ...session };
 }
 
 function holdingOf(value: unknown): Holding | undefined {
   if (!isFields(value)) return undefined;
   if (value.kind === 'cpu' && isCount(value.cpu)) return { kind: 'cpu', cpu: value.cpu };
-  if (value.kind === 'exclusive' && isResource(value.resource)) {
-    return { kind: 'exclusive', resource: value.resource as Extract<Holding, { kind: 'exclusive' }>['resource'] };
-  }
+  if (value.kind === 'exclusive' && isResource(value.resource)) return { kind: 'exclusive', resource: value.resource };
   return undefined;
 }
 
@@ -35,7 +42,8 @@ function cpuRequestOf(value: Fields): SlotRequest | undefined {
 function requestOf(value: unknown): SlotRequest | undefined {
   if (!isFields(value)) return undefined;
   if (value.kind === 'cpu') return cpuRequestOf(value);
-  return holdingOf(value)?.kind === 'exclusive' ? (value as SlotRequest) : undefined;
+  const holding = holdingOf(value);
+  return holding?.kind === 'exclusive' ? holding : undefined;
 }
 
 function parse(text: string): Fields | undefined {
@@ -47,36 +55,30 @@ function parse(text: string): Fields | undefined {
   }
 }
 
-function identity(fields: Fields): { id: LeaseId; pid: number; owner: LeaseOwner } | undefined {
+function decodeBase(fields: Fields | undefined): RecordBase | undefined {
+  if (fields === undefined) return undefined;
+  const { id, pid, heartbeatAt } = fields;
   const owner = ownerOf(fields.owner);
-  if (!isText(fields.id) || !isCount(fields.pid) || owner === undefined) return undefined;
-  return { id: fields.id as LeaseId, pid: fields.pid, owner };
-}
-
-function stamp(fields: Fields, key: string): EpochMilliseconds | undefined {
-  return isCount(fields[key]) ? (fields[key] as EpochMilliseconds) : undefined;
+  if (!isText(id) || !isCount(pid) || owner === undefined || !isStamp(heartbeatAt)) return undefined;
+  return { id: id as LeaseId, pid, owner, heartbeatAt };
 }
 
 export function decodeLease(text: string): LeaseRecord | undefined {
   const fields = parse(text);
-  if (fields === undefined) return undefined;
-  const [who, holding] = [identity(fields), holdingOf(fields.holding)];
-  const [grantedAt, heartbeatAt] = [stamp(fields, 'grantedAt'), stamp(fields, 'heartbeatAt')];
-  if (who === undefined || holding === undefined || grantedAt === undefined || heartbeatAt === undefined) {
-    return undefined;
-  }
-  return { ...who, holding, grantedAt, heartbeatAt };
+  const base = decodeBase(fields);
+  const holding = holdingOf(fields?.holding);
+  const grantedAt = fields?.grantedAt;
+  if (base === undefined || holding === undefined || !isStamp(grantedAt)) return undefined;
+  return { ...base, holding, grantedAt };
 }
 
 export function decodeTicket(text: string): TicketRecord | undefined {
   const fields = parse(text);
-  if (fields === undefined) return undefined;
-  const [who, request] = [identity(fields), requestOf(fields.request)];
-  const [createdAt, heartbeatAt] = [stamp(fields, 'createdAt'), stamp(fields, 'heartbeatAt')];
-  if (who === undefined || request === undefined || createdAt === undefined || heartbeatAt === undefined) {
-    return undefined;
-  }
-  return { ...who, request, createdAt, heartbeatAt };
+  const base = decodeBase(fields);
+  const request = requestOf(fields?.request);
+  const createdAt = fields?.createdAt;
+  if (base === undefined || request === undefined || !isStamp(createdAt)) return undefined;
+  return { ...base, request, createdAt };
 }
 
 export function encode(record: LeaseRecord | TicketRecord): string {

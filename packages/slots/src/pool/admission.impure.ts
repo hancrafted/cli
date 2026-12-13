@@ -2,9 +2,9 @@ import type { PoolContext } from './admission.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath, Lease } from '@hancrafted/kernel';
 import { withMutex } from '../mutex/mutex.impure.ts';
-import { decide, heldAs } from './grant.pure.ts';
+import { cpuOf, decide, heldAs } from './grant.pure.ts';
 import { timeoutScaleFor } from './load.pure.ts';
-import type { LeaseRecord, TicketRecord } from '../store/records.types.ts';
+import type { LeaseRecord, RecordBase, TicketRecord } from '../store/records.types.ts';
 import type { Grant, Standing } from './pool.types.ts';
 import { HEARTBEAT_MILLISECONDS, litter, reclaimable } from './reclaim.pure.ts';
 
@@ -13,10 +13,7 @@ interface Inspection {
   readonly dead: { readonly leases: readonly LeaseRecord[]; readonly tickets: readonly TicketRecord[] };
 }
 
-function split<T extends { pid: number; heartbeatAt: LeaseRecord['heartbeatAt'] }>(
-  { ports }: PoolContext,
-  records: readonly T[],
-): { live: T[]; dead: T[] } {
+function split<T extends RecordBase>({ ports }: PoolContext, records: readonly T[]): { live: T[]; dead: T[] } {
   const now = ports.clock.now();
   const verdicts = records.map((record) => reclaimable(record, ports.proc.isAlive(record.pid), now));
   return { live: records.filter((_, index) => !verdicts[index]), dead: records.filter((_, index) => verdicts[index]) };
@@ -97,7 +94,7 @@ function leaseOf(context: PoolContext, holder: Holder, timeoutScale: number): Le
   const stopHeartbeat = heartbeat(context, holder);
   return {
     id: record.id,
-    cpu: record.holding.kind === 'cpu' ? record.holding.cpu : 0,
+    cpu: cpuOf(record.holding),
     timeoutScale,
     environment: {},
     release() {

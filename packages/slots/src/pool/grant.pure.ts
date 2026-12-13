@@ -25,12 +25,16 @@ export function serviceOrder(left: TicketRecord, right: TicketRecord): number {
   );
 }
 
+export function cpuOf(holding: Holding): number {
+  return holding.kind === 'cpu' ? holding.cpu : 0;
+}
+
 function freeAfter(leases: readonly LeaseRecord[], conditions: Conditions): Free {
   const held = new Set<Resource>();
   let cpu = conditions.capacity;
   for (const { holding } of leases) {
-    if (holding.kind === 'cpu') cpu -= holding.cpu;
-    else held.add(holding.resource);
+    cpu -= cpuOf(holding);
+    if (holding.kind === 'exclusive') held.add(holding.resource);
   }
   return { cpu, idleCores: Math.floor(conditions.cores * conditions.idle), held, cpuTicketWaits: false };
 }

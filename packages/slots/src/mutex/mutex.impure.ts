@@ -18,7 +18,7 @@ interface Seat {
 
 let tokensIssued = 0;
 
-function newToken(ports: MutexPorts): string {
+function uniqueToken(ports: MutexPorts): string {
   tokensIssued += 1;
   return `${ports.proc.pid}-${ports.clock.now()}-${tokensIssued}`;
 }
@@ -91,7 +91,7 @@ async function enter(seat: Seat): Promise<void> {
 }
 
 export async function withMutex<T>(ports: MutexPorts, root: AbsolutePath, body: () => T): Promise<T> {
-  const seat: Seat = { ports, root, token: newToken(ports) };
+  const seat: Seat = { ports, root, token: uniqueToken(ports) };
   await enter(seat);
   try {
     return body();
