@@ -151,24 +151,22 @@ describe('edge cases', () => {
     expect(violations).toEqual([]);
   });
 
-  it('falls back to the default Package glob when packageGlob is empty or not a glob', async () => {
+  it('uses the default Package glob when packageGlob is absent, and fails on one that is empty or not a glob', async () => {
     // ARRANGE
-    const configs = [{ packageGlob: [] }, { packageGlob: 7 }, {}].map((extra) =>
+    const absent = JSON.stringify({ sourceGlobs: ['src/**/*.ts'] });
+    const broken = [{ packageGlob: [] }, { packageGlob: 7 }].map((extra) =>
       JSON.stringify({ sourceGlobs: ['src/**/*.ts'], ...extra }),
     );
+    const expected = 'harness.config.json: "packageGlob" must be a folder glob or a non-empty list of them';
     // ACT
-    const verdicts = await Promise.all(
-      configs.map(async (config) => [
-        (await run(['src/packages/billing/index.ts'], config)).length,
-        (await run(['src/index.ts'], config)).length,
-      ]),
-    );
+    const verdict = [
+      (await run(['src/packages/billing/index.ts'], absent)).length,
+      (await run(['src/index.ts'], absent)).length,
+    ];
+    const errors = await Promise.all(broken.map((config) => run(['src/index.ts'], config).catch((error) => error)));
     // ASSERT
-    expect(verdicts).toEqual([
-      [0, 1],
-      [0, 1],
-      [0, 1],
-    ]);
+    expect(verdict).toEqual([0, 1]);
+    expect(errors.map((error) => (error as Error).message)).toEqual([expected, expected]);
   });
 
   it('skips a file that an adrExemptions glob names', async () => {

@@ -5,7 +5,7 @@
   },
   {
     "difference": "tree .archgate/adrs/HCODE-003-comments.rules.ts: content",
-    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen; U3g (T2.4) made its harness.config.json read fail on a config that does not parse or a known key of the wrong type"
   },
   {
     "difference": "tree .archgate/adrs/HCODE-004-pointer-markers.md: content",
@@ -17,7 +17,7 @@
   },
   {
     "difference": "tree .archgate/adrs/HCODE-004-pointer-markers.rules.ts: content",
-    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen; U3g (T2.4) made its harness.config.json read fail on a config that does not parse or a known key of the wrong type"
   },
   {
     "difference": "tree .archgate/adrs/HTEST-003-test-lanes.md: content",
@@ -242,5 +242,21 @@
   {
     "difference": "tree .archgate/adrs/HDEP-002-version-ranges.rules.ts: content",
     "reason": "U3e scoped this pack ADR to what it governs (HADR-001 paths: *.md; HDEP-001 and HDEP-002 files and paths: workspace manifests) and made HDEP-002 read the workspace manifests and allow * for a workspace package name; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-002-no-suppression-directives.rules.ts: content",
+    "reason": "U3g (T2.4): the rules that read harness.config.json now fail, naming the file, on a config that does not parse, is not an object, or gives a known key the wrong type, where the frozen copy fell back to the defaults and passed silently; a missing file still means the defaults"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-005-naming.rules.ts: content",
+    "reason": "U3g (T2.4): the rules that read harness.config.json now fail, naming the file, on a config that does not parse, is not an object, or gives a known key the wrong type, where the frozen copy fell back to the defaults and passed silently; a missing file still means the defaults"
+  },
+  {
+    "difference": "tree .archgate/adrs/HTEST-001-test-determinism.rules.ts: content",
+    "reason": "U3g (T2.4): the rules that read harness.config.json now fail, naming the file, on a config that does not parse, is not an object, or gives a known key the wrong type, where the frozen copy fell back to the defaults and passed silently; a missing file still means the defaults"
+  },
+  {
+    "difference": "tree .archgate/adrs/HTEST-002-test-shape.rules.ts: content",
+    "reason": "U3g (T2.4): the rules that read harness.config.json now fail, naming the file, on a config that does not parse, is not an object, or gives a known key the wrong type, where the frozen copy fell back to the defaults and passed silently; a missing file still means the defaults"
   }
 ]

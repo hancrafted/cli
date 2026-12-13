@@ -22,32 +22,51 @@ interface ProjectValues {
   packageGlob: string[];
 }
 
-function stringList(value: unknown, fallback: string[]): string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : fallback;
+function stringList(value: unknown, label: string, fallback: string[]): string[] {
+  if (value === undefined) return fallback;
+  if (Array.isArray(value) && value.every((item) => typeof item === 'string')) return value;
+  throw new Error(`${CONFIG_FILE}: "${label}" must be a list of strings`);
+}
+
+function exemptionsOf(raw: Record<string, unknown>): Record<string, unknown> {
+  const value = raw.adrExemptions ?? {};
+  if (typeof value === 'object' && value !== null && !Array.isArray(value)) return value as Record<string, unknown>;
+  throw new Error(`${CONFIG_FILE}: "adrExemptions" must map each ADR id to a list of globs`);
 }
 
 function packageGlobs(value: unknown): string[] {
+  if (value === undefined) return DEFAULT_PACKAGE_GLOB;
   const list = typeof value === 'string' ? [value] : value;
-  const valid = Array.isArray(list) && list.length > 0 && list.every((item) => typeof item === 'string');
-  return valid ? list : DEFAULT_PACKAGE_GLOB;
+  if (Array.isArray(list) && list.length > 0 && list.every((item) => typeof item === 'string')) return list;
+  throw new Error(`${CONFIG_FILE}: "packageGlob" must be a folder glob or a non-empty list of them`);
 }
 
 async function readConfigOrEmpty(ctx: RuleContext): Promise<Record<string, unknown>> {
+  let text: string;
   try {
-    const raw = await ctx.readJSON(CONFIG_FILE);
-    return typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+    text = await ctx.readFile(CONFIG_FILE);
   } catch {
     return {};
   }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${CONFIG_FILE}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new Error(`${CONFIG_FILE}: expected a JSON object`);
+  }
+  return raw as Record<string, unknown>;
 }
 
 async function projectValues(ctx: RuleContext): Promise<ProjectValues> {
   const raw = await readConfigOrEmpty(ctx);
-  const exemptions = (raw.adrExemptions ?? {}) as Record<string, unknown>;
+  const exemptions = exemptionsOf(raw);
   return {
-    sourceGlobs: stringList(raw.sourceGlobs, DEFAULT_SOURCE_GLOBS),
-    exempt: stringList(exemptions[ADR_ID], []),
-    jsdocGlobs: stringList(raw.jsdocGlobs, []),
+    sourceGlobs: stringList(raw.sourceGlobs, 'sourceGlobs', DEFAULT_SOURCE_GLOBS),
+    exempt: stringList(exemptions[ADR_ID], `adrExemptions.${ADR_ID}`, []),
+    jsdocGlobs: stringList(raw.jsdocGlobs, 'jsdocGlobs', []),
     packageGlob: packageGlobs(raw.packageGlob),
   };
 }
