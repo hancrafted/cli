@@ -63,7 +63,36 @@ describe('success cases', () => {
   });
 });
 
+const withTestZone = (allow: string[]) => ({
+  zoneGlobs: { ...zoneGlobs, 'host:test': { globs: ['packages/host/src/**/*.test.ts'], allow } },
+});
+
 describe('failure cases', () => {
+  it('fails a test zone that reaches a package outside its package edges, other than host', async () => {
+    // ARRANGE
+    const { ctx, violations } = repo({ 'harness.config.json': withTestZone(['kernel', 'cli']) });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([expect.objectContaining({ message: expect.stringContaining("reach 'cli'") })]);
+  });
+
+  it('fails a devDependency on host in a package with no test zone that allows it', async () => {
+    // ARRANGE
+    const verify = { name: '@x/verify', devDependencies: { '@x/host': '*' } };
+    const { ctx, violations } = repo({
+      'package.json': { workspaces: ['packages/kernel', 'packages/host', 'packages/cli', 'packages/verify'] },
+      'harness.config.json': {
+        zoneGlobs: { ...zoneGlobs, verify: { globs: ['packages/verify/src/**'], allow: ['kernel'] } },
+      },
+      'packages/verify/package.json': verify,
+    });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([expect.objectContaining({ file: 'packages/verify/package.json' })]);
+  });
+
   it('fails a dependency on a workspace package the zones do not allow', async () => {
     // ARRANGE
     const { ctx, violations } = repo({ 'packages/host/package.json': manifest('@x/host', { '@x/cli': '*' }) });
@@ -149,6 +178,26 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('lets a package test against host through a test zone and a devDependency, nothing more', async () => {
+    // ARRANGE
+    const verify = { name: '@x/verify', dependencies: { '@x/kernel': '*' }, devDependencies: { '@x/host': '*' } };
+    const { ctx, violations } = repo({
+      'package.json': { workspaces: ['packages/kernel', 'packages/host', 'packages/cli', 'packages/verify'] },
+      'harness.config.json': {
+        zoneGlobs: {
+          ...zoneGlobs,
+          verify: { globs: ['packages/verify/src/**'], allow: ['kernel'] },
+          'verify:test': { globs: ['packages/verify/src/**/*.test.ts'], allow: ['kernel', 'host', 'verify'] },
+        },
+      },
+      'packages/verify/package.json': verify,
+    });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
   it('expands a glob workspace entry and checks every package it matches', async () => {
     // ARRANGE
     const { ctx, violations } = repo({

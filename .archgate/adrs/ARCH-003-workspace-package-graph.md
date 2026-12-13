@@ -25,13 +25,13 @@ Imports and manifests drift on their own. fallow zones see imports but not `pack
 2. `host`, `slots`, `markdown`, `adr`, `verify` and `eval` MUST depend only on `kernel`.
 3. `init` MUST depend only on `kernel` and on the `contract.ts` files of `adr` and `verify`.
 4. `cli` MAY depend on every other package; it is the only package that names `host` and a domain together.
-5. A test MAY import its own package and the testing export of `host`.
+5. A test MAY import its own package and the testing export of `host`. A package that does so MUST declare `host` in `devDependencies` and MUST carry a `<package>:test` zone that allows `host` for its `*.test.ts` files; no other zone of that package MAY allow `host`.
 
 ### 2. One list, two checks (📜 Rule: `workspace-edges`)
 
 1. `zoneGlobs` MUST carry the edge list as allow lists. A zone named `<package>` or `<package>:<module>` belongs to that package.
 2. Every workspace package listed in the root `package.json`, glob entries expanded, MUST be in the §1 list and have a zone; a manifest that cannot be read MUST fail.
-3. A dependency of one workspace package on another MUST be an edge both §1 and its zones allow, and `zoneGlobs` MUST allow no edge §1 forbids. The rule carries its own copy of the §1 list.
+3. A dependency of one workspace package on another MUST be an edge both §1 and its zones allow, and `zoneGlobs` MUST allow no edge §1 forbids. The one exception is §1 item 5: a `<package>:test` zone MAY allow `host`, and its `devDependencies` MAY name `host`. The rule carries its own copy of the §1 list.
 4. The fallow zones in `.fallowrc.json` MUST allow the same edges on imports.
 
 ## Do's and Don'ts

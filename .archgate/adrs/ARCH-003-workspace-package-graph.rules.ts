@@ -18,6 +18,9 @@ const SKETCH_EDGES: Readonly<Record<string, readonly string[]>> = {
 
 const SUFFIX = '(ARCH-003 [workspace-edges])';
 
+const TEST_ZONE = ':test';
+const TEST_EDGE = 'host';
+
 type Json = Record<string, unknown>;
 
 interface Workspace {
@@ -66,23 +69,30 @@ function packageOf(zone: unknown): string {
   return String(zone).split(':')[0];
 }
 
-function zoneEdges(zoneGlobs: unknown): Map<string, Set<string>> {
+function zoneAllow(value: unknown): unknown[] {
+  return isJsonObject(value) && Array.isArray(value.allow) ? value.allow : [];
+}
+
+function collectEdges(zoneGlobs: unknown, testZones: boolean): Map<string, Set<string>> {
   const edges = new Map<string, Set<string>>();
   for (const [zone, value] of Object.entries(isJsonObject(zoneGlobs) ? zoneGlobs : {})) {
     const owner = packageOf(zone);
-    const allow = isJsonObject(value) && Array.isArray(value.allow) ? value.allow : [];
     const targets = edges.get(owner) ?? new Set<string>();
-    for (const target of allow) targets.add(packageOf(target));
+    if (zone.endsWith(TEST_ZONE) === testZones) for (const target of zoneAllow(value)) targets.add(packageOf(target));
     targets.delete(owner);
     edges.set(owner, targets);
   }
   return edges;
 }
 
-function reportZonesBeyondSketch(ctx: RuleContext, edges: Map<string, Set<string>>): void {
-  for (const [owner, targets] of edges) {
+function reportZonesBeyondSketch(ctx: RuleContext, graph: Graph): void {
+  const owners = new Set([...graph.edges.keys(), ...graph.testEdges.keys()]);
+  for (const owner of owners) {
     const sketch = SKETCH_EDGES[owner];
-    const extra = sketch === undefined ? [] : [...targets].filter((target) => !sketch.includes(target));
+    const targets = [...(graph.edges.get(owner) ?? []), ...(graph.testEdges.get(owner) ?? [])];
+    const permitted = (target: string) =>
+      (graph.testEdges.get(owner)?.has(target) && target === TEST_EDGE) || sketch?.includes(target);
+    const extra = sketch === undefined ? [] : targets.filter((target) => !permitted(target));
     for (const target of extra) {
       ctx.report.violation({
         message: `zoneGlobs lets '${owner}' reach '${target}', an edge the ARCH-003 edge list forbids. ${SUFFIX}`,
@@ -92,10 +102,10 @@ function reportZonesBeyondSketch(ctx: RuleContext, edges: Map<string, Set<string
   }
 }
 
-function internalDependencies(pkg: Json, keyByName: Map<string, string>): string[] {
-  return DEP_FIELDS.flatMap((field) => Object.keys(isJsonObject(pkg[field]) ? pkg[field] : {})).filter((name) =>
-    keyByName.has(name),
-  );
+function internalDependencies(pkg: Json, keyByName: Map<string, string>): { field: string; name: string }[] {
+  return DEP_FIELDS.flatMap((field) =>
+    Object.keys(isJsonObject(pkg[field]) ? pkg[field] : {}).map((name) => ({ field, name })),
+  ).filter(({ name }) => keyByName.has(name));
 }
 
 function memberProblem(key: string, edges: Map<string, Set<string>>): string | undefined {
@@ -108,9 +118,18 @@ function memberProblem(key: string, edges: Map<string, Set<string>>): string | u
   return undefined;
 }
 
-function edgeAllowed(key: string, target: string, graph: Graph): boolean {
-  if (target === key) return true;
+function testHostAllowed(key: string, dependency: Dependency, graph: Graph): boolean {
+  const testsAgainstHost = graph.testEdges.get(key)?.has(TEST_EDGE) ?? false;
+  return dependency.field === 'devDependencies' && dependency.target === TEST_EDGE && testsAgainstHost;
+}
+
+function listedEdge(key: string, target: string, graph: Graph): boolean {
   return (graph.edges.get(key)?.has(target) ?? false) && (SKETCH_EDGES[key]?.includes(target) ?? false);
+}
+
+function edgeAllowed(key: string, dependency: Dependency, graph: Graph): boolean {
+  const { target } = dependency;
+  return target === key || testHostAllowed(key, dependency, graph) || listedEdge(key, target, graph);
 }
 
 function reportMember(ctx: RuleContext, member: Workspace, graph: Graph): void {
@@ -120,9 +139,9 @@ function reportMember(ctx: RuleContext, member: Workspace, graph: Graph): void {
     ctx.report.violation({ message: problem, file: manifest });
     return;
   }
-  for (const name of internalDependencies(pkg, graph.keyByName)) {
+  for (const { field, name } of internalDependencies(pkg, graph.keyByName)) {
     const target = graph.keyByName.get(name) ?? name;
-    if (edgeAllowed(key, target, graph)) continue;
+    if (edgeAllowed(key, { field, target }, graph)) continue;
     ctx.report.violation({
       message: `'${key}' depends on '${name}', an edge ARCH-003 or its zones do not allow. Drop the dependency or change the graph in ARCH-003 first ${SUFFIX}.`,
       file: manifest,
@@ -130,8 +149,14 @@ function reportMember(ctx: RuleContext, member: Workspace, graph: Graph): void {
   }
 }
 
+interface Dependency {
+  field: string;
+  target: string;
+}
+
 interface Graph {
   edges: Map<string, Set<string>>;
+  testEdges: Map<string, Set<string>>;
   keyByName: Map<string, string>;
 }
 
@@ -146,10 +171,11 @@ export default {
         const config = await readJsonObject(ctx, 'harness.config.json');
         if (root === undefined || config === undefined) return;
         const members = await workspaces(ctx, root);
-        const edges = zoneEdges(config.zoneGlobs);
-        reportZonesBeyondSketch(ctx, edges);
+        const edges = collectEdges(config.zoneGlobs, false);
         const keyByName = new Map(members.map((member) => [String(member.pkg.name), member.key]));
-        for (const member of members) reportMember(ctx, member, { edges, keyByName });
+        const graph = { edges, testEdges: collectEdges(config.zoneGlobs, true), keyByName };
+        reportZonesBeyondSketch(ctx, graph);
+        for (const member of members) reportMember(ctx, member, graph);
       },
     },
   },
