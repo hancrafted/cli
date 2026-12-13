@@ -54,13 +54,16 @@ describe('failure cases', () => {
       expect(actual?.message).toMatch(new RegExp(`${packageManager}.*not supported`, 's'));
     });
 
-    it('stops on a GitLab remote as unsupported', () => {
+    it('names the host of a remote that is not GitHub, and says what init works with', () => {
       // ARRANGE
-      const facts: Facts = { ...greenfield, host: 'gitlab' };
+      const facts: Facts = { ...greenfield, host: 'other', remoteHost: 'git.example.org' };
       // ACT
       const actual = stopOf(facts);
       // ASSERT
-      expect(actual?.message).toMatch(/gitlab.*not supported/s);
+      expect(actual?.message).toContain('git.example.org');
+      expect(actual?.message).toContain('GitHub origin');
+      expect(actual?.message).toContain('no origin remote');
+      expect(actual?.message).toContain('Nothing was changed.');
     });
 
     it('stops on an existing toolchain, names it and says upgrading is not supported yet', () => {

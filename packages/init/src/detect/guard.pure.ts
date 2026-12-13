@@ -15,7 +15,11 @@ export function assertCanApply(facts: Facts): void {
     );
   }
   if (facts.host !== 'github' && facts.host !== 'none') {
-    throw new HarnessStop(`Git host "${facts.host}" is not supported yet (GitHub only). Nothing was changed.`);
+    throw new HarnessStop(
+      `The origin remote is on ${facts.remoteHost ?? facts.host}. init works with a GitHub origin or with no origin remote, ` +
+        'because it writes GitHub Actions workflows and creates issue labels with gh. Point origin at GitHub, or ' +
+        'remove the origin remote, and run init again. Nothing was changed.',
+    );
   }
   if (facts.existing.length) {
     const found = facts.existing.map((finding) => `  - ${finding.where}: ${finding.what}`).join('\n');

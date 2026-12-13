@@ -5,6 +5,7 @@ import {
   apiDependentTools,
   declaredDeps,
   existingHarness,
+  hostnameOf,
   hostOf,
   isTsupConfig,
   packageManagerOf,
@@ -51,11 +52,13 @@ export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Fac
   const pkg = readJson(ports, join(cwd, 'package.json'));
   const deps = declaredDeps(pkg);
   const installed = readJson(ports, join(cwd, 'node_modules', 'typescript', 'package.json')).version;
+  const remote = await git(ports, cwd, ['remote', 'get-url', 'origin']);
   const exists = (name: string): boolean => ports.fs.kindOf(join(cwd, name) as AbsolutePath, true) !== undefined;
   return {
     defaultBranch: await defaultBranch(ports, cwd),
     packageManager: packageManagerOf(files),
-    host: hostOf(await git(ports, cwd, ['remote', 'get-url', 'origin'])),
+    host: hostOf(remote),
+    remoteHost: hostnameOf(remote),
     apiDependentTools: apiDependentTools(deps, { configSources: sourcesOf(ports, cwd, files), scripts: pkg.scripts }),
     typescriptMajor: typescriptMajorOf(installed, deps),
     zoneGlobs: zoneGlobsOf(readJson(ports, join(cwd, 'harness.config.json'))),

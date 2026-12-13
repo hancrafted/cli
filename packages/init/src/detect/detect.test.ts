@@ -193,6 +193,27 @@ describe('failure cases', () => {
       expect(actual).toBe(name);
     });
 
+    it.each([
+      ['https://git.example.org/acme/app.git', 'git.example.org'],
+      ['git@gitlab.com:acme/app.git', 'gitlab.com'],
+      ['ssh://git@Code.Corp.test:2222/acme/app.git', 'code.corp.test'],
+    ])('names the host of the origin remote %s', async (remote, name) => {
+      // ARRANGE
+      const repository = { remote };
+      // ACT
+      const actual = (await factsOf({}, repository)).remoteHost;
+      // ASSERT
+      expect(actual).toBe(name);
+    });
+
+    it('names no remote host when the project has no origin', async () => {
+      // ARRANGE
+      // ACT
+      const actual = (await factsOf()).remoteHost;
+      // ASSERT
+      expect(actual).toBeUndefined();
+    });
+
     it('reads a GitLab remote as the gitlab host', async () => {
       // ARRANGE
       const repository = { remote: 'https://gitlab.com/acme/app.git' };

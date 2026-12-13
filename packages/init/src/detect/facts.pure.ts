@@ -32,10 +32,13 @@ const KNOWN_HOSTS: Record<string, Host> = {
   'bitbucket.org': 'bitbucket',
 };
 
+export function hostnameOf(url: string | undefined): string | undefined {
+  return url ? /^(?:[a-z+]+:\/\/)?(?:[^@/]+@)?([^/:]+)/i.exec(url)?.[1]?.toLowerCase() : undefined;
+}
+
 export function hostOf(url: string | undefined): Host {
   if (!url) return 'none';
-  const name = /^(?:[a-z+]+:\/\/)?(?:[^@/]+@)?([^/:]+)/i.exec(url)?.[1]?.toLowerCase() ?? '';
-  return KNOWN_HOSTS[name] ?? 'other';
+  return KNOWN_HOSTS[hostnameOf(url) ?? ''] ?? 'other';
 }
 
 export function packageManagerOf(files: readonly string[]): PackageManager {

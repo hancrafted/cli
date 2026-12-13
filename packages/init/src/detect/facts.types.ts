@@ -20,6 +20,7 @@ export interface Facts {
   defaultBranch: string;
   packageManager: PackageManager;
   host: Host;
+  remoteHost?: string;
   apiDependentTools: string[];
   typescriptMajor?: number;
   zoneGlobs?: ZoneGlobs;
