@@ -74,6 +74,27 @@ function checkSyncedFiles(target: string): void {
     problems.push(`adr sync: ${link} is not a symlink`);
 }
 
+const SEMVER_LINE = /^\d+\.\d+\.\d+\n$/;
+const MARKDOWN_USAGE_LEAD = 'usage: hancrafted markdown';
+
+function checkSurface(binary: string, cwd: string): void {
+  const entry = join(repository, 'packages/cli/src/main.ts');
+  const fromSource = run(process.execPath, [entry, '--version'], cwd);
+  for (const args of [['--version'], ['version']]) {
+    const answer = run(binary, args, cwd);
+    expectExit(args.join(' '), answer);
+    if (!SEMVER_LINE.test(answer.stdout) || answer.stdout !== fromSource.stdout)
+      problems.push(
+        `${args.join(' ')}: printed ${JSON.stringify(answer.stdout)}, source prints ${JSON.stringify(fromSource.stdout)}`,
+      );
+  }
+  const help = run(binary, ['markdown', '--help'], cwd);
+  expectExit('markdown --help', help);
+  if (!help.stdout.startsWith(MARKDOWN_USAGE_LEAD))
+    problems.push(`markdown --help: does not open with '${MARKDOWN_USAGE_LEAD}'`);
+  if (/\bmh\b/.test(help.stdout)) problems.push('markdown --help: still names mh');
+}
+
 const STUBBED_TOOLS = ['npm', 'npx', 'gh', 'node'];
 
 function recordingTools(folder: string): void {
@@ -143,6 +164,7 @@ function smoke(): void {
   try {
     const binary = join(home, 'hancrafted');
     copyFileSync(source, binary);
+    checkSurface(binary, target);
     checkPacksList(binary, target);
     expectExit('adr sync', run(binary, ['adr', 'sync', '--pack', 'hmod'], target));
     checkSyncedFiles(target);

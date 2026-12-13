@@ -1,5 +1,6 @@
 import type { Surroundings } from './execute.types.ts';
 import type { Command, ExitCode } from '@hancrafted/kernel';
+import { HANCRAFTED_VERSION } from './version.pure.ts';
 import { route, unknownCommandText, usageText } from './dispatch.pure.ts';
 
 export async function execute(
@@ -10,6 +11,10 @@ export async function execute(
   const routed = route(argv);
   if (routed.kind === 'usage') {
     io.out(usageText(commands));
+    return 0;
+  }
+  if (routed.kind === 'version') {
+    io.out(`${HANCRAFTED_VERSION}\n`);
     return 0;
   }
   const command = commands.find((candidate) => candidate.name === routed.name);

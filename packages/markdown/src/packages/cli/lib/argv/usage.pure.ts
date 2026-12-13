@@ -2,14 +2,16 @@ export const DEFAULT_CONFIG = 'markdown-harness.config.yaml';
 
 export const DEFAULT_ROOT = '.';
 
-export const USAGE = `usage: mh [[<module>] check [<path> ...]] [--root <dir>] [--config <file>]
-       mh [<module>]  query  <path> [--config <file>]
-       mh [<module>]  query  --batch <path> [<path> ...] [--config <file>]
-       mh [<module>]  query  --intents <path> [--config <file>]
-       mh [<module>]  query  --batch --intents <path> [<path> ...] [--config <file>]
-       mh [<module>]  audit  [--root <dir>]  [--config <file>]
-       mh [<module>]  assess <path> [--now <iso>] [--config <file>]
-       mh --help
+export const PROGRAM = 'hancrafted markdown';
+
+export const USAGE = `usage: ${PROGRAM} [[<module>] check [<path> ...]] [--root <dir>] [--config <file>]
+       ${PROGRAM} [<module>]  query  <path> [--config <file>]
+       ${PROGRAM} [<module>]  query  --batch <path> [<path> ...] [--config <file>]
+       ${PROGRAM} [<module>]  query  --intents <path> [--config <file>]
+       ${PROGRAM} [<module>]  query  --batch --intents <path> [<path> ...] [--config <file>]
+       ${PROGRAM} [<module>]  audit  [--root <dir>]  [--config <file>]
+       ${PROGRAM} [<module>]  assess <path> [--now <iso>] [--config <file>]
+       ${PROGRAM} --help
 
   check     every governed file with a violation, and the counts. The default command.
             Paths narrow the report, not evaluation. Exits 1 for in-scope violations.
@@ -27,7 +29,7 @@ export const USAGE = `usage: mh [[<module>] check [<path> ...]] [--root <dir>] [
 `;
 
 export function usageRefusal(reason: string): string {
-  return reason === '' ? USAGE : `${USAGE}\nmh: ${reason}\n`;
+  return reason === '' ? USAGE : `${USAGE}\n${PROGRAM}: ${reason}\n`;
 }
 
 export const HELP = `${USAGE}
@@ -62,7 +64,7 @@ Assessing one file:
   nobody touched.
 
 Checking paths:
-  \`mh check <path> [<path> ...]\` accepts files and directories, resolved from
+  \`${PROGRAM} check <path> [<path> ...]\` accepts files and directories, resolved from
   the current directory like --config. --root still names the full corpus.
   Missing paths and paths outside --root are usage errors.
   The report counts only governed files at or under the paths, once per file
@@ -94,7 +96,7 @@ Reading the output:
 Authoring a config:
   Nothing generates a config for you, and nothing here writes to your tree.
   Write \`${DEFAULT_CONFIG}\` at the repo root, then let
-  \`mh query <path>\` judge it: a malformed config comes back with a fault
+  \`${PROGRAM} query <path>\` judge it: a malformed config comes back with a fault
   code and its location inside the file, and a sound one comes back with the
   rule that governs the path. A path no rule matches is invisible — a correct
   answer, not an error.

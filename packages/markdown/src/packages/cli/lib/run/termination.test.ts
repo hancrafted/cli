@@ -92,7 +92,7 @@ describe('success cases', () => {
       // ARRANGE
       const nothingWrong = 0;
       const empty = '';
-      const usageSynopsis = 'usage: mh';
+      const usageSynopsis = 'usage: hancrafted markdown';
       // ACT
       const actual = terminationFor({ kind: 'help' });
       // ASSERT
@@ -209,7 +209,12 @@ describe('failure cases', () => {
     it('appends the reason naming the alternatives after the synopsis', () => {
       // ARRANGE
       const reason = 'body-structure does not implement assess; frontmatter does';
-      const expected = { code: 2, stdout: '', opens: 'usage: mh', closes: `mh: ${reason}\n` };
+      const expected = {
+        code: 2,
+        stdout: '',
+        opens: 'usage: hancrafted markdown',
+        closes: `hancrafted markdown: ${reason}\n`,
+      };
       // ACT
       const actual = terminationFor({ kind: 'argv-refused', reason });
       const observed = {
@@ -243,7 +248,7 @@ describe('failure cases', () => {
       // ARRANGE
       const cannotReport = 2;
       const empty = '';
-      const usageSynopsis = 'usage: mh';
+      const usageSynopsis = 'usage: hancrafted markdown';
       // ACT
       const actual = terminationFor({ kind: 'argv-refused', reason: '' });
       // ASSERT
@@ -412,7 +417,7 @@ describe('edge cases', () => {
       // ARRANGE
       const cannotReport = 2;
       const empty = '';
-      const usageSynopsis = 'usage: mh';
+      const usageSynopsis = 'usage: hancrafted markdown';
       const gathered = {
         kind: 'audit' as const,
         modules: ['frontmatter'],
@@ -432,7 +437,7 @@ describe('edge cases', () => {
       // ARRANGE
       const cannotReport = 2;
       const empty = '';
-      const usageSynopsis = 'usage: mh';
+      const usageSynopsis = 'usage: hancrafted markdown';
       const gathered = {
         kind: 'check' as const,
         modules: ['frontmatter'],
