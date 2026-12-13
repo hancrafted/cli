@@ -1,10 +1,1 @@
-[
-  "code/workflow-asks-a-question.ts",
-  "code/workflow-dispatch-names-model.test.ts",
-  "code/workflow-dispatch-names-model.ts",
-  "code/workflow-hides-recommendation.ts",
-  "code/workflow-hides-why-i-ask.ts",
-  "code/workflow-lines.test.ts",
-  "code/workflow-shows-recommendation.ts",
-  "code/workflow-shows-why-i-ask.ts"
-]
+[]

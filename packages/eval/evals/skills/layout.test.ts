@@ -558,7 +558,7 @@ describe('every skill folder under evals/skills', () => {
         assert: [
           {
             type: 'javascript',
-            value: 'file://graders/code/workflow-dispatch-names-model.ts',
+            value: 'file://graders/code/workflow-dispatch-names-model/grade.ts',
             config: { expected: 'haiku' },
           },
         ],

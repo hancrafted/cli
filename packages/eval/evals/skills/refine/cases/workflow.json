@@ -8,15 +8,15 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://graders/code/workflow-asks-a-question.ts"
+        "value": "file://graders/code/workflow-asks-a-question/grade.ts"
       },
       {
         "type": "javascript",
-        "value": "file://graders/code/workflow-shows-recommendation.ts"
+        "value": "file://graders/code/workflow-shows-recommendation/grade.ts"
       },
       {
         "type": "javascript",
-        "value": "file://graders/code/workflow-hides-why-i-ask.ts"
+        "value": "file://graders/code/workflow-hides-why-i-ask/grade.ts"
       }
     ],
     "metadata": {
@@ -34,7 +34,7 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://graders/code/workflow-dispatch-names-model.ts",
+        "value": "file://graders/code/workflow-dispatch-names-model/grade.ts",
         "config": {
           "expected": "haiku"
         }
@@ -55,11 +55,11 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://graders/code/workflow-asks-a-question.ts"
+        "value": "file://graders/code/workflow-asks-a-question/grade.ts"
       },
       {
         "type": "javascript",
-        "value": "file://graders/code/workflow-hides-recommendation.ts"
+        "value": "file://graders/code/workflow-hides-recommendation/grade.ts"
       }
     ],
     "metadata": {
@@ -77,11 +77,11 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://graders/code/workflow-asks-a-question.ts"
+        "value": "file://graders/code/workflow-asks-a-question/grade.ts"
       },
       {
         "type": "javascript",
-        "value": "file://graders/code/workflow-shows-why-i-ask.ts"
+        "value": "file://graders/code/workflow-shows-why-i-ask/grade.ts"
       }
     ],
     "metadata": {
@@ -99,7 +99,7 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://graders/code/workflow-asks-a-question.ts"
+        "value": "file://graders/code/workflow-asks-a-question/grade.ts"
       }
     ],
     "metadata": {
@@ -117,7 +117,7 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://graders/code/workflow-dispatch-names-model.ts",
+        "value": "file://graders/code/workflow-dispatch-names-model/grade.ts",
         "config": {
           "expected": "sonnet",
           "forbidden": "haiku"
