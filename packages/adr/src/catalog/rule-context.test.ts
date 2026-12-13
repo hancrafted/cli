@@ -87,11 +87,14 @@ export default {
         for (const pattern of ${JSON.stringify(PATTERNS)}) {
           ctx.report.violation({ message: JSON.stringify({ pattern, files: await ctx.glob(pattern) }) });
         }
+        ctx.report.violation({ message: JSON.stringify({ yaml: await ctx.readYAML('flow.yaml') }) });
       },
     },
   },
 } satisfies RuleSet;
 `;
+
+const FLOW_YAML = '{"packages": ["packages/*"], "catalog": {"a": "~1.0.0"}}\n';
 
 const FILES: Record<string, string> = {
   'src/a.ts': 'export const a = 1;\n',
@@ -101,6 +104,7 @@ const FILES: Record<string, string> = {
   'README.md': '# readme\n',
   '.claude/rules/x.md': 'x\n',
   'package.json': '{}\n',
+  'flow.yaml': FLOW_YAML,
   'packages/a/package.json': '{}\n',
   'packages/b/package.json': '{}\n',
   '.archgate/config.json': '{"domains":{"probe":"PRB"}}\n',
@@ -109,7 +113,12 @@ const FILES: Record<string, string> = {
   '.archgate/adrs/PRB-001-probe.rules.test.ts': 'export {};\n',
 };
 
-function archgateGlobs(files: Record<string, string>): Map<string, string[]> {
+interface Probe {
+  readonly globs: Map<string, string[]>;
+  readonly yaml: unknown;
+}
+
+function archgateProbe(files: Record<string, string>): Probe {
   const root = mkdtempSync(join(tmpdir(), 'rule-context-'));
   cleanups.push(() => rmSync(root, { recursive: true, force: true }));
   for (const [path, text] of Object.entries(files)) {
@@ -125,7 +134,11 @@ function archgateGlobs(files: Record<string, string>): Map<string, string[]> {
   }
   const report = JSON.parse(stdout) as { results: { violations: { message: string }[] }[] };
   const probes = report.results[0].violations.map((violation) => JSON.parse(violation.message));
-  return new Map(probes.map((probe: { pattern: string; files: string[] }) => [probe.pattern, probe.files.sort()]));
+  const globs = probes.filter((probe: { pattern?: string }) => probe.pattern !== undefined);
+  return {
+    globs: new Map(globs.map((probe: { pattern: string; files: string[] }) => [probe.pattern, probe.files.sort()])),
+    yaml: probes.find((probe: { yaml?: unknown }) => probe.yaml !== undefined)?.yaml,
+  };
 }
 
 describe('success cases', () => {
@@ -168,6 +181,15 @@ describe('success cases', () => {
       const actual = [await ctx.readFile('a.txt'), await ctx.readJSON('b.json')];
       // ASSERT
       expect(actual).toEqual(['hello', { k: 1 }]);
+    });
+
+    it('reads a YAML file written in flow style, with no frontmatter', async () => {
+      // ARRANGE
+      const { ctx } = fakeRuleContext({ 'w.yaml': '{"packages": ["a/*"]}' });
+      // ACT
+      const actual = await ctx.readYAML('w.yaml');
+      // ASSERT
+      expect(actual).toEqual({ frontmatter: null, content: { packages: ['a/*'] } });
     });
 
     it('finds the lines that match, one-based', async () => {
@@ -234,18 +256,24 @@ describe('failure cases', () => {
     await expect(actual).rejects.toThrow(SyntaxError);
   });
 
-  it.each(['ast', 'readTOML', 'readYAML'] as const)(
-    'names ctx.%s when a rule calls what it does not simulate',
-    async (name) => {
-      // ARRANGE
-      const { ctx } = fakeRuleContext({});
-      const call = (ctx[name] as (...args: unknown[]) => Promise<unknown>).bind(ctx);
-      // ACT
-      const actual = call('a.ts', 'typescript');
-      // ASSERT
-      await expect(actual).rejects.toThrow(`fakeRuleContext does not simulate ctx.${name}`);
-    },
-  );
+  it('rejects readYAML on a markdown file, which it does not simulate', async () => {
+    // ARRANGE
+    const { ctx } = fakeRuleContext({ 'a.md': '---\nk: 1\n---\n' });
+    // ACT
+    const actual = ctx.readYAML('a.md');
+    // ASSERT
+    await expect(actual).rejects.toThrow('only for .yml and .yaml files');
+  });
+
+  it.each(['ast', 'readTOML'] as const)('names ctx.%s when a rule calls what it does not simulate', async (name) => {
+    // ARRANGE
+    const { ctx } = fakeRuleContext({});
+    const call = (ctx[name] as (...args: unknown[]) => Promise<unknown>).bind(ctx);
+    // ACT
+    const actual = call('a.ts', 'typescript');
+    // ASSERT
+    await expect(actual).rejects.toThrow(`fakeRuleContext does not simulate ctx.${name}`);
+  });
 });
 
 describe('edge cases', () => {
@@ -261,11 +289,21 @@ describe('edge cases', () => {
   it('matches every pattern the way archgate lists them', async () => {
     // ARRANGE
     const { ctx } = fakeRuleContext(FILES);
-    const real = archgateGlobs(FILES);
+    const real = archgateProbe(FILES).globs;
     // ACT
     const ours = new Map(
       await Promise.all(PATTERNS.map(async (pattern) => [pattern, (await ctx.glob(pattern)).sort()] as const)),
     );
+    // ASSERT
+    expect(ours).toEqual(real);
+  });
+
+  it('reads a YAML file written in flow style the way archgate does', async () => {
+    // ARRANGE
+    const { ctx } = fakeRuleContext(FILES);
+    const real = archgateProbe(FILES).yaml;
+    // ACT
+    const ours = await ctx.readYAML('flow.yaml');
     // ASSERT
     expect(ours).toEqual(real);
   });

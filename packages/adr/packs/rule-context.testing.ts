@@ -41,6 +41,11 @@ const unsupportedAsync = (name: string): (() => Promise<never>) => {
   return async () => fail();
 };
 
+function readYaml(path: string, text: string): ReadYamlResult {
+  if (!/\.ya?ml$/.test(path)) throw new Error('fakeRuleContext simulates ctx.readYAML only for .yml and .yaml files');
+  return { frontmatter: null, content: JSON.parse(text) };
+}
+
 interface FileApi {
   readonly paths: string[];
   readonly readFile: (path: string) => Promise<string>;
@@ -87,7 +92,7 @@ export function fakeRuleContext(files: Readonly<Record<string, string>>, options
     fileAtBase: async () => null,
     readJSON: async (path: string) => JSON.parse(await readFile(path)),
     readTOML: unsupportedAsync('readTOML'),
-    readYAML: unsupportedAsync('readYAML'),
+    readYAML: async (path: string) => readYaml(path, await readFile(path)),
     ast: unsupportedAsync('ast'),
     findAstNodes: unsupported('findAstNodes'),
     checkCase: unsupported('checkCase'),
