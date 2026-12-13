@@ -1,6 +1,6 @@
 import type { Action, Integration } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
-import { mutationCommand } from '../plan/verify-command.pure.ts';
+import { verifyCommand } from '../plan/verify-command.pure.ts';
 import { FALLOW_VERSION } from './fallow.pure.ts';
 
 const TYPE_AWARE_PACKAGE = 'fallow-type-aware';
@@ -25,7 +25,7 @@ export const mutation: Integration = {
       { kind: 'installDeps', dev: [`fallow@${FALLOW_VERSION}`, `${TYPE_AWARE_PACKAGE}@${FALLOW_VERSION}`, 'vite'] },
       ...runnerConfig,
       { kind: 'appendLines', path: '.gitignore', lines: ['.fallow/'] },
-      { kind: 'mergePackageJson', patch: { scripts: { 'test:mutation': mutationCommand() } } },
+      { kind: 'mergePackageJson', patch: { scripts: { 'test:mutation': verifyCommand('mutation') } } },
     ];
   },
 };

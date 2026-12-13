@@ -1,5 +1,5 @@
 import type { Facts, Finding } from '../detect/facts.types.ts';
-import type { Action, JsonObject } from '../plan/plan.types.ts';
+import type { Action, JsonObject, Label } from '../plan/plan.types.ts';
 
 export type Ownership = 'tool' | 'seeded' | 'block' | 'merged' | 'lines' | 'symlink' | 'script';
 
@@ -22,7 +22,7 @@ export interface RenderReport {
   devDependencies: string[];
   commands: string[];
   retiredAdrs: string[];
-  labels: { name: string; color: string; description: string }[];
+  labels: Label[];
   notices: string[];
 }
 

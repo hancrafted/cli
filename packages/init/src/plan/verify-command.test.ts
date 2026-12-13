@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mutationCommand, verifyCommand } from './verify-command.pure.ts';
+import { verifyCommand } from './verify-command.pure.ts';
 
 describe('success cases', () => {
   describe('verifyCommand', () => {
@@ -20,11 +20,11 @@ describe('success cases', () => {
     });
   });
 
-  describe('mutationCommand', () => {
+  describe('verifyCommand for the mutation gate', () => {
     it('runs the mutation gate of the verify command', () => {
       // ARRANGE
       // ACT
-      const actual = [mutationCommand(), mutationCommand('--gate')];
+      const actual = [verifyCommand('mutation'), verifyCommand('mutation', '--gate')];
       // ASSERT
       expect(actual).toEqual(['hancrafted verify mutation', 'hancrafted verify mutation --gate']);
     });

@@ -1,6 +1,6 @@
 import type { PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
-import { mutationCommand, verifyCommand } from '../plan/verify-command.pure.ts';
+import { verifyCommand } from '../plan/verify-command.pure.ts';
 import { CACHE, GITHUB_SCRIPT, indent, job, setupSteps } from './github-ci-steps.pure.ts';
 
 function mutationJob(archgate: boolean): string[] {
@@ -17,7 +17,7 @@ function mutationJob(archgate: boolean): string[] {
     '      key: mutation-${{ runner.os }}-${{ github.sha }}',
     '      restore-keys: mutation-${{ runner.os }}-',
     '  - name: Mutation testing over the whole codebase',
-    `    run: ${mutationCommand('--gate')}`,
+    `    run: ${verifyCommand('mutation', '--gate')}`,
   ]);
 }
 
