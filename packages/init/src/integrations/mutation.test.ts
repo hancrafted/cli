@@ -78,9 +78,9 @@ describe('success cases', () => {
       await generate(integrations);
       // ASSERT
       const config = readFileSync(join(cwd, 'vitest.mutation.config.ts'), 'utf8');
-      expect(config).toContain("from './vitest.config'");
+      expect(config).toContain("from './vitest.config.ts'");
       expect(config).toContain('testTimeout: Math.round(30_000 * timeoutScale)');
-      expect(config).toContain("from './vitest.timeout-scale'");
+      expect(config).toContain("from './vitest.timeout-scale.ts'");
     });
 
     it('ignores the fallow cache folder in git', async () => {

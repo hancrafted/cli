@@ -101,19 +101,19 @@
   },
   {
     "difference": "tree vitest.build.config.ts: content",
-    "reason": "the vitest config multiplies its timeouts by HANCRAFTED_TIMEOUT_SCALE through vitest.timeout-scale.ts (U2e carry-over)"
+    "reason": "the vitest config multiplies its timeouts by HANCRAFTED_TIMEOUT_SCALE through vitest.timeout-scale.ts (U2e carry-over); U3g D8: its relative imports carry the .ts extension, which the generated tsconfig allows, so Vite's native config loader takes it without a warning"
   },
   {
     "difference": "tree vitest.config.ts: content",
-    "reason": "the vitest config multiplies its timeouts by HANCRAFTED_TIMEOUT_SCALE through vitest.timeout-scale.ts (U2e carry-over)"
+    "reason": "the vitest config multiplies its timeouts by HANCRAFTED_TIMEOUT_SCALE through vitest.timeout-scale.ts (U2e carry-over); U3g D8: its relative imports carry the .ts extension, which the generated tsconfig allows, so Vite's native config loader takes it without a warning"
   },
   {
     "difference": "tree vitest.mutation.config.ts: content",
-    "reason": "the vitest config multiplies its timeouts by HANCRAFTED_TIMEOUT_SCALE through vitest.timeout-scale.ts (U2e carry-over)"
+    "reason": "the vitest config multiplies its timeouts by HANCRAFTED_TIMEOUT_SCALE through vitest.timeout-scale.ts (U2e carry-over); U3g D8: its relative imports carry the .ts extension, which the generated tsconfig allows, so Vite's native config loader takes it without a warning"
   },
   {
     "difference": "tree vitest.slow.config.ts: content",
-    "reason": "the vitest config multiplies its timeouts by HANCRAFTED_TIMEOUT_SCALE through vitest.timeout-scale.ts (U2e carry-over)"
+    "reason": "the vitest config multiplies its timeouts by HANCRAFTED_TIMEOUT_SCALE through vitest.timeout-scale.ts (U2e carry-over); U3g D8: its relative imports carry the .ts extension, which the generated tsconfig allows, so Vite's native config loader takes it without a warning"
   },
   {
     "difference": "tree vitest.setup.ts: content",

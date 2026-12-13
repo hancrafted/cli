@@ -199,7 +199,7 @@ describe('success cases', () => {
       // ASSERT
       expect(read('vitest.timeout-scale.ts')).toContain('env.HANCRAFTED_TIMEOUT_SCALE');
       for (const config of configs) {
-        expect(read(config)).toContain("import { timeoutScale } from './vitest.timeout-scale';");
+        expect(read(config)).toContain("import { timeoutScale } from './vitest.timeout-scale.ts';");
         expect(read(config)).toMatch(/testTimeout: Math\.round\(\d+_000 \* timeoutScale\)/);
         expect(read(config)).toMatch(/hookTimeout: Math\.round\(10_000 \* timeoutScale\)/);
       }

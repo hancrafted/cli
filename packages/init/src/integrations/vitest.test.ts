@@ -122,7 +122,7 @@ describe('edge cases', () => {
       const expected = [
         `testTimeout: Math.round(${testTimeout.toLocaleString('en').replaceAll(',', '_')} * timeoutScale),`,
         'hookTimeout: Math.round(10_000 * timeoutScale),',
-        "import { timeoutScale } from './vitest.timeout-scale';",
+        "import { timeoutScale } from './vitest.timeout-scale.ts';",
       ];
       // ACT
       const generated = config();
