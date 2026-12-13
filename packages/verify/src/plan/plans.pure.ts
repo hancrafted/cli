@@ -25,7 +25,14 @@ const tool = ({ name, bin, args, lane }: Tool): Step => ({
   requires: { bin },
 });
 
-const ARCHGATE = tool({ name: 'archgate', bin: 'archgate', args: ['check'], lane: 'docs' });
+const BASE_THAT_NEVER_RESOLVES = 'refs/hancrafted/no-base';
+const ARCHGATE_CHANGED_ADRS = tool({ name: 'archgate', bin: 'archgate', args: ['check'], lane: 'docs' });
+const ARCHGATE_EVERY_ADR = tool({
+  name: 'archgate',
+  bin: 'archgate',
+  args: ['check', '--base', BASE_THAT_NEVER_RESOLVES],
+  lane: 'docs',
+});
 const DOCS = npmScript('docs', 'check:docs', 'docs');
 const FORMAT = npmScript('format', 'format:check', 'docs');
 const LINT = npmScript('lint', 'lint', 'code');
@@ -75,7 +82,7 @@ const BUILD_TESTS: Step = {
 const MUTATION: Step = { ...npmScript('mutation', 'test:mutation', 'mutation'), showOutput: true };
 
 const ALL_PHASES = (): Step[][] => [
-  [ARCHGATE, DOCS, FORMAT],
+  [ARCHGATE_EVERY_ADR, DOCS, FORMAT],
   [LINT, TYPECHECK, vitest('fast', []), KNIP, BOUNDARIES],
 ];
 
@@ -155,7 +162,7 @@ function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { pla
       return { plan: shaped({ name, preflight: false, budgetBreach: 'warn', phases }), notes: [] };
     }
     case 'commit': {
-      const phases = [[LINT_STAGED], [ARCHGATE, DOCS, TYPECHECK, vitest('fast', ['--changed'])]];
+      const phases = [[LINT_STAGED], [ARCHGATE_CHANGED_ADRS, DOCS, TYPECHECK, vitest('fast', ['--changed'])]];
       return { plan: shaped({ name, preflight: true, budgetBreach: 'warn', phases }), notes: [] };
     }
     case 'all':

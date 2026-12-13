@@ -50,6 +50,21 @@ describe('success cases', () => {
     });
   });
 
+  describe('archgate scope', () => {
+    it('all, push and static check every ADR and commit checks the ADRs a changed file triggers', () => {
+      // ARRANGE
+      const archgateArgs = (name: 'commit' | 'all' | 'push' | 'static') =>
+        planFor(name, config)
+          .plan.phases.flat()
+          .find((step) => step.name === 'archgate')?.args;
+      // ACT
+      const actual = (['commit', 'all', 'push', 'static'] as const).map(archgateArgs);
+      // ASSERT
+      const everyAdr = ['check', '--base', 'refs/hancrafted/no-base'];
+      expect(actual).toEqual([['check'], everyAdr, everyAdr, everyAdr]);
+    });
+  });
+
   describe('test budget', () => {
     it('is a warning in the plans a developer runs and a failure in the CI plans', () => {
       // ARRANGE
