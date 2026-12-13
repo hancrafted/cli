@@ -5,7 +5,7 @@ import { parseQuestions } from '../../lib/round.pure.ts';
 
 const folder = import.meta.dirname;
 const skill = path.join(folder, '../../..');
-const SHARED_PART = '../../../../../harness/graders/human/viewer-rating.md';
+const SHARED_PART = '../../../../../harness/graders/human/viewer-rating/instructions.md';
 const SECTIONS = ['## Look at', '## A pass', '## A fail', '## Record it'];
 
 const instructions = readFileSync(path.join(folder, 'instructions.md'), 'utf8');

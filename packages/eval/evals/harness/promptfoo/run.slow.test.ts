@@ -119,7 +119,7 @@ const skill = `regrade-probe-${process.pid}`;
 const skillFolder = path.join(repoRoot, 'evals/skills', skill);
 const probeResults = path.join(skillFolder, 'results');
 const invocations = path.join(skillFolder, 'cli-invocations.log');
-const grader = path.join(skillFolder, 'graders/code/saw-note.ts');
+const grader = path.join(skillFolder, 'graders/code/saw-note/grade.ts');
 
 const runProbe = (args: string[], environment: Record<string, string> = {}) =>
   spawnSync('node', ['evals/harness/promptfoo/cli.ts', skill, ...args], {
