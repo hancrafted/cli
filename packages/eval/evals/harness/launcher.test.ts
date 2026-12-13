@@ -40,6 +40,19 @@ describe('failure cases', () => {
     // ASSERT
     expect(environment).toEqual(expected);
   });
+
+  it('strips git variables and CLAUDECODE from the additions too, so no caller can put them back', () => {
+    // ARRANGE
+    const parent = { PATH: '/bin' };
+    const extra = { GIT_DIR: '/outer/.git', CLAUDECODE: '1', TRACEPARENT: '00-a-b-01' };
+    const expected = { PATH: '/bin', TRACEPARENT: '00-a-b-01' };
+
+    // ACT
+    const environment = childEnvironment(parent, extra);
+
+    // ASSERT
+    expect(environment).toEqual(expected);
+  });
 });
 
 describe('edge cases', () => {

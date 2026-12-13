@@ -3,8 +3,20 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const harness = import.meta.dirname;
-const OWNER = 'results-folder.ts';
-const NAMED = /promptfoo\.json|traces\.json|report\.md|['"`]results['"`]|\bTraceStore\b|\blatestRunId\b/;
+const OWNERS = ['results-folder.ts', 'results-folder.pure.ts'];
+const NAMED = new RegExp(
+  [
+    String.raw`promptfoo\.json|traces\.json|report\.md`,
+    String.raw`['"\x60]results['"\x60]`,
+    String.raw`\bTraceStore\b|\blatestRunId\b`,
+    String.raw`['"\x60]\w*(?:promptfoo|traces|report)['"\x60]\s*\+`,
+    String.raw`\}\.(?:json|md)\b`,
+    String.raw`['"\x60][^'"\x60]*(?:\bresults/|/results['"\x60])`,
+    String.raw`toISOString\(\)`,
+    String.raw`\[0-9a-f\]\{8\}`,
+    String.raw`\.sort\(\)\.at\(-1\)`,
+  ].join('|'),
+);
 
 const sourceFiles = (folder: string): string[] =>
   readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -19,12 +31,12 @@ const naming = (files: readonly string[]): string[] =>
   files.filter((file) => NAMED.test(readFileSync(file, 'utf8'))).map((file) => path.relative(harness, file));
 
 describe('success cases', () => {
-  it('names the run folder layout and the three result files in the Results folder module only', () => {
+  it('names the run folder layout, the three result files and "latest run" in the Results folder module only', () => {
     // ARRANGE
     const files = sourceFiles(harness);
 
     // ACT
-    const offenders = naming(files).filter((file) => file !== OWNER);
+    const offenders = naming(files).filter((file) => !OWNERS.includes(file));
 
     // ASSERT
     expect(offenders).toEqual([]);
@@ -39,24 +51,32 @@ describe('success cases', () => {
 
     // ASSERT
     expect(scanned).toContain(entry);
-    expect(naming(scanned)).toContain(OWNER);
+    expect(naming(scanned)).toEqual(expect.arrayContaining(OWNERS));
   });
 });
 
 describe('failure cases', () => {
-  it.each(["'promptfoo.json'", '`${folder}/traces.json`', "path.join(root, 'results')", 'interface TraceStore {}'])(
-    'flags %s',
-    (text) => {
-      // ARRANGE
-      const source = `const x = ${text};`;
+  it.each([
+    "'promptfoo.json'",
+    '`${folder}/traces.json`',
+    "path.join(root, 'results')",
+    'interface TraceStore {}',
+    "'promptfoo' + '.json'",
+    '`${base}.json`',
+    "'evals/skills/x/results'",
+    'date.toISOString().slice(0, 10)',
+    '/^[0-9a-f]{8}$/',
+    'readdirSync(folder).sort().at(-1)',
+  ])('flags %s', (text) => {
+    // ARRANGE
+    const source = `const x = ${text};`;
 
-      // ACT
-      const found = flagged(source);
+    // ACT
+    const found = flagged(source);
 
-      // ASSERT
-      expect(found).toBe(true);
-    },
-  );
+    // ASSERT
+    expect(found).toBe(true);
+  });
 });
 
 describe('edge cases', () => {

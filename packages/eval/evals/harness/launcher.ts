@@ -14,8 +14,8 @@ export function childEnvironment(
   parentEnvironment: NodeJS.ProcessEnv,
   additions: Readonly<Record<string, string>> = {},
 ): NodeJS.ProcessEnv {
-  const inherited = Object.entries(withoutGitVariables(parentEnvironment)).filter(([name]) => name !== 'CLAUDECODE');
-  return { ...Object.fromEntries(inherited), ...additions };
+  const merged = withoutGitVariables({ ...parentEnvironment, ...additions });
+  return Object.fromEntries(Object.entries(merged).filter(([name]) => name !== 'CLAUDECODE'));
 }
 
 export function launchCli(launch: Launch): Promise<ProcessResult> {

@@ -41,12 +41,12 @@ function storeReport(run: RunFolder, rows: RunRow[]): void {
 function promptfooArguments(run: {
   config: string;
   output: string;
-  regradeFrom?: string;
+  regradeFrom?: RunFolder;
   passthrough: readonly string[];
 }): string[] {
   const base = ['eval', '--config', run.config, '--output', run.output];
   if (run.regradeFrom === undefined) return [...base, ...run.passthrough];
-  const regradedFrom = path.basename(path.dirname(run.regradeFrom));
+  const regradedFrom = run.regradeFrom.name;
   console.log(`re-grading ${regradedFrom}: its outputs, no CLI call`);
   return [...base, '--tag', `regradedFrom=${regradedFrom}`, ...run.passthrough];
 }
@@ -58,7 +58,7 @@ function main(): number {
   const config = path.join(skillFolder, 'promptfooconfig.yaml');
   if (!existsSync(config)) throw new Error(`no ${path.relative(repoRoot, config)}`);
   const results = resultsFolder(skillFolder);
-  const regradeFrom = regrade ? results.latestRun().promptfoo : undefined;
+  const regradeFrom = regrade ? results.latestRun() : undefined;
   const sha = git(repoRoot, 'rev-parse', '--verify', `${ref}^{commit}`);
   const runId = randomUUID().slice(0, 8);
   const run = results.createRun(new Date(), runId);
@@ -67,11 +67,12 @@ function main(): number {
   const binary = path.join(repoRoot, 'node_modules/.bin/promptfoo');
   const promptfoo = spawnSync(binary, args, {
     stdio: 'inherit',
-    env: runEnvironment({ repoRoot, skillFolder, regradeFrom }, sha, runId),
+    env: runEnvironment({ repoRoot, skillFolder, regradeFrom: regradeFrom?.promptfoo }, sha, runId),
   });
   if (existsSync(run.promptfoo)) {
-    const { rows, spans } = readRun(run.promptfoo);
-    storeReport(run, rows);
+    const record = readRun(run.promptfoo);
+    storeReport(run, record.rows);
+    const { spans } = record;
     run.writeTraces(spans);
     console.log(`${spans.length} spans in ${shown(run.traces)}`);
   }

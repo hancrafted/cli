@@ -7,7 +7,7 @@ import { isRecord } from '../guards.pure.ts';
 import { fixtureFolder, runFailure, runMetadata } from '../metadata.pure.ts';
 import type { Agent } from '../ports.ts';
 import { replayOf, type CaseKey, type RegradeReplay } from '../regrade/replay.pure.ts';
-import { binaryFor, parseProviderConfig, type AgentName, type ProviderConfig } from './agent-choice.pure.ts';
+import { binaryFor, parseProviderConfig, type AgentName, type ProviderConfig } from './agent-choice.ts';
 import { readRun } from './results-reader.ts';
 
 const FACTORIES: Record<AgentName, (options: AgentOptions) => Agent> = {

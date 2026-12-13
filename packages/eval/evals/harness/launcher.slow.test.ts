@@ -1,11 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
 import { launchCli } from './launcher.ts';
+
+const workFolder = mkdtempSync(path.join(tmpdir(), 'evals-launcher-'));
+afterAll(() => rmSync(workFolder, { recursive: true, force: true }));
 
 const launch = (script: string, extra = {}) => ({
   command: 'bash',
   args: ['-c', script],
-  cwd: process.cwd(),
-  parentEnvironment: { PATH: process.env.PATH ?? '', GIT_DIR: '/outer/.git', CLAUDECODE: '1', KEPT: 'yes' },
+  cwd: workFolder,
+  parentEnvironment: { PATH: '/bin:/usr/bin', GIT_DIR: '/outer/.git', CLAUDECODE: '1', KEPT: 'yes' },
   timeoutMilliseconds: 5_000,
   ...extra,
 });

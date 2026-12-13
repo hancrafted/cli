@@ -1,4 +1,4 @@
-import { runIdFrom } from '../results-folder.ts';
+import { runIdFrom } from '../results-folder.pure.ts';
 
 export interface ExportArgs {
   readonly skill: string;
