@@ -28,11 +28,17 @@ The scratch directory holds raw logs for rounds 1 to 3 (conditions A, B, CL, CN,
 
 | test | class | cause | in this repo |
 |---|---|---|---|
-| markdown-harness `cli.test.ts` batch invocations | fixed timeout | 12 sequential spawns, 3.7 to 4.5 s alone, on vitest's 5 s default | `packages/markdown/src/packages/cli/tests/cli.test.ts`, under the 30 s project timeout |
+| markdown-harness `cli.test.ts` batch invocations | fixed timeout | 12 sequential spawns, 3.7 to 4.5 s alone, on vitest's 5 s default | `packages/markdown/src/packages/cli/tests/cli.test.ts`, under the 30 s project timeout in a bare `vitest run`; the gate overrode it to 5 s (see the correction) |
 | markdown-harness `conformance-script.test.ts` (2 tests) | fixed timeout | a spawn chain of 6 or more processes, 2.6 to 4.1 s alone, on the 5 s default | deleted in U1c |
-| markdown-harness `integrated-tier.test.ts` (2 folders) | fixed timeout | 6 or more sequential spawns per folder, 2.4 to 3.9 s alone, on the 5 s default | `conformance.test.ts`, which spawns in parallel under the 30 s timeout |
+| markdown-harness `integrated-tier.test.ts` (2 folders) | fixed timeout | 6 or more sequential spawns per folder, 2.4 to 3.9 s alone, on the 5 s default | `conformance.test.ts`, which spawns in parallel under the 30 s timeout in a bare `vitest run` (see the correction) |
 | skills `page-skeleton.slow.test.ts` | determinism bug | the contrast check samples right after `emulateMedia`, inside a 120 ms background transition | not in this repo's gate |
 
-No failure is CPU contention without a test defect behind it. Reproduced in this repo: 216 markdown CLI and conformance tests pass with 32 CPU hogs on 16 cores. With 48 hogs and the old 5 s timeout, the batch test fails; with the 30 s timeout it keeps about 4.5× headroom.
+No failure is CPU contention without a test defect behind it. Reproduced in this repo: 216 markdown CLI and conformance tests pass with 32 CPU hogs on 16 cores. With 48 hogs and the old 5 s timeout, the batch test fails; with the 30 s timeout it keeps about 4.5× headroom. Both runs were a bare `vitest run`, so the 30 s figure did not describe the gate.
 
-Consequence for the pool: the premise "contention causes the failures" holds only through tight timeouts, which the 30 s timeout already removes. The pool's remaining case is wall time and machine responsiveness under K concurrent agents, which U2c measures. The skills contrast race is a grader bug that a pool would only hide; it belongs upstream in skills.
+Consequence for the pool: the premise "contention causes the failures" holds only through tight timeouts, which the project's 30 s timeout removes once verify stops overriding it (see the correction). The pool's remaining case is wall time and machine responsiveness under K concurrent agents, which U2c measures. The skills contrast race is a grader bug that a pool would only hide; it belongs upstream in skills.
+
+### Correction (U2e)
+
+The U2d conclusion that the 30 s project timeout already covered the gate was wrong. `npm run gate` is `verify all`, and `packages/verify/src/budget/load.pure.ts` passed `--testTimeout=min(5000 × scale, 20000)` to vitest. That flag overrides the project's `testTimeout` (30 s fast, 120 s slow), so the gate ran the same markdown subprocess tests at 5 s. U2c measured it: every timeout failure of the gate was that flag firing, the gate with the pool off timed out from K=3, and no timeout occurred in the arm that dropped the flag (0 of 197 verifies). U2e removed the flag. Verify now hands the lease's timeout scale to the project's own config as `HANCRAFTED_TIMEOUT_SCALE`, and this repository's two vitest configs multiply their timeouts by it.
+
+What stands: the failures came from tight fixed timeouts, not from CPU contention alone. What changes: the tight timeout was verify's own, so the 30 s figure above describes a bare `vitest run` and not the gate.
