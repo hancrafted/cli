@@ -1,4 +1,5 @@
 import { createAdrCommand } from '@hancrafted/adr';
+import { createInitCommand } from '@hancrafted/init';
 import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';
 import { createMarkdownCommand } from '@hancrafted/markdown';
 import { slotPool } from '@hancrafted/slots';
@@ -8,6 +9,7 @@ import { leasePool } from './lease-pool.impure.ts';
 import { readSlotsSetting } from './slots-setting.impure.ts';
 import { slotCapacity, slotsEnabled } from './slots-setting.pure.ts';
 import { unboundedPool } from './unbounded-pool.impure.ts';
+import { HANCRAFTED_VERSION } from './version.pure.ts';
 
 interface Context {
   readonly ports: Ports;
@@ -18,6 +20,7 @@ type Factories = { readonly [Name in CommandName]: (context: Context) => Command
 
 const FACTORIES: Factories = {
   markdown: () => ({ ...createMarkdownCommand(), name: 'markdown' }),
+  init: ({ ports }) => ({ ...createInitCommand(ports, { version: HANCRAFTED_VERSION }), name: 'init' }),
   adr: ({ ports }) => ({ ...createAdrCommand(ports), name: 'adr' }),
   verify: ({ ports, slots }) => ({ ...createVerifyCommand({ ...ports, slots }), name: 'verify' }),
 };

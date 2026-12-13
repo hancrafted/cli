@@ -1,1 +1,0 @@
-../../.archgate/adrs/HADR-002-adr-layout-and-frontmatter.md

@@ -2,7 +2,10 @@ import { dirname, join } from 'node:path';
 import type { AbsolutePath, EntryKind, EpochMilliseconds, Fs, FsRead } from '@hancrafted/kernel';
 import type { MemorySeed } from './memory-ports.ts';
 
-export type Entry = { kind: 'file'; text: string } | { kind: 'directory' } | { kind: 'symlink'; target: string };
+export type Entry =
+  | { kind: 'file'; text: string; mode?: number }
+  | { kind: 'directory' }
+  | { kind: 'symlink'; target: string };
 
 const FOLLOW_LIMIT = 8;
 
@@ -127,9 +130,9 @@ function writeOperations(
   const stamps = new Map<string, EpochMilliseconds>();
   return {
     modifiedAt: (path) => (entries.has(path) ? (stamps.get(path) ?? time.startedAt) : undefined),
-    write(path, text) {
+    write(path, text, mode) {
       requireParent(entries, path);
-      entries.set(path, { kind: 'file', text });
+      entries.set(path, mode === undefined ? { kind: 'file', text } : { kind: 'file', text, mode });
       stamps.set(path, time.now());
     },
     makeDirectory(path, exclusive) {

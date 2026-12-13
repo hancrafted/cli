@@ -1,0 +1,28 @@
+export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
+
+export type Host = 'github' | 'gitlab' | 'bitbucket' | 'other' | 'none';
+
+export interface Finding {
+  what: string;
+  where: string;
+}
+
+export interface ZoneSpec {
+  globs?: string[];
+  allow?: string[];
+  allowTypeOnly?: string[];
+  gate?: boolean;
+}
+
+export type ZoneGlobs = Record<string, ZoneSpec>;
+
+export interface Facts {
+  defaultBranch: string;
+  packageManager: PackageManager;
+  host: Host;
+  apiDependentTools: string[];
+  typescriptMajor?: number;
+  zoneGlobs?: ZoneGlobs;
+  commentString: string;
+  existing: Finding[];
+}

@@ -1,0 +1,17 @@
+import { formatJson } from '../plan/json-format.pure.ts';
+import type { IntegrationId, JsonObject } from '../plan/plan.types.ts';
+import { HARNESS_IGNORES } from './oxlint-template.pure.ts';
+
+export function oxfmtConfig(selected: IntegrationId[]): string {
+  const ignorePatterns = [...HARNESS_IGNORES, 'node_modules/**', 'dist/**', 'coverage/**'];
+  if (selected.includes('archgate')) ignorePatterns.push('.archgate/**/*.ts');
+  const config: JsonObject = {
+    $schema: './node_modules/oxfmt/configuration_schema.json',
+    printWidth: 120,
+    singleQuote: true,
+    sortImports: {},
+    sortPackageJson: false,
+    ignorePatterns,
+  };
+  return formatJson(config);
+}

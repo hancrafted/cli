@@ -1,1 +1,0 @@
-../../.archgate/adrs/HADR-004-adr-rules-files.md

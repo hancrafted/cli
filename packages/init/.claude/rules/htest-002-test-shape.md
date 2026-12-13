@@ -1,1 +1,0 @@
-../../.archgate/adrs/HTEST-002-test-shape.md

@@ -1,1 +1,0 @@
-../../.archgate/adrs/HMOD-002-file-classifiers-and-names.md

@@ -8,6 +8,7 @@
     "packages/verify",
     "packages/markdown",
     "packages/adr",
+    "packages/init",
     "packages/cli"
   ],
   "type": "module",
@@ -20,6 +21,7 @@
     "boundaries": "fallow architecture",
     "build:bin": "bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted",
     "parity:markdown": "node scripts/parity-markdown.ts",
+    "parity:init": "node scripts/parity-init.ts",
     "gen:embedded": "node scripts/gen-embedded.ts",
     "gen:embedded:check": "node scripts/gen-embedded.ts --check",
     "smoke:bin": "node scripts/binary-smoke.ts",

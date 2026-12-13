@@ -1,1 +1,0 @@
-../../.archgate/adrs/HTEST-001-test-determinism.md

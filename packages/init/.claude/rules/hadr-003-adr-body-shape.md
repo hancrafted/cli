@@ -1,1 +1,0 @@
-../../.archgate/adrs/HADR-003-adr-body-shape.md

@@ -1,0 +1,143 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  vitestBuildConfig,
+  vitestConfig,
+  vitestSetup,
+  vitestSlowConfig,
+  vitestTimeoutScale,
+} from './vitest-template.pure.ts';
+
+let folder: string;
+
+let imports = 0;
+
+const touched = new Map<string, string | undefined>();
+
+function setEnvironment(name: string, value: string | undefined): void {
+  if (!touched.has(name)) touched.set(name, process.env[name]);
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+}
+
+beforeEach(() => {
+  folder = mkdtempSync(path.join(tmpdir(), 'harness-timeout-scale-'));
+  writeFileSync(path.join(folder, 'timeout-scale.ts'), vitestTimeoutScale());
+  imports = 0;
+});
+
+afterEach(() => {
+  for (const [name, original] of touched) setEnvironment(name, original);
+  touched.clear();
+  rmSync(folder, { recursive: true, force: true });
+});
+
+async function scaleWith(value: string | undefined): Promise<number> {
+  setEnvironment('HANCRAFTED_TIMEOUT_SCALE', value);
+  imports += 1;
+  const generated = (await import(`${path.join(folder, 'timeout-scale.ts')}?import=${imports}`)) as {
+    timeoutScale: number;
+  };
+  return generated.timeoutScale;
+}
+
+describe('success cases', () => {
+  describe('vitestSetup', () => {
+    it('clears the repository variables from the environment when it runs', async () => {
+      // ARRANGE
+      writeFileSync(path.join(folder, 'setup.ts'), vitestSetup());
+      setEnvironment('GIT_DIR', '/elsewhere/.git');
+      setEnvironment('GIT_INDEX_FILE', '/elsewhere/index');
+      // ACT
+      await import(`${path.join(folder, 'setup.ts')}?import=setup`);
+      // ASSERT
+      expect([process.env.GIT_DIR, process.env.GIT_INDEX_FILE]).toEqual([undefined, undefined]);
+    });
+  });
+
+  describe('vitestTimeoutScale', () => {
+    it.each([
+      ['2.5', 2.5],
+      ['1', 1],
+      ['40', 40],
+    ])('scales every timeout by HANCRAFTED_TIMEOUT_SCALE=%s', async (value, expected) => {
+      // ARRANGE
+      // ACT
+      const actual = await scaleWith(value);
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('vitestSetup', () => {
+    it('lists the variable that makes git act on another repository', () => {
+      // ARRANGE
+      const required = ["'GIT_DIR'", "'GIT_WORK_TREE'", "'GIT_INDEX_FILE'", "'GIT_COMMON_DIR'"];
+      // ACT
+      const generated = vitestSetup();
+      // ASSERT
+      for (const name of required) expect(generated).toContain(name);
+    });
+  });
+
+  describe('vitestTimeoutScale', () => {
+    it.each([undefined, '', '  ', 'abc', '0', '0.5', '-3', 'Infinity'])(
+      'keeps the plain timeouts for HANCRAFTED_TIMEOUT_SCALE=%j',
+      async (value) => {
+        // ARRANGE
+        // ACT
+        const actual = await scaleWith(value);
+        // ASSERT
+        expect(actual).toBe(1);
+      },
+    );
+  });
+});
+
+describe('edge cases', () => {
+  describe('vitest configs', () => {
+    it.each([
+      ['unit', vitestConfig],
+      ['slow', vitestSlowConfig],
+      ['build', vitestBuildConfig],
+    ])('runs the %s lane through the setup file', (_lane, config) => {
+      // ARRANGE
+      const expected = "setupFiles: ['./vitest.setup.ts']";
+      // ACT
+      const generated = config();
+      // ASSERT
+      expect(generated).toContain(expected);
+    });
+
+    it.each([
+      ['unit', vitestConfig, 5_000],
+      ['slow', vitestSlowConfig, 30_000],
+      ['build', vitestBuildConfig, 30_000],
+    ])('multiplies the %s lane test and hook timeouts by the scale', (_lane, config, testTimeout) => {
+      // ARRANGE
+      const expected = [
+        `testTimeout: Math.round(${testTimeout.toLocaleString('en').replaceAll(',', '_')} * timeoutScale),`,
+        'hookTimeout: Math.round(10_000 * timeoutScale),',
+        "import { timeoutScale } from './vitest.timeout-scale';",
+      ];
+      // ACT
+      const generated = config();
+      // ASSERT
+      for (const line of expected) expect(generated).toContain(line);
+    });
+  });
+
+  describe('vitestTimeoutScale', () => {
+    it('caps the scale so a timer cannot overflow', async () => {
+      // ARRANGE
+      // ACT
+      const actual = await scaleWith('100000');
+      // ASSERT
+      expect(actual).toBe(100);
+    });
+  });
+});
