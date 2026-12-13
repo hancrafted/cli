@@ -84,6 +84,16 @@ describe('failure cases', () => {
       // ASSERT
       expect(actual).toEqual([undefined, undefined]);
     });
+
+    it('answers nothing for a lease or a ticket without a heartbeat time', () => {
+      // ARRANGE
+      const leaseText = JSON.stringify({ ...lease, heartbeatAt: undefined });
+      const ticketText = JSON.stringify({ ...ticket, heartbeatAt: undefined });
+      // ACT
+      const actual = [decodeLease(leaseText), decodeTicket(ticketText)];
+      // ASSERT
+      expect(actual).toEqual([undefined, undefined]);
+    });
   });
 
   describe('decodeTicket', () => {
