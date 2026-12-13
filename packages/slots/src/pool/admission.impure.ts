@@ -1,10 +1,11 @@
 import type { PoolContext } from './admission.types.ts';
-import type { Lease } from '@hancrafted/kernel';
+import { join } from 'node:path';
+import type { AbsolutePath, Lease } from '@hancrafted/kernel';
 import { withMutex } from '../store/admission-mutex.impure.ts';
 import { decide, heldAs } from './grant.pure.ts';
 import { timeoutScaleFor } from './load.pure.ts';
 import type { Grant, LeaseRecord, Standing, TicketRecord } from './pool.types.ts';
-import { HEARTBEAT_MILLISECONDS, reclaimable } from './reclaim.pure.ts';
+import { HEARTBEAT_MILLISECONDS, litter, reclaimable } from './reclaim.pure.ts';
 
 interface Inspection {
   readonly live: Standing;
@@ -26,7 +27,23 @@ export function inspect(context: PoolContext): Inspection {
   return { live: { leases: leases.live, queue: tickets.live }, dead: { leases: leases.dead, tickets: tickets.dead } };
 }
 
+function sweep({ ports, root }: PoolContext): void {
+  const now = ports.clock.now();
+  const places = [
+    { place: 'pool', folder: root },
+    { place: 'records', folder: join(root, 'leases') },
+    { place: 'records', folder: join(root, 'tickets') },
+  ] as const;
+  for (const { place, folder } of places) {
+    for (const { name } of ports.fs.list(folder as AbsolutePath) ?? []) {
+      const path = join(folder, name) as AbsolutePath;
+      if (litter({ place, name, modifiedAt: ports.fs.modifiedAt(path) }, now)) ports.fs.remove(path);
+    }
+  }
+}
+
 function reclaim(context: PoolContext): Standing {
+  sweep(context);
   const { live, dead } = inspect(context);
   for (const { id } of dead.leases) context.store.removeLease(id);
   for (const { id } of dead.tickets) context.store.removeTicket(id);

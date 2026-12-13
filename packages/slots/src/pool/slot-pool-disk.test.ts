@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts } from '@hancrafted/host';
@@ -214,6 +214,32 @@ describe('edge cases', () => {
       expect(whileBothRun).toEqual({ held: 4, waiting: [stalled.id] });
       expect(afterSuccessor).toEqual([stalled.id]);
       expect(heldCpu(root)).toBe(0);
+    });
+
+    it('sweeps what a crash left behind once it is old, and keeps what a live process may still use', async () => {
+      // ARRANGE
+      const { ports, root } = diskPorts();
+      const leftovers = [
+        'mutex.staging.1-1-1',
+        'break.taken.1-1-2',
+        'leases/a.json.1.ab.tmp',
+        'tickets/b.json.1.cd.tmp',
+      ];
+      const fresh = ['mutex.staging.2-2-1', 'leases/c.json.2.ef.tmp'];
+      mkdirSync(join(root, 'leases'), { recursive: true });
+      mkdirSync(join(root, 'tickets'), { recursive: true });
+      for (const name of [...leftovers, ...fresh]) {
+        if (name.endsWith('.tmp')) writeFileSync(join(root, name), '{');
+        else mkdirSync(join(root, name));
+      }
+      const twoMinutesAgo = new Date(ports.clock.now() - 120_000);
+      for (const name of leftovers) utimesSync(join(root, name), twoMinutesAgo, twoMinutesAgo);
+      // ACT
+      const lease = await slotPool(ports, 4).acquire(cpu(1, 2), owner);
+      lease.release();
+      // ASSERT
+      expect(leftovers.filter((name) => existsSync(join(root, name)))).toEqual([]);
+      expect(fresh.filter((name) => existsSync(join(root, name)))).toEqual(fresh);
     });
 
     it('leaves no lease, ticket or mutex behind once every lease is released', async () => {
