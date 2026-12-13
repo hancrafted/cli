@@ -17,23 +17,23 @@ plant() {
 TS='npx tsc -p tsconfig.json'; OX='npx oxlint --type-aware'; FA='npx fallow architecture'; AG='npx archgate check'
 V=packages/verify/src
 if [ -z "${U2B_ONLY:-}" ]; then
-plant '9 host adapter matches kernel port' 'rename Fs.read to readText in nodeFs only' "$TS" "sed -i '' 's/^  read(path) {/  readText(path) {/' packages/host/src/node-fs.ts"
-plant '9 host adapter matches kernel port' 'rename Fs.read to readText in memoryFs only' "$TS" "sed -i '' 's/read: (path) => readText/readText: (path) => readText/' packages/host/src/memory-fs.ts"
+plant '9 host adapter matches kernel port' 'rename Fs.read to readText in nodeFs only' "$TS" "sed -i '' 's/^  read(path) {/  readText(path) {/' packages/host/src/lib/node-fs.impure.ts"
+plant '9 host adapter matches kernel port' 'rename Fs.read to readText in memoryFs only' "$TS" "sed -i '' 's/read: (path) => readText/readText: (path) => readText/' packages/host/src/lib/memory-fs.impure.ts"
 plant '10 spawn carries environment' 'proc.run without environment in git-facts' "$TS" "sed -i '' 's/args, cwd, environment, output: .capture. as const/args, cwd, output: \"capture\" as const/' $V/facts/git-facts.impure.ts"
-plant '22 pool off grants maximum' 'unboundedPool grants minimum' 'npx vitest run --project cli' "sed -i '' 's/request.maximum : 0/request.minimum : 0/' packages/cli/src/unbounded-pool.impure.ts"
+plant '22 pool off grants maximum' 'unboundedPool grants minimum' 'npx vitest run --project cli' "sed -i '' 's/request.maximum : 0/request.minimum : 0/' packages/cli/src/lib/unbounded-pool.impure.ts"
 plant '11 no step outside a lease (type half)' 'call execStep without a lease' "$TS" "sed -i '' 's/execStep(step, lease, context)/execStep(step, context)/' $V/schedule/run-plan.impure.ts"
 plant '1 builtin import outside host' 'node:fs in verify shell' "$OX" "printf \"import { readFileSync } from 'node:fs';\nexport const plantedRead = readFileSync;\n\" >> $V/facts/config.impure.ts"
 plant '3 package edge' 'verify imports host outside a test' "$FA" "printf \"import { nodeIo } from '@hancrafted/host';\nexport const plantedIo = nodeIo;\n\" >> $V/index.ts"
 plant '3 package edge' 'verify zone allows host (ARCH-003 rule)' "$AG" "node -e \"const fs=require('fs');const h=JSON.parse(fs.readFileSync('harness.config.json'));h.zoneGlobs.verify.allow.push('host');fs.writeFileSync('harness.config.json',JSON.stringify(h,null,2)+'\n')\""
 plant '8 pure file reads no clock' 'Date.now in plans.pure.ts' "$OX" "printf 'export const plantedNow = () => Date.now();\n' >> $V/plan/plans.pure.ts"
 plant '8 pure file reads no clock' 'Date.now in plans.pure.ts (fallow)' "$FA" "printf 'export const plantedNow = () => Date.now();\n' >> $V/plan/plans.pure.ts"
-plant 'quirk: step stdin closed' 'nodeProc leaves stdin open without input' 'npx vitest run --project host src/node-proc.test.ts --testTimeout=3000' "sed -i '' \"s/request.input === undefined ? 'ignore' : 'pipe'/'pipe'/\" packages/host/src/node-proc.ts"
+plant 'quirk: step stdin closed' 'nodeProc leaves stdin open without input' 'npx vitest run --project host src/lib/node-proc.test.ts --testTimeout=3000' "sed -i '' \"s/request.input === undefined ? 'ignore' : 'pipe'/'pipe'/\" packages/host/src/lib/node-proc.impure.ts"
 G='npm run -s gate'
-plant 'gate: typecheck' 'type error' "$G" "printf \"export const plantedType: number = 'x';\\n\" >> packages/cli/src/execute.ts"
-plant 'gate: format' 'unformatted line' "$G" "printf 'export const   plantedFormat=1\n' >> packages/cli/src/execute.ts"
-plant 'gate: lint' 'unnecessary assertion' "$G" "printf 'export const plantedCast = (value: number): number => value as number;\n' >> packages/cli/src/execute.ts"
+plant 'gate: typecheck' 'type error' "$G" "printf \"export const plantedType: number = 'x';\\n\" >> packages/cli/src/lib/execute.impure.ts"
+plant 'gate: format' 'unformatted line' "$G" "printf 'export const   plantedFormat=1\n' >> packages/cli/src/lib/execute.impure.ts"
+plant 'gate: lint' 'unnecessary assertion' "$G" "printf 'export const plantedCast = (value: number): number => value as number;\n' >> packages/cli/src/lib/execute.impure.ts"
 plant 'gate: boundaries' 'verify imports host' "$G" "printf \"import { nodeIo } from '@hancrafted/host';\nexport const plantedIo = nodeIo;\n\" >> $V/index.ts"
-plant 'gate: archgate' 'prose comment' "$G" "printf '// explains the next line\nexport const plantedComment = 1;\n' >> packages/cli/src/execute.ts"
+plant 'gate: archgate' 'prose comment' "$G" "printf '// explains the next line\nexport const plantedComment = 1;\n' >> packages/cli/src/lib/execute.impure.ts"
 plant 'gate: test' 'docs matcher breaks change-kind' "$G" "sed -i '' \"s#'\\*\\*/\\*.md'#'**/*.mdx'#\" $V/plan/change-kind.pure.ts"
 plant 'gate: build-bin' 'build:bin points at a missing entry' "$G" "sed -i '' 's#--compile packages/cli/src/main.ts#--compile packages/cli/src/nope.ts#' package.json"
 plant 'gate: parity-markdown' 'parity points at /usr/bin/true' "$G" "sed -i '' 's#scripts/parity-markdown.ts\"#scripts/parity-markdown.ts /usr/bin/true\"#' package.json"
@@ -51,8 +51,8 @@ plant '21 only cli imports slots' 'verify imports @hancrafted/slots (ARCH-005 sl
 plant '21 only cli imports slots' 'verify imports @hancrafted/slots (knip unlisted dependency)' 'npx knip' "printf \"import { slotPool } from '@hancrafted/slots';\nexport const plantedPool = slotPool;\n\" >> $V/schedule/run-plan.impure.ts"
 plant '21 only cli imports slots' 'verify imports @hancrafted/slots (gate)' "$G" "printf \"import { slotPool } from '@hancrafted/slots';\nexport const plantedPool = slotPool;\n\" >> $V/schedule/run-plan.impure.ts"
 plant '21 only cli imports slots' 'verify zone allows slots (ARCH-003 rule)' "$AG" "node -e \"const fs=require('fs');const h=JSON.parse(fs.readFileSync('harness.config.json'));h.zoneGlobs.verify.allow.push('slots');fs.writeFileSync('harness.config.json',JSON.stringify(h,null,2)+'\n')\""
-EQ='npx vitest run --project cli src/pool-equivalence.test.ts'
-plant '22 pool off and on behave the same' 'unboundedPool grants minimum' "$EQ" "sed -i '' 's/request.maximum : 0/request.minimum : 0/' packages/cli/src/unbounded-pool.impure.ts"
+EQ='npx vitest run --project cli src/lib/pool-equivalence.test.ts'
+plant '22 pool off and on behave the same' 'unboundedPool grants minimum' "$EQ" "sed -i '' 's/request.maximum : 0/request.minimum : 0/' packages/cli/src/lib/unbounded-pool.impure.ts"
 plant '22 pool off and on behave the same' 'slotPool grants minimum' "$EQ" "sed -i '' 's/return cpu >= minimum ? { kind: .cpu., cpu } : undefined;/return cpu >= minimum ? { kind: \"cpu\", cpu: minimum } : undefined;/' $GRANT"
 plant 'reclaim: dead pid' 'a lease of a dead pid is never reclaimed' "$SL" "sed -i '' 's/return !alive || now - record.heartbeatAt > RECORD_STALE_MILLISECONDS;/return now - record.heartbeatAt > RECORD_STALE_MILLISECONDS;/' $RECLAIM"
 plant 'reclaim: stale heartbeat' 'a lease of a live pid with a stale heartbeat is never reclaimed' "$SL" "sed -i '' 's/return !alive || now - record.heartbeatAt > RECORD_STALE_MILLISECONDS;/return !alive;/' $RECLAIM"
@@ -60,11 +60,11 @@ plant 'reclaim: never' 'no lease is ever reclaimed' "$SL" "sed -i '' 's/return !
 plant 'mutex: dead owner' 'a mutex whose owner is dead is not broken' "$SL" "sed -i '' 's/return !alive || now - owner.acquiredAt > MUTEX_STALE_MILLISECONDS;/return now - owner.acquiredAt > MUTEX_STALE_MILLISECONDS;/' $RECLAIM"
 plant 'mutex: older than 10 s' 'a mutex a live owner holds for over 10 s is not broken' "$SL" "sed -i '' 's/return !alive || now - owner.acquiredAt > MUTEX_STALE_MILLISECONDS;/return !alive;/' $RECLAIM"
 plant 'mutex: no owner file' 'a mutex directory with no owner file is never broken' "$SL" "sed -i '' 's/return modifiedAt !== undefined \&\& now - modifiedAt > MUTEX_STALE_MILLISECONDS;/return false;/' $RECLAIM"
-plant 'nesting: inherited lease' 'HANCRAFTED_LEASE is never parsed' 'npx vitest run --project cli' "sed -i '' 's/const match = FORMAT.exec(value ?? .*);/const match = null;/' packages/cli/src/inherited-lease.pure.ts"
+plant 'nesting: inherited lease' 'HANCRAFTED_LEASE is never parsed' 'npx vitest run --project cli' "sed -i '' 's/const match = FORMAT.exec(value ?? .*);/const match = null;/' packages/cli/src/lib/inherited-lease.pure.ts"
 plant 'nesting: lease environment' 'execStep drops the lease environment' 'npx vitest run --project verify' "sed -i '' 's/PATH: binPath(context), ...lease.environment/PATH: binPath(context)/' $V/schedule/exec-step.impure.ts"
-plant 'flag: HANCRAFTED_SLOTS off' 'the off value is ignored' 'npx vitest run --project cli' "sed -i '' \"s/if (isSetting(forced)) return forced === 'on';/if (isSetting(forced)) return true;/\" packages/cli/src/slots-setting.pure.ts"
-plant 'windows: shell spawn' 'the win32 branch spawns without a shell' 'npx vitest run --project host src/node-proc.test.ts' "sed -i '' \"s/if (platform !== 'win32') return spawn/if (platform) return spawn/\" packages/host/src/node-proc.ts"
-plant 'windows: tool names' 'which ignores the .cmd suffix' 'npx vitest run --project host src/windows-spawn.test.ts' "sed -i '' \"s/return platform === 'win32' ? WINDOWS_EXECUTABLE_SUFFIXES/return platform === 'never' ? WINDOWS_EXECUTABLE_SUFFIXES/\" packages/host/src/windows-spawn.pure.ts"
+plant 'flag: HANCRAFTED_SLOTS off' 'the off value is ignored' 'npx vitest run --project cli' "sed -i '' \"s/if (isSetting(forced)) return forced === 'on';/if (isSetting(forced)) return true;/\" packages/cli/src/lib/slots-setting.pure.ts"
+plant 'windows: shell spawn' 'the win32 branch spawns without a shell' 'npx vitest run --project host src/lib/node-proc.test.ts' "sed -i '' \"s/if (platform !== 'win32') return spawn/if (platform) return spawn/\" packages/host/src/lib/node-proc.impure.ts"
+plant 'windows: tool names' 'which ignores the .cmd suffix' 'npx vitest run --project host src/lib/windows-spawn.test.ts' "sed -i '' \"s/return platform === 'win32' ? WINDOWS_EXECUTABLE_SUFFIXES/return platform === 'never' ? WINDOWS_EXECUTABLE_SUFFIXES/\" packages/host/src/lib/windows-spawn.pure.ts"
 swap() {
   python3 -c '
 import sys
@@ -95,27 +95,27 @@ plantswap '25 pass stamp never matches changed inputs' 'U2e: the fingerprint lea
 plantswap '25 pass stamp vouches for a clean tree only' 'U2e: a stamp is written for a dirty tree' "$VT" "$STAMPIO" "if (!before.clean || !after.clean) return 'the working tree has uncommitted changes';" ''
 plant '26 preflight catches a missing hook' 'U2e: .husky/pre-push is removed' 'node packages/cli/src/main.ts verify commit' 'rm .husky/pre-push'
 plantswap '26 preflight catches a missing hook' 'U2e: preflight stops looking for hook files' "$VT" "$V/facts/checkout-facts.impure.ts" "const missingHooks = required.filter((name) => ports.fs.kindOf(hookSource(hooks, name), true) !== 'file');" 'const missingHooks: string[] = [];'
-plantswap '27 verify push runs the gate steps' 'U2e: harness.config.json lists fallow-dead-code for all only' 'npx vitest run --project cli src/repo-plans.test.ts' harness.config.json '"plans": ["all", "push"],' '"plans": ["all"],'
-plantswap '27 verify commit checks format and lint' 'U2e: harness.config.json drops the commit format step' 'npx vitest run --project cli src/repo-plans.test.ts' harness.config.json '"plans": ["commit"],' '"plans": [],'
+plantswap '27 verify push runs the gate steps' 'U2e: harness.config.json lists fallow-dead-code for all only' 'npx vitest run --project cli src/lib/repo-plans.test.ts' harness.config.json '"plans": ["all", "push"],' '"plans": ["all"],'
+plantswap '27 verify commit checks format and lint' 'U2e: harness.config.json drops the commit format step' 'npx vitest run --project cli src/lib/repo-plans.test.ts' harness.config.json '"plans": ["commit"],' '"plans": [],'
 GITFACTS=$V/facts/git-facts.impure.ts
 plantswap '28 pass stamp sees every untracked file' 'U2f: the stamp clean check obeys status.showUntrackedFiles' "$VT" "$GITFACTS" "'--untracked-files=all', " ''
-CIRULE=packages/host/src/continuous-integration.pure.ts
-plantswap '29 CI=false and CI=0 are not CI' 'U2f: the CI rule counts any non-empty value' 'npx vitest run --project host src/continuous-integration.test.ts' "$CIRULE" "return !NOT_CI.has((variables['CI'] ?? '').trim().toLowerCase());" "return (variables['CI'] ?? '') !== '';"
+CIRULE=packages/host/src/lib/continuous-integration.pure.ts
+plantswap '29 CI=false and CI=0 are not CI' 'U2f: the CI rule counts any non-empty value' 'npx vitest run --project host src/lib/continuous-integration.test.ts' "$CIRULE" "return !NOT_CI.has((variables['CI'] ?? '').trim().toLowerCase());" "return (variables['CI'] ?? '') !== '';"
 plantswap '29 CI=false and CI=0 are not CI' 'U2f: runPlan reads CI raw for the budget' "$VT src/schedule/run-plan.test.ts" "$RUNPLAN" 'budgetBreachFails(plan.budgetBreach, context.ports.machine.continuousIntegration)' "budgetBreachFails(plan.budgetBreach, (context.ports.machine.variables.CI ?? '') !== '')"
-plantswap '29 CI=false and CI=0 are not CI' 'U2f: unboundedPool reads CI raw' 'npx vitest run --project cli src/unbounded-pool.test.ts' packages/cli/src/unbounded-pool.impure.ts 'ports.machine.continuousIntegration ?' 'ports.machine.variables.CI ?'
-plantswap '29 CI=false and CI=0 are not CI' 'U2f: slotsEnabled reads CI raw' 'npx vitest run --project cli src/slots-setting.test.ts' packages/cli/src/slots-setting.pure.ts 'if (machine.continuousIntegration) return false;' 'if (machine.variables.CI) return false;'
-plantswap '30 slow tests stretch their own timeouts' 'U2f: pool-capacity passes a fixed 60 s timeout again' 'npx vitest run --project tooling' packages/cli/src/pool-capacity.slow.test.ts '      scaled(60_000),' '      60_000,'
+plantswap '29 CI=false and CI=0 are not CI' 'U2f: unboundedPool reads CI raw' 'npx vitest run --project cli src/lib/unbounded-pool.test.ts' packages/cli/src/lib/unbounded-pool.impure.ts 'ports.machine.continuousIntegration ?' 'ports.machine.variables.CI ?'
+plantswap '29 CI=false and CI=0 are not CI' 'U2f: slotsEnabled reads CI raw' 'npx vitest run --project cli src/lib/slots-setting.test.ts' packages/cli/src/lib/slots-setting.pure.ts 'if (machine.continuousIntegration) return false;' 'if (machine.variables.CI) return false;'
+plantswap '30 slow tests stretch their own timeouts' 'U2f: pool-capacity passes a fixed 60 s timeout again' 'npx vitest run --project tooling' packages/cli/src/lib/pool-capacity.slow.test.ts '      scaled(60_000),' '      60_000,'
 plantswap '30 slow tests stretch their own timeouts' 'U2f: the slow config stops handing the scale to the tests' 'npx vitest run --project tooling' vitest.slow.config.ts $'        provide: { timeoutScale },\n' ''
-WSPAWN=packages/host/src/windows-spawn.pure.ts
-WST='npx vitest run --project host src/windows-spawn.test.ts'
+WSPAWN=packages/host/src/lib/windows-spawn.pure.ts
+WST='npx vitest run --project host src/lib/windows-spawn.test.ts'
 plantswap '31 win32 command line keeps every argument' 'U2f: an empty argument is dropped again' "$WST" "$WSPAWN" "argument === '' || NEEDS_QUOTES.test(argument)" 'NEEDS_QUOTES.test(argument)'
 plantswap '31 win32 command line keeps every argument' 'U2f: a trailing backslash is not doubled before the closing quote' "$WST" "$WSPAWN" $'.replace(/(\\\\*)$/, \'$1$1\')' ''
 plantswap '31 win32 command line keeps every argument' 'U2f: percent signs reach cmd unescaped' "$WST" "$WSPAWN" 'const CMD_METACHARACTERS = /[()[\]%!' 'const CMD_METACHARACTERS = /[()[\]!'
-BASEENV=packages/host/src/base-environment.pure.ts
+BASEENV=packages/host/src/lib/base-environment.pure.ts
 plantswap '32 step children get no git repository variables' 'U2f: base environment keeps GIT_INDEX_FILE' "npx vitest run --project host --project verify" "$BASEENV" $'  \'GIT_INDEX_FILE\',\n' ''
 plantswap '32 step children get no git repository variables' 'U2f: base environment keeps GIT_DIR' "npx vitest run --project host --project verify" "$BASEENV" $'  \'GIT_DIR\',\n' ''
 plantswap '33 pass stamp covers only the steps it ran' 'U2f: stampCovers ignores the steps' "$VT" "$STAMP" $'  if (!push.steps.every((step) => stamp.steps.includes(step))) return false;\n' ''
-RH='npx vitest run --project cli src/repo-hooks.test.ts'
+RH='npx vitest run --project cli src/lib/repo-hooks.test.ts'
 plantswap '35 prepare installs the hooks' 'U2f: prepare points git at a folder with no hooks' "$RH" package.json 'core.hooksPath .husky ||' 'core.hooksPath .husk ||'
 plantswap '35 prepare installs the hooks' 'U2f: prepare is gone' "$RH" package.json $'    "prepare": "git config core.hooksPath .husky || true",\n' ''
 plantswap '35 prepare installs the hooks' 'U2f: prepare fails outside a git repository' "$RH" package.json 'core.hooksPath .husky || true' 'core.hooksPath .husky'
@@ -128,11 +128,11 @@ SGIT=$V/snapshot/snapshot-git.impure.ts
 WTREE=$V/snapshot/worktree.impure.ts
 VC=$V/command/verify-command.impure.ts
 HP="$VT src/snapshot"
-SH='npx vitest run --project cli src/snapshot-hooks.test.ts'
+SH='npx vitest run --project cli src/lib/snapshot-hooks.test.ts'
 plantswap '25 pass stamp never matches another commit' 'U2g: stampCovers ignores the commit' "$VT" "$STAMP" 'return push.commit === stamp.commit;' 'return true;'
 plantswap '25 pass stamp never matches changed inputs' 'U2g: stampCovers ignores the inputs' "$VT" "$STAMP" ' || stamp.inputs !== push.inputs' ''
 plantswap '25 manual verify push always runs in full' 'U2g: a manual push takes the hook path' "$VT" "$VC" 'if (request.fromHook) return fromHook(request, session);' "if (request.fromHook || request.name === 'push') return fromHook(request, session);"
-plantswap '32 verify commit reads the index the hook commits' 'U2g: the manual staged diff drops the hook GIT_INDEX_FILE' 'npx vitest run --project cli src/commit-hook.test.ts' "$GITFACTS" "{ args: ['diff', '--cached', '--name-only'], variables }" "{ args: ['diff', '--cached', '--name-only'] }"
+plantswap '32 verify commit reads the index the hook commits' 'U2g: the manual staged diff drops the hook GIT_INDEX_FILE' 'npx vitest run --project cli src/lib/commit-hook.test.ts' "$GITFACTS" "{ args: ['diff', '--cached', '--name-only'], variables }" "{ args: ['diff', '--cached', '--name-only'] }"
 plantswap '33 pass stamp covers only the steps it ran' 'U2g: the hook asks the stamp to cover no steps' "$VT" "$HOOK" 'const steps = stepNames(planned.plan);' 'const steps: string[] = [];'
 plantswap '37 a hook verifies a snapshot, never the checkout' 'U2g: the pushed commit runs in the checkout' "$HP" "$HOOK" 'return await runAt(session, { root: worktree, plan: snapshot.plan, config: snapshot.config });' 'return await runAt(session, { root: cwd, plan: snapshot.plan, config: snapshot.config });'
 plantswap '37 a hook verifies a snapshot, never the checkout' 'U2g: pre-commit runs the plan in the checkout' "$SH" "$HOOK" 'return runSnapshot({ ...snapshot, plan: splitAtSnapshot(snapshot.plan).onSnapshot }, session);' 'return runAt(session, { root: session.cwd, plan: splitAtSnapshot(snapshot.plan).onSnapshot, config: snapshot.config });'
@@ -150,7 +150,7 @@ plantswap '41 empty pre-push stdin passes' 'U2g: an empty stdin fails' "$HP" "$H
 plantswap '42 pushed objects are peeled to commits' 'U2g: the pushed object is not peeled' "$HP" "$SGIT" '`${object}^{commit}`' 'object'
 plantswap '43 leftover worktrees are swept by owner' 'U2g: a reused pid keeps its worktree' "$HP" "$SNAP" ' || recorded.start !== now.start' ''
 plantswap '43 leftover worktrees are swept by owner' 'U2g: no owner is ever gone' "$HP" "$SNAP" 'return recorded === undefined || !now.alive || recorded.start !== now.start;' 'return recorded === undefined;'
-plantswap '43 leftover worktrees are swept by owner' 'U2g: startTime reads one value for every pid' 'npx vitest run --project host src/ports.contract.test.ts' packages/host/src/node-proc.ts "  if (platform === 'win32' || !isAlive(pid)) return undefined;" "  return 'same';"
+plantswap '43 leftover worktrees are swept by owner' 'U2g: startTime reads one value for every pid' 'npx vitest run --project host src/lib/ports.contract.test.ts' packages/host/src/lib/node-proc.impure.ts "  if (platform === 'win32' || !isAlive(pid)) return undefined;" "  return 'same';"
 plantswap '44 a hook pass stamps its commit' 'U2g: the hook writes no stamp' "$HP" "$HOOK" '  io.out(`${await stampCommit(ports, cwd, { commit: pushed.commit, steps })}\n`);' ''
 plantswap '45 the hooks call verify in hook mode' 'U2g: the pre-commit hook drops --from-hook' "$RH" .husky/pre-commit 'verify commit --from-hook' 'verify commit'
 plantswap '45 the hooks call verify in hook mode' 'U2g: --from-hook is refused for commit' "$VT src/command/args.test.ts" "$V/command/args.pure.ts" "name === 'push' || name === 'commit' ?" "name === 'push' ?"

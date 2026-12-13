@@ -66,7 +66,7 @@ plant 'HMOD-003 exported types in .types files' 'an exported interface in an ini
 plant 'HMOD-002 root files are entry points' 'a classified file at the init src root' "$AG" "printf 'export const planted = 1;\n' > $I/stray.pure.ts"
 plant 'HMOD-002 files are classified' 'an unclassified file in an init module' "$AG" "printf 'export const planted = 1;\n' > $I/plan/helpers.ts"
 plant '15 unused exports' 'an unused export in init' 'npx knip' "printf 'export const plantedUnused = 1;\n' >> $I/plan/summary.pure.ts"
-plant '17 every command is registered' 'init dropped from the command table' "$TS" "sed -i '' \"/  init: ({ ports }) =>/d\" packages/cli/src/compose.ts"
+plant '17 every command is registered' 'init dropped from the command table' "$TS" "sed -i '' \"/  init: ({ ports }) =>/d\" packages/cli/src/lib/compose.impure.ts"
 
 plantswap 'U3c generated hooks' 'generated pre-commit without --from-hook' "$INIT" $IT/husky-template.pure.ts "verifyCommand('commit', '--from-hook')" "verifyCommand('commit')"
 plantswap 'U3c generated hooks' 'generated pre-push without --from-hook' "$INIT" $IT/husky-template.pure.ts "verifyCommand('push', '--from-hook')" "verifyCommand('push')"
@@ -107,8 +107,8 @@ plantswap 'U3c render' 'a render applies commands for real' "$INIT" $I/render/re
 plantswap 'U3c detect' 'the comment string is never read' "$INIT" $I/detect/detect.impure.ts "const named = await git(ports, cwd, ['config', '--get', 'core.commentString']);" "const named = undefined as string | undefined;"
 plantswap 'U3c command' 'an existing toolchain does not stop init' "$INIT" $I/detect/guard.pure.ts 'if (facts.existing.length) {' 'if (false) {'
 plantswap 'U3c command' 'init --yes asks the prompts' "$INIT" $I/command/init-command.impure.ts 'if (yes) return preset;' ''
-plantswap 'U3c host' 'nodeFs.write drops the mode' "$HOST" $H/node-fs.ts 'writeFileSync(staging, text, mode === undefined ? undefined : { mode });' 'writeFileSync(staging, text);'
-plantswap 'U3c host' 'memory fs forgets the mode' "$HOST" $H/memory-fs.ts "entries.set(path, mode === undefined ? { kind: 'file', text } : { kind: 'file', text, mode });" "entries.set(path, { kind: 'file', text });"
+plantswap 'U3c host' 'nodeFs.write drops the mode' "$HOST" $H/lib/node-fs.impure.ts 'writeFileSync(staging, text, mode === undefined ? undefined : { mode });' 'writeFileSync(staging, text);'
+plantswap 'U3c host' 'memory fs forgets the mode' "$HOST" $H/lib/memory-fs.impure.ts "entries.set(path, mode === undefined ? { kind: 'file', text } : { kind: 'file', text, mode });" "entries.set(path, { kind: 'file', text });"
 
 plant '12 assets only through the generated manifest' 'an init asset added without regenerating' "$GEN" "printf 'x\n' > packages/init/assets/agent-docs/extra.md"
 plant '20 binary reads no asset from the source tree' 'the skills lock dropped from the embedded table (init --yes)' "$SMOKE" "sed -i '' \"/init\\/assets\\/skills-lock.json': asset[0-9]*,/d\" $TABLE"

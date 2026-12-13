@@ -74,20 +74,20 @@ plantswap 'retire policy' 'the link of a retired ADR is not removed' "$ADRT" $A/
 plantswap 'retire policy' 'a shipped ADR is retired as well (keep list empty)' "$ADRT" $A/sync/desire.pure.ts 'keep: catalog.adrs.map((adr) => stemOf(adr.doc)),' 'keep: [],'
 plantswap 'retire policy' 'the manifest accepts a shipped ADR as project-owned' "$ADRT" $A/catalog/manifest.pure.ts 'for (const id of raw) if (shipped.has(id)) fail(' 'for (const id of raw) if (id === "") fail('
 
-plantswap '9 host Assets adapter matches the kernel port' 'rename Assets.text to readText in treeAssets only' "$TS" $H/node-assets.ts '    text(id) {' '    readText(id) {'
-plantswap '9 host Assets adapter matches the kernel port' 'rename Assets.text to readText in embeddedAssets only' "$TS" $H/embedded-assets.ts '    text(id) {' '    readText(id) {'
-plantswap '9 host Assets adapter matches the kernel port' 'rename Assets.text to readText in memoryAssets only' "$TS" $H/memory-ports.ts '    text(id: AssetId) {' '    readText(id: AssetId) {'
-plantswap '9 host Assets adapter matches the kernel port' 'rename Assets.list in the kernel only' "$TS" packages/kernel/src/ports.types.ts '  list(prefix: string): readonly AssetId[];' '  entries(prefix: string): readonly AssetId[];'
-plantswap '9 host Assets adapter matches the kernel port' 'nodePorts returns no assets' "$TS" $H/node-ports.ts '    assets,
+plantswap '9 host Assets adapter matches the kernel port' 'rename Assets.text to readText in treeAssets only' "$TS" $H/lib/node-assets.impure.ts '    text(id) {' '    readText(id) {'
+plantswap '9 host Assets adapter matches the kernel port' 'rename Assets.text to readText in embeddedAssets only' "$TS" $H/lib/embedded-assets.impure.ts '    text(id) {' '    readText(id) {'
+plantswap '9 host Assets adapter matches the kernel port' 'rename Assets.text to readText in memoryAssets only' "$TS" $H/lib/memory-ports.impure.ts '    text(id: AssetId) {' '    readText(id: AssetId) {'
+plantswap '9 host Assets adapter matches the kernel port' 'rename Assets.list in the kernel only' "$TS" packages/kernel/src/lib/ports.types.ts '  list(prefix: string): readonly AssetId[];' '  entries(prefix: string): readonly AssetId[];'
+plantswap '9 host Assets adapter matches the kernel port' 'nodePorts returns no assets' "$TS" $H/lib/node-ports.impure.ts '    assets,
 ' ''
-plantswap 'host Assets contract' 'treeAssets reads outside its root' "$HOST" $H/node-assets.ts 'if (!staysInside(id)) throw unknownAsset(id);' ''
-plantswap 'host Assets contract' 'ids are listed unsorted' "$HOST" $H/assets.pure.ts '.sort(byCodePoint)' ''
-plantswap 'host Assets contract' 'memory links resolve a relative target against the process cwd' "$HOST" $H/memory-fs.ts "return target.startsWith('/') ? target : join(dirname(link), target);" 'return target;'
+plantswap 'host Assets contract' 'treeAssets reads outside its root' "$HOST" $H/lib/node-assets.impure.ts 'if (!staysInside(id)) throw unknownAsset(id);' ''
+plantswap 'host Assets contract' 'ids are listed unsorted' "$HOST" $H/lib/assets.pure.ts '.sort(byCodePoint)' ''
+plantswap 'host Assets contract' 'memory links resolve a relative target against the process cwd' "$HOST" $H/lib/memory-fs.impure.ts "return target.startsWith('/') ? target : join(dirname(link), target);" 'return target;'
 
 plant '3 package edge' 'adr imports host outside a test (fallow)' "$FA" "printf \"import { nodeIo } from '@hancrafted/host';\nexport const plantedIo = nodeIo;\n\" >> $A/index.ts"
 plant '3 package edge' 'adr zone allows host (ARCH-003 rule)' "$AG" "node -e \"const fs=require('fs');const h=JSON.parse(fs.readFileSync('harness.config.json'));h.zoneGlobs.adr.allow.push('host');fs.writeFileSync('harness.config.json',JSON.stringify(h,null,2)+'\n')\""
 plant '3 package edge' 'adr depends on host in dependencies (ARCH-003 rule)' "$AG" "node -e \"const fs=require('fs');const p=JSON.parse(fs.readFileSync('packages/adr/package.json'));p.dependencies['@hancrafted/host']='*';fs.writeFileSync('packages/adr/package.json',JSON.stringify(p,null,2)+'\n')\""
-plant '17 every command is registered' 'adr dropped from the command table' "$TS" "sed -i '' \"/  adr: ({ ports }) =>/d\" packages/cli/src/compose.ts"
+plant '17 every command is registered' 'adr dropped from the command table' "$TS" "sed -i '' \"/  adr: ({ ports }) =>/d\" packages/cli/src/lib/compose.impure.ts"
 plant '8 pure file reads no clock' 'Date.now in plan.pure.ts (adr)' 'npx oxlint --type-aware' "printf 'export const plantedNow = () => Date.now();\n' >> $A/sync/plan.pure.ts"
 plant '1 builtin import outside host' 'node:fs in an adr shell' 'npx oxlint --type-aware' "printf \"import { readFileSync } from 'node:fs';\nexport const plantedRead = readFileSync;\n\" >> $A/sync/observe.impure.ts"
 
@@ -139,12 +139,12 @@ scratch() {
 }
 
 R6='6 kernel is types only'
-plant "$R6" 'U3b: a constant exported from a kernel types file' "$AG" "printf 'export const DEFAULT_CAPACITY = 7;\n' >> $K/ports.types.ts"
+plant "$R6" 'U3b: a constant exported from a kernel types file' "$AG" "printf 'export const DEFAULT_CAPACITY = 7;\n' >> $K/lib/ports.types.ts"
 plant "$R6" 'U3b: a function exported from kernel index.ts' "$AG" "printf 'export function plantedHere() { return 1; }\n' >> $K/index.ts"
-plant "$R6" 'U3b: an executable statement in a kernel types file' "$AG" "printf 'console.log(1);\n' >> $K/ports.types.ts"
+plant "$R6" 'U3b: an executable statement in a kernel types file' "$AG" "printf 'console.log(1);\n' >> $K/lib/ports.types.ts"
 plant "$R6" 'U3b: a new kernel file that is not .types.ts or index.ts' "$AG" "printf 'export function plantedHere() { return 1; }\n' > $K/clock.ts"
 plant "$R6" 'U3b: a new kernel file that no fallow zone covers' "$FA" "printf 'export function plantedHere() { return 1; }\n' > $K/clock.ts"
-plant "$R6" 'U3b: a runtime function in a kernel types file (gate)' "$G" "printf 'export function plantedHere() { return 1; }\n' >> $K/ports.types.ts"
+plant "$R6" 'U3b: a runtime function in a kernel types file (gate)' "$G" "printf 'export function plantedHere() { return 1; }\n' >> $K/lib/ports.types.ts"
 plantswap "$R6" 'U3b: kernel-types-only stops reading the erased program' "$ARCHT" $AGD/ARCH-002-ports-in-kernel-adapters-in-host.rules.ts 'if (body.length === 0) continue;' 'continue;'
 plantswap "$R6" 'U3b: kernel-types-only accepts any file name' "$ARCHT" $AGD/ARCH-002-ports-in-kernel-adapters-in-host.rules.ts 'if (!KERNEL_FILE_RE.test(file)) {' 'if (false) {'
 

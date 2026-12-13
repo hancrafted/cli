@@ -51,18 +51,18 @@ export -f hogged stop_hogs
 
 plant 1-valve 'valve removed: a lone request waits for load' "$SL src/pool/grant.test.ts src/pool/slot-pool.test.ts" \
   "sed -i '' 's/const ceiling = free.cpu === conditions.capacity ? Math.max(loadCeiling, minimum) : loadCeiling;/const ceiling = loadCeiling;/' $S/pool/grant.pure.ts"
-plant 2-win32 'slotsEnabled ignores win32' "$CL src/slots-setting.test.ts src/compose.test.ts" \
-  "sed -i '' \"/platform === 'win32'/d\" $C/slots-setting.pure.ts"
-plant 2b-default 'slotsEnabled defaults to on again' "$CL src/slots-setting.test.ts src/compose.test.ts" \
-  "sed -i '' \"s/return configured === 'on';/return configured !== 'off';/\" $C/slots-setting.pure.ts"
+plant 2-win32 'slotsEnabled ignores win32' "$CL src/lib/slots-setting.test.ts src/lib/compose.test.ts" \
+  "sed -i '' \"/platform === 'win32'/d\" $C/lib/slots-setting.pure.ts"
+plant 2b-default 'slotsEnabled defaults to on again' "$CL src/lib/slots-setting.test.ts src/lib/compose.test.ts" \
+  "sed -i '' \"s/return configured === 'on';/return configured !== 'off';/\" $C/lib/slots-setting.pure.ts"
 plant 3-mutex 'break without the token check' "$SL src/store/admission-mutex.test.ts" \
   "sed -i '' 's/ownerIn(ports, taken)?.token === expected.token/true/' $S/store/admission-mutex.impure.ts"
 plant 3-mutex 'release deletes whatever mutex is there' "$SL src/store/admission-mutex.test.ts" \
   "sed -i '' 's/discardIfCarrying(seat, { token: seat.token });/seat.ports.fs.remove(mutexOf(seat.root));/' $S/store/admission-mutex.impure.ts"
 plant 3-mutex 'rename back may replace an existing mutex (memoryFs rename clobbers)' "$SL src/store/admission-mutex.test.ts" \
-  "sed -i '' \"/if (entries.has(to)) return 'exists';/d\" $H/memory-fs.ts"
-plant 3-mutex 'nodeFs rename replaces an existing target' "$HO src/ports.contract.test.ts" \
-  "sed -i '' \"/if (lstatSync(to, { throwIfNoEntry: false }) !== undefined) return 'exists';/d\" $H/node-fs.ts"
+  "sed -i '' \"/if (entries.has(to)) return 'exists';/d\" $H/lib/memory-fs.impure.ts"
+plant 3-mutex 'nodeFs rename replaces an existing target' "$HO src/lib/ports.contract.test.ts" \
+  "sed -i '' \"/if (lstatSync(to, { throwIfNoEntry: false }) !== undefined) return 'exists';/d\" $H/lib/node-fs.impure.ts"
 plant 5-priority 'push ticket queued behind a lower class' "$SL src/pool/grant.test.ts src/pool/slot-pool.test.ts src/pool/snapshot.test.ts" \
   "sed -i '' '/classRank(left.request) - classRank(right.request) ||/d' $S/pool/grant.pure.ts"
 plant 5-priority 'backfill of a lower class delays the blocked higher class' "$SL src/pool/grant.test.ts" \
@@ -71,21 +71,21 @@ plant 5-priority 'the ticket codec drops the priority' "$SL src/store/record-cod
   "sed -i '' 's/, ...priority };/ };/' $S/store/record-codec.pure.ts"
 plant 5-priority 'verify sends every request as other' "$VE src/schedule/cpu-request.test.ts" \
   "sed -i '' \"s/PRIORITY_BY_PLAN_LABEL\[planLabel\] ?? 'other'/'other'/\" $V/schedule/cpu-request.pure.ts"
-plant 6-sampling 'unboundedPool samples once per pool' "$CL src/unbounded-pool.test.ts" \
-  "sed -i '' 's/ .. age < REUSE_MILLISECONDS//' $C/idle-meter.impure.ts"
+plant 6-sampling 'unboundedPool samples once per pool' "$CL src/lib/unbounded-pool.test.ts" \
+  "sed -i '' 's/ .. age < REUSE_MILLISECONDS//' $C/lib/idle-meter.impure.ts"
 plant 6-sampling 'slot pool samples once per pool' "$SL src/pool/slot-pool.test.ts" \
   "sed -i '' 's/ .. age < REUSE_MILLISECONDS//' $S/pool/load-meter.impure.ts"
-plant 6-sampling 'unboundedPool averages a long gap instead of sampling afresh' "$CL src/unbounded-pool.test.ts" \
-  "sed -i '' 's/const LONGEST_WINDOW_MILLISECONDS = 5_000;/const LONGEST_WINDOW_MILLISECONDS = Infinity;/' $C/idle-meter.impure.ts"
+plant 6-sampling 'unboundedPool averages a long gap instead of sampling afresh' "$CL src/lib/unbounded-pool.test.ts" \
+  "sed -i '' 's/const LONGEST_WINDOW_MILLISECONDS = 5_000;/const LONGEST_WINDOW_MILLISECONDS = Infinity;/' $C/lib/idle-meter.impure.ts"
 plant 6-sampling 'slot pool averages a long gap instead of sampling afresh' "$SL src/pool/slot-pool.test.ts" \
   "sed -i '' 's/const LONGEST_WINDOW_MILLISECONDS = 5_000;/const LONGEST_WINDOW_MILLISECONDS = Infinity;/' $S/pool/load-meter.impure.ts"
-plant 7-clock 'sleepAtLeast waits once and trusts the timer' "$HO src/node-clock.test.ts" \
+plant 7-clock 'sleepAtLeast waits once and trusts the timer' "$HO src/lib/node-clock.test.ts" \
   "python3 - <<'PY'
-p='$H/node-clock.ts'
+p='$H/lib/node-clock.impure.ts'
 s=open(p).read()
 a=s.index('    for (let remaining')
 b=s.index('  };\n}', a)
 open(p,'w').write(s[:a]+'    await timer.wait(milliseconds);\n'+s[b:])
 PY"
 plant 7-slow-test 'capacity test runs on the real idle reading, with a cpu hog on every core' "hogged npx vitest run --config vitest.slow.config.ts --project cli" \
-  "sed -i '' \"s/return \['--import', fixedIdlePreload, ENTRY, 'verify', 'unit'\];/return [ENTRY, 'verify', 'unit'];/\" $C/pool-capacity.slow.test.ts"
+  "sed -i '' \"s/return \['--import', fixedIdlePreload, ENTRY, 'verify', 'unit'\];/return [ENTRY, 'verify', 'unit'];/\" $C/lib/pool-capacity.slow.test.ts"
