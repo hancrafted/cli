@@ -1,6 +1,6 @@
 # Human grader: rate in the promptfoo viewer
 
-A human grader is a person's rating, not a script. promptfoo's viewer takes it as Pass or Fail, an optional score and an optional comment. The skill's `graders/human/<name>.md` says what to look at and what a pass means; this page says how to open the viewer and where the rating goes. There is no grader app.
+A human grader is a person's rating, not a script. promptfoo's viewer takes it as Pass or Fail, an optional score and an optional comment. The skill's `graders/human/<name>/instructions.md` says what to look at and what a pass means; this page says how to open the viewer and where the rating goes. There is no grader app.
 
 ## Open the viewer
 

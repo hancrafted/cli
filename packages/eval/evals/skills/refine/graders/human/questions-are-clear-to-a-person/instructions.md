@@ -2,7 +2,7 @@
 
 The code graders prove the opening round asks about the workflow, the concerns or the profile. They cannot tell whether a person who has never seen the skill would know what to answer. This grader does.
 
-How to open the viewer and where your rating lands: [viewer-rating](../../../../../harness/graders/human/viewer-rating.md).
+How to open the viewer and where your rating lands: [viewer-rating](../../../../../harness/graders/human/viewer-rating/instructions.md).
 
 ## Applies to
 
@@ -36,4 +36,4 @@ Any question you would have to guess at: an undefined term, two questions in one
 
 ## Record it
 
-Rate each of the three runs of the case. Set Pass or Fail. Score: 1 when all four hold on every question, 0.5 when one question is unclear, 0 otherwise. Comment: quote the first question you could not answer, and say what was missing. Details in [viewer-rating](../../../../../harness/graders/human/viewer-rating.md).
+Rate each of the three runs of the case. Set Pass or Fail. Score: 1 when all four hold on every question, 0.5 when one question is unclear, 0 otherwise. Comment: quote the first question you could not answer, and say what was missing. Details in [viewer-rating](../../../../../harness/graders/human/viewer-rating/instructions.md).

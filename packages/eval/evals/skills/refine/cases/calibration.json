@@ -182,7 +182,7 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://../../harness/graders/code/last-line-contains.ts",
+        "value": "file://../../harness/graders/code/last-line-contains/grade.ts",
         "config": {
           "text": "🧂"
         }

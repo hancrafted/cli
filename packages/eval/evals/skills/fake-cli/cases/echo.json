@@ -8,7 +8,7 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://graders/code/saw-note.ts"
+        "value": "file://graders/code/saw-note/grade.ts"
       }
     ],
     "metadata": {
@@ -26,7 +26,7 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://graders/code/wrote-result.ts"
+        "value": "file://graders/code/wrote-result/grade.ts"
       }
     ],
     "metadata": {
