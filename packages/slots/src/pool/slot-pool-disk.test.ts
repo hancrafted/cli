@@ -369,6 +369,21 @@ describe('edge cases', () => {
       expect([leaseIds(root), ticketIds(root)]).toEqual([[], []]);
     });
 
+    it('re-grants a reclaimed push at its first minimum and keeps heartbeating what it was granted, never what it held', async () => {
+      // ARRANGE
+      const { ports, root } = diskPorts();
+      const requests = { stalled: cpu(2, 4, 'push'), successor: cpu(1, 2) };
+      const { stalled, successor } = await reclaimedWhileRunning(ports, root, requests);
+      // ACT
+      await pause(600);
+      const actual = { regranted: leaseOf(root, stalled.id)?.holding, held: heldCpu(root) };
+      successor.release();
+      stalled.release();
+      // ASSERT
+      expect([stalled.cpu, successor.cpu]).toEqual([4, 2]);
+      expect(actual).toEqual({ regranted: { kind: 'cpu', cpu: 2 }, held: 4 });
+    });
+
     it('removes a lease another process granted to a ticket whose owner then gave up', async () => {
       // ARRANGE
       const { ports, root } = diskPorts();

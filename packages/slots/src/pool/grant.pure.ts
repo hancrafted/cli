@@ -75,9 +75,8 @@ function startable(request: SlotRequest, free: Free, capacity: number): Holding 
 }
 
 export function heldAs(request: SlotRequest, holding: Holding): SlotRequest {
-  if (holding.kind === 'exclusive') return { kind: 'exclusive', resource: holding.resource };
-  const priority = request.kind === 'cpu' && request.priority !== undefined ? { priority: request.priority } : {};
-  return { kind: 'cpu', minimum: holding.cpu, maximum: holding.cpu, ...priority };
+  if (request.kind === 'exclusive' || holding.kind === 'exclusive') return request;
+  return { ...request, maximum: holding.cpu };
 }
 
 export function decide(standing: Standing, conditions: Conditions): Grant[] {

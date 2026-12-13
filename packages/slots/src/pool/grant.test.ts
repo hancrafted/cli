@@ -318,5 +318,16 @@ describe('edge cases', () => {
       // ASSERT
       expect(actual).toEqual([{ kind: 'cpu', cpu: 6 }, 'wait']);
     });
+
+    it('starts a re-queued push at its first minimum while another class holds all but the reserve, so a push waits only for earlier pushes', () => {
+      // ARRANGE
+      const requeued = heldAs(cpu(2, 15, 'push'), { kind: 'cpu', cpu: 13 });
+      const queue = [ticket('requeued', requeued, 1)];
+      const sixteenCores = conditions({ capacity: 15, cores: 16 });
+      // ACT
+      const actual = verdict({ leases: [holding(13)], queue }, 'requeued', sixteenCores);
+      // ASSERT
+      expect(actual).toEqual({ kind: 'cpu', cpu: 2 });
+    });
   });
 });

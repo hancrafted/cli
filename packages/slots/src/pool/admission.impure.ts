@@ -51,7 +51,7 @@ function reclaim(context: PoolContext): Standing {
 }
 
 interface Holder {
-  readonly record: LeaseRecord;
+  record: LeaseRecord;
   readonly ticket: TicketRecord;
   standing: 'held' | 'requeued' | 'released';
 }
@@ -64,7 +64,10 @@ function keep(context: PoolContext, holder: Holder, idle: number): void {
   }
   holder.standing = 'requeued';
   const requeue = { ...holder.ticket, request: heldAs(holder.ticket.request, holder.record.holding) };
-  if (admit(context, requeue, idle) !== undefined) holder.standing = 'held';
+  const granted = admit(context, requeue, idle);
+  if (granted === undefined) return;
+  holder.record = granted;
+  holder.standing = 'held';
 }
 
 function heartbeat(context: PoolContext, holder: Holder): () => void {
