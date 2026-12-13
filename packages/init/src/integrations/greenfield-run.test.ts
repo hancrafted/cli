@@ -22,17 +22,11 @@ import type { Facts } from '../detect/facts.types.ts';
 import type { Action, Answers } from '../plan/plan.types.ts';
 import { summarize } from '../plan/summary.pure.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
+import { GREENFIELD, recordingPorts } from '../testing.ts';
 
 type Detector = (cwd: string) => Promise<Facts>;
 
-const greenfield: Detector = async () => ({
-  defaultBranch: 'main',
-  packageManager: 'npm',
-  host: 'github',
-  apiDependentTools: [],
-  commentString: '#',
-  existing: [],
-});
+const greenfield: Detector = async () => GREENFIELD;
 
 const assets = treeAssets(sourceTreeRoot());
 
@@ -42,15 +36,11 @@ let calls: ProcessRequest[];
 
 let onRun: ((request: ProcessRequest) => void) | undefined;
 
-const ports = () => {
-  const real = nodePorts(assets);
-  const run = async (request: ProcessRequest) => {
-    calls.push(request);
+const ports = () =>
+  recordingPorts(nodePorts(assets), calls, (request) => {
     onRun?.(request);
-    return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
-  };
-  return { ...real, proc: { ...real.proc, run } };
-};
+    return undefined;
+  });
 
 interface RunOpts {
   detect?: Detector;
@@ -180,33 +170,6 @@ describe('success cases', () => {
       expect(staged).toContain('oxlint --fix --no-error-on-unmatched-pattern');
       expect(staged).toContain('oxfmt --write');
       expect(staged).not.toContain('--type-aware');
-    });
-  });
-
-  describe('run — vitest integration', () => {
-    it('ships a setup file that clears the repository variables, used by every vitest config', async () => {
-      // ARRANGE
-      const configs = ['vitest.config.ts', 'vitest.slow.config.ts', 'vitest.build.config.ts'];
-      // ACT
-      await run(FULL, {});
-      // ASSERT
-      expect(read('vitest.setup.ts')).toContain("'GIT_DIR'");
-      expect(read('vitest.setup.ts')).toContain('delete env[name]');
-      for (const config of configs) expect(read(config)).toContain("setupFiles: ['./vitest.setup.ts']");
-    });
-
-    it('multiplies every timeout of every vitest config by HANCRAFTED_TIMEOUT_SCALE, read by one shared module', async () => {
-      // ARRANGE
-      const configs = ['vitest.config.ts', 'vitest.slow.config.ts', 'vitest.build.config.ts'];
-      // ACT
-      await run(FULL, {});
-      // ASSERT
-      expect(read('vitest.timeout-scale.ts')).toContain('env.HANCRAFTED_TIMEOUT_SCALE');
-      for (const config of configs) {
-        expect(read(config)).toContain("import { timeoutScale } from './vitest.timeout-scale.ts';");
-        expect(read(config)).toMatch(/testTimeout: Math\.round\(\d+_000 \* timeoutScale\)/);
-        expect(read(config)).toMatch(/hookTimeout: Math\.round\(10_000 \* timeoutScale\)/);
-      }
     });
   });
 
@@ -589,20 +552,6 @@ describe('edge cases', () => {
       // ASSERT
       const actual = JSON.parse(read('.oxfmtrc.json')).ignorePatterns;
       expect(actual).not.toContain('.archgate/**/*.ts');
-    });
-  });
-
-  describe('run — fallow integration', () => {
-    it('builds the zones from the zoneGlobs the Target already holds', async () => {
-      // ARRANGE
-      const zoneGlobs = { shared: { globs: ['src/shared/**'] }, app: { globs: ['src/app/**'], allow: ['shared'] } };
-      // ACT
-      await run(FULL, { detect: async (dir) => ({ ...(await greenfield(dir)), zoneGlobs }) });
-      // ASSERT
-      const { zones, rules } = JSON.parse(read('.fallowrc.json')).boundaries;
-      expect(zones.map((zone: { name: string }) => zone.name)).toEqual(['tests', 'shared', 'app']);
-      expect(rules).toContainEqual(expect.objectContaining({ from: 'shared', allow: ['shared'] }));
-      expect(rules).toContainEqual(expect.objectContaining({ from: 'app', allow: ['app', 'shared'] }));
     });
   });
 

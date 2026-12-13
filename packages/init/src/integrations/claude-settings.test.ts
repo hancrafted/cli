@@ -6,16 +6,7 @@ import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Facts } from '../detect/facts.types.ts';
 import type { Answers } from '../plan/plan.types.ts';
-import { runHarness } from '../testing.ts';
-
-const greenfield: Facts = {
-  defaultBranch: 'main',
-  packageManager: 'npm',
-  host: 'github',
-  apiDependentTools: [],
-  commentString: '#',
-  existing: [],
-};
+import { recordingPorts, runHarness } from '../testing.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
@@ -23,20 +14,12 @@ let cwd: AbsolutePath;
 
 let calls: ProcessRequest[];
 
-const ports = () => {
-  const real = nodePorts(assets);
-  const run = async (request: ProcessRequest) => {
-    calls.push(request);
-    return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
-  };
-  return { ...real, proc: { ...real.proc, run } };
-};
+const ports = () => recordingPorts(nodePorts(assets), calls);
 
 const run = (answers: Answers, options: { facts?: Facts } = {}) =>
   runHarness(ports(), answers, {
     cwd,
-    facts: options.facts ?? greenfield,
-    version: '0.2.0',
+    facts: options.facts,
   });
 
 const ANSWERS: Answers = { integrations: ['archgate', 'claude-settings'] };

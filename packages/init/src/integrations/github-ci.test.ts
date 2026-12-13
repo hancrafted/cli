@@ -8,16 +8,9 @@ import { parse } from 'yaml';
 import type { Facts } from '../detect/facts.types.ts';
 import type { Answers, IntegrationId } from '../plan/plan.types.ts';
 import { ciWorkflow } from './github-ci-workflow.pure.ts';
-import { runHarness } from '../testing.ts';
+import { GREENFIELD, recordingPorts, runHarness } from '../testing.ts';
 
-const facts = (defaultBranch: string): Facts => ({
-  defaultBranch,
-  packageManager: 'npm',
-  host: 'github',
-  apiDependentTools: [],
-  commentString: '#',
-  existing: [],
-});
+const facts = (defaultBranch: string): Facts => ({ ...GREENFIELD, defaultBranch });
 
 const assets = treeAssets(sourceTreeRoot());
 
@@ -140,18 +133,11 @@ afterEach(() => {
   rmSync(cwd, { recursive: true, force: true });
 });
 
-const ports = () => {
-  const real = nodePorts(assets);
-  const run = async (request: ProcessRequest) => {
-    calls.push(request);
-    return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
-  };
-  return { ...real, proc: { ...real.proc, run } };
-};
+const ports = () => recordingPorts(nodePorts(assets), calls);
 
 async function generate(integrations: IntegrationId[], branch = 'main'): Promise<Record<'ci' | 'nightly', Workflow>> {
   const answers: Answers = { integrations };
-  await runHarness(ports(), answers, { cwd, facts: facts(branch), version: '0.2.0' });
+  await runHarness(ports(), answers, { cwd, facts: facts(branch) });
   const read = (name: string): Workflow =>
     parse(readFileSync(join(cwd, `.github/workflows/${name}.yml`), 'utf8')) as Workflow;
   return { ci: read('ci'), nightly: read('nightly') };

@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { GREENFIELD } from '../testing.ts';
 import type { Facts } from './facts.types.ts';
 import { assertCanApply, assertNoConflicts, HarnessStop } from './guard.pure.ts';
-
-const greenfield: Facts = {
-  defaultBranch: 'main',
-  packageManager: 'npm',
-  host: 'github',
-  apiDependentTools: [],
-  commentString: '#',
-  existing: [],
-};
 
 const stopOf = (facts: Facts): HarnessStop | undefined => {
   try {
@@ -31,9 +23,9 @@ const conflictStopOf = (conflicts: string[]): HarnessStop | undefined => {
 
 describe('success cases', () => {
   describe('assertCanApply', () => {
-    it.each(['github', 'none'] as const)('lets a greenfield npm project on the %s host through', (host) => {
+    it.each(['github', 'none'] as const)('lets a GREENFIELD npm project on the %s host through', (host) => {
       // ARRANGE
-      const facts = { ...greenfield, host };
+      const facts = { ...GREENFIELD, host };
       // ACT
       const actual = stopOf(facts);
       // ASSERT
@@ -46,7 +38,7 @@ describe('failure cases', () => {
   describe('assertCanApply', () => {
     it.each(['pnpm', 'yarn', 'bun'] as const)('stops on %s as unsupported', (packageManager) => {
       // ARRANGE
-      const facts = { ...greenfield, packageManager };
+      const facts = { ...GREENFIELD, packageManager };
       // ACT
       const actual = stopOf(facts);
       // ASSERT
@@ -56,7 +48,7 @@ describe('failure cases', () => {
 
     it('names the host of a remote that is not GitHub, and says what init works with', () => {
       // ARRANGE
-      const facts: Facts = { ...greenfield, host: 'other', remoteHost: 'git.example.org' };
+      const facts: Facts = { ...GREENFIELD, host: 'other', remoteHost: 'git.example.org' };
       // ACT
       const actual = stopOf(facts);
       // ASSERT
@@ -68,7 +60,7 @@ describe('failure cases', () => {
 
     it('stops on an existing toolchain, names it and says upgrading is not supported yet', () => {
       // ARRANGE
-      const facts: Facts = { ...greenfield, existing: [{ where: 'eslint.config.mjs', what: 'ESLint config' }] };
+      const facts: Facts = { ...GREENFIELD, existing: [{ where: 'eslint.config.mjs', what: 'ESLint config' }] };
       // ACT
       const actual = stopOf(facts);
       // ASSERT
@@ -96,7 +88,7 @@ describe('edge cases', () => {
     it('names the package manager before it reports an existing toolchain', () => {
       // ARRANGE
       const facts: Facts = {
-        ...greenfield,
+        ...GREENFIELD,
         packageManager: 'yarn',
         existing: [{ where: '.archgate/', what: 'archgate harness' }],
       };

@@ -6,17 +6,8 @@ import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Facts } from '../detect/facts.types.ts';
 import type { Answers } from '../plan/plan.types.ts';
-import { runHarness } from '../testing.ts';
+import { GREENFIELD, recordingPorts, runHarness } from '../testing.ts';
 import type { LockEntry, SkillsLock } from './skills-lock.types.ts';
-
-const greenfield: Facts = {
-  defaultBranch: 'main',
-  packageManager: 'npm',
-  host: 'github',
-  apiDependentTools: [],
-  commentString: '#',
-  existing: [],
-};
 
 const parseSkillsLock = (text: string): SkillsLock => JSON.parse(text) as SkillsLock;
 
@@ -102,18 +93,14 @@ afterEach(() => {
   rmSync(cwd, { recursive: true, force: true });
 });
 
-const ports = () => {
-  const real = nodePorts(assets);
-  const run = async (request: ProcessRequest) => {
+const ports = () =>
+  recordingPorts(nodePorts(assets), [], (request) => {
     calls.push([request.command, ...request.args].join(' '));
     onRun(request);
-    return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
-  };
-  return { ...real, proc: { ...real.proc, run } };
-};
+    return undefined;
+  });
 
-const run = (answers: Answers, facts: Facts = greenfield) =>
-  runHarness(ports(), answers, { cwd, facts, version: '0.2.0' });
+const run = (answers: Answers, facts: Facts = GREENFIELD) => runHarness(ports(), answers, { cwd, facts });
 
 const read = (relative: string): string => readFileSync(join(cwd, relative), 'utf8');
 
@@ -276,7 +263,7 @@ describe('edge cases', () => {
       ['auto', []],
     ])('sets core.commentChar only when git would strip a ### heading (%s)', async (commentString, expected) => {
       // ARRANGE
-      const facts: Facts = { ...greenfield, commentString };
+      const facts: Facts = { ...GREENFIELD, commentString };
       // ACT
       await run(SKILLS, facts);
       // ASSERT

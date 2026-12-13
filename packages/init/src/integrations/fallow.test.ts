@@ -7,7 +7,7 @@ import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Facts, ZoneGlobs } from '../detect/facts.types.ts';
 import type { Answers } from '../plan/plan.types.ts';
-import { runHarness } from '../testing.ts';
+import { GREENFIELD, recordingPorts, runHarness } from '../testing.ts';
 
 const FALLOW_BIN = join(sourceTreeRoot(), 'node_modules/fallow/bin/fallow');
 
@@ -30,20 +30,9 @@ const write = (files: Record<string, string>): void => {
   }
 };
 
-const factsOf = (zoneGlobs?: ZoneGlobs): Facts => ({
-  defaultBranch: 'main',
-  packageManager: 'npm',
-  host: 'github',
-  apiDependentTools: [],
-  zoneGlobs,
-  commentString: '#',
-  existing: [],
-});
+const factsOf = (zoneGlobs?: ZoneGlobs): Facts => ({ ...GREENFIELD, zoneGlobs });
 
-const ports = () => {
-  const real = nodePorts(assets);
-  return { ...real, proc: { ...real.proc, run: async () => ({ code: 0, stdout: '', stderr: '', milliseconds: 0 }) } };
-};
+const ports = () => recordingPorts(nodePorts(assets), []);
 
 async function generate(opts: { hmod?: boolean; zoneGlobs?: ZoneGlobs; devDependencies?: string[] } = {}) {
   const devDependencies = Object.fromEntries((opts.devDependencies ?? []).map((name) => [name, '1.0.0']));
