@@ -1,14 +1,12 @@
+import { graderName as fileGraderName } from './grader-shape.pure.ts';
 import { NOT_GRADED_OUTCOME } from './graders/verdict.pure.ts';
 import { isRecord } from './guards.pure.ts';
 
-/** One grader's outcome across the runs of a case; `runs` counts the graded ones, and a run that was not graded sits in `notGraded`, outside pass@N and pass^N. */
 export interface Tally {
   readonly runs: number;
   readonly passed: number;
   readonly notGraded: number;
-  /** pass@N: some graded run passed. */
   readonly atLeastOne: boolean;
-  /** pass^N: every graded run passed, and at least one was graded. */
   readonly all: boolean;
 }
 
@@ -16,7 +14,6 @@ export interface GraderTally extends Tally {
   readonly name: string;
 }
 
-/** One case under one provider: the runs promptfoo repeated, scored overall and by grader. */
 export interface CaseReport extends Tally {
   readonly provider: string;
   readonly description: string;
@@ -46,19 +43,20 @@ const tally = (outcomes: readonly Outcome[]): Tally => {
   };
 };
 
-const ENTRY_STEMS: ReadonlySet<string> = new Set(['grade', 'rubric', 'instructions']);
+const VAR_REFERENCE = /^\{\{\s*(\w+)\s*\}\}$/;
 
-const fileGraderName = (path: string): string => {
-  const parts = path.split('/');
-  const stem = (parts.at(-1) ?? path).replace(/\.[^.]+$/, '');
-  return ENTRY_STEMS.has(stem) ? (parts.at(-2) ?? stem) : stem;
+const fileValue = (value: unknown, vars: Record<string, unknown>): string | undefined => {
+  const named = typeof value === 'string' ? VAR_REFERENCE.exec(value)?.[1] : undefined;
+  const resolved = named === undefined ? value : vars[named];
+  return typeof resolved === 'string' && resolved.startsWith(FILE_PREFIX) ? resolved : undefined;
 };
 
-/** A grader file shows as its stem, or as its folder when the file is an entry; any other assertion shows as its type. */
-function graderName(assertion: unknown): string {
+function graderName(assertion: unknown, vars: Record<string, unknown>): string {
   if (!isRecord(assertion)) return 'assertion';
-  const { type, value } = assertion;
-  if (typeof value === 'string' && value.startsWith(FILE_PREFIX)) return fileGraderName(value);
+  const { type, value, metric } = assertion;
+  if (typeof metric === 'string') return metric;
+  const file = fileValue(value, vars);
+  if (file !== undefined) return fileGraderName(file);
   return typeof type === 'string' ? type : 'assertion';
 }
 
@@ -76,10 +74,17 @@ const componentsOf = (row: Record<string, unknown>): Record<string, unknown>[] =
   return components.filter(isRecord);
 };
 
-const gradersOf = (components: readonly Record<string, unknown>[]): Map<string, Outcome> =>
-  new Map(components.map((component) => [graderName(component.assertion), outcomeOf(component)]));
+function gradersOf(description: string, components: readonly Record<string, unknown>[], vars: Record<string, unknown>) {
+  const graders = new Map<string, Outcome>();
+  for (const component of components) {
+    const name = graderName(component.assertion, vars);
+    if (graders.has(name))
+      throw new Error(`two graders of case ${description} are both named ${name}; name each apart`);
+    graders.set(name, outcomeOf(component));
+  }
+  return graders;
+}
 
-/** A failing row fails; otherwise a row is not graded when every grader that counts toward it is. A weight-0 grader only informs. */
 function rowOutcome(row: Record<string, unknown>, components: readonly Record<string, unknown>[]): Outcome {
   if (row.success !== true) return 'fail';
   const weighted = components.filter((component) => !isInformational(component));
@@ -88,7 +93,6 @@ function rowOutcome(row: Record<string, unknown>, components: readonly Record<st
   return allNotGraded ? 'not-graded' : 'pass';
 }
 
-/** The provider's label, or its id when it has none: two providers of one agent stay apart. */
 function providerOf(row: Record<string, unknown>): string {
   const provider = isRecord(row.provider) ? row.provider : {};
   return String(provider.label ?? provider.id ?? 'provider');
@@ -99,11 +103,12 @@ function runOf(row: unknown): Run | undefined {
   const description = row.testCase.description;
   if (typeof description !== 'string') return undefined;
   const components = componentsOf(row);
+  const vars = isRecord(row.testCase.vars) ? row.testCase.vars : {};
   return {
     provider: providerOf(row),
     description,
     outcome: rowOutcome(row, components),
-    graders: gradersOf(components),
+    graders: gradersOf(description, components, vars),
   };
 }
 
@@ -121,7 +126,6 @@ function reportOf(runs: readonly Run[]): CaseReport {
   };
 }
 
-/** Groups the rows of a run's `promptfoo.json` by provider label and case description, in the order promptfoo wrote them. */
 export function passReport(saved: unknown): CaseReport[] {
   const rows = isRecord(saved) && isRecord(saved.results) ? saved.results.results : undefined;
   if (!Array.isArray(rows)) throw new Error('not promptfoo output: no results.results list');
@@ -144,7 +148,6 @@ const verdicts = (entry: Tally): string => {
 
 const cell = (text: string): string => text.replaceAll('|', '\\|');
 
-/** The report as a Markdown table: one row per case, then one per grader of the case. */
 export function reportMarkdown(report: readonly CaseReport[]): string {
   if (report.length === 0) return '# Pass report\n\nno results in this run.\n';
   const rows = report.flatMap((entry) => [
