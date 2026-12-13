@@ -161,7 +161,17 @@ describe('failure cases', () => {
 
     it('reads a report that is not a vitest report as no report, and the plan still reaches its verdict', async () => {
       // ARRANGE
-      const malformed = ['{"testResults":"none"}', '{"testResults":[{"name":"a"}]}', '{}', 'null', '[]', 'not json'];
+      const malformed = [
+        '{"testResults":"none"}',
+        '{"testResults":[{"name":"a"}]}',
+        '{"testResults":[{"name":"a","assertionResults":[1]}]}',
+        '{"testResults":[{"name":"a","assertionResults":[{"fullName":5}]}]}',
+        '{"testResults":[{"name":"a","assertionResults":[{"fullName":"x","duration":"fast"}]}]}',
+        '{}',
+        'null',
+        '[]',
+        'not json',
+      ];
       const reports = malformed.map((text) => {
         const respond: NonNullable<MemorySeed['respond']> = (request, files) => {
           const target = request.args.find((arg) => arg.startsWith('--outputFile.json='))?.split('=')[1] ?? '';
@@ -193,6 +203,19 @@ describe('failure cases', () => {
       expect(ranCommands(ports.ran())).toEqual([]);
       expect(printed).toContain('✖ lint: oxlint is installed in /project but not found in /snapshot\n');
       expect(printed.at(-1)).toBe('✖ verify: FAIL in lint\n');
+    });
+
+    it('still skips a step whose script only the checkout has, since scripts come from the commit', async () => {
+      // ARRANGE
+      const where = { root: '/snapshot' as AbsolutePath, checkout: root };
+      const files = { '/project/package.json': '{"scripts":{"knip":"knip"}}', '/snapshot/package.json': '{}' };
+      const { ports, printed, run } = setup({ files }, handPool(), where);
+      // ACT
+      const passed = await run(plan([step('knip', { requires: { script: 'knip' } })]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(ranCommands(ports.ran())).toEqual([]);
+      expect(printed).toContain('○ knip skipped (no "knip" script in package.json)\n');
     });
 
     it('stops after the first phase with a failure and names the failed steps', async () => {
