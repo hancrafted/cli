@@ -369,6 +369,21 @@ describe('edge cases', () => {
       expect(waiter.cpu).toBe(4);
     });
 
+    it('keeps its ticket fresh while it waits past 60 seconds, so it is still granted when the holder releases', async () => {
+      // ARRANGE
+      const world = machine();
+      const holder = await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
+      const giveUp = new AbortController();
+      const waiterPool = world.poolFor(12, 4, (count) => {
+        if (count === 260) holder.release();
+        if (count === 280) giveUp.abort();
+      });
+      // ACT
+      const waiter = await waiterPool.acquire(cpu(2, 4), owner, giveUp.signal);
+      // ASSERT
+      expect(waiter.cpu).toBe(4);
+    });
+
     it('grants a lone request its minimum even when outside load leaves no idle core', async () => {
       // ARRANGE
       const world = machine({ cpuTimes: saturated });
