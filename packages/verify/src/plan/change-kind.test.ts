@@ -38,10 +38,14 @@ describe('success cases', () => {
 
 describe('edge cases', () => {
   describe('changeKind', () => {
-    it('is docs-only when every path is Markdown, at any depth', () => {
+    it('is docs-only when every path matches a docs glob, at any depth', () => {
       // ARRANGE
+      const docsGlobs = ['**/*.md'];
       // ACT
-      const actual = changeKind(['README.md', 'docs/agents/issue-tracker.md', '.archgate/adrs/HADR-001.md']).docsOnly;
+      const actual = changeKind(
+        ['README.md', 'docs/agents/issue-tracker.md', '.archgate/adrs/HADR-001.md'],
+        docsGlobs,
+      ).docsOnly;
       // ASSERT
       expect(actual).toBe(true);
     });
@@ -53,7 +57,7 @@ describe('failure cases', () => {
     it('is not docs-only when one path is not Markdown', () => {
       // ARRANGE
       // ACT
-      const actual = changeKind(['README.md', 'src/index.ts']).docsOnly;
+      const actual = changeKind(['README.md', 'src/index.ts'], ['**/*.md']).docsOnly;
       // ASSERT
       expect(actual).toBe(false);
     });
@@ -61,7 +65,24 @@ describe('failure cases', () => {
     it('is not docs-only for an empty change set', () => {
       // ARRANGE
       // ACT
-      const actual = changeKind([]).docsOnly;
+      const actual = changeKind([], ['**/*.md']).docsOnly;
+      // ASSERT
+      expect(actual).toBe(false);
+    });
+
+    it('is not docs-only for Markdown outside the docs globs, which a test may read', () => {
+      // ARRANGE
+      const docsGlobs = ['*.md', 'docs/**/*.md'];
+      // ACT
+      const actual = changeKind(['README.md', 'packages/adr/packs/adrs/HCODE-003-comments.md'], docsGlobs).docsOnly;
+      // ASSERT
+      expect(actual).toBe(false);
+    });
+
+    it('is never docs-only when no docs glob is configured', () => {
+      // ARRANGE
+      // ACT
+      const actual = changeKind(['README.md'], []).docsOnly;
       // ASSERT
       expect(actual).toBe(false);
     });

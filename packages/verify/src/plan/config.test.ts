@@ -109,6 +109,7 @@ describe('failure cases', () => {
       ['buildScript', 1],
       ['buildGlobs', 'src/**'],
       ['buildGlobs', [1]],
+      ['docsGlobs', '**/*.md'],
       ['testBudgetMilliseconds', '3000'],
       ['testBudgetMilliseconds', 0],
       ['testBudgetMilliseconds', -1],
@@ -169,6 +170,7 @@ describe('edge cases', () => {
         buildGlobs: [],
         extraSteps: [],
         hooks: [],
+        docsGlobs: [],
         testBudgetMilliseconds: 3_000,
         mutation: { minScore: 60, timeBudgetSeconds: 300 },
       });

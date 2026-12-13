@@ -10,6 +10,7 @@ const config: VerifyConfig = {
   buildGlobs: [],
   extraSteps: [],
   hooks: [],
+  docsGlobs: ['**/*.md'],
   testBudgetMilliseconds: 3_000,
   mutation: { minScore: 60, timeBudgetSeconds: 300 },
 };
@@ -121,6 +122,19 @@ describe('success cases', () => {
       });
       // ASSERT
       expect(names(plan)).toEqual([['archgate', 'docs', 'format']]);
+    });
+
+    it('push runs every lane for a Markdown change outside the docs globs, since tests may read it', () => {
+      // ARRANGE
+      const docsOutsidePackages = { ...config, docsGlobs: ['docs/**/*.md'] };
+      // ACT
+      const { plan, notes } = planFor('push', docsOutsidePackages, {
+        paths: ['packages/adr/packs/adrs/HCODE-003-comments.md'],
+        mergeBase: 'abc',
+      });
+      // ASSERT
+      expect(names(plan).flat()).toContain('test');
+      expect(notes).not.toContain('docs-only change: running the docs lane only');
     });
 
     it('a mixed change set runs every lane', () => {

@@ -64,6 +64,7 @@ export interface VerifyConfig {
   buildGlobs: string[];
   extraSteps: ExtraStep[];
   hooks: string[];
+  docsGlobs: string[];
   testBudgetMilliseconds: number;
   mutation: MutationSettings;
 }

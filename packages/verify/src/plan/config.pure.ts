@@ -74,6 +74,10 @@ function nonEmptyString(value: unknown, where: string): string {
   return value;
 }
 
+function stringListOr(value: unknown, where: string): string[] {
+  return value === undefined ? [] : listOf<string>(value, null, where);
+}
+
 function optionalString(value: unknown, where: string): string | undefined {
   return value === undefined || value === null ? undefined : nonEmptyString(value, where);
 }
@@ -106,9 +110,10 @@ export function parseVerifyConfig(raw: unknown, detectedBaseBranch: string): Ver
     baseBranch: optionalString(config.baseBranch, 'baseBranch') ?? detectedBaseBranch,
     packageGlob: packageGlobOf(config.packageGlob),
     buildScript: optionalString(config.buildScript, 'buildScript') ?? null,
-    buildGlobs: listOf<string>(config.buildGlobs ?? [], null, 'buildGlobs'),
+    buildGlobs: stringListOr(config.buildGlobs, 'buildGlobs'),
     extraSteps: extra.map(extraStep),
     hooks: hooksOf(config.hooks),
+    docsGlobs: stringListOr(config.docsGlobs, 'docsGlobs'),
     testBudgetMilliseconds: positiveNumberOr(
       config.testBudgetMilliseconds,
       DEFAULT_TEST_BUDGET_MILLISECONDS,

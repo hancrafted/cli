@@ -176,9 +176,9 @@ function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { pla
 
 const CLASSIFIED_PLANS: ReadonlySet<PlanName> = new Set<PlanName>(['commit', 'push', 'static', 'unit', 'build']);
 
-function activeLanes(name: PlanName, paths: readonly string[] | undefined): ReadonlySet<LaneId> | 'all' {
+function activeLanes(name: PlanName, paths: readonly string[] | undefined, docsGlobs: readonly string[]) {
   const classifies = CLASSIFIED_PLANS.has(name) && paths !== undefined;
-  return classifies && changeKind(paths).docsOnly ? new Set<LaneId>(['always', 'docs']) : 'all';
+  return classifies && changeKind(paths, docsGlobs).docsOnly ? new Set<LaneId>(['always', 'docs']) : 'all';
 }
 
 function withExtraSteps(plan: Plan, name: PlanName, config: VerifyConfig): Plan {
@@ -194,7 +194,7 @@ function withExtraSteps(plan: Plan, name: PlanName, config: VerifyConfig): Plan 
 
 export function planFor(name: PlanName, config: VerifyConfig, changes: Changes = {}): PlanResult {
   const { plan: base, notes } = basePlan(name, config, changes);
-  const lanes = activeLanes(name, changes.paths);
+  const lanes = activeLanes(name, changes.paths, config.docsGlobs);
   const plan = withExtraSteps(base, name, config);
   if (lanes === 'all') return { plan, notes };
   const phases = plan.phases
