@@ -99,6 +99,19 @@ describe('failure cases', () => {
       );
     });
 
+    it('says there is no git repository, not that node_modules is missing, outside a repository', async () => {
+      // ARRANGE
+      const respond = () => ({ code: 128, stdout: '', stderr: 'fatal: not a git repository', milliseconds: 0 });
+      const { ports, err, run } = setup({ directories: [], files: { '/project/package.json': '{}' }, respond });
+      // ACT
+      const code = await run(['all']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err.join('')).toContain('preflight [not-a-repository]');
+      expect(err.join('')).not.toContain('node-modules-missing');
+      expect(steps(ports)).toEqual([]);
+    });
+
     it('exits 1 before any step when preflight finds a broken checkout', async () => {
       // ARRANGE
       const { ports, err, run } = setup({ directories: [], files: { '/project/package.json': '{}' } });

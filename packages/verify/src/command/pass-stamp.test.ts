@@ -30,44 +30,29 @@ const files = {
 
 const ok = (stdout = ''): ProcessResult => ({ code: 0, stdout, stderr: '', milliseconds: 0 });
 
-type GitAnswer = (repository: Repository, args: readonly string[]) => string;
-
-const GIT_ANSWERS: readonly (readonly [string, GitAnswer])[] = [
-  ['rev-parse --path-format=absolute --git-path hancrafted/push-stamp.json', () => `${STAMP}\n`],
-  ['rev-parse HEAD', (repository) => `${repository.head}\n`],
-  ['show ', (repository) => repository.config],
-  [
-    'ls-tree ',
-    (repository, args) =>
-      args
-        .slice(args.indexOf('--') + 1)
+function git(repository: Repository, args: readonly string[]): ProcessResult {
+  const names = args.slice(args.indexOf('--') + 1);
+  const answers: Record<string, () => string> = {
+    'rev-parse': () => {
+      if (args.includes('--git-path')) return `${STAMP}\n`;
+      if (args.includes('--git-common-dir')) return '/project/.git\n';
+      if (args.includes('--verify')) return `${(args.at(-1) ?? '').replace('^{commit}', '')}\n`;
+      return `${repository.head}\n`;
+    },
+    show: () => repository.config,
+    'ls-tree': () =>
+      names
         .filter((name) => repository.hashes[name] !== undefined)
         .map((name) => `100644 blob ${repository.hashes[name] ?? ''}\t${name}\n`)
         .join(''),
-  ],
-  ['rev-parse --verify --quiet origin/main^{commit}', () => `${FIRST}\n`],
-  ['rev-parse --verify --quiet ', (_repository, args) => `${(args[3] ?? '').replace('^{commit}', '')}\n`],
-  ['merge-base ', () => `${FIRST}\n`],
-  ['diff --name-only ', () => ''],
-  [
-    'status --porcelain --untracked-files=all --ignore-submodules=none',
-    (repository) => (repository.dirty ? ' M src/a.ts\n' : ''),
-  ],
-  ['ls-files -v', () => 'H package.json\n'],
-  [
-    'hash-object ',
-    (repository, args) =>
-      args
-        .slice(args.indexOf('--') + 1)
-        .map((name) => `${repository.hashes[name] ?? 'unknown'}\n`)
-        .join(''),
-  ],
-];
-
-function git(repository: Repository, args: readonly string[]): ProcessResult {
-  const line = args.join(' ');
-  const answer = GIT_ANSWERS.find(([key]) => line === key || (key.endsWith(' ') && line.startsWith(key)));
-  return answer === undefined ? { code: 1, stdout: '', stderr: '', milliseconds: 0 } : ok(answer[1](repository, args));
+    'merge-base': () => `${FIRST}\n`,
+    diff: () => '',
+    status: () => (repository.dirty ? ' M src/a.ts\n' : ''),
+    'ls-files': () => 'H package.json\n',
+    'hash-object': () => names.map((name) => `${repository.hashes[name] ?? 'unknown'}\n`).join(''),
+  };
+  const answer = answers[args[0] ?? '']?.();
+  return answer === undefined ? { code: 1, stdout: '', stderr: '', milliseconds: 0 } : ok(answer);
 }
 
 function setup(overrides: Partial<Repository> = {}, seed: MemorySeed = {}) {

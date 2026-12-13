@@ -74,6 +74,18 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('readCheckoutFacts', () => {
+    it('names the missing repository and nothing else in a folder git does not govern', async () => {
+      // ARRANGE
+      rmSync(path.join(dir, '.git'), { recursive: true });
+      rmSync(path.join(dir, 'node_modules'), { recursive: true });
+      // ACT
+      const actual = await ids();
+      // ASSERT
+      expect(actual).toEqual(['not-a-repository']);
+    });
+  });
+
   describe('readCheckoutFacts with required hooks', () => {
     it('fails a required hook that is missing from the hooks folder', async () => {
       // ARRANGE

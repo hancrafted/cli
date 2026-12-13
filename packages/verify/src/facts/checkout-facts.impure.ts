@@ -2,7 +2,7 @@ import { basename, dirname, isAbsolute, join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { isRecord } from '../lib/json.pure.ts';
 import type { CheckoutFacts } from '../plan/preflight.types.ts';
-import { runGit } from './git-facts.impure.ts';
+import { gitCommonDir, runGit } from './git-facts.impure.ts';
 import { readPackageJson } from './package-json.impure.ts';
 
 type CheckoutPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
@@ -69,6 +69,7 @@ export async function readCheckoutFacts(
   requiredHooks: readonly string[],
 ): Promise<CheckoutFacts> {
   return {
+    inRepository: (await gitCommonDir(ports, root)) !== null,
     nodeModules: nodeModulesKind(ports, root),
     ...(await hookFacts(ports, checkout, requiredHooks)),
     coreBare: (await gitConfig(ports, root, 'core.bare')) === 'true',
