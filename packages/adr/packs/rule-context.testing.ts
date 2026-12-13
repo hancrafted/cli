@@ -41,21 +41,24 @@ const unsupportedAsync = (name: string): (() => Promise<never>) => {
   return async () => fail();
 };
 
-export function fakeRuleContext(files: Readonly<Record<string, string>>, options: FakeOptions = {}): FakeRuleContext {
-  const symlinks = options.symlinks ?? [];
-  const paths = [...Object.keys(files), ...symlinks];
-  const violations: Reported[] = [];
-  const warnings: Reported[] = [];
-  const infos: Reported[] = [];
+interface FileApi {
+  readonly paths: string[];
+  readonly readFile: (path: string) => Promise<string>;
+  readonly glob: (pattern: string) => Promise<string[]>;
+  readonly grep: (file: string, pattern: RegExp) => Promise<GrepMatch[]>;
+}
 
+function fileApi(files: Readonly<Record<string, string>>, symlinks: readonly string[]): FileApi {
+  const paths = [...Object.keys(files), ...symlinks];
   const readFile = async (path: string): Promise<string> => {
     if (symlinks.includes(path)) throw new Error(`ELOOP: not followed: ${path}`);
     if (!Object.hasOwn(files, path)) throw new Error(`ENOENT: ${path}`);
     return files[path];
   };
   const glob = async (pattern: string): Promise<string[]> => {
-    const matcher = globToRegExp(pattern);
-    return paths.filter((path) => matcher.test(path));
+    const prefix = pattern.startsWith('./') ? './' : '';
+    const matcher = globToRegExp(pattern.slice(prefix.length));
+    return paths.filter((path) => matcher.test(path)).map((path) => `${prefix}${path}`);
   };
   const grep = async (file: string, pattern: RegExp): Promise<GrepMatch[]> => {
     const lines = (await readFile(file)).split('\n');
@@ -64,7 +67,14 @@ export function fakeRuleContext(files: Readonly<Record<string, string>>, options
       return at < 0 ? [] : [{ file, line: index + 1, column: at + 1, content }];
     });
   };
+  return { paths, readFile, glob, grep };
+}
 
+export function fakeRuleContext(files: Readonly<Record<string, string>>, options: FakeOptions = {}): FakeRuleContext {
+  const { paths, readFile, glob, grep } = fileApi(files, options.symlinks ?? []);
+  const violations: Reported[] = [];
+  const warnings: Reported[] = [];
+  const infos: Reported[] = [];
   const ctx = {
     projectRoot: '/repo',
     scopedFiles: paths,

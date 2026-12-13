@@ -117,4 +117,17 @@ describe('edge cases', () => {
     expect(files).toHaveLength(3);
     expect(actual.filter((line) => !line.includes(`${CONFIG}: "packageGlob"`))).toEqual([]);
   });
+
+  it.each(['packages/**/src', 'src/pkg-*', 'src/{a,b}', 'src/p?', '!src/a', './'])(
+    'every rules file that reads packageGlob rejects the entry %s and names it',
+    async (entry) => {
+      // ARRANGE
+      const files = configRuleFiles.filter((file) => readsKey(file, 'packageGlob'));
+      const config = JSON.stringify({ packageGlob: [entry] });
+      // ACT
+      const actual = (await Promise.all(files.map((file) => errorOf(file, config)))).flat();
+      // ASSERT
+      expect(actual.filter((line) => !line.includes(`${CONFIG}: "packageGlob" entry "${entry}"`))).toEqual([]);
+    },
+  );
 });

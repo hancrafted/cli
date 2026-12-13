@@ -53,6 +53,19 @@ describe('success cases', () => {
     // ASSERT
     expect(violations).toEqual([]);
   });
+
+  it('reads packageGlob entries written with a leading ./ or a trailing /', async () => {
+    // ARRANGE
+    const config = JSON.stringify({
+      sourceGlobs: ['packages/*/src/**/*.ts'],
+      packageGlob: ['./packages/verify/src', 'packages/markdown/src/packages/*/'],
+    });
+    const paths = ['packages/verify/src/index.ts', 'packages/markdown/src/packages/foundation/index.ts'];
+    // ACT
+    const violations = await run(paths, config);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
 });
 
 describe('failure cases', () => {
@@ -67,6 +80,15 @@ describe('failure cases', () => {
       expect(messagesOf(violations)).toContain(tag);
     },
   );
+
+  it('fails a file beside the Packages when packageGlob is written with a leading ./', async () => {
+    // ARRANGE
+    const config = JSON.stringify({ sourceGlobs: ['packages/*/src/**/*.ts'], packageGlob: ['./packages/verify/src'] });
+    // ACT
+    const violations = await run(['packages/ghost/src/index.ts'], config);
+    // ASSERT
+    expect(messagesOf(violations)).toContain('(HMOD-001 [hmod-source-layout])');
+  });
 
   it.each([
     'packages/markdown/src/index.ts',

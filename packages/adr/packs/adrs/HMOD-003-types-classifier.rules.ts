@@ -61,8 +61,12 @@ async function projectValues(ctx: RuleContext): Promise<ProjectValues> {
   };
 }
 
+function withoutDotSlash(path: string): string {
+  return path.replace(/^(?:\.\/)+/, '');
+}
+
 async function globAll(ctx: RuleContext, globs: string[]): Promise<Set<string>> {
-  return new Set((await Promise.all(globs.map((glob) => ctx.glob(glob)))).flat());
+  return new Set((await Promise.all(globs.map((glob) => ctx.glob(glob)))).flat().map(withoutDotSlash));
 }
 
 async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<string[]> {
@@ -71,11 +75,25 @@ async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<s
 }
 
 const DEFAULT_PACKAGE_GLOB = ['src/packages/*'];
+const GLOB_SYNTAX_RE = /[*?{}[\]]/;
+
+function folderGlob(glob: string): string {
+  const folder = withoutDotSlash(glob).replace(/\/+$/, '');
+  const odd = folder
+    .split('/')
+    .find((segment) => segment === '' || segment.startsWith('!') || (segment !== '*' && GLOB_SYNTAX_RE.test(segment)));
+  if (odd === undefined) return folder;
+  throw new Error(
+    `${CONFIG_FILE}: "packageGlob" entry "${glob}" must be a path of folder names where "*" alone stands for any one folder name, and "${odd}" is not one`,
+  );
+}
 
 function packageGlobs(value: unknown): string[] {
   if (value === undefined) return DEFAULT_PACKAGE_GLOB;
   const list = typeof value === 'string' ? [value] : value;
-  if (Array.isArray(list) && list.length > 0 && list.every((item) => typeof item === 'string')) return list;
+  if (Array.isArray(list) && list.length > 0 && list.every((item) => typeof item === 'string')) {
+    return list.map(folderGlob);
+  }
   throw new Error(`${CONFIG_FILE}: "packageGlob" must be a folder glob or a non-empty list of them`);
 }
 

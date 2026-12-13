@@ -59,6 +59,8 @@ x
 `;
 
 const PATTERNS = [
+  './src/*.ts',
+  './src/**/*.ts',
   'src/**/*.ts',
   'src/**/*.{ts,tsx}',
   'src/*.ts',

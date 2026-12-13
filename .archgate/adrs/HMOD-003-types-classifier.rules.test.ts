@@ -46,6 +46,15 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('judges a file under a packageGlob written with a leading ./', async () => {
+    // ARRANGE
+    const config = JSON.stringify({ sourceGlobs: ['packages/*/src/**/*.ts'], packageGlob: ['./packages/kernel/src/'] });
+    // ACT
+    const violations = await run('packages/kernel/src/lib/shape.ts', 'export interface Shape { a: 1 }\n', config);
+    // ASSERT
+    expect(messagesOf(violations)).toContain('(HMOD-003 [hmod-types-placement])');
+  });
+
   it.each([
     ['src/packages/billing/lib/total.pure.ts', 'export interface Total { a: 1 }'],
     ['src/packages/billing/lib/total.pure.ts', 'export type Total = number;'],

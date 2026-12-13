@@ -58,6 +58,15 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('judges a file under a packageGlob written with a leading ./', async () => {
+    // ARRANGE
+    const config = JSON.stringify({ sourceGlobs: ['packages/*/src/**/*.ts'], packageGlob: ['./packages/verify/src/'] });
+    // ACT
+    const violations = await run('packages/verify/src/plan/plans.ts', config);
+    // ASSERT
+    expect(messagesOf(violations)).toContain('(HMOD-002 [hmod-file-names])');
+  });
+
   it.each([
     'src/packages/billing/index.pure.ts',
     'src/packages/billing/lib/round.ts',

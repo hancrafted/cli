@@ -21,6 +21,17 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('governs a file that sourceGlobs lists with a leading ./, and names it without the ./', async () => {
+    // ARRANGE
+    const config = JSON.stringify({ sourceGlobs: ['./src/**/*.ts'] });
+    const files = { 'harness.config.json': config, 'src/a.ts': `// ${'eslint'}-disable-next-line\nexport const a = 1;\n` };
+    const { ctx, violations } = fakeRuleContext(files);
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect(violations.map((violation) => violation.file)).toEqual(['src/a.ts']);
+  });
+
   it.each([
     `// ${'eslint'}-disable-next-line no-console`,
     `/* ${'oxlint'}-disable */`,
@@ -40,6 +51,17 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('exempts a file that sourceGlobs lists with a leading ./', async () => {
+    // ARRANGE
+    const config = JSON.stringify({ sourceGlobs: ['./src/**/*.ts'], adrExemptions: { 'HCODE-002': ['src/legacy/**'] } });
+    const files = { 'harness.config.json': config, 'src/legacy/a.ts': `// ${'eslint'}-disable-next-line\n` };
+    const { ctx, violations } = fakeRuleContext(files);
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
   it('skips files the config exempts and files outside sourceGlobs', async () => {
     // ARRANGE
     const files = {
