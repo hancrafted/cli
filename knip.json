@@ -5,7 +5,7 @@
   "ignoreDependencies": ["archgate", "fallow-type-aware"],
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.ts"],
+      "entry": ["scripts/*.ts", "vitest.slow.config.ts"],
       "project": ["scripts/*.ts", "*.ts"]
     },
     "packages/kernel": {

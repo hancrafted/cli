@@ -61,7 +61,7 @@
       "allow": ["kernel", "host", "markdown", "slots", "verify"]
     },
     "tooling": {
-      "globs": ["scripts/**", "vitest.config.ts", "vitest.setup.ts"],
+      "globs": ["scripts/**", "vitest.config.ts", "vitest.slow.config.ts", "vitest.setup.ts"],
       "allow": []
     }
   },

@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
+  "entry": ["vitest.slow.config.ts"],
   "ignorePatterns": [
     ".archgate/**",
     "packages/init/**",
@@ -103,7 +104,7 @@
       },
       {
         "name": "tooling",
-        "patterns": ["scripts/**", "vitest.config.ts", "vitest.setup.ts"]
+        "patterns": ["scripts/**", "vitest.config.ts", "vitest.slow.config.ts", "vitest.setup.ts"]
       }
     ],
     "rules": [
