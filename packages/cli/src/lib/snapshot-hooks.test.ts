@@ -67,6 +67,15 @@ function huskyNine(name: string, call: string): void {
   chmodSync(join(repo, '.husky', '_', name), 0o755);
 }
 
+function fixingLintStaged(): void {
+  const fixer = join(repo, 'node_modules', '.bin', 'lint-staged');
+  mkdirSync(dirname(fixer));
+  writeFileSync(fixer, '#!/bin/sh\necho "export const fixed = true;" >> code.ts && git add code.ts\n');
+  chmodSync(fixer, 0o755);
+  const steps = [{ name: 'fixed', command: 'grep', args: ['-q', 'fixed', 'code.ts'], plans: ['commit'], phase: 2 }];
+  write('harness.config.json', `${JSON.stringify({ extraVerifySteps: steps })}\n`);
+}
+
 const ranIn = (): string[] => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []);
 const committed = async (file: string): Promise<string> => (await git('show', `HEAD:${file}`)).output;
 
@@ -118,12 +127,7 @@ describe('success cases', () => {
 
     it('runs lint-staged in the checkout before the snapshot, so the commit and the checks hold its fixes', async () => {
       // ARRANGE
-      const fixer = join(repo, 'node_modules', '.bin', 'lint-staged');
-      mkdirSync(dirname(fixer));
-      writeFileSync(fixer, '#!/bin/sh\necho "export const fixed = true;" >> code.ts && git add code.ts\n');
-      chmodSync(fixer, 0o755);
-      const steps = [{ name: 'fixed', command: 'grep', args: ['-q', 'fixed', 'code.ts'], plans: ['commit'], phase: 2 }];
-      write('harness.config.json', `${JSON.stringify({ extraVerifySteps: steps })}\n`);
+      fixingLintStaged();
       write('code.ts', 'export const a = 2;\n');
       await git('add', '.');
       // ACT
@@ -197,6 +201,22 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('the pre-commit hook', () => {
+    it.each([
+      ['git commit -a', ['-a']],
+      ['git commit <path>', ['--', 'code.ts']],
+    ])('runs lint-staged on the index %s builds, so its fixes land in the commit', async (_label, form) => {
+      // ARRANGE
+      fixingLintStaged();
+      await git('add', 'harness.config.json');
+      await git('commit', '--quiet', '--no-verify', '-m', 'lint-staged');
+      write('code.ts', 'export const a = 2;\n');
+      // ACT
+      const commit = await git('commit', '--quiet', '-m', 'second', ...form);
+      // ASSERT
+      expect(commit.code).toBe(0);
+      expect(await committed('code.ts')).toContain('export const fixed = true;');
+    });
+
     it('verifies the index git commit -a builds, not the one on disk', async () => {
       // ARRANGE
       write('broken.txt', 'tracked\n');

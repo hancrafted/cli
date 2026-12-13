@@ -1,6 +1,7 @@
 import { delimiter, join } from 'node:path';
 import type { AbsolutePath, Lease } from '@hancrafted/kernel';
 import { testArgs } from '../budget/load.pure.ts';
+import { hookIndex } from '../facts/git-facts.pure.ts';
 import type { Step, StepRun, VitestJsonReport } from '../plan/plan.types.ts';
 import type { RunContext } from './schedule.types.ts';
 
@@ -29,8 +30,18 @@ function reportSlot({ ports }: ExecContext, step: Step): { directory: AbsolutePa
   return { directory, file: join(directory, 'report.json') as AbsolutePath };
 }
 
+function stepEnvironment(step: Step, lease: Lease, context: ExecContext) {
+  const { machine } = context.ports;
+  return machine.baseEnvironment({
+    PATH: binPath(context),
+    [TIMEOUT_SCALE_VARIABLE]: String(lease.timeoutScale),
+    ...lease.environment,
+    ...(step.beforeSnapshot === true ? hookIndex(machine.variables) : {}),
+  });
+}
+
 export async function execStep(step: Step, lease: Lease, context: ExecContext): Promise<StepRun> {
-  const { fs, proc, clock, machine } = context.ports;
+  const { fs, proc, clock } = context.ports;
   const slot = reportSlot(context, step);
   const reportFile = slot?.file;
   const extra = step.test === undefined ? [] : testArgs(lease, reportFile);
@@ -40,11 +51,7 @@ export async function execStep(step: Step, lease: Lease, context: ExecContext): 
       command: step.command,
       args: [...step.args, ...extra],
       cwd: context.root,
-      environment: machine.baseEnvironment({
-        PATH: binPath(context),
-        [TIMEOUT_SCALE_VARIABLE]: String(lease.timeoutScale),
-        ...lease.environment,
-      }),
+      environment: stepEnvironment(step, lease, context),
       output: 'capture',
     });
     const run: StepRun = {
