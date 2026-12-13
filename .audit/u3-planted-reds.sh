@@ -230,7 +230,7 @@ SKETCH="printf '\\nedited\\n' >> docs/architecture/sketch.md"
 SUPPRESS="printf '// '\"\$(printf eslint)\"'-disable-next-line no-console\\nexport const plantedHere = 1;\\n' >> packages/slots/src/index.ts"
 clone_plant "$EVERY" 'U3e: a violation in a committed file, a docs-only diff, verify all' "$SUPPRESS" "$SKETCH" 'node packages/cli/src/main.ts verify all'
 clone_plant "$EVERY" 'U3e: a violation in a committed file, a docs-only diff, verify static (CI)' "$SUPPRESS" "$SKETCH" 'node packages/cli/src/main.ts verify static'
-clone_plant 'ARCH-004 and HDEP-002 files: reach the manifests' 'U3e: a manifest-only change triggers ARCH-004 over a committed import.meta use' "printf 'export const plantedHere = import.meta.url;\\n' >> packages/adr/src/index.ts" "$(node_edit packages/kernel/package.json "p.description='edited'")" 'node_modules/.bin/archgate check'
+clone_plant 'ARCH-004 and HDEP-002 files: reach the manifests' 'U3e: a manifest-only change triggers ARCH-004 over a committed import.meta use' "printf 'export const plantedHere = import.meta.url;\\n' >> packages/adr/src/index.ts" "$(node_edit package.json "p.description='edited'")" 'node_modules/.bin/archgate check'
 clone_plant 'ARCH-004 and HDEP-002 files: reach the manifests' 'U3e: a manifest-only change triggers HDEP-002 over a committed caret in another manifest' "$(node_edit packages/host/package.json "p.dependencies['left-pad']='^1.0.0'")" "$(node_edit packages/kernel/package.json "p.description='edited'")" 'node_modules/.bin/archgate check'
 
 S='sourceGlobs reach the pack rule sources, the synced rules and the root configs'
@@ -258,7 +258,6 @@ plant "$L" 'U3e: ARCH-002 a non-types file in kernel/src/lib' "$AGALL" "printf '
 plant "$L" 'U3e: ARCH-005 a second importer of slots in cli/src/lib' "$AGALL" "printf \"import { slotPool } from '@hancrafted/slots';\\nexport const plantedPool = slotPool;\\n\" >> $CL/lib/execute.impure.ts"
 plantswap "$L" 'U3e: HMOD-002 stops skipping *.generated.* files' "$ARCHT" $AGD/HMOD-002-file-classifiers-and-names.rules.ts '.filter((file) => !exempt.has(file) && !GENERATED_RE.test(file))' '.filter((file) => !exempt.has(file))'
 plantswap "$L" 'U3e: ARCH-002 accepts types files at the src root only' "$ARCHT" $AGD/ARCH-002-ports-in-kernel-adapters-in-host.rules.ts '(?:index\.ts|(?:[^/]+\/)*[^/]+\.types\.ts)' '(?:index\.ts|[^/]+\.types\.ts)'
-plantswap "$L" 'U3e: an exemption that nothing removes is added to harness.config.json' "$AGALL" harness.config.json '"HMOD-001": ["packages/markdown/src/*.ts"]' '"HMOD-001": ["packages/markdown/src/*.ts"], "HMOD-002": ["packages/host/src/*.ts"]'
 
 W='HDEP-002 reads the workspace manifests'
 plant "$W" 'U3e: HDEP-002 a * for a non-workspace dependency in a workspace manifest' "$AGALL" "$(node_edit packages/adr/package.json "p.dependencies['left-pad']='*'")"

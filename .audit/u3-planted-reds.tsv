@@ -106,3 +106,34 @@ harness.config.json packageGlob schema	U3b: verify default package glob is src/*
 harness.config.json packageGlob schema	U3b: verify reads only the first packageGlob of a list	npx vitest run --project verify	0	1	RED
 commit plan checks the synced ADRs (23)	U3b: adr-sync leaves the commit plan	npx vitest run --project cli	0	1	RED
 commit plan checks the synced ADRs (23)	U3b: a hand-edited synced ADR staged for commit	node packages/cli/src/main.ts verify commit --from-hook; rc=$?; git reset -q; exit $rc	0	1	RED (FAIL in adr-sync)
+every plan that is not commit runs every ADR	U3e: a violation in a committed file, a docs-only diff, verify all	clone with origin/main at the plant, then: printf '\nedited\n' >> docs/architecture/sketch.md; node packages/cli/src/main.ts verify all	0	1	RED (FAIL in archgate)
+every plan that is not commit runs every ADR	U3e: a violation in a committed file, a docs-only diff, verify static (CI)	clone with origin/main at the plant, then: printf '\nedited\n' >> docs/architecture/sketch.md; node packages/cli/src/main.ts verify static	0	1	RED (FAIL in archgate)
+ARCH-004 and HDEP-002 files: reach the manifests	U3e: a manifest-only change triggers HDEP-002 over a committed caret in another manifest	clone with origin/main at the plant, then: node -e "const fs=require('fs');const f='packages/kernel/package.json';const p=JSON.parse(fs.readFileSync(f));p.description='edited';fs.writeFileSync(f,JSON.stringify(p,null,2)+'\n')"; node_modules/.bin/archgate check	0	1	RED
+sourceGlobs reach the pack rule sources, the synced rules and the root configs	U3e: a prose comment in a pack rule file	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+sourceGlobs reach the pack rule sources, the synced rules and the root configs	U3e: a prose comment in a pack rule file (gate)	npm run -s gate	0	1	RED (FAIL in archgate, adr-sync)
+sourceGlobs reach the pack rule sources, the synced rules and the root configs	U3e: a prose comment in vitest.config.ts	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+sourceGlobs reach the pack rule sources, the synced rules and the root configs	U3e: a prose comment in vitest.setup.ts	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+sourceGlobs reach the pack rule sources, the synced rules and the root configs	U3e: a prose comment in a repo-only rules file	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+sourceGlobs reach the pack rule sources, the synced rules and the root configs	U3e: a fourth describe block in a pack rule test	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+sourceGlobs reach the pack rule sources, the synced rules and the root configs	U3e: a forbidden snippet written whole in a pack rule test	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+sourceGlobs reach the pack rule sources, the synced rules and the root configs	U3e: a pack edit not copied to .archgate	npm run -s adr:sync-check	0	1	RED
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: HMOD-002 a classified file back at host/src	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: HMOD-002 a classified file back at host/src (gate)	npm run -s gate	0	1	RED (FAIL in archgate)
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: HMOD-002 a test file back at host/src	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: HMOD-002 a classified file back at cli/src	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: HMOD-002 a types file back at kernel/src	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: HMOD-002 an unclassified file in host/src/lib	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: HMOD-002 a generated file is skipped, so a hand-written look-alike is not (name without .generated.)	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: HMOD-003 an exported type in a cli impure file	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: HMOD-003 an exported type in a host impure file	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: ARCH-002 a function in a kernel lib types file	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: ARCH-002 a non-types file in kernel/src/lib	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: ARCH-005 a second importer of slots in cli/src/lib	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: HMOD-002 stops skipping *.generated.* files	npx vitest run --project archgate	0	1	RED
+flat packages keep only entry points at the src root and the rest in src/lib	U3e: ARCH-002 accepts types files at the src root only	npx vitest run --project archgate	0	1	RED
+HDEP-002 reads the workspace manifests	U3e: HDEP-002 a * for a non-workspace dependency in a workspace manifest	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+HDEP-002 reads the workspace manifests	U3e: HDEP-002 a * for a non-workspace dependency in a workspace manifest (gate)	npm run -s gate	0	1	RED (FAIL in archgate)
+HDEP-002 reads the workspace manifests	U3e: HDEP-002 a caret on a workspace dependency	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+HDEP-002 reads the workspace manifests	U3e: HDEP-002 a caret on a devDependency of a workspace manifest	npx archgate check --base refs/hancrafted/no-base	0	1	RED
+HDEP-002 reads the workspace manifests	U3e: HDEP-002 allows * for every dependency name	npx vitest run --project archgate	0	1	RED
+HDEP-002 reads the workspace manifests	U3e: HDEP-002 reads the root manifest only	npx vitest run --project archgate	0	1	RED
