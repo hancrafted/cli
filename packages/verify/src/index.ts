@@ -2,10 +2,10 @@ import type { Command } from '@hancrafted/kernel';
 import { parseArgs, USAGE } from './command/args.pure.ts';
 import { describeSnapshot } from './command/describe-snapshot.pure.ts';
 import { runVerify } from './command/verify-command.impure.ts';
-import type { VerifyPorts } from './command/verify-command.types.ts';
+import type { VerifyPorts } from './schedule/schedule.types.ts';
 import { runMutation } from './mutation/mutation.impure.ts';
 
-export type { VerifyPorts } from './command/verify-command.types.ts';
+export type { VerifyPorts } from './schedule/schedule.types.ts';
 
 export function createVerifyCommand(ports: VerifyPorts): Command {
   return {

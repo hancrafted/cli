@@ -8,6 +8,10 @@ export interface PlanResult {
   notes: string[];
 }
 
+export interface Planned extends PlanResult {
+  config: VerifyConfig;
+}
+
 export interface PlanBuilt {
   phases: Step[][];
   notes?: string[];
