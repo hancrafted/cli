@@ -1,11 +1,4 @@
 [
-  "code/asks-concern-choice.ts",
-  "code/asks-everything.ts",
-  "code/asks-profile-questions-again.ts",
-  "code/does-not-carry-domain-note-over.ts",
-  "code/question-detection.test.ts",
-  "code/recommends-a-workflow.ts",
-  "code/replies-in-german.ts",
   "code/workflow-asks-a-question.ts",
   "code/workflow-dispatch-names-model.test.ts",
   "code/workflow-dispatch-names-model.ts",
@@ -13,10 +6,5 @@
   "code/workflow-hides-why-i-ask.ts",
   "code/workflow-lines.test.ts",
   "code/workflow-shows-recommendation.ts",
-  "code/workflow-shows-why-i-ask.ts",
-  "llm-judge/asks-update-or-another-concern.md",
-  "llm-judge/judge.live.test.ts",
-  "llm-judge/llm-judge-graders.test.ts",
-  "human/human-graders.test.ts",
-  "human/questions-are-clear-to-a-person.md"
+  "code/workflow-shows-why-i-ask.ts"
 ]
