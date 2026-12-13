@@ -46,7 +46,7 @@ const tickets = (state: string) => read(join(state, 'slots', 'tickets'));
   const state = mkdtempSync(join(tmpdir(), 'slots-'));
   const t0 = Date.now();
   const ac = new AbortController(); setTimeout(() => ac.abort(), 2500);
-  try { await slotPool(ports(state), 4).acquire({ kind: 'exclusive', resource: 'port:1.5' } as any, owner, ac.signal); console.log('2 granted?!'); }
+  try { await slotPool(ports(state), 4).acquire({ kind: 'exclusive', resource: 'port:1.5' } as any, owner, ac.signal); console.log('2 port:1.5 granted: a lease no other process can read'); failures.push('2 unrecordable request granted'); }
   catch (e) { console.log('2 port:1.5 rejected after', Date.now() - t0, 'ms:', (e as Error).message); if (Date.now() - t0 > 1000) failures.push('2 undecodable request waited'); }
 }
 async function headCase(label: string, holder: any, holdCpu: number, head: any, behind: any, state: string) {

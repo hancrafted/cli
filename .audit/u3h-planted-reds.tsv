@@ -1,0 +1,17 @@
+rule	plant	check	clean_exit	planted_exit	result
+T4.1 push and commit priority follow the plan name, not its label	the plan run passes a label-free default name	npx vitest run --project verify src/snapshot/hook-push.test.ts	0	1	RED
+T4.1 push and commit priority follow the plan name, not its label	the push plan maps to other	npx vitest run --project verify src/snapshot/hook-push.test.ts	0	1	RED
+T4.1 push and commit priority follow the plan name, not its label	mutation drops its priority again	npx vitest run --project verify src/mutation/mutation.test.ts	0	1	RED
+T4.2 a heartbeat never recreates a lease another process reclaimed	the heartbeat refreshes a missing lease file	npx vitest run --project slots src/pool/slot-pool-disk.test.ts	0	1	RED
+T4.2 a heartbeat never recreates a lease another process reclaimed	probe: the heartbeat refreshes a missing lease file	bash .audit/u3h-probe.sh	0	1	RED
+T4.3 one decision per admission, so no process passes the head	the decider writes only its own grant	npx vitest run --project slots src/pool/slot-pool-disk.test.ts	0	1	RED
+T4.3 one decision per admission, so no process passes the head	probe: the decider writes only its own grant	bash .audit/u3h-probe.sh	0	1	RED
+T4.3 one decision per admission, so no process passes the head	decide backfills past a waiting cpu ticket	npx vitest run --project slots src/pool/grant.test.ts	0	1	RED
+T4.4 an unrecordable request throws; a re-filed ticket is decided at once	acquire no longer checks its ticket round-trips	npx vitest run --project slots src/pool/slot-pool.test.ts	0	1	RED
+T4.4 an unrecordable request throws; a re-filed ticket is decided at once	a re-filed ticket is left out of the queue it is decided on	npx vitest run --project slots src/pool/slot-pool.test.ts	0	1	RED
+T4.5 a nested verify mutation runs under its parent lease	leasePool ignores HANCRAFTED_LEASE	npx vitest run --project cli src/lib/compose.test.ts	0	1	RED
+T4.6 the push reserve: one step cannot hold back a push	no push reserve	npx vitest run --project slots src/pool/grant.test.ts	0	1	RED
+T4.6 the push reserve: one step cannot hold back a push	outside load holds a push back again	npx vitest run --project slots src/pool/grant.test.ts	0	1	RED
+T4.6 the push reserve: one step cannot hold back a push	pool level: no push reserve	npx vitest run --project slots src/pool/slot-pool.test.ts	0	1	RED
+slots item 7: crash leftovers are swept	the sweep removes nothing	npx vitest run --project slots src/pool/slot-pool-disk.test.ts	0	1	RED
+T4.4 an unrecordable request throws; a re-filed ticket is decided at once	probe: acquire no longer checks its ticket round-trips	bash .audit/u3h-probe.sh	0	1	RED
