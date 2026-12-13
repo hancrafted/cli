@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Facts } from '../plan/facts.types.ts';
-import { assertCanApply, HarnessStop } from './guard.pure.ts';
+import { assertCanApply, assertNoConflicts, HarnessStop } from './guard.pure.ts';
 
 const greenfield: Facts = {
   defaultBranch: 'main',
@@ -14,6 +14,15 @@ const greenfield: Facts = {
 const stopOf = (facts: Facts): HarnessStop | undefined => {
   try {
     assertCanApply(facts);
+    return undefined;
+  } catch (error) {
+    return error as HarnessStop;
+  }
+};
+
+const conflictStopOf = (conflicts: string[]): HarnessStop | undefined => {
+  try {
+    assertNoConflicts(conflicts);
     return undefined;
   } catch (error) {
     return error as HarnessStop;
@@ -64,6 +73,20 @@ describe('failure cases', () => {
       expect(actual?.reason).toBe('brownfield');
       expect(actual?.message).toContain('eslint.config.mjs');
       expect(actual?.message).toContain('Upgrading an existing harness is not supported yet');
+    });
+  });
+  describe('assertNoConflicts', () => {
+    it('names each conflict and says how to go on, without blaming a harness that is not there', () => {
+      // ARRANGE
+      const conflicts = ['package.json: script "test" is "jest", init would set "vitest run"', 'knip.json exists'];
+      // ACT
+      const actual = conflictStopOf(conflicts);
+      // ASSERT
+      expect(actual?.reason).toBe('conflict');
+      expect(actual?.message).toContain('  - package.json: script "test" is "jest"');
+      expect(actual?.message).toContain('  - knip.json exists');
+      expect(actual?.message).toContain('commit, and run init again');
+      expect(actual?.message).not.toContain('harness');
     });
   });
 });

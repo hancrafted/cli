@@ -54,7 +54,8 @@ export function assertNoConflicts(conflicts: readonly string[]): void {
   throw new HarnessStop(
     `init never replaces what a project already has, and these would be replaced:\n` +
       `${conflicts.map((conflict) => `  - ${conflict}`).join('\n')}\n` +
-      'Upgrading an existing harness is not supported yet. Nothing was changed.',
+      'Move or rename each file named, and remove or rename each script or value named; then commit, and run init ' +
+      'again. Nothing was changed.',
     'conflict',
   );
 }
