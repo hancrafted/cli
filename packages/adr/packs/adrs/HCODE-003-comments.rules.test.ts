@@ -74,7 +74,7 @@ describe('success cases', () => {
         'src/a.ts',
         "export const s = (h: string) => h.replace(/^https?:\\/\\//, '');\n",
       ],
-      ['a regex class holding a slash', 'src/a.ts', 'export const r = /[/*]x/;\n'],
+      ['a regex class holding slashes', 'src/a.ts', 'export const r = /[///]x/;\n'],
       ['division and increment', 'src/a.ts', 'export const d = (a / b / c) + x++ / 2 + (a) / 2 + y[0] / 2;\n'],
       ['a shebang line', 'src/a.ts', '#!/usr/bin/env node\nexport const a = 1;\n'],
       ['a CSS string holding a comment opener', 'src/a.css', 'a { content: "/* x */"; }\n'],
