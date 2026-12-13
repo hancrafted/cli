@@ -316,6 +316,7 @@ describe('edge cases', () => {
     it('keeps what a step writes under node_modules inside the worktree', async () => {
       // ARRANGE
       mkdirSync(path.join(main, 'node_modules', '.bin'));
+      mkdirSync(path.join(main, 'node_modules', '.cache'));
       mkdirSync(path.join(main, 'packages', 'ws', 'node_modules', 'inner'), { recursive: true });
       write('packages/ws/node_modules/inner/index.js', 'export {};\n');
       const writes = [
@@ -329,7 +330,7 @@ describe('edge cases', () => {
       // ASSERT
       expect(hook.code).toBe(0);
       expect(readdirSync(path.join(main, 'node_modules', '.bin'))).toEqual([]);
-      expect(existsSync(path.join(main, 'node_modules', '.cache'))).toBe(false);
+      expect(readdirSync(path.join(main, 'node_modules', '.cache'))).toEqual([]);
       expect(readdirSync(path.join(main, 'packages', 'ws', 'node_modules'))).toEqual(['inner']);
     });
 

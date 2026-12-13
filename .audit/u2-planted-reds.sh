@@ -150,7 +150,7 @@ plantswap '41 empty pre-push stdin passes' 'U2g: an empty stdin fails' "$HP" "$H
 plantswap '42 pushed objects are peeled to commits' 'U2g: the pushed object is not peeled' "$HP" "$SGIT" '`${object}^{commit}`' 'object'
 plantswap '43 leftover worktrees are swept by owner' 'U2g: a reused pid keeps its worktree' "$HP" "$SNAP" ' || recorded.start !== now.start' ''
 plantswap '43 leftover worktrees are swept by owner' 'U2g: no owner is ever gone' "$HP" "$SNAP" 'return recorded === undefined || !now.alive || recorded.start !== now.start;' 'return recorded === undefined;'
-plantswap '43 leftover worktrees are swept by owner' 'U2g: startTime reads one value for every pid' 'npx vitest run --project host src/ports.contract.test.ts' packages/host/src/node-proc.ts "  if (platform === 'win32' || !isAlive(pid)) return undefined;" "  if (platform === 'win32') return 'same';"
+plantswap '43 leftover worktrees are swept by owner' 'U2g: startTime reads one value for every pid' 'npx vitest run --project host src/ports.contract.test.ts' packages/host/src/node-proc.ts "  if (platform === 'win32' || !isAlive(pid)) return undefined;" "  return 'same';"
 plantswap '44 a hook pass stamps its commit' 'U2g: the hook writes no stamp' "$HP" "$HOOK" '  io.out(`${await stampCommit(ports, cwd, { commit: pushed.commit, steps })}\n`);' ''
 plantswap '45 the hooks call verify in hook mode' 'U2g: the pre-commit hook drops --from-hook' "$RH" .husky/pre-commit 'verify commit --from-hook' 'verify commit'
 plantswap '45 the hooks call verify in hook mode' 'U2g: --from-hook is refused for commit' "$VT src/command/args.test.ts" "$V/command/args.pure.ts" "name === 'push' || name === 'commit' ?" "name === 'push' ?"

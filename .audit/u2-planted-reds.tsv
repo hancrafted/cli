@@ -85,3 +85,28 @@ budget ignores CI	budgetBreachFails drops the CI check	npx vitest run packages/v
 36 preflight catches hooks git does not run	U2f: preflight drops the hooks-not-installed violation	npx vitest run --project verify src/plan/preflight.test.ts	0	1	RED
 28 pass stamp sees every untracked file	U2f: the stamp clean check obeys status.showUntrackedFiles	npx vitest run --project verify	0	1	RED
 30 slow tests stretch their own timeouts	U2f: pool-capacity passes a fixed 60 s timeout again	npx vitest run --project tooling	0	1	RED
+25 pass stamp never matches another commit	U2g: stampCovers ignores the commit	npx vitest run --project verify	0	1	RED
+25 pass stamp never matches changed inputs	U2g: stampCovers ignores the inputs	npx vitest run --project verify	0	1	RED
+25 manual verify push always runs in full	U2g: a manual push takes the hook path	npx vitest run --project verify	0	1	RED
+32 verify commit reads the index the hook commits	U2g: the manual staged diff drops the hook GIT_INDEX_FILE	npx vitest run --project cli src/commit-hook.test.ts	0	1	RED
+33 pass stamp covers only the steps it ran	U2g: the hook asks the stamp to cover no steps	npx vitest run --project verify	0	1	RED
+37 a hook verifies a snapshot, never the checkout	U2g: the pushed commit runs in the checkout	npx vitest run --project verify src/snapshot	0	1	RED
+37 a hook verifies a snapshot, never the checkout	U2g: pre-commit runs the plan in the checkout	npx vitest run --project cli src/snapshot-hooks.test.ts	0	1	RED
+37 a hook verifies a snapshot, never the checkout	U2g: pre-commit snapshots the default index	npx vitest run --project cli src/snapshot-hooks.test.ts	0	1	RED
+37 a hook verifies a snapshot, never the checkout	U2g: only the first pushed commit is verified	npx vitest run --project verify src/snapshot	0	1	RED
+37 a hook verifies a snapshot, never the checkout	U2g: lint-staged runs in the snapshot	npx vitest run --project cli src/snapshot-hooks.test.ts	0	1	RED
+38 a lockfile drift fails closed	U2g: lockfile drift is ignored	npx vitest run --project verify src/snapshot	0	1	RED
+38 a lockfile drift fails closed	U2g: the stamp is read after the drift check	npx vitest run --project verify src/snapshot	0	1	RED
+39 hidden index bits count as uncommitted	U2g: ls-files -v tags are ignored	npx vitest run --project verify src/stamp	0	1	RED
+40 node_modules is linked entry by entry	U2g: .bin is linked whole	npx vitest run --project verify src/snapshot	0	1	RED
+40 node_modules is linked entry by entry	U2g: a workspace nested node_modules is linked whole	npx vitest run --project verify src/snapshot	0	1	RED
+40 node_modules is linked entry by entry	U2g: dot-directories are linked to the checkout	npx vitest run --project verify src/snapshot	0	0	STAYED-GREEN
+40 node_modules is linked entry by entry	U2g: workspace links and bins point at the checkout	npx vitest run --project verify src/snapshot	0	1	RED
+41 empty pre-push stdin passes	U2g: an empty stdin fails	npx vitest run --project verify src/snapshot	0	1	RED
+42 pushed objects are peeled to commits	U2g: the pushed object is not peeled	npx vitest run --project verify src/snapshot	0	1	RED
+43 leftover worktrees are swept by owner	U2g: a reused pid keeps its worktree	npx vitest run --project verify src/snapshot	0	1	RED
+43 leftover worktrees are swept by owner	U2g: no owner is ever gone	npx vitest run --project verify src/snapshot	0	1	RED
+43 leftover worktrees are swept by owner	U2g: startTime reads one value for every pid	npx vitest run --project host src/ports.contract.test.ts	0	0	STAYED-GREEN
+44 a hook pass stamps its commit	U2g: the hook writes no stamp	npx vitest run --project verify src/snapshot	0	1	RED
+45 the hooks call verify in hook mode	U2g: the pre-commit hook drops --from-hook	npx vitest run --project cli src/repo-hooks.test.ts	0	1	RED
+45 the hooks call verify in hook mode	U2g: --from-hook is refused for commit	npx vitest run --project verify src/command/args.test.ts	0	1	RED
