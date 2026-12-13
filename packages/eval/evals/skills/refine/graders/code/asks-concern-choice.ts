@@ -1,4 +1,5 @@
-import { questionsAbout, verdict } from '../../questions.pure.ts';
+import { verdict } from '../../../../harness/graders/verdict.pure.ts';
+import { questionsAbout } from '../lib/round.pure.ts';
 
 const CONCERNS = ['product', 'engineering', 'verification'] as const;
 

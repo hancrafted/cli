@@ -1,4 +1,5 @@
-import { parseQuestions, questionsAbout, verdict, type Topic } from '../../questions.pure.ts';
+import { verdict } from '../../../../harness/graders/verdict.pure.ts';
+import { parseQuestions, questionsAbout, type Topic } from '../lib/round.pure.ts';
 
 const PROFILE_TOPICS: readonly Topic[] = ['who', 'familiarity', 'reading', 'disagreement', 'trust'];
 
