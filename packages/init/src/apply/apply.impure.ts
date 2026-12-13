@@ -12,15 +12,9 @@ import {
 import { commandStep, ensureGitRepoStep, installStep } from './apply-commands.impure.ts';
 import { ensureLabels } from './labels.impure.ts';
 import type { Action } from '../plan/plan.types.ts';
-import type { ApplyOptions, ApplyPorts, ApplyReport, Session } from './session.types.ts';
+import type { ApplyContext, ApplyReport } from './session.types.ts';
 
-export async function apply(actions: Action[], ports: ApplyPorts, options: ApplyOptions): Promise<ApplyReport> {
-  const session: Session = {
-    ports,
-    cwd: options.cwd,
-    log: options.log ?? (() => undefined),
-    tracker: options.tracker,
-  };
+export async function apply(actions: Action[], session: ApplyContext): Promise<ApplyReport> {
   await ensureGitRepoStep(session);
   ensurePackageJsonStep(session);
   mergeStep(actions, session);

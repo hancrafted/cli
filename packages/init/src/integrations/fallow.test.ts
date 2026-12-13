@@ -7,7 +7,7 @@ import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Facts, ZoneGlobs } from '../plan/facts.types.ts';
 import type { Answers } from '../plan/plan.types.ts';
-import { runHarness } from './run-harness.impure.ts';
+import { runHarness } from '../testing.ts';
 
 const FALLOW_BIN = join(sourceTreeRoot(), 'node_modules/fallow/bin/fallow');
 

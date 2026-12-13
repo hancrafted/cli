@@ -22,7 +22,7 @@ afterEach(() => {
 const go = async (actions: Action[]): Promise<void> => {
   const real = nodePorts();
   const proc = { ...real.proc, run: async () => ({ code: 0, stdout: '', stderr: '', milliseconds: 0 }) };
-  await apply(actions, { ...real, proc }, { cwd });
+  await apply(actions, { ports: { ...real, proc }, cwd, log: () => undefined });
 };
 
 const read = (path: string): string => readFileSync(join(cwd, path), 'utf8');

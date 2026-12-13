@@ -1,6 +1,5 @@
 import type { ExitCode } from '@hancrafted/kernel';
 import { apply } from '../apply/apply.impure.ts';
-import { ghTracker } from '../apply/labels.impure.ts';
 import { detect } from '../detect/detect.impure.ts';
 import { conflictsInProject } from '../apply/conflicts.impure.ts';
 import { checkpoint } from '../apply/rollback.impure.ts';
@@ -43,11 +42,7 @@ async function applyOrRestore(actions: Action[], tree: TreeState, session: Sessi
   const { ports, cwd, io } = session;
   const restore = await checkpoint(ports, cwd, { tree, actions });
   try {
-    const report = await apply(actions, ports, {
-      cwd,
-      tracker: ghTracker(ports),
-      log: (message) => io.out(`  ${message}\n`),
-    });
+    const report = await apply(actions, { ports, cwd, log: (message) => io.out(`  ${message}\n`) });
     return report.notices;
   } catch (error) {
     throw new Error(`${messageOf(error)}\n${await restoredOutcome(restore)}`);

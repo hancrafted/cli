@@ -8,7 +8,7 @@ import { parse } from 'yaml';
 import type { Facts } from '../plan/facts.types.ts';
 import type { Answers, IntegrationId } from '../plan/plan.types.ts';
 import { ciWorkflow } from './github-ci-workflow.pure.ts';
-import { runHarness } from './run-harness.impure.ts';
+import { runHarness } from '../testing.ts';
 
 const facts = (defaultBranch: string): Facts => ({
   defaultBranch,

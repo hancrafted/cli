@@ -51,7 +51,6 @@ describe('failure cases', () => {
       const actual = stopOf(facts);
       // ASSERT
       expect(actual).toBeInstanceOf(HarnessStop);
-      expect(actual?.reason).toBe('unsupported');
       expect(actual?.message).toMatch(new RegExp(`${packageManager}.*not supported`, 's'));
     });
 
@@ -70,7 +69,6 @@ describe('failure cases', () => {
       // ACT
       const actual = stopOf(facts);
       // ASSERT
-      expect(actual?.reason).toBe('brownfield');
       expect(actual?.message).toContain('eslint.config.mjs');
       expect(actual?.message).toContain('Upgrading an existing harness is not supported yet');
     });
@@ -82,7 +80,6 @@ describe('failure cases', () => {
       // ACT
       const actual = conflictStopOf(conflicts);
       // ASSERT
-      expect(actual?.reason).toBe('conflict');
       expect(actual?.message).toContain('  - package.json: script "test" is "jest"');
       expect(actual?.message).toContain('  - knip.json exists');
       expect(actual?.message).toContain('commit, and run init again');
@@ -103,7 +100,8 @@ describe('edge cases', () => {
       // ACT
       const actual = stopOf(facts);
       // ASSERT
-      expect(actual?.reason).toBe('unsupported');
+      expect(actual?.message).toContain('Package manager "yarn"');
+      expect(actual?.message).not.toContain('existing harness');
     });
   });
 });

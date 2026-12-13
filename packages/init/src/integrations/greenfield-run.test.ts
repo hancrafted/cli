@@ -61,7 +61,7 @@ async function run(answers: Answers, opts: RunOpts = {}): Promise<{ actions: Act
   const facts = await detector(cwd);
   assertCanApply(facts);
   const actions = planHarness(ports(), cwd, { answers, facts, version: '0.2.0' });
-  const { notices } = await apply(actions, ports(), { cwd });
+  const { notices } = await apply(actions, { ports: ports(), cwd, log: () => undefined });
   return { actions, notices };
 }
 

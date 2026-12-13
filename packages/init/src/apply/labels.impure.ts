@@ -1,38 +1,32 @@
-import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import type { Label } from '../plan/plan.types.ts';
 import { labelFollowUps, missingLabels } from './labels.pure.ts';
-import type { LabelTracker, LabelTarget } from './labels.types.ts';
+import type { ApplyContext } from './session.types.ts';
 
-export async function ensureLabels(wanted: readonly Label[], target: LabelTarget): Promise<string[]> {
-  const { cwd, tracker, log } = target;
-  if (wanted.length === 0) return [];
-  const existing = tracker ? await tracker.listLabels(cwd) : undefined;
-  if (!tracker || !existing) return labelFollowUps(wanted);
-  const failed: Label[] = [];
-  for (const label of missingLabels(wanted, existing)) {
-    log(`label  create ${label.name}`);
-    await tracker.createLabel(cwd, label).catch(() => failed.push(label));
-  }
-  return labelFollowUps(failed);
+function gh({ ports, cwd }: ApplyContext, args: string[]) {
+  const { proc, machine } = ports;
+  return proc
+    .run({ command: 'gh', args, cwd, environment: machine.baseEnvironment(), output: 'capture' })
+    .catch(() => undefined);
 }
 
-type GhPorts = Pick<Ports, 'proc' | 'machine'>;
+async function listLabels(context: ApplyContext): Promise<string[] | undefined> {
+  const result = await gh(context, ['label', 'list', '--limit', '1000', '--json', 'name', '--jq', '.[].name']);
+  return result?.code === 0 ? result.stdout.split(/\r?\n/).filter(Boolean) : undefined;
+}
 
-export function ghTracker({ proc, machine }: GhPorts): LabelTracker {
-  const gh = (cwd: AbsolutePath, args: string[]) =>
-    proc.run({ command: 'gh', args, cwd, environment: machine.baseEnvironment(), output: 'capture' });
-  return {
-    async listLabels(cwd) {
-      const result = await gh(cwd, ['label', 'list', '--limit', '1000', '--json', 'name', '--jq', '.[].name']).catch(
-        () => undefined,
-      );
-      if (result === undefined || result.code !== 0) return undefined;
-      return result.stdout.split(/\r?\n/).filter(Boolean);
-    },
-    async createLabel(cwd, label) {
-      const args = ['label', 'create', label.name, '--color', label.color, '--description', label.description];
-      const result = await gh(cwd, args);
-      if (result.code !== 0) throw new Error(`gh label create ${label.name} failed: ${result.stderr}`);
-    },
-  };
+async function createLabel(context: ApplyContext, label: Label): Promise<boolean> {
+  const args = ['label', 'create', label.name, '--color', label.color, '--description', label.description];
+  return (await gh(context, args))?.code === 0;
+}
+
+export async function ensureLabels(wanted: readonly Label[], context: ApplyContext): Promise<string[]> {
+  if (wanted.length === 0) return [];
+  const existing = await listLabels(context);
+  if (existing === undefined) return labelFollowUps(wanted);
+  const failed: Label[] = [];
+  for (const label of missingLabels(wanted, existing)) {
+    context.log(`label  create ${label.name}`);
+    if (!(await createLabel(context, label))) failed.push(label);
+  }
+  return labelFollowUps(failed);
 }

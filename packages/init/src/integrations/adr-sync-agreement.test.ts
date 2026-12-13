@@ -4,7 +4,7 @@ import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import type { Facts } from '../plan/facts.types.ts';
-import { runHarness } from './run-harness.impure.ts';
+import { runHarness } from '../testing.ts';
 
 const CWD = '/project' as AbsolutePath;
 const ROOT = 'packages/adr/packs';

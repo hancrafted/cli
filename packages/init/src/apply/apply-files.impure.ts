@@ -5,26 +5,26 @@ import { ensureFolderOf, at, exists, fileMode, readText } from './file-access.im
 import { mergeJsonText } from './json-merge.pure.ts';
 import { applyManagedBlock } from './managed-block.pure.ts';
 import { mergedPackageJson, minimalPackageJson } from './package-json.pure.ts';
-import type { Session } from './session.types.ts';
+import type { ApplyContext } from './session.types.ts';
 
 export const ofKind = <K extends Action['kind']>(actions: Action[], kind: K): Extract<Action, { kind: K }>[] =>
   actions.filter((action): action is Extract<Action, { kind: K }> => action.kind === kind);
 
-export function ensurePackageJsonStep(session: Session): void {
+export function ensurePackageJsonStep(session: ApplyContext): void {
   const path = at(session, 'package.json');
   if (exists(session.ports.fs, path)) return;
   session.log('init   package.json (minimal)');
   session.ports.fs.write(path, minimalPackageJson(basename(session.cwd)));
 }
 
-export function mergeStep(actions: Action[], session: Session): void {
+export function mergeStep(actions: Action[], session: ApplyContext): void {
   const patches = ofKind(actions, 'mergePackageJson').map((action) => action.patch);
   if (patches.length === 0) return;
   const path = at(session, 'package.json');
   session.ports.fs.write(path, mergedPackageJson(readText(session.ports.fs, path) ?? '{}', patches));
 }
 
-export function mergeJsonStep(actions: Action[], session: Session): void {
+export function mergeJsonStep(actions: Action[], session: ApplyContext): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'mergeJson')) {
     const path = at(session, action.path);
@@ -34,7 +34,7 @@ export function mergeJsonStep(actions: Action[], session: Session): void {
   }
 }
 
-export function managedBlockStep(actions: Action[], session: Session): void {
+export function managedBlockStep(actions: Action[], session: ApplyContext): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'managedBlock')) {
     const path = at(session, action.path);
@@ -44,7 +44,7 @@ export function managedBlockStep(actions: Action[], session: Session): void {
   }
 }
 
-export function appendStep(actions: Action[], session: Session): void {
+export function appendStep(actions: Action[], session: ApplyContext): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'appendLines')) {
     const path = at(session, action.path);
@@ -54,7 +54,7 @@ export function appendStep(actions: Action[], session: Session): void {
   }
 }
 
-export function writeStep(actions: Action[], session: Session): void {
+export function writeStep(actions: Action[], session: ApplyContext): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'writeFile')) {
     const target = at(session, action.path);
@@ -67,13 +67,13 @@ export function writeStep(actions: Action[], session: Session): void {
   }
 }
 
-export function removeStep(actions: Action[], session: Session): void {
+export function removeStep(actions: Action[], session: ApplyContext): void {
   for (const action of ofKind(actions, 'remove')) {
     session.ports.fs.remove(at(session, action.path));
   }
 }
 
-export function symlinkStep(actions: Action[], session: Session): void {
+export function symlinkStep(actions: Action[], session: ApplyContext): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'symlink')) {
     const link = at(session, action.path);
