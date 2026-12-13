@@ -1,0 +1,58 @@
+rule	plant	check	clean_exit	planted_exit	result
+12 assets only through the generated manifest	import.meta.url in a domain package (adr)	npx archgate check	0	1	RED
+12 assets only through the generated manifest	import.meta.dirname in a script	npx archgate check	0	1	RED
+12 assets only through the generated manifest	import.meta.filename in the cli entry	npx archgate check	0	1	RED
+12 assets only through the generated manifest	import.meta.url in a domain package (gate)	npm run -s gate	0	1	RED (FAIL in archgate)
+12 assets only through the generated manifest	pack file added without regenerating	npm run -s gen:embedded:check	0	1	RED
+12 assets only through the generated manifest	pack file deleted without regenerating	npm run -s gen:embedded:check	0	1	RED
+12 assets only through the generated manifest	pack file added without regenerating (gate)	npm run -s gate	0	1	RED (FAIL in gen-embedded)
+12 assets only through the generated manifest	table lists a file that is gone	npm run -s gen:embedded:check	0	1	RED
+20 binary reads no asset from the source tree	one entry dropped from the generated table	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
+20 binary reads no asset from the source tree	one entry dropped from the generated table (gate)	npm run -s gate	0	1	RED (FAIL in gen-embedded)
+20 binary reads no asset from the source tree	main.ts picks the tree adapter under bun too	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
+23 synced ADR copies equal the pack	hand-edit one line of HCODE-003-comments.md	npm run -s adr:sync-check	0	1	RED
+23 synced ADR copies equal the pack	hand-edit one line of HCODE-003-comments.md (gate)	npm run -s gate	0	1	RED (FAIL in archgate, adr-sync)
+23 synced ADR copies equal the pack	a synced ADR deleted	npm run -s adr:sync-check	0	1	RED
+23 synced ADR copies equal the pack	a synced rules file edited	npm run -s adr:sync-check	0	1	RED
+23 synced ADR copies equal the pack	rules.d.ts edited	npm run -s adr:sync-check	0	1	RED
+23 synced ADR copies equal the pack	a pack edited and not synced	npm run -s adr:sync-check	0	1	RED
+23 synced ADR copies equal the pack	a retired ADR file left in .archgate/adrs	npm run -s adr:sync-check	0	1	RED
+23 synced ADR copies equal the pack	a pack domain unregistered in .archgate/config.json	npm run -s adr:sync-check	0	1	RED
+23 synced ADR copies equal the pack	a pack ADR link replaced by a copied body	npm run -s adr:sync-check	0	1	RED
+23 synced ADR copies equal the pack	a pack ADR link removed	npm run -s adr:sync-check	0	1	RED
+23 synced ADR copies equal the pack	the adr-sync step dropped from harness.config.json	npx vitest run --project cli	0	1	RED
+23 synced ADR copies equal the pack	the adr-sync step moved to the code lane	npx vitest run --project cli	0	1	RED
+retire policy	a retired stem is also shipped (packs.json)	npx vitest run --project adr	0	1	RED
+retire policy	planSync stops deleting retired files	npx vitest run --project adr	0	1	RED
+retire policy	retire ignores the legacy list	npx vitest run --project adr	0	1	RED
+retire policy	retire deletes a project-owned ADR	npx vitest run --project adr	0	1	RED
+retire policy	retire deletes repo-only ADRs outside the reserved domains	npx vitest run --project adr	0	1	RED
+retire policy	the link of a retired ADR is not removed	npx vitest run --project adr	0	1	RED
+retire policy	a shipped ADR is retired as well (keep list empty)	npx vitest run --project adr	0	1	RED
+retire policy	the manifest accepts a shipped ADR as project-owned	npx vitest run --project adr	0	1	RED
+9 host Assets adapter matches the kernel port	rename Assets.text to readText in treeAssets only	npx tsc -p tsconfig.json	0	1	RED
+9 host Assets adapter matches the kernel port	rename Assets.text to readText in embeddedAssets only	npx tsc -p tsconfig.json	0	1	RED
+9 host Assets adapter matches the kernel port	rename Assets.text to readText in memoryAssets only	npx tsc -p tsconfig.json	0	1	RED
+9 host Assets adapter matches the kernel port	rename Assets.list in the kernel only	npx tsc -p tsconfig.json	0	1	RED
+9 host Assets adapter matches the kernel port	nodePorts returns no assets	npx tsc -p tsconfig.json	0	1	RED
+host Assets contract	treeAssets reads outside its root	npx vitest run --project host	0	1	RED
+host Assets contract	ids are listed unsorted	npx vitest run --project host	0	1	RED
+host Assets contract	memory links resolve a relative target against the process cwd	npx vitest run --project host	0	1	RED
+3 package edge	adr imports host outside a test (fallow)	npx fallow architecture	0	1	RED
+3 package edge	adr zone allows host (ARCH-003 rule)	npx archgate check	0	1	RED
+3 package edge	adr depends on host in dependencies (ARCH-003 rule)	npx archgate check	0	1	RED
+17 every command is registered	adr dropped from the command table	npx tsc -p tsconfig.json	0	1	RED
+8 pure file reads no clock	Date.now in plan.pure.ts (adr)	npx oxlint --type-aware	0	1	RED
+1 builtin import outside host	node:fs in an adr shell	npx oxlint --type-aware	0	1	RED
+adr sync behaviour	--check exits 0 on drift	npx vitest run --project adr	0	1	RED
+adr sync behaviour	a link is never created	npx vitest run --project adr	0	1	RED
+adr sync behaviour	the pack domains are never registered	npx vitest run --project adr	0	1	RED
+adr sync behaviour	an optional pack is always selected	npx vitest run --project adr	0	1	RED
+adr sync behaviour	adrPacks in harness.config.json is ignored	npx vitest run --project adr	0	1	RED
+adr sync behaviour	a link to another ADR counts as ok	npx vitest run --project adr	0	1	RED
+adr sync behaviour	a hand edit is not seen	npx vitest run --project adr	0	1	RED
+adr check	--base is not passed to archgate	npx vitest run --project adr	0	1	RED
+main entry	main.ts node branch reads an empty table	npx vitest run --project cli	0	1	RED
+20 binary reads no asset from the source tree	the smoke points at /usr/bin/true	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
+20 binary reads no asset from the source tree	the table embeds other bytes under one id	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
+adr check	a violation exits 3 instead of 1	npx vitest run --project adr	0	1	RED
