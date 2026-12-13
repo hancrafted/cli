@@ -40,6 +40,29 @@ describe('success cases', () => {
       expect(phaseOfStep(phases, 'build-bin')).toBeLessThan(phaseOfStep(phases, 'parity-markdown'));
     });
 
+    it.each(['static', 'all', 'push'])('%s checks the synced ADRs and the embedded asset table', async (plan) => {
+      // ARRANGE
+      const steps = ['adr-sync', 'gen-embedded'];
+      // ACT
+      const phases = await phasesOf(plan);
+      // ASSERT
+      expect(steps.map((step) => phaseOfStep(phases, step) >= 0)).toEqual([true, true]);
+    });
+
+    it.each(['all', 'push', 'build'])(
+      '%s smokes the binary in an empty folder after it builds the binary',
+      async (plan) => {
+        // ARRANGE
+        const steps = ['build-bin', 'binary-smoke'];
+        // ACT
+        const phases = await phasesOf(plan);
+        // ASSERT
+        const [built, smoked] = steps.map((step) => phaseOfStep(phases, step));
+        expect(built).toBeGreaterThanOrEqual(0);
+        expect(smoked).toBeGreaterThan(built);
+      },
+    );
+
     it('commit checks the format and the lint of the whole tree beside the types and the changed tests', async () => {
       // ARRANGE
       const checks = ['format', 'lint', 'typecheck', 'test'];
@@ -53,7 +76,7 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('the plans of this repository', () => {
-    it.each(['quick', 'commit', 'all', 'push'])('%s runs no step twice', async (plan) => {
+    it.each(['quick', 'commit', 'all', 'push', 'static', 'build'])('%s runs no step twice', async (plan) => {
       // ARRANGE
       // ACT
       const names = (await phasesOf(plan)).flat();
@@ -66,6 +89,20 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('the plans of this repository', () => {
+    it('keeps the synced-ADR and embedded-table checks on the docs lane, which a docs-only change still runs', () => {
+      // ARRANGE
+      const read = nodePorts().fs.read(`${repository}/harness.config.json` as AbsolutePath);
+      const config = JSON.parse(read.kind === 'text' ? read.text : '{}') as {
+        extraVerifySteps: { name: string; lane: string }[];
+      };
+      // ACT
+      const lanes = config.extraVerifySteps
+        .filter((step) => ['adr-sync', 'gen-embedded'].includes(step.name))
+        .map((step) => step.lane);
+      // ASSERT
+      expect(lanes).toEqual(['docs', 'docs']);
+    });
+
     it('all keeps its dead-code, build and parity steps in their phases', async () => {
       // ARRANGE
       const gateSteps = ['fallow-dead-code', 'build-bin', 'parity-markdown'];
