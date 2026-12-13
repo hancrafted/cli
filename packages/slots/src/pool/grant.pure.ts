@@ -46,7 +46,7 @@ function passOver(free: Free, request: SlotRequest): Free {
 const PUSH_RESERVE_CEILING = 2;
 const SLOTS_PER_RESERVED_SLOT = 6;
 
-export function pushReserve(capacity: number): number {
+function pushReserve(capacity: number): number {
   return Math.min(PUSH_RESERVE_CEILING, Math.floor(capacity / SLOTS_PER_RESERVED_SLOT));
 }
 
