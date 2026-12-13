@@ -8,8 +8,7 @@ export interface MutexOwner {
   readonly token: string;
 }
 
-export interface MutexState {
-  readonly owner: MutexOwner | undefined;
-  readonly modifiedAt: EpochMilliseconds | undefined;
-  readonly alive: boolean;
-}
+export type Generation =
+  | { readonly kind: 'released' }
+  | { readonly kind: 'held'; readonly owner: MutexOwner; readonly alive: boolean }
+  | { readonly kind: 'unreadable'; readonly modifiedAt: EpochMilliseconds | undefined };

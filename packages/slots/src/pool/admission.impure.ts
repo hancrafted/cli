@@ -27,15 +27,10 @@ export function inspect(context: PoolContext): Inspection {
 
 function sweep({ ports, root }: PoolContext): void {
   const now = ports.clock.now();
-  const places = [
-    { place: 'pool', folder: root },
-    { place: 'records', folder: join(root, 'leases') },
-    { place: 'records', folder: join(root, 'tickets') },
-  ] as const;
-  for (const { place, folder } of places) {
+  for (const folder of [join(root, 'leases'), join(root, 'tickets')]) {
     for (const { name } of ports.fs.list(folder as AbsolutePath) ?? []) {
       const path = join(folder, name) as AbsolutePath;
-      if (litter({ place, name, modifiedAt: ports.fs.modifiedAt(path) }, now)) ports.fs.remove(path);
+      if (litter({ name, modifiedAt: ports.fs.modifiedAt(path) }, now)) ports.fs.remove(path);
     }
   }
 }

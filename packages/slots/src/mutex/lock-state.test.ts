@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { at } from '../fixtures/records.pure.ts';
-import { decodeMutexOwner, mutexBroken } from './lock-state.pure.ts';
-import type { MutexOwner } from './mutex.types.ts';
+import { decodeMutexOwner, highestGeneration, mutexLitter, vacant } from './lock-state.pure.ts';
+import type { Generation } from './mutex.types.ts';
 
 const NOW = at(100_000);
-const owner = (acquiredAgo: number): MutexOwner => ({
-  pid: 5,
-  acquiredAt: at(100_000 - acquiredAgo),
-  token: 'five',
+const held = (acquiredAgo: number, alive: boolean): Generation => ({
+  kind: 'held',
+  owner: { pid: 5, acquiredAt: at(100_000 - acquiredAgo), token: 'five' },
+  alive,
 });
 
 describe('success cases', () => {
@@ -21,30 +21,44 @@ describe('success cases', () => {
       expect(actual).toEqual({ pid: 9, acquiredAt: at(77), token: 'nine' });
     });
   });
-  describe('mutexBroken', () => {
-    it('breaks a mutex whose owner pid is dead', () => {
-      // ARRANGE
-      const state = { owner: owner(0), modifiedAt: NOW, alive: false };
-      // ACT
-      const actual = mutexBroken(state, NOW);
-      // ASSERT
-      expect(actual).toBe(true);
-    });
 
-    it('breaks a mutex held by a live owner for more than 10 seconds', () => {
+  describe('vacant', () => {
+    it('frees a released generation, one whose owner pid is dead and one a live owner has held past 10 seconds', () => {
       // ARRANGE
-      const state = { owner: owner(10_001), modifiedAt: NOW, alive: true };
+      const generations: Generation[] = [{ kind: 'released' }, held(0, false), held(10_001, true)];
       // ACT
-      const actual = mutexBroken(state, NOW);
+      const actual = generations.map((generation) => vacant(generation, NOW));
       // ASSERT
-      expect(actual).toBe(true);
+      expect(actual).toEqual([true, true, true]);
+    });
+  });
+
+  describe('highestGeneration', () => {
+    it('picks the largest generation by number and ignores every other name', () => {
+      // ARRANGE
+      const names = ['9', '10', 'staging.1-2-3', 'owner.json', '2'];
+      // ACT
+      const actual = highestGeneration(names);
+      // ASSERT
+      expect(actual).toBe(10);
+    });
+  });
+
+  describe('mutexLitter', () => {
+    it('removes every generation below the one held', () => {
+      // ARRANGE
+      const names = ['3', '9', '10', '11'];
+      // ACT
+      const actual = names.map((name) => mutexLitter({ name, modifiedAt: NOW }, 10, NOW));
+      // ASSERT
+      expect(actual).toEqual([true, true, false, false]);
     });
   });
 });
 
 describe('failure cases', () => {
   describe('decodeMutexOwner', () => {
-    it('answers nothing for an owner file without a token, so the age of its directory decides', () => {
+    it('answers nothing for an owner file without a token, so the age of its generation decides', () => {
       // ARRANGE
       const text = JSON.stringify({ pid: 9, acquiredAt: 77 });
       // ACT
@@ -62,12 +76,13 @@ describe('failure cases', () => {
       expect(actual).toBeUndefined();
     });
   });
-  describe('mutexBroken', () => {
-    it('keeps a mutex held by a live owner for less than 10 seconds', () => {
+
+  describe('vacant', () => {
+    it('keeps a generation a live owner has held for less than 10 seconds', () => {
       // ARRANGE
-      const state = { owner: owner(9_999), modifiedAt: NOW, alive: true };
+      const generation = held(9_999, true);
       // ACT
-      const actual = mutexBroken(state, NOW);
+      const actual = vacant(generation, NOW);
       // ASSERT
       expect(actual).toBe(false);
     });
@@ -75,24 +90,49 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  describe('mutexBroken', () => {
-    it('gives a mutex directory with no owner file 10 seconds to receive one, then breaks it', () => {
+  describe('vacant', () => {
+    it('gives a generation with no readable owner 10 seconds, then frees it', () => {
       // ARRANGE
-      const fresh = { owner: undefined, modifiedAt: at(100_000 - 9_999), alive: false };
-      const old = { owner: undefined, modifiedAt: at(100_000 - 10_001), alive: false };
+      const fresh: Generation = { kind: 'unreadable', modifiedAt: at(100_000 - 9_999) };
+      const old: Generation = { kind: 'unreadable', modifiedAt: at(100_000 - 10_001) };
       // ACT
-      const actual = [mutexBroken(fresh, NOW), mutexBroken(old, NOW)];
+      const actual = [vacant(fresh, NOW), vacant(old, NOW)];
       // ASSERT
       expect(actual).toEqual([false, true]);
     });
 
-    it('leaves a mutex that vanished while it was being inspected', () => {
+    it('keeps a generation that vanished while it was being inspected', () => {
       // ARRANGE
-      const state = { owner: undefined, modifiedAt: undefined, alive: false };
+      const generation: Generation = { kind: 'unreadable', modifiedAt: undefined };
       // ACT
-      const actual = mutexBroken(state, NOW);
+      const actual = vacant(generation, NOW);
       // ASSERT
       expect(actual).toBe(false);
+    });
+  });
+
+  describe('highestGeneration', () => {
+    it('answers nothing for a mutex folder with no generation yet', () => {
+      // ARRANGE
+      const names = ['staging.1-2-3'];
+      // ACT
+      const actual = highestGeneration(names);
+      // ASSERT
+      expect(actual).toBeUndefined();
+    });
+  });
+
+  describe('mutexLitter', () => {
+    it('removes a staging or trash directory a crash left only once it is older than 10 seconds', () => {
+      // ARRANGE
+      const entries = ['staging.1-2-3', 'trash.1-2-4.7'].flatMap((name) => [
+        { name, modifiedAt: at(100_000 - 9_999) },
+        { name, modifiedAt: at(100_000 - 10_001) },
+      ]);
+      // ACT
+      const actual = entries.map((entry) => mutexLitter(entry, 10, NOW));
+      // ASSERT
+      expect(actual).toEqual([false, true, false, true]);
     });
   });
 });
