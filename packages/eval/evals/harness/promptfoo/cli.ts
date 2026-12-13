@@ -10,14 +10,18 @@ import { readRun } from './results-reader.ts';
 
 const git = (cwd: string, ...args: string[]): string => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
+interface CliSettings {
+  readonly environment: NodeJS.ProcessEnv;
+}
+
 function runEnvironment(
-  paths: { repoRoot: string; skillFolder: string; regradeFrom?: string },
+  paths: { settings: CliSettings; repoRoot: string; skillFolder: string; regradeFrom?: string },
   sha: string,
   runId: string,
 ): NodeJS.ProcessEnv {
-  const { repoRoot, skillFolder, regradeFrom } = paths;
+  const { settings, repoRoot, skillFolder, regradeFrom } = paths;
   return {
-    ...process.env,
+    ...settings.environment,
     PROMPTFOO_CONFIG_DIR: path.join(repoRoot, 'evals/.promptfoo/db'),
     PROMPTFOO_DISABLE_TELEMETRY: '1',
     PROMPTFOO_DISABLE_UPDATE: '1',
@@ -51,7 +55,7 @@ function promptfooArguments(run: {
   return [...base, '--tag', `regradedFrom=${regradedFrom}`, ...run.passthrough];
 }
 
-function main(): number {
+function main(settings: CliSettings): number {
   const { skill, ref, regrade, passthrough } = parseArgs(process.argv.slice(2));
   const repoRoot = git(process.cwd(), 'rev-parse', '--show-toplevel');
   const skillFolder = path.join(repoRoot, 'evals/skills', skill);
@@ -67,7 +71,7 @@ function main(): number {
   const binary = path.join(repoRoot, 'node_modules/.bin/promptfoo');
   const promptfoo = spawnSync(binary, args, {
     stdio: 'inherit',
-    env: runEnvironment({ repoRoot, skillFolder, regradeFrom: regradeFrom?.promptfoo }, sha, runId),
+    env: runEnvironment({ settings, repoRoot, skillFolder, regradeFrom: regradeFrom?.promptfoo }, sha, runId),
   });
   if (existsSync(run.promptfoo)) {
     const record = readRun(run.promptfoo);
@@ -80,7 +84,7 @@ function main(): number {
 }
 
 try {
-  process.exitCode = main();
+  process.exitCode = main({ environment: process.env });
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

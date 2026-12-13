@@ -32,30 +32,47 @@ const caseIdOf = (context: CallContext): string | undefined => {
   return typeof id === 'string' ? id : undefined;
 };
 
-const requiredEnvironment = (name: string): string => {
-  const value = process.env[name];
+interface ProviderSettings {
+  readonly environment: NodeJS.ProcessEnv;
+  readonly repoRoot: string;
+  readonly runId: string | undefined;
+  readonly regradeFrom: string | undefined;
+}
+
+const required = (environment: NodeJS.ProcessEnv, name: string): string => {
+  const value = environment[name];
   if (value === undefined || value === '')
     throw new Error(`${name} is not set; start a run with \`npm run evals -- <skill>\``);
   return value;
 };
+
+const providerSettings = (environment: NodeJS.ProcessEnv): ProviderSettings => ({
+  environment,
+  repoRoot: required(environment, 'EVALS_REPO_ROOT'),
+  runId: environment.EVALS_RUN_ID,
+  regradeFrom: environment.EVALS_REGRADE_FROM,
+});
 
 export default class AgentProvider {
   private readonly config: ProviderConfig;
   private readonly agent: Agent;
   private readonly replay?: RegradeReplay;
   private readonly regradedFrom?: string;
+  private readonly settings: ProviderSettings;
   label?: string;
 
   constructor(options: ProviderOptions = {}) {
     this.config = parseProviderConfig(options.config);
+    this.settings = providerSettings(process.env);
+    const { environment, repoRoot, runId, regradeFrom: stored } = this.settings;
     this.agent = FACTORIES[this.config.agent]({
-      repoRoot: requiredEnvironment('EVALS_REPO_ROOT'),
-      binary: binaryFor(this.config.agent, process.env),
+      repoRoot,
+      binary: binaryFor(this.config.agent, environment),
       model: this.config.model,
       effort: this.config.effort,
-      environment: process.env,
+      environment,
+      runId,
     });
-    const stored = process.env.EVALS_REGRADE_FROM;
     if (stored !== undefined && stored !== '') {
       this.replay = replayOf(readRun(stored).rows);
       this.regradedFrom = path.basename(path.dirname(stored));
@@ -71,13 +88,13 @@ export default class AgentProvider {
     if (this.replay !== undefined) return this.replayed(this.replay, { prompt, vars, id: caseIdOf(context) });
     const fixture =
       typeof vars.fixture === 'string'
-        ? fixtureFolder(requiredEnvironment('EVALS_SKILL_DIR'), vars.fixture)
+        ? fixtureFolder(required(this.settings.environment, 'EVALS_SKILL_DIR'), vars.fixture)
         : undefined;
     const result = await this.agent.run({
       message: prompt,
-      skill: this.config.skill ?? path.basename(requiredEnvironment('EVALS_SKILL_DIR')),
+      skill: this.config.skill ?? path.basename(required(this.settings.environment, 'EVALS_SKILL_DIR')),
       fixture,
-      ref: requiredEnvironment('EVALS_REF'),
+      ref: required(this.settings.environment, 'EVALS_REF'),
       traceparent: context.traceparent,
     });
     const failure = runFailure(result);
