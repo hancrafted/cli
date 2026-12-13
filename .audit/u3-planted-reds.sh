@@ -49,8 +49,8 @@ plantswap '12 assets only through the generated manifest' 'table lists a file th
 plant '20 binary reads no asset from the source tree' 'one entry dropped from the generated table' "$SMOKE" "sed -i '' \"/HADR-001-adr-content.md': asset0,/d\" $TABLE"
 plant '20 binary reads no asset from the source tree' 'one entry dropped from the generated table (gate)' "$G" "sed -i '' \"/HADR-001-adr-content.md': asset0,/d\" $TABLE"
 plantswap '20 binary reads no asset from the source tree' 'main.ts picks the tree adapter under bun too' "$SMOKE" packages/cli/src/main.ts 'if (process.versions.bun === undefined) return treeAssets(sourceTreeRoot());' 'return treeAssets(sourceTreeRoot());'
-plantswap '20 binary reads no asset from the source tree' 'the smoke points at /usr/bin/true' 'npm run -s smoke:bin' scripts/binary-smoke.ts "process.argv[2] ?? 'dist/hancrafted'" "process.argv[2] ?? '/usr/bin/true'"
-plantswap '20 binary reads no asset from the source tree' 'the smoke compares no bytes' "$SMOKE" scripts/binary-smoke.ts 'return readFileSync(expected).equals(readFileSync(actual));' 'return true;'
+plantswap '20 binary reads no asset from the source tree' 'the smoke points at /usr/bin/true' "$SMOKE" scripts/binary-smoke.ts "process.argv[2] ?? 'dist/hancrafted'" "process.argv[2] ?? '/usr/bin/true'"
+plantswap '20 binary reads no asset from the source tree' 'the table embeds other bytes under one id' "$SMOKE" $TABLE "packs/adrs/HADR-001-adr-content.md' with" "packs/adrs/HADR-002-adr-layout-and-frontmatter.md' with"
 
 plant '23 synced ADR copies equal the pack' 'hand-edit one line of HCODE-003-comments.md' "$SYNC" "sed -i '' 's/^## Context\$/## Context (edited)/' $SYNCED/HCODE-003-comments.md"
 plant '23 synced ADR copies equal the pack' 'hand-edit one line of HCODE-003-comments.md (gate)' "$G" "sed -i '' 's/^## Context\$/## Context (edited)/' $SYNCED/HCODE-003-comments.md"
@@ -101,5 +101,5 @@ plantswap 'adr sync behaviour' 'adrPacks in harness.config.json is ignored' "$AD
 plantswap 'adr sync behaviour' 'a link to another ADR counts as ok' "$ADRT" $A/sync/observe.impure.ts "linked !== undefined && linked === fs.realPath(absolute(cwd, link.adr)) ? 'ok' : 'wrong'" "linked !== undefined ? 'ok' : 'wrong'"
 plantswap 'adr sync behaviour' 'a hand edit is not seen' "$ADRT" $A/sync/plan.pure.ts 'if (current === text) return [];' 'if (current !== undefined) return [];'
 plantswap 'adr check' '--base is not passed to archgate' "$ADRT" $A/check/archgate.impure.ts "['check', '--base', base]" "['check']"
-plantswap 'adr check' 'a violation exits 3 instead of 1' "$ADRT" $A/check/archgate.impure.ts '(code === 1 ? 1 : 3)' '3'
+plantswap 'adr check' 'a violation exits 3 instead of 1' "$ADRT" $A/check/archgate.impure.ts 'code === 1 ? 1 : 3' '3'
 plantswap 'main entry' 'main.ts node branch reads an empty table' "$CLI" packages/cli/src/main.ts 'return treeAssets(sourceTreeRoot());' 'return embeddedAssets({});'
