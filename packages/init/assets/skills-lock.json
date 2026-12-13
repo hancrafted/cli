@@ -11,11 +11,11 @@
     },
     "cleanup": {
       "source": "hancrafted/skills",
-      "ref": "f3b75ac6084dabdc9c054bd7844979255c1a1345",
-      "commit": "f3b75ac6084dabdc9c054bd7844979255c1a1345",
+      "ref": "95ee16e5d99dbd26f12e2bcbb13425476a7c17ac",
+      "commit": "95ee16e5d99dbd26f12e2bcbb13425476a7c17ac",
       "sourceType": "github",
       "skillPath": "skills/cleanup/SKILL.md",
-      "computedHash": "cb43a4f22508e81017c0d3665f9c9eb9ebcd65adb726ed5e6d8d9c291da82f54"
+      "computedHash": "ca4e9c1678b0a6c916e9c95b8690e537cdcd0afe9c5d6cecfb038c332bc59c91"
     },
     "code-review": {
       "source": "mattpocock/skills",
@@ -35,8 +35,8 @@
     },
     "commit": {
       "source": "hancrafted/skills",
-      "ref": "f3b75ac6084dabdc9c054bd7844979255c1a1345",
-      "commit": "f3b75ac6084dabdc9c054bd7844979255c1a1345",
+      "ref": "95ee16e5d99dbd26f12e2bcbb13425476a7c17ac",
+      "commit": "95ee16e5d99dbd26f12e2bcbb13425476a7c17ac",
       "sourceType": "github",
       "skillPath": "skills/commit/SKILL.md",
       "computedHash": "ad4c4c19382a202ba0e0a3297064f63cdab12a814b71508aba152da07f92f339"
@@ -59,11 +59,11 @@
     },
     "drive": {
       "source": "hancrafted/skills",
-      "ref": "f3b75ac6084dabdc9c054bd7844979255c1a1345",
-      "commit": "f3b75ac6084dabdc9c054bd7844979255c1a1345",
+      "ref": "95ee16e5d99dbd26f12e2bcbb13425476a7c17ac",
+      "commit": "95ee16e5d99dbd26f12e2bcbb13425476a7c17ac",
       "sourceType": "github",
       "skillPath": "skills/drive/SKILL.md",
-      "computedHash": "220c5f11dd8d33b709e7ab92fe5b975547ad43d4ad92bca3f262ff631df2062a"
+      "computedHash": "2e0ec345656306b6378a3b36317f64b4d1c5c8b101d4fca34c1c4a1859639e1a"
     },
     "grill-me": {
       "source": "mattpocock/skills",
@@ -123,11 +123,11 @@
     },
     "learnings": {
       "source": "hancrafted/skills",
-      "ref": "f3b75ac6084dabdc9c054bd7844979255c1a1345",
-      "commit": "f3b75ac6084dabdc9c054bd7844979255c1a1345",
+      "ref": "95ee16e5d99dbd26f12e2bcbb13425476a7c17ac",
+      "commit": "95ee16e5d99dbd26f12e2bcbb13425476a7c17ac",
       "sourceType": "github",
       "skillPath": "skills/learnings/SKILL.md",
-      "computedHash": "46f1741fbf3ee1f5f83cf0ce2ec22bbcf2afe13b2a3b3047c800f661e9ed6d8a"
+      "computedHash": "1fa95d694806ee02a9970c30ef02ca8740d3f12fb8cdbcb516605c98446bbfd9"
     },
     "markdown-harness": {
       "source": "hancrafted/markdown-harness",
@@ -195,11 +195,11 @@
     },
     "to-review": {
       "source": "hancrafted/skills",
-      "ref": "f3b75ac6084dabdc9c054bd7844979255c1a1345",
-      "commit": "f3b75ac6084dabdc9c054bd7844979255c1a1345",
+      "ref": "95ee16e5d99dbd26f12e2bcbb13425476a7c17ac",
+      "commit": "95ee16e5d99dbd26f12e2bcbb13425476a7c17ac",
       "sourceType": "github",
       "skillPath": "skills/to-review/SKILL.md",
-      "computedHash": "35aa6d3e0d6a1baea589fb7fa42b6a4b7c668aaaac8361ddb137843491055b15"
+      "computedHash": "bc6b2aa5717d4e11bda8db2898bdf2eeece07fe1895541eed848c38fb8a258ee"
     },
     "to-spec": {
       "source": "mattpocock/skills",

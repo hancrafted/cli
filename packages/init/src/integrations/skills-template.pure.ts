@@ -93,4 +93,4 @@ export const GITIGNORE_LINES = ['.worktrees/', '.scratch/'];
 
 export const DRIVE_GUARD = 'node .agents/skills/drive/scripts/drive.ts guard';
 
-export const LEARNINGS_STORE_KEEP = 'docs/learnings/drive/.gitkeep';
+export const LEARNINGS_STORE_KEEP = 'docs/agents/skill-home/learnings/drive/.gitkeep';
