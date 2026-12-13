@@ -92,6 +92,18 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('reads the rows of an output whose traces are malformed, and refuses only when the spans are asked for', () => {
+    // ARRANGE
+    const malformed = { ...output(savedRow()), traces: [{ spans: [] }] };
+
+    // ACT
+    const run = runFromOutput(malformed);
+
+    // ASSERT
+    expect(run.rows).toHaveLength(1);
+    expect(() => run.spans).toThrow(/trace without a traceId/);
+  });
+
   it('refuses a file that is not promptfoo output', () => {
     // ARRANGE
     const notPromptfoo = { nope: true };
