@@ -290,5 +290,25 @@
   {
     "difference": "report files[docs/learnings/drive/.gitkeep]: removed",
     "reason": "U3g pin bump: hancrafted/skills moved the drive learnings store from docs/learnings/drive to docs/agents/skill-home/learnings/drive after f3b75ac, and init keeps the store folder where the pinned drive skill writes"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-004-adr-rules-files.md: content",
+    "reason": "U3i (AQ2) amended HADR-004 section 1.2: a rules test builds its RuleContext with fakeRuleContext from the shipped .archgate/rule-context.testing.ts instead of by hand"
+  },
+  {
+    "difference": "tree .archgate/adrs/HTEST-001-test-determinism.md: content",
+    "reason": "U3i (AQ2) lets a hand-written stand-in live in a shared test helper, so HTEST-001 section 2.3 agrees with HADR-004 section 1.2"
+  },
+  {
+    "difference": "tree .archgate/adrs/HTEST-002-test-shape.rules.test.ts: content",
+    "reason": "U3i (AQ2) the rules test builds its RuleContext with fakeRuleContext from the shipped .archgate/rule-context.testing.ts instead of its own stand-in"
+  },
+  {
+    "difference": "tree .archgate/rule-context.testing.ts: added",
+    "reason": "U3i (AQ2) adr sync ships one typed RuleContext stand-in for the rules tests beside rules.d.ts, replacing the 16 hand-built copies in two glob dialects"
+  },
+  {
+    "difference": "report files[.archgate/rule-context.testing.ts]: added",
+    "reason": "U3i (AQ2) adr sync ships one typed RuleContext stand-in for the rules tests beside rules.d.ts, replacing the 16 hand-built copies in two glob dialects"
   }
 ]

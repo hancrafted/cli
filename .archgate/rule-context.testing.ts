@@ -1,0 +1,91 @@
+/// <reference path="./rules.d.ts" />
+
+export type Reported = Parameters<RuleReport['violation']>[0];
+
+export interface FakeRuleContext {
+  readonly ctx: RuleContext;
+  readonly violations: Reported[];
+  readonly warnings: Reported[];
+  readonly infos: Reported[];
+}
+
+export interface FakeOptions {
+  readonly symlinks?: readonly string[];
+}
+
+const GLOB_TOKEN = /\*\*\/|\*\*|[*?{},]|[.+^$()|[\]\\]/g;
+
+const GLOB_SOURCE: Readonly<Record<string, string>> = {
+  '**/': '(?:.*/)?',
+  '**': '.*',
+  '*': '[^/]*',
+  '?': '[^/]',
+  '{': '(?:',
+  '}': ')',
+  ',': '|',
+};
+
+export function globToRegExp(pattern: string): RegExp {
+  const source = pattern.replace(GLOB_TOKEN, (token) => GLOB_SOURCE[token] ?? `\\${token}`);
+  return new RegExp(`^${source}$`);
+}
+
+const unsupported = (name: string): (() => never) => {
+  return () => {
+    throw new Error(`fakeRuleContext does not simulate ctx.${name}`);
+  };
+};
+
+const unsupportedAsync = (name: string): (() => Promise<never>) => {
+  const fail = unsupported(name);
+  return async () => fail();
+};
+
+export function fakeRuleContext(files: Readonly<Record<string, string>>, options: FakeOptions = {}): FakeRuleContext {
+  const symlinks = options.symlinks ?? [];
+  const paths = [...Object.keys(files), ...symlinks];
+  const violations: Reported[] = [];
+  const warnings: Reported[] = [];
+  const infos: Reported[] = [];
+
+  const readFile = async (path: string): Promise<string> => {
+    if (symlinks.includes(path)) throw new Error(`ELOOP: not followed: ${path}`);
+    if (!Object.hasOwn(files, path)) throw new Error(`ENOENT: ${path}`);
+    return files[path];
+  };
+  const glob = async (pattern: string): Promise<string[]> => {
+    const matcher = globToRegExp(pattern);
+    return paths.filter((path) => matcher.test(path));
+  };
+  const grep = async (file: string, pattern: RegExp): Promise<GrepMatch[]> => {
+    const lines = (await readFile(file)).split('\n');
+    return lines.flatMap((content, index) => {
+      const at = content.search(pattern);
+      return at < 0 ? [] : [{ file, line: index + 1, column: at + 1, content }];
+    });
+  };
+
+  const ctx = {
+    projectRoot: '/repo',
+    scopedFiles: paths,
+    changedFiles: [],
+    glob,
+    grep,
+    grepFiles: async (pattern: RegExp, fileGlob: string) =>
+      (await Promise.all((await glob(fileGlob)).map((file) => grep(file, pattern)))).flat(),
+    readFile,
+    fileAtBase: async () => null,
+    readJSON: async (path: string) => JSON.parse(await readFile(path)),
+    readTOML: unsupportedAsync('readTOML'),
+    readYAML: unsupportedAsync('readYAML'),
+    ast: unsupportedAsync('ast'),
+    findAstNodes: unsupported('findAstNodes'),
+    checkCase: unsupported('checkCase'),
+    report: {
+      violation: (detail) => void violations.push(detail),
+      warning: (detail) => void warnings.push(detail),
+      info: (detail) => void infos.push(detail),
+    },
+  } satisfies RuleContext;
+  return { ctx, violations, warnings, infos };
+}

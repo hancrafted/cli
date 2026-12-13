@@ -3,65 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import ruleSet from './HCODE-003-comments.rules';
-
-interface Reported {
-  message: string;
-  file?: string;
-  line?: number;
-}
-
-function globToRegExp(pattern: string): RegExp {
-  let source = '';
-  for (let i = 0; i < pattern.length; i++) {
-    const ch = pattern[i];
-    if (pattern.startsWith('**/', i)) {
-      source += '(?:.*/)?';
-      i += 2;
-    } else if (pattern.startsWith('**', i)) {
-      source += '.*';
-      i += 1;
-    } else if (ch === '*') source += '[^/]*';
-    else if (ch === '{') source += '(?:';
-    else if (ch === '}') source += ')';
-    else if (ch === ',') source += '|';
-    else source += ch.replace(/[.+?^$()|[\]\\]/g, '\\$&');
-  }
-  return new RegExp(`^${source}$`);
-}
-
-function makeCtx(files: Record<string, string>) {
-  const violations: Reported[] = [];
-  const paths = Object.keys(files);
-  const ctx = {
-    projectRoot: '/repo',
-    scopedFiles: paths,
-    changedFiles: [],
-    async glob(pattern: string) {
-      const re = globToRegExp(pattern);
-      return paths.filter((path) => re.test(path));
-    },
-    async readFile(path: string) {
-      if (path in files) return files[path];
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async readJSON(path: string) {
-      if (path in files) return JSON.parse(files[path]);
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async grep(path: string, pattern: RegExp) {
-      const lines = (files[path] ?? '').split('\n');
-      return lines.flatMap((content, index) =>
-        pattern.test(content) ? [{ file: path, line: index + 1, column: 1, content }] : [],
-      );
-    },
-    report: {
-      violation: (reported: Reported) => violations.push(reported),
-      warning: () => undefined,
-      info: () => undefined,
-    },
-  } as unknown as RuleContext;
-  return { ctx, violations };
-}
+import { fakeRuleContext, type Reported } from '../rule-context.testing';
 
 const messagesOf = (violations: Reported[]): string => violations.map((v) => v.message).join('\n');
 
@@ -85,7 +27,7 @@ describe('success cases', () => {
     ['a comment-like string', "export const url = 'http://example.test/*not*/';\n"],
   ])('passes %s', async (_label, source) => {
     // ARRANGE
-    const { ctx, violations } = makeCtx(filesWith(source));
+    const { ctx, violations } = fakeRuleContext(filesWith(source));
     // ACT
     await rule.check(ctx);
     // ASSERT
@@ -94,7 +36,7 @@ describe('success cases', () => {
 
   it('allows JSDoc on an export in a jsdocGlobs file', async () => {
     // ARRANGE
-    const { ctx, violations } = makeCtx(filesWith('/** Adds. */\nexport const add = 1;\n', 'src/index.ts'));
+    const { ctx, violations } = fakeRuleContext(filesWith('/** Adds. */\nexport const add = 1;\n', 'src/index.ts'));
     // ACT
     await rule.check(ctx);
     // ASSERT
@@ -110,7 +52,7 @@ describe('failure cases', () => {
     ['a file header', '// This module does things.\nexport const a = 1;\n'],
   ])('fails %s', async (_label, source) => {
     // ARRANGE
-    const { ctx, violations } = makeCtx(filesWith(source));
+    const { ctx, violations } = fakeRuleContext(filesWith(source));
     // ACT
     await rule.check(ctx);
     // ASSERT
@@ -124,7 +66,7 @@ describe('failure cases', () => {
       '`/// <reference … />`',
       '`/// <reference … />`, `// @vitest-environment`',
     );
-    const { ctx, violations } = makeCtx(files);
+    const { ctx, violations } = fakeRuleContext(files);
     // ACT
     await rule.check(ctx);
     // ASSERT
@@ -139,7 +81,7 @@ describe('edge cases', () => {
       ...filesWith(`// ${'eslint'}-disable-next-line\nexport const a = 1;\n`),
       'src/fixtures/x.ts': '// prose\n',
     };
-    const { ctx, violations } = makeCtx(files);
+    const { ctx, violations } = fakeRuleContext(files);
     // ACT
     await rule.check(ctx);
     // ASSERT

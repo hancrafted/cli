@@ -2,65 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import ruleSet from './HMOD-002-file-classifiers-and-names.rules';
-
-interface Reported {
-  message: string;
-  file?: string;
-  line?: number;
-}
-
-function globToRegExp(pattern: string): RegExp {
-  let source = '';
-  for (let i = 0; i < pattern.length; i++) {
-    const ch = pattern[i];
-    if (pattern.startsWith('**/', i)) {
-      source += '(?:.*/)?';
-      i += 2;
-    } else if (pattern.startsWith('**', i)) {
-      source += '.*';
-      i += 1;
-    } else if (ch === '*') source += '[^/]*';
-    else if (ch === '{') source += '(?:';
-    else if (ch === '}') source += ')';
-    else if (ch === ',') source += '|';
-    else source += ch.replace(/[.+?^$()|[\]\\]/g, '\\$&');
-  }
-  return new RegExp(`^${source}$`);
-}
-
-function makeCtx(files: Record<string, string>) {
-  const violations: Reported[] = [];
-  const paths = Object.keys(files);
-  const ctx = {
-    projectRoot: '/repo',
-    scopedFiles: paths,
-    changedFiles: [],
-    async glob(pattern: string) {
-      const re = globToRegExp(pattern);
-      return paths.filter((path) => re.test(path));
-    },
-    async readFile(path: string) {
-      if (path in files) return files[path];
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async readJSON(path: string) {
-      if (path in files) return JSON.parse(files[path]);
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async grep(path: string, pattern: RegExp) {
-      const lines = (files[path] ?? '').split('\n');
-      return lines.flatMap((content, index) =>
-        pattern.test(content) ? [{ file: path, line: index + 1, column: 1, content }] : [],
-      );
-    },
-    report: {
-      violation: (reported: Reported) => violations.push(reported),
-      warning: () => undefined,
-      info: () => undefined,
-    },
-  } as unknown as RuleContext;
-  return { ctx, violations };
-}
+import { fakeRuleContext, type Reported } from '../rule-context.testing';
 
 const messagesOf = (violations: Reported[]): string => violations.map((v) => v.message).join('\n');
 
@@ -73,7 +15,7 @@ const WORKSPACE_CONFIG = JSON.stringify({
 });
 
 const run = async (path: string, config = CONFIG) => {
-  const { ctx, violations } = makeCtx({ 'harness.config.json': config, [path]: 'export {};\n' });
+  const { ctx, violations } = fakeRuleContext({ 'harness.config.json': config, [path]: 'export {};\n' });
   await rule.check(ctx);
   return violations;
 };

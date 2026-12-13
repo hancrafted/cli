@@ -23,6 +23,7 @@ const assets = treeAssets(sourceTreeRoot());
 const SHIPPED_ADRS = 22;
 const CORE_ADRS = 16;
 const REPO_ONLY_ADR = 'HCODE-006';
+const SHARED_STAND_IN_IMPORT = "from '../rule-context.testing'";
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
@@ -64,6 +65,17 @@ describe('success cases', () => {
       const actual = catalog.manifest.packs.map((pack) => pack.id);
       // ASSERT
       expect(actual).toEqual([...PACK_IDS]);
+    });
+
+    it('has every rules test build its RuleContext with the shared stand-in', () => {
+      // ARRANGE
+      const catalog = readCatalog(assets);
+      const tests = catalog.adrs.flatMap((adr) => adr.files).filter((file) => file.endsWith('.rules.test.ts'));
+      // ACT
+      const handBuilt = tests.filter((file) => !catalog.texts.get(file)?.includes(SHARED_STAND_IN_IMPORT));
+      // ASSERT
+      expect(tests.length).toBeGreaterThan(0);
+      expect(handBuilt).toEqual([]);
     });
 
     it('neither ships HCODE-006 nor lists it in the history, so sync never writes or retires it', () => {

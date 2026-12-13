@@ -3,9 +3,10 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sourceTreeRoot } from '@hancrafted/host';
 import { describe, expect, it } from 'vitest';
+import { fakeRuleContext } from '../../packs/rule-context.testing.ts';
 
 interface FakeRule {
-  check(ctx: unknown): Promise<void>;
+  check(ctx: RuleContext): Promise<void>;
 }
 
 const ADRS = join(sourceTreeRoot(), 'packages', 'adr', 'packs', 'adrs');
@@ -26,33 +27,12 @@ async function rulesOf(file: string): Promise<[string, FakeRule][]> {
   return Object.entries(module.default.rules);
 }
 
-function fakeContext(files: Record<string, string>) {
-  const paths = Object.keys(files);
-  return {
-    projectRoot: '/repo',
-    scopedFiles: paths,
-    changedFiles: [],
-    glob: async (pattern: string) => paths.filter((path) => path === pattern),
-    readFile: async (path: string) => {
-      if (path in files) return files[path];
-      throw new Error(`ENOENT: ${path}`);
-    },
-    readJSON: async (path: string) => {
-      if (path in files) return JSON.parse(files[path] ?? '');
-      throw new Error(`ENOENT: ${path}`);
-    },
-    grep: async () => [],
-    grepFiles: async () => [],
-    report: { violation: () => undefined, warning: () => undefined, info: () => undefined },
-  };
-}
-
 async function errorOf(file: string, config: string | undefined): Promise<string[]> {
   const files: Record<string, string> = config === undefined ? {} : { [CONFIG]: config };
   const messages: string[] = [];
   for (const [name, rule] of await rulesOf(file)) {
     try {
-      await rule.check(fakeContext(files));
+      await rule.check(fakeRuleContext(files).ctx);
       messages.push(`${name}: passed`);
     } catch (error) {
       messages.push(`${name}: ${error instanceof Error ? error.message : String(error)}`);

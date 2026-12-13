@@ -16,6 +16,7 @@
     "scripts",
     "*.ts",
     ".archgate/rules.d.ts",
+    ".archgate/rule-context.testing.ts",
     ".archgate/adrs/*.ts"
   ]
 }

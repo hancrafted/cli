@@ -3,6 +3,7 @@
   "plugins": ["typescript", "oxc"],
   "ignorePatterns": [
     ".archgate/rules.d.ts",
+    ".archgate/rule-context.testing.ts",
     ".archgate/adrs/H*",
     "!.archgate/adrs/HCODE-006*",
     "packages/adr/packs/**",

@@ -2,65 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import ruleSet from './HCODE-002-no-suppression-directives.rules';
-
-interface Reported {
-  message: string;
-  file?: string;
-  line?: number;
-}
-
-function globToRegExp(pattern: string): RegExp {
-  let source = '';
-  for (let i = 0; i < pattern.length; i++) {
-    const ch = pattern[i];
-    if (pattern.startsWith('**/', i)) {
-      source += '(?:.*/)?';
-      i += 2;
-    } else if (pattern.startsWith('**', i)) {
-      source += '.*';
-      i += 1;
-    } else if (ch === '*') source += '[^/]*';
-    else if (ch === '{') source += '(?:';
-    else if (ch === '}') source += ')';
-    else if (ch === ',') source += '|';
-    else source += ch.replace(/[.+?^$()|[\]\\]/g, '\\$&');
-  }
-  return new RegExp(`^${source}$`);
-}
-
-function makeCtx(files: Record<string, string>) {
-  const violations: Reported[] = [];
-  const paths = Object.keys(files);
-  const ctx = {
-    projectRoot: '/repo',
-    scopedFiles: paths,
-    changedFiles: [],
-    async glob(pattern: string) {
-      const re = globToRegExp(pattern);
-      return paths.filter((path) => re.test(path));
-    },
-    async readFile(path: string) {
-      if (path in files) return files[path];
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async readJSON(path: string) {
-      if (path in files) return JSON.parse(files[path]);
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async grep(path: string, pattern: RegExp) {
-      const lines = (files[path] ?? '').split('\n');
-      return lines.flatMap((content, index) =>
-        pattern.test(content) ? [{ file: path, line: index + 1, column: 1, content }] : [],
-      );
-    },
-    report: {
-      violation: (reported: Reported) => violations.push(reported),
-      warning: () => undefined,
-      info: () => undefined,
-    },
-  } as unknown as RuleContext;
-  return { ctx, violations };
-}
+import { fakeRuleContext, type Reported } from '../rule-context.testing';
 
 const messagesOf = (violations: Reported[]): string => violations.map((v) => v.message).join('\n');
 
@@ -70,7 +12,7 @@ const CONFIG = JSON.stringify({ sourceGlobs: ['src/**/*.ts'], adrExemptions: { '
 describe('success cases', () => {
   it('passes code with no directive', async () => {
     // ARRANGE
-    const { ctx, violations } = makeCtx({ 'harness.config.json': CONFIG, 'src/a.ts': 'export const a = 1;\n' });
+    const { ctx, violations } = fakeRuleContext({ 'harness.config.json': CONFIG, 'src/a.ts': 'export const a = 1;\n' });
     // ACT
     await rule.check(ctx);
     // ASSERT
@@ -89,7 +31,7 @@ describe('failure cases', () => {
   ])('fails on %s', async (directive) => {
     // ARRANGE
     const files = { 'harness.config.json': CONFIG, 'src/a.ts': `${directive}\nexport const a = 1;\n` };
-    const { ctx, violations } = makeCtx(files);
+    const { ctx, violations } = fakeRuleContext(files);
     // ACT
     await rule.check(ctx);
     // ASSERT
@@ -105,7 +47,7 @@ describe('edge cases', () => {
       'src/legacy/old.ts': `// ${'eslint'}-disable\n`,
       'scripts/tool.ts': `// ${'eslint'}-disable\n`,
     };
-    const { ctx, violations } = makeCtx(files);
+    const { ctx, violations } = fakeRuleContext(files);
     // ACT
     await rule.check(ctx);
     // ASSERT
@@ -114,7 +56,7 @@ describe('edge cases', () => {
 
   it('defaults to src/**/*.ts when the project has no harness.config.json', async () => {
     // ARRANGE
-    const { ctx, violations } = makeCtx({ 'src/a.ts': `// ${'eslint'}-disable-next-line\n` });
+    const { ctx, violations } = fakeRuleContext({ 'src/a.ts': `// ${'eslint'}-disable-next-line\n` });
     // ACT
     await rule.check(ctx);
     // ASSERT

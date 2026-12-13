@@ -10,6 +10,7 @@
     "packages/init/src/**/*.ts",
     "packages/cli/src/**/*.ts",
     "packages/adr/packs/adrs/*.ts",
+    "packages/adr/packs/*.testing.ts",
     ".archgate/adrs/*.ts",
     "scripts/**/*.ts",
     "*.config.ts",

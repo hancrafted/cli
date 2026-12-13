@@ -2,53 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import ruleSet from './HADR-003-adr-body-shape.rules';
-
-interface Reported {
-  message: string;
-  file?: string;
-}
-
-function globToRegExp(pattern: string): RegExp {
-  const escaped = pattern
-    .split('**')
-    .map((chunk) =>
-      chunk
-        .split('*')
-        .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-        .join('[^/]*'),
-    )
-    .join('.*');
-  return new RegExp(`^${escaped}$`);
-}
-
-function makeCtx(files: Record<string, string>, opts?: { config?: unknown }) {
-  const violations: Reported[] = [];
-  const warnings: Reported[] = [];
-  const allPaths = [...Object.keys(files)];
-  const ctx = {
-    projectRoot: '/repo',
-    scopedFiles: allPaths,
-    changedFiles: [],
-    async glob(pattern: string) {
-      const re = globToRegExp(pattern);
-      return allPaths.filter((f) => re.test(f));
-    },
-    async readFile(path: string) {
-      if (path in files) return files[path];
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async readJSON(path: string) {
-      if (path === '.archgate/config.json') return opts?.config ?? { domains: {} };
-      throw new Error(`ENOENT: ${path}`);
-    },
-    report: {
-      violation: (d: Reported) => violations.push(d),
-      warning: (d: Reported) => warnings.push(d),
-      info: () => {},
-    },
-  } as unknown as RuleContext;
-  return { ctx, violations, warnings };
-}
+import { fakeRuleContext } from '../rule-context.testing';
 
 const ADR_PATH = '.archgate/adrs/GEN-001-adr.md';
 const RULES_PATH = '.archgate/adrs/GEN-001-adr.rules.ts';
@@ -144,7 +98,7 @@ describe('success cases', () => {
   describe('adr-required-sections', () => {
     it('passes when all six sections are present', async () => {
       // ARRANGE
-      const { ctx, violations } = makeCtx(passingFiles());
+      const { ctx, violations } = fakeRuleContext(passingFiles());
       // ACT
       await rules['adr-required-sections'].check(ctx);
       // ASSERT
@@ -156,7 +110,7 @@ describe('success cases', () => {
     it('passes numbered anchors with sequential per-anchor lists', async () => {
       // ARRANGE
       const decision = '### 1. First\n\n1. Alpha.\n2. Beta.\n\n### 2. Second\n\nProse only.';
-      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith(decision, '1. **DO** x.') });
+      const { ctx, violations } = fakeRuleContext({ [ADR_PATH]: adrWith(decision, '1. **DO** x.') });
       // ACT
       await rules['adr-numbered-decision'].check(ctx);
       // ASSERT
@@ -168,7 +122,7 @@ describe('success cases', () => {
     it("passes headed DO and DON'T blocks each ordered from 1", async () => {
       // ARRANGE
       const dosDonts = "### Do's\n\n1. **DO** a.\n2. **DO** b.\n\n### Don'ts\n\n1. **DON'T** c.\n2. **DON'T** d.";
-      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
+      const { ctx, violations } = fakeRuleContext({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
       // ACT
       await rules['adr-numbered-dos-donts'].check(ctx);
       // ASSERT
@@ -181,7 +135,7 @@ describe('success cases', () => {
       // ARRANGE
       const dosDonts = "1. **DO** it. (Decision 1, 📜 Rule: `demo-rule`)\n\n1. **DON'T** not.";
       const files = { [ADR_PATH]: adrWith(decision, dosDonts), [RULES_PATH]: DEMO_RULES };
-      const { ctx, violations } = makeCtx(files);
+      const { ctx, violations } = fakeRuleContext(files);
       // ACT
       await rules['adr-rule-mentions'].check(ctx);
       // ASSERT
@@ -196,7 +150,7 @@ describe('failure cases', () => {
       // ARRANGE
       const files = passingFiles();
       files[ADR_PATH] = VALID_ADR.replace('## References\n\nLinks.\n', '');
-      const { ctx, violations } = makeCtx(files);
+      const { ctx, violations } = fakeRuleContext(files);
       // ACT
       await rules['adr-required-sections'].check(ctx);
       // ASSERT
@@ -208,7 +162,7 @@ describe('failure cases', () => {
     it('fails on an unordered first-level bullet inside an anchor', async () => {
       // ARRANGE
       const decision = '### 1. First\n\n- loose bullet';
-      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith(decision, '1. **DO** x.') });
+      const { ctx, violations } = fakeRuleContext({ [ADR_PATH]: adrWith(decision, '1. **DO** x.') });
       // ACT
       await rules['adr-numbered-decision'].check(ctx);
       // ASSERT
@@ -220,7 +174,7 @@ describe('failure cases', () => {
     it('fails on a non-sequential DO block', async () => {
       // ARRANGE
       const dosDonts = "### Do's\n\n1. **DO** a.\n3. **DO** b.\n\n### Don'ts\n\n1. **DON'T** c.";
-      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
+      const { ctx, violations } = fakeRuleContext({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
       // ACT
       await rules['adr-numbered-dos-donts'].check(ctx);
       // ASSERT
@@ -230,7 +184,7 @@ describe('failure cases', () => {
     it('fails bare adjacent lists that lack the subsection headings', async () => {
       // ARRANGE
       const dosDonts = "1. **DO** a.\n\n1. **DON'T** c.";
-      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
+      const { ctx, violations } = fakeRuleContext({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
       // ACT
       await rules['adr-numbered-dos-donts'].check(ctx);
       // ASSERT
@@ -241,7 +195,7 @@ describe('failure cases', () => {
     it("fails when ### Don'ts precedes ### Do's", async () => {
       // ARRANGE
       const dosDonts = "### Don'ts\n\n1. **DON'T** c.\n\n### Do's\n\n1. **DO** a.";
-      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
+      const { ctx, violations } = fakeRuleContext({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
       // ACT
       await rules['adr-numbered-dos-donts'].check(ctx);
       // ASSERT
@@ -251,7 +205,7 @@ describe('failure cases', () => {
     it('fails an item filed under the wrong subsection', async () => {
       // ARRANGE
       const dosDonts = "### Do's\n\n1. **DO** a.\n2. **DON'T** stray.\n\n### Don'ts\n\n1. **DON'T** c.";
-      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
+      const { ctx, violations } = fakeRuleContext({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
       // ACT
       await rules['adr-numbered-dos-donts'].check(ctx);
       // ASSERT
@@ -264,7 +218,7 @@ describe('failure cases', () => {
       // ARRANGE
       const dosDonts = "1. **DO** it.\n\n1. **DON'T** not.";
       const files = { [ADR_PATH]: adrWith(decision, dosDonts), [RULES_PATH]: DEMO_RULES };
-      const { ctx, violations } = makeCtx(files);
+      const { ctx, violations } = fakeRuleContext(files);
       // ACT
       await rules['adr-rule-mentions'].check(ctx);
       // ASSERT
@@ -277,7 +231,7 @@ describe('failure cases', () => {
       // ARRANGE
       const decision = '### 1. Thing (📜 Rule: `demo-rule`)\n\nAlso ghosted. (📜 Rule: `ghost-rule`)\n\n1. Body.';
       const dosDonts = "1. **DO** it. (Decision 1, 📜 Rule: `demo-rule`)\n\n1. **DON'T** skip.";
-      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith(decision, dosDonts), [RULES_PATH]: DEMO_RULES });
+      const { ctx, violations } = fakeRuleContext({ [ADR_PATH]: adrWith(decision, dosDonts), [RULES_PATH]: DEMO_RULES });
       // ACT
       await rules['adr-rule-mentions'].check(ctx);
       // ASSERT
@@ -287,7 +241,7 @@ describe('failure cases', () => {
     it('flags markers as phantoms when the ADR has no rules file at all', async () => {
       // ARRANGE
       const decision = '### 1. Thing (📜 Rule: `demo-rule`)\n\n1. Body.';
-      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith(decision, '1. **DO** x.') });
+      const { ctx, violations } = fakeRuleContext({ [ADR_PATH]: adrWith(decision, '1. **DO** x.') });
       // ACT
       await rules['adr-rule-mentions'].check(ctx);
       // ASSERT
@@ -302,7 +256,7 @@ describe('edge cases', () => {
       // ARRANGE
       const files = passingFiles();
       files[ADR_PATH] = VALID_ADR.replace('## References', '```md\n## References\n```');
-      const { ctx, violations } = makeCtx(files);
+      const { ctx, violations } = fakeRuleContext(files);
       // ACT
       await rules['adr-required-sections'].check(ctx);
       // ASSERT
