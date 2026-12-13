@@ -119,6 +119,7 @@ export interface Machine {
   readonly home: AbsolutePath;
   readonly stateDirectory: AbsolutePath;   // ~/Library/Caches/hancrafted
   readonly cores: number;
+  readonly platform: string;                // `process.platform`; the pool is off on 'win32'
   cpuTimes(): readonly { idle: number; busy: number }[];
   randomId(): string;                      // eval run ids (today randomUUID in cli.ts, cli-agent.ts)
 }
@@ -208,7 +209,8 @@ Pool semantics.
 
 **Slot pool isolation** (operator decision after the U-1 spike was stopped; see `slot-premise-spike.md`).
 - **One seam.** `SlotRequest`, `Lease`, `LeaseOwner`, `SlotPool` live in `kernel/src/slots.types.ts`. verify and eval depend on that interface only. `@hancrafted/slots` is imported by `cli/src/compose.ts` and nothing else (rule 21).
-- **Off switch.** `slotsEnabled` reads `HANCRAFTED_SLOTS=on|off` (env wins) and then `harness.config.json` `slots`. Off, `compose` wires `unboundedPool`: about 10 lines in `cli`, granting every request its `maximum` at once with `timeoutScale` from today's `load.ts` idle maths. That is today's behaviour minus the per-repo test lock. `CI=1` implies off. Default: **on**.
+- **Off switch.** `slotsEnabled` returns off on `win32` first, even when `HANCRAFTED_SLOTS=on`; elsewhere it reads `HANCRAFTED_SLOTS=on|off` (env wins) and then `harness.config.json` `slots`. Off, `compose` wires `unboundedPool`: about 10 lines in `cli`, granting every request its `maximum` at once with `timeoutScale` from today's `load.ts` idle maths. That is today's behaviour minus the per-repo test lock. `CI=1` implies off. Default: **on** (off on Windows).
+- **Windows is off** (operator decision). The mutex break and every record write rely on atomic renames, and a Windows rename can fail while another process holds a file inside open; no test has run the pool there, so a Windows gate could fail on the pool instead of on its own checks. The platform comes from `Machine.platform`, so the rule is tested on darwin. A Windows CI job that runs the pool tests lands before release (U7); until it is green the pool stays off there.
 - **Types stay honest.** `execStep` still needs a `Lease`, so the type-level guarantee holds either way. Only who grants it changes.
 - **Removal.** Delete `packages/slots`, its zone, ARCH-005 and one line in `compose`; nothing else references it. Rule 22 keeps both paths proven equivalent until then.
 - **Measurement hook.** The on/off flag makes the pending U2 comparison (K concurrent verifies, pool on vs off) a one-variable experiment. vitest receives `--maxWorkers=<lease.cpu>`. Tools with a thread flag get it. A tool without one is counted at its `maximum`.

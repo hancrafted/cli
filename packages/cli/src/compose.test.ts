@@ -83,6 +83,16 @@ describe('failure cases', () => {
       expect(actual.touchedSlots).toBe(false);
     });
 
+    it('runs unbounded on Windows even when HANCRAFTED_SLOTS is on', async () => {
+      // ARRANGE
+      const seed: MemorySeed = { platform: 'win32', variables: { HANCRAFTED_SLOTS: 'on' } };
+      // ACT
+      const actual = await runUnit(seed);
+      // ASSERT
+      expect(actual.workers).toBe('--maxWorkers=7');
+      expect(actual.touchedSlots).toBe(false);
+    });
+
     it('runs unbounded under CI', async () => {
       // ARRANGE
       const seed: MemorySeed = { variables: { CI: '1' } };

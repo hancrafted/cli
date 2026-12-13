@@ -18,6 +18,15 @@ describe('success cases', () => {
       expect(ports.ran().map((request) => request.command)).toEqual(['a', 'b']);
     });
 
+    it('reports darwin as its platform unless the seed names another', () => {
+      // ARRANGE
+      const seeded = memoryPorts({ platform: 'win32' });
+      // ACT
+      const actual = [memoryPorts().machine.platform, seeded.machine.platform];
+      // ASSERT
+      expect(actual).toEqual(['darwin', 'win32']);
+    });
+
     it('lets a response write a file the code under test then reads', async () => {
       // ARRANGE
       const respond = (_request: unknown, files: { write(path: string, text: string): void }) => {

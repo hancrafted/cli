@@ -31,7 +31,7 @@ Options:
 
 ### 2. One off switch
 
-1. `HANCRAFTED_SLOTS=on|off` MUST win, then `CI` set means off, then the `slots` key of `harness.config.json`; the default is on.
+1. The pool MUST be off on `win32`. Elsewhere `HANCRAFTED_SLOTS=on|off` MUST win, then `CI` set means off, then the `slots` key of `harness.config.json`; the default is on.
 2. Off, `cli` MUST wire `unboundedPool`, which grants every request at once.
 3. A vitest MUST run one plan under both pools and compare the step results.
 
@@ -89,6 +89,7 @@ Options:
 1. **Two waiters break one stale mutex and both enter.** **Mitigation:** the window needs a crash inside a few milliseconds of work; over-granting once is the worst case and the next pass reads the real state.
 2. **A saturated machine keeps a waiter waiting.** **Mitigation:** a request alone in an empty pool gets its minimum, so waiting never outlasts the other holders.
 3. **A pid is reused by an unrelated process.** **Mitigation:** the 60 s heartbeat limit reclaims a record that nobody refreshes.
+4. **The pool is unproven on Windows.** The mutex break and every record write rely on atomic renames, and a Windows rename can fail while another process holds a file inside open. No test has run the pool there. **Mitigation:** `slotsEnabled` returns off on `win32`, so Windows runs the unbounded pool; a Windows CI job that runs the pool tests comes before the pool may be switched on there.
 
 ## Compliance and Enforcement
 

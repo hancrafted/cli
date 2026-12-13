@@ -23,6 +23,7 @@ export interface MemorySeed {
   variables?: Readonly<Record<string, string | undefined>>;
   tools?: Readonly<Record<string, string>>;
   cores?: number;
+  platform?: string;
   stateDirectory?: string;
   pid?: number;
   isAlive?: (pid: number) => boolean;
@@ -93,6 +94,7 @@ function memoryMachine(seed: MemorySeed): Machine {
     variables,
     baseEnvironment: (extra = {}) => baseEnvironmentOf(variables, extra),
     cores: seed.cores ?? 4,
+    platform: seed.platform ?? 'darwin',
     stateDirectory: (seed.stateDirectory ?? '/state') as AbsolutePath,
     cpuTimes() {
       const sample = history[Math.min(samples, history.length - 1)] ?? [];

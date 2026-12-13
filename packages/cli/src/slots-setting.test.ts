@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { slotCapacity, slotsEnabled, slotsSettingOf } from './slots-setting.pure.ts';
 
+const POSIX = 'darwin';
+const WINDOWS = 'win32';
+
 describe('success cases', () => {
   describe('slotsEnabled', () => {
     it('defaults to on', () => {
       // ARRANGE
       const variables = {};
       // ACT
-      const actual = slotsEnabled(variables, undefined);
+      const actual = slotsEnabled(variables, undefined, POSIX);
       // ASSERT
       expect(actual).toBe(true);
     });
@@ -16,7 +19,7 @@ describe('success cases', () => {
       // ARRANGE
       const variables = {};
       // ACT
-      const actual = [slotsEnabled(variables, 'off'), slotsEnabled(variables, 'on')];
+      const actual = [slotsEnabled(variables, 'off', POSIX), slotsEnabled(variables, 'on', POSIX)];
       // ASSERT
       expect(actual).toEqual([false, true]);
     });
@@ -26,7 +29,7 @@ describe('success cases', () => {
       const forcedOff = { HANCRAFTED_SLOTS: 'off' };
       const forcedOn = { HANCRAFTED_SLOTS: 'on', CI: '1' };
       // ACT
-      const actual = [slotsEnabled(forcedOff, 'on'), slotsEnabled(forcedOn, 'off')];
+      const actual = [slotsEnabled(forcedOff, 'on', POSIX), slotsEnabled(forcedOn, 'off', POSIX)];
       // ASSERT
       expect(actual).toEqual([false, true]);
     });
@@ -61,16 +64,29 @@ describe('failure cases', () => {
       // ARRANGE
       const variables = { CI: '1' };
       // ACT
-      const actual = [slotsEnabled(variables, undefined), slotsEnabled(variables, 'on')];
+      const actual = [slotsEnabled(variables, undefined, POSIX), slotsEnabled(variables, 'on', POSIX)];
       // ASSERT
       expect(actual).toEqual([false, false]);
+    });
+
+    it('turns the pool off on Windows whatever the config and HANCRAFTED_SLOTS say, since nothing proves it there', () => {
+      // ARRANGE
+      const forcedOn = { HANCRAFTED_SLOTS: 'on' };
+      // ACT
+      const actual = [
+        slotsEnabled({}, undefined, WINDOWS),
+        slotsEnabled({}, 'on', WINDOWS),
+        slotsEnabled(forcedOn, 'on', WINDOWS),
+      ];
+      // ASSERT
+      expect(actual).toEqual([false, false, false]);
     });
 
     it('ignores a HANCRAFTED_SLOTS value that is neither on nor off', () => {
       // ARRANGE
       const variables = { HANCRAFTED_SLOTS: 'maybe' };
       // ACT
-      const actual = [slotsEnabled(variables, 'off'), slotsEnabled(variables, undefined)];
+      const actual = [slotsEnabled(variables, 'off', POSIX), slotsEnabled(variables, undefined, POSIX)];
       // ASSERT
       expect(actual).toEqual([false, true]);
     });

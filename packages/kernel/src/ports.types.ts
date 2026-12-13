@@ -55,6 +55,7 @@ export interface Machine {
   readonly variables: Readonly<Record<string, string | undefined>>;
   baseEnvironment(extra?: Readonly<Record<string, string>>): ProcessEnvironment;
   readonly cores: number;
+  readonly platform: string;
   readonly stateDirectory: AbsolutePath;
   cpuTimes(): readonly CpuTimes[];
 }
