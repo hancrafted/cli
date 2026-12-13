@@ -84,6 +84,24 @@ describe('replayOf', () => {
     );
   });
 
+  it('finds a case whose var is a file:// path in the stored row but the file text at call time', () => {
+    const stored = row('fake', 'p', 'x');
+    stored.vars = { ...stored.vars, rubric: 'file:///old/checkout/graders/llm-judge/a.md' } as never;
+    const replay = replayOf({ results: { results: [stored] } });
+    const vars = { message: 'p', fixture: 'f', rubric: 'A pass: the round asks a question.' };
+
+    expect(replay.next({ provider: 'fake', prompt: 'p', vars })?.output).toBe('x');
+  });
+
+  it('still tells cases apart by the vars that are not file:// paths', () => {
+    const stored = row('fake', 'p', 'x');
+    stored.vars = { ...stored.vars, rubric: 'file:///old/checkout/graders/llm-judge/a.md' } as never;
+    const replay = replayOf({ results: { results: [stored] } });
+    const vars = { message: 'p', fixture: 'other', rubric: 'A pass: the round asks a question.' };
+
+    expect(replay.next({ provider: 'fake', prompt: 'p', vars })).toBeUndefined();
+  });
+
   it('refuses a file that is not promptfoo output', () => {
     expect(() => replayOf({ nope: true })).toThrow(/promptfoo/);
   });
