@@ -1,4 +1,14 @@
-import { lstatSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
@@ -12,6 +22,7 @@ import { stemOf } from './adr-files.pure.ts';
 const assets = treeAssets(sourceTreeRoot());
 const SHIPPED_ADRS = 22;
 const CORE_ADRS = 16;
+const REPO_ONLY_ADR = 'HCODE-006';
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
@@ -64,6 +75,16 @@ describe('success cases', () => {
       // ASSERT
       expect(actual).toEqual([]);
     });
+
+    it('ships no HCODE-006 in any pack and lists it as the one project-owned ADR', () => {
+      // ARRANGE
+      const catalog = readCatalog(assets);
+      // ACT
+      const shipped = catalog.adrs.filter((adr) => adr.doc.startsWith(`${REPO_ONLY_ADR}-`));
+      // ASSERT
+      expect(shipped).toEqual([]);
+      expect(catalog.manifest.projectOwned).toEqual([REPO_ONLY_ADR]);
+    });
   });
 
   describe('adr sync on a real folder', () => {
@@ -85,6 +106,19 @@ describe('success cases', () => {
           adr.scoped ? `../../.archgate/adrs/${adr.doc}` : undefined,
         );
       }
+    });
+
+    it('writes no HCODE-006 file and no link for it into a fresh folder, whatever the packs', async () => {
+      // ARRANGE
+      const target = scratchTarget();
+      // ACT
+      await syncInto(['sync', '--pack', 'hmod'], target);
+      const written = [
+        ...readdirSync(join(target, '.archgate', 'adrs')),
+        ...readdirSync(join(target, '.claude', 'rules')),
+      ];
+      // ASSERT
+      expect(written.filter((name) => name.toLowerCase().startsWith(REPO_ONLY_ADR.toLowerCase()))).toEqual([]);
     });
   });
 });
@@ -118,6 +152,27 @@ describe('edge cases', () => {
         lstatSync(join(target, '.archgate', 'adrs', 'HMOD-001-source-layout.md'), { throwIfNoEntry: false }),
       ).toBeUndefined();
       expect(lstatSync(join(target, '.archgate', 'adrs', 'HADR-001-adr-content.md')).isFile()).toBe(true);
+    });
+
+    it('keeps a project-owned HCODE-006 with its rules, its test and its link, and --check still passes', async () => {
+      // ARRANGE
+      const target = scratchTarget();
+      const adrs = join(target, '.archgate', 'adrs');
+      const stem = `${REPO_ONLY_ADR}-escalated-tech-debt`;
+      const owned = [`${stem}.md`, `${stem}.rules.ts`, `${stem}.rules.test.ts`];
+      mkdirSync(adrs, { recursive: true });
+      mkdirSync(join(target, '.claude', 'rules'), { recursive: true });
+      for (const file of owned) writeFileSync(join(adrs, file), 'own\n');
+      symlinkSync(`../../.archgate/adrs/${stem}.md`, join(target, '.claude', 'rules', `${stem.toLowerCase()}.md`));
+      // ACT
+      const synced = await syncInto(['sync'], target);
+      const checked = await syncInto(['sync', '--check'], target);
+      // ASSERT
+      expect([synced.code, checked.code]).toEqual([0, 0]);
+      expect(readdirSync(adrs).filter((name) => name.startsWith(`${REPO_ONLY_ADR}-`))).toEqual(owned.toSorted());
+      expect(readlinkSync(join(target, '.claude', 'rules', `${stem.toLowerCase()}.md`))).toBe(
+        `../../.archgate/adrs/${stem}.md`,
+      );
     });
   });
 });

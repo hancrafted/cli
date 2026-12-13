@@ -1,0 +1,1 @@
+../../.archgate/adrs/HCODE-006-escalated-tech-debt.md

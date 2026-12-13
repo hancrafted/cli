@@ -27,6 +27,7 @@
   ],
   "jsdocGlobs": [],
   "adrExemptions": {},
+  "adrExemptionUnits": {},
   "slots": "off",
   "adrPacks": ["hmod"],
   "testBudgetMilliseconds": 10000,
