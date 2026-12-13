@@ -38,3 +38,4 @@ windows: tool names	which ignores the .cmd suffix	npx vitest run --project host 
 mutex: dead owner	a mutex whose owner is dead is not broken	npx vitest run --project slots	0	1	RED
 mutex: older than 10 s	a mutex a live owner holds for over 10 s is not broken	npx vitest run --project slots	0	1	RED
 mutex: no owner file	a mutex directory with no owner file is never broken	npx vitest run --project slots	0	1	RED
+bare verify runs all	DEFAULT_PLAN = quick in args.pure.ts	npx vitest run packages/verify/src/command/args.test.ts	0	1	RED

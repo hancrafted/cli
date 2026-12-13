@@ -21,6 +21,28 @@ describe('success cases', () => {
       expect(actual).toEqual({ kind: 'status' });
     });
 
+    it('runs the all plan when no plan is named, with or without flags', () => {
+      // ARRANGE
+      const argvs = [[], ['--dry-run'], ['all', '--dry-run']];
+      // ACT
+      const actual = argvs.map((argv) => parseArgs(argv));
+      // ASSERT
+      expect(actual).toEqual([
+        { kind: 'plan', name: 'all', dryRun: false },
+        { kind: 'plan', name: 'all', dryRun: true },
+        { kind: 'plan', name: 'all', dryRun: true },
+      ]);
+    });
+
+    it('reads --status beside a plan name', () => {
+      // ARRANGE
+      const argv = ['push', '--status'];
+      // ACT
+      const actual = parseArgs(argv);
+      // ASSERT
+      expect(actual).toEqual({ kind: 'status' });
+    });
+
     it('reads mutation with and without the gate flag', () => {
       // ARRANGE
       const argvs = [['mutation'], ['mutation', '--gate']];
@@ -37,13 +59,13 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('parseArgs', () => {
-    it('answers usage for no plan, an unknown plan, a stray mutation flag and a flag beside --status', () => {
+    it('answers usage for an unknown plan, the retired verify plan, two plans, a stray mutation flag and a flag beside --status', () => {
       // ARRANGE
-      const argvs = [[], ['deploy'], ['mutation', '--all'], ['--status', '--dry-run']];
+      const argvs = [['deploy'], ['verify'], ['all', 'push'], ['mutation', '--all'], ['--status', '--dry-run']];
       // ACT
       const actual = argvs.map((argv) => parseArgs(argv));
       // ASSERT
-      expect(actual).toEqual([{ kind: 'usage' }, { kind: 'usage' }, { kind: 'usage' }, { kind: 'usage' }]);
+      expect(actual).toEqual(argvs.map(() => ({ kind: 'usage' })));
     });
   });
 });
@@ -52,7 +74,7 @@ describe('edge cases', () => {
   describe('USAGE', () => {
     it('names every plan and mutation', () => {
       // ARRANGE
-      const expected = 'usage: hancrafted verify <quick|commit|verify|push|static|unit|nightly|build|mutation>';
+      const expected = 'usage: hancrafted verify [quick|commit|all|push|static|unit|nightly|build|mutation]';
       // ACT
       const actual = USAGE;
       // ASSERT

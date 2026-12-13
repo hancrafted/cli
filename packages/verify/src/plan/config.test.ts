@@ -101,7 +101,7 @@ describe('edge cases', () => {
       const { extraSteps } = parseVerifyConfig({ extraVerifySteps: [{ name: 'spell', command: 'cspell' }] }, 'main');
       // ASSERT
       expect(extraSteps).toEqual([
-        { name: 'spell', command: 'cspell', args: [], plans: ['verify', 'push'], lane: 'code' },
+        { name: 'spell', command: 'cspell', args: [], plans: ['all', 'push'], lane: 'code' },
       ]);
     });
   });

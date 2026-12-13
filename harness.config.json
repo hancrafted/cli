@@ -70,7 +70,7 @@
       "name": "fallow-dead-code",
       "command": "fallow",
       "args": ["dead-code"],
-      "plans": ["verify"],
+      "plans": ["all"],
       "lane": "code",
       "phase": 2
     },
@@ -78,7 +78,7 @@
       "name": "build-bin",
       "command": "npm",
       "args": ["run", "-s", "build:bin"],
-      "plans": ["verify"],
+      "plans": ["all"],
       "lane": "code",
       "phase": 3
     },
@@ -86,7 +86,7 @@
       "name": "parity-markdown",
       "command": "npm",
       "args": ["run", "-s", "parity:markdown"],
-      "plans": ["verify"],
+      "plans": ["all"],
       "lane": "code",
       "phase": 4
     }

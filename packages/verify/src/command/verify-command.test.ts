@@ -37,10 +37,10 @@ describe('success cases', () => {
       // ARRANGE
       const { ports, out, run } = setup();
       // ACT
-      const code = await run(['verify', '--dry-run']);
+      const code = await run(['all', '--dry-run']);
       // ASSERT
       expect(code).toBe(0);
-      expect(out.join('')).toContain('verify (with preflight)\n  phase 1: archgate, docs, format\n');
+      expect(out.join('')).toContain('verify:all (with preflight)\n  phase 1: archgate, docs, format\n');
       expect(steps(ports)).toEqual([]);
     });
 
@@ -59,12 +59,12 @@ describe('success cases', () => {
       // ARRANGE
       const { ports, out, run } = setup();
       // ACT
-      const code = await run(['verify']);
+      const code = await run(['all']);
       // ASSERT
       expect(code).toBe(0);
       expect(steps(ports)).toEqual(['archgate']);
       expect(out.join('')).toContain('✔ preflight: node_modules, hooks and links are healthy');
-      expect(out.at(-1)).toBe('✔ verify: PASS\n');
+      expect(out.at(-1)).toBe('✔ verify:all: PASS\n');
     });
   });
 });
@@ -79,7 +79,7 @@ describe('failure cases', () => {
       // ASSERT
       expect(code).toBe(2);
       expect(err.join('')).toContain(
-        'usage: hancrafted verify <quick|commit|verify|push|static|unit|nightly|build|mutation>',
+        'usage: hancrafted verify [quick|commit|all|push|static|unit|nightly|build|mutation]',
       );
     });
 
@@ -87,7 +87,7 @@ describe('failure cases', () => {
       // ARRANGE
       const { ports, err, run } = setup({ directories: [], files: { '/project/package.json': '{}' } });
       // ACT
-      const code = await run(['verify']);
+      const code = await run(['all']);
       // ASSERT
       expect(code).toBe(1);
       expect(err.join('')).toContain('preflight [node-modules-missing]');
@@ -104,7 +104,7 @@ describe('failure cases', () => {
       });
       const { run } = setup({ respond });
       // ACT
-      const code = await run(['verify']);
+      const code = await run(['all']);
       // ASSERT
       expect(code).toBe(1);
     });
@@ -114,10 +114,10 @@ describe('failure cases', () => {
       const files = { ...healthy, '/project/harness.config.json': '{"extraVerifySteps":"no"}' };
       const { err, run } = setup({ files });
       // ACT
-      const code = await run(['verify']);
+      const code = await run(['all']);
       // ASSERT
       expect(code).toBe(1);
-      expect(err.join('')).toContain('✖ verify verify: harness.config.json: extraVerifySteps must be a list');
+      expect(err.join('')).toContain('✖ verify all: harness.config.json: extraVerifySteps must be a list');
     });
   });
 });
@@ -142,11 +142,11 @@ describe('edge cases', () => {
 
     it('runs the extra steps the repository config names, in the phase it names', async () => {
       // ARRANGE
-      const extra = [{ name: 'spell', command: 'cspell', args: ['.'], plans: ['verify'], phase: 3 }];
+      const extra = [{ name: 'spell', command: 'cspell', args: ['.'], plans: ['all'], phase: 3 }];
       const files = { ...healthy, '/project/harness.config.json': JSON.stringify({ extraVerifySteps: extra }) };
       const { ports, run } = setup({ files });
       // ACT
-      await run(['verify']);
+      await run(['all']);
       // ASSERT
       expect(steps(ports)).toEqual(['archgate', 'cspell']);
     });

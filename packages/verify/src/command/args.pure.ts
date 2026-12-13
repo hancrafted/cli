@@ -7,14 +7,31 @@ export type VerifyArgs =
   | { kind: 'status' }
   | { kind: 'usage' };
 
-export const USAGE = `usage: hancrafted verify <${[...PLAN_NAMES, 'mutation'].join('|')}> [--gate] [--dry-run] | --status`;
+const DEFAULT_PLAN: PlanName = 'all';
+
+export const USAGE = `usage: hancrafted verify [${[...PLAN_NAMES, 'mutation'].join('|')}] [--gate] [--dry-run] | --status (default plan: ${DEFAULT_PLAN})`;
+
+const USAGE_ARGS: VerifyArgs = { kind: 'usage' };
+
+const onlyFlags = (flags: readonly string[], allowed: readonly string[]): boolean =>
+  flags.every((flag) => allowed.includes(flag));
+
+const planNamed = (positional: string | undefined): PlanName | undefined =>
+  positional === undefined ? DEFAULT_PLAN : PLAN_NAMES.find((candidate) => candidate === positional);
 
 export function parseArgs(argv: readonly string[]): VerifyArgs {
-  const [first, ...rest] = argv;
-  if (first === '--status') return rest.length === 0 ? { kind: 'status' } : { kind: 'usage' };
-  if (first === 'mutation') {
-    return rest.every((arg) => arg === '--gate') ? { kind: 'mutation', gate: rest.length > 0 } : { kind: 'usage' };
+  const flags = argv.filter((arg) => arg.startsWith('--'));
+  const positionals = argv.filter((arg) => !arg.startsWith('--'));
+  const [positional] = positionals;
+  if (positionals.length > 1) return USAGE_ARGS;
+  if (positional === 'mutation') {
+    return onlyFlags(flags, ['--gate']) ? { kind: 'mutation', gate: flags.length > 0 } : USAGE_ARGS;
   }
-  const name = PLAN_NAMES.find((candidate) => candidate === first);
-  return name === undefined ? { kind: 'usage' } : { kind: 'plan', name, dryRun: rest.includes('--dry-run') };
+  const name = planNamed(positional);
+  return name === undefined ? USAGE_ARGS : planArgs(name, flags);
+}
+
+function planArgs(name: PlanName, flags: readonly string[]): VerifyArgs {
+  if (flags.includes('--status')) return onlyFlags(flags, ['--status']) ? { kind: 'status' } : USAGE_ARGS;
+  return onlyFlags(flags, ['--dry-run']) ? { kind: 'plan', name, dryRun: flags.length > 0 } : USAGE_ARGS;
 }

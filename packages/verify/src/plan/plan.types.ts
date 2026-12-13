@@ -1,4 +1,4 @@
-export type PlanName = 'quick' | 'commit' | 'verify' | 'push' | 'static' | 'unit' | 'nightly' | 'build';
+export type PlanName = 'quick' | 'commit' | 'all' | 'push' | 'static' | 'unit' | 'nightly' | 'build';
 
 export type LaneId = 'always' | 'docs' | 'code' | 'slow' | 'build' | 'mutation';
 

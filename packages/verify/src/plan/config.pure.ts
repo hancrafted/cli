@@ -42,7 +42,7 @@ function extraStep(value: unknown, index: number): ExtraStep {
     name: value.name,
     command: value.command,
     args: listOf(value.args ?? [], null, `${where}.args`),
-    plans: listOf<PlanName>(value.plans ?? ['verify', 'push'], PLAN_NAMES, `${where}.plans`),
+    plans: listOf<PlanName>(value.plans ?? ['all', 'push'], PLAN_NAMES, `${where}.plans`),
     lane: laneOf(value.lane ?? 'code', `${where}.lane`),
     ...phaseOf(value.phase, `${where}.phase`),
   };

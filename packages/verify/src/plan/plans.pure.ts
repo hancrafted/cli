@@ -56,12 +56,12 @@ const BUILD_TESTS: Step = {
 
 const MUTATION: Step = { ...npmScript('mutation', 'test:mutation', 'mutation'), showOutput: true };
 
-const VERIFY_PHASES = (): Step[][] => [
+const ALL_PHASES = (): Step[][] => [
   [ARCHGATE, DOCS, FORMAT],
   [LINT, TYPECHECK, vitest('fast', []), KNIP, BOUNDARIES],
 ];
 
-const STATIC_PHASES = (): Step[][] => VERIFY_PHASES().map((phase) => phase.filter((step) => step.test === undefined));
+const STATIC_PHASES = (): Step[][] => ALL_PHASES().map((phase) => phase.filter((step) => step.test === undefined));
 
 const NIGHTLY_PHASES = (): Step[][] => [[vitest('slow', [...SLOW_CONFIG, '--passWithNoTests']), vitest('fast', [])]];
 
@@ -98,7 +98,7 @@ function buildStep(scriptName: string): Step {
 
 function pushPhases(config: VerifyConfig, changes: Changes): { phases: Step[][]; notes: string[] } {
   const decision = decideBuild(config, changes);
-  const phases = [...VERIFY_PHASES(), [slowStep(changes.mergeBase)], [MUTATION]];
+  const phases = [...ALL_PHASES(), [slowStep(changes.mergeBase)], [MUTATION]];
   if (decision.build && config.buildScript !== null) phases.push([buildStep(config.buildScript)], [BUILD_TESTS]);
   const noBase =
     changes.mergeBase === null ? ['no merge-base with the default branch: running the whole slow lane'] : [];
@@ -145,8 +145,8 @@ function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { pla
         },
         notes: [],
       };
-    case 'verify':
-      return { plan: { label: 'verify', preflight: true, phases: VERIFY_PHASES() }, notes: [] };
+    case 'all':
+      return { plan: { label: 'verify:all', preflight: true, phases: ALL_PHASES() }, notes: [] };
     case 'push': {
       const { phases, notes } = pushPhases(config, changes);
       return { plan: { label: 'verify:push', preflight: true, phases }, notes };

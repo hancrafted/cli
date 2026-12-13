@@ -11,7 +11,7 @@
   ],
   "type": "module",
   "scripts": {
-    "gate": "node packages/cli/src/main.ts verify verify",
+    "gate": "node packages/cli/src/main.ts verify all",
     "lint": "oxlint --type-aware",
     "format:check": "oxfmt --check",
     "knip": "knip",

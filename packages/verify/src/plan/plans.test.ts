@@ -38,7 +38,7 @@ describe('success cases', () => {
     it('verify runs the cheap governance checks first, then lint, types, the whole suite, knip and boundaries', () => {
       // ARRANGE
       // ACT
-      const { plan } = planFor('verify', config);
+      const { plan } = planFor('all', config);
       // ASSERT
       expect(names(plan)).toEqual([
         ['archgate', 'docs', 'format'],
@@ -116,7 +116,7 @@ describe('success cases', () => {
     it('does not classify the verify and quick plans', () => {
       // ARRANGE
       // ACT
-      const actual = names(planFor('verify', config, { paths: ['README.md'] }).plan);
+      const actual = names(planFor('all', config, { paths: ['README.md'] }).plan);
       // ASSERT
       expect(actual).toHaveLength(2);
     });
@@ -172,15 +172,13 @@ describe('success cases', () => {
   describe('extra steps', () => {
     const extra = {
       ...config,
-      extraSteps: [
-        { name: 'spell', command: 'cspell', args: ['.'], plans: ['verify' as const], lane: 'code' as const },
-      ],
+      extraSteps: [{ name: 'spell', command: 'cspell', args: ['.'], plans: ['all' as const], lane: 'code' as const }],
     };
 
     it('joins the last phase of the plans it names', () => {
       // ARRANGE
       // ACT
-      const actual = names(planFor('verify', extra).plan)[1];
+      const actual = names(planFor('all', extra).plan)[1];
       // ASSERT
       expect(actual).toContain('spell');
       expect(names(planFor('quick', extra).plan).flat()).not.toContain('spell');
@@ -191,13 +189,13 @@ describe('success cases', () => {
       const later = {
         ...config,
         extraSteps: [
-          { name: 'first', command: 'a', args: [], plans: ['verify' as const], lane: 'code' as const, phase: 1 },
-          { name: 'build', command: 'b', args: [], plans: ['verify' as const], lane: 'code' as const, phase: 3 },
-          { name: 'check', command: 'c', args: [], plans: ['verify' as const], lane: 'code' as const, phase: 4 },
+          { name: 'first', command: 'a', args: [], plans: ['all' as const], lane: 'code' as const, phase: 1 },
+          { name: 'build', command: 'b', args: [], plans: ['all' as const], lane: 'code' as const, phase: 3 },
+          { name: 'check', command: 'c', args: [], plans: ['all' as const], lane: 'code' as const, phase: 4 },
         ],
       };
       // ACT
-      const actual = names(planFor('verify', later).plan);
+      const actual = names(planFor('all', later).plan);
       // ASSERT
       expect(actual).toEqual([
         ['archgate', 'docs', 'format', 'first'],

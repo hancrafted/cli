@@ -24,7 +24,7 @@ async function commit(file: string, message: string): Promise<void> {
 }
 
 const changesFor = (
-  name: 'commit' | 'push' | 'static' | 'unit' | 'build' | 'verify',
+  name: 'commit' | 'push' | 'static' | 'unit' | 'build' | 'all',
   baseBranch = 'main',
   pushStdin = '',
 ) => readChanges(ports, { name, cwd: dir, baseBranch, pushStdin });
@@ -55,7 +55,7 @@ describe('success cases', () => {
     it('verify and quick: no change set', async () => {
       // ARRANGE
       // ACT
-      const actual = await changesFor('verify');
+      const actual = await changesFor('all');
       // ASSERT
       expect(actual).toEqual({});
     });
