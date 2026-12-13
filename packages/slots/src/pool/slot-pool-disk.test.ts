@@ -352,6 +352,23 @@ describe('edge cases', () => {
       expect(left).toEqual([]);
     });
 
+    it('lets a re-queued holder release only once a decider holding the mutex is done, so no lease is left for it', async () => {
+      // ARRANGE
+      const { ports, root } = diskPorts();
+      const { stalled, successor } = await reclaimedWhileRunning(ports, root);
+      const letGo = holdMutex(ports, root);
+      successor.release();
+      const [queued] = leaseStore(ports.fs, root).tickets();
+      // ACT
+      stalled.release();
+      grantAsAnotherProcess(root, queued.id, 4);
+      letGo();
+      await pause(300);
+      // ASSERT
+      expect(queued.id).toBe(stalled.id);
+      expect([leaseIds(root), ticketIds(root)]).toEqual([[], []]);
+    });
+
     it('removes a lease another process granted to a ticket whose owner then gave up', async () => {
       // ARRANGE
       const { ports, root } = diskPorts();

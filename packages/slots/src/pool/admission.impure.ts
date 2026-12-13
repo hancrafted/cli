@@ -82,6 +82,12 @@ function heartbeat(context: PoolContext, holder: Holder): () => void {
   });
 }
 
+function removeHeld(context: PoolContext, id: LeaseRecord['id']): void {
+  context.store.removeLease(id);
+  context.store.removeTicket(id);
+  for (const wake of [...context.sleepers]) wake();
+}
+
 function leaseOf(context: PoolContext, holder: Holder, timeoutScale: number): Lease {
   const { record } = holder;
   const stopHeartbeat = heartbeat(context, holder);
@@ -92,11 +98,12 @@ function leaseOf(context: PoolContext, holder: Holder, timeoutScale: number): Le
     environment: {},
     release() {
       if (holder.standing === 'released') return;
+      const requeued = holder.standing === 'requeued';
       holder.standing = 'released';
       stopHeartbeat();
-      context.store.removeLease(record.id);
-      context.store.removeTicket(record.id);
-      for (const wake of [...context.sleepers]) wake();
+      if (requeued)
+        void withMutex(context.ports, context.root, () => removeHeld(context, record.id)).catch(() => undefined);
+      else removeHeld(context, record.id);
     },
   };
 }
