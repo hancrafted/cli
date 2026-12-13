@@ -1,10 +1,15 @@
-import type { Command, CommandName } from '@hancrafted/kernel';
+import type { Command, CommandName, Ports } from '@hancrafted/kernel';
 import { createMarkdownCommand } from '@hancrafted/markdown';
+import { createVerifyCommand } from '@hancrafted/verify';
+import { unboundedPool } from './unbounded-pool.impure.ts';
 
-const FACTORIES: { readonly [Name in CommandName]: () => Command & { readonly name: Name } } = {
+type Factories = { readonly [Name in CommandName]: (ports: Ports) => Command & { readonly name: Name } };
+
+const FACTORIES: Factories = {
   markdown: () => ({ ...createMarkdownCommand(), name: 'markdown' }),
+  verify: (ports) => ({ ...createVerifyCommand({ ...ports, slots: unboundedPool(ports) }), name: 'verify' }),
 };
 
-export function compose(): readonly Command[] {
-  return Object.values(FACTORIES).map((create) => create());
+export function compose(ports: Ports): readonly Command[] {
+  return Object.values(FACTORIES).map((create) => create(ports));
 }

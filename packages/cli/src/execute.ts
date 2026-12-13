@@ -1,9 +1,16 @@
-import type { AbsolutePath, ExitCode, Io } from '@hancrafted/kernel';
-import { compose } from './compose.ts';
+import type { AbsolutePath, Command, ExitCode, Io } from '@hancrafted/kernel';
 import { route, unknownCommandText, usageText } from './dispatch.pure.ts';
 
-export async function execute(argv: readonly string[], io: Io, cwd: AbsolutePath): Promise<ExitCode> {
-  const commands = compose();
+export interface Surroundings {
+  readonly io: Io;
+  readonly cwd: AbsolutePath;
+}
+
+export async function execute(
+  argv: readonly string[],
+  commands: readonly Command[],
+  { io, cwd }: Surroundings,
+): Promise<ExitCode> {
   const routed = route(argv);
   if (routed.kind === 'usage') {
     io.out(usageText(commands));

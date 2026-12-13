@@ -1,5 +1,7 @@
 import type { AbsolutePath } from '@hancrafted/kernel';
-import { nodeIo } from '@hancrafted/host';
+import { nodeIo, nodePorts } from '@hancrafted/host';
+import { compose } from './compose.ts';
 import { execute } from './execute.ts';
 
-process.exitCode = await execute(process.argv.slice(2), nodeIo(), process.cwd() as AbsolutePath);
+const surroundings = { io: nodeIo(), cwd: process.cwd() as AbsolutePath };
+process.exitCode = await execute(process.argv.slice(2), compose(nodePorts()), surroundings);
