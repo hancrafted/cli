@@ -17,6 +17,7 @@ const FOREIGN_MARKERS = '{yarn.lock,.yarnrc.yml,bun.lock,bun.lockb}';
 const OWN_MARKERS = '{package-lock.json,pnpm-lock.yaml}';
 
 type Manifest = Record<string, unknown>;
+type ManifestEntry = readonly [string, Manifest | null];
 
 const isMap = (value: unknown): value is Manifest =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -143,7 +144,7 @@ function manifestProblems(file: string, pkg: Manifest | null, names: ReadonlySet
   return [...rangeViolations(pkg, names), ...(file === PACKAGE_JSON ? catalogProblems(pkg) : [])];
 }
 
-async function reportManifest(ctx: RuleContext, file: string, pkg: Manifest | null, names: ReadonlySet<string>) {
+async function reportManifest(ctx: RuleContext, [file, pkg]: ManifestEntry, names: ReadonlySet<string>) {
   if (await isExempt(ctx, file)) return;
   for (const problem of manifestProblems(file, pkg, names)) {
     ctx.report.violation({ message: `${problem} (HDEP-002 [dependency-range-form]).`, file });
@@ -183,7 +184,7 @@ export default {
         const files = await workspaceManifests(ctx, workspacePatterns(root, pnpm));
         const manifests = await readManifests(ctx, root, files);
         const names = workspaceNamesOf(manifests);
-        for (const [file, pkg] of manifests) await reportManifest(ctx, file, pkg, names);
+        for (const entry of manifests) await reportManifest(ctx, entry, names);
         await reportPnpmWorkspace(ctx, pnpm);
       },
     },

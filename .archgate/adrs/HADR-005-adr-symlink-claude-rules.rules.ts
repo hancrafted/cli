@@ -43,6 +43,20 @@ function symlinkPathFor(file: string): string {
   return `.claude/rules/${basename(file).toLowerCase()}`;
 }
 
+function linkProblem(file: string, scoped: boolean, entries: ReadonlySet<string>): string | null {
+  const link = symlinkPathFor(file);
+  if (scoped && !entries.has(link)) {
+    return `ADR declares paths: but has no runtime symlink — create '${link}' as a symlink to the ADR`;
+  }
+  if (!scoped && entries.has(link)) {
+    return `ADR has empty/absent paths: but a runtime entry exists at '${link}' — remove it, or write paths: as an inline flow list if the ADR was meant to be scoped`;
+  }
+  return null;
+}
+
+const orphanEntries = (entries: ReadonlySet<string>, expected: ReadonlySet<string>): string[] =>
+  [...entries].filter((entry) => !expected.has(entry) && isAdrNamedRuleLink(entry));
+
 export default {
   rules: {
     'adr-claude-rules-symlink': {
@@ -54,26 +68,13 @@ export default {
         const entries = new Set(await ctx.glob(CLAUDE_RULES_GLOB));
         const expected = new Set<string>();
         for (const file of files) {
-          const fm = extractFrontmatter(await ctx.readFile(file)) ?? '';
-          const link = symlinkPathFor(file);
-          if (hasNonEmptyPaths(fm)) {
-            expected.add(link);
-            if (!entries.has(link)) {
-              ctx.report.violation({
-                message: `ADR declares paths: but has no runtime symlink — create '${link}' as a symlink to the ADR (HADR-005 [adr-claude-rules-symlink]).`,
-                file,
-              });
-            }
-          } else if (entries.has(link)) {
-            ctx.report.violation({
-              message: `ADR has empty/absent paths: but a runtime entry exists at '${link}' — remove it, or write paths: as an inline flow list if the ADR was meant to be scoped (HADR-005 [adr-claude-rules-symlink]).`,
-              file,
-            });
-          }
+          const scoped = hasNonEmptyPaths(extractFrontmatter(await ctx.readFile(file)) ?? '');
+          if (scoped) expected.add(symlinkPathFor(file));
+          const problem = linkProblem(file, scoped, entries);
+          if (problem === null) continue;
+          ctx.report.violation({ message: `${problem} (HADR-005 [adr-claude-rules-symlink]).`, file });
         }
-        for (const entry of entries) {
-          if (expected.has(entry)) continue;
-          if (!isAdrNamedRuleLink(entry)) continue;
+        for (const entry of orphanEntries(entries, expected)) {
           ctx.report.violation({
             message: `Runtime symlink '${entry}' has no backing ADR with a non-empty paths: — remove the orphan (HADR-005 [adr-claude-rules-symlink]).`,
             file: entry,

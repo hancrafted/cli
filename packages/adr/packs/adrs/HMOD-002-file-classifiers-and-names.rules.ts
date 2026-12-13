@@ -124,23 +124,28 @@ function locate(file: string, packageGlob: string[]): Located | null {
   return beside[0] ?? null;
 }
 
+const mechanismProblem = (name: string): string | null =>
+  MECHANISM_NAMES.has(name.split('.')[0]) ? `'${name}' names a mechanism — name the file after its subject` : null;
+
+function shapeProblem(name: string, atPackageRoot: boolean): string | null {
+  if (atPackageRoot) {
+    return ENTRY_POINT_RE.test(name)
+      ? null
+      : `Package root file '${name}' is an entry point: kebab-case with no classifier`;
+  }
+  return INTERNAL_RE.test(name)
+    ? null
+    : `'${name}' needs exactly one classifier: .pure, .impure, .types or .test (lanes: .slow.test, .build.test)`;
+}
+
 function nameProblem({ names, relative, beside }: Located): string | null {
   const parts = relative.split('/');
   const name = parts[parts.length - 1];
   const inside = parts.slice(0, -1);
-  if (beside) {
-    return MECHANISM_NAMES.has(name.split('.')[0]) ? `'${name}' names a mechanism — name the file after its subject` : null;
-  }
+  if (beside) return mechanismProblem(name);
   const badFolder = [...names, ...inside].find((folder) => !KEBAB_RE.test(folder) || MECHANISM_NAMES.has(folder));
   if (badFolder) return `folder '${badFolder}' must be a kebab-case subject name, never a mechanism like utils`;
-  if (MECHANISM_NAMES.has(name.split('.')[0])) return `'${name}' names a mechanism — name the file after its subject`;
-  if (inside.length === 0 && !ENTRY_POINT_RE.test(name)) {
-    return `Package root file '${name}' is an entry point: kebab-case with no classifier`;
-  }
-  if (inside.length > 0 && !INTERNAL_RE.test(name)) {
-    return `'${name}' needs exactly one classifier: .pure, .impure, .types or .test (lanes: .slow.test, .build.test)`;
-  }
-  return null;
+  return mechanismProblem(name) ?? shapeProblem(name, inside.length === 0);
 }
 
 export default {

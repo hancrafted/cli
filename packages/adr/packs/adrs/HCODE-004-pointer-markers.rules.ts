@@ -110,15 +110,18 @@ function decisionHas(markdown: string, section: number, item: number | null): bo
   return item === null || new RegExp(`^${item}\\.\\s`, 'm').test(anchor[1]);
 }
 
-async function decisionProblem(ctx: RuleContext, target: string): Promise<string | null> {
-  if (DECISION_RECORD_RE.test(target)) return (await exists(ctx, target)) ? null : `${target} does not exist`;
-  const section = ADR_SECTION_RE.exec(target);
-  if (!section) return 'decision: takes `<ADR-ID> §<n>[.<m>]` or a `docs/decision-records/<file>.md` path';
-  const [, id, n, m] = section;
+async function adrSectionProblem(ctx: RuleContext, [, id, n, m]: RegExpExecArray): Promise<string | null> {
   const adr = (await ctx.glob(ADR_GLOB)).find((file) => file.startsWith(`.archgate/adrs/${id}-`));
   if (!adr) return `no ADR ${id} under .archgate/adrs/`;
   const found = decisionHas(await ctx.readFile(adr), Number(n), m ? Number(m) : null);
   return found ? null : `${id} has no Decision §${m ? `${n}.${m}` : n}`;
+}
+
+async function decisionProblem(ctx: RuleContext, target: string): Promise<string | null> {
+  if (DECISION_RECORD_RE.test(target)) return (await exists(ctx, target)) ? null : `${target} does not exist`;
+  const section = ADR_SECTION_RE.exec(target);
+  if (!section) return 'decision: takes `<ADR-ID> §<n>[.<m>]` or a `docs/decision-records/<file>.md` path';
+  return adrSectionProblem(ctx, section);
 }
 
 async function specProblem(ctx: RuleContext, target: string): Promise<string | null> {
@@ -142,7 +145,13 @@ const TARGET_CHECKS: Record<string, (ctx: RuleContext, target: string) => Promis
   debt: repoPathCheck('debt'),
 };
 
-async function pointerProblem(ctx: RuleContext, label: string, target: string, next: string): Promise<string | null> {
+interface Pointer {
+  label: string;
+  target: string;
+  next: string;
+}
+
+async function pointerProblem(ctx: RuleContext, { label, target, next }: Pointer): Promise<string | null> {
   if (URL_RE.test(target))
     return `${target} is an external URL; record it in a repo file and point at it with ${label === 'debt' ? 'debt' : 'evidence'}:`;
   const problem = await TARGET_CHECKS[label](ctx, target);
@@ -163,7 +172,11 @@ export default {
           for (const [index, text] of lines.entries()) {
             const pointer = POINTER_LINE_RE.exec(text);
             if (!pointer) continue;
-            const problem = await pointerProblem(ctx, pointer[1], pointer[2], lines[index + 1] ?? '');
+            const problem = await pointerProblem(ctx, {
+              label: pointer[1],
+              target: pointer[2],
+              next: lines[index + 1] ?? '',
+            });
             if (!problem) continue;
             ctx.report.violation({
               message: `Pointer marker: ${problem}; repoint it or remove it (HCODE-004 [pointer-targets]).`,
