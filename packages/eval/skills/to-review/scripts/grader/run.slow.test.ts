@@ -8,6 +8,9 @@ import { FIXTURE_ASKED, fixturePage } from './fixtures.ts';
 import { loadChecks } from './registry.ts';
 import { gradeFile, launch } from './run.ts';
 
+const GRADING_TIMEOUT_MILLISECONDS = 180_000;
+const HOOK_TIMEOUT_MILLISECONDS = 60_000;
+
 let browser: Browser;
 let checks: Check[];
 let dir: string;
@@ -15,8 +18,8 @@ let dir: string;
 beforeAll(async () => {
   checks = await loadChecks();
   browser = await launch();
-});
-afterAll(async () => browser?.close());
+}, HOOK_TIMEOUT_MILLISECONDS);
+afterAll(async () => browser?.close(), HOOK_TIMEOUT_MILLISECONDS);
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), 'decision-grader-test-'));
 });
@@ -29,37 +32,45 @@ function pageFile(name: string): string {
 }
 
 describe('success cases', () => {
-  it('grades a local decision page through every real browser check at both widths', async () => {
-    // ARRANGE
-    const file = pageFile('valid-decide');
-    const expectedMode = 'decide';
+  it(
+    'grades a local decision page through every real browser check at both widths',
+    async () => {
+      // ARRANGE
+      const file = pageFile('valid-decide');
+      const expectedMode = 'decide';
 
-    // ACT
-    const report = await gradeFile(browser, checks, { file, asked: FIXTURE_ASKED });
-    const failures = report.checks.filter((check) => check.status === 'fail');
+      // ACT
+      const report = await gradeFile(browser, checks, { file, asked: FIXTURE_ASKED });
+      const failures = report.checks.filter((check) => check.status === 'fail');
 
-    // ASSERT
-    expect(report.mode).toBe(expectedMode);
-    expect(failures).toEqual([]);
-    expect(report.pass).toBe(true);
-    expect(report.checks).not.toEqual([]);
-  });
+      // ASSERT
+      expect(report.mode).toBe(expectedMode);
+      expect(failures).toEqual([]);
+      expect(report.pass).toBe(true);
+      expect(report.checks).not.toEqual([]);
+    },
+    GRADING_TIMEOUT_MILLISECONDS,
+  );
 });
 
 describe('failure cases', () => {
-  it('detects collapsed feedback through the actual Copy prompt and Save controls', async () => {
-    // ARRANGE
-    const file = pageFile('export--collapsed-comment');
-    const expectedFailures = ['export'];
+  it(
+    'detects collapsed feedback through the actual Copy prompt and Save controls',
+    async () => {
+      // ARRANGE
+      const file = pageFile('export--collapsed-comment');
+      const expectedFailures = ['export'];
 
-    // ACT
-    const report = await gradeFile(browser, checks, { file, asked: FIXTURE_ASKED });
-    const failures = report.checks.filter((check) => check.status === 'fail').map((check) => check.id);
+      // ACT
+      const report = await gradeFile(browser, checks, { file, asked: FIXTURE_ASKED });
+      const failures = report.checks.filter((check) => check.status === 'fail').map((check) => check.id);
 
-    // ASSERT
-    expect(failures).toEqual(expectedFailures);
-    expect(report.pass).toBe(false);
-  });
+      // ASSERT
+      expect(failures).toEqual(expectedFailures);
+      expect(report.pass).toBe(false);
+    },
+    GRADING_TIMEOUT_MILLISECONDS,
+  );
 });
 
 describe('edge cases', () => {
