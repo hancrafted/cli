@@ -18,17 +18,22 @@ export interface RetirePolicy {
   readonly stems: readonly string[];
 }
 
+export interface CatalogFile {
+  readonly path: string;
+  readonly text: string;
+}
+
 export interface CatalogAdr {
   readonly id: string;
   readonly title: string;
   readonly pack: PackId;
   readonly doc: string;
-  readonly files: readonly string[];
+  readonly files: readonly CatalogFile[];
   readonly scoped: boolean;
 }
 
 export interface Catalog {
   readonly manifest: PackManifest;
   readonly adrs: readonly CatalogAdr[];
-  readonly texts: ReadonlyMap<string, string>;
+  readonly supportingFiles: readonly CatalogFile[];
 }

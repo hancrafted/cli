@@ -1,19 +1,24 @@
 import type { AssetId, Assets } from '@hancrafted/kernel';
 import { ADRS_FOLDER, adrMembers, describeAdr, unlistedFiles, unrecordedStems } from './adr-files.pure.ts';
-import type { Catalog, CatalogAdr, PackManifest } from './catalog.types.ts';
+import type { Catalog, CatalogAdr, CatalogFile, PackManifest } from './catalog.types.ts';
 import { MANIFEST_FILE, parseManifest } from './manifest.pure.ts';
 
 const PACKS_ROOT = 'packages/adr/packs';
 
 const packFile = (relative: string): AssetId => `${PACKS_ROOT}/${relative}` as AssetId;
 
+const fileAt = (assets: Assets, relative: string): CatalogFile => ({
+  path: relative,
+  text: assets.text(packFile(relative)),
+});
+
 function readAdrs(assets: Assets, manifest: PackManifest, listing: readonly string[]): CatalogAdr[] {
   return manifest.packs.flatMap((pack) =>
     pack.adrs.map((id) => {
       const members = adrMembers(id, listing);
       if (members.kind === 'broken') throw new Error(`${PACKS_ROOT}: ${members.reason}`);
-      const markdown = assets.text(packFile(`${ADRS_FOLDER}/${members.files[0]}`));
-      return describeAdr({ id, pack, members: members.files }, markdown);
+      const files = members.files.map((file) => fileAt(assets, `${ADRS_FOLDER}/${file}`));
+      return describeAdr({ id, pack, files });
     }),
   );
 }
@@ -29,7 +34,6 @@ export function readCatalog(assets: Assets): Catalog {
   const unrecorded = unrecordedStems(manifest.history, adrs);
   if (unrecorded.length > 0)
     throw new Error(`${MANIFEST_FILE}: "history" does not list the shipped ${unrecorded.join(', ')}`);
-  const relatives = [...adrs.flatMap((adr) => adr.files), ...manifest.supportingFiles];
-  const texts = new Map(relatives.map((relative) => [relative, assets.text(packFile(relative))]));
-  return { manifest, adrs, texts };
+  const supportingFiles = manifest.supportingFiles.map((relative) => fileAt(assets, relative));
+  return { manifest, adrs, supportingFiles };
 }

@@ -21,20 +21,21 @@ export function frontmatterValue(markdown: string, key: string): string {
   return raw.trim().replace(/^["']|["']$/g, '');
 }
 
-export function describeAdr({ id, pack, members }: ListedAdr, markdown: string): CatalogAdr {
-  const paths = frontmatterValue(markdown, 'paths');
+export function describeAdr({ id, pack, files }: ListedAdr): CatalogAdr {
+  const [document] = files;
+  const paths = frontmatterValue(document.text, 'paths');
   return {
     id,
-    title: frontmatterValue(markdown, 'title'),
+    title: frontmatterValue(document.text, 'title'),
     pack: pack.id,
-    doc: members[0],
-    files: members.map((file) => `${ADRS_FOLDER}/${file}`),
+    doc: document.path.slice(ADRS_FOLDER.length + 1),
+    files,
     scoped: paths !== '' && !/^\[\s*\]$/.test(paths),
   };
 }
 
 export function unlistedFiles(listing: readonly string[], adrs: readonly CatalogAdr[]): string[] {
-  const listed = new Set(adrs.flatMap((adr) => adr.files.map((file) => file.slice(ADRS_FOLDER.length + 1))));
+  const listed = new Set(adrs.flatMap((adr) => adr.files.map((file) => file.path.slice(ADRS_FOLDER.length + 1))));
   return listing.filter((file) => !listed.has(file));
 }
 

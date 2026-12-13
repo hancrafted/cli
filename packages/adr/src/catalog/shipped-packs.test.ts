@@ -70,9 +70,9 @@ describe('success cases', () => {
     it('has every rules test build its RuleContext with the shared stand-in', () => {
       // ARRANGE
       const catalog = readCatalog(assets);
-      const tests = catalog.adrs.flatMap((adr) => adr.files).filter((file) => file.endsWith('.rules.test.ts'));
+      const tests = catalog.adrs.flatMap((adr) => adr.files).filter((file) => file.path.endsWith('.rules.test.ts'));
       // ACT
-      const handBuilt = tests.filter((file) => !catalog.texts.get(file)?.includes(SHARED_STAND_IN_IMPORT));
+      const handBuilt = tests.filter((file) => !file.text.includes(SHARED_STAND_IN_IMPORT)).map((file) => file.path);
       // ASSERT
       expect(tests.length).toBeGreaterThan(0);
       expect(handBuilt).toEqual([]);
@@ -100,9 +100,7 @@ describe('success cases', () => {
       expect([synced.code, checked.code]).toEqual([0, 0]);
       for (const adr of catalog.adrs) {
         const link = join(target, '.claude', 'rules', adr.doc.toLowerCase());
-        expect(readFileSync(join(target, '.archgate', 'adrs', adr.doc), 'utf8')).toBe(
-          catalog.texts.get(`adrs/${adr.doc}`),
-        );
+        expect(readFileSync(join(target, '.archgate', 'adrs', adr.doc), 'utf8')).toBe(adr.files[0].text);
         expect(adr.scoped ? readlinkSync(link) : lstatSync(link, { throwIfNoEntry: false })).toEqual(
           adr.scoped ? `../../.archgate/adrs/${adr.doc}` : undefined,
         );

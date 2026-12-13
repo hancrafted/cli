@@ -19,8 +19,8 @@ const divergedNames = (copies: ReadonlyMap<string, ReadonlySet<string>>): string
 
 function shippedRulesSources(): string[] {
   const catalog = readCatalog(treeAssets(sourceTreeRoot()));
-  const files = catalog.adrs.flatMap((adr) => adr.files).filter((file) => file.endsWith('.rules.ts'));
-  return files.map((file) => catalog.texts.get(file) ?? '');
+  const files = catalog.adrs.flatMap((adr) => adr.files).filter((file) => file.path.endsWith('.rules.ts'));
+  return files.map((file) => file.text);
 }
 
 describe('success cases', () => {

@@ -8,7 +8,6 @@ export interface DesiredFile {
 export interface DesiredLink {
   readonly path: string;
   readonly target: string;
-  readonly adr: string;
 }
 
 export interface Desired {

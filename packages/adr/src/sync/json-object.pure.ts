@@ -1,3 +1,5 @@
+import { isRecord } from '../catalog/guards.pure.ts';
+
 export function parseJsonObject(text: string, label: string): Record<string, unknown> {
   let parsed: unknown;
   try {
@@ -5,8 +7,6 @@ export function parseJsonObject(text: string, label: string): Record<string, unk
   } catch {
     throw new Error(`${label} is not valid JSON`);
   }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error(`${label} is not a JSON object`);
-  }
-  return parsed as Record<string, unknown>;
+  if (!isRecord(parsed)) throw new Error(`${label} is not a JSON object`);
+  return parsed;
 }

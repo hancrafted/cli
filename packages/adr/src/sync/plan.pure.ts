@@ -1,9 +1,7 @@
+import { isRecord } from '../catalog/guards.pure.ts';
 import { ADRS_TARGET, CONFIG_PATH, linkPathOf, RULES_FOLDER } from './desire.pure.ts';
 import { retiredAdrFiles } from './retire.pure.ts';
 import type { Change, Conflict, Desired, Observed, SyncPlan } from './sync.types.ts';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function writes(desired: Desired, observed: Observed): Change[] {
   return desired.files.flatMap(({ path, text }): Change[] => {

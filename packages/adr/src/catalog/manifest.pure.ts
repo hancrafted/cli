@@ -1,48 +1,48 @@
 import type { Selection } from './manifest.types.ts';
 import type { Pack, PackManifest } from './catalog.types.ts';
+import { prefixOf } from './adr-id.pure.ts';
+import { isRecord, isStringList } from './guards.pure.ts';
 import { isPackId, PACK_IDS } from './pack-ids.pure.ts';
 
 export const MANIFEST_FILE = 'packs.json';
-
-const ADR_ID = /^([A-Z][A-Z0-9]*)-\d{3}$/;
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-const isStringList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === 'string' && item.length > 0);
 
 function fail(message: string): never {
   throw new Error(`${MANIFEST_FILE}: ${message}`);
 }
 
 function parseDomains(raw: unknown): Record<string, string> {
-  if (!isObject(raw) || !Object.values(raw).every((prefix) => typeof prefix === 'string' && prefix.length > 0)) {
+  const named = isRecord(raw)
+    ? Object.entries(raw).flatMap(([name, prefix]) =>
+        typeof prefix === 'string' && prefix.length > 0 ? [[name, prefix] as const] : [],
+      )
+    : [];
+  if (!isRecord(raw) || named.length !== Object.keys(raw).length) {
     fail('"domains" must map each domain name to its ID prefix');
   }
-  return raw as Record<string, string>;
+  return Object.fromEntries(named);
 }
 
 function assertReserved(adrs: readonly string[], where: string, prefixes: ReadonlySet<string>): void {
   for (const adr of adrs) {
-    const prefix = ADR_ID.exec(adr)?.[1];
+    const prefix = prefixOf(adr);
     if (!prefix || !prefixes.has(prefix)) fail(`ADR "${adr}" in ${where} is not in a reserved domain`);
   }
 }
 
-function packId(raw: Record<string, unknown>): Pack['id'] {
+function packHeader(raw: Record<string, unknown>): Omit<Pack, 'adrs'> {
   const { id, label, optional } = raw;
   if (typeof id !== 'string' || !isPackId(id)) fail(`every pack needs an "id" from ${PACK_IDS.join(', ')}`);
   if (typeof label !== 'string' || typeof optional !== 'boolean') fail(`pack "${id}" needs "label" and "optional"`);
-  return id;
+  return { id, label, optional };
 }
 
 function parsePack(raw: unknown, prefixes: ReadonlySet<string>): Pack {
-  if (!isObject(raw)) fail('every pack must be an object');
-  const id = packId(raw);
+  if (!isRecord(raw)) fail('every pack must be an object');
+  const header = packHeader(raw);
   const { adrs } = raw;
-  if (!isStringList(adrs) || adrs.length === 0) fail(`pack "${id}" needs a non-empty "adrs" list`);
-  assertReserved(adrs, `pack "${id}"`, prefixes);
-  return { id, label: raw.label as string, optional: raw.optional as boolean, adrs };
+  if (!isStringList(adrs) || adrs.length === 0) fail(`pack "${header.id}" needs a non-empty "adrs" list`);
+  assertReserved(adrs, `pack "${header.id}"`, prefixes);
+  return { ...header, adrs };
 }
 
 function assertUnique(values: readonly string[], what: string): void {
@@ -68,7 +68,7 @@ function parsePacks(raw: unknown, prefixes: ReadonlySet<string>): Pack[] {
 }
 
 export function parseManifest(raw: unknown): PackManifest {
-  if (!isObject(raw)) fail('expected a JSON object');
+  if (!isRecord(raw)) fail('expected a JSON object');
   const domains = parseDomains(raw.domains);
   const prefixes = new Set(Object.values(domains));
   const packs = parsePacks(raw.packs, prefixes);
@@ -85,6 +85,6 @@ export function selectPacks(manifest: PackManifest, chosen: readonly string[]): 
 }
 
 export function domainsOf(manifest: PackManifest, packs: readonly Pack[]): Record<string, string> {
-  const used = new Set(packs.flatMap((pack) => pack.adrs.map((adr) => adr.split('-')[0])));
+  const used = new Set(packs.flatMap((pack) => pack.adrs.map(prefixOf)));
   return Object.fromEntries(Object.entries(manifest.domains).filter(([, prefix]) => used.has(prefix)));
 }

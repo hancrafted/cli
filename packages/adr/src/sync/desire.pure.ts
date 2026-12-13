@@ -9,24 +9,18 @@ export const CONFIG_PATH = `${ARCHGATE_FOLDER}/config.json`;
 export const RULES_FOLDER = '.claude/rules';
 
 export const linkPathOf = (doc: string): string => `${RULES_FOLDER}/${doc.toLowerCase()}`;
+const linkTargetOf = (doc: string): string => `../../${ADRS_TARGET}/${doc}`;
 
 export function desire(catalog: Catalog, packs: readonly Pack[]): Desired {
   const chosen = new Set(packs.map((pack) => pack.id));
   const adrs = catalog.adrs.filter((adr) => chosen.has(adr.pack));
-  const relatives = [...adrs.flatMap((adr) => adr.files), ...catalog.manifest.supportingFiles];
+  const files = [...adrs.flatMap((adr) => adr.files), ...catalog.supportingFiles];
   return {
-    files: relatives.map((relative) => ({
-      path: `${ARCHGATE_FOLDER}/${relative}`,
-      text: catalog.texts.get(relative) as string,
-    })),
+    files: files.map(({ path, text }) => ({ path: `${ARCHGATE_FOLDER}/${path}`, text })),
     domains: domainsOf(catalog.manifest, packs),
     links: adrs
       .filter((adr) => adr.scoped)
-      .map((adr) => ({
-        path: linkPathOf(adr.doc),
-        target: `../../${ADRS_TARGET}/${adr.doc}`,
-        adr: `${ADRS_TARGET}/${adr.doc}`,
-      })),
+      .map((adr) => ({ path: linkPathOf(adr.doc), target: linkTargetOf(adr.doc) })),
     unscopedLinks: adrs.filter((adr) => !adr.scoped).map((adr) => linkPathOf(adr.doc)),
     retire: { stems: retiredStems(catalog.manifest.history, catalog.adrs) },
   };
