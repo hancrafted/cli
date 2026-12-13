@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { unreadableGovernedFile } from './unreadable-file.pure.ts';
 
-const USAGE_LEAD = 'usage: mh';
+const USAGE_LEAD = 'usage: hancrafted markdown';
 
-const PREFIX = 'mh: ';
+const PREFIX = 'hancrafted markdown: ';
 
 describe('success cases', () => {
   describe('unreadableGovernedFile', () => {

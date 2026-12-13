@@ -132,7 +132,7 @@ async function invocationAnswers(dir: string, expected: Frozen, actual: Frozen):
     const runs = await Promise.all((cases as Invocation[]).map((one) => hancrafted(dir, one.args)));
     (cases as Invocation[]).forEach((one, index) => {
       const stdout = typeof one.stdout === 'string' ? one.stdout : printed(one.stdout);
-      const usage = one.stderr === 'usage' && runs[index].stderr.startsWith('usage: mh');
+      const usage = one.stderr === 'usage' && runs[index].stderr.startsWith('usage: hancrafted markdown');
       expected[`${file} ${one.name}`] = { code: one.code, stdout, stderr: one.stderr };
       actual[`${file} ${one.name}`] = { ...runs[index], stderr: usage ? 'usage' : runs[index].stderr };
     });

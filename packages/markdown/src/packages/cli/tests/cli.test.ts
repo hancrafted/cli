@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const CONFIG = 'fixtures/conformance/frontmatter/markdown-harness.config.yaml';
 const CORPUS_ROOT = 'fixtures/conformance/frontmatter';
-const USAGE_LEAD = 'usage: mh';
+const USAGE_LEAD = 'usage: hancrafted markdown';
 const REJECTED = 'CONFIG_REJECTED';
 const GOVERNED = 'governed';
 const INVISIBLE = 'invisible';

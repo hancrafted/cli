@@ -15,11 +15,31 @@ describe('success cases', () => {
 
   it('lists every command with its summary', () => {
     // ARRANGE
-    const expected = 'Usage: hancrafted <command> [flags]\n\nCommands:\n  markdown  Check markdown\n';
+    const expected = [
+      'Usage: hancrafted <command> [flags]',
+      '',
+      'Commands:',
+      '  markdown  Check markdown',
+      '  version   Print the hancrafted version',
+      '',
+      'Options:',
+      '  -h, --help     Show this help',
+      '  -V, --version  Print the hancrafted version',
+      '',
+    ].join('\n');
     // ACT
     const actual = usageText(commands);
     // ASSERT
     expect(actual).toBe(expected);
+  });
+
+  it('routes version, --version and -V to the version answer', () => {
+    // ARRANGE
+    const argvs = [['version'], ['--version'], ['-V']];
+    // ACT
+    const actual = argvs.map((argv) => route(argv));
+    // ASSERT
+    expect(actual).toEqual(argvs.map(() => ({ kind: 'version' })));
   });
 });
 

@@ -10,7 +10,7 @@ const config = 'markdown-harness.config.yaml';
 const expectedModules = ['frontmatter', 'body-structure'];
 const cleanSummary = { governedFiles: 1, invalidFiles: 0, totalViolations: 0 };
 const fullSummary = { governedFiles: 3, invalidFiles: 2, totalViolations: 2 };
-const usageLead = 'usage: mh';
+const usageLead = 'usage: hancrafted markdown';
 const usageCode = 2;
 const indentation = 2;
 const moduleConfig = 'modules.yaml';
@@ -271,7 +271,7 @@ describe('failure cases', () => {
     it.each(['missing.md', 'notes/missing', 'docs/bad.md/child'])('names missing path %s as a usage error', (path) => {
       // ARRANGE
       const args = ['check', path];
-      const diagnostic = `mh: cannot resolve check path "${path}" to a file or directory`;
+      const diagnostic = `hancrafted markdown: cannot resolve check path "${path}" to a file or directory`;
       // ACT
       const answer = mh(args);
       // ASSERT
@@ -283,7 +283,7 @@ describe('failure cases', () => {
     it.each(['notes/free.md', 'docs-extra/bad.md'])('rejects outside-root path %s', (path) => {
       // ARRANGE
       const args = ['check', path, '--root', 'docs'];
-      const diagnostic = `mh: check path "${path}" is outside --root`;
+      const diagnostic = `hancrafted markdown: check path "${path}" is outside --root`;
       // ACT
       const answer = mh(args);
       // ASSERT
@@ -307,7 +307,7 @@ describe('failure cases', () => {
     it('retains full-corpus refusal when an unselected governed file cannot be read', () => {
       // ARRANGE
       const path = join(tree, 'docs', 'bad.md');
-      const diagnostic = 'mh: cannot read docs/bad.md';
+      const diagnostic = 'hancrafted markdown: cannot read docs/bad.md';
       chmodSync(path, 0o000);
       let reading;
       try {
@@ -483,7 +483,7 @@ describe('edge cases', () => {
     it('documents the scoped grammar, ungoverned paths and scoped exit rule in help', () => {
       // ARRANGE
       const args = ['--help'];
-      const grammar = 'usage: mh [[<module>] check [<path> ...]]';
+      const grammar = 'usage: hancrafted markdown [[<module>] check [<path> ...]]';
       const ungoverned = 'ungoverned';
       const exitRule = 'in-scope';
       // ACT
