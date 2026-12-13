@@ -13,7 +13,7 @@ const MINIMUM_CPU = 1;
 const CLASS_RANK: Readonly<Record<SlotPriority, number>> = { push: 0, commit: 1, other: 2 };
 
 function classRank(request: SlotRequest): number {
-  return CLASS_RANK[(request.kind === 'cpu' ? request.priority : undefined) ?? 'other'];
+  return CLASS_RANK[request.kind === 'cpu' ? priorityOf(request) : 'other'];
 }
 
 export function serviceOrder(left: TicketRecord, right: TicketRecord): number {
@@ -43,19 +43,35 @@ function passOver(free: Free, request: SlotRequest): Free {
   return request.kind === 'cpu' ? { ...free, cpuTicketWaits: true } : free;
 }
 
-function minimumOf(request: Extract<SlotRequest, { kind: 'cpu' }>, capacity: number): number {
-  return Math.max(Math.min(request.minimum, request.maximum, capacity), MINIMUM_CPU);
+const PUSH_RESERVE_CEILING = 2;
+const SLOTS_PER_RESERVED_SLOT = 6;
+
+export function pushReserve(capacity: number): number {
+  return Math.min(PUSH_RESERVE_CEILING, Math.floor(capacity / SLOTS_PER_RESERVED_SLOT));
+}
+
+function priorityOf(request: Extract<SlotRequest, { kind: 'cpu' }>): SlotPriority {
+  return request.priority ?? 'other';
+}
+
+function cpuStartable(
+  request: Extract<SlotRequest, { kind: 'cpu' }>,
+  free: Free,
+  capacity: number,
+): Holding | undefined {
+  const push = priorityOf(request) === 'push';
+  const reserved = push ? 0 : pushReserve(capacity);
+  const minimum = Math.max(Math.min(request.minimum, request.maximum, capacity - reserved), MINIMUM_CPU);
+  const ceiling = push || free.cpu === capacity ? Math.max(free.idleCores, minimum) : free.idleCores;
+  const cpu = Math.min(request.maximum, free.cpu - reserved, ceiling);
+  return cpu >= minimum ? { kind: 'cpu', cpu } : undefined;
 }
 
 function startable(request: SlotRequest, free: Free, capacity: number): Holding | undefined {
   if (request.kind === 'exclusive') {
     return free.held.has(request.resource) ? undefined : { kind: 'exclusive', resource: request.resource };
   }
-  if (free.cpuTicketWaits) return undefined;
-  const minimum = minimumOf(request, capacity);
-  const ceiling = free.cpu === capacity ? Math.max(free.idleCores, minimum) : free.idleCores;
-  const cpu = Math.min(request.maximum, free.cpu, ceiling);
-  return cpu >= minimum ? { kind: 'cpu', cpu } : undefined;
+  return free.cpuTicketWaits ? undefined : cpuStartable(request, free, capacity);
 }
 
 export function heldAs(request: SlotRequest, holding: Holding): SlotRequest {

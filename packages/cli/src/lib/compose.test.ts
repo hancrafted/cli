@@ -32,13 +32,13 @@ describe('success cases', () => {
       expect(actual).toEqual(expected);
     });
 
-    it('wires verify to the machine pool when HANCRAFTED_SLOTS is on, which grants a test step all cores but one', async () => {
+    it('wires verify to the machine pool when HANCRAFTED_SLOTS is on, which grants a lone test step all cores but one, less the push reserve', async () => {
       // ARRANGE
       const seed: MemorySeed = { variables: { HANCRAFTED_SLOTS: 'on' } };
       // ACT
       const actual = await runUnit(seed);
       // ASSERT
-      expect(actual.workers).toBe('--maxWorkers=7');
+      expect(actual.workers).toBe('--maxWorkers=6');
       expect(actual.touchedSlots).toBe(true);
     });
 
@@ -48,7 +48,7 @@ describe('success cases', () => {
       // ACT
       const actual = await runUnit(seed);
       // ASSERT
-      expect(actual.inherited).toMatch(/^1000-\d+-\d+-1:7$/);
+      expect(actual.inherited).toMatch(/^1000-\d+-\d+-1:6$/);
     });
 
     it('caps the pool at HANCRAFTED_CPU_SLOTS', async () => {

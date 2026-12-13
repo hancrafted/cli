@@ -84,11 +84,11 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('verify with the pool off and on', () => {
-    it('gives a lone test step the same workers however small the pool is, as long as it holds the request', async () => {
+    it('gives a lone test step the same workers however small the pool is, as long as it holds the request and the push reserve', async () => {
       // ARRANGE
-      const sevenSlots = { HANCRAFTED_SLOTS: 'on', HANCRAFTED_CPU_SLOTS: '7' };
+      const nineSlots = { HANCRAFTED_SLOTS: 'on', HANCRAFTED_CPU_SLOTS: '9' };
       // ACT
-      const [off, on] = [await run(['unit'], unbounded), await run(['unit'], sevenSlots)];
+      const [off, on] = [await run(['unit'], unbounded), await run(['unit'], nineSlots)];
       // ASSERT
       expect(on).toEqual(off);
     });

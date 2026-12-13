@@ -162,7 +162,7 @@ describe('edge cases', () => {
       // ARRANGE
       const { ports, root } = diskPorts();
       const scenario = {
-        holder: { pool: slotPool(processSeeing(ports, 1), 15), cpu: 10 },
+        holder: { pool: slotPool(processSeeing(ports, 1), 15), cpu: 8 },
         head: slotPool(processSeeing(ports, 0.05), 15),
         behind: slotPool(processSeeing(ports, 0.5), 15),
         root,

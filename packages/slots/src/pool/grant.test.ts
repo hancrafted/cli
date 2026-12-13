@@ -45,7 +45,7 @@ describe('success cases', () => {
       // ARRANGE
       const queue = [ticket('a', cpu(2, 8))];
       // ACT
-      const actual = verdict({ leases: [holding(5)], queue }, 'a');
+      const actual = verdict({ leases: [holding(2)], queue }, 'a', conditions({ capacity: 5 }));
       // ASSERT
       expect(actual).toEqual({ kind: 'cpu', cpu: 3 });
     });
@@ -72,7 +72,7 @@ describe('success cases', () => {
       const withoutPush = ['commit', 'other'].map((id) => verdict({ leases: [], queue: queue.slice(0, 2) }, id));
       // ASSERT
       expect(actual).toEqual([{ kind: 'cpu', cpu: 8 }, 'wait', 'wait']);
-      expect(withoutPush).toEqual([{ kind: 'cpu', cpu: 8 }, 'wait']);
+      expect(withoutPush).toEqual([{ kind: 'cpu', cpu: 7 }, 'wait']);
     });
 
     it('keeps first in, first out inside one class', () => {
@@ -94,7 +94,7 @@ describe('success cases', () => {
       // ACT
       const actual = ['commit', 'plain', 'other'].map((id) => verdict({ leases: [], queue }, id));
       // ASSERT
-      expect(actual).toEqual([{ kind: 'cpu', cpu: 8 }, 'wait', 'wait']);
+      expect(actual).toEqual([{ kind: 'cpu', cpu: 7 }, 'wait', 'wait']);
     });
 
     it('grants an exclusive resource nobody holds', () => {
@@ -194,7 +194,7 @@ describe('edge cases', () => {
       // ACT
       const actual = [verdict({ leases: [], queue }, 'a'), verdict({ leases: [], queue }, 'b')];
       // ASSERT
-      expect(actual).toEqual([{ kind: 'cpu', cpu: 8 }, 'wait']);
+      expect(actual).toEqual([{ kind: 'cpu', cpu: 7 }, 'wait']);
     });
 
     it('does not backfill a later ticket that would take slots the blocked head needs', () => {
@@ -216,7 +216,7 @@ describe('edge cases', () => {
       expect(actual).toBe('wait');
     });
 
-    it('does not let a lower class overtake a push that idle load blocks, so the push starts once the leases ahead of it end', () => {
+    it('admits a push that outside load alone would hold back, and keeps a lower class behind it', () => {
       // ARRANGE
       const queue = [ticket('push', cpu(2, 7, 'push'), 1), ticket('other', cpu(1, 4, 'other'), 2)];
       const loaded = conditions({ capacity: 7, cores: 8, idle: 0.2 });
@@ -224,8 +224,48 @@ describe('edge cases', () => {
       const whileHeld = ['push', 'other'].map((id) => verdict({ leases: [holding(1)], queue }, id, loaded));
       const onceEmpty = ['push', 'other'].map((id) => verdict({ leases: [], queue }, id, loaded));
       // ASSERT
-      expect(whileHeld).toEqual(['wait', 'wait']);
+      expect(whileHeld).toEqual([{ kind: 'cpu', cpu: 2 }, 'wait']);
       expect(onceEmpty).toEqual([{ kind: 'cpu', cpu: 2 }, 'wait']);
+    });
+
+    it('leaves the push reserve free: a lone other request on 15 slots gets 13 of them', () => {
+      // ARRANGE
+      const queue = [ticket('test', cpu(2, 15))];
+      const sixteenCores = conditions({ capacity: 15, cores: 16 });
+      // ACT
+      const actual = verdict({ leases: [], queue }, 'test', sixteenCores);
+      // ASSERT
+      expect(actual).toEqual({ kind: 'cpu', cpu: 13 });
+    });
+
+    it('admits a push test step at once while another class holds every slot it may take, even under full outside load', () => {
+      // ARRANGE
+      const queue = [ticket('push', cpu(2, 15, 'push'), 1)];
+      const saturated = conditions({ capacity: 15, cores: 16, idle: 0 });
+      // ACT
+      const actual = verdict({ leases: [holding(13)], queue }, 'push', saturated);
+      // ASSERT
+      expect(actual).toEqual({ kind: 'cpu', cpu: 2 });
+    });
+
+    it('keeps a commit or other ticket out of the push reserve', () => {
+      // ARRANGE
+      const queue = [ticket('commit', cpu(1, 4, 'commit'), 1)];
+      const sixteenCores = conditions({ capacity: 15, cores: 16 });
+      // ACT
+      const actual = verdict({ leases: [holding(13)], queue }, 'commit', sixteenCores);
+      // ASSERT
+      expect(actual).toBe('wait');
+    });
+
+    it('keeps no reserve below six slots, so a small pool still runs one step on all of it', () => {
+      // ARRANGE
+      const queue = [ticket('test', cpu(2, 5))];
+      const small = conditions({ capacity: 5, cores: 6 });
+      // ACT
+      const actual = verdict({ leases: [], queue }, 'test', small);
+      // ASSERT
+      expect(actual).toEqual({ kind: 'cpu', cpu: 5 });
     });
 
     it('backfills a cpu ticket past a head that waits for an exclusive resource', () => {

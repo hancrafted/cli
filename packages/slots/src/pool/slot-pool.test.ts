@@ -419,6 +419,16 @@ describe('edge cases', () => {
       expect(waiter.cpu).toBe(4);
     });
 
+    it('admits a push at once while a test step of another class runs, from the slots that step left free', async () => {
+      // ARRANGE
+      const world = machine({ cores: 16 });
+      const test = await world.poolFor(11, 15).acquire(cpu(2, 15), owner);
+      // ACT
+      const push = await world.poolFor(12, 15).acquire({ ...cpu(2, 15), priority: 'push' }, owner);
+      // ASSERT
+      expect([test.cpu, push.cpu]).toEqual([13, 2]);
+    });
+
     it('grants a lone request its minimum even when outside load leaves no idle core', async () => {
       // ARRANGE
       const world = machine({ cpuTimes: saturated });
