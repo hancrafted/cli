@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
-import type { Facts } from '../plan/facts.types.ts';
+import type { Facts } from './facts.types.ts';
 import {
   apiDependentTools,
   declaredDeps,

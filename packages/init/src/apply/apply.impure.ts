@@ -4,13 +4,13 @@ import {
   managedBlockStep,
   mergeJsonStep,
   mergeStep,
-  ofKind,
   removeStep,
   symlinkStep,
   writeStep,
 } from './apply-files.impure.ts';
 import { commandStep, ensureGitRepoStep, installStep } from './apply-commands.impure.ts';
 import { ensureLabels } from './labels.impure.ts';
+import { ofKind } from '../plan/of-kind.pure.ts';
 import type { Action } from '../plan/plan.types.ts';
 import type { ApplyContext, ApplyReport } from './session.types.ts';
 

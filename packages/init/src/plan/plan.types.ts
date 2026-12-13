@@ -1,5 +1,5 @@
 import type { PackPlan, SyncPlan } from '@hancrafted/adr/contract';
-import type { Facts } from './facts.types.ts';
+import type { Facts } from '../detect/facts.types.ts';
 
 export type IntegrationId =
   | 'archgate'

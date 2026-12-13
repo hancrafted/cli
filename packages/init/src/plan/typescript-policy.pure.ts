@@ -1,4 +1,4 @@
-import type { Facts } from './facts.types.ts';
+import type { Facts } from '../detect/facts.types.ts';
 import type { TypescriptDecision } from './typescript-policy.types.ts';
 
 const TS_NATIVE = 'typescript@7';

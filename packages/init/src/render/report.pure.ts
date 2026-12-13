@@ -1,10 +1,12 @@
-import { mergeObjects } from '../apply/json-merge.pure.ts';
+import { mergeObjects } from '../plan/json-merge.pure.ts';
 import type { Action } from '../plan/plan.types.ts';
 import type { RenderedFile, RenderReport, ReportInput } from './report.types.ts';
 
-type FileAction = Extract<Action, { kind: 'writeFile' | 'mergeJson' | 'appendLines' | 'symlink' | 'managedBlock' }>;
+type FileOf = { [K in Action['kind']]: (action: Extract<Action, { kind: K }>) => RenderedFile | undefined };
 
-const FILE_OF: { [K in FileAction['kind']]: (action: Extract<FileAction, { kind: K }>) => RenderedFile } = {
+const none = (): undefined => undefined;
+
+const FILE_OF: FileOf = {
   writeFile: (action) => ({ path: action.path, owner: action.overwrite ? 'tool' : 'seeded' }),
   mergeJson: (action) => ({ path: action.path, owner: 'merged', patch: action.patch }),
   appendLines: (action) => ({ path: action.path, owner: 'lines' }),
@@ -15,13 +17,17 @@ const FILE_OF: { [K in FileAction['kind']]: (action: Extract<FileAction, { kind:
     marker: action.comment,
     ...(action.name ? { block: action.name } : {}),
   }),
+  mergePackageJson: none,
+  installDeps: none,
+  runCommand: none,
+  normalizeLineEndings: none,
+  remove: none,
+  ensureLabels: none,
+  notice: none,
 };
 
-function fileOf(action: Action): RenderedFile | undefined {
-  if (!(action.kind in FILE_OF)) return undefined;
-  const toFile = FILE_OF[action.kind as FileAction['kind']] as (action: FileAction) => RenderedFile;
-  return toFile(action as FileAction);
-}
+const fileOf = (action: Action): RenderedFile | undefined =>
+  (FILE_OF[action.kind] as (action: Action) => RenderedFile | undefined)(action);
 
 function scriptFilesOf(action: Action): RenderedFile[] {
   return action.kind === 'runCommand' ? (action.writes ?? []).map((path) => ({ path, owner: 'script' })) : [];

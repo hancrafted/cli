@@ -7,7 +7,7 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Answers } from '../plan/plan.types.ts';
-import type { Facts } from '../plan/facts.types.ts';
+import type { Facts } from '../detect/facts.types.ts';
 import { GREENFIELD, recordingPorts, runHarness, SILENT } from '../testing.ts';
 
 const assets = treeAssets(sourceTreeRoot());

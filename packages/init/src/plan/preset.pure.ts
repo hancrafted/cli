@@ -1,6 +1,6 @@
-import type { Answers, IntegrationId } from '../plan/plan.types.ts';
-import { DEFAULT_HOOKS } from './husky.pure.ts';
-import { ALL_CLEAN_CODE_RULES } from './oxlint.pure.ts';
+import type { Answers, IntegrationId } from './plan.types.ts';
+import { DEFAULT_HOOKS } from '../integrations/husky.pure.ts';
+import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
 import { registry } from './registry.pure.ts';
 
 export function fullPreset(): Answers {

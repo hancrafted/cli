@@ -1,14 +1,12 @@
 import { basename } from 'node:path';
+import { ofKind } from '../plan/of-kind.pure.ts';
 import type { Action } from '../plan/plan.types.ts';
 import { appendedText } from './append-lines.pure.ts';
 import { ensureFolderOf, at, exists, fileMode, readText } from './file-access.impure.ts';
-import { mergeJsonText } from './json-merge.pure.ts';
+import { mergeJsonText } from '../plan/json-merge.pure.ts';
 import { applyManagedBlock } from './managed-block.pure.ts';
 import { mergedPackageJson, minimalPackageJson } from './package-json.pure.ts';
 import type { ApplyContext } from './session.types.ts';
-
-export const ofKind = <K extends Action['kind']>(actions: Action[], kind: K): Extract<Action, { kind: K }>[] =>
-  actions.filter((action): action is Extract<Action, { kind: K }> => action.kind === kind);
 
 export function ensurePackageJsonStep(session: ApplyContext): void {
   const path = at(session, 'package.json');

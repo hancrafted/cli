@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Facts } from '../plan/facts.types.ts';
+import type { Facts } from './facts.types.ts';
 import { assertCanApply, assertNoConflicts, HarnessStop } from './guard.pure.ts';
 
 const greenfield: Facts = {

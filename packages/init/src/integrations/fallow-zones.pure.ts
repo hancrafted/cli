@@ -1,4 +1,4 @@
-import type { ZoneGlobs, ZoneSpec } from '../plan/facts.types.ts';
+import type { ZoneGlobs, ZoneSpec } from '../detect/facts.types.ts';
 import type { JsonObject } from '../plan/plan.types.ts';
 
 interface Zone extends JsonObject {

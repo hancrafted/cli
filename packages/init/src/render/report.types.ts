@@ -1,4 +1,4 @@
-import type { Facts, Finding } from '../plan/facts.types.ts';
+import type { Facts, Finding } from '../detect/facts.types.ts';
 import type { Action, JsonObject } from '../plan/plan.types.ts';
 
 export type Ownership = 'tool' | 'seeded' | 'block' | 'merged' | 'lines' | 'symlink' | 'script';

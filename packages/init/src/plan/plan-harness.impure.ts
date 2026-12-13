@@ -1,5 +1,5 @@
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
-import type { Action, PlanInput } from '../plan/plan.types.ts';
+import type { Action, PlanInput } from './plan.types.ts';
 import { buildPlan } from './build-plan.pure.ts';
 import { loadBundle } from './bundle.impure.ts';
 

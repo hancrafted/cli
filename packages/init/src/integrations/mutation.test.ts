@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Facts } from '../plan/facts.types.ts';
+import type { Facts } from '../detect/facts.types.ts';
 import type { IntegrationId } from '../plan/plan.types.ts';
 import { runHarness } from '../testing.ts';
 

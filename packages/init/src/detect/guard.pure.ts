@@ -1,4 +1,4 @@
-import type { Facts } from '../plan/facts.types.ts';
+import type { Facts } from './facts.types.ts';
 import type { TreeState } from './tree.types.ts';
 
 export class HarnessStop extends Error {

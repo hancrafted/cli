@@ -1,4 +1,4 @@
-import type { ZoneGlobs } from '../plan/facts.types.ts';
+import type { ZoneGlobs } from '../detect/facts.types.ts';
 import { formatJson } from '../plan/json-format.pure.ts';
 import type { Action, Integration, JsonObject } from '../plan/plan.types.ts';
 import { ignoredPaths } from './ignores.pure.ts';

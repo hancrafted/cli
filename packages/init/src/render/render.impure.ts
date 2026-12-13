@@ -1,10 +1,10 @@
 import { basename, isAbsolute, join } from 'node:path';
 import type { AbsolutePath, ExitCode, Proc } from '@hancrafted/kernel';
 import { detect } from '../detect/detect.impure.ts';
-import { loadBundle } from '../integrations/bundle.impure.ts';
+import { loadBundle } from '../plan/bundle.impure.ts';
 import { apply } from '../apply/apply.impure.ts';
-import { planHarness } from '../integrations/plan-harness.impure.ts';
-import { registry } from '../integrations/registry.pure.ts';
+import { planHarness } from '../plan/plan-harness.impure.ts';
+import { registry } from '../plan/registry.pure.ts';
 import type { Answers } from '../plan/plan.types.ts';
 import { parseRenderArgs, RENDER_USAGE } from './args.pure.ts';
 import { renderReport } from './report.pure.ts';

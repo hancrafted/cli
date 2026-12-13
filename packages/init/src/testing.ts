@@ -1,7 +1,7 @@
 import type { AbsolutePath, Ports, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { apply } from './apply/apply.impure.ts';
-import { planHarness } from './integrations/plan-harness.impure.ts';
-import type { Facts } from './plan/facts.types.ts';
+import { planHarness } from './plan/plan-harness.impure.ts';
+import type { Facts } from './detect/facts.types.ts';
 import type { Action, Answers } from './plan/plan.types.ts';
 
 export const GREENFIELD: Facts = {

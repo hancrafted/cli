@@ -1,7 +1,7 @@
-import type { Facts } from '../plan/facts.types.ts';
-import type { Action, PlanInput } from '../plan/plan.types.ts';
-import { has } from '../plan/selection.pure.ts';
-import { decideTypescript } from '../plan/typescript-policy.pure.ts';
+import type { Facts } from '../detect/facts.types.ts';
+import type { Action, PlanInput } from './plan.types.ts';
+import { has } from './selection.pure.ts';
+import { decideTypescript } from './typescript-policy.pure.ts';
 import { registry } from './registry.pure.ts';
 
 const NODE_RANGE = '>=24 <25 || >=26';

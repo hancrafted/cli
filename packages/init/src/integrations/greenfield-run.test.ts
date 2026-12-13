@@ -18,10 +18,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { apply } from '../apply/apply.impure.ts';
 import { detect as realDetect } from '../detect/detect.impure.ts';
 import { assertCanApply } from '../detect/guard.pure.ts';
-import type { Facts } from '../plan/facts.types.ts';
+import type { Facts } from '../detect/facts.types.ts';
 import type { Action, Answers } from '../plan/plan.types.ts';
 import { summarize } from '../plan/summary.pure.ts';
-import { planHarness } from './plan-harness.impure.ts';
+import { planHarness } from '../plan/plan-harness.impure.ts';
 
 type Detector = (cwd: string) => Promise<Facts>;
 

@@ -1,6 +1,6 @@
 import { observe, planPacks, planSync } from '@hancrafted/adr/contract';
 import type { AbsolutePath, AssetId, Assets, Fs } from '@hancrafted/kernel';
-import type { Bundle } from '../plan/plan.types.ts';
+import type { Bundle } from './plan.types.ts';
 
 const ASSETS = 'packages/init/assets';
 const AGENT_DOCS = ['issue-tracker', 'triage-labels', 'domain', 'grilling-voice'] as const;

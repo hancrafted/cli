@@ -1,4 +1,4 @@
-import type { JsonObject, JsonValue } from '../plan/plan.types.ts';
+import type { JsonObject, JsonValue } from './plan.types.ts';
 
 const isObject = (value: JsonValue | undefined): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

@@ -1,5 +1,4 @@
-import type { Finding, Host, PackageManager, ZoneGlobs } from '../plan/facts.types.ts';
-import type { DepMap, TsupFacts, HarnessSigns } from './facts.types.ts';
+import type { DepMap, Finding, HarnessSigns, Host, PackageManager, TsupFacts, ZoneGlobs } from './facts.types.ts';
 
 const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [
   ['pnpm-lock.yaml', 'pnpm'],

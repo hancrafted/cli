@@ -1,6 +1,6 @@
+import { ofKind } from '../plan/of-kind.pure.ts';
 import type { Action } from '../plan/plan.types.ts';
 import { describeAction } from '../plan/summary.pure.ts';
-import { ofKind } from './apply-files.impure.ts';
 import { at } from './file-access.impure.ts';
 import { normalizeLineEndings } from './line-endings.impure.ts';
 import type { ApplyContext } from './session.types.ts';
