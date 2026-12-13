@@ -2,6 +2,7 @@ import type { Io, Lease, SlotRequest } from '@hancrafted/kernel';
 import { budgetReport, overBudget, scaledBudget } from '../budget/budget.pure.ts';
 import { readCapabilities } from '../facts/capabilities.impure.ts';
 import type { Capabilities } from '../facts/capabilities.types.ts';
+import { errorText } from '../lib/error-text.pure.ts';
 import type { Plan, Step, StepRun } from '../plan/plan.types.ts';
 import { cpuRequestFor } from './cpu-request.pure.ts';
 import { execStep } from './exec-step.impure.ts';
@@ -16,7 +17,7 @@ interface Outcome {
 function failureRun(error: unknown): StepRun {
   return {
     code: 1,
-    output: `${error instanceof Error ? error.message : String(error)}\n`,
+    output: `${errorText(error)}\n`,
     milliseconds: 0,
     timeoutScale: 1,
   };
@@ -69,7 +70,33 @@ function runnable(plan: Plan, capabilities: Capabilities, io: Io): Plan {
   return { ...plan, phases };
 }
 
+interface LostBin {
+  step: string;
+  line: string;
+}
+
+function lostBins(plan: Plan, { ports, root, checkout }: RunContext): LostBin[] {
+  const here = readCapabilities(ports, root);
+  const there = readCapabilities(ports, checkout);
+  return plan.phases.flat().flatMap(({ name, requires }) => {
+    const lost = requires !== undefined && 'bin' in requires && !here.has(requires) && there.has(requires);
+    return lost
+      ? [{ step: name, line: `✖ ${name}: ${requires.bin} is installed in ${checkout} but not found in ${root}` }]
+      : [];
+  });
+}
+
+function printLost(lost: readonly LostBin[], plan: Plan, io: Io): void {
+  for (const { line } of lost) io.out(`${line}\n`);
+  io.out(`✖ ${plan.label}: FAIL in ${lost.map(({ step }) => step).join(', ')}\n`);
+}
+
 export async function runPlan(plan: Plan, context: RunContext, io: Io): Promise<boolean> {
+  const lost = lostBins(plan, context);
+  if (lost.length > 0) {
+    printLost(lost, plan, io);
+    return false;
+  }
   const { phases } = runnable(plan, readCapabilities(context.ports, context.root), io);
   const all: Outcome[] = [];
   for (const phase of phases) {

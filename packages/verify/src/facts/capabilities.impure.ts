@@ -1,19 +1,12 @@
 import type { Capabilities } from './capabilities.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
-
-function packageScripts(ports: Pick<Ports, 'fs'>, root: AbsolutePath): Record<string, unknown> {
-  const file = ports.fs.read(join(root, 'package.json') as AbsolutePath);
-  if (file.kind !== 'text') return {};
-  try {
-    return (JSON.parse(file.text) as { scripts?: Record<string, unknown> }).scripts ?? {};
-  } catch {
-    return {};
-  }
-}
+import { isRecord } from '../lib/json.pure.ts';
+import { readPackageJson } from './package-json.impure.ts';
 
 export function readCapabilities(ports: Pick<Ports, 'fs' | 'proc'>, root: AbsolutePath): Capabilities {
-  const scripts = packageScripts(ports, root);
+  const { scripts: declared } = readPackageJson(ports, root);
+  const scripts = isRecord(declared) ? declared : {};
   return {
     has(requirement) {
       if ('script' in requirement) return typeof scripts[requirement.script] === 'string';

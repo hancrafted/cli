@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { budgetReport, overBudget, scaledBudget } from './budget.pure.ts';
+import { budgetReport, overBudget, parseVitestReport, scaledBudget } from './budget.pure.ts';
 
 const root = path.resolve('project');
 
@@ -66,6 +66,17 @@ describe('success cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('parseVitestReport', () => {
+    it('reads a vitest report, with a missing or null duration', () => {
+      // ARRANGE
+      const text = JSON.stringify(report);
+      // ACT
+      const actual = parseVitestReport(text);
+      // ASSERT
+      expect(actual).toEqual(report);
+    });
+  });
+
   describe('budgetReport', () => {
     it('is empty when nothing ran over', () => {
       // ARRANGE
@@ -78,6 +89,28 @@ describe('edge cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('parseVitestReport', () => {
+    it('reads anything that is not shaped like a vitest report as no report', () => {
+      // ARRANGE
+      const texts = [
+        'not json',
+        'null',
+        '[]',
+        '{"testResults":"none"}',
+        '{"testResults":[1]}',
+        '{"testResults":[{"name":3,"assertionResults":[]}]}',
+        '{"testResults":[{"name":"a"}]}',
+        '{"testResults":[{"name":"a","assertionResults":[null]}]}',
+        '{"testResults":[{"name":"a","assertionResults":[{"fullName":5}]}]}',
+        '{"testResults":[{"name":"a","assertionResults":[{"fullName":"x","duration":"fast"}]}]}',
+      ];
+      // ACT
+      const actual = texts.map(parseVitestReport);
+      // ASSERT
+      expect(actual).toEqual(texts.map(() => undefined));
+    });
+  });
+
   describe('overBudget', () => {
     it('does not report a test exactly at the budget', () => {
       // ARRANGE

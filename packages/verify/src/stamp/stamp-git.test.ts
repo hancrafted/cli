@@ -2,9 +2,11 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { nodePorts } from '@hancrafted/host';
-import type { AbsolutePath, Io, Lease, LeaseId, SlotPool } from '@hancrafted/kernel';
+import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createVerifyCommand } from '../index.ts';
+import { gitRunner, pushLine } from '../testing/git-repository.impure.ts';
+import { grantingPool } from '../testing/granting-pool.impure.ts';
 
 const real = nodePorts();
 const state = realpathSync(mkdtempSync(path.join(tmpdir(), 'harness-stamp-state-'))) as AbsolutePath;
@@ -13,22 +15,11 @@ const ports = {
   proc: { ...real.proc, which: () => undefined },
   machine: { ...real.machine, stateDirectory: state },
 };
-const IDENTITY = ['-c', 'user.name=harness-test', '-c', 'user.email=harness-test@example.com'];
-const NOBODY = '0'.repeat(40);
 let root: string;
 let main: AbsolutePath;
 
-const pool: SlotPool = {
-  acquire: async () =>
-    ({ id: 'l' as LeaseId, cpu: 1, timeoutScale: 1, environment: {}, release: () => undefined }) satisfies Lease,
-  snapshot: () => ({ bounded: false, capacity: 1, holders: [], waiting: [] }),
-};
-
-async function git(cwd: string, ...args: string[]): Promise<string> {
-  const environment = ports.machine.baseEnvironment();
-  const request = { command: 'git', args: [...IDENTITY, ...args], cwd: cwd as AbsolutePath, environment } as const;
-  return (await ports.proc.run({ ...request, output: 'capture' })).stdout.trim();
-}
+const pool = grantingPool();
+const git = gitRunner(ports);
 
 function seedCheckout(directory: string): void {
   mkdirSync(path.join(directory, 'node_modules'), { recursive: true });
@@ -42,8 +33,6 @@ async function verifyPush(cwd: string, argv: string[], stdin = ''): Promise<{ co
   const code = await createVerifyCommand({ ...ports, slots: pool }).run(argv, io, cwd as AbsolutePath);
   return { code, out: printed.join('') };
 }
-
-const hookInput = (commit: string): string => `refs/heads/main ${commit} refs/heads/main ${NOBODY}\n`;
 
 beforeEach(async () => {
   root = realpathSync(mkdtempSync(path.join(tmpdir(), 'harness-stamp-')));
@@ -70,7 +59,7 @@ describe('success cases', () => {
       const commit = await git(main, 'rev-parse', 'HEAD');
       const manual = await verifyPush(main, ['push']);
       // ACT
-      const hook = await verifyPush(main, ['push', '--from-hook'], hookInput(commit));
+      const hook = await verifyPush(main, ['push', '--from-hook'], pushLine(commit));
       // ASSERT
       expect(manual.code).toBe(0);
       expect(manual.out).toContain(`pass stamp written for ${commit.slice(0, 12)}`);
@@ -88,8 +77,8 @@ describe('success cases', () => {
       const commit = await git(main, 'rev-parse', 'HEAD');
       // ACT
       await verifyPush(linked, ['push']);
-      const fromMain = await verifyPush(main, ['push', '--from-hook'], hookInput(commit));
-      const fromLinked = await verifyPush(linked, ['push', '--from-hook'], hookInput(commit));
+      const fromMain = await verifyPush(main, ['push', '--from-hook'], pushLine(commit));
+      const fromLinked = await verifyPush(linked, ['push', '--from-hook'], pushLine(commit));
       // ASSERT
       expect(fromLinked.out).toContain(`verify:push: skipped, ${commit.slice(0, 12)}`);
       expect(fromMain.out).not.toContain('verify:push: skipped');
@@ -107,7 +96,7 @@ describe('failure cases', () => {
       await git(main, 'commit', '--quiet', '-m', 'second');
       const second = await git(main, 'rev-parse', 'HEAD');
       // ACT
-      const hook = await verifyPush(main, ['push', '--from-hook'], hookInput(second));
+      const hook = await verifyPush(main, ['push', '--from-hook'], pushLine(second));
       // ASSERT
       expect(hook.out).toContain('✔ preflight');
       expect(hook.out).not.toContain('skipped, ');
@@ -119,7 +108,7 @@ describe('failure cases', () => {
       await verifyPush(main, ['push']);
       writeFileSync(path.join(main, 'harness.config.json'), '{"baseBranch":"trunk"}\n');
       // ACT
-      const hook = await verifyPush(main, ['push', '--from-hook'], hookInput(commit));
+      const hook = await verifyPush(main, ['push', '--from-hook'], pushLine(commit));
       // ASSERT
       expect(hook.code).toBe(0);
       expect(hook.out).toContain(`skipped, ${commit.slice(0, 12)}`);
@@ -135,7 +124,7 @@ describe('edge cases', () => {
       const commit = await git(main, 'rev-parse', 'HEAD');
       // ACT
       const manual = await verifyPush(main, ['push']);
-      const hook = await verifyPush(main, ['push', '--from-hook'], hookInput(commit));
+      const hook = await verifyPush(main, ['push', '--from-hook'], pushLine(commit));
       // ASSERT
       expect(manual.out).toContain('no pass stamp written: the working tree has uncommitted changes');
       expect(hook.out).not.toContain('skipped, ');
@@ -152,6 +141,22 @@ describe('edge cases', () => {
       const manual = await verifyPush(main, ['push']);
       // ASSERT
       expect(manual.out).toContain('no pass stamp written: the working tree has uncommitted changes');
+    });
+
+    it('writes no stamp when an ignored lockfile that the commit does not hold shaped the run', async () => {
+      // ARRANGE
+      writeFileSync(path.join(main, '.gitignore'), 'package-lock.json\n');
+      await git(main, 'add', '.gitignore');
+      await git(main, 'commit', '--quiet', '-m', 'ignore the lockfile');
+      writeFileSync(path.join(main, 'package-lock.json'), '{"lockfileVersion":3}\n');
+      const commit = await git(main, 'rev-parse', 'HEAD');
+      // ACT
+      const manual = await verifyPush(main, ['push']);
+      const hook = await verifyPush(main, ['push', '--from-hook'], pushLine(commit));
+      // ASSERT
+      expect(manual.code).toBe(0);
+      expect(manual.out).toContain('no pass stamp written: package-lock.json differs between');
+      expect(hook.out).not.toContain('skipped, ');
     });
 
     it('writes no stamp for an untracked file that status.showUntrackedFiles=no hides from git status', async () => {

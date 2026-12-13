@@ -13,6 +13,7 @@ describe('success cases', () => {
     });
 
     it.each([
+      ['not-a-repository', { inRepository: false }],
       ['node-modules-symlink', { nodeModules: 'symlink' as const }],
       ['node-modules-missing', { nodeModules: 'missing' as const }],
       ['hooks-not-installed', { hooksNotInstalled: true }],
@@ -46,6 +47,15 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('findViolations', () => {
+    it('reports only the missing repository, since no other check means anything without one', () => {
+      // ARRANGE
+      const facts = { ...HEALTHY_CHECKOUT, inRepository: false, nodeModules: 'missing' as const, coreBare: true };
+      // ACT
+      const ids = findViolations(facts).map((violation) => violation.id);
+      // ASSERT
+      expect(ids).toEqual(['not-a-repository']);
+    });
+
     it('reports every violation at once', () => {
       // ARRANGE
       // ACT

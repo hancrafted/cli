@@ -4,17 +4,15 @@ import path from 'node:path';
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { PlanName } from '../plan/plan.types.ts';
+import { gitRunner } from '../testing/git-repository.impure.ts';
 import { detectBaseBranch, gitCommonDir, readChanges } from './git-facts.impure.ts';
 
 const ports = nodePorts();
-const IDENTITY = ['-c', 'user.name=harness-test', '-c', 'user.email=harness-test@example.com'];
+const run = gitRunner(ports);
 let dir: AbsolutePath;
 
-async function git(...args: string[]): Promise<string> {
-  const environment = ports.machine.baseEnvironment();
-  const request = { command: 'git', args: [...IDENTITY, ...args], cwd: dir, environment, output: 'capture' } as const;
-  return (await ports.proc.run(request)).stdout.trim();
-}
+const git = (...args: string[]): Promise<string> => run(dir, ...args);
 
 async function commit(file: string, message: string): Promise<void> {
   mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
@@ -23,8 +21,7 @@ async function commit(file: string, message: string): Promise<void> {
   await git('commit', '--quiet', '-m', message);
 }
 
-const changesFor = (name: 'commit' | 'push' | 'static' | 'unit' | 'build' | 'all', baseBranch = 'main') =>
-  readChanges(ports, { name, cwd: dir, baseBranch });
+const changesFor = (name: PlanName, baseBranch = 'main') => readChanges(ports, { name, cwd: dir, baseBranch });
 
 beforeEach(async () => {
   dir = mkdtempSync(path.join(tmpdir(), 'harness-git-')) as AbsolutePath;
@@ -46,15 +43,15 @@ describe('success cases', () => {
       // ACT
       const actual = await changesFor('commit');
       // ASSERT
-      expect(actual).toEqual({ paths: ['staged.md'] });
+      expect(actual).toEqual({ kind: 'staged', paths: ['staged.md'] });
     });
 
-    it('verify and quick: no change set', async () => {
+    it('all, quick and nightly: no change set', async () => {
       // ARRANGE
       // ACT
-      const actual = await changesFor('all');
+      const actual = await Promise.all((['all', 'quick', 'nightly'] as const).map((name) => changesFor(name)));
       // ASSERT
-      expect(actual).toEqual({});
+      expect(actual).toEqual([{ kind: 'none' }, { kind: 'none' }, { kind: 'none' }]);
     });
   });
 });
@@ -71,8 +68,10 @@ describe('edge cases', () => {
       const changes = await changesFor('push');
       // ASSERT
       expect(changes).toEqual({
+        kind: 'sinceBase',
         mergeBase: base,
         paths: ['docs/b.md', 'src/a.ts'],
+        pushedRefs: [],
       });
     });
 
@@ -81,7 +80,7 @@ describe('edge cases', () => {
       const mergeBase = await git('rev-parse', 'HEAD');
       await git('checkout', '--quiet', '-b', 'feature');
       await commit('docs/b.md', 'second');
-      const expected = { mergeBase, paths: ['docs/b.md'] };
+      const expected = { kind: 'sinceBase', mergeBase, paths: ['docs/b.md'], pushedRefs: [] };
       // ACT
       const actual = await Promise.all((['static', 'unit', 'build'] as const).map((name) => changesFor(name)));
       // ASSERT
@@ -94,7 +93,7 @@ describe('edge cases', () => {
       // ACT
       const changes = await changesFor('static');
       // ASSERT
-      expect(changes).toEqual({ mergeBase, paths: [] });
+      expect(changes).toEqual({ kind: 'sinceBase', mergeBase, paths: [], pushedRefs: [] });
     });
   });
 

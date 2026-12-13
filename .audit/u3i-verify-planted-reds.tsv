@@ -1,0 +1,55 @@
+rule	plant	check	clean_exit	planted_exit	result
+VQ12: a vitest report of another shape is no report, and the plan reaches its verdict	the shape check on the report is gone	npx vitest run --project verify src/schedule/run-plan.test.ts	0	1	RED
+VQ12: a vitest report of another shape is no report, and the plan reaches its verdict	the assertion shape is not checked	npx vitest run --project verify src/budget/budget.test.ts	0	1	RED
+VQ12: a vitest report of another shape is no report, and the plan reaches its verdict	exec-step casts the parsed JSON again	npx vitest run --project verify src/schedule/run-plan.test.ts	0	1	RED
+VB11: the worktree sweep leaves another run staging file alone	the sweep removes a .tmp staging file again	npx vitest run --project verify src/snapshot/hook-push.test.ts	0	1	RED
+VB9: a manual verify push stamps only when the lockfiles match the commit	the drift check before the stamp is gone	npx vitest run --project verify src/stamp/stamp-git.test.ts	0	1	RED
+VB12: a tool the checkout has but the run root lost fails the plan	a lost bin is a skip again	npx vitest run --project verify src/schedule/run-plan.test.ts	0	1	RED
+VB12: a tool the checkout has but the run root lost fails the plan	a bin neither side has counts as lost	npx vitest run --project verify src/schedule/run-plan.test.ts src/schedule/gate-at.test.ts	0	1	RED
+VB12: a tool the checkout has but the run root lost fails the plan	a script only the checkout has counts as lost	npx vitest run --project verify src/schedule/run-plan.test.ts	0	1	RED
+VB12: a tool the checkout has but the run root lost fails the plan	the gate compares the run root with itself	npx vitest run --project verify src/schedule/gate-at.test.ts	0	1	RED
+E D9: verify --help prints the usage on stdout and exits 0	the args parser no longer reads --help	npx vitest run --project verify src/command/args.test.ts src/command/verify-command.test.ts	0	1	RED
+E D9: verify --help prints the usage on stdout and exits 0	help prints to stderr and exits 2	npx vitest run --project verify src/command/args.test.ts src/command/verify-command.test.ts	0	1	RED
+E D9: verify --help prints the usage on stdout and exits 0	-h is not a help flag	npx vitest run --project verify src/command/args.test.ts src/command/verify-command.test.ts	0	1	RED
+E D10: outside a git repository the preflight says so	the missing repository is not reported	npx vitest run --project verify src/plan/preflight.test.ts src/facts/checkout-facts.test.ts src/command/verify-command.test.ts	0	1	RED
+E D10: outside a git repository the preflight says so	the repository fact is always true	npx vitest run --project verify src/plan/preflight.test.ts src/facts/checkout-facts.test.ts src/command/verify-command.test.ts	0	1	RED
+VQ2: a plan keeps every step its table row gave it	quick loses format	npx vitest run --project verify src/plan/plans.test.ts	0	1	RED
+VQ2: a plan keeps every step its table row gave it	commit loses docs	npx vitest run --project verify src/plan/plans.test.ts	0	1	RED
+VQ2: a plan keeps every step its table row gave it	all loses boundaries	npx vitest run --project verify src/plan/plans.test.ts	0	1	RED
+VQ2: a plan keeps every step its table row gave it	push loses the mutation phase	npx vitest run --project verify src/plan/plans.test.ts	0	1	RED
+VQ2: a plan keeps every step its table row gave it	push loses the slow phase	npx vitest run --project verify src/plan/plans.test.ts	0	1	RED
+VQ2: a plan keeps every step its table row gave it	static keeps the tests	npx vitest run --project verify src/plan/plans.test.ts	0	1	RED
+VQ2: a plan keeps every step its table row gave it	unit runs nothing	npx vitest run --project verify src/plan/plans.test.ts	0	1	RED
+VQ2: a plan keeps every step its table row gave it	nightly loses the slow lane	npx vitest run --project verify src/plan/plans.test.ts	0	1	RED
+VQ2: a plan keeps every step its table row gave it	build runs nothing	npx vitest run --project verify src/plan/plans.test.ts	0	1	RED
+VQ2: a plan keeps every step its table row gave it	the CI plans run as developer plans	npx vitest run --project verify src/plan/plans.test.ts	0	1	RED
+VQ2: a plan keeps every step its table row gave it	the developer plans skip the preflight	npx vitest run --project verify src/plan/plans.test.ts	0	1	RED
+VQ2: a plan keeps every step its table row gave it	extra steps match on the wrong plan name	npx vitest run --project verify src/plan/plans.test.ts	0	1	RED
+VQ2: a plan keeps every step its table row gave it	a docs-only change drops the always lane	npx vitest run --project verify src/plan/plans.test.ts	0	1	RED
+VQ2: a plan row carries its CPU priority, stamp, hook and change set	push asks at other priority	npx vitest run --project verify src/schedule/cpu-request.test.ts src/snapshot/hook-push.test.ts	0	1	RED
+VQ2: a plan row carries its CPU priority, stamp, hook and change set	commit asks at other priority	npx vitest run --project verify src/schedule/cpu-request.test.ts src/snapshot/hook-push.test.ts	0	1	RED
+VQ2: a plan row carries its CPU priority, stamp, hook and change set	push stamps nothing	npx vitest run --project verify src/command/pass-stamp.test.ts src/stamp/stamp-git.test.ts	0	1	RED
+VQ2: a plan row carries its CPU priority, stamp, hook and change set	push takes no --from-hook	npx vitest run --project verify src/command/args.test.ts src/command/verify-command.test.ts	0	1	RED
+VQ2: a plan row carries its CPU priority, stamp, hook and change set	commit takes no --from-hook	npx vitest run --project verify src/command/args.test.ts src/command/verify-command.test.ts	0	1	RED
+VQ2: a plan row carries its CPU priority, stamp, hook and change set	commit reads no staged paths	npx vitest run --project verify src/facts/git-facts.test.ts	0	1	RED
+VQ2: a plan row carries its CPU priority, stamp, hook and change set	static reads no change set	npx vitest run --project verify src/facts/git-facts.test.ts	0	1	RED
+VQ2: a plan row carries its CPU priority, stamp, hook and change set	push reads no merge-base	npx vitest run --project verify src/facts/git-facts.test.ts	0	1	RED
+VQ2: a plan row carries its CPU priority, stamp, hook and change set	cpuRequestFor ignores the table	npx vitest run --project verify src/schedule/cpu-request.test.ts src/snapshot/hook-push.test.ts	0	1	RED
+VQ2: a plan row carries its CPU priority, stamp, hook and change set	readChanges ignores the table	npx vitest run --project verify src/facts/git-facts.test.ts	0	1	RED
+VQ3: gateAt keeps what the manual and hook paths each did	the preflight is not run	npx vitest run --project verify src/schedule/gate-at.test.ts	0	1	RED (FAIL in lint)
+VQ3: gateAt keeps what the manual and hook paths each did	the plan notes are not printed	npx vitest run --project verify src/schedule/gate-at.test.ts	0	1	RED
+VQ3: gateAt keeps what the manual and hook paths each did	the owner names the checkout, not the root	npx vitest run --project verify src/schedule/gate-at.test.ts	0	1	RED
+VQ3: gateAt keeps what the manual and hook paths each did	the test budget is not the planned config	npx vitest run --project verify src/schedule/gate-at.test.ts	0	1	RED (FAIL in the test)
+VQ3: gateAt keeps what the manual and hook paths each did	the preflight reads the checkout as the root	npx vitest run --project verify src/schedule/gate-at.test.ts	0	1	RED (FAIL in lint)
+VQ3: gateAt keeps what the manual and hook paths each did	the lint-staged prepare run runs a preflight	npx vitest run --project verify src/snapshot/hook-commit.test.ts	0	1	RED
+VQ3: gateAt keeps what the manual and hook paths each did	the manual run never stamps	npx vitest run --project verify src/command/pass-stamp.test.ts src/stamp/stamp-git.test.ts	0	1	RED
+VQ8: one shared lockfile list, object id, error text and package.json read	the stamp inputs lose harness.config.json	npx vitest run --project verify src/command/pass-stamp.test.ts src/stamp/stamp-git.test.ts	0	1	RED
+VQ8: one shared lockfile list, object id, error text and package.json read	the dependency inputs lose bun.lockb	npx vitest run --project verify src/snapshot/snapshot.test.ts src/command/pass-stamp.test.ts	0	1	RED
+VQ8: one shared lockfile list, object id, error text and package.json read	a short object id is 8 characters	npx vitest run --project verify src/stamp src/snapshot src/command src/facts src/schedule src/mutation	0	1	RED
+VQ8: one shared lockfile list, object id, error text and package.json read	an error prints with its class name	npx vitest run --project verify src/stamp src/snapshot src/command src/facts src/schedule src/mutation	0	1	RED
+VQ8: one shared lockfile list, object id, error text and package.json read	husky in devDependencies is not seen	npx vitest run --project verify src/facts/checkout-facts.test.ts	0	1	RED
+VQ8: one shared lockfile list, object id, error text and package.json read	package.json scripts are not read	npx vitest run --project verify src/schedule/run-plan.test.ts	0	1	RED
+VQ8: one shared lockfile list, object id, error text and package.json read	the mutation merge-base is always null	npx vitest run --project verify src/mutation/mutation.test.ts	0	1	RED
+VQ8: one shared lockfile list, object id, error text and package.json read	an owner record parses whatever it says	npx vitest run --project verify src/snapshot/snapshot.test.ts	0	1	RED
+U3h T4.1 replay: push and commit priority follow the plan name, not its label	the plan run passes a label-free default name	npx vitest run --project verify src/schedule/cpu-request.test.ts src/snapshot/hook-push.test.ts	0	1	RED
+U3h T4.1 replay: push and commit priority follow the plan name, not its label	mutation drops its priority again	npx vitest run --project verify src/mutation/mutation.test.ts	0	1	RED

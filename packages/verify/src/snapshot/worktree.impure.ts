@@ -1,9 +1,19 @@
-import type { SnapshotTree, WorktreeScope } from './worktree.types.ts';
+import type { WorktreeScope } from './worktree.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { runGit } from '../facts/git-facts.impure.ts';
-import { encodeOwner, OWNER_SUFFIX, ownerGone, parseOwner, workspacePath, worktreeName } from './snapshot.pure.ts';
-import type { WorktreeOwner } from './snapshot.types.ts';
+import { errorText } from '../lib/error-text.pure.ts';
+import {
+  encodeOwner,
+  isStagingFile,
+  OWNER_SUFFIX,
+  ownerGone,
+  parseOwner,
+  shortObject,
+  workspacePath,
+  worktreeName,
+} from './snapshot.pure.ts';
+import type { SnapshotTree, WorktreeOwner } from './snapshot.types.ts';
 
 type WorktreePorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
 
@@ -27,16 +37,16 @@ function removeOrWarn({ ports, warn }: WorktreeScope, path: AbsolutePath): void 
   try {
     ports.fs.remove(path);
   } catch (error) {
-    warn(`could not remove ${path} (${error instanceof Error ? error.message : String(error)}); remove it by hand`);
+    warn(`could not remove ${path} (${errorText(error)}); remove it by hand`);
   }
 }
 
 async function sweepAbandoned(scope: WorktreeScope): Promise<void> {
   const { ports, cwd } = scope;
   const folder = folderOf(ports);
-  const names = (ports.fs.list(folder) ?? []).map(({ name }) =>
-    name.endsWith(OWNER_SUFFIX) ? name.slice(0, -OWNER_SUFFIX.length) : name,
-  );
+  const names = (ports.fs.list(folder) ?? [])
+    .filter(({ name }) => !isStagingFile(name))
+    .map(({ name }) => (name.endsWith(OWNER_SUFFIX) ? name.slice(0, -OWNER_SUFFIX.length) : name));
   for (const name of new Set(names)) {
     const path = join(folder, name) as AbsolutePath;
     if (!abandoned(ports, path)) continue;
@@ -68,7 +78,7 @@ export async function addWorktree(scope: WorktreeScope, snapshot: SnapshotTree):
     const run = await runGit(ports, where, args);
     if (run.status === 0) continue;
     await removeWorktree(scope, path);
-    throw new Error(`git ${args[0]} for ${snapshot.tree.slice(0, 12)} failed: ${run.stderr}`);
+    throw new Error(`git ${args[0]} for ${shortObject(snapshot.tree)} failed: ${run.stderr}`);
   }
   return path;
 }

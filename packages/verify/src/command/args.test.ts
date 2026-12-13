@@ -9,7 +9,7 @@ describe('success cases', () => {
       // ACT
       const actual = parseArgs(argv);
       // ASSERT
-      expect(actual).toEqual({ kind: 'plan', name: 'push', dryRun: true, fromHook: false });
+      expect(actual).toEqual({ kind: 'plan', name: 'push', dryRun: true, hook: null });
     });
 
     it('reads --from-hook as a git hook calling the push or the commit plan', () => {
@@ -23,10 +23,19 @@ describe('success cases', () => {
       const actual = argvs.map((argv) => parseArgs(argv));
       // ASSERT
       expect(actual).toEqual([
-        { kind: 'plan', name: 'push', dryRun: false, fromHook: true },
-        { kind: 'plan', name: 'push', dryRun: true, fromHook: true },
-        { kind: 'plan', name: 'commit', dryRun: false, fromHook: true },
+        { kind: 'plan', name: 'push', dryRun: false, hook: 'push' },
+        { kind: 'plan', name: 'push', dryRun: true, hook: 'push' },
+        { kind: 'plan', name: 'commit', dryRun: false, hook: 'commit' },
       ]);
+    });
+
+    it('reads --help and -h as a request for the usage, wherever they stand', () => {
+      // ARRANGE
+      const argvs = [['--help'], ['-h'], ['push', '--help'], ['mutation', '-h'], ['--dry-run', '--help']];
+      // ACT
+      const actual = argvs.map((argv) => parseArgs(argv));
+      // ASSERT
+      expect(actual).toEqual(argvs.map(() => ({ kind: 'help' })));
     });
 
     it('reads --status as a request for the pool snapshot', () => {
@@ -45,9 +54,9 @@ describe('success cases', () => {
       const actual = argvs.map((argv) => parseArgs(argv));
       // ASSERT
       expect(actual).toEqual([
-        { kind: 'plan', name: 'all', dryRun: false, fromHook: false },
-        { kind: 'plan', name: 'all', dryRun: true, fromHook: false },
-        { kind: 'plan', name: 'all', dryRun: true, fromHook: false },
+        { kind: 'plan', name: 'all', dryRun: false, hook: null },
+        { kind: 'plan', name: 'all', dryRun: true, hook: null },
+        { kind: 'plan', name: 'all', dryRun: true, hook: null },
       ]);
     });
 

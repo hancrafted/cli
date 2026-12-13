@@ -50,7 +50,6 @@
         "name": "verify:contract",
         "patterns": [
           "packages/verify/src/contract.ts",
-          "packages/verify/src/plan/config.pure.ts",
           "packages/verify/src/plan/plan.types.ts",
           "packages/verify/src/plan/plan-names.pure.ts"
         ]

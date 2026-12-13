@@ -37,15 +37,15 @@ function handPool(cpu = 3, timeoutScale = 1): SlotPool & { events: string[] } {
   };
 }
 
-function setup(seed: MemorySeed = {}, pool = handPool()) {
+function setup(seed: MemorySeed = {}, pool = handPool(), where = { root, checkout: root }) {
   const ports = memoryPorts({ cores: 8, files: { '/project/package.json': '{"scripts":{}}' }, ...seed });
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => '' };
   const context = {
     pool,
     ports,
-    root,
-    owner: { repo: root, worktree: root },
+    ...where,
+    owner: { repo: where.checkout, worktree: where.root },
     testBudgetMilliseconds: 3_000,
   };
   const run = (plan: Plan) => runPlan(plan, context, io);
@@ -133,6 +133,17 @@ describe('success cases', () => {
       expect(printed.at(-1)).toBe('✔ verify: PASS (test budget exceeded: a warning in this plan)\n');
     });
 
+    it('runs a step whose script package.json declares', async () => {
+      // ARRANGE
+      const files = { '/project/package.json': '{"scripts":{"knip":"knip"}}' };
+      const { ports, run } = setup({ files });
+      // ACT
+      const passed = await run(plan([step('knip', { requires: { script: 'knip' } })]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(ranCommands(ports.ran())).toEqual(['knip']);
+    });
+
     it('prints the output of a passing step that asks for it', async () => {
       // ARRANGE
       const { printed, run } = setup({
@@ -156,6 +167,65 @@ describe('failure cases', () => {
       // ASSERT
       expect(passed).toBe(true);
       expect(ranCommands(ports.ran())).toEqual(['lint']);
+      expect(printed).toContain('○ knip skipped (no "knip" script in package.json)\n');
+    });
+
+    it('reads a report that is not a vitest report as no report, and the plan still reaches its verdict', async () => {
+      // ARRANGE
+      const malformed = [
+        '{"testResults":"none"}',
+        '{"testResults":[{"name":"a"}]}',
+        '{"testResults":[{"name":"a","assertionResults":[1]}]}',
+        '{"testResults":[{"name":"a","assertionResults":[{"fullName":5}]}]}',
+        '{"testResults":[{"name":"a","assertionResults":[{"fullName":"x","duration":"fast"}]}]}',
+        '{}',
+        'null',
+        '[]',
+        'not json',
+      ];
+      const reports = malformed.map((text) => {
+        const respond: NonNullable<MemorySeed['respond']> = (request, files) => {
+          const target = request.args.find((arg) => arg.startsWith('--outputFile.json='))?.split('=')[1] ?? '';
+          files.write(target, text);
+          return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+        };
+        return setup({ respond });
+      });
+      // ACT
+      const actual = await Promise.all(reports.map(({ run }) => run(plan([testStep('test')]))));
+      // ASSERT
+      expect(actual).toEqual(malformed.map(() => true));
+      for (const { printed } of reports) expect(printed.at(-1)).toBe('✔ verify: PASS\n');
+    });
+
+    it('fails, running nothing, when a tool the checkout has is missing from the root it runs in', async () => {
+      // ARRANGE
+      const where = { root: '/snapshot' as AbsolutePath, checkout: root };
+      const files = {
+        '/project/package.json': '{}',
+        '/project/node_modules/.bin/oxlint': '#!/bin/sh',
+        '/snapshot/package.json': '{}',
+      };
+      const { ports, printed, run } = setup({ files }, handPool(), where);
+      // ACT
+      const passed = await run(plan([step('lint', { command: 'oxlint', requires: { bin: 'oxlint' } })], [step('a')]));
+      // ASSERT
+      expect(passed).toBe(false);
+      expect(ranCommands(ports.ran())).toEqual([]);
+      expect(printed).toContain('✖ lint: oxlint is installed in /project but not found in /snapshot\n');
+      expect(printed.at(-1)).toBe('✖ verify: FAIL in lint\n');
+    });
+
+    it('still skips a step whose script only the checkout has, since scripts come from the commit', async () => {
+      // ARRANGE
+      const where = { root: '/snapshot' as AbsolutePath, checkout: root };
+      const files = { '/project/package.json': '{"scripts":{"knip":"knip"}}', '/snapshot/package.json': '{}' };
+      const { ports, printed, run } = setup({ files }, handPool(), where);
+      // ACT
+      const passed = await run(plan([step('knip', { requires: { script: 'knip' } })]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(ranCommands(ports.ran())).toEqual([]);
       expect(printed).toContain('○ knip skipped (no "knip" script in package.json)\n');
     });
 
@@ -253,6 +323,17 @@ describe('edge cases', () => {
       await run(plan([step('a'), step('b'), step('c')]));
       // ASSERT
       expect(pool.events.slice(0, 3)).toEqual(['acquire verify:a 1-4', 'acquire verify:b 1-4', 'acquire verify:c 1-4']);
+    });
+
+    it('skips a script step when package.json is not JSON', async () => {
+      // ARRANGE
+      const files = { '/project/package.json': '{"scripts":' };
+      const { ports, run } = setup({ files });
+      // ACT
+      const passed = await run(plan([step('knip', { requires: { script: 'knip' } })]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(ranCommands(ports.ran())).toEqual([]);
     });
 
     it('passes an empty plan', async () => {

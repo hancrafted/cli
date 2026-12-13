@@ -1,28 +1,16 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
-import type {
-  AbsolutePath,
-  Command,
-  Io,
-  Lease,
-  LeaseId,
-  ProcessRequest,
-  ProcessResult,
-  SlotPool,
-} from '@hancrafted/kernel';
+import type { AbsolutePath, Command, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { createVerifyCommand } from '../index.ts';
+import { NOBODY, pushLine } from '../testing/git-repository.impure.ts';
+import { grantingPool } from '../testing/granting-pool.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
 const STAMP = '/project/.git/hancrafted/push-stamp.json';
 const FIRST = 'a'.repeat(40);
 const SECOND = 'b'.repeat(40);
-const NOBODY = '0'.repeat(40);
 
-const pool: SlotPool = {
-  acquire: async () =>
-    ({ id: 'l' as LeaseId, cpu: 2, timeoutScale: 1, environment: {}, release: () => undefined }) satisfies Lease,
-  snapshot: () => ({ bounded: true, capacity: 4, holders: [], waiting: [] }),
-};
+const pool = grantingPool();
 
 interface Repository {
   head: string;
@@ -42,44 +30,29 @@ const files = {
 
 const ok = (stdout = ''): ProcessResult => ({ code: 0, stdout, stderr: '', milliseconds: 0 });
 
-type GitAnswer = (repository: Repository, args: readonly string[]) => string;
-
-const GIT_ANSWERS: readonly (readonly [string, GitAnswer])[] = [
-  ['rev-parse --path-format=absolute --git-path hancrafted/push-stamp.json', () => `${STAMP}\n`],
-  ['rev-parse HEAD', (repository) => `${repository.head}\n`],
-  ['show ', (repository) => repository.config],
-  [
-    'ls-tree ',
-    (repository, args) =>
-      args
-        .slice(args.indexOf('--') + 1)
+function git(repository: Repository, args: readonly string[]): ProcessResult {
+  const names = args.slice(args.indexOf('--') + 1);
+  const answers: Record<string, () => string> = {
+    'rev-parse': () => {
+      if (args.includes('--git-path')) return `${STAMP}\n`;
+      if (args.includes('--git-common-dir')) return '/project/.git\n';
+      if (args.includes('--verify')) return `${(args.at(-1) ?? '').replace('^{commit}', '')}\n`;
+      return `${repository.head}\n`;
+    },
+    show: () => repository.config,
+    'ls-tree': () =>
+      names
         .filter((name) => repository.hashes[name] !== undefined)
         .map((name) => `100644 blob ${repository.hashes[name] ?? ''}\t${name}\n`)
         .join(''),
-  ],
-  ['rev-parse --verify --quiet origin/main^{commit}', () => `${FIRST}\n`],
-  ['rev-parse --verify --quiet ', (_repository, args) => `${(args[3] ?? '').replace('^{commit}', '')}\n`],
-  ['merge-base ', () => `${FIRST}\n`],
-  ['diff --name-only ', () => ''],
-  [
-    'status --porcelain --untracked-files=all --ignore-submodules=none',
-    (repository) => (repository.dirty ? ' M src/a.ts\n' : ''),
-  ],
-  ['ls-files -v', () => 'H package.json\n'],
-  [
-    'hash-object ',
-    (repository, args) =>
-      args
-        .slice(args.indexOf('--') + 1)
-        .map((name) => `${repository.hashes[name] ?? 'unknown'}\n`)
-        .join(''),
-  ],
-];
-
-function git(repository: Repository, args: readonly string[]): ProcessResult {
-  const line = args.join(' ');
-  const answer = GIT_ANSWERS.find(([key]) => line === key || (key.endsWith(' ') && line.startsWith(key)));
-  return answer === undefined ? { code: 1, stdout: '', stderr: '', milliseconds: 0 } : ok(answer[1](repository, args));
+    'merge-base': () => `${FIRST}\n`,
+    diff: () => '',
+    status: () => (repository.dirty ? ' M src/a.ts\n' : ''),
+    'ls-files': () => 'H package.json\n',
+    'hash-object': () => names.map((name) => `${repository.hashes[name] ?? 'unknown'}\n`).join(''),
+  };
+  const answer = answers[args[0] ?? '']?.();
+  return answer === undefined ? { code: 1, stdout: '', stderr: '', milliseconds: 0 } : ok(answer);
 }
 
 function setup(overrides: Partial<Repository> = {}, seed: MemorySeed = {}) {
@@ -122,8 +95,6 @@ function setup(overrides: Partial<Repository> = {}, seed: MemorySeed = {}) {
 
 const RERUN = 'runs in a temporary worktree';
 
-const hookInput = (commit: string): string => `refs/heads/main ${commit} refs/heads/main ${NOBODY}\n`;
-
 describe('success cases', () => {
   describe('verify push', () => {
     it('records the commit and the config, manifest and lockfile it passed on', async () => {
@@ -146,7 +117,7 @@ describe('success cases', () => {
       await run(['push']);
       const before = steps();
       // ACT
-      const code = await run(['push', '--from-hook'], hookInput(FIRST));
+      const code = await run(['push', '--from-hook'], pushLine(FIRST));
       // ASSERT
       expect(code).toBe(0);
       expect(steps()).toBe(before);
@@ -177,7 +148,7 @@ describe('failure cases', () => {
       repository.head = SECOND;
       const printed = out.length;
       // ACT
-      await run(['push', '--from-hook'], hookInput(SECOND));
+      await run(['push', '--from-hook'], pushLine(SECOND));
       // ASSERT
       expect(out.slice(printed).join('')).toContain(RERUN);
     });
@@ -189,7 +160,7 @@ describe('failure cases', () => {
       repository.hashes['harness.config.json'] = 'c2';
       const printed = out.length;
       // ACT
-      await run(['push', '--from-hook'], hookInput(FIRST));
+      await run(['push', '--from-hook'], pushLine(FIRST));
       // ASSERT
       expect(out.slice(printed).join('')).toContain(RERUN);
     });
@@ -197,6 +168,11 @@ describe('failure cases', () => {
     it.each([
       ['package.json', 'p2'],
       ['package-lock.json', 'l2'],
+      ['npm-shrinkwrap.json', 's2'],
+      ['pnpm-lock.yaml', 'y2'],
+      ['yarn.lock', 'k2'],
+      ['bun.lock', 'b2'],
+      ['bun.lockb', 'b3'],
     ])('reruns the plan in the hook when the commit holds another %s than the stamp', async (name, hash) => {
       // ARRANGE
       const { repository, run, out } = setup();
@@ -204,7 +180,7 @@ describe('failure cases', () => {
       repository.hashes[name] = hash;
       const printed = out.length;
       // ACT
-      await run(['push', '--from-hook'], hookInput(FIRST));
+      await run(['push', '--from-hook'], pushLine(FIRST));
       // ASSERT
       expect(out.slice(printed).join('')).toContain(RERUN);
     });
@@ -214,7 +190,7 @@ describe('failure cases', () => {
       const { run, stamp, out } = setup({ failing: true });
       // ACT
       const code = await run(['push']);
-      const hook = await run(['push', '--from-hook'], hookInput(FIRST));
+      const hook = await run(['push', '--from-hook'], pushLine(FIRST));
       // ASSERT
       expect(code).toBe(1);
       expect(stamp()).toBeUndefined();
@@ -240,7 +216,7 @@ describe('failure cases', () => {
       await run(['push']);
       const printed = out.length;
       // ACT
-      await run(['push', '--from-hook'], hookInput(FIRST));
+      await run(['push', '--from-hook'], pushLine(FIRST));
       // ASSERT
       expect(out.slice(printed).join('')).toContain(RERUN);
     });
@@ -290,7 +266,7 @@ describe('edge cases', () => {
       await run(['push']);
       const before = steps();
       // ACT
-      await run(['push'], hookInput(FIRST));
+      await run(['push'], pushLine(FIRST));
       // ASSERT
       expect(steps()).toBeGreaterThan(before);
     });

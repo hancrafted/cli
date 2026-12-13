@@ -1,15 +1,12 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
-import type { AbsolutePath, Command, Io, Lease, LeaseId, SlotPool } from '@hancrafted/kernel';
+import type { AbsolutePath, Command, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { createVerifyCommand } from '../index.ts';
+import { grantingPool } from '../testing/granting-pool.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
 
-const pool: SlotPool = {
-  acquire: async () =>
-    ({ id: 'l' as LeaseId, cpu: 2, timeoutScale: 1, environment: {}, release: () => undefined }) satisfies Lease,
-  snapshot: () => ({ bounded: true, capacity: 4, holders: [], waiting: [] }),
-};
+const pool = grantingPool();
 
 const healthy = {
   '/project/package.json': '{"scripts":{"build":"x"}}',
@@ -42,6 +39,25 @@ describe('success cases', () => {
       expect(code).toBe(0);
       expect(out.join('')).toContain('verify:all (with preflight)\n  phase 1: archgate, docs, format\n');
       expect(steps(ports)).toEqual([]);
+    });
+
+    it('prints the usage on stdout and exits 0 for --help and -h, beside a plan or alone', async () => {
+      // ARRANGE
+      const argvs = [['--help'], ['-h'], ['push', '--help']];
+      // ACT
+      const actual = await Promise.all(
+        argvs.map(async (argv) => {
+          const { ports, out, err, run } = setup();
+          return { code: await run(argv), out: out.join(''), err: err.join(''), ran: ports.ran() };
+        }),
+      );
+      // ASSERT
+      for (const { code, out, err, ran } of actual) {
+        expect(code).toBe(0);
+        expect(out).toContain('usage: hancrafted verify [quick|commit|all|push|static|unit|nightly|build|mutation]');
+        expect(err).toBe('');
+        expect(ran).toEqual([]);
+      }
     });
 
     it('prints the pool snapshot with --status and runs nothing', async () => {
@@ -81,6 +97,19 @@ describe('failure cases', () => {
       expect(err.join('')).toContain(
         'usage: hancrafted verify [quick|commit|all|push|static|unit|nightly|build|mutation]',
       );
+    });
+
+    it('says there is no git repository, not that node_modules is missing, outside a repository', async () => {
+      // ARRANGE
+      const respond = () => ({ code: 128, stdout: '', stderr: 'fatal: not a git repository', milliseconds: 0 });
+      const { ports, err, run } = setup({ directories: [], files: { '/project/package.json': '{}' }, respond });
+      // ACT
+      const code = await run(['all']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err.join('')).toContain('preflight [not-a-repository]');
+      expect(err.join('')).not.toContain('node-modules-missing');
+      expect(steps(ports)).toEqual([]);
     });
 
     it('exits 1 before any step when preflight finds a broken checkout', async () => {

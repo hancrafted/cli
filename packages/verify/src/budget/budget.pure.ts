@@ -1,7 +1,26 @@
 import type { OverBudget } from './budget.types.ts';
 import { relative, sep } from 'node:path';
 
+import { isRecord, parseJson } from '../lib/json.pure.ts';
 import type { VitestJsonReport } from '../plan/plan.types.ts';
+
+const isAssertion = (value: unknown): boolean =>
+  isRecord(value) &&
+  typeof value.fullName === 'string' &&
+  (value.duration === undefined || value.duration === null || typeof value.duration === 'number');
+
+const isFileResult = (value: unknown): boolean =>
+  isRecord(value) &&
+  typeof value.name === 'string' &&
+  Array.isArray(value.assertionResults) &&
+  value.assertionResults.every(isAssertion);
+
+export function parseVitestReport(text: string): VitestJsonReport | undefined {
+  const parsed = parseJson(text);
+  if (!isRecord(parsed) || !Array.isArray(parsed.testResults) || !parsed.testResults.every(isFileResult))
+    return undefined;
+  return { testResults: parsed.testResults };
+}
 
 export function overBudget(report: VitestJsonReport, budgetMilliseconds: number, root: string): OverBudget[] {
   return report.testResults

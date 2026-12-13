@@ -1,16 +1,13 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
-import type { AbsolutePath, Io, Lease, LeaseId, LeaseOwner, SlotPool, SlotRequest } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, LeaseId, LeaseOwner, SlotPool, SlotRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+import { grantingPool } from '../testing/granting-pool.impure.ts';
 import { runMutation } from './mutation.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
 const FALLOW = '/project/node_modules/.bin/fallow';
 
-const pool: SlotPool = {
-  acquire: async () =>
-    ({ id: 'l' as LeaseId, cpu: 2, timeoutScale: 1, environment: {}, release: () => undefined }) satisfies Lease,
-  snapshot: () => ({ bounded: true, capacity: 4, holders: [], waiting: [] }),
-};
+const pool = grantingPool();
 
 function setup(seed: MemorySeed = {}, fallowCode = 0, slots: SlotPool = pool) {
   const respond: MemorySeed['respond'] = (request) => {
@@ -87,6 +84,26 @@ describe('success cases', () => {
           owner: { repo: '/project/.git', worktree: cwd, label: 'mutation' },
         },
       ]);
+    });
+
+    it('limits the advisory run to the changes since the merge-base with the default branch', async () => {
+      // ARRANGE
+      const respond: MemorySeed['respond'] = (request) => {
+        const git = request.command === 'git';
+        const stdout = request.args.includes('--git-common-dir') ? '/project/.git\n' : '';
+        return {
+          code: 0,
+          stdout: git && request.args[0] === 'merge-base' ? 'abc1234\n' : stdout,
+          stderr: '',
+          milliseconds: 0,
+        };
+      };
+      const { ports, run } = setup({ respond });
+      // ACT
+      await run(false);
+      // ASSERT
+      const fallow = ports.ran().find((request) => request.command === FALLOW);
+      expect(fallow?.args.slice(0, 3)).toEqual(['mutation', '--base', 'abc1234']);
     });
 
     it('never blocks in advisory mode, whatever fallow answers', async () => {

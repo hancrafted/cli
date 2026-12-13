@@ -14,12 +14,12 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { nodePorts } from '@hancrafted/host';
-import type { AbsolutePath, Io, Lease, LeaseId, SlotPool, SlotRequest } from '@hancrafted/kernel';
+import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createVerifyCommand } from '../index.ts';
+import { gitRunner, NOBODY, pushLine } from '../testing/git-repository.impure.ts';
+import { grantingPool } from '../testing/granting-pool.impure.ts';
 
-const IDENTITY = ['-c', 'user.name=harness-test', '-c', 'user.email=harness-test@example.com'];
-const NOBODY = '0'.repeat(40);
 const GUARD = [
   'test ! -e broken.txt',
   'test -e node_modules/dep/index.js',
@@ -30,14 +30,7 @@ let main: AbsolutePath;
 let state: AbsolutePath;
 let log: string;
 
-const requests: SlotRequest[] = [];
-const pool: SlotPool = {
-  acquire: async (request) => {
-    requests.push(request);
-    return { id: 'l' as LeaseId, cpu: 1, timeoutScale: 1, environment: {}, release: () => undefined } satisfies Lease;
-  },
-  snapshot: () => ({ bounded: false, capacity: 1, holders: [], waiting: [] }),
-};
+const pool = grantingPool();
 
 function testPorts() {
   const real = nodePorts();
@@ -48,12 +41,7 @@ function testPorts() {
   };
 }
 
-async function git(...args: string[]): Promise<string> {
-  const ports = testPorts();
-  const environment = ports.machine.baseEnvironment();
-  const request = { command: 'git', args: [...IDENTITY, ...args], cwd: main, environment } as const;
-  return (await ports.proc.run({ ...request, output: 'capture' })).stdout.trim();
-}
+const git = (...args: string[]): Promise<string> => gitRunner(testPorts())(main, ...args);
 
 async function verifyPush(argv: string[], stdin = ''): Promise<{ code: number; out: string }> {
   const printed: string[] = [];
@@ -63,7 +51,6 @@ async function verifyPush(argv: string[], stdin = ''): Promise<{ code: number; o
 }
 
 const write = (file: string, text: string): void => writeFileSync(path.join(main, file), text);
-const line = (commit: string, ref: string): string => `${ref} ${commit} ${ref} ${NOBODY}\n`;
 const ranIn = (): string[] => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []);
 const worktrees = (): string => path.join(state, 'verify-worktrees');
 const leftovers = (): string[] => (existsSync(worktrees()) ? readdirSync(worktrees()) : []);
@@ -87,7 +74,7 @@ async function guardWith(script: string): Promise<string> {
 }
 
 beforeEach(async () => {
-  requests.length = 0;
+  pool.requests.length = 0;
   root = realpathSync(mkdtempSync(path.join(tmpdir(), 'harness-pushed-')));
   main = path.join(root, 'main') as AbsolutePath;
   state = path.join(root, 'state') as AbsolutePath;
@@ -114,7 +101,7 @@ describe('success cases', () => {
       const head = await git('rev-parse', 'HEAD');
       write('broken.txt', 'uncommitted\n');
       // ACT
-      const hook = await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));
+      const hook = await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ASSERT
       expect(hook.code).toBe(0);
       expect(ranIn()).toEqual([expect.stringContaining(worktrees())]);
@@ -124,20 +111,20 @@ describe('success cases', () => {
       // ARRANGE
       const head = await git('rev-parse', 'HEAD');
       // ACT
-      const hook = await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));
+      const hook = await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ASSERT
       expect(hook.code).toBe(0);
-      expect(requests.length).toBeGreaterThan(0);
-      expect(new Set(requests.map((request) => (request.kind === 'cpu' ? request.priority : 'exclusive')))).toEqual(
-        new Set(['push']),
-      );
+      expect(pool.requests.length).toBeGreaterThan(0);
+      expect(
+        new Set(pool.requests.map((request) => (request.kind === 'cpu' ? request.priority : 'exclusive'))),
+      ).toEqual(new Set(['push']));
     });
 
     it('verifies the pushed commit in a temporary worktree even when the clean checkout sits at it', async () => {
       // ARRANGE
       const head = await git('rev-parse', 'HEAD');
       // ACT
-      const hook = await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));
+      const hook = await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ASSERT
       expect(hook.code).toBe(0);
       expect(ranIn()).toEqual([expect.stringContaining(worktrees())]);
@@ -148,7 +135,7 @@ describe('success cases', () => {
       const head = await git('rev-parse', 'HEAD');
       write('broken.txt', 'uncommitted\n');
       // ACT
-      await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));
+      await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ASSERT
       expect(leftovers()).toEqual([]);
       expect(await git('worktree', 'list', '--porcelain')).not.toContain('verify-worktrees');
@@ -165,7 +152,7 @@ describe('success cases', () => {
       // ACT
       const hook = await verifyPush(
         ['push', '--from-hook'],
-        line(first, 'refs/heads/a') + line(second, 'refs/heads/b') + line(second, 'refs/heads/c'),
+        pushLine(first, 'refs/heads/a') + pushLine(second, 'refs/heads/b') + pushLine(second, 'refs/heads/c'),
       );
       // ASSERT
       expect(hook.code).toBe(0);
@@ -176,9 +163,9 @@ describe('success cases', () => {
       // ARRANGE
       const head = await git('rev-parse', 'HEAD');
       write('broken.txt', 'uncommitted\n');
-      await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));
+      await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ACT
-      const again = await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));
+      const again = await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ASSERT
       expect(again.code).toBe(0);
       expect(again.out).toContain(`skipped, ${head.slice(0, 12)} already passed`);
@@ -193,7 +180,7 @@ describe('success cases', () => {
       const tag = await git('rev-parse', 'refs/tags/v1');
       await git('checkout', '--quiet', 'HEAD~1');
       // ACT
-      const hook = await verifyPush(['push', '--from-hook'], line(tag, 'refs/tags/v1'));
+      const hook = await verifyPush(['push', '--from-hook'], pushLine(tag, 'refs/tags/v1'));
       // ASSERT
       expect(hook.code).toBe(1);
       expect(ranIn()).toHaveLength(1);
@@ -210,7 +197,7 @@ describe('failure cases', () => {
       const other = await commitAll('broken');
       await git('checkout', '--quiet', 'main');
       // ACT
-      const hook = await verifyPush(['push', '--from-hook'], line(other, 'refs/heads/other'));
+      const hook = await verifyPush(['push', '--from-hook'], pushLine(other, 'refs/heads/other'));
       // ASSERT
       expect(hook.code).toBe(1);
       expect(leftovers()).toEqual([]);
@@ -225,7 +212,7 @@ describe('failure cases', () => {
       // ACT
       const hook = await verifyPush(
         ['push', '--from-hook'],
-        line(first, 'refs/heads/a') + line(broken, 'refs/heads/b'),
+        pushLine(first, 'refs/heads/a') + pushLine(broken, 'refs/heads/b'),
       );
       // ASSERT
       expect(hook.code).toBe(1);
@@ -237,7 +224,7 @@ describe('failure cases', () => {
       write('broken.txt', 'committed\n');
       const broken = await commitAll('broken');
       // ACT
-      const hook = await verifyPush(['push', '--from-hook'], line(broken, 'refs/heads/main'));
+      const hook = await verifyPush(['push', '--from-hook'], pushLine(broken, 'refs/heads/main'));
       // ASSERT
       expect(hook.code).toBe(1);
     });
@@ -248,7 +235,7 @@ describe('failure cases', () => {
       const locked = await commitAll('lock');
       write('package-lock.json', '{"lockfileVersion":3,"changed":true}\n');
       // ACT
-      const hook = await verifyPush(['push', '--from-hook'], line(locked, 'refs/heads/main'));
+      const hook = await verifyPush(['push', '--from-hook'], pushLine(locked, 'refs/heads/main'));
       // ASSERT
       expect(hook.code).toBe(1);
       expect(hook.out).toContain('package-lock.json');
@@ -278,7 +265,7 @@ describe('edge cases', () => {
       await verifyPush(['push']);
       write('package-lock.json', '{"lockfileVersion":3,"changed":true}\n');
       // ACT
-      const hook = await verifyPush(['push', '--from-hook'], line(locked, 'refs/heads/main'));
+      const hook = await verifyPush(['push', '--from-hook'], pushLine(locked, 'refs/heads/main'));
       // ASSERT
       expect(hook.code).toBe(0);
       expect(hook.out).toContain(`skipped, ${locked.slice(0, 12)} already passed`);
@@ -309,7 +296,7 @@ describe('edge cases', () => {
       write('broken.txt', 'uncommitted\n');
       const tree = await git('rev-parse', 'HEAD^{tree}');
       // ACT
-      const hook = await verifyPush(['push', '--from-hook'], line(tree, 'refs/tags/tree'));
+      const hook = await verifyPush(['push', '--from-hook'], pushLine(tree, 'refs/tags/tree'));
       // ASSERT
       expect(hook.code).toBe(0);
       expect(hook.out).toContain('no commit');
@@ -325,7 +312,7 @@ describe('edge cases', () => {
       const head = await guardWith('test "$(wsbin)" = committed');
       write('packages/ws/bin.sh', '#!/bin/sh\necho working\n');
       // ACT
-      const hook = await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));
+      const hook = await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ASSERT
       expect(hook.code).toBe(0);
     });
@@ -343,7 +330,7 @@ describe('edge cases', () => {
       ].join(' && ');
       const head = await guardWith(writes);
       // ACT
-      const hook = await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));
+      const hook = await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ASSERT
       expect(hook.code).toBe(0);
       expect(readdirSync(path.join(main, 'node_modules', '.bin'))).toEqual([]);
@@ -360,7 +347,7 @@ describe('edge cases', () => {
       symlinkSync(path.join(main, 'node_modules', 'dep'), path.join(abandoned, 'node_modules', 'dep'));
       const head = await git('rev-parse', 'HEAD');
       // ACT
-      await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));
+      await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ASSERT
       expect(leftovers()).toEqual([]);
       expect(readFileSync(path.join(main, 'node_modules', 'dep', 'index.js'), 'utf8')).toBe('export {};\n');
@@ -376,7 +363,7 @@ describe('edge cases', () => {
       );
       const head = await git('rev-parse', 'HEAD');
       // ACT
-      await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));
+      await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ASSERT
       expect(leftovers()).toEqual([]);
     });
@@ -389,9 +376,21 @@ describe('edge cases', () => {
       writeFileSync(`${live}.owner.json`, `${JSON.stringify({ pid: process.pid, startUtc })}\n`);
       const head = await git('rev-parse', 'HEAD');
       // ACT
-      await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));
+      await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
       // ASSERT
       expect(leftovers().sort()).toEqual([`${process.pid}-abcdef012345`, `${process.pid}-abcdef012345.owner.json`]);
+    });
+
+    it('leaves the staging file of an owner record another run is still writing', async () => {
+      // ARRANGE
+      mkdirSync(worktrees(), { recursive: true });
+      const staging = '4242-abcdef012345.owner.json.4242.9f8e7d6c.tmp';
+      writeFileSync(path.join(worktrees(), staging), '{"pid":4242');
+      const head = await git('rev-parse', 'HEAD');
+      // ACT
+      await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
+      // ASSERT
+      expect(leftovers()).toEqual([staging]);
     });
   });
 });

@@ -1,5 +1,6 @@
 import type { CheckoutFacts, Violation } from './preflight.types.ts';
 export const HEALTHY_CHECKOUT: CheckoutFacts = {
+  inRepository: true,
   nodeModules: 'directory',
   hooksNotInstalled: false,
   missingHooks: [],
@@ -71,7 +72,14 @@ const CHECKS: Check[] = [
       : null,
 ];
 
+const NOT_A_REPOSITORY: Violation = {
+  id: 'not-a-repository',
+  problem: 'this folder is not inside a git repository, so there is no project here to verify.',
+  fix: 'Run verify from the root of a project checkout, or run `git init` in a new project first.',
+};
+
 export function findViolations(facts: CheckoutFacts): Violation[] {
+  if (!facts.inRepository) return [NOT_A_REPOSITORY];
   return CHECKS.map((check) => check(facts)).filter((violation): violation is Violation => violation !== null);
 }
 

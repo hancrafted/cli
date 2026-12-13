@@ -1,16 +1,12 @@
+import { isRecord } from '../lib/json.pure.ts';
 import { PLAN_NAMES } from './plan-names.pure.ts';
 import type { ExtraStep, LaneId, MutationSettings, PlanName, VerifyConfig } from './plan.types.ts';
-
-export const DEFAULT_PACKAGE_GLOB: readonly string[] = ['src/packages/*'];
 
 const DEFAULT_TEST_BUDGET_MILLISECONDS = 3_000;
 const DEFAULT_MUTATION_MIN_SCORE = 60;
 const DEFAULT_MUTATION_TIME_BUDGET_SECONDS = 300;
 
 const EXTRA_LANES: readonly LaneId[] = ['docs', 'code'];
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isStringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
@@ -58,17 +54,6 @@ function hooksOf(value: unknown): string[] {
   return names;
 }
 
-const PACKAGE_GLOB_SEGMENT = /^(?:\*|(?!\.{1,2}$)[A-Za-z0-9._-]+)$/;
-
-function packageGlobOf(value: unknown): readonly string[] {
-  if (value === undefined) return DEFAULT_PACKAGE_GLOB;
-  const globs = listOf<string>(typeof value === 'string' ? [value] : value, null, 'packageGlob');
-  const valid =
-    globs.length > 0 && globs.every((glob) => glob.split('/').every((segment) => PACKAGE_GLOB_SEGMENT.test(segment)));
-  if (!valid) fail('packageGlob', 'must be a folder glob or a list of them, where * stands for a whole folder name');
-  return globs;
-}
-
 function nonEmptyString(value: unknown, where: string): string {
   if (typeof value !== 'string' || value === '') fail(where, 'must be a non-empty string');
   return value;
@@ -108,7 +93,6 @@ export function parseVerifyConfig(raw: unknown, detectedBaseBranch: string): Ver
   if (!Array.isArray(extra)) throw new Error('harness.config.json: extraVerifySteps must be a list');
   return {
     baseBranch: optionalString(config.baseBranch, 'baseBranch') ?? detectedBaseBranch,
-    packageGlob: packageGlobOf(config.packageGlob),
     buildScript: optionalString(config.buildScript, 'buildScript') ?? null,
     buildGlobs: stringListOr(config.buildGlobs, 'buildGlobs'),
     extraSteps: extra.map(extraStep),
