@@ -272,7 +272,7 @@ Abstractions I deliberately did not add:
 | 18 | ADR shape, symlinks, suppressions, comments, naming, test shape | existing archgate `.rules.ts` (HADR/HCODE/HTEST) at root | `// oxlint-disable-next-line` anywhere in `packages/**` |
 
 | 19 | Every source file is in a zone | fallow `coverage.requireAllFiles` | add `packages/verify/src/util.ts` matching no zone glob |
-| 20 | The binary reads no asset from the source tree | `scripts/binary-smoke.ts` in `verify all`, `push` and `build`: copy the compiled binary into an empty temp dir, run `adr packs list`, `adr sync` and `adr sync --check` there and compare every written byte with the tree (`init --yes` joins in U3c) | delete one entry from the generated asset table |
+| 20 | The binary reads no asset from the source tree | `scripts/binary-smoke.ts` in `verify all`, `push` and `build`: copy the compiled binary into an empty temp dir, run `adr packs list`, `adr sync` and `adr sync --check` there and compare every written byte with the tree. `init --yes` runs there too, with recording `npm`, `npx`, `gh` and `node` on the path, and its tree and commands are compared with the source's | delete one entry from the generated asset table |
 
 | 21 | Only `cli` imports `@hancrafted/slots` | fallow zones: `slots` is in no zone's `allow` list except `cli`'s | `import { slotPool } from '@hancrafted/slots';` in `packages/verify/src/schedule/run-plan.impure.ts` |
 | 22 | verify and eval behave the same with the pool off | vitest: one plan run under `unboundedPool` and under a real `slotPool` with capacity ≥ demand, identical step results | make `unboundedPool` grant `minimum` instead of `maximum` |
