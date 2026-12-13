@@ -1,4 +1,4 @@
-import type { PackPlan, RetirePolicy } from '@hancrafted/adr/contract';
+import type { Change, PackPlan } from '@hancrafted/adr/contract';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import type { Facts } from './facts.types.ts';
 
@@ -45,7 +45,7 @@ export type Action =
   | { kind: 'runCommand'; command: string; args: string[]; writes?: string[] }
   | { kind: 'normalizeLineEndings'; dir: string }
   | { kind: 'symlink'; path: string; target: string }
-  | { kind: 'retireAdrs'; policy: RetirePolicy }
+  | { kind: 'remove'; path: string }
   | { kind: 'ensureLabels'; labels: Label[] }
   | { kind: 'notice'; message: string };
 
@@ -62,6 +62,7 @@ export interface Answers {
 
 export interface Bundle {
   readonly packs: PackPlan;
+  readonly adrSync: readonly Change[];
   readonly agentDocs: Readonly<Record<string, string>>;
   readonly skillsLock: string;
 }

@@ -6,7 +6,7 @@ import {
   mergeStep,
   noticeStep,
   ofKind,
-  retireStep,
+  removeStep,
   symlinkStep,
   writeStep,
 } from './apply-files.impure.ts';
@@ -31,7 +31,7 @@ export async function apply(actions: Action[], ports: ApplyPorts, options: Apply
   appendStep(actions, session);
   await installStep(actions, session);
   writeStep(actions, session);
-  retireStep(actions, session);
+  removeStep(actions, session);
   symlinkStep(actions, session);
   noticeStep(actions, session);
   await commandStep(actions, session);

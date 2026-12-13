@@ -1,4 +1,3 @@
-import { retiredAdrFiles } from '@hancrafted/adr/contract';
 import { mergeObjects } from '../apply/json-merge.pure.ts';
 import type { Action } from '../plan/plan.types.ts';
 import type { RenderedFile, RenderReport, ReportInput } from './report.types.ts';
@@ -48,10 +47,6 @@ function commandsOf(actions: Action[]): string[] {
   });
 }
 
-function retiredOf(actions: Action[], projectAdrs: string[]): string[] {
-  return actions.flatMap((action) => (action.kind === 'retireAdrs' ? retiredAdrFiles(projectAdrs, action.policy) : []));
-}
-
 export function renderReport(input: ReportInput): RenderReport {
   const { actions } = input;
   const { existing, ...facts } = input.facts;
@@ -64,7 +59,7 @@ export function renderReport(input: ReportInput): RenderReport {
     scripts: Object.assign({}, ...actions.map((a) => (a.kind === 'mergePackageJson' ? a.patch.scripts : {}))),
     devDependencies: [...new Set(actions.flatMap((a) => (a.kind === 'installDeps' ? a.dev : [])))],
     commands: commandsOf(actions),
-    retiredAdrs: retiredOf(actions, input.projectAdrs),
+    retiredAdrs: input.retiredAdrs,
     labels: actions.flatMap((a) => (a.kind === 'ensureLabels' ? a.labels : [])),
     notices: actions.flatMap((a) => (a.kind === 'notice' ? [a.message] : [])),
   };

@@ -1,6 +1,7 @@
-import { isAbsolute, join } from 'node:path';
+import { basename, isAbsolute, join } from 'node:path';
 import type { AbsolutePath, ExitCode, Proc } from '@hancrafted/kernel';
 import { detect } from '../detect/detect.impure.ts';
+import { loadBundle } from '../integrations/bundle.impure.ts';
 import { runHarness } from '../integrations/run-harness.impure.ts';
 import { registry } from '../integrations/registry.pure.ts';
 import type { Answers } from '../plan/plan.types.ts';
@@ -14,9 +15,9 @@ const recordOnly = (proc: Proc): Proc => ({
   run: async () => ({ code: 0, stdout: '', stderr: '', milliseconds: 0 }),
 });
 
-function projectAdrs({ ports, cwd }: RenderSession): string[] {
-  const names = ports.fs.list(join(cwd, '.archgate', 'adrs') as AbsolutePath)?.map((entry) => entry.name);
-  return (names ?? []).sort();
+function retiredAdrs({ ports, cwd }: RenderSession, packs: readonly string[]): string[] {
+  const { adrSync } = loadBundle(ports, cwd, packs);
+  return adrSync.flatMap((change) => (change.kind === 'delete' ? [basename(change.path)] : [])).sort();
 }
 
 function summary(report: RenderReport, out: string): string {
@@ -36,7 +37,7 @@ async function render(out: AbsolutePath, packs: string[], session: RenderSession
   const answers: Answers = { integrations: registry.map((integration) => integration.id), archgate: { packs } };
   const request = { cwd: target, facts: { ...facts, existing: [] }, yes: true, version };
   const { actions } = await runHarness({ ...ports, proc: recordOnly(ports.proc) }, answers, request);
-  return renderReport({ harnessVersion: version, packs, facts, actions, projectAdrs: projectAdrs(session) });
+  return renderReport({ harnessVersion: version, packs, facts, actions, retiredAdrs: retiredAdrs(session, packs) });
 }
 
 function refusal(args: readonly string[], session: RenderSession): { out: AbsolutePath; packs: string[] } | string {

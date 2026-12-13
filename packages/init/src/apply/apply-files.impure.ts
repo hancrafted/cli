@@ -1,6 +1,4 @@
-import { basename, join } from 'node:path';
-import { retiredAdrFiles } from '@hancrafted/adr/contract';
-import type { AbsolutePath } from '@hancrafted/kernel';
+import { basename } from 'node:path';
 import type { Action } from '../plan/plan.types.ts';
 import { appendedText } from './append-lines.pure.ts';
 import { ensureFolderOf, at, exists, fileMode, readText } from './file-access.impure.ts';
@@ -80,17 +78,10 @@ export function writeStep(actions: Action[], session: Session): void {
   }
 }
 
-export function retireStep(actions: Action[], session: Session): void {
-  const { fs } = session.ports;
-  const directory = at(session, '.archgate/adrs');
-  for (const action of ofKind(actions, 'retireAdrs')) {
-    const listing = fs.list(directory)?.map((entry) => entry.name) ?? [];
-    for (const file of retiredAdrFiles(listing, action.policy)) {
-      session.log(`delete .archgate/adrs/${file} (retired harness ADR)`);
-      if (session.dryRun) continue;
-      fs.remove(join(directory, file) as AbsolutePath);
-      if (file.endsWith('.md')) fs.remove(at(session, `.claude/rules/${file.toLowerCase()}`));
-    }
+export function removeStep(actions: Action[], session: Session): void {
+  for (const action of ofKind(actions, 'remove')) {
+    session.log(`delete ${action.path}`);
+    if (!session.dryRun) session.ports.fs.remove(at(session, action.path));
   }
 }
 

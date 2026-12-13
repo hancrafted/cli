@@ -62,7 +62,7 @@ async function run(answers: Answers, opts: RunOpts = {}): Promise<{ actions: Act
   const detector = opts.detect ?? greenfield;
   const facts = await detector(cwd);
   assertCanApply(facts);
-  const actions = planHarness({ assets }, answers, { cwd, facts, yes: opts.yes ?? false, version: '0.2.0' });
+  const actions = planHarness(ports(), answers, { cwd, facts, yes: opts.yes ?? false, version: '0.2.0' });
   const { notices } = await apply(actions, ports(), { cwd, dryRun: opts.dryRun, log: opts.log });
   return { actions, notices };
 }

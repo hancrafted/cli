@@ -35,8 +35,8 @@ function describeOther(action: Exclude<Action, { kind: Basic }>): string {
       return `block  ${action.path} (harness:begin..harness:end)`;
     case 'symlink':
       return `symlink ${action.path} -> ${action.target}`;
-    case 'retireAdrs':
-      return 'retire harness ADRs the bundle manifest no longer ships';
+    case 'remove':
+      return `delete ${action.path}`;
     default:
       return describeMessage(action);
   }

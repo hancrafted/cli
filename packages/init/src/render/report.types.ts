@@ -31,5 +31,5 @@ export interface ReportInput {
   packs: string[];
   facts: Facts;
   actions: Action[];
-  projectAdrs: string[];
+  retiredAdrs: string[];
 }

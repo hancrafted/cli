@@ -1,29 +1,32 @@
-import type { Action, Integration } from '../plan/plan.types.ts';
+import type { Change } from '@hancrafted/adr/contract';
+import type { Action, Integration, JsonObject } from '../plan/plan.types.ts';
 
 const ARCHGATE_VERSION = '~0.62.0';
 
 const ARCHGATE_DEP = `archgate@${ARCHGATE_VERSION}`;
+
+const CONFIG_PATH = '.archgate/config.json';
+
+const ACTION_OF: { [K in Change['kind']]: (change: Extract<Change, { kind: K }>) => Action } = {
+  write: (change) => ({ kind: 'writeFile', path: change.path, contents: change.text, overwrite: true }),
+  config: (change) => ({ kind: 'mergeJson', path: change.path, patch: JSON.parse(change.text) as JsonObject }),
+  delete: (change) => ({ kind: 'remove', path: change.path }),
+  unlink: (change) => ({ kind: 'remove', path: change.path }),
+  link: (change) => ({ kind: 'symlink', path: change.path, target: change.target }),
+};
+
+const actionOf = (change: Change): Action => (ACTION_OF[change.kind] as (change: Change) => Action)(change);
 
 export const archgate: Integration = {
   id: 'archgate',
   label: 'archgate — deterministic ADR governance',
 
   plan(ctx) {
-    const { desired } = ctx.bundle.packs;
-    const config = { domains: { ...desired.domains }, baseBranch: `origin/${ctx.facts.defaultBranch}` };
-    const files = desired.files.map((file): Action => ({
-      kind: 'writeFile',
-      path: file.path,
-      contents: file.text,
-      overwrite: true,
-    }));
-    const links = desired.links.map((link): Action => ({ kind: 'symlink', path: link.path, target: link.target }));
+    const baseBranch = `origin/${ctx.facts.defaultBranch}`;
     return [
       { kind: 'installDeps', dev: [ARCHGATE_DEP] },
-      { kind: 'mergeJson', path: '.archgate/config.json', patch: config },
-      { kind: 'retireAdrs', policy: desired.retire },
-      ...files,
-      ...links,
+      ...ctx.bundle.adrSync.map(actionOf),
+      { kind: 'mergeJson', path: CONFIG_PATH, patch: { baseBranch } },
     ];
   },
 };
