@@ -25,33 +25,32 @@ Options:
 
 ### 1. One seam (📜 Rule: `slot-seam`)
 
-1. `SlotRequest`, `Lease`, `LeaseOwner`, `PoolSnapshot` and `SlotPool` MUST live in `kernel`; `verify` and `eval` MUST depend on that interface only.
-2. Only `packages/cli/src/compose.ts` and the `*.test.ts` files of `cli` MAY import `@hancrafted/slots`.
+1. `SlotPool` and its types MUST live in `kernel`; `verify` and `eval` MUST depend on them only.
+2. Only `packages/cli/src/compose.ts` and `cli` tests MAY import `@hancrafted/slots`.
 3. `slots` MUST depend only on `kernel` and export one function, `slotPool(ports, capacity)`.
 
 ### 2. One off switch
 
-1. The pool MUST be off on `win32`. Elsewhere `HANCRAFTED_SLOTS=on|off` MUST win, then `CI` set means off, then the `slots` key of `harness.config.json`; with none of them the pool MUST be off.
-2. Off, `cli` MUST wire `unboundedPool`, which grants every request at once.
-3. A vitest MUST run one plan under both pools and compare the step results.
+1. The pool MUST be off on `win32`; elsewhere `HANCRAFTED_SLOTS=on|off` wins, then `CI` set means off, then `slots` in `harness.config.json`, else off.
+2. Off, `cli` MUST wire `unboundedPool`, which grants at once.
+3. A vitest MUST compare one plan's step results under both pools.
 
 ### 3. Nesting lives in cli
 
-1. A cpu lease MUST hand its children `HANCRAFTED_LEASE=<id>:<cpu>` through `Lease.environment`, set by one wrapper in `cli` around either pool.
-2. A process that has the variable MUST NOT touch the machine pool and MUST get `min(maximum, parent cpu)` at once.
-3. `slots` and the domains MUST NOT know the variable.
+1. A `cli` wrapper around either pool MUST pass a cpu lease's children `HANCRAFTED_LEASE=<id>:<cpu>` via `Lease.environment`.
+2. A process with it MUST skip the machine pool and get `min(maximum, parent cpu)` at once.
+3. `slots` and the domains MUST NOT read it.
 
 ### 4. Pool semantics
 
-1. A grant MUST be `min(maximum, free slots, floor(cores * idle))`; a grant below `minimum` MUST wait, never shrink. A request alone in an empty pool MUST get its minimum. Either pool MUST read the load at each acquire, reusing a reading under 1 s old.
-2. Tickets MUST be served by class, `push` then `commit` then `other`, first in, first out within a class. A cpu ticket MUST wait while a cpu ticket ahead of it waits, each grant MUST count against the idle cores left for the tickets behind it, and a running lease MUST NOT be pre-empted.
-3. State MUST be one file per lease and per ticket under `<state directory>/slots`, admitted under a mutex directory that carries its owner's token. A waiter breaks it when the owner pid is dead or it is older than 10 s: it renames the mutex aside, deletes it only if the token is the one it judged stale, and otherwise renames it back. A holder deletes it only if it still carries its own token.
-4. A record whose pid is dead or whose heartbeat is older than 60 s MUST be reclaimed; a lease MUST heartbeat while held and `release()` MUST be idempotent.
+1. A grant MUST be `min(maximum, free slots, floor(cores * idle))`, never below `minimum`; a lone request in an empty pool MUST get its minimum. Both pools MUST read the load per acquire, reusing one under 1 s old.
+2. Tickets MUST be served `push`, `commit`, `other`, FIFO within a class. A cpu ticket MUST wait while one ahead of it waits; each grant MUST count against the idle cores left behind it. No lease is pre-empted.
+3. State MUST be a file per lease and ticket under `<state directory>/slots`, admitted under a token-carrying mutex directory broken at a dead owner or after 10 s. A breaker MUST hold a break lock (broken only by age), judge again under it and never rename a mutex back.
+4. A record MUST be reclaimed at a dead pid or a heartbeat older than 60 s; a held lease MUST heartbeat and `release()` MUST be idempotent.
 
 ### 5. Removal
 
-1. Removal MUST need only these edits: delete `packages/slots`, its zones, workspace entry and ARCH-003 edge, and this ADR; remove the `slotPool` line and the tests that name it from `cli`.
-2. The equivalence test MUST stay green until then.
+1. Removal MUST take only deleting `packages/slots`, its zones, workspace entry, ARCH-003 edge and this ADR, and the `slotPool` line and its tests in `cli`. The equivalence test MUST stay green until then.
 
 ## Do's and Don'ts
 
@@ -61,7 +60,7 @@ Options:
 2. **DO** take a `SlotPool` as a port argument in a domain. (Decision 1)
 3. **DO** run `HANCRAFTED_SLOTS=on` and `HANCRAFTED_SLOTS=off` to compare a run with and without the pool. (Decision 2)
 4. **DO** merge `Lease.environment` into the environment of every process a lease covers. (Decision 3)
-5. **DO** put a test for each timing in a record's lifetime: reclaim at a dead pid, at 60 s, and a mutex break at 10 s. (Decision 4)
+5. **DO** put a test for each timing in a record's lifetime: reclaim at a dead pid, at 60 s, a mutex break at 10 s, and a break lock that waits out a dead breaker until 10 s. (Decision 4)
 
 ### Don'ts
 
@@ -87,7 +86,7 @@ Options:
 
 **Risks:**
 
-1. **Two waiters break one stale mutex and both enter: narrowed, not closed.** The token check stops a waiter from deleting a mutex that another waiter broke and re-acquired. A mutex taken by mistake goes back under its name, and that rename refuses to replace a mutex that exists. The window that remains: while a mistaken breaker or releaser holds a live mutex aside, the name is free, so a third process can make a new mutex and enter beside the live holder; the breaker then deletes the orphan. It needs three processes, a stale judgement that went out of date, and a few microseconds. **Mitigation:** the worst case is two requests granted the same slots, which later admissions count as two leases. A crash mid-break leaves one `mutex.<purpose>.<token>` directory that nothing reads.
+1. **A stalled process can still meet a successor inside the mutex.** Breakers queue behind the break lock and judge again under it, and only a breaker or the holder removes a mutex, so a stale judgement no longer removes a live one. What remains needs a stall past 10 s: a holder stalled that long is broken and overlaps its successor, and a breaker stalled that long inside the break lock can be broken by age, so two breakers judge at once. **Mitigation:** an admission takes milliseconds, and the worst case is two requests granted the same slots, which later admissions count as two leases. A process killed inside the break lock delays breaking, never a normal entry, for up to 10 s; a crash mid-break leaves one `<lock>.taken.<token>` directory that nothing reads.
 2. **A saturated machine keeps a waiter waiting.** **Mitigation:** no cpu ticket passes a waiting one, so once a ticket heads the queue the cpu leases only end, and a request alone in an empty pool gets its minimum. The head therefore waits no longer than the leases held when it reached the head.
 3. **A pid is reused by an unrelated process.** **Mitigation:** the 60 s heartbeat limit reclaims a record that nobody refreshes.
 4. **A run of push tickets keeps a lower class waiting.** Classes are strict, so `other` waits while pushes keep arriving. **Mitigation:** a push is a human act and ends, so a lower class waits only as long as the pushes ahead of it; no lease is ever pre-empted.

@@ -7,6 +7,7 @@ import { encode } from './record-codec.pure.ts';
 const root = '/state/slots' as AbsolutePath;
 const directory = `${root}/mutex` as AbsolutePath;
 const ownerFile = `${directory}/owner.json` as AbsolutePath;
+const breakLock = `${root}/break` as AbsolutePath;
 const OWN_PID = 10;
 const OTHER_PID = 20;
 const THIRD_PID = 30;
@@ -158,59 +159,62 @@ describe('failure cases', () => {
       });
       await holderRun;
       // ASSERT
-      expect(events).toEqual([`holder saw pid ${OTHER_PID}`, `racer saw pid ${OWN_PID}`]);
+      expect(events.toSorted()).toEqual([`holder saw pid ${OTHER_PID}`, `racer saw pid ${OWN_PID}`]);
       expect(base.fs.kindOf(directory, false)).toBeUndefined();
       expect(strandedUnder(base)).toEqual([]);
     });
 
-    it('puts a live mutex back when it took it by mistake, so the holder still owns it afterwards', async () => {
+    it('lets no third process in beside a holder that replaced the stale mutex after a waiter judged it', async () => {
       // ARRANGE
       const base = memoryPorts({ pid: OWN_PID, isAlive: (pid) => pid !== DEAD_PID });
       heldBy(base, { pid: DEAD_PID, token: 'dead-token' });
-      let swapped = false;
+      const third = { ...base, proc: { ...base.proc, pid: THIRD_PID } };
+      const events: string[] = [];
+      let thirdRun: Promise<void> | undefined;
       const racer = withRename(base, (rename, from, to) => {
-        if (!swapped && from === directory) {
-          swapped = true;
-          base.fs.remove(directory);
-          heldBy(base, { pid: OTHER_PID, token: 'live-token' });
-        }
-        return rename(from, to);
+        if (thirdRun !== undefined) return rename(from, to);
+        base.fs.remove(directory);
+        heldBy(base, { pid: OTHER_PID, token: 'live-token' });
+        events.push('holder entered');
+        const answer = rename(from, to);
+        thirdRun = withMutex(third, root, () => {
+          events.push('third entered');
+        });
+        return answer;
       });
-      const seenWhileWaiting: (string | undefined)[] = [];
       const world = counted(racer, (count) => {
-        if (count === 1) seenWhileWaiting.push(ownerOnDisk(base)?.token);
-        if (count === 2) base.fs.remove(directory);
+        if (count !== 1) return;
+        events.push('holder left');
+        base.fs.remove(directory);
       });
       // ACT
-      await withMutex(world.ports, root, () => undefined);
+      await withMutex(world.ports, root, () => {
+        events.push('racer entered');
+      });
+      await thirdRun;
       // ASSERT
-      expect(seenWhileWaiting).toEqual(['live-token']);
+      expect(events.slice(0, 2)).toEqual(['holder entered', 'holder left']);
+      expect(events.toSorted()).toEqual(['holder entered', 'holder left', 'racer entered', 'third entered']);
       expect(strandedUnder(base)).toEqual([]);
     });
 
-    it('refuses to put a taken mutex back over a new one and discards the orphan instead', async () => {
+    it('waits on a break lock that another breaker holds until it is 10 seconds old, even when that breaker is dead', async () => {
       // ARRANGE
       const base = memoryPorts({ pid: OWN_PID, isAlive: (pid) => pid !== DEAD_PID });
       heldBy(base, { pid: DEAD_PID, token: 'dead-token' });
-      let raced = false;
-      const racer = withRename(base, (rename, from, to) => {
-        if (raced || from !== directory) return rename(from, to);
-        raced = true;
-        base.fs.remove(directory);
-        heldBy(base, { pid: OTHER_PID, token: 'first-live-token' });
-        const answer = rename(from, to);
-        heldBy(base, { pid: THIRD_PID, token: 'second-live-token' });
-        return answer;
-      });
-      const seenWhileWaiting: (string | undefined)[] = [];
-      const world = counted(racer, (count) => {
-        if (count === 1) seenWhileWaiting.push(ownerOnDisk(base)?.token);
-        if (count === 2) base.fs.remove(directory);
-      });
+      base.fs.makeDirectory(breakLock, false);
+      base.fs.write(
+        `${breakLock}/owner.json` as AbsolutePath,
+        encode({ pid: DEAD_PID, acquiredAt: base.clock.now(), token: 'breaker' }),
+      );
+      const startedAt = base.clock.now();
+      let enteredAt = startedAt;
       // ACT
-      await withMutex(world.ports, root, () => undefined);
+      await withMutex(counted(base).ports, root, () => {
+        enteredAt = base.clock.now();
+      });
       // ASSERT
-      expect(seenWhileWaiting).toEqual(['second-live-token']);
+      expect(enteredAt - startedAt).toBeGreaterThan(10_000);
       expect(strandedUnder(base)).toEqual([]);
     });
 
