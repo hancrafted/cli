@@ -21,7 +21,7 @@ export function createVerifyCommand(ports: VerifyPorts): Command {
         return 0;
       }
       if (args.kind === 'mutation') return runMutation(args.gate, { ports, pool: ports.slots, cwd, io });
-      return runVerify(args.name, args.dryRun, { ports, cwd, io });
+      return runVerify(args, { ports, cwd, io });
     },
   };
 }

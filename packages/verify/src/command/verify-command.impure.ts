@@ -2,11 +2,15 @@ import type { AbsolutePath, ExitCode, Io, Ports, SlotPool } from '@hancrafted/ke
 import { readCheckoutFacts } from '../facts/checkout-facts.impure.ts';
 import { readConfig } from '../facts/config.impure.ts';
 import { gitCommonDir, readChanges } from '../facts/git-facts.impure.ts';
-import type { PlanName } from '../plan/plan.types.ts';
 import { planFor } from '../plan/plans.pure.ts';
 import { findViolations, violationLines } from '../plan/preflight.pure.ts';
 import { runPlan } from '../schedule/run-plan.impure.ts';
+import { coveringStamp, readBasis, recordPass } from '../stamp/stamp.impure.ts';
+import { pushedCommitsOf } from '../facts/git-facts.pure.ts';
+import type { VerifyArgs } from './args.pure.ts';
 import { describePlan } from './describe-plan.pure.ts';
+
+export type PlanRequest = Extract<VerifyArgs, { kind: 'plan' }>;
 
 export type VerifyPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine'> & { readonly slots: SlotPool };
 
@@ -23,36 +27,58 @@ async function preflightPasses({ ports, cwd, io }: Session): Promise<boolean> {
   return violations.length === 0;
 }
 
-async function choose(name: PlanName, { ports, cwd, io }: Session) {
+type Chosen = Awaited<ReturnType<typeof choose>>;
+
+async function choose({ name, fromHook }: PlanRequest, { ports, cwd, io }: Session) {
   const config = await readConfig(ports, cwd);
-  const pushStdin = name === 'push' ? await io.readStdin() : '';
+  const pushStdin = fromHook ? await io.readStdin() : '';
   const changes = await readChanges(ports, { name, cwd, baseBranch: config.baseBranch, pushStdin });
-  return { config, ...planFor(name, config, changes) };
+  return { config, pushStdin, ...planFor(name, config, changes) };
 }
 
 function print(lines: readonly string[], io: Io): void {
   for (const line of lines) io.out(`${line}\n`);
 }
 
-async function execute(name: PlanName, dryRun: boolean, session: Session): Promise<ExitCode> {
-  const { ports, cwd, io } = session;
-  const { config, plan, notes } = await choose(name, session);
-  if (dryRun) {
-    print(describePlan(plan, notes), io);
-    return 0;
-  }
-  print(notes, io);
-  if (plan.preflight && !(await preflightPasses(session))) return 1;
-  const owner = { repo: (await gitCommonDir(ports, cwd)) ?? cwd, worktree: cwd };
-  const context = { pool: ports.slots, ports, root: cwd, owner, testBudgetMilliseconds: config.testBudgetMilliseconds };
-  return (await runPlan(plan, context, io)) ? 0 : 1;
+async function passedBefore(pushStdin: string, { ports, cwd, io }: Session): Promise<boolean> {
+  const stamp = await coveringStamp(ports, cwd, pushedCommitsOf(pushStdin));
+  if (stamp === undefined) return false;
+  io.out(`✔ verify:push: skipped, ${stamp.commit.slice(0, 12)} already passed with this config and lockfile\n`);
+  return true;
 }
 
-export async function runVerify(name: PlanName, dryRun: boolean, session: Session): Promise<ExitCode> {
+async function runAndStamp(request: PlanRequest, chosen: Chosen, session: Session): Promise<boolean> {
+  const { ports, cwd, io } = session;
+  const owner = { repo: (await gitCommonDir(ports, cwd)) ?? cwd, worktree: cwd };
+  const { testBudgetMilliseconds } = chosen.config;
+  const context = { pool: ports.slots, ports, root: cwd, owner, testBudgetMilliseconds };
+  const basis = request.name === 'push' ? await readBasis(ports, cwd) : undefined;
+  const passed = await runPlan(chosen.plan, context, io);
+  if (passed && request.name === 'push') io.out(`${await recordPass(ports, cwd, basis)}\n`);
+  return passed;
+}
+
+async function runChosen(request: PlanRequest, chosen: Chosen, session: Session): Promise<ExitCode> {
+  print(chosen.notes, session.io);
+  if (chosen.plan.preflight && !(await preflightPasses(session))) return 1;
+  return (await runAndStamp(request, chosen, session)) ? 0 : 1;
+}
+
+async function execute(request: PlanRequest, session: Session): Promise<ExitCode> {
+  const chosen = await choose(request, session);
+  if (request.dryRun) {
+    print(describePlan(chosen.plan, chosen.notes), session.io);
+    return 0;
+  }
+  if (request.fromHook && (await passedBefore(chosen.pushStdin, session))) return 0;
+  return runChosen(request, chosen, session);
+}
+
+export async function runVerify(request: PlanRequest, session: Session): Promise<ExitCode> {
   try {
-    return await execute(name, dryRun, session);
+    return await execute(request, session);
   } catch (error) {
-    session.io.err(`✖ verify ${name}: ${error instanceof Error ? error.message : String(error)}\n`);
+    session.io.err(`✖ verify ${request.name}: ${error instanceof Error ? error.message : String(error)}\n`);
     return 1;
   }
 }

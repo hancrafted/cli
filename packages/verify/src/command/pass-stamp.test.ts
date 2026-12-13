@@ -1,0 +1,252 @@
+import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
+import type {
+  AbsolutePath,
+  Command,
+  Io,
+  Lease,
+  LeaseId,
+  ProcessRequest,
+  ProcessResult,
+  SlotPool,
+} from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
+import { createVerifyCommand } from '../index.ts';
+
+const cwd = '/project' as AbsolutePath;
+const STAMP = '/project/.git/hancrafted/push-stamp.json';
+const FIRST = 'a'.repeat(40);
+const SECOND = 'b'.repeat(40);
+const NOBODY = '0'.repeat(40);
+
+const pool: SlotPool = {
+  acquire: async () =>
+    ({ id: 'l' as LeaseId, cpu: 2, timeoutScale: 1, environment: {}, release: () => undefined }) satisfies Lease,
+  snapshot: () => ({ bounded: true, capacity: 4, holders: [], waiting: [] }),
+};
+
+interface Repository {
+  head: string;
+  dirty: boolean;
+  hashes: Record<string, string>;
+  failing: boolean;
+  duringPlan?: (repository: Repository) => void;
+}
+
+const files = {
+  '/project/package.json': '{"scripts":{}}',
+  '/project/harness.config.json': '{}',
+  '/project/package-lock.json': '{}',
+  '/project/node_modules/.bin/archgate': '#!/bin/sh',
+};
+
+const ok = (stdout = ''): ProcessResult => ({ code: 0, stdout, stderr: '', milliseconds: 0 });
+
+function git(repository: Repository, args: readonly string[]): ProcessResult {
+  const line = args.join(' ');
+  if (line === 'rev-parse --path-format=absolute --git-path hancrafted/push-stamp.json') return ok(`${STAMP}\n`);
+  if (line === 'rev-parse HEAD') return ok(`${repository.head}\n`);
+  if (line === 'status --porcelain') return ok(repository.dirty ? ' M src/a.ts\n' : '');
+  if (args[0] === 'hash-object') {
+    const names = args.slice(args.indexOf('--') + 1);
+    return ok(names.map((name) => `${repository.hashes[name] ?? 'unknown'}\n`).join(''));
+  }
+  return { code: 1, stdout: '', stderr: '', milliseconds: 0 };
+}
+
+function setup(overrides: Partial<Repository> = {}, seed: MemorySeed = {}) {
+  const repository: Repository = {
+    head: FIRST,
+    dirty: false,
+    hashes: { 'harness.config.json': 'c1', 'package.json': 'p1', 'package-lock.json': 'l1' },
+    failing: false,
+    ...overrides,
+  };
+  const respond = (request: ProcessRequest): ProcessResult => {
+    if (request.command === 'git') return git(repository, request.args);
+    repository.duringPlan?.(repository);
+    return { code: repository.failing ? 1 : 0, stdout: '', stderr: '', milliseconds: 0 };
+  };
+  const ports = memoryPorts({ files, directories: ['/project/node_modules'], respond, ...seed });
+  const out: string[] = [];
+  const err: string[] = [];
+  const reads: string[] = [];
+  const stdinOf = (text: string): Io => ({
+    out: (line) => out.push(line),
+    err: (line) => err.push(line),
+    readStdin: async () => {
+      reads.push(text);
+      return text;
+    },
+  });
+  const command: Command = createVerifyCommand({ ...ports, slots: pool });
+  const run = (argv: string[], stdin = '') => command.run(argv, stdinOf(stdin), cwd);
+  const steps = () => ports.ran().filter((request) => request.command !== 'git').length;
+  const stamp = () => {
+    const read = ports.fs.read(STAMP as AbsolutePath);
+    return read.kind === 'text' ? (JSON.parse(read.text) as { commit: string; inputs: string }) : undefined;
+  };
+  return { repository, run, steps, stamp, out, err, reads };
+}
+
+const hookInput = (commit: string): string => `refs/heads/main ${commit} refs/heads/main ${NOBODY}\n`;
+
+describe('success cases', () => {
+  describe('verify push', () => {
+    it('records the commit and the config, manifest and lockfile it passed on', async () => {
+      // ARRANGE
+      const { run, stamp } = setup();
+      // ACT
+      const code = await run(['push']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(stamp()).toEqual({
+        commit: FIRST,
+        inputs: 'c1 harness.config.json\np1 package.json\nl1 package-lock.json',
+      });
+    });
+
+    it('lets the pre-push hook through at once when the stamp covers the pushed commit', async () => {
+      // ARRANGE
+      const { run, steps, out } = setup();
+      await run(['push']);
+      const before = steps();
+      // ACT
+      const code = await run(['push', '--from-hook'], hookInput(FIRST));
+      // ASSERT
+      expect(code).toBe(0);
+      expect(steps()).toBe(before);
+      expect(out.join('')).toContain(
+        `✔ verify:push: skipped, ${FIRST.slice(0, 12)} already passed with this config and lockfile`,
+      );
+    });
+
+    it('runs the full plan again for a manual run, whatever the stamp says', async () => {
+      // ARRANGE
+      const { run, steps } = setup();
+      await run(['push']);
+      const before = steps();
+      // ACT
+      await run(['push']);
+      // ASSERT
+      expect(steps()).toBeGreaterThan(before);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('verify push', () => {
+    it('runs the full plan in the hook when the stamp is for a different commit', async () => {
+      // ARRANGE
+      const { run, steps } = setup();
+      await run(['push']);
+      const before = steps();
+      // ACT
+      await run(['push', '--from-hook'], hookInput(SECOND));
+      // ASSERT
+      expect(steps()).toBeGreaterThan(before);
+    });
+
+    it('runs the full plan in the hook when harness.config.json changed after the stamp', async () => {
+      // ARRANGE
+      const { repository, run, steps } = setup();
+      await run(['push']);
+      const before = steps();
+      repository.hashes['harness.config.json'] = 'c2';
+      // ACT
+      await run(['push', '--from-hook'], hookInput(FIRST));
+      // ASSERT
+      expect(steps()).toBeGreaterThan(before);
+    });
+
+    it('runs the full plan in the hook when the manifest or the lockfile changed after the stamp', async () => {
+      // ARRANGE
+      const { repository, run, steps } = setup();
+      await run(['push']);
+      let before = steps();
+      repository.hashes['package.json'] = 'p2';
+      await run(['push', '--from-hook'], hookInput(FIRST));
+      const afterManifest = steps();
+      repository.hashes['package.json'] = 'p1';
+      repository.hashes['package-lock.json'] = 'l2';
+      before = steps();
+      // ACT
+      await run(['push', '--from-hook'], hookInput(FIRST));
+      // ASSERT
+      expect(afterManifest).toBeGreaterThan(0);
+      expect(steps()).toBeGreaterThan(before);
+    });
+
+    it('writes no stamp when the plan fails, and the hook then runs the plan', async () => {
+      // ARRANGE
+      const { run, stamp, steps } = setup({ failing: true });
+      // ACT
+      const code = await run(['push']);
+      const hook = await run(['push', '--from-hook'], hookInput(FIRST));
+      // ASSERT
+      expect(code).toBe(1);
+      expect(stamp()).toBeUndefined();
+      expect(hook).toBe(1);
+      expect(steps()).toBeGreaterThan(1);
+    });
+
+    it('writes no stamp when the working tree had uncommitted changes, which the plan checked instead of the commit', async () => {
+      // ARRANGE
+      const { run, stamp, out } = setup({ dirty: true });
+      // ACT
+      const code = await run(['push']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(stamp()).toBeUndefined();
+      expect(out.join('')).toContain('○ no pass stamp written: the working tree has uncommitted changes');
+    });
+
+    it.each([
+      ['the commit', (repository: Repository) => void (repository.head = SECOND)],
+      ['the config', (repository: Repository) => void (repository.hashes['harness.config.json'] = 'c2')],
+    ])('writes no stamp when %s changed while the plan ran', async (_changed, duringPlan) => {
+      // ARRANGE
+      const { run, stamp } = setup({ duringPlan });
+      // ACT
+      const code = await run(['push']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(stamp()).toBeUndefined();
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('verify push', () => {
+    it('reads no stdin for a manual run, which has none to give', async () => {
+      // ARRANGE
+      const { run, reads } = setup();
+      // ACT
+      await run(['push']);
+      // ASSERT
+      expect(reads).toEqual([]);
+    });
+
+    it('runs the full plan in the hook for a push that only deletes a branch', async () => {
+      // ARRANGE
+      const { run, steps } = setup();
+      await run(['push']);
+      const before = steps();
+      // ACT
+      await run(['push', '--from-hook'], `(delete) ${NOBODY} refs/heads/gone ${SECOND}\n`);
+      // ASSERT
+      expect(steps()).toBeGreaterThan(before);
+    });
+
+    it('reads the refs from stdin in the hook and treats an empty stdin as nothing to skip', async () => {
+      // ARRANGE
+      const { run, reads, steps } = setup();
+      await run(['push']);
+      const before = steps();
+      // ACT
+      await run(['push', '--from-hook'], '');
+      // ASSERT
+      expect(reads).toEqual(['']);
+      expect(steps()).toBeGreaterThan(before);
+    });
+  });
+});

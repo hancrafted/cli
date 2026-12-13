@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseBranchFrom, pushedRefsOf, splitLines } from './git-facts.pure.ts';
+import { baseBranchFrom, pushedCommitsOf, pushedRefsOf, splitLines } from './git-facts.pure.ts';
 
 describe('success cases', () => {
   describe('pushedRefsOf', () => {
@@ -10,6 +10,17 @@ describe('success cases', () => {
       const actual = pushedRefsOf(stdin);
       // ASSERT
       expect(actual).toEqual(['refs/heads/main', 'refs/heads/b']);
+    });
+  });
+
+  describe('pushedCommitsOf', () => {
+    it('reads the local commit of each line of the pre-push stdin', () => {
+      // ARRANGE
+      const stdin = `refs/heads/a ${'1'.repeat(40)} refs/heads/main ${'2'.repeat(40)}\n\nrefs/heads/b ${'3'.repeat(40)} refs/heads/b ${'0'.repeat(40)}\n`;
+      // ACT
+      const actual = pushedCommitsOf(stdin);
+      // ASSERT
+      expect(actual).toEqual(['1'.repeat(40), '3'.repeat(40)]);
     });
   });
 
@@ -37,6 +48,17 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('pushedCommitsOf', () => {
+    it('skips a deletion, which pushes no commit, and a line that names no commit', () => {
+      // ARRANGE
+      const stdin = `(delete) ${'0'.repeat(40)} refs/heads/gone ${'4'.repeat(40)}\nrefs/heads/x\n`;
+      // ACT
+      const actual = pushedCommitsOf(stdin);
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+  });
+
   describe('splitLines', () => {
     it('reads empty text as no lines and keeps a lone line', () => {
       // ARRANGE

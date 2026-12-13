@@ -135,7 +135,7 @@ describe('edge cases', () => {
       };
       const command = createVerifyCommand({ ...ports, slots: pool });
       // ACT
-      await command.run(['push', '--dry-run'], io, cwd);
+      await command.run(['push', '--from-hook', '--dry-run'], io, cwd);
       // ASSERT
       expect(out.join('')).toContain('push to main');
     });

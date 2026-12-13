@@ -9,7 +9,22 @@ describe('success cases', () => {
       // ACT
       const actual = parseArgs(argv);
       // ASSERT
-      expect(actual).toEqual({ kind: 'plan', name: 'push', dryRun: true });
+      expect(actual).toEqual({ kind: 'plan', name: 'push', dryRun: true, fromHook: false });
+    });
+
+    it('reads --from-hook as the pre-push hook calling the push plan', () => {
+      // ARRANGE
+      const argvs = [
+        ['push', '--from-hook'],
+        ['push', '--from-hook', '--dry-run'],
+      ];
+      // ACT
+      const actual = argvs.map((argv) => parseArgs(argv));
+      // ASSERT
+      expect(actual).toEqual([
+        { kind: 'plan', name: 'push', dryRun: false, fromHook: true },
+        { kind: 'plan', name: 'push', dryRun: true, fromHook: true },
+      ]);
     });
 
     it('reads --status as a request for the pool snapshot', () => {
@@ -28,9 +43,9 @@ describe('success cases', () => {
       const actual = argvs.map((argv) => parseArgs(argv));
       // ASSERT
       expect(actual).toEqual([
-        { kind: 'plan', name: 'all', dryRun: false },
-        { kind: 'plan', name: 'all', dryRun: true },
-        { kind: 'plan', name: 'all', dryRun: true },
+        { kind: 'plan', name: 'all', dryRun: false, fromHook: false },
+        { kind: 'plan', name: 'all', dryRun: true, fromHook: false },
+        { kind: 'plan', name: 'all', dryRun: true, fromHook: false },
       ]);
     });
 
@@ -62,6 +77,15 @@ describe('failure cases', () => {
     it('answers usage for an unknown plan, the retired verify plan, two plans, a stray mutation flag and a flag beside --status', () => {
       // ARRANGE
       const argvs = [['deploy'], ['verify'], ['all', 'push'], ['mutation', '--all'], ['--status', '--dry-run']];
+      // ACT
+      const actual = argvs.map((argv) => parseArgs(argv));
+      // ASSERT
+      expect(actual).toEqual(argvs.map(() => ({ kind: 'usage' })));
+    });
+
+    it('answers usage for --from-hook on any plan but push', () => {
+      // ARRANGE
+      const argvs = [['all', '--from-hook'], ['--from-hook'], ['commit', '--from-hook'], ['mutation', '--from-hook']];
       // ACT
       const actual = argvs.map((argv) => parseArgs(argv));
       // ASSERT
