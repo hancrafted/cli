@@ -1,10 +1,12 @@
-import type { Grader } from '../../../../harness/graders/grader.types.ts';
-import { notGraded, type Verdict, verdict } from '../../../../harness/graders/verdict.pure.ts';
-import { isRecord } from '../../../../harness/guards.pure.ts';
-import type { GraderContext } from '../../../../harness/metadata.pure.ts';
+import type { Grader } from '../../../../../harness/graders/grader.types.ts';
+import { notGraded, type Verdict, verdict } from '../../../../../harness/graders/verdict.pure.ts';
+import { isRecord } from '../../../../../harness/guards.pure.ts';
+import type { GraderContext } from '../../../../../harness/metadata.pure.ts';
 
 const DISPATCH_TOOLS = ['Agent', 'Task'];
 const NO_MODEL = '(no model)';
+
+const optionalText = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
 
 const modelsOf = (toolCalls: readonly { name: string; input: unknown }[]): string[] =>
   toolCalls
@@ -26,23 +28,23 @@ function judge(models: readonly string[], expected: string, forbidden: string | 
   return verdict(true, `dispatches name ${models.join(', ')}, including ${expected}`);
 }
 
-const optionalText = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
-
 function gradeRun(metadata: GraderContext['metadata'], expected: string, forbidden: string | undefined): Verdict {
   if (metadata?.toolCalls === undefined) return verdict(false, 'the run left no metadata with tool calls to read');
-  if (metadata.toolCallsObserved === false) {
-    return notGraded('tool calls are not observable on this CLI');
-  }
+  if (metadata.toolCallsObserved === false) return notGraded('tool calls are not observable on this CLI');
   return judge(modelsOf(metadata.toolCalls), expected.toLowerCase(), forbidden);
 }
 
-/** Config: `expected`, a model name some dispatch must carry; `forbidden`, one no dispatch may carry. */
 const grade: Grader = (_output, context) => {
+  // SETUP
   const expected = optionalText(context.config?.expected);
-  if (expected === undefined || expected === '') {
-    return verdict(false, 'the assertion needs config.expected, the model a dispatch must name');
-  }
-  return gradeRun(context.metadata, expected, optionalText(context.config?.forbidden));
+  const forbidden = optionalText(context.config?.forbidden);
+
+  // CHECK
+  const configured = expected !== undefined && expected !== '';
+
+  // VERDICT
+  if (!configured) return verdict(false, 'the assertion needs config.expected, the model a dispatch must name');
+  return gradeRun(context.metadata, expected, forbidden);
 };
 
 export default grade;
