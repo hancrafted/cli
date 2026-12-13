@@ -30,9 +30,11 @@ gate: fallow dead-code (extra step)	unused export	npm run -s gate	0	1	RED (FAIL 
 reclaim: dead pid	a lease of a dead pid is never reclaimed	npx vitest run --project slots	0	1	RED
 reclaim: stale heartbeat	a lease of a live pid with a stale heartbeat is never reclaimed	npx vitest run --project slots	0	1	RED
 reclaim: never	no lease is ever reclaimed	npx vitest run --project slots	0	1	RED
-mutex: dead owner	a mutex whose owner is dead is not broken	npx vitest run --project slots	0	1	RED
 nesting: inherited lease	HANCRAFTED_LEASE is never parsed	npx vitest run --project cli	0	1	RED
 nesting: lease environment	execStep drops the lease environment	npx vitest run --project verify	0	1	RED
-flag: HANCRAFTED_SLOTS off	the off value is ignored	npx vitest run --project cli	0	1	RED (FAIL in lint)
+flag: HANCRAFTED_SLOTS off	the off value is ignored	npx vitest run --project cli	0	1	RED
 windows: shell spawn	the win32 branch spawns without a shell	npx vitest run --project host src/node-proc.test.ts	0	1	RED
 windows: tool names	which ignores the .cmd suffix	npx vitest run --project host src/windows-spawn.test.ts	0	1	RED
+mutex: dead owner	a mutex whose owner is dead is not broken	npx vitest run --project slots	0	1	RED
+mutex: older than 10 s	a mutex a live owner holds for over 10 s is not broken	npx vitest run --project slots	0	1	RED
+mutex: no owner file	a mutex directory with no owner file is never broken	npx vitest run --project slots	0	1	RED
