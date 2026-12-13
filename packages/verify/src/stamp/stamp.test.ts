@@ -12,18 +12,9 @@ describe('success cases', () => {
   describe('stampCovers', () => {
     it('covers a push of the stamped commit under the same config, manifest and lockfile', () => {
       // ARRANGE
-      const pushed = [stamp.commit];
+      const pushed = stamp.commit;
       // ACT
-      const actual = stampCovers(stamp, { commits: pushed, inputs: stamp.inputs, steps: NEEDED });
-      // ASSERT
-      expect(actual).toBe(true);
-    });
-
-    it('covers a push of several refs that all point at the stamped commit', () => {
-      // ARRANGE
-      const pushed = [stamp.commit, stamp.commit];
-      // ACT
-      const actual = stampCovers(stamp, { commits: pushed, inputs: stamp.inputs, steps: NEEDED });
+      const actual = stampCovers(stamp, { commit: pushed, inputs: stamp.inputs, steps: NEEDED });
       // ASSERT
       expect(actual).toBe(true);
     });
@@ -59,18 +50,9 @@ describe('failure cases', () => {
   describe('stampCovers', () => {
     it('does not cover a different commit', () => {
       // ARRANGE
-      const pushed = ['b'.repeat(40)];
+      const pushed = 'b'.repeat(40);
       // ACT
-      const actual = stampCovers(stamp, { commits: pushed, inputs: stamp.inputs, steps: NEEDED });
-      // ASSERT
-      expect(actual).toBe(false);
-    });
-
-    it('does not cover a push of several commits when one of them is not the stamped one', () => {
-      // ARRANGE
-      const pushed = [stamp.commit, 'b'.repeat(40)];
-      // ACT
-      const actual = stampCovers(stamp, { commits: pushed, inputs: stamp.inputs, steps: NEEDED });
+      const actual = stampCovers(stamp, { commit: pushed, inputs: stamp.inputs, steps: NEEDED });
       // ASSERT
       expect(actual).toBe(false);
     });
@@ -79,7 +61,7 @@ describe('failure cases', () => {
       // ARRANGE
       const changed = '3 harness.config.json\n2 package.json';
       // ACT
-      const actual = stampCovers(stamp, { commits: [stamp.commit], inputs: changed, steps: NEEDED });
+      const actual = stampCovers(stamp, { commit: stamp.commit, inputs: changed, steps: NEEDED });
       // ASSERT
       expect(actual).toBe(false);
     });
@@ -87,7 +69,7 @@ describe('failure cases', () => {
     it('does not cover anything without a stamp', () => {
       // ARRANGE
       // ACT
-      const actual = stampCovers(undefined, { commits: [stamp.commit], inputs: stamp.inputs, steps: NEEDED });
+      const actual = stampCovers(undefined, { commit: stamp.commit, inputs: stamp.inputs, steps: NEEDED });
       // ASSERT
       expect(actual).toBe(false);
     });
@@ -96,7 +78,7 @@ describe('failure cases', () => {
       // ARRANGE
       const needed = ['build-tests', 'lint'];
       // ACT
-      const actual = stampCovers(stamp, { commits: [stamp.commit], inputs: stamp.inputs, steps: needed });
+      const actual = stampCovers(stamp, { commit: stamp.commit, inputs: stamp.inputs, steps: needed });
       // ASSERT
       expect(actual).toBe(false);
     });
@@ -125,19 +107,11 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('stampCovers', () => {
-    it('covers no push that names no commit, such as a branch deletion', () => {
-      // ARRANGE
-      // ACT
-      const actual = stampCovers(stamp, { commits: [], inputs: stamp.inputs, steps: NEEDED });
-      // ASSERT
-      expect(actual).toBe(false);
-    });
-
     it('covers nothing when the inputs could not be read', () => {
       // ARRANGE
       const empty = { ...stamp, inputs: '' };
       // ACT
-      const actual = stampCovers(empty, { commits: [stamp.commit], inputs: '', steps: NEEDED });
+      const actual = stampCovers(empty, { commit: stamp.commit, inputs: '', steps: NEEDED });
       // ASSERT
       expect(actual).toBe(false);
     });

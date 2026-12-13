@@ -16,7 +16,7 @@ export interface MutationContext {
 
 async function mergeBaseOf(config: VerifyConfig, context: MutationContext): Promise<string | null> {
   const { ports, cwd } = context;
-  const changes = await readChanges(ports, { name: 'push', cwd, baseBranch: config.baseBranch, pushStdin: '' });
+  const changes = await readChanges(ports, { name: 'push', cwd, baseBranch: config.baseBranch });
   return changes.mergeBase ?? null;
 }
 

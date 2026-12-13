@@ -16,6 +16,7 @@ export interface Step {
   requires?: Requirement;
   showOutput?: true;
   test?: TestRun;
+  beforeSnapshot?: true;
 }
 
 export type BudgetBreach = 'fail' | 'warn';

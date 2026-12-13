@@ -1,26 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { baseBranchFrom, pushedCommitsOf, pushedRefsOf, splitLines } from './git-facts.pure.ts';
+import { baseBranchFrom, hiddenFromStatus, splitLines } from './git-facts.pure.ts';
 
 describe('success cases', () => {
-  describe('pushedRefsOf', () => {
-    it('reads the remote refs of the pre-push stdin', () => {
+  describe('hiddenFromStatus', () => {
+    it('keeps the entries whose skip-worktree or assume-unchanged bit hides an edit from git status', () => {
       // ARRANGE
-      const stdin = 'refs/heads/a 1 refs/heads/main 2\n\nrefs/heads/b 3 refs/heads/b 4\n';
+      const tags = 'H shown.ts\nS skipped.ts\nh assumed.ts\ns both.ts\nM unmerged.ts';
       // ACT
-      const actual = pushedRefsOf(stdin);
+      const actual = hiddenFromStatus(tags);
       // ASSERT
-      expect(actual).toEqual(['refs/heads/main', 'refs/heads/b']);
-    });
-  });
-
-  describe('pushedCommitsOf', () => {
-    it('reads the local commit of each line of the pre-push stdin', () => {
-      // ARRANGE
-      const stdin = `refs/heads/a ${'1'.repeat(40)} refs/heads/main ${'2'.repeat(40)}\n\nrefs/heads/b ${'3'.repeat(40)} refs/heads/b ${'0'.repeat(40)}\n`;
-      // ACT
-      const actual = pushedCommitsOf(stdin);
-      // ASSERT
-      expect(actual).toEqual(['1'.repeat(40), '3'.repeat(40)]);
+      expect(actual).toEqual(['S skipped.ts', 'h assumed.ts', 's both.ts']);
     });
   });
 
@@ -48,12 +37,11 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  describe('pushedCommitsOf', () => {
-    it('skips a deletion, which pushes no commit, and a line that names no commit', () => {
+  describe('hiddenFromStatus', () => {
+    it('reads no entries as nothing hidden', () => {
       // ARRANGE
-      const stdin = `(delete) ${'0'.repeat(40)} refs/heads/gone ${'4'.repeat(40)}\nrefs/heads/x\n`;
       // ACT
-      const actual = pushedCommitsOf(stdin);
+      const actual = hiddenFromStatus('');
       // ASSERT
       expect(actual).toEqual([]);
     });
@@ -66,7 +54,6 @@ describe('edge cases', () => {
       const actual = [splitLines(''), splitLines('a.ts')];
       // ASSERT
       expect(actual).toEqual([[], ['a.ts']]);
-      expect(pushedRefsOf('')).toEqual([]);
     });
   });
 });

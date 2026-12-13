@@ -124,10 +124,9 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('verify command', () => {
-    it('reads the refs git feeds a pre-push hook from stdin', async () => {
+    it('reads the refs git feeds a pre-push hook from stdin and skips one that names no commit', async () => {
       // ARRANGE
-      const files = { ...healthy, '/project/harness.config.json': '{"buildScript":"build"}' };
-      const { ports, out } = setup({ files });
+      const { ports, out } = setup();
       const io: Io = {
         out: (text) => out.push(text),
         err: () => undefined,
@@ -137,7 +136,7 @@ describe('edge cases', () => {
       // ACT
       await command.run(['push', '--from-hook', '--dry-run'], io, cwd);
       // ASSERT
-      expect(out.join('')).toContain('push to main');
+      expect(out.join('')).toContain('refs/heads/main names no commit');
     });
 
     it('runs the extra steps the repository config names, in the phase it names', async () => {

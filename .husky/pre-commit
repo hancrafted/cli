@@ -1,2 +1,2 @@
 #!/bin/sh
-node packages/cli/src/main.ts verify commit
+node packages/cli/src/main.ts verify commit --from-hook

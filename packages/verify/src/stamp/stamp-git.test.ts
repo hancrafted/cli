@@ -3,11 +3,16 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, Io, Lease, LeaseId, SlotPool } from '@hancrafted/kernel';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createVerifyCommand } from '../index.ts';
 
 const real = nodePorts();
-const ports = { ...real, proc: { ...real.proc, which: () => undefined } };
+const state = realpathSync(mkdtempSync(path.join(tmpdir(), 'harness-stamp-state-'))) as AbsolutePath;
+const ports = {
+  ...real,
+  proc: { ...real.proc, which: () => undefined },
+  machine: { ...real.machine, stateDirectory: state },
+};
 const IDENTITY = ['-c', 'user.name=harness-test', '-c', 'user.email=harness-test@example.com'];
 const NOBODY = '0'.repeat(40);
 let root: string;
@@ -52,6 +57,10 @@ beforeEach(async () => {
 
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
+});
+
+afterAll(() => {
+  rmSync(state, { recursive: true, force: true });
 });
 
 describe('success cases', () => {
@@ -104,7 +113,7 @@ describe('failure cases', () => {
       expect(hook.out).not.toContain('skipped, ');
     });
 
-    it('runs the plan in the hook once harness.config.json changed, though the commit is the stamped one', async () => {
+    it('skips the stamped commit though the working tree config changed since, as the hook verifies the commit', async () => {
       // ARRANGE
       const commit = await git(main, 'rev-parse', 'HEAD');
       await verifyPush(main, ['push']);
@@ -112,8 +121,8 @@ describe('failure cases', () => {
       // ACT
       const hook = await verifyPush(main, ['push', '--from-hook'], hookInput(commit));
       // ASSERT
-      expect(hook.out).toContain('✔ preflight');
-      expect(hook.out).not.toContain('skipped, ');
+      expect(hook.code).toBe(0);
+      expect(hook.out).toContain(`skipped, ${commit.slice(0, 12)}`);
     });
   });
 });

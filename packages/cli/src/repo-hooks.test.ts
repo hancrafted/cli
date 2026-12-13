@@ -46,7 +46,7 @@ describe('success cases', () => {
       const folder = await hooksFolderAfterPrepare();
       // ASSERT
       expect(folder).toBe('.husky');
-      expect(hook(folder, 'pre-commit')).toContain('verify commit');
+      expect(hook(folder, 'pre-commit')).toContain('verify commit --from-hook');
       expect(hook(folder, 'pre-push')).toContain('verify push --from-hook');
     });
   });

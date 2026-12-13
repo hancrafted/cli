@@ -1,6 +1,6 @@
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import type { Changes, PlanName } from '../plan/plan.types.ts';
-import { baseBranchFrom, hiddenFromStatus, hookIndex, pushedRefsOf, splitLines } from './git-facts.pure.ts';
+import { baseBranchFrom, hiddenFromStatus, hookIndex, splitLines } from './git-facts.pure.ts';
 
 type GitPorts = Pick<Ports, 'proc' | 'machine'>;
 
@@ -14,22 +14,32 @@ export interface ChangeRequest {
   name: PlanName;
   cwd: AbsolutePath;
   baseBranch: string;
-  pushStdin: string;
 }
 
-export async function runGit(ports: GitPorts, cwd: AbsolutePath, args: string[]): Promise<GitRun> {
-  const environment = ports.machine.baseEnvironment();
+export interface GitCommand {
+  args: string[];
+  variables?: Readonly<Record<string, string>>;
+  input?: string;
+}
+
+const commandOf = (command: string[] | GitCommand): GitCommand =>
+  Array.isArray(command) ? { args: command } : command;
+
+export async function runGit(ports: GitPorts, cwd: AbsolutePath, command: string[] | GitCommand): Promise<GitRun> {
+  const { args, variables, input } = commandOf(command);
+  const environment = ports.machine.baseEnvironment(variables);
+  const request = { command: 'git', args, cwd, environment, output: 'capture' as const };
   try {
-    const run = await ports.proc.run({ command: 'git', args, cwd, environment, output: 'capture' });
+    const run = await ports.proc.run(input === undefined ? request : { ...request, input });
     return { status: run.code, stdout: run.stdout.trim(), stderr: run.stderr.trim() };
   } catch (error) {
     return { status: null, stdout: '', stderr: error instanceof Error ? error.message : String(error) };
   }
 }
 
-async function mustGit(ports: GitPorts, cwd: AbsolutePath, args: string[]): Promise<GitRun> {
-  const run = await runGit(ports, cwd, args);
-  if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
+export async function mustGit(ports: GitPorts, cwd: AbsolutePath, command: string[] | GitCommand): Promise<GitRun> {
+  const run = await runGit(ports, cwd, command);
+  if (run.status !== 0) throw new Error(`git ${commandOf(command).args.join(' ')} failed: ${run.stderr}`);
   return run;
 }
 
@@ -58,14 +68,14 @@ async function baseRef(ports: GitPorts, cwd: AbsolutePath, baseBranch: string): 
 export async function changesSinceBase(
   ports: GitPorts,
   cwd: AbsolutePath,
-  baseBranch: string,
+  { baseBranch, commit = 'HEAD' }: { baseBranch: string; commit?: string },
 ): Promise<Required<Pick<Changes, 'mergeBase' | 'paths'>>> {
   const ref = await baseRef(ports, cwd, baseBranch);
   if (ref === null) return { mergeBase: null, paths: [] };
-  const base = await runGit(ports, cwd, ['merge-base', 'HEAD', ref]);
+  const base = await runGit(ports, cwd, ['merge-base', commit, ref]);
   if (base.status === 1) return { mergeBase: null, paths: [] };
-  if (base.status !== 0) throw new Error(`git merge-base HEAD ${ref} failed: ${base.stderr}`);
-  const diff = await mustGit(ports, cwd, ['diff', '--name-only', base.stdout, 'HEAD']);
+  if (base.status !== 0) throw new Error(`git merge-base ${commit} ${ref} failed: ${base.stderr}`);
+  const diff = await mustGit(ports, cwd, ['diff', '--name-only', base.stdout, commit]);
   return { mergeBase: base.stdout, paths: splitLines(diff.stdout) };
 }
 
@@ -82,18 +92,15 @@ export async function headCommit(ports: GitPorts, cwd: AbsolutePath): Promise<st
 }
 
 async function stagedPaths(ports: GitPorts, cwd: AbsolutePath): Promise<string[]> {
-  const args = ['diff', '--cached', '--name-only'];
-  const environment = ports.machine.baseEnvironment(hookIndex(ports.machine.variables));
-  const run = await ports.proc.run({ command: 'git', args, cwd, environment, output: 'capture' });
-  if (run.code !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr.trim()}`);
-  return splitLines(run.stdout.trim());
+  const variables = hookIndex(ports.machine.variables);
+  const run = await mustGit(ports, cwd, { args: ['diff', '--cached', '--name-only'], variables });
+  return splitLines(run.stdout);
 }
 
 export async function readChanges(ports: GitPorts, request: ChangeRequest): Promise<Changes> {
-  const { name, cwd, baseBranch, pushStdin } = request;
+  const { name, cwd, baseBranch } = request;
   if (name === 'commit') return { paths: await stagedPaths(ports, cwd) };
-  if (name === 'push')
-    return { ...(await changesSinceBase(ports, cwd, baseBranch)), pushedRefs: pushedRefsOf(pushStdin) };
-  if (name === 'static' || name === 'unit' || name === 'build') return changesSinceBase(ports, cwd, baseBranch);
+  if (name === 'push' || name === 'static' || name === 'unit' || name === 'build')
+    return changesSinceBase(ports, cwd, { baseBranch });
   return {};
 }

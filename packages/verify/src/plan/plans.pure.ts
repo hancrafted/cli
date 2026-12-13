@@ -32,7 +32,10 @@ const LINT_FAST = tool({ name: 'lint', bin: 'oxlint', args: ['.'], lane: 'code' 
 const TYPECHECK = tool({ name: 'typecheck', bin: 'tsc', args: ['--noEmit'], lane: 'code' });
 const KNIP = npmScript('knip', 'knip', 'code');
 const BOUNDARIES = npmScript('boundaries', 'boundaries', 'code');
-const LINT_STAGED = tool({ name: 'lint-staged', bin: 'lint-staged', args: [], lane: 'always' });
+const LINT_STAGED: Step = {
+  ...tool({ name: 'lint-staged', bin: 'lint-staged', args: [], lane: 'always' }),
+  beforeSnapshot: true,
+};
 
 interface PlanShape {
   name: PlanName;
@@ -199,4 +202,21 @@ export function planFor(name: PlanName, config: VerifyConfig, changes: Changes =
 
 export function stepNames(plan: Plan): string[] {
   return [...new Set(plan.phases.flat().map((step) => step.name))].sort();
+}
+
+function keepSteps(plan: Plan, keep: (step: Step) => boolean): Plan {
+  const phases = plan.phases.map((phase) => phase.filter(keep)).filter((phase) => phase.length > 0);
+  return { ...plan, phases };
+}
+
+export interface SnapshotSplit {
+  beforeSnapshot: Plan;
+  onSnapshot: Plan;
+}
+
+export function splitAtSnapshot(plan: Plan): SnapshotSplit {
+  return {
+    beforeSnapshot: keepSteps(plan, (step) => step.beforeSnapshot === true),
+    onSnapshot: keepSteps(plan, (step) => step.beforeSnapshot !== true),
+  };
 }

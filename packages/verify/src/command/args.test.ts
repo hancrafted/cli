@@ -12,11 +12,12 @@ describe('success cases', () => {
       expect(actual).toEqual({ kind: 'plan', name: 'push', dryRun: true, fromHook: false });
     });
 
-    it('reads --from-hook as the pre-push hook calling the push plan', () => {
+    it('reads --from-hook as a git hook calling the push or the commit plan', () => {
       // ARRANGE
       const argvs = [
         ['push', '--from-hook'],
         ['push', '--from-hook', '--dry-run'],
+        ['commit', '--from-hook'],
       ];
       // ACT
       const actual = argvs.map((argv) => parseArgs(argv));
@@ -24,6 +25,7 @@ describe('success cases', () => {
       expect(actual).toEqual([
         { kind: 'plan', name: 'push', dryRun: false, fromHook: true },
         { kind: 'plan', name: 'push', dryRun: true, fromHook: true },
+        { kind: 'plan', name: 'commit', dryRun: false, fromHook: true },
       ]);
     });
 
@@ -83,9 +85,9 @@ describe('failure cases', () => {
       expect(actual).toEqual(argvs.map(() => ({ kind: 'usage' })));
     });
 
-    it('answers usage for --from-hook on any plan but push', () => {
+    it('answers usage for --from-hook on any plan but push and commit', () => {
       // ARRANGE
-      const argvs = [['all', '--from-hook'], ['--from-hook'], ['commit', '--from-hook'], ['mutation', '--from-hook']];
+      const argvs = [['all', '--from-hook'], ['--from-hook'], ['quick', '--from-hook'], ['mutation', '--from-hook']];
       // ACT
       const actual = argvs.map((argv) => parseArgs(argv));
       // ASSERT

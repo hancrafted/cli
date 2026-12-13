@@ -23,11 +23,8 @@ async function commit(file: string, message: string): Promise<void> {
   await git('commit', '--quiet', '-m', message);
 }
 
-const changesFor = (
-  name: 'commit' | 'push' | 'static' | 'unit' | 'build' | 'all',
-  baseBranch = 'main',
-  pushStdin = '',
-) => readChanges(ports, { name, cwd: dir, baseBranch, pushStdin });
+const changesFor = (name: 'commit' | 'push' | 'static' | 'unit' | 'build' | 'all', baseBranch = 'main') =>
+  readChanges(ports, { name, cwd: dir, baseBranch });
 
 beforeEach(async () => {
   dir = mkdtempSync(path.join(tmpdir(), 'harness-git-')) as AbsolutePath;
@@ -64,19 +61,18 @@ describe('success cases', () => {
 
 describe('edge cases', () => {
   describe('readChanges', () => {
-    it('push: the paths changed since the merge-base with the default branch, and the pushed refs', async () => {
+    it('push: the paths changed since the merge-base with the default branch', async () => {
       // ARRANGE
       const base = await git('rev-parse', 'HEAD');
       await git('checkout', '--quiet', '-b', 'feature');
       await commit('src/a.ts', 'second');
       await commit('docs/b.md', 'third');
       // ACT
-      const changes = await changesFor('push', 'main', 'refs/heads/feature abc refs/heads/feature 000\n');
+      const changes = await changesFor('push');
       // ASSERT
       expect(changes).toEqual({
         mergeBase: base,
         paths: ['docs/b.md', 'src/a.ts'],
-        pushedRefs: ['refs/heads/feature'],
       });
     });
 

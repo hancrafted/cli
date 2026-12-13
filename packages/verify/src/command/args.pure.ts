@@ -33,7 +33,7 @@ export function parseArgs(argv: readonly string[]): VerifyArgs {
 
 function planArgs(name: PlanName, flags: readonly string[]): VerifyArgs {
   if (flags.includes('--status')) return onlyFlags(flags, ['--status']) ? { kind: 'status' } : USAGE_ARGS;
-  const allowed = name === 'push' ? ['--dry-run', '--from-hook'] : ['--dry-run'];
+  const allowed = name === 'push' || name === 'commit' ? ['--dry-run', '--from-hook'] : ['--dry-run'];
   if (!onlyFlags(flags, allowed)) return USAGE_ARGS;
   return { kind: 'plan', name, dryRun: flags.includes('--dry-run'), fromHook: flags.includes('--from-hook') };
 }

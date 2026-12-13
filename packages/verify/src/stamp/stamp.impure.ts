@@ -1,6 +1,7 @@
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { headCommit, runGit, workingTreeStatus } from '../facts/git-facts.impure.ts';
+import { treeBlobs } from '../snapshot/snapshot.pure.ts';
 import {
   encodeStamp,
   inputsFingerprint,
@@ -18,19 +19,18 @@ export interface Basis extends Omit<PassStamp, 'steps'> {
   clean: boolean;
 }
 
-async function inputsOf(ports: StampPorts, cwd: AbsolutePath): Promise<string> {
-  const names = STAMPED_INPUTS.filter((name) => ports.fs.kindOf(join(cwd, name) as AbsolutePath, true) === 'file');
-  if (names.length === 0) return '';
-  const hashes = await runGit(ports, cwd, ['hash-object', '--', ...names]);
-  const lines = hashes.stdout.split('\n');
-  if (hashes.status !== 0 || lines.length !== names.length) return '';
-  return inputsFingerprint(names.map((name, index) => ({ name, hash: lines[index] ?? '' })));
+async function inputsAt(ports: StampPorts, cwd: AbsolutePath, commit: string): Promise<string> {
+  const listed = await runGit(ports, cwd, ['ls-tree', commit, '--', ...STAMPED_INPUTS]);
+  if (listed.status !== 0) return '';
+  const blobs = treeBlobs(listed.stdout);
+  const hashes = STAMPED_INPUTS.flatMap((name) => (blobs[name] === undefined ? [] : [{ name, hash: blobs[name] }]));
+  return inputsFingerprint(hashes);
 }
 
 export async function readBasis(ports: StampPorts, cwd: AbsolutePath): Promise<Basis | undefined> {
   const commit = await headCommit(ports, cwd);
   const status = await workingTreeStatus(ports, cwd);
-  const inputs = await inputsOf(ports, cwd);
+  const inputs = commit === undefined ? '' : await inputsAt(ports, cwd, commit);
   if (commit === undefined || status === undefined || inputs === '') return undefined;
   return { commit, inputs, clean: status === '' };
 }
@@ -46,11 +46,12 @@ export async function coveringStamp(
   push: Omit<PushToCover, 'inputs'>,
 ): Promise<PassStamp | undefined> {
   const file = await stampFile(ports, cwd);
-  const basis = await readBasis(ports, cwd);
-  if (file === undefined || basis === undefined) return undefined;
+  if (file === undefined) return undefined;
   const read = ports.fs.read(file);
   const stamp = read.kind === 'text' ? parseStamp(read.text) : undefined;
-  return stampCovers(stamp, { ...push, inputs: basis.inputs }) ? stamp : undefined;
+  if (stamp === undefined) return undefined;
+  const inputs = await inputsAt(ports, cwd, push.commit);
+  return stampCovers(stamp, { ...push, inputs }) ? stamp : undefined;
 }
 
 function whyUnstamped(before: Basis | undefined, after: Basis | undefined): string | undefined {
@@ -81,4 +82,14 @@ export async function recordPass(ports: StampPorts, cwd: AbsolutePath, { before,
   const reason = whyUnstamped(before, await readBasis(ports, cwd));
   if (reason !== undefined || before === undefined) return `○ no pass stamp written: ${reason}`;
   return writeStamp(ports, cwd, { commit: before.commit, inputs: before.inputs, steps });
+}
+
+export async function stampCommit(
+  ports: StampPorts,
+  cwd: AbsolutePath,
+  passed: Omit<PassStamp, 'inputs'>,
+): Promise<string> {
+  const inputs = await inputsAt(ports, cwd, passed.commit);
+  if (inputs === '') return '○ no pass stamp written: git could not read the commit or its inputs';
+  return writeStamp(ports, cwd, { ...passed, inputs });
 }

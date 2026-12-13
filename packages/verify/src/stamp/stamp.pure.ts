@@ -46,7 +46,7 @@ export function parseStamp(text: string): PassStamp | undefined {
 }
 
 export interface PushToCover {
-  commits: readonly string[];
+  commit: string;
   inputs: string;
   steps: readonly string[];
 }
@@ -54,5 +54,5 @@ export interface PushToCover {
 export function stampCovers(stamp: PassStamp | undefined, push: PushToCover): boolean {
   if (stamp === undefined || stamp.inputs === '' || stamp.inputs !== push.inputs) return false;
   if (!push.steps.every((step) => stamp.steps.includes(step))) return false;
-  return push.commits.length > 0 && push.commits.every((commit) => commit === stamp.commit);
+  return push.commit === stamp.commit;
 }
