@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { childEnvironment } from './launcher.ts';
+
+describe('success cases', () => {
+  it('passes the parent environment through and adds the extra variables', () => {
+    // ARRANGE
+    const parent = { PATH: '/bin', HOME: '/home/u' };
+    const extra = { TRACEPARENT: '00-a-b-01' };
+    const expected = { PATH: '/bin', HOME: '/home/u', TRACEPARENT: '00-a-b-01' };
+
+    // ACT
+    const environment = childEnvironment(parent, extra);
+
+    // ASSERT
+    expect(environment).toEqual(expected);
+  });
+});
+
+describe('failure cases', () => {
+  it('strips every git variable, so a hook-launched run cannot reach the outer repository', () => {
+    // ARRANGE
+    const parent = { GIT_DIR: '/outer/.git', GIT_INDEX_FILE: '/outer/index', PATH: '/bin' };
+    const expected = { PATH: '/bin' };
+
+    // ACT
+    const environment = childEnvironment(parent);
+
+    // ASSERT
+    expect(environment).toEqual(expected);
+  });
+
+  it('unsets CLAUDECODE, so a nested claude does not think it runs inside one', () => {
+    // ARRANGE
+    const parent = { CLAUDECODE: '1', PATH: '/bin' };
+    const expected = { PATH: '/bin' };
+
+    // ACT
+    const environment = childEnvironment(parent);
+
+    // ASSERT
+    expect(environment).toEqual(expected);
+  });
+
+  it('strips git variables and CLAUDECODE from the additions too, so no caller can put them back', () => {
+    // ARRANGE
+    const parent = { PATH: '/bin' };
+    const extra = { GIT_DIR: '/outer/.git', CLAUDECODE: '1', TRACEPARENT: '00-a-b-01' };
+    const expected = { PATH: '/bin', TRACEPARENT: '00-a-b-01' };
+
+    // ACT
+    const environment = childEnvironment(parent, extra);
+
+    // ASSERT
+    expect(environment).toEqual(expected);
+  });
+});
+
+describe('edge cases', () => {
+  it('never lets the parent environment gain a variable it did not hold', () => {
+    // ARRANGE
+    const parent = { PATH: '/bin' };
+
+    // ACT
+    const environment = childEnvironment(parent);
+
+    // ASSERT
+    expect(Object.keys(environment)).toEqual(Object.keys(parent));
+  });
+
+  it('leaves the parent environment untouched', () => {
+    // ARRANGE
+    const parent = { GIT_DIR: '/x', CLAUDECODE: '1' };
+    const before = { ...parent };
+
+    // ACT
+    childEnvironment(parent, { A: 'b' });
+
+    // ASSERT
+    expect(parent).toEqual(before);
+  });
+});

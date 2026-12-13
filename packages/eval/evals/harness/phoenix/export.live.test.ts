@@ -1,13 +1,19 @@
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { readdirSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { readRun } from '../promptfoo/results-reader.ts';
 import { PHOENIX_URL } from './loopback.pure.ts';
 
 const PROJECT = 'fake-cli';
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
 const results = path.join(repoRoot, 'evals/skills', PROJECT, 'results');
-const environment = { ...process.env, EVALS_LIVE: undefined };
+const childEnvironment = {
+  PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`,
+  HOME: homedir(),
+  TMPDIR: tmpdir(),
+};
 
 interface PhoenixSpan {
   readonly name: string;
@@ -40,13 +46,12 @@ describe('success cases', () => {
     const before = new Set(readdirSync(results));
     const run = spawnSync('node', ['evals/harness/promptfoo/cli.ts', PROJECT], {
       cwd: repoRoot,
-      env: environment,
+      env: childEnvironment,
       encoding: 'utf8',
     });
     expect(run.status, run.stdout + run.stderr).toBe(0);
     createdRun = readdirSync(results).find((name) => !before.has(name)) ?? '';
-    const saved = JSON.parse(readFileSync(path.join(results, createdRun, 'promptfoo.json'), 'utf8'));
-    const traceIds: string[] = saved.results.results.map((row: { traceId: string }) => row.traceId);
+    const traceIds = readRun(path.join(results, createdRun, 'promptfoo.json')).rows.flatMap((row) => row.traceId ?? []);
     const phoenixWaitMilliseconds = 30_000;
 
     // ACT

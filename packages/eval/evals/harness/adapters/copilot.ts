@@ -1,5 +1,12 @@
 import path from 'node:path';
-import { createCliAgent, DENIED_GIT, READ_ONLY_GIT, type AgentOptions, type CliSpec } from '../cli-agent.ts';
+import {
+  binaryFromEnvironment,
+  createCliAgent,
+  DENIED_GIT,
+  READ_ONLY_GIT,
+  type AgentOptions,
+  type CliSpec,
+} from '../cli-agent.ts';
 import type { Agent } from '../ports.ts';
 
 const WRITABLE_FOLDERS = ['.scratch', 'docs'];
@@ -14,6 +21,8 @@ const scopedTools = (skill: string, scripts: readonly string[]): string[] => [
 
 export const copilotSpec: CliSpec = {
   binaryName: 'copilot',
+  efforts: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+  binary: (environment) => binaryFromEnvironment('copilot', 'EVALS_COPILOT_BIN', environment),
   skillDir: '.github/skills',
   toolCallsObserved: false,
   traceEnvironment: {

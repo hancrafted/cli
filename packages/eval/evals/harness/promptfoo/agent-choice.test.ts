@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { binaryFor, parseProviderConfig } from './agent-choice.pure.ts';
+import { binaryFor, parseProviderConfig } from './agent-choice.ts';
 
 describe('success cases', () => {
   it('reads the agent and the skill to install', () => {

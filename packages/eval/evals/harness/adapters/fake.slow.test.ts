@@ -7,6 +7,7 @@ import { fakeAgent } from './fake.ts';
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'fake-agent-test-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+const environment = { PATH: '/usr/bin:/bin', HOME: scratch };
 
 const git = (cwd: string, ...args: string[]): string =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
@@ -34,7 +35,7 @@ describe('success cases', () => {
   it('installs the skill from the ref, copies the fixture, runs one message and returns output, tool calls and the files it wrote', async () => {
     // ARRANGE
     const { root, first } = repo();
-    const agent = fakeAgent({ repoRoot: root, parent: scratch });
+    const agent = fakeAgent({ repoRoot: root, parent: scratch, environment });
 
     // ACT
     const result = await agent.run({ message: 'hello', skill: 'refine', ref: first, fixture: fixture() });
@@ -55,21 +56,15 @@ describe('success cases', () => {
     const log = path.join(scratch, 'calls.log');
     const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
     const runId = 'a1b2c3d4';
-    process.env.FAKE_CLI_LOG = log;
-    process.env.EVALS_RUN_ID = runId;
+    const agent = fakeAgent({
+      repoRoot: root,
+      parent: scratch,
+      environment: { ...environment, FAKE_CLI_LOG: log },
+      runId,
+    });
 
     // ACT
-    try {
-      await fakeAgent({ repoRoot: root, parent: scratch }).run({
-        message: 'hi',
-        skill: 'refine',
-        ref: second,
-        traceparent,
-      });
-    } finally {
-      delete process.env.FAKE_CLI_LOG;
-      delete process.env.EVALS_RUN_ID;
-    }
+    await agent.run({ message: 'hi', skill: 'refine', ref: second, traceparent });
 
     // ASSERT
     expect(readFileSync(log, 'utf8')).toContain(`|${traceparent}|eval.run_id=${runId}`);
@@ -84,7 +79,11 @@ describe('failure cases', () => {
     const refusal = /cannot install missing at HEAD/;
 
     // ACT
-    const run = fakeAgent({ repoRoot: root, parent: scratch }).run({ message: 'hi', skill: 'missing', ref: 'HEAD' });
+    const run = fakeAgent({ repoRoot: root, parent: scratch, environment }).run({
+      message: 'hi',
+      skill: 'missing',
+      ref: 'HEAD',
+    });
 
     // ASSERT
     await expect(run).rejects.toThrow(refusal);
@@ -98,7 +97,7 @@ describe('edge cases', () => {
     const expected = 'skill=skill-v2 note=none msg=hi';
 
     // ACT
-    const result = await fakeAgent({ repoRoot: root, parent: scratch }).run({
+    const result = await fakeAgent({ repoRoot: root, parent: scratch, environment }).run({
       message: 'hi',
       skill: 'refine',
       ref: second,

@@ -1,5 +1,3 @@
-import path from 'node:path';
-
 export interface Args {
   readonly skill: string;
   readonly ref: string;
@@ -42,6 +40,3 @@ export function parseArgs(argv: readonly string[]): Args {
   const { ref, rest } = takeRef(others);
   return { skill, ref, regrade: rest.includes('--regrade'), passthrough: rest.filter((a) => a !== '--regrade') };
 }
-
-export const resultsFolder = (skillFolder: string, date: Date, runId: string): string =>
-  path.join(skillFolder, 'results', `${date.toISOString().slice(0, 19).replaceAll(':', '-')}Z-${runId}`);

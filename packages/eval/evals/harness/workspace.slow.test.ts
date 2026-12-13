@@ -16,6 +16,7 @@ import { createWorkspace } from './workspace.ts';
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'workspace-test-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+const baseEnvironment = { PATH: '/usr/bin:/bin', HOME: scratch };
 
 const git = (cwd: string, ...args: string[]): string =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
@@ -51,6 +52,7 @@ describe('success cases', () => {
       skill: 'refine',
       ref: first,
       skillDir: '.claude/skills',
+      environment: baseEnvironment,
     });
     const installed = readFileSync(path.join(workspace.root, '.claude/skills/refine/SKILL.md'), 'utf8');
     await workspace.remove();
@@ -70,6 +72,7 @@ describe('success cases', () => {
       skill: 'refine',
       ref: second,
       skillDir: '.claude/skills',
+      environment: baseEnvironment,
       fixture,
     });
     const profile = readFileSync(
@@ -90,6 +93,7 @@ describe('success cases', () => {
       skill: 'refine',
       ref: second,
       skillDir: '.claude/skills',
+      environment: baseEnvironment,
     });
 
     // ACT
@@ -107,6 +111,7 @@ describe('success cases', () => {
       skill: 'refine',
       ref: second,
       skillDir: '.claude/skills',
+      environment: baseEnvironment,
     });
     mkdirSync(path.join(workspace.root, '.scratch/refine/x'), { recursive: true });
     writeFileSync(path.join(workspace.root, '.scratch/refine/x/calibration.md'), 'asked\n');
@@ -132,6 +137,7 @@ describe('success cases', () => {
       skill: 'refine',
       ref: second,
       skillDir: '.claude/skills',
+      environment: baseEnvironment,
       fixture,
     });
     const skill = readFileSync(path.join(workspace.root, '.claude/skills/refine/SKILL.md'), 'utf8');
@@ -155,6 +161,7 @@ describe('failure cases', () => {
       skill: 'refine',
       ref: 'no-such-ref',
       skillDir: '.claude/skills',
+      environment: baseEnvironment,
       parent,
     });
 
@@ -176,6 +183,7 @@ describe('failure cases', () => {
       skill: 'refine',
       ref: second,
       skillDir: '.claude/skills',
+      environment: baseEnvironment,
       fixture,
       parent: scratch,
     });
@@ -189,7 +197,13 @@ describe('edge cases', () => {
   it('gives two workspaces different folders', async () => {
     // ARRANGE
     const { root, second } = repoWithTwoRefs();
-    const options = { repoRoot: root, skill: 'refine', ref: second, skillDir: '.claude/skills' };
+    const options = {
+      repoRoot: root,
+      skill: 'refine',
+      ref: second,
+      skillDir: '.claude/skills',
+      environment: baseEnvironment,
+    };
 
     // ACT
     const [a, b] = await Promise.all([createWorkspace(options), createWorkspace(options)]);
@@ -202,7 +216,13 @@ describe('edge cases', () => {
   it('names the root by its real path, as the agent sees its working folder', async () => {
     // ARRANGE
     const { root, second } = repoWithTwoRefs();
-    const options = { repoRoot: root, skill: 'refine', ref: second, skillDir: '.claude/skills' };
+    const options = {
+      repoRoot: root,
+      skill: 'refine',
+      ref: second,
+      skillDir: '.claude/skills',
+      environment: baseEnvironment,
+    };
 
     // ACT
     const workspace = await createWorkspace(options);
@@ -219,17 +239,16 @@ describe('edge cases', () => {
     const other = mkdtempSync(path.join(scratch, 'other-'));
     git(other, 'init', '-q');
     const before = git(other, 'config', 'core.bare');
-    const saved = process.env.GIT_DIR;
-    process.env.GIT_DIR = path.join(other, '.git');
+    const environment = { ...baseEnvironment, GIT_DIR: path.join(other, '.git') };
 
     // ACT
-    let workspace;
-    try {
-      workspace = await createWorkspace({ repoRoot: root, skill: 'refine', ref: second, skillDir: '.claude/skills' });
-    } finally {
-      if (saved === undefined) delete process.env.GIT_DIR;
-      else process.env.GIT_DIR = saved;
-    }
+    const workspace = await createWorkspace({
+      repoRoot: root,
+      skill: 'refine',
+      ref: second,
+      skillDir: '.claude/skills',
+      environment,
+    });
     await workspace.remove();
 
     // ASSERT
