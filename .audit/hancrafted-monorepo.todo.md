@@ -20,14 +20,14 @@ On a clean darwin-arm64 machine with only the `hancrafted` binary + git + node:
 ## Units (Phase C), each ends in its gate
 - [x] U-1 subtraction audit (init, markdown, eval) + slot premise spike (measured) → docs/architecture/subtraction-audit.md, sketch revised, diff shown to operator before U1
 - [x] U0 history import + `hancrafted markdown` binary — gate: parity 12/12, planted red (c343e8b)
-- U1 in progress (sub-units below). Was: NEXT U1. Resume from docs/architecture/sketch.md (accepted incl. U-1 revisions), subtraction-audit.md, .audit/hancrafted-monorepo.tsv. Open: generated target CI runner (U3); pool on/off measurement + 6 flaky tests (U2); unverified tool behaviours listed in sketch §8.
-- [ ] U1 root toolchain
+- NEXT: U2 (verify on unboundedPool, then slots behind the flag, pool on/off measurement, classify the 6 flaky tests). U1 done at f8765c3: gate green, 39/39 planted reds RED (.audit/u1-planted-reds.tsv), independent review findings 1-9 fixed. Open from U1: rule 6 waits for the U3 HMOD packageGlob rewrite; markdown platform gate exception (ARCH-001) until markdown moves onto Fs; no ban on dynamic import()/require() of builtins. Resume from docs/architecture/sketch.md (accepted incl. U-1 revisions), subtraction-audit.md, .audit/hancrafted-monorepo.tsv. Open: generated target CI runner (U3); pool on/off measurement + 6 flaky tests (U2); unverified tool behaviours listed in sketch §8.
+- [x] U1 root toolchain
   - [x] U1a spike sketch §8 items 1-3 (fallow workspace specifiers + calls.forbidden + requireAllFiles; tsgo -b composite+noEmit, file imports; oxlint per-glob restricted imports/globals) in scratch
   - [x] U1b root toolchain + kernel (Command/Io/brands only; Ports land with their first consumer in U2) + host (nodeIo) + cli on the Command contract + markdown createMarkdownCommand; per-package configs deleted; gate: typecheck/lint/test/fallow/knip green, parity 12/12
   - [x] U1c markdown audit cuts (conformance -> one data-driven vitest file, runHostEntry, assessment, node-support, re-export facades, docs to history, skill scripts, assess --hook); gate: tests green, parity 12/12
   - [x] U1d comment codemod (no exemption); gate: HCODE-003 rule green on markdown, parity 12/12
   - [x] U1e planted violations for every rule applicable in U1 turn red
-  - [ ] (original line) U1 root toolchain (TS7, oxlint, oxfmt, fallow zones, vitest, knip); markdown package ported off eslint/prettier/depcruise; rename to @hancrafted/markdown — gate: markdown conformance + unit tests green, parity still 12/12
+  - [x] (original line) U1 root toolchain (TS7, oxlint, oxfmt, fallow zones, vitest, knip); markdown package ported off eslint/prettier/depcruise; rename to @hancrafted/markdown — gate: markdown conformance + unit tests green, parity still 12/12
 - [ ] U2 verify: merge ts-ai-harness verify + skills verify; machine-wide CPU slot pool replacing the per-repo test lock (architect + arena) — gate: K concurrent verifies across repos, sampled load ≤ budget vs baseline without pool
 - [ ] U3 init: split packages/init; assets embedded via file imports; fix process.execPath spawn of fallow — gate: `hancrafted init --yes` tree == `typescript-ai-harness --yes` render report
 - [ ] U4 adr: ADR packs + archgate wrapper — gate: `hancrafted adr check` == `archgate check` on 3 repos
