@@ -65,7 +65,7 @@ function startTime(pid: number, platform: string): string | undefined {
   if (platform === 'win32' || !isAlive(pid)) return undefined;
   const run = spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
     encoding: 'utf8',
-    env: { ...process.env, LC_ALL: 'C' },
+    env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' },
   });
   const started = run.status === 0 ? run.stdout.trim() : '';
   return started === '' ? undefined : started;

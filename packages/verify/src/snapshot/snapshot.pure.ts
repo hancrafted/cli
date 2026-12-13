@@ -65,7 +65,9 @@ export function parseOwner(text: string): WorktreeOwner | undefined {
 }
 
 export function ownerGone(recorded: WorktreeOwner | undefined, now: OwnerNow): boolean {
-  return recorded === undefined || !now.alive || recorded.start !== now.start;
+  if (recorded === undefined || !now.alive) return true;
+  const bothProbed = recorded.start !== undefined && now.start !== undefined;
+  return bothProbed && recorded.start !== now.start;
 }
 
 export function workspacePath(real: string, checkout: string): string | undefined {

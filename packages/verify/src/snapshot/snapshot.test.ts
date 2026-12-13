@@ -84,6 +84,19 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('worktree owners', () => {
+    it('counts a live owner as alive when its start time could not be read now or then', () => {
+      // ARRANGE
+      const probed = { pid: 42, start: 'Sun Dec 13 14:00:00 2026' };
+      const unprobed = { pid: 42, start: undefined };
+      // ACT
+      const actual = [
+        ownerGone(probed, { alive: true, start: undefined }),
+        ownerGone(unprobed, { alive: true, start: 'Sun Dec 13 14:00:00 2026' }),
+      ];
+      // ASSERT
+      expect(actual).toEqual([false, false]);
+    });
+
     it('counts an owner as gone when its pid is dead, reused by a later process, or unrecorded', () => {
       // ARRANGE
       const recorded = { pid: 42, start: 'Sun Dec 13 14:00:00 2026' };
