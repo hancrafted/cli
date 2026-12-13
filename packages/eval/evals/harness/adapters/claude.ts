@@ -1,5 +1,17 @@
-import { createCliAgent, DENIED_GIT, READ_ONLY_GIT, type AgentOptions, type CliSpec } from '../cli-agent.ts';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import {
+  binaryFromEnvironment,
+  createCliAgent,
+  DENIED_GIT,
+  READ_ONLY_GIT,
+  type AgentOptions,
+  type CliSpec,
+} from '../cli-agent.ts';
+import { launchCli } from '../launcher.ts';
 import type { Agent } from '../ports.ts';
+import type { ProcessResult } from '../process.ts';
 import { parseClaudeStream } from './claude-stream.pure.ts';
 
 const DENIED_COMMANDS = [...DENIED_GIT, 'git -C', 'git --git-dir', 'git --work-tree'];
@@ -36,6 +48,8 @@ const SESSION_START_DELAY = JSON.stringify({
 
 export const claudeSpec: CliSpec = {
   binaryName: 'claude',
+  efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+  binary: (environment) => binaryFromEnvironment('claude', 'EVALS_CLAUDE_BIN', environment),
   skillDir: '.claude/skills',
   toolCallsObserved: true,
   traceEnvironment: {
@@ -71,3 +85,40 @@ export const claudeSpec: CliSpec = {
 };
 
 export const claudeAgent = (options: AgentOptions): Agent => createCliAgent(claudeSpec, options);
+
+const JUDGE_TIMEOUT_MILLISECONDS = 5 * 60_000;
+
+export const claudeJudgeArgs = (prompt: string, model: string | undefined): string[] => [
+  '-p',
+  prompt,
+  '--output-format',
+  'text',
+  '--tools',
+  '',
+  '--no-session-persistence',
+  '--setting-sources',
+  'project',
+  ...(model === undefined ? [] : ['--model', model]),
+];
+
+export interface JudgeOptions {
+  readonly binary?: string;
+  readonly model?: string;
+  readonly parentEnvironment: NodeJS.ProcessEnv;
+  readonly timeoutMilliseconds?: number;
+}
+
+export async function runClaudeJudge(prompt: string, options: JudgeOptions): Promise<ProcessResult> {
+  const folder = await mkdtemp(path.join(tmpdir(), 'evals-judge-'));
+  try {
+    return await launchCli({
+      command: options.binary ?? claudeSpec.binaryName,
+      args: claudeJudgeArgs(prompt, options.model),
+      cwd: folder,
+      parentEnvironment: options.parentEnvironment,
+      timeoutMilliseconds: options.timeoutMilliseconds ?? JUDGE_TIMEOUT_MILLISECONDS,
+    });
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
