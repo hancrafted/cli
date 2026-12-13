@@ -61,6 +61,23 @@ export async function resize(page: Page, viewport: Viewport): Promise<void> {
   await page.evaluate(settled);
 }
 
+function themeApplied(scheme: string): Promise<void> {
+  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  const matches = () => matchMedia(`(prefers-color-scheme: ${scheme})`).matches;
+  const transitions = () => document.getAnimations().filter((animation) => animation instanceof CSSTransition);
+  return (async () => {
+    while (!matches()) await frame();
+    await frame();
+    await frame();
+    while (transitions().length > 0) await Promise.allSettled(transitions().map((animation) => animation.finished));
+  })();
+}
+
+export async function emulateColorScheme(page: Page, scheme: 'light' | 'dark'): Promise<void> {
+  await page.emulateMedia({ colorScheme: scheme });
+  await page.evaluate(themeApplied, scheme);
+}
+
 export const navigationBox = (page: Page): Promise<Rect | null> => inPage(page, shownNavigation, null);
 
 export async function collapseNavigation(page: Page): Promise<NavigationState> {
