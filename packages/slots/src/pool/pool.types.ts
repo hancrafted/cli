@@ -29,6 +29,11 @@ export interface Standing {
   readonly queue: readonly TicketRecord[];
 }
 
+export interface Grant {
+  readonly ticket: TicketRecord;
+  readonly holding: Holding;
+}
+
 export interface Conditions {
   readonly capacity: number;
   readonly cores: number;

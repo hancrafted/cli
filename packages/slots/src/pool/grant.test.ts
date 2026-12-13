@@ -26,9 +26,8 @@ function lease(id: string, holding: Holding): LeaseRecord {
 
 const holding = (cpus: number): LeaseRecord => lease(`held-${cpus}`, { kind: 'cpu', cpu: cpus });
 
-function verdict(standing: Standing, target: string, given = conditions()) {
-  const own = standing.queue.find((candidate) => candidate.id === target) as TicketRecord;
-  return decide(standing, own, given);
+function verdict(standing: Standing, target: string, given = conditions()): Holding | 'wait' {
+  return decide(standing, given).find((grant) => grant.ticket.id === target)?.holding ?? 'wait';
 }
 
 describe('success cases', () => {
@@ -159,13 +158,21 @@ describe('failure cases', () => {
       expect(actual).toBe('wait');
     });
 
-    it('throws when its ticket is not in the queue, since that ticket could never be granted', () => {
+    it('grants every ticket it can start in one decision, in service order, and stops at the first cpu ticket that waits', () => {
       // ARRANGE
-      const absent = ticket('ghost', cpu(1, 1));
+      const queue = [
+        ticket('a', cpu(2, 3), 1),
+        ticket('b', cpu(2, 3), 2),
+        ticket('c', cpu(4, 4), 3),
+        ticket('d', cpu(1, 1), 4),
+      ];
       // ACT
-      const actual = () => decide({ leases: [], queue: [ticket('a', cpu(1, 1))] }, absent, conditions());
+      const actual = decide({ leases: [], queue }, conditions());
       // ASSERT
-      expect(actual).toThrow(/ghost is not in the queue/);
+      expect(actual.map((grant) => [grant.ticket.id, grant.holding])).toEqual([
+        ['a', { kind: 'cpu', cpu: 3 }],
+        ['b', { kind: 'cpu', cpu: 3 }],
+      ]);
     });
   });
 });

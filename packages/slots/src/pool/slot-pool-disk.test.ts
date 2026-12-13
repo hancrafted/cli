@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts } from '@hancrafted/host';
-import type { AbsolutePath, LeaseId, LeaseOwner, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, LeaseId, LeaseOwner, Ports, SlotPool } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
 import { leaseStore } from '../store/lease-store.impure.ts';
 import { slotPool } from './slot-pool.impure.ts';
@@ -23,6 +23,40 @@ function diskPorts(): { ports: Ports; root: AbsolutePath } {
     ports: { ...real, machine: { ...real.machine, stateDirectory, cpuTimes: () => [] } },
     root: join(stateDirectory, 'slots') as AbsolutePath,
   };
+}
+
+function processSeeing(ports: Ports, idle: number): Ports {
+  let tick = 0;
+  const cpuTimes = () => {
+    tick += 1_000;
+    return [{ idle: tick * idle, busy: tick * (1 - idle) }];
+  };
+  return { ...ports, machine: { ...ports.machine, cores: 16, cpuTimes } };
+}
+
+async function filed(root: AbsolutePath, count: number): Promise<void> {
+  const store = leaseStore(nodePorts().fs, root);
+  while (store.tickets().length < count) await pause(5);
+}
+
+async function headNeverPassed(scenario: {
+  holder: { pool: SlotPool; cpu: number };
+  head: SlotPool;
+  behind: SlotPool;
+  root: AbsolutePath;
+}): Promise<{ waitingWhenBehindGranted: number; headCpu: number }> {
+  const { holder, head, behind, root } = scenario;
+  const held = await holder.pool.acquire(cpu(holder.cpu, holder.cpu), owner);
+  const giveUp = new AbortController();
+  const heading = head.acquire(cpu(1, 4), owner, giveUp.signal);
+  heading.catch(() => undefined);
+  await filed(root, 1);
+  const granted = await behind.acquire(cpu(1, 4), owner);
+  const waitingWhenBehindGranted = leaseStore(nodePorts().fs, root).tickets().length;
+  setTimeout(() => giveUp.abort(), 1_000);
+  const headLease = await heading.catch(() => undefined);
+  for (const lease of [held, granted, headLease]) lease?.release();
+  return { waitingWhenBehindGranted, headCpu: headLease?.cpu ?? 0 };
 }
 
 function deadPid(): number {
@@ -108,6 +142,38 @@ describe('edge cases', () => {
       const lease = await slotPool(ports, 4).acquire(cpu(1, 2), owner);
       // ASSERT
       expect(lease.cpu).toBe(2);
+    });
+
+    it('never grants a ticket behind a waiting head, though the head process reads less idle cpu', async () => {
+      // ARRANGE
+      const { ports, root } = diskPorts();
+      const scenario = {
+        holder: { pool: slotPool(processSeeing(ports, 1), 15), cpu: 10 },
+        head: slotPool(processSeeing(ports, 0.05), 15),
+        behind: slotPool(processSeeing(ports, 0.5), 15),
+        root,
+      };
+      // ACT
+      const actual = await headNeverPassed(scenario);
+      // ASSERT
+      expect(actual.waitingWhenBehindGranted).toBe(0);
+      expect(actual.headCpu).toBeGreaterThan(0);
+    });
+
+    it('never grants a ticket behind a waiting head, though the head process has a smaller capacity', async () => {
+      // ARRANGE
+      const { ports, root } = diskPorts();
+      const scenario = {
+        holder: { pool: slotPool(processSeeing(ports, 1), 15), cpu: 6 },
+        head: slotPool(processSeeing(ports, 1), 4),
+        behind: slotPool(processSeeing(ports, 1), 15),
+        root,
+      };
+      // ACT
+      const actual = await headNeverPassed(scenario);
+      // ASSERT
+      expect(actual.waitingWhenBehindGranted).toBe(0);
+      expect(actual.headCpu).toBeGreaterThan(0);
     });
 
     it('leaves no lease, ticket or mutex behind once every lease is released', async () => {

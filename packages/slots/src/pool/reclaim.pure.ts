@@ -1,6 +1,7 @@
 import type { EpochMilliseconds } from '@hancrafted/kernel';
 import type { MutexState } from './pool.types.ts';
 
+export const HEARTBEAT_MILLISECONDS = 5_000;
 const RECORD_STALE_MILLISECONDS = 60_000;
 const MUTEX_STALE_MILLISECONDS = 10_000;
 

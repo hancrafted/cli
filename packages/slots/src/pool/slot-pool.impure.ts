@@ -2,14 +2,13 @@ import { join } from 'node:path';
 import type { AbsolutePath, LeaseId, LeaseOwner, SlotPool, SlotRequest } from '@hancrafted/kernel';
 import { leaseStore } from '../store/lease-store.impure.ts';
 import { decodeTicket, encode } from '../store/record-codec.pure.ts';
-import { attempt, inspect } from './admission.impure.ts';
+import { attempt, inspect, withdraw } from './admission.impure.ts';
 import type { PoolContext, SlotPorts } from './admission.types.ts';
 import { loadMeter } from './load-meter.impure.ts';
 import type { TicketRecord } from './pool.types.ts';
 import { snapshotOf } from './snapshot.pure.ts';
 
 const POLL_MILLISECONDS = 250;
-const TICKET_HEARTBEAT_MILLISECONDS = 5_000;
 
 interface Want {
   readonly request: SlotRequest;
@@ -55,17 +54,9 @@ function pause({ ports, sleepers }: PoolContext, signal: AbortSignal | undefined
   });
 }
 
-function refreshed(context: PoolContext, ticket: TicketRecord): TicketRecord {
-  const now = context.ports.clock.now();
-  if (now - ticket.heartbeatAt < TICKET_HEARTBEAT_MILLISECONDS) return ticket;
-  const next = { ...ticket, heartbeatAt: now };
-  context.store.putTicket(next);
-  return next;
-}
-
 async function acquireLease(context: PoolContext, want: Want, signal: AbortSignal | undefined) {
   signal?.throwIfAborted();
-  let ticket = newTicket(context, want);
+  const ticket = newTicket(context, want);
   if (decodeTicket(encode(ticket)) === undefined) {
     throw new TypeError(`slot request ${JSON.stringify(want.request)} cannot be recorded in the pool`);
   }
@@ -76,10 +67,9 @@ async function acquireLease(context: PoolContext, want: Want, signal: AbortSigna
       if (lease !== undefined) return lease;
       await pause(context, signal);
       signal?.throwIfAborted();
-      ticket = refreshed(context, ticket);
     }
   } catch (error) {
-    context.store.removeTicket(ticket.id);
+    await withdraw(context, ticket);
     throw error;
   }
 }

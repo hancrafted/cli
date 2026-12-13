@@ -3,10 +3,8 @@ import type { Lease } from '@hancrafted/kernel';
 import { withMutex } from '../store/admission-mutex.impure.ts';
 import { decide } from './grant.pure.ts';
 import { timeoutScaleFor } from './load.pure.ts';
-import type { Holding, LeaseRecord, Standing, TicketRecord } from './pool.types.ts';
-import { reclaimable } from './reclaim.pure.ts';
-
-const HEARTBEAT_MILLISECONDS = 5_000;
+import type { Grant, LeaseRecord, Standing, TicketRecord } from './pool.types.ts';
+import { HEARTBEAT_MILLISECONDS, reclaimable } from './reclaim.pure.ts';
 
 interface Inspection {
   readonly live: Standing;
@@ -61,32 +59,52 @@ function leaseOf(context: PoolContext, record: LeaseRecord, timeoutScale: number
   };
 }
 
-function grant(context: PoolContext, ticket: TicketRecord, won: { holding: Holding; idle: number }): Lease {
+function filedQueue(context: PoolContext, queue: readonly TicketRecord[], ticket: TicketRecord): TicketRecord[] {
   const now = context.ports.clock.now();
-  const record: LeaseRecord = {
-    id: ticket.id,
-    pid: context.ports.proc.pid,
-    owner: ticket.owner,
-    holding: won.holding,
-    grantedAt: now,
-    heartbeatAt: now,
-  };
-  context.store.putLease(record);
-  context.store.removeTicket(ticket.id);
-  return leaseOf(context, record, timeoutScaleFor(won.idle));
+  const filed = queue.find((queued) => queued.id === ticket.id);
+  if (filed !== undefined && now - filed.heartbeatAt < HEARTBEAT_MILLISECONDS) return [...queue];
+  const fresh = { ...ticket, heartbeatAt: now };
+  context.store.putTicket(fresh);
+  return [...queue.filter((queued) => queued.id !== ticket.id), fresh];
 }
 
-function admit(context: PoolContext, ticket: TicketRecord, idle: number): Lease | undefined {
+function apply(context: PoolContext, grants: readonly Grant[]): LeaseRecord[] {
+  const now = context.ports.clock.now();
+  return grants.map(({ ticket, holding }) => {
+    const record: LeaseRecord = {
+      id: ticket.id,
+      pid: ticket.pid,
+      owner: ticket.owner,
+      holding,
+      grantedAt: now,
+      heartbeatAt: now,
+    };
+    context.store.putLease(record);
+    context.store.removeTicket(ticket.id);
+    return record;
+  });
+}
+
+function admit(context: PoolContext, ticket: TicketRecord, idle: number): LeaseRecord | undefined {
   const standing = reclaim(context);
-  const filed = standing.queue.some((queued) => queued.id === ticket.id);
-  if (!filed) context.store.putTicket(ticket);
-  const queue = filed ? standing.queue : [...standing.queue, ticket];
+  const granted = standing.leases.find((record) => record.id === ticket.id);
+  if (granted !== undefined) return granted;
+  const queue = filedQueue(context, standing.queue, ticket);
   const conditions = { capacity: context.capacity, cores: context.ports.machine.cores, idle };
-  const verdict = decide({ leases: standing.leases, queue }, ticket, conditions);
-  return verdict === 'wait' ? undefined : grant(context, ticket, { holding: verdict, idle });
+  const records = apply(context, decide({ leases: standing.leases, queue }, conditions));
+  if (records.some((record) => record.id !== ticket.id)) for (const wake of [...context.sleepers]) wake();
+  return records.find((record) => record.id === ticket.id);
 }
 
 export async function attempt(context: PoolContext, ticket: TicketRecord): Promise<Lease | undefined> {
   const idle = await context.idle();
-  return withMutex(context.ports, context.root, () => admit(context, ticket, idle));
+  const record = await withMutex(context.ports, context.root, () => admit(context, ticket, idle));
+  return record === undefined ? undefined : leaseOf(context, record, timeoutScaleFor(idle));
+}
+
+export function withdraw(context: PoolContext, ticket: TicketRecord): Promise<void> {
+  return withMutex(context.ports, context.root, () => {
+    context.store.removeTicket(ticket.id);
+    context.store.removeLease(ticket.id);
+  });
 }

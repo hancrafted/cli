@@ -1,5 +1,5 @@
 import type { SlotPriority, SlotRequest } from '@hancrafted/kernel';
-import type { Conditions, Holding, LeaseRecord, Resource, Standing, TicketRecord } from './pool.types.ts';
+import type { Conditions, Grant, Holding, LeaseRecord, Resource, Standing, TicketRecord } from './pool.types.ts';
 
 interface Free {
   readonly cpu: number;
@@ -58,12 +58,16 @@ function startable(request: SlotRequest, free: Free, capacity: number): Holding 
   return cpu >= minimum ? { kind: 'cpu', cpu } : undefined;
 }
 
-export function decide(standing: Standing, ticket: TicketRecord, conditions: Conditions): Holding | 'wait' {
+export function decide(standing: Standing, conditions: Conditions): Grant[] {
   let free = freeAfter(standing.leases, conditions);
-  for (const candidate of [...standing.queue].sort(serviceOrder)) {
-    const holding = startable(candidate.request, free, conditions.capacity);
-    if (candidate.id === ticket.id) return holding ?? 'wait';
-    free = holding === undefined ? passOver(free, candidate.request) : take(free, holding);
+  const grants: Grant[] = [];
+  for (const ticket of [...standing.queue].sort(serviceOrder)) {
+    const holding = startable(ticket.request, free, conditions.capacity);
+    if (holding === undefined) free = passOver(free, ticket.request);
+    else {
+      grants.push({ ticket, holding });
+      free = take(free, holding);
+    }
   }
-  throw new Error(`ticket ${ticket.id} is not in the queue it is decided on`);
+  return grants;
 }
