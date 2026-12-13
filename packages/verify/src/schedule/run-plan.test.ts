@@ -159,6 +159,24 @@ describe('failure cases', () => {
       expect(printed).toContain('○ knip skipped (no "knip" script in package.json)\n');
     });
 
+    it('reads a report that is not a vitest report as no report, and the plan still reaches its verdict', async () => {
+      // ARRANGE
+      const malformed = ['{"testResults":"none"}', '{"testResults":[{"name":"a"}]}', '{}', 'null', '[]', 'not json'];
+      const reports = malformed.map((text) => {
+        const respond: NonNullable<MemorySeed['respond']> = (request, files) => {
+          const target = request.args.find((arg) => arg.startsWith('--outputFile.json='))?.split('=')[1] ?? '';
+          files.write(target, text);
+          return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+        };
+        return setup({ respond });
+      });
+      // ACT
+      const actual = await Promise.all(reports.map(({ run }) => run(plan([testStep('test')]))));
+      // ASSERT
+      expect(actual).toEqual(malformed.map(() => true));
+      for (const { printed } of reports) expect(printed.at(-1)).toBe('✔ verify: PASS\n');
+    });
+
     it('stops after the first phase with a failure and names the failed steps', async () => {
       // ARRANGE
       const respond = (request: ProcessRequest) => ({
