@@ -9,6 +9,7 @@ import { createInitCommand } from '../index.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
+let root: AbsolutePath;
 let cwd: AbsolutePath;
 
 const cleanEnvironment = (): Record<string, string> =>
@@ -47,6 +48,7 @@ async function init(argv: string[], failing?: string): Promise<Outcome> {
   const run = async (request: ProcessRequest) => {
     if (request.command === 'git') return real.proc.run(request);
     if (isHusky(request)) git('config', 'core.hooksPath', '.husky/_');
+    if (request.command === 'npm') createdByNpm();
     const code = request.command === failing ? 1 : 0;
     return { code, stdout: '', stderr: '', milliseconds: 0 };
   };
@@ -57,16 +59,24 @@ async function init(argv: string[], failing?: string): Promise<Outcome> {
   return { code, err };
 }
 
-const listing = (): string[] => readdirSync(cwd).sort();
+const listing = (relative = '.'): string[] => readdirSync(join(cwd, relative)).sort();
+
+function createdByNpm(): void {
+  mkdirSync(join(cwd, 'node_modules', 'x'), { recursive: true });
+  write('node_modules/x/index.js', 'module.exports = 1;\n');
+}
+
+const everyPath = (): string => git('status', '--porcelain', '--ignored', '--untracked-files=all');
 
 const PACKAGE_JSON = `${JSON.stringify({ name: 'app', version: '1.0.0', scripts: { build: 'tsc' } }, null, 2)}\n`;
 
 beforeEach(() => {
-  cwd = realpathSync(mkdtempSync(join(tmpdir(), 'init-safety-'))) as AbsolutePath;
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'init-safety-'))) as AbsolutePath;
+  cwd = root;
 });
 
 afterEach(() => {
-  rmSync(cwd, { recursive: true, force: true });
+  rmSync(root, { recursive: true, force: true });
 });
 
 describe('success cases', () => {
@@ -171,6 +181,25 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('init --yes', () => {
+    it('removes what it wrote inside a folder that held only ignored files, so a re-run works', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, '.gitignore': '.claude/settings.local.json\nsecrets/\n' });
+      mkdirSync(join(cwd, '.claude'));
+      mkdirSync(join(cwd, 'secrets'));
+      write('.claude/settings.local.json', '{ "model": "mine" }\n');
+      write('secrets/token', 'abc\n');
+      const before = everyPath();
+      // ACT
+      const failed = await init(['--yes'], 'npm');
+      const after = { paths: everyPath(), claude: listing('.claude'), secrets: listing('secrets') };
+      const rerun = await init(['--yes', '--dry-run']);
+      // ASSERT
+      expect(failed.code).toBe(3);
+      expect(after).toEqual({ paths: before, claude: ['settings.local.json'], secrets: ['token'] });
+      expect(read('.claude/settings.local.json')).toBe('{ "model": "mine" }\n');
+      expect(rerun.code).toBe(0);
+    });
+
     it('empties a folder it started from empty when a command fails', async () => {
       // ARRANGE
       // ACT

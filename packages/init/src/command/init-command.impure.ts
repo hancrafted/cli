@@ -32,7 +32,7 @@ function noticeLines(actions: readonly Action[], followUps: readonly string[]): 
 
 async function applyOrRestore(actions: Action[], tree: TreeState, session: Session): Promise<string[]> {
   const { ports, cwd, io } = session;
-  const restore = await checkpoint(ports, cwd, tree);
+  const restore = await checkpoint(ports, cwd, { tree, actions });
   try {
     const report = await apply(actions, ports, {
       cwd,
