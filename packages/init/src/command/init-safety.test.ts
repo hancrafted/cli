@@ -43,9 +43,12 @@ interface Outcome {
 
 const isHusky = (request: ProcessRequest): boolean => request.command === 'npx' && request.args[0] === 'husky';
 
-async function init(argv: string[], failing?: string): Promise<Outcome> {
+const isGitDiff = (request: ProcessRequest): boolean => request.command === 'git' && request.args[0] === 'diff';
+
+async function init(argv: string[], failing?: string, restoreFails = false): Promise<Outcome> {
   const real = nodePorts(assets);
   const run = async (request: ProcessRequest) => {
+    if (restoreFails && isGitDiff(request)) return { code: 128, stdout: '', stderr: '', milliseconds: 0 };
     if (request.command === 'git') return real.proc.run(request);
     if (isHusky(request)) git('config', 'core.hooksPath', '.husky/_');
     if (request.command === 'npm') createdByNpm();
@@ -251,6 +254,18 @@ describe('edge cases', () => {
       expect(code).toBe(3);
       expect(listing()).toEqual([]);
       expect({ paths: everyPath(), config: git('config', '--local', '--list') }).toEqual(parent);
+    });
+
+    it('reports both the failure and a failed restore, and does not claim the project is back', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      // ACT
+      const { code, err } = await init(['--yes'], 'npm', true);
+      // ASSERT
+      expect(code).toBe(3);
+      expect(err).toContain('npm install --save-dev');
+      expect(err).toContain('git diff --name-only --relative -z exited with code 128');
+      expect(err).not.toContain('back as it was');
     });
 
     it('restores the repository and its git config after a failure late in the run', async () => {
