@@ -3,7 +3,16 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, w
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts } from '@hancrafted/host';
-import type { AbsolutePath, LeaseId, LeaseOwner, Ports, SlotPool } from '@hancrafted/kernel';
+import type {
+  AbsolutePath,
+  Lease,
+  LeaseId,
+  LeaseOwner,
+  Ports,
+  SlotPool,
+  SlotPriority,
+  SlotRequest,
+} from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
 import { leaseStore } from '../store/lease-store.impure.ts';
 import { slotPool } from './slot-pool.impure.ts';
@@ -73,11 +82,80 @@ const heldCpu = (root: AbsolutePath): number =>
     .leases()
     .reduce((sum, record) => sum + (record.holding.kind === 'cpu' ? record.holding.cpu : 0), 0);
 
+const ticketIds = (root: AbsolutePath): LeaseId[] =>
+  leaseStore(nodePorts().fs, root)
+    .tickets()
+    .map((ticket) => ticket.id);
+
+const leaseIds = (root: AbsolutePath): LeaseId[] =>
+  leaseStore(nodePorts().fs, root)
+    .leases()
+    .map((record) => record.id);
+
+const leaseOf = (root: AbsolutePath, id: LeaseId) =>
+  leaseStore(nodePorts().fs, root)
+    .leases()
+    .find((record) => record.id === id);
+
+async function until(holds: () => boolean): Promise<void> {
+  while (!holds()) await pause(5);
+}
+
+function holdMutex(ports: Ports, root: AbsolutePath): () => void {
+  const mutex = join(root, 'mutex');
+  mkdirSync(mutex);
+  writeFileSync(
+    join(mutex, 'owner.json'),
+    JSON.stringify({ pid: process.pid, acquiredAt: ports.clock.now(), token: 'other' }),
+  );
+  return () => rmSync(mutex, { recursive: true, force: true });
+}
+
+function grantAsAnotherProcess(root: AbsolutePath, id: LeaseId, cpus: number): void {
+  const { fs, clock } = nodePorts();
+  const now = clock.now();
+  const store = leaseStore(fs, root);
+  store.putLease({
+    id,
+    pid: process.pid,
+    owner,
+    holding: { kind: 'cpu', cpu: cpus },
+    grantedAt: now,
+    heartbeatAt: now,
+  });
+  store.removeTicket(id);
+}
+
+async function reclaimedWhileRunning(
+  ports: Ports,
+  root: AbsolutePath,
+  requests = { stalled: cpu(1, 4), successor: cpu(1, 4) },
+): Promise<{ stalled: Lease; successor: Lease }> {
+  const stalled = await slotPool(processAhead(ports, 0, 100), 4).acquire(requests.stalled, owner);
+  const successor = await slotPool(processAhead(ports, 61_000, 5_000), 4).acquire(requests.successor, owner);
+  await until(() => ticketIds(root).includes(stalled.id) || leaseOf(root, stalled.id) !== undefined);
+  return { stalled, successor };
+}
+
+function pausing(ports: Ports): { ports: Ports; nextPause: () => Promise<void> } {
+  let paused = (): void => undefined;
+  const sleep = (milliseconds: number) => {
+    if (milliseconds >= 250) paused();
+    return ports.clock.sleep(milliseconds);
+  };
+  const nextPause = () =>
+    new Promise<void>((done) => {
+      paused = done;
+    });
+  return { ports: { ...ports, clock: { ...ports.clock, sleep } }, nextPause };
+}
+
 function deadPid(): number {
   return spawnSync(process.execPath, ['-e', '']).pid;
 }
 
-const cpu = (minimum: number, maximum: number) => ({ kind: 'cpu', minimum, maximum }) as const;
+const cpu = (minimum: number, maximum: number, priority?: SlotPriority): SlotRequest =>
+  priority === undefined ? { kind: 'cpu', minimum, maximum } : { kind: 'cpu', minimum, maximum, priority };
 const pause = (milliseconds: number) => new Promise<void>((done) => setTimeout(done, milliseconds));
 
 describe('success cases', () => {
@@ -214,6 +292,89 @@ describe('edge cases', () => {
       expect(whileBothRun).toEqual({ held: 4, waiting: [stalled.id] });
       expect(afterSuccessor).toEqual([stalled.id]);
       expect(heldCpu(root)).toBe(0);
+    });
+
+    it('keeps a heartbeat out while another process holds the admission mutex', async () => {
+      // ARRANGE
+      const { ports, root } = diskPorts();
+      const lease = await slotPool(processAhead(ports, 0, 100), 4).acquire(cpu(1, 4), owner);
+      await pause(250);
+      const letGo = holdMutex(ports, root);
+      const before = leaseOf(root, lease.id)?.heartbeatAt;
+      // ACT
+      await pause(500);
+      const whileHeld = leaseOf(root, lease.id)?.heartbeatAt;
+      letGo();
+      await pause(300);
+      const afterwards = leaseOf(root, lease.id)?.heartbeatAt ?? 0;
+      lease.release();
+      // ASSERT
+      expect(whileHeld).toBe(before);
+      expect(afterwards).toBeGreaterThan(before ?? Infinity);
+    });
+
+    it('re-queues a reclaimed lease with its first arrival, so it is served before a ticket filed after it first arrived', async () => {
+      // ARRANGE
+      const { ports, root } = diskPorts();
+      const stalled = await slotPool(processAhead(ports, 0, 100), 4).acquire(cpu(1, 4), owner);
+      await pause(50);
+      const giveUp = new AbortController();
+      const later = slotPool(ports, 4).acquire(cpu(1, 4), owner, giveUp.signal);
+      later.catch(() => undefined);
+      await filed(root, 1);
+      const blocker = 'blocker' as LeaseId;
+      const letGo = holdMutex(ports, root);
+      leaseStore(ports.fs, root).removeLease(stalled.id);
+      grantAsAnotherProcess(root, blocker, 4);
+      letGo();
+      await until(() => ticketIds(root).includes(stalled.id));
+      // ACT
+      leaseStore(ports.fs, root).removeLease(blocker);
+      await until(() => leaseIds(root).length > 0);
+      const granted = leaseIds(root);
+      giveUp.abort();
+      (await later.catch(() => undefined))?.release();
+      stalled.release();
+      // ASSERT
+      expect(granted).toEqual([stalled.id]);
+    });
+
+    it('removes the re-queued ticket when a holder whose lease was reclaimed releases', async () => {
+      // ARRANGE
+      const { ports, root } = diskPorts();
+      const { stalled, successor } = await reclaimedWhileRunning(ports, root);
+      // ACT
+      stalled.release();
+      await pause(300);
+      const left = ticketIds(root);
+      successor.release();
+      // ASSERT
+      expect(left).toEqual([]);
+    });
+
+    it('removes a lease another process granted to a ticket whose owner then gave up', async () => {
+      // ARRANGE
+      const { ports, root } = diskPorts();
+      const holder = await slotPool(ports, 4).acquire(cpu(4, 4), owner);
+      const waiting = pausing(ports);
+      const giveUp = new AbortController();
+      const paused = waiting.nextPause();
+      const outcome = slotPool(waiting.ports, 4)
+        .acquire(cpu(1, 4), owner, giveUp.signal)
+        .then(
+          () => 'granted',
+          () => 'gave up',
+        );
+      await paused;
+      const [queued] = leaseStore(ports.fs, root).tickets();
+      holder.release();
+      grantAsAnotherProcess(root, queued.id, 4);
+      // ACT
+      giveUp.abort();
+      const actual = await outcome;
+      // ASSERT
+      expect(actual).toBe('gave up');
+      expect(leaseIds(root)).toEqual([]);
     });
 
     it('sweeps what a crash left behind once it is old, and keeps what a live process may still use', async () => {

@@ -1,6 +1,6 @@
 import type { EpochMilliseconds, LeaseId, LeaseOwner, SlotPriority, SlotRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { decide } from './grant.pure.ts';
+import { decide, heldAs } from './grant.pure.ts';
 import type { Conditions, Holding, LeaseRecord, Standing, TicketRecord } from './pool.types.ts';
 
 const owner: LeaseOwner = { repo: '/repo' as never, worktree: '/repo' as never, label: 'test' };
@@ -305,6 +305,18 @@ describe('edge cases', () => {
       const actual = verdict({ leases: [], queue }, 'big', small);
       // ASSERT
       expect(actual).toEqual({ kind: 'cpu', cpu: 4 });
+    });
+  });
+
+  describe('decide on a re-queued ticket', () => {
+    it('serves a re-queued push lease before an earlier commit ticket, since re-queueing keeps its class', () => {
+      // ARRANGE
+      const requeued = heldAs(cpu(2, 8, 'push'), { kind: 'cpu', cpu: 6 });
+      const queue = [ticket('commit', cpu(2, 8, 'commit'), 1), ticket('requeued', requeued, 2)];
+      // ACT
+      const actual = ['requeued', 'commit'].map((id) => verdict({ leases: [], queue }, id));
+      // ASSERT
+      expect(actual).toEqual([{ kind: 'cpu', cpu: 6 }, 'wait']);
     });
   });
 });
