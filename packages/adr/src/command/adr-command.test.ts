@@ -236,7 +236,7 @@ describe('failure cases', () => {
       const actual = await run(['sync', '--check'], {}, synced.ports);
       // ASSERT
       expect(actual.code).toBe(1);
-      expect(actual.err).toContain('.claude/rules/hadr-001-content.md is not a symlink');
+      expect(actual.err).toContain('.claude/rules/hadr-001-content.md is a file or folder, not a link');
     });
   });
 

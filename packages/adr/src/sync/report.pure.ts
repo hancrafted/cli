@@ -1,9 +1,13 @@
-import type { Change } from './sync.types.ts';
+import type { Change, Conflict } from './sync.types.ts';
 
 const LINK_PROBLEMS = {
   missing: 'is missing',
-  other: 'is not a symlink',
   wrong: 'points somewhere else',
+} as const;
+
+const RELINKED = {
+  missing: 'it was missing',
+  wrong: 'the old link pointed somewhere else',
 } as const;
 
 export function describeApplied(change: Change): string {
@@ -17,7 +21,7 @@ export function describeApplied(change: Change): string {
     case 'unlink':
       return `removed ${change.path} (its ADR is gone or unscoped)`;
     case 'link':
-      return `linked ${change.path} -> ${change.target}`;
+      return `linked ${change.path} -> ${change.target} (${RELINKED[change.why]})`;
   }
 }
 
@@ -35,3 +39,6 @@ export function describeDrift(change: Change): string {
       return `${change.path} ${LINK_PROBLEMS[change.why]}`;
   }
 }
+
+export const describeConflict = (conflict: Conflict): string =>
+  `${conflict.path} is a file or folder, not a link; adr sync replaces only links. Move it away and run adr sync again.`;

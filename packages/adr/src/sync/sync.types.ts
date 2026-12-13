@@ -34,7 +34,16 @@ export type Change =
   | { readonly kind: 'config'; readonly path: string; readonly text: string }
   | { readonly kind: 'delete'; readonly path: string }
   | { readonly kind: 'unlink'; readonly path: string }
-  | { readonly kind: 'link'; readonly path: string; readonly target: string; readonly why: Exclude<LinkState, 'ok'> };
+  | { readonly kind: 'link'; readonly path: string; readonly target: string; readonly why: 'missing' | 'wrong' };
+
+export interface Conflict {
+  readonly path: string;
+}
+
+export interface SyncPlan {
+  readonly changes: readonly Change[];
+  readonly conflicts: readonly Conflict[];
+}
 
 export interface PackPlan {
   readonly optional: readonly Pack[];

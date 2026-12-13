@@ -8,8 +8,8 @@ import { applyChange } from '../sync/apply.impure.ts';
 import { observe } from '../sync/observe.impure.ts';
 import { planSync } from '../sync/plan.pure.ts';
 import { configuredPacks } from '../sync/project-packs.impure.ts';
-import { describeApplied, describeDrift } from '../sync/report.pure.ts';
-import type { Change } from '../sync/sync.types.ts';
+import { describeApplied, describeConflict, describeDrift } from '../sync/report.pure.ts';
+import type { Change, Conflict } from '../sync/sync.types.ts';
 import type { AdrArgs } from './args.types.ts';
 import type { Session } from './session.types.ts';
 
@@ -31,6 +31,12 @@ function reportDrift(changes: readonly Change[], selected: string, io: Io): Exit
   return 1;
 }
 
+function reportConflicts(conflicts: readonly Conflict[], command: string, io: Io): ExitCode {
+  for (const conflict of conflicts) io.err(`${describeConflict(conflict)}\n`);
+  io.err(`${command}: ${conflicts.length} path(s) in the way; nothing was changed\n`);
+  return 1;
+}
+
 function reportSync(changes: readonly Change[], selected: string, io: Io): ExitCode {
   for (const change of changes) io.out(`${describeApplied(change)}\n`);
   io.out(
@@ -49,8 +55,9 @@ function sync(args: SyncArgs, { ports, cwd, io }: Session): ExitCode {
     return 2;
   }
   const desired = desire(catalog, selection.packs);
-  const changes = planSync(desired, observe(ports.fs, cwd, desired));
+  const { changes, conflicts } = planSync(desired, observe(ports.fs, cwd, desired));
   const selected = selection.packs.map((pack) => pack.id).join(', ');
+  if (conflicts.length > 0) return reportConflicts(conflicts, args.check ? 'adr sync --check' : 'adr sync', io);
   if (args.check) return reportDrift(changes, selected, io);
   for (const change of changes) applyChange(ports.fs, cwd, change);
   return reportSync(changes, selected, io);

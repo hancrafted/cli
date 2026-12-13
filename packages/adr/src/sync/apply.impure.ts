@@ -9,7 +9,7 @@ function put(fs: Fs, path: AbsolutePath, text: string): void {
 }
 
 function relink(fs: Fs, path: AbsolutePath, target: string): void {
-  fs.remove(path);
+  if (fs.kindOf(path, false) === 'symlink') fs.remove(path);
   fs.makeDirectory(posix.dirname(path) as AbsolutePath, false);
   fs.link(target, path);
 }

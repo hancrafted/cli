@@ -33,7 +33,7 @@ describe('success cases', () => {
       // ARRANGE
       const current = inSync;
       // ACT
-      const actual = planSync(desired, current);
+      const actual = planSync(desired, current).changes;
       // ASSERT
       expect(actual).toEqual([]);
     });
@@ -52,7 +52,7 @@ describe('success cases', () => {
         { kind: 'link', path: LINK, target: '../../.archgate/adrs/HADR-001-content.md', why: 'missing' },
       ];
       // ACT
-      const actual = planSync(desired, empty);
+      const actual = planSync(desired, empty).changes;
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -61,7 +61,7 @@ describe('success cases', () => {
       // ARRANGE
       const edited = observed({ texts: { [DOC]: 'doc, edited by hand', [TYPES]: 'types' } });
       // ACT
-      const actual = planSync(desired, edited);
+      const actual = planSync(desired, edited).changes;
       // ASSERT
       expect(actual).toEqual([{ kind: 'write', path: DOC, text: 'doc', why: 'differs' }]);
     });
@@ -73,7 +73,7 @@ describe('success cases', () => {
         ruleLinks: ['hadr-001-content.md', 'hadr-001-old.md'],
       });
       // ACT
-      const actual = planSync(desired, stale);
+      const actual = planSync(desired, stale).changes;
       // ASSERT
       expect(actual).toEqual([
         { kind: 'delete', path: '.archgate/adrs/HADR-001-old.md' },
@@ -87,20 +87,19 @@ describe('success cases', () => {
       // ARRANGE
       const linked = observed({ ruleLinks: ['hadr-001-content.md', 'hadr-002-plain.md'] });
       // ACT
-      const actual = planSync(desired, linked);
+      const actual = planSync(desired, linked).changes;
       // ASSERT
       expect(actual).toEqual([{ kind: 'unlink', path: '.claude/rules/hadr-002-plain.md' }]);
     });
 
     it.each([
       ['missing', 'missing'],
-      ['other', 'other'],
       ['wrong', 'wrong'],
     ] as const)('relinks a scoped ADR whose link state is %s', (state, why) => {
       // ARRANGE
       const broken = observed({ links: { [LINK]: state } });
       // ACT
-      const actual = planSync(desired, broken);
+      const actual = planSync(desired, broken).changes;
       // ASSERT
       expect(actual).toEqual([{ kind: 'link', path: LINK, target: '../../.archgate/adrs/HADR-001-content.md', why }]);
     });
@@ -113,7 +112,7 @@ describe('success cases', () => {
         domains: { architecture: 'ARCH', 'harness-adr': 'HADR' },
       };
       // ACT
-      const [change] = planSync(desired, unregistered);
+      const [change] = planSync(desired, unregistered).changes;
       // ASSERT
       expect(change?.kind === 'config' && JSON.parse(change.text)).toEqual(expected);
     });
@@ -129,7 +128,7 @@ describe('failure cases', () => {
         ruleLinks: ['hadr-001-content.md', 'arch-001-binary.md', 'hadr-009-ours.md'],
       });
       // ACT
-      const actual = planSync(desired, repoOnly);
+      const actual = planSync(desired, repoOnly).changes;
       // ASSERT
       expect(actual).toEqual([]);
     });
@@ -141,16 +140,25 @@ describe('failure cases', () => {
         ruleLinks: ['hadr-001-content.md', 'hmod-001-layout.md'],
       });
       // ACT
-      const actual = planSync(desired, unselected);
+      const actual = planSync(desired, unselected).changes;
       // ASSERT
       expect(actual).toEqual([]);
+    });
+
+    it('plans no change for a file or folder at a link path and reports it as a conflict', () => {
+      // ARRANGE
+      const occupied = observed({ links: { [LINK]: 'other' } });
+      // ACT
+      const actual = planSync(desired, occupied);
+      // ASSERT
+      expect(actual).toEqual({ changes: [], conflicts: [{ path: LINK }] });
     });
 
     it('overrides a domain registered under a different prefix', () => {
       // ARRANGE
       const wrongPrefix = observed({ config: { domains: { 'harness-adr': 'OTHER' } } });
       // ACT
-      const [change] = planSync(desired, wrongPrefix);
+      const [change] = planSync(desired, wrongPrefix).changes;
       // ASSERT
       expect(change?.kind === 'config' && JSON.parse(change.text)).toEqual({ domains: { 'harness-adr': 'HADR' } });
     });
@@ -163,7 +171,7 @@ describe('edge cases', () => {
       // ARRANGE
       const wrongLink = observed({ links: { [LINK]: 'wrong' }, ruleLinks: ['hadr-001-content.md'] });
       // ACT
-      const kinds = planSync(desired, wrongLink).map((change) => change.kind);
+      const kinds = planSync(desired, wrongLink).changes.map((change) => change.kind);
       // ASSERT
       expect(kinds).toEqual(['link']);
     });
@@ -172,7 +180,7 @@ describe('edge cases', () => {
       // ARRANGE
       const stale = observed({ texts: {}, adrFolder: ['HADR-001-old.md'] });
       // ACT
-      const actual = [planSync(desired, stale), planSync(desired, stale)];
+      const actual = [planSync(desired, stale).changes, planSync(desired, stale).changes];
       // ASSERT
       expect(actual[0]).toEqual(actual[1]);
     });

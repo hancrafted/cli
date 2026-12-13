@@ -1,6 +1,6 @@
 import { ADRS_TARGET, CONFIG_PATH, linkPathOf, RULES_FOLDER } from './desire.pure.ts';
 import { retiredAdrFiles } from './retire.pure.ts';
-import type { Change, Desired, Observed } from './sync.types.ts';
+import type { Change, Conflict, Desired, Observed, SyncPlan } from './sync.types.ts';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -33,17 +33,24 @@ function unlinks(desired: Desired, observed: Observed, retired: readonly string[
 function links(desired: Desired, observed: Observed): Change[] {
   return desired.links.flatMap(({ path, target }): Change[] => {
     const state = observed.links[path] ?? 'missing';
-    return state === 'ok' ? [] : [{ kind: 'link', path, target, why: state }];
+    return state === 'ok' || state === 'other' ? [] : [{ kind: 'link', path, target, why: state }];
   });
 }
 
-export function planSync(desired: Desired, observed: Observed): Change[] {
+function conflicts(desired: Desired, observed: Observed): Conflict[] {
+  return desired.links.filter(({ path }) => observed.links[path] === 'other').map(({ path }) => ({ path }));
+}
+
+export function planSync(desired: Desired, observed: Observed): SyncPlan {
   const retired = retiredAdrFiles(observed.adrFolder, desired.retire);
-  return [
-    ...retired.map((file): Change => ({ kind: 'delete', path: `${ADRS_TARGET}/${file}` })),
-    ...writes(desired, observed),
-    ...registration(desired, observed),
-    ...unlinks(desired, observed, retired),
-    ...links(desired, observed),
-  ];
+  return {
+    changes: [
+      ...retired.map((file): Change => ({ kind: 'delete', path: `${ADRS_TARGET}/${file}` })),
+      ...writes(desired, observed),
+      ...registration(desired, observed),
+      ...unlinks(desired, observed, retired),
+      ...links(desired, observed),
+    ],
+    conflicts: conflicts(desired, observed),
+  };
 }

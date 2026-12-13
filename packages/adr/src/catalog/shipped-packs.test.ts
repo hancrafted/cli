@@ -127,6 +127,33 @@ describe('failure cases', () => {
       expect(actual.err).toContain('.archgate/adrs/HCODE-003-comments.md differs from the pack');
     });
   });
+
+  describe('adr sync on a folder with a file or folder where a link goes', () => {
+    it('removes neither, exits 1 and names both paths, under sync and under --check', async () => {
+      // ARRANGE
+      const target = scratchTarget();
+      await syncInto(['sync'], target);
+      const rules = join(target, '.claude', 'rules');
+      const note = join(rules, 'hadr-001-adr-content.md');
+      const folder = join(rules, 'hadr-002-adr-layout-and-frontmatter.md');
+      rmSync(note);
+      rmSync(folder);
+      writeFileSync(note, 'my notes\n');
+      mkdirSync(folder);
+      writeFileSync(join(folder, 'keep'), 'mine\n');
+      // ACT
+      const synced = await syncInto(['sync'], target);
+      const checked = await syncInto(['sync', '--check'], target);
+      // ASSERT
+      expect([synced.code, checked.code]).toEqual([1, 1]);
+      for (const err of [synced.err, checked.err]) {
+        expect(err).toContain('.claude/rules/hadr-001-adr-content.md');
+        expect(err).toContain('.claude/rules/hadr-002-adr-layout-and-frontmatter.md');
+      }
+      expect(readFileSync(note, 'utf8')).toBe('my notes\n');
+      expect(readFileSync(join(folder, 'keep'), 'utf8')).toBe('mine\n');
+    });
+  });
 });
 
 describe('edge cases', () => {
