@@ -10,7 +10,7 @@ import type {
   ProcessResult,
 } from '@hancrafted/kernel';
 import { baseEnvironmentOf } from './base-environment.pure.ts';
-import { memoryFs, place, seedEntries, type Entry } from './memory-fs.ts';
+import { memoryFs, place, seedEntries, type Entry, type MemoryTime } from './memory-fs.ts';
 
 export interface MemoryFiles {
   write(path: string, text: string): void;
@@ -23,6 +23,9 @@ export interface MemorySeed {
   variables?: Readonly<Record<string, string | undefined>>;
   tools?: Readonly<Record<string, string>>;
   cores?: number;
+  stateDirectory?: string;
+  pid?: number;
+  isAlive?: (pid: number) => boolean;
   cpuTimes?: readonly (readonly CpuTimes[])[];
   startedAt?: number;
   respond?: (request: ProcessRequest, files: MemoryFiles) => ProcessResult | Promise<ProcessResult>;
@@ -30,8 +33,13 @@ export interface MemorySeed {
 
 const SILENT: ProcessResult = { code: 0, stdout: '', stderr: '', milliseconds: 0 };
 
+const DEFAULT_PID = 1_000;
+
 function memoryProc(seed: MemorySeed, entries: Map<string, Entry>, requests: ProcessRequest[]): Proc {
+  const pid = seed.pid ?? DEFAULT_PID;
   return {
+    pid,
+    isAlive: seed.isAlive ?? ((candidate) => candidate === pid),
     async run(request) {
       requests.push(request);
       const files = { write: (path: string, text: string) => place(entries, path, { kind: 'file', text }) };
@@ -44,13 +52,35 @@ function memoryProc(seed: MemorySeed, entries: Map<string, Entry>, requests: Pro
   };
 }
 
+interface Ticker {
+  readonly period: number;
+  readonly task: () => void;
+  due: number;
+}
+
 function memoryClock(startedAt: number): Clock {
   let now = startedAt;
+  const tickers = new Set<Ticker>();
+  const nextDue = (limit: number): Ticker | undefined =>
+    [...tickers].filter((ticker) => ticker.due <= limit).sort((left, right) => left.due - right.due)[0];
+  function advanceTo(target: number): void {
+    for (let ticker = nextDue(target); ticker !== undefined; ticker = nextDue(target)) {
+      now = ticker.due;
+      ticker.due += ticker.period;
+      ticker.task();
+    }
+    now = target;
+  }
   return {
     now: () => now as EpochMilliseconds,
     sleep(milliseconds) {
-      now += milliseconds;
+      advanceTo(now + milliseconds);
       return Promise.resolve();
+    },
+    repeat(milliseconds, task) {
+      const ticker: Ticker = { period: milliseconds, task, due: now + milliseconds };
+      tickers.add(ticker);
+      return () => tickers.delete(ticker);
     },
   };
 }
@@ -63,6 +93,7 @@ function memoryMachine(seed: MemorySeed): Machine {
     variables,
     baseEnvironment: (extra = {}) => baseEnvironmentOf(variables, extra),
     cores: seed.cores ?? 4,
+    stateDirectory: (seed.stateDirectory ?? '/state') as AbsolutePath,
     cpuTimes() {
       const sample = history[Math.min(samples, history.length - 1)] ?? [];
       samples += 1;
@@ -74,10 +105,12 @@ function memoryMachine(seed: MemorySeed): Machine {
 export function memoryPorts(seed: MemorySeed = {}): Ports & { ran(): readonly ProcessRequest[] } {
   const entries = seedEntries(seed);
   const requests: ProcessRequest[] = [];
+  const clock = memoryClock(seed.startedAt ?? 0);
+  const time: MemoryTime = { startedAt: clock.now(), now: () => clock.now() };
   return {
-    fs: memoryFs(entries),
+    fs: memoryFs(entries, time),
     proc: memoryProc(seed, entries, requests),
-    clock: memoryClock(seed.startedAt ?? 0),
+    clock,
     machine: memoryMachine(seed),
     ran: () => requests,
   };

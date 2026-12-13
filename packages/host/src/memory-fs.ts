@@ -1,4 +1,4 @@
-import type { AbsolutePath, EntryKind, Fs, FsRead } from '@hancrafted/kernel';
+import type { AbsolutePath, EntryKind, EpochMilliseconds, Fs, FsRead } from '@hancrafted/kernel';
 import type { MemorySeed } from './memory-ports.ts';
 
 export type Entry = { kind: 'file'; text: string } | { kind: 'directory' } | { kind: 'symlink'; target: string };
@@ -48,16 +48,49 @@ function makeFolders(entries: Map<string, Entry>, path: string): void {
   for (const folder of [...parentsOf(path), path]) if (!entries.has(folder)) entries.set(folder, { kind: 'directory' });
 }
 
-export function memoryFs(entries: Map<string, Entry>): Fs {
-  let temporaryCount = 0;
+export interface MemoryTime {
+  readonly startedAt: EpochMilliseconds;
+  now(): EpochMilliseconds;
+}
+
+function requireParent(entries: Map<string, Entry>, path: string): void {
+  if (!entries.has(parentsOf(path).at(-1) ?? '/')) throw new Error(`ENOENT: ${path}`);
+}
+
+function removeTree(entries: Map<string, Entry>, stamps: Map<string, EpochMilliseconds>, path: string): void {
+  for (const key of [...entries.keys()]) {
+    if (key !== path && !key.startsWith(`${path}/`)) continue;
+    entries.delete(key);
+    stamps.delete(key);
+  }
+}
+
+function readOperations(entries: Map<string, Entry>): Pick<Fs, 'read' | 'list' | 'kindOf'> {
   return {
     read: (path) => readText(entries, path),
     list: (directory) => listing(entries, directory),
     kindOf: (path, follow) => (follow ? resolveEntry(entries, path) : entries.get(path))?.kind,
+  };
+}
+
+function writeOperations(
+  entries: Map<string, Entry>,
+  time: MemoryTime,
+): Omit<Fs, keyof ReturnType<typeof readOperations>> {
+  let temporaryCount = 0;
+  const stamps = new Map<string, EpochMilliseconds>();
+  return {
+    modifiedAt: (path) => (entries.has(path) ? (stamps.get(path) ?? time.startedAt) : undefined),
+    write(path, text) {
+      requireParent(entries, path);
+      entries.set(path, { kind: 'file', text });
+      stamps.set(path, time.now());
+    },
     makeDirectory(path, exclusive) {
       if (entries.has(path)) return 'exists';
-      if (exclusive && !entries.has(parentsOf(path).at(-1) ?? '/')) throw new Error(`ENOENT: ${path}`);
+      if (exclusive) requireParent(entries, path);
       makeFolders(entries, path);
+      stamps.set(path, time.now());
       return 'made';
     },
     makeTemporaryDirectory(prefix) {
@@ -66,8 +99,10 @@ export function memoryFs(entries: Map<string, Entry>): Fs {
       makeFolders(entries, path);
       return path;
     },
-    remove(path) {
-      for (const key of [...entries.keys()]) if (key === path || key.startsWith(`${path}/`)) entries.delete(key);
-    },
+    remove: (path) => removeTree(entries, stamps, path),
   };
+}
+
+export function memoryFs(entries: Map<string, Entry>, time: MemoryTime): Fs {
+  return { ...readOperations(entries), ...writeOperations(entries, time) };
 }

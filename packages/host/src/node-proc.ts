@@ -48,4 +48,13 @@ function which(tool: string, cwd: AbsolutePath): AbsolutePath | undefined {
   return found as AbsolutePath | undefined;
 }
 
-export const nodeProc = { run, which } satisfies Proc;
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error instanceof Error && 'code' in error && error.code === 'EPERM';
+  }
+}
+
+export const nodeProc = { run, which, pid: process.pid, isAlive } satisfies Proc;

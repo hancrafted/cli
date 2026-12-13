@@ -1,7 +1,19 @@
-import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, type Stats } from 'node:fs';
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+  type Stats,
+} from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { AbsolutePath, EntryKind, Fs } from '@hancrafted/kernel';
+import type { AbsolutePath, EntryKind, EpochMilliseconds, Fs } from '@hancrafted/kernel';
 
 function kindOfStats(stats: Pick<Stats, 'isFile' | 'isDirectory' | 'isSymbolicLink'>): EntryKind {
   if (stats.isSymbolicLink()) return 'symlink';
@@ -37,6 +49,24 @@ export const nodeFs = {
       return stats === undefined ? undefined : kindOfStats(stats);
     } catch {
       return undefined;
+    }
+  },
+  modifiedAt(path) {
+    try {
+      const stats = statSync(path, { throwIfNoEntry: false });
+      return stats === undefined ? undefined : (stats.mtimeMs as EpochMilliseconds);
+    } catch {
+      return undefined;
+    }
+  },
+  write(path, text) {
+    const staging = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
+    try {
+      writeFileSync(staging, text);
+      renameSync(staging, path);
+    } catch (error) {
+      rmSync(staging, { force: true });
+      throw error;
     }
   },
   makeDirectory(path, exclusive) {

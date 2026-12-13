@@ -1,6 +1,7 @@
+import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
 import { memoryPorts } from './memory-ports.ts';
@@ -12,7 +13,10 @@ import { nodeProc } from './node-proc.ts';
 interface Fixture {
   ports: Ports;
   root: AbsolutePath;
+  deadPid: number;
 }
+
+const MEMORY_DEAD_PID = 424_242;
 
 const VARIABLES = {
   GIT_DIR: '/elsewhere/.git',
@@ -40,7 +44,8 @@ function nodeFixture(): Fixture {
   chmodSync(join(root, 'node_modules', '.bin', 'tool'), 0o755);
   const machine = nodeMachine(VARIABLES);
   const ports = { fs: nodeFs, proc: nodeProc, clock: nodeClock, machine } satisfies Ports;
-  return { ports: { ...ports, proc: scenarioProc(ports.proc) }, root };
+  const deadPid = spawnSync(process.execPath, ['-e', '']).pid;
+  return { ports: { ...ports, proc: scenarioProc(ports.proc) }, root, deadPid };
 }
 
 function scenarioProc(real: Ports['proc']): Ports['proc'] {
@@ -55,7 +60,7 @@ function memoryFixture(): Fixture {
     variables: VARIABLES,
     respond,
   });
-  return { ports, root: '/repo' as AbsolutePath };
+  return { ports, root: '/repo' as AbsolutePath, deadPid: MEMORY_DEAD_PID };
 }
 
 const adapters: [string, () => Fixture][] = [
@@ -123,7 +128,45 @@ describe('success cases', () => {
     });
   });
 
+  describe.each(adapters)('%s fs writes', (_name, make) => {
+    it('writes a file, replaces it on a second write and leaves no staging file behind', () => {
+      // ARRANGE
+      const fixture = make();
+      const { fs } = fixture.ports;
+      const target = at(fixture, 'written.json');
+      // ACT
+      fs.write(target, 'first');
+      fs.write(target, 'second');
+      // ASSERT
+      expect(fs.read(target)).toEqual({ kind: 'text', text: 'second' });
+      expect(fs.list(fixture.root)?.map((entry) => entry.name)).not.toContainEqual(expect.stringMatching(/\.tmp$/));
+    });
+
+    it('answers a modification time near the clock for a file and for a directory just made', () => {
+      // ARRANGE
+      const fixture = make();
+      const { fs, clock } = fixture.ports;
+      const target = at(fixture, 'stamped.json');
+      const folder = at(fixture, 'stamped');
+      // ACT
+      fs.write(target, 'x');
+      fs.makeDirectory(folder, true);
+      // ASSERT
+      expect(Math.abs(clock.now() - (fs.modifiedAt(target) ?? 0))).toBeLessThan(5_000);
+      expect(Math.abs(clock.now() - (fs.modifiedAt(folder) ?? 0))).toBeLessThan(5_000);
+    });
+  });
+
   describe.each(adapters)('%s proc', (_name, make) => {
+    it('reports the pid of its own process as alive', () => {
+      // ARRANGE
+      const { proc } = make().ports;
+      // ACT
+      const actual = proc.isAlive(proc.pid);
+      // ASSERT
+      expect(actual).toBe(true);
+    });
+
     it('finds a tool under node_modules/.bin', () => {
       // ARRANGE
       const fixture = make();
@@ -162,7 +205,35 @@ describe('success cases', () => {
     });
   });
 
+  describe.each(adapters)('%s clock repeat', (_name, make) => {
+    it('runs the task each period while time passes, and stops once cancelled', async () => {
+      // ARRANGE
+      const { clock } = make().ports;
+      let runs = 0;
+      const stop = clock.repeat(5, () => {
+        runs += 1;
+      });
+      // ACT
+      await clock.sleep(100);
+      stop();
+      const stopped = runs;
+      await clock.sleep(50);
+      // ASSERT
+      expect(stopped).toBeGreaterThanOrEqual(2);
+      expect(runs).toBe(stopped);
+    });
+  });
+
   describe.each(adapters)('%s machine', (_name, make) => {
+    it('reports an absolute state directory', () => {
+      // ARRANGE
+      const { machine } = make().ports;
+      // ACT
+      const actual = isAbsolute(machine.stateDirectory);
+      // ASSERT
+      expect(actual).toBe(true);
+    });
+
     it('hands a child the variables minus the git repository ones, then the extras', () => {
       // ARRANGE
       const { machine } = make().ports;
@@ -212,7 +283,29 @@ describe('failure cases', () => {
     });
   });
 
+  describe.each(adapters)('%s fs writes', (_name, make) => {
+    it('refuses to write under an absent directory and answers no modification time for an absent path', () => {
+      // ARRANGE
+      const fixture = make();
+      const { fs } = fixture.ports;
+      // ACT
+      const refuse = () => fs.write(at(fixture, 'nope/child.json'), 'x');
+      // ASSERT
+      expect(refuse).toThrow();
+      expect(fs.modifiedAt(at(fixture, 'nope'))).toBeUndefined();
+    });
+  });
+
   describe.each(adapters)('%s proc', (_name, make) => {
+    it('reports a process that has finished as not alive', () => {
+      // ARRANGE
+      const fixture = make();
+      // ACT
+      const actual = fixture.ports.proc.isAlive(fixture.deadPid);
+      // ASSERT
+      expect(actual).toBe(false);
+    });
+
     it('finds no tool that is not installed', () => {
       // ARRANGE
       const fixture = make();

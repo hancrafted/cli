@@ -1,12 +1,18 @@
-import { cpus } from 'node:os';
+import { cpus, homedir } from 'node:os';
 import type { Machine } from '@hancrafted/kernel';
 import { baseEnvironmentOf } from './base-environment.pure.ts';
+import { stateDirectoryOf } from './state-directory.pure.ts';
 
-export function nodeMachine(variables: Readonly<Record<string, string | undefined>> = process.env): Machine {
+export function nodeMachine(
+  variables: Readonly<Record<string, string | undefined>> = process.env,
+  platform: string = process.platform,
+  home: string = homedir(),
+): Machine {
   return {
     variables,
     baseEnvironment: (extra = {}) => baseEnvironmentOf(variables, extra),
     cores: cpus().length,
+    stateDirectory: stateDirectoryOf({ platform, home, variables }),
     cpuTimes: () =>
       cpus().map(({ times }) => ({ idle: times.idle, busy: times.user + times.nice + times.sys + times.irq })),
   } satisfies Machine;

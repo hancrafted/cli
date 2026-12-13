@@ -41,6 +41,16 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('memoryPorts', () => {
+    it('reports only its own pid alive unless the seed says otherwise', () => {
+      // ARRANGE
+      const own = memoryPorts({ pid: 7 }).proc;
+      const seeded = memoryPorts({ pid: 7, isAlive: (pid) => pid === 9 }).proc;
+      // ACT
+      const actual = [own.isAlive(7), own.isAlive(9), seeded.isAlive(9)];
+      // ASSERT
+      expect(actual).toEqual([true, false, true]);
+    });
+
     it('finds no tool the seed does not install, and a seeded PATH tool by its name', () => {
       // ARRANGE
       const ports = memoryPorts({ tools: { git: '/usr/bin/git' } });
@@ -54,6 +64,18 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('memoryPorts', () => {
+    it('runs a repeating task at each period boundary with the clock reading that boundary', async () => {
+      // ARRANGE
+      const { clock } = memoryPorts({ startedAt: 100 });
+      const seen: number[] = [];
+      clock.repeat(10, () => seen.push(clock.now()));
+      // ACT
+      await clock.sleep(25);
+      // ASSERT
+      expect(seen).toEqual([110, 120]);
+      expect(clock.now()).toBe(125);
+    });
+
     it('replays the seeded cpu samples and repeats the last one', () => {
       // ARRANGE
       const first = [{ idle: 1, busy: 1 }];

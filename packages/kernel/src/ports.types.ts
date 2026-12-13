@@ -8,6 +8,8 @@ export interface Fs {
   read(path: AbsolutePath): FsRead;
   list(directory: AbsolutePath): readonly { name: string; kind: EntryKind }[] | undefined;
   kindOf(path: AbsolutePath, follow: boolean): EntryKind | undefined;
+  modifiedAt(path: AbsolutePath): EpochMilliseconds | undefined;
+  write(path: AbsolutePath, text: string): void;
   makeDirectory(path: AbsolutePath, exclusive: boolean): 'made' | 'exists';
   makeTemporaryDirectory(prefix: string): AbsolutePath;
   remove(path: AbsolutePath): void;
@@ -34,11 +36,14 @@ export interface ProcessResult {
 export interface Proc {
   run(request: ProcessRequest): Promise<ProcessResult>;
   which(tool: string, cwd: AbsolutePath): AbsolutePath | undefined;
+  readonly pid: number;
+  isAlive(pid: number): boolean;
 }
 
 export interface Clock {
   now(): EpochMilliseconds;
   sleep(milliseconds: number): Promise<void>;
+  repeat(milliseconds: number, task: () => void): () => void;
 }
 
 export interface CpuTimes {
@@ -50,6 +55,7 @@ export interface Machine {
   readonly variables: Readonly<Record<string, string | undefined>>;
   baseEnvironment(extra?: Readonly<Record<string, string>>): ProcessEnvironment;
   readonly cores: number;
+  readonly stateDirectory: AbsolutePath;
   cpuTimes(): readonly CpuTimes[];
 }
 
