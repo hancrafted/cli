@@ -9,7 +9,11 @@
     "packages/adr/src/**/*.ts",
     "packages/init/src/**/*.ts",
     "packages/cli/src/**/*.ts",
-    "scripts/**/*.ts"
+    "packages/adr/packs/adrs/*.ts",
+    ".archgate/adrs/*.ts",
+    "scripts/**/*.ts",
+    "*.config.ts",
+    "vitest.setup.ts"
   ],
   "packageGlob": [
     "packages/adr/src",

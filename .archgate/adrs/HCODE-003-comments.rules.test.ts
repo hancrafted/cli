@@ -136,7 +136,7 @@ describe('edge cases', () => {
   it('leaves suppression directives to HCODE-002 and skips fixtures', async () => {
     // ARRANGE
     const files = {
-      ...filesWith('// eslint-disable-next-line\nexport const a = 1;\n'),
+      ...filesWith(`// ${'eslint'}-disable-next-line\nexport const a = 1;\n`),
       'src/fixtures/x.ts': '// prose\n',
     };
     const { ctx, violations } = makeCtx(files);

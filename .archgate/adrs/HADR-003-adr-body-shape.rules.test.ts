@@ -1,6 +1,5 @@
 /// <reference path="../rules.d.ts" />
 
-// Sibling test for HADR-003-adr-body-shape.rules.ts — pass and fail path per rule.
 
 import { describe, expect, it } from 'vitest';
 import ruleSet from './HADR-003-adr-body-shape.rules';
@@ -105,14 +104,11 @@ function passingFiles(): Record<string, string> {
 
 const rules = ruleSet.rules;
 
-// ---- Shape-grammar (§5) and companion rules-file (§6) rules ----
 
 const TEST_PATH = '.archgate/adrs/GEN-001-adr.rules.test.ts';
 
-// A companion rules file whose single rule key is what the marker tests reference.
 const DEMO_RULES = "export default { rules: { 'demo-rule': { async check() {} } } };";
 
-// Build an ADR from a custom Decision and Do's/Don'ts body; the other sections are trivial.
 function adrWith(decision: string, dosDonts: string): string {
   return `${FM}
 
@@ -144,160 +140,178 @@ Links.
 `;
 }
 
-describe('adr-required-sections', () => {
-  it('passes when all six sections are present', async () => {
-    // ARRANGE
-    const { ctx, violations } = makeCtx(passingFiles());
-    // ACT
-    await rules['adr-required-sections'].check(ctx);
-    // ASSERT
-    expect(violations).toEqual([]);
+
+
+
+const decision = '### 1. Thing (📜 Rule: `demo-rule`)\n\n1. Body.';
+
+describe('success cases', () => {
+  describe('adr-required-sections', () => {
+    it('passes when all six sections are present', async () => {
+      // ARRANGE
+      const { ctx, violations } = makeCtx(passingFiles());
+      // ACT
+      await rules['adr-required-sections'].check(ctx);
+      // ASSERT
+      expect(violations).toEqual([]);
+    });
   });
 
-  it('fails when a section is missing', async () => {
-    // ARRANGE
-    const files = passingFiles();
-    files[ADR_PATH] = VALID_ADR.replace('## References\n\nLinks.\n', '');
-    const { ctx, violations } = makeCtx(files);
-    // ACT
-    await rules['adr-required-sections'].check(ctx);
-    // ASSERT
-    expect(violations.some((v) => /missing the mandatory section '## References'/.test(v.message))).toBe(true);
-  });
-});
-
-describe('adr-required-sections (fenced headings)', () => {
-  it('does not count a heading that only appears inside a fenced block', async () => {
-    // ARRANGE
-    const files = passingFiles();
-    files[ADR_PATH] = VALID_ADR.replace('## References', '```md\n## References\n```');
-    const { ctx, violations } = makeCtx(files);
-    // ACT
-    await rules['adr-required-sections'].check(ctx);
-    // ASSERT
-    expect(violations.some((v) => /missing the mandatory section '## References'/.test(v.message))).toBe(true);
-  });
-});
-describe('adr-numbered-decision', () => {
-  it('passes numbered anchors with sequential per-anchor lists', async () => {
-    // ARRANGE
-    const decision = '### 1. First\n\n1. Alpha.\n2. Beta.\n\n### 2. Second\n\nProse only.';
-    const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith(decision, '1. **DO** x.') });
-    // ACT
-    await rules['adr-numbered-decision'].check(ctx);
-    // ASSERT
-    expect(violations).toEqual([]);
+  describe('adr-numbered-decision', () => {
+    it('passes numbered anchors with sequential per-anchor lists', async () => {
+      // ARRANGE
+      const decision = '### 1. First\n\n1. Alpha.\n2. Beta.\n\n### 2. Second\n\nProse only.';
+      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith(decision, '1. **DO** x.') });
+      // ACT
+      await rules['adr-numbered-decision'].check(ctx);
+      // ASSERT
+      expect(violations).toEqual([]);
+    });
   });
 
-  it('fails on an unordered first-level bullet inside an anchor', async () => {
-    // ARRANGE
-    const decision = '### 1. First\n\n- loose bullet';
-    const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith(decision, '1. **DO** x.') });
-    // ACT
-    await rules['adr-numbered-decision'].check(ctx);
-    // ASSERT
-    expect(violations.some((v) => /unordered first-level bullet/.test(v.message))).toBe(true);
-  });
-});
-
-describe('adr-numbered-dos-donts', () => {
-  it("passes headed DO and DON'T blocks each ordered from 1", async () => {
-    // ARRANGE
-    const dosDonts = "### Do's\n\n1. **DO** a.\n2. **DO** b.\n\n### Don'ts\n\n1. **DON'T** c.\n2. **DON'T** d.";
-    const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
-    // ACT
-    await rules['adr-numbered-dos-donts'].check(ctx);
-    // ASSERT
-    expect(violations).toEqual([]);
+  describe('adr-numbered-dos-donts', () => {
+    it("passes headed DO and DON'T blocks each ordered from 1", async () => {
+      // ARRANGE
+      const dosDonts = "### Do's\n\n1. **DO** a.\n2. **DO** b.\n\n### Don'ts\n\n1. **DON'T** c.\n2. **DON'T** d.";
+      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
+      // ACT
+      await rules['adr-numbered-dos-donts'].check(ctx);
+      // ASSERT
+      expect(violations).toEqual([]);
+    });
   });
 
-  it('fails on a non-sequential DO block', async () => {
-    // ARRANGE
-    const dosDonts = "### Do's\n\n1. **DO** a.\n3. **DO** b.\n\n### Don'ts\n\n1. **DON'T** c.";
-    const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
-    // ACT
-    await rules['adr-numbered-dos-donts'].check(ctx);
-    // ASSERT
-    expect(violations.some((v) => /DO block numbering must be sequential/.test(v.message))).toBe(true);
-  });
-
-  it('fails bare adjacent lists that lack the subsection headings', async () => {
-    // ARRANGE
-    const dosDonts = "1. **DO** a.\n\n1. **DON'T** c.";
-    const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
-    // ACT
-    await rules['adr-numbered-dos-donts'].check(ctx);
-    // ASSERT
-    expect(violations.some((v) => /exactly one "### Do's" subsection heading, found 0/.test(v.message))).toBe(true);
-    expect(violations.some((v) => /exactly one "### Don'ts" subsection heading, found 0/.test(v.message))).toBe(true);
-  });
-
-  it("fails when ### Don'ts precedes ### Do's", async () => {
-    // ARRANGE
-    const dosDonts = "### Don'ts\n\n1. **DON'T** c.\n\n### Do's\n\n1. **DO** a.";
-    const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
-    // ACT
-    await rules['adr-numbered-dos-donts'].check(ctx);
-    // ASSERT
-    expect(violations.some((v) => /"### Do's" must precede "### Don'ts"/.test(v.message))).toBe(true);
-  });
-
-  it('fails an item filed under the wrong subsection', async () => {
-    // ARRANGE
-    const dosDonts = "### Do's\n\n1. **DO** a.\n2. **DON'T** stray.\n\n### Don'ts\n\n1. **DON'T** c.";
-    const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
-    // ACT
-    await rules['adr-numbered-dos-donts'].check(ctx);
-    // ASSERT
-    expect(violations.some((v) => /sits outside the "### Don'ts" subsection/.test(v.message))).toBe(true);
+  describe('adr-rule-mentions', () => {
+    it('passes when a rule is marked on both sides with an aligned back-reference', async () => {
+      // ARRANGE
+      const dosDonts = "1. **DO** it. (Decision 1, 📜 Rule: `demo-rule`)\n\n1. **DON'T** not.";
+      const files = { [ADR_PATH]: adrWith(decision, dosDonts), [RULES_PATH]: DEMO_RULES };
+      const { ctx, violations } = makeCtx(files);
+      // ACT
+      await rules['adr-rule-mentions'].check(ctx);
+      // ASSERT
+      expect(violations).toEqual([]);
+    });
   });
 });
 
-describe('adr-rule-mentions', () => {
-  const decision = '### 1. Thing (📜 Rule: `demo-rule`)\n\n1. Body.';
-
-  it('passes when a rule is marked on both sides with an aligned back-reference', async () => {
-    // ARRANGE
-    const dosDonts = "1. **DO** it. (Decision 1, 📜 Rule: `demo-rule`)\n\n1. **DON'T** not.";
-    const files = { [ADR_PATH]: adrWith(decision, dosDonts), [RULES_PATH]: DEMO_RULES };
-    const { ctx, violations } = makeCtx(files);
-    // ACT
-    await rules['adr-rule-mentions'].check(ctx);
-    // ASSERT
-    expect(violations).toEqual([]);
+describe('failure cases', () => {
+  describe('adr-required-sections', () => {
+    it('fails when a section is missing', async () => {
+      // ARRANGE
+      const files = passingFiles();
+      files[ADR_PATH] = VALID_ADR.replace('## References\n\nLinks.\n', '');
+      const { ctx, violations } = makeCtx(files);
+      // ACT
+      await rules['adr-required-sections'].check(ctx);
+      // ASSERT
+      expect(violations.some((v) => /missing the mandatory section '## References'/.test(v.message))).toBe(true);
+    });
   });
 
-  it("fails when the Do's/Don'ts-side marker is missing", async () => {
-    // ARRANGE
-    const dosDonts = "1. **DO** it.\n\n1. **DON'T** not.";
-    const files = { [ADR_PATH]: adrWith(decision, dosDonts), [RULES_PATH]: DEMO_RULES };
-    const { ctx, violations } = makeCtx(files);
-    // ACT
-    await rules['adr-rule-mentions'].check(ctx);
-    // ASSERT
-    expect(violations.some((v) => /needs its marker \(Decision <N>/.test(v.message))).toBe(true);
+  describe('adr-numbered-decision', () => {
+    it('fails on an unordered first-level bullet inside an anchor', async () => {
+      // ARRANGE
+      const decision = '### 1. First\n\n- loose bullet';
+      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith(decision, '1. **DO** x.') });
+      // ACT
+      await rules['adr-numbered-decision'].check(ctx);
+      // ASSERT
+      expect(violations.some((v) => /unordered first-level bullet/.test(v.message))).toBe(true);
+    });
+  });
+
+  describe('adr-numbered-dos-donts', () => {
+    it('fails on a non-sequential DO block', async () => {
+      // ARRANGE
+      const dosDonts = "### Do's\n\n1. **DO** a.\n3. **DO** b.\n\n### Don'ts\n\n1. **DON'T** c.";
+      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
+      // ACT
+      await rules['adr-numbered-dos-donts'].check(ctx);
+      // ASSERT
+      expect(violations.some((v) => /DO block numbering must be sequential/.test(v.message))).toBe(true);
+    });
+
+    it('fails bare adjacent lists that lack the subsection headings', async () => {
+      // ARRANGE
+      const dosDonts = "1. **DO** a.\n\n1. **DON'T** c.";
+      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
+      // ACT
+      await rules['adr-numbered-dos-donts'].check(ctx);
+      // ASSERT
+      expect(violations.some((v) => /exactly one "### Do's" subsection heading, found 0/.test(v.message))).toBe(true);
+      expect(violations.some((v) => /exactly one "### Don'ts" subsection heading, found 0/.test(v.message))).toBe(true);
+    });
+
+    it("fails when ### Don'ts precedes ### Do's", async () => {
+      // ARRANGE
+      const dosDonts = "### Don'ts\n\n1. **DON'T** c.\n\n### Do's\n\n1. **DO** a.";
+      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
+      // ACT
+      await rules['adr-numbered-dos-donts'].check(ctx);
+      // ASSERT
+      expect(violations.some((v) => /"### Do's" must precede "### Don'ts"/.test(v.message))).toBe(true);
+    });
+
+    it('fails an item filed under the wrong subsection', async () => {
+      // ARRANGE
+      const dosDonts = "### Do's\n\n1. **DO** a.\n2. **DON'T** stray.\n\n### Don'ts\n\n1. **DON'T** c.";
+      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith('1. Decided.', dosDonts) });
+      // ACT
+      await rules['adr-numbered-dos-donts'].check(ctx);
+      // ASSERT
+      expect(violations.some((v) => /sits outside the "### Don'ts" subsection/.test(v.message))).toBe(true);
+    });
+  });
+
+  describe('adr-rule-mentions', () => {
+    it("fails when the Do's/Don'ts-side marker is missing", async () => {
+      // ARRANGE
+      const dosDonts = "1. **DO** it.\n\n1. **DON'T** not.";
+      const files = { [ADR_PATH]: adrWith(decision, dosDonts), [RULES_PATH]: DEMO_RULES };
+      const { ctx, violations } = makeCtx(files);
+      // ACT
+      await rules['adr-rule-mentions'].check(ctx);
+      // ASSERT
+      expect(violations.some((v) => /needs its marker \(Decision <N>/.test(v.message))).toBe(true);
+    });
+  });
+
+  describe('adr-rule-mentions (reverse direction)', () => {
+    it('fails when a marker names a rule the rules file does not declare', async () => {
+      // ARRANGE
+      const decision = '### 1. Thing (📜 Rule: `demo-rule`)\n\nAlso ghosted. (📜 Rule: `ghost-rule`)\n\n1. Body.';
+      const dosDonts = "1. **DO** it. (Decision 1, 📜 Rule: `demo-rule`)\n\n1. **DON'T** skip.";
+      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith(decision, dosDonts), [RULES_PATH]: DEMO_RULES });
+      // ACT
+      await rules['adr-rule-mentions'].check(ctx);
+      // ASSERT
+      expect(violations.some((v) => /names rule 'ghost-rule' but no such rule exists/.test(v.message))).toBe(true);
+    });
+
+    it('flags markers as phantoms when the ADR has no rules file at all', async () => {
+      // ARRANGE
+      const decision = '### 1. Thing (📜 Rule: `demo-rule`)\n\n1. Body.';
+      const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith(decision, '1. **DO** x.') });
+      // ACT
+      await rules['adr-rule-mentions'].check(ctx);
+      // ASSERT
+      expect(violations.some((v) => /names rule 'demo-rule' but no such rule exists/.test(v.message))).toBe(true);
+    });
   });
 });
 
-describe('adr-rule-mentions (reverse direction)', () => {
-  it('fails when a marker names a rule the rules file does not declare', async () => {
-    // ARRANGE
-    const decision = '### 1. Thing (📜 Rule: `demo-rule`)\n\nAlso ghosted. (📜 Rule: `ghost-rule`)\n\n1. Body.';
-    const dosDonts = "1. **DO** it. (Decision 1, 📜 Rule: `demo-rule`)\n\n1. **DON'T** skip.";
-    const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith(decision, dosDonts), [RULES_PATH]: DEMO_RULES });
-    // ACT
-    await rules['adr-rule-mentions'].check(ctx);
-    // ASSERT
-    expect(violations.some((v) => /names rule 'ghost-rule' but no such rule exists/.test(v.message))).toBe(true);
-  });
-
-  it('flags markers as phantoms when the ADR has no rules file at all', async () => {
-    // ARRANGE
-    const decision = '### 1. Thing (📜 Rule: `demo-rule`)\n\n1. Body.';
-    const { ctx, violations } = makeCtx({ [ADR_PATH]: adrWith(decision, '1. **DO** x.') });
-    // ACT
-    await rules['adr-rule-mentions'].check(ctx);
-    // ASSERT
-    expect(violations.some((v) => /names rule 'demo-rule' but no such rule exists/.test(v.message))).toBe(true);
+describe('edge cases', () => {
+  describe('adr-required-sections (fenced headings)', () => {
+    it('does not count a heading that only appears inside a fenced block', async () => {
+      // ARRANGE
+      const files = passingFiles();
+      files[ADR_PATH] = VALID_ADR.replace('## References', '```md\n## References\n```');
+      const { ctx, violations } = makeCtx(files);
+      // ACT
+      await rules['adr-required-sections'].check(ctx);
+      // ASSERT
+      expect(violations.some((v) => /missing the mandatory section '## References'/.test(v.message))).toBe(true);
+    });
   });
 });

@@ -1,6 +1,5 @@
 /// <reference path="../rules.d.ts" />
 
-// Sibling test for HADR-001-adr-content.rules.ts — pass and fail path per rule.
 
 import { describe, expect, it } from 'vitest';
 import ruleSet from './HADR-001-adr-content.rules';
@@ -105,37 +104,45 @@ function passingFiles(): Record<string, string> {
 
 const rules = ruleSet.rules;
 
-describe('adr-size-budget', () => {
-  it('passes an ADR under the budget', async () => {
-    // ARRANGE
-    const { ctx, violations } = makeCtx(passingFiles());
-    // ACT
-    await rules['adr-size-budget'].check(ctx);
-    // ASSERT
-    expect(violations).toEqual([]);
+describe('success cases', () => {
+  describe('adr-size-budget', () => {
+    it('passes an ADR under the budget', async () => {
+      // ARRANGE
+      const { ctx, violations } = makeCtx(passingFiles());
+      // ACT
+      await rules['adr-size-budget'].check(ctx);
+      // ASSERT
+      expect(violations).toEqual([]);
+    });
   });
+});
 
-  it('fails an ADR over the budget', async () => {
-    // ARRANGE
-    const files = passingFiles();
-    files[ADR_PATH] = VALID_ADR + 'x'.repeat(12_000);
-    const { ctx, violations } = makeCtx(files);
-    // ACT
-    await rules['adr-size-budget'].check(ctx);
-    // ASSERT
-    expect(violations.some((v) => /over the 12000-character budget/.test(v.message))).toBe(true);
+describe('failure cases', () => {
+  describe('adr-size-budget', () => {
+    it('fails an ADR over the budget', async () => {
+      // ARRANGE
+      const files = passingFiles();
+      files[ADR_PATH] = VALID_ADR + 'x'.repeat(12_000);
+      const { ctx, violations } = makeCtx(files);
+      // ACT
+      await rules['adr-size-budget'].check(ctx);
+      // ASSERT
+      expect(violations.some((v) => /over the 12000-character budget/.test(v.message))).toBe(true);
+    });
   });
+});
 
-  it('counts astral rule markers as one character each', async () => {
-    // ARRANGE
-    // 11_999 code points + one 📜 (two UTF-16 units) is 12_000 by wc -m and
-    // 12_001 by String.length — the budget must agree with wc -m.
-    const files = passingFiles();
-    files[ADR_PATH] = 'a'.repeat(11_999) + '\u{1F4DC}';
-    const { ctx, violations } = makeCtx(files);
-    // ACT
-    await rules['adr-size-budget'].check(ctx);
-    // ASSERT
-    expect(violations).toEqual([]);
+describe('edge cases', () => {
+  describe('adr-size-budget', () => {
+    it('counts astral rule markers as one character each', async () => {
+      // ARRANGE
+      const files = passingFiles();
+      files[ADR_PATH] = 'a'.repeat(11_999) + '\u{1F4DC}';
+      const { ctx, violations } = makeCtx(files);
+      // ACT
+      await rules['adr-size-budget'].check(ctx);
+      // ASSERT
+      expect(violations).toEqual([]);
+    });
   });
 });

@@ -9,7 +9,6 @@ function basename(p: string): string {
   return p.split('/').pop() ?? p;
 }
 
-// Rule keys declared in a companion .rules.ts source — the `'<id>': {` entries.
 function ruleKeysOf(rulesSource: string): string[] {
   const keys: string[] = [];
   const re = /["']([a-z0-9-]+)["'][ \t]*:[ \t]*\{/g;

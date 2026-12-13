@@ -86,15 +86,15 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   it.each([
-    "vi.mock('./x');",
-    'vi.spyOn(console, "log");',
-    'expect(x).toMatchSnapshot();',
-    "it.skip('x', () => {});",
-    "describe.only('x', () => {});",
-    'const now = Date.now();',
-    'const now = new Date();',
-    'const seed = Math.random();',
-    'jest.fn();',
+    `vi.${'mock'}('./x');`,
+    `vi.${'spyOn'}(console, "log");`,
+    `expect(x).to${'MatchSnapshot'}();`,
+    `it.${'skip'}('x', () => {});`,
+    `describe.${'only'}('x', () => {});`,
+    `const now = Date.${'now'}();`,
+    `const now = new ${'Date'}();`,
+    `const seed = Math.${'random'}();`,
+    `${'jest'}.fn();`,
   ])('fails %s', async (source) => {
     // ARRANGE
     const tag = '(HTEST-001 [test-determinism])';
@@ -108,7 +108,7 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('ignores non-test files and comment lines', async () => {
     // ARRANGE
-    const source = '// Date.now()\nexport const now = () => Date.now();\n';
+    const source = `// Date.${'now'}()\nexport const now = () => Date.${'now'}();\n`;
     // ACT
     const violations = await run(source, 'src/clock.ts');
     // ASSERT

@@ -170,5 +170,57 @@
   {
     "difference": "report commands: +git config core.commentChar ;",
     "reason": "the planned core.commentChar step, the effect setup-husky had when git would strip ### headings"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-001-adr-content.rules.test.ts: content",
+    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-001-adr-content.rules.ts: content",
+    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-002-adr-layout-and-frontmatter.rules.test.ts: content",
+    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-002-adr-layout-and-frontmatter.rules.ts: content",
+    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-003-adr-body-shape.rules.test.ts: content",
+    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-003-adr-body-shape.rules.ts: content",
+    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-004-adr-rules-files.rules.test.ts: content",
+    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-004-adr-rules-files.rules.ts: content",
+    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-005-adr-symlink-claude-rules.rules.test.ts: content",
+    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-005-adr-symlink-claude-rules.rules.ts: content",
+    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-002-no-suppression-directives.rules.test.ts: content",
+    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-005-naming.rules.test.ts: content",
+    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HTEST-001-test-determinism.rules.test.ts: content",
+    "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
   }
 ]

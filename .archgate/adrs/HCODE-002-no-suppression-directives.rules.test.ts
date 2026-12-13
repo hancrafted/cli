@@ -80,12 +80,12 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   it.each([
-    '// eslint-disable-next-line no-console',
-    '/* oxlint-disable */',
-    '// oxlint-disable-line',
-    '// fallow-ignore-next-line unused-export',
-    '// fallow-ignore-file',
-    '// fallow-override-threshold-next-line maxCyclomatic=30',
+    `// ${'eslint'}-disable-next-line no-console`,
+    `/* ${'oxlint'}-disable */`,
+    `// ${'oxlint'}-disable-line`,
+    `// ${'fallow'}-ignore-next-line unused-export`,
+    `// ${'fallow'}-ignore-file`,
+    `// ${'fallow'}-override-threshold-next-line maxCyclomatic=30`,
   ])('fails on %s', async (directive) => {
     // ARRANGE
     const files = { 'harness.config.json': CONFIG, 'src/a.ts': `${directive}\nexport const a = 1;\n` };
@@ -102,8 +102,8 @@ describe('edge cases', () => {
     // ARRANGE
     const files = {
       'harness.config.json': CONFIG,
-      'src/legacy/old.ts': '// eslint-disable\n',
-      'scripts/tool.ts': '// eslint-disable\n',
+      'src/legacy/old.ts': `// ${'eslint'}-disable\n`,
+      'scripts/tool.ts': `// ${'eslint'}-disable\n`,
     };
     const { ctx, violations } = makeCtx(files);
     // ACT
@@ -114,7 +114,7 @@ describe('edge cases', () => {
 
   it('defaults to src/**/*.ts when the project has no harness.config.json', async () => {
     // ARRANGE
-    const { ctx, violations } = makeCtx({ 'src/a.ts': '// eslint-disable-next-line\n' });
+    const { ctx, violations } = makeCtx({ 'src/a.ts': `// ${'eslint'}-disable-next-line\n` });
     // ACT
     await rule.check(ctx);
     // ASSERT

@@ -4,7 +4,6 @@
 const ADR_MD_GLOB = '.archgate/adrs/*.md';
 const CLAUDE_RULES_GLOB = '.claude/rules/*.md';
 const ADR_BASENAME_RE = /^([A-Z][A-Z0-9]*-\d{3})-.+\.md$/;
-// Lowercased ADR-shaped basename, as it appears under .claude/rules/.
 const CLAUDE_ADR_LINK_RE = /^[a-z][a-z0-9]*-\d{3}-.+\.md$/;
 
 function basename(p: string): string {
@@ -30,15 +29,16 @@ function getFrontmatterValue(fm: string, key: string): string | null {
     .trim();
 }
 
-// A non-empty `paths:` is present when the key exists with a value that is not
-// an empty flow array `[]`. Block-form counts as empty here by design — HADR-002
-// requires the inline flow form, and a block value parses as no scope at all.
+// decision: HADR-002 §3
 function hasNonEmptyPaths(fm: string): boolean {
   const val = getFrontmatterValue(fm, 'paths');
   return val !== null && val !== '' && !/^\[\s*\]$/.test(val);
 }
 
-// Expected runtime entry path for an ADR file: the basename, lowercased.
+function isAdrNamedRuleLink(entry: string): boolean {
+  return CLAUDE_ADR_LINK_RE.test(basename(entry));
+}
+
 function symlinkPathFor(file: string): string {
   return `.claude/rules/${basename(file).toLowerCase()}`;
 }
@@ -73,7 +73,7 @@ export default {
         }
         for (const entry of entries) {
           if (expected.has(entry)) continue;
-          if (!CLAUDE_ADR_LINK_RE.test(basename(entry))) continue; // hand-written, non-ADR-named rule file — leave it alone
+          if (!isAdrNamedRuleLink(entry)) continue;
           ctx.report.violation({
             message: `Runtime symlink '${entry}' has no backing ADR with a non-empty paths: — remove the orphan (HADR-005 [adr-claude-rules-symlink]).`,
             file: entry,

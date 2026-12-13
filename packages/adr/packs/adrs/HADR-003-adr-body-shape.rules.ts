@@ -62,7 +62,6 @@ function stripFences(content: string): string {
     .join('\n');
 }
 
-// Section body from `## <name>` to the next `## ` heading (fences stripped).
 function getSection(content: string, heading: string): string | null {
   const lines = stripFences(content).split('\n');
   const esc = heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -78,14 +77,9 @@ function getSection(content: string, heading: string): string | null {
   return lines.slice(start + 1, end).join('\n');
 }
 
-// Decision-side marker: (📜 Rule: `<id>`) — anchored to the enclosing numbered
-// ### anchor (or top-level ordered item in a list-form Decision). Do's/Don'ts-side
-// marker: (Decision <N>, 📜 Rule: `<id>`) — N back-references the Decision anchor
-// that carries the rule's Decision-side marker.
 const DECISION_MARKER_RE = /\(📜 Rule: `([a-z0-9-]+)`\)/g;
 const DD_MARKER_RE = /\(Decision (\d+), 📜 Rule: `([a-z0-9-]+)`\)/g;
 
-// Map ruleId → anchor numbers where its Decision-side marker appears.
 function decisionMarkers(section: string): Map<string, number[]> {
   const found = new Map<string, number[]>();
   const lines = section.split('\n');
@@ -103,7 +97,6 @@ function decisionMarkers(section: string): Map<string, number[]> {
   return found;
 }
 
-// Map ruleId → back-referenced Decision numbers from Do's/Don'ts markers.
 function ddMarkers(section: string): Map<string, number[]> {
   const found = new Map<string, number[]>();
   for (const m of section.matchAll(DD_MARKER_RE)) {
@@ -114,7 +107,6 @@ function ddMarkers(section: string): Map<string, number[]> {
   return found;
 }
 
-// Rule keys declared in a companion .rules.ts source — the `'<id>': {` entries.
 function ruleKeysOf(rulesSource: string): string[] {
   const keys: string[] = [];
   const re = /["']([a-z0-9-]+)["'][ \t]*:[ \t]*\{/g;
@@ -123,7 +115,6 @@ function ruleKeysOf(rulesSource: string): string[] {
   return keys;
 }
 
-// Sequentiality helper: numbers must read 1, 2, 3, … with no gap or restart.
 function checkSequential(nums: number[]): boolean {
   return nums.every((n, i) => n === i + 1);
 }
@@ -144,7 +135,6 @@ function checkDecisionNumbering(section: string): DecisionFindings {
       else nums.push(Number(m[1]));
     }
     if (!checkSequential(nums)) messages.push(`Decision anchors are not sequential from 1 (found ${nums.join(',')})`);
-    // First-level items inside anchors: unordered bullets flagged; ordered lists restart at 1 per anchor.
     let seq: number[] = [];
     let seenAnchor = false;
     for (const line of lines) {
@@ -209,7 +199,8 @@ export default {
         const files = adrFiles(await ctx.glob(ADR_MD_GLOB));
         for (const file of files) {
           const decision = getSection(await ctx.readFile(file), '## Decision');
-          if (decision === null) continue; // adr-required-sections owns the missing-section finding
+          // decision: HADR-003 §1
+          if (decision === null) continue;
           for (const msg of checkDecisionNumbering(decision).messages) {
             ctx.report.violation({ message: `${msg} (HADR-003 [adr-numbered-decision]).`, file });
           }
@@ -309,8 +300,6 @@ export default {
           const content = await ctx.readFile(file);
           const dMarks = decisionMarkers(getSection(content, '## Decision') ?? '');
           const ddMarks = ddMarkers(getSection(content, "## Do's and Don'ts") ?? '');
-          // No rules file: no keys to require markers for, but any marker present
-          // is a phantom — it states a rule nothing enforces.
           const declared = source === null ? [] : ruleKeysOf(source);
           const declaredSet = new Set(declared);
           for (const [ruleId] of dMarks) {

@@ -28,6 +28,10 @@ function getFrontmatterValue(fm: string, key: string): string | null {
     .trim();
 }
 
+function codePointCount(text: string): number {
+  return [...text].length;
+}
+
 export default {
   rules: {
     'adr-size-budget': {
@@ -37,9 +41,7 @@ export default {
       async check(ctx) {
         const files = adrFiles(await ctx.glob(ADR_MD_GLOB));
         for (const file of files) {
-          // Code points, not UTF-16 units: the 📜 rule markers are astral and
-          // would otherwise each count twice against the budget.
-          const size = [...(await ctx.readFile(file))].length;
+          const size = codePointCount(await ctx.readFile(file));
           if (size > MAX_ADR_CHARS) {
             ctx.report.violation({
               message: `ADR is ${size} characters, over the ${MAX_ADR_CHARS}-character budget — split Disciplines by glob into a second ADR, or compress prose to one-line imperatives (HADR-001 [adr-size-budget]).`,

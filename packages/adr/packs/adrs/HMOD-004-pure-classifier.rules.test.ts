@@ -99,7 +99,7 @@ describe('success cases', () => {
 
   it('judges a pure file of a workspace layout and ignores the impure one', async () => {
     // ARRANGE
-    const source = 'export const now = () => Date.now();\n';
+    const source = `export const now = () => Date.${'now'}();\n`;
     const config = JSON.stringify({ sourceGlobs: ['packages/*/src/**/*.ts'] });
     // ACT
     const pure = await run(source, 'packages/verify/src/plan/clock.pure.ts', config);
@@ -120,9 +120,9 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   it.each([
-    'const r = Math.random();',
-    'const t = Date.now();',
-    'const t = new Date();',
+    `const r = Math.${'random'}();`,
+    `const t = Date.${'now'}();`,
+    `const t = new ${'Date'}();`,
     'const t = new Date(...parts);',
     'const h = at.getHours();',
     'const s = n.toLocaleString();',
@@ -147,7 +147,7 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('ignores files without the pure classifier', async () => {
     // ARRANGE
-    const source = 'export const now = () => Date.now();\n';
+    const source = `export const now = () => Date.${'now'}();\n`;
     // ACT
     const violations = await run(source, 'src/packages/billing/lib/clock.impure.ts');
     // ASSERT

@@ -17,6 +17,10 @@ function basename(p: string): string {
   return p.split('/').pop() ?? p;
 }
 
+function isEditorOrOperatingSystemDropping(name: string): boolean {
+  return name.startsWith('.');
+}
+
 function adrFiles(files: string[]): string[] {
   return files.filter((f) => ADR_BASENAME_RE.test(basename(f)));
 }
@@ -47,7 +51,7 @@ export default {
         const present = new Set(entries);
         for (const entry of entries) {
           const base = basename(entry);
-          if (base.startsWith('.')) continue; // editor/OS droppings — not governance surface
+          if (isEditorOrOperatingSystemDropping(base)) continue;
           if (entry.slice(ADRS_DIR.length).includes('/')) {
             ctx.report.violation({
               message: `'${entry}' sits in a subdirectory — .archgate/adrs/ is flat; the contract's rules do not reach nested files (HADR-002 [adr-governed-files]).`,
@@ -85,7 +89,6 @@ export default {
           const cfg = (await ctx.readJSON('.archgate/config.json')) as { domains?: Record<string, string> };
           registered = [...BUILTIN_DOMAINS, ...Object.keys(cfg?.domains ?? {})];
         } catch {
-          // config.json optional — built-ins only
         }
         const files = adrFiles(await ctx.glob(ADR_MD_GLOB));
         const allRules = await ctx.glob(RULES_GLOB);
@@ -163,7 +166,8 @@ export default {
         const files = adrFiles(await ctx.glob(ADR_MD_GLOB));
         for (const file of files) {
           const fm = extractFrontmatter(await ctx.readFile(file));
-          if (fm === null) continue; // adr-frontmatter owns the missing-frontmatter finding
+          // decision: HADR-002 §2
+          if (fm === null) continue;
           for (const key of GLOB_KEYS) {
             const m = fm.match(new RegExp(`^${key}[ \\t]*:[ \\t]*(.*)$`, 'm'));
             if (m && !/^\[.*\]$/.test(m[1].trim())) {

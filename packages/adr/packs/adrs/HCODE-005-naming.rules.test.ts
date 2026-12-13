@@ -92,12 +92,12 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   it.each([
-    ['const fadeMs = 5;', 'Milliseconds'],
-    ['const FADE_MS = 5;', 'Milliseconds'],
-    ['let fade_ms = 5;', 'Milliseconds'],
-    ['const gapPx = 5;', 'Pixels'],
-    ['function roomMin() {}', 'Minutes or Minimum'],
-    ['type Opts = { delaySec: number };', 'Seconds'],
+    [`const fade${'Ms'} = 5;`, 'Milliseconds'],
+    [`const FADE_${'MS'} = 5;`, 'Milliseconds'],
+    [`let fade_${'ms'} = 5;`, 'Milliseconds'],
+    [`const gap${'Px'} = 5;`, 'Pixels'],
+    [`function room${'Min'}() {}`, 'Minutes or Minimum'],
+    [`type Opts = { delay${'Sec'}: number };`, 'Seconds'],
   ])('fails %s', async (source, fullWord) => {
     // ARRANGE
     const tag = '(HCODE-005 [unit-suffix-in-full])';
@@ -112,7 +112,7 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('ignores comment lines and strings that are not declarations', async () => {
     // ARRANGE
-    const source = "// const fadeMs = 5;\nconsole.log('delayMs');\n";
+    const source = `// const fade${'Ms'} = 5;\nconsole.log('delay${'Ms'}');\n`;
     // ACT
     const violations = await run(source);
     // ASSERT
