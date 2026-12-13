@@ -6,7 +6,7 @@
     ".archgate/rule-context.testing.ts",
     ".archgate/adrs/H*",
     "!.archgate/adrs/HCODE-006*",
-    "packages/adr/packs/**",
+    "packages/adr/packs/rules.d.ts",
     "**/*.generated.ts",
     "packages/eval/**",
     "dist/**",
@@ -235,9 +235,21 @@
       }
     },
     {
-      "files": [".archgate/adrs/*.ts"],
+      "files": [".archgate/adrs/*.ts", "packages/adr/packs/*.ts", "packages/adr/packs/adrs/*.ts"],
       "rules": {
         "typescript/triple-slash-reference": "off"
+      }
+    },
+    {
+      "files": ["packages/adr/packs/adrs/HCODE-003-comments.rules.ts"],
+      "rules": {
+        "max-lines": ["error", { "max": 600 }]
+      }
+    },
+    {
+      "files": ["packages/adr/packs/adrs/HADR-003-adr-body-shape.rules.ts"],
+      "rules": {
+        "max-lines": ["error", { "max": 400 }]
       }
     }
   ]

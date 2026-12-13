@@ -88,7 +88,7 @@
     },
     "adr:test": {
       "globs": ["packages/adr/src/**/*.test.ts"],
-      "allow": ["kernel", "host", "adr", "adr:contract"]
+      "allow": ["kernel", "host", "adr", "adr:contract", "adr:packs"]
     },
     "adr:contract": {
       "globs": [
@@ -108,6 +108,10 @@
       "globs": ["packages/adr/src/**"],
       "allow": ["kernel", "adr:contract"]
     },
+    "adr:packs": {
+      "globs": ["packages/adr/packs/**"],
+      "allow": []
+    },
     "init:test": {
       "globs": ["packages/init/src/**/*.test.ts"],
       "allow": ["kernel", "host", "adr:contract", "verify:contract", "init"]
@@ -122,7 +126,7 @@
     },
     "cli": {
       "globs": ["packages/cli/src/**"],
-      "allow": ["kernel", "host", "markdown", "adr", "init", "slots", "verify"]
+      "allow": ["kernel", "host", "markdown", "adr", "init", "slots", "verify", "adr:packs"]
     },
     "tooling": {
       "globs": ["scripts/**", "vitest.config.ts", "vitest.slow.config.ts", "vitest.setup.ts"],
