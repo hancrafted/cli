@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-005-machine-wide-slot-pool.md
