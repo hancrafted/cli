@@ -95,7 +95,7 @@ function pushToBase(config: VerifyConfig, pushedRefs: readonly string[]): boolea
 }
 
 function slowStep(mergeBase: string | null | undefined): Step {
-  if (mergeBase === null || mergeBase === undefined) return vitest('slow', SLOW_CONFIG);
+  if (mergeBase === null || mergeBase === undefined) return vitest('slow', [...SLOW_CONFIG, '--passWithNoTests']);
   return vitest('slow', [...SLOW_CONFIG, '--changed', mergeBase, '--passWithNoTests']);
 }
 

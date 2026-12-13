@@ -170,7 +170,7 @@ describe('success cases', () => {
       expect(slow?.requires).toEqual({ file: 'vitest.slow.config.ts' });
     });
 
-    it('runs the whole slow lane and says so when there is no merge-base', () => {
+    it('runs the whole slow lane, which may be empty, and says so when there is no merge-base', () => {
       // ARRANGE
       // ACT
       const { plan, notes } = planFor('push', config, { paths: [], mergeBase: null });
@@ -179,6 +179,7 @@ describe('success cases', () => {
         'run',
         '--config',
         'vitest.slow.config.ts',
+        '--passWithNoTests',
       ]);
       expect(notes).toContain(
         'no merge-base with main (no origin/main or main ref in this checkout, or no shared history): running the whole slow lane',
