@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -83,7 +83,7 @@ async function copyFixture(options: WorkspaceOptions, root: string): Promise<voi
 }
 
 export async function createWorkspace(options: WorkspaceOptions): Promise<Workspace> {
-  const root = await mkdtemp(path.join(options.parent ?? tmpdir(), 'evals-'));
+  const root = await realpath(await mkdtemp(path.join(options.parent ?? tmpdir(), 'evals-')));
   try {
     await run('git', ['init', '-q'], { cwd: root });
     await installSkill(options, root);

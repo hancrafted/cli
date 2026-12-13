@@ -4,8 +4,14 @@ import { parseClaudeStream } from './claude-stream.pure.ts';
 
 const DENIED_COMMANDS = [...DENIED_GIT, 'git -C', 'git --git-dir', 'git --work-tree'];
 
-/** The shell is limited to one rule per script of the skill (a folder rule never matches), read-only git and a few file commands; no `bash -c`, no `git -C`. */
-const allowedTools = (skill: string, scripts: readonly string[]): string =>
+/** A skill script by its relative path and by its absolute path in the workspace, since agents call it both ways; a folder rule never matches. */
+const scriptRules = (root: string, skill: string, script: string): string[] =>
+  [`.claude/skills/${skill}/scripts/${script}`, `${root}/.claude/skills/${skill}/scripts/${script}`].map(
+    (scriptPath) => `Bash(bash ${scriptPath}:*)`,
+  );
+
+/** The shell is limited to the skill's own scripts, read-only git and a few file commands; no `bash -c`, no `git -C`. */
+const allowedTools = (root: string, skill: string, scripts: readonly string[]): string =>
   [
     'Read',
     'Write',
@@ -15,7 +21,7 @@ const allowedTools = (skill: string, scripts: readonly string[]): string =>
     'Agent',
     'Task',
     'Skill',
-    ...scripts.map((script) => `Bash(bash .claude/skills/${skill}/scripts/${script}:*)`),
+    ...scripts.flatMap((script) => scriptRules(root, skill, script)),
     ...READ_ONLY_GIT.map((subcommand) => `Bash(git ${subcommand}:*)`),
     'Bash(ls:*)',
     'Bash(mkdir:*)',
@@ -43,7 +49,7 @@ export const claudeSpec: CliSpec = {
     OTEL_METRICS_EXPORTER: 'none',
     OTEL_LOGS_EXPORTER: 'none',
   },
-  args: ({ skill, message, sessionId, model, effort, scripts }) => [
+  args: ({ skill, message, sessionId, root, model, effort, scripts }) => [
     '-p',
     message,
     '--output-format',
@@ -54,7 +60,7 @@ export const claudeSpec: CliSpec = {
     '--permission-mode',
     'acceptEdits',
     '--allowedTools',
-    allowedTools(skill, scripts),
+    allowedTools(root, skill, scripts),
     '--disallowedTools',
     DISALLOWED_TOOLS,
     '--setting-sources',

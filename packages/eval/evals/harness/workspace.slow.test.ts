@@ -1,5 +1,14 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -145,6 +154,20 @@ describe('createWorkspace', () => {
 
       // ASSERT
       expect(a.root).not.toBe(b.root);
+    });
+
+    it('names the root by its real path, as the agent sees its working folder', async () => {
+      // ARRANGE
+      const { root, second } = repoWithTwoRefs();
+      const options = { repoRoot: root, skill: 'refine', ref: second, skillDir: '.claude/skills' };
+
+      // ACT
+      const workspace = await createWorkspace(options);
+      const real = realpathSync(workspace.root);
+      await workspace.remove();
+
+      // ASSERT
+      expect(workspace.root).toBe(real);
     });
   });
 });

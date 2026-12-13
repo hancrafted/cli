@@ -29,6 +29,17 @@ describe('the Claude command line', () => {
       // ASSERT
       expect(valueOf(args, '--effort')).toBe(effort);
     });
+
+    it('allows a skill script by its absolute path, as agents call it after a cd', () => {
+      // ARRANGE
+      const rule = 'Bash(bash /w/.claude/skills/refine/scripts/phase.sh:*)';
+
+      // ACT
+      const allowed = valueOf(claudeSpec.args({ ...context, scripts: ['phase.sh'] }), '--allowedTools')?.split(',');
+
+      // ASSERT
+      expect(allowed).toContain(rule);
+    });
   });
 
   describe('failure cases', () => {
