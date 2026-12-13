@@ -9,6 +9,8 @@ const row = (provider: string, output: string, id?: string) => ({
   testCase: { vars: VARS, ...(id === undefined ? {} : { metadata: { id } }) },
   response: { output, metadata: { files: { 'out.md': output } } },
 });
+const RUN_ERROR = 2;
+const GRADER_FAILURE = 1;
 const saved = (...rows: unknown[]) => ({ results: { results: rows } });
 const keyOf = (provider: string, id?: string) => ({
   provider,
@@ -98,13 +100,26 @@ describe('success cases', () => {
   it('carries the stored error of a row whose run failed', () => {
     // ARRANGE
     const failure = 'run failed: exit 1';
-    const replay = replayOf(saved({ ...row('fake', 'x', 'CAL01'), error: failure }));
+    const replay = replayOf(saved({ ...row('fake', 'x', 'CAL01'), error: failure, failureReason: RUN_ERROR }));
 
     // ACT
     const stored = replay.next(keyOf('fake', 'CAL01'));
 
     // ASSERT
     expect(stored?.error).toBe(failure);
+  });
+
+  it('drops the stored error of a row that only failed a grader, so the new graders can score it', () => {
+    // ARRANGE
+    const reason = 'output has no Why I ask line';
+    const replay = replayOf(saved({ ...row('fake', 'x', 'CAL01'), error: reason, failureReason: GRADER_FAILURE }));
+
+    // ACT
+    const stored = replay.next(keyOf('fake', 'CAL01'));
+
+    // ASSERT
+    expect(stored).toMatchObject({ output: 'x' });
+    expect(stored?.error).toBeUndefined();
   });
 });
 

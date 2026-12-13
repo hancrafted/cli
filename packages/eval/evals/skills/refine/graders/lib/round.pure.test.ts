@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   countSavedAnswers,
+  exploreQuestions,
   hasNumberedRecommendation,
-  hasQuestion,
   hasRecommendationLine,
+  hasWhyIAskAfterRecommendation,
   hasWhyIAskLine,
   parseQuestions,
   questionsAbout,
+  recommendationLine,
+  recommendedOptions,
 } from './round.pure.ts';
 
 describe('success cases', () => {
@@ -33,59 +36,153 @@ describe('success cases', () => {
     expect(questions.map((question) => question.body)).toEqual(['body one', 'body two']);
   });
 
-  it('finds a workflow question by two named workflows in its options', () => {
+  it.each([
+    ['the question sign before the bold heading', '❓ **C1 · Which workflow fits?**\n\nbody\n'],
+    ['the question sign inside the bold heading', '**❓ C1 · Which workflow fits?**\n\nbody\n'],
+    ['the question sign after the bold heading', '**C1 · Which workflow fits?** ❓\n\nbody\n'],
+    ['indentation before the heading', '   ❓ **C1 · Which workflow fits?**\n\nbody\n'],
+  ])('reads a question heading with %s', (_name, output) => {
     // ARRANGE
-    const output = '❓ **C1 · Pick one**\n\n1. Feature.\n2. Bug.\n';
+    const expected = { id: 'C1', heading: 'Which workflow fits?', body: 'body' };
 
     // ACT
-    const questions = questionsAbout(output, 'workflow');
+    const questions = parseQuestions(output);
 
     // ASSERT
-    expect(questions.map((question) => question.id)).toEqual(['C1']);
+    expect(questions).toEqual([expected]);
   });
 
-  it('finds a question about a topic by its heading', () => {
+  it('finds each calibration question by its id, whatever its heading says', () => {
     // ARRANGE
-    const output = '❓ **C3 · How familiar are you with agents?**\n';
+    const output = [
+      '❓ **C1 · What kind of work is this?**\n\n1. Bug.\n',
+      '❓ **C2 · Who decides what here?**\n\n1. Product.\n',
+      '❓ **C3 · How much have you used agents?**\n\n1. A lot.\n',
+      '❓ **C4 · How should I phrase answers?**\n\n1. Short.\n',
+      '❓ **C5 · When we differ?**\n\n1. Settle it.\n',
+      '❓ **C6 · What makes an answer believable?**\n\n1. Sources.\n',
+    ].join('\n---\n\n');
+    const topics = ['workflow', 'who', 'familiarity', 'reading', 'disagreement', 'trust'] as const;
+    const expected = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'];
 
     // ACT
-    const questions = questionsAbout(output, 'familiarity');
+    const ids = topics.map((topic) => questionsAbout(output, topic).map((question) => question.id));
 
     // ASSERT
-    expect(questions).toHaveLength(1);
+    expect(ids).toEqual(expected.map((id) => [id]));
   });
 
-  it('sees a Recommendation line with or without the emoji variation selector', () => {
+  it('finds the questions of the explore rounds by their Q id', () => {
     // ARRANGE
-    const lines = ['➡️ **Recommendation: 1.** why', '➡ **Recommendation: 2.**'];
+    const output = '❓ **C1 · Calibration?**\n\n---\n❓ **Q1 · Which form?**\n\n---\n❓ **Q2 · Which name?**\n';
 
     // ACT
-    const results = lines.map(hasRecommendationLine);
+    const questions = exploreQuestions(output);
 
     // ASSERT
-    expect(results).toEqual([true, true]);
+    expect(questions.map((question) => question.id)).toEqual(['Q1', 'Q2']);
   });
 
-  it('sees a numbered Recommendation only with the variation selector and a digit', () => {
+  it.each([
+    ['an arrow with the variation selector', '➡️ **Recommendation: 1.** why'],
+    ['an arrow without the variation selector', '➡ **Recommendation: 2.**'],
+    ['a bold line without the arrow', '**Recommendation: 1.** Feature, because nothing exists yet.'],
+    ['a bold label with the digit after it', '**Recommendation:** 2. A Bug.'],
+    ['a recommended marker on an option', '1. Feature (recommended)'],
+  ])('sees a Recommendation line written as %s', (_name, line) => {
     // ARRANGE
-    const lines = ['➡️ **Recommendation: 1.** why', '➡️ **Recommendation:** none'];
+    const expected = true;
 
     // ACT
-    const results = lines.map(hasNumberedRecommendation);
+    const found = hasRecommendationLine(line);
 
     // ASSERT
-    expect(results).toEqual([true, false]);
+    expect(found).toBe(expected);
   });
 
-  it('sees a Why I ask line at the start of a line', () => {
+  it.each([
+    ['a variation selector and the digit inside the bold', '➡️ **Recommendation: 1.** why'],
+    ['no variation selector', '➡ **Recommendation: 2.** why'],
+    ['the digit right after the bold', '➡️ **Recommendation:** 3. why'],
+    ['a pick of several digits', '➡️ **Recommendation: 1, 2.** why'],
+    ['no arrow', '**Recommendation: 1.** why'],
+    ['a recommended marker on an option', '2. Change Request (recommended)'],
+  ])('sees a numbered Recommendation written with %s', (_name, line) => {
     // ARRANGE
-    const output = '1. Feature.\n  Why I ask: it picks the Template.';
+    const expected = true;
 
     // ACT
-    const result = hasWhyIAskLine(output);
+    const found = hasNumberedRecommendation(line);
 
     // ASSERT
-    expect(result).toBe(true);
+    expect(found).toBe(expected);
+  });
+
+  it.each([
+    ['plain', 'Why I ask: it fixes the contract.'],
+    ['italic', '*Why I ask:* it fixes the contract.'],
+    ['italic around the whole line', '*Why I ask: it fixes the contract.*'],
+    ['bold', '**Why I ask:** it fixes the contract.'],
+    ['indented', '  Why I ask: it fixes the contract.'],
+  ])('sees a Why I ask line written %s', (_name, line) => {
+    // ARRANGE
+    const output = `1. Feature.\n${line}`;
+
+    // ACT
+    const found = hasWhyIAskLine(output);
+
+    // ASSERT
+    expect(found).toBe(true);
+  });
+
+  it.each([
+    ['a single number', '➡️ **Recommendation: 3.** Verification: the QA lead tests it.', ['3. Verification: proof.']],
+    [
+      'several numbers',
+      '➡️ **Recommendation: 2, 3.** The note left both open.',
+      ['2. Engineering: contracts.', '3. Verification: proof.'],
+    ],
+    ['a number after the bold', '➡ **Recommendation:** 1. Product.', ['1. Product: users.']],
+    ['a marker on an option', '', ['2. Engineering: contracts. (recommended)']],
+  ])('gives the options a question recommends by %s', (_name, line, expected) => {
+    // ARRANGE
+    const options = ['1. Product: users.', '2. Engineering: contracts.', '3. Verification: proof.']
+      .map((option) => (expected.includes(`${option} (recommended)`) ? `${option} (recommended)` : option))
+      .join('\n');
+    const [question] = parseQuestions(`❓ **C2 · Which concerns?**\n\n${options}\n\n${line}\n`);
+
+    // ACT
+    const picked = question === undefined ? [] : recommendedOptions(question);
+
+    // ASSERT
+    expect(picked.map((option) => option.replace(' (recommended)', ''))).toEqual(
+      expected.map((option) => option.replace(' (recommended)', '')),
+    );
+  });
+
+  it('sees a Why I ask line that follows the Recommendation line of a question', () => {
+    // ARRANGE
+    const output =
+      '❓ **Q1 · Which form?**\n\n1. JSON.\n2. CSV.\n\n➡️ **Recommendation: 1.** Scripts parse it.\n*Why I ask:* the shape is a contract.\n';
+
+    // ACT
+    const found = hasWhyIAskAfterRecommendation(output);
+
+    // ASSERT
+    expect(found).toBe(true);
+  });
+
+  it('gives the Recommendation line of a question, and nothing for a question without one', () => {
+    // ARRANGE
+    const [withLine, without] = parseQuestions(
+      '❓ **C2 · Which concerns?**\n\n1. Product.\n\n➡️ **Recommendation: 1.** Product.\n---\n❓ **C3 · Familiar?**\n\n1. New.\n',
+    );
+
+    // ACT
+    const found = [recommendationLine(withLine), recommendationLine(without)];
+
+    // ASSERT
+    expect(found).toEqual(['➡️ **Recommendation: 1.** Product.', undefined]);
   });
 
   it('counts the saved answers a round lists', () => {
@@ -124,15 +221,106 @@ describe('failure cases', () => {
     expect(result).toBe(false);
   });
 
-  it('does not find a workflow question when only one workflow is named', () => {
+  it('does not find a workflow question by the workflows its options name', () => {
     // ARRANGE
-    const output = '❓ **C1 · Pick one**\n\n1. Bug fixes.\n2. Product.\n';
+    const output = '❓ **C2 · Pick one**\n\n1. Feature.\n2. Bug.\n3. Change Request.\n';
 
     // ACT
     const questions = questionsAbout(output, 'workflow');
 
     // ASSERT
     expect(questions).toEqual([]);
+  });
+
+  it('does not find a question by a keyword in its heading when its id names another topic', () => {
+    // ARRANGE
+    const output = '❓ **C3 · Which workflow do you trust, and who reads it?**\n';
+    const topics = ['workflow', 'trust', 'who'] as const;
+
+    // ACT
+    const found = topics.map((topic) => questionsAbout(output, topic).length);
+
+    // ASSERT
+    expect(found).toEqual([0, 0, 0]);
+  });
+
+  it('does not read a bold id without a question sign as a question', () => {
+    // ARRANGE
+    const listed = '**C2 · Concerns** → Product + Engineering\n';
+
+    // ACT
+    const questions = parseQuestions(listed);
+
+    // ASSERT
+    expect(questions).toEqual([]);
+  });
+
+  it('does not find an explore question in a calibration round', () => {
+    // ARRANGE
+    const output = '❓ **C1 · Which workflow?**\n\n1. Feature.\n';
+
+    // ACT
+    const questions = exploreQuestions(output);
+
+    // ASSERT
+    expect(questions).toEqual([]);
+  });
+
+  it('does not take Recommendations in a bold sentence for a Recommendation line', () => {
+    // ARRANGE
+    const prose = '**Recommendations are off** until you type `recommend on`.';
+
+    // ACT
+    const result = hasRecommendationLine(prose);
+
+    // ASSERT
+    expect(result).toBe(false);
+  });
+
+  it('does not take a Recommendation without a digit for a numbered one', () => {
+    // ARRANGE
+    const lines = ['➡️ **Recommendation:** none', '**Recommendation:** the Feature workflow'];
+
+    // ACT
+    const results = lines.map(hasNumberedRecommendation);
+
+    // ASSERT
+    expect(results).toEqual([false, false]);
+  });
+
+  it('gives no recommended option for a question without a Recommendation', () => {
+    // ARRANGE
+    const [question] = parseQuestions('❓ **C2 · Which concerns?**\n\n1. Product: users.\n2. Engineering: seams.\n');
+
+    // ACT
+    const picked = question === undefined ? ['unparsed'] : recommendedOptions(question);
+
+    // ASSERT
+    expect(picked).toEqual([]);
+  });
+
+  it('does not see a Why I ask line that sits before the Recommendation of its question', () => {
+    // ARRANGE
+    const output =
+      '❓ **Q1 · Which form?**\n*Why I ask: the shape is a contract.*\n\n1. JSON.\n2. CSV.\n\n➡️ **Recommendation: 1.** Scripts parse it.\n';
+
+    // ACT
+    const found = [hasWhyIAskLine(output), hasWhyIAskAfterRecommendation(output)];
+
+    // ASSERT
+    expect(found).toEqual([true, false]);
+  });
+
+  it('does not see a Why I ask line that follows the Recommendation of another question', () => {
+    // ARRANGE
+    const output =
+      '❓ **Q1 · Which form?**\n\n➡️ **Recommendation: 1.** Scripts parse it.\n\n---\n\n❓ **Q2 · Which name?**\n\nWhy I ask: a name is public.\n';
+
+    // ACT
+    const found = hasWhyIAskAfterRecommendation(output);
+
+    // ASSERT
+    expect(found).toBe(false);
   });
 });
 
@@ -153,9 +341,9 @@ describe('edge cases', () => {
     const empty = '';
 
     // ACT
-    const results = [parseQuestions(empty), hasQuestion(empty), countSavedAnswers(empty)];
+    const results = [parseQuestions(empty), exploreQuestions(empty), countSavedAnswers(empty)];
 
     // ASSERT
-    expect(results).toEqual([[], false, 0]);
+    expect(results).toEqual([[], [], 0]);
   });
 });

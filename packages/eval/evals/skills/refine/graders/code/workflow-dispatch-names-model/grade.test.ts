@@ -118,6 +118,19 @@ describe('workflow-dispatch-names-model', () => {
       expect(result.pass).toBe(false);
     });
 
+    it('fails when one dispatch names haiku and another names no model, with nothing forbidden', () => {
+      // ARRANGE
+      const toolCalls = [dispatch('haiku'), dispatch(undefined)];
+      const reason = 'names no model';
+
+      // ACT
+      const result = run({ expected: 'haiku' }, toolCalls);
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+      expect(result.reason).toContain(reason);
+    });
+
     it('fails when a Claude run holds no dispatch at all', () => {
       // ARRANGE
       const toolCalls = example('reads-without-dispatch.json');

@@ -17,6 +17,39 @@ describe('workflow-shows-why-i-ask', () => {
       // ASSERT
       expect(result.pass).toBe(true);
     });
+
+    it('passes when an italic Why I ask line follows the Recommendation after a blank line', () => {
+      // ARRANGE
+      const output = example('italic-line-after-recommendation.md');
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
+
+    it('passes when a plain Why I ask line sits directly under the Recommendation', () => {
+      // ARRANGE
+      const output = example('plain-line-directly-under-recommendation.md');
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
+
+    it('passes when the Why I ask line is bold', () => {
+      // ARRANGE
+      const output = example('round-with-bold-why-i-ask.md');
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
   });
 
   describe('failure cases', () => {
@@ -29,6 +62,19 @@ describe('workflow-shows-why-i-ask', () => {
 
       // ASSERT
       expect(result.pass).toBe(false);
+    });
+
+    it('fails when every Why I ask line sits before the options, above its Recommendation', () => {
+      // ARRANGE
+      const output = example('italic-line-before-options.md');
+      const before = 'before';
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+      expect(result.reason).toContain(before);
     });
   });
 

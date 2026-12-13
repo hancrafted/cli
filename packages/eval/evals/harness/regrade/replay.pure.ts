@@ -23,6 +23,8 @@ export function lastRunName(folders: readonly string[]): string {
   return latest;
 }
 
+const RUN_ERROR = 2;
+
 const isBookkeepingVar = (name: string): boolean => name.startsWith('__');
 
 const caseVarsText = (vars: Record<string, unknown>): string =>
@@ -41,7 +43,7 @@ const storedResponse = (row: Record<string, unknown>): StoredResponse => {
   return {
     output: typeof response.output === 'string' ? response.output : '',
     metadata: isRecord(response.metadata) ? response.metadata : {},
-    ...(typeof row.error === 'string' ? { error: row.error } : {}),
+    ...(typeof row.error === 'string' && row.failureReason === RUN_ERROR ? { error: row.error } : {}),
   };
 };
 

@@ -17,11 +17,11 @@ Calibration fits my wording to you and the Source. Nothing reaches the tracker u
 
 ---
 
-❓ **C2 · Which concern do you own in this Session?**
+❓ **C2 · Update the earlier product refinement, or own another concern?**
 
-T-7 was refined from a product perspective. Is this an update of that product work, or do you now act for another concern?
+T-7 was refined from a product perspective, and its note leaves engineering and verification open.
 
-1. Product: an update of the product refinement.  
+1. Update the earlier product refinement.  
    `Example: you change the acceptance criteria of T-7`
 2. Engineering: you now own contracts, seams and architecture.  
    `Example: the CSV columns and the export interface`
