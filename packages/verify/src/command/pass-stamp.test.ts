@@ -226,6 +226,17 @@ describe('edge cases', () => {
       expect(reads).toEqual([]);
     });
 
+    it('runs the full plan for a manual run even when stdin carries refs that match the stamp', async () => {
+      // ARRANGE
+      const { run, steps } = setup();
+      await run(['push']);
+      const before = steps();
+      // ACT
+      await run(['push'], hookInput(FIRST));
+      // ASSERT
+      expect(steps()).toBeGreaterThan(before);
+    });
+
     it('runs the full plan in the hook for a push that only deletes a branch', async () => {
       // ARRANGE
       const { run, steps } = setup();
