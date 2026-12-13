@@ -5,4 +5,5 @@ export type VerifyArgs =
   | { kind: 'plan'; name: PlanName; dryRun: boolean; hook: HookKind | null }
   | { kind: 'mutation'; gate: boolean }
   | { kind: 'status' }
+  | { kind: 'help' }
   | { kind: 'usage' };

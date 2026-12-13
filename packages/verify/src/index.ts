@@ -17,6 +17,10 @@ export function createVerifyCommand(ports: VerifyPorts): Command {
         io.err(`${USAGE}\n`);
         return 2;
       }
+      if (args.kind === 'help') {
+        io.out(`${USAGE}\n`);
+        return 0;
+      }
       if (args.kind === 'status') {
         io.out(`${describeSnapshot(ports.slots.snapshot()).join('\n')}\n`);
         return 0;

@@ -9,6 +9,8 @@ export const USAGE = `usage: hancrafted verify [${[...PLAN_NAMES, 'mutation'].jo
 
 const USAGE_ARGS: VerifyArgs = { kind: 'usage' };
 
+const HELP_FLAGS: readonly string[] = ['--help', '-h'];
+
 const onlyFlags = (flags: readonly string[], allowed: readonly string[]): boolean =>
   flags.every((flag) => allowed.includes(flag));
 
@@ -16,6 +18,7 @@ const planNamed = (positional: string | undefined): PlanName | undefined =>
   positional === undefined ? DEFAULT_PLAN : PLAN_NAMES.find((candidate) => candidate === positional);
 
 export function parseArgs(argv: readonly string[]): VerifyArgs {
+  if (argv.some((arg) => HELP_FLAGS.includes(arg))) return { kind: 'help' };
   const flags = argv.filter((arg) => arg.startsWith('--'));
   const positionals = argv.filter((arg) => !arg.startsWith('--'));
   const [positional] = positionals;

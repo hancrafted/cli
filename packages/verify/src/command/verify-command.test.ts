@@ -41,6 +41,25 @@ describe('success cases', () => {
       expect(steps(ports)).toEqual([]);
     });
 
+    it('prints the usage on stdout and exits 0 for --help and -h, beside a plan or alone', async () => {
+      // ARRANGE
+      const argvs = [['--help'], ['-h'], ['push', '--help']];
+      // ACT
+      const actual = await Promise.all(
+        argvs.map(async (argv) => {
+          const { ports, out, err, run } = setup();
+          return { code: await run(argv), out: out.join(''), err: err.join(''), ran: ports.ran() };
+        }),
+      );
+      // ASSERT
+      for (const { code, out, err, ran } of actual) {
+        expect(code).toBe(0);
+        expect(out).toContain('usage: hancrafted verify [quick|commit|all|push|static|unit|nightly|build|mutation]');
+        expect(err).toBe('');
+        expect(ran).toEqual([]);
+      }
+    });
+
     it('prints the pool snapshot with --status and runs nothing', async () => {
       // ARRANGE
       const { ports, out, run } = setup();

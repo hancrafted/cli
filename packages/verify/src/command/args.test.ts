@@ -29,6 +29,15 @@ describe('success cases', () => {
       ]);
     });
 
+    it('reads --help and -h as a request for the usage, wherever they stand', () => {
+      // ARRANGE
+      const argvs = [['--help'], ['-h'], ['push', '--help'], ['mutation', '-h'], ['--dry-run', '--help']];
+      // ACT
+      const actual = argvs.map((argv) => parseArgs(argv));
+      // ASSERT
+      expect(actual).toEqual(argvs.map(() => ({ kind: 'help' })));
+    });
+
     it('reads --status as a request for the pool snapshot', () => {
       // ARRANGE
       const argv = ['--status'];
