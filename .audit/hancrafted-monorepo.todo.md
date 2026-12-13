@@ -34,6 +34,10 @@ On a clean darwin-arm64 machine with only the `hancrafted` binary + git + node:
   - [x] U2e/U2f/U2g fixes: timeout override removed (HANCRAFTED_TIMEOUT_SCALE), budget warns locally, hooks installed, push priority, mutex token + serialised breakers, review findings 1-9 and re-review 1-10 closed; hooks verify immutable snapshots
   - [x] U2d classify the 6 flaky tests from slot-premise-spike.md (timeouts/wall-clock vs contention)
 - [x] U2 verify: merge ts-ai-harness verify + skills verify; machine-wide CPU slot pool replacing the per-repo test lock (architect + arena) — gate: K concurrent verifies across repos, sampled load ≤ budget vs baseline without pool
+- [ ] U3a kernel Assets port + host tree/embedded adapters + gen-embedded; packages/adr (packs moved from init core-bundle, packs list/sync/check); repo .archgate via adr sync; ARCH-004; binary smoke — gate: rules 12, 20, 23 planted red
+  - [ ] U3b HMOD-001/002/004/006, HTEST-003, HCODE-004 rewrites in packs (packageGlob); rule 6 enabled — gate: rule 6 planted red
+  - [ ] U3c init split onto ports (integrations, plan, apply, clack shell, render); carry-overs (timeout-scale vitest template, pre-commit --from-hook, plan all, binary version pin) — gate: render-report parity vs typescript-ai-harness --yes
+  - [ ] U3d HCODE-006 repo-only; .fallowrc generated from zoneGlobs (rule 5); generated CI runner decision applied
 - [ ] U3 init: split packages/init; assets embedded via file imports; fix process.execPath spawn of fallow — gate: `hancrafted init --yes` tree == `typescript-ai-harness --yes` render report
 - [ ] U4 adr: ADR packs + archgate wrapper — gate: `hancrafted adr check` == `archgate check` on 3 repos
 - [ ] U5 eval: strip packages/eval to evals/harness; `hancrafted eval <skill> --repo` — gate: refine suite same pass set as `npm run evals refine`
