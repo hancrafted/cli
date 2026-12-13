@@ -1,5 +1,9 @@
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { nodePorts } from '@hancrafted/host';
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
-import type { AbsolutePath, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, ProcessRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { compose } from './compose.impure.ts';
 
@@ -62,8 +66,60 @@ describe('success cases', () => {
   });
 });
 
+async function nestedMutationUnderAFullPool(): Promise<ProcessRequest | 'still waiting'> {
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), 'compose-nested-')));
+  const real = nodePorts();
+  const now = real.clock.now();
+  const leases = join(folder, 'state', 'slots', 'leases');
+  mkdirSync(leases, { recursive: true });
+  const holder = { repo: folder, worktree: folder, label: 'parent' };
+  const parent = {
+    id: 'parent-1',
+    pid: process.pid,
+    owner: holder,
+    holding: { kind: 'cpu', cpu: 4 },
+    grantedAt: now,
+    heartbeatAt: now,
+  };
+  writeFileSync(join(leases, 'parent-1.json'), JSON.stringify(parent));
+  const ran: ProcessRequest[] = [];
+  const variables = {
+    ...real.machine.variables,
+    HANCRAFTED_SLOTS: 'on',
+    HANCRAFTED_CPU_SLOTS: '4',
+    HANCRAFTED_LEASE: 'parent-1:4',
+  };
+  const ports = {
+    ...real,
+    machine: { ...real.machine, variables, stateDirectory: join(folder, 'state') as AbsolutePath },
+    proc: {
+      ...real.proc,
+      which: () => '/fallow' as AbsolutePath,
+      run: async (request: ProcessRequest) => {
+        if (request.command !== '/fallow') return real.proc.run(request);
+        ran.push(request);
+        return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+      },
+    },
+  };
+  const verify = compose(ports, folder as AbsolutePath).find((command) => command.name === 'verify');
+  const giveUp = new Promise<'still waiting'>((done) => setTimeout(() => done('still waiting'), 2_000));
+  const outcome = await Promise.race([verify?.run(['mutation', '--gate'], io, folder as AbsolutePath), giveUp]);
+  rmSync(folder, { recursive: true, force: true });
+  return outcome === 'still waiting' ? outcome : (ran[0] ?? 'still waiting');
+}
+
 describe('failure cases', () => {
   describe('compose', () => {
+    it('runs a nested verify mutation under its parent lease at once, though the machine pool is full', async () => {
+      // ARRANGE
+      const expected = 'parent-1:4';
+      // ACT
+      const actual = await nestedMutationUnderAFullPool();
+      // ASSERT
+      expect(actual === 'still waiting' ? actual : actual.environment.HANCRAFTED_LEASE).toBe(expected);
+    });
+
     it('gives each command a distinct name', () => {
       // ARRANGE
       const names = compose(memoryPorts(), cwd).map((command) => command.name);
