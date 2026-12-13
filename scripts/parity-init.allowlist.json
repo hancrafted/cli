@@ -1,0 +1,174 @@
+[
+  {
+    "difference": "tree .archgate/adrs/HCODE-003-comments.rules.test.ts: content",
+    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-003-comments.rules.ts: content",
+    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-004-pointer-markers.md: content",
+    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-004-pointer-markers.rules.test.ts: content",
+    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HCODE-004-pointer-markers.rules.ts: content",
+    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HTEST-003-test-lanes.md: content",
+    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/harness-bundle.json: removed",
+    "reason": "adr sync writes no pack manifest into a target: packs.json stays in packages/adr/packs, and the domains and the retire policy reach the target through .archgate/config.json and the plan (U3a)"
+  },
+  {
+    "difference": "report files[.archgate/harness-bundle.json]: removed",
+    "reason": "adr sync writes no pack manifest into a target: packs.json stays in packages/adr/packs, and the domains and the retire policy reach the target through .archgate/config.json and the plan (U3a)"
+  },
+  {
+    "difference": "tree .claude/settings.json: content",
+    "reason": "the allowlist names the hancrafted binary in place of the two typescript-ai-harness spellings"
+  },
+  {
+    "difference": "report files[.claude/settings.json]: changed",
+    "reason": "the allowlist names the hancrafted binary in place of the two typescript-ai-harness spellings"
+  },
+  {
+    "difference": "tree .fallowrc.json: content",
+    "reason": "vitest.timeout-scale.ts is an unzoned root file like the other vitest files (U2e carry-over)"
+  },
+  {
+    "difference": "tree .github/workflows/ci.yml: content",
+    "reason": "every job installs the linux-x64 hancrafted binary at the version harness.config.json pins and runs hancrafted verify in place of npx typescript-ai-harness verify (sketch section 8 C, decided in U3)"
+  },
+  {
+    "difference": "tree .github/workflows/nightly.yml: content",
+    "reason": "every job installs the linux-x64 hancrafted binary at the version harness.config.json pins; the plans and the mutation gate run through hancrafted verify"
+  },
+  {
+    "difference": "tree .husky/commit-msg: added",
+    "reason": "setup-husky is a planned write of .husky/commit-msg (audit cut 5), no longer a script fetched and run at apply time"
+  },
+  {
+    "difference": "report files[.husky/commit-msg]: added",
+    "reason": "setup-husky is a planned write of .husky/commit-msg (audit cut 5), no longer a script fetched and run at apply time"
+  },
+  {
+    "difference": "tree .husky/pre-commit: content",
+    "reason": "the hooks run hancrafted verify commit|push --from-hook (U2 carry-over) in place of npm run -s verify:commit|push"
+  },
+  {
+    "difference": "tree .husky/pre-push: content",
+    "reason": "the hooks run hancrafted verify commit|push --from-hook (U2 carry-over) in place of npm run -s verify:commit|push"
+  },
+  {
+    "difference": "tree harness.config.json: content",
+    "reason": "the seeded harness.config.json carries slots off (U2e) and the binary version pin hancraftedVersion in place of the npm self-install"
+  },
+  {
+    "difference": "tree package.json: content",
+    "reason": "the scripts call the hancrafted binary: the plan is named all, check:docs runs hancrafted markdown check, test:mutation runs hancrafted verify mutation"
+  },
+  {
+    "difference": "report scripts[check:docs]: changed",
+    "reason": "the scripts call the hancrafted binary: the plan is named all, check:docs runs hancrafted markdown check, test:mutation runs hancrafted verify mutation"
+  },
+  {
+    "difference": "report scripts[test:mutation]: changed",
+    "reason": "the scripts call the hancrafted binary: the plan is named all, check:docs runs hancrafted markdown check, test:mutation runs hancrafted verify mutation"
+  },
+  {
+    "difference": "report scripts[verify]: changed",
+    "reason": "the scripts call the hancrafted binary: the plan is named all, check:docs runs hancrafted markdown check, test:mutation runs hancrafted verify mutation"
+  },
+  {
+    "difference": "report scripts[verify:commit]: changed",
+    "reason": "the scripts call the hancrafted binary: the plan is named all, check:docs runs hancrafted markdown check, test:mutation runs hancrafted verify mutation"
+  },
+  {
+    "difference": "report scripts[verify:push]: changed",
+    "reason": "the scripts call the hancrafted binary: the plan is named all, check:docs runs hancrafted markdown check, test:mutation runs hancrafted verify mutation"
+  },
+  {
+    "difference": "report scripts[verify:quick]: changed",
+    "reason": "the scripts call the hancrafted binary: the plan is named all, check:docs runs hancrafted markdown check, test:mutation runs hancrafted verify mutation"
+  },
+  {
+    "difference": "tree vitest.build.config.ts: content",
+    "reason": "the vitest config multiplies its timeouts by HANCRAFTED_TIMEOUT_SCALE through vitest.timeout-scale.ts (U2e carry-over)"
+  },
+  {
+    "difference": "tree vitest.config.ts: content",
+    "reason": "the vitest config multiplies its timeouts by HANCRAFTED_TIMEOUT_SCALE through vitest.timeout-scale.ts (U2e carry-over)"
+  },
+  {
+    "difference": "tree vitest.mutation.config.ts: content",
+    "reason": "the vitest config multiplies its timeouts by HANCRAFTED_TIMEOUT_SCALE through vitest.timeout-scale.ts (U2e carry-over)"
+  },
+  {
+    "difference": "tree vitest.slow.config.ts: content",
+    "reason": "the vitest config multiplies its timeouts by HANCRAFTED_TIMEOUT_SCALE through vitest.timeout-scale.ts (U2e carry-over)"
+  },
+  {
+    "difference": "tree vitest.setup.ts: content",
+    "reason": "the setup file declares process instead of casting globalThis, so the template file carries no host global text that HMOD-004 flags (same behaviour, typechecks with and without @types/node)"
+  },
+  {
+    "difference": "tree vitest.timeout-scale.ts: added",
+    "reason": "new file: the one module every generated vitest config reads HANCRAFTED_TIMEOUT_SCALE through (U2e carry-over)"
+  },
+  {
+    "difference": "report files[vitest.timeout-scale.ts]: added",
+    "reason": "new file: the one module every generated vitest config reads HANCRAFTED_TIMEOUT_SCALE through (U2e carry-over)"
+  },
+  {
+    "difference": "report facts[commentString]: added",
+    "reason": "new fact: git's comment string decides whether the plan sets core.commentChar, the effect setup-husky had"
+  },
+  {
+    "difference": "report files[docs/drive/README.md]: added",
+    "reason": "drive setup declares the files it writes, so render reports what the script writes (audit cut 5); owner script"
+  },
+  {
+    "difference": "report files[docs/drive/binding.yml]: added",
+    "reason": "drive setup declares the files it writes, so render reports what the script writes (audit cut 5); owner script"
+  },
+  {
+    "difference": "report files[docs/drive/enforcers.yml]: added",
+    "reason": "drive setup declares the files it writes, so render reports what the script writes (audit cut 5); owner script"
+  },
+  {
+    "difference": "report files[docs/drive/profiles.md]: added",
+    "reason": "drive setup declares the files it writes, so render reports what the script writes (audit cut 5); owner script"
+  },
+  {
+    "difference": "report files[docs/drive/project.yml]: added",
+    "reason": "drive setup declares the files it writes, so render reports what the script writes (audit cut 5); owner script"
+  },
+  {
+    "difference": "report files[docs/drive/review.md]: added",
+    "reason": "drive setup declares the files it writes, so render reports what the script writes (audit cut 5); owner script"
+  },
+  {
+    "difference": "report devDependencies: -@hancrafted/typescript-ai-harness@0.2.0",
+    "reason": "the npm self-install of the harness package is cut; the binary version pin replaces it"
+  },
+  {
+    "difference": "report devDependencies: -@hancrafted/markdown-harness@~0.0.7",
+    "reason": "check:docs runs hancrafted markdown check, so the markdown-harness dependency is gone"
+  },
+  {
+    "difference": "report commands: -sh .agents/skills/commit/scripts/setup-husky",
+    "reason": "setup-husky is a planned write of .husky/commit-msg (audit cut 5), no longer a command"
+  },
+  {
+    "difference": "report commands: +git config core.commentChar ;",
+    "reason": "the planned core.commentChar step, the effect setup-husky had when git would strip ### headings"
+  }
+]

@@ -1,7 +1,19 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import {
+  chmodSync,
+  copyFileSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
+import { treeDifferences } from './parity-init-diff.ts';
+import { snapshotTree } from './tree-snapshot.ts';
 
 const PACKS = 'packages/adr/packs';
 const SHIPPED_ADRS = 22;
@@ -9,10 +21,19 @@ const repository = process.cwd();
 const source = resolve(process.argv[2] ?? 'dist/hancrafted');
 const problems: string[] = [];
 
-function run(binary: string, args: readonly string[], cwd: string) {
-  const result = spawnSync(binary, args, { cwd, encoding: 'utf8' });
+interface Invocation {
+  command: string;
+  args: readonly string[];
+  cwd: string;
+  env?: NodeJS.ProcessEnv;
+}
+
+function invoke({ command, args, cwd, env = process.env }: Invocation) {
+  const result = spawnSync(command, args, { cwd, encoding: 'utf8', env });
   return { code: result.status, stdout: result.stdout, stderr: result.stderr };
 }
+
+const run = (command: string, args: readonly string[], cwd: string) => invoke({ command, args, cwd });
 
 function expectExit(label: string, result: ReturnType<typeof run>): void {
   if (result.code !== 0)
@@ -53,6 +74,69 @@ function checkSyncedFiles(target: string): void {
     problems.push(`adr sync: ${link} is not a symlink`);
 }
 
+const STUBBED_TOOLS = ['npm', 'npx', 'gh', 'node'];
+
+function recordingTools(folder: string): void {
+  for (const tool of STUBBED_TOOLS) {
+    const path = join(folder, tool);
+    writeFileSync(path, `#!/bin/sh\necho "${tool} $*" >> "$STUB_LOG"\n`);
+    chmodSync(path, 0o755);
+  }
+}
+
+interface Installed {
+  tree: ReturnType<typeof snapshotTree>;
+  calls: string;
+  code: number | null;
+  stderr: string;
+}
+
+function installInto(command: string, args: readonly string[], tools: string): Installed {
+  const parent = mkdtempSync(join(tmpdir(), 'binary-smoke-init-'));
+  const target = join(parent, 'project');
+  mkdirSync(target);
+  const log = join(parent, 'calls.log');
+  writeFileSync(log, '');
+  const env = { ...process.env, PATH: `${tools}${delimiter}${process.env.PATH ?? ''}`, STUB_LOG: log };
+  try {
+    const result = invoke({ command, args, cwd: target, env });
+    const tree = snapshotTree(target, ['.git']);
+    return { tree, calls: readFileSync(log, 'utf8'), code: result.code, stderr: result.stderr };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+}
+
+const INSTALLED_FILES = [
+  '.husky/commit-msg',
+  '.husky/pre-commit',
+  '.github/workflows/ci.yml',
+  'vitest.timeout-scale.ts',
+];
+
+function initProblems(fromBinary: Installed, fromSource: Installed): string[] {
+  const missing = INSTALLED_FILES.filter((path) => !fromBinary.tree.has(path)).map((path) => `${path} was not written`);
+  const differ = treeDifferences(fromSource.tree, fromBinary.tree).map((line) => `binary and source differ: ${line}`);
+  const exit = fromBinary.code === 0 ? [] : [`exit ${fromBinary.code}: ${fromBinary.stderr.trim()}`];
+  const commands = fromBinary.calls === fromSource.calls ? [] : ['binary and source ran different commands'];
+  const installs = fromBinary.calls.includes('npm install --save-dev') ? [] : ['no dependency install ran'];
+  return [...exit, ...missing, ...differ, ...commands, ...installs].map((line) => `init --yes: ${line}`);
+}
+
+function checkInit(binary: string): void {
+  if (process.platform === 'win32') return;
+  const tools = mkdtempSync(join(tmpdir(), 'binary-smoke-tools-'));
+  try {
+    recordingTools(tools);
+    const entry = join(repository, 'packages/cli/src/main.ts');
+    const fromBinary = installInto(binary, ['init', '--yes'], tools);
+    const fromSource = installInto(process.execPath, [entry, 'init', '--yes'], tools);
+    problems.push(...initProblems(fromBinary, fromSource));
+  } finally {
+    rmSync(tools, { recursive: true, force: true });
+  }
+}
+
 function smoke(): void {
   const home = mkdtempSync(join(tmpdir(), 'binary-smoke-bin-'));
   const target = mkdtempSync(join(tmpdir(), 'binary-smoke-target-'));
@@ -63,6 +147,7 @@ function smoke(): void {
     expectExit('adr sync', run(binary, ['adr', 'sync', '--pack', 'hmod'], target));
     checkSyncedFiles(target);
     expectExit('adr sync --check', run(binary, ['adr', 'sync', '--check', '--pack', 'hmod'], target));
+    checkInit(binary);
   } finally {
     rmSync(home, { recursive: true, force: true });
     rmSync(target, { recursive: true, force: true });

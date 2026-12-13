@@ -71,6 +71,17 @@ describe('success cases', () => {
       },
     );
 
+    it('build compares the init render with typescript-ai-harness after it builds the binary', async () => {
+      // ARRANGE
+      const steps = ['build-bin', 'parity-init'];
+      // ACT
+      const phases = await phasesOf('build');
+      // ASSERT
+      const [built, compared] = steps.map((step) => phaseOfStep(phases, step));
+      expect(built).toBeGreaterThanOrEqual(0);
+      expect(compared).toBeGreaterThan(built);
+    });
+
     it('commit checks the format and the lint of the whole tree beside the types and the changed tests', async () => {
       // ARRANGE
       const checks = ['format', 'lint', 'typecheck', 'test'];

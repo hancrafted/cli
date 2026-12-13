@@ -71,7 +71,7 @@ export const nodeFs = {
       return undefined;
     }
   },
-  write(path, text, mode) {
+  write(path, text, mode?: number) {
     const staging = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
     try {
       writeFileSync(staging, text, mode === undefined ? undefined : { mode });

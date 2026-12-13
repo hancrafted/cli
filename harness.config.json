@@ -245,6 +245,14 @@
       "plans": ["build"],
       "lane": "code",
       "phase": 2
+    },
+    {
+      "name": "parity-init",
+      "command": "npm",
+      "args": ["run", "-s", "parity:init"],
+      "plans": ["build"],
+      "lane": "code",
+      "phase": 2
     }
   ]
 }
