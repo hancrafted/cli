@@ -211,15 +211,15 @@ node_edit() { printf "node -e \"const fs=require('fs');const f='%s';const p=JSON
 clone_plant() {
   local rule="$1" what="$2" violation="$3" touch="$4" check="$5"
   [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
-  local dir="$SCRATCH_ROOT/clone" clean planted log
+  local dir clean planted log
   for mode in clean planted; do
-    rm -rf "$dir"; git clone -q "$PWD" "$dir"; cp -cR node_modules "$dir/node_modules"
+    dir=$(mktemp -d "$SCRATCH_ROOT/clone.XXXXXX"); git clone -q "$PWD" "$dir"; cp -cR node_modules "$dir/node_modules"
     log=$(cd "$dir" && { [ "$mode" = clean ] || { bash -c "$violation" && git add -A && git commit -qm plant; }; } \
       && git update-ref refs/remotes/origin/main HEAD && git config core.hooksPath .husky && bash -c "$touch" && bash -c "$check" 2>&1)
     local code=$?
     if [ "$mode" = clean ]; then clean=$code; else planted=$code; fi
+    rm -rf "$dir"
   done
-  rm -rf "$dir"
   local v=RED; [ "$clean" -ne 0 ] && v=DIRTY-BASELINE; [ "$planted" -eq 0 ] && v=STAYED-GREEN
   local failed; failed=$(printf '%s' "$log" | grep -o 'FAIL in [a-z, -]*' | head -1)
   printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "clone with origin/main at the plant, then: $touch; $check" "$clean" "$planted" "$v${failed:+ ($failed)}" | tee -a "$OUT"
