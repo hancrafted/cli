@@ -1,7 +1,7 @@
-import { createAdrCommand } from '@hancrafted/adr';
+import { observe, planPacks, planSync } from '@hancrafted/adr/contract';
 import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
-import type { AbsolutePath, ExitCode, Io } from '@hancrafted/kernel';
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import type { Facts } from '../plan/facts.types.ts';
 import { runHarness } from './run-harness.impure.ts';
@@ -39,25 +39,22 @@ const FACTS: Facts = {
   existing: [],
 };
 
-async function initThenCheck(seed: MemorySeed = {}): Promise<{ code: ExitCode; err: string }> {
+async function initThenDrift(seed: MemorySeed = {}): Promise<string[]> {
   const ports = memoryPorts({ assets: ASSETS, directories: [CWD], ...seed });
   const request = { cwd: CWD, facts: FACTS, yes: true, version: '9.9.9' };
   await runHarness(ports, { integrations: ['archgate'], archgate: { packs: [] } }, request);
-  let err = '';
-  const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
-  const code = await createAdrCommand(ports).run(['sync', '--check'], io, CWD);
-  return { code, err };
+  const { desired } = planPacks(ports.assets, []);
+  return planSync(desired, observe(ports.fs, CWD, desired)).map((change) => `${change.kind} ${change.path}`);
 }
 
 describe('success cases', () => {
   describe('init with archgate', () => {
-    it('leaves a new project exactly as adr sync would, so adr sync --check passes', async () => {
+    it('leaves a new project exactly as adr sync would, so the adr sync planner finds nothing left to change', async () => {
       // ARRANGE
       // ACT
-      const { code, err } = await initThenCheck();
+      const drift = await initThenDrift();
       // ASSERT
-      expect(err).toBe('');
-      expect(code).toBe(0);
+      expect(drift).toEqual([]);
     });
   });
 });
@@ -69,7 +66,7 @@ describe('failure cases', () => {
       const seed: MemorySeed = { files: { [`${CWD}/.archgate/config.json`]: '{ nope' } };
       const expected = '.archgate/config.json is not valid JSON';
       // ACT
-      const outcome = initThenCheck(seed);
+      const outcome = initThenDrift(seed);
       // ASSERT
       await expect(outcome).rejects.toThrow(expected);
     });
@@ -84,10 +81,9 @@ describe('edge cases', () => {
         symlinks: { [`${CWD}/.claude/rules/hadr-002-plain.md`]: '../../.archgate/adrs/HADR-002-plain.md' },
       };
       // ACT
-      const { code, err } = await initThenCheck(seed);
+      const drift = await initThenDrift(seed);
       // ASSERT
-      expect(err).toBe('');
-      expect(code).toBe(0);
+      expect(drift).toEqual([]);
     });
 
     it('retires a dropped harness ADR and its rules link, as adr sync does', async () => {
@@ -97,10 +93,9 @@ describe('edge cases', () => {
         symlinks: { [`${CWD}/.claude/rules/gen-001-adr.md`]: '../../.archgate/adrs/GEN-001-adr.md' },
       };
       // ACT
-      const { code, err } = await initThenCheck(seed);
+      const drift = await initThenDrift(seed);
       // ASSERT
-      expect(err).toBe('');
-      expect(code).toBe(0);
+      expect(drift).toEqual([]);
     });
   });
 });
