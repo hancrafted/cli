@@ -39,3 +39,20 @@ mutex: dead owner	a mutex whose owner is dead is not broken	npx vitest run --pro
 mutex: older than 10 s	a mutex a live owner holds for over 10 s is not broken	npx vitest run --project slots	0	1	RED
 mutex: no owner file	a mutex directory with no owner file is never broken	npx vitest run --project slots	0	1	RED
 bare verify runs all	DEFAULT_PLAN = quick in args.pure.ts	npx vitest run packages/verify/src/command/args.test.ts	0	1	RED
+23 verify never lowers the project test timeout	U2e: load.pure.ts passes --testTimeout again	npx vitest run --project verify	0	1	RED
+23 verify never lowers the project test timeout	U2e: execStep drops the timeout scale from the environment	npx vitest run --project verify	0	1	RED
+23 vitest configs stretch by the scale	U2e: the fast config ignores the timeout scale	npx vitest run --project tooling	0	1	RED
+23 vitest configs stretch by the scale	U2e: the slow config ignores the timeout scale for hooks	npx vitest run --project tooling	0	1	RED
+24 test budget stretches by the load	U2e: the budget is unscaled under a scale of 3	npx vitest run --project verify	0	1	RED (FAIL in the test budget)
+24 budget breach is a warning in the hook plans	U2e: a budget breach fails the commit plan	npx vitest run --project verify	0	1	RED
+24 budget breach is a warning in the hook plans	U2e: a budget breach fails the push plan	npx vitest run --project verify	0	1	RED
+25 pass stamp never matches another commit	U2e: the stamp matches a different commit	npx vitest run --project verify	0	1	RED
+25 pass stamp never matches changed inputs	U2e: the stamp matches after the inputs changed	npx vitest run --project verify	0	1	RED
+25 pass stamp never matches changed inputs	U2e: the fingerprint leaves harness.config.json out	npx vitest run --project verify	0	1	RED
+25 pass stamp vouches for a clean tree only	U2e: a stamp is written for a dirty tree	npx vitest run --project verify	0	1	RED
+26 preflight catches a missing hook	U2e: .husky/pre-push is removed	node packages/cli/src/main.ts verify commit	0	1	RED
+26 preflight catches a missing hook	U2e: preflight stops looking for hook files	npx vitest run --project verify	0	1	RED
+27 verify push runs the gate steps	U2e: harness.config.json lists fallow-dead-code for all only	npx vitest run --project cli src/repo-plans.test.ts	0	1	RED
+27 verify commit checks format and lint	U2e: harness.config.json drops the commit format step	npx vitest run --project cli src/repo-plans.test.ts	0	1	RED
+25 manual verify push always runs in full	U2e: a manual run reads the stdin it has none of	npx vitest run --project verify	0	1	RED
+25 manual verify push always runs in full	U2e: a manual run reads the stdin it is given and honours the stamp	npx vitest run --project verify	0	1	RED
