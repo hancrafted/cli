@@ -258,5 +258,17 @@
   {
     "difference": "tree .archgate/adrs/HTEST-002-test-shape.rules.ts: content",
     "reason": "U3g (T2.4): the rules that read harness.config.json now fail, naming the file, on a config that does not parse, is not an object, or gives a known key the wrong type, where the frozen copy fell back to the defaults and passed silently; a missing file still means the defaults"
+  },
+  {
+    "difference": "tree knip.json: content",
+    "reason": "U3g T1.3: knip.json lists hancrafted under ignoreBinaries, because the scripts run the binary from PATH and knip failed with an unlisted binary; it drops the .claude/** and .worktrees/** ignores and the yaml ignoreDependencies entry, which matched nothing and printed configuration hints"
+  },
+  {
+    "difference": "tree tsconfig.json: content",
+    "reason": "U3g T1.4: the seeded tsconfig.json sets allowImportingTsExtensions, so a source file may import a sibling by its .ts name (TS5097 before), the convention of the hancrafted repo"
+  },
+  {
+    "difference": "report files[package.json]: changed",
+    "reason": "U3g T1.4: the package.json merge adds \"type\": \"module\" beside engines, so Node and Vite load the generated .ts configs as ES modules"
   }
 ]
