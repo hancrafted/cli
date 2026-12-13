@@ -167,6 +167,34 @@ describe('success cases', () => {
       expect(second.timeoutScale).toBeCloseTo(1 / 0.6 / 1.5, 5);
     });
 
+    it('keeps its lease when the state directory refuses one heartbeat, and beats again at the next', async () => {
+      // ARRANGE
+      const world = machine();
+      let refusing = false;
+      const fs = {
+        ...world.base.fs,
+        write: (...args: Parameters<typeof world.base.fs.write>) => {
+          if (refusing) throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
+          world.base.fs.write(...args);
+        },
+      };
+      const lease = await slotPool({ ...world.base, fs }, 4).acquire(cpu(1, 4), owner);
+      const before = world.store.leases()[0]?.heartbeatAt ?? 0;
+      // ACT
+      refusing = true;
+      await world.base.clock.sleep(5_000);
+      await new Promise((settled) => setTimeout(settled, 0));
+      const refused = world.store.leases()[0]?.heartbeatAt;
+      refusing = false;
+      await world.base.clock.sleep(5_000);
+      await new Promise((settled) => setTimeout(settled, 0));
+      const after = world.store.leases()[0]?.heartbeatAt ?? 0;
+      lease.release();
+      // ASSERT
+      expect(refused).toBe(before);
+      expect(after).toBeGreaterThan(before);
+    });
+
     it('rewrites the heartbeat of a held lease and stops once it is released', async () => {
       // ARRANGE
       const world = machine();

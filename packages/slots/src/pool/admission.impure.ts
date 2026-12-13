@@ -68,6 +68,10 @@ function keep(context: PoolContext, holder: Holder, idle: number): void {
   holder.standing = 'held';
 }
 
+function retryUnlessDefect(error: unknown): void {
+  if (!(error instanceof Error && 'code' in error)) throw error;
+}
+
 function heartbeat(context: PoolContext, holder: Holder): () => void {
   let beating = false;
   return context.ports.clock.repeat(HEARTBEAT_MILLISECONDS, () => {
@@ -76,7 +80,7 @@ function heartbeat(context: PoolContext, holder: Holder): () => void {
     void context
       .idle()
       .then((idle) => withMutex(context.ports, context.root, () => keep(context, holder, idle)))
-      .catch(() => undefined)
+      .catch(retryUnlessDefect)
       .finally(() => {
         beating = false;
       });
@@ -103,7 +107,7 @@ function leaseOf(context: PoolContext, holder: Holder, timeoutScale: number): Le
       holder.standing = 'released';
       stopHeartbeat();
       if (requeued)
-        void withMutex(context.ports, context.root, () => removeHeld(context, record.id)).catch(() => undefined);
+        void withMutex(context.ports, context.root, () => removeHeld(context, record.id)).catch(retryUnlessDefect);
       else removeHeld(context, record.id);
     },
   };
