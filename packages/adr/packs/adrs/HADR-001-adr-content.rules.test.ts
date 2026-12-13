@@ -1,6 +1,5 @@
 /// <reference path="../rules.d.ts" />
 
-
 import { describe, expect, it } from 'vitest';
 import ruleSet from './HADR-001-adr-content.rules';
 

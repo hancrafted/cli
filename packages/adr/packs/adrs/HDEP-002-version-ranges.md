@@ -4,8 +4,8 @@ id: HDEP-002
 title: 'Version Ranges'
 domain: harness-dep
 rules: true
-files: ['package.json', '.npmrc', 'harness.config.json']
-paths: ['package.json', '.npmrc']
+files: ['package.json', 'packages/*/package.json', '.npmrc', 'harness.config.json']
+paths: ['package.json', 'packages/*/package.json', '.npmrc']
 description: 'Every dependency is a ~ range or an exact pin, and .npmrc sets save-prefix=~ before the first install.'
 ---
 
@@ -19,7 +19,8 @@ A caret range lets a minor release change the build without anyone deciding to. 
 
 ### 1. Two range forms (📜 Rule: `dependency-range-form`)
 
-1. Every `dependencies` and `devDependencies` entry MUST be `~x.y.z` or an exact `x.y.z`. Carets, wildcards, dist-tags, comparison ranges, URLs and `file:` or `link:` specs fail.
+1. Every `dependencies` and `devDependencies` entry of the root `package.json` and of each workspace manifest MUST be `~x.y.z` or an exact `x.y.z`. Carets, wildcards, dist-tags, comparison ranges, URLs and `file:` or `link:` specs fail.
+2. A dependency that names another workspace package of the same repository MAY be `*`, since npm links the workspace folder.
 
 ### 2. Tilde by default (📜 Rule: `npmrc-save-prefix`)
 
@@ -35,7 +36,7 @@ A caret range lets a minor release change the build without anyone deciding to. 
 
 ### Don'ts
 
-1. **DON'T** write `^1.2.3`, `*`, `latest`, `>=1`, a git URL or a `file:` link. (Decision 1)
+1. **DON'T** write `^1.2.3`, `*` for a package outside the repository, `latest`, `>=1`, a git URL or a `file:` link. (Decision 1)
 2. **DON'T** pass a caret range on the command line; npm keeps it as written. (Decision 1)
 
 ## Consequences
@@ -55,7 +56,7 @@ A caret range lets a minor release change the build without anyone deciding to. 
 
 ## Compliance and Enforcement
 
-1. **Rules** (archgate, error): `dependency-range-form` on `package.json`, `npmrc-save-prefix` on `.npmrc`. An `adrExemptions` glob in `harness.config.json` can exempt either file.
+1. **Rules** (archgate, error): `dependency-range-form` on the root `package.json` and every manifest its `workspaces` field names, `npmrc-save-prefix` on `.npmrc`. An `adrExemptions` glob in `harness.config.json` can exempt either file.
 
 **Exceptions:** raise a separate ADR; human approval required.
 

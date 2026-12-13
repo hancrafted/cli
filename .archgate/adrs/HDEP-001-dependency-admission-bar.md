@@ -4,8 +4,8 @@ id: HDEP-001
 title: 'Dependency Admission Bar'
 domain: harness-dep
 rules: false
-files: ['package.json']
-paths: ['package.json']
+files: ['package.json', 'packages/*/package.json']
+paths: ['package.json', 'packages/*/package.json']
 description: 'The four signals a new dependency is screened against before a human approves it, and where a missed signal is recorded.'
 ---
 

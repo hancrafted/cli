@@ -67,11 +67,26 @@ const messagesOf = (violations: Reported[]): string => violations.map((v) => v.m
 const ranges = ruleSet.rules['dependency-range-form'];
 const npmrc = ruleSet.rules['npmrc-save-prefix'];
 const pkg = (deps: Record<string, string>) => JSON.stringify({ name: 'x', devDependencies: deps });
+const root = (workspaces: unknown) => JSON.stringify({ name: 'root', private: true, workspaces });
+const member = (name: string, deps: Record<string, string> = {}) => JSON.stringify({ name, dependencies: deps });
 
 describe('success cases', () => {
   it('passes tilde ranges and exact pins', async () => {
     // ARRANGE
     const { ctx, violations } = makeCtx({ 'package.json': pkg({ a: '~1.2.3', b: '1.2.3', c: '~7.1.0-beta' }) });
+    // ACT
+    await ranges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
+  it('passes * for a dependency that names a workspace package', async () => {
+    // ARRANGE
+    const { ctx, violations } = makeCtx({
+      'package.json': root(['packages/*']),
+      'packages/kernel/package.json': member('@scope/kernel'),
+      'packages/host/package.json': member('@scope/host', { '@scope/kernel': '*' }),
+    });
     // ACT
     await ranges.check(ctx);
     // ASSERT
@@ -98,6 +113,21 @@ describe('failure cases', () => {
     expect(messagesOf(violations)).toContain('(HDEP-002 [dependency-range-form])');
   });
 
+  it('fails a caret range and a * for an outside package in a workspace manifest', async () => {
+    // ARRANGE
+    const { ctx, violations } = makeCtx({
+      'package.json': root(['packages/*']),
+      'packages/kernel/package.json': member('@scope/kernel'),
+      'packages/host/package.json': member('@scope/host', { '@scope/kernel': '*', left: '*', right: '^1.0.0' }),
+    });
+    // ACT
+    await ranges.check(ctx);
+    // ASSERT
+    expect(violations.map((reported) => reported.file)).toEqual(['packages/host/package.json', 'packages/host/package.json']);
+    expect(messagesOf(violations)).toContain("dependencies.left uses '*'");
+    expect(messagesOf(violations)).toContain("dependencies.right uses '^1.0.0'");
+  });
+
   it('fails a missing .npmrc and a caret prefix', async () => {
     // ARRANGE
     const missing = makeCtx({});
@@ -121,6 +151,47 @@ describe('edge cases', () => {
     await npmrc.check(ctx);
     // ASSERT
     expect(violations).toEqual([]);
+  });
+
+  it('reads the workspaces of the object form and skips a negated folder', async () => {
+    // ARRANGE
+    const { ctx, violations } = makeCtx({
+      'package.json': root({ packages: ['libs/*', '!libs/old'] }),
+      'libs/a/package.json': member('a', { left: '^1.0.0' }),
+      'libs/old/package.json': member('old', { left: '^1.0.0' }),
+    });
+    // ACT
+    await ranges.check(ctx);
+    // ASSERT
+    expect(violations.map((reported) => reported.file)).toEqual(['libs/a/package.json']);
+  });
+
+  it('ignores a manifest that no workspace names and a workspace folder with no manifest', async () => {
+    // ARRANGE
+    const { ctx, violations } = makeCtx({
+      'package.json': root(['packages/*', 'missing']),
+      'tools/package.json': member('tools', { left: '^1.0.0' }),
+    });
+    // ACT
+    await ranges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
+  it('skips a workspace manifest the config exempts and reports invalid JSON in another', async () => {
+    // ARRANGE
+    const config = JSON.stringify({ adrExemptions: { 'HDEP-002': ['packages/a/package.json'] } });
+    const { ctx, violations } = makeCtx({
+      'harness.config.json': config,
+      'package.json': root(['packages/*']),
+      'packages/a/package.json': member('a', { left: '^1.0.0' }),
+      'packages/b/package.json': '{ nope',
+    });
+    // ACT
+    await ranges.check(ctx);
+    // ASSERT
+    expect(violations.map((reported) => reported.file)).toEqual(['packages/b/package.json']);
+    expect(messagesOf(violations)).toMatch(/not valid JSON/);
   });
 
   it('reports invalid package.json JSON', async () => {

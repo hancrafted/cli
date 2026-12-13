@@ -21,7 +21,7 @@
   },
   {
     "difference": "tree .archgate/adrs/HTEST-003-test-lanes.md: content",
-    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen; U3e added vitest*.config.* to files: so a change to a vitest config triggers it"
   },
   {
     "difference": "tree .archgate/harness-bundle.json: removed",
@@ -222,5 +222,25 @@
   {
     "difference": "tree .archgate/adrs/HTEST-001-test-determinism.rules.test.ts: content",
     "reason": "U3e stripped the prose comments and unit suffix literals from this pack ADR's rule source or test, built its forbidden test snippets from parts so the rule does not flag its own strings, and reshaped the HADR rule tests into the three describe blocks; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-001-adr-content.md: content",
+    "reason": "U3e scoped this pack ADR to what it governs (HADR-001 paths: *.md; HDEP-001 and HDEP-002 files and paths: workspace manifests) and made HDEP-002 read the workspace manifests and allow * for a workspace package name; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HDEP-001-dependency-admission-bar.md: content",
+    "reason": "U3e scoped this pack ADR to what it governs (HADR-001 paths: *.md; HDEP-001 and HDEP-002 files and paths: workspace manifests) and made HDEP-002 read the workspace manifests and allow * for a workspace package name; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HDEP-002-version-ranges.md: content",
+    "reason": "U3e scoped this pack ADR to what it governs (HADR-001 paths: *.md; HDEP-001 and HDEP-002 files and paths: workspace manifests) and made HDEP-002 read the workspace manifests and allow * for a workspace package name; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HDEP-002-version-ranges.rules.test.ts: content",
+    "reason": "U3e scoped this pack ADR to what it governs (HADR-001 paths: *.md; HDEP-001 and HDEP-002 files and paths: workspace manifests) and made HDEP-002 read the workspace manifests and allow * for a workspace package name; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
+  },
+  {
+    "difference": "tree .archgate/adrs/HDEP-002-version-ranges.rules.ts: content",
+    "reason": "U3e scoped this pack ADR to what it governs (HADR-001 paths: *.md; HDEP-001 and HDEP-002 files and paths: workspace manifests) and made HDEP-002 read the workspace manifests and allow * for a workspace package name; packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen"
   }
 ]

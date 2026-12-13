@@ -1,6 +1,5 @@
 /// <reference path="../rules.d.ts" />
 
-
 import { describe, expect, it } from 'vitest';
 import ruleSet from './HADR-004-adr-rules-files.rules';
 
@@ -103,7 +102,6 @@ function passingFiles(): Record<string, string> {
 }
 
 const rules = ruleSet.rules;
-
 
 const TEST_PATH = '.archgate/adrs/GEN-001-adr.rules.test.ts';
 

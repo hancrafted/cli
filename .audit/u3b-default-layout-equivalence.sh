@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The packs of a base commit and the packs of HEAD give the same HMOD-001..004 and HCODE-004 verdicts on a default-layout target.
+# The packs of a base commit and the packs of HEAD give the same HMOD-001..004, HCODE-004 and HDEP-002 verdicts on a default-layout target.
 # Usage: SCRATCH_ROOT=<empty folder> [BASE=c6edc5b] bash .audit/u3b-default-layout-equivalence.sh   (needs dist/hancrafted built from HEAD)
 cd "$(git rev-parse --show-toplevel)" || exit 9
 BASE="${BASE:-c6edc5b}"; ROOT="${SCRATCH_ROOT:?set SCRATCH_ROOT to an empty folder}"
@@ -37,6 +37,9 @@ make_target() {
   write src/packages/billing/tests/scenario.build.test.ts 'export const s = 1;'
   write src/packages/billing/lib/store.adapter.ts 'export const s = 1;'
   write src/packages/billing/lib/two-layer.pure.ts 'export const p = 1;'
+  write package.json '{ "name": "target", "dependencies": { "left": "^1.0.0", "star": "*", "tilde": "~1.2.3" }, "devDependencies": { "exact": "1.0.0" } }'
+  write packages/loose/package.json '{ "name": "loose", "dependencies": { "left": "^1.0.0" } }'
+  write .npmrc 'save-prefix=^'
 }
 
 make_target "$ROOT/new"; make_target "$ROOT/old"
@@ -51,11 +54,11 @@ import json, subprocess, sys
 old_dir, new_dir, agbin = sys.argv[1:4]
 def verdicts(target):
     found = {}
-    for adr in ['HMOD-001', 'HMOD-002', 'HMOD-003', 'HMOD-004', 'HCODE-004']:
+    for adr in ['HMOD-001', 'HMOD-002', 'HMOD-003', 'HMOD-004', 'HCODE-004', 'HDEP-002']:
         out = subprocess.run([agbin, 'check', '--adr', adr, '--output', 'json'], cwd=target, capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout
         for rule in json.loads(out)['results']:
             for v in rule['violations']:
-                found.setdefault(rule['adrId'] + ' ' + rule['ruleId'], set()).add((v['file'], v.get('line')))
+                found.setdefault(rule['adrId'] + ' ' + rule['ruleId'], set()).add((v['file'], v.get('line'), v['message'] if rule['adrId'] == 'HDEP-002' else ''))
     return found
 old, new = verdicts(old_dir), verdicts(new_dir)
 if not old and not new:

@@ -5,7 +5,7 @@ title: 'The types Classifier'
 domain: harness-module
 rules: true
 files: ['**/src/**', 'harness.config.json']
-paths: ['**/src/**/*.types.*']
+paths: ['**/src/**']
 description: 'Every exported type declaration lives in a .types file, and a .types file holds declarations only: no runtime value, no runtime import, no executable statement.'
 ---
 

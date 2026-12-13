@@ -6,6 +6,7 @@ const ADR_ID = 'HDEP-002';
 const PACKAGE_JSON = 'package.json';
 const NPMRC = '.npmrc';
 const DEP_FIELDS = ['dependencies', 'devDependencies'] as const;
+const WORKSPACE_RANGE = '*';
 const SEMVER_CORE = String.raw`\d+\.\d+\.\d+(?:-[0-9A-Za-z-.]+)?(?:\+[0-9A-Za-z-.]+)?`;
 const ALLOWED_RANGE_RE = new RegExp(`^~?${SEMVER_CORE}$`);
 const SAVE_PREFIX_RE = /^\s*save-prefix\s*=\s*~\s*$/m;
@@ -31,7 +32,7 @@ async function readOrNull(ctx: RuleContext, path: string): Promise<string | null
   }
 }
 
-function rangeViolations(pkg: Record<string, unknown>): string[] {
+function rangeViolations(pkg: Record<string, unknown>, workspaceNames: ReadonlySet<string>): string[] {
   const found: string[] = [];
   for (const field of DEP_FIELDS) {
     const deps = pkg[field];
@@ -41,35 +42,77 @@ function rangeViolations(pkg: Record<string, unknown>): string[] {
       continue;
     }
     for (const [name, value] of Object.entries(deps as Record<string, unknown>)) {
-      if (!ALLOWED_RANGE_RE.test(String(value))) {
-        found.push(`${field}.${name} uses '${String(value)}' — only '~x.y.z' or an exact 'x.y.z' is allowed`);
-      }
+      if (ALLOWED_RANGE_RE.test(String(value))) continue;
+      if (value === WORKSPACE_RANGE && workspaceNames.has(name)) continue;
+      found.push(`${field}.${name} uses '${String(value)}' — only '~x.y.z' or an exact 'x.y.z' is allowed`);
     }
   }
   return found;
+}
+
+function workspacePatterns(root: Record<string, unknown>): string[] {
+  const field = root.workspaces;
+  const list = Array.isArray(field) ? field : (field as { packages?: unknown } | undefined)?.packages;
+  return Array.isArray(list) ? list.filter((item): item is string => typeof item === 'string') : [];
+}
+
+async function globQuietly(ctx: RuleContext, pattern: string): Promise<string[]> {
+  try {
+    return await ctx.glob(pattern);
+  } catch {
+    return [];
+  }
+}
+
+async function workspaceManifests(ctx: RuleContext, patterns: string[]): Promise<string[]> {
+  const manifest = (folder: string) => `${folder.replace(/^\.\//, '').replace(/\/+$/, '')}/${PACKAGE_JSON}`;
+  const included = patterns.filter((pattern) => !pattern.startsWith('!')).map(manifest);
+  const excluded = patterns.filter((pattern) => pattern.startsWith('!')).map((pattern) => manifest(pattern.slice(1)));
+  const found = new Set((await Promise.all(included.map((glob) => globQuietly(ctx, glob)))).flat());
+  const dropped = new Set((await Promise.all(excluded.map((glob) => globQuietly(ctx, glob)))).flat());
+  return [...found].filter((file) => file !== PACKAGE_JSON && !dropped.has(file)).sort();
+}
+
+function parseManifest(raw: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }
 
 export default {
   rules: {
     'dependency-range-form': {
       description:
-        'Every dependencies and devDependencies entry in package.json is a ~x.y.z tilde range or an exact x.y.z pin; carets, wildcards, dist-tags, comparison ranges, URLs and file:/link: specs fail.',
+        'Every dependencies and devDependencies entry in the root package.json and in each workspace manifest is a ~x.y.z tilde range or an exact x.y.z pin; carets, wildcards, dist-tags, comparison ranges, URLs and file:/link: specs fail. A dependency on a workspace package of the same repository may be *.',
       severity: 'error',
       async check(ctx) {
-        const raw = await readOrNull(ctx, PACKAGE_JSON);
-        if (raw === null || (await isExempt(ctx, PACKAGE_JSON))) return;
-        let pkg: Record<string, unknown>;
-        try {
-          pkg = JSON.parse(raw) as Record<string, unknown>;
-        } catch {
-          ctx.report.violation({
-            message: `package.json is not valid JSON, so its ranges cannot be checked (HDEP-002 [dependency-range-form]).`,
-            file: PACKAGE_JSON,
-          });
-          return;
-        }
-        for (const problem of rangeViolations(pkg)) {
-          ctx.report.violation({ message: `${problem} (HDEP-002 [dependency-range-form]).`, file: PACKAGE_JSON });
+        const rootRaw = await readOrNull(ctx, PACKAGE_JSON);
+        if (rootRaw === null) return;
+        const root = parseManifest(rootRaw);
+        const workspaces = root === null ? [] : await workspaceManifests(ctx, workspacePatterns(root));
+        const manifests = new Map<string, Record<string, unknown> | null>([[PACKAGE_JSON, root]]);
+        for (const file of workspaces) manifests.set(file, parseManifest((await readOrNull(ctx, file)) ?? ''));
+        const workspaceNames = new Set(
+          workspaces.flatMap((file) => {
+            const name = manifests.get(file)?.name;
+            return typeof name === 'string' ? [name] : [];
+          }),
+        );
+        for (const [file, pkg] of manifests) {
+          if (await isExempt(ctx, file)) continue;
+          if (pkg === null) {
+            ctx.report.violation({
+              message: `${file} is not valid JSON, so its ranges cannot be checked (HDEP-002 [dependency-range-form]).`,
+              file,
+            });
+            continue;
+          }
+          for (const problem of rangeViolations(pkg, workspaceNames)) {
+            ctx.report.violation({ message: `${problem} (HDEP-002 [dependency-range-form]).`, file });
+          }
         }
       },
     },

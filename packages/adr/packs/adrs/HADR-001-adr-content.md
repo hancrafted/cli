@@ -5,7 +5,7 @@ title: 'ADR Content'
 domain: harness-adr
 rules: true
 files: ['.archgate/adrs/*.md']
-paths: ['.archgate/adrs/**']
+paths: ['.archgate/adrs/*.md']
 description: 'What an ADR holds: one decision, no project-specific prose, project values in harness.config.json, and a size budget.'
 ---
 

@@ -4,7 +4,7 @@ id: HTEST-003
 title: 'Test Lanes'
 domain: harness-test
 rules: false
-files: ['**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'vitest.config.ts']
+files: ['**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'vitest*.config.*']
 paths: ['**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'vitest*.config.*']
 description: 'Tests run in lanes chosen by file suffix: a fast lane with a 3 s budget per test, measured inside a CPU lease, a .slow lane for changed code and nightly, and a .build lane after a build.'
 ---
