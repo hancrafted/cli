@@ -37,10 +37,11 @@ interface ProviderSettings {
   readonly repoRoot: string;
   readonly runId: string | undefined;
   readonly regradeFrom: string | undefined;
+  readonly skillDir: string | undefined;
+  readonly ref: string | undefined;
 }
 
-const required = (environment: NodeJS.ProcessEnv, name: string): string => {
-  const value = environment[name];
+const required = (value: string | undefined, name: string): string => {
   if (value === undefined || value === '')
     throw new Error(`${name} is not set; start a run with \`npm run evals -- <skill>\``);
   return value;
@@ -48,9 +49,11 @@ const required = (environment: NodeJS.ProcessEnv, name: string): string => {
 
 const providerSettings = (environment: NodeJS.ProcessEnv): ProviderSettings => ({
   environment,
-  repoRoot: required(environment, 'EVALS_REPO_ROOT'),
+  repoRoot: required(environment.EVALS_REPO_ROOT, 'EVALS_REPO_ROOT'),
   runId: environment.EVALS_RUN_ID,
   regradeFrom: environment.EVALS_REGRADE_FROM,
+  skillDir: environment.EVALS_SKILL_DIR,
+  ref: environment.EVALS_REF,
 });
 
 export default class AgentProvider {
@@ -61,10 +64,10 @@ export default class AgentProvider {
   private readonly settings: ProviderSettings;
   label?: string;
 
-  constructor(options: ProviderOptions = {}) {
+  constructor(options: ProviderOptions = {}, environment: NodeJS.ProcessEnv = process.env) {
     this.config = parseProviderConfig(options.config);
-    this.settings = providerSettings(process.env);
-    const { environment, repoRoot, runId, regradeFrom: stored } = this.settings;
+    this.settings = providerSettings(environment);
+    const { repoRoot, runId, regradeFrom: stored } = this.settings;
     this.agent = FACTORIES[this.config.agent]({
       repoRoot,
       binary: binaryFor(this.config.agent, environment),
@@ -88,13 +91,13 @@ export default class AgentProvider {
     if (this.replay !== undefined) return this.replayed(this.replay, { prompt, vars, id: caseIdOf(context) });
     const fixture =
       typeof vars.fixture === 'string'
-        ? fixtureFolder(required(this.settings.environment, 'EVALS_SKILL_DIR'), vars.fixture)
+        ? fixtureFolder(required(this.settings.skillDir, 'EVALS_SKILL_DIR'), vars.fixture)
         : undefined;
     const result = await this.agent.run({
       message: prompt,
-      skill: this.config.skill ?? path.basename(required(this.settings.environment, 'EVALS_SKILL_DIR')),
+      skill: this.config.skill ?? path.basename(required(this.settings.skillDir, 'EVALS_SKILL_DIR')),
       fixture,
-      ref: required(this.settings.environment, 'EVALS_REF'),
+      ref: required(this.settings.ref, 'EVALS_REF'),
       traceparent: context.traceparent,
     });
     const failure = runFailure(result);
