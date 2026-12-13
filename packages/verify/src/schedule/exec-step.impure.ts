@@ -38,7 +38,7 @@ export async function execStep(step: Step, lease: Lease, context: ExecContext): 
       command: step.command,
       args: [...step.args, ...extra],
       cwd: context.root,
-      environment: machine.baseEnvironment({ PATH: binPath(context) }),
+      environment: machine.baseEnvironment({ PATH: binPath(context), ...lease.environment }),
       output: 'capture',
     });
     const run: StepRun = {

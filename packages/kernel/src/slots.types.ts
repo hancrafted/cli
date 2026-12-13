@@ -17,12 +17,19 @@ export interface Lease {
   readonly id: LeaseId;
   readonly cpu: number;
   readonly timeoutScale: number;
+  readonly environment: Readonly<Record<string, string>>;
   release(): void;
 }
 
 export interface PoolSnapshot {
+  readonly bounded: boolean;
   readonly capacity: number;
-  readonly holders: readonly { readonly id: LeaseId; readonly owner: LeaseOwner; readonly cpu: number }[];
+  readonly holders: readonly {
+    readonly id: LeaseId;
+    readonly owner: LeaseOwner;
+    readonly cpu: number;
+    readonly resource?: string;
+  }[];
   readonly waiting: readonly { readonly owner: LeaseOwner; readonly request: SlotRequest }[];
 }
 

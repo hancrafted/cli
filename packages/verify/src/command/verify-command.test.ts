@@ -6,8 +6,9 @@ import { createVerifyCommand } from '../index.ts';
 const cwd = '/project' as AbsolutePath;
 
 const pool: SlotPool = {
-  acquire: async () => ({ id: 'l' as LeaseId, cpu: 2, timeoutScale: 1, release: () => undefined }) satisfies Lease,
-  snapshot: () => ({ capacity: 4, holders: [], waiting: [] }),
+  acquire: async () =>
+    ({ id: 'l' as LeaseId, cpu: 2, timeoutScale: 1, environment: {}, release: () => undefined }) satisfies Lease,
+  snapshot: () => ({ bounded: true, capacity: 4, holders: [], waiting: [] }),
 };
 
 const healthy = {

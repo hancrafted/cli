@@ -26,11 +26,14 @@ async function runFallow(args: string[], context: MutationContext): Promise<numb
   if (launcher === undefined) throw new Error('fallow is not installed: run npm install');
   const cache = cacheDirectory(await gitCommonDir(ports, cwd), Boolean(ports.machine.variables.CI));
   if (cache !== null) ports.fs.makeDirectory(cache as AbsolutePath, false);
-  const environment = ports.machine.baseEnvironment(cache === null ? {} : { FALLOW_CACHE_DIR: cache });
   const available = Math.max(ports.machine.cores - 1, 1);
   const owner: LeaseOwner = { repo: cwd, worktree: cwd, label: 'mutation' };
   const lease = await pool.acquire({ kind: 'cpu', minimum: Math.min(2, available), maximum: available }, owner);
   try {
+    const environment = ports.machine.baseEnvironment({
+      ...(cache === null ? {} : { FALLOW_CACHE_DIR: cache }),
+      ...lease.environment,
+    });
     const result = await ports.proc.run({ command: launcher, args, cwd, environment, output: 'inherit' });
     return result.code ?? 1;
   } finally {

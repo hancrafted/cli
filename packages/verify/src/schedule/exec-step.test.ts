@@ -5,7 +5,7 @@ import type { Step } from '../plan/plan.types.ts';
 import { execStep } from './exec-step.impure.ts';
 
 const root = '/project' as AbsolutePath;
-const lease: Lease = { id: 'l' as LeaseId, cpu: 4, timeoutScale: 1, release: () => undefined };
+const lease: Lease = { id: 'l' as LeaseId, cpu: 4, timeoutScale: 1, environment: {}, release: () => undefined };
 const lint: Step = { name: 'lint', command: 'oxlint', args: ['--type-aware'], lane: 'code' };
 const fast: Step = { name: 'test', command: 'vitest', args: ['run'], lane: 'code', test: { suite: 'fast' } };
 
@@ -26,6 +26,16 @@ describe('success cases', () => {
       expect(request?.cwd).toBe(root);
       expect(request?.args).toEqual(['--type-aware']);
       expect(request?.environment).toEqual({ PATH: '/project/node_modules/.bin:/usr/bin' });
+    });
+
+    it('hands the command the environment its lease says children inherit', async () => {
+      // ARRANGE
+      const target = context();
+      const inherited: Lease = { ...lease, environment: { HANCRAFTED_LEASE: 'l:4' } };
+      // ACT
+      await execStep(lint, inherited, target);
+      // ASSERT
+      expect(target.ports.ran()[0]?.environment.HANCRAFTED_LEASE).toBe('l:4');
     });
 
     it('returns the exit code and the output of the command, stdout first', async () => {

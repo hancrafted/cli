@@ -21,10 +21,11 @@ export function unboundedPool(ports: { clock: Clock; machine: Machine }): SlotPo
         id: `unbounded-${granted}` as LeaseId,
         cpu: request.kind === 'cpu' ? request.maximum : 0,
         timeoutScale: await timeoutScale,
+        environment: {},
         release: () => undefined,
       };
       return lease;
     },
-    snapshot: () => ({ capacity: ports.machine.cores, holders: [], waiting: [] }),
+    snapshot: () => ({ bounded: false, capacity: ports.machine.cores, holders: [], waiting: [] }),
   };
 }

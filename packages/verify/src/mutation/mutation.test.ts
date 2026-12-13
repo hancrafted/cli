@@ -7,11 +7,12 @@ const cwd = '/project' as AbsolutePath;
 const FALLOW = '/project/node_modules/.bin/fallow';
 
 const pool: SlotPool = {
-  acquire: async () => ({ id: 'l' as LeaseId, cpu: 2, timeoutScale: 1, release: () => undefined }) satisfies Lease,
-  snapshot: () => ({ capacity: 4, holders: [], waiting: [] }),
+  acquire: async () =>
+    ({ id: 'l' as LeaseId, cpu: 2, timeoutScale: 1, environment: {}, release: () => undefined }) satisfies Lease,
+  snapshot: () => ({ bounded: true, capacity: 4, holders: [], waiting: [] }),
 };
 
-function setup(seed: MemorySeed = {}, fallowCode = 0) {
+function setup(seed: MemorySeed = {}, fallowCode = 0, slots: SlotPool = pool) {
   const respond: MemorySeed['respond'] = (request) => {
     const git = request.command === 'git';
     const common = request.args.includes('--git-common-dir');
@@ -26,7 +27,7 @@ function setup(seed: MemorySeed = {}, fallowCode = 0) {
   const out: string[] = [];
   const err: string[] = [];
   const io: Io = { out: (text) => out.push(text), err: (text) => err.push(text), readStdin: async () => '' };
-  const run = (gate: boolean) => runMutation(gate, { ports, pool, cwd, io });
+  const run = (gate: boolean) => runMutation(gate, { ports, pool: slots, cwd, io });
   return { ports, out, err, run };
 }
 
@@ -44,6 +45,26 @@ describe('success cases', () => {
       expect(fallow?.output).toBe('inherit');
       expect(fallow?.environment.FALLOW_CACHE_DIR).toBe('/project/.git/harness-cache/fallow');
       expect(ports.fs.kindOf('/project/.git/harness-cache/fallow' as AbsolutePath, false)).toBe('directory');
+    });
+
+    it('hands fallow the environment its lease says children inherit', async () => {
+      // ARRANGE
+      const inheriting: SlotPool = {
+        ...pool,
+        acquire: async () => ({
+          id: 'l' as LeaseId,
+          cpu: 2,
+          timeoutScale: 1,
+          environment: { HANCRAFTED_LEASE: 'l:2' },
+          release: () => undefined,
+        }),
+      };
+      const { ports, run } = setup({}, 0, inheriting);
+      // ACT
+      await run(true);
+      // ASSERT
+      const fallow = ports.ran().find((request) => request.command === FALLOW);
+      expect(fallow?.environment.HANCRAFTED_LEASE).toBe('l:2');
     });
 
     it('never blocks in advisory mode, whatever fallow answers', async () => {

@@ -28,11 +28,12 @@ function handPool(cpu = 3, timeoutScale = 1): SlotPool & { events: string[] } {
         id: `lease-${events.length}` as LeaseId,
         cpu,
         timeoutScale,
+        environment: {},
         release: () => events.push(`release ${owner.label}`),
       };
       return lease;
     },
-    snapshot: () => ({ capacity: cpu, holders: [], waiting: [] }),
+    snapshot: () => ({ bounded: true, capacity: cpu, holders: [], waiting: [] }),
   };
 }
 
