@@ -4,16 +4,16 @@ id: HMOD-006
 title: 'Package Boundaries'
 domain: harness-module
 rules: false
-files: ['src/packages/**', '.fallowrc.json', 'harness.config.json']
-paths: ['src/packages/**']
-description: 'Packages import each other only through entry points, never through private internals or tests/, the allowed directions come from harness.config.json zones, and only a declared gate Package reaches Node builtins.'
+files: ['**/src/**', '.fallowrc.json', 'harness.config.json']
+paths: ['**/src/**']
+description: 'Packages import each other only through entry points, never through private internals or tests/, the allowed directions come from harness.config.json zones, and only a Package declared gate: true reaches Node builtins.'
 ---
 
 # Package Boundaries
 
 ## Context
 
-A Package's subfolders are private (HMOD-001), but nothing in the language stops a deep import. Once one Package imports another's internals, both must change together, and the small public surface is gone. Which Package may import which is a project decision, so the directions live in `harness.config.json`; this ADR fixes the rules that hold in every project.
+A Package, a folder that `packageGlob` names (HMOD-001), has private subfolders, but nothing in the language stops a deep import. Once one Package imports another's internals, both must change together, and the small public surface is gone. Which Package may import which is a project decision, so the directions live in `harness.config.json`; this ADR fixes the rules that hold in every project.
 
 ## Decision
 
@@ -25,12 +25,12 @@ A Package's subfolders are private (HMOD-001), but nothing in the language stops
 
 ### 2. Directions from config
 
-1. The allowed import directions between Packages MUST come from `zoneGlobs` in `harness.config.json`; a Package with an empty allowlist imports only itself.
+1. The allowed import directions between Packages MUST come from `zoneGlobs` in `harness.config.json`: one zone per Package, whose `allow` lists the zones it may import. A Package with an empty allowlist imports only itself.
 2. Cycles between Packages MUST NOT exist (HDEP-003).
 
 ### 3. The platform gate
 
-1. Only Packages that `zoneGlobs` declares as a gate MAY import a Node builtin; every other Package reaches the platform through a gate's entry points.
+1. Only a Package whose `zoneGlobs` entry carries `gate: true` MAY import a Node builtin; every other Package reaches the platform through a gate's entry points.
 
 ## Do's and Don'ts
 
@@ -38,13 +38,13 @@ A Package's subfolders are private (HMOD-001), but nothing in the language stops
 
 1. **DO** import another Package through its root entry point. (Decision 1)
 2. **DO** add a direction to `zoneGlobs` in the change that needs it, and let review judge it. (Decision 2)
-3. **DO** reach the filesystem through the gate Package. (Decision 3)
+3. **DO** reach the filesystem through a Package declared `gate: true`. (Decision 3)
 
 ### Don'ts
 
 1. **DON'T** import `../other-package/lib/...`. (Decision 1)
 2. **DON'T** import from another Package's `tests/`. (Decision 1)
-3. **DON'T** import a Node builtin outside a gate Package. (Decision 3)
+3. **DON'T** import a Node builtin outside a Package declared `gate: true`. (Decision 3)
 
 ## Consequences
 
@@ -63,7 +63,7 @@ A Package's subfolders are private (HMOD-001), but nothing in the language stops
 
 ## Compliance and Enforcement
 
-1. **Graph tool** (HDEP-003): one zone per Package from `zoneGlobs`, entry points as public files, `tests` folders unreachable, and a builtin ban outside gate zones.
+1. **Graph tool** (HDEP-003): one zone per Package from `zoneGlobs`, entry points as public files, `tests` folders unreachable, and a builtin ban outside zones with `gate: true`.
 2. **Review:** new directions in `zoneGlobs`.
 
 **Exceptions:** raise a separate ADR; human approval required.

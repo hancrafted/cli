@@ -67,9 +67,14 @@ const messagesOf = (violations: Reported[]): string => violations.map((v) => v.m
 const rule = ruleSet.rules['hmod-source-layout'];
 const CONFIG = JSON.stringify({ sourceGlobs: ['src/**/*.ts', 'scripts/**/*.ts'] });
 
-const run = async (paths: string[]) => {
+const WORKSPACE_CONFIG = JSON.stringify({
+  sourceGlobs: ['packages/*/src/**/*.ts', 'scripts/**/*.ts'],
+  packageGlob: ['packages/verify/src', 'packages/markdown/src/packages/*'],
+});
+
+const run = async (paths: string[], config = CONFIG) => {
   const files = Object.fromEntries(paths.map((path) => [path, 'export {};\n']));
-  const { ctx, violations } = makeCtx({ 'harness.config.json': CONFIG, ...files });
+  const { ctx, violations } = makeCtx({ 'harness.config.json': config, ...files });
   await rule.check(ctx);
   return violations;
 };
@@ -80,6 +85,29 @@ describe('success cases', () => {
     const paths = ['src/packages/price-engine/index.ts', 'src/packages/price-engine/lib/round.pure.ts'];
     // ACT
     const violations = await run(paths);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
+  it.each([
+    'packages/verify/src/index.ts',
+    'packages/verify/src/plan/plans.pure.ts',
+    'packages/markdown/src/packages/foundation/index.ts',
+    'packages/markdown/src/packages/foundation/lib/read.impure.ts',
+  ])('passes %s in a workspace layout', async (path) => {
+    // ARRANGE
+    const paths = [path];
+    // ACT
+    const violations = await run(paths, WORKSPACE_CONFIG);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
+  it('reads a single glob given as a string', async () => {
+    // ARRANGE
+    const config = JSON.stringify({ sourceGlobs: ['packages/*/src/**/*.ts'], packageGlob: 'packages/*/src' });
+    // ACT
+    const violations = await run(['packages/verify/src/plan/plans.pure.ts'], config);
     // ASSERT
     expect(violations).toEqual([]);
   });
@@ -97,6 +125,20 @@ describe('failure cases', () => {
       expect(messagesOf(violations)).toContain(tag);
     },
   );
+
+  it.each([
+    'packages/markdown/src/index.ts',
+    'packages/ghost/src/index.ts',
+    'packages/markdown/src/packages/Foundation/index.ts',
+    'packages/markdown/src/packages/stray.ts',
+  ])('fails %s in a workspace layout', async (path) => {
+    // ARRANGE
+    const tag = '(HMOD-001 [hmod-source-layout])';
+    // ACT
+    const violations = await run([path], WORKSPACE_CONFIG);
+    // ASSERT
+    expect(messagesOf(violations)).toContain(tag);
+  });
 });
 
 describe('edge cases', () => {
@@ -105,6 +147,39 @@ describe('edge cases', () => {
     const paths = ['scripts/release.ts'];
     // ACT
     const violations = await run(paths);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
+  it('falls back to the default Package glob when packageGlob is empty or not a glob', async () => {
+    // ARRANGE
+    const configs = [{ packageGlob: [] }, { packageGlob: 7 }, {}].map((extra) =>
+      JSON.stringify({ sourceGlobs: ['src/**/*.ts'], ...extra }),
+    );
+    // ACT
+    const verdicts = await Promise.all(
+      configs.map(async (config) => [
+        (await run(['src/packages/billing/index.ts'], config)).length,
+        (await run(['src/index.ts'], config)).length,
+      ]),
+    );
+    // ASSERT
+    expect(verdicts).toEqual([
+      [0, 1],
+      [0, 1],
+      [0, 1],
+    ]);
+  });
+
+  it('skips a file that an adrExemptions glob names', async () => {
+    // ARRANGE
+    const config = JSON.stringify({
+      sourceGlobs: ['packages/*/src/**/*.ts'],
+      packageGlob: ['packages/verify/src'],
+      adrExemptions: { 'HMOD-001': ['packages/markdown/src/*.ts'] },
+    });
+    // ACT
+    const violations = await run(['packages/markdown/src/index.ts'], config);
     // ASSERT
     expect(violations).toEqual([]);
   });

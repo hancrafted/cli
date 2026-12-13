@@ -6,7 +6,7 @@ domain: harness-code
 rules: true
 files: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}', '**/*.md', 'harness.config.json']
 paths: ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,css}']
-description: 'A pointer marker (decision:, spec:, evidence:) names one in-repo target, sits directly above its code, and its target is checked offline; an external URL fails.'
+description: 'A pointer marker (decision:, spec:, evidence:, debt:) names one in-repo target, sits directly above its code, and its target is checked offline; an external URL fails.'
 ---
 
 # Pointer Markers
@@ -27,11 +27,12 @@ Some reasons cannot be a name: a decision with a rejected alternative, a cited f
    | `decision:` | an ADR Decision anchor `<ADR-ID> §<n>[.<m>]`, or a `docs/decision-records/<file>.md` path |
    | `spec:`     | a repo markdown heading, `<path>.md#<heading-slug>`                                       |
    | `evidence:` | a repo file that records an outside source                                                |
+   | `debt:`     | a repo file that records an accepted shortcut: its cost and what removes it               |
 
 ### 2. Offline targets (📜 Rule: `pointer-targets`)
 
 1. Every target MUST resolve in the repository: the ADR and its anchor, the file, the heading slug (GitHub style).
-2. An external URL MUST fail: an outside fact enters through a repo file and `evidence:`, so its trust is judged once.
+2. An external URL MUST fail: an outside fact enters through a repo file and `evidence:`, and a shortcut through a repo file and `debt:`, so each is judged once.
 3. A blank line under a pointer MUST fail, so a pointer always names the code below it.
 
 ## Do's and Don'ts
@@ -39,14 +40,14 @@ Some reasons cannot be a name: a decision with a rejected alternative, a cited f
 ### Do's
 
 1. **DO** write `// decision: HTEST-002 §1` above the code that applies a decision. (Decision 1)
-2. **DO** record an outside source in a repo doc and point at it with `evidence:`. (Decision 2)
+2. **DO** record an outside source or an accepted shortcut in a repo file and point at it with `evidence:` or `debt:`. (Decision 2)
 3. **DO** repoint or delete a pointer when its target moves. (Decision 2, 📜 Rule: `pointer-targets`)
 
 ### Don'ts
 
 1. **DON'T** put a URL in a pointer. (Decision 2)
 2. **DON'T** add text after the target. (Decision 1)
-3. **DON'T** invent a label; the three above are the set. (Decision 1)
+3. **DON'T** invent a label; the four above are the set. (Decision 1)
 
 ## Consequences
 

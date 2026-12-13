@@ -10,7 +10,7 @@ import { askAnswers, askToApply } from '../prompt/ask.impure.ts';
 import { summarize } from '../plan/summary.pure.ts';
 import type { Facts } from '../plan/facts.types.ts';
 import type { Action, Answers } from '../plan/plan.types.ts';
-import type { InitArgs } from './args.pure.ts';
+import type { InitArgs } from './args.types.ts';
 import type { Session } from './session.types.ts';
 
 type InitRun = Extract<InitArgs, { kind: 'init' }>;

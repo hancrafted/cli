@@ -1,22 +1,11 @@
+import type { SnapshotTree } from './worktree.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { runGit } from '../facts/git-facts.impure.ts';
-import {
-  encodeOwner,
-  OWNER_SUFFIX,
-  ownerGone,
-  parseOwner,
-  workspacePath,
-  worktreeName,
-  type WorktreeOwner,
-} from './snapshot.pure.ts';
+import { encodeOwner, OWNER_SUFFIX, ownerGone, parseOwner, workspacePath, worktreeName } from './snapshot.pure.ts';
+import type { WorktreeOwner } from './snapshot.types.ts';
 
 type WorktreePorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
-
-export interface SnapshotTree {
-  base: string;
-  tree: string;
-}
 
 const folderOf = (ports: WorktreePorts): AbsolutePath =>
   join(ports.machine.stateDirectory, 'verify-worktrees') as AbsolutePath;

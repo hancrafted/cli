@@ -74,7 +74,11 @@ const BASE = {
   'docs/research/source.md': '# Source\n',
 };
 
-const withSource = (source: string) => ({ ...BASE, 'src/a.ts': source });
+const withSource = (source: string, path = 'src/a.ts', globs = ['src/**/*.ts']) => ({
+  ...BASE,
+  'harness.config.json': JSON.stringify({ sourceGlobs: globs }),
+  [path]: source,
+});
 
 describe('success cases', () => {
   it.each([
@@ -83,6 +87,7 @@ describe('success cases', () => {
     'decision: docs/decision-records/0001-choice.md',
     'spec: docs/guide.md#how-it-deploys',
     'evidence: docs/research/source.md',
+    'debt: docs/research/source.md',
   ])('passes a resolvable %s', async (pointer) => {
     // ARRANGE
     const { ctx, violations } = makeCtx(withSource(`// ${pointer}\nexport const a = 1;\n`));
@@ -101,6 +106,9 @@ describe('failure cases', () => {
     ['a missing heading', 'spec: docs/guide.md#nowhere', /has no heading #nowhere/],
     ['a missing file', 'evidence: docs/research/gone.md', /does not exist/],
     ['an external URL', 'evidence: https://example.test/page', /external URL/],
+    ['a missing debt record', 'debt: docs/research/gone.md', /does not exist/],
+    ['a debt URL', 'debt: https://example.test/issues/1', /point at it with debt:/],
+    ['a debt with two paths', 'debt: docs/research/source.md docs/guide.md', /takes one repo-relative path/],
   ])('fails %s', async (_label, pointer, expected) => {
     // ARRANGE
     const { ctx, violations } = makeCtx(withSource(`// ${pointer}\nexport const a = 1;\n`));
@@ -112,6 +120,19 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('judges a pointer in a workspace layout the same way', async () => {
+    // ARRANGE
+    const path = 'packages/verify/src/plan/plans.pure.ts';
+    const globs = ['packages/*/src/**/*.ts'];
+    const good = makeCtx(withSource('// debt: docs/research/source.md\nexport const a = 1;\n', path, globs));
+    const bad = makeCtx(withSource('// debt: docs/research/gone.md\nexport const a = 1;\n', path, globs));
+    // ACT
+    await rule.check(good.ctx);
+    await rule.check(bad.ctx);
+    // ASSERT
+    expect([good.violations.length, bad.violations.length]).toEqual([0, 1]);
+  });
+
   it('fails a pointer with a blank line under it', async () => {
     // ARRANGE
     const { ctx, violations } = makeCtx(withSource('// decision: HCODE-004 §1\n\nexport const a = 1;\n'));

@@ -56,3 +56,53 @@ main entry	main.ts node branch reads an empty table	npx vitest run --project cli
 20 binary reads no asset from the source tree	the smoke points at /usr/bin/true	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
 20 binary reads no asset from the source tree	the table embeds other bytes under one id	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
 adr check	a violation exits 3 instead of 1	npx vitest run --project adr	0	1	RED
+6 kernel is types only	U3b: a constant exported from a kernel types file	npx archgate check	0	1	RED
+6 kernel is types only	U3b: a function exported from kernel index.ts	npx archgate check	0	1	RED
+6 kernel is types only	U3b: an executable statement in a kernel types file	npx archgate check	0	1	RED
+6 kernel is types only	U3b: a new kernel file that is not .types.ts or index.ts	npx archgate check	0	1	RED
+6 kernel is types only	U3b: a new kernel file that no fallow zone covers	npx fallow architecture	0	1	RED
+6 kernel is types only	U3b: a runtime function in a kernel types file (gate)	npm run -s gate	0	1	RED (FAIL in archgate, format)
+6 kernel is types only	U3b: kernel-types-only stops reading the erased program	npx vitest run --project archgate	0	1	RED
+6 kernel is types only	U3b: kernel-types-only accepts any file name	npx vitest run --project archgate	0	1	RED
+HMOD-001 this repository layout (packages/<p>/src)	U3b: HMOD-001 a source file beside markdown Package folders	npx archgate check	0	1	RED
+HMOD-001 this repository layout (packages/<p>/src)	U3b: HMOD-001 a Package folder that is not kebab-case	npx archgate check	0	1	RED
+HMOD-001 this repository layout (packages/<p>/src)	U3b: HMOD-001 verify dropped from packageGlob	npx archgate check	0	1	RED
+HMOD-002 this repository layout (packages/<p>/src)	U3b: HMOD-002 an unclassified file below the Package root	npx archgate check	0	1	RED
+HMOD-002 this repository layout (packages/<p>/src)	U3b: HMOD-002 a classified file at a Package root	npx archgate check	0	1	RED
+HMOD-002 this repository layout (packages/<p>/src)	U3b: HMOD-002 a mechanism folder	npx archgate check	0	1	RED
+HMOD-002 this repository layout (packages/<p>/src)	U3b: HMOD-002 kernel exemption removed	npx archgate check	0	1	RED
+HMOD-003 this repository layout (packages/<p>/src)	U3b: HMOD-003 an exported interface in a pure file	npx archgate check	0	1	RED
+HMOD-003 this repository layout (packages/<p>/src)	U3b: HMOD-003 a runtime export in a types file	npx archgate check	0	1	RED
+HMOD-004 this repository layout (packages/<p>/src)	U3b: HMOD-004 path.resolve in a pure file	npx archgate check	0	1	RED
+HMOD-004 this repository layout (packages/<p>/src)	U3b: HMOD-004 path.resolve through a namespace in a pure file	npx archgate check	0	1	RED
+HCODE-004 this repository layout (packages/<p>/src)	U3b: HCODE-004 a debt marker whose record is missing	npx archgate check	0	1	RED
+HCODE-004 this repository layout (packages/<p>/src)	U3b: HCODE-004 a debt marker that points at a URL	npx archgate check	0	1	RED
+HMOD-001 a default-layout target (src/packages/<p>)	U3b: HMOD-001 a source file under src/ outside a Package	archgate check --adr HMOD-001 (default-layout target synced by dist/hancrafted)	0	1	RED
+HMOD-001 a default-layout target (src/packages/<p>)	U3b: HMOD-001 a source file directly in src/packages/	archgate check --adr HMOD-001 (default-layout target synced by dist/hancrafted)	0	1	RED
+HMOD-001 a default-layout target (src/packages/<p>)	U3b: HMOD-001 a Package folder that is not kebab-case	archgate check --adr HMOD-001 (default-layout target synced by dist/hancrafted)	0	1	RED
+HMOD-002 a default-layout target (src/packages/<p>)	U3b: HMOD-002 an unclassified file below the Package root	archgate check --adr HMOD-002 (default-layout target synced by dist/hancrafted)	0	1	RED
+HMOD-002 a default-layout target (src/packages/<p>)	U3b: HMOD-002 a classified file at a Package root	archgate check --adr HMOD-002 (default-layout target synced by dist/hancrafted)	0	1	RED
+HMOD-002 a default-layout target (src/packages/<p>)	U3b: HMOD-002 a mechanism name directly in src/packages/	archgate check --adr HMOD-002 (default-layout target synced by dist/hancrafted)	0	1	RED
+HMOD-003 a default-layout target (src/packages/<p>)	U3b: HMOD-003 an exported interface in a pure file	archgate check --adr HMOD-003 (default-layout target synced by dist/hancrafted)	0	1	RED
+HMOD-003 a default-layout target (src/packages/<p>)	U3b: HMOD-003 a runtime export in a types file	archgate check --adr HMOD-003 (default-layout target synced by dist/hancrafted)	0	1	RED
+HMOD-004 a default-layout target (src/packages/<p>)	U3b: HMOD-004 path.resolve in a pure file	archgate check --adr HMOD-004 (default-layout target synced by dist/hancrafted)	0	1	RED
+HMOD-004 a default-layout target (src/packages/<p>)	U3b: HMOD-004 Date.now in a pure file	archgate check --adr HMOD-004 (default-layout target synced by dist/hancrafted)	0	1	RED
+HCODE-004 a default-layout target (src/packages/<p>)	U3b: HCODE-004 a debt marker whose record is missing	archgate check --adr HCODE-004 (default-layout target synced by dist/hancrafted)	0	1	RED
+HCODE-004 a default-layout target (src/packages/<p>)	U3b: HCODE-004 a debt marker that points at a URL	archgate check --adr HCODE-004 (default-layout target synced by dist/hancrafted)	0	1	RED
+HCODE-003 a default-layout target (src/packages/<p>)	U3b: HCODE-003 a prose comment still fails beside the debt marker	archgate check --adr HCODE-003 (default-layout target synced by dist/hancrafted)	0	1	RED
+rule tests of the rewritten rules	U3b: HMOD-001 any file under src/ passes	npx vitest run --project archgate	0	1	RED
+rule tests of the rewritten rules	U3b: HMOD-001 packageGlob is ignored for the default glob	npx vitest run --project archgate	0	1	RED
+rule tests of the rewritten rules	U3b: HMOD-002 a classified Package root file passes	npx vitest run --project archgate	0	1	RED
+rule tests of the rewritten rules	U3b: HMOD-002 a file beside the Packages is judged as inside one	npx vitest run --project archgate	0	1	RED
+rule tests of the rewritten rules	U3b: HMOD-002 the wildcard folder name is not checked	npx vitest run --project archgate	0	1	RED
+rule tests of the rewritten rules	U3b: HMOD-003 only src/packages/ is read	npx vitest run --project archgate	0	1	RED
+rule tests of the rewritten rules	U3b: HMOD-003 a file beside the Packages is not judged	npx vitest run --project archgate	0	1	RED
+rule tests of the rewritten rules	U3b: HMOD-004 path.resolve is not a clock-like read	npx vitest run --project archgate	0	1	RED
+rule tests of the rewritten rules	U3b: HMOD-004 a multi-line resolve import passes	npx vitest run --project archgate	0	1	RED
+rule tests of the rewritten rules	U3b: HCODE-004 has no debt label	npx vitest run --project archgate	0	1	RED
+rule tests of the rewritten rules	U3b: HCODE-003 does not admit the debt marker	npx vitest run --project archgate	0	1	RED
+harness.config.json packageGlob schema	U3b: verify skips the packageGlob validity check	npx vitest run --project verify	0	1	RED
+harness.config.json packageGlob schema	U3b: verify default package glob is src/*	npx vitest run --project verify	0	1	RED
+harness.config.json packageGlob schema	U3b: verify reads only the first packageGlob of a list	npx vitest run --project verify	0	1	RED
+commit plan checks the synced ADRs (23)	U3b: adr-sync leaves the commit plan	npx vitest run --project cli	0	1	RED
+commit plan checks the synced ADRs (23)	U3b: a hand-edited synced ADR staged for commit	node packages/cli/src/main.ts verify commit --from-hook; rc=$?; git reset -q; exit $rc	0	1	RED (FAIL in adr-sync)

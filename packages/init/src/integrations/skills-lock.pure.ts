@@ -1,22 +1,4 @@
-export interface LockEntry {
-  source: string;
-  ref?: string;
-  commit: string;
-  sourceType: string;
-  skillPath: string;
-  computedHash: string;
-}
-
-export interface SkillsLock {
-  version: 2;
-  skills: Record<string, LockEntry>;
-}
-
-export interface CuratedSource {
-  source: string;
-  skills: string[];
-}
-
+import type { LockEntry, SkillsLock, CuratedSource } from './skills-lock.types.ts';
 export const SKILLS_CLI = 'skills@1.9.1';
 
 const COMMIT = /^[0-9a-f]{40}$/;

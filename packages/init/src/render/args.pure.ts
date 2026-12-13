@@ -1,8 +1,4 @@
-export interface RenderArgs {
-  out: string;
-  packs: string[];
-}
-
+import type { RenderArgs } from './args.types.ts';
 export const RENDER_USAGE = 'usage: hancrafted init render <out-dir> [--packs <pack>[,<pack>...]]';
 
 export function parseRenderArgs(args: readonly string[]): RenderArgs | undefined {

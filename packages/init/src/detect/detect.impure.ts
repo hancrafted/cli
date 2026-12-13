@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath } from '@hancrafted/kernel';
 import type { Facts } from '../plan/facts.types.ts';
 import {
   apiDependentTools,
@@ -12,8 +12,7 @@ import {
   typescriptMajorOf,
   zoneGlobsOf,
 } from './facts.pure.ts';
-
-export type DetectPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
+import type { DetectPorts } from './detect.types.ts';
 
 async function git(ports: DetectPorts, cwd: AbsolutePath, args: string[]): Promise<string | undefined> {
   const environment = ports.machine.baseEnvironment();

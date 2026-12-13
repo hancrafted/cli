@@ -1,9 +1,4 @@
-export interface Block {
-  body: string;
-  comment: 'html' | 'hash';
-  name?: string;
-}
-
+import type { Block } from './managed-block.types.ts';
 const marker = (block: Block, edge: 'begin' | 'end'): string => {
   const text = `harness:${edge}${block.name ? ` ${block.name}` : ''}`;
   return block.comment === 'html' ? `<!-- ${text} -->` : `# ${text}`;

@@ -1,23 +1,5 @@
 import type { ZoneGlobs, ZoneSpec } from '../plan/facts.types.ts';
-import type { JsonObject } from '../plan/plan.types.ts';
-
-export interface Zone extends JsonObject {
-  name: string;
-  patterns: string[];
-  publicFiles: string[];
-}
-
-export interface ZoneRule extends JsonObject {
-  from: string;
-  allow: string[];
-  allowTypeOnly: string[];
-}
-
-export interface ZoneModel {
-  zones: Zone[];
-  rules: ZoneRule[];
-  noBuiltinZones: string[];
-}
+import type { Zone, ZoneRule, ZoneModel } from './fallow-zones.types.ts';
 
 const zoneOf = (name: string, patterns: string[], publicFiles: string[] = []): Zone => ({
   name,

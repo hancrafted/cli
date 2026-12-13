@@ -1,4 +1,4 @@
-import type { RetirePolicy } from '../catalog/catalog.types.ts';
+import type { CatalogAdr, Pack, RetirePolicy } from '../catalog/catalog.types.ts';
 
 export interface DesiredFile {
   readonly path: string;
@@ -35,3 +35,10 @@ export type Change =
   | { readonly kind: 'delete'; readonly path: string }
   | { readonly kind: 'unlink'; readonly path: string }
   | { readonly kind: 'link'; readonly path: string; readonly target: string; readonly why: Exclude<LinkState, 'ok'> };
+
+export interface PackPlan {
+  readonly optional: readonly Pack[];
+  readonly selected: readonly Pack[];
+  readonly adrs: readonly CatalogAdr[];
+  readonly desired: Desired;
+}

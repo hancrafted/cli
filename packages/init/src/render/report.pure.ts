@@ -1,40 +1,7 @@
 import { retiredAdrFiles } from '@hancrafted/adr/contract';
 import { mergeObjects } from '../apply/json-merge.pure.ts';
-import type { Facts, Finding } from '../plan/facts.types.ts';
-import type { Action, JsonObject } from '../plan/plan.types.ts';
-
-export type Ownership = 'tool' | 'seeded' | 'block' | 'merged' | 'lines' | 'symlink' | 'script';
-
-export interface RenderedFile {
-  path: string;
-  owner: Ownership;
-  marker?: 'html' | 'hash';
-  block?: string;
-  target?: string;
-  patch?: JsonObject;
-}
-
-export interface RenderReport {
-  harnessVersion: string;
-  packs: string[];
-  facts: Omit<Facts, 'existing'>;
-  existing: Finding[];
-  files: RenderedFile[];
-  scripts: Record<string, string>;
-  devDependencies: string[];
-  commands: string[];
-  retiredAdrs: string[];
-  labels: { name: string; color: string; description: string }[];
-  notices: string[];
-}
-
-export interface ReportInput {
-  harnessVersion: string;
-  packs: string[];
-  facts: Facts;
-  actions: Action[];
-  projectAdrs: string[];
-}
+import type { Action } from '../plan/plan.types.ts';
+import type { RenderedFile, RenderReport, ReportInput } from './report.types.ts';
 
 type FileAction = Extract<Action, { kind: 'writeFile' | 'mergeJson' | 'appendLines' | 'symlink' | 'managedBlock' }>;
 

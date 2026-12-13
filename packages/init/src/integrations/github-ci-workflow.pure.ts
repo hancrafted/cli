@@ -1,6 +1,7 @@
 import type { Ctx } from '../plan/plan.types.ts';
 import { verifyCommand } from '../plan/verify-command.pure.ts';
-import { exprString, indent, job, setupSteps, yamlString, type SetupOptions } from './github-ci-steps.pure.ts';
+import { exprString, indent, job, setupSteps, yamlString } from './github-ci-steps.pure.ts';
+import type { SetupOptions } from './github-ci-steps.types.ts';
 
 const DETECT_BUILD = [
   '- name: Detect the build script',
@@ -9,7 +10,8 @@ const DETECT_BUILD = [
   '  run: |',
   "    const fs = require('node:fs');",
   "    const scripts = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts ?? {};",
-  "    fs.appendFileSync(process.env.GITHUB_OUTPUT, `build=${Object.hasOwn(scripts, 'build')}\\n`);",
+  "    const { env } = require('node:process');",
+  "    fs.appendFileSync(env.GITHUB_OUTPUT, `build=${Object.hasOwn(scripts, 'build')}\\n`);",
 ];
 
 const GATE_FAILS =
@@ -72,7 +74,7 @@ function gateJob(): string[] {
     '  - name: Require every check to have passed',
     `    if: ${GATE_FAILS}`,
     '    shell: node {0}',
-    '    run: process.exit(1)',
+    "    run: require('node:process').exit(1)",
     '  - name: All checks passed',
     '    shell: node {0}',
     "    run: console.log('static, unit and build passed')",

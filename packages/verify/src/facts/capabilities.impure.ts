@@ -1,10 +1,6 @@
+import type { Capabilities } from './capabilities.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
-import type { Requirement } from '../plan/plan.types.ts';
-
-export interface Capabilities {
-  has(requirement: Requirement): boolean;
-}
 
 function packageScripts(ports: Pick<Ports, 'fs'>, root: AbsolutePath): Record<string, unknown> {
   const file = ports.fs.read(join(root, 'package.json') as AbsolutePath);

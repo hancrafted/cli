@@ -1,9 +1,4 @@
-export type AdrArgs =
-  | { kind: 'check'; base: string | undefined }
-  | { kind: 'sync'; check: boolean; packs: readonly string[] }
-  | { kind: 'packs-list' }
-  | { kind: 'usage' };
-
+import type { AdrArgs } from './args.types.ts';
 export const USAGE =
   'usage: hancrafted adr check [--base <ref>] | adr sync [--check] [--pack <id>]... | adr packs list';
 

@@ -1,3 +1,4 @@
+import type { SetupOptions } from './github-ci-steps.types.ts';
 const CHECKOUT = 'actions/checkout@v7';
 const SETUP_NODE = 'actions/setup-node@v7';
 export const CACHE = 'actions/cache@v6';
@@ -12,25 +13,21 @@ export const exprString = (text: string): string => `'${text.replaceAll("'", "''
 export const indent = (lines: readonly string[], spaces: number): string[] =>
   lines.map((line) => (line === '' ? line : `${' '.repeat(spaces)}${line}`));
 
-export interface SetupOptions {
-  fullHistory: boolean;
-  archgate: boolean;
-}
-
 const INSTALL_HANCRAFTED = [
   '- name: Install hancrafted',
   '  shell: node {0}',
   '  run: |',
   "    const fs = require('node:fs');",
   "    const path = require('node:path');",
+  "    const { env } = require('node:process');",
   "    const { hancraftedVersion } = JSON.parse(fs.readFileSync('harness.config.json', 'utf8'));",
   `    const url = '${HANCRAFTED_RELEASE_URL}/v' + hancraftedVersion + '/${HANCRAFTED_LINUX_ASSET}';`,
   '    (async () => {',
   '      const response = await fetch(url);',
   "      if (!response.ok) throw new Error(url + ': ' + response.status);",
-  "      const binary = path.join(process.env.RUNNER_TEMP, 'hancrafted');",
+  "      const binary = path.join(env.RUNNER_TEMP, 'hancrafted');",
   '      fs.writeFileSync(binary, Buffer.from(await response.arrayBuffer()), { mode: 0o755 });',
-  "      fs.appendFileSync(process.env.GITHUB_PATH, process.env.RUNNER_TEMP + '\\n');",
+  "      fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\\n');",
   '    })();',
 ];
 

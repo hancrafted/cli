@@ -3,7 +3,7 @@ type: adr
 id: ARCH-002
 title: 'Ports in Kernel, Adapters in Host'
 domain: architecture
-rules: false
+rules: true
 files: ['packages/**']
 paths: ['packages/kernel/**', 'packages/host/**']
 description: 'kernel holds types only: the Command contract, port interfaces and branded primitives. host holds the Node adapters that implement them.'
@@ -19,7 +19,7 @@ Interfaces only help if they live where every domain can import them without pul
 
 ## Decision
 
-### 1. kernel holds types
+### 1. kernel holds types (📜 Rule: `kernel-types-only`)
 
 1. `kernel` MUST hold only type declarations: the `Command` contract, `Io`, port interfaces and branded primitives.
 2. A `kernel` file MUST be a `.types.ts` file or the `index.ts` that re-exports them.
@@ -40,7 +40,7 @@ Interfaces only help if they live where every domain can import them without pul
 
 ### Don'ts
 
-1. **DON'T** export a function, constant or class from `kernel`. (Decision 1)
+1. **DON'T** export a function, constant or class from `kernel`. (Decision 1, 📜 Rule: `kernel-types-only`)
 2. **DON'T** import `node:fs`, `node:child_process` or `node:os` in a domain. (Decision 2)
 3. **DON'T** add a port for a single caller that a pure function can serve. (Decision 2)
 
@@ -57,13 +57,14 @@ Interfaces only help if they live where every domain can import them without pul
 
 **Risks:**
 
-1. **A runtime value slips into `kernel`.** **Mitigation:** the fallow `kernel` zone matches only `.types.ts` files and `index.ts`, and HMOD-003 rejects a runtime export in a types file.
+1. **A runtime value slips into `kernel`.** **Mitigation:** the rule `kernel-types-only` fails a file that is not `.types.ts` or `index.ts` and a file that keeps a statement after its types are erased; the fallow `kernel` zone and HMOD-003 hold the same line.
 
 ## Compliance and Enforcement
 
-1. **oxlint** `no-restricted-imports`: builtins outside `host` and declared gates.
-2. **fallow** zones: `kernel` allows nothing; domains do not allow `host` (ARCH-003).
-3. **Review:** a new port lands with its adapter.
+1. **Rule** `kernel-types-only` (archgate, error): every file of `packages/kernel/src`.
+2. **oxlint** `no-restricted-imports`: builtins outside `host` and declared gates.
+3. **fallow** zones: `kernel` allows nothing; domains do not allow `host` (ARCH-003).
+4. **Review:** a new port lands with its adapter.
 
 **Exceptions:** raise a separate ADR; human approval required.
 

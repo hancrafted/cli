@@ -1,3 +1,4 @@
+import type { ChangeKind } from './change-kind.types.ts';
 const escapeRegExp = (text: string): string => text.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
 
 const GLOB_PART: Record<string, string> = { '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*' };
@@ -8,10 +9,6 @@ export function globMatcher(glob: string): RegExp {
     .map((part) => GLOB_PART[part] ?? escapeRegExp(part))
     .join('');
   return new RegExp(`^${source}$`);
-}
-
-export interface ChangeKind {
-  docsOnly: boolean;
 }
 
 const DOCS_MATCHER = globMatcher('**/*.md');

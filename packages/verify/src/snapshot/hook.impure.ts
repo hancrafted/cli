@@ -1,4 +1,5 @@
-import type { AbsolutePath, Io, Ports, SlotPool } from '@hancrafted/kernel';
+import type { HookSession } from './hook.types.ts';
+import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { describePlan } from '../command/describe-plan.pure.ts';
 import { configAt } from '../facts/config.impure.ts';
 import { readCheckoutFacts } from '../facts/checkout-facts.impure.ts';
@@ -9,16 +10,10 @@ import { findViolations, violationLines } from '../plan/preflight.pure.ts';
 import { runPlan } from '../schedule/run-plan.impure.ts';
 import { coveringStamp, stampCommit } from '../stamp/stamp.impure.ts';
 import { dependencyDriftOf, indexTree, pathsBetween, peelCommit, snapshotBase } from './snapshot-git.impure.ts';
-import { groupByCommit, pushLines, sendsObject, type PushedCommit } from './snapshot.pure.ts';
-import { addWorktree, linkDependencies, removeWorktree, type SnapshotTree } from './worktree.impure.ts';
-
-type HookPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine'> & { readonly slots: SlotPool };
-
-export interface HookSession {
-  readonly ports: HookPorts;
-  readonly cwd: AbsolutePath;
-  readonly io: Io;
-}
+import { groupByCommit, pushLines, sendsObject } from './snapshot.pure.ts';
+import type { PushedCommit } from './snapshot.types.ts';
+import { addWorktree, linkDependencies, removeWorktree } from './worktree.impure.ts';
+import type { SnapshotTree } from './worktree.types.ts';
 
 interface Planned {
   plan: Plan;

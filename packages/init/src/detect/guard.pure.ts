@@ -1,6 +1,5 @@
 import type { Facts } from '../plan/facts.types.ts';
-
-export type StopReason = 'unsupported' | 'brownfield';
+import type { StopReason } from './guard.types.ts';
 
 export class HarnessStop extends Error {
   readonly reason: StopReason;

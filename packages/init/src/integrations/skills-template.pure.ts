@@ -1,4 +1,4 @@
-import type { CuratedSource } from './skills-lock.pure.ts';
+import type { CuratedSource } from './skills-lock.types.ts';
 import { SKILLS_CLI } from './skills-lock.pure.ts';
 
 const HANCRAFTED = ['commit', 'to-review', 'cleanup', 'drive', 'learnings'];

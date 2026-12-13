@@ -1,11 +1,6 @@
+import type { VerifyArgs } from './args.types.ts';
 import { PLAN_NAMES } from '../plan/plan-names.pure.ts';
 import type { PlanName } from '../plan/plan.types.ts';
-
-export type VerifyArgs =
-  | { kind: 'plan'; name: PlanName; dryRun: boolean; fromHook: boolean }
-  | { kind: 'mutation'; gate: boolean }
-  | { kind: 'status' }
-  | { kind: 'usage' };
 
 const DEFAULT_PLAN: PlanName = 'all';
 

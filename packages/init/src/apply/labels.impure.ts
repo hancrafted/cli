@@ -1,18 +1,7 @@
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import type { Label } from '../plan/plan.types.ts';
 import { labelFollowUps, missingLabels } from './labels.pure.ts';
-
-export interface LabelTracker {
-  listLabels(cwd: AbsolutePath): Promise<string[] | undefined>;
-  createLabel(cwd: AbsolutePath, label: Label): Promise<void>;
-}
-
-export interface LabelTarget {
-  cwd: AbsolutePath;
-  dryRun: boolean;
-  tracker?: LabelTracker;
-  log: (message: string) => void;
-}
+import type { LabelTracker, LabelTarget } from './labels.types.ts';
 
 export async function ensureLabels(wanted: readonly Label[], target: LabelTarget): Promise<string[]> {
   const { cwd, tracker, log } = target;

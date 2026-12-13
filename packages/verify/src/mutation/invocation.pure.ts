@@ -1,20 +1,9 @@
+import type { MutationMode, MutationFacts, Invocation, Outcome } from './invocation.types.ts';
 import { join } from 'node:path';
 
 import type { MutationSettings } from '../plan/plan.types.ts';
 
-export type MutationMode = 'advisory' | 'gate';
-
 export const RUNNER_CONFIG = 'vitest.mutation.config.ts';
-
-export interface MutationFacts {
-  mergeBase: string | null;
-  hasRunnerConfig: boolean;
-}
-
-export interface Invocation {
-  args: string[];
-  notes: string[];
-}
 
 function scopeArgs(mode: MutationMode, mergeBase: string | null): { args: string[]; notes: string[] } {
   if (mode === 'gate') return { args: ['--all'], notes: [] };
@@ -36,11 +25,6 @@ export function invocation(mode: MutationMode, settings: MutationSettings, facts
     args,
     notes: scope.notes,
   };
-}
-
-export interface Outcome {
-  code: number;
-  line: string;
 }
 
 export function outcome(mode: MutationMode, settings: MutationSettings, fallowCode: number): Outcome {

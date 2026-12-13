@@ -1,18 +1,11 @@
+import type { MutationContext } from './mutation.types.ts';
 import { join } from 'node:path';
-import type { AbsolutePath, ExitCode, Io, LeaseOwner, Ports, SlotPool } from '@hancrafted/kernel';
+import type { AbsolutePath, ExitCode, LeaseOwner } from '@hancrafted/kernel';
 import { gitCommonDir, readChanges } from '../facts/git-facts.impure.ts';
 import { readConfig } from '../facts/config.impure.ts';
 import type { VerifyConfig } from '../plan/plan.types.ts';
-import { cacheDirectory, invocation, outcome, RUNNER_CONFIG, type MutationMode } from './invocation.pure.ts';
-
-export type MutationPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
-
-export interface MutationContext {
-  readonly ports: MutationPorts;
-  readonly pool: SlotPool;
-  readonly cwd: AbsolutePath;
-  readonly io: Io;
-}
+import { cacheDirectory, invocation, outcome, RUNNER_CONFIG } from './invocation.pure.ts';
+import type { MutationMode } from './invocation.types.ts';
 
 async function mergeBaseOf(config: VerifyConfig, context: MutationContext): Promise<string | null> {
   const { ports, cwd } = context;

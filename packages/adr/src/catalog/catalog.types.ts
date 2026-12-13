@@ -1,4 +1,4 @@
-import type { PackId } from './pack-ids.pure.ts';
+import type { PackId } from './pack-ids.types.ts';
 
 export interface Pack {
   readonly id: PackId;

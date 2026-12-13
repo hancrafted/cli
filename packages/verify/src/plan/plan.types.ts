@@ -59,6 +59,7 @@ export interface MutationSettings {
 
 export interface VerifyConfig {
   baseBranch: string;
+  packageGlob: readonly string[];
   buildScript: string | null;
   buildGlobs: string[];
   extraSteps: ExtraStep[];

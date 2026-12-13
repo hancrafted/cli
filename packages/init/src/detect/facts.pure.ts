@@ -1,4 +1,5 @@
 import type { Finding, Host, PackageManager, ZoneGlobs } from '../plan/facts.types.ts';
+import type { DepMap, TsupFacts, HarnessSigns } from './facts.types.ts';
 
 const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [
   ['pnpm-lock.yaml', 'pnpm'],
@@ -16,8 +17,6 @@ const KNOWN_HOSTS: Record<string, Host> = {
   'gitlab.com': 'gitlab',
   'bitbucket.org': 'bitbucket',
 };
-
-export type DepMap = Record<string, string>;
 
 export function hostOf(url: string | undefined): Host {
   if (!url) return 'none';
@@ -62,11 +61,6 @@ function emitsDeclarations(configSource: string): boolean {
   return DTS_ENABLED.test(withoutComments);
 }
 
-export interface TsupFacts {
-  configSources: readonly string[];
-  scripts: unknown;
-}
-
 export const isTsupConfig = (name: string): boolean => /^tsup\.config\.[cm]?[jt]s$/.test(name);
 
 function tsupBuildsTypes(deps: DepMap, { configSources, scripts }: TsupFacts): boolean {
@@ -83,13 +77,6 @@ export function apiDependentTools(deps: DepMap, tsup: TsupFacts): string[] {
 export function zoneGlobsOf(config: Record<string, unknown>): ZoneGlobs | undefined {
   const value = config.zoneGlobs;
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as ZoneGlobs) : undefined;
-}
-
-export interface HarnessSigns {
-  files: readonly string[];
-  hasArchgateFolder: boolean;
-  deps: DepMap;
-  hasInstalledTypescriptEslint: boolean;
 }
 
 export function existingHarness(signs: HarnessSigns): Finding[] {

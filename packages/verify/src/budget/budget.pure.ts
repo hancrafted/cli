@@ -1,12 +1,7 @@
+import type { OverBudget } from './budget.types.ts';
 import { relative, sep } from 'node:path';
 
 import type { VitestJsonReport } from '../plan/plan.types.ts';
-
-export interface OverBudget {
-  file: string;
-  test: string;
-  milliseconds: number;
-}
 
 export function overBudget(report: VitestJsonReport, budgetMilliseconds: number, root: string): OverBudget[] {
   return report.testResults

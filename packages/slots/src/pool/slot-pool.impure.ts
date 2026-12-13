@@ -1,7 +1,8 @@
 import { join } from 'node:path';
 import type { AbsolutePath, LeaseId, LeaseOwner, SlotPool, SlotRequest } from '@hancrafted/kernel';
 import { leaseStore } from '../store/lease-store.impure.ts';
-import { attempt, inspect, type PoolContext, type SlotPorts } from './admission.impure.ts';
+import { attempt, inspect } from './admission.impure.ts';
+import type { PoolContext, SlotPorts } from './admission.types.ts';
 import { loadMeter } from './load-meter.impure.ts';
 import type { TicketRecord } from './pool.types.ts';
 import { snapshotOf } from './snapshot.pure.ts';

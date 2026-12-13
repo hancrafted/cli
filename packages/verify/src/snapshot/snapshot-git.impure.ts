@@ -1,15 +1,12 @@
+import type { SnapshotRange } from './snapshot-git.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { headCommit, mustGit, runGit } from '../facts/git-facts.impure.ts';
 import { hookIndex, splitLines } from '../facts/git-facts.pure.ts';
-import { DEPENDENCY_INPUTS, dependencyDrift, treeBlobs, type Blobs } from './snapshot.pure.ts';
+import { DEPENDENCY_INPUTS, dependencyDrift, treeBlobs } from './snapshot.pure.ts';
+import type { Blobs } from './snapshot.types.ts';
 
 type SnapshotPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
-
-export interface SnapshotRange {
-  base: string;
-  tree: string;
-}
 
 const SNAPSHOT_IDENTITY = ['-c', 'user.name=hancrafted verify', '-c', 'user.email=verify@hancrafted.invalid'];
 

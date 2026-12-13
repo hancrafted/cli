@@ -1,12 +1,7 @@
-import type { Ports } from '@hancrafted/kernel';
 import { apply } from '../apply/apply.impure.ts';
-import type { ApplyOptions, ApplyPorts } from '../apply/session.types.ts';
 import type { Action, Answers } from '../plan/plan.types.ts';
-import { type PlanTarget, planHarness } from './plan-harness.impure.ts';
-
-export type HarnessPorts = ApplyPorts & Pick<Ports, 'assets'>;
-
-export type HarnessRequest = PlanTarget & Pick<ApplyOptions, 'dryRun' | 'log' | 'tracker'>;
+import { planHarness } from './plan-harness.impure.ts';
+import type { HarnessPorts, HarnessRequest } from './run-harness.types.ts';
 
 export async function runHarness(
   ports: HarnessPorts,

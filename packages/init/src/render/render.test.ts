@@ -6,7 +6,7 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { renderCommand } from './render.impure.ts';
-import type { RenderReport } from './report.pure.ts';
+import type { RenderReport } from './report.types.ts';
 
 const VERSION = '0.2.0';
 

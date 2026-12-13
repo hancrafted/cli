@@ -23,6 +23,8 @@ const PRINT_WIDTH = 120;
 
 const TIMEOUT_SCALE_VARIABLE = 'HANCRAFTED_TIMEOUT_SCALE';
 
+const PROCESS_DECLARATION = 'declare const process: { env: Record<string, string | undefined> };';
+
 const TIMEOUTS = `    testTimeout: Math.round(30_000 * timeoutScale),
     hookTimeout: Math.round(10_000 * timeoutScale),`;
 
@@ -37,14 +39,15 @@ function excludeList(globs: string[]): string {
 
 export function vitestSetup(): string {
   const names = REPOSITORY_VARIABLES.map((name) => `  '${name}',`).join('\n');
-  const runtime = 'globalThis as unknown as { process: { env: Record<string, string | undefined> } }';
-  return `const REPOSITORY_VARIABLES = [\n${names}\n];\n\nconst { env } = (${runtime}).process;\n\nfor (const name of REPOSITORY_VARIABLES) delete env[name];\n`;
+  return `const REPOSITORY_VARIABLES = [\n${names}\n];\n\n${PROCESS_DECLARATION}\n\nconst { env } = process;\n\nfor (const name of REPOSITORY_VARIABLES) delete env[name];\n\nexport {};\n`;
 }
 
 export function vitestTimeoutScale(): string {
   return `const MAXIMUM_TIMEOUT_SCALE = 100;
 
-const { env } = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process;
+${PROCESS_DECLARATION}
+
+const { env } = process;
 
 function timeoutScaleFrom(value: string | undefined): number {
   const scale = value === undefined || value.trim() === '' ? Number.NaN : Number(value);

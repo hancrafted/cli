@@ -1,7 +1,4 @@
-export type InitArgs =
-  | { kind: 'init'; yes: boolean; dryRun: boolean }
-  | { kind: 'render'; rest: readonly string[] }
-  | { kind: 'usage' };
+import type { InitArgs } from './args.types.ts';
 
 export const USAGE = 'usage: hancrafted init [--yes] [--dry-run] | init render <out-dir> [--packs <pack>[,<pack>...]]';
 

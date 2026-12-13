@@ -1,6 +1,7 @@
 import type { HuskyHook, IntegrationId } from '../plan/plan.types.ts';
 import { verifyCommand } from '../plan/verify-command.pure.ts';
 import { DRIVE_GUARD } from './skills-template.pure.ts';
+import type { HookBlock } from './husky-template.types.ts';
 
 const q = (command: string): string => `"${command}"`;
 
@@ -25,11 +26,6 @@ const COMMANDS: Record<HuskyHook, { withVerify: string; without: string }> = {
 function hookCommand(hook: HuskyHook, selected: IntegrationId[]): string {
   const { withVerify, without } = COMMANDS[hook];
   return selected.includes('verify') ? withVerify : without;
-}
-
-export interface HookBlock {
-  name: string;
-  body: string;
 }
 
 export function hookBlocks(hook: HuskyHook, selected: IntegrationId[]): HookBlock[] {

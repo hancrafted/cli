@@ -4,11 +4,7 @@ import { deselect } from '../integrations/preset.pure.ts';
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint-template.pure.ts';
 import { registry } from '../integrations/registry.pure.ts';
 import type { Answers, CleanCodeRuleId, HuskyHook } from '../plan/plan.types.ts';
-
-export interface PackChoice {
-  id: string;
-  label: string;
-}
+import type { PackChoice } from './ask.types.ts';
 
 const ABORTED = 'Aborted — nothing was changed.';
 const FULL = 'full';

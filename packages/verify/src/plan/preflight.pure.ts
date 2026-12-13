@@ -1,12 +1,4 @@
-export interface CheckoutFacts {
-  nodeModules: 'directory' | 'symlink' | 'missing';
-  hooksNotInstalled: boolean;
-  missingHooks: string[];
-  coreBare: boolean;
-  coreSymlinksDisabled: boolean;
-  claudeRulesNotLinks: string[];
-}
-
+import type { CheckoutFacts, Violation } from './preflight.types.ts';
 export const HEALTHY_CHECKOUT: CheckoutFacts = {
   nodeModules: 'directory',
   hooksNotInstalled: false,
@@ -15,12 +7,6 @@ export const HEALTHY_CHECKOUT: CheckoutFacts = {
   coreSymlinksDisabled: false,
   claudeRulesNotLinks: [],
 };
-
-export interface Violation {
-  id: string;
-  problem: string;
-  fix: string;
-}
 
 type Check = (facts: CheckoutFacts) => Violation | null;
 

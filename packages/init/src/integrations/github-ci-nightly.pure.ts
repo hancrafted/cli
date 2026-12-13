@@ -1,11 +1,7 @@
 import type { Ctx } from '../plan/plan.types.ts';
 import { mutationCommand, verifyCommand } from '../plan/verify-command.pure.ts';
 import { CACHE, GITHUB_SCRIPT, indent, job, setupSteps } from './github-ci-steps.pure.ts';
-
-export interface NightlyJob {
-  id: string;
-  body: string[];
-}
+import type { NightlyJob } from './github-ci-nightly.types.ts';
 
 const MUTATION_CACHE = '.fallow';
 

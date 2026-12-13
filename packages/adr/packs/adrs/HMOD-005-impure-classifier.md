@@ -4,8 +4,8 @@ id: HMOD-005
 title: 'The impure Classifier'
 domain: harness-module
 rules: false
-files: ['src/**/*.impure.*']
-paths: ['src/**/*.impure.*']
+files: ['**/*.impure.*']
+paths: ['**/*.impure.*']
 description: 'The impure classifier is the last resort for files with dependencies or effects: effects sit at the edges of a call, and deterministic logic moves to a .pure file that takes its data as arguments.'
 ---
 

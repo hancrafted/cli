@@ -1,20 +1,13 @@
 import { isAbsolute, join } from 'node:path';
-import type { AbsolutePath, ExitCode, Io, Ports, Proc } from '@hancrafted/kernel';
+import type { AbsolutePath, ExitCode, Proc } from '@hancrafted/kernel';
 import { detect } from '../detect/detect.impure.ts';
 import { runHarness } from '../integrations/run-harness.impure.ts';
 import { registry } from '../integrations/registry.pure.ts';
 import type { Answers } from '../plan/plan.types.ts';
 import { parseRenderArgs, RENDER_USAGE } from './args.pure.ts';
-import { type RenderReport, renderReport } from './report.pure.ts';
-
-export type RenderPorts = Pick<Ports, 'fs' | 'proc' | 'machine' | 'assets'>;
-
-export interface RenderSession {
-  ports: RenderPorts;
-  cwd: AbsolutePath;
-  io: Io;
-  version: string;
-}
+import { renderReport } from './report.pure.ts';
+import type { RenderReport } from './report.types.ts';
+import type { RenderSession } from './render.types.ts';
 
 const recordOnly = (proc: Proc): Proc => ({
   ...proc,

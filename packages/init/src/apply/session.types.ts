@@ -1,5 +1,5 @@
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
-import type { LabelTracker } from './labels.impure.ts';
+import type { LabelTracker } from './labels.types.ts';
 
 export type ApplyPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
 

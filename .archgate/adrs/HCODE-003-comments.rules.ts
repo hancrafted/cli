@@ -25,7 +25,7 @@ const TS_EXPECT_ERROR = '@ts-expect-error';
 const REFERENCE_BARE = /^\/ <reference (?:path|types|lib|no-default-lib)="[^"]*" \/>$/;
 const REFERENCE_OPEN = /^\/ <reference\b/;
 const SUPPRESSION_DIRECTIVE = /^\s*(?:(?:eslint|oxlint)-(?:disable|enable)|fallow-(?:ignore|override-threshold))\b/;
-const POINTER_OPEN = /^\s*(?:decision|spec|evidence):/;
+const POINTER_OPEN = /^\s*(?:decision|spec|evidence|debt):/;
 
 const GENERIC_ARROW_PARAMETERS = /^[A-Za-z_$][\w$]*>\s*\((?:[^()]|\([^()]*\))*\)\s*(?::[^=]*)?=>/;
 

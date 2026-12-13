@@ -1,13 +1,12 @@
+import type { MutexPorts } from './admission-mutex.types.ts';
 import { join } from 'node:path';
-import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath } from '@hancrafted/kernel';
 import type { MutexOwner } from '../pool/pool.types.ts';
 import { mutexBroken } from '../pool/reclaim.pure.ts';
 import { decodeMutexOwner, encode } from './record-codec.pure.ts';
 
 const RETRY_MILLISECONDS = 15;
 const OWNER_FILE = 'owner.json';
-
-export type MutexPorts = Pick<Ports, 'fs' | 'proc' | 'clock'>;
 
 type Lock = 'mutex' | 'break';
 

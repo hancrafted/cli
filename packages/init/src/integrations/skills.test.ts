@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Facts } from '../plan/facts.types.ts';
 import type { Answers } from '../plan/plan.types.ts';
 import { runHarness } from './run-harness.impure.ts';
-import { lockProblems, parseSkillsLock, type SkillsLock } from './skills-lock.pure.ts';
+import { lockProblems, parseSkillsLock } from './skills-lock.pure.ts';
+import type { SkillsLock } from './skills-lock.types.ts';
 import { COMMIT_MSG_HOOK, CURATED } from './skills-template.pure.ts';
 
 const greenfield: Facts = {

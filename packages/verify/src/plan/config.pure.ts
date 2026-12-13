@@ -1,6 +1,8 @@
 import { PLAN_NAMES } from './plan-names.pure.ts';
 import type { ExtraStep, LaneId, MutationSettings, PlanName, VerifyConfig } from './plan.types.ts';
 
+export const DEFAULT_PACKAGE_GLOB: readonly string[] = ['src/packages/*'];
+
 const DEFAULT_TEST_BUDGET_MILLISECONDS = 3_000;
 const DEFAULT_MUTATION_MIN_SCORE = 60;
 const DEFAULT_MUTATION_TIME_BUDGET_SECONDS = 300;
@@ -56,6 +58,17 @@ function hooksOf(value: unknown): string[] {
   return names;
 }
 
+const PACKAGE_GLOB_SEGMENT = /^(?:\*|(?!\.{1,2}$)[A-Za-z0-9._-]+)$/;
+
+function packageGlobOf(value: unknown): readonly string[] {
+  if (value === undefined) return DEFAULT_PACKAGE_GLOB;
+  const globs = listOf<string>(typeof value === 'string' ? [value] : value, null, 'packageGlob');
+  const valid =
+    globs.length > 0 && globs.every((glob) => glob.split('/').every((segment) => PACKAGE_GLOB_SEGMENT.test(segment)));
+  if (!valid) fail('packageGlob', 'must be a folder glob or a list of them, where * stands for a whole folder name');
+  return globs;
+}
+
 function stringOr(value: unknown, fallback: string): string {
   return typeof value === 'string' && value !== '' ? value : fallback;
 }
@@ -78,6 +91,7 @@ export function parseVerifyConfig(raw: unknown, detectedBaseBranch: string): Ver
   if (!Array.isArray(extra)) throw new Error('harness.config.json: extraVerifySteps must be a list');
   return {
     baseBranch: stringOr(config.baseBranch, detectedBaseBranch),
+    packageGlob: packageGlobOf(config.packageGlob),
     buildScript: typeof config.buildScript === 'string' ? config.buildScript : null,
     buildGlobs: isStringList(config.buildGlobs) ? config.buildGlobs : [],
     extraSteps: extra.map(extraStep),

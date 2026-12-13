@@ -6,7 +6,7 @@ import { planPacks } from '@hancrafted/adr/contract';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { LabelTracker } from '../apply/labels.impure.ts';
+import type { LabelTracker } from '../apply/labels.types.ts';
 import type { Facts } from '../plan/facts.types.ts';
 import type { Answers, Label } from '../plan/plan.types.ts';
 import { runHarness } from './run-harness.impure.ts';
