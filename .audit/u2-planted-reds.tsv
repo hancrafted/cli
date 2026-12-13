@@ -1,0 +1,21 @@
+rule	plant	check	clean_exit	planted_exit	result
+9 host adapter matches kernel port	rename Fs.read to readText in nodeFs only	npx tsc -p tsconfig.json	0	1	RED
+9 host adapter matches kernel port	rename Fs.read to readText in memoryFs only	npx tsc -p tsconfig.json	0	1	RED
+10 spawn carries environment	proc.run without environment in git-facts	npx tsc -p tsconfig.json	0	1	RED
+22 pool off grants maximum	unboundedPool grants minimum	npx vitest run --project cli	0	1	RED
+11 no step outside a lease (type half)	call execStep without a lease	npx tsc -p tsconfig.json	0	1	RED
+1 builtin import outside host	node:fs in verify shell	npx oxlint --type-aware	0	1	RED
+3 package edge	verify imports host outside a test	npx fallow architecture	0	1	RED
+3 package edge	verify zone allows host (ARCH-003 rule)	npx archgate check	0	1	RED
+8 pure file reads no clock	Date.now in plans.pure.ts	npx oxlint --type-aware	0	1	RED
+8 pure file reads no clock	Date.now in plans.pure.ts (fallow)	npx fallow architecture	0	1	RED
+quirk: step stdin closed	nodeProc leaves stdin open without input	npx vitest run --project host src/node-proc.test.ts --testTimeout=3000	0	1	RED
+gate: typecheck	type error	npm run -s gate	0	1	RED (FAIL in typecheck, knip, fallow-dead-code)
+gate: format	unformatted line	npm run -s gate	0	1	RED (FAIL in format)
+gate: lint	unnecessary assertion	npm run -s gate	0	1	RED (FAIL in lint, knip, fallow-dead-code)
+gate: boundaries	verify imports host	npm run -s gate	0	1	RED (FAIL in boundaries, fallow-dead-code)
+gate: archgate	prose comment	npm run -s gate	0	1	RED (FAIL in archgate)
+gate: test	docs matcher breaks change-kind	npm run -s gate	0	1	RED (FAIL in test)
+gate: build-bin	build:bin points at a missing entry	npm run -s gate	0	1	RED (FAIL in build-bin)
+gate: parity-markdown	parity points at /usr/bin/true	npm run -s gate	0	1	RED (FAIL in parity-markdown)
+gate: fallow dead-code (extra step)	unused export	npm run -s gate	0	1	RED (FAIL in knip, fallow-dead-code)
