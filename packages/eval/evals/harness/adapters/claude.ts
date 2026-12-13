@@ -43,7 +43,7 @@ export const claudeSpec: CliSpec = {
     OTEL_METRICS_EXPORTER: 'none',
     OTEL_LOGS_EXPORTER: 'none',
   },
-  args: ({ skill, message, sessionId, model, scripts }) => [
+  args: ({ skill, message, sessionId, model, effort, scripts }) => [
     '-p',
     message,
     '--output-format',
@@ -63,6 +63,7 @@ export const claudeSpec: CliSpec = {
     '--settings',
     SESSION_START_DELAY,
     ...(model === undefined ? [] : ['--model', model]),
+    ...(effort === undefined ? [] : ['--effort', effort]),
   ],
   parse: parseClaudeStream,
 };

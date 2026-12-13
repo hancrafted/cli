@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { claudeSpec } from './claude.ts';
 import { copilotSpec } from './copilot.ts';
 
-const context = { skill: 'refine', message: 'hi', sessionId: 's', root: '/w', model: undefined, scripts: [] };
+const context = {
+  skill: 'refine',
+  message: 'hi',
+  sessionId: 's',
+  root: '/w',
+  model: undefined,
+  effort: undefined,
+  scripts: [],
+};
 
 const settingsOf = (args: string[]): { hooks?: { SessionStart?: unknown } } | undefined => {
   const at = args.indexOf('--settings');

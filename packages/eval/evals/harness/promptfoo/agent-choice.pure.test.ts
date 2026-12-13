@@ -14,7 +14,24 @@ describe('parseProviderConfig', () => {
     expect(parseProviderConfig({ agent: 'claude', skill: 'refine', model: 'haiku' }).model).toBe('haiku');
   });
 
-  it.each([undefined, {}, { agent: 'gemini', skill: 'x' }, { agent: 'fake', skill: '../x' }])('refuses %j', (value) => {
+  it('keeps an optional reasoning effort on copilot', () => {
+    expect(parseProviderConfig({ agent: 'copilot', model: 'claude-opus-5.5', effort: 'low' }).effort).toBe('low');
+  });
+
+  it('keeps an optional effort on claude', () => {
+    expect(parseProviderConfig({ agent: 'claude', model: 'claude-opus-5-5', effort: 'low' }).effort).toBe('low');
+  });
+
+  it.each([
+    undefined,
+    {},
+    { agent: 'gemini', skill: 'x' },
+    { agent: 'fake', skill: '../x' },
+    { agent: 'copilot', effort: 'turbo' },
+    { agent: 'copilot', effort: 3 },
+    { agent: 'claude', effort: 'minimal' },
+    { agent: 'fake', effort: 'low' },
+  ])('refuses %j', (value) => {
     expect(() => parseProviderConfig(value)).toThrow(/provider config/);
   });
 });
