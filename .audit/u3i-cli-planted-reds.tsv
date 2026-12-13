@@ -1,0 +1,15 @@
+rule	plant	check	clean_exit	planted_exit	result
+U3i hancrafted --version, -V and version print the version and exit 0	version is no longer a routed token	npx vitest run --project cli src/lib/dispatch.test.ts	0	1	RED
+U3i hancrafted --version, -V and version print the version and exit 0	-V is no longer a version spelling	npx vitest run --project cli src/lib/dispatch.test.ts	0	1	RED
+U3i hancrafted --version, -V and version print the version and exit 0	the version answer prefixes a v	npx vitest run --project cli src/lib/version.test.ts	0	1	RED
+U3i hancrafted --version, -V and version print the version and exit 0	the version answer exits 2	npx vitest run --project cli src/lib/version.test.ts	0	1	RED
+U3i the root help lists the version command and flag	the commands list drops version	npx vitest run --project cli src/lib/dispatch.test.ts	0	1	RED
+U3i the root help lists the version command and flag	the options list drops --version	npx vitest run --project cli src/lib/version.test.ts	0	1	RED
+U3i markdown names itself hancrafted markdown, never mh	the usage program name is mh again	npx vitest run --project cli src/lib/version.test.ts	0	1	RED
+U3i markdown names itself hancrafted markdown, never mh	the usage refusal line says mh	npx vitest run --project markdown src/packages/cli/lib/run/termination.test.ts	0	1	RED
+U3i markdown names itself hancrafted markdown, never mh	the unreadable-file refusal says mh	npx vitest run --project markdown src/packages/cli/lib/run/unreadable-file.test.ts	0	1	RED
+U3i markdown names itself hancrafted markdown, never mh	the help body says mh check	npx vitest run --project cli src/lib/version.test.ts	0	1	RED
+U3i binary-smoke covers --version and markdown --help	the built binary names mh (smoke fails on the rebuilt binary)	node packages/cli/src/main.ts verify build	0	1	RED (FAIL in binary-smoke)
+U3i binary-smoke covers --version and markdown --help	the smoke expects another usage lead	node packages/cli/src/main.ts verify build	0	1	RED (FAIL in binary-smoke)
+U3i binary-smoke covers --version and markdown --help	the smoke expects another version shape	node packages/cli/src/main.ts verify build	0	1	RED (FAIL in binary-smoke)
+U3i binary-smoke covers --version and markdown --help	the built binary lacks the version command (smoke fails on the rebuilt binary)	node packages/cli/src/main.ts verify build	0	1	RED (FAIL in binary-smoke)
