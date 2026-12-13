@@ -1,7 +1,7 @@
 import type { PoolContext } from './admission.types.ts';
 import type { Lease } from '@hancrafted/kernel';
 import { withMutex } from '../store/admission-mutex.impure.ts';
-import { decide } from './grant.pure.ts';
+import { decide, heldAs } from './grant.pure.ts';
 import { timeoutScaleFor } from './load.pure.ts';
 import type { Grant, LeaseRecord, Standing, TicketRecord } from './pool.types.ts';
 import { HEARTBEAT_MILLISECONDS, reclaimable } from './reclaim.pure.ts';
@@ -33,27 +33,52 @@ function reclaim(context: PoolContext): Standing {
   return live;
 }
 
-function beat(context: PoolContext, record: LeaseRecord): void {
-  try {
-    context.store.putLease({ ...record, heartbeatAt: context.ports.clock.now() });
-  } catch {
-    return;
-  }
+interface Holder {
+  readonly record: LeaseRecord;
+  readonly ticket: TicketRecord;
+  standing: 'held' | 'requeued' | 'released';
 }
 
-function leaseOf(context: PoolContext, record: LeaseRecord, timeoutScale: number): Lease {
-  const stopHeartbeat = context.ports.clock.repeat(HEARTBEAT_MILLISECONDS, () => beat(context, record));
-  let released = false;
+function keep(context: PoolContext, holder: Holder, idle: number): void {
+  if (holder.standing === 'released') return;
+  if (holder.standing === 'held' && context.store.hasLease(holder.record.id)) {
+    context.store.putLease({ ...holder.record, heartbeatAt: context.ports.clock.now() });
+    return;
+  }
+  holder.standing = 'requeued';
+  const requeue = { ...holder.ticket, request: heldAs(holder.ticket.request, holder.record.holding) };
+  if (admit(context, requeue, idle) !== undefined) holder.standing = 'held';
+}
+
+function heartbeat(context: PoolContext, holder: Holder): () => void {
+  let beating = false;
+  return context.ports.clock.repeat(HEARTBEAT_MILLISECONDS, () => {
+    if (beating) return;
+    beating = true;
+    void context
+      .idle()
+      .then((idle) => withMutex(context.ports, context.root, () => keep(context, holder, idle)))
+      .catch(() => undefined)
+      .finally(() => {
+        beating = false;
+      });
+  });
+}
+
+function leaseOf(context: PoolContext, holder: Holder, timeoutScale: number): Lease {
+  const { record } = holder;
+  const stopHeartbeat = heartbeat(context, holder);
   return {
     id: record.id,
     cpu: record.holding.kind === 'cpu' ? record.holding.cpu : 0,
     timeoutScale,
     environment: {},
     release() {
-      if (released) return;
-      released = true;
+      if (holder.standing === 'released') return;
+      holder.standing = 'released';
       stopHeartbeat();
       context.store.removeLease(record.id);
+      context.store.removeTicket(record.id);
       for (const wake of [...context.sleepers]) wake();
     },
   };
@@ -99,7 +124,8 @@ function admit(context: PoolContext, ticket: TicketRecord, idle: number): LeaseR
 export async function attempt(context: PoolContext, ticket: TicketRecord): Promise<Lease | undefined> {
   const idle = await context.idle();
   const record = await withMutex(context.ports, context.root, () => admit(context, ticket, idle));
-  return record === undefined ? undefined : leaseOf(context, record, timeoutScaleFor(idle));
+  if (record === undefined) return undefined;
+  return leaseOf(context, { record, ticket, standing: 'held' }, timeoutScaleFor(idle));
 }
 
 export function withdraw(context: PoolContext, ticket: TicketRecord): Promise<void> {

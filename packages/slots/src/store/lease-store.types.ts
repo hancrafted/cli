@@ -5,6 +5,7 @@ export interface LeaseStore {
   tickets(): TicketRecord[];
   putLease(record: LeaseRecord): void;
   putTicket(record: TicketRecord): void;
+  hasLease(id: string): boolean;
   removeLease(id: string): void;
   removeTicket(id: string): void;
 }

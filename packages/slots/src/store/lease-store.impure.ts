@@ -33,6 +33,7 @@ export function leaseStore(fs: Fs, root: AbsolutePath): LeaseStore {
     tickets: () => readAll(fs, ticketFolder, decodeTicket),
     putLease: (record) => write(leaseFolder, record.id, encode(record)),
     putTicket: (record) => write(ticketFolder, record.id, encode(record)),
+    hasLease: (id) => fs.kindOf(fileOf(leaseFolder, id), false) === 'file',
     removeLease: (id) => fs.remove(fileOf(leaseFolder, id)),
     removeTicket: (id) => fs.remove(fileOf(ticketFolder, id)),
   };

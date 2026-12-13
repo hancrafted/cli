@@ -59,6 +59,20 @@ async function headNeverPassed(scenario: {
   return { waitingWhenBehindGranted, headCpu: headLease?.cpu ?? 0 };
 }
 
+function processAhead(ports: Ports, offsetMilliseconds: number, heartbeatMilliseconds: number): Ports {
+  const clock = {
+    ...ports.clock,
+    now: () => (ports.clock.now() + offsetMilliseconds) as ReturnType<Ports['clock']['now']>,
+    repeat: (_: number, task: () => void) => ports.clock.repeat(heartbeatMilliseconds, task),
+  };
+  return { ...ports, clock };
+}
+
+const heldCpu = (root: AbsolutePath): number =>
+  leaseStore(nodePorts().fs, root)
+    .leases()
+    .reduce((sum, record) => sum + (record.holding.kind === 'cpu' ? record.holding.cpu : 0), 0);
+
 function deadPid(): number {
   return spawnSync(process.execPath, ['-e', '']).pid;
 }
@@ -174,6 +188,32 @@ describe('edge cases', () => {
       // ASSERT
       expect(actual.waitingWhenBehindGranted).toBe(0);
       expect(actual.headCpu).toBeGreaterThan(0);
+    });
+
+    it('re-queues a lease another process reclaimed after a stall instead of writing it back over capacity', async () => {
+      // ARRANGE
+      const { ports, root } = diskPorts();
+      const stalled = await slotPool(processAhead(ports, 0, 100), 4).acquire(cpu(1, 4), owner);
+      const successor = await slotPool(processAhead(ports, 61_000, 5_000), 4).acquire(cpu(1, 4), owner);
+      // ACT
+      await pause(400);
+      const whileBothRun = {
+        held: heldCpu(root),
+        waiting: leaseStore(nodePorts().fs, root)
+          .tickets()
+          .map((ticket) => ticket.id),
+      };
+      successor.release();
+      await pause(400);
+      const afterSuccessor = leaseStore(nodePorts().fs, root)
+        .leases()
+        .map((record) => record.id);
+      stalled.release();
+      // ASSERT
+      expect([stalled.cpu, successor.cpu]).toEqual([4, 4]);
+      expect(whileBothRun).toEqual({ held: 4, waiting: [stalled.id] });
+      expect(afterSuccessor).toEqual([stalled.id]);
+      expect(heldCpu(root)).toBe(0);
     });
 
     it('leaves no lease, ticket or mutex behind once every lease is released', async () => {

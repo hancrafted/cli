@@ -58,6 +58,12 @@ function startable(request: SlotRequest, free: Free, capacity: number): Holding 
   return cpu >= minimum ? { kind: 'cpu', cpu } : undefined;
 }
 
+export function heldAs(request: SlotRequest, holding: Holding): SlotRequest {
+  if (holding.kind === 'exclusive') return { kind: 'exclusive', resource: holding.resource };
+  const priority = request.kind === 'cpu' && request.priority !== undefined ? { priority: request.priority } : {};
+  return { kind: 'cpu', minimum: holding.cpu, maximum: holding.cpu, ...priority };
+}
+
 export function decide(standing: Standing, conditions: Conditions): Grant[] {
   let free = freeAfter(standing.leases, conditions);
   const grants: Grant[] = [];

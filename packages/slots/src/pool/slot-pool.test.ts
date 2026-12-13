@@ -191,6 +191,7 @@ describe('success cases', () => {
       const before = world.store.leases()[0]?.heartbeatAt ?? 0;
       // ACT
       await world.base.clock.sleep(5_000);
+      await new Promise((settled) => setTimeout(settled, 0));
       const during = world.store.leases()[0]?.heartbeatAt ?? 0;
       lease.release();
       await world.base.clock.sleep(10_000);
