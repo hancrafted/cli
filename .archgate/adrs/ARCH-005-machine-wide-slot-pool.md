@@ -43,7 +43,7 @@ Options:
 
 ### 4. Pool semantics
 
-1. A grant MUST be `min(maximum, free slots, floor(cores * idle))`; a grant below `minimum` MUST wait, never shrink. A request alone in an empty pool MUST get its minimum.
+1. A grant MUST be `min(maximum, free slots, floor(cores * idle))`; a grant below `minimum` MUST wait, never shrink. A request alone in an empty pool MUST get its minimum. Either pool MUST read the load at each acquire, reusing a reading under 1 s old.
 2. Tickets MUST be served by class, `push` then `commit` then `other`, first in, first out within a class. A later ticket MUST backfill only when the blocked head keeps the slots it needs, and a running lease MUST NOT be pre-empted.
 3. State MUST be one file per lease and per ticket under `<state directory>/slots`, admitted under a mutex directory that carries its owner's token. A waiter breaks it when the owner pid is dead or it is older than 10 s: it renames the mutex aside, deletes it only if the token is the one it judged stale, and otherwise renames it back. A holder deletes it only if it still carries its own token.
 4. A record whose pid is dead or whose heartbeat is older than 60 s MUST be reclaimed; a lease MUST heartbeat while held and `release()` MUST be idempotent.
@@ -81,7 +81,7 @@ Options:
 
 **Negative:**
 
-1. **Two idle formulas:** `cli` and `slots` each carry the load maths, so `slots` stays deletable.
+1. **Two idle meters:** `cli` and `slots` each carry the load maths and its reading cache, so `slots` stays deletable.
 2. **Nested over-subscription:** siblings under one parent may together exceed the parent's grant, bounded by the parent's own step concurrency.
 
 **Risks:**

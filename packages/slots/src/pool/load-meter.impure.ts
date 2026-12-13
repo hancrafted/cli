@@ -1,31 +1,37 @@
 import type { CpuTimes, EpochMilliseconds, Ports } from '@hancrafted/kernel';
 import { idleFraction } from './load.pure.ts';
 
-const FIRST_SAMPLE_MILLISECONDS = 200;
-const WINDOW_MILLISECONDS = 1_000;
+const FRESH_SAMPLE_MILLISECONDS = 200;
+const REUSE_MILLISECONDS = 1_000;
+const LONGEST_WINDOW_MILLISECONDS = 5_000;
 
-interface Window {
+interface Reading {
   readonly times: readonly CpuTimes[];
   readonly at: EpochMilliseconds;
   readonly idle: number;
 }
 
 export function loadMeter({ clock, machine }: Pick<Ports, 'clock' | 'machine'>): () => Promise<number> {
-  let window: Window | undefined;
-  let firstSample: Promise<void> | undefined;
-  const measureFirst = async (): Promise<void> => {
+  let reading: Reading | undefined;
+  let measuring: Promise<number> | undefined;
+  const measureFresh = async (): Promise<number> => {
     const before = machine.cpuTimes();
-    await clock.sleep(FIRST_SAMPLE_MILLISECONDS);
+    await clock.sleep(FRESH_SAMPLE_MILLISECONDS);
     const after = machine.cpuTimes();
-    window = { times: after, at: clock.now(), idle: idleFraction(before, after) };
+    reading = { times: after, at: clock.now(), idle: idleFraction(before, after) };
+    return reading.idle;
   };
   return async () => {
-    firstSample ??= measureFirst();
-    await firstSample;
-    const current = window as Window;
-    if (clock.now() - current.at < WINDOW_MILLISECONDS) return current.idle;
-    const times = machine.cpuTimes();
-    window = { times, at: clock.now(), idle: idleFraction(current.times, times) };
-    return window.idle;
+    const age = reading === undefined ? Infinity : clock.now() - reading.at;
+    if (reading !== undefined && age < REUSE_MILLISECONDS) return reading.idle;
+    if (reading !== undefined && age <= LONGEST_WINDOW_MILLISECONDS) {
+      const times = machine.cpuTimes();
+      reading = { times, at: clock.now(), idle: idleFraction(reading.times, times) };
+      return reading.idle;
+    }
+    measuring ??= measureFresh().finally(() => {
+      measuring = undefined;
+    });
+    return measuring;
   };
 }

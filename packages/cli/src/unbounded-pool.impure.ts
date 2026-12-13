@@ -1,26 +1,19 @@
 import type { Clock, Lease, LeaseId, Machine, SlotPool } from '@hancrafted/kernel';
-import { idleFraction, timeoutScaleFor } from './timeout-scale.pure.ts';
-
-const SAMPLE_MILLISECONDS = 200;
-
-async function measureTimeoutScale({ clock, machine }: { clock: Clock; machine: Machine }): Promise<number> {
-  if (machine.variables.CI) return 1;
-  const before = machine.cpuTimes();
-  await clock.sleep(SAMPLE_MILLISECONDS);
-  return timeoutScaleFor(idleFraction(before, machine.cpuTimes()));
-}
+import { idleMeter } from './idle-meter.impure.ts';
+import { timeoutScaleFor } from './timeout-scale.pure.ts';
 
 export function unboundedPool(ports: { clock: Clock; machine: Machine }): SlotPool {
-  let timeoutScale: Promise<number> | undefined;
+  const idle = idleMeter(ports);
   let granted = 0;
   return {
     async acquire(request) {
-      timeoutScale ??= measureTimeoutScale(ports);
       granted += 1;
+      const id = `unbounded-${granted}` as LeaseId;
+      const timeoutScale = ports.machine.variables.CI ? 1 : timeoutScaleFor(await idle());
       const lease: Lease = {
-        id: `unbounded-${granted}` as LeaseId,
+        id,
         cpu: request.kind === 'cpu' ? request.maximum : 0,
-        timeoutScale: await timeoutScale,
+        timeoutScale,
         environment: {},
         release: () => undefined,
       };
