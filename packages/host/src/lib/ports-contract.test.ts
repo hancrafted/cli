@@ -4,12 +4,12 @@ import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
-import { memoryPorts } from './memory-ports.ts';
-import { nodeClock } from './node-clock.ts';
-import { nodeFs } from './node-fs.ts';
-import { treeAssets } from './node-assets.ts';
-import { nodeMachine } from './node-machine.ts';
-import { createNodeProc } from './node-proc.ts';
+import { memoryPorts } from './memory-ports.impure.ts';
+import { nodeClock } from './node-clock.impure.ts';
+import { nodeFs } from './node-fs.impure.ts';
+import { treeAssets } from './node-assets.impure.ts';
+import { nodeMachine } from './node-machine.impure.ts';
+import { createNodeProc } from './node-proc.impure.ts';
 
 interface Fixture {
   ports: Ports;

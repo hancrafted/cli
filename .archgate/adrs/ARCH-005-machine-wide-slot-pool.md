@@ -5,7 +5,7 @@ title: 'The Machine-Wide Slot Pool'
 domain: architecture
 rules: true
 files: ['packages/**/*.ts']
-paths: ['packages/slots/**', 'packages/cli/src/compose.ts', 'packages/cli/src/*pool*.ts', 'packages/cli/src/*lease*.ts', 'packages/cli/src/slots-setting*.ts']
+paths: ['packages/slots/**', 'packages/cli/src/lib/compose.impure.ts', 'packages/cli/src/lib/*pool*.ts', 'packages/cli/src/lib/*lease*.ts', 'packages/cli/src/lib/slots-setting*.ts']
 description: 'The CPU and exclusive-resource pool shared by every process on a machine is optional: it sits behind one kernel interface, one flag and one import in cli, so removing it is a deletion and a pool-off run behaves the same.'
 ---
 
@@ -26,7 +26,7 @@ Options:
 ### 1. One seam (📜 Rule: `slot-seam`)
 
 1. `SlotPool` and its types MUST live in `kernel`; `verify` and `eval` MUST depend on them only.
-2. Only `packages/cli/src/compose.ts` and `cli` tests MAY import `@hancrafted/slots`.
+2. Only `packages/cli/src/lib/compose.impure.ts` and `cli` tests MAY import `@hancrafted/slots`.
 3. `slots` MUST depend only on `kernel` and export one function, `slotPool(ports, capacity)`.
 
 ### 2. One off switch
@@ -56,7 +56,7 @@ Options:
 
 ### Do's
 
-1. **DO** import `@hancrafted/slots` in `packages/cli/src/compose.ts` only. (Decision 1, 📜 Rule: `slot-seam`)
+1. **DO** import `@hancrafted/slots` in `packages/cli/src/lib/compose.impure.ts` only. (Decision 1, 📜 Rule: `slot-seam`)
 2. **DO** take a `SlotPool` as a port argument in a domain. (Decision 1)
 3. **DO** run `HANCRAFTED_SLOTS=on` and `HANCRAFTED_SLOTS=off` to compare a run with and without the pool. (Decision 2)
 4. **DO** merge `Lease.environment` into the environment of every process a lease covers. (Decision 3)

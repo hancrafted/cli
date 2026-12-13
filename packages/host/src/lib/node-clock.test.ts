@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { sleepAtLeast, type Timer } from './node-clock.ts';
+import { sleepAtLeast } from './node-clock.impure.ts';
+import type { Timer } from './node-clock.types.ts';
 
 function timerFiringEarly(earlyByMilliseconds: number, earlyWaits: number) {
   const state = { now: 1_000, waits: [] as number[] };

@@ -1,9 +1,9 @@
+import type { MemorySeed } from './memory-ports.types.ts';
 import type {
   AbsolutePath,
   AssetId,
   Assets,
   Clock,
-  CpuTimes,
   EpochMilliseconds,
   Machine,
   Ports,
@@ -14,29 +14,8 @@ import type {
 import { idsUnder, unknownAsset } from './assets.pure.ts';
 import { baseEnvironmentOf } from './base-environment.pure.ts';
 import { continuousIntegrationOf } from './continuous-integration.pure.ts';
-import { memoryFs, place, seedEntries, type Entry, type MemoryTime } from './memory-fs.ts';
-
-export interface MemoryFiles {
-  write(path: string, text: string): void;
-}
-
-export interface MemorySeed {
-  files?: Readonly<Record<string, string>>;
-  directories?: readonly string[];
-  symlinks?: Readonly<Record<string, string>>;
-  variables?: Readonly<Record<string, string | undefined>>;
-  assets?: Readonly<Record<string, string>>;
-  tools?: Readonly<Record<string, string>>;
-  cores?: number;
-  platform?: string;
-  stateDirectory?: string;
-  pid?: number;
-  isAlive?: (pid: number) => boolean;
-  starts?: Readonly<Record<number, string>>;
-  cpuTimes?: readonly (readonly CpuTimes[])[];
-  startedAt?: number;
-  respond?: (request: ProcessRequest, files: MemoryFiles) => ProcessResult | Promise<ProcessResult>;
-}
+import { memoryFs, place, seedEntries } from './memory-fs.impure.ts';
+import type { Entry, MemoryTime } from './memory-fs.types.ts';
 
 const SILENT: ProcessResult = { code: 0, stdout: '', stderr: '', milliseconds: 0 };
 

@@ -1,6 +1,5 @@
+import type { SlotsSetting } from './slots-setting.types.ts';
 import type { Machine } from '@hancrafted/kernel';
-
-export type SlotsSetting = 'on' | 'off';
 
 type Variables = Readonly<Record<string, string | undefined>>;
 

@@ -153,6 +153,16 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('skips a generated file at a Package root and below it', async () => {
+    // ARRANGE
+    const root = 'src/packages/billing/table.generated.ts';
+    const below = 'src/packages/billing/lib/table.generated.ts';
+    // ACT
+    const violations = [...(await run(root)), ...(await run(below))];
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
   it('leaves files outside src/packages/ to HMOD-001', async () => {
     // ARRANGE
     const path = 'src/loose.pure.types.ts';

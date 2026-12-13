@@ -1,0 +1,23 @@
+import type { CpuTimes, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
+
+export interface MemoryFiles {
+  write(path: string, text: string): void;
+}
+
+export interface MemorySeed {
+  files?: Readonly<Record<string, string>>;
+  directories?: readonly string[];
+  symlinks?: Readonly<Record<string, string>>;
+  variables?: Readonly<Record<string, string | undefined>>;
+  assets?: Readonly<Record<string, string>>;
+  tools?: Readonly<Record<string, string>>;
+  cores?: number;
+  platform?: string;
+  stateDirectory?: string;
+  pid?: number;
+  isAlive?: (pid: number) => boolean;
+  starts?: Readonly<Record<number, string>>;
+  cpuTimes?: readonly (readonly CpuTimes[])[];
+  startedAt?: number;
+  respond?: (request: ProcessRequest, files: MemoryFiles) => ProcessResult | Promise<ProcessResult>;
+}

@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { memoryPorts } from './memory-ports.ts';
-import { nodeFs } from './node-fs.ts';
+import { memoryPorts } from './memory-ports.impure.ts';
+import { nodeFs } from './node-fs.impure.ts';
 
 let folder: string;
 

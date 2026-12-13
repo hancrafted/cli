@@ -1,11 +1,7 @@
+import type { Entry, MemoryTime } from './memory-fs.types.ts';
 import { dirname, join } from 'node:path';
 import type { AbsolutePath, EntryKind, EpochMilliseconds, Fs, FsRead } from '@hancrafted/kernel';
-import type { MemorySeed } from './memory-ports.ts';
-
-export type Entry =
-  | { kind: 'file'; text: string; mode?: number }
-  | { kind: 'directory' }
-  | { kind: 'symlink'; target: string };
+import type { MemorySeed } from './memory-ports.types.ts';
 
 const FOLLOW_LIMIT = 8;
 
@@ -61,11 +57,6 @@ function readText(entries: Map<string, Entry>, path: string): FsRead {
 
 function makeFolders(entries: Map<string, Entry>, path: string): void {
   for (const folder of [...parentsOf(path), path]) if (!entries.has(folder)) entries.set(folder, { kind: 'directory' });
-}
-
-export interface MemoryTime {
-  readonly startedAt: EpochMilliseconds;
-  now(): EpochMilliseconds;
 }
 
 function requireParent(entries: Map<string, Entry>, path: string): void {

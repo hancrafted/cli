@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AbsolutePath, ProcessEnvironment } from '@hancrafted/kernel';
-import { nodeMachine } from './node-machine.ts';
-import { createNodeProc } from './node-proc.ts';
+import { nodeMachine } from './node-machine.impure.ts';
+import { createNodeProc } from './node-proc.impure.ts';
 
 const cwd = process.cwd() as AbsolutePath;
 const nodeProc = createNodeProc(process.platform);

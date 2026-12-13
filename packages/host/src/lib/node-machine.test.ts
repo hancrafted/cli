@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nodeMachine } from './node-machine.ts';
+import { nodeMachine } from './node-machine.impure.ts';
 
 describe('success cases', () => {
   describe('nodeMachine', () => {

@@ -1,7 +1,7 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { compose } from './compose.ts';
+import { compose } from './compose.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
 const SCRIPTS = { lint: 'x', 'format:check': 'x', knip: 'x', boundaries: 'x', 'check:docs': 'x' };

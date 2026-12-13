@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { AbsolutePath, Assets, AssetId } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
-import { embeddedAssets } from './embedded-assets.ts';
-import { memoryPorts } from './memory-ports.ts';
-import { treeAssets } from './node-assets.ts';
+import { embeddedAssets } from './embedded-assets.impure.ts';
+import { memoryPorts } from './memory-ports.impure.ts';
+import { treeAssets } from './node-assets.impure.ts';
 
 const FILES: Readonly<Record<string, string>> = {
   'packs/Upper.md': 'upper',

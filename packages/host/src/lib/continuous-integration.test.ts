@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { nodeMachine } from './node-machine.ts';
-import { memoryPorts } from './memory-ports.ts';
+import { nodeMachine } from './node-machine.impure.ts';
+import { memoryPorts } from './memory-ports.impure.ts';
 
 const underCi = (value: string | undefined): boolean => nodeMachine({ CI: value }).continuousIntegration;
 

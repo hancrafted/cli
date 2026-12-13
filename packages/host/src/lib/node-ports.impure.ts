@@ -1,9 +1,9 @@
 import type { Assets, Ports } from '@hancrafted/kernel';
-import { embeddedAssets } from './embedded-assets.ts';
-import { nodeClock } from './node-clock.ts';
-import { nodeFs } from './node-fs.ts';
-import { nodeMachine } from './node-machine.ts';
-import { createNodeProc } from './node-proc.ts';
+import { embeddedAssets } from './embedded-assets.impure.ts';
+import { nodeClock } from './node-clock.impure.ts';
+import { nodeFs } from './node-fs.impure.ts';
+import { nodeMachine } from './node-machine.impure.ts';
+import { createNodeProc } from './node-proc.impure.ts';
 
 export function nodePorts(assets: Assets = embeddedAssets({})): Ports {
   return {

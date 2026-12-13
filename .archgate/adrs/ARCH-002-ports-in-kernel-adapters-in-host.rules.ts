@@ -2,7 +2,7 @@
 
 // decision: ARCH-002 §1
 const KERNEL_FILES = 'packages/kernel/src/**/*';
-const KERNEL_FILE_RE = /^packages\/kernel\/src\/(?:[^/]+\.types\.ts|index\.ts)$/;
+const KERNEL_FILE_RE = /^packages\/kernel\/src\/(?:index\.ts|(?:[^/]+\/)*[^/]+\.types\.ts)$/;
 
 const SUFFIX = '(ARCH-002 [kernel-types-only])';
 

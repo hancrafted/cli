@@ -8,6 +8,7 @@ const EXTENSION = '(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)';
 const KEBAB_RE = new RegExp(`^${KEBAB}$`);
 const ENTRY_POINT_RE = new RegExp(`^${KEBAB}\\.${EXTENSION}$`);
 const INTERNAL_RE = new RegExp(`^${KEBAB}\\.(?:pure|impure|types|test|slow\\.test|build\\.test)\\.${EXTENSION}$`);
+const GENERATED_RE = /\.generated\./;
 const MECHANISM_NAMES = new Set(['utils', 'util', 'common', 'helpers', 'helper', 'misc']);
 
 const CONFIG_FILE = 'harness.config.json';
@@ -57,7 +58,9 @@ async function globAll(ctx: RuleContext, globs: string[]): Promise<Set<string>> 
 
 async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<string[]> {
   const exempt = await globAll(ctx, values.exempt);
-  return [...(await globAll(ctx, values.sourceGlobs))].filter((file) => !exempt.has(file)).sort();
+  return [...(await globAll(ctx, values.sourceGlobs))]
+    .filter((file) => !exempt.has(file) && !GENERATED_RE.test(file))
+    .sort();
 }
 
 interface Located {

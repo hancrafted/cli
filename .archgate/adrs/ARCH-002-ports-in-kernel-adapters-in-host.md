@@ -22,7 +22,7 @@ Interfaces only help if they live where every domain can import them without pul
 ### 1. kernel holds types (📜 Rule: `kernel-types-only`)
 
 1. `kernel` MUST hold only type declarations: the `Command` contract, `Io`, port interfaces and branded primitives.
-2. A `kernel` file MUST be a `.types.ts` file or the `index.ts` that re-exports them.
+2. A `kernel` file MUST be a `.types.ts` file at any depth below `src`, or the `index.ts` that re-exports them. HMOD-002 puts the `.types.ts` files below the Package root, in `src/lib`.
 
 ### 2. host holds adapters
 
@@ -57,7 +57,7 @@ Interfaces only help if they live where every domain can import them without pul
 
 **Risks:**
 
-1. **A runtime value slips into `kernel`.** **Mitigation:** the rule `kernel-types-only` fails a file that is not `.types.ts` or `index.ts` and a file that keeps a statement after its types are erased; the fallow `kernel` zone and HMOD-003 hold the same line.
+1. **A runtime value slips into `kernel`.** **Mitigation:** the rule `kernel-types-only` fails a file that is not a `.types.ts` file or `index.ts` and a file that keeps a statement after its types are erased; the fallow `kernel` zone and HMOD-003 hold the same line.
 
 ## Compliance and Enforcement
 
@@ -72,5 +72,6 @@ Interfaces only help if they live where every domain can import them without pul
 
 - [ARCH-001 One Binary, One Command Contract](./ARCH-001-one-binary-one-command-contract.md)
 - [ARCH-003 Workspace Package Graph](./ARCH-003-workspace-package-graph.md)
+- [HMOD-002 File Classifiers and Names](./HMOD-002-file-classifiers-and-names.md)
 - [HMOD-003 The Types Classifier](./HMOD-003-types-classifier.md)
 - [Architecture sketch §2 and §3](../../docs/architecture/sketch.md)

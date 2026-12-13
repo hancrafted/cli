@@ -33,9 +33,9 @@ describe('success cases', () => {
   it('passes the composition root, a cli test, a cli slow test and the slots package itself', async () => {
     // ARRANGE
     const { ctx, violations } = makeCtx([
-      'packages/cli/src/compose.ts',
-      'packages/cli/src/pool-equivalence.test.ts',
-      'packages/cli/src/pool-capacity.slow.test.ts',
+      'packages/cli/src/lib/compose.impure.ts',
+      'packages/cli/src/lib/pool-equivalence.test.ts',
+      'packages/cli/src/lib/pool-capacity.slow.test.ts',
       'packages/slots/src/pool/slot-pool-disk.test.ts',
     ]);
     // ACT
@@ -64,9 +64,9 @@ describe('failure cases', () => {
     expect(violations[0]?.message).toContain('(ARCH-005 [slot-seam])');
   });
 
-  it('fails a cli source file other than compose.ts', async () => {
+  it('fails a cli source file other than compose.impure.ts', async () => {
     // ARRANGE
-    const { ctx, violations } = makeCtx(['packages/cli/src/lease-pool.impure.ts']);
+    const { ctx, violations } = makeCtx(['packages/cli/src/lib/lease-pool.impure.ts']);
     // ACT
     await seam.check(ctx);
     // ASSERT

@@ -1,7 +1,7 @@
 import type { AbsolutePath, Assets } from '@hancrafted/kernel';
 import { embeddedAssets, nodeIo, nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import { compose } from './compose.ts';
-import { execute } from './execute.ts';
+import { compose } from './lib/compose.impure.ts';
+import { execute } from './lib/execute.impure.ts';
 
 async function assetsOfThisRuntime(): Promise<Assets> {
   if (process.versions.bun === undefined) return treeAssets(sourceTreeRoot());

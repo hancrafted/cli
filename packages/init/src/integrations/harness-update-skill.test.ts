@@ -8,7 +8,7 @@ const PACKAGE = path.resolve(import.meta.dirname, '..', '..');
 const SKILLS = path.join(PACKAGE, 'skills');
 
 const HARNESS_VERSION = /HANCRAFTED_VERSION = '([^']+)'/.exec(
-  readFileSync(path.join(PACKAGE, '..', 'cli', 'src', 'version.pure.ts'), 'utf8'),
+  readFileSync(path.join(PACKAGE, '..', 'cli', 'src', 'lib', 'version.pure.ts'), 'utf8'),
 )?.[1];
 
 interface SkillFrontmatter {

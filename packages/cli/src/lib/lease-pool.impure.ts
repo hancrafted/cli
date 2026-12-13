@@ -1,11 +1,7 @@
+import type { LeasePools } from './lease-pool.types.ts';
 import type { Lease, SlotPool, SlotRequest } from '@hancrafted/kernel';
-import { formatInheritedLease, INHERITED_LEASE_VARIABLE, type InheritedLease } from './inherited-lease.pure.ts';
-
-export interface LeasePools {
-  readonly inherited: InheritedLease | undefined;
-  readonly machine: SlotPool;
-  readonly unbounded: SlotPool;
-}
+import { formatInheritedLease, INHERITED_LEASE_VARIABLE } from './inherited-lease.pure.ts';
+import type { InheritedLease } from './inherited-lease.types.ts';
 
 function withinParent(request: SlotRequest, parentCpu: number): SlotRequest {
   if (request.kind === 'exclusive') return request;

@@ -1,8 +1,5 @@
+import type { Route } from './dispatch.types.ts';
 import type { Command } from '@hancrafted/kernel';
-
-export type Route =
-  | { readonly kind: 'usage' }
-  | { readonly kind: 'run'; readonly name: string; readonly argv: readonly string[] };
 
 type Listed = Pick<Command, 'name' | 'summary'>;
 

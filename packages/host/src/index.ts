@@ -1,5 +1,5 @@
-export { embeddedAssets } from './embedded-assets.ts';
-export { treeAssets } from './node-assets.ts';
-export { nodeIo } from './node-io.ts';
-export { nodePorts } from './node-ports.ts';
-export { sourceTreeRoot } from './source-tree.ts';
+export { embeddedAssets } from './lib/embedded-assets.impure.ts';
+export { treeAssets } from './lib/node-assets.impure.ts';
+export { nodeIo } from './lib/node-io.impure.ts';
+export { nodePorts } from './lib/node-ports.impure.ts';
+export { sourceTreeRoot } from './lib/source-tree.impure.ts';

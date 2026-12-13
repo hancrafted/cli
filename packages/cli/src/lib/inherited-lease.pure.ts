@@ -1,11 +1,7 @@
+import type { InheritedLease } from './inherited-lease.types.ts';
 import type { LeaseId } from '@hancrafted/kernel';
 
 export const INHERITED_LEASE_VARIABLE = 'HANCRAFTED_LEASE';
-
-export interface InheritedLease {
-  readonly id: LeaseId;
-  readonly cpu: number;
-}
 
 const FORMAT = /^(.+):(\d+)$/;
 

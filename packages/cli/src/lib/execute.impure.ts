@@ -1,10 +1,6 @@
-import type { AbsolutePath, Command, ExitCode, Io } from '@hancrafted/kernel';
+import type { Surroundings } from './execute.types.ts';
+import type { Command, ExitCode } from '@hancrafted/kernel';
 import { route, unknownCommandText, usageText } from './dispatch.pure.ts';
-
-export interface Surroundings {
-  readonly io: Io;
-  readonly cwd: AbsolutePath;
-}
 
 export async function execute(
   argv: readonly string[],

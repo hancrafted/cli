@@ -1,5 +1,5 @@
-export type { AbsolutePath, AssetId, EpochMilliseconds, ExitCode } from './brand.types.ts';
-export type { Command, CommandName, Io } from './command.types.ts';
+export type { AbsolutePath, AssetId, EpochMilliseconds, ExitCode } from './lib/brand.types.ts';
+export type { Command, CommandName, Io } from './lib/command.types.ts';
 export type {
   Assets,
   Clock,
@@ -13,5 +13,13 @@ export type {
   ProcessEnvironment,
   ProcessRequest,
   ProcessResult,
-} from './ports.types.ts';
-export type { Lease, LeaseId, LeaseOwner, PoolSnapshot, SlotPool, SlotPriority, SlotRequest } from './slots.types.ts';
+} from './lib/ports.types.ts';
+export type {
+  Lease,
+  LeaseId,
+  LeaseOwner,
+  PoolSnapshot,
+  SlotPool,
+  SlotPriority,
+  SlotRequest,
+} from './lib/slots.types.ts';

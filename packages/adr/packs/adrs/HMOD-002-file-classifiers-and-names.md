@@ -22,6 +22,7 @@ A reader learns what a file may do from its name before opening it. One classifi
 1. A Package root file, a file directly in a folder that `packageGlob` names, MUST be a kebab-case entry point with no classifier.
 2. Every file below a Package root MUST carry exactly one classifier: `.pure` (HMOD-004), `.impure` (HMOD-005), `.types` (HMOD-003) or `.test`. The test lanes `.slow.test` and `.build.test` (HTEST-003) count as `.test`.
 3. A doubled classifier, an unclassified subfolder file and a classified root file MUST fail.
+4. A `*.generated.*` file is out of scope: its generator names it, and nothing hand-written lives there.
 
 ### 2. Names
 
@@ -60,7 +61,7 @@ A reader learns what a file may do from its name before opening it. One classifi
 
 ## Compliance and Enforcement
 
-1. **Rule** `hmod-file-names` (archgate, error): governed files inside the Package folders that `packageGlob` names.
+1. **Rule** `hmod-file-names` (archgate, error): governed files inside the Package folders that `packageGlob` names, `*.generated.*` files excluded.
 2. **Review:** a name states its subject.
 
 **Exceptions:** an `adrExemptions` glob in `harness.config.json`, reviewed like code; otherwise raise a separate ADR.

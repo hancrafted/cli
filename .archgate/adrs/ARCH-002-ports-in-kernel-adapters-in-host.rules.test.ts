@@ -49,6 +49,19 @@ describe('success cases', () => {
     // ASSERT
     expect(violations).toEqual([]);
   });
+
+  it('passes types files below src, in lib and deeper', async () => {
+    // ARRANGE
+    const { ctx, violations } = makeCtx({
+      'packages/kernel/src/index.ts': [],
+      'packages/kernel/src/lib/ports.types.ts': [],
+      'packages/kernel/src/lib/ports/clock.types.ts': [],
+    });
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
 });
 
 describe('failure cases', () => {
@@ -70,7 +83,9 @@ describe('failure cases', () => {
     'packages/kernel/src/clock.ts',
     'packages/kernel/src/clock.impure.ts',
     'packages/kernel/src/ports.test.ts',
-    'packages/kernel/src/types/ports.types.ts',
+    'packages/kernel/src/lib/ports.ts',
+    'packages/kernel/src/lib/index.ts',
+    'packages/kernel/src/lib/ports.types.d.ts',
   ])('fails %s, which is neither a types file nor the entry', async (file) => {
     // ARRANGE
     const { ctx, violations } = makeCtx({ [file]: [] });

@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
-import { slotsSettingOf, type SlotsSetting } from './slots-setting.pure.ts';
+import { slotsSettingOf } from './slots-setting.pure.ts';
+import type { SlotsSetting } from './slots-setting.types.ts';
 
 export function readSlotsSetting(fs: Fs, cwd: AbsolutePath): SlotsSetting | undefined {
   const file = fs.read(join(cwd, 'harness.config.json') as AbsolutePath);

@@ -1,11 +1,6 @@
+import type { StateEnvironment } from './state-directory.types.ts';
 import { posix, win32 } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
-
-export interface StateEnvironment {
-  readonly platform: string;
-  readonly home: string;
-  readonly variables: Readonly<Record<string, string | undefined>>;
-}
 
 const APPLICATION = 'hancrafted';
 

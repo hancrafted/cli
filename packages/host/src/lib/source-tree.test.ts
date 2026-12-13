@@ -1,7 +1,7 @@
 import type { AssetId } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { treeAssets } from './node-assets.ts';
-import { sourceTreeRoot } from './source-tree.ts';
+import { treeAssets } from './node-assets.impure.ts';
+import { sourceTreeRoot } from './source-tree.impure.ts';
 
 const HOST_MANIFEST = 'packages/host/package.json' as AssetId;
 
