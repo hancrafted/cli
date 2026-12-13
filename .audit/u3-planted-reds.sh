@@ -3,7 +3,7 @@ cd ~/Developer/cli || exit 9
 OUT=.audit/u3-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 revert() {
-  git checkout -q -- packages package.json harness.config.json .archgate .claude .husky scripts vitest.config.ts vitest.slow.config.ts .fallowrc.json
+  git checkout -q -- packages package.json harness.config.json .archgate .claude .husky scripts vitest.config.ts vitest.slow.config.ts vitest.setup.ts .fallowrc.json
   git clean -qfd packages scripts .archgate .claude/rules >/dev/null
 }
 plant() {
@@ -156,8 +156,6 @@ plantswap "HMOD-001 $L" 'U3b: HMOD-001 verify dropped from packageGlob' "$AG" ha
 plant "HMOD-002 $L" 'U3b: HMOD-002 an unclassified file below the Package root' "$AG" "printf 'export const loose = 1;\n' > $V/plan/loose.ts"
 plant "HMOD-002 $L" 'U3b: HMOD-002 a classified file at a Package root' "$AG" "printf 'export const loose = 1;\n' > $V/loose.pure.ts"
 plant "HMOD-002 $L" 'U3b: HMOD-002 a mechanism folder' "$AG" "mkdir -p $V/utils && printf 'export const loose = 1;\n' > $V/utils/round.pure.ts"
-plantswap "HMOD-002 $L" 'U3b: HMOD-002 kernel exemption removed' "$AG" harness.config.json '"packages/kernel/src/*.types.ts",
-' ''
 plant "HMOD-003 $L" 'U3b: HMOD-003 an exported interface in a pure file' "$AG" "printf 'export interface Planted { a: 1 }\n' >> $V/plan/plans.pure.ts"
 plant "HMOD-003 $L" 'U3b: HMOD-003 a runtime export in a types file' "$AG" "printf 'export const planted = 1;\n' >> $V/plan/plan.types.ts"
 plant "HMOD-004 $L" 'U3b: HMOD-004 path.resolve in a pure file' "$AG" "printf \"import { resolve } from 'node:path';\nexport const plantedPath = resolve('x');\n\" >> $V/plan/plans.pure.ts"
@@ -203,3 +201,70 @@ CP='commit plan checks the synced ADRs (23)'
 plantswap "$CP" 'U3b: adr-sync leaves the commit plan' "$CLI" harness.config.json '"plans": ["commit", "static", "all", "push"],' '"plans": ["static", "all", "push"],'
 CHECKCOMMIT='node packages/cli/src/main.ts verify commit --from-hook; rc=$?; git reset -q; exit $rc'
 plant "$CP" 'U3b: a hand-edited synced ADR staged for commit' "$CHECKCOMMIT" "sed -i '' 's/^## Context\$/## Context (edited)/' $AGD/HCODE-003-comments.md && git add $AGD/HCODE-003-comments.md"
+
+# ---- U3e: scope audit, widened sourceGlobs, src/lib layout, pack fixes, every-ADR plans -------------
+# Run only these: APPEND=1 ONLY_PLANT='U3e:' SCRATCH_ROOT=<empty folder> bash .audit/u3-planted-reds.sh   (commit first; a plant ends in git checkout)
+AGALL='npx archgate check --base refs/hancrafted/no-base'; ARCHT='npx vitest run --project archgate'
+H=packages/host/src; K=packages/kernel/src; CL=packages/cli/src; PACKS=packages/adr/packs; AGD=.archgate/adrs
+node_edit() { printf "node -e \"const fs=require('fs');const f='%s';const p=JSON.parse(fs.readFileSync(f));%s;fs.writeFileSync(f,JSON.stringify(p,null,2)+'\\\\n')\"" "$1" "$2"; }
+
+clone_plant() {
+  local rule="$1" what="$2" violation="$3" touch="$4" check="$5"
+  [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
+  local dir="$SCRATCH_ROOT/clone" clean planted log
+  for mode in clean planted; do
+    rm -rf "$dir"; git clone -q "$PWD" "$dir"; cp -cR node_modules "$dir/node_modules"
+    log=$(cd "$dir" && { [ "$mode" = clean ] || { bash -c "$violation" && git add -A && git commit -qm plant; }; } \
+      && git update-ref refs/remotes/origin/main HEAD && git config core.hooksPath .husky && bash -c "$touch" && bash -c "$check" 2>&1)
+    local code=$?
+    if [ "$mode" = clean ]; then clean=$code; else planted=$code; fi
+  done
+  rm -rf "$dir"
+  local v=RED; [ "$clean" -ne 0 ] && v=DIRTY-BASELINE; [ "$planted" -eq 0 ] && v=STAYED-GREEN
+  local failed; failed=$(printf '%s' "$log" | grep -o 'FAIL in [a-z, -]*' | head -1)
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "clone with origin/main at the plant, then: $touch; $check" "$clean" "$planted" "$v${failed:+ ($failed)}" | tee -a "$OUT"
+}
+
+EVERY='every plan that is not commit runs every ADR'
+SKETCH="printf '\\nedited\\n' >> docs/architecture/sketch.md"
+SUPPRESS="printf '// '\"\$(printf eslint)\"'-disable-next-line no-console\\nexport const plantedHere = 1;\\n' >> packages/slots/src/index.ts"
+clone_plant "$EVERY" 'U3e: a violation in a committed file, a docs-only diff, verify all' "$SUPPRESS" "$SKETCH" 'node packages/cli/src/main.ts verify all'
+clone_plant "$EVERY" 'U3e: a violation in a committed file, a docs-only diff, verify static (CI)' "$SUPPRESS" "$SKETCH" 'node packages/cli/src/main.ts verify static'
+clone_plant 'ARCH-004 and HDEP-002 files: reach the manifests' 'U3e: a manifest-only change triggers ARCH-004 over a committed import.meta use' "printf 'export const plantedHere = import.meta.url;\\n' >> packages/adr/src/index.ts" "$(node_edit packages/kernel/package.json "p.description='edited'")" 'node_modules/.bin/archgate check'
+clone_plant 'ARCH-004 and HDEP-002 files: reach the manifests' 'U3e: a manifest-only change triggers HDEP-002 over a committed caret in another manifest' "$(node_edit packages/host/package.json "p.dependencies['left-pad']='^1.0.0'")" "$(node_edit packages/kernel/package.json "p.description='edited'")" 'node_modules/.bin/archgate check'
+
+S='sourceGlobs reach the pack rule sources, the synced rules and the root configs'
+plant "$S" 'U3e: a prose comment in a pack rule file' "$AGALL" "printf '// this rule explains itself\\n' >> $PACKS/adrs/HADR-001-adr-content.rules.ts"
+plant "$S" 'U3e: a prose comment in a pack rule file (gate)' "$G" "printf '// this rule explains itself\\n' >> $PACKS/adrs/HADR-001-adr-content.rules.ts"
+plant "$S" 'U3e: a prose comment in vitest.config.ts' "$AGALL" "printf '// this config explains itself\\n' >> vitest.config.ts"
+plant "$S" 'U3e: a prose comment in vitest.setup.ts' "$AGALL" "printf '// this setup explains itself\\n' >> vitest.setup.ts"
+plant "$S" 'U3e: a prose comment in a repo-only rules file' "$AGALL" "printf '// this rule explains itself\\n' >> $AGD/ARCH-005-machine-wide-slot-pool.rules.ts"
+plant "$S" 'U3e: a fourth describe block in a pack rule test' "$AGALL" "printf \"describe('rule-named', () => {});\\n\" >> $PACKS/adrs/HADR-004-adr-rules-files.rules.test.ts"
+plant "$S" 'U3e: a forbidden snippet written whole in a pack rule test' "$AGALL" "printf \"export const plantedLiteral = 'const delayMs = 5;';\\n\" >> $PACKS/adrs/HCODE-005-naming.rules.test.ts"
+plant "$S" 'U3e: a pack edit not copied to .archgate' "$SYNC" "printf '\\n' >> $PACKS/adrs/HADR-002-adr-layout-and-frontmatter.rules.ts"
+
+L='flat packages keep only entry points at the src root and the rest in src/lib'
+plant "$L" 'U3e: HMOD-002 a classified file back at host/src' "$AGALL" "printf 'export const loose = 1;\\n' > $H/loose.pure.ts"
+plant "$L" 'U3e: HMOD-002 a classified file back at host/src (gate)' "$G" "printf 'export const loose = 1;\\n' > $H/loose.pure.ts"
+plant "$L" 'U3e: HMOD-002 a test file back at host/src' "$AGALL" "printf 'export const loose = 1;\\n' > $H/loose.test.ts"
+plant "$L" 'U3e: HMOD-002 a classified file back at cli/src' "$AGALL" "printf 'export const loose = 1;\\n' > $CL/loose.impure.ts"
+plant "$L" 'U3e: HMOD-002 a types file back at kernel/src' "$AGALL" "printf 'export type Loose = number;\\n' > $K/loose.types.ts"
+plant "$L" 'U3e: HMOD-002 an unclassified file in host/src/lib' "$AGALL" "printf 'export const loose = 1;\\n' > $H/lib/loose.ts"
+plant "$L" 'U3e: HMOD-002 a generated file is skipped, so a hand-written look-alike is not (name without .generated.)' "$AGALL" "printf 'export const loose = 1;\\n' > $CL/lib/table-generated.ts"
+plant "$L" 'U3e: HMOD-003 an exported type in a cli impure file' "$AGALL" "printf 'export interface Planted { a: 1 }\\n' >> $CL/lib/compose.impure.ts"
+plant "$L" 'U3e: HMOD-003 an exported type in a host impure file' "$AGALL" "printf 'export type Planted = number;\\n' >> $H/lib/memory-fs.impure.ts"
+plant "$L" 'U3e: ARCH-002 a function in a kernel lib types file' "$AGALL" "printf 'export function planted() { return 1; }\\n' >> $K/lib/ports.types.ts"
+plant "$L" 'U3e: ARCH-002 a non-types file in kernel/src/lib' "$AGALL" "printf 'export const planted = 1;\\n' > $K/lib/clock.ts"
+plant "$L" 'U3e: ARCH-005 a second importer of slots in cli/src/lib' "$AGALL" "printf \"import { slotPool } from '@hancrafted/slots';\\nexport const plantedPool = slotPool;\\n\" >> $CL/lib/execute.impure.ts"
+plantswap "$L" 'U3e: HMOD-002 stops skipping *.generated.* files' "$ARCHT" $AGD/HMOD-002-file-classifiers-and-names.rules.ts '.filter((file) => !exempt.has(file) && !GENERATED_RE.test(file))' '.filter((file) => !exempt.has(file))'
+plantswap "$L" 'U3e: ARCH-002 accepts types files at the src root only' "$ARCHT" $AGD/ARCH-002-ports-in-kernel-adapters-in-host.rules.ts '(?:index\.ts|(?:[^/]+\/)*[^/]+\.types\.ts)' '(?:index\.ts|[^/]+\.types\.ts)'
+plantswap "$L" 'U3e: an exemption that nothing removes is added to harness.config.json' "$AGALL" harness.config.json '"HMOD-001": ["packages/markdown/src/*.ts"]' '"HMOD-001": ["packages/markdown/src/*.ts"], "HMOD-002": ["packages/host/src/*.ts"]'
+
+W='HDEP-002 reads the workspace manifests'
+plant "$W" 'U3e: HDEP-002 a * for a non-workspace dependency in a workspace manifest' "$AGALL" "$(node_edit packages/adr/package.json "p.dependencies['left-pad']='*'")"
+plant "$W" 'U3e: HDEP-002 a * for a non-workspace dependency in a workspace manifest (gate)' "$G" "$(node_edit packages/adr/package.json "p.dependencies['left-pad']='*'")"
+plant "$W" 'U3e: HDEP-002 a caret on a workspace dependency' "$AGALL" "$(node_edit packages/host/package.json "p.dependencies['@hancrafted/kernel']='^1.0.0'")"
+plant "$W" 'U3e: HDEP-002 a caret on a devDependency of a workspace manifest' "$AGALL" "$(node_edit packages/cli/package.json "p.devDependencies={vitest:'^5.1.2'}")"
+plantswap "$W" 'U3e: HDEP-002 allows * for every dependency name' "$ARCHT" $AGD/HDEP-002-version-ranges.rules.ts 'if (value === WORKSPACE_RANGE && workspaceNames.has(name)) continue;' 'if (value === WORKSPACE_RANGE) continue;'
+plantswap "$W" 'U3e: HDEP-002 reads the root manifest only' "$ARCHT" $AGD/HDEP-002-version-ranges.rules.ts 'const workspaces = root === null ? [] : await workspaceManifests(ctx, workspacePatterns(root));' 'const workspaces: string[] = [];'
+
