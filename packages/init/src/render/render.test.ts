@@ -92,7 +92,7 @@ describe('success cases', () => {
     });
     expect(entry('AGENTS.md')).toMatchObject({ marker: 'html' });
     expect(entry('.npmrc')).toMatchObject({ owner: 'block', marker: 'hash' });
-    expect(entry('package.json')?.patch).toEqual({ engines: { node: '>=24 <25 || >=26' } });
+    expect(entry('package.json')?.patch).toEqual({ type: 'module', engines: { node: '>=24 <25 || >=26' } });
   });
 
   it('reports a file a script writes with the owner script, and keeps it out of the rendered tree', async () => {

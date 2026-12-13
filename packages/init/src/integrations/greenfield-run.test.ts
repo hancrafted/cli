@@ -79,6 +79,7 @@ afterEach(() => {
 
 interface PkgShape {
   name: string;
+  type?: string;
   version?: string;
   dependencies?: Record<string, string>;
   scripts: Record<string, string>;
@@ -202,6 +203,25 @@ describe('success cases', () => {
         expect(read(config)).toMatch(/testTimeout: Math\.round\(\d+_000 \* timeoutScale\)/);
         expect(read(config)).toMatch(/hookTimeout: Math\.round\(10_000 \* timeoutScale\)/);
       }
+    });
+  });
+
+  describe('run — the TypeScript project', () => {
+    it('lets a source file import a sibling by its .ts name, the convention the hancrafted repo uses', async () => {
+      // ARRANGE
+      // ACT
+      await run(FULL, {});
+      // ASSERT
+      const { compilerOptions } = JSON.parse(read('tsconfig.json'));
+      expect(compilerOptions).toMatchObject({ allowImportingTsExtensions: true, noEmit: true });
+    });
+
+    it('marks the package as an ES module, so Node and Vite load the generated .ts configs as ESM', async () => {
+      // ARRANGE
+      // ACT
+      await run(FULL, {});
+      // ASSERT
+      expect(readPkg()).toMatchObject({ type: 'module' });
     });
   });
 

@@ -37,6 +37,7 @@ const TSCONFIG = `{
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
   "include": ["src", "*.ts", "*.mts"]
@@ -58,7 +59,7 @@ export function buildPlan(answers: Answers, target: Target): Action[] {
   const ctx: Ctx = { ...target, selected, answers, packs };
   const actions: Action[] = [
     { kind: 'managedBlock', path: '.npmrc', body: 'save-prefix=~', comment: 'hash' },
-    { kind: 'mergeJson', path: 'package.json', patch: { engines: { node: NODE_RANGE } } },
+    { kind: 'mergeJson', path: 'package.json', patch: { type: 'module', engines: { node: NODE_RANGE } } },
     { kind: 'writeFile', path: '.nvmrc', contents: '24\n', overwrite: false },
     {
       kind: 'writeFile',
