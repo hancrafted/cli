@@ -1,5 +1,5 @@
 import type { EpochMilliseconds, LeaseId, LeaseOwner, SlotPriority, SlotRequest } from '@hancrafted/kernel';
-import type { Holding, LeaseRecord, MutexOwner, TicketRecord } from '../pool/pool.types.ts';
+import type { Holding, LeaseRecord, TicketRecord } from '../pool/pool.types.ts';
 
 type Fields = Record<string, unknown>;
 
@@ -79,16 +79,6 @@ export function decodeTicket(text: string): TicketRecord | undefined {
   return { ...who, request, createdAt, heartbeatAt };
 }
 
-export function decodeMutexOwner(text: string): MutexOwner | undefined {
-  const fields = parse(text);
-  if (fields === undefined || !isCount(fields.pid) || !isCount(fields.acquiredAt)) return undefined;
-  return {
-    pid: fields.pid,
-    acquiredAt: fields.acquiredAt as EpochMilliseconds,
-    token: isText(fields.token) ? fields.token : undefined,
-  };
-}
-
-export function encode(record: LeaseRecord | TicketRecord | MutexOwner): string {
+export function encode(record: LeaseRecord | TicketRecord): string {
   return JSON.stringify(record);
 }

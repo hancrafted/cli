@@ -1,9 +1,7 @@
-import type { MutexPorts } from './admission-mutex.types.ts';
+import type { MutexOwner, MutexPorts } from './mutex.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
-import type { MutexOwner } from '../pool/pool.types.ts';
-import { mutexBroken } from '../pool/reclaim.pure.ts';
-import { decodeMutexOwner, encode } from './record-codec.pure.ts';
+import { decodeMutexOwner, mutexBroken } from './lock-state.pure.ts';
 
 const RETRY_MILLISECONDS = 15;
 const OWNER_FILE = 'owner.json';
@@ -46,7 +44,7 @@ function tryEnter(seat: Seat, lock: Lock): boolean {
   ports.fs.makeDirectory(staging, false);
   ports.fs.write(
     join(staging, OWNER_FILE) as AbsolutePath,
-    encode({ pid: ports.proc.pid, acquiredAt: ports.clock.now(), token }),
+    JSON.stringify({ pid: ports.proc.pid, acquiredAt: ports.clock.now(), token } satisfies MutexOwner),
   );
   if (ports.fs.rename(staging, directory) === 'renamed') return true;
   ports.fs.remove(staging);

@@ -39,15 +39,3 @@ export interface Conditions {
   readonly cores: number;
   readonly idle: number;
 }
-
-export interface MutexOwner {
-  readonly pid: number;
-  readonly acquiredAt: EpochMilliseconds;
-  readonly token: string | undefined;
-}
-
-export interface MutexState {
-  readonly owner: MutexOwner | undefined;
-  readonly modifiedAt: EpochMilliseconds | undefined;
-  readonly alive: boolean;
-}

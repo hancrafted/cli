@@ -1,8 +1,8 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, EpochMilliseconds, Ports } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { withMutex } from './admission-mutex.impure.ts';
-import { encode } from './record-codec.pure.ts';
+import { withMutex } from './mutex.impure.ts';
+const encode = (owner: { pid: number; acquiredAt: number; token: string }) => JSON.stringify(owner);
 
 const root = '/state/slots' as AbsolutePath;
 const directory = `${root}/mutex` as AbsolutePath;

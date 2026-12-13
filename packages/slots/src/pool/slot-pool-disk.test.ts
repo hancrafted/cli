@@ -229,7 +229,7 @@ describe('edge cases', () => {
       const mutex = join(root, 'mutex');
       mkdirSync(mutex, { recursive: true });
       const acquiredAt = ports.clock.now();
-      writeFileSync(join(mutex, 'owner.json'), JSON.stringify({ pid: deadPid(), acquiredAt }));
+      writeFileSync(join(mutex, 'owner.json'), JSON.stringify({ pid: deadPid(), acquiredAt, token: 'crashed' }));
       // ACT
       const lease = await slotPool(ports, 4).acquire(cpu(1, 2), owner);
       // ASSERT

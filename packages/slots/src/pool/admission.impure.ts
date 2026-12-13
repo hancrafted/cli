@@ -1,7 +1,7 @@
 import type { PoolContext } from './admission.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath, Lease } from '@hancrafted/kernel';
-import { withMutex } from '../store/admission-mutex.impure.ts';
+import { withMutex } from '../mutex/mutex.impure.ts';
 import { decide, heldAs } from './grant.pure.ts';
 import { timeoutScaleFor } from './load.pure.ts';
 import type { Grant, LeaseRecord, Standing, TicketRecord } from './pool.types.ts';

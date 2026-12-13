@@ -1,7 +1,7 @@
 import type { EpochMilliseconds, LeaseId, LeaseOwner } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import type { LeaseRecord, MutexOwner, TicketRecord } from '../pool/pool.types.ts';
-import { decodeLease, decodeMutexOwner, decodeTicket, encode } from './record-codec.pure.ts';
+import type { LeaseRecord, TicketRecord } from '../pool/pool.types.ts';
+import { decodeLease, decodeTicket, encode } from './record-codec.pure.ts';
 
 const owner: LeaseOwner = {
   repo: '/repo' as never,
@@ -63,17 +63,6 @@ describe('success cases', () => {
       expect(actual).toEqual([ticket, cpuTicket]);
     });
   });
-
-  describe('decodeMutexOwner', () => {
-    it('reads back the pid, the time and the token', () => {
-      // ARRANGE
-      const mutex: MutexOwner = { pid: 9, acquiredAt: at(77), token: '9-77-1' };
-      // ACT
-      const actual = decodeMutexOwner(encode(mutex));
-      // ASSERT
-      expect(actual).toEqual(mutex);
-    });
-  });
 });
 
 describe('failure cases', () => {
@@ -113,26 +102,6 @@ describe('failure cases', () => {
       const text = JSON.stringify({ ...ticket, request: { kind: 'exclusive', resource: 'file:x' } });
       // ACT
       const actual = decodeTicket(text);
-      // ASSERT
-      expect(actual).toBeUndefined();
-    });
-  });
-
-  describe('decodeMutexOwner', () => {
-    it('reads an owner file written before tokens existed as an owner without a token', () => {
-      // ARRANGE
-      const text = JSON.stringify({ pid: 9, acquiredAt: 77 });
-      // ACT
-      const actual = decodeMutexOwner(text);
-      // ASSERT
-      expect(actual).toEqual({ pid: 9, acquiredAt: at(77), token: undefined });
-    });
-
-    it('answers nothing for an empty owner file left by a crash', () => {
-      // ARRANGE
-      const text = '';
-      // ACT
-      const actual = decodeMutexOwner(text);
       // ASSERT
       expect(actual).toBeUndefined();
     });
