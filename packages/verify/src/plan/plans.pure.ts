@@ -148,14 +148,14 @@ function basePlan(name: PlanName, config: VerifyConfig, changes: Changes): { pla
   switch (name) {
     case 'quick': {
       const phases = [[LINT_FAST, FORMAT, TYPECHECK, vitest('fast', ['--changed'])]];
-      return { plan: shaped({ name, preflight: false, budgetBreach: 'fail', phases }), notes: [] };
+      return { plan: shaped({ name, preflight: false, budgetBreach: 'warn', phases }), notes: [] };
     }
     case 'commit': {
       const phases = [[LINT_STAGED], [ARCHGATE, DOCS, TYPECHECK, vitest('fast', ['--changed'])]];
       return { plan: shaped({ name, preflight: true, budgetBreach: 'warn', phases }), notes: [] };
     }
     case 'all':
-      return { plan: shaped({ name, preflight: true, budgetBreach: 'fail', phases: ALL_PHASES() }), notes: [] };
+      return { plan: shaped({ name, preflight: true, budgetBreach: 'warn', phases: ALL_PHASES() }), notes: [] };
     case 'push': {
       const { phases, notes } = pushPhases(config, changes);
       return { plan: shaped({ name, preflight: true, budgetBreach: 'warn', phases }), notes };

@@ -1,3 +1,4 @@
+import { budgetBreachFails } from '../plan/budget-breach.pure.ts';
 import type { Io, Lease, SlotRequest } from '@hancrafted/kernel';
 import { budgetReport, overBudget, scaledBudget } from '../budget/budget.pure.ts';
 import { readCapabilities, type Capabilities } from '../facts/capabilities.impure.ts';
@@ -81,7 +82,7 @@ export async function runPlan(plan: Plan, context: RunContext, io: Io): Promise<
     }
   }
   if (printBudget(all, context, io)) {
-    if (plan.budgetBreach === 'fail') {
+    if (budgetBreachFails(plan.budgetBreach, context.ports.machine.variables)) {
       io.out(`✖ ${plan.label}: FAIL in the test budget\n`);
       return false;
     }

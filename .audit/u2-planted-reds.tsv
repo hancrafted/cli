@@ -56,3 +56,4 @@ bare verify runs all	DEFAULT_PLAN = quick in args.pure.ts	npx vitest run package
 27 verify commit checks format and lint	U2e: harness.config.json drops the commit format step	npx vitest run --project cli src/repo-plans.test.ts	0	1	RED
 25 manual verify push always runs in full	U2e: a manual run reads the stdin it has none of	npx vitest run --project verify	0	1	RED
 25 manual verify push always runs in full	U2e: a manual run reads the stdin it is given and honours the stamp	npx vitest run --project verify	0	1	RED
+budget ignores CI	budgetBreachFails drops the CI check	npx vitest run packages/verify/src/plan/budget-breach.test.ts	0	1	RED

@@ -50,14 +50,14 @@ describe('success cases', () => {
   });
 
   describe('test budget', () => {
-    it('is a warning in the hook plans and a failure in every other plan', () => {
+    it('is a warning in the plans a developer runs and a failure in the CI plans', () => {
       // ARRANGE
-      const hooks = ['commit', 'push'] as const;
-      const others = ['quick', 'all', 'static', 'unit', 'nightly', 'build'] as const;
+      const local = ['quick', 'commit', 'all', 'push'] as const;
+      const continuousIntegration = ['static', 'unit', 'nightly', 'build'] as const;
       // ACT
-      const actual = [...hooks, ...others].map((name) => planFor(name, config).plan.budgetBreach);
+      const actual = [...local, ...continuousIntegration].map((name) => planFor(name, config).plan.budgetBreach);
       // ASSERT
-      expect(actual).toEqual(['warn', 'warn', 'fail', 'fail', 'fail', 'fail', 'fail', 'fail']);
+      expect(actual).toEqual(['warn', 'warn', 'warn', 'warn', 'fail', 'fail', 'fail', 'fail']);
     });
   });
 
