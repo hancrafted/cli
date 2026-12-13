@@ -1,6 +1,7 @@
 export interface CheckoutFacts {
   nodeModules: 'directory' | 'symlink' | 'missing';
-  huskyMissing: boolean;
+  hooksNotInstalled: boolean;
+  missingHooks: string[];
   coreBare: boolean;
   coreSymlinksDisabled: boolean;
   claudeRulesNotLinks: string[];
@@ -8,7 +9,8 @@ export interface CheckoutFacts {
 
 export const HEALTHY_CHECKOUT: CheckoutFacts = {
   nodeModules: 'directory',
-  huskyMissing: false,
+  hooksNotInstalled: false,
+  missingHooks: [],
   coreBare: false,
   coreSymlinksDisabled: false,
   claudeRulesNotLinks: [],
@@ -40,11 +42,20 @@ const CHECKS: Check[] = [
         }
       : null,
   (facts) =>
-    facts.huskyMissing
+    facts.hooksNotInstalled
       ? {
-          id: 'husky-missing',
-          problem: 'husky hooks are not installed in this checkout, so commits and pushes run unguarded.',
-          fix: 'Run `npx husky` in this checkout (`npm ci` runs it through the `prepare` script).',
+          id: 'hooks-not-installed',
+          problem:
+            "git does not run this repository's hooks (core.hooksPath is unset or points at a folder that does not exist), so commits and pushes run unguarded.",
+          fix: 'Run `npm run prepare` in this checkout (`npm ci` runs it); it sets core.hooksPath.',
+        }
+      : null,
+  (facts) =>
+    facts.missingHooks.length > 0
+      ? {
+          id: 'hook-missing',
+          problem: `git hooks the repository requires are missing: ${facts.missingHooks.join(', ')}.`,
+          fix: 'Restore each missing hook file from git, or write it so it calls the matching `hancrafted verify` plan.',
         }
       : null,
   (facts) =>

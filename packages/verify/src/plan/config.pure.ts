@@ -48,6 +48,14 @@ function extraStep(value: unknown, index: number): ExtraStep {
   };
 }
 
+const HOOK_NAME = /^[a-z][a-z-]*$/;
+
+function hooksOf(value: unknown): string[] {
+  const names = listOf<string>(value ?? [], null, 'hooks');
+  if (!names.every((name) => HOOK_NAME.test(name))) fail('hooks', 'must name git hooks such as pre-commit');
+  return names;
+}
+
 function stringOr(value: unknown, fallback: string): string {
   return typeof value === 'string' && value !== '' ? value : fallback;
 }
@@ -73,6 +81,7 @@ export function parseVerifyConfig(raw: unknown, detectedBaseBranch: string): Ver
     buildScript: typeof config.buildScript === 'string' ? config.buildScript : null,
     buildGlobs: isStringList(config.buildGlobs) ? config.buildGlobs : [],
     extraSteps: extra.map(extraStep),
+    hooks: hooksOf(config.hooks),
     testBudgetMilliseconds:
       typeof config.testBudgetMilliseconds === 'number'
         ? config.testBudgetMilliseconds

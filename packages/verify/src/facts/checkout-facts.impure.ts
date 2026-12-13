@@ -1,4 +1,4 @@
-import { isAbsolute, join } from 'node:path';
+import { basename, dirname, isAbsolute, join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import type { CheckoutFacts } from '../plan/preflight.pure.ts';
 import { runGit } from './git-facts.impure.ts';
@@ -28,12 +28,30 @@ function declaresHusky(ports: CheckoutPorts, root: AbsolutePath): boolean {
   }
 }
 
-async function huskyMissing(ports: CheckoutPorts, root: AbsolutePath): Promise<boolean> {
-  if (!declaresHusky(ports, root)) return false;
+const HUSKY_GENERATED = '_';
+
+function hookSource(hooks: AbsolutePath, name: string): AbsolutePath {
+  const folder = basename(hooks) === HUSKY_GENERATED ? dirname(hooks) : hooks;
+  return join(folder, name) as AbsolutePath;
+}
+
+async function hooksFolder(ports: CheckoutPorts, root: AbsolutePath): Promise<AbsolutePath | undefined> {
   const hooksPath = await gitConfig(ports, root, 'core.hooksPath');
-  if (hooksPath === '') return true;
+  if (hooksPath === '') return undefined;
   const hooks = (isAbsolute(hooksPath) ? hooksPath : join(root, hooksPath)) as AbsolutePath;
-  return ports.fs.kindOf(hooks, true) === undefined;
+  return ports.fs.kindOf(hooks, true) === undefined ? undefined : hooks;
+}
+
+async function hookFacts(
+  ports: CheckoutPorts,
+  root: AbsolutePath,
+  required: readonly string[],
+): Promise<Pick<CheckoutFacts, 'hooksNotInstalled' | 'missingHooks'>> {
+  if (required.length === 0 && !declaresHusky(ports, root)) return { hooksNotInstalled: false, missingHooks: [] };
+  const hooks = await hooksFolder(ports, root);
+  if (hooks === undefined) return { hooksNotInstalled: true, missingHooks: [] };
+  const missingHooks = required.filter((name) => ports.fs.kindOf(hookSource(hooks, name), true) !== 'file');
+  return { hooksNotInstalled: false, missingHooks };
 }
 
 function claudeRulesNotLinks(ports: CheckoutPorts, root: AbsolutePath): string[] {
@@ -44,10 +62,14 @@ function claudeRulesNotLinks(ports: CheckoutPorts, root: AbsolutePath): string[]
     .sort();
 }
 
-export async function readCheckoutFacts(ports: CheckoutPorts, root: AbsolutePath): Promise<CheckoutFacts> {
+export async function readCheckoutFacts(
+  ports: CheckoutPorts,
+  root: AbsolutePath,
+  requiredHooks: readonly string[],
+): Promise<CheckoutFacts> {
   return {
     nodeModules: nodeModulesKind(ports, root),
-    huskyMissing: await huskyMissing(ports, root),
+    ...(await hookFacts(ports, root, requiredHooks)),
     coreBare: (await gitConfig(ports, root, 'core.bare')) === 'true',
     coreSymlinksDisabled: (await gitConfig(ports, root, 'core.symlinks')) === 'false',
     claudeRulesNotLinks: claudeRulesNotLinks(ports, root),

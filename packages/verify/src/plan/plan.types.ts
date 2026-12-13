@@ -61,6 +61,7 @@ export interface VerifyConfig {
   buildScript: string | null;
   buildGlobs: string[];
   extraSteps: ExtraStep[];
+  hooks: string[];
   testBudgetMilliseconds: number;
   mutation: MutationSettings;
 }

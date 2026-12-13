@@ -20,8 +20,8 @@ export interface Session {
   readonly io: Io;
 }
 
-async function preflightPasses({ ports, cwd, io }: Session): Promise<boolean> {
-  const violations = findViolations(await readCheckoutFacts(ports, cwd));
+async function preflightPasses({ ports, cwd, io }: Session, requiredHooks: readonly string[]): Promise<boolean> {
+  const violations = findViolations(await readCheckoutFacts(ports, cwd, requiredHooks));
   for (const line of violationLines(violations)) io.err(`${line}\n`);
   if (violations.length === 0) io.out('✔ preflight: node_modules, hooks and links are healthy\n');
   return violations.length === 0;
@@ -60,7 +60,7 @@ async function runAndStamp(request: PlanRequest, chosen: Chosen, session: Sessio
 
 async function runChosen(request: PlanRequest, chosen: Chosen, session: Session): Promise<ExitCode> {
   print(chosen.notes, session.io);
-  if (chosen.plan.preflight && !(await preflightPasses(session))) return 1;
+  if (chosen.plan.preflight && !(await preflightPasses(session, chosen.config.hooks))) return 1;
   return (await runAndStamp(request, chosen, session)) ? 0 : 1;
 }
 

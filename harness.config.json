@@ -12,6 +12,7 @@
   "jsdocGlobs": [],
   "slots": "off",
   "testBudgetMilliseconds": 10000,
+  "hooks": ["pre-commit", "pre-push"],
   "zoneGlobs": {
     "kernel": {
       "globs": ["packages/kernel/src/**/*.types.ts", "packages/kernel/src/index.ts"],

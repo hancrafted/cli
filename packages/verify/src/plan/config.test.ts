@@ -16,6 +16,14 @@ describe('success cases', () => {
       expect(extraSteps.map((step) => step.phase)).toEqual([3, undefined]);
     });
 
+    it('reads the git hooks the repository must have', () => {
+      // ARRANGE
+      // ACT
+      const { hooks } = parseVerifyConfig({ hooks: ['pre-commit', 'pre-push'] }, 'main');
+      // ASSERT
+      expect(hooks).toEqual(['pre-commit', 'pre-push']);
+    });
+
     it('reads the mutation score threshold and the pre-push time cap', () => {
       // ARRANGE
       // ACT
@@ -51,6 +59,15 @@ describe('failure cases', () => {
       const actual = () => parseVerifyConfig({ extraVerifySteps: steps }, 'main');
       // ASSERT
       expect(actual).toThrow(/phase/);
+    });
+
+    it('rejects a hooks entry that is not a list of hook names', () => {
+      // ARRANGE
+      const entries = ['pre-commit', [1], ['Pre Commit'], ['']];
+      // ACT
+      const actual = entries.map((hooks) => () => parseVerifyConfig({ hooks }, 'main'));
+      // ASSERT
+      for (const parse of actual) expect(parse).toThrow(/hooks/);
     });
 
     it('rejects a mutation score above 100 percent', () => {
@@ -90,6 +107,7 @@ describe('edge cases', () => {
         buildScript: null,
         buildGlobs: [],
         extraSteps: [],
+        hooks: [],
         testBudgetMilliseconds: 3_000,
         mutation: { minScore: 60, timeBudgetSeconds: 300 },
       });

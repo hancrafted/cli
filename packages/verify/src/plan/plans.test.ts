@@ -8,6 +8,7 @@ const config: VerifyConfig = {
   buildScript: null,
   buildGlobs: [],
   extraSteps: [],
+  hooks: [],
   testBudgetMilliseconds: 3_000,
   mutation: { minScore: 60, timeBudgetSeconds: 300 },
 };

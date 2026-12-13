@@ -15,7 +15,8 @@ describe('success cases', () => {
     it.each([
       ['node-modules-symlink', { nodeModules: 'symlink' as const }],
       ['node-modules-missing', { nodeModules: 'missing' as const }],
-      ['husky-missing', { huskyMissing: true }],
+      ['hooks-not-installed', { hooksNotInstalled: true }],
+      ['hook-missing', { missingHooks: ['pre-push'] }],
       ['core-bare', { coreBare: true }],
       ['core-symlinks-disabled', { coreSymlinksDisabled: true }],
       ['claude-rules-not-links', { claudeRulesNotLinks: ['HADR-001.md'] }],
@@ -48,15 +49,24 @@ describe('failure cases', () => {
     it('reports every violation at once', () => {
       // ARRANGE
       // ACT
-      const ids = findViolations({ ...HEALTHY_CHECKOUT, coreBare: true, huskyMissing: true }).map((v) => v.id);
+      const ids = findViolations({ ...HEALTHY_CHECKOUT, coreBare: true, hooksNotInstalled: true }).map((v) => v.id);
       // ASSERT
-      expect(ids).toEqual(['husky-missing', 'core-bare']);
+      expect(ids).toEqual(['hooks-not-installed', 'core-bare']);
     });
   });
 });
 
 describe('edge cases', () => {
   describe('findViolations', () => {
+    it('names every missing hook', () => {
+      // ARRANGE
+      const missingHooks = ['pre-commit', 'pre-push'];
+      // ACT
+      const [violation] = findViolations({ ...HEALTHY_CHECKOUT, missingHooks });
+      // ASSERT
+      expect(violation?.problem).toContain('pre-commit, pre-push');
+    });
+
     it('lists the entries that are not links', () => {
       // ARRANGE
       // ACT

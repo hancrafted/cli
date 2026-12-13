@@ -11,6 +11,7 @@
   ],
   "type": "module",
   "scripts": {
+    "prepare": "git config core.hooksPath .husky || true",
     "gate": "node packages/cli/src/main.ts verify all",
     "lint": "oxlint --type-aware",
     "format:check": "oxfmt --check",

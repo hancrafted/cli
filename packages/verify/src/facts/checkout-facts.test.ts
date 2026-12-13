@@ -25,8 +25,17 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const violations = async () => findViolations(await readCheckoutFacts(ports, dir));
-const ids = async (): Promise<string[]> => (await violations()).map((violation) => violation.id);
+const violations = async (required: readonly string[] = []) =>
+  findViolations(await readCheckoutFacts(ports, dir, required));
+const ids = async (required: readonly string[] = []): Promise<string[]> =>
+  (await violations(required)).map((violation) => violation.id);
+
+const HOOKS = ['pre-commit', 'pre-push'];
+
+function writeHooks(folder: string, names: readonly string[]): void {
+  mkdirSync(path.join(dir, folder), { recursive: true });
+  for (const name of names) writeFileSync(path.join(dir, folder, name), '#!/bin/sh\n');
+}
 
 describe('success cases', () => {
   describe('readCheckoutFacts', () => {
@@ -40,9 +49,64 @@ describe('success cases', () => {
       expect(actual).toEqual([]);
     });
   });
+
+  describe('readCheckoutFacts with required hooks', () => {
+    it('passes when git runs a hooks folder that holds every required hook', async () => {
+      // ARRANGE
+      writeHooks('.husky', HOOKS);
+      await git('config', 'core.hooksPath', '.husky');
+      // ACT
+      const actual = await ids(HOOKS);
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+
+    it('passes a husky layout when the hook sits beside the generated _ folder', async () => {
+      // ARRANGE
+      writeHooks('.husky', HOOKS);
+      mkdirSync(path.join(dir, '.husky', '_'));
+      await git('config', 'core.hooksPath', '.husky/_');
+      // ACT
+      const actual = await ids(HOOKS);
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+  });
 });
 
 describe('failure cases', () => {
+  describe('readCheckoutFacts with required hooks', () => {
+    it('fails a required hook that is missing from the hooks folder', async () => {
+      // ARRANGE
+      writeHooks('.husky', ['pre-commit']);
+      await git('config', 'core.hooksPath', '.husky');
+      // ACT
+      const found = (await violations(HOOKS)).map((violation) => [violation.id, violation.problem]);
+      // ASSERT
+      expect(found).toEqual([['hook-missing', expect.stringContaining('pre-push')]]);
+    });
+
+    it('fails a husky layout whose generated stub exists but whose hook file is gone', async () => {
+      // ARRANGE
+      writeHooks('.husky', ['pre-commit']);
+      writeHooks('.husky/_', HOOKS);
+      await git('config', 'core.hooksPath', '.husky/_');
+      // ACT
+      const actual = await ids(HOOKS);
+      // ASSERT
+      expect(actual).toEqual(['hook-missing']);
+    });
+
+    it('fails when git does not run the hooks folder, whatever the folder holds', async () => {
+      // ARRANGE
+      writeHooks('.husky', HOOKS);
+      // ACT
+      const actual = await ids(HOOKS);
+      // ASSERT
+      expect(actual).toEqual(['hooks-not-installed']);
+    });
+  });
+
   describe('readCheckoutFacts', () => {
     it('fails a symlinked node_modules', async () => {
       // ARRANGE
@@ -70,7 +134,7 @@ describe('failure cases', () => {
       // ACT
       const actual = await ids();
       // ASSERT
-      expect(actual).toEqual(['husky-missing']);
+      expect(actual).toEqual(['hooks-not-installed']);
     });
 
     it('fails core.bare=true', async () => {
