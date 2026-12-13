@@ -40,21 +40,25 @@ describe('success cases', () => {
       expect(phaseOfStep(phases, 'build-bin')).toBeLessThan(phaseOfStep(phases, 'parity-markdown'));
     });
 
-    it.each(['static', 'all', 'push'])('%s checks the synced ADRs and the embedded asset table', async (plan) => {
-      // ARRANGE
-      const steps = ['adr-sync', 'gen-embedded'];
-      // ACT
-      const phases = await phasesOf(plan);
-      // ASSERT
-      expect(steps.map((step) => phaseOfStep(phases, step) >= 0)).toEqual([true, true]);
-    });
+    it.each(['static', 'all', 'push'])(
+      '%s checks the synced ADRs, the embedded asset table and the generated fallow config',
+      async (plan) => {
+        // ARRANGE
+        const steps = ['adr-sync', 'gen-embedded', 'gen-fallowrc'];
+        // ACT
+        const phases = await phasesOf(plan);
+        // ASSERT
+        expect(steps.map((step) => phaseOfStep(phases, step) >= 0)).toEqual([true, true, true]);
+      },
+    );
 
-    it('commit checks the synced ADRs, so a hand-edited ADR fails at pre-commit', async () => {
+    it('commit checks the synced ADRs and the generated fallow config, so a hand edit of either fails at pre-commit', async () => {
       // ARRANGE
+      const steps = ['adr-sync', 'gen-fallowrc'];
       // ACT
       const phases = await phasesOf('commit');
       // ASSERT
-      expect(phaseOfStep(phases, 'adr-sync')).toBeGreaterThanOrEqual(0);
+      expect(steps.map((step) => phaseOfStep(phases, step) >= 0)).toEqual([true, true]);
     });
 
     it.each(['all', 'push', 'build'])(
@@ -108,7 +112,7 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('the plans of this repository', () => {
-    it('keeps the synced-ADR and embedded-table checks on the docs lane, which a docs-only change still runs', () => {
+    it('keeps the synced-ADR, embedded-table and fallow-config checks on the docs lane, which a docs-only change still runs', () => {
       // ARRANGE
       const read = nodePorts().fs.read(`${repository}/harness.config.json` as AbsolutePath);
       const config = JSON.parse(read.kind === 'text' ? read.text : '{}') as {
@@ -116,10 +120,10 @@ describe('edge cases', () => {
       };
       // ACT
       const lanes = config.extraVerifySteps
-        .filter((step) => ['adr-sync', 'gen-embedded'].includes(step.name))
+        .filter((step) => ['adr-sync', 'gen-embedded', 'gen-fallowrc'].includes(step.name))
         .map((step) => step.lane);
       // ASSERT
-      expect(lanes).toEqual(['docs', 'docs']);
+      expect(lanes).toEqual(['docs', 'docs', 'docs']);
     });
 
     it('all keeps its dead-code, build and parity steps in their phases', async () => {
