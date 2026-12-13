@@ -52,6 +52,21 @@ function hook(name: string, call: string): void {
   chmodSync(file, 0o755);
 }
 
+function huskyNine(name: string, call: string): void {
+  mkdirSync(join(repo, '.husky', '_'), { recursive: true });
+  write(
+    `.husky/${name}`,
+    `export PATH="${HOOK_PATH}" HANCRAFTED_STATE_DIRECTORY="${state}"\n"${process.execPath}" "${ENTRY}" ${call}\n`,
+  );
+  write('.husky/_/.gitignore', '*');
+  write(
+    '.husky/_/h',
+    'n=$(basename "$0")\ns=$(dirname "$(dirname "$0")")/$n\n[ ! -f "$s" ] && exit 0\nsh -e "$s" "$@"\n',
+  );
+  write(`.husky/_/${name}`, '#!/usr/bin/env sh\n. "$(dirname "$0")/h"');
+  chmodSync(join(repo, '.husky', '_', name), 0o755);
+}
+
 const ranIn = (): string[] => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []);
 const committed = async (file: string): Promise<string> => (await git('show', `HEAD:${file}`)).output;
 
@@ -116,6 +131,24 @@ describe('success cases', () => {
       // ASSERT
       expect(commit.code).toBe(0);
       expect(await committed('code.ts')).toContain('export const fixed = true;');
+    });
+  });
+
+  describe('the pre-commit hook', () => {
+    it('commits through husky 9, whose core.hooksPath is the relative, gitignored .husky/_', async () => {
+      // ARRANGE
+      huskyNine('pre-commit', 'verify commit --from-hook');
+      await git('add', '.husky/pre-commit');
+      await git('commit', '--quiet', '--no-verify', '-m', 'husky');
+      await git('config', 'core.hooksPath', '.husky/_');
+      write('code.ts', 'export const a = 2;\n');
+      await git('add', 'code.ts');
+      // ACT
+      const commit = await git('commit', '--quiet', '-m', 'second');
+      // ASSERT
+      expect(commit.output).not.toContain('hooks-not-installed');
+      expect(commit.code).toBe(0);
+      expect(ranIn()).toEqual([expect.stringContaining(join(state, 'verify-worktrees'))]);
     });
   });
 

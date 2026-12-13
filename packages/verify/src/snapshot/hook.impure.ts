@@ -43,8 +43,8 @@ async function runAt({ ports, cwd, io }: HookSession, { root, plan, config }: Ru
   return runPlan(plan, context, io);
 }
 
-async function preflightPasses({ ports, io }: HookSession, root: AbsolutePath, hooks: readonly string[]) {
-  const violations = findViolations(await readCheckoutFacts(ports, root, hooks));
+async function preflightPasses({ ports, cwd, io }: HookSession, root: AbsolutePath, hooks: readonly string[]) {
+  const violations = findViolations(await readCheckoutFacts(ports, { root, checkout: cwd }, hooks));
   for (const line of violationLines(violations)) io.err(`${line}\n`);
   if (violations.length === 0) io.out('✔ preflight: node_modules, hooks and links are healthy\n');
   return violations.length === 0;

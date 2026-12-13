@@ -62,14 +62,19 @@ function claudeRulesNotLinks(ports: CheckoutPorts, root: AbsolutePath): string[]
     .sort();
 }
 
+interface FactsAt {
+  root: AbsolutePath;
+  checkout: AbsolutePath;
+}
+
 export async function readCheckoutFacts(
   ports: CheckoutPorts,
-  root: AbsolutePath,
+  { root, checkout }: FactsAt,
   requiredHooks: readonly string[],
 ): Promise<CheckoutFacts> {
   return {
     nodeModules: nodeModulesKind(ports, root),
-    ...(await hookFacts(ports, root, requiredHooks)),
+    ...(await hookFacts(ports, checkout, requiredHooks)),
     coreBare: (await gitConfig(ports, root, 'core.bare')) === 'true',
     coreSymlinksDisabled: (await gitConfig(ports, root, 'core.symlinks')) === 'false',
     claudeRulesNotLinks: claudeRulesNotLinks(ports, root),
