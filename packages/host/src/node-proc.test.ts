@@ -1,9 +1,31 @@
-import { describe, expect, it } from 'vitest';
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { AbsolutePath, ProcessEnvironment } from '@hancrafted/kernel';
 import { nodeMachine } from './node-machine.ts';
-import { nodeProc } from './node-proc.ts';
+import { createNodeProc } from './node-proc.ts';
 
 const cwd = process.cwd() as AbsolutePath;
+const nodeProc = createNodeProc(process.platform);
+const windowsProc = createNodeProc('win32');
+const cleanups: (() => void)[] = [];
+
+afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup();
+});
+
+function toolsFixture(files: readonly string[]): AbsolutePath {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'node-proc-which-'))) as AbsolutePath;
+  cleanups.push(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'node_modules', '.bin'), { recursive: true });
+  for (const file of files) {
+    writeFileSync(join(root, 'node_modules', '.bin', file), '#!/bin/sh\n');
+    chmodSync(join(root, 'node_modules', '.bin', file), 0o755);
+  }
+  return root;
+}
+
 const environment = (variables: Record<string, string>): ProcessEnvironment =>
   nodeMachine({}).baseEnvironment(variables);
 const node = (script: string, env: ProcessEnvironment, input?: string) =>
@@ -32,6 +54,42 @@ describe('success cases', () => {
       expect(actual.stdout).toBe('read 4\n');
     });
   });
+
+  describe('createNodeProc on win32', () => {
+    it('runs the command line through a shell, which a .cmd shim needs', async () => {
+      // ARRANGE
+      const request = { command: 'exit', args: ['3'], cwd, environment: environment({}), output: 'capture' } as const;
+      // ACT
+      const actual = await windowsProc.run(request);
+      // ASSERT
+      expect(actual.code).toBe(3);
+    });
+
+    it('quotes an argument with spaces and quotes so the child receives it whole', async () => {
+      // ARRANGE
+      const argument = 'two  words "quoted"';
+      const request = {
+        command: process.execPath,
+        args: ['-e', 'process.stdout.write(process.argv[1])', argument],
+        cwd,
+        environment: environment({}),
+        output: 'capture',
+      } as const;
+      // ACT
+      const actual = await windowsProc.run(request);
+      // ASSERT
+      expect(actual.stdout).toBe(argument);
+    });
+
+    it('finds the .cmd shim of a tool under node_modules/.bin, not the extensionless script', () => {
+      // ARRANGE
+      const root = toolsFixture(['vitest', 'vitest.cmd']);
+      // ACT
+      const actual = windowsProc.which('vitest', root);
+      // ASSERT
+      expect(actual).toBe(join(root, 'node_modules', '.bin', 'vitest.cmd'));
+    });
+  });
 });
 
 describe('failure cases', () => {
@@ -49,6 +107,24 @@ describe('failure cases', () => {
       const actual = nodeProc.run(request);
       // ASSERT
       await expect(actual).rejects.toThrow(/ENOENT/);
+    });
+
+    it('uses no shell on a platform other than win32, so a shell builtin is not found', async () => {
+      // ARRANGE
+      const request = { command: 'exit', args: ['3'], cwd, environment: environment({}), output: 'capture' } as const;
+      // ACT
+      const actual = createNodeProc('linux').run(request);
+      // ASSERT
+      await expect(actual).rejects.toThrow(/ENOENT/);
+    });
+
+    it('finds no extensionless script on win32, where only a .cmd or .exe can run', () => {
+      // ARRANGE
+      const root = toolsFixture(['vitest']);
+      // ACT
+      const actual = [windowsProc.which('vitest', root), nodeProc.which('vitest', root)];
+      // ASSERT
+      expect(actual).toEqual([undefined, join(root, 'node_modules', '.bin', 'vitest')]);
     });
 
     it('reports the exit code of a failing child and null for a child killed by a signal', async () => {
@@ -72,6 +148,23 @@ describe('edge cases', () => {
       const actual = await node('process.stdout.write(`${process.env.ONLY_THIS} ${process.env.HOME}`)', env);
       // ASSERT
       expect(actual.stdout).toBe('yes undefined');
+    });
+
+    it('hands the win32 child one copy of PATH however its name is cased, the last one winning', async () => {
+      // ARRANGE
+      const env = environment({ Path: '/first', PATH: '/second' });
+      const script =
+        "process.stdout.write(Object.entries(process.env).filter(([k]) => k.toUpperCase() === 'PATH').join())";
+      // ACT
+      const actual = await windowsProc.run({
+        command: process.execPath,
+        args: ['-e', script],
+        cwd,
+        environment: env,
+        output: 'capture',
+      });
+      // ASSERT
+      expect(actual.stdout).toBe('PATH,/second');
     });
 
     it('runs the child in the cwd it is given', async () => {

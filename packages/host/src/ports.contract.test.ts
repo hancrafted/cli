@@ -8,7 +8,7 @@ import { memoryPorts } from './memory-ports.ts';
 import { nodeClock } from './node-clock.ts';
 import { nodeFs } from './node-fs.ts';
 import { nodeMachine } from './node-machine.ts';
-import { nodeProc } from './node-proc.ts';
+import { createNodeProc } from './node-proc.ts';
 
 interface Fixture {
   ports: Ports;
@@ -43,7 +43,7 @@ function nodeFixture(): Fixture {
   writeFileSync(join(root, 'node_modules', '.bin', 'tool'), '#!/bin/sh\n');
   chmodSync(join(root, 'node_modules', '.bin', 'tool'), 0o755);
   const machine = nodeMachine(VARIABLES);
-  const ports = { fs: nodeFs, proc: nodeProc, clock: nodeClock, machine } satisfies Ports;
+  const ports = { fs: nodeFs, proc: createNodeProc(process.platform), clock: nodeClock, machine } satisfies Ports;
   const deadPid = spawnSync(process.execPath, ['-e', '']).pid;
   return { ports: { ...ports, proc: scenarioProc(ports.proc) }, root, deadPid };
 }

@@ -2,20 +2,24 @@ import { spawn, type StdioOptions } from 'node:child_process';
 import { accessSync, constants, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import type { AbsolutePath, Proc, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
+import { collapseCaseVariants, shellCommandLine, toolFileNames } from './windows-spawn.pure.ts';
 
 function stdioOf(request: ProcessRequest): StdioOptions {
   const output = request.output === 'capture' ? 'pipe' : 'inherit';
   return [request.input === undefined ? 'ignore' : 'pipe', output, output];
 }
 
-function run(request: ProcessRequest): Promise<ProcessResult> {
+function launch(request: ProcessRequest, platform: string) {
+  const options = { cwd: request.cwd, stdio: stdioOf(request) };
+  if (platform !== 'win32') return spawn(request.command, request.args, { ...options, env: request.environment });
+  const env = collapseCaseVariants(request.environment);
+  return spawn(shellCommandLine(request.command, request.args), { ...options, env, shell: true });
+}
+
+function run(request: ProcessRequest, platform: string): Promise<ProcessResult> {
   const started = Date.now();
   return new Promise((resolve, reject) => {
-    const child = spawn(request.command, request.args, {
-      cwd: request.cwd,
-      env: request.environment,
-      stdio: stdioOf(request),
-    });
+    const child = launch(request, platform);
     const out: Buffer[] = [];
     const err: Buffer[] = [];
     child.stdout?.on('data', (chunk: Buffer) => out.push(chunk));
@@ -42,10 +46,10 @@ function executable(path: string): boolean {
   }
 }
 
-function which(tool: string, cwd: AbsolutePath): AbsolutePath | undefined {
+function which(tool: string, cwd: AbsolutePath, platform: string): AbsolutePath | undefined {
   const folders = [join(cwd, 'node_modules', '.bin'), ...(process.env.PATH ?? '').split(delimiter)];
-  const found = folders.map((folder) => join(folder, tool)).find(executable);
-  return found as AbsolutePath | undefined;
+  const candidates = folders.flatMap((folder) => toolFileNames(tool, platform).map((name) => join(folder, name)));
+  return candidates.find(executable) as AbsolutePath | undefined;
 }
 
 function isAlive(pid: number): boolean {
@@ -57,4 +61,11 @@ function isAlive(pid: number): boolean {
   }
 }
 
-export const nodeProc = { run, which, pid: process.pid, isAlive } satisfies Proc;
+export function createNodeProc(platform: string): Proc {
+  return {
+    run: (request) => run(request, platform),
+    which: (tool, cwd) => which(tool, cwd, platform),
+    pid: process.pid,
+    isAlive,
+  } satisfies Proc;
+}
