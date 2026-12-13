@@ -19,6 +19,7 @@ function makeCtx(files: Record<string, string>) {
       const shapes: Record<string, (f: string) => boolean> = {
         'skills/*/scripts/**/*.test.ts': (f) => /^skills\/[^/]+\/scripts\/.*\.test\.ts$/.test(f),
         'tools/**/*.test.ts': (f) => f.startsWith('tools/') && f.endsWith('.test.ts'),
+        'evals/**/*.test.ts': (f) => f.startsWith('evals/') && f.endsWith('.test.ts'),
       };
       if (!(pattern in shapes)) throw new Error(`unexpected glob ${pattern}`);
       return Object.keys(files).filter(shapes[pattern]);
@@ -167,6 +168,21 @@ describe('suite-three-blocks', () => {
     // ARRANGE
     const source = block('ScriptRunner');
     const judged = ['skills/x/scripts/y.slow.test.ts', 'tools/a11y.slow.test.ts'];
+    const { ctx, violations } = makeCtx(Object.fromEntries(judged.map((f) => [f, source])));
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect([...new Set(violations.map((v) => v.file))]).toEqual(judged);
+  });
+
+  it('judges eval tests under evals/, the live and slow ones included', async () => {
+    // ARRANGE
+    const source = block('ScriptRunner');
+    const judged = [
+      'evals/harness/proof.pure.test.ts',
+      'evals/harness/workspace.slow.test.ts',
+      'evals/skills/x/graders/llm-judge/y/rubric.live.test.ts',
+    ];
     const { ctx, violations } = makeCtx(Object.fromEntries(judged.map((f) => [f, source])));
     // ACT
     await rule.check(ctx);

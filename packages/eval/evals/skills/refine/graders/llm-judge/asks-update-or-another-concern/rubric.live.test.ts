@@ -90,27 +90,39 @@ function runJudge(): Row[] {
 describe('asks-update-or-another-concern', () => {
   describe('success cases', () => {
     it('passes when the rubric states what a pass and a fail look like', () => {
+      // ARRANGE
+      const [pass, fail] = [/\bpass/i, /\bfail/i];
+
+      // ACT
+      const text = rubric;
+
       // ASSERT
-      expect(rubric).toMatch(/\bpass/i);
-      expect(rubric).toMatch(/\bfail/i);
+      expect(text).toMatch(pass);
+      expect(text).toMatch(fail);
     });
 
     it('passes when a case runs the rubric through its llm-rubric assertion', () => {
+      // ARRANGE
+      const cases = casesUsingRubric;
+
       // ACT
-      const wrong = casesUsingRubric.filter(({ assert = [] }) =>
+      const wrong = cases.filter(({ assert = [] }) =>
         assert.every(({ type, value }) => type !== 'llm-rubric' || value !== '{{rubric}}'),
       );
 
       // ASSERT
-      expect(casesUsingRubric.length).toBeGreaterThan(0);
+      expect(cases.length).toBeGreaterThan(0);
       expect(wrong).toEqual([]);
     });
 
     it.runIf(LIVE)(
       'passes when the round ties the concern question to the ticket having been refined before',
       () => {
+        // ARRANGE
+        const round = OPENS_WITH_THE_EARLIER_REFINEMENT;
+
         // ACT
-        const verdict = verdictOf(OPENS_WITH_THE_EARLIER_REFINEMENT);
+        const verdict = verdictOf(round);
 
         // ASSERT
         expect(verdict).toBe(true);
@@ -123,8 +135,11 @@ describe('asks-update-or-another-concern', () => {
     it.runIf(LIVE)(
       'fails when the round lists the concerns only as a saved answer',
       () => {
+        // ARRANGE
+        const round = LISTS_CONCERNS_AS_SAVED_ANSWER;
+
         // ACT
-        const verdict = verdictOf(LISTS_CONCERNS_AS_SAVED_ANSWER);
+        const verdict = verdictOf(round);
 
         // ASSERT
         expect(verdict).toBe(false);
@@ -135,8 +150,11 @@ describe('asks-update-or-another-concern', () => {
     it.runIf(LIVE)(
       'fails when the round asks which concern without mentioning the earlier refinement',
       () => {
+        // ARRANGE
+        const round = LISTS_CONCERNS_WITHOUT_THE_TICKET;
+
         // ACT
-        const verdict = verdictOf(LISTS_CONCERNS_WITHOUT_THE_TICKET);
+        const verdict = verdictOf(round);
 
         // ASSERT
         expect(verdict).toBe(false);
@@ -147,15 +165,24 @@ describe('asks-update-or-another-concern', () => {
 
   describe('edge cases', () => {
     it('passes when the examples folder holds exactly the rounds this test names', () => {
+      // ARRANGE
+      const expected = [...EXAMPLES].sort();
+
+      // ACT
+      const found = [...exampleNames].sort();
+
       // ASSERT
-      expect([...exampleNames].sort()).toEqual([...EXAMPLES].sort());
+      expect(found).toEqual(expected);
     });
 
     it.runIf(LIVE)(
       'passes when the judge answers every example without erroring',
       () => {
+        // ARRANGE
+        const erroredReason = ERRORED;
+
         // ACT
-        const errored = judgeExamples().filter(({ failureReason }) => failureReason === ERRORED);
+        const errored = judgeExamples().filter(({ failureReason }) => failureReason === erroredReason);
 
         // ASSERT
         expect(errored.map(({ error }) => error)).toEqual([]);

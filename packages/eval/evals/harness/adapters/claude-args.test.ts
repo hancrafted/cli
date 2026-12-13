@@ -17,51 +17,52 @@ const valueOf = (args: string[], flag: string): string | undefined => {
   return at === -1 ? undefined : args[at + 1];
 };
 
-describe('the Claude command line', () => {
-  describe('success cases', () => {
-    it('passes the effort when the provider sets one', () => {
-      // ARRANGE
-      const effort = 'low';
+describe('success cases', () => {
+  it('passes the effort when the provider sets one', () => {
+    // ARRANGE
+    const effort = 'low';
 
-      // ACT
-      const args = claudeSpec.args({ ...context, effort });
+    // ACT
+    const args = claudeSpec.args({ ...context, effort });
 
-      // ASSERT
-      expect(valueOf(args, '--effort')).toBe(effort);
-    });
-
-    it('allows a skill script by its absolute path, as agents call it after a cd', () => {
-      // ARRANGE
-      const rule = 'Bash(bash /w/.claude/skills/refine/scripts/phase.sh:*)';
-
-      // ACT
-      const allowed = valueOf(claudeSpec.args({ ...context, scripts: ['phase.sh'] }), '--allowedTools')?.split(',');
-
-      // ASSERT
-      expect(allowed).toContain(rule);
-    });
+    // ASSERT
+    expect(valueOf(args, '--effort')).toBe(effort);
   });
 
-  describe('failure cases', () => {
-    it('keeps --session-id, which Claude accepts', () => {
-      // ARRANGE
-      const sessionId = 'session-1';
+  it('allows a skill script by its absolute path, as agents call it after a cd', () => {
+    // ARRANGE
+    const rule = 'Bash(bash /w/.claude/skills/refine/scripts/phase.sh:*)';
 
-      // ACT
-      const args = claudeSpec.args(context);
+    // ACT
+    const allowed = valueOf(claudeSpec.args({ ...context, scripts: ['phase.sh'] }), '--allowedTools')?.split(',');
 
-      // ASSERT
-      expect(valueOf(args, '--session-id')).toBe(sessionId);
-    });
+    // ASSERT
+    expect(allowed).toContain(rule);
   });
+});
 
-  describe('edge cases', () => {
-    it('leaves --effort out when the provider sets none, so the model default holds', () => {
-      // ACT
-      const args = claudeSpec.args(context);
+describe('failure cases', () => {
+  it('keeps --session-id, which Claude accepts', () => {
+    // ARRANGE
+    const sessionId = 'session-1';
 
-      // ASSERT
-      expect(args).not.toContain('--effort');
-    });
+    // ACT
+    const args = claudeSpec.args(context);
+
+    // ASSERT
+    expect(valueOf(args, '--session-id')).toBe(sessionId);
+  });
+});
+
+describe('edge cases', () => {
+  it('leaves --effort out when the provider sets none, so the model default holds', () => {
+    // ARRANGE
+    const effortFlag = '--effort';
+
+    // ACT
+    const args = claudeSpec.args(context);
+
+    // ASSERT
+    expect(args).not.toContain(effortFlag);
   });
 });

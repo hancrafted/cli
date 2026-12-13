@@ -676,5 +676,17 @@ describe('grader-body-markers', () => {
       // ASSERT
       expect(violations).toEqual([]);
     });
+
+    it('reports a stray comment in a scoped grader entry once, by grader-body-markers alone', async () => {
+      // ARRANGE
+      const planted = { [GRADER]: MARKED_GRADER.replace('  const pass', '  // why it passes\n  const pass') };
+      const expectedLines = [5];
+      // ACT
+      const fromNoComments = await check(planted);
+      const fromGraderMarkers = await checkGraders(planted);
+      // ASSERT
+      expect(fromNoComments).toEqual([]);
+      expect(fromGraderMarkers.map((v) => v.line)).toEqual(expectedLines);
+    });
   });
 });

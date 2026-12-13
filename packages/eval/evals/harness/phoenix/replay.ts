@@ -8,13 +8,11 @@ type AttributeValue = string | number | boolean;
 
 const INTERNAL_SPAN_KIND = 0;
 
-/** `[seconds, nanoseconds]` from fractional milliseconds. */
 const hrTime = (milliseconds: number): [number, number] => [
   Math.floor(milliseconds / 1000),
   Math.round((milliseconds % 1000) * 1e6),
 ];
 
-/** OTLP attributes are primitives; anything else (promptfoo's nested vars, say) travels as JSON text. */
 const primitive = (value: unknown): AttributeValue =>
   typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : JSON.stringify(value);
 
@@ -35,7 +33,6 @@ function toReadable(span: Span, project: string): ReadableSpan {
     links: [],
     events: [],
     ended: true,
-    // Phoenix files a trace under the project its resource names.
     resource: resourceFromAttributes({
       'service.name': String(attributes['service.name'] ?? 'unknown'),
       'openinference.project.name': project,
@@ -50,12 +47,10 @@ function toReadable(span: Span, project: string): ReadableSpan {
 
 export interface Replay {
   readonly spans: readonly Span[];
-  /** The Phoenix project the traces appear under, the skill's name. */
   readonly project: string;
   readonly url?: string;
 }
 
-/** Sends a stored run's spans to Phoenix's OTLP endpoint as protobuf, the only format it takes; resolves to the spans sent. */
 export async function replayToPhoenix({ spans, project, url = PHOENIX_URL }: Replay): Promise<number> {
   const base = assertLoopback(url);
   if (spans.length === 0) return 0;

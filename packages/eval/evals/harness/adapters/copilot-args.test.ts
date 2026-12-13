@@ -17,49 +17,53 @@ const valueOf = (args: string[], flag: string): string | undefined => {
   return at === -1 ? undefined : args[at + 1];
 };
 
-describe('the Copilot command line', () => {
-  describe('success cases', () => {
-    it('passes the reasoning effort when the provider sets one', () => {
-      // ARRANGE
-      const effort = 'low';
+describe('success cases', () => {
+  it('passes the reasoning effort when the provider sets one', () => {
+    // ARRANGE
+    const effort = 'low';
 
-      // ACT
-      const args = copilotSpec.args({ ...context, effort });
+    // ACT
+    const args = copilotSpec.args({ ...context, effort });
 
-      // ASSERT
-      expect(valueOf(args, '--reasoning-effort')).toBe(effort);
-    });
-
-    it('passes the model beside the effort', () => {
-      // ARRANGE
-      const model = 'claude-haiku-5.5';
-
-      // ACT
-      const args = copilotSpec.args({ ...context, model, effort: 'medium' });
-
-      // ASSERT
-      expect(valueOf(args, '--model')).toBe(model);
-    });
+    // ASSERT
+    expect(valueOf(args, '--reasoning-effort')).toBe(effort);
   });
 
-  describe('failure cases', () => {
-    it('leaves --session-id out, since Copilot refuses it beside --trust-folder', () => {
-      // ACT
-      const args = copilotSpec.args(context);
+  it('passes the model beside the effort', () => {
+    // ARRANGE
+    const model = 'claude-haiku-5.5';
 
-      // ASSERT
-      expect(args).toContain('--trust-folder');
-      expect(args).not.toContain('--session-id');
-    });
+    // ACT
+    const args = copilotSpec.args({ ...context, model, effort: 'medium' });
+
+    // ASSERT
+    expect(valueOf(args, '--model')).toBe(model);
   });
+});
 
-  describe('edge cases', () => {
-    it('leaves --reasoning-effort out when the provider sets none, so the model default holds', () => {
-      // ACT
-      const args = copilotSpec.args(context);
+describe('failure cases', () => {
+  it('leaves --session-id out, since Copilot refuses it beside --trust-folder', () => {
+    // ARRANGE
+    const [trusted, refused] = ['--trust-folder', '--session-id'];
 
-      // ASSERT
-      expect(args).not.toContain('--reasoning-effort');
-    });
+    // ACT
+    const args = copilotSpec.args(context);
+
+    // ASSERT
+    expect(args).toContain(trusted);
+    expect(args).not.toContain(refused);
+  });
+});
+
+describe('edge cases', () => {
+  it('leaves --reasoning-effort out when the provider sets none, so the model default holds', () => {
+    // ARRANGE
+    const effortFlag = '--reasoning-effort';
+
+    // ACT
+    const args = copilotSpec.args(context);
+
+    // ASSERT
+    expect(args).not.toContain(effortFlag);
   });
 });

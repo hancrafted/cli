@@ -9,7 +9,6 @@ export const GRADER_TEST: Readonly<Record<string, string>> = {
   human: 'instructions.test.ts',
 };
 export const EXAMPLES = 'examples';
-export const UNMOVED = 'unmoved.json';
 
 const NEGATION_WORDS = ['not', 'no'];
 const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -65,14 +64,10 @@ const folderFailures = ({ kind, name, files }: GraderFolder): string[] => {
     .map((failure) => `${kind}/${name}: ${failure}`);
 };
 
-export const shapeFailures = (files: readonly string[], unmoved: readonly string[]): string[] => {
-  const moved = files.filter((file) => !unmoved.includes(file));
-  return [
-    ...unmoved.filter((file) => !files.includes(file)).map((file) => `${UNMOVED} lists ${file}, which is gone`),
-    ...moved.filter(isLoose).map((file) => `${file} sits outside a grader folder`),
-    ...graderFolders(moved).flatMap(folderFailures),
-  ];
-};
+export const shapeFailures = (files: readonly string[]): string[] => [
+  ...files.filter(isLoose).map((file) => `${file} sits outside a grader folder`),
+  ...graderFolders(files).flatMap(folderFailures),
+];
 
 export const caseFailures = (name: string, source: string): string[] => {
   const titles = [...source.matchAll(CASE_TITLE)].map((match) => match[2] ?? '');

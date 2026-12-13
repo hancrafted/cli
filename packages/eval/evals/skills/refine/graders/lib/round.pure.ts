@@ -32,7 +32,6 @@ export function parseQuestions(output: string): Question[] {
 
 const WORKFLOW_NAMES = [/\bFeature\b/, /\bChange Request\b/, /\bBug\b/];
 
-/** A workflow question says so in its heading, or its options name at least two of the Template map's workflows. */
 const namesWorkflows = ({ body }: Question): boolean => WORKFLOW_NAMES.filter((name) => name.test(body)).length >= 2;
 
 const isAbout = (question: Question, topic: Topic): boolean =>

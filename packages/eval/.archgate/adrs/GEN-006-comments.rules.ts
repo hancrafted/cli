@@ -434,11 +434,10 @@ async function pointerFinding(ctx: RuleContext, src: string, comment: Comment, c
   return missing === null ? null : `Pointer marker: ${missing}; repoint it or remove it.`;
 }
 
-function markerVerdict(comment: Comment, jsxSlot: boolean, graderEntry: boolean): 'bare' | 'trailing' | null {
+function markerVerdict(comment: Comment, jsxSlot: boolean): 'bare' | 'trailing' | null {
   const body = comment.body.trim();
-  const markers = graderEntry ? [...AAA_MARKERS, ...GRADER_MARKERS] : AAA_MARKERS;
-  if (!comment.block && markers.some((m) => body === m)) return 'bare';
-  if (!comment.block && markers.some((m) => new RegExp(`^${m}\\b`).test(body))) return 'trailing';
+  if (!comment.block && AAA_MARKERS.some((m) => body === m)) return 'bare';
+  if (!comment.block && AAA_MARKERS.some((m) => new RegExp(`^${m}\\b`).test(body))) return 'trailing';
   if (!comment.block && REFERENCE_OPEN.test(comment.body))
     return REFERENCE_BARE.test(comment.body.trim()) ? 'bare' : 'trailing';
   if (comment.block && !jsxSlot) return null;
@@ -464,7 +463,7 @@ async function scriptFinding(ctx: RuleContext, file: string, src: string, code: 
   const jsx = JSX_EXTENSION.test(file);
   const jsxSlot = jsx && code.slice(0, comment.start).trimEnd().endsWith('{');
   if (LINT_DIRECTIVE.test(comment.body)) return positionMessage('directive');
-  const marker = markerVerdict(comment, jsxSlot, GRADER_ENTRY.test(file));
+  const marker = markerVerdict(comment, jsxSlot);
   if (marker === 'bare') return null;
   if (marker === 'trailing') return positionMessage('trailing');
   if (POINTER_OPEN.test(comment.body)) return pointerMessage(await pointerFinding(ctx, src, comment, false));
@@ -496,6 +495,7 @@ async function findingsIn(ctx: RuleContext, file: string): Promise<Finding[]> {
 
 function governed(file: string): boolean {
   if (!file.includes('/') || /(?:^|\/)fixtures\//.test(file) || /\.generated\./.test(file)) return false;
+  if (GRADER_ENTRY.test(file)) return false;
   return SCRIPT_EXTENSION.test(file) || CSS_EXTENSION.test(file);
 }
 
@@ -544,7 +544,7 @@ export default {
   rules: {
     'grader-body-markers': {
       description:
-        'Every code grader entry, evals/**/graders/code/<name>/grade.ts, carries // SETUP, // CHECK and // VERDICT, bare, once each, in that order, and no other comment (§8.1). Finds the entries by its own glob, on every run.',
+        'Every code grader entry, evals/**/graders/code/<name>/grade.ts, carries // SETUP, // CHECK and // VERDICT, bare, once each, in that order, and no other comment (§8.1). Finds the entries by its own glob, on every run, and is the only rule that reports a comment in one.',
       severity: 'error',
       async check(ctx) {
         for (const file of await ctx.glob(GRADER_ENTRY_GLOB)) {

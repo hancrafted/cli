@@ -4,13 +4,11 @@ import { parseClaudeStream } from './claude-stream.pure.ts';
 
 const DENIED_COMMANDS = [...DENIED_GIT, 'git -C', 'git --git-dir', 'git --work-tree'];
 
-/** A skill script by its relative path and by its absolute path in the workspace, since agents call it both ways; a folder rule never matches. */
 const scriptRules = (root: string, skill: string, script: string): string[] =>
   [`.claude/skills/${skill}/scripts/${script}`, `${root}/.claude/skills/${skill}/scripts/${script}`].map(
     (scriptPath) => `Bash(bash ${scriptPath}:*)`,
   );
 
-/** The shell is limited to the skill's own scripts, read-only git and a few file commands; no `bash -c`, no `git -C`. */
 const allowedTools = (root: string, skill: string, scripts: readonly string[]): string =>
   [
     'Read',
@@ -32,7 +30,6 @@ const allowedTools = (root: string, skill: string, scripts: readonly string[]): 
 const DISALLOWED_TOOLS = DENIED_COMMANDS.map((command) => `Bash(${command}:*)`).join(',');
 
 // tech-debt: https://github.com/hancrafted/skills/issues/193
-// Claude opens its first claude_code.interaction span before its telemetry is ready, so its spans lose their parent; a 2-second SessionStart delay fixes it.
 const SESSION_START_DELAY = JSON.stringify({
   hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'sleep 2' }] }] },
 });
@@ -41,7 +38,6 @@ export const claudeSpec: CliSpec = {
   binaryName: 'claude',
   skillDir: '.claude/skills',
   toolCallsObserved: true,
-  // Native OpenTelemetry export, traces only; `claude_code.interaction` joins the run's trace through TRACEPARENT.
   traceEnvironment: {
     CLAUDE_CODE_ENABLE_TELEMETRY: '1',
     CLAUDE_CODE_ENHANCED_TELEMETRY_BETA: '1',

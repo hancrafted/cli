@@ -14,7 +14,7 @@ describe('success cases', () => {
     ];
 
     // ACT
-    const failures = shapeFailures(files, []);
+    const failures = shapeFailures(files);
 
     // ASSERT
     expect(failures).toEqual([]);
@@ -29,7 +29,7 @@ describe('success cases', () => {
     ];
 
     // ACT
-    const failures = shapeFailures(files, []);
+    const failures = shapeFailures(files);
 
     // ASSERT
     expect(failures).toEqual([]);
@@ -44,7 +44,7 @@ describe('success cases', () => {
     ];
 
     // ACT
-    const failures = shapeFailures(files, []);
+    const failures = shapeFailures(files);
 
     // ASSERT
     expect(failures).toEqual([]);
@@ -87,17 +87,16 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('flags a grader file outside a grader folder unless unmoved.json lists it, and a listed file that is gone', () => {
+  it('flags a grader file outside a grader folder', () => {
     // ARRANGE
-    const files = ['code/asks-workflow.ts', 'code/lists-saved-answers.ts'];
-    const unmoved = ['code/lists-saved-answers.ts', 'code/replies-in-german.ts'];
+    const files = ['code/asks-workflow.ts', 'llm-judge/is-calm.md'];
     const expected = [
-      'unmoved.json lists code/replies-in-german.ts, which is gone',
       'code/asks-workflow.ts sits outside a grader folder',
+      'llm-judge/is-calm.md sits outside a grader folder',
     ];
 
     // ACT
-    const failures = shapeFailures(files, unmoved);
+    const failures = shapeFailures(files);
 
     // ASSERT
     expect(failures).toEqual(expected);
@@ -114,7 +113,7 @@ describe('failure cases', () => {
     ];
 
     // ACT
-    const failures = shapeFailures(files, []);
+    const failures = shapeFailures(files);
 
     // ASSERT
     expect(failures).toEqual(expected);
@@ -131,7 +130,7 @@ describe('failure cases', () => {
     ];
 
     // ACT
-    const failures = shapeFailures(files, []);
+    const failures = shapeFailures(files);
 
     // ASSERT
     expect(failures).toEqual(expected);
@@ -148,7 +147,7 @@ describe('failure cases', () => {
     const expected = ['llm-judge/asks-update: grade.test.ts is not its entry, rubric.live.test.ts or an example'];
 
     // ACT
-    const failures = shapeFailures(files, []);
+    const failures = shapeFailures(files);
 
     // ASSERT
     expect(failures).toEqual(expected);
@@ -164,7 +163,7 @@ describe('failure cases', () => {
     ]);
 
     // ACT
-    const failures = shapeFailures(files, []);
+    const failures = shapeFailures(files);
 
     // ASSERT
     expect(failures).toEqual(
@@ -250,7 +249,7 @@ describe('edge cases', () => {
     const nothing: string[] = [];
 
     // ACT
-    const failures = shapeFailures(nothing, nothing);
+    const failures = shapeFailures(nothing);
 
     // ASSERT
     expect(failures).toEqual([]);

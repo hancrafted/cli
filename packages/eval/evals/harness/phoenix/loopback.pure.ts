@@ -1,4 +1,3 @@
-/** Phoenix runs on this address only: the spans hold prompts and user emails. */
 export const PHOENIX_URL = 'http://127.0.0.1:6006';
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);

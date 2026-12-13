@@ -4,9 +4,9 @@ id: ARCH-003
 title: 'Testing'
 domain: architecture
 rules: true
-files: ['{skills/*/scripts,tools}/**/*.test.ts']
-paths: ['{skills/*/scripts,tools}/**/*.test.ts', '{skills/*/scripts,tools}/**/*.pure.ts']
-description: 'Trustworthy test siblings for skill scripts and tools: deterministic execution, three suite blocks, marked bodies, explicit expectations, and slow browser graders that retry without sleep.'
+files: ['{skills/*/scripts,tools,evals}/**/*.test.ts']
+paths: ['{skills/*/scripts,tools,evals}/**/*.test.ts', '{skills/*/scripts,tools,evals}/**/*.pure.ts']
+description: 'Trustworthy test siblings for skill scripts, tools and evals: deterministic execution, three suite blocks, marked bodies, explicit expectations, and slow browser graders that retry without sleep.'
 ---
 
 # Testing
@@ -23,7 +23,7 @@ Test-driven development (TDD) and the red-green-refactor cycle are the primary a
 
 ### 2. Suite structure
 
-1. Skill-script and tool tests MUST have exactly three top-level blocks: `success cases`, `failure cases`, `edge cases`, each with a test; a fast/slow sibling pair MAY share them. A test inside a grader folder (`graders/<kind>/<name>/`) MUST instead wrap the three blocks in exactly one top-level `describe` named `<name>`, so its suite names the grader it proves. (📜 Rule: `suite-three-blocks`)
+1. Skill-script, tool and eval tests MUST have exactly three top-level blocks: `success cases`, `failure cases`, `edge cases`, each with a test; a fast/slow sibling pair MAY share them. A test inside a grader folder (`graders/<kind>/<name>/`) MUST instead wrap the three blocks in exactly one top-level `describe` named `<name>`, so its suite names the grader it proves. (📜 Rule: `suite-three-blocks`)
 2. Tests MUST sit in suites nested at most twice.
 
 ### 3. Test-body structure
@@ -34,7 +34,7 @@ Test-driven development (TDD) and the red-green-refactor cycle are the primary a
 
 ### 4. Where a test lives
 
-1. Tests MUST sit beside skill-script/tool subjects. Root shell-contract tests are outside automated shape rules.
+1. Tests MUST sit beside skill-script, tool and eval subjects. Root shell-contract tests are outside automated shape rules.
 2. Tests MUST use user-approved public seams; Node builtins MAY supply fixtures.
 3. Seconds-long, live-disk or browser tests MUST use `*.slow.test.ts`; fast tests cost well under a second.
 4. Slow tests MUST name disk inputs as rerun triggers; nightly runs all, pre-push runs changed tests.
@@ -88,7 +88,7 @@ Test-driven development (TDD) and the red-green-refactor cycle are the primary a
 
 ## Compliance and Enforcement
 
-1. **Rules** (archgate, error): `suite-three-blocks` (§2.1), `test-body-aaa` (§3.1), `assert-no-magic` (§3.2, numbers only), over test siblings under `skills/*/scripts/` and `tools/`.
+1. **Rules** (archgate, error): `suite-three-blocks` (§2.1), `test-body-aaa` (§3.1), `assert-no-magic` (§3.2, numbers only), over test siblings under `skills/*/scripts/`, `tools/` and `evals/`.
 2. **Test lanes:** the fast suite excludes `*.slow.test.ts` (§4.3); pre-push runs the slow tests a branch affects.
 3. **Nightly CI:** runs the slow lane in full, and files every fast-suite test over its time budget as an issue (§4).
 4. **Review:** browser graders run only in the slow lane, use a long explicit timeout and retry observations without sleep (§5).
