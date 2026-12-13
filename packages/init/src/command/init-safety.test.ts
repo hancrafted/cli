@@ -98,6 +98,20 @@ describe('success cases', () => {
       expect(scripts).toMatchObject({ build: 'tsc', test: 'vitest run' });
     });
   });
+
+  describe('init --yes on the package.json that npm init -y writes', () => {
+    it('replaces npm placeholders: type commonjs and the failing test script', async () => {
+      // ARRANGE
+      const scripts = { test: 'echo "Error: no test specified" && exit 1' };
+      const manifest = { name: 'app', version: '1.0.0', main: 'index.js', scripts, license: 'ISC', type: 'commonjs' };
+      committedRepository({ 'package.json': `${JSON.stringify(manifest, null, 2)}\n` });
+      // ACT
+      const { code, err } = await init(['--yes']);
+      // ASSERT
+      expect({ code, err }).toEqual({ code: 0, err: '' });
+      expect(JSON.parse(read('package.json'))).toMatchObject({ type: 'module', scripts: { test: 'vitest run' } });
+    });
+  });
 });
 
 describe('failure cases', () => {

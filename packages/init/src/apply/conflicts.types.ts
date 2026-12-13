@@ -5,3 +5,7 @@ export type Existing =
   | { kind: 'other' };
 
 export type ExistingAt = (path: string, linkTarget?: string) => Existing;
+
+export interface ProjectSigns {
+  javaScriptFiles: boolean;
+}

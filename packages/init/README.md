@@ -108,12 +108,16 @@ terminal to ask in: with no terminal it exits 2 and asks for `--yes`, `--dry-run
 init never damages what is already there:
 
 - **A clean tree first.** With uncommitted changes, init stops before any change. Commit or
-  stash them, then run it again.
+  stash them, then run it again. A folder git does not hold, such as one a parent repository
+  ignores, counts as a plain folder: init runs there only when it is empty.
 - **Nothing is replaced.** Before any change, init checks the plan against the project. A
   tool config it would write that already exists with other content, a `package.json` script
   the project defines differently, a JSON value it would change, or a file it would delete stops
   the run, and init names each one. Seed files (`tsconfig.json`, `.nvmrc`,
-  `harness.config.json`, `skills-lock.json`) that already exist are kept as they are.
+  `harness.config.json`, `skills-lock.json`) that already exist are kept as they are. The two
+  placeholders `npm init` writes count as absent: the test script
+  `echo "Error: no test specified" && exit 1`, and `"type": "commonjs"` when the project holds
+  no `.js` file.
 - **A failure is undone.** When an install or a command fails, init removes the files it
   created, restores the files it changed, and puts back `.git/config`, so the tree is as it
   was and a re-run works.
