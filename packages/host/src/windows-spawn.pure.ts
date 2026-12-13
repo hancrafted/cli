@@ -1,14 +1,24 @@
 import type { ProcessEnvironment } from '@hancrafted/kernel';
 
-const NEEDS_QUOTES = /[\s&|<>()^"]/;
+const CMD_METACHARACTERS = /[()[\]%!^"`<>&|;, *?\t]/g;
+const NEEDS_QUOTES = /[()[\]%!^"`<>&|;, *?\s]/;
 const WINDOWS_EXECUTABLE_SUFFIXES: readonly string[] = ['.cmd', '.exe'];
 
-function quote(argument: string): string {
-  return NEEDS_QUOTES.test(argument) ? `"${argument.replaceAll('"', '\\"')}"` : argument;
+function cmdEscape(text: string): string {
+  return text.replaceAll(CMD_METACHARACTERS, '^$&');
+}
+
+function msvcrtQuote(argument: string): string {
+  const inner = argument.replaceAll(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, '$1$1');
+  return `"${inner}"`;
+}
+
+function argumentFor(argument: string): string {
+  return argument === '' || NEEDS_QUOTES.test(argument) ? cmdEscape(msvcrtQuote(argument)) : argument;
 }
 
 export function shellCommandLine(command: string, args: readonly string[]): string {
-  return [command, ...args].map(quote).join(' ');
+  return [cmdEscape(command), ...args.map(argumentFor)].join(' ');
 }
 
 export function toolFileNames(tool: string, platform: string): readonly string[] {

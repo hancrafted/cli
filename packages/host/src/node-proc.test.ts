@@ -26,6 +26,13 @@ function toolsFixture(files: readonly string[]): AbsolutePath {
   return root;
 }
 
+function scriptFile(source: string): string {
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'node-proc-script-')));
+  cleanups.push(() => rmSync(directory, { recursive: true, force: true }));
+  writeFileSync(join(directory, 'script.js'), source);
+  return join(directory, 'script.js');
+}
+
 const environment = (variables: Record<string, string>): ProcessEnvironment =>
   nodeMachine({}).baseEnvironment(variables);
 const node = (script: string, env: ProcessEnvironment, input?: string) =>
@@ -63,22 +70,6 @@ describe('success cases', () => {
       const actual = await windowsProc.run(request);
       // ASSERT
       expect(actual.code).toBe(3);
-    });
-
-    it('quotes an argument with spaces and quotes so the child receives it whole', async () => {
-      // ARRANGE
-      const argument = 'two  words "quoted"';
-      const request = {
-        command: process.execPath,
-        args: ['-e', 'process.stdout.write(process.argv[1])', argument],
-        cwd,
-        environment: environment({}),
-        output: 'capture',
-      } as const;
-      // ACT
-      const actual = await windowsProc.run(request);
-      // ASSERT
-      expect(actual.stdout).toBe(argument);
     });
 
     it('finds the .cmd shim of a tool under node_modules/.bin, not the extensionless script', () => {
@@ -153,12 +144,13 @@ describe('edge cases', () => {
     it('hands the win32 child one copy of PATH however its name is cased, the last one winning', async () => {
       // ARRANGE
       const env = environment({ Path: '/first', PATH: '/second' });
-      const script =
-        "process.stdout.write(Object.entries(process.env).filter(([k]) => k.toUpperCase() === 'PATH').join())";
+      const script = scriptFile(
+        "process.stdout.write(Object.entries(process.env).filter(([k]) => k.toUpperCase() === 'PATH').join())",
+      );
       // ACT
       const actual = await windowsProc.run({
         command: process.execPath,
-        args: ['-e', script],
+        args: [script],
         cwd,
         environment: env,
         output: 'capture',

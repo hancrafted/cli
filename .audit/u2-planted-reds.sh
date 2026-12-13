@@ -110,4 +110,9 @@ plantswap '29 CI=false and CI=0 are not CI' 'U2f: unboundedPool reads CI raw' 'n
 plantswap '29 CI=false and CI=0 are not CI' 'U2f: slotsEnabled reads CI raw' 'npx vitest run --project cli src/slots-setting.test.ts' packages/cli/src/slots-setting.pure.ts 'if (machine.continuousIntegration) return false;' 'if (machine.variables.CI) return false;'
 plantswap '30 slow tests stretch their own timeouts' 'U2f: pool-capacity passes a fixed 60 s timeout again' 'npx vitest run --project tooling' packages/cli/src/pool-capacity.slow.test.ts '    }, scaled(60_000));' '    }, 60_000);'
 plantswap '30 slow tests stretch their own timeouts' 'U2f: the slow config stops handing the scale to the tests' 'npx vitest run --project tooling' vitest.slow.config.ts $'        provide: { timeoutScale },\n' ''
+WSPAWN=packages/host/src/windows-spawn.pure.ts
+WST='npx vitest run --project host src/windows-spawn.test.ts'
+plantswap '31 win32 command line keeps every argument' 'U2f: an empty argument is dropped again' "$WST" "$WSPAWN" "argument === '' || NEEDS_QUOTES.test(argument)" 'NEEDS_QUOTES.test(argument)'
+plantswap '31 win32 command line keeps every argument' 'U2f: a trailing backslash is not doubled before the closing quote' "$WST" "$WSPAWN" $'.replace(/(\\\\*)$/, \'$1$1\')' ''
+plantswap '31 win32 command line keeps every argument' 'U2f: percent signs reach cmd unescaped' "$WST" "$WSPAWN" 'const CMD_METACHARACTERS = /[()[\]%!' 'const CMD_METACHARACTERS = /[()[\]!'
 npm run -s build:bin >/dev/null 2>&1
