@@ -95,6 +95,16 @@ describe('success cases', () => {
     expect(entry('package.json')?.patch).toEqual({ engines: { node: '>=24 <25 || >=26' } });
   });
 
+  it('reports a file a script writes with the owner script, and keeps it out of the rendered tree', async () => {
+    // ARRANGE
+    brownfield();
+    // ACT
+    await render([out]);
+    // ASSERT
+    expect(entry('docs/drive/binding.yml')).toMatchObject({ owner: 'script' });
+    expect(existsSync(path.join(out, 'target', 'docs', 'drive', 'binding.yml'))).toBe(false);
+  });
+
   it('lists what the project must install and run, and the package.json scripts the harness sets', async () => {
     // ARRANGE
     brownfield();

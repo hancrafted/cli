@@ -9,7 +9,7 @@ import type { Answers } from '../plan/plan.types.ts';
 import { runHarness } from './run-harness.impure.ts';
 import { lockProblems, parseSkillsLock } from './skills-lock.pure.ts';
 import type { SkillsLock } from './skills-lock.types.ts';
-import { COMMIT_MSG_HOOK, CURATED } from './skills-template.pure.ts';
+import { CURATED } from './skills-template.pure.ts';
 
 const greenfield: Facts = {
   defaultBranch: 'main',
@@ -105,10 +105,19 @@ describe('success cases', () => {
 
     it('writes the commit-msg hook the commit skill defines, executable', async () => {
       // ARRANGE
+      const lines = [
+        '# Managed by the `commit` skill — rewritten by `/commit --setup-husky`.',
+        'root=$(git rev-parse --show-toplevel) || exit 1',
+        "for gate in '.agents/skills/commit/scripts/commit-msg' 'skills/commit/scripts/commit-msg'; do",
+        '    exec sh "$root/$gate" "$1"',
+        'exit 1',
+      ];
       // ACT
       await run(SKILLS);
       // ASSERT
-      expect(read('.husky/commit-msg')).toBe(COMMIT_MSG_HOOK);
+      const hook = read('.husky/commit-msg');
+      for (const line of lines) expect(hook).toContain(line);
+      expect(hook.endsWith('exit 1\n')).toBe(true);
       expect(statSync(join(cwd, '.husky/commit-msg')).mode & 0o777).toBe(0o755);
     });
   });

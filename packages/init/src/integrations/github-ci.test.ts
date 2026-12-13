@@ -57,15 +57,15 @@ function ciProblems(workflow: Workflow): string[] {
   const { jobs } = workflow;
   const checks: [string, boolean][] = [
     ['the four jobs static, unit, build, gate', ['static', 'unit', 'build', 'gate'].every((id) => id in jobs)],
-    ['static runs the static plan', runs(jobs.static, 'verify static')],
-    ['unit runs the unit plan', runs(jobs.unit, 'verify unit')],
+    ['static runs the static plan', runs(jobs.static, 'hancrafted verify static')],
+    ['unit runs the unit plan', runs(jobs.unit, 'hancrafted verify unit')],
     ['build runs only when a build script exists', String(jobs.build?.if).includes('outputs.build')],
     ['build leaves the build script to the build plan', !runs(jobs.build, 'npm run build')],
     [
       'every check job has the full history for the merge-base',
       ['static', 'unit', 'build'].every((id) => jobs[id]?.steps[0]?.with?.['fetch-depth'] === 0),
     ],
-    ['build runs the build-lane tests', runs(jobs.build, 'verify build')],
+    ['build runs the build-lane tests', runs(jobs.build, 'hancrafted verify build')],
     ['gate needs static, unit and build', ['static', 'unit', 'build'].every((id) => jobs.gate?.needs?.includes(id))],
     ['gate runs even after a failed job', jobs.gate?.if === 'always()'],
     ['push and pull request triggers', Boolean(workflow.on.push && 'pull_request' in workflow.on)],
@@ -100,7 +100,7 @@ function nightlyProblems(workflow: Workflow): string[] {
   const { jobs } = workflow;
   const report = jobs.report;
   const checks: [string, boolean][] = [
-    ['the slow lane and budget run through the nightly plan', runs(jobs.slow, 'verify nightly')],
+    ['the slow lane and budget run through the nightly plan', runs(jobs.slow, 'hancrafted verify nightly')],
     ['a schedule trigger', Array.isArray(workflow.on.schedule)],
     [
       'report waits for every other job',
