@@ -40,7 +40,7 @@ const FACTS: Facts = {
 
 async function initThenDrift(seed: MemorySeed = {}): Promise<string[]> {
   const ports = memoryPorts({ assets: ASSETS, directories: [CWD], ...seed });
-  const request = { cwd: CWD, facts: FACTS, yes: true, version: '9.9.9' };
+  const request = { cwd: CWD, facts: FACTS, version: '9.9.9' };
   await runHarness(ports, { integrations: ['archgate'], archgate: { packs: [] } }, request);
   const { desired } = planPacks(ports.assets, []);
   const { changes, conflicts } = planSync(desired, observe(ports.fs, CWD, desired));
@@ -83,7 +83,7 @@ describe('edge cases', () => {
       const path = `${CWD}/.claude/rules/hadr-001-content.md`;
       const mine = 'my notes\n';
       const ports = memoryPorts({ assets: ASSETS, directories: [CWD], files: { [path]: mine } });
-      const request = { cwd: CWD, facts: FACTS, yes: true, version: '9.9.9' };
+      const request = { cwd: CWD, facts: FACTS, version: '9.9.9' };
       // ACT
       const outcome = runHarness(ports, { integrations: ['archgate'], archgate: { packs: [] } }, request);
       // ASSERT

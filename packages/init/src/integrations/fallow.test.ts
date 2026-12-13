@@ -49,7 +49,7 @@ async function generate(opts: { hmod?: boolean; zoneGlobs?: ZoneGlobs; devDepend
   const devDependencies = Object.fromEntries((opts.devDependencies ?? []).map((name) => [name, '1.0.0']));
   write({ 'package.json': JSON.stringify({ name: 'fx', private: true, type: 'module', devDependencies }) });
   const answers: Answers = { integrations: ['archgate', 'fallow'], archgate: { packs: opts.hmod ? ['hmod'] : [] } };
-  await runHarness(ports(), answers, { cwd, facts: factsOf(opts.zoneGlobs), yes: true, version: '0.2.0' });
+  await runHarness(ports(), answers, { cwd, facts: factsOf(opts.zoneGlobs), version: '0.2.0' });
 }
 
 interface Finding {

@@ -1,5 +1,6 @@
 import type { Facts } from '../plan/facts.types.ts';
-import type { Action, Answers, Ctx, Target } from '../plan/plan.types.ts';
+import type { Action, PlanInput } from '../plan/plan.types.ts';
+import { has } from '../plan/selection.pure.ts';
 import { decideTypescript } from '../plan/typescript-policy.pure.ts';
 import { registry } from './registry.pure.ts';
 
@@ -52,11 +53,9 @@ function typescriptActions(facts: Facts): Action[] {
   return actions;
 }
 
-export function buildPlan(answers: Answers, target: Target): Action[] {
-  const selected = answers.integrations;
-  const { facts, version } = target;
+export function buildPlan(input: PlanInput): Action[] {
+  const { answers, facts, version } = input;
   const packs = answers.archgate?.packs ?? [];
-  const ctx: Ctx = { ...target, selected, answers, packs };
   const actions: Action[] = [
     { kind: 'managedBlock', path: '.npmrc', body: 'save-prefix=~', comment: 'hash' },
     { kind: 'mergeJson', path: 'package.json', patch: { type: 'module', engines: { node: NODE_RANGE } } },
@@ -72,8 +71,7 @@ export function buildPlan(answers: Answers, target: Target): Action[] {
     { kind: 'writeFile', path: 'tsconfig.json', contents: TSCONFIG, overwrite: false },
   ];
   for (const integration of registry) {
-    if (!selected.includes(integration.id)) continue;
-    actions.push(...integration.plan(ctx));
+    if (has(input, integration.id)) actions.push(...integration.plan(input));
   }
   return actions;
 }

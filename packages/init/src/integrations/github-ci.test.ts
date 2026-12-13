@@ -151,7 +151,7 @@ const ports = () => {
 
 async function generate(integrations: IntegrationId[], branch = 'main'): Promise<Record<'ci' | 'nightly', Workflow>> {
   const answers: Answers = { integrations };
-  await runHarness(ports(), answers, { cwd, facts: facts(branch), yes: true, version: '0.2.0' });
+  await runHarness(ports(), answers, { cwd, facts: facts(branch), version: '0.2.0' });
   const read = (name: string): Workflow =>
     parse(readFileSync(join(cwd, `.github/workflows/${name}.yml`), 'utf8')) as Workflow;
   return { ci: read('ci'), nightly: read('nightly') };
@@ -319,9 +319,9 @@ describe('edge cases', () => {
 
     it('quotes a default branch name that holds a quote', () => {
       // ARRANGE
-      const selected: IntegrationId[] = FULL;
+      const answers: Answers = { integrations: FULL };
       // ACT
-      const ci = parse(ciWorkflow({ facts: facts("it's"), selected })) as Workflow;
+      const ci = parse(ciWorkflow({ facts: facts("it's"), answers })) as Workflow;
       // ASSERT
       expect(ci.on.push?.branches).toEqual(["it's"]);
       expect(ci.concurrency['cancel-in-progress']).toBe("${{ github.ref != 'refs/heads/it''s' }}");

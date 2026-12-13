@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 const generate = (integrations: IntegrationId[]): Promise<unknown> =>
-  runHarness(ports(), { integrations }, { cwd, facts, yes: true, version: '0.2.0' });
+  runHarness(ports(), { integrations }, { cwd, facts, version: '0.2.0' });
 
 const scripts = (): Record<string, string> =>
   (JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;

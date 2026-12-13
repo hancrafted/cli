@@ -8,7 +8,7 @@ export const knip: Integration = {
   plan(ctx) {
     return [
       { kind: 'installDeps', dev: ['knip'] },
-      { kind: 'writeFile', path: 'knip.json', contents: knipConfig(ctx.selected), overwrite: true },
+      { kind: 'writeFile', path: 'knip.json', contents: knipConfig(ctx), overwrite: true },
       { kind: 'mergePackageJson', patch: { scripts: { knip: 'knip' } } },
     ];
   },

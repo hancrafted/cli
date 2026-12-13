@@ -1,4 +1,4 @@
-import type { Action, Ctx, Integration } from '../plan/plan.types.ts';
+import type { Action, Integration, PlanInput } from '../plan/plan.types.ts';
 import { formatLock, parseSkillsLock } from './skills-lock.pure.ts';
 import {
   COMMENT_CHAR_COMMAND,
@@ -15,7 +15,7 @@ import {
 
 const eatsHeadings = (commentString: string): boolean => commentString.startsWith('#');
 
-function commentCharActions(ctx: Ctx): Action[] {
+function commentCharActions(ctx: PlanInput): Action[] {
   return eatsHeadings(ctx.facts.commentString) ? [{ kind: 'runCommand', ...COMMENT_CHAR_COMMAND }] : [];
 }
 

@@ -1,8 +1,9 @@
-import type { Action, Ctx, Integration } from '../plan/plan.types.ts';
+import type { Action, Integration, PlanInput } from '../plan/plan.types.ts';
+import { has } from '../plan/selection.pure.ts';
 import { agentsBlock, CLAUDE_MD, codingStandardsBlock, TRACKER_LABELS } from './agent-docs-template.pure.ts';
 
-function standardsActions(ctx: Ctx): Action[] {
-  if (!ctx.selected.includes('archgate')) return [];
+function standardsActions(ctx: PlanInput): Action[] {
+  if (!has(ctx, 'archgate')) return [];
   const body = codingStandardsBlock(ctx.bundle.packs.adrs);
   return [{ kind: 'managedBlock', path: 'CODING_STANDARDS.md', body, comment: 'html' }];
 }
@@ -22,7 +23,7 @@ export const agentDocs: Integration = {
       {
         kind: 'managedBlock',
         path: 'AGENTS.md',
-        body: agentsBlock(ctx.selected.includes('archgate')),
+        body: agentsBlock(has(ctx, 'archgate')),
         comment: 'html',
       },
       { kind: 'writeFile', path: 'CLAUDE.md', contents: CLAUDE_MD, overwrite: false },

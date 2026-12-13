@@ -12,10 +12,10 @@ export const husky: Integration = {
     const actions: Action[] = [
       { kind: 'installDeps', dev: ['husky', 'lint-staged'] },
       { kind: 'mergePackageJson', patch: { scripts: { prepare: 'husky' } } },
-      { kind: 'writeFile', path: '.lintstagedrc.json', contents: lintStagedConfig(ctx.selected), overwrite: true },
+      { kind: 'writeFile', path: '.lintstagedrc.json', contents: lintStagedConfig(ctx), overwrite: true },
     ];
     for (const hook of hooks) {
-      for (const block of hookBlocks(hook, ctx.selected)) {
+      for (const block of hookBlocks(hook, ctx)) {
         actions.push({ kind: 'managedBlock', path: `.husky/${hook}`, comment: 'hash', ...block });
       }
     }

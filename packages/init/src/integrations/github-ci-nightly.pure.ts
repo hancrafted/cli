@@ -1,4 +1,5 @@
-import type { Ctx } from '../plan/plan.types.ts';
+import type { PlanInput } from '../plan/plan.types.ts';
+import { has } from '../plan/selection.pure.ts';
 import { mutationCommand, verifyCommand } from '../plan/verify-command.pure.ts';
 import { CACHE, GITHUB_SCRIPT, indent, job, setupSteps } from './github-ci-steps.pure.ts';
 import type { NightlyJob } from './github-ci-nightly.types.ts';
@@ -26,8 +27,8 @@ function mutationJob(archgate: boolean): NightlyJob {
   };
 }
 
-function extraNightlyJobs(ctx: Pick<Ctx, 'selected'>): NightlyJob[] {
-  return ctx.selected.includes('mutation') ? [mutationJob(ctx.selected.includes('archgate'))] : [];
+function extraNightlyJobs(ctx: Pick<PlanInput, 'answers'>): NightlyJob[] {
+  return has(ctx, 'mutation') ? [mutationJob(has(ctx, 'archgate'))] : [];
 }
 
 const ISSUE_SCRIPT = [
@@ -87,12 +88,12 @@ const HEADER = [
   'jobs:',
 ];
 
-export function nightlyWorkflow(ctx: Pick<Ctx, 'facts' | 'selected'>): string {
+export function nightlyWorkflow(ctx: Pick<PlanInput, 'answers' | 'facts'>): string {
   const extra = extraNightlyJobs(ctx);
   const needs = ['slow', ...extra.map((extraJob) => extraJob.id)];
   const lines = [
     ...HEADER,
-    ...slowJob(ctx.selected.includes('archgate')),
+    ...slowJob(has(ctx, 'archgate')),
     ...extra.flatMap((extraJob) => ['', ...job(extraJob.id, extraJob.body)]),
     '',
     ...reportJob(needs),

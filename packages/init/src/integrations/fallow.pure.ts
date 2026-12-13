@@ -27,9 +27,9 @@ export const fallow: Integration = {
   label: 'fallow — dependency graph & module boundaries',
 
   plan(ctx) {
-    const hmod = ctx.packs.includes('hmod');
+    const hmod = (ctx.answers.archgate?.packs ?? []).includes('hmod');
     const { zoneGlobs } = ctx.facts;
-    const ignores = ignoredPaths(ctx.selected);
+    const ignores = ignoredPaths(ctx);
     return [
       { kind: 'installDeps', dev: [`fallow@${FALLOW_VERSION}`] },
       { kind: 'writeFile', path: '.fallowrc.json', contents: fallowConfig(zoneGlobs, hmod, ignores), overwrite: true },

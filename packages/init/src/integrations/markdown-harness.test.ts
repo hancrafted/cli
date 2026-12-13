@@ -35,8 +35,7 @@ const ports = () => {
   return { ...real, proc: { ...real.proc, run } };
 };
 
-const run = (answers: Answers) =>
-  runHarness(ports(), answers, { cwd, facts: greenfield, yes: false, version: '0.2.0' });
+const run = (answers: Answers) => runHarness(ports(), answers, { cwd, facts: greenfield, version: '0.2.0' });
 
 beforeEach(async () => {
   cwd = mkdtempSync(join(tmpdir(), 'harness-mh-')) as AbsolutePath;

@@ -51,7 +51,7 @@ const ports = () => {
 };
 
 const run = (answers: Answers, facts: Facts = greenfield) =>
-  runHarness(ports(), answers, { cwd, facts, yes: false, version: '0.2.0' });
+  runHarness(ports(), answers, { cwd, facts, version: '0.2.0' });
 
 const read = (relative: string): string => readFileSync(join(cwd, relative), 'utf8');
 

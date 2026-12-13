@@ -53,7 +53,6 @@ const ports = () => {
 };
 
 interface RunOpts {
-  yes?: boolean;
   log?: (message: string) => void;
   detect?: Detector;
 }
@@ -62,7 +61,7 @@ async function run(answers: Answers, opts: RunOpts = {}): Promise<{ actions: Act
   const detector = opts.detect ?? greenfield;
   const facts = await detector(cwd);
   assertCanApply(facts);
-  const actions = planHarness(ports(), answers, { cwd, facts, yes: opts.yes ?? false, version: '0.2.0' });
+  const actions = planHarness(ports(), cwd, { answers, facts, version: '0.2.0' });
   const { notices } = await apply(actions, ports(), { cwd, log: opts.log });
   return { actions, notices };
 }
@@ -151,7 +150,7 @@ describe('success cases', () => {
       const first = read('.husky/pre-commit');
       writeFileSync(join(cwd, '.husky/pre-commit'), `echo mine\n${first}echo also mine\n`);
       // ACT
-      await run(answers, { yes: true });
+      await run(answers);
       // ASSERT
       expect(read('.husky/pre-commit')).toBe(`echo mine\n${first}echo also mine\n`);
     });
@@ -312,7 +311,7 @@ describe('success cases', () => {
     it.each(['.agents/**', '.claude/**', '.worktrees/**'])('excludes %s', async (glob) => {
       // ARRANGE
       // ACT
-      await run(FULL, { yes: true });
+      await run(FULL);
       // ASSERT
       const actual = JSON.parse(read('.oxlintrc.json')).ignorePatterns;
       expect(actual).toContain(glob);
@@ -323,7 +322,7 @@ describe('success cases', () => {
     it('gives knip only the ignores that match something, so knip prints no configuration hints', async () => {
       // ARRANGE
       // ACT
-      await run(FULL, { yes: true });
+      await run(FULL);
       // ASSERT
       const config = JSON.parse(read('knip.json'));
       expect(config.ignore).toEqual(['.agents/**']);
@@ -333,7 +332,7 @@ describe('success cases', () => {
     it('tells knip that the hancrafted binary the scripts call is installed outside the project', async () => {
       // ARRANGE
       // ACT
-      await run(FULL, { yes: true });
+      await run(FULL);
       // ASSERT
       const actual = JSON.parse(read('knip.json')).ignoreBinaries;
       expect(actual).toEqual(['hancrafted']);
@@ -362,16 +361,13 @@ describe('success cases', () => {
     });
   });
 
-  describe.each([
-    { label: 'interactive (no --yes)', yes: false },
-    { label: 'headless (--yes)', yes: true },
-  ])('run — archgate harness ADR bundle · $label', ({ yes }) => {
+  describe('run — archgate harness ADR bundle', () => {
     const CORE = ['HADR-001-adr-content', 'HCODE-003-comments', 'HDEP-002-version-ranges', 'HTEST-002-test-shape'];
 
     it('installs the core pack, the manifest and rules.d.ts, and no optional pack by default', async () => {
       // ARRANGE
       // ACT
-      await run(FULL, { yes });
+      await run(FULL);
       // ASSERT
       for (const stem of CORE) {
         expect(has(`.archgate/adrs/${stem}.md`)).toBe(true);
@@ -389,7 +385,7 @@ describe('success cases', () => {
     it('registers the core H* domains and the detected base branch in .archgate/config.json', async () => {
       // ARRANGE
       // ACT
-      await run(FULL, { yes });
+      await run(FULL);
       // ASSERT
       const actual = JSON.parse(read('.archgate/config.json'));
       expect(actual).toEqual({
@@ -401,7 +397,7 @@ describe('success cases', () => {
     it('links each ADR with paths: into .claude/rules/ as a REAL relative symlink', async () => {
       // ARRANGE
       // ACT
-      await run(FULL, { yes });
+      await run(FULL);
       // ASSERT
       const link = join(cwd, '.claude/rules/hadr-001-adr-content.md');
       expect(lstatSync(link).isSymbolicLink()).toBe(true);
@@ -417,7 +413,7 @@ describe('success cases', () => {
     it('oxfmt skips the tool-owned rules code, and no personal Claude settings are written', async () => {
       // ARRANGE
       // ACT
-      await run(FULL, { yes });
+      await run(FULL);
       // ASSERT
       const actual = has('.claude/settings.local.json');
       expect(actual).toBe(false);
@@ -430,7 +426,7 @@ describe('success cases', () => {
     it('installs the HMOD pack and registers its domain when chosen', async () => {
       // ARRANGE
       // ACT
-      await run({ ...FULL, archgate: { packs: ['hmod'] } }, { yes: true });
+      await run({ ...FULL, archgate: { packs: ['hmod'] } });
       // ASSERT
       const actual = has('.archgate/adrs/HMOD-004-pure-classifier.rules.ts');
       expect(actual).toBe(true);
@@ -443,7 +439,7 @@ describe('success cases', () => {
     it('writes no .archgate/ folder', async () => {
       // ARRANGE
       // ACT
-      await run({ integrations: ['vitest'] }, { yes: true });
+      await run({ integrations: ['vitest'] });
       // ASSERT
       const actual = has('.archgate');
       expect(actual).toBe(false);
@@ -455,7 +451,7 @@ describe('success cases', () => {
       // ARRANGE
       const facts = await greenfield(cwd);
       // ACT
-      const lines = summarize(planHarness(ports(), FULL, { cwd, facts, yes: true, version: '0.2.0' }));
+      const lines = summarize(planHarness(ports(), cwd, { answers: FULL, facts, version: '0.2.0' }));
       // ASSERT
       expect(lines.length).toBeGreaterThan(0);
       expect(has('package.json')).toBe(false);
@@ -500,7 +496,7 @@ describe('failure cases', () => {
       // ARRANGE
       const unknownPack: Answers = { ...FULL, archgate: { packs: ['nope'] } };
       // ACT
-      const attempt = run(unknownPack, { yes: true });
+      const attempt = run(unknownPack);
       // ASSERT
       await expect(attempt).rejects.toThrow(/nope/);
       expect(has('.archgate')).toBe(false);
@@ -630,7 +626,7 @@ describe('edge cases', () => {
       // ARRANGE
       const removed = ['eslint.config.mjs', '.prettierrc.json', '.prettierignore'];
       // ACT
-      await run(FULL, { yes: true });
+      await run(FULL);
       // ASSERT
       for (const file of removed) expect(has(file)).toBe(false);
       const everything = JSON.stringify([npmInstall()?.args, readPkg().scripts]);
@@ -709,7 +705,7 @@ describe('edge cases', () => {
       link('arch-002-layers.md', 'ARCH-002-layers.md');
 
       // ACT
-      await run(FULL, { yes: true });
+      await run(FULL);
 
       // ASSERT
       for (const gone of ['GEN-002-adr-symlink-claude-rules.md', 'GEN-001-adr.md', 'GEN-001-adr.rules.ts']) {
@@ -742,12 +738,12 @@ describe('edge cases', () => {
 
     it('preserves user-modified archgate seed files across re-runs (headless, seed-once)', async () => {
       // ARRANGE
-      await run(FULL, { yes: true });
+      await run(FULL);
       const cfg = JSON.stringify({ domains: { security: 'SEC' }, baseBranch: 'origin/develop', custom: 1 }, null, 2);
       writeFileSync(join(cwd, '.archgate/config.json'), cfg);
       writeFileSync(join(cwd, '.archgate/adrs/HADR-001-adr-content.md'), 'CLOBBERED');
       // ACT
-      await run(FULL, { yes: true });
+      await run(FULL);
       // ASSERT
       const merged = JSON.parse(read('.archgate/config.json'));
       expect(merged.domains.security).toBe('SEC');

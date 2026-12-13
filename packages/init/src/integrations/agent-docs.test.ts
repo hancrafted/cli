@@ -83,7 +83,6 @@ const runIn = (target: AbsolutePath, answers: Answers, options: Partial<RunOptio
   runHarness(ports(), answers, {
     cwd: target,
     facts: options.facts ?? greenfield,
-    yes: false,
     version: '0.2.0',
     tracker: 'tracker' in options ? options.tracker : tracker,
   });

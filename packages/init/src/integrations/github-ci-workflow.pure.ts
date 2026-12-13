@@ -1,4 +1,5 @@
-import type { Ctx } from '../plan/plan.types.ts';
+import type { PlanInput } from '../plan/plan.types.ts';
+import { has } from '../plan/selection.pure.ts';
 import { verifyCommand } from '../plan/verify-command.pure.ts';
 import { exprString, indent, job, setupSteps, yamlString } from './github-ci-steps.pure.ts';
 import type { SetupOptions } from './github-ci-steps.types.ts';
@@ -17,7 +18,7 @@ const DETECT_BUILD = [
 const GATE_FAILS =
   "needs.static.result != 'success' || needs.unit.result != 'success' || (needs.build.result != 'success' && needs.build.result != 'skipped')";
 
-type Facing = Pick<Ctx, 'facts' | 'selected'>;
+type Facing = Pick<PlanInput, 'answers' | 'facts'>;
 
 function header(ctx: Facing): string[] {
   const branch = ctx.facts.defaultBranch;
@@ -82,7 +83,7 @@ function gateJob(): string[] {
 }
 
 export function ciWorkflow(ctx: Facing): string {
-  const archgate = ctx.selected.includes('archgate');
+  const archgate = has(ctx, 'archgate');
   const lines = [
     ...header(ctx),
     ...checkJob({

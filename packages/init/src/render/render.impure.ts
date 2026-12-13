@@ -35,7 +35,7 @@ async function render(out: AbsolutePath, packs: string[], session: RenderSession
   const target = join(out, 'target') as AbsolutePath;
   ports.fs.makeDirectory(target, false);
   const answers: Answers = { integrations: registry.map((integration) => integration.id), archgate: { packs } };
-  const request = { cwd: target, facts: { ...facts, existing: [] }, yes: true, version };
+  const request = { cwd: target, facts: { ...facts, existing: [] }, version };
   const { actions } = await runHarness({ ...ports, proc: recordOnly(ports.proc) }, answers, request);
   return renderReport({ harnessVersion: version, packs, facts, actions, retiredAdrs: retiredAdrs(session, packs) });
 }

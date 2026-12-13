@@ -1,5 +1,6 @@
 import { formatJson } from '../plan/json-format.pure.ts';
-import type { CleanCodeRuleId, IntegrationId, JsonObject } from '../plan/plan.types.ts';
+import type { CleanCodeRuleId, JsonObject, PlanInput } from '../plan/plan.types.ts';
+import { has } from '../plan/selection.pure.ts';
 
 const RULE_LIMITS: Record<CleanCodeRuleId, number> = {
   complexity: 7,
@@ -15,9 +16,9 @@ export const HARNESS_IGNORES = ['.agents/**', '.claude/**', '.worktrees/**'];
 
 const TOOL_IGNORES = ['node_modules/**', 'dist/**', 'coverage/**'];
 
-export function oxlintConfig(rules: CleanCodeRuleId[], selected: IntegrationId[]): string {
+export function oxlintConfig(rules: CleanCodeRuleId[], input: PlanInput): string {
   const ignorePatterns = [...HARNESS_IGNORES, ...TOOL_IGNORES];
-  if (selected.includes('archgate')) ignorePatterns.push('.archgate/**');
+  if (has(input, 'archgate')) ignorePatterns.push('.archgate/**');
   const config: JsonObject = {
     $schema: './node_modules/oxlint/configuration_schema.json',
     plugins: ['typescript', 'oxc'],

@@ -8,7 +8,7 @@ export const oxfmt: Integration = {
   plan(ctx) {
     return [
       { kind: 'installDeps', dev: ['oxfmt'] },
-      { kind: 'writeFile', path: '.oxfmtrc.json', contents: oxfmtConfig(ctx.selected), overwrite: true },
+      { kind: 'writeFile', path: '.oxfmtrc.json', contents: oxfmtConfig(ctx), overwrite: true },
       { kind: 'mergePackageJson', patch: { scripts: { format: 'oxfmt .', 'format:check': 'oxfmt --check .' } } },
     ];
   },

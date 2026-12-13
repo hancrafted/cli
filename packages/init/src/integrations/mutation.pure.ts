@@ -1,4 +1,5 @@
 import type { Action, Integration } from '../plan/plan.types.ts';
+import { has } from '../plan/selection.pure.ts';
 import { mutationCommand } from '../plan/verify-command.pure.ts';
 import { FALLOW_VERSION } from './fallow-template.pure.ts';
 import { MUTATION_RUNNER_CONFIG, mutationRunnerConfig } from './mutation-template.pure.ts';
@@ -10,7 +11,7 @@ export const mutation: Integration = {
   label: 'mutation — mutation testing (advisory at pre-push, hard gate nightly)',
 
   plan(ctx) {
-    const runnerConfig: Action[] = ctx.selected.includes('vitest')
+    const runnerConfig: Action[] = has(ctx, 'vitest')
       ? [{ kind: 'writeFile', path: MUTATION_RUNNER_CONFIG, contents: mutationRunnerConfig(), overwrite: true }]
       : [];
     return [

@@ -8,8 +8,8 @@ export async function runHarness(
   answers: Answers,
   request: HarnessRequest,
 ): Promise<{ actions: Action[]; notices: string[] }> {
-  const { log, tracker, ...target } = request;
-  const actions = planHarness(ports, answers, target);
-  const { notices } = await apply(actions, ports, { cwd: target.cwd, log, tracker });
+  const { cwd, facts, version, log, tracker } = request;
+  const actions = planHarness(ports, cwd, { answers, facts, version });
+  const { notices } = await apply(actions, ports, { cwd, log, tracker });
   return { actions, notices };
 }

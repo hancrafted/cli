@@ -32,11 +32,10 @@ const ports = () => {
   return { ...real, proc: { ...real.proc, run } };
 };
 
-const run = (answers: Answers, options: { yes?: boolean; facts?: Facts } = {}) =>
+const run = (answers: Answers, options: { facts?: Facts } = {}) =>
   runHarness(ports(), answers, {
     cwd,
     facts: options.facts ?? greenfield,
-    yes: options.yes ?? false,
     version: '0.2.0',
   });
 

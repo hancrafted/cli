@@ -1,10 +1,11 @@
-import type { Ports } from '@hancrafted/kernel';
-import type { Action, Answers } from '../plan/plan.types.ts';
+import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import type { Action, PlanInput } from '../plan/plan.types.ts';
 import { buildPlan } from './build-plan.pure.ts';
 import { loadBundle } from './bundle.impure.ts';
-import type { PlanTarget } from './plan-harness.types.ts';
 
-export function planHarness(ports: Pick<Ports, 'assets' | 'fs'>, answers: Answers, target: PlanTarget): Action[] {
-  const bundle = loadBundle(ports, target.cwd, answers.archgate?.packs ?? []);
-  return buildPlan(answers, { ...target, bundle });
+type PlanRequest = Omit<PlanInput, 'bundle'>;
+
+export function planHarness(ports: Pick<Ports, 'assets' | 'fs'>, cwd: AbsolutePath, request: PlanRequest): Action[] {
+  const bundle = loadBundle(ports, cwd, request.answers.archgate?.packs ?? []);
+  return buildPlan({ ...request, bundle });
 }

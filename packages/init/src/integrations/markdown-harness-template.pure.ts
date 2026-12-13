@@ -1,10 +1,11 @@
-import type { IntegrationId } from '../plan/plan.types.ts';
+import type { PlanInput } from '../plan/plan.types.ts';
+import { has } from '../plan/selection.pure.ts';
 
 export const ARCHGATE_DOCS_CONFIG_PATH = '.archgate/markdown-harness.config.yaml';
 
-export function checkDocsScript(selected: IntegrationId[]): string {
+export function checkDocsScript(input: PlanInput): string {
   const runs = ['hancrafted markdown check'];
-  if (selected.includes('archgate'))
+  if (has(input, 'archgate'))
     runs.push(`hancrafted markdown check --root .archgate --config ${ARCHGATE_DOCS_CONFIG_PATH}`);
   return runs.join(' && ');
 }

@@ -1,6 +1,7 @@
 import type { ZoneGlobs } from '../plan/facts.types.ts';
 import { formatJson } from '../plan/json-format.pure.ts';
-import type { IntegrationId, JsonObject } from '../plan/plan.types.ts';
+import type { JsonObject, PlanInput } from '../plan/plan.types.ts';
+import { has } from '../plan/selection.pure.ts';
 import { HARNESS_IGNORES } from './oxlint-template.pure.ts';
 import { classifierModel, TEST_GLOBS, zoneModel } from './fallow-zones.pure.ts';
 
@@ -38,8 +39,8 @@ const ALL_OFF = [...KNIP_OWNED, ...BASE_RULES.filter((rule) => rule !== 'boundar
 
 const severities = (names: string[], severity: string): [string, string][] => names.map((name) => [name, severity]);
 
-export function ignoredPaths(selected: IntegrationId[]): string[] {
-  const archgate = selected.includes('archgate') ? ['.archgate/**'] : [];
+export function ignoredPaths(input: PlanInput): string[] {
+  const archgate = has(input, 'archgate') ? ['.archgate/**'] : [];
   return [...HARNESS_IGNORES, ...TOOL_IGNORES, ...archgate];
 }
 

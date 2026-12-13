@@ -1,4 +1,5 @@
 import type { Integration } from '../plan/plan.types.ts';
+import { has } from '../plan/selection.pure.ts';
 import {
   ARCHGATE_DOCS_CONFIG,
   ARCHGATE_DOCS_CONFIG_PATH,
@@ -18,7 +19,7 @@ export const markdownHarness: Integration = {
         contents: MARKDOWN_HARNESS_CONFIG,
         overwrite: false,
       },
-      ...(ctx.selected.includes('archgate')
+      ...(has(ctx, 'archgate')
         ? [
             {
               kind: 'writeFile' as const,
@@ -28,7 +29,7 @@ export const markdownHarness: Integration = {
             },
           ]
         : []),
-      { kind: 'mergePackageJson', patch: { scripts: { 'check:docs': checkDocsScript(ctx.selected) } } },
+      { kind: 'mergePackageJson', patch: { scripts: { 'check:docs': checkDocsScript(ctx) } } },
     ];
   },
 };

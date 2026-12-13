@@ -9,7 +9,7 @@ export const oxlint: Integration = {
     const rules = ctx.answers.oxlint?.rules ?? ALL_CLEAN_CODE_RULES;
     return [
       { kind: 'installDeps', dev: ['oxlint', 'oxlint-tsgolint'] },
-      { kind: 'writeFile', path: '.oxlintrc.json', contents: oxlintConfig(rules, ctx.selected), overwrite: true },
+      { kind: 'writeFile', path: '.oxlintrc.json', contents: oxlintConfig(rules, ctx), overwrite: true },
       { kind: 'mergePackageJson', patch: { scripts: { lint: 'oxlint --type-aware .' } } },
     ];
   },
