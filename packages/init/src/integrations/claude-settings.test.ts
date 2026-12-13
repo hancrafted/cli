@@ -82,6 +82,20 @@ describe('success cases', () => {
       expect(result.extraKnownMarketplaces.archgate.source.url).toBe('https://plugins.archgate.dev/archgate.git');
     });
 
+    it('sets no archgate agent, plugin, marketplace or skill allowance when archgate is not selected', async () => {
+      // ARRANGE
+      const answers: Answers = { integrations: ['claude-settings'] };
+      // ACT
+      await run(answers);
+      // ASSERT
+      const result = settings();
+      expect(result.agent).toBeUndefined();
+      expect(result.enabledPlugins).toBeUndefined();
+      expect(result.extraKnownMarketplaces).toBeUndefined();
+      expect(result.permissions.allow.filter((entry) => entry.includes('archgate'))).toEqual([]);
+      expect(result.autoMemoryEnabled).toBe(false);
+    });
+
     it('allows the unattended commands and denies reading .env files', async () => {
       // ARRANGE
       // ACT

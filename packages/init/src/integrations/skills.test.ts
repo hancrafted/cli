@@ -230,10 +230,18 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('skills Integration', () => {
-    it('installs from the lock, then sets drive up without prompts', async () => {
+    it('leaves the archgate agent type out of the drive setup when archgate is not selected', async () => {
       // ARRANGE
       // ACT
       await run(SKILLS);
+      // ASSERT
+      expect(calls).toContain('node .agents/skills/drive/scripts/drive.ts setup --approve-learnings');
+    });
+
+    it('installs from the lock, then sets drive up without prompts', async () => {
+      // ARRANGE
+      // ACT
+      await run({ ...SKILLS, integrations: [...SKILLS.integrations, 'archgate'] });
       // ASSERT
       const restore = calls.findIndex((call) => call.includes('experimental_install'));
       const drive = calls.indexOf(

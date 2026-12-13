@@ -1,4 +1,5 @@
 import type { Action, Integration, PlanInput } from '../plan/plan.types.ts';
+import { has } from '../plan/selection.pure.ts';
 import type { SkillsLock } from './skills-lock.types.ts';
 
 const SKILLS_CLI = 'skills@1.9.1';
@@ -12,10 +13,15 @@ const INSTALL_COMMAND = {
   args: ['--yes', SKILLS_CLI, 'experimental_install', '--agent', 'claude-code'],
 };
 
-const DRIVE_SETUP_COMMAND = {
+const driveSetupCommand = (archgate: boolean) => ({
   command: 'node',
-  args: ['.agents/skills/drive/scripts/drive.ts', 'setup', '--approve-learnings', '--agent-type', 'archgate:developer'],
-};
+  args: [
+    '.agents/skills/drive/scripts/drive.ts',
+    'setup',
+    '--approve-learnings',
+    ...(archgate ? ['--agent-type', 'archgate:developer'] : []),
+  ],
+});
 
 const COMMIT_MSG_HOOK_FILE = '.husky/commit-msg';
 
@@ -85,7 +91,7 @@ export const skills: Integration = {
       { kind: 'appendLines', path: '.gitattributes', lines: ['* text=auto eol=lf'] },
       { kind: 'runCommand', ...INSTALL_COMMAND },
       { kind: 'normalizeLineEndings', dir: '.agents/skills' },
-      { kind: 'runCommand', ...DRIVE_SETUP_COMMAND, writes: DRIVE_SETUP_WRITES },
+      { kind: 'runCommand', ...driveSetupCommand(has(input, 'archgate')), writes: DRIVE_SETUP_WRITES },
       { kind: 'writeFile', path: COMMIT_MSG_HOOK_FILE, contents: COMMIT_MSG_HOOK, overwrite: true },
       ...commentCharActions(input),
     ];
