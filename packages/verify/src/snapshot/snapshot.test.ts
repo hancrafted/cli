@@ -144,6 +144,19 @@ describe('failure cases', () => {
   });
 
   describe('dependencyDrift', () => {
+    it.each(['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'])(
+      'compares %s',
+      (lockfile) => {
+        // ARRANGE
+        const snapshot = { 'package.json': 'p1', [lockfile]: 'l1' };
+        const checkout = { 'package.json': 'p1', [lockfile]: 'l2' };
+        // ACT
+        const actual = dependencyDrift(snapshot, checkout);
+        // ASSERT
+        expect(actual).toEqual([lockfile]);
+      },
+    );
+
     it('counts a lockfile only one side has as drift', () => {
       // ARRANGE
       const snapshot = { 'package.json': 'p1', 'pnpm-lock.yaml': 'y1' };

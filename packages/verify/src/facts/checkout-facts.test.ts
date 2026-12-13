@@ -75,6 +75,15 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('readCheckoutFacts', () => {
+    it('names hooks-not-installed for a project whose devDependencies hold husky, though git has no hooks folder', async () => {
+      // ARRANGE
+      writeFileSync(path.join(dir, 'package.json'), '{"devDependencies":{"husky":"^9.0.0"}}\n');
+      // ACT
+      const actual = await ids();
+      // ASSERT
+      expect(actual).toEqual(['hooks-not-installed']);
+    });
+
     it('names the missing repository and nothing else in a folder git does not govern', async () => {
       // ARRANGE
       rmSync(path.join(dir, '.git'), { recursive: true });
@@ -186,6 +195,15 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('readCheckoutFacts', () => {
+    it('reads a package.json that is not JSON as declaring no husky', async () => {
+      // ARRANGE
+      writeFileSync(path.join(dir, 'package.json'), '{"devDependencies":');
+      // ACT
+      const actual = await ids();
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+
     it('reads a healthy checkout without husky as healthy', async () => {
       // ARRANGE
       // ACT

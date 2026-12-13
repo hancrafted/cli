@@ -86,6 +86,26 @@ describe('success cases', () => {
       ]);
     });
 
+    it('limits the advisory run to the changes since the merge-base with the default branch', async () => {
+      // ARRANGE
+      const respond: MemorySeed['respond'] = (request) => {
+        const git = request.command === 'git';
+        const stdout = request.args.includes('--git-common-dir') ? '/project/.git\n' : '';
+        return {
+          code: 0,
+          stdout: git && request.args[0] === 'merge-base' ? 'abc1234\n' : stdout,
+          stderr: '',
+          milliseconds: 0,
+        };
+      };
+      const { ports, run } = setup({ respond });
+      // ACT
+      await run(false);
+      // ASSERT
+      const fallow = ports.ran().find((request) => request.command === FALLOW);
+      expect(fallow?.args.slice(0, 3)).toEqual(['mutation', '--base', 'abc1234']);
+    });
+
     it('never blocks in advisory mode, whatever fallow answers', async () => {
       // ARRANGE
       const { out, run } = setup({}, 2);

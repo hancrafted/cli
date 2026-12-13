@@ -133,6 +133,17 @@ describe('success cases', () => {
       expect(printed.at(-1)).toBe('✔ verify: PASS (test budget exceeded: a warning in this plan)\n');
     });
 
+    it('runs a step whose script package.json declares', async () => {
+      // ARRANGE
+      const files = { '/project/package.json': '{"scripts":{"knip":"knip"}}' };
+      const { ports, run } = setup({ files });
+      // ACT
+      const passed = await run(plan([step('knip', { requires: { script: 'knip' } })]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(ranCommands(ports.ran())).toEqual(['knip']);
+    });
+
     it('prints the output of a passing step that asks for it', async () => {
       // ARRANGE
       const { printed, run } = setup({
@@ -312,6 +323,17 @@ describe('edge cases', () => {
       await run(plan([step('a'), step('b'), step('c')]));
       // ASSERT
       expect(pool.events.slice(0, 3)).toEqual(['acquire verify:a 1-4', 'acquire verify:b 1-4', 'acquire verify:c 1-4']);
+    });
+
+    it('skips a script step when package.json is not JSON', async () => {
+      // ARRANGE
+      const files = { '/project/package.json': '{"scripts":' };
+      const { ports, run } = setup({ files });
+      // ACT
+      const passed = await run(plan([step('knip', { requires: { script: 'knip' } })]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(ranCommands(ports.ran())).toEqual([]);
     });
 
     it('passes an empty plan', async () => {

@@ -168,6 +168,11 @@ describe('failure cases', () => {
     it.each([
       ['package.json', 'p2'],
       ['package-lock.json', 'l2'],
+      ['npm-shrinkwrap.json', 's2'],
+      ['pnpm-lock.yaml', 'y2'],
+      ['yarn.lock', 'k2'],
+      ['bun.lock', 'b2'],
+      ['bun.lockb', 'b3'],
     ])('reruns the plan in the hook when the commit holds another %s than the stamp', async (name, hash) => {
       // ARRANGE
       const { repository, run, out } = setup();
