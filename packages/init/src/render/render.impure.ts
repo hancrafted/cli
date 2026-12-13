@@ -37,7 +37,12 @@ async function render(out: AbsolutePath, packs: string[], session: Session): Pro
   ports.fs.makeDirectory(target, false);
   const answers: Answers = { integrations: registry.map((integration) => integration.id), archgate: { packs } };
   const actions = planHarness(ports, target, { answers, facts: { ...facts, existing: [] }, version });
-  await apply(actions, { ports: { ...ports, proc: recordOnly(ports.proc) }, cwd: target, log: () => undefined });
+  await apply(actions, {
+    ports: { ...ports, proc: recordOnly(ports.proc) },
+    cwd: target,
+    defaultBranch: facts.defaultBranch,
+    log: () => undefined,
+  });
   return renderReport({ harnessVersion: version, packs, facts, actions, retiredAdrs: retiredAdrs(session, packs) });
 }
 

@@ -48,7 +48,7 @@ const ports = () => {
 };
 
 const run = async (actions: Action[]): Promise<void> => {
-  await apply(actions, { ports: ports(), cwd, log: () => undefined });
+  await apply(actions, { ports: ports(), cwd, defaultBranch: 'trunk', log: () => undefined });
 };
 
 const gitInits = (): ProcessRequest[] => calls.filter((call) => call.command === 'git' && call.args[0] === 'init');
@@ -104,6 +104,7 @@ describe('success cases', () => {
       const actual = gitInits();
       expect(actual).toHaveLength(1);
       expect(actual[0]?.cwd).toBe(cwd);
+      expect(actual[0]?.args).toEqual(['init', '--quiet', '-b', 'trunk']);
     });
   });
 });

@@ -38,11 +38,13 @@ async function restoredOutcome(restore: () => Promise<void>): Promise<string> {
   }
 }
 
-async function applyOrRestore(actions: Action[], tree: TreeState, session: Session): Promise<string[]> {
+async function applyOrRestore(actions: Action[], chosen: Chosen, session: Session): Promise<string[]> {
   const { ports, cwd, io } = session;
+  const { tree, facts } = chosen;
+  const defaultBranch = facts.defaultBranch;
   const restore = await checkpoint(ports, cwd, { tree, actions });
   try {
-    const report = await apply(actions, { ports, cwd, log: (message) => io.out(`  ${message}\n`) });
+    const report = await apply(actions, { ports, cwd, defaultBranch, log: (message) => io.out(`  ${message}\n`) });
     return report.notices;
   } catch (error) {
     throw new Error(`${messageOf(error)}\n${await restoredOutcome(restore)}`);
@@ -50,9 +52,9 @@ async function applyOrRestore(actions: Action[], tree: TreeState, session: Sessi
 }
 
 async function applyPlan(chosen: Chosen, actions: Action[], session: Session): Promise<void> {
-  const { answers, tree } = chosen;
+  const { answers } = chosen;
   const { io } = session;
-  const notices = await applyOrRestore(actions, tree, session);
+  const notices = await applyOrRestore(actions, chosen, session);
   for (const message of notices) io.out(`warning: ${message}\n`);
   if (answers.integrations.includes('archgate')) {
     io.out('Run `archgate plugin install` to enable the archgate Claude plugin.\n');

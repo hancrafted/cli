@@ -41,6 +41,6 @@ export async function runHarness(
   { cwd, facts = GREENFIELD, version = '0.2.0' }: HarnessRun,
 ): Promise<{ actions: Action[]; notices: string[] }> {
   const actions = planHarness(ports, cwd, { answers, facts, version });
-  const { notices } = await apply(actions, { ports, cwd, log: () => undefined });
+  const { notices } = await apply(actions, { ports, cwd, defaultBranch: facts.defaultBranch, log: () => undefined });
   return { actions, notices };
 }

@@ -23,7 +23,7 @@ async function isInsideGitWorkTree(session: ApplyContext): Promise<boolean> {
 export async function ensureGitRepoStep(session: ApplyContext): Promise<void> {
   if (await isInsideGitWorkTree(session)) return;
   session.log('init   git repository');
-  await execute(session, 'git', ['init', '--quiet']);
+  await execute(session, 'git', ['init', '--quiet', '-b', session.defaultBranch]);
 }
 
 export async function installStep(actions: Action[], session: ApplyContext): Promise<void> {

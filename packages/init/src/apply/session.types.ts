@@ -5,6 +5,7 @@ export type ApplyPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
 export interface ApplyContext {
   readonly ports: ApplyPorts;
   readonly cwd: AbsolutePath;
+  readonly defaultBranch: string;
   readonly log: (message: string) => void;
 }
 

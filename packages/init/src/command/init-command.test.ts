@@ -49,6 +49,8 @@ describe('success cases', () => {
       expect(ports.modeOf(`${CWD}/.husky/pre-commit`)).toBe(0o755);
       const commands = ports.ran().map((request) => `${request.command} ${request.args[0]}`);
       expect(commands).toEqual(expect.arrayContaining(['git init', 'npm install', 'npx husky']));
+      const gitInit = ports.ran().find((request) => request.command === 'git' && request.args[0] === 'init');
+      expect(gitInit?.args).toEqual(['init', '--quiet', '-b', 'main']);
     });
 
     it('pins the binary version and the slots default in the seeded harness.config.json', async () => {
