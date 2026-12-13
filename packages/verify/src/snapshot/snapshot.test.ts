@@ -83,6 +83,15 @@ describe('success cases', () => {
       expect(actual).toBe(false);
     });
 
+    it('reads the local and the UTC start of an owner record', () => {
+      // ARRANGE
+      const text = '{"pid":42,"start":"Sun Dec 13 15:00:00 2026","startUtc":"Sun Dec 13 14:00:00 2026"}';
+      // ACT
+      const actual = parseOwner(text);
+      // ASSERT
+      expect(actual).toEqual({ pid: 42, start: 'Sun Dec 13 15:00:00 2026', startUtc: 'Sun Dec 13 14:00:00 2026' });
+    });
+
     it('records the local start beside the UTC one, so an older verify on the machine keeps the worktree', () => {
       // ARRANGE
       const owner = { pid: 42, start: 'Sun Dec 13 15:00:00 2026', startUtc: 'Sun Dec 13 14:00:00 2026' };
