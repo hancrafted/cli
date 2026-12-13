@@ -80,6 +80,19 @@ export default tseslint.config(
     },
   },
   {
+    files: ['evals/**/*.ts'],
+    ignores: ['evals/harness/graders/verdict.pure.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "TSAsExpression > TSTypeReference.typeAnnotation[typeName.name='Verdict']",
+          message: 'Build a Verdict with verdict() or notGraded() from verdict.pure.ts, never by a type assertion.',
+        },
+      ],
+    },
+  },
+  {
     files: NAMING_FILES,
     rules: { 'no-restricted-syntax': ['error', ...UNIT_SUFFIXES] },
   },
