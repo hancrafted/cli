@@ -1,8 +1,10 @@
 import { formatJson } from '../plan/json-format.pure.ts';
 import type { IntegrationId, JsonObject } from '../plan/plan.types.ts';
-import { HARNESS_IGNORES } from './oxlint-template.pure.ts';
 
-const SKILL_ONLY_DEPENDENCIES = ['yaml'];
+const RUN_BY_THE_BINARY: readonly IntegrationId[] = ['verify', 'mutation', 'markdown-harness'];
+
+const binariesOutsideTheProject = (selected: IntegrationId[]): JsonObject =>
+  RUN_BY_THE_BINARY.some((id) => selected.includes(id)) ? { ignoreBinaries: ['hancrafted'] } : {};
 
 function toolsRunByScriptsOfOthers(selected: IntegrationId[]): string[] {
   return [
@@ -26,8 +28,9 @@ export function knipConfig(selected: IntegrationId[]): string {
     $schema: 'https://unpkg.com/knip@6/schema.json',
     ...(entry.length > 0 ? { entry } : {}),
     project,
-    ignore: HARNESS_IGNORES,
-    ignoreDependencies: [...SKILL_ONLY_DEPENDENCIES, ...toolsRunByScriptsOfOthers(selected)],
+    ignore: ['.agents/**'],
+    ignoreDependencies: toolsRunByScriptsOfOthers(selected),
+    ...binariesOutsideTheProject(selected),
     ignoreExportsUsedInFile: true,
   };
   return formatJson(config);

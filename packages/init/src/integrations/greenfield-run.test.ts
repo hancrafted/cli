@@ -297,17 +297,26 @@ describe('success cases', () => {
       const actual = JSON.parse(read('.oxlintrc.json')).ignorePatterns;
       expect(actual).toContain(glob);
       expect(JSON.parse(read('.oxfmtrc.json')).ignorePatterns).toContain(glob);
-      expect(JSON.parse(read('knip.json')).ignore).toContain(glob);
       expect(read('vitest.config.ts')).toContain(`'${glob}'`);
     });
 
-    it('tells knip to ignore dependencies only skills use', async () => {
+    it('gives knip only the ignores that match something, so knip prints no configuration hints', async () => {
       // ARRANGE
       // ACT
       await run(FULL, { yes: true });
       // ASSERT
-      const actual = JSON.parse(read('knip.json')).ignoreDependencies;
-      expect(actual).toContain('yaml');
+      const config = JSON.parse(read('knip.json'));
+      expect(config.ignore).toEqual(['.agents/**']);
+      expect(config.ignoreDependencies).not.toContain('yaml');
+    });
+
+    it('tells knip that the hancrafted binary the scripts call is installed outside the project', async () => {
+      // ARRANGE
+      // ACT
+      await run(FULL, { yes: true });
+      // ASSERT
+      const actual = JSON.parse(read('knip.json')).ignoreBinaries;
+      expect(actual).toEqual(['hancrafted']);
     });
   });
 
