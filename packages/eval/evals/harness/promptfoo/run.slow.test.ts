@@ -84,7 +84,7 @@ afterAll(() => {
 describe('failure cases', () => {
   it('refuses when no run exists to re-grade', () => {
     // ARRANGE
-    const refusal = 'no run to re-grade';
+    const refusal = 'hold promptfoo.json';
 
     // ACT
     const attempt = runProbe(['--regrade'], {}, emptySkill);
