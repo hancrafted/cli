@@ -9,6 +9,7 @@ const directory = `${root}/mutex` as AbsolutePath;
 const ownerFile = `${directory}/owner.json` as AbsolutePath;
 const OWN_PID = 10;
 const OTHER_PID = 20;
+const FUSE_SLEEPS = 1_000;
 
 function counted(ports: Ports, onSleep: (count: number) => void = () => undefined) {
   let sleeps = 0;
@@ -16,6 +17,7 @@ function counted(ports: Ports, onSleep: (count: number) => void = () => undefine
     ...ports.clock,
     sleep: async (milliseconds) => {
       sleeps += 1;
+      if (sleeps > FUSE_SLEEPS) throw new Error('the mutex waited without end');
       await ports.clock.sleep(milliseconds);
       onSleep(sleeps);
     },

@@ -5,6 +5,7 @@ OUT=.audit/u2-planted-reds.tsv
 revert() { git checkout -q -- packages package.json harness.config.json .archgate; git clean -qfd packages >/dev/null; }
 plant() {
   local rule="$1" what="$2" check="$3" doit="$4"
+  [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
   bash -c "$check" >/dev/null 2>&1; local clean=$?
   bash -c "$doit"
   local log; log=$(bash -c "$check" 2>&1); local planted=$?

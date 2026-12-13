@@ -19,3 +19,20 @@ gate: test	docs matcher breaks change-kind	npm run -s gate	0	1	RED (FAIL in test
 gate: build-bin	build:bin points at a missing entry	npm run -s gate	0	1	RED (FAIL in build-bin)
 gate: parity-markdown	parity points at /usr/bin/true	npm run -s gate	0	1	RED (FAIL in parity-markdown)
 gate: fallow dead-code (extra step)	unused export	npm run -s gate	0	1	RED (FAIL in knip, fallow-dead-code)
+11 pool never exceeds capacity	decide allows capacity + 1	npx vitest run --config vitest.slow.config.ts	0	1	RED
+21 only cli imports slots	verify imports @hancrafted/slots (fallow zone)	npx fallow architecture	0	1	RED
+21 only cli imports slots	verify imports @hancrafted/slots (ARCH-005 slot-seam)	npx archgate check	0	1	RED
+21 only cli imports slots	verify imports @hancrafted/slots (knip unlisted dependency)	npx knip	0	1	RED
+21 only cli imports slots	verify imports @hancrafted/slots (gate)	npm run -s gate	0	1	RED (FAIL in archgate)
+21 only cli imports slots	verify zone allows slots (ARCH-003 rule)	npx archgate check	0	1	RED
+22 pool off and on behave the same	unboundedPool grants minimum	npx vitest run --project cli src/pool-equivalence.test.ts	0	1	RED
+22 pool off and on behave the same	slotPool grants minimum	npx vitest run --project cli src/pool-equivalence.test.ts	0	1	RED
+reclaim: dead pid	a lease of a dead pid is never reclaimed	npx vitest run --project slots	0	1	RED
+reclaim: stale heartbeat	a lease of a live pid with a stale heartbeat is never reclaimed	npx vitest run --project slots	0	1	RED
+reclaim: never	no lease is ever reclaimed	npx vitest run --project slots	0	1	RED
+mutex: dead owner	a mutex whose owner is dead is not broken	npx vitest run --project slots	0	1	RED
+nesting: inherited lease	HANCRAFTED_LEASE is never parsed	npx vitest run --project cli	0	1	RED
+nesting: lease environment	execStep drops the lease environment	npx vitest run --project verify	0	1	RED
+flag: HANCRAFTED_SLOTS off	the off value is ignored	npx vitest run --project cli	0	1	RED (FAIL in lint)
+windows: shell spawn	the win32 branch spawns without a shell	npx vitest run --project host src/node-proc.test.ts	0	1	RED
+windows: tool names	which ignores the .cmd suffix	npx vitest run --project host src/windows-spawn.test.ts	0	1	RED
