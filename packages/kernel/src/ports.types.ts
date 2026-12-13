@@ -8,6 +8,8 @@ export interface Fs {
   read(path: AbsolutePath): FsRead;
   list(directory: AbsolutePath): readonly { name: string; kind: EntryKind }[] | undefined;
   kindOf(path: AbsolutePath, follow: boolean): EntryKind | undefined;
+  realPath(path: AbsolutePath): AbsolutePath | undefined;
+  link(target: AbsolutePath, path: AbsolutePath): void;
   modifiedAt(path: AbsolutePath): EpochMilliseconds | undefined;
   write(path: AbsolutePath, text: string): void;
   makeDirectory(path: AbsolutePath, exclusive: boolean): 'made' | 'exists';

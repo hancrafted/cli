@@ -156,8 +156,9 @@ describe('failure cases', () => {
   describe('verify push', () => {
     it('runs the full plan in the hook when the stamp is for a different commit', async () => {
       // ARRANGE
-      const { run, steps } = setup();
+      const { repository, run, steps } = setup();
       await run(['push']);
+      repository.head = SECOND;
       const before = steps();
       // ACT
       await run(['push', '--from-hook'], hookInput(SECOND));
@@ -282,15 +283,16 @@ describe('edge cases', () => {
       expect(steps()).toBeGreaterThan(before);
     });
 
-    it('runs the full plan in the hook for a push that only deletes a branch', async () => {
+    it('verifies nothing in the hook for a push that only deletes a branch, since it pushes no commit', async () => {
       // ARRANGE
-      const { run, steps } = setup();
-      await run(['push']);
-      const before = steps();
+      const { repository, run, steps, out } = setup();
+      repository.failing = true;
       // ACT
-      await run(['push', '--from-hook'], `(delete) ${NOBODY} refs/heads/gone ${SECOND}\n`);
+      const code = await run(['push', '--from-hook'], `(delete) ${NOBODY} refs/heads/gone ${SECOND}\n`);
       // ASSERT
-      expect(steps()).toBeGreaterThan(before);
+      expect(code).toBe(0);
+      expect(steps()).toBe(0);
+      expect(out.join('')).toContain('nothing to verify, the push only deletes refs');
     });
 
     it('reads the refs from stdin in the hook and treats an empty stdin as nothing to skip', async () => {

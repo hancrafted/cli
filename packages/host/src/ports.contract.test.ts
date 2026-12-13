@@ -112,6 +112,32 @@ describe('success cases', () => {
       expect(actual).toEqual(['symlink', 'file', 'directory']);
     });
 
+    it('links a path to a target, and answers the real path behind a link', () => {
+      // ARRANGE
+      const fixture = make();
+      const { fs } = fixture.ports;
+      const target = fs.realPath(at(fixture, 'dir')) as AbsolutePath;
+      // ACT
+      fs.link(target, at(fixture, 'dir-link'));
+      // ASSERT
+      expect(fs.kindOf(at(fixture, 'dir-link'), false)).toBe('symlink');
+      expect(fs.list(at(fixture, 'dir-link'))).toEqual([{ name: 'b.txt', kind: 'file' }]);
+      expect(fs.realPath(at(fixture, 'dir-link'))).toBe(target);
+      expect(fs.realPath(at(fixture, 'link'))).toBe(fs.realPath(at(fixture, 'a.txt')));
+    });
+
+    it('removes a link without touching what it points at', () => {
+      // ARRANGE
+      const fixture = make();
+      const { fs } = fixture.ports;
+      fs.link(fs.realPath(at(fixture, 'dir')) as AbsolutePath, at(fixture, 'dir-link'));
+      // ACT
+      fs.remove(at(fixture, 'dir-link'));
+      // ASSERT
+      expect(fs.kindOf(at(fixture, 'dir-link'), false)).toBeUndefined();
+      expect(fs.read(at(fixture, 'dir/b.txt'))).toEqual({ kind: 'text', text: 'b' });
+    });
+
     it('makes nested directories once, makes a temporary directory, and removes a tree', () => {
       // ARRANGE
       const { fs } = make().ports;
@@ -348,6 +374,15 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe.each(adapters)('%s fs', (_name, make) => {
+    it('answers no real path for an absent path', () => {
+      // ARRANGE
+      const fixture = make();
+      // ACT
+      const actual = fixture.ports.fs.realPath(at(fixture, 'nope'));
+      // ASSERT
+      expect(actual).toBeUndefined();
+    });
+
     it('removes an absent path without complaint and hands out distinct temporary directories', () => {
       // ARRANGE
       const fixture = make();

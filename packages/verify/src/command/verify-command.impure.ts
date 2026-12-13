@@ -9,6 +9,7 @@ import { coveringStamp, readBasis, recordPass } from '../stamp/stamp.impure.ts';
 import { pushedCommitsOf } from '../facts/git-facts.pure.ts';
 import type { VerifyArgs } from './args.pure.ts';
 import { describePlan } from './describe-plan.pure.ts';
+import { verifyPushed } from '../push/verify-pushed.impure.ts';
 
 export type PlanRequest = Extract<VerifyArgs, { kind: 'plan' }>;
 
@@ -50,6 +51,7 @@ async function passedBefore(chosen: Chosen, { ports, cwd, io }: Session): Promis
 
 async function runAndStamp(request: PlanRequest, chosen: Chosen, session: Session): Promise<boolean> {
   const { ports, cwd, io } = session;
+  print(chosen.notes, io);
   const owner = { repo: (await gitCommonDir(ports, cwd)) ?? cwd, worktree: cwd };
   const { testBudgetMilliseconds } = chosen.config;
   const context = { pool: ports.slots, ports, root: cwd, owner, testBudgetMilliseconds };
@@ -61,9 +63,12 @@ async function runAndStamp(request: PlanRequest, chosen: Chosen, session: Sessio
 }
 
 async function runChosen(request: PlanRequest, chosen: Chosen, session: Session): Promise<ExitCode> {
-  print(chosen.notes, session.io);
   if (chosen.plan.preflight && !(await preflightPasses(session, chosen.config.hooks))) return 1;
-  return (await runAndStamp(request, chosen, session)) ? 0 : 1;
+  const inCheckout = () => runAndStamp(request, chosen, session);
+  const passed = request.fromHook
+    ? await verifyPushed(session, { stdin: chosen.pushStdin, inCheckout })
+    : await inCheckout();
+  return passed ? 0 : 1;
 }
 
 async function execute(request: PlanRequest, session: Session): Promise<ExitCode> {

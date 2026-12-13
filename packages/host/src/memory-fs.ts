@@ -23,17 +23,24 @@ export function seedEntries(seed: MemorySeed): Map<string, Entry> {
   return entries;
 }
 
-function resolveEntry(entries: Map<string, Entry>, path: string, hops = 0): Entry | undefined {
+function resolvePath(entries: Map<string, Entry>, path: string, hops = 0): string | undefined {
   const entry = entries.get(path);
-  if (entry?.kind !== 'symlink') return entry;
-  return hops >= FOLLOW_LIMIT ? undefined : resolveEntry(entries, entry.target, hops + 1);
+  if (entry === undefined) return undefined;
+  if (entry.kind !== 'symlink') return path;
+  return hops >= FOLLOW_LIMIT ? undefined : resolvePath(entries, entry.target, hops + 1);
+}
+
+function resolveEntry(entries: Map<string, Entry>, path: string): Entry | undefined {
+  const resolved = resolvePath(entries, path);
+  return resolved === undefined ? undefined : entries.get(resolved);
 }
 
 function listing(entries: Map<string, Entry>, directory: string): { name: string; kind: EntryKind }[] | undefined {
-  if (resolveEntry(entries, directory)?.kind !== 'directory') return undefined;
-  const prefix = directory === '/' ? '/' : `${directory}/`;
+  const resolved = resolvePath(entries, directory);
+  if (resolved === undefined || entries.get(resolved)?.kind !== 'directory') return undefined;
+  const prefix = resolved === '/' ? '/' : `${resolved}/`;
   return [...entries]
-    .filter(([path]) => path.startsWith(prefix) && path !== directory && !path.slice(prefix.length).includes('/'))
+    .filter(([path]) => path.startsWith(prefix) && path !== resolved && !path.slice(prefix.length).includes('/'))
     .map(([path, entry]) => ({ name: path.slice(prefix.length), kind: entry.kind }))
     .sort((left, right) => left.name.localeCompare(right.name));
 }
@@ -90,18 +97,27 @@ function renameOperation(entries: Map<string, Entry>, stamps: Map<string, EpochM
   };
 }
 
-function readOperations(entries: Map<string, Entry>): Pick<Fs, 'read' | 'list' | 'kindOf'> {
+function linkOperation(entries: Map<string, Entry>): Fs['link'] {
+  return (target, path) => {
+    requireParent(entries, path);
+    if (entries.has(path)) throw new Error(`EEXIST: ${path}`);
+    entries.set(path, { kind: 'symlink', target });
+  };
+}
+
+function readOperations(entries: Map<string, Entry>): Pick<Fs, 'read' | 'list' | 'kindOf' | 'realPath'> {
   return {
     read: (path) => readText(entries, path),
     list: (directory) => listing(entries, directory),
     kindOf: (path, follow) => (follow ? resolveEntry(entries, path) : entries.get(path))?.kind,
+    realPath: (path) => resolvePath(entries, path) as AbsolutePath | undefined,
   };
 }
 
 function writeOperations(
   entries: Map<string, Entry>,
   time: MemoryTime,
-): Omit<Fs, keyof ReturnType<typeof readOperations>> {
+): Omit<Fs, keyof ReturnType<typeof readOperations> | 'link'> {
   let temporaryCount = 0;
   const stamps = new Map<string, EpochMilliseconds>();
   return {
@@ -130,5 +146,5 @@ function writeOperations(
 }
 
 export function memoryFs(entries: Map<string, Entry>, time: MemoryTime): Fs {
-  return { ...readOperations(entries), ...writeOperations(entries, time) };
+  return { ...readOperations(entries), ...writeOperations(entries, time), link: linkOperation(entries) };
 }

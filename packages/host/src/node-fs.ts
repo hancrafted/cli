@@ -4,9 +4,11 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
   type Stats,
 } from 'node:fs';
@@ -50,6 +52,16 @@ export const nodeFs = {
     } catch {
       return undefined;
     }
+  },
+  realPath(path) {
+    try {
+      return realpathSync(path) as AbsolutePath;
+    } catch {
+      return undefined;
+    }
+  },
+  link(target, path) {
+    symlinkSync(target, path, 'junction');
   },
   modifiedAt(path) {
     try {

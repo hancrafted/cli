@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
-import { runGit } from '../facts/git-facts.impure.ts';
+import { headCommit, runGit, workingTreeStatus } from '../facts/git-facts.impure.ts';
 import {
   encodeStamp,
   inputsFingerprint,
@@ -28,16 +28,11 @@ async function inputsOf(ports: StampPorts, cwd: AbsolutePath): Promise<string> {
 }
 
 export async function readBasis(ports: StampPorts, cwd: AbsolutePath): Promise<Basis | undefined> {
-  const head = await runGit(ports, cwd, ['rev-parse', 'HEAD']);
-  const status = await runGit(ports, cwd, [
-    'status',
-    '--porcelain',
-    '--untracked-files=all',
-    '--ignore-submodules=none',
-  ]);
+  const commit = await headCommit(ports, cwd);
+  const status = await workingTreeStatus(ports, cwd);
   const inputs = await inputsOf(ports, cwd);
-  if (head.status !== 0 || status.status !== 0 || head.stdout === '' || inputs === '') return undefined;
-  return { commit: head.stdout, inputs, clean: status.stdout === '' };
+  if (commit === undefined || status === undefined || inputs === '') return undefined;
+  return { commit, inputs, clean: status === '' };
 }
 
 async function stampFile(ports: StampPorts, cwd: AbsolutePath): Promise<AbsolutePath | undefined> {

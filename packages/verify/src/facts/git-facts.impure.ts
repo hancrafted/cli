@@ -55,7 +55,7 @@ async function baseRef(ports: GitPorts, cwd: AbsolutePath, baseBranch: string): 
   return null;
 }
 
-async function changesSinceBase(
+export async function changesSinceBase(
   ports: GitPorts,
   cwd: AbsolutePath,
   baseBranch: string,
@@ -67,6 +67,16 @@ async function changesSinceBase(
   if (base.status !== 0) throw new Error(`git merge-base HEAD ${ref} failed: ${base.stderr}`);
   const diff = await mustGit(ports, cwd, ['diff', '--name-only', base.stdout, 'HEAD']);
   return { mergeBase: base.stdout, paths: splitLines(diff.stdout) };
+}
+
+export async function workingTreeStatus(ports: GitPorts, cwd: AbsolutePath): Promise<string | undefined> {
+  const run = await runGit(ports, cwd, ['status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none']);
+  return run.status === 0 ? run.stdout : undefined;
+}
+
+export async function headCommit(ports: GitPorts, cwd: AbsolutePath): Promise<string | undefined> {
+  const run = await runGit(ports, cwd, ['rev-parse', 'HEAD']);
+  return run.status === 0 && run.stdout !== '' ? run.stdout : undefined;
 }
 
 async function stagedPaths(ports: GitPorts, cwd: AbsolutePath): Promise<string[]> {

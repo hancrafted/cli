@@ -102,7 +102,8 @@ plant '26 preflight catches a missing hook' 'U2e: .husky/pre-push is removed' 'n
 plantswap '26 preflight catches a missing hook' 'U2e: preflight stops looking for hook files' "$VT" "$V/facts/checkout-facts.impure.ts" "const missingHooks = required.filter((name) => ports.fs.kindOf(hookSource(hooks, name), true) !== 'file');" 'const missingHooks: string[] = [];'
 plantswap '27 verify push runs the gate steps' 'U2e: harness.config.json lists fallow-dead-code for all only' 'npx vitest run --project cli src/repo-plans.test.ts' harness.config.json '"plans": ["all", "push"],' '"plans": ["all"],'
 plantswap '27 verify commit checks format and lint' 'U2e: harness.config.json drops the commit format step' 'npx vitest run --project cli src/repo-plans.test.ts' harness.config.json '"plans": ["commit"],' '"plans": [],'
-plantswap '28 pass stamp sees every untracked file' 'U2f: the stamp clean check obeys status.showUntrackedFiles' "$VT" "$STAMPIO" $'    \'--untracked-files=all\',\n' ''
+GITFACTS=$V/facts/git-facts.impure.ts
+plantswap '28 pass stamp sees every untracked file' 'U2f: the stamp clean check obeys status.showUntrackedFiles' "$VT" "$GITFACTS" $'    \'--untracked-files=all\',\n' ''
 CIRULE=packages/host/src/continuous-integration.pure.ts
 plantswap '29 CI=false and CI=0 are not CI' 'U2f: the CI rule counts any non-empty value' 'npx vitest run --project host src/continuous-integration.test.ts' "$CIRULE" "return !NOT_CI.has((variables['CI'] ?? '').trim().toLowerCase());" "return (variables['CI'] ?? '') !== '';"
 plantswap '29 CI=false and CI=0 are not CI' 'U2f: runPlan reads CI raw for the budget' "$VT src/schedule/run-plan.test.ts" "$RUNPLAN" 'budgetBreachFails(plan.budgetBreach, context.ports.machine.continuousIntegration)' "budgetBreachFails(plan.budgetBreach, (context.ports.machine.variables.CI ?? '') !== '')"
@@ -115,11 +116,21 @@ WST='npx vitest run --project host src/windows-spawn.test.ts'
 plantswap '31 win32 command line keeps every argument' 'U2f: an empty argument is dropped again' "$WST" "$WSPAWN" "argument === '' || NEEDS_QUOTES.test(argument)" 'NEEDS_QUOTES.test(argument)'
 plantswap '31 win32 command line keeps every argument' 'U2f: a trailing backslash is not doubled before the closing quote' "$WST" "$WSPAWN" $'.replace(/(\\\\*)$/, \'$1$1\')' ''
 plantswap '31 win32 command line keeps every argument' 'U2f: percent signs reach cmd unescaped' "$WST" "$WSPAWN" 'const CMD_METACHARACTERS = /[()[\]%!' 'const CMD_METACHARACTERS = /[()[\]!'
-GITFACTS=$V/facts/git-facts.impure.ts
 BASEENV=packages/host/src/base-environment.pure.ts
 plantswap '32 verify commit reads the index the hook commits' 'U2f: the staged diff drops the hook GIT_INDEX_FILE' 'npx vitest run --project cli src/commit-hook.test.ts' "$GITFACTS" 'baseEnvironment(hookIndex(ports.machine.variables))' 'baseEnvironment()'
 plantswap '32 step children get no git repository variables' 'U2f: base environment keeps GIT_INDEX_FILE' "npx vitest run --project host --project verify" "$BASEENV" $'  \'GIT_INDEX_FILE\',\n' ''
 plantswap '32 step children get no git repository variables' 'U2f: base environment keeps GIT_DIR' "npx vitest run --project host --project verify" "$BASEENV" $'  \'GIT_DIR\',\n' ''
 plantswap '33 pass stamp covers only the steps it ran' 'U2f: stampCovers ignores the steps' "$VT" "$STAMP" $'  if (!push.steps.every((step) => stamp.steps.includes(step))) return false;\n' ''
 plantswap '33 pass stamp covers only the steps it ran' 'U2f: the hook asks the stamp to cover no steps' "$VT" "$VC" 'steps: stepNames(chosen.plan) };' 'steps: [] };'
+PT=$V/push/push-target.pure.ts
+WT=$V/push/worktree.impure.ts
+VP=$V/push/verify-pushed.impure.ts
+PUSHT="$VT src/push"
+plantswap '34 the hook verifies the pushed commit, not the tree' 'U2f: every pushed commit runs in the checkout again' "$PUSHT" "$PT" "const where = commit === checkout.head && checkout.clean ? 'checkout' : 'worktree';" "const where = 'checkout';"
+plantswap '34 the hook verifies the pushed commit, not the tree' 'U2f: a dirty tree counts as clean' "$PUSHT" "$PT" 'commit === checkout.head && checkout.clean ?' 'commit === checkout.head ?'
+plantswap '34 the hook verifies the pushed commit, not the tree' 'U2f: only the first pushed commit is verified' "$PUSHT" "$VP" 'for (const pushed of reusable)' 'for (const pushed of reusable.slice(0, 1))'
+plantswap '34 the worktree runs on the commit code' 'U2f: workspace links point at the checkout packages' "$PUSHT" "$WT" 'if (inside === undefined) return from;' "if (inside !== '') return from;"
+plantswap '34 the worktree is removed afterwards' 'U2f: the worktree is left behind' "$PUSHT" "$VP" '    await removeWorktree(ports, cwd, worktree);' ''
+plantswap '34 the worktree is removed afterwards' 'U2f: an abandoned worktree is never swept' "$PUSHT" "$WT" 'if (owner !== undefined && !ports.proc.isAlive(owner))' 'if (owner === -1)'
+plantswap '34 a dependency drift falls back loudly' 'U2f: lockfile drift is ignored' "$PUSHT" "$PT" 'return compared.filter((name) => committed[name] !== working[name]);' 'return [];'
 npm run -s build:bin >/dev/null 2>&1
