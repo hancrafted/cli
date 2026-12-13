@@ -115,4 +115,9 @@ WST='npx vitest run --project host src/windows-spawn.test.ts'
 plantswap '31 win32 command line keeps every argument' 'U2f: an empty argument is dropped again' "$WST" "$WSPAWN" "argument === '' || NEEDS_QUOTES.test(argument)" 'NEEDS_QUOTES.test(argument)'
 plantswap '31 win32 command line keeps every argument' 'U2f: a trailing backslash is not doubled before the closing quote' "$WST" "$WSPAWN" $'.replace(/(\\\\*)$/, \'$1$1\')' ''
 plantswap '31 win32 command line keeps every argument' 'U2f: percent signs reach cmd unescaped' "$WST" "$WSPAWN" 'const CMD_METACHARACTERS = /[()[\]%!' 'const CMD_METACHARACTERS = /[()[\]!'
+GITFACTS=$V/facts/git-facts.impure.ts
+BASEENV=packages/host/src/base-environment.pure.ts
+plantswap '32 verify commit reads the index the hook commits' 'U2f: the staged diff drops the hook GIT_INDEX_FILE' 'npx vitest run --project cli src/commit-hook.test.ts' "$GITFACTS" 'baseEnvironment(hookIndex(ports.machine.variables))' 'baseEnvironment()'
+plantswap '32 step children get no git repository variables' 'U2f: base environment keeps GIT_INDEX_FILE' "npx vitest run --project host --project verify" "$BASEENV" $'  \'GIT_INDEX_FILE\',\n' ''
+plantswap '32 step children get no git repository variables' 'U2f: base environment keeps GIT_DIR' "npx vitest run --project host --project verify" "$BASEENV" $'  \'GIT_DIR\',\n' ''
 npm run -s build:bin >/dev/null 2>&1

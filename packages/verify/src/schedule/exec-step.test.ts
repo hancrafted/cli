@@ -10,7 +10,10 @@ const lint: Step = { name: 'lint', command: 'oxlint', args: ['--type-aware'], la
 const fast: Step = { name: 'test', command: 'vitest', args: ['run'], lane: 'code', test: { suite: 'fast' } };
 
 const context = (seed: MemorySeed = {}) => {
-  const ports = memoryPorts({ variables: { PATH: '/usr/bin', GIT_DIR: '/elsewhere' }, ...seed });
+  const ports = memoryPorts({
+    variables: { PATH: '/usr/bin', GIT_DIR: '/elsewhere', GIT_INDEX_FILE: '/elsewhere/index.lock' },
+    ...seed,
+  });
   return { ports, root };
 };
 

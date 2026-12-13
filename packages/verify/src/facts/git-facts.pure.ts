@@ -20,3 +20,8 @@ export function baseBranchFrom(originHead: string | undefined, configured: strin
   if (originHead !== undefined && originHead !== '') return originHead.replace(/^origin\//, '');
   return configured !== undefined && configured !== '' ? configured : 'main';
 }
+
+export function hookIndex(variables: Readonly<Record<string, string | undefined>>): Record<string, string> {
+  const index = variables['GIT_INDEX_FILE'];
+  return index === undefined || index === '' ? {} : { GIT_INDEX_FILE: index };
+}

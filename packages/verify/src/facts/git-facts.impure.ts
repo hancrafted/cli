@@ -1,6 +1,6 @@
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import type { Changes, PlanName } from '../plan/plan.types.ts';
-import { baseBranchFrom, pushedRefsOf, splitLines } from './git-facts.pure.ts';
+import { baseBranchFrom, hookIndex, pushedRefsOf, splitLines } from './git-facts.pure.ts';
 
 type GitPorts = Pick<Ports, 'proc' | 'machine'>;
 
@@ -69,10 +69,17 @@ async function changesSinceBase(
   return { mergeBase: base.stdout, paths: splitLines(diff.stdout) };
 }
 
+async function stagedPaths(ports: GitPorts, cwd: AbsolutePath): Promise<string[]> {
+  const args = ['diff', '--cached', '--name-only'];
+  const environment = ports.machine.baseEnvironment(hookIndex(ports.machine.variables));
+  const run = await ports.proc.run({ command: 'git', args, cwd, environment, output: 'capture' });
+  if (run.code !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr.trim()}`);
+  return splitLines(run.stdout.trim());
+}
+
 export async function readChanges(ports: GitPorts, request: ChangeRequest): Promise<Changes> {
   const { name, cwd, baseBranch, pushStdin } = request;
-  if (name === 'commit')
-    return { paths: splitLines((await mustGit(ports, cwd, ['diff', '--cached', '--name-only'])).stdout) };
+  if (name === 'commit') return { paths: await stagedPaths(ports, cwd) };
   if (name === 'push')
     return { ...(await changesSinceBase(ports, cwd, baseBranch)), pushedRefs: pushedRefsOf(pushStdin) };
   if (name === 'static' || name === 'unit' || name === 'build') return changesSinceBase(ports, cwd, baseBranch);
