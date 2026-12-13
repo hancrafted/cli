@@ -4,9 +4,9 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const ROOT = fileURLToPath(new URL('../fixtures/conformance', import.meta.url));
+const ROOT = fileURLToPath(new URL('../../../../fixtures/conformance', import.meta.url));
 const MAIN = resolve('..', 'cli', 'src', 'main.ts');
-const SRC = fileURLToPath(new URL('./packages', import.meta.url));
+const SRC = fileURLToPath(new URL('../..', import.meta.url));
 
 interface Answer {
   code: number | null;

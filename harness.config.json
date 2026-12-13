@@ -26,9 +26,7 @@
     "packages/markdown/src/packages/*"
   ],
   "jsdocGlobs": [],
-  "adrExemptions": {
-    "HMOD-001": ["packages/markdown/src/*.ts"]
-  },
+  "adrExemptions": {},
   "slots": "off",
   "adrPacks": ["hmod"],
   "testBudgetMilliseconds": 10000,

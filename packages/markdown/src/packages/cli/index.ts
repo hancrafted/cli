@@ -1,7 +1,7 @@
 import type { Command } from '@hancrafted/kernel';
-import { moduleScopedArgv } from './packages/cli/lib/argv/module-flags.pure.ts';
-import { assessHook } from './packages/cli/lib/run/assess-hook.impure.ts';
-import { run } from './packages/cli/lib/run/invocation-run.impure.ts';
+import { moduleScopedArgv } from './lib/argv/module-flags.pure.ts';
+import { assessHook } from './lib/run/assess-hook.impure.ts';
+import { run } from './lib/run/invocation-run.impure.ts';
 
 export function createMarkdownCommand(): Command {
   return {

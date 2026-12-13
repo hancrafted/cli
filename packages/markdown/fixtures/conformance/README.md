@@ -1,7 +1,7 @@
 # Conformance fixtures
 
 These are spec, written from the behaviour a user sees and never from the code. Changing an
-expected file is a contract change, not a test fix. `src/conformance.test.ts` runs
+expected file is a contract change, not a test fix. `src/packages/cli/tests/conformance.test.ts` runs
 `hancrafted markdown` inside every folder holding an `expected-*.json` and compares the answer.
 
 - `expected-check.json` is the stdout of a bare `check`; `expected-audit.json` is `audit`.

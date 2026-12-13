@@ -4,8 +4,8 @@ id: ARCH-001
 title: 'One Binary, One Command Contract'
 domain: architecture
 rules: false
-files: ['packages/*/src/index.ts', 'packages/cli/**']
-paths: ['packages/*/src/index.ts', 'packages/cli/**']
+files: ['packages/*/src/index.ts', 'packages/markdown/src/packages/cli/index.ts', 'packages/cli/**']
+paths: ['packages/*/src/index.ts', 'packages/markdown/src/packages/cli/index.ts', 'packages/cli/**']
 description: 'One compiled binary, every command behind the kernel Command contract, and packages/cli as the only composition root.'
 ---
 
@@ -26,7 +26,7 @@ One binary built with `bun build --compile` removes the runtime floor and the in
 
 ### 2. One Command contract
 
-1. Every command package MUST export one factory from `src/index.ts` that returns the kernel `Command`.
+1. Every command package MUST export one factory that returns the kernel `Command`, from `src/index.ts`. markdown keeps only Package folders under `src`, so its factory sits at the root of its `cli` Package, `src/packages/cli/index.ts`, and the `.` export of its `package.json` names that file.
 2. A command MUST reach the process only through the `Io` it receives and MUST return its exit code instead of setting it.
 3. A command package MUST NOT parse the first argv token; `cli` routes on it and hands over the rest.
 

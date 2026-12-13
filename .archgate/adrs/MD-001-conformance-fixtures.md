@@ -26,7 +26,7 @@ The previous runner code was larger than the product it checked. A single data-d
 
 ### 2. One data-driven runner
 
-1. `packages/markdown/src/conformance.test.ts` MUST run every fixture folder through `cli` as a child process and compare the answers.
+1. `packages/markdown/src/packages/cli/tests/conformance.test.ts` MUST run every fixture folder through `cli` as a child process and compare the answers.
 2. Every `CONFIG_*` fault code the config contract declares MUST appear in a rejected-config fixture.
 
 ## Do's and Don'ts

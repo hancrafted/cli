@@ -436,8 +436,8 @@ _Avoid_: relaxation, weakening, regression, tamper
 ### The Conformance suite
 
 **Conformance suite**:
-Every corpus tier under `fixtures/conformance/`, plus the runners in `src/packages/conformance/`
-that check them. Each tier is one config file plus the Conformance case documents that config
+Every corpus tier under `fixtures/conformance/`, plus the runner in `src/packages/cli/tests/conformance.test.ts`
+that checks them. Each tier is one config file plus the Conformance case documents that config
 governs, so the suite holds one config per tier rather than one config overall. Its coverage half —
 every config-vocabulary key exercised somewhere — is scaffolding a future config-schema validator
 will replace; its specification half, each tier's config together with each case's stated expected

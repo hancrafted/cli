@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { afterAll, describe, expect, it } from 'vitest';
-import { createMarkdownCommand } from './index.ts';
+import { createMarkdownCommand } from '../index.ts';
 
-const FRONTMATTER_CASE = fileURLToPath(new URL('../fixtures/conformance/frontmatter', import.meta.url));
+const FRONTMATTER_CASE = fileURLToPath(new URL('../../../../fixtures/conformance/frontmatter', import.meta.url));
 const STALE_RUNBOOK = '---\nstale_after: 2000-01-01T00:00:00Z\n---\n\nbody\n';
 const RUNBOOK_CONFIG = [
   'frontmatter:',
