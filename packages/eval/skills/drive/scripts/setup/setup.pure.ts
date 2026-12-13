@@ -173,7 +173,7 @@ export const HARNESS_CONFIG_FILE = 'markdown-harness.config.yaml';
 export function learningsCheckCommand(driveEntry: string): string {
   const skillsFolder = driveEntry.split('/').slice(0, -3).join('/');
   const learnings = `${skillsFolder}/learnings`;
-  return `mh check --root ${DRIVE_LEARNINGS_STORE} --config ${learnings}/${HARNESS_CONFIG_FILE} && node ${learnings}/scripts/learnings.ts check`;
+  return `hancrafted markdown check --root ${DRIVE_LEARNINGS_STORE} --config ${learnings}/${HARNESS_CONFIG_FILE} && node ${learnings}/scripts/learnings.ts check`;
 }
 
 export const learningsCheckNote = (command: string): string =>

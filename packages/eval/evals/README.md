@@ -64,7 +64,7 @@ Load a stored run into a local Phoenix, loopback only:
 
 ```bash
 evals/harness/phoenix/phoenix.sh start          # Phoenix on http://127.0.0.1:6006 (uvx; data in ~/.phoenix)
-npm run evals:export -- refine                  # the skill's latest run
+npm run evals:export -- refine                  # the newest finished run (holds promptfoo.json); fails naming the run if it stored no traces.json
 npm run evals:export -- refine a1b2c3d4         # a run id or its results folder name
 evals/harness/phoenix/phoenix.sh stop
 ```

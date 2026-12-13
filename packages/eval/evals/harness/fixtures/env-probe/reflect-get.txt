@@ -1,0 +1,1 @@
+const variables = Reflect.get(process, 'env');

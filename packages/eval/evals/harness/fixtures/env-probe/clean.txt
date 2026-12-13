@@ -1,0 +1,3 @@
+const names = process.argv.slice(2);
+process.exitCode = 1;
+const variables = { ...fakeEnvironment };

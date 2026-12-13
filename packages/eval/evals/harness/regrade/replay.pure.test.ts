@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { lastRunName, replayOf } from './replay.pure.ts';
+import type { RunRow } from '../run-rows.types.ts';
+import { replayOf } from './replay.pure.ts';
 
 const VARS = { message: 'p', fixture: 'f' };
-const row = (provider: string, output: string, id?: string) => ({
-  provider: { id: provider, label: provider },
-  prompt: { raw: 'p' },
+const row = (provider: string, output: string, id?: string): RunRow => ({
+  provider,
+  ...(id === undefined ? {} : { caseId: id }),
+  prompt: 'p',
   vars: { ...VARS, __repeatIndex: 0 },
-  testCase: { vars: VARS, ...(id === undefined ? {} : { metadata: { id } }) },
-  response: { output, metadata: { files: { 'out.md': output } } },
+  success: true,
+  output,
+  metadata: { files: { 'out.md': output } },
+  graders: [],
 });
-const RUN_ERROR = 2;
-const GRADER_FAILURE = 1;
-const saved = (...rows: unknown[]) => ({ results: { results: rows } });
+const saved = (...rows: RunRow[]) => rows;
 const keyOf = (provider: string, id?: string) => ({
   provider,
   prompt: 'p',
@@ -20,17 +22,6 @@ const keyOf = (provider: string, id?: string) => ({
 });
 
 describe('success cases', () => {
-  it('picks the latest run folder, which sorts last', () => {
-    // ARRANGE
-    const latest = '2026-12-10T09-00-00Z-bbbbbbbb';
-
-    // ACT
-    const picked = lastRunName(['2026-12-09T10-00-00Z-aaaaaaaa', latest]);
-
-    // ASSERT
-    expect(picked).toBe(latest);
-  });
-
   it('hands the stored rows of one case out in order, one per repeat', () => {
     // ARRANGE
     const replay = replayOf(saved(row('fake', 'one', 'CAL01'), row('fake', 'two', 'CAL01')));
@@ -69,8 +60,10 @@ describe('success cases', () => {
 
   it('finds a case by its ID even when a var was a file:// path in the stored row and file text at call time', () => {
     // ARRANGE
-    const stored = row('fake', 'x', 'CAL08');
-    stored.vars = { ...stored.vars, rubric: 'file:///old/checkout/graders/llm-judge/a.md' } as never;
+    const stored = {
+      ...row('fake', 'x', 'CAL08'),
+      vars: { ...VARS, rubric: 'file:///old/checkout/graders/llm-judge/a.md' },
+    };
     const replay = replayOf(saved(stored));
     const key = { ...keyOf('fake', 'CAL08'), vars: { ...VARS, rubric: 'A pass: the round asks a question.' } };
 
@@ -83,11 +76,7 @@ describe('success cases', () => {
 
   it('keeps two providers of one agent apart by label, since they share an id', () => {
     // ARRANGE
-    const labeled = (output: string, label: string) => ({
-      ...row('agent:claude', output, 'CAL01'),
-      provider: { id: 'agent:claude', label },
-    });
-    const replay = replayOf(saved(labeled('on sonnet', 'sonnet'), labeled('on opus', 'opus')));
+    const replay = replayOf(saved(row('sonnet', 'on sonnet', 'CAL01'), row('opus', 'on opus', 'CAL01')));
     const expected = ['on opus', 'on sonnet'];
 
     // ACT
@@ -100,7 +89,7 @@ describe('success cases', () => {
   it('carries the stored error of a row whose run failed', () => {
     // ARRANGE
     const failure = 'run failed: exit 1';
-    const replay = replayOf(saved({ ...row('fake', 'x', 'CAL01'), error: failure, failureReason: RUN_ERROR }));
+    const replay = replayOf(saved({ ...row('fake', 'x', 'CAL01'), error: failure }));
 
     // ACT
     const stored = replay.next(keyOf('fake', 'CAL01'));
@@ -108,44 +97,9 @@ describe('success cases', () => {
     // ASSERT
     expect(stored?.error).toBe(failure);
   });
-
-  it('drops the stored error of a row that only failed a grader, so the new graders can score it', () => {
-    // ARRANGE
-    const reason = 'output has no Why I ask line';
-    const replay = replayOf(saved({ ...row('fake', 'x', 'CAL01'), error: reason, failureReason: GRADER_FAILURE }));
-
-    // ACT
-    const stored = replay.next(keyOf('fake', 'CAL01'));
-
-    // ASSERT
-    expect(stored).toMatchObject({ output: 'x' });
-    expect(stored?.error).toBeUndefined();
-  });
 });
 
 describe('failure cases', () => {
-  it('refuses when there is no run to re-grade', () => {
-    // ARRANGE
-    const none: string[] = [];
-
-    // ACT
-    const pick = () => lastRunName(none);
-
-    // ASSERT
-    expect(pick).toThrow(/no run to re-grade/);
-  });
-
-  it('refuses a file that is not promptfoo output', () => {
-    // ARRANGE
-    const notPromptfoo = { nope: true };
-
-    // ACT
-    const read = () => replayOf(notPromptfoo);
-
-    // ASSERT
-    expect(read).toThrow(/promptfoo/);
-  });
-
   it('answers nothing for a case ID the run never stored', () => {
     // ARRANGE
     const replay = replayOf(saved(row('fake', 'x', 'CAL01')));
@@ -171,15 +125,15 @@ describe('edge cases', () => {
     expect(found).toEqual([undefined, 'x']);
   });
 
-  it('falls back to the provider id for a row without a label', () => {
+  it('skips a stored row that carried no prompt or vars, as before', () => {
     // ARRANGE
-    const unlabeled = { ...row('agent:fake', 'x', 'CAL01'), provider: { id: 'agent:fake' } };
-    const replay = replayOf(saved(unlabeled));
+    const malformed: RunRow = { provider: 'fake', success: true, output: 'x', metadata: {}, graders: [] };
+    const replay = replayOf(saved(malformed));
 
     // ACT
-    const stored = replay.next(keyOf('agent:fake', 'CAL01'));
+    const found = replay.next(keyOf('fake'));
 
     // ASSERT
-    expect(stored?.output).toBe('x');
+    expect(found).toBeUndefined();
   });
 });

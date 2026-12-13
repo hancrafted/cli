@@ -11,16 +11,3 @@ export function parseJudgeConfig(value: unknown): JudgeConfig {
   }
   throw new Error('judge config takes an optional model, a string');
 }
-
-export const judgeArgs = (prompt: string, model: string | undefined): string[] => [
-  '-p',
-  prompt,
-  '--output-format',
-  'text',
-  '--tools',
-  '',
-  '--no-session-persistence',
-  '--setting-sources',
-  'project',
-  ...(model === undefined ? [] : ['--model', model]),
-];

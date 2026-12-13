@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseArgs, resultsFolder } from './cli-args.pure.ts';
+import { parseArgs } from './cli-args.pure.ts';
 
 describe('success cases', () => {
   it('takes the skill first and defaults the ref to HEAD', () => {
@@ -43,18 +43,6 @@ describe('success cases', () => {
 
     // ASSERT
     expect(parsed).toEqual(expected);
-  });
-
-  it('names the folder <timestamp>-<run id> under the skill results/', () => {
-    // ARRANGE
-    const date = new Date('2026-12-09T10:11:12.345Z');
-    const expected = '/repo/evals/skills/refine/results/2026-12-09T10-11-12Z-ab12cd34';
-
-    // ACT
-    const folder = resultsFolder('/repo/evals/skills/refine', date, 'ab12cd34');
-
-    // ASSERT
-    expect(folder).toBe(expected);
   });
 });
 

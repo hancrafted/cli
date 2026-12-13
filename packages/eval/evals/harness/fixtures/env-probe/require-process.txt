@@ -1,0 +1,2 @@
+const { env } = require('node:process');
+const home = require('node:process').env.HOME;

@@ -1,0 +1,4 @@
+const {
+  argv,
+  env: variables,
+} = process;
