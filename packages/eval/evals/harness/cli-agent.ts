@@ -10,12 +10,9 @@ import { createWorkspace } from './workspace.ts';
 
 const DEFAULT_TIMEOUT_MILLISECONDS = 20 * 60_000;
 
-/** Read-only git subcommands every CLI may run; each adapter spells them in its own tool syntax. */
 export const READ_ONLY_GIT = ['status', 'diff', 'log', 'show', 'rev-parse', 'check-ignore', 'ls-files', 'mv'];
-/** Git commands no CLI may run: they publish or rewire the workspace's repository. */
 export const DENIED_GIT = ['git push', 'git config', 'git remote'];
 
-/** What a CLI's stdout yields: the final text and the tool calls it reported. */
 export interface ParsedRun {
   readonly output: string;
   readonly toolCalls: readonly ToolCall[];
@@ -28,7 +25,6 @@ export interface ArgsContext {
   readonly root: string;
   readonly model: string | undefined;
   readonly effort: string | undefined;
-  /** File names of the shell scripts in the installed skill's `scripts/` folder, sorted. */
   readonly scripts: readonly string[];
 }
 
@@ -36,7 +32,6 @@ export interface CliSpec {
   readonly binaryName: string;
   readonly skillDir: string;
   readonly toolCallsObserved: boolean;
-  /** Variables that switch the CLI's own OpenTelemetry export on; the endpoint and the run tag are added for every CLI. */
   readonly traceEnvironment?: Readonly<Record<string, string>>;
   args(context: ArgsContext): string[];
   parse(stdout: string): ParsedRun;
@@ -51,7 +46,6 @@ export interface AgentOptions {
   readonly parent?: string;
 }
 
-/** The skill's own `.sh` scripts as installed in the workspace; tests and helpers beside them are not run by the skill. */
 function installedScripts(root: string, skillDir: string, skill: string): string[] {
   try {
     return readdirSync(path.join(root, skillDir, skill, 'scripts'))
@@ -62,7 +56,6 @@ function installedScripts(root: string, skillDir: string, skill: string): string
   }
 }
 
-/** The run's trace context and OTLP export, only when promptfoo gave a `traceparent`; `EVALS_RUN_ID` comes from the run entry. */
 function traceVariables(spec: CliSpec, traceparent: string | undefined): NodeJS.ProcessEnv {
   if (traceparent === undefined) return {};
   return { TRACEPARENT: traceparent, ...spec.traceEnvironment, ...exportEnvironment(process.env.EVALS_RUN_ID) };

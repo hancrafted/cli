@@ -39,14 +39,11 @@ const requiredEnvironment = (name: string): string => {
   return value;
 };
 
-/** promptfoo loads this file as the case's provider: one message to an agent in a fresh workspace. */
 export default class AgentProvider {
   private readonly config: ProviderConfig;
   private readonly agent: Agent;
-  /** Set under `--regrade`: the last run's stored rows, answered instead of calling the CLI. */
   private readonly replay?: Replay;
   private readonly regradedFrom?: string;
-  /** promptfoo sets this to the provider's `label` from promptfooconfig.yaml after it builds the provider; every stored row carries it. */
   label?: string;
 
   constructor(options: ProviderOptions = {}) {
@@ -87,7 +84,6 @@ export default class AgentProvider {
     return failure === undefined ? row : { ...row, error: failure };
   }
 
-  /** `--regrade`: the stored output and metadata go back to promptfoo, which scores them with the graders as they are now. */
   private replayed(replay: Replay, call: Omit<CaseKey, 'provider'>) {
     const stored = replay.next({ ...call, provider: this.label ?? this.id() });
     if (stored === undefined) {

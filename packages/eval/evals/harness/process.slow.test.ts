@@ -10,36 +10,42 @@ const request = (script: string, extra = {}) => ({
   ...extra,
 });
 
-describe('runProcess', () => {
-  describe('success cases', () => {
-    it('returns stdout and the exit code of a finished process', async () => {
-      // ACT
-      const result = await runProcess(request('echo hi; exit 3'));
+describe('success cases', () => {
+  it('returns stdout and the exit code of a finished process', async () => {
+    // ARRANGE
+    const expected = { stdout: 'hi\n', exitCode: 3, timedOut: false };
 
-      // ASSERT
-      expect(result).toMatchObject({ stdout: 'hi\n', exitCode: 3, timedOut: false });
-    });
+    // ACT
+    const result = await runProcess(request('echo hi; exit 3'));
+
+    // ASSERT
+    expect(result).toMatchObject(expected);
   });
+});
 
-  describe('failure cases', () => {
-    it('marks a process that ran past its timeout as timed out', async () => {
-      // ACT
-      const result = await runProcess(request('sleep 30', { timeoutMilliseconds: 100 }));
+describe('failure cases', () => {
+  it('marks a process that ran past its timeout as timed out', async () => {
+    // ARRANGE
+    const overrun = request('sleep 30', { timeoutMilliseconds: 100 });
 
-      // ASSERT
-      expect(result.timedOut).toBe(true);
-      expect(result.exitCode).toBe(-1);
-    });
+    // ACT
+    const result = await runProcess(overrun);
 
-    it('kills a process that ignores SIGTERM', async () => {
-      // ARRANGE
-      const script = 'trap "" TERM; while true; do sleep 0.05; done';
-
-      // ACT
-      const result = await runProcess(request(script, { timeoutMilliseconds: 100, killGraceMilliseconds: 100 }));
-
-      // ASSERT
-      expect(result.timedOut).toBe(true);
-    }, 10_000);
+    // ASSERT
+    expect(result.timedOut).toBe(true);
+    expect(result.exitCode).toBe(-1);
   });
+});
+
+describe('edge cases', () => {
+  it('kills a process that ignores SIGTERM', async () => {
+    // ARRANGE
+    const script = 'trap "" TERM; while true; do sleep 0.05; done';
+
+    // ACT
+    const result = await runProcess(request(script, { timeoutMilliseconds: 100, killGraceMilliseconds: 100 }));
+
+    // ASSERT
+    expect(result.timedOut).toBe(true);
+  }, 10_000);
 });

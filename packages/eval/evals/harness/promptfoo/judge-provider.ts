@@ -13,10 +13,6 @@ interface ProviderOptions {
   readonly config?: unknown;
 }
 
-/**
- * promptfoo loads this file as the provider of `llm-rubric` assertions: it sends the grading prompt to one tool-less
- * `claude -p` call in an empty throwaway folder, with no tracing, so a judge never reaches Phoenix or the repo.
- */
 export default class JudgeProvider {
   private readonly config: JudgeConfig;
   private readonly binary: string;

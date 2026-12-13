@@ -12,7 +12,6 @@ const PACKAGE = 'promptfoo';
 
 type Files = Record<string, string>;
 
-/** A tiny copy of the evals layout, cruised with the repo's own dependency-cruiser config. */
 function cruise(files: Files): { status: number | null; output: string } {
   const root = mkdtempSync(path.join(scratch, 'tree-'));
   const layout: Files = {
@@ -22,7 +21,6 @@ function cruise(files: Files): { status: number | null; output: string } {
     'evals/harness/adapters/claude.ts': "import type { Port } from '../ports.ts';\nexport const a: Port = '';\n",
     'evals/skills/a/grader.ts': "import type { Port } from '../../harness/ports.ts';\nexport const g: Port = '';\n",
     'evals/skills/b/grader.ts': 'export const g = 1;\n',
-    // Stand-in packages, inside the tree so the repo's own path does not decide what is excluded.
     'node_modules/promptfoo/package.json': '{"name":"promptfoo","main":"index.js"}',
     'node_modules/promptfoo/index.js': 'module.exports = {};\n',
     ...files,
@@ -39,13 +37,20 @@ function cruise(files: Files): { status: number | null; output: string } {
   return { status: run.status, output: run.stdout + run.stderr };
 }
 
-describe('evals boundaries', () => {
+describe('success cases', () => {
   it('accepts skills importing the harness and adapters importing the core', () => {
-    const { status, output } = cruise({});
+    // ARRANGE
+    const probe: Files = {};
 
+    // ACT
+    const { status, output } = cruise(probe);
+
+    // ASSERT
     expect(status, output).toBe(0);
   });
+});
 
+describe('failure cases', () => {
   it.each([
     ['evals-harness-imports-no-skill', { 'evals/harness/probe.ts': "import '../skills/a/grader.ts';\n" }],
     ['evals-harness-imports-no-skill', { 'evals/harness/adapters/probe.ts': "import '../../skills/a/grader.ts';\n" }],
@@ -69,9 +74,27 @@ describe('evals boundaries', () => {
     ['evals-harness-core-imports-no-adapter', { 'evals/harness/report/probe.ts': `import '${PACKAGE}';\n` }],
     ['evals-no-cross-skill', { 'evals/skills/a/probe.ts': "import '../b/grader.ts';\n" }],
   ] as [string, Files][])('fails naming %s when a probe import breaks it', (rule, probe) => {
+    // ARRANGE
+    const brokenRule = rule;
+
+    // ACT
     const { status, output } = cruise(probe);
 
+    // ASSERT
     expect(status, output).not.toBe(0);
-    expect(output).toContain(rule);
+    expect(output).toContain(brokenRule);
+  });
+});
+
+describe('edge cases', () => {
+  it('accepts a skill folder importing a file of its own', () => {
+    // ARRANGE
+    const probe: Files = { 'evals/skills/a/probe.ts': "import './grader.ts';\n" };
+
+    // ACT
+    const { status, output } = cruise(probe);
+
+    // ASSERT
+    expect(status, output).toBe(0);
   });
 });

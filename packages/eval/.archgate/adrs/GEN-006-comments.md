@@ -4,8 +4,8 @@ id: GEN-006
 title: 'Comments'
 domain: general
 rules: true
-files: ['{tests,tools}/**/*', 'skills/*/scripts/**/*', '.archgate/adrs/*.rules*.ts']
-paths: ['{tests,tools}/**/*', 'skills/*/scripts/**/*', '.archgate/adrs/*.rules*.ts']
+files: ['{tests,tools,evals}/**/*', 'skills/*/scripts/**/*', '.archgate/adrs/*.rules*.ts']
+paths: ['{tests,tools,evals}/**/*', 'skills/*/scripts/**/*', '.archgate/adrs/*.rules*.ts']
 description: 'Governed code carries no prose comment, JSDoc included: a reason moves down a fixed ladder into a name, a type, a test, a pointer marker or the commit body, and only machine-read markers survive.'
 ---
 
@@ -116,7 +116,7 @@ Existing comments were retired in one sweep; every authored code file is now gov
 ## Compliance and Enforcement
 
 1. **Rule** `no-comments` (archgate, error): every file in `files:` that the run changed; at commit the staged files, in `npm run verify` every file. It finds comments with its own lexer and checks the registry table against its own.
-2. **Rule** `grader-body-markers` (archgate, error): every `grade.ts` under `evals/**/graders/code/<name>/`, found by its own glob whatever `files:` scopes, on every run.
+2. **Rule** `grader-body-markers` (archgate, error): every `grade.ts` under `evals/**/graders/code/<name>/`, found by its own glob, on every run; it alone reports a comment in one, and `no-comments` skips it.
 3. **Lint:** a bare `@ts-expect-error` passes the lint config; any other TS directive still fails.
 4. **Review:** a why deleted as a what; a § renumbered under a pointer; name quality.
 
@@ -156,7 +156,7 @@ Qualifications the Decision's short form drops; each binds as part of the Decisi
 13. §5.5: the issue holds the cost.
 14. §6.1: no directive in any form; the lint config entry states its reason.
 15. §7.2: the staged check picks files by the index but reads the working copy, so unstaged hunks are included.
-16. §8.1: the entry is `evals/**/graders/code/<name>/grade.ts`; the markers are not AAA, so it is never read as a test; `no-comments` takes them as bare only there.
+16. §8.1: the entry is `evals/**/graders/code/<name>/grade.ts`; the markers are not AAA, so it is never read as a test; elsewhere `no-comments` reports them.
 
 **Known gaps:** name quality and a missing pointer are checked by review only.
 

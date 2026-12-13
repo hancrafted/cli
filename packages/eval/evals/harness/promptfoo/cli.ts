@@ -10,7 +10,6 @@ import { spansFromOutput } from './spans.pure.ts';
 
 const git = (cwd: string, ...args: string[]): string => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
-/** What the provider reads from its environment: where the repo and the skill's eval folder are, the skill's commit and the run id. */
 function runEnvironment(
   paths: { repoRoot: string; skillFolder: string; regradeFrom?: string },
   sha: string,
@@ -27,12 +26,10 @@ function runEnvironment(
     EVALS_SKILL_DIR: skillFolder,
     EVALS_REF: sha,
     EVALS_RUN_ID: runId,
-    // Under --regrade the provider replays this run's outputs instead of calling a CLI; promptfoo's cache stays off either way.
     ...(regradeFrom === undefined ? {} : { EVALS_REGRADE_FROM: regradeFrom }),
   };
 }
 
-/** The spans promptfoo kept for the run, written beside its results as `traces.json`; no view server is needed, `--output` already holds them. */
 async function storeTraces(skillFolder: string, results: string, runId: string): Promise<void> {
   const output = path.join(results, 'promptfoo.json');
   if (!existsSync(output)) return;
@@ -41,7 +38,6 @@ async function storeTraces(skillFolder: string, results: string, runId: string):
   console.log(`${spans.length} spans in ${path.join(path.relative(process.cwd(), results), 'traces.json')}`);
 }
 
-/** pass@3 / pass^3 per case, printed and written beside the results as `report.md`. */
 function storeReport(results: string): void {
   const output = path.join(results, 'promptfoo.json');
   if (!existsSync(output)) return;
@@ -50,7 +46,6 @@ function storeReport(results: string): void {
   console.log(`\n${markdown}report in ${path.join(path.relative(process.cwd(), results), 'report.md')}`);
 }
 
-/** The last run's `promptfoo.json`, the outputs a re-grade scores again. */
 function lastRunOutput(skillFolder: string): string {
   const root = path.join(skillFolder, 'results');
   const runs = existsSync(root)
@@ -61,7 +56,6 @@ function lastRunOutput(skillFolder: string): string {
   return path.join(root, lastRunName(runs), 'promptfoo.json');
 }
 
-/** The `promptfoo eval` arguments; a re-grade is tagged with the run it re-scores, which `promptfoo view` shows beside the eval (each row's metadata carries it too). */
 function promptfooArguments(run: {
   config: string;
   results: string;
@@ -81,7 +75,6 @@ async function main(): Promise<number> {
   const skillFolder = path.join(repoRoot, 'evals/skills', skill);
   const config = path.join(skillFolder, 'promptfooconfig.yaml');
   if (!existsSync(config)) throw new Error(`no ${path.relative(repoRoot, config)}`);
-  // One commit SHA up front, so every case installs the same skill even if HEAD moves mid-run.
   const regradeFrom = regrade ? lastRunOutput(skillFolder) : undefined;
   const sha = git(repoRoot, 'rev-parse', '--verify', `${ref}^{commit}`);
   const runId = randomUUID().slice(0, 8);

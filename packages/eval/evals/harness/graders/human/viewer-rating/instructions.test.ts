@@ -9,30 +9,38 @@ const example = (name: string): string => readFileSync(path.join(folder, 'exampl
 describe('viewer-rating', () => {
   describe('success cases', () => {
     it('passes when it says how to open the viewer on the stored results', () => {
+      // ARRANGE
+      const opening = ['npm run evals:view', 'PROMPTFOO_CONFIG_DIR', 'evals/.promptfoo/db'];
+
       // ACT
       const text = read();
 
       // ASSERT
-      expect(text).toContain('npm run evals:view');
-      expect(text).toContain('PROMPTFOO_CONFIG_DIR');
-      expect(text).toContain('evals/.promptfoo/db');
+      for (const words of opening) expect(text).toContain(words);
     });
 
     it('passes when it names the three things a rating holds and where it lands', () => {
+      // ARRANGE
+      const ratingWords = ['Pass', 'Fail', 'score', 'comment', 'promptfoo.db', 'human'];
+
       // ACT
       const text = read();
 
       // ASSERT
-      for (const word of ['Pass', 'Fail', 'score', 'comment', 'promptfoo.db', 'human']) expect(text).toContain(word);
+      for (const word of ratingWords) expect(text).toContain(word);
     });
 
     it('passes when the example comment a reviewer writes gives the verdict and quotes the deciding words', () => {
       // ARRANGE
+      const verdictFirst = /^(Pass|Fail)\./;
+      const quotedWords = /"[^"]+"/;
+
+      // ACT
       const comment = example('a-rating-comment.md');
 
       // ASSERT
-      expect(comment).toMatch(/^(Pass|Fail)\./);
-      expect(comment).toMatch(/"[^"]+"/);
+      expect(comment).toMatch(verdictFirst);
+      expect(comment).toMatch(quotedWords);
     });
   });
 
@@ -53,8 +61,11 @@ describe('viewer-rating', () => {
 
   describe('edge cases', () => {
     it('passes when each page it links to exists', () => {
+      // ARRANGE
+      const relativeLink = /\]\((?!https?:)([^)#]+)\)/g;
+
       // ACT
-      const links = [...read().matchAll(/\]\((?!https?:)([^)#]+)\)/g)].map((match) => match[1] ?? '');
+      const links = [...read().matchAll(relativeLink)].map((match) => match[1] ?? '');
 
       // ASSERT
       for (const link of links) expect(() => readFileSync(path.join(folder, link), 'utf8')).not.toThrow();

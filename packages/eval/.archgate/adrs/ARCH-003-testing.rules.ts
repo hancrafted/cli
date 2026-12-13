@@ -1,7 +1,7 @@
 /// <reference path="../rules.d.ts" />
 
 // decision: ARCH-003 §3.2
-const TEST_GLOBS = ['skills/*/scripts/**/*.test.ts', 'tools/**/*.test.ts'];
+const TEST_GLOBS = ['skills/*/scripts/**/*.test.ts', 'tools/**/*.test.ts', 'evals/**/*.test.ts'];
 
 async function testFiles(ctx: RuleContext): Promise<string[]> {
   const found = await Promise.all(TEST_GLOBS.map((glob) => ctx.glob(glob)));
@@ -218,7 +218,7 @@ export default {
   rules: {
     'suite-three-blocks': {
       description:
-        'Every test file in skill scripts and repository tools splits at top level into exactly three describe blocks — success cases, failure cases, edge cases — once each, with no fourth name; a test in a graders/<kind>/<name>/ folder wraps the three in one top-level describe named <name>; a *.slow.test.ts and its fast sibling hold the three between them (§2.1).',
+        'Every test file in skill scripts, repository tools and evals splits at top level into exactly three describe blocks — success cases, failure cases, edge cases — once each, with no fourth name; a test in a graders/<kind>/<name>/ folder wraps the three in one top-level describe named <name>; a *.slow.test.ts and its fast sibling hold the three between them (§2.1).',
       severity: 'error',
       async check(ctx) {
         const files = await testFiles(ctx);
@@ -246,7 +246,7 @@ export default {
     },
     'test-body-aaa': {
       description:
-        'Every it/test body in skill scripts and repository tools carries // ARRANGE, // ACT and // ASSERT, uppercase, exactly once each, in that order, one marker per comment (§3.1).',
+        'Every it/test body in skill scripts, repository tools and evals carries // ARRANGE, // ACT and // ASSERT, uppercase, exactly once each, in that order, one marker per comment (§3.1).',
       severity: 'error',
       async check(ctx) {
         for (const file of await testFiles(ctx)) {
@@ -273,7 +273,7 @@ export default {
     },
     'assert-no-magic': {
       description:
-        'The // ASSERT block of every test in skill scripts and repository tools holds no number literal other than 0, 1 and -1 — name the value in // ARRANGE (§3.2).',
+        'The // ASSERT block of every test in skill scripts, repository tools and evals holds no number literal other than 0, 1 and -1 — name the value in // ARRANGE (§3.2).',
       severity: 'error',
       async check(ctx) {
         for (const file of await testFiles(ctx)) {

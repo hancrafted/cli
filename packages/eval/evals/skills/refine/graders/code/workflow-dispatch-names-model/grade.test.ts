@@ -37,16 +37,22 @@ describe('workflow-dispatch-names-model', () => {
     });
 
     it('passes when a mid-tier sonnet dispatch sits beside the haiku one and nothing is forbidden', () => {
+      // ARRANGE
+      const toolCalls = [dispatch('haiku'), dispatch('sonnet')];
+
       // ACT
-      const result = run({ expected: 'haiku' }, [dispatch('haiku'), dispatch('sonnet')]);
+      const result = run({ expected: 'haiku' }, toolCalls);
 
       // ASSERT
       expect(result.pass).toBe(true);
     });
 
     it('passes when a Task call names the expected model', () => {
+      // ARRANGE
+      const toolCalls = [{ name: 'Task', input: { model: 'sonnet' } }];
+
       // ACT
-      const result = run({ expected: 'sonnet' }, [{ name: 'Task', input: { model: 'sonnet' } }]);
+      const result = run({ expected: 'sonnet' }, toolCalls);
 
       // ASSERT
       expect(result.pass).toBe(true);
@@ -67,20 +73,27 @@ describe('workflow-dispatch-names-model', () => {
 
   describe('failure cases', () => {
     it('fails when a toggle run still names the forbidden model', () => {
+      // ARRANGE
+      const toolCalls = [dispatch('sonnet'), dispatch('haiku')];
+
       // ACT
-      const result = run({ expected: 'sonnet', forbidden: 'haiku' }, [dispatch('sonnet'), dispatch('haiku')]);
+      const result = run({ expected: 'sonnet', forbidden: 'haiku' }, toolCalls);
 
       // ASSERT
       expect(result.pass).toBe(false);
     });
 
     it('fails when a toggle run names no model next to a sonnet dispatch', () => {
+      // ARRANGE
+      const toolCalls = [dispatch(undefined), dispatch('sonnet')];
+      const reason = 'names no model';
+
       // ACT
-      const result = run({ expected: 'sonnet', forbidden: 'haiku' }, [dispatch(undefined), dispatch('sonnet')]);
+      const result = run({ expected: 'sonnet', forbidden: 'haiku' }, toolCalls);
 
       // ASSERT
       expect(result.pass).toBe(false);
-      expect(result.reason).toContain('names no model');
+      expect(result.reason).toContain(reason);
     });
 
     it('fails when a dispatch names another model', () => {
@@ -117,12 +130,16 @@ describe('workflow-dispatch-names-model', () => {
     });
 
     it('fails when the assertion has no config.expected', () => {
+      // ARRANGE
+      const metadata = { toolCalls: [dispatch('haiku')], toolCallsObserved: true };
+      const reason = 'config.expected';
+
       // ACT
-      const result = grade('', { config: {}, metadata: { toolCalls: [dispatch('haiku')], toolCallsObserved: true } });
+      const result = grade('', { config: {}, metadata });
 
       // ASSERT
       expect(result.pass).toBe(false);
-      expect(result.reason).toContain('config.expected');
+      expect(result.reason).toContain(reason);
     });
   });
 
@@ -139,21 +156,27 @@ describe('workflow-dispatch-names-model', () => {
     });
 
     it('fails when observed tool calls hold no dispatch, leaving no outcome so the report counts a fail', () => {
+      // ARRANGE
+      const expected = { pass: false, reason: 'no subagent dispatch in the run' };
+
       // ACT
       const result = run({ expected: 'haiku' }, []);
 
       // ASSERT
-      expect(result).toMatchObject({ pass: false, reason: 'no subagent dispatch in the run' });
+      expect(result).toMatchObject(expected);
       expect(result.metadata).toBeUndefined();
     });
 
     it('fails when the run left no metadata to read tool calls from', () => {
+      // ARRANGE
+      const reason = 'metadata';
+
       // ACT
       const result = grade('', { config: { expected: 'haiku' } });
 
       // ASSERT
       expect(result.pass).toBe(false);
-      expect(result.reason).toContain('metadata');
+      expect(result.reason).toContain(reason);
     });
   });
 });

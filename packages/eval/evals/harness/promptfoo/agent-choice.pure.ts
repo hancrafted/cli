@@ -6,7 +6,6 @@ export type AgentName = (typeof AGENTS)[number];
 const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
 export type Effort = (typeof EFFORTS)[number];
 
-/** The effort levels each CLI accepts: Copilot's `--reasoning-effort`, Claude's `--effort`; the fake CLI takes none. */
 const EFFORTS_BY_AGENT: Record<AgentName, readonly Effort[]> = {
   copilot: EFFORTS,
   claude: ['low', 'medium', 'high', 'xhigh', 'max'],
@@ -15,10 +14,8 @@ const EFFORTS_BY_AGENT: Record<AgentName, readonly Effort[]> = {
 
 export interface ProviderConfig {
   readonly agent: AgentName;
-  /** The skill installed from the ref, `skills/<skill>` in the repo; absent means the eval folder's own name. */
   readonly skill?: string;
   readonly model?: string;
-  /** The CLI's effort level, one of the levels `EFFORTS_BY_AGENT` lists for the agent. */
   readonly effort?: Effort;
 }
 
@@ -44,7 +41,6 @@ const isValidConfig = (value: unknown): value is RawProviderConfig =>
   (value.skill === undefined || isSkillName(value.skill)) &&
   effortFits(value.agent, value.effort);
 
-/** The `config:` of a provider entry in promptfooconfig.yaml. */
 export function parseProviderConfig(value: unknown): ProviderConfig {
   if (!isValidConfig(value)) {
     throw new Error(
@@ -59,10 +55,6 @@ export function parseProviderConfig(value: unknown): ProviderConfig {
   };
 }
 
-/**
- * Real CLIs spend subscription runs, so they need EVALS_LIVE=1 unless EVALS_<AGENT>_BIN names a stand-in.
- * Returns the stand-in binary, if any.
- */
 export function binaryFor(agent: AgentName, environment: NodeJS.ProcessEnv): string | undefined {
   if (agent === 'fake') return undefined;
   const binary = environment[`EVALS_${agent.toUpperCase()}_BIN`];

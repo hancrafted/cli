@@ -20,16 +20,22 @@ const knownIds = (): string[] =>
 describe('questions-are-clear-to-a-person', () => {
   describe('success cases', () => {
     it('passes when the instructions give the four sections a reviewer works through', () => {
+      // ARRANGE
+      const sections = SECTIONS;
+
       // ACT
-      const missing = SECTIONS.filter((section) => !instructions.includes(section));
+      const missing = sections.filter((section) => !instructions.includes(section));
 
       // ASSERT
       expect(missing).toEqual([]);
     });
 
     it('passes when the instructions point at the shared part, which exists', () => {
+      // ARRANGE
+      const link = `](${SHARED_PART})`;
+
       // ACT
-      const linked = instructions.includes(`](${SHARED_PART})`);
+      const linked = instructions.includes(link);
 
       // ASSERT
       expect(linked).toBe(true);
@@ -37,8 +43,11 @@ describe('questions-are-clear-to-a-person', () => {
     });
 
     it('passes when each case it applies to exists in the calibration suite', () => {
+      // ARRANGE
+      const known = knownIds();
+
       // ACT
-      const unknown = caseIds(instructions).filter((id) => !knownIds().includes(id));
+      const unknown = caseIds(instructions).filter((id) => !known.includes(id));
 
       // ASSERT
       expect(caseIds(instructions).length).toBeGreaterThan(0);
