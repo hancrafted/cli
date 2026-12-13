@@ -1,0 +1,17 @@
+{
+  "output": "done",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Write",
+        "input": {
+          "file_path": "out/result.md"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {
+      "out/result.md": "fake cli was here"
+    }
+  }
+}

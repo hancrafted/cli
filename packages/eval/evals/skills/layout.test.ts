@@ -535,7 +535,7 @@ describe('every skill folder under evals/skills', () => {
           { type: 'javascript', value: 'file://graders/code/asks-workflow/grade.ts' },
           {
             type: 'javascript',
-            value: 'file://../../harness/graders/code/last-line-contains.ts',
+            value: 'file://../../harness/graders/code/last-line-contains/grade.ts',
             config: { text: '🧂' },
           },
         ],

@@ -1,11 +1,15 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import grade from './last-line-contains.ts';
+import grade from './grade.ts';
+
+const example = (name: string): string => readFileSync(path.join(import.meta.dirname, 'examples', name), 'utf8');
 
 describe('last-line-contains', () => {
   describe('success cases', () => {
     it('passes when the last non-blank line holds the configured text', () => {
       // ARRANGE
-      const output = 'first\nlast line with a mark 🧂\n\n';
+      const output = example('marks-the-last-line.md');
       const config = { text: '🧂' };
 
       // ACT
@@ -19,7 +23,7 @@ describe('last-line-contains', () => {
   describe('failure cases', () => {
     it('fails when only an earlier line holds the text, and names the last line', () => {
       // ARRANGE
-      const output = 'mark 🧂\nlast line without it\n';
+      const output = example('marks-an-earlier-line.md');
       const config = { text: '🧂' };
       const lastLine = 'last line without it';
 
@@ -33,7 +37,7 @@ describe('last-line-contains', () => {
   });
 
   describe('edge cases', () => {
-    it('fails an empty output', () => {
+    it('fails when the output is empty', () => {
       // ARRANGE
       const config = { text: '🧂' };
 
@@ -44,7 +48,7 @@ describe('last-line-contains', () => {
       expect(result).toMatchObject({ pass: false, score: 0 });
     });
 
-    it('fails with a reason when the assertion sets no text', () => {
+    it('fails when the assertion sets no text, with a reason that says so', () => {
       // ARRANGE
       const needle = 'config.text';
 
