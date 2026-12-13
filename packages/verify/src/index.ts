@@ -1,5 +1,6 @@
 import type { Command } from '@hancrafted/kernel';
 import { parseArgs, USAGE } from './command/args.pure.ts';
+import { describeSnapshot } from './command/describe-snapshot.pure.ts';
 import { runVerify, type VerifyPorts } from './command/verify-command.impure.ts';
 import { runMutation } from './mutation/mutation.impure.ts';
 
@@ -14,6 +15,10 @@ export function createVerifyCommand(ports: VerifyPorts): Command {
       if (args.kind === 'usage') {
         io.err(`${USAGE}\n`);
         return 2;
+      }
+      if (args.kind === 'status') {
+        io.out(`${describeSnapshot(ports.slots.snapshot()).join('\n')}\n`);
+        return 0;
       }
       if (args.kind === 'mutation') return runMutation(args.gate, { ports, pool: ports.slots, cwd, io });
       return runVerify(args.name, args.dryRun, { ports, cwd, io });

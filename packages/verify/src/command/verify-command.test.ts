@@ -44,6 +44,17 @@ describe('success cases', () => {
       expect(steps(ports)).toEqual([]);
     });
 
+    it('prints the pool snapshot with --status and runs nothing', async () => {
+      // ARRANGE
+      const { ports, out, run } = setup();
+      // ACT
+      const code = await run(['--status']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(out.join('')).toBe('slot pool: 0 of 4 cpu slots held\nholding: nothing\nwaiting: nobody\n');
+      expect(ports.ran()).toEqual([]);
+    });
+
     it('runs the plan after a healthy preflight and exits 0 when every step passes', async () => {
       // ARRANGE
       const { ports, out, run } = setup();

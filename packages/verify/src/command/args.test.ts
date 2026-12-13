@@ -12,6 +12,15 @@ describe('success cases', () => {
       expect(actual).toEqual({ kind: 'plan', name: 'push', dryRun: true });
     });
 
+    it('reads --status as a request for the pool snapshot', () => {
+      // ARRANGE
+      const argv = ['--status'];
+      // ACT
+      const actual = parseArgs(argv);
+      // ASSERT
+      expect(actual).toEqual({ kind: 'status' });
+    });
+
     it('reads mutation with and without the gate flag', () => {
       // ARRANGE
       const argvs = [['mutation'], ['mutation', '--gate']];
@@ -28,13 +37,13 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('parseArgs', () => {
-    it('answers usage for no plan, an unknown plan and a stray mutation flag', () => {
+    it('answers usage for no plan, an unknown plan, a stray mutation flag and a flag beside --status', () => {
       // ARRANGE
-      const argvs = [[], ['deploy'], ['mutation', '--all']];
+      const argvs = [[], ['deploy'], ['mutation', '--all'], ['--status', '--dry-run']];
       // ACT
       const actual = argvs.map((argv) => parseArgs(argv));
       // ASSERT
-      expect(actual).toEqual([{ kind: 'usage' }, { kind: 'usage' }, { kind: 'usage' }]);
+      expect(actual).toEqual([{ kind: 'usage' }, { kind: 'usage' }, { kind: 'usage' }, { kind: 'usage' }]);
     });
   });
 });
