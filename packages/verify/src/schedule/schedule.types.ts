@@ -14,6 +14,7 @@ export interface RunContext {
   readonly pool: SlotPool;
   readonly ports: SchedulePorts;
   readonly root: AbsolutePath;
+  readonly checkout: AbsolutePath;
   readonly owner: Omit<LeaseOwner, 'label'>;
   readonly testBudgetMilliseconds: number;
 }

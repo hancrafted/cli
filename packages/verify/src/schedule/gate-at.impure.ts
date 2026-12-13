@@ -23,5 +23,5 @@ export async function gateAt(session: Session, root: AbsolutePath, { plan, notes
   if (plan.preflight && !(await preflightPasses(session, root, config.hooks))) return false;
   const owner = { repo: (await gitCommonDir(ports, cwd)) ?? cwd, worktree: root };
   const { testBudgetMilliseconds } = config;
-  return runPlan(plan, { pool: ports.slots, ports, root, owner, testBudgetMilliseconds }, io);
+  return runPlan(plan, { pool: ports.slots, ports, root, checkout: cwd, owner, testBudgetMilliseconds }, io);
 }

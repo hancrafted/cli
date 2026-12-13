@@ -37,15 +37,15 @@ function handPool(cpu = 3, timeoutScale = 1): SlotPool & { events: string[] } {
   };
 }
 
-function setup(seed: MemorySeed = {}, pool = handPool()) {
+function setup(seed: MemorySeed = {}, pool = handPool(), where = { root, checkout: root }) {
   const ports = memoryPorts({ cores: 8, files: { '/project/package.json': '{"scripts":{}}' }, ...seed });
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => '' };
   const context = {
     pool,
     ports,
-    root,
-    owner: { repo: root, worktree: root },
+    ...where,
+    owner: { repo: where.checkout, worktree: where.root },
     testBudgetMilliseconds: 3_000,
   };
   const run = (plan: Plan) => runPlan(plan, context, io);
@@ -175,6 +175,24 @@ describe('failure cases', () => {
       // ASSERT
       expect(actual).toEqual(malformed.map(() => true));
       for (const { printed } of reports) expect(printed.at(-1)).toBe('✔ verify: PASS\n');
+    });
+
+    it('fails, running nothing, when a tool the checkout has is missing from the root it runs in', async () => {
+      // ARRANGE
+      const where = { root: '/snapshot' as AbsolutePath, checkout: root };
+      const files = {
+        '/project/package.json': '{}',
+        '/project/node_modules/.bin/oxlint': '#!/bin/sh',
+        '/snapshot/package.json': '{}',
+      };
+      const { ports, printed, run } = setup({ files }, handPool(), where);
+      // ACT
+      const passed = await run(plan([step('lint', { command: 'oxlint', requires: { bin: 'oxlint' } })], [step('a')]));
+      // ASSERT
+      expect(passed).toBe(false);
+      expect(ranCommands(ports.ran())).toEqual([]);
+      expect(printed).toContain('✖ lint: oxlint is installed in /project but not found in /snapshot\n');
+      expect(printed.at(-1)).toBe('✖ verify: FAIL in lint\n');
     });
 
     it('stops after the first phase with a failure and names the failed steps', async () => {
