@@ -54,11 +54,13 @@ export function encodeOwner(owner: WorktreeOwner): string {
   return `${JSON.stringify(owner)}\n`;
 }
 
+const stringOrUndefined = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
+
 export function parseOwner(text: string): WorktreeOwner | undefined {
   try {
-    const { pid, start } = JSON.parse(text) as { pid?: unknown; start?: unknown };
+    const { pid, start, startUtc } = JSON.parse(text) as { pid?: unknown; start?: unknown; startUtc?: unknown };
     if (typeof pid !== 'number' || !Number.isInteger(pid) || pid <= 0) return undefined;
-    return { pid, start: typeof start === 'string' ? start : undefined };
+    return { pid, start: stringOrUndefined(start), startUtc: stringOrUndefined(startUtc) };
   } catch {
     return undefined;
   }
@@ -66,8 +68,8 @@ export function parseOwner(text: string): WorktreeOwner | undefined {
 
 export function ownerGone(recorded: WorktreeOwner | undefined, now: OwnerNow): boolean {
   if (recorded === undefined || !now.alive) return true;
-  const bothProbed = recorded.start !== undefined && now.start !== undefined;
-  return bothProbed && recorded.start !== now.start;
+  const bothProbed = recorded.startUtc !== undefined && now.startUtc !== undefined;
+  return bothProbed && recorded.startUtc !== now.startUtc;
 }
 
 export function workspacePath(real: string, checkout: string): string | undefined {

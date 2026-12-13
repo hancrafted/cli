@@ -353,7 +353,10 @@ describe('edge cases', () => {
       // ARRANGE
       const reused = path.join(worktrees(), `${process.pid}-abcdef012345`);
       mkdirSync(reused, { recursive: true });
-      writeFileSync(`${reused}.owner.json`, `${JSON.stringify({ pid: process.pid, start: 'an earlier process' })}\n`);
+      writeFileSync(
+        `${reused}.owner.json`,
+        `${JSON.stringify({ pid: process.pid, startUtc: 'an earlier process' })}\n`,
+      );
       const head = await git('rev-parse', 'HEAD');
       // ACT
       await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));
@@ -365,8 +368,8 @@ describe('edge cases', () => {
       // ARRANGE
       const live = path.join(worktrees(), `${process.pid}-abcdef012345`);
       mkdirSync(live, { recursive: true });
-      const start = nodePorts().proc.startTime(process.pid);
-      writeFileSync(`${live}.owner.json`, `${JSON.stringify({ pid: process.pid, start })}\n`);
+      const startUtc = nodePorts().proc.startTime(process.pid, 'UTC');
+      writeFileSync(`${live}.owner.json`, `${JSON.stringify({ pid: process.pid, startUtc })}\n`);
       const head = await git('rev-parse', 'HEAD');
       // ACT
       await verifyPush(['push', '--from-hook'], line(head, 'refs/heads/main'));

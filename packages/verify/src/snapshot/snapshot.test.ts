@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   dependencyDrift,
   groupByCommit,
+  encodeOwner,
   ownerGone,
   parseOwner,
   pushLines,
@@ -73,11 +74,22 @@ describe('success cases', () => {
   describe('worktree owners', () => {
     it('keeps a worktree whose owner runs with the start time it recorded', () => {
       // ARRANGE
-      const recorded = parseOwner('{"pid":42,"start":"Sun Dec 13 14:00:00 2026"}');
+      const recorded = parseOwner(
+        '{"pid":42,"start":"Sun Dec 13 15:00:00 2026","startUtc":"Sun Dec 13 14:00:00 2026"}',
+      );
       // ACT
-      const actual = ownerGone(recorded, { alive: true, start: 'Sun Dec 13 14:00:00 2026' });
+      const actual = ownerGone(recorded, { alive: true, startUtc: 'Sun Dec 13 14:00:00 2026' });
       // ASSERT
       expect(actual).toBe(false);
+    });
+
+    it('records the local start beside the UTC one, so an older verify on the machine keeps the worktree', () => {
+      // ARRANGE
+      const owner = { pid: 42, start: 'Sun Dec 13 15:00:00 2026', startUtc: 'Sun Dec 13 14:00:00 2026' };
+      // ACT
+      const written = JSON.parse(encodeOwner(owner)) as unknown;
+      // ASSERT
+      expect(written).toEqual(owner);
     });
   });
 });
@@ -86,25 +98,27 @@ describe('failure cases', () => {
   describe('worktree owners', () => {
     it('counts a live owner as alive when its start time could not be read now or then', () => {
       // ARRANGE
-      const probed = { pid: 42, start: 'Sun Dec 13 14:00:00 2026' };
-      const unprobed = { pid: 42, start: undefined };
+      const probed = { pid: 42, start: undefined, startUtc: 'Sun Dec 13 14:00:00 2026' };
+      const unprobed = { pid: 42, start: undefined, startUtc: undefined };
+      const olderVerify = { pid: 42, start: 'Sun Dec 13 15:00:00 2026', startUtc: undefined };
       // ACT
       const actual = [
-        ownerGone(probed, { alive: true, start: undefined }),
-        ownerGone(unprobed, { alive: true, start: 'Sun Dec 13 14:00:00 2026' }),
+        ownerGone(probed, { alive: true, startUtc: undefined }),
+        ownerGone(unprobed, { alive: true, startUtc: 'Sun Dec 13 14:00:00 2026' }),
+        ownerGone(olderVerify, { alive: true, startUtc: 'Sun Dec 13 14:00:00 2026' }),
       ];
       // ASSERT
-      expect(actual).toEqual([false, false]);
+      expect(actual).toEqual([false, false, false]);
     });
 
     it('counts an owner as gone when its pid is dead, reused by a later process, or unrecorded', () => {
       // ARRANGE
-      const recorded = { pid: 42, start: 'Sun Dec 13 14:00:00 2026' };
+      const recorded = { pid: 42, start: undefined, startUtc: 'Sun Dec 13 14:00:00 2026' };
       // ACT
       const actual = [
-        ownerGone(recorded, { alive: false, start: undefined }),
-        ownerGone(recorded, { alive: true, start: 'Sun Dec 13 15:00:00 2026' }),
-        ownerGone(undefined, { alive: true, start: recorded.start }),
+        ownerGone(recorded, { alive: false, startUtc: undefined }),
+        ownerGone(recorded, { alive: true, startUtc: 'Sun Dec 13 15:00:00 2026' }),
+        ownerGone(undefined, { alive: true, startUtc: recorded.startUtc }),
       ];
       // ASSERT
       expect(actual).toEqual([true, true, true]);

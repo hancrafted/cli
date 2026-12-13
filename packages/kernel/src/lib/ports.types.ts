@@ -41,7 +41,7 @@ export interface Proc {
   which(tool: string, cwd: AbsolutePath): AbsolutePath | undefined;
   readonly pid: number;
   isAlive(pid: number): boolean;
-  startTime(pid: number): string | undefined;
+  startTime(pid: number, timeZone?: 'UTC'): string | undefined;
 }
 
 export interface Clock {

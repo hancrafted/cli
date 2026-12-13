@@ -20,7 +20,7 @@ function recordedOwner(ports: WorktreePorts, path: AbsolutePath): WorktreeOwner 
 function abandoned(ports: WorktreePorts, path: AbsolutePath): boolean {
   const owner = recordedOwner(ports, path);
   if (owner === undefined) return true;
-  return ownerGone(owner, { alive: ports.proc.isAlive(owner.pid), start: ports.proc.startTime(owner.pid) });
+  return ownerGone(owner, { alive: ports.proc.isAlive(owner.pid), startUtc: ports.proc.startTime(owner.pid, 'UTC') });
 }
 
 async function sweepAbandoned(ports: WorktreePorts, cwd: AbsolutePath): Promise<void> {
@@ -51,7 +51,8 @@ export async function addWorktree(
   await sweepAbandoned(ports, cwd);
   ports.fs.makeDirectory(folderOf(ports), false);
   const path = join(folderOf(ports), worktreeName(ports.proc.pid, snapshot.tree)) as AbsolutePath;
-  const owner = { pid: ports.proc.pid, start: ports.proc.startTime(ports.proc.pid) };
+  const { pid } = ports.proc;
+  const owner = { pid, start: ports.proc.startTime(pid), startUtc: ports.proc.startTime(pid, 'UTC') };
   ports.fs.write(ownerFileOf(path), encodeOwner(owner));
   const steps: [AbsolutePath, string[]][] = [
     [cwd, ['worktree', 'add', '--detach', '--no-checkout', '--force', path, snapshot.base]],

@@ -132,7 +132,7 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('nodeProc.startTime', () => {
-    it('reports one start time for a process whatever TZ the caller runs under', () => {
+    it('reports one UTC start time for a process whatever TZ the caller runs under', () => {
       // ARRANGE
       const zones = ['Asia/Tokyo', 'UTC', 'America/Los_Angeles'];
       const before = process.env.TZ;
@@ -143,7 +143,7 @@ describe('edge cases', () => {
       // ACT
       const actual = zones.map((zone) => {
         process.env.TZ = zone;
-        return nodeProc.startTime(process.pid);
+        return nodeProc.startTime(process.pid, 'UTC');
       });
       // ASSERT
       expect(new Set(actual).size).toBe(1);
