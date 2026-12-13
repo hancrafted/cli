@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import { slotCapacity, slotsEnabled, slotsSettingOf } from './slots-setting.pure.ts';
+
+describe('success cases', () => {
+  describe('slotsEnabled', () => {
+    it('defaults to on', () => {
+      // ARRANGE
+      const variables = {};
+      // ACT
+      const actual = slotsEnabled(variables, undefined);
+      // ASSERT
+      expect(actual).toBe(true);
+    });
+
+    it('follows harness.config.json when the environment says nothing', () => {
+      // ARRANGE
+      const variables = {};
+      // ACT
+      const actual = [slotsEnabled(variables, 'off'), slotsEnabled(variables, 'on')];
+      // ASSERT
+      expect(actual).toEqual([false, true]);
+    });
+
+    it('lets HANCRAFTED_SLOTS win over the config and over CI', () => {
+      // ARRANGE
+      const forcedOff = { HANCRAFTED_SLOTS: 'off' };
+      const forcedOn = { HANCRAFTED_SLOTS: 'on', CI: '1' };
+      // ACT
+      const actual = [slotsEnabled(forcedOff, 'on'), slotsEnabled(forcedOn, 'off')];
+      // ASSERT
+      expect(actual).toEqual([false, true]);
+    });
+  });
+
+  describe('slotCapacity', () => {
+    it('is all cores but one, and HANCRAFTED_CPU_SLOTS overrides it', () => {
+      // ARRANGE
+      const cores = 16;
+      // ACT
+      const actual = [slotCapacity({}, cores), slotCapacity({ HANCRAFTED_CPU_SLOTS: '5' }, cores)];
+      // ASSERT
+      expect(actual).toEqual([15, 5]);
+    });
+  });
+
+  describe('slotsSettingOf', () => {
+    it('reads on and off from a parsed harness.config.json', () => {
+      // ARRANGE
+      const configs = [{ slots: 'on' }, { slots: 'off' }];
+      // ACT
+      const actual = configs.map(slotsSettingOf);
+      // ASSERT
+      expect(actual).toEqual(['on', 'off']);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('slotsEnabled', () => {
+    it('turns the pool off under CI unless the environment forces it on', () => {
+      // ARRANGE
+      const variables = { CI: '1' };
+      // ACT
+      const actual = [slotsEnabled(variables, undefined), slotsEnabled(variables, 'on')];
+      // ASSERT
+      expect(actual).toEqual([false, false]);
+    });
+
+    it('ignores a HANCRAFTED_SLOTS value that is neither on nor off', () => {
+      // ARRANGE
+      const variables = { HANCRAFTED_SLOTS: 'maybe' };
+      // ACT
+      const actual = [slotsEnabled(variables, 'off'), slotsEnabled(variables, undefined)];
+      // ASSERT
+      expect(actual).toEqual([false, true]);
+    });
+  });
+
+  describe('slotsSettingOf', () => {
+    it('answers nothing for a missing key, another value, an array or a non-object', () => {
+      // ARRANGE
+      const configs = [{}, { slots: 'sometimes' }, { slots: true }, [], null, 'on'];
+      // ACT
+      const actual = configs.map(slotsSettingOf);
+      // ASSERT
+      expect(actual).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('slotCapacity', () => {
+    it('ignores an override that is not a positive whole number', () => {
+      // ARRANGE
+      const overrides = ['0', '-2', '2.5', 'many', ''];
+      // ACT
+      const actual = overrides.map((value) => slotCapacity({ HANCRAFTED_CPU_SLOTS: value }, 8));
+      // ASSERT
+      expect(actual).toEqual([7, 7, 7, 7, 7]);
+    });
+
+    it('keeps one slot on a single-core machine', () => {
+      // ARRANGE
+      const cores = 1;
+      // ACT
+      const actual = slotCapacity({}, cores);
+      // ASSERT
+      expect(actual).toBe(1);
+    });
+  });
+});

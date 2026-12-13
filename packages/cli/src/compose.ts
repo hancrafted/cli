@@ -1,15 +1,37 @@
-import type { Command, CommandName, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';
 import { createMarkdownCommand } from '@hancrafted/markdown';
+import { slotPool } from '@hancrafted/slots';
 import { createVerifyCommand } from '@hancrafted/verify';
+import { INHERITED_LEASE_VARIABLE, parseInheritedLease } from './inherited-lease.pure.ts';
+import { leasePool } from './lease-pool.impure.ts';
+import { readSlotsSetting } from './slots-setting.impure.ts';
+import { slotCapacity, slotsEnabled } from './slots-setting.pure.ts';
 import { unboundedPool } from './unbounded-pool.impure.ts';
 
-type Factories = { readonly [Name in CommandName]: (ports: Ports) => Command & { readonly name: Name } };
+interface Context {
+  readonly ports: Ports;
+  readonly slots: SlotPool;
+}
+
+type Factories = { readonly [Name in CommandName]: (context: Context) => Command & { readonly name: Name } };
 
 const FACTORIES: Factories = {
   markdown: () => ({ ...createMarkdownCommand(), name: 'markdown' }),
-  verify: (ports) => ({ ...createVerifyCommand({ ...ports, slots: unboundedPool(ports) }), name: 'verify' }),
+  verify: ({ ports, slots }) => ({ ...createVerifyCommand({ ...ports, slots }), name: 'verify' }),
 };
 
-export function compose(ports: Ports): readonly Command[] {
-  return Object.values(FACTORIES).map((create) => create(ports));
+function poolFor(ports: Ports, cwd: AbsolutePath): SlotPool {
+  const { machine } = ports;
+  const unbounded = unboundedPool(ports);
+  const enabled = slotsEnabled(machine.variables, readSlotsSetting(ports.fs, cwd));
+  return leasePool({
+    inherited: parseInheritedLease(machine.variables[INHERITED_LEASE_VARIABLE]),
+    machine: enabled ? slotPool(ports, slotCapacity(machine.variables, machine.cores)) : unbounded,
+    unbounded,
+  });
+}
+
+export function compose(ports: Ports, cwd: AbsolutePath): readonly Command[] {
+  const context = { ports, slots: poolFor(ports, cwd) };
+  return Object.values(FACTORIES).map((create) => create(context));
 }

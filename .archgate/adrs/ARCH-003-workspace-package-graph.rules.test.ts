@@ -61,6 +61,26 @@ describe('success cases', () => {
     // ASSERT
     expect(violations).toEqual([]);
   });
+
+  it('lets cli depend on slots through its zone and its manifest', async () => {
+    // ARRANGE
+    const { ctx, violations } = repo({
+      'package.json': { workspaces: [...root.workspaces, 'packages/slots'] },
+      'harness.config.json': {
+        zoneGlobs: {
+          ...zoneGlobs,
+          slots: { globs: ['packages/slots/src/**'], allow: ['kernel'] },
+          cli: { globs: ['packages/cli/src/**'], allow: ['kernel', 'host', 'slots'] },
+        },
+      },
+      'packages/slots/package.json': manifest('@x/slots', { '@x/kernel': '*' }),
+      'packages/cli/package.json': manifest('@x/cli', { '@x/kernel': '*', '@x/host': '*', '@x/slots': '*' }),
+    });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
 });
 
 const withTestZone = (allow: string[]) => ({
@@ -148,6 +168,31 @@ describe('failure cases', () => {
     expect(violations).toEqual([
       expect.objectContaining({ file: 'harness.config.json', message: expect.stringContaining("'host' reach 'cli'") }),
       expect.objectContaining({ file: 'packages/host/package.json', message: expect.stringContaining("'@x/cli'") }),
+    ]);
+  });
+
+  it('fails a domain that reaches slots, which only cli may, in its zone and in its manifest', async () => {
+    // ARRANGE
+    const slotted = {
+      ...zoneGlobs,
+      slots: { globs: ['packages/slots/src/**'], allow: ['kernel'] },
+      verify: { globs: ['packages/verify/src/**'], allow: ['kernel', 'slots'] },
+    };
+    const { ctx, violations } = repo({
+      'package.json': { workspaces: [...root.workspaces, 'packages/slots', 'packages/verify'] },
+      'harness.config.json': { zoneGlobs: slotted },
+      'packages/slots/package.json': manifest('@x/slots', { '@x/kernel': '*' }),
+      'packages/verify/package.json': manifest('@x/verify', { '@x/kernel': '*', '@x/slots': '*' }),
+    });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([
+      expect.objectContaining({
+        file: 'harness.config.json',
+        message: expect.stringContaining("'verify' reach 'slots'"),
+      }),
+      expect.objectContaining({ file: 'packages/verify/package.json', message: expect.stringContaining("'@x/slots'") }),
     ]);
   });
 

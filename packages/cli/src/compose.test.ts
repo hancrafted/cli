@@ -5,8 +5,21 @@ import { compose } from './compose.ts';
 
 const cwd = '/project' as AbsolutePath;
 const files = { '/project/package.json': '{}', '/project/node_modules/.bin/vitest': '#!/bin/sh' };
+const SLOTS_FOLDER = '/state/slots' as AbsolutePath;
 
 const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
+
+async function runUnit(seed: MemorySeed = {}) {
+  const ports = memoryPorts({ files, cores: 8, directories: ['/project/node_modules'], ...seed });
+  const verify = compose(ports, cwd).find((command) => command.name === 'verify');
+  await verify?.run(['unit'], io, cwd);
+  const vitest = ports.ran().find((request) => request.command === 'vitest');
+  return {
+    workers: vitest?.args.find((arg) => arg.startsWith('--maxWorkers=')),
+    inherited: vitest?.environment.HANCRAFTED_LEASE,
+    touchedSlots: ports.fs.kindOf(SLOTS_FOLDER, false) !== undefined,
+  };
+}
 
 describe('success cases', () => {
   describe('compose', () => {
@@ -14,21 +27,37 @@ describe('success cases', () => {
       // ARRANGE
       const expected = ['markdown', 'verify'];
       // ACT
-      const actual = compose(memoryPorts()).map((command) => command.name);
+      const actual = compose(memoryPorts(), cwd).map((command) => command.name);
       // ASSERT
       expect(actual).toEqual(expected);
     });
 
-    it('wires verify to a pool that grants a test step all cores but one', async () => {
+    it('wires verify to the machine pool by default, which grants a test step all cores but one', async () => {
       // ARRANGE
-      const seed: MemorySeed = { files, cores: 8, directories: ['/project/node_modules'] };
-      const ports = memoryPorts(seed);
-      const verify = compose(ports).find((command) => command.name === 'verify');
+      const seed: MemorySeed = {};
       // ACT
-      await verify?.run(['unit'], io, cwd);
+      const actual = await runUnit(seed);
       // ASSERT
-      const vitest = ports.ran().find((request) => request.command === 'vitest');
-      expect(vitest?.args).toContain('--maxWorkers=7');
+      expect(actual.workers).toBe('--maxWorkers=7');
+      expect(actual.touchedSlots).toBe(true);
+    });
+
+    it('hands the step it runs the lease it runs under', async () => {
+      // ARRANGE
+      const seed: MemorySeed = {};
+      // ACT
+      const actual = await runUnit(seed);
+      // ASSERT
+      expect(actual.inherited).toMatch(/^1000-\d+-\d+-1:7$/);
+    });
+
+    it('caps the pool at HANCRAFTED_CPU_SLOTS', async () => {
+      // ARRANGE
+      const seed: MemorySeed = { variables: { HANCRAFTED_CPU_SLOTS: '3' } };
+      // ACT
+      const actual = await runUnit(seed);
+      // ASSERT
+      expect(actual.workers).toBe('--maxWorkers=3');
     });
   });
 });
@@ -37,25 +66,76 @@ describe('failure cases', () => {
   describe('compose', () => {
     it('gives each command a distinct name', () => {
       // ARRANGE
-      const names = compose(memoryPorts()).map((command) => command.name);
+      const names = compose(memoryPorts(), cwd).map((command) => command.name);
       // ACT
       const actual = new Set(names).size;
       // ASSERT
       expect(actual).toBe(names.length);
+    });
+
+    it('runs unbounded and touches no state directory when HANCRAFTED_SLOTS is off', async () => {
+      // ARRANGE
+      const seed: MemorySeed = { variables: { HANCRAFTED_SLOTS: 'off', HANCRAFTED_CPU_SLOTS: '3' } };
+      // ACT
+      const actual = await runUnit(seed);
+      // ASSERT
+      expect(actual.workers).toBe('--maxWorkers=7');
+      expect(actual.touchedSlots).toBe(false);
+    });
+
+    it('runs unbounded under CI', async () => {
+      // ARRANGE
+      const seed: MemorySeed = { variables: { CI: '1' } };
+      // ACT
+      const actual = await runUnit(seed);
+      // ASSERT
+      expect(actual.touchedSlots).toBe(false);
+    });
+
+    it('runs unbounded when harness.config.json says slots off', async () => {
+      // ARRANGE
+      const seed: MemorySeed = { files: { ...files, '/project/harness.config.json': '{"slots":"off"}' } };
+      // ACT
+      const actual = await runUnit(seed);
+      // ASSERT
+      expect(actual.touchedSlots).toBe(false);
     });
   });
 });
 
 describe('edge cases', () => {
   describe('compose', () => {
-    it('builds a fresh pool per composition, so two runs never share a load measurement', async () => {
+    it('builds a fresh pool per composition, so two runs never share a load measurement', () => {
       // ARRANGE
       const ports = memoryPorts({ files, cores: 4 });
       // ACT
-      const first = compose(ports);
-      const second = compose(ports);
+      const first = compose(ports, cwd);
+      const second = compose(ports, cwd);
       // ASSERT
       expect(first[1]).not.toBe(second[1]);
+    });
+
+    it('lets HANCRAFTED_SLOTS on win over a config that says off and over CI', async () => {
+      // ARRANGE
+      const seed: MemorySeed = {
+        files: { ...files, '/project/harness.config.json': '{"slots":"off"}' },
+        variables: { HANCRAFTED_SLOTS: 'on', CI: '1' },
+      };
+      // ACT
+      const actual = await runUnit(seed);
+      // ASSERT
+      expect(actual.touchedSlots).toBe(true);
+    });
+
+    it('never touches the pool in a process that inherited a lease, and grants within the parent cpu', async () => {
+      // ARRANGE
+      const seed: MemorySeed = { variables: { HANCRAFTED_LEASE: 'parent-1:3', HANCRAFTED_SLOTS: 'on' } };
+      // ACT
+      const actual = await runUnit(seed);
+      // ASSERT
+      expect(actual.workers).toBe('--maxWorkers=3');
+      expect(actual.touchedSlots).toBe(false);
+      expect(actual.inherited).toBe('parent-1:3');
     });
   });
 });
