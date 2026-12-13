@@ -55,5 +55,31 @@
       "globs": ["scripts/**", "vitest.config.ts", "vitest.setup.ts"],
       "allow": []
     }
-  }
+  },
+  "extraVerifySteps": [
+    {
+      "name": "fallow-dead-code",
+      "command": "fallow",
+      "args": ["dead-code"],
+      "plans": ["verify"],
+      "lane": "code",
+      "phase": 2
+    },
+    {
+      "name": "build-bin",
+      "command": "npm",
+      "args": ["run", "-s", "build:bin"],
+      "plans": ["verify"],
+      "lane": "code",
+      "phase": 3
+    },
+    {
+      "name": "parity-markdown",
+      "command": "npm",
+      "args": ["run", "-s", "parity:markdown"],
+      "plans": ["verify"],
+      "lane": "code",
+      "phase": 4
+    }
+  ]
 }

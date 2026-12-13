@@ -10,7 +10,11 @@
   ],
   "type": "module",
   "scripts": {
-    "gate": "tsc -p tsconfig.json && oxlint --type-aware && oxfmt --check && fallow architecture && fallow dead-code && knip && npx archgate check && vitest run && npm run build:bin && npm run parity:markdown",
+    "gate": "node packages/cli/src/main.ts verify verify",
+    "lint": "oxlint --type-aware",
+    "format:check": "oxfmt --check",
+    "knip": "knip",
+    "boundaries": "fallow architecture",
     "build:bin": "bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted",
     "parity:markdown": "node scripts/parity-markdown.ts"
   },
