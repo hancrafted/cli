@@ -62,6 +62,15 @@ describe('success cases', () => {
       expect(config).toMatchObject({ slots: 'off', hancraftedVersion: '9.9.9', baseBranch: 'main' });
     });
 
+    it('seeds docsGlobs with the markdown folders of the generated project, and not the ADR folder', async () => {
+      // ARRANGE
+      // ACT
+      const { ports } = await run(['--yes']);
+      // ASSERT
+      const config = JSON.parse(text(ports, 'harness.config.json') ?? '{}') as { docsGlobs?: string[] };
+      expect(config.docsGlobs).toEqual(['*.md', 'docs/**/*.md']);
+    });
+
     it('names the planned changes and the follow-up before it reports done', async () => {
       // ARRANGE
       // ACT

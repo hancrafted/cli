@@ -69,7 +69,7 @@
   },
   {
     "difference": "tree harness.config.json: content",
-    "reason": "the seeded harness.config.json carries slots off (U2e) and the binary version pin hancraftedVersion in place of the npm self-install"
+    "reason": "the seeded harness.config.json carries slots off (U2e), the binary version pin hancraftedVersion in place of the npm self-install, and docsGlobs (U3i), the markdown folders of the generated project, so verify treats a docs-only change as docs-only"
   },
   {
     "difference": "tree package.json: content",
