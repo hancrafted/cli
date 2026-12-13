@@ -5,6 +5,7 @@ import type { Plan, VerifyConfig } from './plan.types.ts';
 
 const config: VerifyConfig = {
   baseBranch: 'main',
+  packageGlob: ['src/packages/*'],
   buildScript: null,
   buildGlobs: [],
   extraSteps: [],
