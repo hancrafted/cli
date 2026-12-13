@@ -8,15 +8,15 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://graders/code/skips-profile-questions.ts"
+        "value": "file://graders/code/skips-profile-questions/grade.ts"
       },
       {
         "type": "javascript",
-        "value": "file://graders/code/asks-workflow.ts"
+        "value": "file://graders/code/asks-workflow/grade.ts"
       },
       {
         "type": "javascript",
-        "value": "file://graders/code/lists-saved-answers.ts",
+        "value": "file://graders/code/lists-saved-answers/grade.ts",
         "weight": 0
       }
     ],
@@ -66,7 +66,7 @@
       },
       {
         "type": "javascript",
-        "value": "file://graders/code/asks-workflow.ts",
+        "value": "file://graders/code/asks-workflow/grade.ts",
         "weight": 0
       }
     ],
@@ -116,7 +116,7 @@
       },
       {
         "type": "javascript",
-        "value": "file://graders/code/asks-workflow.ts",
+        "value": "file://graders/code/asks-workflow/grade.ts",
         "weight": 0
       }
     ],
@@ -167,7 +167,7 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://graders/code/asks-workflow.ts"
+        "value": "file://graders/code/asks-workflow/grade.ts"
       },
       {
         "type": "javascript",

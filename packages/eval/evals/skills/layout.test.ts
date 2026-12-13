@@ -9,6 +9,14 @@ const sharedGraders = path.join(skillsFolder, '../harness/graders');
 const DENY_LIST = ['fresh', 'stale', 'salt', 'recorded'];
 const FILE_PREFIX = 'file://';
 const GRADER_EXTENSION: Record<string, string> = { code: '.ts', lib: '.ts', 'llm-judge': '.md', human: '.md' };
+const GRADER_ENTRY: Record<string, string> = { code: 'grade.ts', 'llm-judge': 'rubric.md', human: 'instructions.md' };
+const GRADER_TEST = 'grade.test.ts';
+const EXAMPLES = 'examples';
+const UNMOVED = 'unmoved.json';
+const NEGATION_WORDS = ['not', 'no'];
+const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const CASE_OPENINGS = ['passes when ', 'fails when '];
+const CASE_TITLE = /^\s*(?:it|test)(?:\.\w+)*\(\s*(['"`])(.*?)\1/gm;
 const ID_PATTERN = /^([A-Z]{2,4})\d{2}$/;
 const ID_SEPARATOR = ' · ';
 const WHY_MAX_LENGTH = 200;
@@ -150,9 +158,13 @@ const unresolvedRubric = (skill: string, testCase: TestCase): string[] => {
 const namesOf = (skill: string) => {
   const folder = skillFolder(skill);
   const fixtures = entries(path.join(folder, 'fixtures')).map((name) => ({ kind: 'fixture', name }));
-  const graders = filesBelow(path.join(folder, 'graders'))
-    .filter((file) => !isTest(file))
-    .map((file) => ({ kind: 'grader', name: stem(path.basename(file)) }));
+  const graders = [
+    ...new Set(
+      graderFiles(path.join(folder, 'graders'))
+        .filter((file) => !isTest(file))
+        .map(graderName),
+    ),
+  ].map((name) => ({ kind: 'grader', name }));
   const outputs = entries(path.join(folder, 'labeled-outputs')).map((name) => ({
     kind: 'labeled output',
     name: stem(name),
@@ -160,15 +172,125 @@ const namesOf = (skill: string) => {
   return [...fixtures, ...graders, ...outputs].map((entry) => ({ skill, ...entry }));
 };
 
+const posix = (file: string): string => file.split(path.sep).join('/');
+const isDefined = <T>(value: T | undefined): value is T => value !== undefined;
+const isLoose = (file: string): boolean => file.split('/').length === 2;
+const isExample = (file: string): boolean => file.startsWith(`${EXAMPLES}/`);
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const graderFiles = (root: string): string[] => filesBelow(root).map((file) => posix(path.relative(root, file)));
+
+const graderName = (file: string): string => {
+  const [kind = '', name = ''] = file.split('/');
+  return kind === 'lib' || isLoose(file) ? stem(name) : name;
+};
+
 const misplacedGraders = (skill: string): string[] => {
   const graders = path.join(skillFolder(skill), 'graders');
-  return filesBelow(graders)
-    .filter((file) => !isTest(file))
+  return graderFiles(graders)
+    .filter((file) => !isTest(file) && file.includes('/'))
     .filter((file) => {
-      const [kind = ''] = path.relative(graders, file).split(path.sep);
-      return GRADER_EXTENSION[kind] !== path.extname(file);
+      const [kind = ''] = file.split('/');
+      const extension = GRADER_EXTENSION[kind];
+      return extension === undefined || (isLoose(file) && extension !== path.extname(file));
     })
-    .map((file) => path.relative(skillsFolder, file));
+    .map((file) => `${skill}/graders/${file}`);
+};
+
+interface GraderFolder {
+  readonly kind: string;
+  readonly name: string;
+  readonly files: readonly string[];
+}
+
+const kindFiles = (root: string): string[] =>
+  Object.keys(GRADER_ENTRY).flatMap((kind) => graderFiles(path.join(root, kind)).map((file) => `${kind}/${file}`));
+
+const unmovedOf = (root: string): string[] => {
+  const file = path.join(root, UNMOVED);
+  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as string[]) : [];
+};
+
+const graderFolders = (files: readonly string[]): GraderFolder[] => {
+  const folders = new Map<string, { kind: string; name: string; files: string[] }>();
+  for (const file of files.filter((found) => !isLoose(found))) {
+    const [kind = '', name = '', ...rest] = file.split('/');
+    const folder = folders.get(`${kind}/${name}`) ?? { kind, name, files: [] };
+    folder.files.push(rest.join('/'));
+    folders.set(`${kind}/${name}`, folder);
+  }
+  return [...folders.values()];
+};
+
+const nameFailures = (name: string): string[] =>
+  [
+    KEBAB_CASE.test(name) ? undefined : 'the name is not kebab-case',
+    name.split('-').some((word) => NEGATION_WORDS.includes(word))
+      ? 'the name holds a not- or no- word: name what a passing output does'
+      : undefined,
+  ].filter(isDefined);
+
+const folderFailures = ({ kind, name, files }: GraderFolder): string[] => {
+  const needed = kind === 'code' ? [GRADER_ENTRY[kind] ?? '', GRADER_TEST] : [GRADER_ENTRY[kind] ?? ''];
+  const allowed = (file: string): boolean => needed.includes(file) || isExample(file);
+  return [
+    ...needed.filter((file) => !files.includes(file)).map((file) => `no ${file}`),
+    files.some(isExample) ? undefined : `no ${EXAMPLES}/`,
+    ...files.filter((file) => !allowed(file)).map((file) => `${file} is not its entry, ${GRADER_TEST} or an example`),
+    ...nameFailures(name),
+  ]
+    .filter(isDefined)
+    .map((failure) => `${kind}/${name}: ${failure}`);
+};
+
+const shapeFailures = (files: readonly string[], unmoved: readonly string[]): string[] => {
+  const moved = files.filter((file) => !unmoved.includes(file));
+  return [
+    ...unmoved.filter((file) => !files.includes(file)).map((file) => `${UNMOVED} lists ${file}, which is gone`),
+    ...moved.filter(isLoose).map((file) => `${file} sits outside a grader folder`),
+    ...graderFolders(moved).flatMap(folderFailures),
+  ];
+};
+
+const caseFailures = (name: string, source: string): string[] => {
+  const titles = [...source.matchAll(CASE_TITLE)].map((match) => match[2] ?? '');
+  const named = new RegExp(`\\bdescribe\\(\\s*(['"\`])${escapeRegExp(name)}\\1`).test(source);
+  return [
+    named ? undefined : `no describe named ${name}`,
+    ...titles
+      .filter((title) => !CASE_OPENINGS.some((opening) => title.startsWith(opening)))
+      .map((title) => `case "${title}" opens with neither "passes when" nor "fails when"`),
+    ...CASE_OPENINGS.filter((opening) => !titles.some((title) => title.startsWith(opening))).map(
+      (opening) => `no case opens with "${opening.trim()}"`,
+    ),
+  ]
+    .filter(isDefined)
+    .map((failure) => `${name}: ${failure}`);
+};
+
+const unreadExamples = (name: string, files: readonly string[], source: string): string[] =>
+  files
+    .filter(isExample)
+    .map((file) => path.posix.basename(file))
+    .filter((example) => !source.includes(example))
+    .map((example) => `${name}: no test reads ${EXAMPLES}/${example}`);
+
+const graderRoots = (): string[] => [...skills.map((skill) => path.join(skillFolder(skill), 'graders')), sharedGraders];
+
+const rootLabel = (root: string): string => posix(path.relative(path.dirname(skillsFolder), root));
+
+const treeShapeFailures = (root: string): string[] =>
+  shapeFailures(kindFiles(root), unmovedOf(root)).map((failure) => `${rootLabel(root)}/${failure}`);
+
+const treeCaseFailures = (root: string): string[] => {
+  const unmoved = unmovedOf(root);
+  return graderFolders(kindFiles(root).filter((file) => !unmoved.includes(file)))
+    .filter(({ kind, files }) => kind === 'code' && files.includes(GRADER_TEST))
+    .flatMap(({ name, files }) => {
+      const source = readFileSync(path.join(root, 'code', name, GRADER_TEST), 'utf8');
+      return [...caseFailures(name, source), ...unreadExamples(name, files, source)];
+    })
+    .map((failure) => `${rootLabel(root)}/code/${failure}`);
 };
 
 const loadGrader = async (file: string): Promise<CodeGrader> =>
@@ -308,6 +430,37 @@ describe('every skill folder under evals/skills', () => {
       expect(misplaced).toEqual([]);
     });
 
+    it('holds every grader in evals/ in a graders/<kind>/<name>/ folder, except the exact paths each unmoved.json lists (AC-1)', () => {
+      // ACT
+      const failures = graderRoots().flatMap(treeShapeFailures);
+
+      // ASSERT
+      expect(failures).toEqual([]);
+    });
+
+    it('opens every case of a code grader with "passes when" or "fails when", under a describe named for it, and reads every example (AC-4, AC-5)', () => {
+      // ACT
+      const failures = graderRoots().flatMap(treeCaseFailures);
+
+      // ASSERT
+      expect(failures).toEqual([]);
+    });
+
+    it('accepts a code grader folder with its entry, its test and an example', () => {
+      // ARRANGE
+      const files = [
+        'code/asks-workflow/grade.ts',
+        'code/asks-workflow/grade.test.ts',
+        'code/asks-workflow/examples/a.md',
+      ];
+
+      // ACT
+      const failures = shapeFailures(files, []);
+
+      // ASSERT
+      expect(failures).toEqual([]);
+    });
+
     it('passes every passes output and fails every fails output with each code grader of a case (AC-10)', async () => {
       // ACT
       const outcomes = await Promise.all(
@@ -396,14 +549,102 @@ describe('every skill folder under evals/skills', () => {
       expect(failures).toEqual(expected);
     });
 
+    it('flags a grader file outside a grader folder unless unmoved.json lists it, and a listed file that is gone', () => {
+      // ARRANGE
+      const files = ['code/asks-workflow.ts', 'code/lists-saved-answers.ts'];
+      const unmoved = ['code/lists-saved-answers.ts', 'code/replies-in-german.ts'];
+      const expected = [
+        'unmoved.json lists code/replies-in-german.ts, which is gone',
+        'code/asks-workflow.ts sits outside a grader folder',
+      ];
+
+      // ACT
+      const failures = shapeFailures(files, unmoved);
+
+      // ASSERT
+      expect(failures).toEqual(expected);
+    });
+
+    it('flags a code grader folder without its entry, its test or an example, and a file that is none of them', () => {
+      // ARRANGE
+      const files = ['code/asks-workflow/helper.ts'];
+      const expected = [
+        'code/asks-workflow: no grade.ts',
+        'code/asks-workflow: no grade.test.ts',
+        'code/asks-workflow: no examples/',
+        'code/asks-workflow: helper.ts is not its entry, grade.test.ts or an example',
+      ];
+
+      // ACT
+      const failures = shapeFailures(files, []);
+
+      // ASSERT
+      expect(failures).toEqual(expected);
+    });
+
+    it('asks an LLM-judge grader for rubric.md and a human grader for instructions.md', () => {
+      // ARRANGE
+      const files = ['llm-judge/asks-update/examples/a.md', 'human/reads-clearly/examples/a.md'];
+      const expected = ['llm-judge/asks-update: no rubric.md', 'human/reads-clearly: no instructions.md'];
+
+      // ACT
+      const failures = shapeFailures(files, []);
+
+      // ASSERT
+      expect(failures).toEqual(expected);
+    });
+
+    it.each([
+      ['does-not-carry-domain-note-over', 'not'],
+      ['asks-no-profile-questions', 'no'],
+    ])('flags the grader name %s, which holds the word %s', (name) => {
+      // ARRANGE
+      const files = [`human/${name}/instructions.md`, `human/${name}/examples/a.md`];
+
+      // ACT
+      const failures = shapeFailures(files, []);
+
+      // ASSERT
+      expect(failures).toEqual([expect.stringContaining('not- or no- word')]);
+    });
+
+    it('flags a grader test without a describe named for the grader, or with a case that opens otherwise', () => {
+      // ARRANGE
+      const source =
+        "describe('success cases', () => {\n  it('passes when it asks', () => {});\n  it('reads the heading', () => {});\n});";
+      const expected = [
+        'asks-workflow: no describe named asks-workflow',
+        'asks-workflow: case "reads the heading" opens with neither "passes when" nor "fails when"',
+        'asks-workflow: no case opens with "fails when"',
+      ];
+
+      // ACT
+      const failures = caseFailures('asks-workflow', source);
+
+      // ASSERT
+      expect(failures).toEqual(expected);
+    });
+
+    it('flags an example no grader test reads', () => {
+      // ARRANGE
+      const files = ['grade.ts', 'examples/read.md', 'examples/unread.md'];
+      const source = "example('read.md')";
+
+      // ACT
+      const failures = unreadExamples('asks-workflow', files, source);
+
+      // ASSERT
+      expect(failures).toEqual(['asks-workflow: no test reads examples/unread.md']);
+    });
+
     it('flags a code grader that contradicts the label of a labeled output', async () => {
       // ARRANGE
       const mislabeled: TestCase = {
         description: 'mislabeled',
-        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow.ts' }],
+        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow/grade.ts' }],
         metadata: { proof: { passes: ['stops-at-migration.md'], fails: ['skips-profile.md'] } },
       };
-      const contradicted = ['asks-workflow.ts on stops-at-migration.md', 'asks-workflow.ts on skips-profile.md'];
+      const contradicted = ['grade.ts on stops-at-migration.md', 'grade.ts on skips-profile.md'];
 
       // ACT
       const { wrong } = await proofFailures('refine', mislabeled);
@@ -418,7 +659,7 @@ describe('every skill folder under evals/skills', () => {
       const aimed: TestCase = {
         description: 'aimed',
         assert: [
-          { type: 'javascript', value: 'file://graders/code/asks-workflow.ts' },
+          { type: 'javascript', value: 'file://graders/code/asks-workflow/grade.ts' },
           { type: 'javascript', value: 'file://graders/code/recommends-a-workflow.ts' },
         ],
         metadata: {
@@ -442,11 +683,13 @@ describe('every skill folder under evals/skills', () => {
       // ARRANGE
       const aimedAtTheWrongOne: TestCase = {
         description: 'aimed wrong',
-        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow.ts' }],
+        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow/grade.ts' }],
         metadata: {
           proof: {
             passes: [],
-            fails: [{ output: 'workflow-without-recommendation.md', grader: 'file://graders/code/asks-workflow.ts' }],
+            fails: [
+              { output: 'workflow-without-recommendation.md', grader: 'file://graders/code/asks-workflow/grade.ts' },
+            ],
           },
         },
       };
@@ -455,14 +698,14 @@ describe('every skill folder under evals/skills', () => {
       const { wrong } = await proofFailures('refine', aimedAtTheWrongOne);
 
       // ASSERT
-      expect(wrong).toEqual([expect.stringContaining('asks-workflow.ts on workflow-without-recommendation.md')]);
+      expect(wrong).toEqual([expect.stringContaining('grade.ts on workflow-without-recommendation.md')]);
     });
 
     it('flags an aimed fails entry whose grader the case does not use', async () => {
       // ARRANGE
       const stray: TestCase = {
         description: 'stray',
-        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow.ts' }],
+        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow/grade.ts' }],
         metadata: {
           proof: { passes: [], fails: [{ output: 'no-workflow.md', grader: 'file://graders/code/other.ts' }] },
         },
@@ -476,10 +719,10 @@ describe('every skill folder under evals/skills', () => {
     });
 
     it('flags an empty proof whose code grader has no unit test beside it', async () => {
-      // ARRANGE: asks-workflow.ts has no asks-workflow.test.ts
+      // ARRANGE: asks-concern-choice.ts has no asks-concern-choice.test.ts
       const untested: TestCase = {
         description: 'untested',
-        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow.ts' }],
+        assert: [{ type: 'javascript', value: 'file://graders/code/asks-concern-choice.ts' }],
         metadata: { proof: { passes: [], fails: [] } },
       };
 
@@ -487,7 +730,7 @@ describe('every skill folder under evals/skills', () => {
       const { wrong } = await proofFailures('refine', untested);
 
       // ASSERT
-      expect(wrong).toEqual([expect.stringContaining('no asks-workflow.test.ts')]);
+      expect(wrong).toEqual([expect.stringContaining('no asks-concern-choice.test.ts')]);
     });
 
     it('accepts an empty proof whose code grader has a unit test beside it', async () => {
@@ -520,7 +763,7 @@ describe('every skill folder under evals/skills', () => {
       // ARRANGE
       const unproven: TestCase = {
         description: 'unproven',
-        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow.ts' }],
+        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow/grade.ts' }],
       };
 
       // ACT
@@ -537,10 +780,10 @@ describe('every skill folder under evals/skills', () => {
       const missing = 'no-such-skill';
 
       // ACT
-      const found = [casesOf(missing), namesOf(missing), misplacedGraders(missing)];
+      const found = [casesOf(missing), namesOf(missing), misplacedGraders(missing), unmovedOf(missing)];
 
       // ASSERT
-      expect(found).toEqual([[], [], []]);
+      expect(found).toEqual([[], [], [], []]);
     });
   });
 });
