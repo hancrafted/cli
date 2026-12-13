@@ -55,7 +55,7 @@ Context protocol (SKL-003), identical in every stateful skill:
 
 ### 1. Resume or set up
 
-From the repo root, run `bash scripts/home.sh <metadata.version above>` and act on its `State:`:
+Every `scripts/` path names this skill's folder: from the repo root, run `bash <this skill's folder>/scripts/<script>`, one script per command, with no shell variables, loops, heredocs or `&&` chains, since the Refiner's permission rules match each command whole. Run `bash <this skill's folder>/scripts/home.sh <metadata.version above>` and act on its `State:`:
 
 - `setup`: run Project setup ([references/setup.md](references/setup.md)); the Maintainer does this, so stop and say so when you are talking to a Refiner.
 - `move`, `migrate` or `conflict`: run Home migration (same file).
@@ -78,7 +78,7 @@ Each Phase runs from its Brief and writes its file. Bind it as `workflow.yml` sa
 
 ### 3. Calibration
 
-Write `<session>/calibration.brief.md` (see Briefs), then follow [references/mental-model.md](references/mental-model.md): it asks the workflow (C1) and the concerns (C2) before how to talk; with a fresh profile it asks C1 and what the profile lacks, and lists the other answers.
+Write `<session>/calibration.brief.md` (see Briefs), then follow [references/mental-model.md](references/mental-model.md): it asks the workflow (C1) and the concerns (C2) before how to talk; with a fresh profile it asks C1 and what the profile lacks, and lists the other answers; "recalibrate" in the Refiner's message makes it ask everything again.
 
 _Done when:_ `<session>/calibration.md` exists.
 
