@@ -14,8 +14,9 @@ import {
 } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import type { AbsolutePath, EntryKind, EpochMilliseconds, Fs } from '@hancrafted/kernel';
+import { linkTypeOf } from './link-type.pure.ts';
 
 function kindOfStats(stats: Pick<Stats, 'isFile' | 'isDirectory' | 'isSymbolicLink'>): EntryKind {
   if (stats.isSymbolicLink()) return 'symlink';
@@ -61,7 +62,9 @@ export const nodeFs = {
     }
   },
   link(target, path) {
-    symlinkSync(target, path, 'junction');
+    const resolved = isAbsolute(target) ? target : join(dirname(path), target);
+    const targetIsDirectory = statSync(resolved, { throwIfNoEntry: false })?.isDirectory() === true;
+    symlinkSync(target, path, linkTypeOf(targetIsDirectory));
   },
   modifiedAt(path) {
     try {
