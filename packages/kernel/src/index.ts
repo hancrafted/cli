@@ -1,6 +1,7 @@
-export type { AbsolutePath, EpochMilliseconds, ExitCode } from './brand.types.ts';
+export type { AbsolutePath, AssetId, EpochMilliseconds, ExitCode } from './brand.types.ts';
 export type { Command, CommandName, Io } from './command.types.ts';
 export type {
+  Assets,
   Clock,
   CpuTimes,
   EntryKind,

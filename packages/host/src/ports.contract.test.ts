@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { memoryPorts } from './memory-ports.ts';
 import { nodeClock } from './node-clock.ts';
 import { nodeFs } from './node-fs.ts';
+import { treeAssets } from './node-assets.ts';
 import { nodeMachine } from './node-machine.ts';
 import { createNodeProc } from './node-proc.ts';
 
@@ -43,7 +44,14 @@ function nodeFixture(): Fixture {
   writeFileSync(join(root, 'node_modules', '.bin', 'tool'), '#!/bin/sh\n');
   chmodSync(join(root, 'node_modules', '.bin', 'tool'), 0o755);
   const machine = nodeMachine(VARIABLES);
-  const ports = { fs: nodeFs, proc: createNodeProc(process.platform), clock: nodeClock, machine } satisfies Ports;
+  const assets = treeAssets(root);
+  const ports = {
+    fs: nodeFs,
+    proc: createNodeProc(process.platform),
+    clock: nodeClock,
+    machine,
+    assets,
+  } satisfies Ports;
   const deadPid = spawnSync(process.execPath, ['-e', '']).pid;
   return { ports: { ...ports, proc: scenarioProc(ports.proc) }, root, deadPid };
 }
@@ -124,6 +132,19 @@ describe('success cases', () => {
       expect(fs.list(at(fixture, 'dir-link'))).toEqual([{ name: 'b.txt', kind: 'file' }]);
       expect(fs.realPath(at(fixture, 'dir-link'))).toBe(target);
       expect(fs.realPath(at(fixture, 'link'))).toBe(fs.realPath(at(fixture, 'a.txt')));
+    });
+
+    it('resolves a relative link target against the folder of the link', () => {
+      // ARRANGE
+      const fixture = make();
+      const { fs } = fixture.ports;
+      const relativeTarget = '../a.txt';
+      // ACT
+      fs.link(relativeTarget, at(fixture, 'dir/relative-link'));
+      // ASSERT
+      expect(fs.kindOf(at(fixture, 'dir/relative-link'), false)).toBe('symlink');
+      expect(fs.read(at(fixture, 'dir/relative-link'))).toEqual({ kind: 'text', text: 'hello' });
+      expect(fs.realPath(at(fixture, 'dir/relative-link'))).toBe(fs.realPath(at(fixture, 'a.txt')));
     });
 
     it('removes a link without touching what it points at', () => {

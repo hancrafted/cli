@@ -1,5 +1,7 @@
 import type {
   AbsolutePath,
+  AssetId,
+  Assets,
   Clock,
   CpuTimes,
   EpochMilliseconds,
@@ -9,6 +11,7 @@ import type {
   ProcessRequest,
   ProcessResult,
 } from '@hancrafted/kernel';
+import { idsUnder, unknownAsset } from './assets.pure.ts';
 import { baseEnvironmentOf } from './base-environment.pure.ts';
 import { continuousIntegrationOf } from './continuous-integration.pure.ts';
 import { memoryFs, place, seedEntries, type Entry, type MemoryTime } from './memory-fs.ts';
@@ -22,6 +25,7 @@ export interface MemorySeed {
   directories?: readonly string[];
   symlinks?: Readonly<Record<string, string>>;
   variables?: Readonly<Record<string, string | undefined>>;
+  assets?: Readonly<Record<string, string>>;
   tools?: Readonly<Record<string, string>>;
   cores?: number;
   platform?: string;
@@ -108,6 +112,16 @@ function memoryMachine(seed: MemorySeed): Machine {
   };
 }
 
+function memoryAssets(table: Readonly<Record<string, string>>): Assets {
+  return {
+    text(id: AssetId) {
+      if (!Object.hasOwn(table, id)) throw unknownAsset(id);
+      return table[id];
+    },
+    list: (prefix) => idsUnder(Object.keys(table), prefix),
+  };
+}
+
 export function memoryPorts(seed: MemorySeed = {}): Ports & { ran(): readonly ProcessRequest[] } {
   const entries = seedEntries(seed);
   const requests: ProcessRequest[] = [];
@@ -118,6 +132,7 @@ export function memoryPorts(seed: MemorySeed = {}): Ports & { ran(): readonly Pr
     proc: memoryProc(seed, entries, requests),
     clock,
     machine: memoryMachine(seed),
+    assets: memoryAssets(seed.assets ?? {}),
     ran: () => requests,
   };
 }

@@ -1,3 +1,4 @@
+import { dirname, join } from 'node:path';
 import type { AbsolutePath, EntryKind, EpochMilliseconds, Fs, FsRead } from '@hancrafted/kernel';
 import type { MemorySeed } from './memory-ports.ts';
 
@@ -23,11 +24,15 @@ export function seedEntries(seed: MemorySeed): Map<string, Entry> {
   return entries;
 }
 
+function targetOf(link: string, target: string): string {
+  return target.startsWith('/') ? target : join(dirname(link), target);
+}
+
 function resolvePath(entries: Map<string, Entry>, path: string, hops = 0): string | undefined {
   const entry = entries.get(path);
   if (entry === undefined) return undefined;
   if (entry.kind !== 'symlink') return path;
-  return hops >= FOLLOW_LIMIT ? undefined : resolvePath(entries, entry.target, hops + 1);
+  return hops >= FOLLOW_LIMIT ? undefined : resolvePath(entries, targetOf(path, entry.target), hops + 1);
 }
 
 function resolveEntry(entries: Map<string, Entry>, path: string): Entry | undefined {
