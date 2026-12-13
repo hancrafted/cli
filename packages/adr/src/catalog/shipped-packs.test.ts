@@ -23,6 +23,7 @@ const assets = treeAssets(sourceTreeRoot());
 const SHIPPED_ADRS = 22;
 const CORE_ADRS = 16;
 const REPO_ONLY_ADR = 'HCODE-006';
+const SHARED_STAND_IN_IMPORT = "from '../rule-context.testing'";
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
@@ -66,6 +67,17 @@ describe('success cases', () => {
       expect(actual).toEqual([...PACK_IDS]);
     });
 
+    it('has every rules test build its RuleContext with the shared stand-in', () => {
+      // ARRANGE
+      const catalog = readCatalog(assets);
+      const tests = catalog.adrs.flatMap((adr) => adr.files).filter((file) => file.path.endsWith('.rules.test.ts'));
+      // ACT
+      const handBuilt = tests.filter((file) => !file.text.includes(SHARED_STAND_IN_IMPORT)).map((file) => file.path);
+      // ASSERT
+      expect(tests.length).toBeGreaterThan(0);
+      expect(handBuilt).toEqual([]);
+    });
+
     it('neither ships HCODE-006 nor lists it in the history, so sync never writes or retires it', () => {
       // ARRANGE
       const catalog = readCatalog(assets);
@@ -88,9 +100,7 @@ describe('success cases', () => {
       expect([synced.code, checked.code]).toEqual([0, 0]);
       for (const adr of catalog.adrs) {
         const link = join(target, '.claude', 'rules', adr.doc.toLowerCase());
-        expect(readFileSync(join(target, '.archgate', 'adrs', adr.doc), 'utf8')).toBe(
-          catalog.texts.get(`adrs/${adr.doc}`),
-        );
+        expect(readFileSync(join(target, '.archgate', 'adrs', adr.doc), 'utf8')).toBe(adr.files[0].text);
         expect(adr.scoped ? readlinkSync(link) : lstatSync(link, { throwIfNoEntry: false })).toEqual(
           adr.scoped ? `../../.archgate/adrs/${adr.doc}` : undefined,
         );
@@ -158,6 +168,41 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('adr sync on a real folder', () => {
+    it('seeds rules.d.ts when it is missing and leaves the copy archgate regenerated alone', async () => {
+      // ARRANGE
+      const target = scratchTarget();
+      const types = join(target, '.archgate', 'rules.d.ts');
+      await syncInto(['sync'], target);
+      const seeded = readFileSync(types, 'utf8');
+      writeFileSync(types, `${seeded}declare type Newer = 1;\n`);
+      // ACT
+      const checked = await syncInto(['sync', '--check'], target);
+      await syncInto(['sync'], target);
+      const kept = readFileSync(types, 'utf8');
+      rmSync(types);
+      const missing = await syncInto(['sync', '--check'], target);
+      await syncInto(['sync'], target);
+      // ASSERT
+      expect([checked.code, missing.code]).toEqual([0, 1]);
+      expect(kept).toBe(`${seeded}declare type Newer = 1;\n`);
+      expect(readFileSync(types, 'utf8')).toBe(seeded);
+    });
+
+    it('removes an optional pack once it is no longer chosen, and --check then passes', async () => {
+      // ARRANGE
+      const target = scratchTarget();
+      await syncInto(['sync', '--pack', 'hmod'], target);
+      const adr = join(target, '.archgate', 'adrs', 'HMOD-001-source-layout.md');
+      const link = join(target, '.claude', 'rules', 'hmod-001-source-layout.md');
+      // ACT
+      const dropped = await syncInto(['sync'], target);
+      const checked = await syncInto(['sync', '--check'], target);
+      // ASSERT
+      expect([dropped.code, checked.code]).toEqual([0, 0]);
+      expect([adr, link].map((path) => lstatSync(path, { throwIfNoEntry: false }))).toEqual([undefined, undefined]);
+      expect(lstatSync(join(target, '.archgate', 'adrs', 'HADR-001-adr-content.md')).isFile()).toBe(true);
+    });
+
     it('leaves the optional pack out unless it is chosen', async () => {
       // ARRANGE
       const target = scratchTarget();

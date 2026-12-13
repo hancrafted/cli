@@ -15,9 +15,9 @@ const CONFIG_FILE = 'harness.config.json';
 const DEFAULT_SOURCE_GLOBS = ['src/**/*.ts'];
 
 interface ProjectValues {
+  raw: Record<string, unknown>;
   sourceGlobs: string[];
   exempt: string[];
-  jsdocGlobs: string[];
 }
 
 function stringList(value: unknown, label: string, fallback: string[]): string[] {
@@ -55,18 +55,21 @@ async function projectValues(ctx: RuleContext): Promise<ProjectValues> {
   const raw = await readConfigOrEmpty(ctx);
   const exemptions = exemptionsOf(raw);
   return {
+    raw,
     sourceGlobs: stringList(raw.sourceGlobs, 'sourceGlobs', DEFAULT_SOURCE_GLOBS),
     exempt: stringList(exemptions[ADR_ID], `adrExemptions.${ADR_ID}`, []),
-    jsdocGlobs: stringList(raw.jsdocGlobs, 'jsdocGlobs', []),
   };
 }
 
-async function globAll(ctx: RuleContext, globs: string[]): Promise<Set<string>> {
-  return new Set((await Promise.all(globs.map((glob) => ctx.glob(glob)))).flat());
+function withoutDotSlash(path: string): string {
+  return path.replace(/^(?:\.\/)+/, '');
 }
 
-async function governedFiles(ctx: RuleContext): Promise<string[]> {
-  const values = await projectValues(ctx);
+async function globAll(ctx: RuleContext, globs: string[]): Promise<Set<string>> {
+  return new Set((await Promise.all(globs.map((glob) => ctx.glob(withoutDotSlash(glob))))).flat());
+}
+
+async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<string[]> {
   const exempt = await globAll(ctx, values.exempt);
   return [...(await globAll(ctx, values.sourceGlobs))].filter((file) => !exempt.has(file)).sort();
 }
@@ -107,15 +110,18 @@ function decisionHas(markdown: string, section: number, item: number | null): bo
   return item === null || new RegExp(`^${item}\\.\\s`, 'm').test(anchor[1]);
 }
 
-async function decisionProblem(ctx: RuleContext, target: string): Promise<string | null> {
-  if (DECISION_RECORD_RE.test(target)) return (await exists(ctx, target)) ? null : `${target} does not exist`;
-  const section = ADR_SECTION_RE.exec(target);
-  if (!section) return 'decision: takes `<ADR-ID> §<n>[.<m>]` or a `docs/decision-records/<file>.md` path';
-  const [, id, n, m] = section;
+async function adrSectionProblem(ctx: RuleContext, [, id, n, m]: RegExpExecArray): Promise<string | null> {
   const adr = (await ctx.glob(ADR_GLOB)).find((file) => file.startsWith(`.archgate/adrs/${id}-`));
   if (!adr) return `no ADR ${id} under .archgate/adrs/`;
   const found = decisionHas(await ctx.readFile(adr), Number(n), m ? Number(m) : null);
   return found ? null : `${id} has no Decision §${m ? `${n}.${m}` : n}`;
+}
+
+async function decisionProblem(ctx: RuleContext, target: string): Promise<string | null> {
+  if (DECISION_RECORD_RE.test(target)) return (await exists(ctx, target)) ? null : `${target} does not exist`;
+  const section = ADR_SECTION_RE.exec(target);
+  if (!section) return 'decision: takes `<ADR-ID> §<n>[.<m>]` or a `docs/decision-records/<file>.md` path';
+  return adrSectionProblem(ctx, section);
 }
 
 async function specProblem(ctx: RuleContext, target: string): Promise<string | null> {
@@ -139,7 +145,13 @@ const TARGET_CHECKS: Record<string, (ctx: RuleContext, target: string) => Promis
   debt: repoPathCheck('debt'),
 };
 
-async function pointerProblem(ctx: RuleContext, label: string, target: string, next: string): Promise<string | null> {
+interface Pointer {
+  label: string;
+  target: string;
+  next: string;
+}
+
+async function pointerProblem(ctx: RuleContext, { label, target, next }: Pointer): Promise<string | null> {
   if (URL_RE.test(target))
     return `${target} is an external URL; record it in a repo file and point at it with ${label === 'debt' ? 'debt' : 'evidence'}:`;
   const problem = await TARGET_CHECKS[label](ctx, target);
@@ -154,12 +166,17 @@ export default {
         'Every pointer marker (decision:, spec:, evidence:, debt:) in a governed file names one target of its kind, and the target resolves offline: an ADR Decision anchor or decision record, a markdown heading, or a repo file that records an outside source or a debt. External URLs fail.',
       severity: 'error',
       async check(ctx) {
-        for (const file of await governedFiles(ctx)) {
+        const values = await projectValues(ctx);
+        for (const file of await governedFiles(ctx, values)) {
           const lines = (await ctx.readFile(file)).split('\n');
           for (const [index, text] of lines.entries()) {
             const pointer = POINTER_LINE_RE.exec(text);
             if (!pointer) continue;
-            const problem = await pointerProblem(ctx, pointer[1], pointer[2], lines[index + 1] ?? '');
+            const problem = await pointerProblem(ctx, {
+              label: pointer[1],
+              target: pointer[2],
+              next: lines[index + 1] ?? '',
+            });
             if (!problem) continue;
             ctx.report.violation({
               message: `Pointer marker: ${problem}; repoint it or remove it (HCODE-004 [pointer-targets]).`,

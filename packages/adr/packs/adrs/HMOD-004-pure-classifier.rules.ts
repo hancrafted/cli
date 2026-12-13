@@ -23,9 +23,9 @@ const CONFIG_FILE = 'harness.config.json';
 const DEFAULT_SOURCE_GLOBS = ['src/**/*.ts'];
 
 interface ProjectValues {
+  raw: Record<string, unknown>;
   sourceGlobs: string[];
   exempt: string[];
-  jsdocGlobs: string[];
 }
 
 function stringList(value: unknown, label: string, fallback: string[]): string[] {
@@ -63,18 +63,21 @@ async function projectValues(ctx: RuleContext): Promise<ProjectValues> {
   const raw = await readConfigOrEmpty(ctx);
   const exemptions = exemptionsOf(raw);
   return {
+    raw,
     sourceGlobs: stringList(raw.sourceGlobs, 'sourceGlobs', DEFAULT_SOURCE_GLOBS),
     exempt: stringList(exemptions[ADR_ID], `adrExemptions.${ADR_ID}`, []),
-    jsdocGlobs: stringList(raw.jsdocGlobs, 'jsdocGlobs', []),
   };
 }
 
-async function globAll(ctx: RuleContext, globs: string[]): Promise<Set<string>> {
-  return new Set((await Promise.all(globs.map((glob) => ctx.glob(glob)))).flat());
+function withoutDotSlash(path: string): string {
+  return path.replace(/^(?:\.\/)+/, '');
 }
 
-async function governedFiles(ctx: RuleContext): Promise<string[]> {
-  const values = await projectValues(ctx);
+async function globAll(ctx: RuleContext, globs: string[]): Promise<Set<string>> {
+  return new Set((await Promise.all(globs.map((glob) => ctx.glob(withoutDotSlash(glob))))).flat());
+}
+
+async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<string[]> {
   const exempt = await globAll(ctx, values.exempt);
   return [...(await globAll(ctx, values.sourceGlobs))].filter((file) => !exempt.has(file)).sort();
 }
@@ -86,7 +89,8 @@ export default {
         'A .pure file reads nothing its arguments do not supply: no Math.random, clock read, local-time or locale accessor, host global, path.resolve, or an alias or computed member that evades those bans. The rest of Math and the pure functions of node:path are admitted.',
       severity: 'error',
       async check(ctx) {
-        for (const file of (await governedFiles(ctx)).filter((path) => PURE_FILE_RE.test(path))) {
+        const values = await projectValues(ctx);
+        for (const file of (await governedFiles(ctx, values)).filter((path) => PURE_FILE_RE.test(path))) {
           const source = await ctx.readFile(file);
           for (const found of source.matchAll(RESOLVE_IMPORT_RE)) {
             ctx.report.violation({

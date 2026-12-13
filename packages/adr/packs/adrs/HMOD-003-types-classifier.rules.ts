@@ -13,13 +13,11 @@ const RUNTIME_IMPORT_RE = /^import\s+(?!type\b)/;
 
 const CONFIG_FILE = 'harness.config.json';
 const DEFAULT_SOURCE_GLOBS = ['src/**/*.ts'];
-const DEFAULT_PACKAGE_GLOB = ['src/packages/*'];
 
 interface ProjectValues {
+  raw: Record<string, unknown>;
   sourceGlobs: string[];
   exempt: string[];
-  jsdocGlobs: string[];
-  packageGlob: string[];
 }
 
 function stringList(value: unknown, label: string, fallback: string[]): string[] {
@@ -32,13 +30,6 @@ function exemptionsOf(raw: Record<string, unknown>): Record<string, unknown> {
   const value = raw.adrExemptions ?? {};
   if (typeof value === 'object' && value !== null && !Array.isArray(value)) return value as Record<string, unknown>;
   throw new Error(`${CONFIG_FILE}: "adrExemptions" must map each ADR id to a list of globs`);
-}
-
-function packageGlobs(value: unknown): string[] {
-  if (value === undefined) return DEFAULT_PACKAGE_GLOB;
-  const list = typeof value === 'string' ? [value] : value;
-  if (Array.isArray(list) && list.length > 0 && list.every((item) => typeof item === 'string')) return list;
-  throw new Error(`${CONFIG_FILE}: "packageGlob" must be a folder glob or a non-empty list of them`);
 }
 
 async function readConfigOrEmpty(ctx: RuleContext): Promise<Record<string, unknown>> {
@@ -64,15 +55,18 @@ async function projectValues(ctx: RuleContext): Promise<ProjectValues> {
   const raw = await readConfigOrEmpty(ctx);
   const exemptions = exemptionsOf(raw);
   return {
+    raw,
     sourceGlobs: stringList(raw.sourceGlobs, 'sourceGlobs', DEFAULT_SOURCE_GLOBS),
     exempt: stringList(exemptions[ADR_ID], `adrExemptions.${ADR_ID}`, []),
-    jsdocGlobs: stringList(raw.jsdocGlobs, 'jsdocGlobs', []),
-    packageGlob: packageGlobs(raw.packageGlob),
   };
 }
 
+function withoutDotSlash(path: string): string {
+  return path.replace(/^(?:\.\/)+/, '');
+}
+
 async function globAll(ctx: RuleContext, globs: string[]): Promise<Set<string>> {
-  return new Set((await Promise.all(globs.map((glob) => ctx.glob(glob)))).flat());
+  return new Set((await Promise.all(globs.map((glob) => ctx.glob(withoutDotSlash(glob))))).flat());
 }
 
 async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<string[]> {
@@ -80,17 +74,40 @@ async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<s
   return [...(await globAll(ctx, values.sourceGlobs))].filter((file) => !exempt.has(file)).sort();
 }
 
-function folderSource(glob: string): string {
+const DEFAULT_PACKAGE_GLOB = ['src/packages/*'];
+const GLOB_SYNTAX_RE = /[*?{}[\]]/;
+
+function folderGlob(glob: string): string {
+  const folder = withoutDotSlash(glob).replace(/\/+$/, '');
+  const odd = folder
+    .split('/')
+    .find((segment) => segment === '' || segment.startsWith('!') || (segment !== '*' && GLOB_SYNTAX_RE.test(segment)));
+  if (odd === undefined) return folder;
+  throw new Error(
+    `${CONFIG_FILE}: "packageGlob" entry "${glob}" must be a path of folder names where "*" alone stands for any one folder name, and "${odd}" is not one`,
+  );
+}
+
+function packageGlobs(value: unknown): string[] {
+  if (value === undefined) return DEFAULT_PACKAGE_GLOB;
+  const list = typeof value === 'string' ? [value] : value;
+  if (Array.isArray(list) && list.length > 0 && list.every((item) => typeof item === 'string')) {
+    return list.map(folderGlob);
+  }
+  throw new Error(`${CONFIG_FILE}: "packageGlob" must be a folder glob or a non-empty list of them`);
+}
+
+function folderPattern(glob: string): string {
   return glob
     .split('/')
     .map((segment) => (segment === '*' ? '[^/]+' : segment.replace(/[.+?^${}()|[\]\\]/g, '\\$&')))
     .join('/');
 }
 
-function sitsInPackage(file: string, packageGlob: string[]): boolean {
+function sitsInOrBesidePackage(file: string, packageGlob: string[]): boolean {
   return packageGlob.some((glob) => {
-    const beside = glob.endsWith('/*') ? new RegExp(`^${folderSource(glob.slice(0, -2))}/[^/]+$`) : null;
-    return new RegExp(`^${folderSource(glob)}/.+$`).test(file) || (beside?.test(file) ?? false);
+    const beside = glob.endsWith('/*') ? new RegExp(`^${folderPattern(glob.slice(0, -2))}/[^/]+$`) : null;
+    return new RegExp(`^${folderPattern(glob)}/.+$`).test(file) || (beside?.test(file) ?? false);
   });
 }
 
@@ -116,8 +133,9 @@ export default {
       severity: 'error',
       async check(ctx) {
         const values = await projectValues(ctx);
+        const packageGlob = packageGlobs(values.raw.packageGlob);
         for (const file of await governedFiles(ctx, values)) {
-          if (!sitsInPackage(file, values.packageGlob) || TEST_FILE_RE.test(file)) continue;
+          if (!sitsInOrBesidePackage(file, packageGlob) || TEST_FILE_RE.test(file)) continue;
           for (const found of problems(file, (await ctx.readFile(file)).split('\n'))) {
             ctx.report.violation({
               message: `${found.text} (HMOD-003 [hmod-types-placement]).`,

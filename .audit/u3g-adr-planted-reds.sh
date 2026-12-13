@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-cd ~/Developer/cli/.claude/worktrees/agent-a4cc348adfb65761c || exit 9
+cd "$(dirname "$0")/.." || exit 9
 export W="$PWD"
 OUT=.audit/u3g-adr-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"

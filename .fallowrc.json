@@ -2,7 +2,7 @@
   "$schema": "./node_modules/fallow/schema.json",
   "entry": ["vitest.slow.config.ts"],
   "ignorePatterns": [
-    "packages/adr/packs/**",
+    "packages/adr/packs/rules.d.ts",
     ".archgate/**",
     "packages/eval/**",
     "packages/markdown/skills/**",
@@ -119,6 +119,10 @@
       {
         "name": "adr",
         "patterns": ["packages/adr/src/**"]
+      },
+      {
+        "name": "adr:packs",
+        "patterns": ["packages/adr/packs/**"]
       },
       {
         "name": "init:test",
@@ -256,7 +260,7 @@
       },
       {
         "from": "adr:test",
-        "allow": ["kernel", "host", "host:pure", "adr", "adr:pure", "adr:contract"]
+        "allow": ["kernel", "host", "host:pure", "adr", "adr:pure", "adr:contract", "adr:packs"]
       },
       {
         "from": "adr:contract",
@@ -269,6 +273,10 @@
       {
         "from": "adr",
         "allow": ["kernel", "adr:contract", "adr:pure"]
+      },
+      {
+        "from": "adr:packs",
+        "allow": []
       },
       {
         "from": "init:test",
@@ -328,6 +336,7 @@
           "slots:pure",
           "verify",
           "verify:pure",
+          "adr:packs",
           "cli"
         ]
       },
@@ -347,6 +356,7 @@
           "slots:pure",
           "verify",
           "verify:pure",
+          "adr:packs",
           "cli:pure"
         ]
       },

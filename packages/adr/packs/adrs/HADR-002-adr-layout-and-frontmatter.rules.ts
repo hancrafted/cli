@@ -40,6 +40,84 @@ function getFrontmatterValue(fm: string, key: string): string | null {
     .trim();
 }
 
+function backingProblem(base: string, present: ReadonlySet<string>): string | null {
+  const backing = `${ADRS_DIR}${base.replace(/\.rules(\.test)?\.ts$/, '.md')}`;
+  if (present.has(backing)) return null;
+  return `'${base}' has no backing ADR '${basename(backing)}' — remove it or restore the ADR; an ADR-less rules file is silently inert`;
+}
+
+function entryProblem(entry: string, present: ReadonlySet<string>): string | null {
+  const base = basename(entry);
+  if (isEditorOrOperatingSystemDropping(base)) return null;
+  if (entry.slice(ADRS_DIR.length).includes('/')) {
+    return `'${entry}' sits in a subdirectory — .archgate/adrs/ is flat; the contract's rules do not reach nested files`;
+  }
+  if (RULES_BASENAME_RE.test(base) || RULES_TEST_BASENAME_RE.test(base)) return backingProblem(base, present);
+  if (ADR_BASENAME_RE.test(base)) return null;
+  return `'${base}' does not match the ADR bundle shape <PREFIX>-<NNN>-<slug>.{md,rules.ts,rules.test.ts} — archgate may still discover it while this contract cannot govern it`;
+}
+
+async function registeredDomains(ctx: RuleContext): Promise<string[]> {
+  try {
+    const cfg = (await ctx.readJSON('.archgate/config.json')) as { domains?: Record<string, string> };
+    return [...BUILTIN_DOMAINS, ...Object.keys(cfg?.domains ?? {})];
+  } catch {
+    return BUILTIN_DOMAINS;
+  }
+}
+
+function missingKeyProblems(fm: string): string[] {
+  return REQUIRED_KEYS.filter((key) => (getFrontmatterValue(fm, key) ?? '') === '').map(
+    (key) => `ADR frontmatter is missing or has an empty required key '${key}'`,
+  );
+}
+
+function leadProblems(fm: string): string[] {
+  const firstKey = fm
+    .split(/\r?\n/)
+    .map((line) => line.match(/^([a-z]+)[ \t]*:/)?.[1])
+    .find((key): key is string => key !== undefined);
+  const type = getFrontmatterValue(fm, 'type');
+  return [
+    ...(firstKey === 'type' ? [] : [`ADR frontmatter must lead with 'type', found '${firstKey ?? 'none'}'`]),
+    ...(type === null || type === 'adr' ? [] : [`ADR frontmatter 'type' must be 'adr', found '${type}'`]),
+  ];
+}
+
+function identityProblems(file: string, fm: string, registered: readonly string[]): string[] {
+  const id = getFrontmatterValue(fm, 'id');
+  const domain = getFrontmatterValue(fm, 'domain');
+  return [
+    ...(id && !basename(file).startsWith(`${id}-`)
+      ? [`ADR id '${id}' does not match the filename prefix of '${basename(file)}'`]
+      : []),
+    ...(domain && !registered.includes(domain) ? [`ADR domain '${domain}' is not a registered domain`] : []),
+  ];
+}
+
+function siblingProblems(file: string, fm: string, allRules: readonly string[]): string[] {
+  const declared = getFrontmatterValue(fm, 'rules') === 'true';
+  const sibling = file.replace(/\.md$/, '.rules.ts');
+  const exists = allRules.includes(sibling);
+  if (declared && !exists) return [`ADR declares rules: true but sibling '${basename(sibling)}' does not exist`];
+  if (!declared && exists) return [`Sibling '${basename(sibling)}' exists but the ADR does not declare rules: true`];
+  return [];
+}
+
+interface Listing {
+  registered: readonly string[];
+  allRules: readonly string[];
+}
+
+function frontmatterProblems(file: string, fm: string, listing: Listing): string[] {
+  return [
+    ...missingKeyProblems(fm),
+    ...leadProblems(fm),
+    ...identityProblems(file, fm, listing.registered),
+    ...siblingProblems(file, fm, listing.allRules),
+  ];
+}
+
 export default {
   rules: {
     'adr-governed-files': {
@@ -50,31 +128,9 @@ export default {
         const entries = await ctx.glob(`${ADRS_DIR}**`);
         const present = new Set(entries);
         for (const entry of entries) {
-          const base = basename(entry);
-          if (isEditorOrOperatingSystemDropping(base)) continue;
-          if (entry.slice(ADRS_DIR.length).includes('/')) {
-            ctx.report.violation({
-              message: `'${entry}' sits in a subdirectory — .archgate/adrs/ is flat; the contract's rules do not reach nested files (HADR-002 [adr-governed-files]).`,
-              file: entry,
-            });
-            continue;
-          }
-          if (RULES_BASENAME_RE.test(base) || RULES_TEST_BASENAME_RE.test(base)) {
-            const backing = `${ADRS_DIR}${base.replace(/\.rules(\.test)?\.ts$/, '.md')}`;
-            if (!present.has(backing)) {
-              ctx.report.violation({
-                message: `'${base}' has no backing ADR '${basename(backing)}' — remove it or restore the ADR; an ADR-less rules file is silently inert (HADR-002 [adr-governed-files]).`,
-                file: entry,
-              });
-            }
-            continue;
-          }
-          if (!ADR_BASENAME_RE.test(base)) {
-            ctx.report.violation({
-              message: `'${base}' does not match the ADR bundle shape <PREFIX>-<NNN>-<slug>.{md,rules.ts,rules.test.ts} — archgate may still discover it while this contract cannot govern it (HADR-002 [adr-governed-files]).`,
-              file: entry,
-            });
-          }
+          const problem = entryProblem(entry, present);
+          if (problem === null) continue;
+          ctx.report.violation({ message: `${problem} (HADR-002 [adr-governed-files]).`, file: entry });
         }
       },
     },
@@ -84,75 +140,12 @@ export default {
         'ADR frontmatter: type/id/title/domain/rules/files/description present non-empty, type: adr leads, id matches filename prefix, domain registered, rules:true ⇔ sibling .rules.ts.',
       severity: 'error',
       async check(ctx) {
-        let registered = BUILTIN_DOMAINS;
-        try {
-          const cfg = (await ctx.readJSON('.archgate/config.json')) as { domains?: Record<string, string> };
-          registered = [...BUILTIN_DOMAINS, ...Object.keys(cfg?.domains ?? {})];
-        } catch {
-        }
-        const files = adrFiles(await ctx.glob(ADR_MD_GLOB));
-        const allRules = await ctx.glob(RULES_GLOB);
-        for (const file of files) {
-          const content = await ctx.readFile(file);
-          const fm = extractFrontmatter(content);
-          if (fm === null) {
-            ctx.report.violation({ message: `ADR has no YAML frontmatter block (HADR-002 [adr-frontmatter]).`, file });
-            continue;
-          }
-          for (const key of REQUIRED_KEYS) {
-            const val = getFrontmatterValue(fm, key);
-            if (val === null || val === '') {
-              ctx.report.violation({
-                message: `ADR frontmatter is missing or has an empty required key '${key}' (HADR-002 [adr-frontmatter]).`,
-                file,
-              });
-            }
-          }
-          const firstKey = fm
-            .split(/\r?\n/)
-            .map((l) => l.match(/^([a-z]+)[ \t]*:/)?.[1])
-            .find((k): k is string => k !== undefined);
-          if (firstKey !== 'type') {
-            ctx.report.violation({
-              message: `ADR frontmatter must lead with 'type', found '${firstKey ?? 'none'}' (HADR-002 [adr-frontmatter]).`,
-              file,
-            });
-          }
-          const type = getFrontmatterValue(fm, 'type');
-          if (type !== null && type !== 'adr') {
-            ctx.report.violation({
-              message: `ADR frontmatter 'type' must be 'adr', found '${type}' (HADR-002 [adr-frontmatter]).`,
-              file,
-            });
-          }
-          const id = getFrontmatterValue(fm, 'id');
-          if (id && !basename(file).startsWith(`${id}-`)) {
-            ctx.report.violation({
-              message: `ADR id '${id}' does not match the filename prefix of '${basename(file)}' (HADR-002 [adr-frontmatter]).`,
-              file,
-            });
-          }
-          const domain = getFrontmatterValue(fm, 'domain');
-          if (domain && !registered.includes(domain)) {
-            ctx.report.violation({
-              message: `ADR domain '${domain}' is not a registered domain (HADR-002 [adr-frontmatter]).`,
-              file,
-            });
-          }
-          const rulesVal = getFrontmatterValue(fm, 'rules');
-          const sibling = file.replace(/\.md$/, '.rules.ts');
-          const hasSibling = allRules.includes(sibling);
-          if (rulesVal === 'true' && !hasSibling) {
-            ctx.report.violation({
-              message: `ADR declares rules: true but sibling '${basename(sibling)}' does not exist (HADR-002 [adr-frontmatter]).`,
-              file,
-            });
-          }
-          if (rulesVal !== 'true' && hasSibling) {
-            ctx.report.violation({
-              message: `Sibling '${basename(sibling)}' exists but the ADR does not declare rules: true (HADR-002 [adr-frontmatter]).`,
-              file,
-            });
+        const listing = { registered: await registeredDomains(ctx), allRules: await ctx.glob(RULES_GLOB) };
+        for (const file of adrFiles(await ctx.glob(ADR_MD_GLOB))) {
+          const fm = extractFrontmatter(await ctx.readFile(file));
+          const problems = fm === null ? ['ADR has no YAML frontmatter block'] : frontmatterProblems(file, fm, listing);
+          for (const problem of problems) {
+            ctx.report.violation({ message: `${problem} (HADR-002 [adr-frontmatter]).`, file });
           }
         }
       },

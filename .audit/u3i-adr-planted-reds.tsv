@@ -1,0 +1,38 @@
+rule	plant	check	clean_exit	planted_exit	result
+AQ2 one RuleContext stand-in	U3i: the stand-in matches ** without the zero-segment form again	npx vitest run --project adr src/catalog/rule-context.test.ts	0	1	RED
+AQ2 one RuleContext stand-in	U3i: the stand-in reads a missing file as empty	npx vitest run --project adr src/catalog/rule-context.test.ts	0	1	RED
+AQ2 one RuleContext stand-in	U3i: a rules test imports a stand-in of its own again	npx vitest run --project adr src/catalog/shipped-packs.test.ts	0	1	RED
+AQ2 one RuleContext stand-in	U3i: one rules file copies stringList with another body	npx vitest run --project adr src/catalog/copied-helpers.test.ts	0	1	RED
+AQ2 one RuleContext stand-in	U3i: the stand-in gains an unused export (fallow)	npx fallow dead-code	0	1	RED
+AQ4 the packs are under lint and fallow	U3i: an unused function in a rules file (lint)	npm run -s lint	0	1	RED
+AQ4 the packs are under lint and fallow	U3i: a 40-line function in a rules file (lint)	npm run -s lint	0	1	RED
+AQ4 the packs are under lint and fallow	U3i: an unused file in the packs (fallow)	npx fallow dead-code	0	1	RED
+AB4 packageGlob and ./	U3i: HMOD-002 keeps the leading ./ of a packageGlob entry	npx vitest run --project adr	0	1	RED
+AB4 packageGlob and ./	U3i: HMOD-003 reads packageGlob with ** again	npx vitest run --project adr src/catalog/pack-rules-config.test.ts	0	1	RED
+AB4 packageGlob and ./	U3i: HCODE-002 passes a ./ glob to archgate, which matches nothing in a git repository	hc adr sync >/dev/null && npx vitest run --project archgate	0	1	RED
+AB4 packageGlob and ./	U3i: HDEP-002 passes a ./ exemption glob to archgate	hc adr sync >/dev/null && npx vitest run --project archgate	0	1	RED
+AB4 packageGlob and ./	U3i: HMOD-002 passes a ./ sourceGlobs entry to archgate (scratch repro: ./packages/*/src in a git repository, real archgate)	repro_dot_slash_package_glob	0	1	RED
+AB4 packageGlob and ./	U3i: HMOD-002 keeps the ./ of a packageGlob entry (scratch repro: ./packages/*/src in a git repository, real archgate)	repro_dot_slash_package_glob	0	1	RED
+AB5 HDEP-002	U3i: workspace:* is a loose range again	hc adr sync >/dev/null && npx vitest run --project archgate	0	1	RED
+AB5 HDEP-002	U3i: workspace:* is a loose range again (scratch repro: pnpm repo, real archgate)	repro_pnpm_repo_passes	0	1	RED
+AB5 HDEP-002	U3i: a catalog: reference is a loose range again	hc adr sync >/dev/null && npx vitest run --project archgate	0	1	RED
+AB5 HDEP-002	U3i: pnpm-workspace.yaml members are not read	hc adr sync >/dev/null && npx vitest run --project archgate	0	1	RED
+AB5 HDEP-002	U3i: pnpm-workspace.yaml members are not read (scratch repro: pnpm member with ^1.0.0, real archgate)	repro_pnpm_member_read	0	1	RED
+AB5 HDEP-002	U3i: the catalog entries are not checked	hc adr sync >/dev/null && npx vitest run --project archgate	0	1	RED
+AB5 HDEP-002	U3i: .npmrc is asked of yarn and bun repositories again	hc adr sync >/dev/null && npx vitest run --project archgate	0	1	RED
+Lows and friction	U3i: retire only what the selected packs no longer ship, undone (desire keeps every catalog ADR)	npx vitest run --project adr	0	1	RED
+Lows and friction	U3i: retire only what the selected packs no longer ship, undone (scratch repro: hmod dropped, built tree)	repro_dropped_pack_removed	0	1	RED
+Lows and friction	U3i: a seeded file is compared and rewritten again	npx vitest run --project adr	0	1	RED
+Lows and friction	U3i: rules.d.ts moves back to the files sync compares (scratch repro: tampered copy, sync --check)	repro_regenerated_types_accepted	0	1	RED
+Lows and friction	U3i: sync runs from a subfolder again	npx vitest run --project adr	0	1	RED
+Lows and friction	U3i: sync runs from a subfolder again (scratch repro: packages/foo, built tree)	repro_sync_from_subfolder_refused	0	1	RED
+Lows and friction	U3i: adr --help is a usage error again	npx vitest run --project adr	0	1	RED
+Lows and friction	U3i: adr --help is a usage error again (scratch repro: exit code, built tree)	repro_adr_help_exits_zero	0	2	RED
+Lows and friction	U3i: adr check passes archgate init advice through again	npx vitest run --project adr	0	1	RED
+Lows and friction	U3i: adr check passes archgate init advice through again (scratch repro: no .archgate, built tree)	repro_check_without_archgate_folder	0	1	RED
+Lows and friction	U3i: --pack core is an unknown optional pack again	npx vitest run --project adr	0	1	RED
+Lows and friction	U3i: --pack core is an unknown optional pack again (scratch repro: message, built tree)	repro_pack_core_message	0	1	RED
+AQ3 the HCODE-003 lexer (kept; archgate comment tokens are unreliable)	U3i: a regex class holding slashes ends the regex	hc adr sync >/dev/null && npx vitest run --project archgate	0	1	RED
+AQ3 the HCODE-003 lexer (kept; archgate comment tokens are unreliable)	U3i: the lexer reads // in JSX text as a comment	hc adr sync >/dev/null && npx vitest run --project archgate	0	1	RED
+AQ3 the HCODE-003 lexer (kept; archgate comment tokens are unreliable)	U3i: a template substitution does not return to the template	hc adr sync >/dev/null && npx vitest run --project archgate	0	1	RED
+AQ2 one RuleContext stand-in	U3i: the stand-in lists files for a ./ pattern, which archgate does not in a git repository	npx vitest run --project adr src/catalog/rule-context.test.ts	0	1	RED

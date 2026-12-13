@@ -3,71 +3,27 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import ruleSet from './HCODE-003-comments.rules';
-
-interface Reported {
-  message: string;
-  file?: string;
-  line?: number;
-}
-
-function globToRegExp(pattern: string): RegExp {
-  let source = '';
-  for (let i = 0; i < pattern.length; i++) {
-    const ch = pattern[i];
-    if (pattern.startsWith('**/', i)) {
-      source += '(?:.*/)?';
-      i += 2;
-    } else if (pattern.startsWith('**', i)) {
-      source += '.*';
-      i += 1;
-    } else if (ch === '*') source += '[^/]*';
-    else if (ch === '{') source += '(?:';
-    else if (ch === '}') source += ')';
-    else if (ch === ',') source += '|';
-    else source += ch.replace(/[.+?^$()|[\]\\]/g, '\\$&');
-  }
-  return new RegExp(`^${source}$`);
-}
-
-function makeCtx(files: Record<string, string>) {
-  const violations: Reported[] = [];
-  const paths = Object.keys(files);
-  const ctx = {
-    projectRoot: '/repo',
-    scopedFiles: paths,
-    changedFiles: [],
-    async glob(pattern: string) {
-      const re = globToRegExp(pattern);
-      return paths.filter((path) => re.test(path));
-    },
-    async readFile(path: string) {
-      if (path in files) return files[path];
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async readJSON(path: string) {
-      if (path in files) return JSON.parse(files[path]);
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async grep(path: string, pattern: RegExp) {
-      const lines = (files[path] ?? '').split('\n');
-      return lines.flatMap((content, index) =>
-        pattern.test(content) ? [{ file: path, line: index + 1, column: 1, content }] : [],
-      );
-    },
-    report: {
-      violation: (reported: Reported) => violations.push(reported),
-      warning: () => undefined,
-      info: () => undefined,
-    },
-  } as unknown as RuleContext;
-  return { ctx, violations };
-}
+import { fakeRuleContext, type Reported } from '../rule-context.testing';
 
 const messagesOf = (violations: Reported[]): string => violations.map((v) => v.message).join('\n');
 
 const rule = ruleSet.rules['no-comments'];
 const ADR_MD = readFileSync(new URL('./HCODE-003-comments.md', import.meta.url), 'utf8');
 const CONFIG = JSON.stringify({ sourceGlobs: ['src/**/*.ts'], jsdocGlobs: ['src/index.ts'] });
+
+const LEXER_CONFIG = JSON.stringify({ sourceGlobs: ['src/**/*.{ts,tsx,css}'] });
+
+const lexerFiles = (source: string, path: string) => ({
+  'harness.config.json': LEXER_CONFIG,
+  '.archgate/adrs/HCODE-003-comments.md': ADR_MD,
+  [path]: source,
+});
+
+const linesFlagged = async (source: string, path: string): Promise<(number | undefined)[]> => {
+  const { ctx, violations } = fakeRuleContext(lexerFiles(source, path));
+  await rule.check(ctx);
+  return violations.map((violation) => violation.line);
+};
 
 const filesWith = (source: string, path = 'src/a.ts') => ({
   'harness.config.json': CONFIG,
@@ -85,7 +41,7 @@ describe('success cases', () => {
     ['a comment-like string', "export const url = 'http://example.test/*not*/';\n"],
   ])('passes %s', async (_label, source) => {
     // ARRANGE
-    const { ctx, violations } = makeCtx(filesWith(source));
+    const { ctx, violations } = fakeRuleContext(filesWith(source));
     // ACT
     await rule.check(ctx);
     // ASSERT
@@ -94,11 +50,42 @@ describe('success cases', () => {
 
   it('allows JSDoc on an export in a jsdocGlobs file', async () => {
     // ARRANGE
-    const { ctx, violations } = makeCtx(filesWith('/** Adds. */\nexport const add = 1;\n', 'src/index.ts'));
+    const { ctx, violations } = fakeRuleContext(filesWith('/** Adds. */\nexport const add = 1;\n', 'src/index.ts'));
     // ACT
     await rule.check(ctx);
     // ASSERT
     expect(violations).toEqual([]);
+  });
+
+  describe('the lexer', () => {
+    it.each([
+      ['JSX text holding a URL', 'src/a.tsx', 'export const A = () => <a href="x">http://example.com/p</a>;\n'],
+      [
+        'JSX text holding // and /*',
+        'src/a.tsx',
+        'export const A = () => (\n  <p>\n    text // no\n    <b>x</b> /* no */\n  </p>\n);\n',
+      ],
+      ['a JSX attribute holding //', 'src/a.tsx', 'export const A = () => <div a="//x">{1}</div>;\n'],
+      ['a generic arrow in a tsx file', 'src/a.tsx', 'export const id = <T,>(x: T) => x;\n'],
+      ['a template literal holding // and /*', 'src/a.ts', 'export const t = `a // b /* c`;\n'],
+      ['a template nested in a substitution', 'src/a.ts', 'export const t = `a ${b ? `// in` : 1} // text`;\n'],
+      [
+        'a regex literal ending in an escaped slash',
+        'src/a.ts',
+        "export const s = (h: string) => h.replace(/^https?:\\/\\//, '');\n",
+      ],
+      ['a regex class holding slashes', 'src/a.ts', 'export const r = /[///]x/;\n'],
+      ['division and increment', 'src/a.ts', 'export const d = (a / b / c) + x++ / 2 + (a) / 2 + y[0] / 2;\n'],
+      ['a shebang line', 'src/a.ts', '#!/usr/bin/env node\nexport const a = 1;\n'],
+      ['a CSS string holding a comment opener', 'src/a.css', 'a { content: "/* x */"; }\n'],
+    ])('passes %s', async (_label, path, source) => {
+      // ARRANGE
+      const expected: unknown[] = [];
+      // ACT
+      const actual = await linesFlagged(source, path);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
   });
 });
 
@@ -110,7 +97,7 @@ describe('failure cases', () => {
     ['a file header', '// This module does things.\nexport const a = 1;\n'],
   ])('fails %s', async (_label, source) => {
     // ARRANGE
-    const { ctx, violations } = makeCtx(filesWith(source));
+    const { ctx, violations } = fakeRuleContext(filesWith(source));
     // ACT
     await rule.check(ctx);
     // ASSERT
@@ -124,11 +111,51 @@ describe('failure cases', () => {
       '`/// <reference … />`',
       '`/// <reference … />`, `// @vitest-environment`',
     );
-    const { ctx, violations } = makeCtx(files);
+    const { ctx, violations } = fakeRuleContext(files);
     // ACT
     await rule.check(ctx);
     // ASSERT
     expect(messagesOf(violations)).toMatch(/registry table and the rule's registry differ/);
+  });
+
+  describe('the lexer', () => {
+    it.each([
+      { label: 'after JSX children', path: 'src/a.tsx', source: 'export const A = () => <b>x</b>; // c\n', lines: [1] },
+      {
+        label: 'in a JSX expression slot',
+        path: 'src/a.tsx',
+        source: 'export const A = () => <b>{/* c */}</b>;\n',
+        lines: [1],
+      },
+      {
+        label: 'after a generic arrow in a tsx file',
+        path: 'src/a.tsx',
+        source: 'export const id = <T,>(x: T) => x; // c\n',
+        lines: [1],
+      },
+      { label: 'after a regex literal', path: 'src/a.ts', source: 'export const r = /ab+c/g; // c\n', lines: [1] },
+      {
+        label: 'after a template literal with a nested template',
+        path: 'src/a.ts',
+        source: 'export const t = `a ${`b`}`; // c\n',
+        lines: [1],
+      },
+      { label: 'after a division', path: 'src/a.ts', source: 'export const d = a / b; // c\n', lines: [1] },
+      {
+        label: 'on the line after a multi-line template',
+        path: 'src/a.ts',
+        source: 'export const t = `a\nb`;\n// c\n',
+        lines: [3],
+      },
+      { label: 'in CSS', path: 'src/a.css', source: 'a {\n  color: red; /* c */\n}\n', lines: [2] },
+    ])('fails a comment $label, on the right line', async ({ path, source, lines }) => {
+      // ARRANGE
+      const expected = lines;
+      // ACT
+      const actual = await linesFlagged(source, path);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
   });
 });
 
@@ -139,7 +166,7 @@ describe('edge cases', () => {
       ...filesWith(`// ${'eslint'}-disable-next-line\nexport const a = 1;\n`),
       'src/fixtures/x.ts': '// prose\n',
     };
-    const { ctx, violations } = makeCtx(files);
+    const { ctx, violations } = fakeRuleContext(files);
     // ACT
     await rule.check(ctx);
     // ASSERT

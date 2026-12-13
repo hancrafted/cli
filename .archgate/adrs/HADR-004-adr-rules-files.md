@@ -13,14 +13,14 @@ description: 'What a companion rules file owes: a sibling test, a provenance tag
 
 ## Context
 
-A rule without a test can pass on every input and still look green. A finding that does not name its ADR sends the reader to search for it. A warning tier lets a finding through every gate. archgate blocks imports in rules files other than a few `node:` modules, so each rules file is self-contained.
+A rule without a test can pass on every input and still look green. A finding that does not name its ADR sends the reader to search for it. A warning tier lets a finding through every gate. archgate blocks imports in rules files other than a few `node:` modules, so each rules file is self-contained. A test runs under the project's test runner, so it imports one shared stand-in.
 
 ## Decision
 
 ### 1. Sibling test (📜 Rule: `adr-rules-test-sibling`)
 
 1. Every `<ID>-<slug>.rules.ts` MUST have a sibling `<ID>-<slug>.rules.test.ts` that runs each rule on a passing and a failing input.
-2. A rules test MUST build its `RuleContext` stand-in by hand in the test file.
+2. A rules test MUST build its `RuleContext` stand-in with `fakeRuleContext` from `../rule-context.testing`, the supporting file `adr sync` writes beside `rules.d.ts`, and MUST NOT carry a stand-in of its own.
 
 ### 2. Provenance (📜 Rule: `adr-message-provenance`)
 

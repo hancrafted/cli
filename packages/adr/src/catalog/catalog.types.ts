@@ -12,10 +12,16 @@ export interface PackManifest {
   readonly packs: readonly Pack[];
   readonly history: readonly string[];
   readonly supportingFiles: readonly string[];
+  readonly seededFiles: readonly string[];
 }
 
 export interface RetirePolicy {
   readonly stems: readonly string[];
+}
+
+export interface CatalogFile {
+  readonly path: string;
+  readonly text: string;
 }
 
 export interface CatalogAdr {
@@ -23,12 +29,13 @@ export interface CatalogAdr {
   readonly title: string;
   readonly pack: PackId;
   readonly doc: string;
-  readonly files: readonly string[];
+  readonly files: readonly CatalogFile[];
   readonly scoped: boolean;
 }
 
 export interface Catalog {
   readonly manifest: PackManifest;
   readonly adrs: readonly CatalogAdr[];
-  readonly texts: ReadonlyMap<string, string>;
+  readonly supportingFiles: readonly CatalogFile[];
+  readonly seededFiles: readonly CatalogFile[];
 }

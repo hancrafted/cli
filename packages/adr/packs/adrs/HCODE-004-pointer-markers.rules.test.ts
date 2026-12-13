@@ -2,65 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import ruleSet from './HCODE-004-pointer-markers.rules';
-
-interface Reported {
-  message: string;
-  file?: string;
-  line?: number;
-}
-
-function globToRegExp(pattern: string): RegExp {
-  let source = '';
-  for (let i = 0; i < pattern.length; i++) {
-    const ch = pattern[i];
-    if (pattern.startsWith('**/', i)) {
-      source += '(?:.*/)?';
-      i += 2;
-    } else if (pattern.startsWith('**', i)) {
-      source += '.*';
-      i += 1;
-    } else if (ch === '*') source += '[^/]*';
-    else if (ch === '{') source += '(?:';
-    else if (ch === '}') source += ')';
-    else if (ch === ',') source += '|';
-    else source += ch.replace(/[.+?^$()|[\]\\]/g, '\\$&');
-  }
-  return new RegExp(`^${source}$`);
-}
-
-function makeCtx(files: Record<string, string>) {
-  const violations: Reported[] = [];
-  const paths = Object.keys(files);
-  const ctx = {
-    projectRoot: '/repo',
-    scopedFiles: paths,
-    changedFiles: [],
-    async glob(pattern: string) {
-      const re = globToRegExp(pattern);
-      return paths.filter((path) => re.test(path));
-    },
-    async readFile(path: string) {
-      if (path in files) return files[path];
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async readJSON(path: string) {
-      if (path in files) return JSON.parse(files[path]);
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async grep(path: string, pattern: RegExp) {
-      const lines = (files[path] ?? '').split('\n');
-      return lines.flatMap((content, index) =>
-        pattern.test(content) ? [{ file: path, line: index + 1, column: 1, content }] : [],
-      );
-    },
-    report: {
-      violation: (reported: Reported) => violations.push(reported),
-      warning: () => undefined,
-      info: () => undefined,
-    },
-  } as unknown as RuleContext;
-  return { ctx, violations };
-}
+import { fakeRuleContext, type Reported } from '../rule-context.testing';
 
 const messagesOf = (violations: Reported[]): string => violations.map((v) => v.message).join('\n');
 
@@ -90,7 +32,7 @@ describe('success cases', () => {
     'debt: docs/research/source.md',
   ])('passes a resolvable %s', async (pointer) => {
     // ARRANGE
-    const { ctx, violations } = makeCtx(withSource(`// ${pointer}\nexport const a = 1;\n`));
+    const { ctx, violations } = fakeRuleContext(withSource(`// ${pointer}\nexport const a = 1;\n`));
     // ACT
     await rule.check(ctx);
     // ASSERT
@@ -111,7 +53,7 @@ describe('failure cases', () => {
     ['a debt with two paths', 'debt: docs/research/source.md docs/guide.md', /takes one repo-relative path/],
   ])('fails %s', async (_label, pointer, expected) => {
     // ARRANGE
-    const { ctx, violations } = makeCtx(withSource(`// ${pointer}\nexport const a = 1;\n`));
+    const { ctx, violations } = fakeRuleContext(withSource(`// ${pointer}\nexport const a = 1;\n`));
     // ACT
     await rule.check(ctx);
     // ASSERT
@@ -124,8 +66,8 @@ describe('edge cases', () => {
     // ARRANGE
     const path = 'packages/verify/src/plan/plans.pure.ts';
     const globs = ['packages/*/src/**/*.ts'];
-    const good = makeCtx(withSource('// debt: docs/research/source.md\nexport const a = 1;\n', path, globs));
-    const bad = makeCtx(withSource('// debt: docs/research/gone.md\nexport const a = 1;\n', path, globs));
+    const good = fakeRuleContext(withSource('// debt: docs/research/source.md\nexport const a = 1;\n', path, globs));
+    const bad = fakeRuleContext(withSource('// debt: docs/research/gone.md\nexport const a = 1;\n', path, globs));
     // ACT
     await rule.check(good.ctx);
     await rule.check(bad.ctx);
@@ -135,7 +77,7 @@ describe('edge cases', () => {
 
   it('fails a pointer with a blank line under it', async () => {
     // ARRANGE
-    const { ctx, violations } = makeCtx(withSource('// decision: HCODE-004 §1\n\nexport const a = 1;\n'));
+    const { ctx, violations } = fakeRuleContext(withSource('// decision: HCODE-004 §1\n\nexport const a = 1;\n'));
     // ACT
     await rule.check(ctx);
     // ASSERT
@@ -144,7 +86,7 @@ describe('edge cases', () => {
 
   it('rejects a path that leaves the repository', async () => {
     // ARRANGE
-    const { ctx, violations } = makeCtx(withSource('// evidence: ../outside.md\nexport const a = 1;\n'));
+    const { ctx, violations } = fakeRuleContext(withSource('// evidence: ../outside.md\nexport const a = 1;\n'));
     // ACT
     await rule.check(ctx);
     // ASSERT

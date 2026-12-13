@@ -23,7 +23,7 @@ export type FallowConfig = {
 const SCHEMA = './node_modules/fallow/schema.json';
 const ENTRY = ['vitest.slow.config.ts'];
 const IGNORE_PATTERNS = [
-  'packages/adr/packs/**',
+  'packages/adr/packs/rules.d.ts',
   '.archgate/**',
   'packages/eval/**',
   'packages/markdown/skills/**',

@@ -2,104 +2,9 @@
 
 import { describe, expect, it } from 'vitest';
 import ruleSet from './HADR-004-adr-rules-files.rules';
+import { fakeRuleContext } from '../rule-context.testing';
 
-interface Reported {
-  message: string;
-  file?: string;
-}
-
-function globToRegExp(pattern: string): RegExp {
-  const escaped = pattern
-    .split('**')
-    .map((chunk) =>
-      chunk
-        .split('*')
-        .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-        .join('[^/]*'),
-    )
-    .join('.*');
-  return new RegExp(`^${escaped}$`);
-}
-
-function makeCtx(files: Record<string, string>, opts?: { config?: unknown }) {
-  const violations: Reported[] = [];
-  const warnings: Reported[] = [];
-  const allPaths = [...Object.keys(files)];
-  const ctx = {
-    projectRoot: '/repo',
-    scopedFiles: allPaths,
-    changedFiles: [],
-    async glob(pattern: string) {
-      const re = globToRegExp(pattern);
-      return allPaths.filter((f) => re.test(f));
-    },
-    async readFile(path: string) {
-      if (path in files) return files[path];
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async readJSON(path: string) {
-      if (path === '.archgate/config.json') return opts?.config ?? { domains: {} };
-      throw new Error(`ENOENT: ${path}`);
-    },
-    report: {
-      violation: (d: Reported) => violations.push(d),
-      warning: (d: Reported) => warnings.push(d),
-      info: () => {},
-    },
-  } as unknown as RuleContext;
-  return { ctx, violations, warnings };
-}
-
-const ADR_PATH = '.archgate/adrs/GEN-001-adr.md';
 const RULES_PATH = '.archgate/adrs/GEN-001-adr.rules.ts';
-
-const FM = `---
-type: adr
-id: GEN-001
-title: "ADR Contract"
-domain: general
-rules: true
-files: [".archgate/adrs/**/*.{md,ts}"]
-paths: [".archgate/adrs/**/*.md"]
-description: "A well-formed fixture ADR."
----`;
-
-const BODY = `
-# ADR Contract
-
-## Context
-
-Why.
-
-## Decision
-
-Decided.
-
-## Do's and Don'ts
-
-Do this.
-
-## Consequences
-
-So.
-
-## Compliance and Enforcement
-
-Enforced.
-
-## References
-
-Links.
-`;
-
-const VALID_ADR = `${FM}\n${BODY}`;
-
-function passingFiles(): Record<string, string> {
-  return {
-    [ADR_PATH]: VALID_ADR,
-    [RULES_PATH]: 'export default { rules: {} };',
-  };
-}
 
 const rules = ruleSet.rules;
 
@@ -107,42 +12,11 @@ const TEST_PATH = '.archgate/adrs/GEN-001-adr.rules.test.ts';
 
 const DEMO_RULES = "export default { rules: { 'demo-rule': { async check() {} } } };";
 
-function adrWith(decision: string, dosDonts: string): string {
-  return `${FM}
-
-# T
-
-## Context
-
-Why.
-
-## Decision
-
-${decision}
-
-## Do's and Don'ts
-
-${dosDonts}
-
-## Consequences
-
-So.
-
-## Compliance and Enforcement
-
-Enforced.
-
-## References
-
-Links.
-`;
-}
-
 describe('success cases', () => {
   describe('adr-rules-test-sibling', () => {
     it('passes when a rules file has its sibling test', async () => {
       // ARRANGE
-      const { ctx, violations } = makeCtx({ [RULES_PATH]: DEMO_RULES, [TEST_PATH]: '' });
+      const { ctx, violations } = fakeRuleContext({ [RULES_PATH]: DEMO_RULES, [TEST_PATH]: '' });
       // ACT
       await rules['adr-rules-test-sibling'].check(ctx);
       // ASSERT
@@ -155,7 +29,7 @@ describe('success cases', () => {
       // ARRANGE
       const src =
         "export default { rules: { 'demo-rule': { async check(ctx) { ctx.report.violation({ message: '(GEN-001 [demo-rule])' }); } } } };";
-      const { ctx, violations } = makeCtx({ [RULES_PATH]: src });
+      const { ctx, violations } = fakeRuleContext({ [RULES_PATH]: src });
       // ACT
       await rules['adr-message-provenance'].check(ctx);
       // ASSERT
@@ -168,7 +42,7 @@ describe('success cases', () => {
       // ARRANGE
       const src =
         "export default { rules: { 'demo-rule': { severity: 'error', async check() {} }, 'other-rule': { async check() {} } } };";
-      const { ctx, violations } = makeCtx({ [RULES_PATH]: src });
+      const { ctx, violations } = fakeRuleContext({ [RULES_PATH]: src });
       // ACT
       await rules['adr-error-tier'].check(ctx);
       // ASSERT
@@ -181,7 +55,7 @@ describe('failure cases', () => {
   describe('adr-rules-test-sibling', () => {
     it('fails when the sibling test is absent', async () => {
       // ARRANGE
-      const { ctx, violations } = makeCtx({ [RULES_PATH]: DEMO_RULES });
+      const { ctx, violations } = fakeRuleContext({ [RULES_PATH]: DEMO_RULES });
       // ACT
       await rules['adr-rules-test-sibling'].check(ctx);
       // ASSERT
@@ -194,7 +68,7 @@ describe('failure cases', () => {
       // ARRANGE
       const src =
         "export default { rules: { 'demo-rule': { async check(ctx) { ctx.report.violation({ message: 'no tag here' }); } } } };";
-      const { ctx, violations } = makeCtx({ [RULES_PATH]: src });
+      const { ctx, violations } = fakeRuleContext({ [RULES_PATH]: src });
       // ACT
       await rules['adr-message-provenance'].check(ctx);
       // ASSERT
@@ -206,7 +80,7 @@ describe('failure cases', () => {
     it('fails a warning-tier rule', async () => {
       // ARRANGE
       const src = "export default { rules: { 'demo-rule': { severity: 'warning', async check() {} } } };";
-      const { ctx, violations } = makeCtx({ [RULES_PATH]: src });
+      const { ctx, violations } = fakeRuleContext({ [RULES_PATH]: src });
       // ACT
       await rules['adr-error-tier'].check(ctx);
       // ASSERT
@@ -221,7 +95,7 @@ describe('edge cases', () => {
       // ARRANGE
       const src =
         "export default { rules: { 'demo-rule': { async check(ctx) { ctx.report.violation({ message: 'no tag here' }); } } } };";
-      const { ctx, violations } = makeCtx({ '.archgate/adrs/notes.rules.ts': src });
+      const { ctx, violations } = fakeRuleContext({ '.archgate/adrs/notes.rules.ts': src });
       // ACT
       await rules['adr-message-provenance'].check(ctx);
       // ASSERT

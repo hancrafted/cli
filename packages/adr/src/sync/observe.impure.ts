@@ -18,7 +18,9 @@ function linkState(fs: Fs, cwd: AbsolutePath, link: DesiredLink): LinkState {
   if (kind === undefined) return 'missing';
   if (kind !== 'symlink') return 'other';
   const linked = fs.realPath(path);
-  return linked !== undefined && linked === fs.realPath(absolute(cwd, link.adr)) ? 'ok' : 'wrong';
+  return linked !== undefined && linked === fs.realPath(absolute(cwd, `${posix.dirname(link.path)}/${link.target}`))
+    ? 'ok'
+    : 'wrong';
 }
 
 function configAt(fs: Fs, cwd: AbsolutePath): Observed['config'] {
@@ -27,7 +29,7 @@ function configAt(fs: Fs, cwd: AbsolutePath): Observed['config'] {
 }
 
 export function observe(fs: Fs, cwd: AbsolutePath, desired: Desired): Observed {
-  const paths = desired.files.map((file) => file.path);
+  const paths = [...desired.files, ...desired.seeds].map((file) => file.path);
   return {
     texts: Object.fromEntries(paths.map((path) => [path, textAt(fs, absolute(cwd, path))])),
     config: configAt(fs, cwd),

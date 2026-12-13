@@ -2,19 +2,20 @@ import type { ExitCode, Io } from '@hancrafted/kernel';
 import { runArchgate } from '../check/archgate.impure.ts';
 import { readCatalog } from '../catalog/catalog.impure.ts';
 import { describePacks } from '../catalog/describe-packs.pure.ts';
-import { selectPacks } from '../catalog/manifest.pure.ts';
+import { badPackMessages, selectPacks } from '../catalog/manifest.pure.ts';
 import { desire } from '../sync/desire.pure.ts';
 import { applyChange } from '../sync/apply.impure.ts';
 import { observe } from '../sync/observe.impure.ts';
 import { planSync } from '../sync/plan.pure.ts';
 import { configuredPacks } from '../sync/project-packs.impure.ts';
+import { enclosingRoot } from '../sync/project-root.impure.ts';
 import { describeApplied, describeConflict, describeDrift } from '../sync/report.pure.ts';
-import type { Change, Conflict } from '../sync/sync.types.ts';
+import type { Change, Conflict, Desired } from '../sync/sync.types.ts';
 import type { AdrArgs } from './args.types.ts';
 import type { Session } from './session.types.ts';
 
 type SyncArgs = Extract<AdrArgs, { kind: 'sync' }>;
-type RunnableArgs = Exclude<AdrArgs, { kind: 'usage' }>;
+type RunnableArgs = Exclude<AdrArgs, { kind: 'usage' | 'help' }>;
 
 function listPacks({ ports, io }: Session): ExitCode {
   io.out(`${describePacks(readCatalog(ports.assets)).join('\n')}\n`);
@@ -47,20 +48,39 @@ function reportSync(changes: readonly Change[], selected: string, io: Io): ExitC
   return 0;
 }
 
-function sync(args: SyncArgs, { ports, cwd, io }: Session): ExitCode {
-  const catalog = readCatalog(ports.assets);
-  const selection = selectPacks(catalog.manifest, [...configuredPacks(ports.fs, cwd), ...args.packs]);
-  if (selection.kind === 'unknown') {
-    io.err(`adr: unknown optional pack ${selection.ids.map((id) => `'${id}'`).join(', ')}\n`);
-    return 2;
-  }
-  const desired = desire(catalog, selection.packs);
+function refusesInsideProject({ ports, cwd, io }: Session): boolean {
+  const root = enclosingRoot(ports.fs, cwd);
+  if (root === undefined) return false;
+  io.err(
+    `adr: ${cwd} is inside the project at ${root}; run it there, or create ${cwd}/.archgate to make this folder a project of its own\n`,
+  );
+  return true;
+}
+
+interface Chosen {
+  readonly desired: Desired;
+  readonly selected: string;
+}
+
+function applyChosen(args: SyncArgs, { desired, selected }: Chosen, { ports, cwd, io }: Session): ExitCode {
   const { changes, conflicts } = planSync(desired, observe(ports.fs, cwd, desired));
-  const selected = selection.packs.map((pack) => pack.id).join(', ');
   if (conflicts.length > 0) return reportConflicts(conflicts, args.check ? 'adr sync --check' : 'adr sync', io);
   if (args.check) return reportDrift(changes, selected, io);
   for (const change of changes) applyChange(ports.fs, cwd, change);
   return reportSync(changes, selected, io);
+}
+
+function sync(args: SyncArgs, session: Session): ExitCode {
+  const { ports, cwd, io } = session;
+  if (refusesInsideProject(session)) return 2;
+  const catalog = readCatalog(ports.assets);
+  const selection = selectPacks(catalog.manifest, [...configuredPacks(ports.fs, cwd), ...args.packs]);
+  if (selection.kind === 'unknown') {
+    for (const message of badPackMessages(catalog.manifest, selection)) io.err(`adr: ${message}\n`);
+    return 2;
+  }
+  const selected = selection.packs.map((pack) => pack.id).join(', ');
+  return applyChosen(args, { desired: desire(catalog, selection.packs), selected }, session);
 }
 
 export async function runAdr(args: RunnableArgs, session: Session): Promise<ExitCode> {

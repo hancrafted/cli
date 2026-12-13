@@ -16,7 +16,8 @@ const MANIFEST = {
     { id: 'hmod', label: 'Module ADRs', optional: true, adrs: ['HMOD-001'] },
   ],
   history: ['GEN-001-adr', 'HADR-001-old', 'HADR-001-content', 'HADR-002-plain', 'HMOD-001-layout'],
-  supportingFiles: ['rules.d.ts'],
+  supportingFiles: [],
+  seededFiles: ['rules.d.ts'],
 };
 
 const PACKS: Readonly<Record<string, string>> = {
@@ -45,17 +46,18 @@ interface Outcome {
   ports: ReturnType<typeof memoryPorts>;
 }
 
-async function run(
-  argv: string[],
-  seed: MemorySeed = {},
-  ports = memoryPorts({ assets: PACKS, ...seed }),
-): Promise<Outcome> {
+async function runAt(ports: Outcome['ports'], cwd: AbsolutePath, argv: string[]): Promise<Outcome> {
   let out = '';
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
-  const code = await createAdrCommand(ports).run(argv, io, CWD);
+  const code = await createAdrCommand(ports).run(argv, io, cwd);
   return { code, out, err, ports };
 }
+
+const run = (argv: string[], seed: MemorySeed = {}, ports = memoryPorts({ assets: PACKS, ...seed })) =>
+  runAt(ports, CWD, argv);
+
+const WITH_PROJECT = { '/project/.archgate/config.json': '{}' };
 
 const textAt = (outcome: Outcome, path: string): string | undefined => {
   const read = outcome.ports.fs.read(`${CWD}/${path}` as AbsolutePath);
@@ -125,6 +127,22 @@ describe('success cases', () => {
       expect(actual.out).toContain('wrote .archgate/adrs/HADR-002-plain.md');
     });
 
+    it('removes the ADR and link of an optional pack once adrPacks no longer lists it', async () => {
+      // ARRANGE
+      const config = { files: { '/project/harness.config.json': '{"adrPacks":["hmod"]}' } };
+      const first = await run(['sync'], config);
+      first.ports.fs.write('/project/harness.config.json' as AbsolutePath, '{"adrPacks":[]}');
+      // ACT
+      const actual = await run(['sync'], {}, first.ports);
+      // ASSERT
+      expect(textAt(actual, '.archgate/adrs/HMOD-001-layout.md')).toBeUndefined();
+      expect(
+        actual.ports.fs.kindOf('/project/.claude/rules/hmod-001-layout.md' as AbsolutePath, false),
+      ).toBeUndefined();
+      expect(actual.out).toContain('deleted .archgate/adrs/HMOD-001-layout.md');
+      expect(textAt(actual, '.archgate/adrs/HADR-001-content.md')).toBeDefined();
+    });
+
     it('retires a dropped pack ADR with its link, and keeps a repo-only ADR and one in a pack domain the packs never shipped', async () => {
       // ARRANGE
       const seed: MemorySeed = {
@@ -180,7 +198,8 @@ describe('success cases', () => {
       // ARRANGE
       const respond = () => ({ code: 1, stdout: 'checked\n', stderr: 'violation\n', milliseconds: 0 });
       // ACT
-      const actual = await run(['check', '--base', 'origin/main'], { tools: { archgate: '/bin/archgate' }, respond });
+      const seed = { files: WITH_PROJECT, tools: { archgate: '/bin/archgate' }, respond };
+      const actual = await run(['check', '--base', 'origin/main'], seed);
       // ASSERT
       expect(actual.ports.ran().map(({ command, args }) => [command, ...args])).toEqual([
         ['/bin/archgate', 'check', '--base', 'origin/main'],
@@ -190,7 +209,7 @@ describe('success cases', () => {
 
     it('runs archgate check with no base and exits 0 when archgate does', async () => {
       // ARRANGE
-      const seed: MemorySeed = { files: { '/project/node_modules/.bin/archgate': '#!/bin/sh' } };
+      const seed: MemorySeed = { files: { ...WITH_PROJECT, '/project/node_modules/.bin/archgate': '#!/bin/sh' } };
       // ACT
       const actual = await run(['check'], seed);
       // ASSERT
@@ -241,14 +260,15 @@ describe('failure cases', () => {
   });
 
   describe('adr sync', () => {
-    it('exits 2 for an unknown optional pack and for a required pack named as optional', async () => {
+    it('names a required pack as always synced, apart from an unknown one, and lists the optional packs', async () => {
       // ARRANGE
       const argv = ['sync', '--pack', 'nope', '--pack', 'core'];
       // ACT
       const actual = await run(argv);
       // ASSERT
       expect(actual.code).toBe(2);
-      expect(actual.err).toContain("unknown optional pack 'nope', 'core'");
+      expect(actual.err).toContain('unknown optional ADR pack "nope" (optional packs: hmod)');
+      expect(actual.err).toContain('"core" is a required ADR pack, which is always synced; name only optional packs');
     });
 
     it('exits 3 on a config that is not a JSON object', async () => {
@@ -297,10 +317,43 @@ describe('failure cases', () => {
       // ARRANGE
       const respond = () => ({ code: 2, stdout: '', stderr: 'crashed\n', milliseconds: 0 });
       // ACT
-      const actual = await run(['check'], { tools: { archgate: '/bin/archgate' }, respond });
+      const actual = await run(['check'], { files: WITH_PROJECT, tools: { archgate: '/bin/archgate' }, respond });
       // ASSERT
       expect(actual.code).toBe(3);
     });
+
+    it('exits 3 with the hancrafted way to set up a project, not archgate init, when there is no .archgate', async () => {
+      // ARRANGE
+      const seed = { tools: { archgate: '/bin/archgate' } };
+      // ACT
+      const actual = await run(['check'], seed);
+      // ASSERT
+      expect(actual.code).toBe(3);
+      expect(actual.err).toContain("run 'hancrafted init'");
+      expect(actual.err).toContain("'hancrafted adr sync'");
+      expect(actual.err).not.toContain('archgate init');
+      expect(actual.ports.ran()).toEqual([]);
+    });
+  });
+
+  describe('adr sync from a folder inside a project', () => {
+    const INSIDE = '/project/packages/foo' as AbsolutePath;
+    const PROJECT = { files: { '/project/.git': 'gitdir: elsewhere' } };
+
+    it.each([['sync'], ['sync', '--check']])(
+      'exits 2 for adr %s, names the project root and writes nothing',
+      async (...argv) => {
+        // ARRANGE
+        const ports = memoryPorts({ assets: PACKS, ...PROJECT });
+        // ACT
+        const actual = await runAt(ports, INSIDE, argv);
+        // ASSERT
+        expect(actual.code).toBe(2);
+        expect(actual.err).toContain('is inside the project at /project');
+        expect(ports.fs.kindOf('/project/packages/foo/.archgate' as AbsolutePath, false)).toBeUndefined();
+        expect(ports.fs.kindOf('/project/packages/foo/.claude' as AbsolutePath, false)).toBeUndefined();
+      },
+    );
   });
 
   describe('usage', () => {
@@ -317,6 +370,36 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('adr --help', () => {
+    it.each([[['--help']], [['-h']], [['sync', '--help']], [['check', '--base', 'x', '-h']]])(
+      'prints the usage to stdout and exits 0 for %j',
+      async (argv) => {
+        // ARRANGE
+        const expected = 'usage: hancrafted adr';
+        // ACT
+        const actual = await run(argv);
+        // ASSERT
+        expect([actual.code, actual.err, actual.out.startsWith(expected)]).toEqual([0, '', true]);
+      },
+    );
+  });
+
+  describe('adr sync in a folder that is a project of its own', () => {
+    it.each(['.archgate', '.git', 'harness.config.json'])('runs where the folder holds %s', async (marker) => {
+      // ARRANGE
+      const inside = '/project/packages/foo' as AbsolutePath;
+      const files = {
+        '/project/.git': 'gitdir: elsewhere',
+        [`${inside}/${marker}`]: marker === '.archgate' ? '' : '{}',
+      };
+      const ports = memoryPorts({ assets: PACKS, files });
+      // ACT
+      const actual = await runAt(ports, inside, ['sync']);
+      // ASSERT
+      expect(actual.code).toBe(0);
+    });
+  });
+
   describe('adr sync', () => {
     it('keeps the other keys of an existing config and an already registered domain', async () => {
       // ARRANGE

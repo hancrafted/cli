@@ -1,16 +1,18 @@
+import { isRecord } from '../catalog/guards.pure.ts';
 import { ADRS_TARGET, CONFIG_PATH, linkPathOf, RULES_FOLDER } from './desire.pure.ts';
 import { retiredAdrFiles } from './retire.pure.ts';
 import type { Change, Conflict, Desired, Observed, SyncPlan } from './sync.types.ts';
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 function writes(desired: Desired, observed: Observed): Change[] {
-  return desired.files.flatMap(({ path, text }): Change[] => {
+  const owned = desired.files.flatMap(({ path, text }): Change[] => {
     const current = observed.texts[path];
     if (current === text) return [];
     return [{ kind: 'write', path, text, why: current === undefined ? 'missing' : 'differs' }];
   });
+  const seeded = desired.seeds
+    .filter(({ path }) => observed.texts[path] === undefined)
+    .map(({ path, text }): Change => ({ kind: 'write', path, text, why: 'missing' }));
+  return [...owned, ...seeded];
 }
 
 function registration(desired: Desired, observed: Observed): Change[] {

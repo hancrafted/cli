@@ -26,7 +26,7 @@ Test-driven development is the main agentic coding loop, and agents that optimis
 
 1. A test MUST run real code against an expected value written by hand.
 2. Mock frameworks (`vi.mock`, `vi.spyOn`, `vi.stubGlobal`, `jest.*`), snapshot matchers, and `.skip`, `.only` or `.todo` MUST NOT be committed.
-3. When a collaborator must be replaced, the stand-in MUST be written by hand in the test file, where a reader sees what it does.
+3. When a collaborator must be replaced, the stand-in MUST be written by hand, in the test file or in a shared test helper it imports, where a reader sees what it does.
 
 ## Do's and Don'ts
 
@@ -34,7 +34,7 @@ Test-driven development is the main agentic coding loop, and agents that optimis
 
 1. **DO** pass every instant, seed and input into the code under test. (Decision 1, 📜 Rule: `test-determinism`)
 2. **DO** write the expected value out by hand, so a reviewer can disagree with it. (Decision 2)
-3. **DO** hand-write a stand-in in the test file when a collaborator must be replaced. (Decision 2)
+3. **DO** hand-write a stand-in in the test file or a shared test helper when a collaborator must be replaced. (Decision 2)
 4. **DO** assert the absence of a side effect against an observation taken before the action. (Decision 2)
 
 ### Don'ts
@@ -50,7 +50,7 @@ Test-driven development is the main agentic coding loop, and agents that optimis
 **Positive:**
 
 1. **Dependable evidence:** green means correct and red means broken, on every machine.
-2. **Visible stand-ins:** a reader sees every substitute in the test file.
+2. **Visible stand-ins:** a reader sees every substitute in the test file or its shared helper.
 
 **Negative:**
 

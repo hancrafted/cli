@@ -1,11 +1,9 @@
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+import { isStringList } from '../catalog/guards.pure.ts';
 import { parseJsonObject } from './json-object.pure.ts';
 import { absolute } from './observe.impure.ts';
 
 const PROJECT_CONFIG = 'harness.config.json';
-
-const isStringList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === 'string');
 
 export function configuredPacks(fs: Fs, cwd: AbsolutePath): readonly string[] {
   const read = fs.read(absolute(cwd, PROJECT_CONFIG));

@@ -7,13 +7,16 @@ import {
   unlistedFiles,
   unrecordedStems,
 } from './adr-files.pure.ts';
-import type { CatalogAdr, Pack } from './catalog.types.ts';
+import type { CatalogAdr, CatalogFile, Pack } from './catalog.types.ts';
 
 const pack: Pack = { id: 'core', label: 'Core', optional: false, adrs: ['HADR-001'] };
 const rulesPair = ['HADR-001-adr-content.rules.ts', 'HADR-001-adr-content.rules.test.ts'];
 const listing = ['HADR-001-adr-content.md', ...rulesPair, 'HADR-0010-other.md', 'HCODE-001-toolchain.md'];
 
 const document = (frontmatter: string): string => `---\n${frontmatter}\n---\n\n# Title\n`;
+const file = (name: string, text = ''): CatalogFile => ({ path: `adrs/${name}`, text });
+const adrOf = (members: readonly string[], frontmatter: string, id = 'HADR-001') =>
+  describeAdr({ id, pack, files: members.map((name, index) => file(name, index === 0 ? document(frontmatter) : '')) });
 
 describe('success cases', () => {
   describe('adrMembers', () => {
@@ -39,18 +42,18 @@ describe('success cases', () => {
   describe('describeAdr', () => {
     it('reads the title, the folder-relative files and whether paths: scopes the ADR', () => {
       // ARRANGE
-      const markdown = document("title: 'ADR Content'\npaths: ['.archgate/adrs/*.md']");
+      const frontmatter = "title: 'ADR Content'\npaths: ['.archgate/adrs/*.md']";
       const members = ['HADR-001-adr-content.md', 'HADR-001-adr-content.rules.ts'];
       const expected: CatalogAdr = {
         id: 'HADR-001',
         title: 'ADR Content',
         pack: 'core',
         doc: 'HADR-001-adr-content.md',
-        files: ['adrs/HADR-001-adr-content.md', 'adrs/HADR-001-adr-content.rules.ts'],
+        files: [file(members[0], document(frontmatter)), file(members[1])],
         scoped: true,
       };
       // ACT
-      const actual = describeAdr({ id: 'HADR-001', pack, members }, markdown);
+      const actual = adrOf(members, frontmatter);
       // ASSERT
       expect(actual).toEqual(expected);
     });
@@ -59,9 +62,7 @@ describe('success cases', () => {
   describe('unlistedFiles', () => {
     it('names the files in the folder that no ADR owns', () => {
       // ARRANGE
-      const owned = [
-        describeAdr({ id: 'HADR-001', pack, members: listing.slice(0, 3) }, document('title: T\npaths: []')),
-      ];
+      const owned = [adrOf(listing.slice(0, 3), 'title: T\npaths: []')];
       // ACT
       const actual = unlistedFiles(listing, owned);
       // ASSERT
@@ -75,8 +76,8 @@ describe('failure cases', () => {
     it('names a shipped stem that the history does not list', () => {
       // ARRANGE
       const shipped = [
-        describeAdr({ id: 'HADR-001', pack, members: ['HADR-001-adr-content.md'] }, document('title: T')),
-        describeAdr({ id: 'HADR-002', pack, members: ['HADR-002-layout.md'] }, document('title: T')),
+        adrOf(['HADR-001-adr-content.md'], 'title: T'),
+        adrOf(['HADR-002-layout.md'], 'title: T', 'HADR-002'),
       ];
       const history = ['GEN-001-adr', 'HADR-002-layout'];
       // ACT
@@ -89,9 +90,7 @@ describe('failure cases', () => {
   describe('retiredStems', () => {
     it('retires only the history stems that no pack ships now', () => {
       // ARRANGE
-      const shipped = [
-        describeAdr({ id: 'HADR-001', pack, members: ['HADR-001-adr-content.md'] }, document('title: T')),
-      ];
+      const shipped = [adrOf(['HADR-001-adr-content.md'], 'title: T')];
       const history = ['GEN-001-adr', 'HADR-001-old-name', 'HADR-001-adr-content'];
       // ACT
       const actual = retiredStems(history, shipped);
@@ -145,9 +144,9 @@ describe('edge cases', () => {
   describe('describeAdr', () => {
     it.each(['paths: []', 'paths: [ ]', 'paths:'])('does not scope an ADR with %j', (paths) => {
       // ARRANGE
-      const markdown = document(`title: T\n${paths}`);
+      const members = ['HADR-001-adr-content.md'];
       // ACT
-      const actual = describeAdr({ id: 'HADR-001', pack, members: ['HADR-001-adr-content.md'] }, markdown);
+      const actual = adrOf(members, `title: T\n${paths}`);
       // ASSERT
       expect(actual.scoped).toBe(false);
     });
