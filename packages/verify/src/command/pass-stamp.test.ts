@@ -45,7 +45,8 @@ function git(repository: Repository, args: readonly string[]): ProcessResult {
   const line = args.join(' ');
   if (line === 'rev-parse --path-format=absolute --git-path hancrafted/push-stamp.json') return ok(`${STAMP}\n`);
   if (line === 'rev-parse HEAD') return ok(`${repository.head}\n`);
-  if (line === 'status --porcelain') return ok(repository.dirty ? ' M src/a.ts\n' : '');
+  if (line === 'status --porcelain --untracked-files=all --ignore-submodules=none')
+    return ok(repository.dirty ? ' M src/a.ts\n' : '');
   if (args[0] === 'hash-object') {
     const names = args.slice(args.indexOf('--') + 1);
     return ok(names.map((name) => `${repository.hashes[name] ?? 'unknown'}\n`).join(''));

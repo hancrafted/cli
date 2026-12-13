@@ -131,5 +131,15 @@ describe('edge cases', () => {
       expect(manual.out).toContain('no pass stamp written: the working tree has uncommitted changes');
       expect(hook.out).not.toContain('skipped, ');
     });
+
+    it('writes no stamp for an untracked file that status.showUntrackedFiles=no hides from git status', async () => {
+      // ARRANGE
+      await git(main, 'config', 'status.showUntrackedFiles', 'no');
+      writeFileSync(path.join(main, 'scratch.txt'), 'untracked\n');
+      // ACT
+      const manual = await verifyPush(main, ['push']);
+      // ASSERT
+      expect(manual.out).toContain('no pass stamp written: the working tree has uncommitted changes');
+    });
   });
 });

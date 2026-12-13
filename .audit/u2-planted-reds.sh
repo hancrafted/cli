@@ -102,4 +102,5 @@ plant '26 preflight catches a missing hook' 'U2e: .husky/pre-push is removed' 'n
 plantswap '26 preflight catches a missing hook' 'U2e: preflight stops looking for hook files' "$VT" "$V/facts/checkout-facts.impure.ts" "const missingHooks = required.filter((name) => ports.fs.kindOf(hookSource(hooks, name), true) !== 'file');" 'const missingHooks: string[] = [];'
 plantswap '27 verify push runs the gate steps' 'U2e: harness.config.json lists fallow-dead-code for all only' 'npx vitest run --project cli src/repo-plans.test.ts' harness.config.json '"plans": ["all", "push"],' '"plans": ["all"],'
 plantswap '27 verify commit checks format and lint' 'U2e: harness.config.json drops the commit format step' 'npx vitest run --project cli src/repo-plans.test.ts' harness.config.json '"plans": ["commit"],' '"plans": [],'
+plantswap '28 pass stamp sees every untracked file' 'U2f: the stamp clean check obeys status.showUntrackedFiles' "$VT" "$STAMPIO" $'    \'--untracked-files=all\',\n' ''
 npm run -s build:bin >/dev/null 2>&1

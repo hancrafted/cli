@@ -28,7 +28,12 @@ async function inputsOf(ports: StampPorts, cwd: AbsolutePath): Promise<string> {
 
 export async function readBasis(ports: StampPorts, cwd: AbsolutePath): Promise<Basis | undefined> {
   const head = await runGit(ports, cwd, ['rev-parse', 'HEAD']);
-  const status = await runGit(ports, cwd, ['status', '--porcelain']);
+  const status = await runGit(ports, cwd, [
+    'status',
+    '--porcelain',
+    '--untracked-files=all',
+    '--ignore-submodules=none',
+  ]);
   const inputs = await inputsOf(ports, cwd);
   if (head.status !== 0 || status.status !== 0 || head.stdout === '' || inputs === '') return undefined;
   return { commit: head.stdout, inputs, clean: status.stdout === '' };
