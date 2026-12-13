@@ -7,7 +7,6 @@ export async function ensureLabels(wanted: readonly Label[], target: LabelTarget
   const { cwd, tracker, log } = target;
   if (wanted.length === 0) return [];
   log(`labels ensure ${wanted.map((label) => label.name).join(', ')}`);
-  if (target.dryRun) return [];
   const existing = tracker ? await tracker.listLabels(cwd) : undefined;
   if (!tracker || !existing) return labelFollowUps(wanted);
   const failed: Label[] = [];

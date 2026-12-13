@@ -19,7 +19,6 @@ export async function apply(actions: Action[], ports: ApplyPorts, options: Apply
   const session: Session = {
     ports,
     cwd: options.cwd,
-    dryRun: options.dryRun ?? false,
     log: options.log ?? (() => undefined),
     tracker: options.tracker,
   };

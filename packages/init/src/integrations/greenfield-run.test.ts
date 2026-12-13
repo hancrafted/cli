@@ -20,6 +20,7 @@ import { detect as realDetect } from '../detect/detect.impure.ts';
 import { assertCanApply } from '../detect/guard.pure.ts';
 import type { Facts } from '../plan/facts.types.ts';
 import type { Action, Answers } from '../plan/plan.types.ts';
+import { summarize } from '../plan/summary.pure.ts';
 import { planHarness } from './plan-harness.impure.ts';
 
 type Detector = (cwd: string) => Promise<Facts>;
@@ -53,7 +54,6 @@ const ports = () => {
 
 interface RunOpts {
   yes?: boolean;
-  dryRun?: boolean;
   log?: (message: string) => void;
   detect?: Detector;
 }
@@ -63,7 +63,7 @@ async function run(answers: Answers, opts: RunOpts = {}): Promise<{ actions: Act
   const facts = await detector(cwd);
   assertCanApply(facts);
   const actions = planHarness(ports(), answers, { cwd, facts, yes: opts.yes ?? false, version: '0.2.0' });
-  const { notices } = await apply(actions, ports(), { cwd, dryRun: opts.dryRun, log: opts.log });
+  const { notices } = await apply(actions, ports(), { cwd, log: opts.log });
   return { actions, notices };
 }
 
@@ -439,24 +439,6 @@ describe('success cases', () => {
     });
   });
 
-  describe('run — archgate retires dropped harness ADRs', () => {
-    const seed = (relative: string, contents = 'x'): void => {
-      mkdirSync(join(cwd, relative, '..'), { recursive: true });
-      writeFileSync(join(cwd, relative), contents);
-    };
-
-    it('only reports the deletion on a dry run', async () => {
-      // ARRANGE
-      seed('.archgate/adrs/HADR-099-dropped.md');
-
-      // ACT
-      await run(FULL, { yes: true, dryRun: true });
-
-      // ASSERT
-      expect(has('.archgate/adrs/HADR-099-dropped.md')).toBe(true);
-    });
-  });
-
   describe('run — archgate not selected', () => {
     it('writes no .archgate/ folder', async () => {
       // ARRANGE
@@ -468,18 +450,18 @@ describe('success cases', () => {
     });
   });
 
-  describe('run — dry run', () => {
-    it('reports the plan but writes nothing and runs no command', async () => {
+  describe('plan — nothing applied', () => {
+    it('summarizes the plan, and planning writes nothing and runs no command', async () => {
       // ARRANGE
+      const facts = await greenfield(cwd);
       // ACT
-      const { actions } = await run(FULL, { dryRun: true, yes: true });
+      const lines = summarize(planHarness(ports(), FULL, { cwd, facts, yes: true, version: '0.2.0' }));
       // ASSERT
-      expect(actions.length).toBeGreaterThan(0);
-      expect(actions.some((a) => a.kind === 'writeFile' && a.path === '.typescript-ai-harness.json')).toBe(false);
+      expect(lines.length).toBeGreaterThan(0);
       expect(has('package.json')).toBe(false);
       expect(has('.oxlintrc.json')).toBe(false);
       expect(has('.archgate/config.json')).toBe(false);
-      expect(calls.filter((call) => call.args[0] !== 'rev-parse')).toEqual([]);
+      expect(calls).toEqual([]);
     });
   });
 

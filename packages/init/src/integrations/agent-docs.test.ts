@@ -72,7 +72,6 @@ afterEach(() => {
 interface RunOptions {
   facts?: Facts;
   tracker?: LabelTracker;
-  dryRun?: boolean;
 }
 
 const ports = () => {
@@ -87,7 +86,6 @@ const runIn = (target: AbsolutePath, answers: Answers, options: Partial<RunOptio
     yes: false,
     version: '0.2.0',
     tracker: 'tracker' in options ? options.tracker : tracker,
-    dryRun: options.dryRun,
   });
 
 const read = (relative: string, root: string = cwd): string => readFileSync(join(root, relative), 'utf8');
@@ -281,16 +279,6 @@ describe('edge cases', () => {
       expect(read('CLAUDE.md')).toBe('# Own\n');
       expect(read('CLAUDE.md', other)).toBe('@AGENTS.md\n');
       rmSync(other, { recursive: true, force: true });
-    });
-
-    it('asks the tracker nothing in a dry run', async () => {
-      // ARRANGE
-      const opts: Partial<RunOptions> = { dryRun: true };
-      // ACT
-      await runIn(cwd, DOCS, opts);
-      // ASSERT
-      expect(tracker.listed).toBe(0);
-      expect(tracker.created).toEqual([]);
     });
   });
 });

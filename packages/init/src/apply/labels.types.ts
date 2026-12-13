@@ -8,7 +8,6 @@ export interface LabelTracker {
 
 export interface LabelTarget {
   cwd: AbsolutePath;
-  dryRun: boolean;
   tracker?: LabelTracker;
   log: (message: string) => void;
 }

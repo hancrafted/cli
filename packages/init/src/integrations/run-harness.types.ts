@@ -4,4 +4,4 @@ import type { PlanTarget } from './plan-harness.types.ts';
 
 export type HarnessPorts = ApplyPorts & Pick<Ports, 'assets'>;
 
-export type HarnessRequest = PlanTarget & Pick<ApplyOptions, 'dryRun' | 'log' | 'tracker'>;
+export type HarnessRequest = PlanTarget & Pick<ApplyOptions, 'log' | 'tracker'>;

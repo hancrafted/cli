@@ -22,24 +22,24 @@ async function isInsideGitWorkTree(session: Session): Promise<boolean> {
 export async function ensureGitRepoStep(session: Session): Promise<void> {
   if (await isInsideGitWorkTree(session)) return;
   session.log('init   git repository (archgate requires one)');
-  if (!session.dryRun) await execute(session, 'git', ['init', '--quiet']);
+  await execute(session, 'git', ['init', '--quiet']);
 }
 
 export async function installStep(actions: Action[], session: Session): Promise<void> {
   const dev = [...new Set(ofKind(actions, 'installDeps').flatMap((action) => action.dev))];
   if (dev.length === 0) return;
   session.log(`install npm i -D ${dev.join(' ')}`);
-  if (!session.dryRun) await execute(session, 'npm', ['install', '--save-dev', ...dev]);
+  await execute(session, 'npm', ['install', '--save-dev', ...dev]);
 }
 
 export async function commandStep(actions: Action[], session: Session): Promise<void> {
   for (const action of actions) {
     if (action.kind === 'runCommand') {
       session.log(`run    ${action.command} ${action.args.join(' ')}`);
-      if (!session.dryRun) await execute(session, action.command, action.args);
+      await execute(session, action.command, action.args);
     } else if (action.kind === 'normalizeLineEndings') {
       session.log(`eol    ${action.dir} (CRLF to LF)`);
-      if (!session.dryRun) normalizeLineEndings(session.ports.fs, at(session, action.dir));
+      normalizeLineEndings(session.ports.fs, at(session, action.dir));
     }
   }
 }

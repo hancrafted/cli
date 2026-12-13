@@ -13,7 +13,6 @@ import { join } from 'node:path';
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { summarize } from '../plan/summary.pure.ts';
 import type { Action } from '../plan/plan.types.ts';
 import { apply } from './apply.impure.ts';
 
@@ -48,8 +47,8 @@ const ports = () => {
   };
 };
 
-const run = async (actions: Action[], dryRun = false): Promise<void> => {
-  await apply(actions, ports(), { cwd, dryRun });
+const run = async (actions: Action[]): Promise<void> => {
+  await apply(actions, ports(), { cwd });
 };
 
 const gitInits = (): ProcessRequest[] => calls.filter((call) => call.command === 'git' && call.args[0] === 'init');
@@ -105,37 +104,6 @@ describe('success cases', () => {
       const actual = gitInits();
       expect(actual).toHaveLength(1);
       expect(actual[0]?.cwd).toBe(cwd);
-    });
-
-    it('does not init under --dry-run — it only previews the intent', async () => {
-      // ARRANGE
-      // ACT
-      await run([], true);
-      // ASSERT
-      const actual = gitInits();
-      expect(actual).toEqual([]);
-      expect(existsSync(abs('.git'))).toBe(false);
-    });
-  });
-
-  describe('apply — dry-run touches nothing', () => {
-    it('previews writeFile and symlink but writes neither', async () => {
-      // ARRANGE
-      const actions: Action[] = [
-        { kind: 'writeFile', path: 'bundle/f.txt', contents: 'x', overwrite: true },
-        { kind: 'symlink', path: '.claude/rules/GEN-001.md', target: '../../.archgate/adrs/GEN-001.md' },
-      ];
-
-      // ACT
-      await run(actions, true);
-
-      // ASSERT
-      expect(existsSync(abs('bundle'))).toBe(false);
-      expect(existsSync(abs('.claude/rules/GEN-001.md'))).toBe(false);
-
-      const lines = summarize(actions);
-      expect(lines.some((line) => line.includes('bundle'))).toBe(true);
-      expect(lines.some((line) => line.includes('.claude/rules/GEN-001.md'))).toBe(true);
     });
   });
 });

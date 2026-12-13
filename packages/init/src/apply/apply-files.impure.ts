@@ -14,7 +14,7 @@ export function ensurePackageJsonStep(session: Session): void {
   const path = at(session, 'package.json');
   if (exists(session.ports.fs, path)) return;
   session.log('init   package.json (minimal)');
-  if (!session.dryRun) session.ports.fs.write(path, minimalPackageJson(basename(session.cwd)));
+  session.ports.fs.write(path, minimalPackageJson(basename(session.cwd)));
 }
 
 export function mergeStep(actions: Action[], session: Session): void {
@@ -22,7 +22,6 @@ export function mergeStep(actions: Action[], session: Session): void {
   if (patches.length === 0) return;
   const keys = patches.flatMap((patch) => Object.keys(patch.scripts ?? {}));
   session.log(`merge  package.json scripts: ${keys.join(', ')}`);
-  if (session.dryRun) return;
   const path = at(session, 'package.json');
   session.ports.fs.write(path, mergedPackageJson(readText(session.ports.fs, path) ?? '{}', patches));
 }
@@ -31,7 +30,6 @@ export function mergeJsonStep(actions: Action[], session: Session): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'mergeJson')) {
     session.log(`merge  ${action.path} keys: ${Object.keys(action.patch).join(', ')}`);
-    if (session.dryRun) continue;
     const path = at(session, action.path);
     const merged = mergeJsonText(readText(fs, path), action.patch, action.path);
     ensureFolderOf(fs, path);
@@ -43,7 +41,6 @@ export function managedBlockStep(actions: Action[], session: Session): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'managedBlock')) {
     session.log(`block  ${action.path} (harness:begin..harness:end)`);
-    if (session.dryRun) continue;
     const path = at(session, action.path);
     const text = applyManagedBlock(readText(fs, path), action);
     ensureFolderOf(fs, path);
@@ -55,7 +52,6 @@ export function appendStep(actions: Action[], session: Session): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'appendLines')) {
     session.log(`append ${action.path} += ${[...new Set(action.lines)].join(', ')}`);
-    if (session.dryRun) continue;
     const path = at(session, action.path);
     const existing = readText(fs, path) ?? '';
     const text = appendedText(existing, action.lines);
@@ -72,7 +68,6 @@ export function writeStep(actions: Action[], session: Session): void {
       continue;
     }
     session.log(`write  ${action.path}`);
-    if (session.dryRun) continue;
     ensureFolderOf(fs, target);
     fs.write(target, action.contents, fileMode(action.path));
   }
@@ -81,7 +76,7 @@ export function writeStep(actions: Action[], session: Session): void {
 export function removeStep(actions: Action[], session: Session): void {
   for (const action of ofKind(actions, 'remove')) {
     session.log(`delete ${action.path}`);
-    if (!session.dryRun) session.ports.fs.remove(at(session, action.path));
+    session.ports.fs.remove(at(session, action.path));
   }
 }
 
@@ -89,7 +84,6 @@ export function symlinkStep(actions: Action[], session: Session): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'symlink')) {
     session.log(`symlink ${action.path} -> ${action.target}`);
-    if (session.dryRun) continue;
     const link = at(session, action.path);
     const existing = fs.kindOf(link, false);
     if (existing !== undefined && existing !== 'symlink') {
