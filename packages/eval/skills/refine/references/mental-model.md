@@ -14,7 +14,7 @@ _Done when:_ the opening and the Source summary are shown.
 
 ### 2. Ask the blocking round
 
-Without a fresh profile, ask every question below. With one, ask C1 and any question the profile lacks, and list the rest as step 1 says. One round, in the [grilling format](grilling-format.md), each option with an example:
+Without a fresh profile, ask every question below. With one, ask C1 and any question the profile lacks, and list the rest as step 1 says. One round, in the [grilling format](grilling-format.md), each option with an example. Head each question with its C id from this list, never a Q id: `❓ **C1 · Which workflow fits this Source?**`.
 
 1. **C1 Workflow**: one option per entry under Workflows in the Template map. Always recommend one, also while recommendations are off: `➡️ **Recommendation: N.** <workflow>: <reason quoting the Source>`. Decide by what the Source asks for, using each entry's signals; its issue type is only a hint. When two fit, recommend one and say what tipped it. A fresh profile never answers it: it depends on the Source.
 2. **C2 Concerns**: "Which concerns do you own in this Session?" One or more options, one per key of `concerns:` in `workflow.yml`, in plain words (`product`: what users get and why; `engineering`: contracts, seams, architecture, NFRs; `verification`: how it is proven). The answer picks the Concern routing. Recommend only the stale profile's answer.

@@ -12,6 +12,7 @@ All notable changes to the refine skill are documented in this file. The format 
 - "recalibrate" in the Refiner's message reviews a fresh profile in full, as a stale one.
 - A profile line no C question asks, such as a domain note, applies only to a Source in that domain.
 - Scripts run by their path in this skill's folder, one per command, so permission rules can match them.
+- Calibration shows its question heading literally, so its questions keep their C ids.
 - The principles Teaching part puts the Why I ask line directly under the Recommendation.
 
 ## [0.4.0] - 2026-12-08
