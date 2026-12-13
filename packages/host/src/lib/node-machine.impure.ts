@@ -14,6 +14,13 @@ export function nodeMachine(
     baseEnvironment: (extra = {}) => baseEnvironmentOf(variables, extra),
     continuousIntegration: continuousIntegrationOf(variables),
     interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,
+    onInterrupt(handler) {
+      const signals = ['SIGINT', 'SIGTERM'] as const;
+      for (const signal of signals) process.on(signal, handler);
+      return () => {
+        for (const signal of signals) process.off(signal, handler);
+      };
+    },
     cores: cpus().length,
     platform,
     stateDirectory: stateDirectoryOf({ platform, home, variables }),

@@ -60,6 +60,7 @@ export interface Machine {
   baseEnvironment(extra?: Readonly<Record<string, string>>): ProcessEnvironment;
   readonly continuousIntegration: boolean;
   readonly interactive: boolean;
+  onInterrupt(handler: () => void): () => void;
   readonly cores: number;
   readonly platform: string;
   readonly stateDirectory: AbsolutePath;

@@ -45,17 +45,32 @@ const isHusky = (request: ProcessRequest): boolean => request.command === 'npx' 
 
 const isGitDiff = (request: ProcessRequest): boolean => request.command === 'git' && request.args[0] === 'diff';
 
-async function init(argv: string[], failing?: string, restoreFails = false): Promise<Outcome> {
+interface Scenario {
+  failing?: string;
+  restoreFails?: boolean;
+  interruptOn?: string;
+}
+
+function sideEffectOf(request: ProcessRequest): void {
+  if (isHusky(request)) git('config', 'core.hooksPath', '.husky/_');
+  if (request.command === 'npm') createdByNpm();
+}
+
+async function init(argv: string[], { failing, restoreFails = false, interruptOn }: Scenario = {}): Promise<Outcome> {
   const real = nodePorts(assets);
+  const handlers: (() => void)[] = [];
+  const onInterrupt = (handler: () => void) => {
+    handlers.push(handler);
+    return () => undefined;
+  };
   const run = async (request: ProcessRequest) => {
     if (restoreFails && isGitDiff(request)) return { code: 128, stdout: '', stderr: '', milliseconds: 0 };
     if (request.command === 'git') return real.proc.run(request);
-    if (isHusky(request)) git('config', 'core.hooksPath', '.husky/_');
-    if (request.command === 'npm') createdByNpm();
-    const code = request.command === failing ? 1 : 0;
-    return { code, stdout: '', stderr: '', milliseconds: 0 };
+    sideEffectOf(request);
+    if (request.command === interruptOn) for (const handler of handlers) handler();
+    return { code: request.command === failing ? 1 : 0, stdout: '', stderr: '', milliseconds: 0 };
   };
-  const ports = { ...real, proc: { ...real.proc, run } };
+  const ports = { ...real, machine: { ...real.machine, onInterrupt }, proc: { ...real.proc, run } };
   let err = '';
   const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
   const code = await createInitCommand(ports, { version: '9.9.9' }).run(argv, io, cwd);
@@ -202,12 +217,28 @@ describe('failure cases', () => {
       committedRepository({ 'package.json': PACKAGE_JSON, 'README.md': '# app\n' });
       const expected = ['.git', 'README.md', 'package.json'];
       // ACT
-      const failed = await init(['--yes'], 'npm');
+      const failed = await init(['--yes'], { failing: 'npm' });
       const tree = { status: git('status', '--porcelain', '--ignored'), files: listing() };
       const rerun = await init(['--yes']);
       // ASSERT
       expect(failed.code).toBe(3);
       expect(failed.err).toContain('back as it was');
+      expect(tree).toEqual({ status: '', files: expected });
+      expect(rerun.code).toBe(0);
+    });
+
+    it('puts the project back as it was when it is interrupted during an install, so a re-run works', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'README.md': '# app\n' });
+      const expected = ['.git', 'README.md', 'package.json'];
+      // ACT
+      const interrupted = await init(['--yes'], { interruptOn: 'npm' });
+      const tree = { status: git('status', '--porcelain', '--ignored'), files: listing() };
+      const rerun = await init(['--yes']);
+      // ASSERT
+      expect(interrupted.code).toBe(3);
+      expect(interrupted.err).toContain('interrupted');
+      expect(interrupted.err).toContain('back as it was');
       expect(tree).toEqual({ status: '', files: expected });
       expect(rerun.code).toBe(0);
     });
@@ -225,7 +256,7 @@ describe('edge cases', () => {
       write('secrets/token', 'abc\n');
       const before = everyPath();
       // ACT
-      const failed = await init(['--yes'], 'npm');
+      const failed = await init(['--yes'], { failing: 'npm' });
       const after = { paths: everyPath(), claude: listing('.claude'), secrets: listing('secrets') };
       const rerun = await init(['--yes', '--dry-run']);
       // ASSERT
@@ -238,7 +269,7 @@ describe('edge cases', () => {
     it('empties a folder it started from empty when a command fails', async () => {
       // ARRANGE
       // ACT
-      const { code } = await init(['--yes'], 'npx');
+      const { code } = await init(['--yes'], { failing: 'npx' });
       // ASSERT
       expect(code).toBe(3);
       expect(listing()).toEqual([]);
@@ -249,7 +280,7 @@ describe('edge cases', () => {
       insideIgnoredFolder();
       const parent = { paths: everyPath(), config: git('config', '--local', '--list') };
       // ACT
-      const { code } = await init(['--yes'], 'node');
+      const { code } = await init(['--yes'], { failing: 'node' });
       // ASSERT
       expect(code).toBe(3);
       expect(listing()).toEqual([]);
@@ -260,7 +291,7 @@ describe('edge cases', () => {
       // ARRANGE
       committedRepository({ 'package.json': PACKAGE_JSON });
       // ACT
-      const { code, err } = await init(['--yes'], 'npm', true);
+      const { code, err } = await init(['--yes'], { failing: 'npm', restoreFails: true });
       // ASSERT
       expect(code).toBe(3);
       expect(err).toContain('npm install --save-dev');
@@ -273,7 +304,7 @@ describe('edge cases', () => {
       committedRepository({ 'package.json': PACKAGE_JSON });
       const config = git('config', '--local', '--list');
       // ACT
-      const { code } = await init(['--yes'], 'node');
+      const { code } = await init(['--yes'], { failing: 'node' });
       // ASSERT
       expect(code).toBe(3);
       expect(git('status', '--porcelain', '--ignored')).toBe('');

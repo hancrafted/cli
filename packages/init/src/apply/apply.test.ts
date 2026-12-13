@@ -48,7 +48,7 @@ const ports = () => {
 };
 
 const run = async (actions: Action[]): Promise<void> => {
-  await apply(actions, { ports: ports(), cwd, defaultBranch: 'trunk', log: () => undefined });
+  await apply(actions, { ports: ports(), cwd, defaultBranch: 'trunk', interrupted: () => false, log: () => undefined });
 };
 
 const gitInits = (): ProcessRequest[] => calls.filter((call) => call.command === 'git' && call.args[0] === 'init');

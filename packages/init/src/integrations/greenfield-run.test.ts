@@ -65,6 +65,7 @@ async function run(answers: Answers, opts: RunOpts = {}): Promise<{ actions: Act
     ports: ports(),
     cwd,
     defaultBranch: facts.defaultBranch,
+    interrupted: () => false,
     log: () => undefined,
   });
   return { actions, notices };

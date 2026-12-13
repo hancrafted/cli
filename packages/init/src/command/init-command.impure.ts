@@ -42,13 +42,24 @@ async function restoredOutcome(restore: () => Promise<void>): Promise<string> {
 async function applyOrRestore(actions: Action[], chosen: Chosen, session: Session): Promise<string[]> {
   const { ports, cwd, io } = session;
   const { tree, facts } = chosen;
-  const defaultBranch = facts.defaultBranch;
   const restore = await checkpoint(ports, cwd, { tree, actions });
+  let interrupted = false;
+  const stop = ports.machine.onInterrupt(() => {
+    interrupted = true;
+  });
   try {
-    const report = await apply(actions, { ports, cwd, defaultBranch, log: (message) => io.out(`  ${message}\n`) });
+    const report = await apply(actions, {
+      ports,
+      cwd,
+      defaultBranch: facts.defaultBranch,
+      interrupted: () => interrupted,
+      log: (message) => io.out(`  ${message}\n`),
+    });
     return report.notices;
   } catch (error) {
-    throw new Error(`${messageOf(error)}\n${await restoredOutcome(restore)}`);
+    throw new Error(`${interrupted ? 'init was interrupted.' : messageOf(error)}\n${await restoredOutcome(restore)}`);
+  } finally {
+    stop();
   }
 }
 

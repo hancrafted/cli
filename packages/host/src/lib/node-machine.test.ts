@@ -12,6 +12,20 @@ describe('success cases', () => {
       expect(actual).toBe(process.platform);
     });
 
+    it('listens for SIGINT and SIGTERM only while an interrupt handler is registered', () => {
+      // ARRANGE
+      const machine = nodeMachine({});
+      const before = [process.listenerCount('SIGINT'), process.listenerCount('SIGTERM')];
+      // ACT
+      const stop = machine.onInterrupt(() => undefined);
+      const during = [process.listenerCount('SIGINT'), process.listenerCount('SIGTERM')];
+      stop();
+      const after = [process.listenerCount('SIGINT'), process.listenerCount('SIGTERM')];
+      // ASSERT
+      expect(during).toEqual(before.map((count) => count + 1));
+      expect(after).toEqual(before);
+    });
+
     it('reports the platform it is given', () => {
       // ARRANGE
       const machine = nodeMachine({}, 'win32', 'C:\\Users\\han');

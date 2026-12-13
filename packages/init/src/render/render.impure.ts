@@ -41,6 +41,7 @@ async function render(out: AbsolutePath, packs: string[], session: Session): Pro
     ports: { ...ports, proc: recordOnly(ports.proc) },
     cwd: target,
     defaultBranch: facts.defaultBranch,
+    interrupted: () => false,
     log: () => undefined,
   });
   return renderReport({ harnessVersion: version, packs, facts, actions, retiredAdrs: retiredAdrs(session, packs) });

@@ -6,6 +6,7 @@ import { normalizeLineEndings } from './line-endings.impure.ts';
 import type { ApplyContext } from './session.types.ts';
 
 async function execute(session: ApplyContext, command: string, args: readonly string[]): Promise<void> {
+  if (session.interrupted()) throw new Error('interrupted');
   const { proc, machine } = session.ports;
   const environment = machine.baseEnvironment();
   const result = await proc.run({ command, args, cwd: session.cwd, environment, output: 'inherit' });
