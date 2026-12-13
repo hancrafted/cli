@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
@@ -134,6 +134,21 @@ describe('failure cases', () => {
       expect(code).toBe(1);
       expect(err).toContain('knip.json');
       expect(read('knip.json')).toBe(knip);
+      expect(git('status', '--porcelain')).toBe('');
+    });
+
+    it('refuses a regular file where the harness puts a rules link, and names it', async () => {
+      // ARRANGE
+      const rules = join(cwd, '.claude', 'rules');
+      const notes = '# my notes\n';
+      mkdirSync(rules, { recursive: true });
+      committedRepository({ 'package.json': PACKAGE_JSON, '.claude/rules/hadr-001-adr-content.md': notes });
+      // ACT
+      const { code, err } = await init(['--yes']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('.claude/rules/hadr-001-adr-content.md');
+      expect(read('.claude/rules/hadr-001-adr-content.md')).toBe(notes);
       expect(git('status', '--porcelain')).toBe('');
     });
 

@@ -91,9 +91,12 @@ export function symlinkStep(actions: Action[], session: Session): void {
     session.log(`symlink ${action.path} -> ${action.target}`);
     if (session.dryRun) continue;
     const link = at(session, action.path);
+    const existing = fs.kindOf(link, false);
+    if (existing !== undefined && existing !== 'symlink') {
+      throw new Error(`${action.path} is a file or folder, not a link; init replaces only links`);
+    }
     try {
       ensureFolderOf(fs, link);
-      if (fs.kindOf(link, false) === 'directory') throw new Error(`${action.path} is a directory`);
       fs.remove(link);
       fs.link(action.target, link);
     } catch (cause) {

@@ -81,17 +81,18 @@ describe('success cases', () => {
       expect(readFileSync(link, 'utf8')).toBe('# canonical');
     });
 
-    it('replaces a stale regular file at the link path with a symlink', async () => {
+    it('keeps a regular file at the link path and stops, as adr sync does', async () => {
       // ARRANGE
       seedCanonical();
       mkdirSync(abs('.claude/rules'), { recursive: true });
       writeFileSync(abs('.claude/rules/GEN-001.md'), 'stale copied body');
 
       // ACT
-      await run([linkAction]);
+      const attempt = run([linkAction]);
 
       // ASSERT
-      expect(lstatSync(abs('.claude/rules/GEN-001.md')).isSymbolicLink()).toBe(true);
+      await expect(attempt).rejects.toThrow(/GEN-001\.md is a file or folder, not a link/);
+      expect(lstatSync(abs('.claude/rules/GEN-001.md')).isFile()).toBe(true);
     });
   });
 
@@ -152,7 +153,7 @@ describe('failure cases', () => {
       writeFileSync(abs('.archgate/adrs/GEN-001.md'), '# canonical');
     };
 
-    it('fails loudly when the link path cannot be replaced, never copying instead', async () => {
+    it('fails loudly on a folder at the link path, never copying instead', async () => {
       // ARRANGE
       seedCanonical();
       mkdirSync(abs('.claude/rules/GEN-001.md'), { recursive: true });
@@ -160,7 +161,7 @@ describe('failure cases', () => {
       // ACT
       const attempt = run([linkAction]);
       // ASSERT
-      await expect(attempt).rejects.toThrow(/symlink .* failed/i);
+      await expect(attempt).rejects.toThrow(/not a link/);
       expect(lstatSync(abs('.claude/rules/GEN-001.md')).isDirectory()).toBe(true);
     });
 

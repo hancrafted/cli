@@ -17,7 +17,7 @@ const recordOnly = (proc: Proc): Proc => ({
 
 function retiredAdrs({ ports, cwd }: RenderSession, packs: readonly string[]): string[] {
   const { adrSync } = loadBundle(ports, cwd, packs);
-  return adrSync.flatMap((change) => (change.kind === 'delete' ? [basename(change.path)] : [])).sort();
+  return adrSync.changes.flatMap((change) => (change.kind === 'delete' ? [basename(change.path)] : [])).sort();
 }
 
 function summary(report: RenderReport, out: string): string {

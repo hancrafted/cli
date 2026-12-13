@@ -15,8 +15,7 @@ const markdown = (id: string, title: string, paths: string): string =>
 const MANIFEST = {
   domains: { 'harness-adr': 'HADR' },
   packs: [{ id: 'core', label: 'Core ADRs', optional: false, adrs: ['HADR-001', 'HADR-002'] }],
-  retired: ['GEN-001-adr'],
-  projectOwned: [],
+  history: ['GEN-001-adr', 'HADR-001-content', 'HADR-002-plain'],
   supportingFiles: ['rules.d.ts'],
 };
 
@@ -44,7 +43,11 @@ async function initThenDrift(seed: MemorySeed = {}): Promise<string[]> {
   const request = { cwd: CWD, facts: FACTS, yes: true, version: '9.9.9' };
   await runHarness(ports, { integrations: ['archgate'], archgate: { packs: [] } }, request);
   const { desired } = planPacks(ports.assets, []);
-  return planSync(desired, observe(ports.fs, CWD, desired)).map((change) => `${change.kind} ${change.path}`);
+  const { changes, conflicts } = planSync(desired, observe(ports.fs, CWD, desired));
+  return [
+    ...changes.map((change) => `${change.kind} ${change.path}`),
+    ...conflicts.map(({ path }) => `in the way ${path}`),
+  ];
 }
 
 describe('success cases', () => {
@@ -75,6 +78,19 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('init with archgate', () => {
+    it('keeps a regular file that sits at a rules link path, as adr sync does', async () => {
+      // ARRANGE
+      const path = `${CWD}/.claude/rules/hadr-001-content.md`;
+      const mine = 'my notes\n';
+      const ports = memoryPorts({ assets: ASSETS, directories: [CWD], files: { [path]: mine } });
+      const request = { cwd: CWD, facts: FACTS, yes: true, version: '9.9.9' };
+      // ACT
+      const outcome = runHarness(ports, { integrations: ['archgate'], archgate: { packs: [] } }, request);
+      // ASSERT
+      await expect(outcome).rejects.toThrow('.claude/rules/hadr-001-content.md');
+      expect(ports.fs.read(path as AbsolutePath)).toEqual({ kind: 'text', text: mine });
+    });
+
     it('removes a rules link to an ADR the packs no longer scope, as adr sync does', async () => {
       // ARRANGE
       const seed: MemorySeed = {

@@ -4,6 +4,6 @@ export type { CatalogAdr, Pack, PackManifest, RetirePolicy } from './catalog/cat
 export type { Desired, DesiredFile, DesiredLink, PackPlan } from './sync/sync.types.ts';
 export { planPacks } from './sync/pack-plan.impure.ts';
 export { retiredAdrFiles } from './sync/retire.pure.ts';
-export type { Change } from './sync/sync.types.ts';
+export type { Change, SyncPlan } from './sync/sync.types.ts';
 export { observe } from './sync/observe.impure.ts';
 export { planSync } from './sync/plan.pure.ts';

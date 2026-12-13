@@ -23,9 +23,13 @@ export const archgate: Integration = {
 
   plan(ctx) {
     const baseBranch = `origin/${ctx.facts.defaultBranch}`;
+    const { changes, conflicts } = ctx.bundle.adrSync;
+    const blocked = new Set(conflicts.map((conflict) => conflict.path));
+    const linksInTheWay = ctx.bundle.packs.desired.links.filter((link) => blocked.has(link.path));
     return [
       { kind: 'installDeps', dev: [ARCHGATE_DEP] },
-      ...ctx.bundle.adrSync.map(actionOf),
+      ...changes.map(actionOf),
+      ...linksInTheWay.map((link): Action => ({ kind: 'symlink', path: link.path, target: link.target })),
       { kind: 'mergeJson', path: CONFIG_PATH, patch: { baseBranch } },
     ];
   },

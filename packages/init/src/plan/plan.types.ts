@@ -1,4 +1,4 @@
-import type { Change, PackPlan } from '@hancrafted/adr/contract';
+import type { PackPlan, SyncPlan } from '@hancrafted/adr/contract';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import type { Facts } from './facts.types.ts';
 
@@ -62,7 +62,7 @@ export interface Answers {
 
 export interface Bundle {
   readonly packs: PackPlan;
-  readonly adrSync: readonly Change[];
+  readonly adrSync: SyncPlan;
   readonly agentDocs: Readonly<Record<string, string>>;
   readonly skillsLock: string;
 }
