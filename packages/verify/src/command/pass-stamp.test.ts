@@ -1,28 +1,16 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
-import type {
-  AbsolutePath,
-  Command,
-  Io,
-  Lease,
-  LeaseId,
-  ProcessRequest,
-  ProcessResult,
-  SlotPool,
-} from '@hancrafted/kernel';
+import type { AbsolutePath, Command, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { createVerifyCommand } from '../index.ts';
+import { NOBODY, pushLine } from '../testing/git-repository.impure.ts';
+import { grantingPool } from '../testing/granting-pool.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
 const STAMP = '/project/.git/hancrafted/push-stamp.json';
 const FIRST = 'a'.repeat(40);
 const SECOND = 'b'.repeat(40);
-const NOBODY = '0'.repeat(40);
 
-const pool: SlotPool = {
-  acquire: async () =>
-    ({ id: 'l' as LeaseId, cpu: 2, timeoutScale: 1, environment: {}, release: () => undefined }) satisfies Lease,
-  snapshot: () => ({ bounded: true, capacity: 4, holders: [], waiting: [] }),
-};
+const pool = grantingPool();
 
 interface Repository {
   head: string;
@@ -122,8 +110,6 @@ function setup(overrides: Partial<Repository> = {}, seed: MemorySeed = {}) {
 
 const RERUN = 'runs in a temporary worktree';
 
-const hookInput = (commit: string): string => `refs/heads/main ${commit} refs/heads/main ${NOBODY}\n`;
-
 describe('success cases', () => {
   describe('verify push', () => {
     it('records the commit and the config, manifest and lockfile it passed on', async () => {
@@ -146,7 +132,7 @@ describe('success cases', () => {
       await run(['push']);
       const before = steps();
       // ACT
-      const code = await run(['push', '--from-hook'], hookInput(FIRST));
+      const code = await run(['push', '--from-hook'], pushLine(FIRST));
       // ASSERT
       expect(code).toBe(0);
       expect(steps()).toBe(before);
@@ -177,7 +163,7 @@ describe('failure cases', () => {
       repository.head = SECOND;
       const printed = out.length;
       // ACT
-      await run(['push', '--from-hook'], hookInput(SECOND));
+      await run(['push', '--from-hook'], pushLine(SECOND));
       // ASSERT
       expect(out.slice(printed).join('')).toContain(RERUN);
     });
@@ -189,7 +175,7 @@ describe('failure cases', () => {
       repository.hashes['harness.config.json'] = 'c2';
       const printed = out.length;
       // ACT
-      await run(['push', '--from-hook'], hookInput(FIRST));
+      await run(['push', '--from-hook'], pushLine(FIRST));
       // ASSERT
       expect(out.slice(printed).join('')).toContain(RERUN);
     });
@@ -204,7 +190,7 @@ describe('failure cases', () => {
       repository.hashes[name] = hash;
       const printed = out.length;
       // ACT
-      await run(['push', '--from-hook'], hookInput(FIRST));
+      await run(['push', '--from-hook'], pushLine(FIRST));
       // ASSERT
       expect(out.slice(printed).join('')).toContain(RERUN);
     });
@@ -214,7 +200,7 @@ describe('failure cases', () => {
       const { run, stamp, out } = setup({ failing: true });
       // ACT
       const code = await run(['push']);
-      const hook = await run(['push', '--from-hook'], hookInput(FIRST));
+      const hook = await run(['push', '--from-hook'], pushLine(FIRST));
       // ASSERT
       expect(code).toBe(1);
       expect(stamp()).toBeUndefined();
@@ -240,7 +226,7 @@ describe('failure cases', () => {
       await run(['push']);
       const printed = out.length;
       // ACT
-      await run(['push', '--from-hook'], hookInput(FIRST));
+      await run(['push', '--from-hook'], pushLine(FIRST));
       // ASSERT
       expect(out.slice(printed).join('')).toContain(RERUN);
     });
@@ -290,7 +276,7 @@ describe('edge cases', () => {
       await run(['push']);
       const before = steps();
       // ACT
-      await run(['push'], hookInput(FIRST));
+      await run(['push'], pushLine(FIRST));
       // ASSERT
       expect(steps()).toBeGreaterThan(before);
     });

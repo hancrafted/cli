@@ -1,15 +1,12 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
-import type { AbsolutePath, Command, Io, Lease, LeaseId, SlotPool } from '@hancrafted/kernel';
+import type { AbsolutePath, Command, Io } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { createVerifyCommand } from '../index.ts';
+import { grantingPool } from '../testing/granting-pool.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
 
-const pool: SlotPool = {
-  acquire: async () =>
-    ({ id: 'l' as LeaseId, cpu: 2, timeoutScale: 1, environment: {}, release: () => undefined }) satisfies Lease,
-  snapshot: () => ({ bounded: true, capacity: 4, holders: [], waiting: [] }),
-};
+const pool = grantingPool();
 
 const healthy = {
   '/project/package.json': '{"scripts":{"build":"x"}}',

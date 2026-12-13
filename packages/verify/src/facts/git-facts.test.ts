@@ -4,17 +4,14 @@ import path from 'node:path';
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { gitRunner } from '../testing/git-repository.impure.ts';
 import { detectBaseBranch, gitCommonDir, readChanges } from './git-facts.impure.ts';
 
 const ports = nodePorts();
-const IDENTITY = ['-c', 'user.name=harness-test', '-c', 'user.email=harness-test@example.com'];
+const run = gitRunner(ports);
 let dir: AbsolutePath;
 
-async function git(...args: string[]): Promise<string> {
-  const environment = ports.machine.baseEnvironment();
-  const request = { command: 'git', args: [...IDENTITY, ...args], cwd: dir, environment, output: 'capture' } as const;
-  return (await ports.proc.run(request)).stdout.trim();
-}
+const git = (...args: string[]): Promise<string> => run(dir, ...args);
 
 async function commit(file: string, message: string): Promise<void> {
   mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });

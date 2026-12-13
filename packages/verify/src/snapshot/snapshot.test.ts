@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NOBODY } from '../testing/git-repository.impure.ts';
 import {
   dependencyDrift,
   groupByCommit,
@@ -13,7 +14,6 @@ import {
 
 const A = 'a'.repeat(40);
 const B = 'b'.repeat(40);
-const NOBODY = '0'.repeat(40);
 
 describe('success cases', () => {
   describe('pushLines', () => {

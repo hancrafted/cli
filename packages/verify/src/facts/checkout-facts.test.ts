@@ -5,15 +5,14 @@ import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { findViolations } from '../plan/preflight.pure.ts';
+import { gitRunner } from '../testing/git-repository.impure.ts';
 import { readCheckoutFacts } from './checkout-facts.impure.ts';
 
 const ports = nodePorts();
+const run = gitRunner(ports);
 let dir: AbsolutePath;
 
-async function git(...args: string[]): Promise<void> {
-  const environment = ports.machine.baseEnvironment();
-  await ports.proc.run({ command: 'git', args, cwd: dir, environment, output: 'capture' });
-}
+const git = (...args: string[]): Promise<string> => run(dir, ...args);
 
 beforeEach(async () => {
   dir = mkdtempSync(path.join(tmpdir(), 'harness-checkout-')) as AbsolutePath;

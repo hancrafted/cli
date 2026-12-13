@@ -1,16 +1,13 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
-import type { AbsolutePath, Io, Lease, LeaseId, LeaseOwner, SlotPool, SlotRequest } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, LeaseId, LeaseOwner, SlotPool, SlotRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+import { grantingPool } from '../testing/granting-pool.impure.ts';
 import { runMutation } from './mutation.impure.ts';
 
 const cwd = '/project' as AbsolutePath;
 const FALLOW = '/project/node_modules/.bin/fallow';
 
-const pool: SlotPool = {
-  acquire: async () =>
-    ({ id: 'l' as LeaseId, cpu: 2, timeoutScale: 1, environment: {}, release: () => undefined }) satisfies Lease,
-  snapshot: () => ({ bounded: true, capacity: 4, holders: [], waiting: [] }),
-};
+const pool = grantingPool();
 
 function setup(seed: MemorySeed = {}, fallowCode = 0, slots: SlotPool = pool) {
   const respond: MemorySeed['respond'] = (request) => {
