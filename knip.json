@@ -23,6 +23,9 @@
     "packages/markdown": {
       "project": ["src/**/*.ts"]
     },
+    "packages/adr": {
+      "project": ["src/**/*.ts"]
+    },
     "packages/cli": {
       "entry": ["src/main.ts"],
       "project": ["src/**/*.ts"]

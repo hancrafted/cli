@@ -10,6 +10,7 @@
     "packages/slots/src",
     "packages/verify/src",
     "packages/markdown/src",
+    "packages/adr/src",
     "packages/cli/src",
     "scripts",
     "*.ts",

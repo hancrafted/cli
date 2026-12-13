@@ -2,6 +2,7 @@
   "$schema": "./node_modules/fallow/schema.json",
   "entry": ["vitest.slow.config.ts"],
   "ignorePatterns": [
+    "packages/adr/packs/**",
     ".archgate/**",
     "packages/init/**",
     "packages/eval/**",
@@ -27,6 +28,10 @@
         "patterns": ["packages/verify/src/**/*.test.ts"]
       },
       {
+        "name": "adr:test",
+        "patterns": ["packages/adr/src/**/*.test.ts"]
+      },
+      {
         "name": "host:pure",
         "patterns": ["packages/host/src/**/*.pure.ts"]
       },
@@ -37,6 +42,10 @@
       {
         "name": "verify:pure",
         "patterns": ["packages/verify/src/**/*.pure.ts"]
+      },
+      {
+        "name": "adr:pure",
+        "patterns": ["packages/adr/src/**/*.pure.ts"]
       },
       {
         "name": "markdown:frontmatter:pure",
@@ -77,6 +86,10 @@
       {
         "name": "verify",
         "patterns": ["packages/verify/src/**"]
+      },
+      {
+        "name": "adr",
+        "patterns": ["packages/adr/src/**"]
       },
       {
         "name": "markdown:frontmatter",
@@ -147,6 +160,18 @@
       {
         "from": "verify:pure",
         "allow": ["kernel", "verify", "verify:pure"]
+      },
+      {
+        "from": "adr:test",
+        "allow": ["kernel", "host", "host:pure", "adr", "adr:pure", "adr:test"]
+      },
+      {
+        "from": "adr",
+        "allow": ["kernel", "adr", "adr:pure"]
+      },
+      {
+        "from": "adr:pure",
+        "allow": ["kernel", "adr", "adr:pure"]
       },
       {
         "from": "markdown:frontmatter",
@@ -264,6 +289,8 @@
           "host:pure",
           "markdown",
           "markdown:pure",
+          "adr",
+          "adr:pure",
           "cli",
           "cli:pure",
           "slots",
@@ -280,6 +307,8 @@
           "host:pure",
           "markdown",
           "markdown:pure",
+          "adr",
+          "adr:pure",
           "cli",
           "cli:pure",
           "slots",
@@ -344,6 +373,14 @@
         },
         {
           "from": "verify",
+          "callee": ["process.*"]
+        },
+        {
+          "from": "adr:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "adr",
           "callee": ["process.*"]
         },
         {

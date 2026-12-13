@@ -38,5 +38,6 @@
     }
   ],
   "retired": ["GEN-001-adr", "GEN-002-adr-symlink-claude-rules"],
+  "projectOwned": ["HCODE-006"],
   "supportingFiles": ["rules.d.ts"]
 }

@@ -1,0 +1,37 @@
+import type { Change } from './sync.types.ts';
+
+const LINK_PROBLEMS = {
+  missing: 'is missing',
+  other: 'is not a symlink',
+  wrong: 'points somewhere else',
+} as const;
+
+export function describeApplied(change: Change): string {
+  switch (change.kind) {
+    case 'write':
+      return `wrote ${change.path}`;
+    case 'config':
+      return `registered the pack domains in ${change.path}`;
+    case 'delete':
+      return `deleted ${change.path} (retired)`;
+    case 'unlink':
+      return `removed ${change.path} (its ADR is gone or unscoped)`;
+    case 'link':
+      return `linked ${change.path} -> ${change.target}`;
+  }
+}
+
+export function describeDrift(change: Change): string {
+  switch (change.kind) {
+    case 'write':
+      return change.why === 'missing' ? `${change.path} is missing` : `${change.path} differs from the pack`;
+    case 'config':
+      return `${change.path} does not register the pack domains`;
+    case 'delete':
+      return `${change.path} is retired and still present`;
+    case 'unlink':
+      return `${change.path} is a stale link`;
+    case 'link':
+      return `${change.path} ${LINK_PROBLEMS[change.why]}`;
+  }
+}

@@ -1,3 +1,4 @@
+import { createAdrCommand } from '@hancrafted/adr';
 import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';
 import { createMarkdownCommand } from '@hancrafted/markdown';
 import { slotPool } from '@hancrafted/slots';
@@ -17,6 +18,7 @@ type Factories = { readonly [Name in CommandName]: (context: Context) => Command
 
 const FACTORIES: Factories = {
   markdown: () => ({ ...createMarkdownCommand(), name: 'markdown' }),
+  adr: ({ ports }) => ({ ...createAdrCommand(ports), name: 'adr' }),
   verify: ({ ports, slots }) => ({ ...createVerifyCommand({ ...ports, slots }), name: 'verify' }),
 };
 

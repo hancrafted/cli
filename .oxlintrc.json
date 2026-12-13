@@ -5,6 +5,8 @@
     ".archgate/rules.d.ts",
     ".archgate/adrs/H*",
     "packages/init/**",
+    "packages/adr/packs/**",
+    "**/*.generated.ts",
     "packages/eval/**",
     "dist/**",
     ".cache/**",

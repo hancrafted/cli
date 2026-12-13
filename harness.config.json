@@ -6,11 +6,13 @@
     "packages/slots/src/**/*.ts",
     "packages/verify/src/**/*.ts",
     "packages/markdown/src/**/*.ts",
+    "packages/adr/src/**/*.ts",
     "packages/cli/src/**/*.ts",
     "scripts/**/*.ts"
   ],
   "jsdocGlobs": [],
   "slots": "off",
+  "adrPacks": ["hmod"],
   "testBudgetMilliseconds": 10000,
   "hooks": ["pre-commit", "pre-push"],
   "zoneGlobs": {
@@ -54,13 +56,21 @@
       "globs": ["packages/markdown/src/packages/body-structure-harness/**"],
       "allow": ["kernel", "markdown:contract", "markdown:foundation"]
     },
+    "adr": {
+      "globs": ["packages/adr/src/**"],
+      "allow": ["kernel"]
+    },
+    "adr:test": {
+      "globs": ["packages/adr/src/**/*.test.ts"],
+      "allow": ["kernel", "host", "adr"]
+    },
     "markdown": {
       "globs": ["packages/markdown/src/**"],
       "allow": ["kernel", "markdown:contract", "markdown:foundation", "markdown:frontmatter", "markdown:body-structure"]
     },
     "cli": {
       "globs": ["packages/cli/src/**"],
-      "allow": ["kernel", "host", "markdown", "slots", "verify"]
+      "allow": ["kernel", "host", "markdown", "adr", "slots", "verify"]
     },
     "tooling": {
       "globs": ["scripts/**", "vitest.config.ts", "vitest.slow.config.ts", "vitest.setup.ts"],
