@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readRows, readSpans } from './results-reader.ts';
+import { readRun } from './results-reader.ts';
 
 const savedRun = path.join(import.meta.dirname, '../fixtures/refine-run/promptfoo.json');
 const notJson = path.join(import.meta.dirname, '../fixtures/refine-run/report.md');
@@ -13,11 +13,13 @@ describe('success cases', () => {
     const caseId = 'CAL01';
 
     // ACT
-    const rows = readRows(savedRun);
+    const { rows } = readRun(savedRun);
+    const expected = Array<unknown>(REPEATS).fill(
+      expect.objectContaining({ caseId, graders: expect.arrayContaining([expect.anything()]) }),
+    );
 
     // ASSERT
-    expect(rows).toHaveLength(REPEATS);
-    expect(rows.every((row) => row.caseId === caseId && row.graders.length > 0)).toBe(true);
+    expect(rows).toEqual(expected);
   });
 
   it('reads the spans of the same file', () => {
@@ -26,7 +28,7 @@ describe('success cases', () => {
     const expected = stored.traces.reduce((total, trace) => total + trace.spans.length, 0);
 
     // ACT
-    const spans = readSpans(savedRun);
+    const { spans } = readRun(savedRun);
 
     // ASSERT
     expect(spans).toHaveLength(expected);
@@ -39,7 +41,7 @@ describe('failure cases', () => {
     const file = notJson;
 
     // ACT
-    const read = () => readRows(file);
+    const read = () => readRun(file);
 
     // ASSERT
     expect(read).toThrow();
@@ -47,14 +49,17 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('reads a row whose run failed with the error and no passing grader', () => {
+  it('reads a row whose run failed with its stored error', () => {
     // ARRANGE
-    const rows = readRows(savedRun);
+    const { rows } = readRun(savedRun);
 
     // ACT
     const failed = rows.filter((row) => !row.success);
 
     // ASSERT
-    expect(failed.length).toBeGreaterThan(0);
+    expect(failed).not.toHaveLength(0);
+    expect(failed).toEqual(
+      Array<unknown>(failed.length).fill(expect.objectContaining({ success: false, error: expect.any(String) })),
+    );
   });
 });

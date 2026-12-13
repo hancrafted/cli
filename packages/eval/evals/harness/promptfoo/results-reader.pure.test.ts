@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { rowsFromOutput } from './results-reader.pure.ts';
+import { runFromOutput } from './results-reader.pure.ts';
+
+const rowsFromOutput = (saved: unknown) => runFromOutput(saved).rows;
 
 const NOT_GRADED = 'not-graded';
 const savedRow = (overrides: Record<string, unknown> = {}) => ({
@@ -40,11 +42,11 @@ describe('success cases', () => {
     expect(row).toMatchObject(expected);
   });
 
-  it('reads a grader weight, a metric and a not-graded outcome', () => {
+  it('resolves each grader to a name, one outcome and an informational flag', () => {
     // ARRANGE
     const expected = [
-      { assertion: { type: 'javascript', value: 'file://g.ts', weight: 0 }, pass: true, notGraded: false },
-      { assertion: { type: 'llm-rubric', metric: 'is-calm' }, pass: true, notGraded: true },
+      { name: 'g', outcome: 'pass', informational: true },
+      { name: 'is-calm', outcome: 'not-graded', informational: false },
     ];
 
     // ACT
@@ -52,6 +54,40 @@ describe('success cases', () => {
 
     // ASSERT
     expect(row?.graders).toEqual(expected);
+  });
+
+  it('names an llm-rubric grader by the rubric its test case var points at, a file grader by its folder', () => {
+    // ARRANGE
+    const rubric = 'file:///checkout/evals/skills/refine/graders/llm-judge/asks-update/rubric.md';
+    const stored = savedRow({
+      testCase: { description: 'd', vars: { rubric } },
+      gradingResult: {
+        componentResults: [
+          { pass: true, assertion: { type: 'llm-rubric', value: '{{ rubric }}' } },
+          { pass: true, assertion: { type: 'javascript', value: 'file://graders/code/asks-workflow/grade.ts' } },
+          { pass: true, assertion: { type: 'contains', value: 'x' } },
+          { pass: true },
+        ],
+      },
+    });
+    const expected = ['asks-update', 'asks-workflow', 'contains', 'assertion'];
+
+    // ACT
+    const [row] = rowsFromOutput(output(stored));
+
+    // ASSERT
+    expect(row?.graders.map(({ name }) => name)).toEqual(expected);
+  });
+
+  it('reads the spans of the output beside its rows', () => {
+    // ARRANGE
+    const traces = [{ traceId: 't', spans: [{ spanId: 's', name: 'n' }] }];
+
+    // ACT
+    const { spans } = runFromOutput({ ...output(savedRow()), traces });
+
+    // ASSERT
+    expect(spans).toEqual([expect.objectContaining({ traceId: 't', spanId: 's', name: 'n' })]);
   });
 });
 
@@ -103,15 +139,15 @@ describe('edge cases', () => {
     expect(row).not.toHaveProperty('description');
   });
 
-  it('keeps the test case vars when the row carries none', () => {
+  it('leaves the prompt and vars out for a row stored without them, so the replay can skip it', () => {
     // ARRANGE
-    const vars = { message: 'from the test case' };
-    const stored = savedRow({ vars: undefined, testCase: { description: 'd', vars } });
+    const stored = savedRow({ vars: undefined, prompt: undefined });
 
     // ACT
     const [row] = rowsFromOutput(output(stored));
 
     // ASSERT
-    expect(row?.vars).toEqual(vars);
+    expect(row).not.toHaveProperty('vars');
+    expect(row).not.toHaveProperty('prompt');
   });
 });

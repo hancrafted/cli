@@ -146,4 +146,16 @@ describe('edge cases', () => {
     // ASSERT
     expect(found).toEqual([undefined, 'x']);
   });
+
+  it('skips a stored row that carried no prompt or vars, as before', () => {
+    // ARRANGE
+    const malformed: RunRow = { provider: 'fake', success: true, output: 'x', metadata: {}, graders: [] };
+    const replay = replayOf(saved(malformed));
+
+    // ACT
+    const found = replay.next(keyOf('fake'));
+
+    // ASSERT
+    expect(found).toBeUndefined();
+  });
 });
