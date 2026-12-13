@@ -12,7 +12,7 @@ The Refiner approved this on 2026-12-08, in the refine Session for epic #160. It
 
 1. **LLM-judge graders are allowed** in refine's evals, next to code graders. They live in root `evals/` (`docs/decision-records/0003-evals-one-folder-per-skill-on-plain-promptfoo.md`), never in `skills/refine/`.
 2. **Code first.** A check that a deterministic grader can read (a line present or absent, a model name in a trace) uses a code grader; the judge takes only what needs reading for meaning.
-3. **Every grader has a known-bad test.** A judge's rubric is tested on a recorded output it must fail, as a code grader is.
+3. **Every grader has a known-bad test.** A judge's rubric is tested on an example in its own `examples/` it must fail (the live judge test, `EVALS_LIVE=1`), as a code grader's `grade.test.ts` is (amended 2026-12-13, epic #204: examples live in each grader's folder, `docs/decision-records/0003-evals-one-folder-per-skill-on-plain-promptfoo.md` decision 2).
 4. **Shipped checks stay deterministic.** 0005 decisions 1–3 stand: what ships in `skills/refine/scripts/` is POSIX bash, and the Review rubric stays the only model-graded list a Refiner's run uses. Whether the Review step ships more checks is #165.
 
 ## Considered options
