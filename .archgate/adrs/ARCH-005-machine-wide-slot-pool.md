@@ -26,7 +26,7 @@ Options:
 ### 1. One seam (📜 Rule: `slot-seam`)
 
 1. `SlotPool` and its types MUST live in `kernel`; `verify` and `eval` MUST depend on them only.
-2. Only `packages/cli/src/lib/compose.impure.ts` and `cli` tests MAY import `@hancrafted/slots`.
+2. Only `cli/src/lib/compose.impure.ts` and `cli` tests MAY import `@hancrafted/slots`.
 3. `slots` MUST depend only on `kernel` and export one function, `slotPool(ports, capacity)`.
 
 ### 2. One off switch
@@ -37,7 +37,7 @@ Options:
 
 ### 3. Nesting lives in cli
 
-1. A `cli` wrapper around either pool MUST pass a cpu lease's children `HANCRAFTED_LEASE=<id>:<cpu>` via `Lease.environment`.
+1. A `cli` wrapper of either pool MUST pass a cpu lease's children `HANCRAFTED_LEASE=<id>:<cpu>` via `Lease.environment`.
 2. A process with it MUST skip the machine pool and get `min(maximum, parent cpu)` at once.
 3. `slots` and the domains MUST NOT read it.
 

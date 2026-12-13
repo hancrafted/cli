@@ -4,7 +4,7 @@ id: ARCH-004
 title: 'Embedded Assets Through the Generated Manifest'
 domain: architecture
 rules: true
-files: ['packages/**/*.ts', 'scripts/**/*.ts']
+files: ['package.json', 'packages/**/*.ts', 'scripts/**/*.ts']
 paths: ['packages/host/**', 'packages/cli/src/main.ts', 'scripts/gen-embedded.ts']
 description: 'Assets reach code through the kernel Assets port; the compiled binary embeds them through a generated table; no file outside host reads its own location, which the binary does not have.'
 ---

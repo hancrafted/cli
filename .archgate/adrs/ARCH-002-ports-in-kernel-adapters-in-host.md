@@ -4,7 +4,7 @@ id: ARCH-002
 title: 'Ports in Kernel, Adapters in Host'
 domain: architecture
 rules: true
-files: ['packages/**']
+files: ['packages/kernel/**', 'packages/host/**']
 paths: ['packages/kernel/**', 'packages/host/**']
 description: 'kernel holds types only: the Command contract, port interfaces and branded primitives. host holds the Node adapters that implement them.'
 ---

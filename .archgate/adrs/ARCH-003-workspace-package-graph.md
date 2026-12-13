@@ -5,7 +5,7 @@ title: 'Workspace Package Graph'
 domain: architecture
 rules: true
 files: ['package.json', 'packages/*/package.json', 'harness.config.json']
-paths: ['packages/*/package.json', 'harness.config.json', '.fallowrc.json']
+paths: ['package.json', 'packages/*/package.json', 'harness.config.json', '.fallowrc.json']
 description: 'The workspace packages and the only dependency edges allowed between them, carried by zoneGlobs, enforced on imports by fallow zones and on manifests by a rule.'
 ---
 
