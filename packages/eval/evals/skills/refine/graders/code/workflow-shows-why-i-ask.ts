@@ -1,7 +1,7 @@
-import { verdict } from '../../questions.pure.ts';
-import { WHY_I_ASK_LINE } from './workflow-lines.pure.ts';
+import { verdict } from '../../../../harness/graders/verdict.pure.ts';
+import { hasWhyIAskLine } from '../lib/round.pure.ts';
 
 export default function grade(output: string) {
-  const pass = WHY_I_ASK_LINE.test(output);
+  const pass = hasWhyIAskLine(output);
   return verdict(pass, pass ? 'output has a Why I ask line' : 'output has no Why I ask line');
 }

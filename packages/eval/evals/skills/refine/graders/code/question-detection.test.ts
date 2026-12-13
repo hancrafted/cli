@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseQuestions } from '../../questions.pure.ts';
+import { parseQuestions } from '../lib/round.pure.ts';
 import asksConcernChoice from './asks-concern-choice.ts';
 import asksWorkflow from './asks-workflow.ts';
 import listsSavedAnswers from './lists-saved-answers.ts';

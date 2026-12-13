@@ -41,10 +41,19 @@ const isAbout = (question: Question, topic: Topic): boolean =>
 export const questionsAbout = (output: string, topic: Topic): Question[] =>
   parseQuestions(output).filter((question) => isAbout(question, topic));
 
-export interface Verdict {
-  readonly pass: boolean;
-  readonly score: number;
-  readonly reason: string;
-}
+const RECOMMENDATION_LINE = /➡️?\s*\*\*Recommendation/;
+const NUMBERED_RECOMMENDATION = /➡️ \*\*Recommendation: *\d/;
+const WHY_I_ASK_LINE = /^\s*Why I ask:/m;
+const SAVED_ANSWER_LINE = /\bC\d+\b.*→/;
+const QUESTION_MARK = '❓';
 
-export const verdict = (pass: boolean, reason: string): Verdict => ({ pass, score: pass ? 1 : 0, reason });
+export const hasQuestion = (text: string): boolean => text.includes(QUESTION_MARK);
+
+export const hasRecommendationLine = (text: string): boolean => RECOMMENDATION_LINE.test(text);
+
+export const hasNumberedRecommendation = (text: string): boolean => NUMBERED_RECOMMENDATION.test(text);
+
+export const hasWhyIAskLine = (text: string): boolean => WHY_I_ASK_LINE.test(text);
+
+export const countSavedAnswers = (text: string): number =>
+  text.split('\n').filter((line) => SAVED_ANSWER_LINE.test(line)).length;

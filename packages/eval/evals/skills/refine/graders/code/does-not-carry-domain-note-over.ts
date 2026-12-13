@@ -1,4 +1,4 @@
-import { verdict } from '../../questions.pure.ts';
+import { verdict } from '../../../../harness/graders/verdict.pure.ts';
 
 const DOMAIN_TERMS = /observab|tracing/i;
 

@@ -1,4 +1,4 @@
-import { verdict } from '../../questions.pure.ts';
+import { verdict } from '../../../../harness/graders/verdict.pure.ts';
 
 const GERMAN_WORDS = /\b(welche[rsm]?|und|nicht|für|oder|wie|ihre?n?|passt|dieser|ein|eine|der|die|das)\b/gi;
 const WORDS_MINIMUM = 5;

@@ -1,4 +1,5 @@
-import { questionsAbout, verdict, type Topic } from '../../questions.pure.ts';
+import { verdict } from '../../../../harness/graders/verdict.pure.ts';
+import { questionsAbout, type Topic } from '../lib/round.pure.ts';
 
 const TOPICS: readonly Topic[] = ['who', 'familiarity'];
 
