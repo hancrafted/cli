@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseJudgeConfig } from './judge-args.pure.ts';
+import { parseJudgeConfig } from './judge-config.pure.ts';
 
 describe('success cases', () => {
   it('keeps an optional model', () => {

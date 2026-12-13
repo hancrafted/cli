@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { resultsFolder, runIdFrom } from './results-folder.ts';
+import { runIdFrom } from './results-folder.pure.ts';
+import { resultsFolder } from './results-folder.ts';
 import type { Span } from './run-rows.types.ts';
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'results-folder-test-'));
@@ -16,8 +17,11 @@ const span: Span = {
   attributes: { 'eval.run_id': 'a1b2c3d4' },
 };
 
-const FIRST = '2026-12-09T23-37-15Z-a1b2c3d4';
-const SECOND = '2026-12-10T08-00-00Z-0f0f0f0f';
+const FIRST_ID = 'a1b2c3d4';
+const SECOND_ID = '0f0f0f0f';
+const NEW_ID = 'ab12cd34';
+const FIRST = `2026-12-09T23-37-15Z-${FIRST_ID}`;
+const SECOND = `2026-12-10T08-00-00Z-${SECOND_ID}`;
 const NEWEST = '2026-12-11T08-00-00Z-ffffffff';
 
 function skillWith(folders: readonly string[], finished: readonly string[] = folders): string {
@@ -34,14 +38,14 @@ describe('success cases', () => {
     // ARRANGE
     const skillFolder = mkdtempSync(path.join(scratch, 'skill-'));
     const date = new Date('2026-12-09T10:11:12.345Z');
-    const folder = path.join(skillFolder, 'results', '2026-12-09T10-11-12Z-ab12cd34');
+    const folder = path.join(skillFolder, 'results', `2026-12-09T10-11-12Z-${NEW_ID}`);
 
     // ACT
-    const run = resultsFolder(skillFolder).createRun(date, 'ab12cd34');
+    const run = resultsFolder(skillFolder).createRun(date, NEW_ID);
 
     // ASSERT
     expect(run).toMatchObject({
-      runId: 'ab12cd34',
+      runId: NEW_ID,
       path: folder,
       promptfoo: path.join(folder, 'promptfoo.json'),
       report: path.join(folder, 'report.md'),
@@ -53,7 +57,7 @@ describe('success cases', () => {
   it('writes the spans as traces.json in the run folder and reads them back', () => {
     // ARRANGE
     const skillFolder = skillWith([FIRST, SECOND]);
-    const run = resultsFolder(skillFolder).run('a1b2c3d4');
+    const run = resultsFolder(skillFolder).run(FIRST_ID);
 
     // ACT
     run.writeTraces([span]);
@@ -62,7 +66,7 @@ describe('success cases', () => {
     // ASSERT
     expect(spans).toEqual([span]);
     const saved = JSON.parse(readFileSync(path.join(skillFolder, 'results', FIRST, 'traces.json'), 'utf8'));
-    expect(saved).toEqual({ runId: 'a1b2c3d4', spans: [span] });
+    expect(saved).toEqual({ runId: FIRST_ID, spans: [span] });
   });
 
   it('names the latest run as the newest folder by timestamp', () => {
@@ -73,7 +77,7 @@ describe('success cases', () => {
     const latest = resultsFolder(skillFolder).latestRun();
 
     // ASSERT
-    expect(latest.runId).toBe('0f0f0f0f');
+    expect(latest.runId).toBe(SECOND_ID);
     expect(latest.name).toBe(SECOND);
   });
 
@@ -85,7 +89,7 @@ describe('success cases', () => {
     const latest = resultsFolder(skillFolder).latestRun();
 
     // ASSERT
-    expect(latest.runId).toBe('0f0f0f0f');
+    expect(latest.runId).toBe(SECOND_ID);
   });
 
   it('finds a run by id even when it holds no promptfoo.json', () => {

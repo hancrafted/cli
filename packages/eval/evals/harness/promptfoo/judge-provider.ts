@@ -1,6 +1,6 @@
 import { runClaudeJudge } from '../adapters/claude.ts';
-import { binaryFor } from './agent-choice.pure.ts';
-import { parseJudgeConfig, type JudgeConfig } from './judge-args.pure.ts';
+import { binaryFor } from './agent-choice.ts';
+import { parseJudgeConfig, type JudgeConfig } from './judge-config.pure.ts';
 
 interface ProviderOptions {
   readonly id?: string;

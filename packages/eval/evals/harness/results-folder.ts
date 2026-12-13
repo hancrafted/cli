@@ -1,13 +1,13 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { isRecord } from './guards.pure.ts';
+import { folderName, runIdOf } from './results-folder.pure.ts';
 import type { Span } from './run-rows.types.ts';
 
 const RESULTS_DIRECTORY = 'results';
 const PROMPTFOO_FILE = 'promptfoo.json';
 const REPORT_FILE = 'report.md';
 const TRACES_FILE = 'traces.json';
-const RUN_REFERENCE = /^(?:\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z-)?([0-9a-f]{8})$/;
 
 export interface RunFolder {
   readonly runId: string;
@@ -25,13 +25,6 @@ export interface ResultsFolder {
   latestRun(): RunFolder;
   run(runId: string): RunFolder;
 }
-
-export const runIdFrom = (reference: string): string | undefined => RUN_REFERENCE.exec(reference)?.[1];
-
-const runIdOf = (name: string): string => name.slice(name.lastIndexOf('-') + 1);
-
-const folderName = (date: Date, runId: string): string =>
-  `${date.toISOString().slice(0, 19).replaceAll(':', '-')}Z-${runId}`;
 
 function runFolder(root: string, name: string): RunFolder {
   const folder = path.join(root, name);
