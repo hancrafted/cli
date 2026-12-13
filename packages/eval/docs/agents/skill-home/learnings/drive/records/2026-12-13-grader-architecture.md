@@ -2,7 +2,7 @@
 type: record
 workflow: grader-architecture
 date: 2026-12-13
-fortify: pending
+fortify: engaged
 ---
 
 # grader-architecture
