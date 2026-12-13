@@ -8,7 +8,7 @@ Measured inputs (this checkout): markdown src 12.3k lines, 6.2k of them comment 
 
 ## 1. Package graph
 
-npm workspaces, `packages/<name>/`. A workspace package is the unit of dependency. A workspace package's `src` folder is one HMOD Package: `src/index.ts` and `src/contract.ts` are its entry points, and everything below is private and classified. markdown keeps its own layout, so its Packages are the `src/packages/<m>` folders (`packageGlob`, §8 U3b).
+npm workspaces, `packages/<name>/`. A workspace package is the unit of dependency. A workspace package's `src` folder is one HMOD Package: `src/index.ts` and `src/contract.ts` are its entry points, and everything below is private and classified. markdown keeps its own layout, so its Packages are the `src/packages/<m>` folders (`packageGlob`, §8 U3b) and its entry is the root file of its `cli` Package (§8 U3f).
 
 ```
                          cli  (composition root, the only composer)
@@ -424,3 +424,10 @@ U3e (2026-12-13): the ADR scope audit applied, as built. Accepted by: pending th
 - **Layout.** kernel, host and cli keep `index.ts`, `testing.ts`, `main.ts` and the generated table at the src root; the other 65 files sit in `src/lib`, and a file with no classifier gained `.impure`. HMOD-002 skips `*.generated.*`, ARCH-002 accepts a `.types.ts` file at any depth, and the HMOD-002 and HMOD-003 exemptions are gone.
 - **Scope of the pack ADRs.** HDEP-002 reads the workspace manifests and allows `*` only for a dependency that names a workspace package. HDEP-001 and HDEP-002 `files:` and `paths:` include `packages/*/package.json`. HMOD-003 `paths:` is `**/src/**`, HADR-001 `paths:` is the ADR markdown, HTEST-003 `files:` is every `vitest*.config.*`. ARCH-002 `files:` is kernel and host, ARCH-003 `paths:` and ARCH-004 `files:` gain the root `package.json`. A target whose workspaces are not under `packages/` has its manifests read but not triggered on; frontmatter cannot derive the trigger from `workspaces`.
 - **Exemption left.** `HMOD-001 packages/markdown/src/*.ts`, removed by U3f.
+
+U3f (2026-12-13): markdown's src-root files into a Package, as built. Accepted by: pending the operator's review of this diff.
+- **Where the three files went.** `src/index.ts`, `src/index.test.ts` and `src/conformance.test.ts` joined markdown's existing `cli` Package: `cli/index.ts` is the Command factory (a root file, so a public entry point), `cli/tests/markdown-command.test.ts` and `cli/tests/conformance.test.ts` are its scenarios. `.` in `@hancrafted/markdown`'s `package.json` names `./src/packages/cli/index.ts`, so the compose root imports are unchanged. `src` itself cannot join `packageGlob`, since Packages do not nest, and a test cannot sit at a Package root.
+- **Why `cli`.** `CONTEXT.md` gives `cli` the command surface and the declared Module set, and the factory already imported only `cli`'s own lib files, so those imports became same-Package paths. A new Package would have had to reach `cli`'s private lib or add a second entry point there.
+- **ARCH-001.** Decision 2.1 names the markdown path as the one place a command's factory is not `src/index.ts`, and its `files:` and `paths:` carry it. The other packages keep `src/index.ts`.
+- **Exemptions.** `adrExemptions` is empty: every HMOD rule holds over every governed file with none. 16 planted violations turn red (`.audit/u3-planted-reds.tsv`), among them a source file, a barrel and a test file back at the markdown `src` root.
+- **Proof.** The markdown project ran 85 files and 1109 tests before and after the move, and `parity-markdown` compares 12 of 12. The flat `src/<m>` layout of §7 stays optional.
