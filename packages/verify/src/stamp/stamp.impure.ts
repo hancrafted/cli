@@ -3,6 +3,7 @@ import { dirname } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { headCommit, runGit, workingTreeStatus } from '../facts/git-facts.impure.ts';
 import { errorText } from '../lib/error-text.pure.ts';
+import { dependencyDriftOf } from '../snapshot/snapshot-git.impure.ts';
 import { shortObject, treeBlobs } from '../snapshot/snapshot.pure.ts';
 import { encodeStamp, inputsFingerprint, parseStamp, STAMP_PATH, STAMPED_INPUTS, stampCovers } from './stamp.pure.ts';
 import type { PassStamp, PushToCover } from './stamp.types.ts';
@@ -66,6 +67,9 @@ async function writeStamp(ports: StampPorts, cwd: AbsolutePath, stamp: PassStamp
 export async function recordPass(ports: StampPorts, cwd: AbsolutePath, { before, steps }: PassRecord): Promise<string> {
   const reason = whyUnstamped(before, await readBasis(ports, cwd));
   if (reason !== undefined || before === undefined) return `○ no pass stamp written: ${reason}`;
+  const drift = await dependencyDriftOf(ports, cwd, before.commit);
+  if (drift.length > 0)
+    return `○ no pass stamp written: ${drift.join(', ')} differs between ${shortObject(before.commit)} and this checkout, so the node_modules of this run cannot vouch for the commit`;
   return writeStamp(ports, cwd, { commit: before.commit, inputs: before.inputs, steps });
 }
 

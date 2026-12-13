@@ -143,6 +143,22 @@ describe('edge cases', () => {
       expect(manual.out).toContain('no pass stamp written: the working tree has uncommitted changes');
     });
 
+    it('writes no stamp when an ignored lockfile that the commit does not hold shaped the run', async () => {
+      // ARRANGE
+      writeFileSync(path.join(main, '.gitignore'), 'package-lock.json\n');
+      await git(main, 'add', '.gitignore');
+      await git(main, 'commit', '--quiet', '-m', 'ignore the lockfile');
+      writeFileSync(path.join(main, 'package-lock.json'), '{"lockfileVersion":3}\n');
+      const commit = await git(main, 'rev-parse', 'HEAD');
+      // ACT
+      const manual = await verifyPush(main, ['push']);
+      const hook = await verifyPush(main, ['push', '--from-hook'], pushLine(commit));
+      // ASSERT
+      expect(manual.code).toBe(0);
+      expect(manual.out).toContain('no pass stamp written: package-lock.json differs between');
+      expect(hook.out).not.toContain('skipped, ');
+    });
+
     it('writes no stamp for an untracked file that status.showUntrackedFiles=no hides from git status', async () => {
       // ARRANGE
       await git(main, 'config', 'status.showUntrackedFiles', 'no');
