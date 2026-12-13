@@ -5,7 +5,7 @@ const request = (script: string, extra = {}) => ({
   command: 'bash',
   args: ['-c', script],
   cwd: process.cwd(),
-  env: process.env,
+  env: { PATH: '/usr/bin:/bin' },
   timeoutMilliseconds: 5_000,
   ...extra,
 });

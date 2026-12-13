@@ -14,7 +14,7 @@ Only one run can hold port 4318 at a time; a second run fails at start (`failOnR
 
 ```bash
 evals/harness/phoenix/phoenix.sh start             # Phoenix 22.2.0 on http://127.0.0.1:6006
-npm run evals:export -- refine                     # the latest run of the skill
+npm run evals:export -- refine                     # the newest finished run (holds promptfoo.json); fails naming the run if it stored no traces.json
 npm run evals:export -- refine a1b2c3d4            # a run id, or its results folder name
 ```
 

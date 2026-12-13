@@ -1,7 +1,7 @@
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import JudgeProvider from './judge-provider.ts';
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'judge-provider-test-'));
@@ -17,21 +17,17 @@ writeFileSync(
 );
 chmodSync(standIn, 0o755);
 
-const saved = { ...process.env };
-beforeEach(() => {
-  process.env.EVALS_CLAUDE_BIN = standIn;
-  process.env.JUDGE_REPLY = REPLY;
-  delete process.env.EVALS_LIVE;
-  delete process.env.JUDGE_EXIT;
-});
-afterEach(() => {
-  process.env = { ...saved };
+const environment = (extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
+  PATH: '/usr/bin:/bin',
+  EVALS_CLAUDE_BIN: standIn,
+  JUDGE_REPLY: REPLY,
+  ...extra,
 });
 
 describe('success cases', () => {
   it('sends the grading prompt to one tool-less claude call and returns its reply', async () => {
     // ARRANGE
-    const judge = new JudgeProvider({ config: { model: 'sonnet' } });
+    const judge = new JudgeProvider({ config: { model: 'sonnet' } }, environment());
     const expectedArgs = ['-p', 'grade this output', '--tools', '', '--model', 'sonnet'];
 
     // ACT
@@ -46,7 +42,7 @@ describe('success cases', () => {
 
   it('runs in a throwaway folder it removes afterwards', async () => {
     // ARRANGE
-    const judge = new JudgeProvider();
+    const judge = new JudgeProvider({}, environment());
 
     // ACT
     await judge.callApi('grade');
@@ -62,7 +58,7 @@ describe('success cases', () => {
     const expected = 'agent:claude-judge';
 
     // ACT
-    const id = new JudgeProvider().id();
+    const id = new JudgeProvider({}, environment()).id();
 
     // ASSERT
     expect(id).toBe(expected);
@@ -72,11 +68,10 @@ describe('success cases', () => {
 describe('failure cases', () => {
   it('refuses to start without EVALS_LIVE=1 or a stand-in binary, naming the opt-in', () => {
     // ARRANGE
-    delete process.env.EVALS_CLAUDE_BIN;
     const refusal = /EVALS_LIVE=1/;
 
     // ACT
-    const start = () => new JudgeProvider();
+    const start = () => new JudgeProvider({}, { PATH: '/usr/bin:/bin' });
 
     // ASSERT
     expect(start).toThrow(refusal);
@@ -84,10 +79,10 @@ describe('failure cases', () => {
 
   it('returns an error, not a verdict, when claude exits non-zero', async () => {
     // ARRANGE
-    process.env.JUDGE_EXIT = '3';
+    const judge = new JudgeProvider({}, environment({ JUDGE_EXIT: '3' }));
 
     // ACT
-    const result = await new JudgeProvider().callApi('grade');
+    const result = await judge.callApi('grade');
 
     // ASSERT
     expect(result).toEqual({ error: expect.stringContaining('exit 3') });
@@ -97,7 +92,7 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('leaves --model out when its config names none, so the CLI default holds', async () => {
     // ARRANGE
-    const judge = new JudgeProvider();
+    const judge = new JudgeProvider({}, environment());
 
     // ACT
     await judge.callApi('grade');

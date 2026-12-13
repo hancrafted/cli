@@ -1,5 +1,6 @@
 import { type SpawnSyncReturns, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -7,7 +8,11 @@ const repoRoot = path.resolve(import.meta.dirname, '../../..');
 const results = path.join(repoRoot, 'evals/skills/fake-cli/results');
 mkdirSync(results, { recursive: true });
 const before = new Set(readdirSync(results));
-const environment = { ...process.env, EVALS_LIVE: undefined };
+const childEnvironment = {
+  PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`,
+  HOME: homedir(),
+  TMPDIR: tmpdir(),
+};
 const PROMPTFOO_EXIT_ROWS_FAILED = 100;
 const created = (): string[] => readdirSync(results).filter((name) => !before.has(name));
 
@@ -37,7 +42,7 @@ const grader = path.join(skillFolder, 'graders/code/saw-note/grade.ts');
 const runProbe = (args: string[], environment: Record<string, string> = {}, probe = skill) =>
   spawnSync('node', ['evals/harness/promptfoo/cli.ts', probe, ...args], {
     cwd: repoRoot,
-    env: { ...process.env, EVALS_LIVE: undefined, FAKE_CLI_LOG: invocations, ...environment },
+    env: { ...childEnvironment, FAKE_CLI_LOG: invocations, ...environment },
     encoding: 'utf8',
   });
 const probeFolders = (): string[] => (existsSync(probeResults) ? readdirSync(probeResults).sort() : []);
@@ -78,7 +83,7 @@ beforeAll(() => {
 });
 afterAll(() => {
   rmSync(emptySkillFolder, { recursive: true, force: true });
-  if (!process.env.KEEP_PROBE) rmSync(skillFolder, { recursive: true, force: true });
+  rmSync(skillFolder, { recursive: true, force: true });
 });
 
 describe('failure cases', () => {
@@ -101,7 +106,7 @@ describe('failure cases', () => {
     // ACT
     const run = spawnSync('node', ['evals/harness/promptfoo/cli.ts', 'fake-cli'], {
       cwd: repoRoot,
-      env: { ...environment, FAKE_CLI_REPLY: reply },
+      env: { ...childEnvironment, FAKE_CLI_REPLY: reply },
       encoding: 'utf8',
     });
 
@@ -122,7 +127,7 @@ describe('failure cases', () => {
     // ACT
     const run = spawnSync('node', ['evals/harness/promptfoo/cli.ts', 'fake-cli'], {
       cwd: repoRoot,
-      env: { ...environment, FAKE_CLI_EXIT: '1' },
+      env: { ...childEnvironment, FAKE_CLI_EXIT: '1' },
       encoding: 'utf8',
     });
 
@@ -143,7 +148,7 @@ describe('success cases', () => {
     // ACT
     const run = spawnSync('node', ['evals/harness/promptfoo/cli.ts', 'fake-cli'], {
       cwd: repoRoot,
-      env: environment,
+      env: childEnvironment,
       encoding: 'utf8',
     });
 
@@ -166,7 +171,7 @@ describe('success cases', () => {
     // ACT
     const run = spawnSync('node', ['evals/harness/promptfoo/cli.ts', 'fake-cli'], {
       cwd: repoRoot,
-      env: environment,
+      env: childEnvironment,
       encoding: 'utf8',
     });
 

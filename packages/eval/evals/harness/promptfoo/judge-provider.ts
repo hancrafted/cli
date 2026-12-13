@@ -16,9 +16,9 @@ export default class JudgeProvider {
   private readonly settings: JudgeSettings;
   private readonly binary: string | undefined;
 
-  constructor(options: ProviderOptions = {}) {
+  constructor(options: ProviderOptions = {}, environment: NodeJS.ProcessEnv = process.env) {
     this.config = parseJudgeConfig(options.config);
-    this.settings = { environment: process.env };
+    this.settings = { environment };
     this.binary = binaryFor('claude', this.settings.environment);
   }
 
