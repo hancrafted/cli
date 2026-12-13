@@ -267,3 +267,35 @@ plant "$W" 'U3e: HDEP-002 a caret on a devDependency of a workspace manifest' "$
 plantswap "$W" 'U3e: HDEP-002 allows * for every dependency name' "$ARCHT" $AGD/HDEP-002-version-ranges.rules.ts 'if (value === WORKSPACE_RANGE && workspaceNames.has(name)) continue;' 'if (value === WORKSPACE_RANGE) continue;'
 plantswap "$W" 'U3e: HDEP-002 reads the root manifest only' "$ARCHT" $AGD/HDEP-002-version-ranges.rules.ts 'const workspaces = root === null ? [] : await workspaceManifests(ctx, workspacePatterns(root));' 'const workspaces: string[] = [];'
 
+
+# ---- U3f: markdown's src root files moved into the cli Package, no HMOD-001 exemption ------------------
+# Run only these: APPEND=1 ONLY_PLANT='U3f:' SCRATCH_ROOT=<empty folder> bash .audit/u3-planted-reds.sh   (commit first; a plant ends in git checkout)
+AGH1="! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '\"adrId\":\"HMOD-001\"'"
+MD=packages/markdown; MDSRC=$MD/src; MDCLI=$MDSRC/packages/cli
+CONFT="npx vitest run --project markdown $MDCLI/tests/conformance.test.ts"
+CMDT="npx vitest run --project markdown $MDCLI/tests/markdown-command.test.ts"
+EXPORTS="$MD/package.json"
+
+R1='HMOD-001 holds with no exemption: markdown src holds only Package folders'
+plant "$R1" 'U3f: a source file back at the markdown src root' "$AGH1" "printf 'export const loose = 1;\\n' > $MDSRC/loose.ts"
+plant "$R1" 'U3f: a source file back at the markdown src root (gate)' "$G" "printf 'export const loose = 1;\\n' > $MDSRC/loose.ts"
+plant "$R1" 'U3f: the old entry, an index.ts barrel, back at the markdown src root' "$AGH1" "printf \"export { createMarkdownCommand } from './packages/cli/index.ts';\\n\" > $MDSRC/index.ts"
+plant "$R1" 'U3f: a test file back at the markdown src root' "$AGH1" "printf \"import { it } from 'vitest';\\nit('loose', () => {});\\n\" > $MDSRC/loose.test.ts"
+plant "$R1" 'U3f: a source file in markdown src/packages beside the Package folders' "$AGH1" "printf 'export const loose = 1;\\n' > $MDSRC/packages/stray.ts"
+plant "$R1" 'U3f: a source file in a Package folder that is not kebab-case' "$AGH1" "mkdir -p $MDSRC/packages/Loose && printf 'export const loose = 1;\\n' > $MDSRC/packages/Loose/index.ts"
+
+E='the markdown public entry moved with its file'
+plantswap "$E" 'U3f: the markdown export still names the removed src/index.ts' "$TS" $EXPORTS '"./src/packages/cli/index.ts"' '"./src/index.ts"'
+plantswap "$E" 'U3f: the markdown export names a cli root file that is not the factory' "$TS" $EXPORTS '"./src/packages/cli/index.ts"' '"./src/packages/cli/module-set.ts"'
+plant "$E" 'U3f: a deep import of the moved entry from cli compose' "$TS" "printf \"import { createMarkdownCommand as planted } from '@hancrafted/markdown/src/packages/cli/index.ts';\\nexport const plantedDeep = planted;\\n\" >> $CL/lib/compose.impure.ts"
+
+B='the moved tests still drive the real command'
+plantswap "$B" 'U3f: markdown prints a trailing space (conformance runner)' "$CONFT" $MDCLI/index.ts "if (stdout !== '') io.out(stdout);" "if (stdout !== '') io.out(stdout + ' ');"
+plantswap "$B" 'U3f: markdown always exits 0 (conformance runner)' "$CONFT" $MDCLI/index.ts '      return code;' '      return 0;'
+plantswap "$B" 'U3f: markdown ignores the cwd it is given (command test)' "$CMDT" $MDCLI/index.ts 'run(moduleScopedArgv(argv), cwd)' 'run(moduleScopedArgv(argv), ".")'
+plantswap "$B" 'U3f: the hook branch is dropped from the factory (command test)' "$CMDT" $MDCLI/index.ts "argv[0] === 'assess' && argv[1] === '--hook'" "argv[0] === 'assess' && argv[1] === '--hook-off'"
+
+P='the relative paths rewritten by the move are read'
+plantswap "$P" 'U3f: the conformance runner finds no fixture folder (ROOT points at src/packages)' "$CONFT" $MDCLI/tests/conformance.test.ts "new URL('../../../../fixtures/conformance', import.meta.url)" "new URL('../..', import.meta.url)"
+plantswap "$P" 'U3f: the CONFIG_ closure reads from one folder too high (SRC)' "$CONFT" $MDCLI/tests/conformance.test.ts "new URL('../..', import.meta.url)" "new URL('..', import.meta.url)"
+plantswap "$P" 'U3f: the command test reads the fixture one folder short' "$CMDT" $MDCLI/tests/markdown-command.test.ts "'../../../../fixtures/conformance/frontmatter'" "'../../../fixtures/conformance/frontmatter'"
