@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-004-embedded-assets-through-the-generated-manifest.md

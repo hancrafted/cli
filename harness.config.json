@@ -133,6 +133,54 @@
       "plans": ["commit"],
       "lane": "code",
       "phase": 2
+    },
+    {
+      "name": "adr-sync",
+      "command": "npm",
+      "args": ["run", "-s", "adr:sync-check"],
+      "plans": ["static", "all", "push"],
+      "lane": "docs",
+      "phase": 1
+    },
+    {
+      "name": "gen-embedded",
+      "command": "npm",
+      "args": ["run", "-s", "gen:embedded:check"],
+      "plans": ["static", "all", "push"],
+      "lane": "docs",
+      "phase": 1
+    },
+    {
+      "name": "binary-smoke",
+      "command": "npm",
+      "args": ["run", "-s", "smoke:bin"],
+      "plans": ["all"],
+      "lane": "code",
+      "phase": 4
+    },
+    {
+      "name": "binary-smoke",
+      "command": "npm",
+      "args": ["run", "-s", "smoke:bin"],
+      "plans": ["push"],
+      "lane": "code",
+      "phase": 6
+    },
+    {
+      "name": "build-bin",
+      "command": "npm",
+      "args": ["run", "-s", "build:bin"],
+      "plans": ["build"],
+      "lane": "code",
+      "phase": 1
+    },
+    {
+      "name": "binary-smoke",
+      "command": "npm",
+      "args": ["run", "-s", "smoke:bin"],
+      "plans": ["build"],
+      "lane": "code",
+      "phase": 2
     }
   ]
 }
