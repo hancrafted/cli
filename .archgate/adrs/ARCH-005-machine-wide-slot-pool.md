@@ -97,7 +97,7 @@ Options:
 1. **Rule** `slot-seam` (archgate, error): every `@hancrafted/slots` import outside `packages/slots`.
 2. **fallow** zones and ARCH-003: `slots` is allowed in no zone but `cli`'s, and `slots` itself reaches only `kernel`.
 3. **knip:** an import of `@hancrafted/slots` without a manifest entry fails.
-4. **vitest:** the pool-off and pool-on equivalence test, and the slow-lane capacity test that samples the sum of lease cpu across processes.
+4. **vitest:** the pool-off and pool-on equivalence test, and the slow-lane capacity test that samples the sum of lease cpu across processes at a fixed idle reading.
 5. **Review:** a change to the grant rule, the mutex or the reclaim timings.
 
 **Exceptions:** raise a separate ADR; human approval required.

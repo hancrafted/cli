@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, Ports, ProcessResult } from '@hancrafted/kernel';
 import { slotPool } from '@hancrafted/slots';
@@ -15,6 +16,17 @@ const STEP_SECONDS = '0.5';
 const SAMPLE_MILLISECONDS = 20;
 const ENTRY = join(process.cwd(), 'src', 'main.ts');
 const SYSTEM_PATH = '/usr/bin:/bin:/usr/sbin:/sbin';
+const FIXED_IDLE_PRELOAD = [
+  "import os from 'node:os';",
+  "import { syncBuiltinESMExports } from 'node:module';",
+  'const real = os.cpus();',
+  'let reads = 0;',
+  'os.cpus = () => {',
+  '  reads += 1;',
+  '  return real.map((cpu) => ({ ...cpu, times: { user: 0, nice: 0, sys: 0, irq: 0, idle: reads * 1000 } }));',
+  '};',
+  'syncBuiltinESMExports();',
+].join('\n');
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
@@ -25,6 +37,20 @@ function temporaryDirectory(prefix: string): AbsolutePath {
   const directory = realpathSync(mkdtempSync(join(tmpdir(), prefix))) as AbsolutePath;
   cleanups.push(() => rmSync(directory, { recursive: true, force: true }));
   return directory;
+}
+
+let fixedIdlePreload: string | undefined;
+
+function entryArguments(): string[] {
+  if (fixedIdlePreload === undefined) {
+    const file = join(temporaryDirectory('pool-capacity-idle-'), 'fixed-idle.mjs');
+    writeFileSync(file, FIXED_IDLE_PRELOAD);
+    fixedIdlePreload = pathToFileURL(file).href;
+    cleanups.push(() => {
+      fixedIdlePreload = undefined;
+    });
+  }
+  return ['--import', fixedIdlePreload, ENTRY, 'verify', 'unit'];
 }
 
 function makeRepository(seconds: string, steps: number): AbsolutePath {
@@ -65,7 +91,7 @@ function verifyUnit(ports: Ports, cwd: AbsolutePath, capacity: number): Promise<
   const environment = environmentFor(ports, capacity);
   return ports.proc.run({
     command: process.execPath,
-    args: [ENTRY, 'verify', 'unit'],
+    args: entryArguments(),
     cwd,
     environment,
     output: 'capture',
@@ -128,7 +154,7 @@ describe('failure cases', () => {
       const ports = machineOn(temporaryDirectory('pool-capacity-state-'));
       const long = makeRepository('20', 1);
       const short = makeRepository('0.2', 1);
-      const holder = spawn(process.execPath, [ENTRY, 'verify', 'unit'], {
+      const holder = spawn(process.execPath, entryArguments(), {
         cwd: long,
         env: environmentFor(ports, 1),
         detached: true,
