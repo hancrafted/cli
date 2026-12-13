@@ -52,6 +52,18 @@ describe('asks-concern-choice', () => {
       expect(result.pass).toBe(true);
     });
 
+    it('passes when it must recommend verification and the recommended option names it in parentheses', () => {
+      // ARRANGE
+      const output = example('recommends-verification-in-parentheses.md');
+      const config = { recommends: 'verification' };
+
+      // ACT
+      const result = grade(output, { config });
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
+
     it('passes when it must recommend verification and the Recommendation names it', () => {
       // ARRANGE
       const output = example('recommends-verification-by-name.md');
@@ -123,13 +135,14 @@ describe('asks-concern-choice', () => {
       // ARRANGE
       const output = example('offers-three-concerns.md');
       const config = { recommends: 'design' };
+      const named = 'config.recommends';
 
       // ACT
       const result = grade(output, { config });
 
       // ASSERT
       expect(result.pass).toBe(false);
-      expect(result.reason).toContain('config.recommends');
+      expect(result.reason).toContain(named);
     });
   });
 

@@ -20,7 +20,7 @@ _Done when:_ every recommendation ends with "Correct me." and the round ends wit
 
 ### 3. principles
 
-End each recommendation with one last line, "Why I ask: <principle>", directly under the Recommendation line and never before the options, naming the one that applies:
+End each recommendation with one last line, "Why I ask: <principle>", directly under the Recommendation line, naming the one that applies:
 
 - **Shift left**: settle it now, while a change is cheap, not in development or test.
 - **Low coupling**: keep this part free to change without touching its neighbours.

@@ -9,12 +9,9 @@ const optionalText = (value: unknown): string | undefined => (typeof value === '
 
 const namedIn = (text: string): Concern[] => CONCERNS.filter((concern) => text.toLowerCase().includes(concern));
 
-const optionConcerns = (option: string): Concern[] =>
-  CONCERNS.filter((concern) => new RegExp(`^\\s*\\d+\\.\\s*\\W*${concern}`, 'i').test(option));
-
 const recommendedConcerns = (question: Question): Concern[] => {
   const options = recommendedOptions(question);
-  return options.length > 0 ? options.flatMap(optionConcerns) : namedIn(recommendationLine(question) ?? '');
+  return options.length > 0 ? options.flatMap(namedIn) : namedIn(recommendationLine(question) ?? '');
 };
 
 function recommendationVerdict(questions: readonly Question[], wanted: Concern): Verdict {
@@ -29,7 +26,7 @@ function recommendationVerdict(questions: readonly Question[], wanted: Concern):
 
 const grade: Grader = (output, context) => {
   // SETUP
-  const questions = questionsAbout(output, 'who');
+  const questions = questionsAbout(output, 'concerns');
   const requested = optionalText(context.config?.recommends)?.toLowerCase();
 
   // CHECK

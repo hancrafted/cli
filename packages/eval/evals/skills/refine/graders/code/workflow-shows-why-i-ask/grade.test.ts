@@ -64,17 +64,30 @@ describe('workflow-shows-why-i-ask', () => {
       expect(result.pass).toBe(false);
     });
 
-    it('fails when every Why I ask line sits before the options, above its Recommendation', () => {
+    it('fails when other text sits between the Recommendation and its Why I ask line', () => {
       // ARRANGE
-      const output = example('italic-line-before-options.md');
-      const before = 'before';
+      const output = example('text-between-recommendation-and-why-i-ask.md');
+      const directly = 'directly under';
 
       // ACT
       const result = grade(output, {});
 
       // ASSERT
       expect(result.pass).toBe(false);
-      expect(result.reason).toContain(before);
+      expect(result.reason).toContain(directly);
+    });
+
+    it('fails when every Why I ask line sits before the options, above its Recommendation', () => {
+      // ARRANGE
+      const output = example('italic-line-before-options.md');
+      const directly = 'directly under';
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+      expect(result.reason).toContain(directly);
     });
   });
 

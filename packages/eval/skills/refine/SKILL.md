@@ -55,14 +55,14 @@ Context protocol (SKL-003), identical in every stateful skill:
 
 ### 1. Resume or set up
 
-Every `scripts/` path names this skill's folder: from the repo root, run `bash <this skill's folder>/scripts/<script>`, one script per command, with no shell variables, loops, heredocs or `&&` chains, since the Refiner's permission rules match each command whole. Run `bash <this skill's folder>/scripts/home.sh <metadata.version above>` and act on its `State:`:
+From the repo root, run each script as one plain command, `bash <this skill's folder>/scripts/<script> <args>`, since the Refiner's permission rules match each command whole. Run `bash <this skill's folder>/scripts/home.sh <metadata.version above>` and act on its `State:`:
 
 - `setup`: run Project setup ([references/setup.md](references/setup.md)); the Maintainer does this, so stop and say so when you are talking to a Refiner.
 - `move`, `migrate` or `conflict`: run Home migration (same file).
 - `user-setup` or `move-local`: run User setup (same file).
 - `ready`: go on.
 
-Then run `bash scripts/paths.sh docs/agents/skill-home/refine`; on exit 1, report each line to the Maintainer and stop. Read the home's `AGENTS.md`, `workflow.yml`, the grilling format files and `local/` (the Overrides, with the precedence below). Run `bash scripts/phase.sh <session>` for the Session folder (create it for a new Source). It prints `Phase:` and `Next:`; start there and tell the Refiner both.
+Then run `bash <this skill's folder>/scripts/paths.sh docs/agents/skill-home/refine`; on exit 1, report each line to the Maintainer and stop. Read the home's `AGENTS.md`, `workflow.yml`, the grilling format files and `local/` (the Overrides, with the precedence below). Run `bash <this skill's folder>/scripts/phase.sh <session>` for the Session folder (create it for a new Source). It prints `Phase:` and `Next:`; start there and tell the Refiner both.
 
 _Done when:_ `home.sh` printed `State: ready`, `paths.sh` printed `Paths: ok` and `phase.sh` printed the Phase.
 
@@ -90,7 +90,7 @@ _Done when:_ the Refiner approved the intent and `intent.md` holds it.
 
 ### 5. Explore
 
-Write `<session>/explore.brief.md`, naming the Retrieval locations. Run `bash scripts/preflight.sh <base> <session-name>` (the Session folder's name) for a read-only checkout of the base branch (`base:` in `workflow.yml`); exploration subagents read from there. Open with `## Phase 3 · Explore` and the intent lines, numbered, headlines included. Run the bound skills (default `/grilling`) within the intent, not bound to any Template, in rounds. Every question carries a `Relevant Intent:` line under its heading, naming each intent line it serves by number and headline (grilling format, Question shape); a candidate that serves none is put as "Outside the intent: add it to the intent, or leave it out of scope?". Route by Concern routing (grilling format, Classification). Read the glossary and decision records only when `workflow.yml` names them as Retrieval locations, and never propose or write changes to them. Cite an ADR or decision record with its status and title, only for what it decides. An unreachable Retrieval location is reported, never guessed. Write `<session>/explore.md`: decisions by Q number, facts with their paths, open items.
+Write `<session>/explore.brief.md`, naming the Retrieval locations. Run `bash <this skill's folder>/scripts/preflight.sh <base> <session-name>` (the Session folder's name) for a read-only checkout of the base branch (`base:` in `workflow.yml`); exploration subagents read from there. Open with `## Phase 3 · Explore` and the intent lines, numbered, headlines included. Run the bound skills (default `/grilling`) within the intent, not bound to any Template, in rounds. Every question carries a `Relevant Intent:` line under its heading, naming each intent line it serves by number and headline (grilling format, Question shape); a candidate that serves none is put as "Outside the intent: add it to the intent, or leave it out of scope?". Route by Concern routing (grilling format, Classification). Read the glossary and decision records only when `workflow.yml` names them as Retrieval locations, and never propose or write changes to them. Cite an ADR or decision record with its status and title, only for what it decides. An unreachable Retrieval location is reported, never guessed. Write `<session>/explore.md`: decisions by Q number, facts with their paths, open items.
 
 _Done when:_ `explore.md` holds the decisions, the open questions and the Fact-tagged findings, and the Refiner typed "approved" on the close, agreeing nothing important is open.
 
@@ -128,7 +128,7 @@ _Done when:_ every dispatch in the Session names a model from `models:`, the mai
 
 ### 10. Invocability
 
-Before running a bound skill, run `bash scripts/invocable.sh <skill>`:
+Before running a bound skill, run `bash <this skill's folder>/scripts/invocable.sh <skill>`:
 
 - `invocable`: call the skill by name with the Brief.
 - `user-only`: print a copy-paste prompt (`Run /<skill> and read <session>/<phase>.brief.md first. When it ends, say 'done' here and I will write <session>/<phase>.md.`), then wait for the Refiner to run it and say done; then write the Phase's file.
@@ -150,10 +150,10 @@ _Done when:_ each Brief names the Override that applies, or none.
 
 ## Verification
 
-- [ ] `bash scripts/home.sh <version>` prints `State: ready` and `bash scripts/paths.sh docs/agents/skill-home/refine` prints `Paths: ok`.
-- [ ] `bash scripts/phase.sh <session>` prints `Phase: published` or `Phase: evolve`.
-- [ ] `bash scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"` exits 0 for the Session's pair.
-- [ ] `bash scripts/coverage.sh <template> <session>/spec.md [extra Must-have sections]` exits 0.
+- [ ] `bash <this skill's folder>/scripts/home.sh <version>` prints `State: ready` and `bash <this skill's folder>/scripts/paths.sh docs/agents/skill-home/refine` prints `Paths: ok`.
+- [ ] `bash <this skill's folder>/scripts/phase.sh <session>` prints `Phase: published` or `Phase: evolve`.
+- [ ] `bash <this skill's folder>/scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"` exits 0 for the Session's pair.
+- [ ] `bash <this skill's folder>/scripts/coverage.sh <template> <session>/spec.md [extra Must-have sections]` exits 0.
 - [ ] Every decision is a line in `<session>/decisions.md` with who decided.
 - [ ] `<session>/published.md` holds the tracker key or URL the Tracker contract returned.
 

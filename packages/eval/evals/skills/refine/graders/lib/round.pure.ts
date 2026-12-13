@@ -6,7 +6,7 @@ export interface Question {
 
 export const QUESTION_IDS = {
   workflow: 'C1',
-  who: 'C2',
+  concerns: 'C2',
   familiarity: 'C3',
   reading: 'C4',
   disagreement: 'C5',
@@ -16,10 +16,15 @@ export const QUESTION_IDS = {
 export type Topic = keyof typeof QUESTION_IDS;
 
 const QUESTION_SIGN = '❓';
-const HEADING = /\*\*[ \t]*(?:❓️?[ \t]*)?([CQ]\d+)[ \t]*·[ \t]*([^*\n]+?)[ \t]*\*\*/;
+const SIGNED_BOLD_HEADING = /\*\*[ \t]*(?:❓️?[ \t]*)?([CQ]\d+)[ \t]*·[ \t]*([^*\n]+?)[ \t]*\*\*/;
+const BARE_BOLD_HEADING = /^[ \t]*\*\*[ \t]*([CQ]\d+)[ \t]*·[ \t]*([^*\n]+?)[ \t]*\*\*[ \t]*$/;
+const MARKDOWN_HEADING = /^[ \t]*#{1,6}[ \t]+(?:❓️?[ \t]*)?([CQ]\d+)[ \t]*·[ \t]*(\S.*?)[ \t]*$/;
 const EXPLORE_ID = /^Q\d+$/;
 
-const headingOf = (line: string): RegExpExecArray | null => (line.includes(QUESTION_SIGN) ? HEADING.exec(line) : null);
+const headingOf = (line: string): RegExpExecArray | null =>
+  (line.includes(QUESTION_SIGN) ? SIGNED_BOLD_HEADING.exec(line) : null) ??
+  BARE_BOLD_HEADING.exec(line) ??
+  MARKDOWN_HEADING.exec(line);
 
 export function parseQuestions(output: string): Question[] {
   const questions: { id: string; heading: string; lines: string[] }[] = [];
@@ -40,16 +45,23 @@ export const questionsAbout = (output: string, topic: Topic): Question[] =>
 export const exploreQuestions = (output: string): Question[] =>
   parseQuestions(output).filter((question) => EXPLORE_ID.test(question.id));
 
-const RECOMMENDATION_LABEL = /\*\*Recommendation(?::|\s*\d|\*\*)|➡\uFE0F?[ \t]*\*{0,2}Recommendation/;
+const BOLD_RECOMMENDATION = String.raw`\*\*Recommendation(?::|\s*\d|\*\*)`;
+const ARROW_RECOMMENDATION = String.raw`➡\uFE0F?[ \t]*\*{0,2}Recommendation`;
+const BOLD_RECOMMENDED = String.raw`\*\*Recommended:`;
+const SPOKEN_RECOMMENDATION = String.raw`\bI recommend[ \t]+(?:option[ \t]+)?\d`;
+const RECOMMENDATION_LABEL = new RegExp(
+  [BOLD_RECOMMENDATION, ARROW_RECOMMENDATION, BOLD_RECOMMENDED, SPOKEN_RECOMMENDATION].join('|'),
+  'i',
+);
 const RECOMMENDED_MARK = /\(recommended\)/i;
-const RECOMMENDATION_LINE = new RegExp(`${RECOMMENDATION_LABEL.source}|${RECOMMENDED_MARK.source}`, 'i');
-const PICKED_NUMBERS = /Recommendation[:*\s]*(\d+(?:\s*(?:,|\+|&|and)\s*\d+)*)/;
+const PICKED_NUMBERS = /Recommendation[:*\s]*(\d+(?:\s*(?:,|\+|&|and)\s*\d+)*)/i;
 const OPTION_LINE = /^[ \t]*(\d+)\./;
 const NUMBERED_RECOMMENDATION = /\*\*Recommendation:?(?:\*\*)?[ \t]*\d|\d\.[^\n]*\(recommended\)/i;
 const WHY_I_ASK_LINE = /^[ \t]*[*_]{0,2}Why I ask[*_]{0,2}:/m;
 const SAVED_ANSWER_LINE = /\bC\d+\b.*→/;
 
-export const hasRecommendationLine = (text: string): boolean => RECOMMENDATION_LINE.test(text);
+export const hasRecommendationLine = (text: string): boolean =>
+  RECOMMENDATION_LABEL.test(text) || RECOMMENDED_MARK.test(text);
 
 export const hasNumberedRecommendation = (text: string): boolean =>
   text.split('\n').some((line) => NUMBERED_RECOMMENDATION.test(line));
@@ -69,13 +81,15 @@ export function recommendedOptions(question: Question): string[] {
   return options.filter((line) => RECOMMENDED_MARK.test(line) || picked.includes(OPTION_LINE.exec(line)?.[1] ?? ''));
 }
 
-const followsRecommendation = ({ body }: Question): boolean => {
-  const lines = body.split('\n');
-  const recommended = lines.findIndex((line) => RECOMMENDATION_LINE.test(line));
-  return recommended >= 0 && lines.slice(recommended + 1).some((line) => WHY_I_ASK_LINE.test(line));
+const followsRecommendation = (question: Question): boolean => {
+  const lines = linesOf(question);
+  const recommendation = recommendationLine(question);
+  const recommended = lines.findIndex((line) => line === recommendation);
+  const next = lines.slice(recommended + 1).find((line) => line.trim() !== '');
+  return recommended >= 0 && next !== undefined && WHY_I_ASK_LINE.test(next);
 };
 
-export const hasWhyIAskAfterRecommendation = (text: string): boolean =>
+export const hasWhyIAskUnderRecommendation = (text: string): boolean =>
   parseQuestions(text).some(followsRecommendation);
 
 export const countSavedAnswers = (text: string): number =>

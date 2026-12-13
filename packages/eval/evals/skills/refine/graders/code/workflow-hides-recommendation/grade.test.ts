@@ -53,6 +53,28 @@ describe('workflow-hides-recommendation', () => {
       expect(result.pass).toBe(false);
     });
 
+    it('fails when the Recommendation is a bold Recommended label', () => {
+      // ARRANGE
+      const output = example('bold-recommended-label.md');
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+    });
+
+    it('fails when the round says in prose that it recommends an option', () => {
+      // ARRANGE
+      const output = example('spoken-recommendation.md');
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+    });
+
     it('fails when an option is marked as recommended', () => {
       // ARRANGE
       const output = '❓ **Q1 · Which form?**\n\n1. JSON (recommended)\n2. CSV\n';

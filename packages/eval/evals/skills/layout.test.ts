@@ -354,12 +354,13 @@ describe('failure cases', () => {
         { type: 'javascript', value: grader },
       ],
     });
+    const expected = [expect.stringContaining(`has weight 0 on ${grader}`)];
 
     // ACT
     const failures = zeroWeightFailures('refine', weighted);
 
     // ASSERT
-    expect(failures).toEqual([expect.stringContaining(`has weight 0 on ${grader}`)]);
+    expect(failures).toEqual(expected);
   });
 
   it('flags an ID that is not a suite code plus two digits', () => {
