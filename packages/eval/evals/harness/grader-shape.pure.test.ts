@@ -20,10 +20,11 @@ describe('success cases', () => {
     expect(failures).toEqual([]);
   });
 
-  it('accepts an LLM-judge folder with rubric.md, rubric.live.test.ts and an example', () => {
+  it('accepts an LLM-judge folder with rubric.md, its fast rubric.test.ts, its rubric.live.test.ts and an example', () => {
     // ARRANGE
     const files = [
       'llm-judge/asks-update/rubric.md',
+      'llm-judge/asks-update/rubric.test.ts',
       'llm-judge/asks-update/rubric.live.test.ts',
       'llm-judge/asks-update/examples/a.md',
     ];
@@ -119,11 +120,12 @@ describe('failure cases', () => {
     expect(failures).toEqual(expected);
   });
 
-  it('asks an LLM-judge folder for rubric.md and rubric.live.test.ts, and a human folder for instructions.md and instructions.test.ts', () => {
+  it('asks an LLM-judge folder for rubric.md, rubric.test.ts and rubric.live.test.ts, and a human folder for instructions.md and instructions.test.ts', () => {
     // ARRANGE
     const files = ['llm-judge/asks-update/examples/a.md', 'human/reads-clearly/examples/a.md'];
     const expected = [
       'llm-judge/asks-update: no rubric.md',
+      'llm-judge/asks-update: no rubric.test.ts',
       'llm-judge/asks-update: no rubric.live.test.ts',
       'human/reads-clearly: no instructions.md',
       'human/reads-clearly: no instructions.test.ts',
@@ -140,11 +142,14 @@ describe('failure cases', () => {
     // ARRANGE
     const files = [
       'llm-judge/asks-update/rubric.md',
+      'llm-judge/asks-update/rubric.test.ts',
       'llm-judge/asks-update/rubric.live.test.ts',
       'llm-judge/asks-update/grade.test.ts',
       'llm-judge/asks-update/examples/a.md',
     ];
-    const expected = ['llm-judge/asks-update: grade.test.ts is not its entry, rubric.live.test.ts or an example'];
+    const expected = [
+      'llm-judge/asks-update: grade.test.ts is not its entry, rubric.test.ts, rubric.live.test.ts or an example',
+    ];
 
     // ACT
     const failures = shapeFailures(files);
@@ -232,10 +237,10 @@ describe('edge cases', () => {
     // ARRANGE
     const files = [
       'file://graders/code/replies-in-german.ts',
-      'file://../../harness/graders/code/last-line-contains.ts',
+      'file://../../harness/graders/code/ends-with-line-containing.ts',
       'graders/lib/round.pure.ts',
     ];
-    const expected = ['replies-in-german', 'last-line-contains', 'round.pure'];
+    const expected = ['replies-in-german', 'ends-with-line-containing', 'round.pure'];
 
     // ACT
     const names = files.map(graderName);

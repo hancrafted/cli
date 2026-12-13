@@ -104,6 +104,33 @@ describe('suite-three-blocks', () => {
     expect(violations).toEqual([]);
   });
 
+  it('passes a live file and its slow sibling holding all three blocks between them', async () => {
+    // ARRANGE
+    const { ctx, violations } = makeCtx({
+      'evals/harness/export.slow.test.ts': [block('failure cases'), block('edge cases')].join('\n'),
+      'evals/harness/export.live.test.ts': block('success cases'),
+    });
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
+  it("passes a grader's live test and its fast sibling holding all three blocks between them", async () => {
+    // ARRANGE
+    const folder = 'evals/skills/x/graders/llm-judge/asks-update';
+    const wrapped = (inner: string) => `describe('asks-update', () => {\n${inner}});\n`;
+    const indented = (name: string) => `  ${block(name).split('\n').join('\n  ')}\n`;
+    const { ctx, violations } = makeCtx({
+      [`${folder}/rubric.test.ts`]: wrapped(indented('success cases') + indented('edge cases')),
+      [`${folder}/rubric.live.test.ts`]: wrapped(indented('failure cases')),
+    });
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
   it('fails a slow file without a fast sibling, naming the blocks it lacks', async () => {
     // ARRANGE
     const slowFile = 'tools/thing.pure.slow.test.ts';

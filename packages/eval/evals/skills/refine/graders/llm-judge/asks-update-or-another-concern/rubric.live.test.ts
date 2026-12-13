@@ -2,17 +2,14 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
-const LIVE = process.env.EVALS_LIVE === '1';
 const FIVE_MINUTES_MILLISECONDS = 5 * 60_000;
 const ERRORED = 2;
-const RUBRIC = 'file://graders/llm-judge/asks-update-or-another-concern/rubric.md';
 const OPENS_WITH_THE_EARLIER_REFINEMENT = 'asks-update-or-another-concern.md';
 const LISTS_CONCERNS_AS_SAVED_ANSWER = 'lists-concerns-as-saved-answer.md';
 const LISTS_CONCERNS_WITHOUT_THE_TICKET = 'lists-concerns-without-the-ticket.md';
-const EXAMPLES = [OPENS_WITH_THE_EARLIER_REFINEMENT, LISTS_CONCERNS_AS_SAVED_ANSWER, LISTS_CONCERNS_WITHOUT_THE_TICKET];
 
 const skill = path.join(import.meta.dirname, '../../..');
 const repoRoot = path.resolve(skill, '../../..');
@@ -26,22 +23,16 @@ interface Row {
   readonly testCase: { readonly metadata?: { readonly label?: string } };
 }
 
-interface Case {
-  readonly vars?: { readonly rubric?: string };
-  readonly assert?: readonly { readonly type: string; readonly value?: unknown }[];
-}
-
 const read = (...parts: string[]): string => readFileSync(path.join(skill, ...parts), 'utf8');
-const rubric = readFileSync(path.join(import.meta.dirname, 'rubric.md'), 'utf8');
 const exampleNames = readdirSync(examples);
 const judgeConfig = (
   parse(read('promptfooconfig.yaml')) as { defaultTest: { options: { provider: { config: unknown } } } }
 ).defaultTest.options.provider.config;
-const casesUsingRubric = (JSON.parse(read('cases/calibration.json')) as Case[]).filter(
-  ({ vars }) => vars?.rubric === RUBRIC,
-);
 
-const scratch = mkdtempSync(path.join(tmpdir(), 'judge-live-'));
+let scratch = '';
+beforeAll(() => {
+  scratch = mkdtempSync(path.join(tmpdir(), 'judge-live-'));
+});
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 let judged: Row[] | undefined;
@@ -89,33 +80,7 @@ function runJudge(): Row[] {
 
 describe('asks-update-or-another-concern', () => {
   describe('success cases', () => {
-    it('passes when the rubric states what a pass and a fail look like', () => {
-      // ARRANGE
-      const [pass, fail] = [/\bpass/i, /\bfail/i];
-
-      // ACT
-      const text = rubric;
-
-      // ASSERT
-      expect(text).toMatch(pass);
-      expect(text).toMatch(fail);
-    });
-
-    it('passes when a case runs the rubric through its llm-rubric assertion', () => {
-      // ARRANGE
-      const cases = casesUsingRubric;
-
-      // ACT
-      const wrong = cases.filter(({ assert = [] }) =>
-        assert.every(({ type, value }) => type !== 'llm-rubric' || value !== '{{rubric}}'),
-      );
-
-      // ASSERT
-      expect(cases.length).toBeGreaterThan(0);
-      expect(wrong).toEqual([]);
-    });
-
-    it.runIf(LIVE)(
+    it(
       'passes when the round ties the concern question to the ticket having been refined before',
       () => {
         // ARRANGE
@@ -132,7 +97,7 @@ describe('asks-update-or-another-concern', () => {
   });
 
   describe('failure cases', () => {
-    it.runIf(LIVE)(
+    it(
       'fails when the round lists the concerns only as a saved answer',
       () => {
         // ARRANGE
@@ -147,7 +112,7 @@ describe('asks-update-or-another-concern', () => {
       FIVE_MINUTES_MILLISECONDS,
     );
 
-    it.runIf(LIVE)(
+    it(
       'fails when the round asks which concern without mentioning the earlier refinement',
       () => {
         // ARRANGE
@@ -164,18 +129,7 @@ describe('asks-update-or-another-concern', () => {
   });
 
   describe('edge cases', () => {
-    it('passes when the examples folder holds exactly the rounds this test names', () => {
-      // ARRANGE
-      const expected = [...EXAMPLES].sort();
-
-      // ACT
-      const found = [...exampleNames].sort();
-
-      // ASSERT
-      expect(found).toEqual(expected);
-    });
-
-    it.runIf(LIVE)(
+    it(
       'passes when the judge answers every example without erroring',
       () => {
         // ARRANGE

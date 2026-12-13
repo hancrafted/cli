@@ -9,10 +9,12 @@ async function testFiles(ctx: RuleContext): Promise<string[]> {
 }
 const BLOCKS = ['success cases', 'failure cases', 'edge cases'];
 
-function laneSibling(file: string): string {
-  return file.endsWith('.slow.test.ts')
-    ? file.replace(/\.slow\.test\.ts$/, '.test.ts')
-    : file.replace(/\.test\.ts$/, '.slow.test.ts');
+const LANES = ['.test.ts', '.slow.test.ts', '.live.test.ts'];
+const LANE_RE = /(?:\.slow|\.live)?\.test\.ts$/;
+
+function laneSiblings(file: string): string[] {
+  const base = file.replace(LANE_RE, '');
+  return LANES.map((lane) => `${base}${lane}`).filter((sibling) => sibling !== file);
 }
 const MARKERS = ['ARRANGE', 'ACT', 'ASSERT'];
 
@@ -218,7 +220,7 @@ export default {
   rules: {
     'suite-three-blocks': {
       description:
-        'Every test file in skill scripts, repository tools and evals splits at top level into exactly three describe blocks — success cases, failure cases, edge cases — once each, with no fourth name; a test in a graders/<kind>/<name>/ folder wraps the three in one top-level describe named <name>; a *.slow.test.ts and its fast sibling hold the three between them (§2.1).',
+        'Every test file in skill scripts, repository tools and evals splits at top level into exactly three describe blocks — success cases, failure cases, edge cases — once each, with no fourth name; a test in a graders/<kind>/<name>/ folder wraps the three in one top-level describe named <name>; the fast, slow and live siblings of one subject (x.test.ts, x.slow.test.ts, x.live.test.ts) hold the three between them (§2.1).',
       severity: 'error',
       async check(ctx) {
         const files = await testFiles(ctx);
@@ -231,7 +233,7 @@ export default {
           blocksOf.set(file, reportBlocks(ctx, file, describesAt(lines, level.re), level.where));
         }
         for (const file of files) {
-          const held = [...(blocksOf.get(file) ?? []), ...(blocksOf.get(laneSibling(file)) ?? [])];
+          const held = [file, ...laneSiblings(file)].flatMap((sibling) => blocksOf.get(sibling) ?? []);
           const missing = BLOCKS.filter((name) => !held.includes(name));
           if (missing.length === 0) continue;
           const grader = GRADER_FOLDER_RE.exec(file)?.[1];

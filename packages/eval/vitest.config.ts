@@ -8,6 +8,7 @@ export default defineConfig({
     exclude: [
       ...configDefaults.exclude,
       '**/*.slow.test.ts',
+      '**/*.live.test.ts',
       '.worktrees/**',
       '.references/**',
       '.agents/**',
