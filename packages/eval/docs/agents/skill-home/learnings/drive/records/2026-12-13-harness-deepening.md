@@ -2,7 +2,8 @@
 type: record
 workflow: harness-deepening
 date: 2026-12-13
-fortify: pending
+fortify: skipped
+skip-reason: 'Skip'
 ---
 
 # harness-deepening
