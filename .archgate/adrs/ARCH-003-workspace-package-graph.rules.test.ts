@@ -77,6 +77,25 @@ describe('failure cases', () => {
     expect(violations).toEqual([expect.objectContaining({ message: expect.stringContaining("reach 'cli'") })]);
   });
 
+  it('fails a non-test zone that allows host even when the package has a test zone that does', async () => {
+    // ARRANGE
+    const { ctx, violations } = repo({
+      'harness.config.json': {
+        zoneGlobs: {
+          ...zoneGlobs,
+          kernel: { globs: ['packages/kernel/src/**'], allow: ['host'] },
+          'kernel:test': { globs: ['packages/kernel/src/**/*.test.ts'], allow: ['host'] },
+        },
+      },
+    });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([
+      expect.objectContaining({ message: expect.stringContaining("'kernel' reach 'host'") }),
+    ]);
+  });
+
   it('fails a devDependency on host in a package with no test zone that allows it', async () => {
     // ARRANGE
     const verify = { name: '@x/verify', devDependencies: { '@x/host': '*' } };

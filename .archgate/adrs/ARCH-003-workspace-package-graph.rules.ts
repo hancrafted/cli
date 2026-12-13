@@ -85,15 +85,20 @@ function collectEdges(zoneGlobs: unknown, testZones: boolean): Map<string, Set<s
   return edges;
 }
 
+function forbiddenTargets(owner: string, graph: Graph): string[] {
+  const sketch = SKETCH_EDGES[owner];
+  if (sketch === undefined) return [];
+  const own = [...(graph.edges.get(owner) ?? [])].filter((target) => !sketch.includes(target));
+  const tests = [...(graph.testEdges.get(owner) ?? [])].filter(
+    (target) => target !== TEST_EDGE && !sketch.includes(target),
+  );
+  return [...own, ...tests];
+}
+
 function reportZonesBeyondSketch(ctx: RuleContext, graph: Graph): void {
   const owners = new Set([...graph.edges.keys(), ...graph.testEdges.keys()]);
   for (const owner of owners) {
-    const sketch = SKETCH_EDGES[owner];
-    const targets = [...(graph.edges.get(owner) ?? []), ...(graph.testEdges.get(owner) ?? [])];
-    const permitted = (target: string) =>
-      (graph.testEdges.get(owner)?.has(target) && target === TEST_EDGE) || sketch?.includes(target);
-    const extra = sketch === undefined ? [] : targets.filter((target) => !permitted(target));
-    for (const target of extra) {
+    for (const target of forbiddenTargets(owner, graph)) {
       ctx.report.violation({
         message: `zoneGlobs lets '${owner}' reach '${target}', an edge the ARCH-003 edge list forbids. ${SUFFIX}`,
         file: 'harness.config.json',
