@@ -29,7 +29,7 @@ function configAt(fs: Fs, cwd: AbsolutePath): Observed['config'] {
 }
 
 export function observe(fs: Fs, cwd: AbsolutePath, desired: Desired): Observed {
-  const paths = desired.files.map((file) => file.path);
+  const paths = [...desired.files, ...desired.seeds].map((file) => file.path);
   return {
     texts: Object.fromEntries(paths.map((path) => [path, textAt(fs, absolute(cwd, path))])),
     config: configAt(fs, cwd),

@@ -35,5 +35,6 @@ export function readCatalog(assets: Assets): Catalog {
   if (unrecorded.length > 0)
     throw new Error(`${MANIFEST_FILE}: "history" does not list the shipped ${unrecorded.join(', ')}`);
   const supportingFiles = manifest.supportingFiles.map((relative) => fileAt(assets, relative));
-  return { manifest, adrs, supportingFiles };
+  const seededFiles = manifest.seededFiles.map((relative) => fileAt(assets, relative));
+  return { manifest, adrs, supportingFiles, seededFiles };
 }

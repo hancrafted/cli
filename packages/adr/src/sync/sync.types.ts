@@ -12,6 +12,7 @@ export interface DesiredLink {
 
 export interface Desired {
   readonly files: readonly DesiredFile[];
+  readonly seeds: readonly DesiredFile[];
   readonly domains: Readonly<Record<string, string>>;
   readonly links: readonly DesiredLink[];
   readonly retire: RetirePolicy;

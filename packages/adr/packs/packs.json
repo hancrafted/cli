@@ -63,5 +63,6 @@
     "HTEST-002-test-shape",
     "HTEST-003-test-lanes"
   ],
-  "supportingFiles": ["rules.d.ts", "rule-context.testing.ts"]
+  "supportingFiles": ["rule-context.testing.ts"],
+  "seededFiles": ["rules.d.ts"]
 }

@@ -12,6 +12,7 @@ export interface PackManifest {
   readonly packs: readonly Pack[];
   readonly history: readonly string[];
   readonly supportingFiles: readonly string[];
+  readonly seededFiles: readonly string[];
 }
 
 export interface RetirePolicy {
@@ -36,4 +37,5 @@ export interface Catalog {
   readonly manifest: PackManifest;
   readonly adrs: readonly CatalogAdr[];
   readonly supportingFiles: readonly CatalogFile[];
+  readonly seededFiles: readonly CatalogFile[];
 }

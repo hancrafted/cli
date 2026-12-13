@@ -75,13 +75,37 @@ export function parseManifest(raw: unknown): PackManifest {
   if (!isStringList(raw.history)) fail('"history" must list every ADR stem the packs have shipped');
   assertUnique(raw.history, 'history stem');
   if (!isStringList(raw.supportingFiles)) fail('"supportingFiles" must be a list of paths');
-  return { domains, packs, history: raw.history, supportingFiles: raw.supportingFiles };
+  const seededFiles = raw.seededFiles ?? [];
+  if (!isStringList(seededFiles)) fail('"seededFiles" must be a list of paths');
+  return { domains, packs, history: raw.history, supportingFiles: raw.supportingFiles, seededFiles };
 }
 
 export function selectPacks(manifest: PackManifest, chosen: readonly string[]): Selection {
-  const unknown = chosen.filter((id) => !manifest.packs.some((pack) => pack.optional && pack.id === id));
-  if (unknown.length > 0) return { kind: 'unknown', ids: [...new Set(unknown)] };
-  return { kind: 'selected', packs: manifest.packs.filter((pack) => !pack.optional || chosen.includes(pack.id)) };
+  const rejected = chosen.filter((id) => !manifest.packs.some((pack) => pack.optional && pack.id === id));
+  if (rejected.length === 0) {
+    return { kind: 'selected', packs: manifest.packs.filter((pack) => !pack.optional || chosen.includes(pack.id)) };
+  }
+  const requiredIds = new Set<string>(manifest.packs.filter((pack) => !pack.optional).map((pack) => pack.id));
+  const unique = [...new Set(rejected)];
+  return {
+    kind: 'unknown',
+    ids: unique.filter((id) => !requiredIds.has(id)),
+    required: unique.filter((id) => requiredIds.has(id)),
+  };
+}
+
+export function badPackMessages(manifest: PackManifest, selection: Extract<Selection, { kind: 'unknown' }>): string[] {
+  const optional = manifest.packs.filter((pack) => pack.optional).map((pack) => pack.id);
+  const quoted = (ids: readonly string[]): string => ids.map((id) => `"${id}"`).join(', ');
+  return [
+    ...(selection.ids.length === 0
+      ? []
+      : [`unknown optional ADR pack ${quoted(selection.ids)} (optional packs: ${optional.join(', ')})`]),
+    ...selection.required.map(
+      (id) =>
+        `"${id}" is a required ADR pack, which is always synced; name only optional packs (${optional.join(', ')})`,
+    ),
+  ];
 }
 
 export function domainsOf(manifest: PackManifest, packs: readonly Pack[]): Record<string, string> {

@@ -168,6 +168,41 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('adr sync on a real folder', () => {
+    it('seeds rules.d.ts when it is missing and leaves the copy archgate regenerated alone', async () => {
+      // ARRANGE
+      const target = scratchTarget();
+      const types = join(target, '.archgate', 'rules.d.ts');
+      await syncInto(['sync'], target);
+      const seeded = readFileSync(types, 'utf8');
+      writeFileSync(types, `${seeded}declare type Newer = 1;\n`);
+      // ACT
+      const checked = await syncInto(['sync', '--check'], target);
+      await syncInto(['sync'], target);
+      const kept = readFileSync(types, 'utf8');
+      rmSync(types);
+      const missing = await syncInto(['sync', '--check'], target);
+      await syncInto(['sync'], target);
+      // ASSERT
+      expect([checked.code, missing.code]).toEqual([0, 1]);
+      expect(kept).toBe(`${seeded}declare type Newer = 1;\n`);
+      expect(readFileSync(types, 'utf8')).toBe(seeded);
+    });
+
+    it('removes an optional pack once it is no longer chosen, and --check then passes', async () => {
+      // ARRANGE
+      const target = scratchTarget();
+      await syncInto(['sync', '--pack', 'hmod'], target);
+      const adr = join(target, '.archgate', 'adrs', 'HMOD-001-source-layout.md');
+      const link = join(target, '.claude', 'rules', 'hmod-001-source-layout.md');
+      // ACT
+      const dropped = await syncInto(['sync'], target);
+      const checked = await syncInto(['sync', '--check'], target);
+      // ASSERT
+      expect([dropped.code, checked.code]).toEqual([0, 0]);
+      expect([adr, link].map((path) => lstatSync(path, { throwIfNoEntry: false }))).toEqual([undefined, undefined]);
+      expect(lstatSync(join(target, '.archgate', 'adrs', 'HADR-001-adr-content.md')).isFile()).toBe(true);
+    });
+
     it('leaves the optional pack out unless it is chosen', async () => {
       // ARRANGE
       const target = scratchTarget();

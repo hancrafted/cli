@@ -1,7 +1,7 @@
 import { retiredStems } from '../catalog/adr-files.pure.ts';
 import { domainsOf } from '../catalog/manifest.pure.ts';
-import type { Catalog, Pack } from '../catalog/catalog.types.ts';
-import type { Desired } from './sync.types.ts';
+import type { Catalog, CatalogFile, Pack } from '../catalog/catalog.types.ts';
+import type { Desired, DesiredFile } from './sync.types.ts';
 
 const ARCHGATE_FOLDER = '.archgate';
 export const ADRS_TARGET = `${ARCHGATE_FOLDER}/adrs`;
@@ -14,14 +14,15 @@ const linkTargetOf = (doc: string): string => `../../${ADRS_TARGET}/${doc}`;
 export function desire(catalog: Catalog, packs: readonly Pack[]): Desired {
   const chosen = new Set(packs.map((pack) => pack.id));
   const adrs = catalog.adrs.filter((adr) => chosen.has(adr.pack));
-  const files = [...adrs.flatMap((adr) => adr.files), ...catalog.supportingFiles];
+  const inArchgate = ({ path, text }: CatalogFile): DesiredFile => ({ path: `${ARCHGATE_FOLDER}/${path}`, text });
   return {
-    files: files.map(({ path, text }) => ({ path: `${ARCHGATE_FOLDER}/${path}`, text })),
+    files: [...adrs.flatMap((adr) => adr.files), ...catalog.supportingFiles].map(inArchgate),
+    seeds: catalog.seededFiles.map(inArchgate),
     domains: domainsOf(catalog.manifest, packs),
     links: adrs
       .filter((adr) => adr.scoped)
       .map((adr) => ({ path: linkPathOf(adr.doc), target: linkTargetOf(adr.doc) })),
     unscopedLinks: adrs.filter((adr) => !adr.scoped).map((adr) => linkPathOf(adr.doc)),
-    retire: { stems: retiredStems(catalog.manifest.history, catalog.adrs) },
+    retire: { stems: retiredStems(catalog.manifest.history, adrs) },
   };
 }

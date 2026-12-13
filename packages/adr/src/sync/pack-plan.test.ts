@@ -14,7 +14,8 @@ const MANIFEST = {
     { id: 'hmod', label: 'Module ADRs', optional: true, adrs: ['HMOD-001'] },
   ],
   history: ['HADR-001-content', 'HMOD-001-layout'],
-  supportingFiles: ['rules.d.ts'],
+  supportingFiles: [],
+  seededFiles: ['rules.d.ts'],
 };
 
 const PACKS = {
@@ -46,6 +47,17 @@ describe('success cases', () => {
       expect(plan.adrs.map((adr) => adr.id)).toEqual(['HADR-001', 'HMOD-001']);
       expect(plan.desired.domains).toEqual({ 'harness-adr': 'HADR', 'harness-module': 'HMOD' });
     });
+
+    it('retires the ADRs of an optional pack that nobody chose, and only then', () => {
+      // ARRANGE
+      const { assets } = memoryPorts({ assets: PACKS });
+      // ACT
+      const unchosen = planPacks(assets, []).desired.retire.stems;
+      const chosen = planPacks(assets, ['hmod']).desired.retire.stems;
+      // ASSERT
+      expect(unchosen).toEqual(['HMOD-001-layout']);
+      expect(chosen).toEqual([]);
+    });
   });
 });
 
@@ -71,10 +83,8 @@ describe('edge cases', () => {
       const { desired } = planPacks(assets, []);
       // ASSERT
       expect(desired.links.map((link) => link.path)).toEqual(['.claude/rules/hadr-001-content.md']);
-      expect(desired.files.map((file) => file.path)).toEqual([
-        '.archgate/adrs/HADR-001-content.md',
-        '.archgate/rules.d.ts',
-      ]);
+      expect(desired.files.map((file) => file.path)).toEqual(['.archgate/adrs/HADR-001-content.md']);
+      expect(desired.seeds.map((file) => file.path)).toEqual(['.archgate/rules.d.ts']);
     });
   });
 });

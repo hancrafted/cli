@@ -8,7 +8,8 @@ const valid = {
     { id: 'hmod', label: 'Modules', optional: true, adrs: ['HMOD-001'] },
   ],
   history: ['GEN-001-adr', 'HADR-001-content', 'HADR-002-plain', 'HMOD-001-layout'],
-  supportingFiles: ['rules.d.ts'],
+  supportingFiles: ['rule-context.testing.ts'],
+  seededFiles: ['rules.d.ts'],
 };
 
 describe('success cases', () => {
@@ -73,6 +74,7 @@ describe('failure cases', () => {
       ],
       ['a history that is not strings', { ...valid, history: [1] }, /"history" must list every ADR stem/],
       ['no history', { ...valid, history: undefined }, /"history" must list every ADR stem/],
+      ['seeded files that are not strings', { ...valid, seededFiles: [1] }, /"seededFiles" must be a list of paths/],
       ['a history stem listed twice', { ...valid, history: ['GEN-001-adr', 'GEN-001-adr'] }, /listed twice/],
     ])('rejects %s', (_name, raw, message) => {
       // ARRANGE
@@ -91,13 +93,22 @@ describe('failure cases', () => {
       // ACT
       const selection = selectPacks(manifest, chosen);
       // ASSERT
-      expect(selection).toEqual({ kind: 'unknown', ids: ['nope', 'core'] });
+      expect(selection).toEqual({ kind: 'unknown', ids: ['nope'], required: ['core'] });
     });
   });
 });
 
 describe('edge cases', () => {
   describe('parseManifest', () => {
+    it('reads a manifest with no seededFiles as seeding nothing', () => {
+      // ARRANGE
+      const raw = { ...valid, seededFiles: undefined };
+      // ACT
+      const actual = parseManifest(raw).seededFiles;
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+
     it('accepts an empty history', () => {
       // ARRANGE
       const raw = { ...valid, history: [] };

@@ -4,11 +4,15 @@ import { retiredAdrFiles } from './retire.pure.ts';
 import type { Change, Conflict, Desired, Observed, SyncPlan } from './sync.types.ts';
 
 function writes(desired: Desired, observed: Observed): Change[] {
-  return desired.files.flatMap(({ path, text }): Change[] => {
+  const owned = desired.files.flatMap(({ path, text }): Change[] => {
     const current = observed.texts[path];
     if (current === text) return [];
     return [{ kind: 'write', path, text, why: current === undefined ? 'missing' : 'differs' }];
   });
+  const seeded = desired.seeds
+    .filter(({ path }) => observed.texts[path] === undefined)
+    .map(({ path, text }): Change => ({ kind: 'write', path, text, why: 'missing' }));
+  return [...owned, ...seeded];
 }
 
 function registration(desired: Desired, observed: Observed): Change[] {

@@ -30,6 +30,18 @@ describe('success cases', () => {
       expect(actual).toEqual({ kind: 'sync', check: true, packs: ['hmod', 'core'] });
     });
 
+    it.each([[['--help']], [['-h']], [['sync', '--check', '--help']], [['packs', 'list', '-h']]])(
+      'reads %j as a request for help',
+      (argv) => {
+        // ARRANGE
+        const expected = { kind: 'help' };
+        // ACT
+        const actual = parseArgs(argv);
+        // ASSERT
+        expect(actual).toEqual(expected);
+      },
+    );
+
     it('reads adr packs list', () => {
       // ARRANGE
       const argv = ['packs', 'list'];

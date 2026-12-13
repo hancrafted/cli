@@ -42,7 +42,11 @@ function parseSync(tokens: readonly string[]): AdrArgs {
   return { kind: 'sync', check: parsed.switches.has('--check'), packs: parsed.options.get('--pack') ?? [] };
 }
 
+const HELP_ARGS: AdrArgs = { kind: 'help' };
+const HELP_FLAGS = ['--help', '-h'];
+
 export function parseArgs(argv: readonly string[]): AdrArgs {
+  if (argv.some((token) => HELP_FLAGS.includes(token))) return HELP_ARGS;
   const [subcommand, ...rest] = argv;
   if (subcommand === 'check') return parseCheck(rest);
   if (subcommand === 'sync') return parseSync(rest);

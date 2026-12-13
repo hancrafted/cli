@@ -7,10 +7,8 @@ const TYPES = '.archgate/rules.d.ts';
 const LINK = '.claude/rules/hadr-001-content.md';
 
 const desired: Desired = {
-  files: [
-    { path: DOC, text: 'doc' },
-    { path: TYPES, text: 'types' },
-  ],
+  files: [{ path: DOC, text: 'doc' }],
+  seeds: [{ path: TYPES, text: 'types' }],
   domains: { 'harness-adr': 'HADR' },
   links: [{ path: LINK, target: '../../.archgate/adrs/HADR-001-content.md' }],
   unscopedLinks: ['.claude/rules/hadr-002-plain.md'],
@@ -55,6 +53,15 @@ describe('success cases', () => {
       const actual = planSync(desired, empty).changes;
       // ASSERT
       expect(actual).toEqual(expected);
+    });
+
+    it('leaves a seeded file alone once the project has one, whatever it says', () => {
+      // ARRANGE
+      const regenerated = observed({ texts: { [DOC]: 'doc', [TYPES]: 'written by the tool that owns it' } });
+      // ACT
+      const actual = planSync(desired, regenerated).changes;
+      // ASSERT
+      expect(actual).toEqual([]);
     });
 
     it('rewrites a hand-edited file', () => {
