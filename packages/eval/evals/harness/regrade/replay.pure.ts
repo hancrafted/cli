@@ -17,12 +17,6 @@ export interface RegradeReplay {
   next(key: CaseKey): StoredResponse | undefined;
 }
 
-export function lastRunName(folders: readonly string[]): string {
-  const latest = [...folders].sort().at(-1);
-  if (latest === undefined) throw new Error('no run to re-grade; run `npm run evals -- <skill>` first');
-  return latest;
-}
-
 const isBookkeepingVar = (name: string): boolean => name.startsWith('__');
 
 const caseVarsText = (vars: Readonly<Record<string, unknown>>): string =>

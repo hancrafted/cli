@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RunRow } from '../run-rows.types.ts';
-import { lastRunName, replayOf } from './replay.pure.ts';
+import { replayOf } from './replay.pure.ts';
 
 const VARS = { message: 'p', fixture: 'f' };
 const row = (provider: string, output: string, id?: string): RunRow => ({
@@ -22,17 +22,6 @@ const keyOf = (provider: string, id?: string) => ({
 });
 
 describe('success cases', () => {
-  it('picks the latest run folder, which sorts last', () => {
-    // ARRANGE
-    const latest = '2026-12-10T09-00-00Z-bbbbbbbb';
-
-    // ACT
-    const picked = lastRunName(['2026-12-09T10-00-00Z-aaaaaaaa', latest]);
-
-    // ASSERT
-    expect(picked).toBe(latest);
-  });
-
   it('hands the stored rows of one case out in order, one per repeat', () => {
     // ARRANGE
     const replay = replayOf(saved(row('fake', 'one', 'CAL01'), row('fake', 'two', 'CAL01')));
@@ -111,17 +100,6 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('refuses when there is no run to re-grade', () => {
-    // ARRANGE
-    const none: string[] = [];
-
-    // ACT
-    const pick = () => lastRunName(none);
-
-    // ASSERT
-    expect(pick).toThrow(/no run to re-grade/);
-  });
-
   it('answers nothing for a case ID the run never stored', () => {
     // ARRANGE
     const replay = replayOf(saved(row('fake', 'x', 'CAL01')));

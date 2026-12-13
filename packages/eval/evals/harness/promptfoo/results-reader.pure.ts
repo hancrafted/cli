@@ -1,7 +1,7 @@
 import { graderName as fileGraderName } from '../grader-shape.pure.ts';
 import { NOT_GRADED_OUTCOME } from '../graders/verdict.pure.ts';
 import { isRecord } from '../guards.pure.ts';
-import type { GraderResult, Outcome, RunRecord, RunRow } from '../run-rows.types.ts';
+import type { GraderResult, Outcome, RunRecord, RunRow, Span } from '../run-rows.types.ts';
 import { spansFromOutput } from './spans.pure.ts';
 
 type Vars = Readonly<Record<string, unknown>>;
@@ -78,7 +78,13 @@ function rowsFromOutput(saved: unknown): RunRow[] {
   return results.filter(isRecord).map(rowOf);
 }
 
-export const runFromOutput = (saved: unknown): RunRecord => ({
-  rows: rowsFromOutput(saved),
-  spans: spansFromOutput(saved),
-});
+export function runFromOutput(saved: unknown): RunRecord {
+  let spans: Span[] | undefined;
+  return {
+    rows: rowsFromOutput(saved),
+    get spans() {
+      spans ??= spansFromOutput(saved);
+      return spans;
+    },
+  };
+}
