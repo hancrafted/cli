@@ -11,6 +11,20 @@ const rule = ruleSet.rules['no-comments'];
 const ADR_MD = readFileSync(new URL('./HCODE-003-comments.md', import.meta.url), 'utf8');
 const CONFIG = JSON.stringify({ sourceGlobs: ['src/**/*.ts'], jsdocGlobs: ['src/index.ts'] });
 
+const LEXER_CONFIG = JSON.stringify({ sourceGlobs: ['src/**/*.{ts,tsx,css}'] });
+
+const lexerFiles = (source: string, path: string) => ({
+  'harness.config.json': LEXER_CONFIG,
+  '.archgate/adrs/HCODE-003-comments.md': ADR_MD,
+  [path]: source,
+});
+
+const linesFlagged = async (source: string, path: string): Promise<(number | undefined)[]> => {
+  const { ctx, violations } = fakeRuleContext(lexerFiles(source, path));
+  await rule.check(ctx);
+  return violations.map((violation) => violation.line);
+};
+
 const filesWith = (source: string, path = 'src/a.ts') => ({
   'harness.config.json': CONFIG,
   '.archgate/adrs/HCODE-003-comments.md': ADR_MD,
@@ -42,6 +56,37 @@ describe('success cases', () => {
     // ASSERT
     expect(violations).toEqual([]);
   });
+
+  describe('the lexer', () => {
+    it.each([
+      ['JSX text holding a URL', 'src/a.tsx', 'export const A = () => <a href="x">http://example.com/p</a>;\n'],
+      [
+        'JSX text holding // and /*',
+        'src/a.tsx',
+        'export const A = () => (\n  <p>\n    text // no\n    <b>x</b> /* no */\n  </p>\n);\n',
+      ],
+      ['a JSX attribute holding //', 'src/a.tsx', 'export const A = () => <div a="//x">{1}</div>;\n'],
+      ['a generic arrow in a tsx file', 'src/a.tsx', 'export const id = <T,>(x: T) => x;\n'],
+      ['a template literal holding // and /*', 'src/a.ts', 'export const t = `a // b /* c`;\n'],
+      ['a template nested in a substitution', 'src/a.ts', 'export const t = `a ${b ? `// in` : 1} // text`;\n'],
+      [
+        'a regex literal ending in an escaped slash',
+        'src/a.ts',
+        "export const s = (h: string) => h.replace(/^https?:\\/\\//, '');\n",
+      ],
+      ['a regex class holding a slash', 'src/a.ts', 'export const r = /[/*]x/;\n'],
+      ['division and increment', 'src/a.ts', 'export const d = (a / b / c) + x++ / 2 + (a) / 2 + y[0] / 2;\n'],
+      ['a shebang line', 'src/a.ts', '#!/usr/bin/env node\nexport const a = 1;\n'],
+      ['a CSS string holding a comment opener', 'src/a.css', 'a { content: "/* x */"; }\n'],
+    ])('passes %s', async (_label, path, source) => {
+      // ARRANGE
+      const expected: unknown[] = [];
+      // ACT
+      const actual = await linesFlagged(source, path);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
 });
 
 describe('failure cases', () => {
@@ -71,6 +116,26 @@ describe('failure cases', () => {
     await rule.check(ctx);
     // ASSERT
     expect(messagesOf(violations)).toMatch(/registry table and the rule's registry differ/);
+  });
+
+  describe('the lexer', () => {
+    it.each([
+      ['after JSX children', 'src/a.tsx', 'export const A = () => <b>x</b>; // c\n', [1]],
+      ['in a JSX expression slot', 'src/a.tsx', 'export const A = () => <b>{/* c */}</b>;\n', [1]],
+      ['after a generic arrow in a tsx file', 'src/a.tsx', 'export const id = <T,>(x: T) => x; // c\n', [1]],
+      ['after a regex literal', 'src/a.ts', 'export const r = /ab+c/g; // c\n', [1]],
+      ['after a template literal with a nested template', 'src/a.ts', 'export const t = `a ${`b`}`; // c\n', [1]],
+      ['after a division', 'src/a.ts', 'export const d = a / b; // c\n', [1]],
+      ['on the line after a multi-line template', 'src/a.ts', 'export const t = `a\nb`;\n// c\n', [3]],
+      ['in CSS', 'src/a.css', 'a {\n  color: red; /* c */\n}\n', [2]],
+    ])('fails a comment %s, on the right line', async (_label, path, source, lines) => {
+      // ARRANGE
+      const expected = lines;
+      // ACT
+      const actual = await linesFlagged(source, path);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
   });
 });
 
