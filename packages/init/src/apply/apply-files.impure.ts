@@ -20,8 +20,6 @@ export function ensurePackageJsonStep(session: Session): void {
 export function mergeStep(actions: Action[], session: Session): void {
   const patches = ofKind(actions, 'mergePackageJson').map((action) => action.patch);
   if (patches.length === 0) return;
-  const keys = patches.flatMap((patch) => Object.keys(patch.scripts ?? {}));
-  session.log(`merge  package.json scripts: ${keys.join(', ')}`);
   const path = at(session, 'package.json');
   session.ports.fs.write(path, mergedPackageJson(readText(session.ports.fs, path) ?? '{}', patches));
 }
@@ -29,7 +27,6 @@ export function mergeStep(actions: Action[], session: Session): void {
 export function mergeJsonStep(actions: Action[], session: Session): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'mergeJson')) {
-    session.log(`merge  ${action.path} keys: ${Object.keys(action.patch).join(', ')}`);
     const path = at(session, action.path);
     const merged = mergeJsonText(readText(fs, path), action.patch, action.path);
     ensureFolderOf(fs, path);
@@ -40,7 +37,6 @@ export function mergeJsonStep(actions: Action[], session: Session): void {
 export function managedBlockStep(actions: Action[], session: Session): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'managedBlock')) {
-    session.log(`block  ${action.path} (harness:begin..harness:end)`);
     const path = at(session, action.path);
     const text = applyManagedBlock(readText(fs, path), action);
     ensureFolderOf(fs, path);
@@ -51,7 +47,6 @@ export function managedBlockStep(actions: Action[], session: Session): void {
 export function appendStep(actions: Action[], session: Session): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'appendLines')) {
-    session.log(`append ${action.path} += ${[...new Set(action.lines)].join(', ')}`);
     const path = at(session, action.path);
     const existing = readText(fs, path) ?? '';
     const text = appendedText(existing, action.lines);
@@ -67,7 +62,6 @@ export function writeStep(actions: Action[], session: Session): void {
       session.log(`skip   ${action.path} (exists, not overwritten)`);
       continue;
     }
-    session.log(`write  ${action.path}`);
     ensureFolderOf(fs, target);
     fs.write(target, action.contents, fileMode(action.path));
   }
@@ -75,7 +69,6 @@ export function writeStep(actions: Action[], session: Session): void {
 
 export function removeStep(actions: Action[], session: Session): void {
   for (const action of ofKind(actions, 'remove')) {
-    session.log(`delete ${action.path}`);
     session.ports.fs.remove(at(session, action.path));
   }
 }
@@ -83,7 +76,6 @@ export function removeStep(actions: Action[], session: Session): void {
 export function symlinkStep(actions: Action[], session: Session): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'symlink')) {
-    session.log(`symlink ${action.path} -> ${action.target}`);
     const link = at(session, action.path);
     const existing = fs.kindOf(link, false);
     if (existing !== undefined && existing !== 'symlink') {
@@ -102,8 +94,4 @@ export function symlinkStep(actions: Action[], session: Session): void {
       );
     }
   }
-}
-
-export function noticeStep(actions: Action[], session: Session): void {
-  for (const action of ofKind(actions, 'notice')) session.log(`notice ${action.message}`);
 }

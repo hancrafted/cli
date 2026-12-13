@@ -4,7 +4,6 @@ import {
   managedBlockStep,
   mergeJsonStep,
   mergeStep,
-  noticeStep,
   ofKind,
   removeStep,
   symlinkStep,
@@ -32,7 +31,6 @@ export async function apply(actions: Action[], ports: ApplyPorts, options: Apply
   writeStep(actions, session);
   removeStep(actions, session);
   symlinkStep(actions, session);
-  noticeStep(actions, session);
   await commandStep(actions, session);
   const labels = ofKind(actions, 'ensureLabels').flatMap((action) => action.labels);
   return { notices: await ensureLabels(labels, session) };

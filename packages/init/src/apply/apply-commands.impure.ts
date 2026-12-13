@@ -1,4 +1,5 @@
 import type { Action } from '../plan/plan.types.ts';
+import { describeAction } from '../plan/summary.pure.ts';
 import { ofKind } from './apply-files.impure.ts';
 import { at } from './file-access.impure.ts';
 import { normalizeLineEndings } from './line-endings.impure.ts';
@@ -21,7 +22,7 @@ async function isInsideGitWorkTree(session: Session): Promise<boolean> {
 
 export async function ensureGitRepoStep(session: Session): Promise<void> {
   if (await isInsideGitWorkTree(session)) return;
-  session.log('init   git repository (archgate requires one)');
+  session.log('init   git repository');
   await execute(session, 'git', ['init', '--quiet']);
 }
 
@@ -35,10 +36,10 @@ export async function installStep(actions: Action[], session: Session): Promise<
 export async function commandStep(actions: Action[], session: Session): Promise<void> {
   for (const action of actions) {
     if (action.kind === 'runCommand') {
-      session.log(`run    ${action.command} ${action.args.join(' ')}`);
+      session.log(describeAction(action));
       await execute(session, action.command, action.args);
     } else if (action.kind === 'normalizeLineEndings') {
-      session.log(`eol    ${action.dir} (CRLF to LF)`);
+      session.log(describeAction(action));
       normalizeLineEndings(session.ports.fs, at(session, action.dir));
     }
   }

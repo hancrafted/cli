@@ -53,7 +53,6 @@ const ports = () => {
 };
 
 interface RunOpts {
-  log?: (message: string) => void;
   detect?: Detector;
 }
 
@@ -62,7 +61,7 @@ async function run(answers: Answers, opts: RunOpts = {}): Promise<{ actions: Act
   const facts = await detector(cwd);
   assertCanApply(facts);
   const actions = planHarness(ports(), cwd, { answers, facts, version: '0.2.0' });
-  const { notices } = await apply(actions, ports(), { cwd, log: opts.log });
+  const { notices } = await apply(actions, ports(), { cwd });
   return { actions, notices };
 }
 
@@ -346,18 +345,13 @@ describe('success cases', () => {
       (over: Partial<Facts>): Detector =>
       async (dir) => ({ ...(await greenfield(dir)), ...over });
 
-    const noticeLogs: string[] = [];
-
-    const log = (message: string): number => noticeLogs.push(message);
-
-    it('installs TypeScript 6 and prints a notice for an API-dependent tool', async () => {
+    it('installs TypeScript 6 and plans a notice for an API-dependent tool', async () => {
       // ARRANGE
-      noticeLogs.length = 0;
       // ACT
-      await run({ integrations: [] }, { log, detect: facts({ apiDependentTools: ['ts-jest'] }) });
+      const { actions } = await run({ integrations: [] }, { detect: facts({ apiDependentTools: ['ts-jest'] }) });
       // ASSERT
       expect(typescriptSpec()).toBe('typescript@6');
-      expect(noticeLogs.find((m) => m.startsWith('notice'))).toMatch(/ts-jest/);
+      expect(summarize(actions).find((line) => line.startsWith('warning:'))).toMatch(/ts-jest/);
     });
   });
 

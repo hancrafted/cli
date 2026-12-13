@@ -1,6 +1,6 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, ExitCode, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, ExitCode, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { createInitCommand } from '../index.ts';
 
@@ -68,6 +68,28 @@ describe('success cases', () => {
       expect(out).toContain('Planned changes:');
       expect(out).toContain('Run `archgate plugin install`');
       expect(out.trimEnd().endsWith('Done. Review the changes and commit when ready.')).toBe(true);
+    });
+  });
+
+  describe('init --yes output', () => {
+    const insideARepository = (request: ProcessRequest): ProcessResult | undefined =>
+      request.args[0] === 'rev-parse' ? { code: 0, stdout: 'true\n', stderr: '', milliseconds: 0 } : undefined;
+
+    it('prints each planned change and each notice once, and the apply log adds only commands', async () => {
+      // ARRANGE
+      const manifest = JSON.stringify({ name: 'app', devDependencies: { 'ts-jest': '^29.0.0' } });
+      const seed: MemorySeed = {
+        files: { [`${CWD}/package.json`]: manifest },
+        respond: (request) => insideARepository(request) ?? { code: 0, stdout: '', stderr: '', milliseconds: 0 },
+      };
+      // ACT
+      const { out } = await run(['--yes'], seed);
+      // ASSERT
+      const lines = out.split('\n');
+      expect(lines.filter((line) => line === 'write  .oxlintrc.json')).toHaveLength(1);
+      expect(lines.filter((line) => line.startsWith('warning: TypeScript 6'))).toHaveLength(1);
+      const applyLog = lines.filter((line) => line.startsWith('  '));
+      expect(applyLog.filter((line) => !/^ {2}(init|install|run|eol|skip|label) /.test(line))).toEqual([]);
     });
   });
 

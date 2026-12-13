@@ -25,11 +25,6 @@ async function gatherAnswers(yes: boolean, session: Session): Promise<Answers | 
   return askAnswers(preset, optionalPacks(session.ports.assets));
 }
 
-function noticeLines(actions: readonly Action[], followUps: readonly string[]): string[] {
-  const own = actions.flatMap((action) => (action.kind === 'notice' ? [action.message] : []));
-  return [...own, ...followUps].map((message) => `warning: ${message}`);
-}
-
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 async function restoredOutcome(restore: () => Promise<void>): Promise<string> {
@@ -63,7 +58,7 @@ async function applyPlan(chosen: Chosen, actions: Action[], session: Session): P
   const { answers, tree } = chosen;
   const { io } = session;
   const notices = await applyOrRestore(actions, tree, session);
-  for (const line of noticeLines(actions, notices)) io.out(`${line}\n`);
+  for (const message of notices) io.out(`warning: ${message}\n`);
   if (answers.integrations.includes('archgate')) {
     io.out('Run `archgate plugin install` to enable the archgate Claude plugin.\n');
   }
