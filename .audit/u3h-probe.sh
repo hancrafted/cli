@@ -89,6 +89,62 @@ async function headCase(label: string, holder: any, holdCpu: number, head: any, 
   if (peak > capacity || passed > 0) failures.push('4 stress');
   console.log(`4 stress: ${grants} grants over 10 processes, capacity ${capacity}, peak held ${peak}, grants made while an earlier same-or-higher cpu ticket waited: ${passed}`);
 }
+{ // 5 cross-process: 6 real processes x 3 concurrent steps share one directory; one is SIGKILLed mid-run
+  const { spawn } = await import('node:child_process');
+  const { writeFileSync, rmSync } = await import('node:fs');
+  const state = mkdtempSync(join(tmpdir(), 'slots-'));
+  const out = mkdtempSync(join(tmpdir(), 'slots-out-'));
+  const capacity = 6;
+  const worker = join(out, 'worker.ts');
+  writeFileSync(worker, `
+import { appendFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+const { nodePorts } = await import('${S}/host/src/index.ts');
+const { slotPool } = await import('${S}/slots/src/pool/slot-pool.impure.ts');
+const [state, out, indexText] = process.argv.slice(2);
+const index = Number(indexText);
+const real = nodePorts();
+const pool = slotPool({ ...real, machine: { ...real.machine, stateDirectory: state } }, ${capacity});
+const priority = (['push', 'commit', 'other'] as const)[index % 3];
+const rank = { push: 0, commit: 1, other: 2 } as Record<string, number>;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let held = 0;
+const tickets = () => { try { return readdirSync(join(state, 'slots', 'tickets')).filter((n) => n.endsWith('.json')).map((n) => { try { return JSON.parse(readFileSync(join(state, 'slots', 'tickets', n), 'utf8')); } catch { return undefined; } }).filter(Boolean); } catch { return []; } };
+const step = async (lane: number) => {
+  for (let round = 0; round < 6; round += 1) {
+    const created = Date.now();
+    const lease = await pool.acquire({ kind: 'cpu', minimum: 1 + (lane % 2), maximum: 2 + lane, priority }, { repo: '/r', worktree: '/r', label: index + ':' + lane });
+    const passed = tickets().filter((t: any) => t.request.kind === 'cpu' && t.pid !== process.pid && rank[t.request.priority ?? 'other'] <= rank[priority] && t.createdAt < created - 5).length;
+    held += lease.cpu; writeFileSync(join(out, 'held-' + process.pid), String(held));
+    appendFileSync(join(out, 'grants'), JSON.stringify({ pid: process.pid, passed }) + '\\n');
+    await pause(40 + ((index * 31 + lane * 17 + round * 13) % 160));
+    held -= lease.cpu; writeFileSync(join(out, 'held-' + process.pid), String(held));
+    lease.release();
+  }
+};
+await Promise.all([0, 1, 2].map(step));
+process.exit(0);
+`);
+  const children = Array.from({ length: 6 }, (_, i) => spawn(process.execPath, [worker, state, out, String(i)], { stdio: ['ignore', 'ignore', 'inherit'] }));
+  const exits = children.map((child) => new Promise<number | null>((done) => child.on('exit', (code) => done(code))));
+  const victim = children[0];
+  let peakRecords = 0, peakReal = 0, sampling = true;
+  const realHeld = () => readdirSync(out).filter((n) => n.startsWith('held-') && n !== `held-${victim.pid}`).reduce((t, n) => t + Number(readFileSync(join(out, n), 'utf8') || 0), 0);
+  const sampler = (async () => { while (sampling) { peakRecords = Math.max(peakRecords, held(state)); peakReal = Math.max(peakReal, realHeld()); await pause(5); } })();
+  const victimHolds = () => { try { return Number(readFileSync(join(out, `held-${victim.pid}`), 'utf8')) > 0; } catch { return false; } };
+  void (async () => { await pause(1500); while (!victimHolds()) await pause(2); victim.kill('SIGKILL'); })();
+  const deadline = new Promise<'late'>((done) => setTimeout(() => done('late'), 40_000));
+  const outcome = await Promise.race([Promise.all(exits.slice(1)), deadline]);
+  sampling = false; await sampler;
+  for (const child of children) child.kill('SIGKILL');
+  const grants = (() => { try { return readFileSync(join(out, 'grants'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)); } catch { return []; } })();
+  const passed = grants.filter((g: any) => g.passed > 0).length;
+  const survivorsOk = outcome !== 'late' && (outcome as (number | null)[]).every((code) => code === 0);
+  const leftover = held(state) + tickets(state).length;
+  console.log(`5 cross-process: ${grants.length} grants over 6 processes (one SIGKILLed holding a lease), capacity ${capacity}, peak in records ${peakRecords}, peak held by live processes ${peakReal}, grants past an earlier same-or-higher ticket of another process ${passed}, survivors ${outcome === 'late' ? 'still waiting at 40 s' : 'exited ' + (outcome as (number | null)[]).join(',')}, left behind ${leftover}`);
+  if (peakRecords > capacity || peakReal > capacity || passed > 0 || !survivorsOk) failures.push('5 cross-process');
+  rmSync(out, { recursive: true, force: true });
+}
 console.log(failures.length === 0 ? 'PROBE PASS' : `PROBE FAIL: ${failures.join('; ')}`);
 process.exit(failures.length === 0 ? 0 : 1);
 PROBE
