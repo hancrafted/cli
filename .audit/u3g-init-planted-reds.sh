@@ -37,14 +37,14 @@ I=packages/init/src
 plantswap 'T1.2 drive setup emits hancrafted markdown check' 'U3g: learningsCheckCommand emits mh check again' "$EVAL" \
   packages/eval/skills/drive/scripts/setup/setup.pure.ts 'return `hancrafted markdown check --root' 'return `mh check --root'
 plantswap 'T1.3 knip knows the hancrafted binary' 'U3g: knip.json without ignoreBinaries' "$INIT" \
-  $I/integrations/knip-template.pure.ts '    ...binariesOutsideTheProject(selected),' ''
+  $I/integrations/knip.pure.ts '    ...binariesOutsideTheProject(input),' ''
 plantswap 'T1.3 knip knows the hancrafted binary' 'U3g: knip.json ignores .claude/** again (a hint)' "$INIT" \
-  $I/integrations/knip-template.pure.ts "ignore: ['.agents/**']," "ignore: ['.agents/**', '.claude/**'],"
+  $I/integrations/knip.pure.ts "ignore: ['.agents/**']," "ignore: ['.agents/**', '.claude/**'],"
 plantswap 'T1.4 tsconfig and module type' 'U3g: tsconfig without allowImportingTsExtensions' "$INIT" \
-  $I/integrations/build-plan.pure.ts '    "allowImportingTsExtensions": true,
+  $I/plan/build-plan.pure.ts '    allowImportingTsExtensions: true,
 ' ''
 plantswap 'T1.4 tsconfig and module type' 'U3g: package.json patch without type module' "$INIT" \
-  $I/integrations/build-plan.pure.ts "patch: { type: 'module', engines" "patch: { engines"
+  $I/plan/build-plan.pure.ts "patch: { type: 'module', engines" "patch: { engines"
 plantswap 'T3.3 dirty tree and no overwrite' 'U3g: a dirty repository passes the tree guard' "$INIT" \
   $I/detect/guard.pure.ts "if (tree.kind === 'repository' && !tree.clean)" "if (tree.kind === 'repository' && tree.clean && !tree.clean)"
 plantswap 'T3.3 dirty tree and no overwrite' 'U3g: a non-empty folder outside git passes the tree guard' "$INIT" \
@@ -106,9 +106,9 @@ plantswap "$R 4 one test per conflict judge" 'U3g review: the mergeJson judge is
 plantswap "$R 4 one test per conflict judge" 'U3g review: the runCommand judge is dropped' "$INIT" \
   $I/apply/conflicts.pure.ts '  runCommand: (action, { existingAt }) =>' '  runCommand: (action, { existingAt }) => [] ||'
 plantswap "$R 5 D8 vitest imports carry .ts" 'U3g review: the timeout-scale import loses its extension' "$INIT" \
-  $I/integrations/vitest-template.pure.ts "from './vitest.timeout-scale.ts';" "from './vitest.timeout-scale';"
+  $I/integrations/vitest.pure.ts "from './vitest.timeout-scale.ts';" "from './vitest.timeout-scale';"
 plantswap "$R 5 D8 vitest imports carry .ts" 'U3g review: the mutation config imports vitest.config without an extension' "$INIT" \
-  $I/integrations/mutation-template.pure.ts "import base from './vitest.config.ts';" "import base from './vitest.config';"
+  $I/integrations/mutation.pure.ts "import base from './vitest.config.ts';" "import base from './vitest.config';"
 plantswap "$R 6 D9 conflict message" 'U3g review: the conflict refusal blames an existing harness again' "$INIT" \
   $I/detect/guard.pure.ts "'Move or rename each file named, and remove or rename each script or value named; then commit, and run init ' +" "'Upgrading an existing harness is not supported yet. ' +"
 plantswap "$R 7 a failed restore is reported" 'U3g review: a restore error replaces the cause' "$INIT" \
