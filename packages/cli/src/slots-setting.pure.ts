@@ -7,6 +7,7 @@ const isSetting = (value: unknown): value is SlotsSetting => value === 'on' || v
 export function slotsSettingOf(config: unknown): SlotsSetting | undefined {
   if (typeof config !== 'object' || config === null || Array.isArray(config)) return undefined;
   const { slots } = config as Record<string, unknown>;
+  if (typeof slots === 'boolean') return slots ? 'on' : 'off';
   return isSetting(slots) ? slots : undefined;
 }
 
@@ -15,7 +16,7 @@ export function slotsEnabled(variables: Variables, configured: SlotsSetting | un
   const forced = variables.HANCRAFTED_SLOTS;
   if (isSetting(forced)) return forced === 'on';
   if (variables.CI) return false;
-  return (configured ?? 'on') === 'on';
+  return configured === 'on';
 }
 
 export function slotCapacity(variables: Variables, cores: number): number {

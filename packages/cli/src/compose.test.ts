@@ -32,9 +32,9 @@ describe('success cases', () => {
       expect(actual).toEqual(expected);
     });
 
-    it('wires verify to the machine pool by default, which grants a test step all cores but one', async () => {
+    it('wires verify to the machine pool when HANCRAFTED_SLOTS is on, which grants a test step all cores but one', async () => {
       // ARRANGE
-      const seed: MemorySeed = {};
+      const seed: MemorySeed = { variables: { HANCRAFTED_SLOTS: 'on' } };
       // ACT
       const actual = await runUnit(seed);
       // ASSERT
@@ -44,7 +44,7 @@ describe('success cases', () => {
 
     it('hands the step it runs the lease it runs under', async () => {
       // ARRANGE
-      const seed: MemorySeed = {};
+      const seed: MemorySeed = { variables: { HANCRAFTED_SLOTS: 'on' } };
       // ACT
       const actual = await runUnit(seed);
       // ASSERT
@@ -53,7 +53,7 @@ describe('success cases', () => {
 
     it('caps the pool at HANCRAFTED_CPU_SLOTS', async () => {
       // ARRANGE
-      const seed: MemorySeed = { variables: { HANCRAFTED_CPU_SLOTS: '3' } };
+      const seed: MemorySeed = { variables: { HANCRAFTED_SLOTS: 'on', HANCRAFTED_CPU_SLOTS: '3' } };
       // ACT
       const actual = await runUnit(seed);
       // ASSERT
@@ -100,6 +100,27 @@ describe('failure cases', () => {
       const actual = await runUnit(seed);
       // ASSERT
       expect(actual.touchedSlots).toBe(false);
+    });
+
+    it('runs unbounded by default, touching no state directory', async () => {
+      // ARRANGE
+      const seed: MemorySeed = {};
+      // ACT
+      const actual = await runUnit(seed);
+      // ASSERT
+      expect(actual.workers).toBe('--maxWorkers=7');
+      expect(actual.touchedSlots).toBe(false);
+    });
+
+    it('wires the machine pool when harness.config.json says slots on, as a word or as true', async () => {
+      // ARRANGE
+      const configs = ['{"slots":"on"}', '{"slots":true}'];
+      // ACT
+      const actual = await Promise.all(
+        configs.map((config) => runUnit({ files: { ...files, '/project/harness.config.json': config } })),
+      );
+      // ASSERT
+      expect(actual.map((run) => run.touchedSlots)).toEqual([true, true]);
     });
 
     it('runs unbounded when harness.config.json says slots off', async () => {

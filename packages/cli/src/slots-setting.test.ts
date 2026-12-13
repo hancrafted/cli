@@ -6,9 +6,18 @@ const WINDOWS = 'win32';
 
 describe('success cases', () => {
   describe('slotsEnabled', () => {
-    it('defaults to on', () => {
+    it('defaults to off, so the pool runs only when something turns it on', () => {
       // ARRANGE
       const variables = {};
+      // ACT
+      const actual = slotsEnabled(variables, undefined, POSIX);
+      // ASSERT
+      expect(actual).toBe(false);
+    });
+
+    it('turns on for HANCRAFTED_SLOTS on alone', () => {
+      // ARRANGE
+      const variables = { HANCRAFTED_SLOTS: 'on' };
       // ACT
       const actual = slotsEnabled(variables, undefined, POSIX);
       // ASSERT
@@ -47,13 +56,13 @@ describe('success cases', () => {
   });
 
   describe('slotsSettingOf', () => {
-    it('reads on and off from a parsed harness.config.json', () => {
+    it('reads on and off, as words or as true and false, from a parsed harness.config.json', () => {
       // ARRANGE
-      const configs = [{ slots: 'on' }, { slots: 'off' }];
+      const configs = [{ slots: 'on' }, { slots: 'off' }, { slots: true }, { slots: false }];
       // ACT
       const actual = configs.map(slotsSettingOf);
       // ASSERT
-      expect(actual).toEqual(['on', 'off']);
+      expect(actual).toEqual(['on', 'off', 'on', 'off']);
     });
   });
 });
@@ -86,7 +95,7 @@ describe('failure cases', () => {
       // ARRANGE
       const variables = { HANCRAFTED_SLOTS: 'maybe' };
       // ACT
-      const actual = [slotsEnabled(variables, 'off', POSIX), slotsEnabled(variables, undefined, POSIX)];
+      const actual = [slotsEnabled(variables, 'off', POSIX), slotsEnabled(variables, 'on', POSIX)];
       // ASSERT
       expect(actual).toEqual([false, true]);
     });
@@ -95,11 +104,11 @@ describe('failure cases', () => {
   describe('slotsSettingOf', () => {
     it('answers nothing for a missing key, another value, an array or a non-object', () => {
       // ARRANGE
-      const configs = [{}, { slots: 'sometimes' }, { slots: true }, [], null, 'on'];
+      const configs = [{}, { slots: 'sometimes' }, { slots: 1 }, { slots: null }, [], null, 'on'];
       // ACT
       const actual = configs.map(slotsSettingOf);
       // ASSERT
-      expect(actual).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
+      expect(actual).toEqual(Array(configs.length).fill(undefined));
     });
   });
 });

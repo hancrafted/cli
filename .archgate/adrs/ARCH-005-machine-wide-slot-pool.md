@@ -13,7 +13,7 @@ description: 'The CPU and exclusive-resource pool shared by every process on a m
 
 ## Context
 
-Several agents run `verify` at once on one machine, each with its own test workers. Without a shared limit they take every core together and each run slows the others, so timeouts that hold on an idle machine fail under load. A pool that grants CPU slots across processes fixes that, but nobody has measured that the fix earns its weight. The pool must therefore stay cheap to switch off and cheap to delete.
+Several agents run `verify` at once on one machine, each with its own test workers. Without a shared limit they take every core together and each run slows the others, so timeouts that hold on an idle machine fail under load. A pool that grants CPU slots across processes aims to fix that. Measured with 4 and 8 concurrent runs, it prevented no failure once `verify` stopped lowering the project test timeout, and it lengthened the makespan by 14 to 25 %. The pool is therefore off by default, cheap to switch on and cheap to delete, until a run at 16 concurrent runs says otherwise.
 
 Options:
 
@@ -31,7 +31,7 @@ Options:
 
 ### 2. One off switch
 
-1. The pool MUST be off on `win32`. Elsewhere `HANCRAFTED_SLOTS=on|off` MUST win, then `CI` set means off, then the `slots` key of `harness.config.json`; the default is on.
+1. The pool MUST be off on `win32`. Elsewhere `HANCRAFTED_SLOTS=on|off` MUST win, then `CI` set means off, then the `slots` key of `harness.config.json`; with none of them the pool MUST be off.
 2. Off, `cli` MUST wire `unboundedPool`, which grants every request at once.
 3. A vitest MUST run one plan under both pools and compare the step results.
 
@@ -59,7 +59,7 @@ Options:
 
 1. **DO** import `@hancrafted/slots` in `packages/cli/src/compose.ts` only. (Decision 1, 📜 Rule: `slot-seam`)
 2. **DO** take a `SlotPool` as a port argument in a domain. (Decision 1)
-3. **DO** run `HANCRAFTED_SLOTS=off` to compare a run with and without the pool. (Decision 2)
+3. **DO** run `HANCRAFTED_SLOTS=on` and `HANCRAFTED_SLOTS=off` to compare a run with and without the pool. (Decision 2)
 4. **DO** merge `Lease.environment` into the environment of every process a lease covers. (Decision 3)
 5. **DO** put a test for each timing in a record's lifetime: reclaim at a dead pid, at 60 s, and a mutex break at 10 s. (Decision 4)
 
