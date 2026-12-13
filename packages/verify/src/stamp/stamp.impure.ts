@@ -1,23 +1,12 @@
+import type { Basis, PassRecord } from './stamp.types.ts';
 import { dirname } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { headCommit, runGit, workingTreeStatus } from '../facts/git-facts.impure.ts';
 import { treeBlobs } from '../snapshot/snapshot.pure.ts';
-import {
-  encodeStamp,
-  inputsFingerprint,
-  parseStamp,
-  STAMP_PATH,
-  STAMPED_INPUTS,
-  stampCovers,
-  type PassStamp,
-  type PushToCover,
-} from './stamp.pure.ts';
+import { encodeStamp, inputsFingerprint, parseStamp, STAMP_PATH, STAMPED_INPUTS, stampCovers } from './stamp.pure.ts';
+import type { PassStamp, PushToCover } from './stamp.types.ts';
 
 type StampPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
-
-export interface Basis extends Omit<PassStamp, 'steps'> {
-  clean: boolean;
-}
 
 async function inputsAt(ports: StampPorts, cwd: AbsolutePath, commit: string): Promise<string> {
   const listed = await runGit(ports, cwd, ['ls-tree', commit, '--', ...STAMPED_INPUTS]);
@@ -71,11 +60,6 @@ async function writeStamp(ports: StampPorts, cwd: AbsolutePath, stamp: PassStamp
     return `○ no pass stamp written: ${error instanceof Error ? error.message : String(error)}`;
   }
   return `✔ pass stamp written for ${stamp.commit.slice(0, 12)}: the pre-push hook lets this commit through without a rerun`;
-}
-
-export interface PassRecord {
-  before: Basis | undefined;
-  steps: string[];
 }
 
 export async function recordPass(ports: StampPorts, cwd: AbsolutePath, { before, steps }: PassRecord): Promise<string> {

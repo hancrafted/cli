@@ -1,14 +1,4 @@
-export interface PassStamp {
-  commit: string;
-  inputs: string;
-  steps: string[];
-}
-
-export interface InputHash {
-  name: string;
-  hash: string;
-}
-
+import type { PassStamp, InputHash, PushToCover } from './stamp.types.ts';
 export const STAMP_PATH = 'hancrafted/push-stamp.json';
 
 export const STAMPED_INPUTS: readonly string[] = [
@@ -43,12 +33,6 @@ export function parseStamp(text: string): PassStamp | undefined {
   } catch {
     return undefined;
   }
-}
-
-export interface PushToCover {
-  commit: string;
-  inputs: string;
-  steps: readonly string[];
 }
 
 export function stampCovers(stamp: PassStamp | undefined, push: PushToCover): boolean {

@@ -1,6 +1,6 @@
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
-import type { CheckoutFacts } from '../plan/preflight.pure.ts';
+import type { CheckoutFacts } from '../plan/preflight.types.ts';
 import { runGit } from './git-facts.impure.ts';
 
 type CheckoutPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;

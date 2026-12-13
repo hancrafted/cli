@@ -1,4 +1,5 @@
-import type { AbsolutePath, ExitCode, Io, Ports, SlotPool } from '@hancrafted/kernel';
+import type { PlanRequest, Session } from './verify-command.types.ts';
+import type { ExitCode, Io } from '@hancrafted/kernel';
 import { readCheckoutFacts } from '../facts/checkout-facts.impure.ts';
 import { readConfig } from '../facts/config.impure.ts';
 import { gitCommonDir, readChanges } from '../facts/git-facts.impure.ts';
@@ -7,18 +8,7 @@ import { findViolations, violationLines } from '../plan/preflight.pure.ts';
 import { runPlan } from '../schedule/run-plan.impure.ts';
 import { verifyFromHook } from '../snapshot/hook.impure.ts';
 import { readBasis, recordPass } from '../stamp/stamp.impure.ts';
-import type { VerifyArgs } from './args.pure.ts';
 import { describePlan } from './describe-plan.pure.ts';
-
-export type PlanRequest = Extract<VerifyArgs, { kind: 'plan' }>;
-
-export type VerifyPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine'> & { readonly slots: SlotPool };
-
-export interface Session {
-  readonly ports: VerifyPorts;
-  readonly cwd: AbsolutePath;
-  readonly io: Io;
-}
 
 async function preflightPasses({ ports, cwd, io }: Session, requiredHooks: readonly string[]): Promise<boolean> {
   const violations = findViolations(await readCheckoutFacts(ports, cwd, requiredHooks));

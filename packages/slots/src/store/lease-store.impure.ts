@@ -1,18 +1,9 @@
+import type { LeaseStore } from './lease-store.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
-import type { LeaseRecord, TicketRecord } from '../pool/pool.types.ts';
 import { decodeLease, decodeTicket, encode } from './record-codec.pure.ts';
 
 const RECORD_SUFFIX = '.json';
-
-export interface LeaseStore {
-  leases(): LeaseRecord[];
-  tickets(): TicketRecord[];
-  putLease(record: LeaseRecord): void;
-  putTicket(record: TicketRecord): void;
-  removeLease(id: string): void;
-  removeTicket(id: string): void;
-}
 
 function readAll<T>(fs: Fs, folder: AbsolutePath, decode: (text: string) => T | undefined): T[] {
   const entries = fs.list(folder) ?? [];

@@ -1,5 +1,6 @@
+import type { ChangeRequest, GitCommand } from './git-facts.types.ts';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
-import type { Changes, PlanName } from '../plan/plan.types.ts';
+import type { Changes } from '../plan/plan.types.ts';
 import { baseBranchFrom, hiddenFromStatus, hookIndex, splitLines } from './git-facts.pure.ts';
 
 type GitPorts = Pick<Ports, 'proc' | 'machine'>;
@@ -8,18 +9,6 @@ interface GitRun {
   status: number | null;
   stdout: string;
   stderr: string;
-}
-
-export interface ChangeRequest {
-  name: PlanName;
-  cwd: AbsolutePath;
-  baseBranch: string;
-}
-
-export interface GitCommand {
-  args: string[];
-  variables?: Readonly<Record<string, string>>;
-  input?: string;
 }
 
 const commandOf = (command: string[] | GitCommand): GitCommand =>

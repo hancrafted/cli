@@ -1,3 +1,4 @@
+import type { PlanResult, SnapshotSplit } from './plans.types.ts';
 import { changeKind, touches } from './change-kind.pure.ts';
 import type { BudgetBreach, Changes, LaneId, Plan, PlanName, Step, VerifyConfig } from './plan.types.ts';
 
@@ -184,11 +185,6 @@ function withExtraSteps(plan: Plan, name: PlanName, config: VerifyConfig): Plan 
   return { ...plan, phases: phases.filter((phase) => phase.length > 0) };
 }
 
-export interface PlanResult {
-  plan: Plan;
-  notes: string[];
-}
-
 export function planFor(name: PlanName, config: VerifyConfig, changes: Changes = {}): PlanResult {
   const { plan: base, notes } = basePlan(name, config, changes);
   const lanes = activeLanes(name, changes.paths);
@@ -207,11 +203,6 @@ export function stepNames(plan: Plan): string[] {
 function keepSteps(plan: Plan, keep: (step: Step) => boolean): Plan {
   const phases = plan.phases.map((phase) => phase.filter(keep)).filter((phase) => phase.length > 0);
   return { ...plan, phases };
-}
-
-export interface SnapshotSplit {
-  beforeSnapshot: Plan;
-  onSnapshot: Plan;
 }
 
 export function splitAtSnapshot(plan: Plan): SnapshotSplit {

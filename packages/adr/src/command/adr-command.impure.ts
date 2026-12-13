@@ -10,7 +10,7 @@ import { planSync } from '../sync/plan.pure.ts';
 import { configuredPacks } from '../sync/project-packs.impure.ts';
 import { describeApplied, describeDrift } from '../sync/report.pure.ts';
 import type { Change } from '../sync/sync.types.ts';
-import type { AdrArgs } from './args.pure.ts';
+import type { AdrArgs } from './args.types.ts';
 import type { Session } from './session.types.ts';
 
 type SyncArgs = Extract<AdrArgs, { kind: 'sync' }>;

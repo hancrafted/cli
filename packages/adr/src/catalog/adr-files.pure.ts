@@ -1,8 +1,7 @@
-import type { CatalogAdr, Pack } from './catalog.types.ts';
+import type { Members, ListedAdr } from './adr-files.types.ts';
+import type { CatalogAdr } from './catalog.types.ts';
 
 export const ADRS_FOLDER = 'adrs';
-
-export type Members = { kind: 'members'; files: readonly string[] } | { kind: 'broken'; reason: string };
 
 export function adrMembers(id: string, listing: readonly string[]): Members {
   const mine = listing.filter((file) => file.startsWith(`${id}-`));
@@ -20,12 +19,6 @@ export function frontmatterValue(markdown: string, key: string): string {
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(markdown)?.[1] ?? '';
   const raw = new RegExp(`^${key}[ \\t]*:[ \\t]*(.*)$`, 'm').exec(frontmatter)?.[1] ?? '';
   return raw.trim().replace(/^["']|["']$/g, '');
-}
-
-export interface ListedAdr {
-  readonly id: string;
-  readonly pack: Pack;
-  readonly members: readonly string[];
 }
 
 export function describeAdr({ id, pack, members }: ListedAdr, markdown: string): CatalogAdr {

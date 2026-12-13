@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { encodeStamp, inputsFingerprint, parseStamp, stampCovers, type PassStamp } from './stamp.pure.ts';
+import { encodeStamp, inputsFingerprint, parseStamp, stampCovers } from './stamp.pure.ts';
+import type { PassStamp } from './stamp.types.ts';
 
 const stamp: PassStamp = {
   commit: 'a'.repeat(40),

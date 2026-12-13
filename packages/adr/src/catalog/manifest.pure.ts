@@ -1,3 +1,4 @@
+import type { Selection } from './manifest.types.ts';
 import type { Pack, PackManifest } from './catalog.types.ts';
 import { isPackId, PACK_IDS } from './pack-ids.pure.ts';
 
@@ -84,8 +85,6 @@ export function parseManifest(raw: unknown): PackManifest {
   const projectOwned = parseProjectOwned(raw.projectOwned, packs, prefixes);
   return { domains, packs, retired: raw.retired, projectOwned, supportingFiles: raw.supportingFiles };
 }
-
-export type Selection = { kind: 'selected'; packs: readonly Pack[] } | { kind: 'unknown'; ids: readonly string[] };
 
 export function selectPacks(manifest: PackManifest, chosen: readonly string[]): Selection {
   const unknown = chosen.filter((id) => !manifest.packs.some((pack) => pack.optional && pack.id === id));

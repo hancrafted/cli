@@ -1,24 +1,12 @@
-import type { AbsolutePath, Lease, LeaseId, Ports } from '@hancrafted/kernel';
+import type { PoolContext } from './admission.types.ts';
+import type { Lease } from '@hancrafted/kernel';
 import { withMutex } from '../store/admission-mutex.impure.ts';
-import type { LeaseStore } from '../store/lease-store.impure.ts';
 import { decide } from './grant.pure.ts';
 import { timeoutScaleFor } from './load.pure.ts';
 import type { Holding, LeaseRecord, Standing, TicketRecord } from './pool.types.ts';
 import { reclaimable } from './reclaim.pure.ts';
 
 const HEARTBEAT_MILLISECONDS = 5_000;
-
-export type SlotPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine'>;
-
-export interface PoolContext {
-  readonly ports: SlotPorts;
-  readonly root: AbsolutePath;
-  readonly capacity: number;
-  readonly store: LeaseStore;
-  readonly idle: () => Promise<number>;
-  readonly sleepers: Set<() => void>;
-  readonly nextId: () => LeaseId;
-}
 
 interface Inspection {
   readonly live: Standing;

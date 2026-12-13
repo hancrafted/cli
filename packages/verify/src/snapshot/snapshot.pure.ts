@@ -1,10 +1,6 @@
+import type { PushLine, PushedCommit, Blobs, WorktreeOwner, OwnerNow } from './snapshot.types.ts';
 import { isAbsolute, relative, sep } from 'node:path';
 import { splitLines } from '../facts/git-facts.pure.ts';
-
-export interface PushLine {
-  local: string;
-  remoteRef: string;
-}
 
 const NO_OBJECT = /^0+$/;
 
@@ -16,11 +12,6 @@ export function pushLines(stdin: string): PushLine[] {
 }
 
 export const sendsObject = (line: PushLine): boolean => !NO_OBJECT.test(line.local);
-
-export interface PushedCommit {
-  commit: string;
-  refs: string[];
-}
 
 export function groupByCommit(peeled: readonly { commit: string; ref: string }[]): PushedCommit[] {
   const grouped = new Map<string, string[]>();
@@ -38,8 +29,6 @@ const LOCKFILES: readonly string[] = [
 ];
 
 export const DEPENDENCY_INPUTS: readonly string[] = ['package.json', ...LOCKFILES];
-
-export type Blobs = Readonly<Record<string, string>>;
 
 export function dependencyDrift(snapshot: Blobs, checkout: Blobs): string[] {
   const lockfiles = LOCKFILES.filter((name) => snapshot[name] !== undefined || checkout[name] !== undefined);
@@ -61,11 +50,6 @@ export function worktreeName(pid: number, object: string): string {
   return `${pid}-${object.slice(0, 12)}`;
 }
 
-export interface WorktreeOwner {
-  pid: number;
-  start: string | undefined;
-}
-
 export function encodeOwner(owner: WorktreeOwner): string {
   return `${JSON.stringify(owner)}\n`;
 }
@@ -78,11 +62,6 @@ export function parseOwner(text: string): WorktreeOwner | undefined {
   } catch {
     return undefined;
   }
-}
-
-export interface OwnerNow {
-  alive: boolean;
-  start: string | undefined;
 }
 
 export function ownerGone(recorded: WorktreeOwner | undefined, now: OwnerNow): boolean {

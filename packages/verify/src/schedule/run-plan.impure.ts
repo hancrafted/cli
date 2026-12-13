@@ -1,7 +1,8 @@
 import { budgetBreachFails } from '../plan/budget-breach.pure.ts';
 import type { Io, Lease, SlotRequest } from '@hancrafted/kernel';
 import { budgetReport, overBudget, scaledBudget } from '../budget/budget.pure.ts';
-import { readCapabilities, type Capabilities } from '../facts/capabilities.impure.ts';
+import { readCapabilities } from '../facts/capabilities.impure.ts';
+import type { Capabilities } from '../facts/capabilities.types.ts';
 import type { Plan, Step, StepRun } from '../plan/plan.types.ts';
 import { cpuRequestFor } from './cpu-request.pure.ts';
 import { execStep } from './exec-step.impure.ts';
