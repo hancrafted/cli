@@ -53,6 +53,7 @@ const GIT_ANSWERS: readonly (readonly [string, GitAnswer])[] = [
     'status --porcelain --untracked-files=all --ignore-submodules=none',
     (repository) => (repository.dirty ? ' M src/a.ts\n' : ''),
   ],
+  ['ls-files -v', () => 'H package.json\n'],
   [
     'hash-object ',
     (repository, args) =>

@@ -25,3 +25,9 @@ export function hookIndex(variables: Readonly<Record<string, string | undefined>
   const index = variables['GIT_INDEX_FILE'];
   return index === undefined || index === '' ? {} : { GIT_INDEX_FILE: index };
 }
+
+const HIDDEN_TAG = /^[a-zS] /;
+
+export function hiddenFromStatus(lsFilesTags: string): string[] {
+  return splitLines(lsFilesTags).filter((line) => HIDDEN_TAG.test(line));
+}

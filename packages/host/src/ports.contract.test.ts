@@ -205,6 +205,18 @@ describe('success cases', () => {
       expect(actual).toBe(true);
     });
 
+    it('reads the same start time of its own process twice', () => {
+      // ARRANGE
+      const { proc } = make().ports;
+      // ACT
+      const first = proc.startTime(proc.pid);
+      const second = proc.startTime(proc.pid);
+      // ASSERT
+      expect(first).toEqual(expect.any(String));
+      expect(first).not.toBe('');
+      expect(second).toBe(first);
+    });
+
     it('finds a tool under node_modules/.bin', () => {
       // ARRANGE
       const fixture = make();
@@ -359,6 +371,15 @@ describe('failure cases', () => {
       const actual = fixture.ports.proc.isAlive(fixture.deadPid);
       // ASSERT
       expect(actual).toBe(false);
+    });
+
+    it('reads no start time for a process that has finished', () => {
+      // ARRANGE
+      const fixture = make();
+      // ACT
+      const actual = fixture.ports.proc.startTime(fixture.deadPid);
+      // ASSERT
+      expect(actual).toBeUndefined();
     });
 
     it('finds no tool that is not installed', () => {

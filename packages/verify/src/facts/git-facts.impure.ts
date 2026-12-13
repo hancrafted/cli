@@ -1,6 +1,6 @@
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import type { Changes, PlanName } from '../plan/plan.types.ts';
-import { baseBranchFrom, hookIndex, pushedRefsOf, splitLines } from './git-facts.pure.ts';
+import { baseBranchFrom, hiddenFromStatus, hookIndex, pushedRefsOf, splitLines } from './git-facts.pure.ts';
 
 type GitPorts = Pick<Ports, 'proc' | 'machine'>;
 
@@ -71,7 +71,9 @@ export async function changesSinceBase(
 
 export async function workingTreeStatus(ports: GitPorts, cwd: AbsolutePath): Promise<string | undefined> {
   const run = await runGit(ports, cwd, ['status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none']);
-  return run.status === 0 ? run.stdout : undefined;
+  const tags = await runGit(ports, cwd, ['ls-files', '-v']);
+  if (run.status !== 0 || tags.status !== 0) return undefined;
+  return [run.stdout, ...hiddenFromStatus(tags.stdout)].filter((line) => line !== '').join('\n');
 }
 
 export async function headCommit(ports: GitPorts, cwd: AbsolutePath): Promise<string | undefined> {

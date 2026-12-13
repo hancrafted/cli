@@ -28,6 +28,7 @@ export interface MemorySeed {
   stateDirectory?: string;
   pid?: number;
   isAlive?: (pid: number) => boolean;
+  starts?: Readonly<Record<number, string>>;
   cpuTimes?: readonly (readonly CpuTimes[])[];
   startedAt?: number;
   respond?: (request: ProcessRequest, files: MemoryFiles) => ProcessResult | Promise<ProcessResult>;
@@ -42,6 +43,7 @@ function memoryProc(seed: MemorySeed, entries: Map<string, Entry>, requests: Pro
   return {
     pid,
     isAlive: seed.isAlive ?? ((candidate) => candidate === pid),
+    startTime: (candidate) => seed.starts?.[candidate] ?? (candidate === pid ? `memory-start-${pid}` : undefined),
     async run(request) {
       requests.push(request);
       const files = { write: (path: string, text: string) => place(entries, path, { kind: 'file', text }) };

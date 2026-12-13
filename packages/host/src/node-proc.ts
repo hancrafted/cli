@@ -1,4 +1,4 @@
-import { spawn, type StdioOptions } from 'node:child_process';
+import { spawn, spawnSync, type StdioOptions } from 'node:child_process';
 import { accessSync, constants, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import type { AbsolutePath, Proc, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
@@ -61,11 +61,22 @@ function isAlive(pid: number): boolean {
   }
 }
 
+function startTime(pid: number, platform: string): string | undefined {
+  if (platform === 'win32' || !isAlive(pid)) return undefined;
+  const run = spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
+    encoding: 'utf8',
+    env: { ...process.env, LC_ALL: 'C' },
+  });
+  const started = run.status === 0 ? run.stdout.trim() : '';
+  return started === '' ? undefined : started;
+}
+
 export function createNodeProc(platform: string): Proc {
   return {
     run: (request) => run(request, platform),
     which: (tool, cwd) => which(tool, cwd, platform),
     pid: process.pid,
     isAlive,
+    startTime: (pid) => startTime(pid, platform),
   } satisfies Proc;
 }
