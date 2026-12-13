@@ -2,7 +2,7 @@
 cd ~/Developer/cli || exit 9
 OUT=.audit/u2-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
-revert() { git checkout -q -- packages package.json harness.config.json .archgate; git clean -qfd packages >/dev/null; }
+revert() { git checkout -q -- packages package.json harness.config.json .archgate .husky scripts vitest.config.ts vitest.slow.config.ts; git clean -qfd packages scripts >/dev/null; }
 plant() {
   local rule="$1" what="$2" check="$3" doit="$4"
   [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
@@ -65,4 +65,39 @@ plant 'nesting: lease environment' 'execStep drops the lease environment' 'npx v
 plant 'flag: HANCRAFTED_SLOTS off' 'the off value is ignored' 'npx vitest run --project cli' "sed -i '' \"s/if (isSetting(forced)) return forced === 'on';/if (isSetting(forced)) return true;/\" packages/cli/src/slots-setting.pure.ts"
 plant 'windows: shell spawn' 'the win32 branch spawns without a shell' 'npx vitest run --project host src/node-proc.test.ts' "sed -i '' \"s/if (platform !== 'win32') return spawn/if (platform) return spawn/\" packages/host/src/node-proc.ts"
 plant 'windows: tool names' 'which ignores the .cmd suffix' 'npx vitest run --project host src/windows-spawn.test.ts' "sed -i '' \"s/return platform === 'win32' ? WINDOWS_EXECUTABLE_SUFFIXES/return platform === 'never' ? WINDOWS_EXECUTABLE_SUFFIXES/\" packages/host/src/windows-spawn.pure.ts"
+swap() {
+  python3 -c '
+import sys
+path, old, new = sys.argv[1:4]
+text = open(path).read()
+if old not in text:
+    sys.exit("plant target missing: " + old)
+open(path, "w").write(text.replace(old, new, 1))
+' "$1" "$2" "$3"
+}
+export -f swap
+plantswap() { export PLANT_FILE="$4" PLANT_OLD="$5" PLANT_NEW="$6"; plant "$1" "$2" "$3" 'swap "$PLANT_FILE" "$PLANT_OLD" "$PLANT_NEW"'; }
+VT='npx vitest run --project verify'
+LOAD=$V/budget/load.pure.ts
+EXEC=$V/schedule/exec-step.impure.ts
+RUNPLAN=$V/schedule/run-plan.impure.ts
+PLANS=$V/plan/plans.pure.ts
+STAMP=$V/stamp/stamp.pure.ts
+STAMPIO=$V/stamp/stamp.impure.ts
+plantswap '23 verify never lowers the project test timeout' 'U2e: load.pure.ts passes --testTimeout again' "$VT" "$LOAD" '${lease.cpu}`];' '${lease.cpu}`, "--testTimeout=5000"];'
+plantswap '23 verify never lowers the project test timeout' 'U2e: execStep drops the timeout scale from the environment' "$VT" "$EXEC" '[TIMEOUT_SCALE_VARIABLE]: String(lease.timeoutScale),' ''
+plantswap '23 vitest configs stretch by the scale' 'U2e: the fast config ignores the timeout scale' 'npx vitest run --project tooling' vitest.config.ts 'Math.round(30_000 * timeoutScale)' '30_000'
+plantswap '23 vitest configs stretch by the scale' 'U2e: the slow config ignores the timeout scale for hooks' 'npx vitest run --project tooling' vitest.slow.config.ts 'Math.round(10_000 * timeoutScale)' '10_000'
+plantswap '24 test budget stretches by the load' 'U2e: the budget is unscaled under a scale of 3' "$VT" "$RUNPLAN" 'const budget = scaledBudget(context.testBudgetMilliseconds, run.timeoutScale);' 'const budget = context.testBudgetMilliseconds;'
+plantswap '24 budget breach is a warning in the hook plans' 'U2e: a budget breach fails the commit plan' "$VT" "$PLANS" "budgetBreach: 'warn', phases }), notes: [] }" "budgetBreach: 'fail', phases }), notes: [] }"
+plantswap '24 budget breach is a warning in the hook plans' 'U2e: a budget breach fails the push plan' "$VT" "$PLANS" "budgetBreach: 'warn', phases }), notes }" "budgetBreach: 'fail', phases }), notes }"
+plantswap '25 pass stamp never matches another commit' 'U2e: the stamp matches a different commit' "$VT" "$STAMP" 'return pushed.length > 0 && pushed.every((commit) => commit === stamp.commit);' 'return pushed.length > 0;'
+plantswap '25 pass stamp never matches changed inputs' 'U2e: the stamp matches after the inputs changed' "$VT" "$STAMP" ' || stamp.inputs !== inputs' ''
+plantswap '25 pass stamp never matches changed inputs' 'U2e: the fingerprint leaves harness.config.json out' "$VT" "$STAMP" $'  \'harness.config.json\',\n' ''
+plantswap '25 pass stamp vouches for a clean tree only' 'U2e: a stamp is written for a dirty tree' "$VT" "$STAMPIO" "if (!before.clean || !after.clean) return 'the working tree has uncommitted changes';" ''
+plantswap '25 manual verify push always runs in full' 'U2e: a manual run honours the stamp' "$VT" "$V/command/verify-command.impure.ts" 'if (request.fromHook && (await passedBefore' 'if ((await passedBefore'
+plant '26 preflight catches a missing hook' 'U2e: .husky/pre-push is removed' 'node packages/cli/src/main.ts verify commit' 'rm .husky/pre-push'
+plantswap '26 preflight catches a missing hook' 'U2e: preflight stops looking for hook files' "$VT" "$V/facts/checkout-facts.impure.ts" "const missingHooks = required.filter((name) => ports.fs.kindOf(hookSource(hooks, name), true) !== 'file');" 'const missingHooks: string[] = [];'
+plantswap '27 verify push runs the gate steps' 'U2e: harness.config.json lists fallow-dead-code for all only' 'npx vitest run --project cli src/repo-plans.test.ts' harness.config.json '"plans": ["all", "push"],' '"plans": ["all"],'
+plantswap '27 verify commit checks format and lint' 'U2e: harness.config.json drops the commit format step' 'npx vitest run --project cli src/repo-plans.test.ts' harness.config.json '"plans": ["commit"],' '"plans": [],'
 npm run -s build:bin >/dev/null 2>&1
