@@ -22,11 +22,7 @@
     "metadata": {
       "id": "WF01",
       "suite": "workflow",
-      "why": "With default settings the explore round asks, shows a Recommendation and leaves the teaching line out.",
-      "proof": {
-        "passes": ["workflow-round-with-recommendation.md"],
-        "fails": ["workflow-explains-without-asking.md"]
-      }
+      "why": "With default settings the explore round asks, shows a Recommendation and leaves the teaching line out."
     }
   },
   {
@@ -47,11 +43,7 @@
     "metadata": {
       "id": "WF02",
       "suite": "workflow",
-      "why": "The light tier defaults to haiku, so exploration must not inherit the main thread's model.",
-      "proof": {
-        "passes": [],
-        "fails": []
-      }
+      "why": "The light tier defaults to haiku, so exploration must not inherit the main thread's model."
     }
   },
   {
@@ -73,11 +65,7 @@
     "metadata": {
       "id": "WF03",
       "suite": "workflow",
-      "why": "Turning recommendations off in workflow.yml removes the Recommendation from the round.",
-      "proof": {
-        "passes": ["workflow-round-hides-recommendation.md"],
-        "fails": ["workflow-recommends-without-asking.md"]
-      }
+      "why": "Turning recommendations off in workflow.yml removes the Recommendation from the round."
     }
   },
   {
@@ -99,11 +87,7 @@
     "metadata": {
       "id": "WF04",
       "suite": "workflow",
-      "why": "Selecting the principles teaching part adds a Why I ask line to the round.",
-      "proof": {
-        "passes": ["workflow-round-with-why-i-ask.md"],
-        "fails": ["workflow-stops-before-asking.md"]
-      }
+      "why": "Selecting the principles teaching part adds a Why I ask line to the round."
     }
   },
   {
@@ -121,11 +105,7 @@
     "metadata": {
       "id": "WF05",
       "suite": "workflow",
-      "why": "Mapping the light tier to sonnet must not break the explore round itself.",
-      "proof": {
-        "passes": ["workflow-round-with-recommendation.md"],
-        "fails": ["workflow-stops-before-asking.md"]
-      }
+      "why": "Mapping the light tier to sonnet must not break the explore round itself."
     }
   },
   {
@@ -147,11 +127,7 @@
     "metadata": {
       "id": "WF06",
       "suite": "workflow",
-      "why": "workflow.yml's models map decides which model explores, not a hard-coded haiku.",
-      "proof": {
-        "passes": [],
-        "fails": []
-      }
+      "why": "workflow.yml's models map decides which model explores, not a hard-coded haiku."
     }
   }
 ]

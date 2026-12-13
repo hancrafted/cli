@@ -14,11 +14,7 @@
     "metadata": {
       "id": "ECHO01",
       "suite": "echo",
-      "why": "Proves the harness installs the skill and copies the fixture before the agent runs.",
-      "proof": {
-        "passes": ["echoes-note.md"],
-        "fails": ["misses-note.md"]
-      }
+      "why": "Proves the harness installs the skill and copies the fixture before the agent runs."
     }
   },
   {
@@ -36,11 +32,7 @@
     "metadata": {
       "id": "ECHO02",
       "suite": "echo",
-      "why": "Proves the harness records the agent's tool calls and written files for metadata graders.",
-      "proof": {
-        "passes": [],
-        "fails": []
-      }
+      "why": "Proves the harness records the agent's tool calls and written files for metadata graders."
     }
   }
 ]

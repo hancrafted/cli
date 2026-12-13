@@ -1,0 +1,26 @@
+{
+  "WF01": {
+    "good": "WF01.good.md",
+    "bad": "WF01.bad.md"
+  },
+  "WF02": {
+    "good": "WF02.good.json",
+    "bad": "WF02.bad.json"
+  },
+  "WF03": {
+    "good": "WF03.good.md",
+    "bad": "WF03.bad.md"
+  },
+  "WF04": {
+    "good": "WF04.good.md",
+    "bad": "WF04.bad.md"
+  },
+  "WF05": {
+    "good": "WF05.good.md",
+    "bad": "WF05.bad.md"
+  },
+  "WF06": {
+    "good": "WF06.good.json",
+    "bad": "WF06.bad.json"
+  }
+}

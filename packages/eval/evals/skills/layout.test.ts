@@ -2,7 +2,16 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { aimedGraders, failsFor, type Proof } from '../harness/proof.pure.ts';
+import type { GraderContext } from '../harness/metadata.pure.ts';
+import {
+  type CaseProof,
+  parseRound,
+  PROOF_FILE,
+  PROOF_FOLDER,
+  type ProofFile,
+  proofShapeFailures,
+  type Round,
+} from '../harness/proof.pure.ts';
 
 const skillsFolder = import.meta.dirname;
 const sharedGraders = path.join(skillsFolder, '../harness/graders');
@@ -33,7 +42,6 @@ interface TestCase {
   readonly vars?: { readonly fixture?: string; readonly rubric?: string };
   readonly assert?: readonly Assertion[];
   readonly metadata?: {
-    readonly proof?: Proof;
     readonly id?: string;
     readonly suite?: string;
     readonly why?: string;
@@ -45,7 +53,7 @@ interface Suite {
   readonly cases: readonly TestCase[];
 }
 
-type CodeGrader = (output: string, context: { config?: unknown }) => { pass: boolean };
+type CodeGrader = (output: string, context: GraderContext) => { pass: boolean };
 
 const entries = (folder: string): string[] => (existsSync(folder) ? readdirSync(folder) : []);
 const skills = entries(skillsFolder).filter((name) => statSync(path.join(skillsFolder, name)).isDirectory());
@@ -165,11 +173,7 @@ const namesOf = (skill: string) => {
         .map(graderName),
     ),
   ].map((name) => ({ kind: 'grader', name }));
-  const outputs = entries(path.join(folder, 'labeled-outputs')).map((name) => ({
-    kind: 'labeled output',
-    name: stem(name),
-  }));
-  return [...fixtures, ...graders, ...outputs].map((entry) => ({ skill, ...entry }));
+  return [...fixtures, ...graders].map((entry) => ({ skill, ...entry }));
 };
 
 const posix = (file: string): string => file.split(path.sep).join('/');
@@ -296,62 +300,68 @@ const treeCaseFailures = (root: string): string[] => {
 const loadGrader = async (file: string): Promise<CodeGrader> =>
   ((await import(pathToFileURL(file).href)) as { default: CodeGrader }).default;
 
-const labeledOutput = (skill: string, name: string): string =>
-  readFileSync(path.join(skillFolder(skill), 'labeled-outputs', name), 'utf8');
-
 const codeGraders = (skill: string, testCase: TestCase) =>
   fileGraders(skill, testCase).filter(({ assertion }) => assertion.type === 'javascript');
 
-/** A grader with no labeled output to run it on needs a unit test beside it: `<grader>.ts` has `<grader>.test.ts`. */
-const missingUnitTest = (skill: string, testCase: TestCase, proof: Proof): string[] =>
-  proof.passes.length + proof.fails.length > 0
-    ? []
-    : codeGraders(skill, testCase)
-        .map(({ file }) => file.replace(/\.ts$/, '.test.ts'))
-        .filter((test) => !existsSync(test))
-        .map((test) => `${testCase.description}: empty proof, and no ${path.basename(test)} beside the grader`);
+interface ProofStore {
+  readonly proof: ProofFile;
+  readonly files: readonly string[];
+  readonly read: (name: string) => Round;
+}
 
-/** An aimed `fails` entry names a grader the case uses, as written in `assert` or `vars.rubric`. */
-const strayEntries = (testCase: TestCase, proof: Proof): string[] => {
-  const used = [...(testCase.assert ?? []).map(({ value }) => value), testCase.vars?.rubric];
-  return aimedGraders(proof)
-    .filter((grader) => !used.includes(grader))
-    .map((grader) => `${testCase.description}: a fails entry names ${grader}, which the case does not use`);
+const proofFolder = (skill: string, suite: string): string =>
+  path.join(skillFolder(skill), 'cases', suite, PROOF_FOLDER);
+
+const proofStore = (skill: string, suite: string): ProofStore => {
+  const folder = proofFolder(skill, suite);
+  const file = path.join(folder, PROOF_FILE);
+  return {
+    proof: existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as ProofFile) : {},
+    files: entries(folder).filter((name) => name !== PROOF_FILE),
+    read: (name) => parseRound(name, readFileSync(path.join(folder, name), 'utf8')),
+  };
 };
 
-const graderVerdicts = async (
+const verdictsOn = (skill: string, testCase: TestCase, round: Round) =>
+  Promise.all(
+    codeGraders(skill, testCase).map(async ({ assertion, file }) => ({
+      label: path.relative(skillFolder(skill), file),
+      pass: (await loadGrader(file))(round.output, {
+        config: assertion.config as GraderContext['config'],
+        metadata: round.metadata,
+      }).pass,
+    })),
+  );
+
+const caseProofFailures = async (
   skill: string,
   testCase: TestCase,
-  grader: { assertion: Assertion; file: string; proof: Proof },
-): Promise<{ wrong: string[]; proven: number }> => {
-  const { assertion, file, proof } = grader;
-  const grade = await loadGrader(file);
-  const expectations = [
-    ...proof.passes.map((name) => [name, true] as const),
-    ...failsFor(proof, String(assertion.value)).map((name) => [name, false] as const),
-  ];
-  const wrong = expectations
-    .filter(([name, expected]) => grade(labeledOutput(skill, name), { config: assertion.config }).pass !== expected)
-    .map(([name, expected]) => `${testCase.description}: ${path.basename(file)} on ${name} should be ${expected}`);
-  return { wrong, proven: expectations.length };
+  { entry, store }: { entry: CaseProof; store: ProofStore },
+) => {
+  const [good, bad] = await Promise.all([
+    verdictsOn(skill, testCase, store.read(entry.good)),
+    verdictsOn(skill, testCase, store.read(entry.bad)),
+  ]);
+  return [
+    ...good.filter(({ pass }) => !pass).map(({ label }) => `${label} fails the known-good round ${entry.good}`),
+    ...(bad.some(({ pass }) => !pass) ? [] : [`no code grader fails the known-bad round ${entry.bad}`]),
+  ].map((failure) => `${testCase.metadata?.id}: ${failure}`);
 };
 
-const proofFailures = async (skill: string, testCase: TestCase): Promise<{ wrong: string[]; proven: number }> => {
-  const graders = codeGraders(skill, testCase);
-  const { proof } = testCase.metadata ?? {};
-  if (proof === undefined) {
-    const wrong = graders.map(() => `${skill}: ${testCase.description} has a code grader and no metadata.proof`);
-    return { wrong, proven: 0 };
-  }
-  const outcomes = await Promise.all(graders.map((grader) => graderVerdicts(skill, testCase, { ...grader, proof })));
-  return {
-    wrong: [
-      ...missingUnitTest(skill, testCase, proof),
-      ...strayEntries(testCase, proof),
-      ...outcomes.flatMap(({ wrong }) => wrong),
-    ],
-    proven: outcomes.reduce((total, { proven }) => total + proven, 0),
-  };
+/** Every code grader of a case passes its known-good round, one fails its known-bad round, and a code grader never goes without an entry. */
+const suiteProofFailures = async (skill: string, { cases }: Suite, store: ProofStore): Promise<string[]> => {
+  const ids = cases.flatMap(({ metadata }) => metadata?.id ?? []);
+  const provable = cases.filter((testCase) => codeGraders(skill, testCase).length > 0);
+  const proven = provable.flatMap((testCase) => {
+    const entry = store.proof[testCase.metadata?.id ?? ''];
+    const present = entry !== undefined && store.files.includes(entry.good) && store.files.includes(entry.bad);
+    return present ? [caseProofFailures(skill, testCase, { entry, store })] : [];
+  });
+  const provableIds = provable.flatMap(({ metadata }) => metadata?.id ?? []);
+  return [
+    ...proofShapeFailures(store.proof, { caseIds: ids, provable: provableIds, files: store.files }),
+    ...(await Promise.all(proven)).flat(),
+  ];
 };
 
 const named = (id: string, overrides: Partial<TestCase> = {}): TestCase => ({
@@ -359,10 +369,6 @@ const named = (id: string, overrides: Partial<TestCase> = {}): TestCase => ({
   metadata: { id, suite: 'calibration', why: 'It proves one thing.' },
   ...overrides,
 });
-
-const skillsWithProofs = skills.filter((skill) =>
-  casesOf(skill).some((testCase) => testCase.metadata?.proof !== undefined),
-);
 
 describe('every skill folder under evals/skills', () => {
   describe('success cases', () => {
@@ -409,7 +415,7 @@ describe('every skill folder under evals/skills', () => {
       expect(failures).toEqual([]);
     });
 
-    it('names every fixture <subject>-<state>, and no fixture, grader or labeled output is on the deny-list (AC-2)', () => {
+    it('names every fixture <subject>-<state>, and no fixture or grader is on the deny-list (AC-2)', () => {
       // ARRANGE
       const named = skills.flatMap(namesOf);
 
@@ -461,15 +467,36 @@ describe('every skill folder under evals/skills', () => {
       expect(failures).toEqual([]);
     });
 
-    it('passes every passes output and fails every fails output with each code grader of a case (AC-10)', async () => {
+    it('runs every code grader of a case on its known-good round (all pass) and its known-bad round (one fails), and gives each case with a code grader a proof entry (AC-8)', async () => {
       // ACT
-      const outcomes = await Promise.all(
-        skillsWithProofs.flatMap((skill) => casesOf(skill).map((testCase) => proofFailures(skill, testCase))),
+      const failures = await Promise.all(
+        skills.flatMap((skill) =>
+          suitesOf(skill).map(async (suite) =>
+            (await suiteProofFailures(skill, suite, proofStore(skill, suite.suite))).map(
+              (failure) => `${skill}/${suite.suite}: ${failure}`,
+            ),
+          ),
+        ),
       );
 
       // ASSERT
-      expect(outcomes.flatMap(({ wrong }) => wrong)).toEqual([]);
-      expect(outcomes.reduce((total, { proven }) => total + proven, 0)).toBeGreaterThan(0);
+      expect(failures.flat()).toEqual([]);
+      expect(Object.keys(proofStore('refine', 'calibration').proof)).toContain('CAL01');
+    });
+
+    it('holds no metadata.proof and no reference to a labeled output in any case file (AC-9)', () => {
+      // ACT
+      const found = skills.flatMap((skill) =>
+        entries(path.join(skillFolder(skill), 'cases'))
+          .filter((name) => name.endsWith('.json'))
+          .filter((name) =>
+            /"proof"|labeled-outputs/.test(readFileSync(path.join(skillFolder(skill), 'cases', name), 'utf8')),
+          )
+          .map((name) => `${skill}/cases/${name}`),
+      );
+
+      // ASSERT
+      expect(found).toEqual([]);
     });
   });
 
@@ -637,115 +664,107 @@ describe('every skill folder under evals/skills', () => {
       expect(failures).toEqual(['asks-workflow: no test reads examples/unread.md']);
     });
 
-    it('flags a code grader that contradicts the label of a labeled output', async () => {
-      // ARRANGE
-      const mislabeled: TestCase = {
-        description: 'mislabeled',
+    const askingCase = (id: string): TestCase =>
+      named(id, {
         assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow/grade.ts' }],
-        metadata: { proof: { passes: ['stops-at-migration.md'], fails: ['skips-profile.md'] } },
-      };
-      const contradicted = ['grade.ts on stops-at-migration.md', 'grade.ts on skips-profile.md'];
+      });
+    const workflowRound =
+      '❓ **C1 · What kind of work is this Source?**\n\n1. Feature: a new behaviour for users.\n2. Change Request: a behaviour that works today changes.\n3. Bug: something that worked is wrong.\n';
+    const storeOf = (rounds: Record<string, string>, proof: ProofFile): ProofStore => ({
+      proof,
+      files: Object.keys(rounds),
+      read: (name) => parseRound(name, rounds[name] ?? ''),
+    });
+    const suiteOf = (...cases: TestCase[]): Suite => ({ suite: 'calibration', cases });
+
+    it('flags a known-good round that a code grader of the case fails', async () => {
+      // ARRANGE
+      const store = storeOf(
+        { 'CAL01.good.md': 'Nothing asked.\n', 'CAL01.bad.md': 'Nothing asked.\n' },
+        { CAL01: { good: 'CAL01.good.md', bad: 'CAL01.bad.md' } },
+      );
 
       // ACT
-      const { wrong } = await proofFailures('refine', mislabeled);
+      const failures = await suiteProofFailures('refine', suiteOf(askingCase('CAL01')), store);
 
       // ASSERT
-      expect(wrong).toHaveLength(contradicted.length);
-      contradicted.forEach((label, index) => expect(wrong[index]).toContain(label));
+      expect(failures).toEqual([
+        expect.stringContaining('CAL01: graders/code/asks-workflow/grade.ts fails the known-good round CAL01.good.md'),
+      ]);
     });
 
-    it('holds a fails entry aimed at one grader to that grader only, and leaves the case other graders unchecked on it', async () => {
-      // ARRANGE: workflow-without-recommendation.md fails recommends-a-workflow and passes asks-workflow
-      const aimed: TestCase = {
-        description: 'aimed',
+    it('flags a known-bad round that every code grader of the case passes', async () => {
+      // ARRANGE
+      const store = storeOf(
+        { 'CAL01.good.md': workflowRound, 'CAL01.bad.md': workflowRound },
+        { CAL01: { good: 'CAL01.good.md', bad: 'CAL01.bad.md' } },
+      );
+
+      // ACT
+      const failures = await suiteProofFailures('refine', suiteOf(askingCase('CAL01')), store);
+
+      // ASSERT
+      expect(failures).toEqual(['CAL01: no code grader fails the known-bad round CAL01.bad.md']);
+    });
+
+    it('accepts a known-bad round that only one of two code graders fails', async () => {
+      // ARRANGE: the round asks the workflow, so asks-workflow passes it, and ends with no salt, so last-line-contains fails it
+      const salted: TestCase = named('CAL01', {
         assert: [
           { type: 'javascript', value: 'file://graders/code/asks-workflow/grade.ts' },
-          { type: 'javascript', value: 'file://graders/code/recommends-a-workflow.ts' },
+          {
+            type: 'javascript',
+            value: 'file://../../harness/graders/code/last-line-contains.ts',
+            config: { text: '🧂' },
+          },
         ],
-        metadata: {
-          proof: {
-            passes: ['skips-profile.md'],
-            fails: [
-              { output: 'workflow-without-recommendation.md', grader: 'file://graders/code/recommends-a-workflow.ts' },
-            ],
+      });
+      const store = storeOf(
+        { 'CAL01.good.md': `${workflowRound}\n🧂\n`, 'CAL01.bad.md': workflowRound },
+        { CAL01: { good: 'CAL01.good.md', bad: 'CAL01.bad.md' } },
+      );
+
+      // ACT
+      const failures = await suiteProofFailures('refine', suiteOf(salted), store);
+
+      // ASSERT
+      expect(failures).toEqual([]);
+    });
+
+    it('hands a json round its run metadata, so a metadata grader is proven too', async () => {
+      // ARRANGE
+      const dispatching: TestCase = named('WF02', {
+        assert: [
+          {
+            type: 'javascript',
+            value: 'file://graders/code/workflow-dispatch-names-model.ts',
+            config: { expected: 'haiku' },
           },
-        },
-      };
+        ],
+      });
+      const round = (model: string): string =>
+        JSON.stringify({
+          output: 'done',
+          metadata: { toolCallsObserved: true, toolCalls: [{ name: 'Agent', input: { model } }] },
+        });
+      const store = storeOf(
+        { 'WF02.good.json': round('haiku'), 'WF02.bad.json': round('opus') },
+        { WF02: { good: 'WF02.good.json', bad: 'WF02.bad.json' } },
+      );
 
       // ACT
-      const { wrong } = await proofFailures('refine', aimed);
+      const failures = await suiteProofFailures('refine', suiteOf(dispatching), store);
 
       // ASSERT
-      expect(wrong).toEqual([]);
+      expect(failures).toEqual([]);
     });
 
-    it('flags an aimed fails entry that its grader passes', async () => {
-      // ARRANGE
-      const aimedAtTheWrongOne: TestCase = {
-        description: 'aimed wrong',
-        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow/grade.ts' }],
-        metadata: {
-          proof: {
-            passes: [],
-            fails: [
-              { output: 'workflow-without-recommendation.md', grader: 'file://graders/code/asks-workflow/grade.ts' },
-            ],
-          },
-        },
-      };
-
+    it('flags a case with a code grader and no proof entry', async () => {
       // ACT
-      const { wrong } = await proofFailures('refine', aimedAtTheWrongOne);
+      const failures = await suiteProofFailures('refine', suiteOf(askingCase('CAL01')), storeOf({}, {}));
 
       // ASSERT
-      expect(wrong).toEqual([expect.stringContaining('grade.ts on workflow-without-recommendation.md')]);
-    });
-
-    it('flags an aimed fails entry whose grader the case does not use', async () => {
-      // ARRANGE
-      const stray: TestCase = {
-        description: 'stray',
-        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow/grade.ts' }],
-        metadata: {
-          proof: { passes: [], fails: [{ output: 'no-workflow.md', grader: 'file://graders/code/other.ts' }] },
-        },
-      };
-
-      // ACT
-      const { wrong } = await proofFailures('refine', stray);
-
-      // ASSERT
-      expect(wrong).toEqual([expect.stringContaining('file://graders/code/other.ts')]);
-    });
-
-    it('flags an empty proof whose code grader has no unit test beside it', async () => {
-      // ARRANGE: asks-concern-choice.ts has no asks-concern-choice.test.ts
-      const untested: TestCase = {
-        description: 'untested',
-        assert: [{ type: 'javascript', value: 'file://graders/code/asks-concern-choice.ts' }],
-        metadata: { proof: { passes: [], fails: [] } },
-      };
-
-      // ACT
-      const { wrong } = await proofFailures('refine', untested);
-
-      // ASSERT
-      expect(wrong).toEqual([expect.stringContaining('no asks-concern-choice.test.ts')]);
-    });
-
-    it('accepts an empty proof whose code grader has a unit test beside it', async () => {
-      // ARRANGE
-      const tested: TestCase = {
-        description: 'tested',
-        assert: [{ type: 'javascript', value: 'file://graders/code/workflow-dispatch-names-model.ts' }],
-        metadata: { proof: { passes: [], fails: [] } },
-      };
-
-      // ACT
-      const { wrong } = await proofFailures('refine', tested);
-
-      // ASSERT
-      expect(wrong).toEqual([]);
+      expect(failures).toEqual(['CAL01 has a code grader and no proof entry']);
     });
 
     it('flags a vars.rubric that names no file', () => {
@@ -757,20 +776,6 @@ describe('every skill folder under evals/skills', () => {
 
       // ASSERT
       expect(unresolved).toEqual([expect.stringContaining('nothing.md')]);
-    });
-
-    it('flags a case with a code grader and no proof', async () => {
-      // ARRANGE
-      const unproven: TestCase = {
-        description: 'unproven',
-        assert: [{ type: 'javascript', value: 'file://graders/code/asks-workflow/grade.ts' }],
-      };
-
-      // ACT
-      const { wrong } = await proofFailures('refine', unproven);
-
-      // ASSERT
-      expect(wrong).toEqual([expect.stringContaining('no metadata.proof')]);
     });
   });
 
