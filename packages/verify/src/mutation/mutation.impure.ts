@@ -24,7 +24,7 @@ async function runFallow(args: string[], context: MutationContext): Promise<numb
   const { ports, pool, cwd } = context;
   const launcher = ports.proc.which('fallow', cwd);
   if (launcher === undefined) throw new Error('fallow is not installed: run npm install');
-  const cache = cacheDirectory(await gitCommonDir(ports, cwd), Boolean(ports.machine.variables.CI));
+  const cache = cacheDirectory(await gitCommonDir(ports, cwd), ports.machine.continuousIntegration);
   if (cache !== null) ports.fs.makeDirectory(cache as AbsolutePath, false);
   const available = Math.max(ports.machine.cores - 1, 1);
   const owner: LeaseOwner = { repo: cwd, worktree: cwd, label: 'mutation' };

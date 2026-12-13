@@ -210,6 +210,16 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('runPlan', () => {
+    it('fails a hook plan on a budget breach under CI=1 and warns under CI=false or CI=0', async () => {
+      // ARRANGE
+      const respond = reportOf([['slow one', 9_000]]);
+      const runs = ['1', 'false', '0'].map((CI) => setup({ respond, variables: { CI } }));
+      // ACT
+      const actual = await Promise.all(runs.map(({ run }) => run(hookPlan([testStep('test')]))));
+      // ASSERT
+      expect(actual).toEqual([false, true, true]);
+    });
+
     it('starts every step of a phase before any of them finishes', async () => {
       // ARRANGE
       const { pool, run } = setup();

@@ -1,5 +1,9 @@
+import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
 import { budgetBreachFails } from './budget-breach.pure.ts';
+
+const underCi = (variables: Record<string, string>): boolean =>
+  memoryPorts({ variables }).machine.continuousIntegration;
 
 describe('success cases', () => {
   describe('budgetBreachFails', () => {
@@ -7,7 +11,7 @@ describe('success cases', () => {
       // ARRANGE
       const variables = {};
       // ACT
-      const actual = budgetBreachFails('warn', variables);
+      const actual = budgetBreachFails('warn', underCi(variables));
       // ASSERT
       expect(actual).toBe(false);
     });
@@ -16,7 +20,7 @@ describe('success cases', () => {
       // ARRANGE
       const variables = { CI: 'true' };
       // ACT
-      const actual = [budgetBreachFails('warn', variables), budgetBreachFails('fail', variables)];
+      const actual = [budgetBreachFails('warn', underCi(variables)), budgetBreachFails('fail', underCi(variables))];
       // ASSERT
       expect(actual).toEqual([true, true]);
     });
@@ -29,7 +33,7 @@ describe('failure cases', () => {
       // ARRANGE
       const variables = {};
       // ACT
-      const actual = budgetBreachFails('fail', variables);
+      const actual = budgetBreachFails('fail', underCi(variables));
       // ASSERT
       expect(actual).toBe(true);
     });
@@ -42,9 +46,18 @@ describe('edge cases', () => {
       // ARRANGE
       const variables = { CI: '' };
       // ACT
-      const actual = budgetBreachFails('warn', variables);
+      const actual = budgetBreachFails('warn', underCi(variables));
       // ASSERT
       expect(actual).toBe(false);
+    });
+
+    it('treats CI=false and CI=0 as a developer machine', () => {
+      // ARRANGE
+      const values = ['false', 'FALSE', '0'];
+      // ACT
+      const actual = values.map((CI) => budgetBreachFails('warn', underCi({ CI })));
+      // ASSERT
+      expect(actual).toEqual([false, false, false]);
     });
   });
 });

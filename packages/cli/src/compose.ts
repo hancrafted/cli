@@ -23,7 +23,7 @@ const FACTORIES: Factories = {
 function poolFor(ports: Ports, cwd: AbsolutePath): SlotPool {
   const { machine } = ports;
   const unbounded = unboundedPool(ports);
-  const enabled = slotsEnabled(machine.variables, readSlotsSetting(ports.fs, cwd), machine.platform);
+  const enabled = slotsEnabled(machine, readSlotsSetting(ports.fs, cwd));
   return leasePool({
     inherited: parseInheritedLease(machine.variables[INHERITED_LEASE_VARIABLE]),
     machine: enabled ? slotPool(ports, slotCapacity(machine.variables, machine.cores)) : unbounded,

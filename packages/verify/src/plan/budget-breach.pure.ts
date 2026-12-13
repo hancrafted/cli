@@ -1,9 +1,5 @@
 import type { BudgetBreach } from './plan.types.ts';
 
-export function budgetBreachFails(
-  breach: BudgetBreach,
-  variables: Readonly<Record<string, string | undefined>>,
-): boolean {
-  const continuousIntegration = (variables['CI'] ?? '') !== '';
+export function budgetBreachFails(breach: BudgetBreach, continuousIntegration: boolean): boolean {
   return breach === 'fail' || continuousIntegration;
 }

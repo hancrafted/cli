@@ -82,7 +82,7 @@ export async function runPlan(plan: Plan, context: RunContext, io: Io): Promise<
     }
   }
   if (printBudget(all, context, io)) {
-    if (budgetBreachFails(plan.budgetBreach, context.ports.machine.variables)) {
+    if (budgetBreachFails(plan.budgetBreach, context.ports.machine.continuousIntegration)) {
       io.out(`✖ ${plan.label}: FAIL in the test budget\n`);
       return false;
     }

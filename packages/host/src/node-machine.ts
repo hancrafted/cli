@@ -1,6 +1,7 @@
 import { cpus, homedir } from 'node:os';
 import type { Machine } from '@hancrafted/kernel';
 import { baseEnvironmentOf } from './base-environment.pure.ts';
+import { continuousIntegrationOf } from './continuous-integration.pure.ts';
 import { stateDirectoryOf } from './state-directory.pure.ts';
 
 export function nodeMachine(
@@ -11,6 +12,7 @@ export function nodeMachine(
   return {
     variables,
     baseEnvironment: (extra = {}) => baseEnvironmentOf(variables, extra),
+    continuousIntegration: continuousIntegrationOf(variables),
     cores: cpus().length,
     platform,
     stateDirectory: stateDirectoryOf({ platform, home, variables }),

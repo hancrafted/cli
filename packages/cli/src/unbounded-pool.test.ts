@@ -70,6 +70,16 @@ describe('failure cases', () => {
       expect(lease.timeoutScale).toBe(1);
       expect(ports.clock.now()).toBe(0);
     });
+
+    it('measures the load under CI=false, which says this is not CI', async () => {
+      // ARRANGE
+      const ports = memoryPorts({ variables: { CI: 'false' }, cpuTimes: quarterIdle });
+      const pool = unboundedPool(ports);
+      // ACT
+      const lease = await pool.acquire({ kind: 'cpu', minimum: 1, maximum: 4 }, owner);
+      // ASSERT
+      expect(lease.timeoutScale).toBeGreaterThan(1);
+    });
   });
 });
 

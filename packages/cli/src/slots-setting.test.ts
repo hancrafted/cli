@@ -1,8 +1,11 @@
+import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
 import { slotCapacity, slotsEnabled, slotsSettingOf } from './slots-setting.pure.ts';
 
 const POSIX = 'darwin';
 const WINDOWS = 'win32';
+
+const machine = (variables: Record<string, string>, platform: string) => memoryPorts({ variables, platform }).machine;
 
 describe('success cases', () => {
   describe('slotsEnabled', () => {
@@ -10,7 +13,7 @@ describe('success cases', () => {
       // ARRANGE
       const variables = {};
       // ACT
-      const actual = slotsEnabled(variables, undefined, POSIX);
+      const actual = slotsEnabled(machine(variables, POSIX), undefined);
       // ASSERT
       expect(actual).toBe(false);
     });
@@ -19,7 +22,7 @@ describe('success cases', () => {
       // ARRANGE
       const variables = { HANCRAFTED_SLOTS: 'on' };
       // ACT
-      const actual = slotsEnabled(variables, undefined, POSIX);
+      const actual = slotsEnabled(machine(variables, POSIX), undefined);
       // ASSERT
       expect(actual).toBe(true);
     });
@@ -28,7 +31,7 @@ describe('success cases', () => {
       // ARRANGE
       const variables = {};
       // ACT
-      const actual = [slotsEnabled(variables, 'off', POSIX), slotsEnabled(variables, 'on', POSIX)];
+      const actual = [slotsEnabled(machine(variables, POSIX), 'off'), slotsEnabled(machine(variables, POSIX), 'on')];
       // ASSERT
       expect(actual).toEqual([false, true]);
     });
@@ -38,7 +41,7 @@ describe('success cases', () => {
       const forcedOff = { HANCRAFTED_SLOTS: 'off' };
       const forcedOn = { HANCRAFTED_SLOTS: 'on', CI: '1' };
       // ACT
-      const actual = [slotsEnabled(forcedOff, 'on', POSIX), slotsEnabled(forcedOn, 'off', POSIX)];
+      const actual = [slotsEnabled(machine(forcedOff, POSIX), 'on'), slotsEnabled(machine(forcedOn, POSIX), 'off')];
       // ASSERT
       expect(actual).toEqual([false, true]);
     });
@@ -73,7 +76,10 @@ describe('failure cases', () => {
       // ARRANGE
       const variables = { CI: '1' };
       // ACT
-      const actual = [slotsEnabled(variables, undefined, POSIX), slotsEnabled(variables, 'on', POSIX)];
+      const actual = [
+        slotsEnabled(machine(variables, POSIX), undefined),
+        slotsEnabled(machine(variables, POSIX), 'on'),
+      ];
       // ASSERT
       expect(actual).toEqual([false, false]);
     });
@@ -83,9 +89,9 @@ describe('failure cases', () => {
       const forcedOn = { HANCRAFTED_SLOTS: 'on' };
       // ACT
       const actual = [
-        slotsEnabled({}, undefined, WINDOWS),
-        slotsEnabled({}, 'on', WINDOWS),
-        slotsEnabled(forcedOn, 'on', WINDOWS),
+        slotsEnabled(machine({}, WINDOWS), undefined),
+        slotsEnabled(machine({}, WINDOWS), 'on'),
+        slotsEnabled(machine(forcedOn, WINDOWS), 'on'),
       ];
       // ASSERT
       expect(actual).toEqual([false, false, false]);
@@ -95,9 +101,18 @@ describe('failure cases', () => {
       // ARRANGE
       const variables = { HANCRAFTED_SLOTS: 'maybe' };
       // ACT
-      const actual = [slotsEnabled(variables, 'off', POSIX), slotsEnabled(variables, 'on', POSIX)];
+      const actual = [slotsEnabled(machine(variables, POSIX), 'off'), slotsEnabled(machine(variables, POSIX), 'on')];
       // ASSERT
       expect(actual).toEqual([false, true]);
+    });
+
+    it('keeps the pool on for CI=false and CI=0, which say this is not CI', () => {
+      // ARRANGE
+      const values = ['false', '0'];
+      // ACT
+      const actual = values.map((CI) => slotsEnabled(machine({ CI }, POSIX), 'on'));
+      // ASSERT
+      expect(actual).toEqual([true, true]);
     });
   });
 

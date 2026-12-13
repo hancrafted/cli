@@ -10,6 +10,7 @@ import type {
   ProcessResult,
 } from '@hancrafted/kernel';
 import { baseEnvironmentOf } from './base-environment.pure.ts';
+import { continuousIntegrationOf } from './continuous-integration.pure.ts';
 import { memoryFs, place, seedEntries, type Entry, type MemoryTime } from './memory-fs.ts';
 
 export interface MemoryFiles {
@@ -93,6 +94,7 @@ function memoryMachine(seed: MemorySeed): Machine {
   return {
     variables,
     baseEnvironment: (extra = {}) => baseEnvironmentOf(variables, extra),
+    continuousIntegration: continuousIntegrationOf(variables),
     cores: seed.cores ?? 4,
     platform: seed.platform ?? 'darwin',
     stateDirectory: (seed.stateDirectory ?? '/state') as AbsolutePath,
