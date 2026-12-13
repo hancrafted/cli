@@ -37,6 +37,26 @@ describe('passReport', () => {
     ]);
   });
 
+  it('names a grader by its folder when its file is an entry, and by its stem otherwise', () => {
+    const [entry] = passReport(
+      saved(
+        row('claude', 'a', {
+          'file://graders/code/asks-workflow/grade.ts': true,
+          'file://graders/code/lists-saved-answers/grade.ts': false,
+          'file://graders/rubric/is-calm/rubric.md': true,
+          'file://graders/code/unmoved.ts': true,
+        }),
+      ),
+    );
+
+    expect(entry.graders.map(({ name }) => name).sort()).toEqual([
+      'asks-workflow',
+      'is-calm',
+      'lists-saved-answers',
+      'unmoved',
+    ]);
+  });
+
   it('keeps a case that passes every run at pass^3, and one that never passes at neither', () => {
     const report = passReport(
       saved(

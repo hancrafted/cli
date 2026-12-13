@@ -46,13 +46,19 @@ const tally = (outcomes: readonly Outcome[]): Tally => {
   };
 };
 
-/** A grader file shows as its name without folder or extension; any other assertion shows as its type. */
+const ENTRY_STEMS: ReadonlySet<string> = new Set(['grade', 'rubric', 'instructions']);
+
+const fileGraderName = (path: string): string => {
+  const parts = path.split('/');
+  const stem = (parts.at(-1) ?? path).replace(/\.[^.]+$/, '');
+  return ENTRY_STEMS.has(stem) ? (parts.at(-2) ?? stem) : stem;
+};
+
+/** A grader file shows as its stem, or as its folder when the file is an entry; any other assertion shows as its type. */
 function graderName(assertion: unknown): string {
   if (!isRecord(assertion)) return 'assertion';
   const { type, value } = assertion;
-  if (typeof value === 'string' && value.startsWith(FILE_PREFIX)) {
-    return (value.split('/').at(-1) ?? value).replace(/\.[^.]+$/, '');
-  }
+  if (typeof value === 'string' && value.startsWith(FILE_PREFIX)) return fileGraderName(value);
   return typeof type === 'string' ? type : 'assertion';
 }
 
