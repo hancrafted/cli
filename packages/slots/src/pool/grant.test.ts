@@ -1,7 +1,8 @@
 import type { EpochMilliseconds, LeaseId, LeaseOwner, SlotPriority, SlotRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { decide, heldAs } from './grant.pure.ts';
-import type { Conditions, Holding, LeaseRecord, Standing, TicketRecord } from './pool.types.ts';
+import type { Holding, LeaseRecord, TicketRecord } from '../store/records.types.ts';
+import type { Conditions, Standing } from './pool.types.ts';
 
 const owner: LeaseOwner = { repo: '/repo' as never, worktree: '/repo' as never, label: 'test' };
 const at = (milliseconds: number) => milliseconds as EpochMilliseconds;

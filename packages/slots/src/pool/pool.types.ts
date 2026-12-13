@@ -1,28 +1,4 @@
-import type { EpochMilliseconds, LeaseId, LeaseOwner, SlotRequest } from '@hancrafted/kernel';
-
-export type Resource = Extract<SlotRequest, { kind: 'exclusive' }>['resource'];
-
-export type Holding =
-  | { readonly kind: 'cpu'; readonly cpu: number }
-  | { readonly kind: 'exclusive'; readonly resource: Resource };
-
-export interface LeaseRecord {
-  readonly id: LeaseId;
-  readonly pid: number;
-  readonly owner: LeaseOwner;
-  readonly holding: Holding;
-  readonly grantedAt: EpochMilliseconds;
-  readonly heartbeatAt: EpochMilliseconds;
-}
-
-export interface TicketRecord {
-  readonly id: LeaseId;
-  readonly pid: number;
-  readonly owner: LeaseOwner;
-  readonly request: SlotRequest;
-  readonly createdAt: EpochMilliseconds;
-  readonly heartbeatAt: EpochMilliseconds;
-}
+import type { Holding, LeaseRecord, TicketRecord } from '../store/records.types.ts';
 
 export interface Standing {
   readonly leases: readonly LeaseRecord[];

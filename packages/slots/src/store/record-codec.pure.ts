@@ -1,5 +1,5 @@
 import type { EpochMilliseconds, LeaseId, LeaseOwner, SlotPriority, SlotRequest } from '@hancrafted/kernel';
-import type { Holding, LeaseRecord, TicketRecord } from '../pool/pool.types.ts';
+import type { Holding, LeaseRecord, TicketRecord } from './records.types.ts';
 
 type Fields = Record<string, unknown>;
 

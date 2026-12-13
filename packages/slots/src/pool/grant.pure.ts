@@ -1,5 +1,6 @@
 import type { SlotPriority, SlotRequest } from '@hancrafted/kernel';
-import type { Conditions, Grant, Holding, LeaseRecord, Resource, Standing, TicketRecord } from './pool.types.ts';
+import type { Holding, LeaseRecord, Resource, TicketRecord } from '../store/records.types.ts';
+import type { Conditions, Grant, Standing } from './pool.types.ts';
 
 interface Free {
   readonly cpu: number;

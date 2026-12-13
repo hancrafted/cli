@@ -2,7 +2,7 @@ import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, EpochMilliseconds, Lease, LeaseId, LeaseOwner, SlotPool } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { leaseStore } from '../store/lease-store.impure.ts';
-import type { LeaseRecord, TicketRecord } from './pool.types.ts';
+import type { LeaseRecord, TicketRecord } from '../store/records.types.ts';
 import { slotPool } from './slot-pool.impure.ts';
 
 const root = '/state/slots' as AbsolutePath;

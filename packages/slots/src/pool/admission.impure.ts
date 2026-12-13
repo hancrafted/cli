@@ -4,7 +4,8 @@ import type { AbsolutePath, Lease } from '@hancrafted/kernel';
 import { withMutex } from '../mutex/mutex.impure.ts';
 import { decide, heldAs } from './grant.pure.ts';
 import { timeoutScaleFor } from './load.pure.ts';
-import type { Grant, LeaseRecord, Standing, TicketRecord } from './pool.types.ts';
+import type { LeaseRecord, TicketRecord } from '../store/records.types.ts';
+import type { Grant, Standing } from './pool.types.ts';
 import { HEARTBEAT_MILLISECONDS, litter, reclaimable } from './reclaim.pure.ts';
 
 interface Inspection {

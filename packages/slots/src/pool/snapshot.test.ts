@@ -1,6 +1,6 @@
 import type { EpochMilliseconds, LeaseId, LeaseOwner } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import type { LeaseRecord, TicketRecord } from './pool.types.ts';
+import type { LeaseRecord, TicketRecord } from '../store/records.types.ts';
 import { snapshotOf } from './snapshot.pure.ts';
 
 const owner: LeaseOwner = { repo: '/repo' as never, worktree: '/repo' as never, label: 'x' };

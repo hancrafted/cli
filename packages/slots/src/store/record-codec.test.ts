@@ -1,6 +1,6 @@
 import type { EpochMilliseconds, LeaseId, LeaseOwner } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import type { LeaseRecord, TicketRecord } from '../pool/pool.types.ts';
+import type { LeaseRecord, TicketRecord } from './records.types.ts';
 import { decodeLease, decodeTicket, encode } from './record-codec.pure.ts';
 
 const owner: LeaseOwner = {
