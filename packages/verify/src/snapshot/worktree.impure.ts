@@ -5,6 +5,7 @@ import { runGit } from '../facts/git-facts.impure.ts';
 import { errorText } from '../lib/error-text.pure.ts';
 import {
   encodeOwner,
+  isStagingFile,
   OWNER_SUFFIX,
   ownerGone,
   parseOwner,
@@ -43,9 +44,9 @@ function removeOrWarn({ ports, warn }: WorktreeScope, path: AbsolutePath): void 
 async function sweepAbandoned(scope: WorktreeScope): Promise<void> {
   const { ports, cwd } = scope;
   const folder = folderOf(ports);
-  const names = (ports.fs.list(folder) ?? []).map(({ name }) =>
-    name.endsWith(OWNER_SUFFIX) ? name.slice(0, -OWNER_SUFFIX.length) : name,
-  );
+  const names = (ports.fs.list(folder) ?? [])
+    .filter(({ name }) => !isStagingFile(name))
+    .map(({ name }) => (name.endsWith(OWNER_SUFFIX) ? name.slice(0, -OWNER_SUFFIX.length) : name));
   for (const name of new Set(names)) {
     const path = join(folder, name) as AbsolutePath;
     if (!abandoned(ports, path)) continue;

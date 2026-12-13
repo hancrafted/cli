@@ -380,5 +380,17 @@ describe('edge cases', () => {
       // ASSERT
       expect(leftovers().sort()).toEqual([`${process.pid}-abcdef012345`, `${process.pid}-abcdef012345.owner.json`]);
     });
+
+    it('leaves the staging file of an owner record another run is still writing', async () => {
+      // ARRANGE
+      mkdirSync(worktrees(), { recursive: true });
+      const staging = '4242-abcdef012345.owner.json.4242.9f8e7d6c.tmp';
+      writeFileSync(path.join(worktrees(), staging), '{"pid":4242');
+      const head = await git('rev-parse', 'HEAD');
+      // ACT
+      await verifyPush(['push', '--from-hook'], pushLine(head, 'refs/heads/main'));
+      // ASSERT
+      expect(leftovers()).toEqual([staging]);
+    });
   });
 });

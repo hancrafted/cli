@@ -49,6 +49,8 @@ export function treeBlobs(lsTree: string): Blobs {
 
 export const OWNER_SUFFIX = '.owner.json';
 
+export const isStagingFile = (name: string): boolean => name.endsWith('.tmp');
+
 export function worktreeName(pid: number, object: string): string {
   return `${pid}-${shortObject(object)}`;
 }
