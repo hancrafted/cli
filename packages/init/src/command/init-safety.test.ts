@@ -66,6 +66,12 @@ function createdByNpm(): void {
   write('node_modules/x/index.js', 'module.exports = 1;\n');
 }
 
+function insideIgnoredFolder(): void {
+  committedRepository({ 'README.md': '# parent\n', '.gitignore': 'tmp/\n' });
+  cwd = join(root, 'tmp', 'app') as AbsolutePath;
+  mkdirSync(cwd, { recursive: true });
+}
+
 const everyPath = (): string => git('status', '--porcelain', '--ignored', '--untracked-files=all');
 
 const PACKAGE_JSON = `${JSON.stringify({ name: 'app', version: '1.0.0', scripts: { build: 'tsc' } }, null, 2)}\n`;
@@ -119,6 +125,18 @@ describe('failure cases', () => {
       expect(code).toBe(1);
       expect(err).toContain('not a git repository');
       expect(listing()).toEqual(before);
+    });
+
+    it('refuses a non-empty folder that a parent repository ignores', async () => {
+      // ARRANGE
+      insideIgnoredFolder();
+      write('notes.txt', 'draft\n');
+      // ACT
+      const { code, err } = await init(['--yes']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('not empty');
+      expect(listing()).toEqual(['notes.txt']);
     });
 
     it('refuses to replace a script the project defines differently, and names it', async () => {
@@ -207,6 +225,18 @@ describe('edge cases', () => {
       // ASSERT
       expect(code).toBe(3);
       expect(listing()).toEqual([]);
+    });
+
+    it('empties a folder that a parent repository ignores, and restores its git config, when a command fails', async () => {
+      // ARRANGE
+      insideIgnoredFolder();
+      const parent = { paths: everyPath(), config: git('config', '--local', '--list') };
+      // ACT
+      const { code } = await init(['--yes'], 'node');
+      // ASSERT
+      expect(code).toBe(3);
+      expect(listing()).toEqual([]);
+      expect({ paths: everyPath(), config: git('config', '--local', '--list') }).toEqual(parent);
     });
 
     it('restores the repository and its git config after a failure late in the run', async () => {
