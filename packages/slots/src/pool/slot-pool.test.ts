@@ -284,6 +284,30 @@ describe('edge cases', () => {
       expect(order).toEqual(['early', 'late']);
     });
 
+    it('serves a push waiter before an earlier waiter of a lower class', async () => {
+      // ARRANGE
+      const world = machine();
+      const holder = await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
+      const order: string[] = [];
+      const early = world.poolFor(12, 4, (count) => {
+        if (count === 4) holder.release();
+      });
+      const late = world.poolFor(13, 4);
+      const serve = async (pool: SlotPool, name: string, priority: 'push' | 'other'): Promise<Lease> => {
+        const lease = await pool.acquire({ ...cpu(4, 4), priority }, owner);
+        order.push(name);
+        lease.release();
+        return lease;
+      };
+      // ACT
+      const first = serve(early, 'early other', 'other');
+      await world.base.clock.sleep(10);
+      const second = serve(late, 'late push', 'push');
+      await Promise.all([first, second]);
+      // ASSERT
+      expect(order).toEqual(['late push', 'early other']);
+    });
+
     it('re-files its ticket when another process reclaimed it while it waited', async () => {
       // ARRANGE
       const world = machine();

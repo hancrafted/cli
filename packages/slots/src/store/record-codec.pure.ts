@@ -1,4 +1,4 @@
-import type { EpochMilliseconds, LeaseId, LeaseOwner, SlotRequest } from '@hancrafted/kernel';
+import type { EpochMilliseconds, LeaseId, LeaseOwner, SlotPriority, SlotRequest } from '@hancrafted/kernel';
 import type { Holding, LeaseRecord, MutexOwner, TicketRecord } from '../pool/pool.types.ts';
 
 type Fields = Record<string, unknown>;
@@ -7,6 +7,8 @@ const isFields = (value: unknown): value is Fields =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === 'string';
 const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+const isPriority = (value: unknown): value is SlotPriority =>
+  value === 'push' || value === 'commit' || value === 'other';
 const isResource = (value: unknown): value is string => isText(value) && /^(port:\d+|tool:.+)$/.test(value);
 
 function ownerOf(value: unknown): LeaseOwner | undefined {
@@ -24,11 +26,15 @@ function holdingOf(value: unknown): Holding | undefined {
   return undefined;
 }
 
+function cpuRequestOf(value: Fields): SlotRequest | undefined {
+  if (!isCount(value.minimum) || !isCount(value.maximum)) return undefined;
+  const priority = isPriority(value.priority) ? { priority: value.priority } : {};
+  return { kind: 'cpu', minimum: value.minimum, maximum: value.maximum, ...priority };
+}
+
 function requestOf(value: unknown): SlotRequest | undefined {
   if (!isFields(value)) return undefined;
-  if (value.kind === 'cpu' && isCount(value.minimum) && isCount(value.maximum)) {
-    return { kind: 'cpu', minimum: value.minimum, maximum: value.maximum };
-  }
+  if (value.kind === 'cpu') return cpuRequestOf(value);
   return holdingOf(value)?.kind === 'exclusive' ? (value as SlotRequest) : undefined;
 }
 

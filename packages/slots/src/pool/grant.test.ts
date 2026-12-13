@@ -1,4 +1,4 @@
-import type { EpochMilliseconds, LeaseId, LeaseOwner, SlotRequest } from '@hancrafted/kernel';
+import type { EpochMilliseconds, LeaseId, LeaseOwner, SlotPriority, SlotRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { decide } from './grant.pure.ts';
 import type { Conditions, Holding, LeaseRecord, Standing, TicketRecord } from './pool.types.ts';
@@ -12,7 +12,8 @@ const conditions = (overrides: Partial<Conditions> = {}): Conditions => ({
   ...overrides,
 });
 
-const cpu = (minimum: number, maximum: number): SlotRequest => ({ kind: 'cpu', minimum, maximum });
+const cpu = (minimum: number, maximum: number, priority?: SlotPriority): SlotRequest =>
+  priority === undefined ? { kind: 'cpu', minimum, maximum } : { kind: 'cpu', minimum, maximum, priority };
 const port = (number: number): SlotRequest => ({ kind: 'exclusive', resource: `port:${number}` });
 
 function ticket(id: string, request: SlotRequest, createdAt = 0): TicketRecord {
@@ -60,6 +61,43 @@ describe('success cases', () => {
       expect(actual).toEqual({ kind: 'cpu', cpu: 4 });
     });
 
+    it('serves a push ticket before an earlier commit ticket, and a commit ticket before an earlier other ticket', () => {
+      // ARRANGE
+      const queue = [
+        ticket('other', cpu(5, 8, 'other'), 1),
+        ticket('commit', cpu(5, 8, 'commit'), 2),
+        ticket('push', cpu(5, 8, 'push'), 3),
+      ];
+      // ACT
+      const actual = ['push', 'commit', 'other'].map((id) => verdict({ leases: [], queue }, id));
+      const withoutPush = ['commit', 'other'].map((id) => verdict({ leases: [], queue: queue.slice(0, 2) }, id));
+      // ASSERT
+      expect(actual).toEqual([{ kind: 'cpu', cpu: 8 }, 'wait', 'wait']);
+      expect(withoutPush).toEqual([{ kind: 'cpu', cpu: 8 }, 'wait']);
+    });
+
+    it('keeps first in, first out inside one class', () => {
+      // ARRANGE
+      const queue = [ticket('later', cpu(5, 8, 'push'), 2), ticket('earlier', cpu(5, 8, 'push'), 1)];
+      // ACT
+      const actual = [verdict({ leases: [], queue }, 'earlier'), verdict({ leases: [], queue }, 'later')];
+      // ASSERT
+      expect(actual).toEqual([{ kind: 'cpu', cpu: 8 }, 'wait']);
+    });
+
+    it('treats a request with no priority as other', () => {
+      // ARRANGE
+      const queue = [
+        ticket('plain', cpu(5, 8), 1),
+        ticket('commit', cpu(5, 8, 'commit'), 2),
+        ticket('other', cpu(5, 8, 'other'), 3),
+      ];
+      // ACT
+      const actual = ['commit', 'plain', 'other'].map((id) => verdict({ leases: [], queue }, id));
+      // ASSERT
+      expect(actual).toEqual([{ kind: 'cpu', cpu: 8 }, 'wait', 'wait']);
+    });
+
     it('grants an exclusive resource nobody holds', () => {
       // ARRANGE
       const queue = [ticket('a', port(4318))];
@@ -98,6 +136,25 @@ describe('failure cases', () => {
       const held = lease('holder', { kind: 'exclusive', resource: 'port:4318' });
       // ACT
       const actual = verdict({ leases: [held], queue }, 'a');
+      // ASSERT
+      expect(actual).toBe('wait');
+    });
+
+    it('does not backfill a lower class past a blocked higher class, whichever arrived first', () => {
+      // ARRANGE
+      const queue = [ticket('small', cpu(1, 2, 'other'), 1), ticket('push', cpu(4, 8, 'push'), 2)];
+      // ACT
+      const actual = verdict({ leases: [holding(5)], queue }, 'small');
+      // ASSERT
+      expect(actual).toBe('wait');
+    });
+
+    it('never pre-empts a running lease of a lower class for a push ticket', () => {
+      // ARRANGE
+      const queue = [ticket('push', cpu(2, 8, 'push'), 1)];
+      const running = lease('running-other', { kind: 'cpu', cpu: 8 });
+      // ACT
+      const actual = verdict({ leases: [running], queue }, 'push');
       // ASSERT
       expect(actual).toBe('wait');
     });
@@ -145,6 +202,16 @@ describe('edge cases', () => {
     it('backfills a later ticket when the head is blocked by idle load and the free slots still cover the head', () => {
       // ARRANGE
       const queue = [ticket('head', cpu(4, 8), 1), ticket('small', cpu(1, 2), 2)];
+      const loaded = conditions({ idle: 0.25 });
+      // ACT
+      const actual = verdict({ leases: [holding(1)], queue }, 'small', loaded);
+      // ASSERT
+      expect(actual).toEqual({ kind: 'cpu', cpu: 2 });
+    });
+
+    it('backfills a lower class past a blocked higher class when the higher class keeps the slots it needs', () => {
+      // ARRANGE
+      const queue = [ticket('push', cpu(4, 8, 'push'), 1), ticket('small', cpu(1, 2, 'other'), 2)];
       const loaded = conditions({ idle: 0.25 });
       // ACT
       const actual = verdict({ leases: [holding(1)], queue }, 'small', loaded);

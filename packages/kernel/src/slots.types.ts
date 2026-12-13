@@ -2,8 +2,10 @@ import type { AbsolutePath } from './brand.types.ts';
 
 export type LeaseId = string & { readonly __brand: 'LeaseId' };
 
+export type SlotPriority = 'push' | 'commit' | 'other';
+
 export type SlotRequest =
-  | { kind: 'cpu'; minimum: number; maximum: number }
+  | { kind: 'cpu'; minimum: number; maximum: number; priority?: SlotPriority }
   | { kind: 'exclusive'; resource: `port:${number}` | `tool:${string}` };
 
 export interface LeaseOwner {

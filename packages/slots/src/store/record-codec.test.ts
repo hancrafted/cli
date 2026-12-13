@@ -42,6 +42,18 @@ describe('success cases', () => {
   });
 
   describe('decodeTicket', () => {
+    it('reads back the priority of a cpu request', () => {
+      // ARRANGE
+      const pushTicket: TicketRecord = {
+        ...ticket,
+        request: { kind: 'cpu', minimum: 2, maximum: 7, priority: 'push' },
+      };
+      // ACT
+      const actual = decodeTicket(encode(pushTicket));
+      // ASSERT
+      expect(actual).toEqual(pushTicket);
+    });
+
     it('reads back an exclusive request and a cpu request', () => {
       // ARRANGE
       const cpuTicket: TicketRecord = { ...ticket, request: { kind: 'cpu', minimum: 2, maximum: 7 } };
@@ -87,6 +99,15 @@ describe('failure cases', () => {
   });
 
   describe('decodeTicket', () => {
+    it('drops a priority it does not know instead of refusing the ticket', () => {
+      // ARRANGE
+      const text = JSON.stringify({ ...ticket, request: { kind: 'cpu', minimum: 2, maximum: 7, priority: 'urgent' } });
+      // ACT
+      const actual = decodeTicket(text);
+      // ASSERT
+      expect(actual?.request).toEqual({ kind: 'cpu', minimum: 2, maximum: 7 });
+    });
+
     it('answers nothing for an exclusive request that names no port or tool', () => {
       // ARRANGE
       const text = JSON.stringify({ ...ticket, request: { kind: 'exclusive', resource: 'file:x' } });

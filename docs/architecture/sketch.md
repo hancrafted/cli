@@ -182,7 +182,7 @@ export function execStep(step: Step, lease: Lease, ports: SchedulePorts): Promis
 
 // kernel/src/slots.types.ts — the interface (two consumers: verify, eval). slots/src/index.ts implements it.
 export type SlotRequest =
-  | { kind: 'cpu'; minimum: number; maximum: number }           // vitest: {2, cores-1}; oxlint/tsgo: {1, 4}
+  | { kind: 'cpu'; minimum: number; maximum: number; priority?: 'push' | 'commit' | 'other' }   // vitest: {2, cores-1}; oxlint/tsgo: {1, 4}
   | { kind: 'exclusive'; resource: `port:${number}` | `tool:${string}` };
 export interface LeaseOwner { readonly repo: AbsolutePath; readonly worktree: AbsolutePath; readonly label: string; readonly session?: string }
 export interface Lease { readonly id: LeaseId; readonly cpu: number; readonly timeoutScale: number; release(): void }   // only acquire() makes one
@@ -194,7 +194,7 @@ export interface SlotPool {
 export function slotPool(ports: Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine'>, capacity: number): SlotPool;
 // slots/src/pool/grant.pure.ts
 export function decide(snapshot: PoolSnapshot, ticket: Ticket, capacity: number): Grant | 'wait';
-//   FIFO tickets; backfill a later ticket only if it fits without delaying the head
+//   tickets by class (push, commit, other), FIFO within a class; backfill a later ticket only if it fits without delaying the blocked head
 // slots/src/pool/reclaim.pure.ts
 export function reclaimable(lease: LeaseRecord, alive: boolean, now: EpochMilliseconds): boolean;
 //   pid dead, or heartbeat older than 60 s (init's lock.ts timings carry over)
@@ -205,7 +205,8 @@ Pool semantics.
 - **Grant** is `min(maximum, free slots, floor(cores × idle))`, so load from processes outside hancrafted still counts. A grant below `minimum` means **wait**, never a smaller lease. `timeoutScale` keeps today's `load.ts` maths (`max(1/idle/1.5, 1)`, capped).
 - **The valve** (operator decision, kept after the U2c measurement). A cpu request that finds no cpu lease held gets its `minimum` even when outside load alone would make it wait. With no holder in the pool, waiting cannot free anything, so the wait would last as long as the outside load and no hancrafted process could end it. A gate that hangs on load it cannot relieve is worse than a gate that runs slower. The valve applies only to the `minimum`: a second request still waits for the load ceiling.
 - **Admission** is a short mutex around each read-decide-write. The mutex is a directory holding its owner's pid, time and a unique token. An acquirer stages that directory under a private name and renames it into place, so the mutex is never visible without a token, and the rename fails while a mutex exists. A waiter breaks the mutex when the owner pid is dead or it is older than 10 s (the decision itself takes milliseconds): it renames the mutex to a private name, reads the token inside, deletes it only if that is the token it judged stale, and otherwise renames it back, which refuses to replace a mutex that exists. A holder releases the same way, deleting only a mutex that still carries its own token. This is **narrowed, not closed**. While a mistaken breaker holds a live mutex aside, the name is free, so a third process can make a new mutex and enter beside the live holder; the breaker then deletes the orphan. The window needs three processes and a few microseconds, and its worst case is two requests granted the same slots, which later admissions count as two leases.
-- **Tickets** are one file per waiter, FIFO by creation time. A ticket whose pid is dead is deleted by whoever next holds the mutex, so a crashed waiter never blocks the queue.
+- **Priority** (operator decision after U2c). A cpu request carries a class: `push` before `commit` before `other`, which is also the default. `verify` sets it from the plan name, so a `verify push` gets CPU before a `verify all` that queued earlier. Tickets are served by class and first in, first out within a class. Backfill stays: a lower class may start only when the blocked higher-class head keeps the slots it needs, so it never delays a higher class. A running lease is never pre-empted, so a push waits for a running lease to finish. Classes are strict, so a stream of pushes can keep `other` waiting; a push is a human act and ends.
+- **Tickets** are one file per waiter, ordered by class and then by creation time. A ticket whose pid is dead is deleted by whoever next holds the mutex, so a crashed waiter never blocks the queue.
 - **Nesting.** Each child gets `HANCRAFTED_LEASE=<id>:<cpu>`. A process that has this variable never touches the pool: its `acquire` returns `min(request.maximum, parent cpu)` at once. Siblings under one parent may together exceed the parent's grant; that over-subscription is bounded by the parent's own step concurrency and is measured in U2, not assumed away.
 
 **Slot pool isolation** (operator decision after the U-1 spike was stopped; see `slot-premise-spike.md`).

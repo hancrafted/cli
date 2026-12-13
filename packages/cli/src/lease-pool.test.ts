@@ -79,6 +79,17 @@ describe('edge cases', () => {
       expect(unbounded.requests).toEqual([{ kind: 'cpu', minimum: 1, maximum: 1 }]);
     });
 
+    it('keeps the priority of a nested request while it lowers the request to the parent cpu', async () => {
+      // ARRANGE
+      const unbounded = recordingPool('u', 99);
+      const inherited = { id: 'parent' as LeaseId, cpu: 2 };
+      const pool = leasePool({ inherited, machine: recordingPool('m', 5).pool, unbounded: unbounded.pool });
+      // ACT
+      await pool.acquire({ kind: 'cpu', minimum: 1, maximum: 8, priority: 'push' }, owner);
+      // ASSERT
+      expect(unbounded.requests).toEqual([{ kind: 'cpu', minimum: 1, maximum: 2, priority: 'push' }]);
+    });
+
     it('serves a nested exclusive request at once with no cpu', async () => {
       // ARRANGE
       const unbounded = recordingPool('u', 99);

@@ -13,4 +13,4 @@ export type {
   ProcessRequest,
   ProcessResult,
 } from './ports.types.ts';
-export type { Lease, LeaseId, LeaseOwner, PoolSnapshot, SlotPool, SlotRequest } from './slots.types.ts';
+export type { Lease, LeaseId, LeaseOwner, PoolSnapshot, SlotPool, SlotPriority, SlotRequest } from './slots.types.ts';

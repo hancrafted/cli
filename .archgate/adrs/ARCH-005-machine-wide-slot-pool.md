@@ -44,7 +44,7 @@ Options:
 ### 4. Pool semantics
 
 1. A grant MUST be `min(maximum, free slots, floor(cores * idle))`; a grant below `minimum` MUST wait, never shrink. A request alone in an empty pool MUST get its minimum.
-2. Tickets MUST be served first in, first out; a later ticket MUST backfill only when the blocked head keeps the slots it needs.
+2. Tickets MUST be served by class, `push` then `commit` then `other`, first in, first out within a class. A later ticket MUST backfill only when the blocked head keeps the slots it needs, and a running lease MUST NOT be pre-empted.
 3. State MUST be one file per lease and per ticket under `<state directory>/slots`, admitted under a mutex directory that carries its owner's token. A waiter breaks it when the owner pid is dead or it is older than 10 s: it renames the mutex aside, deletes it only if the token is the one it judged stale, and otherwise renames it back. A holder deletes it only if it still carries its own token.
 4. A record whose pid is dead or whose heartbeat is older than 60 s MUST be reclaimed; a lease MUST heartbeat while held and `release()` MUST be idempotent.
 
@@ -89,7 +89,8 @@ Options:
 1. **Two waiters break one stale mutex and both enter: narrowed, not closed.** The token check stops a waiter from deleting a mutex that another waiter broke and re-acquired. A mutex taken by mistake goes back under its name, and that rename refuses to replace a mutex that exists. The window that remains: while a mistaken breaker or releaser holds a live mutex aside, the name is free, so a third process can make a new mutex and enter beside the live holder; the breaker then deletes the orphan. It needs three processes, a stale judgement that went out of date, and a few microseconds. **Mitigation:** the worst case is two requests granted the same slots, which later admissions count as two leases. A crash mid-break leaves one `mutex.<purpose>.<token>` directory that nothing reads.
 2. **A saturated machine keeps a waiter waiting.** **Mitigation:** a request alone in an empty pool gets its minimum, so waiting never outlasts the other holders.
 3. **A pid is reused by an unrelated process.** **Mitigation:** the 60 s heartbeat limit reclaims a record that nobody refreshes.
-4. **The pool is unproven on Windows.** The mutex break and every record write rely on atomic renames, and a Windows rename can fail while another process holds a file inside open. No test has run the pool there. **Mitigation:** `slotsEnabled` returns off on `win32`, so Windows runs the unbounded pool; a Windows CI job that runs the pool tests comes before the pool may be switched on there.
+4. **A run of push tickets keeps a lower class waiting.** Classes are strict, so `other` waits while pushes keep arriving. **Mitigation:** a push is a human act and ends, so a lower class waits only as long as the pushes ahead of it; no lease is ever pre-empted.
+5. **The pool is unproven on Windows.** The mutex break and every record write rely on atomic renames, and a Windows rename can fail while another process holds a file inside open. No test has run the pool there. **Mitigation:** `slotsEnabled` returns off on `win32`, so Windows runs the unbounded pool; a Windows CI job that runs the pool tests comes before the pool may be switched on there.
 
 ## Compliance and Enforcement
 
