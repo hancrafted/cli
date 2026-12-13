@@ -103,6 +103,41 @@ describe('failure cases', () => {
       expect(actual).toThrow(/mutationMinScore/);
     });
 
+    it.each([
+      ['baseBranch', 1],
+      ['baseBranch', ''],
+      ['buildScript', 1],
+      ['buildGlobs', 'src/**'],
+      ['buildGlobs', [1]],
+      ['testBudgetMilliseconds', '3000'],
+      ['testBudgetMilliseconds', 0],
+      ['testBudgetMilliseconds', -1],
+      ['testBudgetMilliseconds', Number.NaN],
+      ['testBudgetMilliseconds', Number.POSITIVE_INFINITY],
+      ['mutationMinScore', -5],
+      ['mutationMinScore', '60'],
+      ['mutationTimeBudgetSeconds', 0],
+    ])('rejects %s set to %s instead of falling back to the default', (field, value) => {
+      // ARRANGE
+      const named = new RegExp(`harness\\.config\\.json: ${field} `);
+      // ACT
+      const actual = () => parseVerifyConfig({ [field]: value }, 'main');
+      // ASSERT
+      expect(actual).toThrow(named);
+    });
+
+    it.each([
+      ['a list', []],
+      ['a string', 'x'],
+      ['null', null],
+    ])('rejects a config that is %s, not an object', (_label, raw) => {
+      // ARRANGE
+      // ACT
+      const actual = () => parseVerifyConfig(raw, 'main');
+      // ASSERT
+      expect(actual).toThrow(/harness\.config\.json: must be a JSON object/);
+    });
+
     it('rejects a malformed extra step instead of dropping it', () => {
       // ARRANGE
       // ACT
@@ -137,6 +172,14 @@ describe('edge cases', () => {
         testBudgetMilliseconds: 3_000,
         mutation: { minScore: 60, timeBudgetSeconds: 300 },
       });
+    });
+
+    it('reads a null build script as no build', () => {
+      // ARRANGE
+      // ACT
+      const actual = parseVerifyConfig({ buildScript: null }, 'main').buildScript;
+      // ASSERT
+      expect(actual).toBeNull();
     });
 
     it('gives an extra step the verify and push plans and the code lane by default', () => {

@@ -69,37 +69,51 @@ function packageGlobOf(value: unknown): readonly string[] {
   return globs;
 }
 
-function stringOr(value: unknown, fallback: string): string {
-  return typeof value === 'string' && value !== '' ? value : fallback;
+function nonEmptyString(value: unknown, where: string): string {
+  if (typeof value !== 'string' || value === '') fail(where, 'must be a non-empty string');
+  return value;
 }
 
-const positive = (value: unknown, fallback: number): number =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+function optionalString(value: unknown, where: string): string | undefined {
+  return value === undefined || value === null ? undefined : nonEmptyString(value, where);
+}
+
+function positiveNumberOr(value: unknown, fallback: number, where: string): number {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) fail(where, 'must be a number above 0');
+  return value;
+}
 
 function mutationSettings(config: Record<string, unknown>): MutationSettings {
-  const minScore = positive(config.mutationMinScore, DEFAULT_MUTATION_MIN_SCORE);
+  const minScore = positiveNumberOr(config.mutationMinScore, DEFAULT_MUTATION_MIN_SCORE, 'mutationMinScore');
   if (minScore > 100) fail('mutationMinScore', 'must be a percentage up to 100');
   return {
     minScore,
-    timeBudgetSeconds: positive(config.mutationTimeBudgetSeconds, DEFAULT_MUTATION_TIME_BUDGET_SECONDS),
+    timeBudgetSeconds: positiveNumberOr(
+      config.mutationTimeBudgetSeconds,
+      DEFAULT_MUTATION_TIME_BUDGET_SECONDS,
+      'mutationTimeBudgetSeconds',
+    ),
   };
 }
 
 export function parseVerifyConfig(raw: unknown, detectedBaseBranch: string): VerifyConfig {
-  const config = isRecord(raw) ? raw : {};
+  if (!isRecord(raw)) throw new Error('harness.config.json: must be a JSON object');
+  const config = raw;
   const extra = config.extraVerifySteps ?? [];
   if (!Array.isArray(extra)) throw new Error('harness.config.json: extraVerifySteps must be a list');
   return {
-    baseBranch: stringOr(config.baseBranch, detectedBaseBranch),
+    baseBranch: optionalString(config.baseBranch, 'baseBranch') ?? detectedBaseBranch,
     packageGlob: packageGlobOf(config.packageGlob),
-    buildScript: typeof config.buildScript === 'string' ? config.buildScript : null,
-    buildGlobs: isStringList(config.buildGlobs) ? config.buildGlobs : [],
+    buildScript: optionalString(config.buildScript, 'buildScript') ?? null,
+    buildGlobs: listOf<string>(config.buildGlobs ?? [], null, 'buildGlobs'),
     extraSteps: extra.map(extraStep),
     hooks: hooksOf(config.hooks),
-    testBudgetMilliseconds:
-      typeof config.testBudgetMilliseconds === 'number'
-        ? config.testBudgetMilliseconds
-        : DEFAULT_TEST_BUDGET_MILLISECONDS,
+    testBudgetMilliseconds: positiveNumberOr(
+      config.testBudgetMilliseconds,
+      DEFAULT_TEST_BUDGET_MILLISECONDS,
+      'testBudgetMilliseconds',
+    ),
     mutation: mutationSettings(config),
   };
 }
