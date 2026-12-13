@@ -1,49 +1,92 @@
 import { join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import type { MutexOwner } from '../pool/pool.types.ts';
 import { mutexBroken } from '../pool/reclaim.pure.ts';
 import { decodeMutexOwner, encode } from './record-codec.pure.ts';
 
 const RETRY_MILLISECONDS = 15;
+const OWNER_FILE = 'owner.json';
 
 export type MutexPorts = Pick<Ports, 'fs' | 'proc' | 'clock'>;
 
-function mutexFiles(root: AbsolutePath): { directory: AbsolutePath; ownerFile: AbsolutePath } {
-  const directory = join(root, 'mutex') as AbsolutePath;
-  return { directory, ownerFile: join(directory, 'owner.json') as AbsolutePath };
+interface Judgement {
+  readonly token: string | undefined;
 }
 
-function ownerOf(ports: MutexPorts, ownerFile: AbsolutePath) {
-  const read = ports.fs.read(ownerFile);
+interface Seat {
+  readonly ports: MutexPorts;
+  readonly root: AbsolutePath;
+  readonly token: string;
+}
+
+let tokensIssued = 0;
+
+function newToken(ports: MutexPorts): string {
+  tokensIssued += 1;
+  return `${ports.proc.pid}-${ports.clock.now()}-${tokensIssued}`;
+}
+
+function mutexOf(root: AbsolutePath): AbsolutePath {
+  return join(root, 'mutex') as AbsolutePath;
+}
+
+function privateDirectory(root: AbsolutePath, purpose: string, token: string): AbsolutePath {
+  return join(root, `mutex.${purpose}.${token}`) as AbsolutePath;
+}
+
+function ownerIn(ports: MutexPorts, directory: AbsolutePath): MutexOwner | undefined {
+  const read = ports.fs.read(join(directory, OWNER_FILE) as AbsolutePath);
   return read.kind === 'text' ? decodeMutexOwner(read.text) : undefined;
 }
 
-function broken(ports: MutexPorts, root: AbsolutePath): boolean {
-  const { directory, ownerFile } = mutexFiles(root);
-  const owner = ownerOf(ports, ownerFile);
+function tryEnter({ ports, root, token }: Seat): boolean {
+  const directory = mutexOf(root);
+  if (ports.fs.kindOf(directory, false) !== undefined) return false;
+  const staging = privateDirectory(root, 'staging', token);
+  ports.fs.makeDirectory(staging, false);
+  ports.fs.write(
+    join(staging, OWNER_FILE) as AbsolutePath,
+    encode({ pid: ports.proc.pid, acquiredAt: ports.clock.now(), token }),
+  );
+  if (ports.fs.rename(staging, directory) === 'renamed') return true;
+  ports.fs.remove(staging);
+  return false;
+}
+
+function judge({ ports, root }: Seat): Judgement | undefined {
+  const directory = mutexOf(root);
+  const owner = ownerIn(ports, directory);
   const alive = owner !== undefined && ports.proc.isAlive(owner.pid);
-  return mutexBroken({ owner, modifiedAt: ports.fs.modifiedAt(directory), alive }, ports.clock.now());
+  const broken = mutexBroken({ owner, modifiedAt: ports.fs.modifiedAt(directory), alive }, ports.clock.now());
+  return broken ? { token: owner?.token } : undefined;
 }
 
-async function enter(ports: MutexPorts, root: AbsolutePath): Promise<void> {
-  const { directory, ownerFile } = mutexFiles(root);
-  ports.fs.makeDirectory(root, false);
-  while (ports.fs.makeDirectory(directory, true) === 'exists') {
-    if (broken(ports, root)) ports.fs.remove(directory);
-    else await ports.clock.sleep(RETRY_MILLISECONDS);
+function discardIfCarrying({ ports, root, token }: Seat, expected: Judgement): void {
+  const directory = mutexOf(root);
+  const taken = privateDirectory(root, 'taken', token);
+  if (ports.fs.rename(directory, taken) !== 'renamed') return;
+  if (ownerIn(ports, taken)?.token === expected.token) {
+    ports.fs.remove(taken);
+    return;
   }
-  ports.fs.write(ownerFile, encode({ pid: ports.proc.pid, acquiredAt: ports.clock.now() }));
+  if (ports.fs.rename(taken, directory) !== 'renamed') ports.fs.remove(taken);
 }
 
-function leave(ports: MutexPorts, root: AbsolutePath): void {
-  const { directory, ownerFile } = mutexFiles(root);
-  if (ownerOf(ports, ownerFile)?.pid === ports.proc.pid) ports.fs.remove(directory);
+async function enter(seat: Seat): Promise<void> {
+  seat.ports.fs.makeDirectory(seat.root, false);
+  while (!tryEnter(seat)) {
+    const stale = judge(seat);
+    if (stale === undefined) await seat.ports.clock.sleep(RETRY_MILLISECONDS);
+    else discardIfCarrying(seat, stale);
+  }
 }
 
 export async function withMutex<T>(ports: MutexPorts, root: AbsolutePath, body: () => T): Promise<T> {
-  await enter(ports, root);
+  const seat: Seat = { ports, root, token: newToken(ports) };
+  await enter(seat);
   try {
     return body();
   } finally {
-    leave(ports, root);
+    discardIfCarrying(seat, { token: seat.token });
   }
 }

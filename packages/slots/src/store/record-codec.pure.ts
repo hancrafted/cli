@@ -76,7 +76,11 @@ export function decodeTicket(text: string): TicketRecord | undefined {
 export function decodeMutexOwner(text: string): MutexOwner | undefined {
   const fields = parse(text);
   if (fields === undefined || !isCount(fields.pid) || !isCount(fields.acquiredAt)) return undefined;
-  return { pid: fields.pid, acquiredAt: fields.acquiredAt as EpochMilliseconds };
+  return {
+    pid: fields.pid,
+    acquiredAt: fields.acquiredAt as EpochMilliseconds,
+    token: isText(fields.token) ? fields.token : undefined,
+  };
 }
 
 export function encode(record: LeaseRecord | TicketRecord | MutexOwner): string {

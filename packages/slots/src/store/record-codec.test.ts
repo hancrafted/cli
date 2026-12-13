@@ -53,9 +53,9 @@ describe('success cases', () => {
   });
 
   describe('decodeMutexOwner', () => {
-    it('reads back the pid and the time', () => {
+    it('reads back the pid, the time and the token', () => {
       // ARRANGE
-      const mutex: MutexOwner = { pid: 9, acquiredAt: at(77) };
+      const mutex: MutexOwner = { pid: 9, acquiredAt: at(77), token: '9-77-1' };
       // ACT
       const actual = decodeMutexOwner(encode(mutex));
       // ASSERT
@@ -98,6 +98,15 @@ describe('failure cases', () => {
   });
 
   describe('decodeMutexOwner', () => {
+    it('reads an owner file written before tokens existed as an owner without a token', () => {
+      // ARRANGE
+      const text = JSON.stringify({ pid: 9, acquiredAt: 77 });
+      // ACT
+      const actual = decodeMutexOwner(text);
+      // ASSERT
+      expect(actual).toEqual({ pid: 9, acquiredAt: at(77), token: undefined });
+    });
+
     it('answers nothing for an empty owner file left by a crash', () => {
       // ARRANGE
       const text = '';

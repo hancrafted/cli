@@ -65,6 +65,31 @@ function removeTree(entries: Map<string, Entry>, stamps: Map<string, EpochMillis
   }
 }
 
+function moveTree(entries: Map<string, Entry>, stamps: Map<string, EpochMilliseconds>) {
+  return (from: string, to: string): void => {
+    for (const key of [...entries.keys()]) {
+      if (key !== from && !key.startsWith(`${from}/`)) continue;
+      const target = `${to}${key.slice(from.length)}`;
+      entries.set(target, entries.get(key) as Entry);
+      entries.delete(key);
+      const stamp = stamps.get(key);
+      stamps.delete(key);
+      if (stamp !== undefined) stamps.set(target, stamp);
+    }
+  };
+}
+
+function renameOperation(entries: Map<string, Entry>, stamps: Map<string, EpochMilliseconds>): Fs['rename'] {
+  const move = moveTree(entries, stamps);
+  return (from, to) => {
+    if (!entries.has(from)) return 'missing';
+    if (entries.has(to)) return 'exists';
+    requireParent(entries, to);
+    move(from, to);
+    return 'renamed';
+  };
+}
+
 function readOperations(entries: Map<string, Entry>): Pick<Fs, 'read' | 'list' | 'kindOf'> {
   return {
     read: (path) => readText(entries, path),
@@ -100,6 +125,7 @@ function writeOperations(
       return path;
     },
     remove: (path) => removeTree(entries, stamps, path),
+    rename: renameOperation(entries, stamps),
   };
 }
 

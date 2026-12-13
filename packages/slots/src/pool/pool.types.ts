@@ -38,6 +38,7 @@ export interface Conditions {
 export interface MutexOwner {
   readonly pid: number;
   readonly acquiredAt: EpochMilliseconds;
+  readonly token: string | undefined;
 }
 
 export interface MutexState {

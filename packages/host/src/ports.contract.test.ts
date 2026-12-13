@@ -142,6 +142,18 @@ describe('success cases', () => {
       expect(fs.list(fixture.root)?.map((entry) => entry.name)).not.toContainEqual(expect.stringMatching(/\.tmp$/));
     });
 
+    it('moves a directory with what it holds to a path that holds nothing', () => {
+      // ARRANGE
+      const fixture = make();
+      const { fs } = fixture.ports;
+      // ACT
+      const moved = fs.rename(at(fixture, 'dir'), at(fixture, 'moved'));
+      // ASSERT
+      expect(moved).toBe('renamed');
+      expect(fs.read(at(fixture, 'moved/b.txt'))).toEqual({ kind: 'text', text: 'b' });
+      expect(fs.kindOf(at(fixture, 'dir'), false)).toBeUndefined();
+    });
+
     it('answers a modification time near the clock for a file and for a directory just made', () => {
       // ARRANGE
       const fixture = make();
@@ -284,6 +296,23 @@ describe('failure cases', () => {
   });
 
   describe.each(adapters)('%s fs writes', (_name, make) => {
+    it('moves nothing onto a path that exists, an empty directory included, and answers missing for an absent source', () => {
+      // ARRANGE
+      const fixture = make();
+      const { fs } = fixture.ports;
+      fs.makeDirectory(at(fixture, 'empty'), false);
+      // ACT
+      const answers = [
+        fs.rename(at(fixture, 'dir'), at(fixture, 'node_modules')),
+        fs.rename(at(fixture, 'dir'), at(fixture, 'empty')),
+        fs.rename(at(fixture, 'nope'), at(fixture, 'elsewhere')),
+      ];
+      // ASSERT
+      expect(answers).toEqual(['exists', 'exists', 'missing']);
+      expect(fs.read(at(fixture, 'dir/b.txt'))).toEqual({ kind: 'text', text: 'b' });
+      expect(fs.list(at(fixture, 'empty'))).toEqual([]);
+    });
+
     it('refuses to write under an absent directory and answers no modification time for an absent path', () => {
       // ARRANGE
       const fixture = make();

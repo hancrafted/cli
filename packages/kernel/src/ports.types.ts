@@ -13,6 +13,7 @@ export interface Fs {
   makeDirectory(path: AbsolutePath, exclusive: boolean): 'made' | 'exists';
   makeTemporaryDirectory(prefix: string): AbsolutePath;
   remove(path: AbsolutePath): void;
+  rename(from: AbsolutePath, to: AbsolutePath): 'renamed' | 'exists' | 'missing';
 }
 
 export type ProcessEnvironment = Readonly<Record<string, string>> & { readonly __brand: 'ProcessEnvironment' };
