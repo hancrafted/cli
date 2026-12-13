@@ -15,7 +15,9 @@ const AMBIENT_READS: { pattern: RegExp; what: string }[] = [
   },
   { pattern: /\bIntl\.|\bglobalThis\b|\bprocess\.|\bwindow\.|\bReflect\.construct\b/, what: 'a host read' },
   { pattern: /\b(?:Math|Date)\s*\[|=\s*(?:Math|Date)\s*;/, what: 'an evasion of the Math or Date bans' },
+  { pattern: /\b(?:path|posix|win32)\.resolve\b/, what: 'a working-directory read (path.resolve)' },
 ];
+const RESOLVE_IMPORT_RE = /\bimport\s*\{[^}]*\bresolve\b[^}]*\}\s*from\s*['"](?:node:)?path\b/g;
 
 const CONFIG_FILE = 'harness.config.json';
 const DEFAULT_SOURCE_GLOBS = ['src/**/*.ts'];
@@ -63,11 +65,19 @@ export default {
   rules: {
     'pure-no-ambient-reads': {
       description:
-        'A .pure file reads nothing its arguments do not supply: no Math.random, clock read, local-time or locale accessor, host global, or an alias or computed member that evades those bans.',
+        'A .pure file reads nothing its arguments do not supply: no Math.random, clock read, local-time or locale accessor, host global, path.resolve, or an alias or computed member that evades those bans. The rest of Math and the pure functions of node:path are admitted.',
       severity: 'error',
       async check(ctx) {
         for (const file of (await governedFiles(ctx)).filter((path) => PURE_FILE_RE.test(path))) {
-          (await ctx.readFile(file)).split('\n').forEach((text, index) => {
+          const source = await ctx.readFile(file);
+          for (const found of source.matchAll(RESOLVE_IMPORT_RE)) {
+            ctx.report.violation({
+              message: `'resolve' imported from node:path is a working-directory read — take the resolved path as an argument (HMOD-004 [pure-no-ambient-reads]).`,
+              file,
+              line: source.slice(0, found.index).split('\n').length,
+            });
+          }
+          source.split('\n').forEach((text, index) => {
             if (COMMENT_LINE_RE.test(text)) return;
             for (const { pattern, what } of AMBIENT_READS) {
               const match = pattern.exec(text);

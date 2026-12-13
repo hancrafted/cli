@@ -6,7 +6,7 @@ domain: harness-test
 rules: false
 files: ['**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'vitest.config.ts']
 paths: ['**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'vitest*.config.*']
-description: 'Tests run in lanes chosen by file suffix: a fast lane with a checked 3 s budget per test, a .slow lane for changed code and nightly, and a .build lane after a build.'
+description: 'Tests run in lanes chosen by file suffix: a fast lane with a 3 s budget per test, measured inside a CPU lease, a .slow lane for changed code and nightly, and a .build lane after a build.'
 ---
 
 # Test Lanes
@@ -25,8 +25,10 @@ Agents run tests at every step, often several agents on one machine. A suite wit
 
 ### 2. The budget
 
-1. The fast-lane budget MUST be checked: a fast test over 3 s fails the lane and names the test.
-2. A test over budget MUST move to `*.slow.test.ts` or get faster.
+1. The fast-lane budget MUST be checked and name each fast test over 3 s.
+2. The budget MUST be measured inside a lease: `verify` runs a test step under a CPU lease, caps the test workers at the lease's CPUs, multiplies the budget by the lease's timeout scale, and exports that scale as `HANCRAFTED_TIMEOUT_SCALE` for the project's test timeout to multiply. Load from other runs on the machine then stretches the budget instead of failing a test.
+3. A breach MUST fail the CI plans and MAY warn in the plans a developer runs, since a wall-clock budget cannot tell a slow test from a busy machine.
+4. A test over budget MUST move to `*.slow.test.ts` or get faster.
 
 ## Do's and Don'ts
 
@@ -58,7 +60,7 @@ Agents run tests at every step, often several agents on one machine. A suite wit
 
 ## Compliance and Enforcement
 
-1. **`verify` subcommand:** selects the lanes per plan and checks the budget.
+1. **`verify` subcommand:** selects the lanes per plan, runs the test steps under leases and checks the budget.
 2. **Nightly CI:** full slow lane and budget report.
 3. **Review:** suffix choice.
 

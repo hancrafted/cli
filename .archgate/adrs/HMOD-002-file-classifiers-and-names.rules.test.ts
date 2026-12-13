@@ -67,8 +67,13 @@ const messagesOf = (violations: Reported[]): string => violations.map((v) => v.m
 const rule = ruleSet.rules['hmod-file-names'];
 const CONFIG = JSON.stringify({ sourceGlobs: ['src/**/*.ts'] });
 
-const run = async (path: string) => {
-  const { ctx, violations } = makeCtx({ 'harness.config.json': CONFIG, [path]: 'export {};\n' });
+const WORKSPACE_CONFIG = JSON.stringify({
+  sourceGlobs: ['packages/*/src/**/*.ts'],
+  packageGlob: ['packages/verify/src', 'packages/markdown/src/packages/*'],
+});
+
+const run = async (path: string, config = CONFIG) => {
+  const { ctx, violations } = makeCtx({ 'harness.config.json': config, [path]: 'export {};\n' });
   await rule.check(ctx);
   return violations;
 };
@@ -91,6 +96,23 @@ describe('success cases', () => {
     // ASSERT
     expect(violations).toEqual(expected);
   });
+
+  it.each([
+    'packages/verify/src/index.ts',
+    'packages/verify/src/contract.ts',
+    'packages/verify/src/plan/plans.pure.ts',
+    'packages/verify/src/plan/plans.test.ts',
+    'packages/verify/src/schedule/run-plan.impure.ts',
+    'packages/markdown/src/packages/foundation/index.ts',
+    'packages/markdown/src/packages/foundation/lib/read.impure.ts',
+  ])('passes %s in a workspace layout', async (path) => {
+    // ARRANGE
+    const expected: unknown[] = [];
+    // ACT
+    const violations = await run(path, WORKSPACE_CONFIG);
+    // ASSERT
+    expect(violations).toEqual(expected);
+  });
 });
 
 describe('failure cases', () => {
@@ -110,6 +132,24 @@ describe('failure cases', () => {
     // ASSERT
     expect(messagesOf(violations)).toContain(tag);
   });
+
+  it.each([
+    'packages/verify/src/plan/plans.ts',
+    'packages/verify/src/node-fs.pure.ts',
+    'packages/verify/src/plan/plans.pure.types.ts',
+    'packages/verify/src/utils/round.pure.ts',
+    'packages/verify/src/plan/helpers.pure.ts',
+    'packages/markdown/src/packages/utils/index.ts',
+    'packages/markdown/src/packages/Foundation/index.ts',
+    'packages/markdown/src/packages/foundation/lib/read.ts',
+  ])('fails %s in a workspace layout', async (path) => {
+    // ARRANGE
+    const tag = '(HMOD-002 [hmod-file-names])';
+    // ACT
+    const violations = await run(path, WORKSPACE_CONFIG);
+    // ASSERT
+    expect(messagesOf(violations)).toContain(tag);
+  });
 });
 
 describe('edge cases', () => {
@@ -118,6 +158,38 @@ describe('edge cases', () => {
     const path = 'src/loose.pure.types.ts';
     // ACT
     const violations = await run(path);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
+  it('judges only the name of a file directly beside the Package folders', async () => {
+    // ARRANGE
+    const tag = '(HMOD-002 [hmod-file-names])';
+    // ACT
+    const mechanism = await run('src/packages/utils.ts');
+    const classified = await run('src/packages/loose.pure.types.ts');
+    // ASSERT
+    expect([messagesOf(mechanism).includes(tag), classified.length]).toEqual([true, 0]);
+  });
+
+  it('leaves a file beside the Packages to HMOD-001 in a workspace layout', async () => {
+    // ARRANGE
+    const path = 'packages/markdown/src/index.pure.types.ts';
+    // ACT
+    const violations = await run(path, WORKSPACE_CONFIG);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
+  it('skips a file that an adrExemptions glob names', async () => {
+    // ARRANGE
+    const config = JSON.stringify({
+      sourceGlobs: ['packages/*/src/**/*.ts'],
+      packageGlob: ['packages/kernel/src'],
+      adrExemptions: { 'HMOD-002': ['packages/kernel/src/*.types.ts'] },
+    });
+    // ACT
+    const violations = await run('packages/kernel/src/ports.types.ts', config);
     // ASSERT
     expect(violations).toEqual([]);
   });

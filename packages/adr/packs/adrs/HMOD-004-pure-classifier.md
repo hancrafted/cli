@@ -4,9 +4,9 @@ id: HMOD-004
 title: 'The pure Classifier'
 domain: harness-module
 rules: true
-files: ['src/**/*.pure.*', 'harness.config.json']
-paths: ['src/**/*.pure.*']
-description: 'A .pure file holds members whose result is a function of their arguments alone: no ambient read, no Node builtin, no import of an .impure file, no mutation of arguments or module state.'
+files: ['**/*.pure.*', 'harness.config.json']
+paths: ['**/*.pure.*']
+description: 'A .pure file holds members whose result is a function of their arguments alone: no ambient read, no Node builtin but node:path, no import of an .impure file, no mutation of arguments or module state.'
 ---
 
 # The pure Classifier
@@ -24,13 +24,14 @@ A deterministic function is the cheapest code to test and to trust: same input, 
 
 ### 2. No ambient reads (📜 Rule: `pure-no-ambient-reads`)
 
-1. A `.pure` file MUST NOT read `Math.random`, `Date.now`, `performance.now` or the zero-argument `Date` constructor.
+1. A `.pure` file MUST NOT read `Math.random`, `Date.now`, `performance.now` or the zero-argument `Date` constructor. Every other `Math` member is admitted.
 2. A supplied `Date` is read only through `getUTC*` accessors; local-time accessors and locale formatters are banned.
 3. Host globals (`globalThis`, `process`, `window`, `Intl`) and evasions (an alias of `Math` or `Date`, a computed member, `Reflect.construct`, a spread into `new Date`) are banned.
+4. `path.resolve` reads the working directory and is banned. The other functions of `node:path` (`join`, `dirname`, `basename`, `normalize`, `relative`) are admitted.
 
 ### 3. No effects
 
-1. A `.pure` file MUST NOT import a Node builtin or an `.impure` file.
+1. A `.pure` file MUST NOT import a Node builtin other than `node:path`, or an `.impure` file.
 2. A `.pure` file MUST NOT mutate its arguments or hold module-level state.
 
 ## Do's and Don'ts
@@ -44,7 +45,7 @@ A deterministic function is the cheapest code to test and to trust: same input, 
 ### Don'ts
 
 1. **DON'T** call anything whose result can vary for the same arguments. (Decision 1)
-2. **DON'T** alias `Math` or `Date`, compute a member name, or reach a host global. (Decision 2)
+2. **DON'T** alias `Math` or `Date`, compute a member name, reach a host global or call `path.resolve`. (Decision 2)
 3. **DON'T** import `node:fs` or an `.impure` file from a `.pure` file. (Decision 3)
 
 ## Consequences
@@ -65,10 +66,10 @@ A deterministic function is the cheapest code to test and to trust: same input, 
 ## Compliance and Enforcement
 
 1. **Rule** `pure-no-ambient-reads` (archgate, error): governed `*.pure.*` files.
-2. **Graph tool:** a rule pack bans Node builtins (bare and `node:` forms) in `*.pure.*`, and a zone rule bans `.pure` to `.impure` edges (§3.1).
+2. **Graph tool:** a rule pack bans Node builtins other than `node:path` (bare and `node:` forms) in `*.pure.*`, and a zone rule bans `.pure` to `.impure` edges (§3.1).
 3. **Review:** mutation and module state (§3.2).
 
-**Exceptions:** raise a separate ADR; human approval required.
+**Exceptions:** an `adrExemptions` glob in `harness.config.json`, reviewed like code; otherwise raise a separate ADR.
 
 ## References
 

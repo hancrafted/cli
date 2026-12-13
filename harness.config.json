@@ -10,9 +10,41 @@
     "packages/cli/src/**/*.ts",
     "scripts/**/*.ts"
   ],
+  "packageGlob": [
+    "packages/adr/src",
+    "packages/cli/src",
+    "packages/host/src",
+    "packages/kernel/src",
+    "packages/slots/src",
+    "packages/verify/src",
+    "packages/markdown/src/packages/*"
+  ],
   "jsdocGlobs": [],
   "slots": "off",
   "adrPacks": ["hmod"],
+  "adrExemptions": {
+    "HMOD-001": ["packages/markdown/src/*.ts"],
+    "HMOD-002": [
+      "packages/kernel/src/*.types.ts",
+      "packages/host/src/*.pure.ts",
+      "packages/host/src/*.test.ts",
+      "packages/cli/src/*.pure.ts",
+      "packages/cli/src/*.impure.ts",
+      "packages/cli/src/*.test.ts",
+      "packages/cli/src/*.generated.ts"
+    ],
+    "HMOD-003": [
+      "packages/cli/src/dispatch.pure.ts",
+      "packages/cli/src/execute.ts",
+      "packages/cli/src/inherited-lease.pure.ts",
+      "packages/cli/src/lease-pool.impure.ts",
+      "packages/cli/src/slots-setting.pure.ts",
+      "packages/host/src/memory-fs.ts",
+      "packages/host/src/memory-ports.ts",
+      "packages/host/src/node-clock.ts",
+      "packages/host/src/state-directory.pure.ts"
+    ]
+  },
   "testBudgetMilliseconds": 10000,
   "hooks": ["pre-commit", "pre-push"],
   "zoneGlobs": {
@@ -22,7 +54,8 @@
     },
     "host": {
       "globs": ["packages/host/src/**"],
-      "allow": ["kernel"]
+      "allow": ["kernel"],
+      "gate": true
     },
     "slots": {
       "globs": ["packages/slots/src/**"],
@@ -138,7 +171,7 @@
       "name": "adr-sync",
       "command": "npm",
       "args": ["run", "-s", "adr:sync-check"],
-      "plans": ["static", "all", "push"],
+      "plans": ["commit", "static", "all", "push"],
       "lane": "docs",
       "phase": 1
     },

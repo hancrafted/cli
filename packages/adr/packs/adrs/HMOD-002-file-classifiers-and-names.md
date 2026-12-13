@@ -4,8 +4,8 @@ id: HMOD-002
 title: 'File Classifiers and Names'
 domain: harness-module
 rules: true
-files: ['src/packages/**', 'harness.config.json']
-paths: ['src/packages/**']
+files: ['**/src/**', 'harness.config.json']
+paths: ['**/src/**']
 description: 'Position decides the public surface and one suffix decides the discipline: root files have no classifier, every deeper file has exactly one of .pure, .impure, .types or .test, and every name is a kebab-case subject.'
 ---
 
@@ -19,7 +19,7 @@ A reader learns what a file may do from its name before opening it. One classifi
 
 ### 1. One classifier (📜 Rule: `hmod-file-names`)
 
-1. A Package root file MUST be a kebab-case entry point with no classifier.
+1. A Package root file, a file directly in a folder that `packageGlob` names, MUST be a kebab-case entry point with no classifier.
 2. Every file below a Package root MUST carry exactly one classifier: `.pure` (HMOD-004), `.impure` (HMOD-005), `.types` (HMOD-003) or `.test`. The test lanes `.slow.test` and `.build.test` (HTEST-003) count as `.test`.
 3. A doubled classifier, an unclassified subfolder file and a classified root file MUST fail.
 
@@ -60,10 +60,10 @@ A reader learns what a file may do from its name before opening it. One classifi
 
 ## Compliance and Enforcement
 
-1. **Rule** `hmod-file-names` (archgate, error): governed files under `src/packages/`.
+1. **Rule** `hmod-file-names` (archgate, error): governed files inside the Package folders that `packageGlob` names.
 2. **Review:** a name states its subject.
 
-**Exceptions:** raise a separate ADR; human approval required.
+**Exceptions:** an `adrExemptions` glob in `harness.config.json`, reviewed like code; otherwise raise a separate ADR.
 
 ## References
 

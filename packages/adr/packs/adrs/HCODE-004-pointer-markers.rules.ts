@@ -4,7 +4,7 @@
 // decision: HCODE-004 §2
 const ADR_ID = 'HCODE-004';
 const ADR_GLOB = '.archgate/adrs/*.md';
-const POINTER_LINE_RE = /^\s*(?:\/\/|\/\*)\s*(decision|spec|evidence):\s*(.*?)\s*(?:\*\/)?\s*$/;
+const POINTER_LINE_RE = /^\s*(?:\/\/|\/\*)\s*(decision|spec|evidence|debt):\s*(.*?)\s*(?:\*\/)?\s*$/;
 const URL_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
 const ADR_SECTION_RE = /^([A-Z][A-Z0-9]*-\d{3}) §(\d+)(?:\.(\d+))?$/;
 const DECISION_RECORD_RE = /^docs\/decision-records\/[^\s#]+\.md$/;
@@ -107,20 +107,23 @@ async function specProblem(ctx: RuleContext, target: string): Promise<string | n
   return githubSlugs(await ctx.readFile(spec[1])).has(spec[2]) ? null : `${spec[1]} has no heading #${spec[2]}`;
 }
 
-async function evidenceProblem(ctx: RuleContext, target: string): Promise<string | null> {
-  if (!REPO_PATH_RE.test(target)) return 'evidence: takes one repo-relative path';
-  return (await exists(ctx, target)) ? null : `${target} does not exist`;
+function repoPathCheck(label: string) {
+  return async (ctx: RuleContext, target: string): Promise<string | null> => {
+    if (!REPO_PATH_RE.test(target)) return `${label}: takes one repo-relative path`;
+    return (await exists(ctx, target)) ? null : `${target} does not exist`;
+  };
 }
 
 const TARGET_CHECKS: Record<string, (ctx: RuleContext, target: string) => Promise<string | null>> = {
   decision: decisionProblem,
   spec: specProblem,
-  evidence: evidenceProblem,
+  evidence: repoPathCheck('evidence'),
+  debt: repoPathCheck('debt'),
 };
 
 async function pointerProblem(ctx: RuleContext, label: string, target: string, next: string): Promise<string | null> {
   if (URL_RE.test(target))
-    return `${target} is an external URL; record the source in a repo doc and point at it with evidence:`;
+    return `${target} is an external URL; record it in a repo file and point at it with ${label === 'debt' ? 'debt' : 'evidence'}:`;
   const problem = await TARGET_CHECKS[label](ctx, target);
   if (problem) return problem;
   return next.trim() === '' ? 'a pointer sits directly above the code it explains, with no blank line under it' : null;
@@ -130,7 +133,7 @@ export default {
   rules: {
     'pointer-targets': {
       description:
-        'Every pointer marker (decision:, spec:, evidence:) in a governed file names one target of its kind, and the target resolves offline: an ADR Decision anchor or decision record, a markdown heading, or a repo file. External URLs fail.',
+        'Every pointer marker (decision:, spec:, evidence:, debt:) in a governed file names one target of its kind, and the target resolves offline: an ADR Decision anchor or decision record, a markdown heading, or a repo file that records an outside source or a debt. External URLs fail.',
       severity: 'error',
       async check(ctx) {
         for (const file of await governedFiles(ctx)) {

@@ -81,6 +81,7 @@ describe('success cases', () => {
     ['bare test markers', "it('x', () => {\n  // ARRANGE\n  // ACT\n  // ASSERT\n});\n"],
     ['a bare ts-expect-error', '// @ts-expect-error\nconst a: number = "x";\n'],
     ['a pointer marker', '// decision: HCODE-003 §1\nexport const a = 1;\n'],
+    ['a debt marker', '// debt: .audit/debts.tsv\nexport const a = 1;\n'],
     ['a comment-like string', "export const url = 'http://example.test/*not*/';\n"],
   ])('passes %s', async (_label, source) => {
     // ARRANGE

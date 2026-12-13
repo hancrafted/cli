@@ -4,8 +4,8 @@ id: HMOD-003
 title: 'The types Classifier'
 domain: harness-module
 rules: true
-files: ['src/packages/**', 'harness.config.json']
-paths: ['src/packages/**/*.types.*']
+files: ['**/src/**', 'harness.config.json']
+paths: ['**/src/**/*.types.*']
 description: 'Every exported type declaration lives in a .types file, and a .types file holds declarations only: no runtime value, no runtime import, no executable statement.'
 ---
 
@@ -60,11 +60,11 @@ A type declaration is an `interface`, a `type` alias or an `enum`. When every ex
 
 ## Compliance and Enforcement
 
-1. **Rule** `hmod-types-placement` (archgate, error): governed non-test files under `src/packages/`.
+1. **Rule** `hmod-types-placement` (archgate, error): governed non-test files inside the Package folders that `packageGlob` names.
 2. **Graph tool:** a `.types` file has no runtime import edge (HMOD-006 zones).
 3. **Review:** executable statements and `.d.ts` files.
 
-**Exceptions:** raise a separate ADR; human approval required.
+**Exceptions:** an `adrExemptions` glob in `harness.config.json`, reviewed like code; otherwise raise a separate ADR.
 
 ## References
 

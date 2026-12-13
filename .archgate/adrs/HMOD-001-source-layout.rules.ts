@@ -2,19 +2,28 @@
 
 // decision: HMOD-001 §1
 const ADR_ID = 'HMOD-001';
-const PACKAGE_FILE_RE = /^src\/packages\/[a-z0-9]+(?:-[a-z0-9]+)*\/.+/;
+const SOURCE_FOLDER_RE = /(?:^|\/)src\//;
+const KEBAB_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const CONFIG_FILE = 'harness.config.json';
 const DEFAULT_SOURCE_GLOBS = ['src/**/*.ts'];
+const DEFAULT_PACKAGE_GLOB = ['src/packages/*'];
 
 interface ProjectValues {
   sourceGlobs: string[];
   exempt: string[];
   jsdocGlobs: string[];
+  packageGlob: string[];
 }
 
 function stringList(value: unknown, fallback: string[]): string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : fallback;
+}
+
+function packageGlobs(value: unknown): string[] {
+  const list = typeof value === 'string' ? [value] : value;
+  const valid = Array.isArray(list) && list.length > 0 && list.every((item) => typeof item === 'string');
+  return valid ? list : DEFAULT_PACKAGE_GLOB;
 }
 
 async function readConfigOrEmpty(ctx: RuleContext): Promise<Record<string, unknown>> {
@@ -33,6 +42,7 @@ async function projectValues(ctx: RuleContext): Promise<ProjectValues> {
     sourceGlobs: stringList(raw.sourceGlobs, DEFAULT_SOURCE_GLOBS),
     exempt: stringList(exemptions[ADR_ID], []),
     jsdocGlobs: stringList(raw.jsdocGlobs, []),
+    packageGlob: packageGlobs(raw.packageGlob),
   };
 }
 
@@ -40,23 +50,37 @@ async function globAll(ctx: RuleContext, globs: string[]): Promise<Set<string>> 
   return new Set((await Promise.all(globs.map((glob) => ctx.glob(glob)))).flat());
 }
 
-async function governedFiles(ctx: RuleContext): Promise<string[]> {
-  const values = await projectValues(ctx);
+async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<string[]> {
   const exempt = await globAll(ctx, values.exempt);
   return [...(await globAll(ctx, values.sourceGlobs))].filter((file) => !exempt.has(file)).sort();
+}
+
+function packageMatcher(glob: string): RegExp {
+  const segments = glob
+    .split('/')
+    .map((segment) => (segment === '*' ? '([^/]+)' : segment.replace(/[.+?^${}()|[\]\\]/g, '\\$&')));
+  return new RegExp(`^${segments.join('/')}/(.+)$`);
+}
+
+function sitsInPackage(file: string, packageGlob: string[]): boolean {
+  return packageGlob.some((glob) => {
+    const match = packageMatcher(glob).exec(file);
+    return match !== null && match.slice(1, -1).every((name) => KEBAB_RE.test(name));
+  });
 }
 
 export default {
   rules: {
     'hmod-source-layout': {
       description:
-        'Every governed file under src/ sits inside a kebab-case Package folder directly under src/packages/; src/packages/ itself holds no source file.',
+        'Every governed file under a src/ folder sits inside a Package: a kebab-case folder that the packageGlob of harness.config.json (default src/packages/*) names; a source file beside the Packages fails.',
       severity: 'error',
       async check(ctx) {
-        for (const file of await governedFiles(ctx)) {
-          if (!file.startsWith('src/') || PACKAGE_FILE_RE.test(file)) continue;
+        const values = await projectValues(ctx);
+        for (const file of await governedFiles(ctx, values)) {
+          if (!SOURCE_FOLDER_RE.test(file) || sitsInPackage(file, values.packageGlob)) continue;
           ctx.report.violation({
-            message: `'${file}' sits outside a Package — move it into src/packages/<package-name>/ (HMOD-001 [hmod-source-layout]).`,
+            message: `'${file}' sits outside a Package — move it into a kebab-case folder that packageGlob names (${values.packageGlob.join(', ')}) (HMOD-001 [hmod-source-layout]).`,
             file,
           });
         }

@@ -3,7 +3,6 @@
 // decision: HMOD-003 §1
 // decision: HMOD-003 §2
 const ADR_ID = 'HMOD-003';
-const PACKAGES = 'src/packages/';
 const TYPES_FILE_RE = /\.types\.[cm]?tsx?$/;
 const TEST_FILE_RE = /\.test\.[cm]?[jt]sx?$/;
 const EXPORTED_TYPE_RE =
@@ -14,15 +13,23 @@ const RUNTIME_IMPORT_RE = /^import\s+(?!type\b)/;
 
 const CONFIG_FILE = 'harness.config.json';
 const DEFAULT_SOURCE_GLOBS = ['src/**/*.ts'];
+const DEFAULT_PACKAGE_GLOB = ['src/packages/*'];
 
 interface ProjectValues {
   sourceGlobs: string[];
   exempt: string[];
   jsdocGlobs: string[];
+  packageGlob: string[];
 }
 
 function stringList(value: unknown, fallback: string[]): string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : fallback;
+}
+
+function packageGlobs(value: unknown): string[] {
+  const list = typeof value === 'string' ? [value] : value;
+  const valid = Array.isArray(list) && list.length > 0 && list.every((item) => typeof item === 'string');
+  return valid ? list : DEFAULT_PACKAGE_GLOB;
 }
 
 async function readConfigOrEmpty(ctx: RuleContext): Promise<Record<string, unknown>> {
@@ -41,6 +48,7 @@ async function projectValues(ctx: RuleContext): Promise<ProjectValues> {
     sourceGlobs: stringList(raw.sourceGlobs, DEFAULT_SOURCE_GLOBS),
     exempt: stringList(exemptions[ADR_ID], []),
     jsdocGlobs: stringList(raw.jsdocGlobs, []),
+    packageGlob: packageGlobs(raw.packageGlob),
   };
 }
 
@@ -48,10 +56,23 @@ async function globAll(ctx: RuleContext, globs: string[]): Promise<Set<string>> 
   return new Set((await Promise.all(globs.map((glob) => ctx.glob(glob)))).flat());
 }
 
-async function governedFiles(ctx: RuleContext): Promise<string[]> {
-  const values = await projectValues(ctx);
+async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<string[]> {
   const exempt = await globAll(ctx, values.exempt);
   return [...(await globAll(ctx, values.sourceGlobs))].filter((file) => !exempt.has(file)).sort();
+}
+
+function folderSource(glob: string): string {
+  return glob
+    .split('/')
+    .map((segment) => (segment === '*' ? '[^/]+' : segment.replace(/[.+?^${}()|[\]\\]/g, '\\$&')))
+    .join('/');
+}
+
+function sitsInPackage(file: string, packageGlob: string[]): boolean {
+  return packageGlob.some((glob) => {
+    const beside = glob.endsWith('/*') ? new RegExp(`^${folderSource(glob.slice(0, -2))}/[^/]+$`) : null;
+    return new RegExp(`^${folderSource(glob)}/.+$`).test(file) || (beside?.test(file) ?? false);
+  });
 }
 
 function problems(file: string, lines: string[]): { line: number; text: string }[] {
@@ -72,11 +93,12 @@ export default {
   rules: {
     'hmod-types-placement': {
       description:
-        'Inside a Package, every exported interface, type alias or enum lives in a .types file, and a .types file holds only declarations: no runtime export and no runtime import.',
+        'Inside a Package (a folder that packageGlob of harness.config.json names, default src/packages/*), every exported interface, type alias or enum lives in a .types file, and a .types file holds only declarations: no runtime export and no runtime import.',
       severity: 'error',
       async check(ctx) {
-        for (const file of await governedFiles(ctx)) {
-          if (!file.startsWith(PACKAGES) || TEST_FILE_RE.test(file)) continue;
+        const values = await projectValues(ctx);
+        for (const file of await governedFiles(ctx, values)) {
+          if (!sitsInPackage(file, values.packageGlob) || TEST_FILE_RE.test(file)) continue;
           for (const found of problems(file, (await ctx.readFile(file)).split('\n'))) {
             ctx.report.violation({
               message: `${found.text} (HMOD-003 [hmod-types-placement]).`,

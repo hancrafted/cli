@@ -67,8 +67,13 @@ const messagesOf = (violations: Reported[]): string => violations.map((v) => v.m
 const rule = ruleSet.rules['hmod-types-placement'];
 const CONFIG = JSON.stringify({ sourceGlobs: ['src/**/*.ts'] });
 
-const run = async (path: string, source: string) => {
-  const { ctx, violations } = makeCtx({ 'harness.config.json': CONFIG, [path]: source });
+const WORKSPACE_CONFIG = JSON.stringify({
+  sourceGlobs: ['packages/*/src/**/*.ts'],
+  packageGlob: ['packages/kernel/src', 'packages/verify/src'],
+});
+
+const run = async (path: string, source: string, config = CONFIG) => {
+  const { ctx, violations } = makeCtx({ 'harness.config.json': config, [path]: source });
   await rule.check(ctx);
   return violations;
 };
@@ -85,6 +90,17 @@ describe('success cases', () => {
     // ASSERT
     expect([...fromTypes, ...fromEntry]).toEqual([]);
   });
+
+  it('passes declarations in a types file and a type re-export from an entry point in a workspace layout', async () => {
+    // ARRANGE
+    const types = 'export interface Ports { fs: Fs }\nexport type Fs = { read(): string };\n';
+    const entry = "export type { Ports } from './ports.types.ts';\n";
+    // ACT
+    const fromTypes = await run('packages/kernel/src/ports.types.ts', types, WORKSPACE_CONFIG);
+    const fromEntry = await run('packages/kernel/src/index.ts', entry, WORKSPACE_CONFIG);
+    // ASSERT
+    expect([...fromTypes, ...fromEntry]).toEqual([]);
+  });
 });
 
 describe('failure cases', () => {
@@ -94,11 +110,26 @@ describe('failure cases', () => {
     ['src/packages/billing/lib/total.pure.ts', 'export enum Kind { A }'],
     ['src/packages/billing/lib/invoice.types.ts', 'export const zero = 0;'],
     ['src/packages/billing/lib/invoice.types.ts', "import { money } from './money.pure';"],
+    ['src/packages/loose.ts', 'export type Loose = number;'],
   ])('fails %s: %s', async (path, source) => {
     // ARRANGE
     const tag = '(HMOD-003 [hmod-types-placement])';
     // ACT
     const violations = await run(path, source);
+    // ASSERT
+    expect(messagesOf(violations)).toContain(tag);
+  });
+
+  it.each([
+    ['packages/verify/src/plan/plans.pure.ts', 'export interface Plan { a: 1 }'],
+    ['packages/verify/src/index.ts', 'export type Command = string;'],
+    ['packages/kernel/src/ports.types.ts', 'export const DEFAULT_CAPACITY = 7;'],
+    ['packages/kernel/src/ports.types.ts', "import { clock } from './clock.impure.ts';"],
+  ])('fails %s: %s in a workspace layout', async (path, source) => {
+    // ARRANGE
+    const tag = '(HMOD-003 [hmod-types-placement])';
+    // ACT
+    const violations = await run(path, source, WORKSPACE_CONFIG);
     // ASSERT
     expect(messagesOf(violations)).toContain(tag);
   });
@@ -113,5 +144,27 @@ describe('edge cases', () => {
     const outside = await run('src/other.ts', source);
     // ASSERT
     expect([...inTest, ...outside]).toEqual([]);
+  });
+
+  it('ignores a package that packageGlob does not name', async () => {
+    // ARRANGE
+    const source = 'export interface Plan { a: 1 }';
+    // ACT
+    const violations = await run('packages/ghost/src/plan/plans.pure.ts', source, WORKSPACE_CONFIG);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
+  it('skips a file that an adrExemptions glob names', async () => {
+    // ARRANGE
+    const config = JSON.stringify({
+      sourceGlobs: ['packages/*/src/**/*.ts'],
+      packageGlob: ['packages/host/src'],
+      adrExemptions: { 'HMOD-003': ['packages/host/src/memory-fs.ts'] },
+    });
+    // ACT
+    const violations = await run('packages/host/src/memory-fs.ts', 'export interface MemoryTime { a: 1 }', config);
+    // ASSERT
+    expect(violations).toEqual([]);
   });
 });

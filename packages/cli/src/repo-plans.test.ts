@@ -49,6 +49,14 @@ describe('success cases', () => {
       expect(steps.map((step) => phaseOfStep(phases, step) >= 0)).toEqual([true, true]);
     });
 
+    it('commit checks the synced ADRs, so a hand-edited ADR fails at pre-commit', async () => {
+      // ARRANGE
+      // ACT
+      const phases = await phasesOf('commit');
+      // ASSERT
+      expect(phaseOfStep(phases, 'adr-sync')).toBeGreaterThanOrEqual(0);
+    });
+
     it.each(['all', 'push', 'build'])(
       '%s smokes the binary in an empty folder after it builds the binary',
       async (plan) => {
