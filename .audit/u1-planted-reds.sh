@@ -20,7 +20,7 @@ plant '1 builtin import outside host' "$OX" "printf \"import { readFileSync } fr
 plant '2 process global outside entry' "$OX" "printf 'export const plantedExit = process.exitCode;\n' >> packages/cli/src/lib/execute.impure.ts"
 plant '3 forbidden package edge (import)' "$FA" "printf \"import { nodeIo } from '@hancrafted/host';\nexport const plantedIo = nodeIo;\n\" >> $BS/check.ts"
 plant '3 forbidden package edge (package.json)' "$AG" "node -e \"const f='packages/markdown/package.json',p=require('./'+f);p.dependencies['@hancrafted/host']='*';require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')\""
-plant '4 deep import into another package' "$TS" "printf \"import { createMarkdownCommand as planted } from '@hancrafted/markdown/src/index.ts';\nexport const plantedDeep = planted;\n\" >> packages/cli/src/lib/compose.impure.ts"
+plant '4 deep import into another package' "$TS" "printf \"import { createMarkdownCommand as planted } from '@hancrafted/markdown/src/packages/cli/index.ts';\nexport const plantedDeep = planted;\n\" >> packages/cli/src/lib/compose.impure.ts"
 plant '5 Module imports another Module' "$FA" "printf \"import { frontmatterModule } from '../frontmatter-harness/module.ts';\nexport const plantedModule = frontmatterModule;\n\" >> $BS/check.ts"
 plant '7 cycle kernel -> host' "$FA" "printf \"import type { nodeIo } from '@hancrafted/host';\nexport type PlantedCycle = typeof nodeIo;\n\" >> packages/kernel/src/lib/command.types.ts"
 plant '8 Date.now in pure file (oxlint)' "$OX" "printf 'export const plantedNow = () => Date.now();\n' >> $PURE"
@@ -32,8 +32,8 @@ plant '17 CommandName without a package' "$TS" "sed -i '' \"s/export type Comman
 plant '18 suppression directive' "$AG" "printf '// oxlint-disable-next-line\nexport const plantedSuppressed = 1;\n' >> packages/cli/src/lib/execute.impure.ts"
 plant '18 prose comment' "$AG" "printf '// explains the next line\nexport const plantedComment = 1;\n' >> packages/cli/src/lib/execute.impure.ts"
 plant '19 file in no zone' "$FA" "printf 'export const plantedStray = 1;\n' > packages/kernel/src/stray.ts"
-plant '13 binary behaves like source' 'npm run -s build:bin && npm run -s parity:markdown' "printf \"export const plantedBanner = 'x';\n\" >/dev/null; sed -i '' \"s/if (stdout !== '') io.out(stdout);/if (stdout !== '') io.out(stdout + ' ');/\" packages/markdown/src/index.ts"
-C=packages/markdown/fixtures/conformance; CONF='npx vitest run --project markdown packages/markdown/src/conformance.test.ts'
+plant '13 binary behaves like source' 'npm run -s build:bin && npm run -s parity:markdown' "printf \"export const plantedBanner = 'x';\n\" >/dev/null; sed -i '' \"s/if (stdout !== '') io.out(stdout);/if (stdout !== '') io.out(stdout + ' ');/\" packages/markdown/src/packages/cli/index.ts"
+C=packages/markdown/fixtures/conformance; CONF='npx vitest run --project markdown packages/markdown/src/packages/cli/tests/conformance.test.ts'
 FQ=$C/body-structure/docs/maxCount__step-range
 GOVERNED_CASE="mkdir -p \$D && printf 'frontmatter:\n  rules:\n    - ruleId: a\n      folders: [docs/]\n      intent: x\n      fields:\n        title: { presence: required }\n' > \$D/markdown-harness.config.yaml && printf '# bad\n' > \$D/bad.md"
 plant 'R1 floating promise (type-aware)' "$OX" "printf 'export async function plantedAsync(): Promise<number> {\n  return 1;\n}\nexport function plantedFloat(): void {\n  plantedAsync();\n}\n' >> packages/cli/src/lib/execute.impure.ts"
@@ -52,7 +52,7 @@ plant 'R3 bare builtin outside the old group (http)' "$OX" "printf \"import http
 plant 'R3 resolve from node:path' "$OX" "printf \"import { resolve } from 'node:path';\nexport const plantedResolve = resolve;\n\" >> $BS/check.ts"
 plant 'R3 process.* in an impure markdown zone (fallow)' "$FA" "printf 'export const plantedCwd = (): string => process.cwd();\n' >> $BS/check.ts"
 plant 'R5 process.chdir in markdown (fallow)' "$FA" "printf 'export const plantedChdir = (): void => process.chdir(\"/\");\n' >> packages/markdown/src/packages/cli/lib/run/assess-hook.impure.ts"
-plant 'R5 markdown ignores the cwd it is given' 'npx vitest run --project markdown packages/markdown/src/index.test.ts' "sed -i '' 's/run(moduleScopedArgv(argv), cwd)/run(moduleScopedArgv(argv), \".\")/' packages/markdown/src/index.ts"
+plant 'R5 markdown ignores the cwd it is given' 'npx vitest run --project markdown packages/markdown/src/packages/cli/tests/markdown-command.test.ts' "sed -i '' 's/run(moduleScopedArgv(argv), cwd)/run(moduleScopedArgv(argv), \".\")/' packages/markdown/src/packages/cli/index.ts"
 plant 'R6 project loses its only test file' 'npx vitest run --project cli' "rm packages/cli/src/*.test.ts"
 plant 'R7 edge zoneGlobs allows but ARCH-003 forbids' "$AG" "node -e \"const fs=require('fs');const h=JSON.parse(fs.readFileSync('harness.config.json'));h.zoneGlobs.host.allow.push('markdown');fs.writeFileSync('harness.config.json',JSON.stringify(h,null,2)+'\n');const f='packages/host/package.json',p=JSON.parse(fs.readFileSync(f));p.dependencies={...p.dependencies,'@hancrafted/markdown':'*'};fs.writeFileSync(f,JSON.stringify(p,null,2)+'\n')\""
 plant 'R7 unparseable workspace manifest' "$AG" "printf '{\n' > packages/host/package.json"
