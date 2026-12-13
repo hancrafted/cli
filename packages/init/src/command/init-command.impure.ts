@@ -58,7 +58,14 @@ async function proceed(args: InitRun, { answers, facts }: Chosen, session: Sessi
   return 0;
 }
 
+const NO_TERMINAL =
+  'init: there is no terminal to ask the setup questions in; pass --yes to apply the full harness without questions\n';
+
 export async function runInit(args: InitRun, session: Session): Promise<ExitCode> {
+  if (!args.yes && !session.ports.machine.interactive) {
+    session.io.err(NO_TERMINAL);
+    return 2;
+  }
   try {
     const facts = await detect(session.ports, session.cwd);
     assertCanApply(facts);

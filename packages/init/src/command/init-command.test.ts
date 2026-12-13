@@ -97,6 +97,20 @@ describe('failure cases', () => {
       expect(err).toContain('usage: hancrafted init');
     });
 
+    it.each([[[]], [['--dry-run']]])(
+      'exits 2 at once with "pass --yes" when %j has no --yes and no terminal to ask in',
+      async (argv) => {
+        // ARRANGE
+        const seed: MemorySeed = { interactive: false };
+        // ACT
+        const { code, err, ports } = await run(argv, seed);
+        // ASSERT
+        expect(code).toBe(2);
+        expect(err).toContain('pass --yes');
+        expect(ports.ran()).toEqual([]);
+      },
+    );
+
     it('stops on an unsupported package manager before it writes anything', async () => {
       // ARRANGE
       const seed: MemorySeed = { files: { [`${CWD}/pnpm-lock.yaml`]: '' } };

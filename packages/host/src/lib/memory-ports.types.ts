@@ -12,6 +12,7 @@ export interface MemorySeed {
   assets?: Readonly<Record<string, string>>;
   tools?: Readonly<Record<string, string>>;
   cores?: number;
+  interactive?: boolean;
   platform?: string;
   stateDirectory?: string;
   pid?: number;

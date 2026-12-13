@@ -59,6 +59,7 @@ export interface Machine {
   readonly variables: Readonly<Record<string, string | undefined>>;
   baseEnvironment(extra?: Readonly<Record<string, string>>): ProcessEnvironment;
   readonly continuousIntegration: boolean;
+  readonly interactive: boolean;
   readonly cores: number;
   readonly platform: string;
   readonly stateDirectory: AbsolutePath;

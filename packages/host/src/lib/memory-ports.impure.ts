@@ -80,6 +80,7 @@ function memoryMachine(seed: MemorySeed): Machine {
     variables,
     baseEnvironment: (extra = {}) => baseEnvironmentOf(variables, extra),
     continuousIntegration: continuousIntegrationOf(variables),
+    interactive: seed.interactive ?? false,
     cores: seed.cores ?? 4,
     platform: seed.platform ?? 'darwin',
     stateDirectory: (seed.stateDirectory ?? '/state') as AbsolutePath,

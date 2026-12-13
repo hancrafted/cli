@@ -13,6 +13,7 @@ export function nodeMachine(
     variables,
     baseEnvironment: (extra = {}) => baseEnvironmentOf(variables, extra),
     continuousIntegration: continuousIntegrationOf(variables),
+    interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,
     cores: cpus().length,
     platform,
     stateDirectory: stateDirectoryOf({ platform, home, variables }),
