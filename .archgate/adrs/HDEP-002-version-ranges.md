@@ -4,8 +4,8 @@ id: HDEP-002
 title: 'Version Ranges'
 domain: harness-dep
 rules: true
-files: ['package.json', 'packages/*/package.json', 'pnpm-workspace.yaml', '.npmrc', 'harness.config.json']
-paths: ['package.json', 'packages/*/package.json', 'pnpm-workspace.yaml', '.npmrc']
+files: ['package.json', 'packages/*/package.json', 'pnpm-workspace.yaml', '.yarnrc.yml', '.npmrc', 'harness.config.json']
+paths: ['package.json', 'packages/*/package.json', 'pnpm-workspace.yaml', '.yarnrc.yml', '.npmrc']
 description: 'Every dependency is a ~ range or an exact pin, and .npmrc sets save-prefix=~ before the first install.'
 ---
 
@@ -21,7 +21,7 @@ A caret range lets a minor release change the build without anyone deciding to. 
 
 1. Every `dependencies` and `devDependencies` entry of the root `package.json` and of each workspace manifest MUST be `~x.y.z` or an exact `x.y.z`. Carets, wildcards, dist-tags, comparison ranges, URLs and `file:` or `link:` specs fail.
 2. A dependency that names another workspace package of the same repository MAY be `*`, `workspace:*`, `workspace:~` or `workspace:^`, since the package manager links the workspace folder.
-3. A `catalog:` reference MAY stand for a range; the entry it names, in `catalog` or `catalogs` of `pnpm-workspace.yaml` or of the root `package.json`, MUST itself be `~x.y.z` or an exact `x.y.z`.
+3. A `catalog:` reference MAY stand for a range; the entry it names, in `catalog` or `catalogs` of `pnpm-workspace.yaml`, of yarn's `.yarnrc.yml` or of the root `package.json`, MUST itself be `~x.y.z` or an exact `x.y.z`.
 4. The workspace manifests are the folders of the root `workspaces` field and of the `packages` list in `pnpm-workspace.yaml`.
 
 ### 2. Tilde by default (📜 Rule: `npmrc-save-prefix`)
