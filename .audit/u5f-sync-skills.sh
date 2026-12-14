@@ -93,7 +93,7 @@ if [ -s "$work/unmerged" ]; then
 fi
 
 node "$audit/u5b-eval-strip.mjs" sync "$work/deleted-upstream" "$work/added-upstream"
-git -C "$root" add -A -- "$subdir" .audit/u5b-eval-kept-files.txt .audit/u5b-eval-removed.tsv
+git -C "$root" add .audit/u5b-eval-kept-files.txt .audit/u5b-eval-removed.tsv
 
 git -C "$root" diff --name-only --diff-filter=U | sed "s#^$subdir/##" >"$work/conflicts"
 if [ -s "$work/conflicts" ]; then
