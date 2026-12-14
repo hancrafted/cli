@@ -39,6 +39,43 @@ const seededLease = (pid: number, cpus: number, heartbeatAt: number) =>
     heartbeatAt: at(heartbeatAt),
   });
 
+function refusingRecords(world: ReturnType<typeof machine>, pid: number) {
+  const state = { refusing: false };
+  const refuse = (path: string): void => {
+    if (state.refusing && /\/(leases|tickets)\//.test(path)) throw new Error('a defect in the pool');
+  };
+  const fs = {
+    ...world.base.fs,
+    write: (...args: Parameters<typeof world.base.fs.write>) => {
+      refuse(args[0]);
+      world.base.fs.write(...args);
+    },
+    remove: (...args: Parameters<typeof world.base.fs.remove>) => {
+      refuse(args[0]);
+      return world.base.fs.remove(...args);
+    },
+  };
+  world.alive.add(pid);
+  const ports = watched({ ...world.base, fs, proc: { ...world.base.proc, pid } }, () => undefined);
+  const pool = slotPool(ports, 4);
+  return { pool, state };
+}
+
+const settled = () => new Promise((done) => setTimeout(done, 0));
+
+async function unhandledDuring(action: () => Promise<void>): Promise<unknown[]> {
+  const seen: unknown[] = [];
+  const listener = (reason: unknown) => seen.push(reason);
+  process.on('unhandledRejection', listener);
+  try {
+    await action();
+    await settled();
+  } finally {
+    process.off('unhandledRejection', listener);
+  }
+  return seen;
+}
+
 describe('success cases', () => {
   describe('slotPool', () => {
     it('grants a cpu request the free slots up to its maximum and lists the holder', async () => {
@@ -167,37 +204,6 @@ describe('success cases', () => {
       expect(second.timeoutScale).toBeCloseTo(1 / 0.6 / 1.5, 5);
     });
 
-    it('keeps its lease when the state directory refuses one heartbeat, and beats again at the next', async () => {
-      // ARRANGE
-      const world = machine();
-      let refusing = false;
-      const fs = {
-        ...world.base.fs,
-        write: (...args: Parameters<typeof world.base.fs.write>) => {
-          if (refusing) throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
-          world.base.fs.write(...args);
-        },
-      };
-      const lease = await slotPool(
-        watched({ ...world.base, fs }, () => undefined),
-        4,
-      ).acquire(cpu(1, 4), owner);
-      const before = world.store.leases()[0]?.heartbeatAt ?? 0;
-      // ACT
-      refusing = true;
-      await world.base.clock.sleep(5_000);
-      await new Promise((settled) => setTimeout(settled, 0));
-      const refused = world.store.leases()[0]?.heartbeatAt;
-      refusing = false;
-      await world.base.clock.sleep(5_000);
-      await new Promise((settled) => setTimeout(settled, 0));
-      const after = world.store.leases()[0]?.heartbeatAt ?? 0;
-      lease.release();
-      // ASSERT
-      expect(refused).toBe(before);
-      expect(after).toBeGreaterThan(before);
-    });
-
     it('rewrites the heartbeat of a held lease and stops once it is released', async () => {
       // ARRANGE
       const world = machine();
@@ -218,6 +224,51 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('slotPool', () => {
+    it('keeps its lease and beats again when a heartbeat throws an error with no code, instead of crashing the run', async () => {
+      // ARRANGE
+      const world = machine();
+      const { pool, state } = refusingRecords(world, 11);
+      const lease = await pool.acquire(cpu(1, 4), owner);
+      const before = world.store.leases()[0]?.heartbeatAt ?? 0;
+      // ACT
+      const unhandled = await unhandledDuring(async () => {
+        state.refusing = true;
+        await world.base.clock.sleep(5_000);
+        await settled();
+        state.refusing = false;
+        await world.base.clock.sleep(5_000);
+      });
+      const after = world.store.leases()[0]?.heartbeatAt ?? 0;
+      lease.release();
+      // ASSERT
+      expect(unhandled).toEqual([]);
+      expect(after).toBeGreaterThan(before);
+    });
+
+    it('releases a re-queued holder without crashing the run when removing its records throws an error with no code', async () => {
+      // ARRANGE
+      const world = machine();
+      const { pool, state } = refusingRecords(world, 11);
+      const stalled = await pool.acquire(cpu(1, 4), owner);
+      const unhandledWhileStalled = await unhandledDuring(async () => {
+        state.refusing = true;
+        await world.base.clock.sleep(61_000);
+        await settled();
+      });
+      const successor = await world.poolFor(12, 4).acquire(cpu(1, 4), owner);
+      state.refusing = false;
+      await world.base.clock.sleep(5_000);
+      await settled();
+      const requeued = world.store.tickets().map((ticket) => ticket.id);
+      // ACT
+      state.refusing = true;
+      const unhandledAtRelease = await unhandledDuring(async () => stalled.release());
+      successor.release();
+      // ASSERT
+      expect(requeued).toEqual([stalled.id]);
+      expect([...unhandledWhileStalled, ...unhandledAtRelease]).toEqual([]);
+    });
+
     it('releases idempotently, so a second release frees nothing that another lease holds', async () => {
       // ARRANGE
       const world = machine();

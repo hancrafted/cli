@@ -1,0 +1,6 @@
+rule	plant	check	clean_exit	planted_exit	result
+operator U3i: a heartbeat or re-queued release error of any kind is ignored, so a defect never crashes a run	an uncoded error is rethrown again (SQ6 restored)	npx vitest run --project slots src/pool/slot-pool.test.ts	0	1	RED
+operator U3i: a heartbeat or re-queued release error of any kind is ignored, so a defect never crashes a run	the heartbeat chain has no catch	npx vitest run --project slots src/pool/slot-pool.test.ts	0	1	RED
+operator U3i: a heartbeat or re-queued release error of any kind is ignored, so a defect never crashes a run	the re-queued release has no catch	npx vitest run --project slots src/pool/slot-pool.test.ts	0	1	RED
+operator U3i: a heartbeat or re-queued release error of any kind is ignored, so a defect never crashes a run	the re-queued release rethrows an uncoded error	npx vitest run --project slots src/pool/slot-pool.test.ts	0	1	RED
+operator U3i: a heartbeat or re-queued release error of any kind is ignored, so a defect never crashes a run	the heartbeat rethrows an uncoded error, the release still swallows	npx vitest run --project slots src/pool/slot-pool.test.ts	0	1	RED
