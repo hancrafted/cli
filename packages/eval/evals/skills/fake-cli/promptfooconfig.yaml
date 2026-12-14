@@ -16,4 +16,4 @@ tracing:
       enabled: true
       host: 127.0.0.1
       port: 4318
-tests: file://cases/*.json
+tests: file://cases/*/*.json
