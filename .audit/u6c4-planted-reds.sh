@@ -24,9 +24,7 @@ R19="19 a manifest wins over history"
 
 plantswap "$R6" "the init commit is the newest touch of the config" "$CMDTEST" "$BOOT" "'log', '--reverse', " "'log', "
 plantswap "$R6" "the base is read at HEAD, not at the init commit" "$CMDTEST" "$BOOT" "\`\${commit}:\${path}\`" "\`HEAD:\${path}\`"
-plantswap "$R6" "a part with no history reads as an empty base" "$CMDTEST" "$BOOT" "if (text === undefined) unknown.push(part);
-      else recorded.push" "if (text === undefined) recorded.push([part.key, { policy: 'tool', digest: digest('') }]);
-      else recorded.push"
+plantswap "$R6" "a part with no history reads as an empty base" "$CMDTEST" "$BOOT" "      else if (part.policy !== 'union') unknown.push(part);" "      else recorded.push([part.key, written(part.locator, part.policy, digest(''))]);"
 plantswap "$R17" "every integration is inferred" "$CMDTEST" "$INFER" "return [...currents.values()].some((current) => current !== undefined);" "return currents.size >= 0;"
 plantswap "$R17" "the hooks are always both" "$CMDTEST" "$INFER" "return found.length > 0 ? found : DEFAULT_HOOKS;" "return DEFAULT_HOOKS;"
 plantswap "$R17" "the inferred choices are not written back" "$CMDTEST" "$UPDATE/parts.pure.ts" "const CHOICE_KEYS = ['integrations', 'oxlintRules', 'huskyHooks'];" "const CHOICE_KEYS: string[] = [];"
