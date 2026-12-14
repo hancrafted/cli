@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { invoke, note } from './adopter-eval-process.ts';
 
-export const MIRROR_FOLDER = resolve(process.env.ADOPTER_EVAL_MIRROR ?? '.cache/adopter-eval-mirror');
+const MIRROR_FOLDER = resolve(process.env.ADOPTER_EVAL_MIRROR ?? '.cache/adopter-eval-mirror');
 const GITHUB = 'https://github.com/';
 const CLONE_TIMEOUT_MILLISECONDS = 300_000;
 
