@@ -13,11 +13,11 @@ compare() {
   run=$1
   label=$2
   node "$audit/u5b-fake-cli-rows.mjs" "$run/promptfoo.json" >"$work/rows.tsv"
-  status=0
-  diff "$audit/u5b-fake-cli-baseline.tsv" "$work/rows.tsv" || status=1
-  diff "$audit/u5b-fake-cli-baseline.report.md" "$run/report.md" || status=1
-  if [ "$status" -eq 0 ]; then echo "SAME: fake-cli rows, span names per row and report match the baseline ($label)"; else echo "DIFFERENT from the baseline ($label)"; fi
-  return "$status"
+  differs=0
+  diff "$audit/u5b-fake-cli-baseline.tsv" "$work/rows.tsv" || differs=1
+  diff "$audit/u5b-fake-cli-baseline.report.md" "$run/report.md" || differs=1
+  if [ "$differs" -eq 0 ]; then echo "SAME: fake-cli rows, span names per row and report match the baseline ($label)"; else echo "DIFFERENT from the baseline ($label)"; fi
+  return "$differs"
 }
 
 skills_run() {
@@ -54,26 +54,32 @@ case $mode in
     runs=${U5D_RUNS:-2}
     n=1
     while [ "$n" -le "$runs" ]; do
-      (cd "$root" && $run_command eval fake-cli --repo packages/eval >"$work/run-$n.log" 2>&1; echo $? >"$work/run-$n.code") &
+      (
+        code=0
+        cd "$root" && $run_command eval fake-cli --repo packages/eval >"$work/run-$n.log" 2>&1 || code=$?
+        echo "$code" >"$work/run-$n.code"
+      ) &
       n=$((n + 1))
     done
     wait
-    status=0
+    failures=0
     n=1
     while [ "$n" -le "$runs" ]; do
-      if [ "$(cat "$work/run-$n.code")" != 0 ]; then
-        echo "run $n of $runs failed"
+      code=$(cat "$work/run-$n.code" 2>/dev/null || echo unknown)
+      if [ "$code" != 0 ]; then
+        echo "run $n of $runs failed (exit $code)"
         tail -40 "$work/run-$n.log"
-        status=1
+        failures=$((failures + 1))
       else
         grep ' spans in ' "$work/run-$n.log"
         created=$(sed -n 's/^fake-cli at .*results in \(.*\)$/\1/p' "$work/run-$n.log" | head -1)
-        compare "$eval_folder/$created" "run $n of $runs, ${2:-node packages/cli/src/main.ts} on $(git -C "$root" rev-parse --short HEAD)" || status=1
+        compare "$eval_folder/$created" "run $n of $runs, ${2:-node packages/cli/src/main.ts} on $(git -C "$root" rev-parse --short HEAD)" || failures=$((failures + 1))
         rm -rf "${eval_folder:?}/$created"
       fi
       n=$((n + 1))
     done
-    exit "$status"
+    [ "$failures" -eq 0 ] || echo "$failures of $runs runs failed or differ"
+    [ "$failures" -eq 0 ]
     ;;
   *)
     echo "$usage" >&2
