@@ -1,0 +1,6 @@
+rule	plant	check	clean_exit	planted_exit	result
+1 the eval slow lane gives hooks the 60 s of its tests	the eval hook timeout is back at 10 s	npx vitest run scripts/vitest-configs.test.ts	0	1	RED
+1 the eval slow lane gives hooks the 60 s of its tests	the eval hook timeout ignores the timeout scale	npx vitest run scripts/vitest-configs.test.ts	0	1	RED
+2 a row that only failed a grader carries no run error	every failed row keeps its error	npx vitest run --project eval results-reader	0	1	RED
+3 the sync script proves each rewritten commit against its source	the rewrite lands in another folder	.audit/u5f-sync-skills.sh /private/tmp/claude-501/s/505101373360/scratchpad/u5f/skills 95ee16e 038909e --no-merge	0	1	RED
+3 the sync script proves each rewritten commit against its source	the tree comparison reads the wrong path	.audit/u5f-sync-skills.sh /private/tmp/claude-501/s/505101373360/scratchpad/u5f/skills 95ee16e 038909e --no-merge	0	1	RED
