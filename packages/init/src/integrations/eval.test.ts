@@ -162,6 +162,18 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('eval', () => {
+    it('ignores the hancrafted binary in fallow and knip when eval is the only integration that calls it', async () => {
+      // ARRANGE
+      const alone: Answers = { integrations: ['eval', 'knip', 'fallow'] };
+
+      // ACT
+      await run(alone);
+
+      // ASSERT
+      expect(json('.fallowrc.json').ignoreBinaries).toEqual(['hancrafted']);
+      expect(json('knip.json').ignoreBinaries).toEqual(['hancrafted']);
+    });
+
     it('writes the kit as tool-owned files and the example suite as seeded ones', async () => {
       // ARRANGE
       const owned = (path: string) => path.startsWith('evals/harness/');
