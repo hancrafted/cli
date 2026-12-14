@@ -145,9 +145,12 @@
         "patterns": ["packages/markdown/src/**"]
       },
       {
+        "name": "eval:src:test",
+        "patterns": ["packages/eval/src/**/*.test.ts"]
+      },
+      {
         "name": "eval:test",
         "patterns": [
-          "packages/eval/src/**/*.test.ts",
           "packages/eval/evals/harness/**/*.test.ts",
           "packages/eval/evals/harness/testing/**",
           "packages/eval/evals/skills/layout.test.ts",
@@ -375,8 +378,12 @@
         ]
       },
       {
+        "from": "eval:src:test",
+        "allow": ["kernel", "host", "host:pure", "eval", "eval:pure"]
+      },
+      {
         "from": "eval:test",
-        "allow": ["kernel", "host", "host:pure", "eval", "eval:pure", "eval:core", "eval:edge"]
+        "allow": ["kernel", "host", "host:pure", "eval:core", "eval:edge"]
       },
       {
         "from": "eval:pure",

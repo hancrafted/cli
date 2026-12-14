@@ -6,7 +6,7 @@ import type {
   SlotPriority,
   SlotRequest,
 } from '@hancrafted/kernel';
-import type { Holding, LeaseRecord, RecordBase, Resource, TicketRecord } from './records.types.ts';
+import type { Holding, LeaseRecord, RecordBase, TicketRecord } from './records.types.ts';
 
 type Fields = Record<string, unknown>;
 
@@ -17,7 +17,6 @@ const isCount = (value: unknown): value is number => typeof value === 'number' &
 const isPriority = (value: unknown): value is SlotPriority =>
   value === 'push' || value === 'commit' || value === 'other';
 const isStamp = (value: unknown): value is EpochMilliseconds => isCount(value);
-const isResource = (value: unknown): value is Resource => isText(value) && /^(port:\d+|tool:.+)$/.test(value);
 
 function ownerOf(value: unknown): LeaseOwner | undefined {
   if (!isFields(value) || !isText(value.repo) || !isText(value.worktree) || !isText(value.label)) return undefined;
@@ -28,22 +27,13 @@ function ownerOf(value: unknown): LeaseOwner | undefined {
 
 function holdingOf(value: unknown): Holding | undefined {
   if (!isFields(value)) return undefined;
-  if (value.kind === 'cpu' && isCount(value.cpu)) return { kind: 'cpu', cpu: value.cpu };
-  if (value.kind === 'exclusive' && isResource(value.resource)) return { kind: 'exclusive', resource: value.resource };
-  return undefined;
-}
-
-function cpuRequestOf(value: Fields): SlotRequest | undefined {
-  if (!isCount(value.minimum) || !isCount(value.maximum)) return undefined;
-  const priority = isPriority(value.priority) ? { priority: value.priority } : {};
-  return { kind: 'cpu', minimum: value.minimum, maximum: value.maximum, ...priority };
+  return value.kind === 'cpu' && isCount(value.cpu) ? { kind: 'cpu', cpu: value.cpu } : undefined;
 }
 
 function requestOf(value: unknown): SlotRequest | undefined {
-  if (!isFields(value)) return undefined;
-  if (value.kind === 'cpu') return cpuRequestOf(value);
-  const holding = holdingOf(value);
-  return holding?.kind === 'exclusive' ? holding : undefined;
+  if (!isFields(value) || value.kind !== 'cpu' || !isCount(value.minimum) || !isCount(value.maximum)) return undefined;
+  const priority = isPriority(value.priority) ? { priority: value.priority } : {};
+  return { kind: 'cpu', minimum: value.minimum, maximum: value.maximum, ...priority };
 }
 
 function parse(text: string): Fields | undefined {

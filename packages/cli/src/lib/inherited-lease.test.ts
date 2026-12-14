@@ -36,7 +36,7 @@ describe('failure cases', () => {
       expect(actual.every((lease) => lease === undefined)).toBe(true);
     });
 
-    it('answers nothing for a lease with no cpu, which an exclusive lease would carry', () => {
+    it('answers nothing for a lease with no cpu, since a child cannot run inside zero cpu', () => {
       // ARRANGE
       const value = 'id:0';
       // ACT

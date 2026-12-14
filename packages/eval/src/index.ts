@@ -1,4 +1,4 @@
-import type { Command, ExitCode, Io } from '@hancrafted/kernel';
+import type { Command, ExitCode, Io, Lease } from '@hancrafted/kernel';
 import { exportRun } from '../evals/harness/phoenix/export.ts';
 import { HELP, parseInvocation, type Invocation } from '../evals/harness/promptfoo/command-args.pure.ts';
 import { answerJudgeCall } from '../evals/harness/promptfoo/judge-call.ts';
@@ -33,17 +33,19 @@ async function perform({ ports, settings, io, cwd }: Performance, invocation: In
     case 'provider':
       return answerOnStdout(io, (text) => {
         const call = parseProviderCall(text);
-        const answer = () => answerProviderCall(ports, settings, call);
+        const answer = (leaseEnvironment: Lease['environment']) =>
+          answerProviderCall(ports, settings, { call, leaseEnvironment });
         return call.run.regradeFrom
-          ? answer()
+          ? answer({})
           : underAgentSlot({ slots: ports.slots, cwd, label: 'eval:agent' }, answer);
       });
     case 'judge':
-      return answerOnStdout(io, (text) =>
-        underAgentSlot({ slots: ports.slots, cwd, label: 'eval:judge' }, () =>
-          answerJudgeCall(ports, settings, parseJudgeCall(text)),
-        ),
-      );
+      return answerOnStdout(io, (text) => {
+        const call = parseJudgeCall(text);
+        return underAgentSlot({ slots: ports.slots, cwd, label: 'eval:judge' }, (leaseEnvironment) =>
+          answerJudgeCall(ports, settings, { call, leaseEnvironment }),
+        );
+      });
     case 'export':
       await exportRun({ fs: ports.fs, io, cwd }, invocation.args);
       return 0;

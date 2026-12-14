@@ -60,15 +60,6 @@ describe('failure cases', () => {
       expect([first.timeoutScale, second.timeoutScale]).toEqual([1, SCALE_AT_NO_IDLE]);
     });
 
-    it('grants an exclusive resource at once with no cpu, since nothing contends for it', async () => {
-      // ARRANGE
-      const pool = unboundedPool(memoryPorts());
-      // ACT
-      const lease = await pool.acquire({ kind: 'exclusive', resource: 'port:4318' }, owner);
-      // ASSERT
-      expect(lease.cpu).toBe(0);
-    });
-
     it('measures the load under CI=false, which says this is not CI', async () => {
       // ARRANGE
       const ports = memoryPorts({ variables: { CI: 'false' }, cpuTimes: quarterIdle });

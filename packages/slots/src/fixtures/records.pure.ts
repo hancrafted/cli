@@ -18,8 +18,6 @@ export function cpu(minimum: number, maximum: number, priority?: SlotPriority): 
   return priority === undefined ? { kind: 'cpu', minimum, maximum } : { kind: 'cpu', minimum, maximum, priority };
 }
 
-export const port = (number: number): SlotRequest => ({ kind: 'exclusive', resource: `port:${number}` });
-
 export function leaseRecord({ id = 'lease', ...fields }: Fields<LeaseRecord> = {}): LeaseRecord {
   const base = { pid: 1, owner, holding: { kind: 'cpu', cpu: 1 }, grantedAt: at(0), heartbeatAt: at(0) } as const;
   return { ...base, ...fields, id: id as LeaseId };

@@ -23,7 +23,7 @@ const lease: LeaseRecord = leaseRecord({
 const ticket: TicketRecord = ticketRecord({
   id: '12-34-1-2',
   pid: 12,
-  request: { kind: 'exclusive', resource: 'port:4318' },
+  request: { kind: 'cpu', minimum: 1, maximum: 3 },
   createdAt: at(5),
   heartbeatAt: at(6),
 });
@@ -53,13 +53,13 @@ describe('success cases', () => {
       expect(actual).toEqual(pushTicket);
     });
 
-    it('reads back an exclusive request and a cpu request', () => {
+    it('reads back a cpu request that carries no priority', () => {
       // ARRANGE
-      const cpuTicket: TicketRecord = { ...ticket, request: { kind: 'cpu', minimum: 2, maximum: 7 } };
+      const text = encode(ticket);
       // ACT
-      const actual = [decodeTicket(encode(ticket)), decodeTicket(encode(cpuTicket))];
+      const actual = decodeTicket(text);
       // ASSERT
-      expect(actual).toEqual([ticket, cpuTicket]);
+      expect(actual).toEqual(ticket);
     });
   });
 });
@@ -106,9 +106,9 @@ describe('failure cases', () => {
       expect(actual?.request).toEqual({ kind: 'cpu', minimum: 2, maximum: 7 });
     });
 
-    it('answers nothing for an exclusive request that names no port or tool', () => {
+    it('answers nothing for a request of a kind it does not know', () => {
       // ARRANGE
-      const text = JSON.stringify({ ...ticket, request: { kind: 'exclusive', resource: 'file:x' } });
+      const text = JSON.stringify({ ...ticket, request: { kind: 'exclusive', resource: 'port:4318' } });
       // ACT
       const actual = decodeTicket(text);
       // ASSERT
@@ -130,22 +130,13 @@ describe('edge cases', () => {
   });
 
   describe('decodeTicket', () => {
-    it('keeps only the kind and resource of an exclusive request, whatever else the file holds', () => {
+    it('keeps only the fields of a cpu request, whatever else the file holds', () => {
       // ARRANGE
-      const text = JSON.stringify({ ...ticket, request: { kind: 'exclusive', resource: 'port:4318', extra: 1 } });
+      const text = JSON.stringify({ ...ticket, request: { kind: 'cpu', minimum: 1, maximum: 3, extra: 1 } });
       // ACT
       const actual = decodeTicket(text);
       // ASSERT
-      expect(actual?.request).toEqual({ kind: 'exclusive', resource: 'port:4318' });
-    });
-
-    it('reads a tool resource', () => {
-      // ARRANGE
-      const toolTicket: TicketRecord = { ...ticket, request: { kind: 'exclusive', resource: 'tool:promptfoo' } };
-      // ACT
-      const actual = decodeTicket(encode(toolTicket));
-      // ASSERT
-      expect(actual?.request).toEqual({ kind: 'exclusive', resource: 'tool:promptfoo' });
+      expect(actual?.request).toEqual({ kind: 'cpu', minimum: 1, maximum: 3 });
     });
   });
 });

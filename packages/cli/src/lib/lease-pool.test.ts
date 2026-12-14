@@ -11,7 +11,7 @@ function recordingPool(name: string, cpu: number) {
       requests.push(request);
       const lease: Lease = {
         id: `${name}-${requests.length}` as LeaseId,
-        cpu: request.kind === 'cpu' ? Math.min(request.maximum, cpu) : 0,
+        cpu: Math.min(request.maximum, cpu),
         timeoutScale: 1,
         environment: {},
         release: () => undefined,
@@ -54,14 +54,18 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('leasePool', () => {
-    it('exports no variable for a lease with no cpu, since a child cannot run inside zero cpu', async () => {
+    it('hands back no lease when the machine pool refuses the request', async () => {
       // ARRANGE
-      const machine = recordingPool('machine', 6);
-      const pool = leasePool({ inherited: undefined, machine: machine.pool, unbounded: machine.pool });
+      const refusal = new Error('the wait was aborted');
+      const refusing: SlotPool = {
+        acquire: () => Promise.reject(refusal),
+        snapshot: () => ({ bounded: true, capacity: 6, holders: [], waiting: [] }),
+      };
+      const pool = leasePool({ inherited: undefined, machine: refusing, unbounded: recordingPool('u', 9).pool });
       // ACT
-      const lease = await pool.acquire({ kind: 'exclusive', resource: 'port:4318' }, owner);
+      const outcome = pool.acquire({ kind: 'cpu', minimum: 1, maximum: 2 }, owner);
       // ASSERT
-      expect(lease.environment).toEqual({});
+      await expect(outcome).rejects.toBe(refusal);
     });
   });
 });
@@ -88,19 +92,6 @@ describe('edge cases', () => {
       await pool.acquire({ kind: 'cpu', minimum: 1, maximum: 8, priority: 'push' }, owner);
       // ASSERT
       expect(unbounded.requests).toEqual([{ kind: 'cpu', minimum: 1, maximum: 2, priority: 'push' }]);
-    });
-
-    it('serves a nested exclusive request at once with no cpu', async () => {
-      // ARRANGE
-      const unbounded = recordingPool('u', 99);
-      const inherited = { id: 'parent' as LeaseId, cpu: 4 };
-      const machine = recordingPool('m', 5);
-      const pool = leasePool({ inherited, machine: machine.pool, unbounded: unbounded.pool });
-      // ACT
-      const lease = await pool.acquire({ kind: 'exclusive', resource: 'port:4318' }, owner);
-      // ASSERT
-      expect(machine.requests).toEqual([]);
-      expect(lease.cpu).toBe(0);
     });
 
     it('reports the snapshot of the pool the process really uses', () => {

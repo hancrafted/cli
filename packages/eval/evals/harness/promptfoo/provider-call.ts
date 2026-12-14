@@ -12,7 +12,7 @@ import { replayOf, type CaseKey } from '../regrade/replay.pure.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import { binaryFor, parseProviderConfig, type AgentName } from './agent-choice.ts';
 import { readRun } from './results-reader.ts';
-import type { CallContext, ProviderCall, ProviderResult } from './shim-protocol.pure.ts';
+import type { CallContext, LeasedCall, ProviderCall, ProviderResult } from './shim-protocol.pure.ts';
 
 const FACTORIES: Record<AgentName, (ports: AgentPorts, options: AgentOptions) => Agent> = {
   claude: claudeAgent,
@@ -41,7 +41,11 @@ function replayed(ports: AgentPorts, call: ProviderCall, regradeFrom: AbsolutePa
   return stored.error === undefined ? row : { ...row, error: stored.error };
 }
 
-async function live(ports: AgentPorts, settings: AgentSettings, call: ProviderCall): Promise<ProviderResult> {
+async function live(
+  ports: AgentPorts,
+  settings: AgentSettings,
+  { call, leaseEnvironment }: LeasedCall<ProviderCall>,
+): Promise<ProviderResult> {
   const config = parseProviderConfig(call.options.config);
   const skillFolder = call.run.skillFolder as AbsolutePath;
   const vars = isRecord(call.context.vars) ? call.context.vars : {};
@@ -52,6 +56,7 @@ async function live(ports: AgentPorts, settings: AgentSettings, call: ProviderCa
     effort: config.effort,
     runId: call.run.runId,
     receiverPort: call.run.receiverPort,
+    leaseEnvironment,
   });
   const result = await agent.run({
     message: call.prompt,
@@ -68,11 +73,12 @@ async function live(ports: AgentPorts, settings: AgentSettings, call: ProviderCa
 export function answerProviderCall(
   ports: AgentPorts,
   settings: AgentSettings,
-  call: ProviderCall,
+  leased: LeasedCall<ProviderCall>,
 ): Promise<ProviderResult> {
+  const { call } = leased;
   const { regradeFrom } = call.run;
   if (regradeFrom !== undefined && regradeFrom !== '') {
     return Promise.resolve(replayed(ports, call, regradeFrom as AbsolutePath));
   }
-  return live(ports, settings, call);
+  return live(ports, settings, leased);
 }

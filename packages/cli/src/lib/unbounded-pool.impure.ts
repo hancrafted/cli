@@ -12,7 +12,7 @@ export function unboundedPool(ports: { clock: Clock; machine: Machine }): SlotPo
       const timeoutScale = timeoutScaleFor(await idle());
       const lease: Lease = {
         id,
-        cpu: request.kind === 'cpu' ? request.maximum : 0,
+        cpu: request.maximum,
         timeoutScale,
         environment: {},
         release: () => undefined,

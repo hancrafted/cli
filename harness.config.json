@@ -128,16 +128,19 @@
       "globs": ["packages/markdown/src/**"],
       "allow": ["kernel", "markdown:contract", "markdown:foundation", "markdown:frontmatter", "markdown:body-structure"]
     },
+    "eval:src:test": {
+      "globs": ["packages/eval/src/**/*.test.ts"],
+      "allow": ["kernel", "host", "eval"]
+    },
     "eval:test": {
       "globs": [
-        "packages/eval/src/**/*.test.ts",
         "packages/eval/evals/harness/**/*.test.ts",
         "packages/eval/evals/harness/testing/**",
         "packages/eval/evals/skills/layout.test.ts",
         "packages/eval/skills/refine/scripts/**/*.test.ts",
         "packages/eval/skills/refine/scripts/test-helpers.ts"
       ],
-      "allow": ["kernel", "host", "eval", "eval:core", "eval:edge"]
+      "allow": ["kernel", "host", "eval:core", "eval:edge"]
     },
     "eval": {
       "globs": ["packages/eval/src/**"],
@@ -326,8 +329,8 @@
     },
     {
       "name": "fake-cli-baseline",
-      "command": "sh",
-      "args": [".audit/u5b-fake-cli-baseline.sh", "cli"],
+      "command": "env",
+      "args": ["U5D_RUNS=1", "sh", ".audit/u5b-fake-cli-baseline.sh", "cli"],
       "plans": ["push"],
       "lane": "code",
       "phase": 6

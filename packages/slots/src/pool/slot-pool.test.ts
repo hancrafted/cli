@@ -1,7 +1,7 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
 import type { AbsolutePath, Lease, SlotPool } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { cpu, leaseRecord, owner, port, ticketRecord, at } from '../fixtures/records.pure.ts';
+import { cpu, leaseRecord, owner, ticketRecord, at } from '../fixtures/records.pure.ts';
 import { after, watched } from '../fixtures/watched-clock.impure.ts';
 import { leaseStore } from '../store/lease-store.impure.ts';
 import { slotPool } from './slot-pool.impure.ts';
@@ -106,17 +106,6 @@ describe('success cases', () => {
       expect([early.cpu, late.cpu]).toEqual([2, 2]);
     });
 
-    it('grants an exclusive resource as a lease with no cpu and lists the resource', async () => {
-      // ARRANGE
-      const world = machine();
-      const pool = world.poolFor(11, 4);
-      // ACT
-      const lease = await pool.acquire(port(4318), owner);
-      // ASSERT
-      expect(lease.cpu).toBe(0);
-      expect(pool.snapshot().holders).toEqual([{ id: lease.id, owner, cpu: 0, resource: 'port:4318' }]);
-    });
-
     it('keeps a waiter waiting until the holder releases, then grants it the freed slots', async () => {
       // ARRANGE
       const world = machine();
@@ -136,22 +125,6 @@ describe('success cases', () => {
       expect(whileWaiting?.waiting.map((waiting) => waiting.request)).toEqual([cpu(2, 4)]);
       expect(whileWaiting?.holders.map((held) => held.cpu)).toEqual([4]);
       expect(waiter.cpu).toBe(4);
-    });
-
-    it('waits for an exclusive resource another process holds and takes it on release', async () => {
-      // ARRANGE
-      const world = machine();
-      const holder = await world.poolFor(11, 4).acquire(port(4318), owner);
-      const waiterPool = world.poolFor(
-        12,
-        4,
-        world.after(500, () => holder.release()),
-      );
-      // ACT
-      const waiter = await waiterPool.acquire(port(4318), owner);
-      // ASSERT
-      expect(waiterPool.snapshot().holders.map((held) => held.resource)).toEqual(['port:4318']);
-      expect(waiter.cpu).toBe(0);
     });
 
     it('scales the timeout and the grant by the machine load it measures when it acquires', async () => {
@@ -315,15 +288,13 @@ describe('failure cases', () => {
       const world = machine();
       const pool = world.poolFor(11, 4);
       const unrecordable = [
-        { kind: 'exclusive', resource: 'port:1.5' },
-        { kind: 'exclusive', resource: 'tool:' },
         { kind: 'cpu', minimum: 1, maximum: Number.POSITIVE_INFINITY },
         { kind: 'cpu', minimum: -1, maximum: 2 },
       ] as const;
       // ACT
       const outcomes = await Promise.allSettled(unrecordable.map((request) => pool.acquire(request, owner)));
       // ASSERT
-      expect(outcomes.map((outcome) => outcome.status)).toEqual(['rejected', 'rejected', 'rejected', 'rejected']);
+      expect(outcomes.map((outcome) => outcome.status)).toEqual(['rejected', 'rejected']);
       for (const outcome of outcomes) {
         expect(outcome.status === 'rejected' ? String(outcome.reason) : '').toMatch(/cannot be recorded/);
       }

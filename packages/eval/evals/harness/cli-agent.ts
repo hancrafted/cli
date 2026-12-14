@@ -1,4 +1,4 @@
-import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, Lease, Ports } from '@hancrafted/kernel';
 import { under } from './absolute.pure.ts';
 import { launchCli } from './launcher.ts';
 import { changedFiles } from './metadata.pure.ts';
@@ -49,6 +49,7 @@ export interface AgentOptions {
   readonly parent?: AbsolutePath;
   readonly runId?: string;
   readonly receiverPort: number;
+  readonly leaseEnvironment?: Lease['environment'];
 }
 
 export function binaryFromSettings(
@@ -100,7 +101,7 @@ async function execute(ports: AgentPorts, { spec, options, request, root }: Exec
     command: options.binary ?? spec.binaryName,
     args: spec.args(context),
     cwd: root,
-    environment: traceVariables(spec, request.traceparent, options),
+    environment: { ...options.leaseEnvironment, ...traceVariables(spec, request.traceparent, options) },
     timeoutMilliseconds: options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS,
   });
   return { result, parsed: spec.parse(result.stdout) };

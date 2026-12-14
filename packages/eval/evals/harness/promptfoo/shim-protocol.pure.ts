@@ -1,3 +1,4 @@
+import type { Lease } from '@hancrafted/kernel';
 import { isRecord } from '../guards.pure.ts';
 
 export interface RunContext {
@@ -27,6 +28,11 @@ export interface ProviderCall {
   readonly prompt: string;
   readonly context: CallContext;
   readonly occurrence: number;
+}
+
+export interface LeasedCall<Call> {
+  readonly call: Call;
+  readonly leaseEnvironment: Lease['environment'];
 }
 
 export interface JudgeCall {
