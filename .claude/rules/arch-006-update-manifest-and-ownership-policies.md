@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-006-update-manifest-and-ownership-policies.md
