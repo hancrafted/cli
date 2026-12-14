@@ -139,6 +139,23 @@ describe('failure cases', () => {
       expect(actual).toEqual(['node-modules-symlink']);
     });
 
+    it('fails node_modules installed from another package-lock.json', async () => {
+      // ARRANGE
+      const vitest = { version: '5.1.2', resolved: 'https://registry.npmjs.org/vitest/-/vitest-5.1.2.tgz' };
+      writeFileSync(
+        path.join(dir, 'package-lock.json'),
+        JSON.stringify({ packages: { 'node_modules/vitest': vitest } }),
+      );
+      writeFileSync(
+        path.join(dir, 'node_modules', '.package-lock.json'),
+        JSON.stringify({ packages: { 'node_modules/vitest': { ...vitest, version: '5.1.1' } } }),
+      );
+      // ACT
+      const actual = await ids();
+      // ASSERT
+      expect(actual).toEqual(['node-modules-stale']);
+    });
+
     it('fails a missing node_modules', async () => {
       // ARRANGE
       rmSync(path.join(dir, 'node_modules'), { recursive: true });
@@ -198,6 +215,20 @@ describe('edge cases', () => {
     it('reads a package.json that is not JSON as declaring no husky', async () => {
       // ARRANGE
       writeFileSync(path.join(dir, 'package.json'), '{"devDependencies":');
+      // ACT
+      const actual = await ids();
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+
+    it('reads node_modules installed from the current package-lock.json as healthy', async () => {
+      // ARRANGE
+      const lock = JSON.stringify({ packages: { '': { name: 'fx' }, 'node_modules/a': { version: '1.0.0' } } });
+      writeFileSync(path.join(dir, 'package-lock.json'), lock);
+      writeFileSync(
+        path.join(dir, 'node_modules', '.package-lock.json'),
+        JSON.stringify({ packages: { 'node_modules/a': { version: '1.0.0' } } }),
+      );
       // ACT
       const actual = await ids();
       // ASSERT

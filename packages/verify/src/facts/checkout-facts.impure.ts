@@ -3,6 +3,7 @@ import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { isRecord } from '../lib/json.pure.ts';
 import type { CheckoutFacts } from '../plan/preflight.types.ts';
 import { gitCommonDir, runGit } from './git-facts.impure.ts';
+import { installIsStale } from './install-drift.pure.ts';
 import { readPackageJson } from './package-json.impure.ts';
 
 type CheckoutPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
@@ -12,10 +13,19 @@ async function gitConfig(ports: CheckoutPorts, root: AbsolutePath, key: string):
   return run.status === 0 ? run.stdout : '';
 }
 
+function textAt(ports: CheckoutPorts, file: AbsolutePath): string | undefined {
+  const read = ports.fs.read(file);
+  return read.kind === 'text' ? read.text : undefined;
+}
+
 function nodeModulesKind(ports: CheckoutPorts, root: AbsolutePath): CheckoutFacts['nodeModules'] {
-  const kind = ports.fs.kindOf(join(root, 'node_modules') as AbsolutePath, false);
+  const nodeModules = join(root, 'node_modules') as AbsolutePath;
+  const kind = ports.fs.kindOf(nodeModules, false);
   if (kind === undefined) return 'missing';
-  return kind === 'symlink' ? 'symlink' : 'directory';
+  if (kind === 'symlink') return 'symlink';
+  const lock = textAt(ports, join(root, 'package-lock.json') as AbsolutePath);
+  const installed = textAt(ports, join(nodeModules, '.package-lock.json') as AbsolutePath);
+  return installIsStale(lock, installed) ? 'stale' : 'directory';
 }
 
 function declaresHusky(ports: CheckoutPorts, root: AbsolutePath): boolean {
