@@ -723,6 +723,20 @@ describe('failure cases', () => {
       expect(outcome.out).toContain(conflict);
       expect(read(cwd, link)).toBe('a real file\n');
     });
+
+    it('is replaced by the link under --force=<path>', async () => {
+      // ARRANGE
+      const link = Object.keys(snapshot(cwd)).find((path) => path.startsWith('.claude/rules/')) ?? '';
+      const target = snapshot(cwd)[link];
+      rmSync(join(cwd, link));
+      writeFileSync(join(cwd, link), 'a real file\n');
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, [`--force=${link}`]);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(snapshot(cwd)[link]).toBe(target);
+    });
   });
 
   describe('a dirty tree', () => {
@@ -850,6 +864,38 @@ describe('edge cases', () => {
       // ASSERT
       expect(outcome.code).toBe(2);
       expect(outcome.err).toContain(path);
+    });
+  });
+
+  describe('a link git checked out as a file', () => {
+    it('reads a file holding the link target as the link, as git writes it with core.symlinks=false', async () => {
+      // ARRANGE
+      const link = Object.keys(snapshot(cwd)).find((path) => path.startsWith('.claude/rules/')) ?? '';
+      const target = readlinkSync(join(cwd, link));
+      rmSync(join(cwd, link));
+      writeFileSync(join(cwd, link), target);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toContain(link);
+    });
+  });
+
+  describe('a rules link whose ADR is itself a link', () => {
+    it('reads the rules link by its own target, so it stays in sync', async () => {
+      // ARRANGE
+      const link = Object.keys(snapshot(cwd)).find((path) => path.startsWith('.claude/rules/')) ?? '';
+      const adr = join(cwd, link, '..', readlinkSync(join(cwd, link)));
+      writeFileSync(join(cwd, 'adr-elsewhere.md'), readFileSync(adr, 'utf8'));
+      rmSync(adr);
+      symlinkSync(join(cwd, 'adr-elsewhere.md'), adr);
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toContain(`link:${link}`);
     });
   });
 

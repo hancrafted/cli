@@ -9,6 +9,7 @@ export interface Fs {
   list(directory: AbsolutePath): readonly { name: string; kind: EntryKind }[] | undefined;
   kindOf(path: AbsolutePath, follow: boolean): EntryKind | undefined;
   realPath(path: AbsolutePath): AbsolutePath | undefined;
+  readLink(path: AbsolutePath): string | undefined;
   link(target: string, path: AbsolutePath): void;
   modifiedAt(path: AbsolutePath): EpochMilliseconds | undefined;
   write(path: AbsolutePath, text: string, mode?: number): void;

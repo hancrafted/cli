@@ -12,9 +12,8 @@ export function actionsOf({ files, links }: Edits, manifestText: string): Action
     ...written.flatMap(([path, contents]): Action[] =>
       contents === undefined ? [] : [{ kind: 'writeFile', path, contents, overwrite: true }],
     ),
-    ...[...files, ...links].flatMap(([path, contents]): Action[] =>
-      contents === undefined ? [{ kind: 'remove', path }] : [],
-    ),
+    ...[...files].flatMap(([path, contents]): Action[] => (contents === undefined ? [{ kind: 'remove', path }] : [])),
+    ...[...links.keys()].map((path): Action => ({ kind: 'remove', path })),
     ...[...links].flatMap(([path, target]): Action[] =>
       target === undefined ? [] : [{ kind: 'symlink', path, target }],
     ),

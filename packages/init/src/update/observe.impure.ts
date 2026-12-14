@@ -1,4 +1,4 @@
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 import { extract } from './extract.pure.ts';
 import { pathOf } from './locator.pure.ts';
@@ -7,19 +7,15 @@ import type { Part } from './part.types.ts';
 
 const NOT_A_LINK = '(not a link)';
 
-const BROKEN_LINK = '(a link whose target is missing)';
-
 const at = (cwd: AbsolutePath, path: string): AbsolutePath => join(cwd, path) as AbsolutePath;
 
 function linkText(fs: Fs, cwd: AbsolutePath, path: string): string | undefined {
   const link = at(cwd, path);
   const kind = fs.kindOf(link, false);
   if (kind === undefined) return undefined;
-  if (kind !== 'symlink') return NOT_A_LINK;
-  const target = fs.realPath(link);
-  const folder = fs.realPath(at(cwd, join(path, '..')));
-  if (target === undefined || folder === undefined) return BROKEN_LINK;
-  return relative(folder, target).split('\\').join('/');
+  if (kind === 'file') return fileText(fs, cwd, path);
+  const target = kind === 'symlink' ? fs.readLink(link) : undefined;
+  return target === undefined ? NOT_A_LINK : target.split('\\').join('/');
 }
 
 function fileText(fs: Fs, cwd: AbsolutePath, path: string): string | undefined {

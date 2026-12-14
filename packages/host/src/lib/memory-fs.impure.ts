@@ -106,12 +106,18 @@ function linkOperation(entries: Map<string, Entry>): Fs['link'] {
   };
 }
 
-function readOperations(entries: Map<string, Entry>): Pick<Fs, 'read' | 'list' | 'kindOf' | 'realPath'> {
+function linkTarget(entries: Map<string, Entry>, path: string): string | undefined {
+  const entry = entries.get(path);
+  return entry?.kind === 'symlink' ? entry.target : undefined;
+}
+
+function readOperations(entries: Map<string, Entry>): Pick<Fs, 'read' | 'list' | 'kindOf' | 'realPath' | 'readLink'> {
   return {
     read: (path) => readText(entries, path),
     list: (directory) => listing(entries, directory),
     kindOf: (path, follow) => (follow ? resolveEntry(entries, path) : entries.get(path))?.kind,
     realPath: (path) => resolvePath(entries, path) as AbsolutePath | undefined,
+    readLink: (path) => linkTarget(entries, path),
   };
 }
 
