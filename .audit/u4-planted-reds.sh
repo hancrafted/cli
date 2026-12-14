@@ -104,7 +104,7 @@ repro_plain_commit_refused_readably() {
   [ "$(cat "$FRESH_DIR/commit.code")" -ne 0 ] \
     && grep -q 'HTEST-002/test-body-aaa' "$FRESH_DIR/commit.log" \
     && grep -q 'src/clamp.test.ts:6' "$FRESH_DIR/commit.log" \
-    && grep -q 'has no ARRANGE, ACT or ASSERT markers' "$FRESH_DIR/commit.log" \
+    && grep -q '\[error\] Test body has no ARRANGE, ACT or ASSERT markers' "$FRESH_DIR/commit.log" \
     && grep -q '.archgate/adrs/' "$FRESH_DIR/commit.log" \
     && ! grep -q '{"pass"' "$FRESH_DIR/commit.log"
 }
