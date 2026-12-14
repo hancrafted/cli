@@ -1,13 +1,16 @@
 import { claudeSpec } from '../adapters/claude.ts';
 import { copilotSpec } from '../adapters/copilot.ts';
-import { fakeSpec } from '../adapters/fake.ts';
-import type { CliSpec } from '../cli-agent.ts';
 import { isRecord } from '../guards.pure.ts';
+import type { AgentSettings } from '../settings.types.ts';
 
 const AGENTS = ['claude', 'copilot', 'fake'] as const;
 export type AgentName = (typeof AGENTS)[number];
 
-const SPECS: Record<AgentName, CliSpec> = { claude: claudeSpec, copilot: copilotSpec, fake: fakeSpec };
+const EFFORTS: Record<AgentName, readonly string[]> = {
+  claude: claudeSpec.efforts,
+  copilot: copilotSpec.efforts,
+  fake: [],
+};
 
 export interface ProviderConfig {
   readonly agent: AgentName;
@@ -19,7 +22,7 @@ export interface ProviderConfig {
 const isAgentName = (value: unknown): value is AgentName => AGENTS.some((name) => name === value);
 
 const effortFits = (agent: AgentName, effort: unknown): boolean =>
-  effort === undefined || SPECS[agent].efforts.some((level) => level === effort);
+  effort === undefined || EFFORTS[agent].some((level) => level === effort);
 
 const isSkillName = (value: unknown): value is string => typeof value === 'string' && /^[\w-]+$/.test(value);
 
@@ -39,7 +42,7 @@ const isValidConfig = (value: unknown): value is RawProviderConfig =>
 export function parseProviderConfig(value: unknown): ProviderConfig {
   if (!isValidConfig(value)) {
     throw new Error(
-      `provider config needs agent (claude, copilot or fake), optionally skill (a folder name under skills/), and an effort the agent's CLI accepts (copilot: ${SPECS.copilot.efforts.join(', ')}; claude: ${SPECS.claude.efforts.join(', ')})`,
+      `provider config needs agent (claude, copilot or fake), optionally skill (a folder name under skills/), and an effort the agent's CLI accepts (copilot: ${EFFORTS.copilot.join(', ')}; claude: ${EFFORTS.claude.join(', ')})`,
     );
   }
   return {
@@ -50,5 +53,7 @@ export function parseProviderConfig(value: unknown): ProviderConfig {
   };
 }
 
-export const binaryFor = (agent: AgentName, environment: NodeJS.ProcessEnv): string | undefined =>
-  SPECS[agent].binary(environment);
+const SPECS = { claude: claudeSpec, copilot: copilotSpec } as const;
+
+export const binaryFor = (agent: AgentName, settings: AgentSettings): string | undefined =>
+  agent === 'fake' ? undefined : SPECS[agent].binary(settings);

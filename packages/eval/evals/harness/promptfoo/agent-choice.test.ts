@@ -48,10 +48,10 @@ describe('success cases', () => {
 
   it('lets the fake agent run without EVALS_LIVE', () => {
     // ARRANGE
-    const environment = {};
+    const settings = { live: false };
 
     // ACT
-    const binary = binaryFor('fake', environment);
+    const binary = binaryFor('fake', settings);
 
     // ASSERT
     expect(binary).toBeUndefined();
@@ -59,10 +59,10 @@ describe('success cases', () => {
 
   it('runs a real CLI under EVALS_LIVE=1', () => {
     // ARRANGE
-    const environment = { EVALS_LIVE: '1' };
+    const settings = { live: true };
 
     // ACT
-    const binary = binaryFor('claude', environment);
+    const binary = binaryFor('claude', settings);
 
     // ASSERT
     expect(binary).toBeUndefined();
@@ -95,7 +95,7 @@ describe('failure cases', () => {
     const refusal = /EVALS_LIVE=1/;
 
     // ACT
-    const choose = () => binaryFor(agent, {});
+    const choose = () => binaryFor(agent, { live: false });
 
     // ASSERT
     expect(choose).toThrow(refusal);
@@ -114,12 +114,12 @@ describe('edge cases', () => {
     expect(config).toEqual(expected);
   });
 
-  it('runs a binary named by EVALS_<AGENT>_BIN without EVALS_LIVE, so a test double stands in', () => {
+  it('runs a binary the settings name without the live opt-in, so a test double stands in', () => {
     // ARRANGE
     const expected = '/bin/double';
 
     // ACT
-    const binary = binaryFor('copilot', { EVALS_COPILOT_BIN: expected });
+    const binary = binaryFor('copilot', { live: false, copilotBinary: expected });
 
     // ASSERT
     expect(binary).toBe(expected);

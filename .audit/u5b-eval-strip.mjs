@@ -10,6 +10,8 @@ if (mode !== 'check' && mode !== 'strip') {
 }
 
 const keepListFile = path.join(import.meta.dirname, 'u5b-eval-keep.txt');
+const manifestFile = path.join(import.meta.dirname, 'u5b-eval-kept-files.txt');
+const removedFile = path.join(import.meta.dirname, 'u5b-eval-removed.tsv');
 const directory = path.resolve(directoryArgument ?? path.join(import.meta.dirname, '../packages/eval'));
 
 const entries = readFileSync(keepListFile, 'utf8')
@@ -63,15 +65,38 @@ function strip() {
   console.log(`removed ${doomed.length} files`);
 }
 
+const lines = (file) =>
+  readFileSync(file, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() !== '');
+
+function deletedKeptFiles(files) {
+  const present = new Set(files);
+  const manifest = lines(manifestFile);
+  const removed = lines(removedFile).map((line) => line.split('\t'));
+  const recorded = new Set(removed.map(([file]) => file));
+  const deleted = manifest.filter((file) => !present.has(file) && !recorded.has(file));
+  const revived = removed.map(([file]) => file).filter((file) => present.has(file));
+  const unknown = removed.map(([file]) => file).filter((file) => !manifest.includes(file));
+  const unexplained = removed.filter(([, unit, reason]) => !unit || !reason).map(([file]) => file);
+  return { deleted, revived, unknown, unexplained };
+}
+
 function check() {
   const files = trackedFiles();
   const unlisted = files.filter((file) => !isKept(file));
   const stale = kept.filter((entry) => !files.some((file) => matches(file, entry)));
+  const { deleted, revived, unknown, unexplained } = deletedKeptFiles(files);
   console.log(`${path.relative(process.cwd(), directory) || '.'}: ${files.length} files, ${kept.length} keep entries`);
   for (const entry of kept) console.log(`  ${files.filter((file) => matches(file, entry) && isKept(file)).length}\t${entry}`);
   if (unlisted.length > 0) console.log(`UNLISTED:\n${unlisted.join('\n')}`);
   if (stale.length > 0) console.log(`KEEP ENTRY MATCHES NOTHING:\n${stale.join('\n')}`);
-  const clean = unlisted.length === 0 && stale.length === 0;
+  if (deleted.length > 0) console.log(`KEPT FILE DELETED (record it in ${path.basename(removedFile)} with its unit and reason):\n${deleted.join('\n')}`);
+  if (revived.length > 0) console.log(`LISTED AS REMOVED BUT TRACKED:\n${revived.join('\n')}`);
+  if (unknown.length > 0) console.log(`LISTED AS REMOVED BUT NOT IN ${path.basename(manifestFile)}:\n${unknown.join('\n')}`);
+  if (unexplained.length > 0) console.log(`REMOVED WITHOUT UNIT OR REASON:\n${unexplained.join('\n')}`);
+  const problems = [unlisted, stale, deleted, revived, unknown, unexplained];
+  const clean = problems.every((list) => list.length === 0);
   console.log(clean ? 'OK: only listed files remain' : 'FAIL');
   return clean ? 0 : 1;
 }

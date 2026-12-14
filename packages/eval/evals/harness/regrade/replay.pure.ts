@@ -14,7 +14,7 @@ export interface CaseKey {
 }
 
 export interface RegradeReplay {
-  next(key: CaseKey): StoredResponse | undefined;
+  at(key: CaseKey, occurrence: number): StoredResponse | undefined;
 }
 
 const isBookkeepingVar = (name: string): boolean => name.startsWith('__');
@@ -50,5 +50,5 @@ export function replayOf(rows: readonly RunRow[]): RegradeReplay {
   }
   const queueOf = (key: CaseKey) =>
     (key.id === undefined ? undefined : queues.get(idKeyText(key.provider, key.id))) ?? queues.get(varsKeyText(key));
-  return { next: (key) => queueOf(key)?.shift() };
+  return { at: (key, occurrence) => queueOf(key)?.[occurrence] };
 }

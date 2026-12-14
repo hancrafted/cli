@@ -44,7 +44,7 @@ describe('success cases', () => {
 
   it('scans the entry points, so a clean result is not an empty walk', () => {
     // ARRANGE
-    const entry = path.join(harness, 'promptfoo/cli.ts');
+    const entry = path.join(harness, 'promptfoo/run.ts');
 
     // ACT
     const scanned = sourceFiles(harness);

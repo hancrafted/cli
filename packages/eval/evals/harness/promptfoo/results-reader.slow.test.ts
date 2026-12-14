@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { AbsolutePath } from '@hancrafted/kernel';
+import { hostPorts } from '../testing/host-ports.ts';
 import { readRun } from './results-reader.ts';
+
+const { fs } = hostPorts({});
+const readFixture = (file: string) => readRun(fs, file as AbsolutePath);
 
 const savedRun = path.join(import.meta.dirname, '../fixtures/refine-run/promptfoo.json');
 const notJson = path.join(import.meta.dirname, '../fixtures/refine-run/report.md');
@@ -13,7 +18,7 @@ describe('success cases', () => {
     const caseId = 'CAL01';
 
     // ACT
-    const { rows } = readRun(savedRun);
+    const { rows } = readFixture(savedRun);
     const expected = Array<unknown>(REPEATS).fill(
       expect.objectContaining({ caseId, graders: expect.arrayContaining([expect.anything()]) }),
     );
@@ -28,7 +33,7 @@ describe('success cases', () => {
     const expected = stored.traces.reduce((total, trace) => total + trace.spans.length, 0);
 
     // ACT
-    const { spans } = readRun(savedRun);
+    const { spans } = readFixture(savedRun);
 
     // ASSERT
     expect(spans).toHaveLength(expected);
@@ -41,7 +46,7 @@ describe('failure cases', () => {
     const file = notJson;
 
     // ACT
-    const read = () => readRun(file);
+    const read = () => readFixture(file);
 
     // ASSERT
     expect(read).toThrow();
@@ -51,7 +56,7 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('reads a row whose run failed with its stored error', () => {
     // ARRANGE
-    const { rows } = readRun(savedRun);
+    const { rows } = readFixture(savedRun);
 
     // ACT
     const failed = rows.filter((row) => !row.success);

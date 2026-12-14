@@ -21,9 +21,11 @@ const REPOSITORY_VARIABLES: ReadonlySet<string> = new Set([
 export function baseEnvironmentOf(
   variables: Readonly<Record<string, string | undefined>>,
   extra: Readonly<Record<string, string>>,
+  omit: (name: string) => boolean = () => false,
 ): ProcessEnvironment {
   const kept = Object.entries(variables).filter(
-    (entry): entry is [string, string] => entry[1] !== undefined && !REPOSITORY_VARIABLES.has(entry[0]),
+    (entry): entry is [string, string] =>
+      entry[1] !== undefined && !REPOSITORY_VARIABLES.has(entry[0]) && !omit(entry[0]),
   );
   return { ...Object.fromEntries(kept), ...extra } as ProcessEnvironment;
 }

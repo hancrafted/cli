@@ -8,6 +8,7 @@
     "!.archgate/adrs/HCODE-006*",
     "packages/adr/packs/rules.d.ts",
     "**/*.generated.ts",
+    "packages/eval/assets/**",
     "dist/**",
     ".cache/**",
     "node_modules/**",
@@ -166,7 +167,8 @@
         "vitest.config.ts",
         "vitest.slow.config.ts",
         "vitest.live.config.ts",
-        "vitest.live.setup.ts"
+        "vitest.live.setup.ts",
+        "packages/eval/evals/harness/strip-git-env.setup.ts"
       ],
       "rules": {
         "no-restricted-globals": "off",
@@ -304,14 +306,7 @@
       }
     },
     {
-      "files": [
-        "packages/eval/evals/harness/**/*.test.ts",
-        "packages/eval/evals/harness/cli-agent.ts",
-        "packages/eval/evals/harness/proof.ts",
-        "packages/eval/evals/harness/process.ts",
-        "packages/eval/evals/harness/results-folder.ts",
-        "packages/eval/evals/harness/workspace.ts"
-      ],
+      "files": ["packages/eval/evals/harness/**/*.test.ts"],
       "excludeFiles": [
         "packages/eval/evals/harness/adapters/**",
         "packages/eval/evals/harness/promptfoo/**",
@@ -336,32 +331,6 @@
             ]
           }
         ]
-      }
-    },
-    {
-      "files": [
-        "packages/eval/evals/harness/adapters/claude.ts",
-        "packages/eval/evals/harness/promptfoo/cli.ts",
-        "packages/eval/evals/harness/promptfoo/results-reader.ts",
-        "packages/eval/skills/refine/scripts/test-helpers.ts"
-      ],
-      "rules": {
-        "no-restricted-imports": "off"
-      }
-    },
-    {
-      "files": [
-        "packages/eval/evals/harness/phoenix/export.ts",
-        "packages/eval/evals/harness/process.ts",
-        "packages/eval/evals/harness/promptfoo/cli.ts",
-        "packages/eval/evals/harness/promptfoo/judge-provider.ts",
-        "packages/eval/evals/harness/promptfoo/provider.ts",
-        "packages/eval/evals/harness/strip-git-env.setup.ts",
-        "packages/eval/skills/refine/scripts/test-helpers.ts"
-      ],
-      "rules": {
-        "no-restricted-globals": "off",
-        "no-restricted-properties": "off"
       }
     },
     {

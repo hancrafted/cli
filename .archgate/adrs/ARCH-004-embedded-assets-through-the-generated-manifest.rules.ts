@@ -3,15 +3,7 @@
 // decision: ARCH-004 §3
 const SELF_RELATIVE = /\bimport\.meta\.(?:url|dirname|filename)\b/;
 
-const EXEMPT: readonly RegExp[] = [
-  /^packages\/host\//,
-  /^packages\/adr\/packs\//,
-  /\.test\.ts$/,
-  // debt: .audit/hancrafted-monorepo.debt.md
-  /^packages\/eval\/evals\/harness\/adapters\/fake\.ts$/,
-  /^packages\/eval\/evals\/harness\/phoenix\/export\.ts$/,
-  /^packages\/eval\/skills\/refine\/scripts\/test-helpers\.ts$/,
-];
+const EXEMPT: readonly RegExp[] = [/^packages\/host\//, /^packages\/adr\/packs\//, /\.test\.ts$/];
 
 const SUFFIX = '(ARCH-004 [no-self-relative-reads])';
 

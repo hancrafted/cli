@@ -1,0 +1,39 @@
+import { isNode, parseDocument, visit, type Document, type YAMLMap } from 'yaml';
+import { parseProviderConfig, type AgentName } from './agent-choice.ts';
+
+const FILE_PREFIX = 'file://';
+const PROVIDER_SUFFIX = 'harness/promptfoo/provider.ts';
+const JUDGE_SUFFIX = 'harness/promptfoo/judge-provider.ts';
+
+export interface Shims {
+  readonly provider: string;
+  readonly judge: string;
+}
+
+export interface PreparedConfig {
+  readonly text: string;
+  readonly agents: readonly AgentName[];
+}
+
+const endsWithSuffix = (value: unknown, suffix: string): value is string =>
+  typeof value === 'string' && value.startsWith(FILE_PREFIX) && value.endsWith(suffix);
+
+function configOf(document: Document, map: YAMLMap): unknown {
+  const config = map.get('config', true);
+  return isNode(config) ? config.toJS(document) : config;
+}
+
+export function prepareConfig(configText: string, shims: Shims): PreparedConfig {
+  const document = parseDocument(configText);
+  const agents: AgentName[] = [];
+  visit(document, {
+    Map(_, map) {
+      const id = map.get('id');
+      if (endsWithSuffix(id, PROVIDER_SUFFIX)) {
+        agents.push(parseProviderConfig(configOf(document, map)).agent);
+        map.set('id', `${FILE_PREFIX}${shims.provider}`);
+      } else if (endsWithSuffix(id, JUDGE_SUFFIX)) map.set('id', `${FILE_PREFIX}${shims.judge}`);
+    },
+  });
+  return { text: document.toString(), agents };
+}

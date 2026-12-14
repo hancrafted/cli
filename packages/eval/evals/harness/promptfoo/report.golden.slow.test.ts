@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { passReport, reportMarkdown } from '../report.pure.ts';
+import type { AbsolutePath } from '@hancrafted/kernel';
+import { hostPorts } from '../testing/host-ports.ts';
 import { readRun } from './results-reader.ts';
+
+const { fs } = hostPorts({});
+const readFixture = (file: string) => readRun(fs, file as AbsolutePath);
 
 const fixtures = path.join(import.meta.dirname, '../fixtures');
 const RUNS = ['refine-run', 'llm-rubric-run'];
@@ -15,7 +20,7 @@ describe('success cases', () => {
     const expected = readFileSync(path.join(fixtures, run, 'report.md'), 'utf8');
 
     // ACT
-    const markdown = reportMarkdown(passReport(readRun(path.join(fixtures, run, 'promptfoo.json')).rows));
+    const markdown = reportMarkdown(passReport(readFixture(path.join(fixtures, run, 'promptfoo.json')).rows));
 
     // ASSERT
     expect(markdown).toBe(expected);
@@ -28,7 +33,7 @@ describe('failure cases', () => {
     const notPromptfoo = goldenReport;
 
     // ACT
-    const read = () => readRun(notPromptfoo);
+    const read = () => readFixture(notPromptfoo);
 
     // ASSERT
     expect(read).toThrow();
@@ -41,7 +46,7 @@ describe('edge cases', () => {
     const providers = 3;
 
     // ACT
-    const report = passReport(readRun(savedRun).rows);
+    const report = passReport(readFixture(savedRun).rows);
 
     // ASSERT
     expect(report).toHaveLength(providers);

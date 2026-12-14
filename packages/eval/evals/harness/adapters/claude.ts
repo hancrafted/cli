@@ -1,17 +1,15 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import type { Ports } from '@hancrafted/kernel';
 import {
-  binaryFromEnvironment,
+  binaryFromSettings,
   createCliAgent,
   DENIED_GIT,
   READ_ONLY_GIT,
   type AgentOptions,
+  type AgentPorts,
   type CliSpec,
 } from '../cli-agent.ts';
-import { launchCli } from '../launcher.ts';
+import { type CliResult, launchCli } from '../launcher.ts';
 import type { Agent } from '../ports.ts';
-import type { ProcessResult } from '../process.ts';
 import { parseClaudeStream } from './claude-stream.pure.ts';
 
 const DENIED_COMMANDS = [...DENIED_GIT, 'git -C', 'git --git-dir', 'git --work-tree'];
@@ -49,7 +47,7 @@ const SESSION_START_DELAY = JSON.stringify({
 export const claudeSpec: CliSpec = {
   binaryName: 'claude',
   efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
-  binary: (environment) => binaryFromEnvironment('claude', 'EVALS_CLAUDE_BIN', environment),
+  binary: (settings) => binaryFromSettings('claude', settings.claudeBinary, settings),
   skillDir: '.claude/skills',
   toolCallsObserved: true,
   traceEnvironment: {
@@ -84,7 +82,8 @@ export const claudeSpec: CliSpec = {
   parse: parseClaudeStream,
 };
 
-export const claudeAgent = (options: AgentOptions): Agent => createCliAgent(claudeSpec, options);
+export const claudeAgent = (ports: AgentPorts, options: AgentOptions): Agent =>
+  createCliAgent(claudeSpec, ports, options);
 
 const JUDGE_TIMEOUT_MILLISECONDS = 5 * 60_000;
 
@@ -104,21 +103,23 @@ export const claudeJudgeArgs = (prompt: string, model: string | undefined): stri
 export interface JudgeOptions {
   readonly binary?: string;
   readonly model?: string;
-  readonly parentEnvironment: NodeJS.ProcessEnv;
   readonly timeoutMilliseconds?: number;
 }
 
-export async function runClaudeJudge(prompt: string, options: JudgeOptions): Promise<ProcessResult> {
-  const folder = await mkdtemp(path.join(tmpdir(), 'evals-judge-'));
+export async function runClaudeJudge(
+  ports: Pick<Ports, 'fs' | 'proc' | 'machine'>,
+  prompt: string,
+  options: JudgeOptions,
+): Promise<CliResult> {
+  const folder = ports.fs.makeTemporaryDirectory('evals-judge-');
   try {
-    return await launchCli({
+    return await launchCli(ports, {
       command: options.binary ?? claudeSpec.binaryName,
       args: claudeJudgeArgs(prompt, options.model),
       cwd: folder,
-      parentEnvironment: options.parentEnvironment,
       timeoutMilliseconds: options.timeoutMilliseconds ?? JUDGE_TIMEOUT_MILLISECONDS,
     });
   } finally {
-    await rm(folder, { recursive: true, force: true });
+    ports.fs.remove(folder);
   }
 }

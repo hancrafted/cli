@@ -1,0 +1,22 @@
+evals/harness/adapters/fake-cli.sh	U5c2	moved to assets/fake-cli.sh; the binary embeds it and runs it through bash -c
+evals/harness/environment-reads.test.ts	U5c2	superseded by the oxlint no-restricted-globals ban on process in every eval file
+evals/harness/fixtures/env-probe/alias.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/fixtures/env-probe/bracket-env.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/fixtures/env-probe/clean.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/fixtures/env-probe/computed-key.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/fixtures/env-probe/destructure-multiline.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/fixtures/env-probe/destructure.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/fixtures/env-probe/dot.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/fixtures/env-probe/dynamic-import-process.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/fixtures/env-probe/global-this-bracket.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/fixtures/env-probe/global-this.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/fixtures/env-probe/node-process-import.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/fixtures/env-probe/optional-chain.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/fixtures/env-probe/reflect-get.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/fixtures/env-probe/require-process.txt	U5c2	fixture of environment-reads.test.ts, which the oxlint ban supersedes
+evals/harness/process.slow.test.ts	U5c2	group kill and timeout moved into host Proc, tested in node-proc.test.ts
+evals/harness/process.ts	U5c2	group kill and timeout moved into host Proc
+evals/harness/promptfoo/cli.ts	U5c2	became promptfoo/run.ts over ports
+evals/harness/promptfoo/judge-provider.slow.test.ts	U5c2	became promptfoo/judge-call.slow.test.ts
+evals/harness/promptfoo/judge-provider.ts	U5c2	became promptfoo/judge-call.ts behind the embedded shim
+evals/harness/promptfoo/provider.ts	U5c2	became promptfoo/provider-call.ts behind the embedded shim

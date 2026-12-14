@@ -1,8 +1,9 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
-  "entry": ["vitest.slow.config.ts", "vitest.live.config.ts", "packages/eval/evals/harness/promptfoo/provider.ts"],
+  "entry": ["vitest.slow.config.ts", "vitest.live.config.ts"],
   "ignorePatterns": [
     "packages/adr/packs/rules.d.ts",
+    "packages/eval/assets/**",
     ".archgate/**",
     "packages/markdown/skills/**",
     ".claude/**",
@@ -144,6 +145,23 @@
         "patterns": ["packages/markdown/src/**"]
       },
       {
+        "name": "eval:test",
+        "patterns": [
+          "packages/eval/evals/harness/**/*.test.ts",
+          "packages/eval/evals/harness/testing/**",
+          "packages/eval/evals/skills/layout.test.ts",
+          "packages/eval/skills/refine/scripts/**"
+        ]
+      },
+      {
+        "name": "eval:pure",
+        "patterns": ["packages/eval/src/**/*.pure.ts"]
+      },
+      {
+        "name": "eval",
+        "patterns": ["packages/eval/src/**"]
+      },
+      {
         "name": "eval:edge",
         "patterns": [
           "packages/eval/evals/harness/adapters/**",
@@ -164,12 +182,12 @@
         "patterns": ["packages/eval/evals/skills/refine/**"]
       },
       {
-        "name": "eval:skills",
-        "patterns": ["packages/eval/evals/skills/layout.test.ts"]
-      },
-      {
         "name": "eval:input-skills",
         "patterns": ["packages/eval/skills/**"]
+      },
+      {
+        "name": "eval:assets",
+        "patterns": ["packages/eval/assets/**"]
       },
       {
         "name": "cli:pure",
@@ -355,12 +373,24 @@
         ]
       },
       {
+        "from": "eval:test",
+        "allow": ["kernel", "host", "host:pure", "eval:core", "eval:edge"]
+      },
+      {
+        "from": "eval:pure",
+        "allow": ["kernel", "eval:core", "eval:edge", "eval"]
+      },
+      {
+        "from": "eval",
+        "allow": ["kernel", "eval:core", "eval:edge", "eval:pure"]
+      },
+      {
         "from": "eval:edge",
-        "allow": ["eval:core"]
+        "allow": ["kernel", "eval:core"]
       },
       {
         "from": "eval:core",
-        "allow": []
+        "allow": ["kernel"]
       },
       {
         "from": "eval:skills:fake-cli",
@@ -371,11 +401,11 @@
         "allow": ["eval:core", "eval:edge"]
       },
       {
-        "from": "eval:skills",
-        "allow": ["eval:core", "eval:edge"]
+        "from": "eval:input-skills",
+        "allow": []
       },
       {
-        "from": "eval:input-skills",
+        "from": "eval:assets",
         "allow": []
       },
       {
@@ -395,6 +425,9 @@
           "verify",
           "verify:pure",
           "adr:packs",
+          "eval",
+          "eval:pure",
+          "eval:assets",
           "cli"
         ]
       },
@@ -415,6 +448,9 @@
           "verify",
           "verify:pure",
           "adr:packs",
+          "eval",
+          "eval:pure",
+          "eval:assets",
           "cli:pure"
         ]
       },
@@ -509,8 +545,12 @@
           "callee": ["process.*"]
         },
         {
-          "from": "eval:skills",
+          "from": "eval:pure",
           "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "eval",
+          "callee": ["process.*"]
         },
         {
           "from": "cli:pure",

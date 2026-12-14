@@ -26,6 +26,7 @@ function memoryProc(seed: MemorySeed, entries: Map<string, Entry>, requests: Pro
   const pid = seed.pid ?? DEFAULT_PID;
   return {
     pid,
+    self: seed.self ?? ['hancrafted'],
     isAlive: seed.isAlive ?? ((candidate) => candidate === pid),
     startTime: (candidate) => seed.starts?.[candidate] ?? (candidate === pid ? `memory-start-${pid}` : undefined),
     async run(request) {
@@ -77,9 +78,14 @@ function memoryMachine(seed: MemorySeed, interrupts: Set<(signal: InterruptSigna
   const variables = seed.variables ?? {};
   const history = seed.cpuTimes ?? [[]];
   let samples = 0;
+  let identifiers = 0;
   return {
     variables,
-    baseEnvironment: (extra = {}) => baseEnvironmentOf(variables, extra),
+    baseEnvironment: (extra = {}, omit) => baseEnvironmentOf(variables, extra, omit),
+    randomId() {
+      identifiers += 1;
+      return `${identifiers.toString(16).padStart(8, '0')}-0000-4000-8000-000000000000`;
+    },
     continuousIntegration: continuousIntegrationOf(variables),
     interactive: seed.interactive ?? false,
     onInterrupt(handler) {

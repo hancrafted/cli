@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
+import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+import { under } from './absolute.pure.ts';
 import { isRecord } from './guards.pure.ts';
 import { folderName, runIdOf } from './results-folder.pure.ts';
 import type { Span } from './run-rows.types.ts';
@@ -12,10 +12,10 @@ const TRACES_FILE = 'traces.json';
 export interface RunFolder {
   readonly runId: string;
   readonly name: string;
-  readonly path: string;
-  readonly promptfoo: string;
-  readonly report: string;
-  readonly traces: string;
+  readonly path: AbsolutePath;
+  readonly promptfoo: AbsolutePath;
+  readonly report: AbsolutePath;
+  readonly traces: AbsolutePath;
   writeTraces(spans: readonly Span[]): void;
   readTraces(): Span[];
 }
@@ -26,59 +26,60 @@ export interface ResultsFolder {
   run(runId: string): RunFolder;
 }
 
-function runFolder(root: string, name: string): RunFolder {
-  const folder = path.join(root, name);
+function runFolder(fs: Fs, root: AbsolutePath, name: string): RunFolder {
+  const folder = under(root, name);
   const runId = runIdOf(name);
-  const traces = path.join(folder, TRACES_FILE);
+  const traces = under(folder, TRACES_FILE);
   return {
     runId,
     name,
     path: folder,
-    promptfoo: path.join(folder, PROMPTFOO_FILE),
-    report: path.join(folder, REPORT_FILE),
+    promptfoo: under(folder, PROMPTFOO_FILE),
+    report: under(folder, REPORT_FILE),
     traces,
     writeTraces(spans) {
-      writeFileSync(traces, `${JSON.stringify({ runId, spans }, null, 2)}\n`);
+      fs.write(traces, `${JSON.stringify({ runId, spans }, null, 2)}\n`);
     },
     readTraces() {
-      if (!existsSync(traces)) {
+      const read = fs.read(traces);
+      if (read.kind !== 'text') {
         throw new Error(`run ${runId} has no ${TRACES_FILE} (${traces}); was tracing on for that run?`);
       }
-      const saved: unknown = JSON.parse(readFileSync(traces, 'utf8'));
+      const saved: unknown = JSON.parse(read.text);
       if (!isRecord(saved) || !Array.isArray(saved.spans)) throw new Error(`${traces} holds no spans list`);
       return saved.spans as Span[];
     },
   };
 }
 
-const runNames = (root: string): string[] =>
-  existsSync(root)
-    ? readdirSync(root, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-        .sort()
-    : [];
+const runNames = (fs: Fs, root: AbsolutePath): string[] =>
+  (fs.list(root) ?? [])
+    .filter((entry) => entry.kind === 'directory')
+    .map((entry) => entry.name)
+    .sort();
 
-export function resultsFolder(skillFolder: string): ResultsFolder {
-  const root = path.join(skillFolder, RESULTS_DIRECTORY);
+export function resultsFolder(fs: Fs, skillFolder: AbsolutePath): ResultsFolder {
+  const root = under(skillFolder, RESULTS_DIRECTORY);
   return {
     createRun(date, runId) {
       const name = folderName(date, runId);
-      mkdirSync(path.join(root, name), { recursive: true });
-      return runFolder(root, name);
+      fs.makeDirectory(under(root, name), false);
+      return runFolder(fs, root, name);
     },
     latestRun() {
-      const finished = runNames(root).filter((name) => existsSync(path.join(root, name, PROMPTFOO_FILE)));
+      const finished = runNames(fs, root).filter(
+        (name) => fs.kindOf(under(root, name, PROMPTFOO_FILE), true) === 'file',
+      );
       const latest = finished.at(-1);
       if (latest === undefined) {
         throw new Error(`no runs in ${root} that hold ${PROMPTFOO_FILE}; run \`npm run evals -- <skill>\` first`);
       }
-      return runFolder(root, latest);
+      return runFolder(fs, root, latest);
     },
     run(runId) {
-      const name = runNames(root).find((candidate) => runIdOf(candidate) === runId);
+      const name = runNames(fs, root).find((candidate) => runIdOf(candidate) === runId);
       if (name === undefined) throw new Error(`no results folder for run ${runId} in ${root}`);
-      return runFolder(root, name);
+      return runFolder(fs, root, name);
     },
   };
 }

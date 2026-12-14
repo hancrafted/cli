@@ -17,14 +17,14 @@ describe('success cases', () => {
   });
 
   it.each([
-    ['claude', claudeSpec, 'EVALS_CLAUDE_BIN'],
-    ['copilot', copilotSpec, 'EVALS_COPILOT_BIN'],
-  ])('runs the binary %s names in its own variable, without EVALS_LIVE', (_name, spec, variable) => {
+    ['claude', claudeSpec, { live: false, claudeBinary: '/bin/double' }],
+    ['copilot', copilotSpec, { live: false, copilotBinary: '/bin/double' }],
+  ])('runs the binary the settings name for %s, without the live opt-in', (_name, spec, settings) => {
     // ARRANGE
     const expected = '/bin/double';
 
     // ACT
-    const binary = spec.binary({ [variable]: expected });
+    const binary = spec.binary(settings);
 
     // ASSERT
     expect(binary).toBe(expected);
@@ -37,7 +37,7 @@ describe('failure cases', () => {
     const refusal = /EVALS_LIVE=1/;
 
     // ACT
-    const choose = () => spec.binary({});
+    const choose = () => spec.binary({ live: false });
 
     // ASSERT
     expect(choose).toThrow(refusal);
@@ -47,13 +47,24 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('gives the fake CLI no effort levels and no binary of its own', () => {
     // ARRANGE
-    const environment = {};
+    const spec = fakeSpec('echo');
 
     // ACT
-    const binary = fakeSpec.binary(environment);
+    const binary = spec.binary({ live: false });
 
     // ASSERT
-    expect(fakeSpec.efforts).toEqual([]);
+    expect(spec.efforts).toEqual([]);
+    expect(binary).toBeUndefined();
+  });
+
+  it('runs the real CLI under the live opt-in when no binary is named', () => {
+    // ARRANGE
+    const settings = { live: true };
+
+    // ACT
+    const binary = claudeSpec.binary(settings);
+
+    // ASSERT
     expect(binary).toBeUndefined();
   });
 });

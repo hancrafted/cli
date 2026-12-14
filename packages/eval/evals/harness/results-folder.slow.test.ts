@@ -2,11 +2,14 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import type { AbsolutePath } from '@hancrafted/kernel';
+import { hostPorts } from './testing/host-ports.ts';
 import { runIdFrom } from './results-folder.pure.ts';
 import { resultsFolder } from './results-folder.ts';
 import type { Span } from './run-rows.types.ts';
 
-const scratch = mkdtempSync(path.join(tmpdir(), 'results-folder-test-'));
+const scratch = mkdtempSync(path.join(tmpdir(), 'results-folder-test-')) as AbsolutePath;
+const { fs } = hostPorts({});
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const span: Span = {
@@ -24,8 +27,8 @@ const FIRST = `2026-12-09T23-37-15Z-${FIRST_ID}`;
 const SECOND = `2026-12-10T08-00-00Z-${SECOND_ID}`;
 const NEWEST = '2026-12-11T08-00-00Z-ffffffff';
 
-function skillWith(folders: readonly string[], finished: readonly string[] = folders): string {
-  const skillFolder = mkdtempSync(path.join(scratch, 'skill-'));
+function skillWith(folders: readonly string[], finished: readonly string[] = folders): AbsolutePath {
+  const skillFolder = mkdtempSync(path.join(scratch, 'skill-')) as AbsolutePath;
   for (const folder of folders) {
     mkdirSync(path.join(skillFolder, 'results', folder), { recursive: true });
     if (finished.includes(folder)) writeFileSync(path.join(skillFolder, 'results', folder, 'promptfoo.json'), '{}');
@@ -36,12 +39,12 @@ function skillWith(folders: readonly string[], finished: readonly string[] = fol
 describe('success cases', () => {
   it('creates the run folder as <timestamp>-<run id> under results/ and names its three files', () => {
     // ARRANGE
-    const skillFolder = mkdtempSync(path.join(scratch, 'skill-'));
+    const skillFolder = mkdtempSync(path.join(scratch, 'skill-')) as AbsolutePath;
     const date = new Date('2026-12-09T10:11:12.345Z');
     const folder = path.join(skillFolder, 'results', `2026-12-09T10-11-12Z-${NEW_ID}`);
 
     // ACT
-    const run = resultsFolder(skillFolder).createRun(date, NEW_ID);
+    const run = resultsFolder(fs, skillFolder).createRun(date, NEW_ID);
 
     // ASSERT
     expect(run).toMatchObject({
@@ -57,7 +60,7 @@ describe('success cases', () => {
   it('writes the spans as traces.json in the run folder and reads them back', () => {
     // ARRANGE
     const skillFolder = skillWith([FIRST, SECOND]);
-    const run = resultsFolder(skillFolder).run(FIRST_ID);
+    const run = resultsFolder(fs, skillFolder).run(FIRST_ID);
 
     // ACT
     run.writeTraces([span]);
@@ -74,7 +77,7 @@ describe('success cases', () => {
     const skillFolder = skillWith([FIRST, SECOND, '2026-12-08T09-00-00Z-11111111']);
 
     // ACT
-    const latest = resultsFolder(skillFolder).latestRun();
+    const latest = resultsFolder(fs, skillFolder).latestRun();
 
     // ASSERT
     expect(latest.runId).toBe(SECOND_ID);
@@ -86,7 +89,7 @@ describe('success cases', () => {
     const skillFolder = skillWith([FIRST, SECOND, NEWEST], [FIRST, SECOND]);
 
     // ACT
-    const latest = resultsFolder(skillFolder).latestRun();
+    const latest = resultsFolder(fs, skillFolder).latestRun();
 
     // ASSERT
     expect(latest.runId).toBe(SECOND_ID);
@@ -97,7 +100,7 @@ describe('success cases', () => {
     const skillFolder = skillWith([FIRST, NEWEST], [FIRST]);
 
     // ACT
-    const run = resultsFolder(skillFolder).run('ffffffff');
+    const run = resultsFolder(fs, skillFolder).run('ffffffff');
 
     // ASSERT
     expect(run.name).toBe(NEWEST);
@@ -107,7 +110,7 @@ describe('success cases', () => {
 describe('failure cases', () => {
   it('refuses a run id that has no results folder, naming the run', () => {
     // ARRANGE
-    const folder = resultsFolder(skillWith([FIRST]));
+    const folder = resultsFolder(fs, skillWith([FIRST]));
 
     // ACT
     const find = () => folder.run('deadbeef');
@@ -118,7 +121,7 @@ describe('failure cases', () => {
 
   it('refuses to read the traces of a run that stored none, naming the run and the file', () => {
     // ARRANGE
-    const run = resultsFolder(skillWith([FIRST])).latestRun();
+    const run = resultsFolder(fs, skillWith([FIRST])).latestRun();
 
     // ACT
     const read = () => run.readTraces();
@@ -131,7 +134,7 @@ describe('failure cases', () => {
     // ARRANGE
     const skillFolder = skillWith([FIRST]);
     writeFileSync(path.join(skillFolder, 'results', FIRST, 'traces.json'), '{"spans":"no"}');
-    const run = resultsFolder(skillFolder).latestRun();
+    const run = resultsFolder(fs, skillFolder).latestRun();
 
     // ACT
     const read = () => run.readTraces();
@@ -142,9 +145,9 @@ describe('failure cases', () => {
 
   it('finds no latest run in a missing results folder, an empty one, or one with no finished run', () => {
     // ARRANGE
-    const missing = resultsFolder(path.join(scratch, 'nowhere'));
-    const empty = resultsFolder(skillWith([]));
-    const unfinished = resultsFolder(skillWith([FIRST], []));
+    const missing = resultsFolder(fs, path.join(scratch, 'nowhere') as AbsolutePath);
+    const empty = resultsFolder(fs, skillWith([]));
+    const unfinished = resultsFolder(fs, skillWith([FIRST], []));
 
     // ACT
     const attempts = [missing, empty, unfinished].map((folder) => () => folder.latestRun());
@@ -157,7 +160,7 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('keeps a run with no spans as an empty traces.json', () => {
     // ARRANGE
-    const run = resultsFolder(skillWith([FIRST])).latestRun();
+    const run = resultsFolder(fs, skillWith([FIRST])).latestRun();
 
     // ACT
     run.writeTraces([]);

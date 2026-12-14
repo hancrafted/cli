@@ -1,9 +1,11 @@
 import { createAdrCommand } from '@hancrafted/adr';
+import { createEvalCommand } from '@hancrafted/eval';
 import { createInitCommand } from '@hancrafted/init';
 import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';
 import { createMarkdownCommand } from '@hancrafted/markdown';
 import { slotPool } from '@hancrafted/slots';
 import { createVerifyCommand } from '@hancrafted/verify';
+import { evalSettingsOf } from './eval-settings.pure.ts';
 import { INHERITED_LEASE_VARIABLE, parseInheritedLease } from './inherited-lease.pure.ts';
 import { leasePool } from './lease-pool.impure.ts';
 import { readSlotsSetting } from './slots-setting.impure.ts';
@@ -21,6 +23,7 @@ type Factories = { readonly [Name in CommandName]: (context: Context) => Command
 const FACTORIES: Factories = {
   markdown: () => ({ ...createMarkdownCommand(), name: 'markdown' }),
   init: ({ ports }) => ({ ...createInitCommand(ports, { version: HANCRAFTED_VERSION }), name: 'init' }),
+  eval: ({ ports }) => ({ ...createEvalCommand(ports, evalSettingsOf(ports.machine.variables)), name: 'eval' }),
   adr: ({ ports }) => ({ ...createAdrCommand(ports), name: 'adr' }),
   verify: ({ ports, slots }) => ({ ...createVerifyCommand({ ...ports, slots }), name: 'verify' }),
 };

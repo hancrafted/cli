@@ -1,6 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+import { under } from './absolute.pure.ts';
 import type { Grader } from './graders/grader.types.ts';
 import type { GraderContext } from './metadata.pure.ts';
 import {
@@ -27,6 +27,14 @@ export interface ProvableCase {
   readonly metadata?: { readonly id?: string };
 }
 
+const fileUrl = (file: string): string => `file://${file.split(path.sep).map(encodeURIComponent).join('/')}`;
+
+function textOf(fs: Fs, file: AbsolutePath): string {
+  const read = fs.read(file);
+  if (read.kind !== 'text') throw new Error(`cannot read ${file}: ${read.kind === 'failed' ? read.code : read.kind}`);
+  return read.text;
+}
+
 export interface ProofStore {
   readonly proof: ProofFile;
   readonly files: readonly string[];
@@ -35,37 +43,37 @@ export interface ProofStore {
 
 interface FileGrader {
   readonly assertion: Assertion;
-  readonly file: string;
+  readonly file: AbsolutePath;
 }
 
-const graderPath = (skillFolder: string, assertion: Assertion): string | undefined =>
+const graderPath = (skillFolder: AbsolutePath, assertion: Assertion): AbsolutePath | undefined =>
   typeof assertion.value === 'string' && assertion.value.startsWith(FILE_PREFIX)
-    ? path.resolve(skillFolder, assertion.value.slice(FILE_PREFIX.length))
+    ? under(skillFolder, assertion.value.slice(FILE_PREFIX.length))
     : undefined;
 
-export const fileGraders = (skillFolder: string, testCase: ProvableCase): FileGrader[] =>
+export const fileGraders = (skillFolder: AbsolutePath, testCase: ProvableCase): FileGrader[] =>
   (testCase.assert ?? []).flatMap((assertion) => {
     const file = graderPath(skillFolder, assertion);
     return file === undefined ? [] : [{ assertion, file }];
   });
 
-const codeGraders = (skillFolder: string, testCase: ProvableCase): FileGrader[] =>
+const codeGraders = (skillFolder: AbsolutePath, testCase: ProvableCase): FileGrader[] =>
   fileGraders(skillFolder, testCase).filter(({ assertion }) => assertion.type === CODE_ASSERTION);
 
-export function proofStore(skillFolder: string, suite: string): ProofStore {
-  const folder = path.join(skillFolder, 'cases', suite, PROOF_FOLDER);
-  const file = path.join(folder, PROOF_FILE);
+export function proofStore(fs: Fs, skillFolder: AbsolutePath, suite: string): ProofStore {
+  const folder = under(skillFolder, 'cases', suite, PROOF_FOLDER);
+  const file = under(folder, PROOF_FILE);
   return {
-    proof: existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as ProofFile) : {},
-    files: existsSync(folder) ? readdirSync(folder).filter((name) => name !== PROOF_FILE) : [],
-    read: (name) => parseRound(name, readFileSync(path.join(folder, name), 'utf8')),
+    proof: fs.kindOf(file, true) === undefined ? {} : (JSON.parse(textOf(fs, file)) as ProofFile),
+    files: (fs.list(folder) ?? []).map((entry) => entry.name).filter((name) => name !== PROOF_FILE),
+    read: (name) => parseRound(name, textOf(fs, under(folder, name))),
   };
 }
 
 const loadGrader = async (file: string): Promise<Grader> =>
-  ((await import(pathToFileURL(file).href)) as { default: Grader }).default;
+  ((await import(fileUrl(file))) as { default: Grader }).default;
 
-const verdictsOn = (skillFolder: string, testCase: ProvableCase, round: Round) =>
+const verdictsOn = (skillFolder: AbsolutePath, testCase: ProvableCase, round: Round) =>
   Promise.all(
     codeGraders(skillFolder, testCase).map(async ({ assertion, file }) => ({
       label: path.relative(skillFolder, file),
@@ -77,7 +85,7 @@ const verdictsOn = (skillFolder: string, testCase: ProvableCase, round: Round) =
   );
 
 async function caseProofFailures(
-  skillFolder: string,
+  skillFolder: AbsolutePath,
   testCase: ProvableCase,
   { entry, store }: { entry: CaseProof; store: ProofStore },
 ): Promise<string[]> {
@@ -92,7 +100,7 @@ async function caseProofFailures(
 }
 
 export async function suiteProofFailures(
-  skillFolder: string,
+  skillFolder: AbsolutePath,
   cases: readonly ProvableCase[],
   store: ProofStore,
 ): Promise<string[]> {

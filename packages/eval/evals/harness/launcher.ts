@@ -1,29 +1,50 @@
-import { withoutGitVariables } from './git-environment.ts';
-import { runProcess, type ProcessResult } from './process.ts';
+import type { AbsolutePath, Ports, ProcessEnvironment } from '@hancrafted/kernel';
+import { isGitVariable } from './git-environment.ts';
+
+export interface CliResult {
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly exitCode: number;
+  readonly timedOut: boolean;
+}
 
 export interface Launch {
   readonly command: string;
   readonly args: readonly string[];
-  readonly cwd: string;
-  readonly parentEnvironment: NodeJS.ProcessEnv;
+  readonly cwd: AbsolutePath;
   readonly environment?: Readonly<Record<string, string>>;
   readonly timeoutMilliseconds: number;
 }
 
-export function childEnvironment(
-  parentEnvironment: NodeJS.ProcessEnv,
-  additions: Readonly<Record<string, string>> = {},
-): NodeJS.ProcessEnv {
-  const merged = withoutGitVariables({ ...parentEnvironment, ...additions });
-  return Object.fromEntries(Object.entries(merged).filter(([name]) => name !== 'CLAUDECODE'));
-}
+export type LaunchPorts = Pick<Ports, 'proc' | 'machine'>;
 
-export function launchCli(launch: Launch): Promise<ProcessResult> {
-  return runProcess({
+const isOmitted = (name: string): boolean => isGitVariable(name) || name === 'CLAUDECODE';
+
+export const childEnvironment = (
+  machine: Pick<Ports['machine'], 'baseEnvironment'>,
+  additions: Readonly<Record<string, string>> = {},
+): ProcessEnvironment =>
+  machine.baseEnvironment(
+    Object.fromEntries(Object.entries(additions).filter(([name]) => !isOmitted(name))),
+    isOmitted,
+  );
+
+export const gitEnvironment = (machine: Pick<Ports['machine'], 'baseEnvironment'>): ProcessEnvironment =>
+  machine.baseEnvironment({}, isGitVariable);
+
+export async function launchCli(ports: LaunchPorts, launch: Launch): Promise<CliResult> {
+  const result = await ports.proc.run({
     command: launch.command,
     args: launch.args,
     cwd: launch.cwd,
-    env: childEnvironment(launch.parentEnvironment, launch.environment),
+    environment: childEnvironment(ports.machine, launch.environment),
+    output: 'capture',
     timeoutMilliseconds: launch.timeoutMilliseconds,
   });
+  return {
+    stdout: result.stdout,
+    stderr: result.stderr,
+    exitCode: result.code ?? -1,
+    timedOut: result.timedOut === true,
+  };
 }

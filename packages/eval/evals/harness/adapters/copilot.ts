@@ -1,10 +1,11 @@
 import path from 'node:path';
 import {
-  binaryFromEnvironment,
+  binaryFromSettings,
   createCliAgent,
   DENIED_GIT,
   READ_ONLY_GIT,
   type AgentOptions,
+  type AgentPorts,
   type CliSpec,
 } from '../cli-agent.ts';
 import type { Agent } from '../ports.ts';
@@ -22,7 +23,7 @@ const scopedTools = (skill: string, scripts: readonly string[]): string[] => [
 export const copilotSpec: CliSpec = {
   binaryName: 'copilot',
   efforts: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
-  binary: (environment) => binaryFromEnvironment('copilot', 'EVALS_COPILOT_BIN', environment),
+  binary: (settings) => binaryFromSettings('copilot', settings.copilotBinary, settings),
   skillDir: '.github/skills',
   toolCallsObserved: false,
   traceEnvironment: {
@@ -45,4 +46,5 @@ export const copilotSpec: CliSpec = {
   parse: (stdout) => ({ output: stdout.trim(), toolCalls: [] }),
 };
 
-export const copilotAgent = (options: AgentOptions): Agent => createCliAgent(copilotSpec, options);
+export const copilotAgent = (ports: AgentPorts, options: AgentOptions): Agent =>
+  createCliAgent(copilotSpec, ports, options);

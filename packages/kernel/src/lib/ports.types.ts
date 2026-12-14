@@ -27,6 +27,8 @@ export interface ProcessRequest {
   environment: ProcessEnvironment;
   output: 'capture' | 'inherit';
   input?: string;
+  timeoutMilliseconds?: number;
+  killGraceMilliseconds?: number;
 }
 
 export interface ProcessResult {
@@ -34,11 +36,13 @@ export interface ProcessResult {
   stdout: string;
   stderr: string;
   milliseconds: number;
+  timedOut?: boolean;
 }
 
 export interface Proc {
   run(request: ProcessRequest): Promise<ProcessResult>;
   which(tool: string, cwd: AbsolutePath): AbsolutePath | undefined;
+  readonly self: readonly string[];
   readonly pid: number;
   isAlive(pid: number): boolean;
   startTime(pid: number, timeZone?: 'UTC'): string | undefined;
@@ -59,7 +63,8 @@ export type InterruptSignal = 'SIGINT' | 'SIGTERM';
 
 export interface Machine {
   readonly variables: Readonly<Record<string, string | undefined>>;
-  baseEnvironment(extra?: Readonly<Record<string, string>>): ProcessEnvironment;
+  baseEnvironment(extra?: Readonly<Record<string, string>>, omit?: (name: string) => boolean): ProcessEnvironment;
+  randomId(): string;
   readonly continuousIntegration: boolean;
   readonly interactive: boolean;
   onInterrupt(handler: (signal: InterruptSignal) => void): () => void;

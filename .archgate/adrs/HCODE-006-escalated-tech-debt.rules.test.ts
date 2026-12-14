@@ -16,6 +16,16 @@ const GLOBS = ['packages/markdown/src/*.ts'];
 const OPEN_TODO = ['- [x] U3e done', '  - [ ] U3f move the files', '- [ ] U4 adr'].join('\n');
 
 const rule = ruleSet.rules['exemption-names-removing-unit'];
+const debtRule = ruleSet.rules['debt-record-names-open-unit'];
+const DEBT = '.audit/hancrafted-monorepo.debt.md';
+const DEBT_SUFFIX = '(HCODE-006 [debt-record-names-open-unit])';
+
+const record = (id: string, unit: string): string =>
+  [`## ${id} A shortcut`, '', '- Where: a file', '- Removing unit: ' + unit, ''].join('\n');
+
+function debtRepo(debt: string | null, todo: string = OPEN_TODO) {
+  return makeCtx({ [TODO]: todo, ...(debt === null ? {} : { [DEBT]: debt }) });
+}
 
 function repo(config: Record<string, unknown>, todo: string | null = OPEN_TODO) {
   return makeCtx({ [CONFIG]: config, ...(todo === null ? {} : { [TODO]: todo }) });
@@ -54,6 +64,19 @@ describe('success cases', () => {
       await rule.check(ctx);
       // ASSERT
       expect(violations).toEqual([]);
+    });
+  });
+
+  describe('debt-record-names-open-unit', () => {
+    it('passes a record whose removing unit is open, and no debt file at all', async () => {
+      // ARRANGE
+      const open = debtRepo(`${record('D1', 'U3f, which moves the files')}\n${record('D2', 'U4')}`);
+      const absent = debtRepo(null);
+      // ACT
+      await debtRule.check(open.ctx);
+      await debtRule.check(absent.ctx);
+      // ASSERT
+      expect([...open.violations, ...absent.violations]).toEqual([]);
     });
   });
 });
@@ -152,6 +175,36 @@ describe('failure cases', () => {
       ]);
     });
   });
+
+  describe('debt-record-names-open-unit', () => {
+    it('fails a record whose removing unit is ticked', async () => {
+      // ARRANGE
+      const { ctx, violations } = debtRepo(record('D3', 'U3e'));
+      // ACT
+      await debtRule.check(ctx);
+      // ASSERT
+      expect(violations).toEqual([
+        {
+          message: `D3 names U3e, which is ticked while the record stays; remove the record with its fence or reopen the unit. ${DEBT_SUFFIX}`,
+          file: DEBT,
+        },
+      ]);
+    });
+
+    it('fails a record that names a unit the todo lacks, one with no unit id and one with no removing-unit line', async () => {
+      // ARRANGE
+      const debt = [record('D4', 'U9'), record('D5', 'later'), '## D6 No end', '', '- Where: a file', ''].join('\n');
+      const { ctx, violations } = debtRepo(debt);
+      // ACT
+      await debtRule.check(ctx);
+      // ASSERT
+      expect(violations.map((violation) => violation.message)).toEqual([
+        `D4 names U9, which no line of ${TODO} starts with. ${DEBT_SUFFIX}`,
+        `D5 names no unit id such as U5e on its removing-unit line. ${DEBT_SUFFIX}`,
+        `D6 has no '- Removing unit:' line. ${DEBT_SUFFIX}`,
+      ]);
+    });
+  });
 });
 
 describe('edge cases', () => {
@@ -215,6 +268,17 @@ describe('edge cases', () => {
       await rule.check(ctx);
       // ASSERT
       expect(violations).toEqual([]);
+    });
+  });
+
+  describe('debt-record-names-open-unit', () => {
+    it('fails when the todo is missing, since no unit can be open', async () => {
+      // ARRANGE
+      const { ctx, violations } = makeCtx({ [DEBT]: record('D1', 'U3f') });
+      // ACT
+      await debtRule.check(ctx);
+      // ASSERT
+      expect(violations).toHaveLength(1);
     });
   });
 });

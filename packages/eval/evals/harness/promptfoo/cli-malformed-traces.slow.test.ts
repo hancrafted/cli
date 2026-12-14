@@ -1,10 +1,15 @@
-import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import type { ProcessResult } from '@hancrafted/kernel';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { cliRunner } from '../testing/host-ports.ts';
 
-const cli = path.resolve(import.meta.dirname, 'cli.ts');
+const hancrafted = cliRunner({
+  node: process.execPath,
+  main: path.resolve(import.meta.dirname, '../../../../cli/src/main.ts'),
+});
 const SKILL = 'probe';
 const row = { success: true, response: { output: 'ok' }, testCase: { metadata: { id: 'P01' } } };
 const wellFormed = { results: { results: [row] }, traces: [{ traceId: 't1', spans: [{ spanId: 's1', name: 'x' }] }] };
@@ -22,11 +27,11 @@ const scratch = mkdtempSync(path.join(tmpdir(), 'evals-cli-order-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 interface Probe {
-  readonly result: SpawnSyncReturns<string>;
+  readonly result: ProcessResult;
   readonly folder: string;
 }
 
-function probe(name: string, promptfoo: string): Probe {
+async function probe(name: string, promptfoo: string): Promise<Probe> {
   const repo = path.join(scratch, name);
   mkdirSync(path.join(repo, 'evals/skills', SKILL), { recursive: true });
   const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
@@ -37,8 +42,8 @@ function probe(name: string, promptfoo: string): Probe {
   const binary = path.join(repo, 'node_modules/.bin/promptfoo');
   writeFileSync(binary, promptfoo);
   chmodSync(binary, 0o755);
-  const env = { PATH: `${path.dirname(process.execPath)}:/bin:/usr/bin` };
-  const result = spawnSync('node', [cli, SKILL], { cwd: repo, env, encoding: 'utf8' });
+  const variables = { PATH: `${path.dirname(process.execPath)}:/bin:/usr/bin` };
+  const result = await hancrafted(['eval', SKILL], { cwd: repo, variables });
   const results = path.join(repo, 'evals/skills', SKILL, 'results');
   const [name1 = ''] = existsSync(results) ? readdirSync(results) : [];
   return { result, folder: path.join(results, name1) };
@@ -47,10 +52,10 @@ function probe(name: string, promptfoo: string): Probe {
 let good: Probe;
 let bad: Probe;
 let silent: Probe;
-beforeAll(() => {
-  good = probe('good', stub(wellFormed));
-  bad = probe('bad', stub(malformed));
-  silent = probe('silent', silentStub);
+beforeAll(async () => {
+  good = await probe('good', stub(wellFormed));
+  bad = await probe('bad', stub(malformed));
+  silent = await probe('silent', silentStub);
 });
 
 describe('success cases', () => {
@@ -62,7 +67,7 @@ describe('success cases', () => {
     const written = [existsSync(path.join(folder, 'report.md')), existsSync(path.join(folder, 'traces.json'))];
 
     // ASSERT
-    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
     expect(written).toEqual([true, true]);
   });
 });
@@ -77,7 +82,7 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(reportWritten, result.stdout + result.stderr).toBe(true);
-    expect(result.status).toBe(1);
+    expect(result.code).toBe(1);
     expect(result.stderr).toContain('traceId or spans');
   });
 });
@@ -92,5 +97,16 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(written).toEqual([false, false]);
+  });
+
+  it('removes the run config it wrote beside the suite once promptfoo is done', () => {
+    // ARRANGE
+    const skillFolder = path.join(scratch, 'good/evals/skills', SKILL);
+
+    // ACT
+    const leftovers = readdirSync(skillFolder).filter((name) => name.startsWith('promptfooconfig.run-'));
+
+    // ASSERT
+    expect(leftovers).toEqual([]);
   });
 });

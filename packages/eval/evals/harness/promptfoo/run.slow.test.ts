@@ -1,10 +1,12 @@
-import { type SpawnSyncReturns, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
+import type { ProcessResult } from '@hancrafted/kernel';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { cliRunner } from '../testing/host-ports.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
+const hancrafted = cliRunner({ node: process.execPath, main: path.resolve(repoRoot, '../cli/src/main.ts') });
 const results = path.join(repoRoot, 'evals/skills/fake-cli/results');
 mkdirSync(results, { recursive: true });
 const before = new Set(readdirSync(results));
@@ -13,7 +15,7 @@ const childEnvironment = {
   HOME: homedir(),
   TMPDIR: tmpdir(),
 };
-const PROMPTFOO_EXIT_ROWS_FAILED = 100;
+const ROWS_FAILED = 1;
 const created = (): string[] => readdirSync(results).filter((name) => !before.has(name));
 
 afterAll(() => {
@@ -40,10 +42,9 @@ const invocations = path.join(skillFolder, 'cli-invocations.log');
 const grader = path.join(skillFolder, 'graders/code/saw-note/grade.ts');
 
 const runProbe = (args: string[], environment: Record<string, string> = {}, probe = skill) =>
-  spawnSync('node', ['evals/harness/promptfoo/cli.ts', probe, ...args], {
+  hancrafted(['eval', probe, ...args], {
     cwd: repoRoot,
-    env: { ...childEnvironment, FAKE_CLI_LOG: invocations, ...environment },
-    encoding: 'utf8',
+    variables: { ...childEnvironment, FAKE_CLI_LOG: invocations, ...environment },
   });
 const probeFolders = (): string[] => (existsSync(probeResults) ? readdirSync(probeResults).sort() : []);
 const cliCalls = (): number =>
@@ -62,8 +63,8 @@ const copyFakeCli = (folder: string): void => {
 };
 
 interface Regrade {
-  readonly scored: SpawnSyncReturns<string>;
-  readonly regraded: SpawnSyncReturns<string>;
+  readonly scored: ProcessResult;
+  readonly regraded: ProcessResult;
   readonly original: string;
   readonly folder: string;
   readonly callsAfterScoring: number;
@@ -71,13 +72,13 @@ interface Regrade {
 }
 
 let regrade: Regrade;
-beforeAll(() => {
+beforeAll(async () => {
   copyFakeCli(skillFolder);
   copyFakeCli(emptySkillFolder);
-  const scored = runProbe([]);
+  const scored = await runProbe([]);
   const callsAfterScoring = cliCalls();
   writeFileSync(grader, "export default () => ({ pass: false, score: 0, reason: 'stricter grader' });\n");
-  const regraded = runProbe(['--regrade'], { FAKE_CLI_EXIT: '1' });
+  const regraded = await runProbe(['--regrade'], { FAKE_CLI_EXIT: '1' });
   const [original = '', folder = ''] = probeFolders();
   regrade = { scored, regraded, original, folder, callsAfterScoring, callsAfterRegrade: cliCalls() };
 });
@@ -87,31 +88,30 @@ afterAll(() => {
 });
 
 describe('failure cases', () => {
-  it('refuses when no run exists to re-grade', () => {
+  it('refuses when no run exists to re-grade', async () => {
     // ARRANGE
     const refusal = 'hold promptfoo.json';
 
     // ACT
-    const attempt = runProbe(['--regrade'], {}, emptySkill);
+    const attempt = await runProbe(['--regrade'], {}, emptySkill);
 
     // ASSERT
-    expect(attempt.status).toBe(1);
+    expect(attempt.code).toBe(1);
     expect(attempt.stderr).toContain(refusal);
   });
 
-  it('fails when a case fails, so a run is a real check', () => {
+  it('fails when a case fails, so a run is a real check', async () => {
     // ARRANGE
     const reply = 'nothing useful';
 
     // ACT
-    const run = spawnSync('node', ['evals/harness/promptfoo/cli.ts', 'fake-cli'], {
+    const run = await hancrafted(['eval', 'fake-cli'], {
       cwd: repoRoot,
-      env: { ...childEnvironment, FAKE_CLI_REPLY: reply },
-      encoding: 'utf8',
+      variables: { ...childEnvironment, FAKE_CLI_REPLY: reply },
     });
 
     // ASSERT
-    expect(run.status, run.stdout + run.stderr).toBe(PROMPTFOO_EXIT_ROWS_FAILED);
+    expect(run.code, run.stdout + run.stderr).toBe(ROWS_FAILED);
     const folder = created().at(-1) ?? '';
     const saved = JSON.parse(readFileSync(path.join(results, folder, 'promptfoo.json'), 'utf8'));
     const failed: Row[] = saved.results.results.filter((row: { success: boolean }) => !row.success);
@@ -120,15 +120,14 @@ describe('failure cases', () => {
     expect(stored.spans.map((span: StoredSpan) => span.traceId)).toContain(failed[0]?.traceId);
   });
 
-  it('errors the row of a run whose CLI exits non-zero, so a negative grader cannot pass on nothing', () => {
+  it('errors the row of a run whose CLI exits non-zero, so a negative grader cannot pass on nothing', async () => {
     // ARRANGE
     const expectedStats = { successes: 0, errors: 2 };
 
     // ACT
-    const run = spawnSync('node', ['evals/harness/promptfoo/cli.ts', 'fake-cli'], {
+    const run = await hancrafted(['eval', 'fake-cli'], {
       cwd: repoRoot,
-      env: { ...childEnvironment, FAKE_CLI_EXIT: '1' },
-      encoding: 'utf8',
+      variables: { ...childEnvironment, FAKE_CLI_EXIT: '1' },
     });
 
     // ASSERT
@@ -136,24 +135,20 @@ describe('failure cases', () => {
     const saved = JSON.parse(readFileSync(path.join(results, folder, 'promptfoo.json'), 'utf8'));
     expect(saved.results.stats).toMatchObject(expectedStats);
     expect(JSON.stringify(saved.results.results)).toContain('run failed: exit 1');
-    expect(run.status, run.stdout + run.stderr).not.toBe(0);
+    expect(run.code, run.stdout + run.stderr).not.toBe(0);
   });
 });
 
 describe('success cases', () => {
-  it('passes without EVALS_LIVE and writes the run under results/<timestamp>-<run id>/', () => {
+  it('passes without EVALS_LIVE and writes the run under results/<timestamp>-<run id>/', async () => {
     // ARRANGE
     const expectedStats = { successes: 2, failures: 0, errors: 0 };
 
     // ACT
-    const run = spawnSync('node', ['evals/harness/promptfoo/cli.ts', 'fake-cli'], {
-      cwd: repoRoot,
-      env: childEnvironment,
-      encoding: 'utf8',
-    });
+    const run = await hancrafted(['eval', 'fake-cli'], { cwd: repoRoot, variables: childEnvironment });
 
     // ASSERT
-    expect(run.status, run.stdout + run.stderr).toBe(0);
+    expect(run.code, run.stdout + run.stderr).toBe(0);
     const folder = created().at(-1);
     expect(folder).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z-[0-9a-f]{8}$/);
     const saved = JSON.parse(readFileSync(path.join(results, folder ?? '', 'promptfoo.json'), 'utf8'));
@@ -164,19 +159,15 @@ describe('success cases', () => {
     expect(run.stdout).toContain('# Pass report');
   });
 
-  it('stores each row trace in traces.json, matched by traceId, with the CLI spans under the provider span and tagged with the run id', () => {
+  it('stores each row trace in traces.json, matched by traceId, with the CLI spans under the provider span and tagged with the run id', async () => {
     // ARRANGE
     const runIdPattern = /-([0-9a-f]{8})$/;
 
     // ACT
-    const run = spawnSync('node', ['evals/harness/promptfoo/cli.ts', 'fake-cli'], {
-      cwd: repoRoot,
-      env: childEnvironment,
-      encoding: 'utf8',
-    });
+    const run = await hancrafted(['eval', 'fake-cli'], { cwd: repoRoot, variables: childEnvironment });
 
     // ASSERT
-    expect(run.status, run.stdout + run.stderr).toBe(0);
+    expect(run.code, run.stdout + run.stderr).toBe(0);
     const folder = created().at(-1) ?? '';
     const runId = runIdPattern.exec(folder)?.[1];
     const saved = JSON.parse(readFileSync(path.join(results, folder, 'promptfoo.json'), 'utf8'));
@@ -198,13 +189,13 @@ describe('success cases', () => {
   it('re-scores the last run after a grader change without calling the CLI, and marks its rows', () => {
     // ARRANGE
     const { scored, regraded, original, folder, callsAfterScoring, callsAfterRegrade } = regrade;
-    expect(scored.status, scored.stdout + scored.stderr).toBe(0);
+    expect(scored.code, scored.stdout + scored.stderr).toBe(0);
 
     // ACT
     const output = probeSaved(folder);
 
     // ASSERT
-    expect(regraded.status, regraded.stdout + regraded.stderr).toBe(PROMPTFOO_EXIT_ROWS_FAILED);
+    expect(regraded.code, regraded.stdout + regraded.stderr).toBe(ROWS_FAILED);
     expect(callsAfterScoring).toBe(1);
     expect(callsAfterRegrade).toBe(callsAfterScoring);
     expect(folder).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z-[0-9a-f]{8}$/);
@@ -233,13 +224,13 @@ describe('edge cases', () => {
     expect(fromCli).toHaveLength(0);
   });
 
-  it('keeps the cache off without --regrade, so every scored run calls the CLI', () => {
+  it('keeps the cache off without --regrade, so every scored run calls the CLI', async () => {
     // ARRANGE
     const before = cliCalls();
     const scoredRuns = 2;
 
     // ACT
-    for (let run = 0; run < scoredRuns; run += 1) runProbe([]);
+    for (let run = 0; run < scoredRuns; run += 1) await runProbe([]);
 
     // ASSERT
     expect(cliCalls()).toBe(before + scoredRuns);

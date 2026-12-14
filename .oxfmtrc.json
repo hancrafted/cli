@@ -13,6 +13,7 @@
     ".archgate/adrs/H*",
     "!.archgate/adrs/HCODE-006*",
     "packages/init/assets/**",
+    "packages/eval/assets/**",
     "packages/adr/packs/**",
     "**/*.generated.ts",
     "packages/markdown/fixtures/**",

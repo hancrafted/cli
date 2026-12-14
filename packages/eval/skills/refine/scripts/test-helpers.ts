@@ -1,10 +1,8 @@
-import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { nodePorts } from '@hancrafted/host';
+import type { AbsolutePath } from '@hancrafted/kernel';
 
-const REFINE_SCRIPTS = fileURLToPath(new URL('.', import.meta.url));
+const ports = nodePorts();
 
 export interface RunResult {
   code: number;
@@ -21,28 +19,27 @@ const AUTHOR = {
   GIT_CONFIG_SYSTEM: '/dev/null',
 };
 
-function hermeticEnv(): NodeJS.ProcessEnv {
-  const inherited = Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'));
-  return { ...Object.fromEntries(inherited), ...AUTHOR };
-}
-
-export function runBash(script: string, args: string[], cwd: string): RunResult {
-  const result = spawnSync('bash', [join(REFINE_SCRIPTS, script), ...args], {
-    cwd,
-    env: hermeticEnv(),
-    encoding: 'utf8',
-  });
-  return { code: result.status ?? -1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+export function bashRunner(scripts: string) {
+  return async (script: string, args: string[], cwd: string): Promise<RunResult> => {
+    const result = await ports.proc.run({
+      command: 'bash',
+      args: [join(scripts, script), ...args],
+      cwd: cwd as AbsolutePath,
+      environment: ports.machine.baseEnvironment(AUTHOR, (name) => name.startsWith('GIT_')),
+      output: 'capture',
+    });
+    return { code: result.code ?? -1, stdout: result.stdout, stderr: result.stderr };
+  };
 }
 
 export function makeDir(prefix: string): string {
-  return mkdtempSync(join(tmpdir(), `refine-${prefix}-`));
+  return ports.fs.makeTemporaryDirectory(`refine-${prefix}-`);
 }
 
 export function writeTree(root: string, files: Record<string, string>): void {
   for (const [relative, content] of Object.entries(files)) {
-    const target = join(root, relative);
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, content);
+    const target = join(root, relative) as AbsolutePath;
+    ports.fs.makeDirectory(dirname(target) as AbsolutePath, false);
+    ports.fs.write(target, content);
   }
 }
