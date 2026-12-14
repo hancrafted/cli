@@ -10,6 +10,7 @@ interface FixtureClaim {
   readonly session: string;
   readonly phase: Phase;
   readonly absent?: readonly string[];
+  readonly coverage?: { readonly template: string };
 }
 
 interface TwinClaim {
@@ -21,7 +22,12 @@ interface TwinClaim {
 }
 
 const FIXTURES_FOLDER = path.join(import.meta.dirname, 'fixtures');
-const PHASE_SCRIPT = path.join(import.meta.dirname, '../../../skills/refine/scripts/phase.sh');
+const REPO_ROOT = path.join(import.meta.dirname, '../../..');
+const PHASE_SCRIPT = path.join(REPO_ROOT, 'skills/refine/scripts/phase.sh');
+const COVERAGE_SCRIPT = path.join(REPO_ROOT, 'skills/refine/scripts/coverage.sh');
+const SHOW_WORDS = '.scratch/refine/2026-12-11-show-words';
+const CSV_EXPORT = '.scratch/refine/2026-12-12-csv-export';
+const SPEC_TEMPLATE = { template: 'skills/refine/assets/SPEC.md' };
 const SESSIONS_FOLDER = '.scratch/refine';
 const PHASE_LINE = /^Phase: (\S+)$/m;
 
@@ -34,6 +40,13 @@ const FIXTURES: readonly FixtureClaim[] = [
   },
   { fixture: 'intent-bug-source', session: '.scratch/refine/2026-12-10-hyphen-words', phase: 'calibration' },
   { fixture: 'intent-feature-source', session: '.scratch/refine/2026-12-10-sentence-count', phase: 'calibration' },
+  { fixture: 'review-extra-story', session: CSV_EXPORT, phase: 'spec', coverage: SPEC_TEMPLATE },
+  { fixture: 'review-sound-spec', session: CSV_EXPORT, phase: 'spec', coverage: SPEC_TEMPLATE },
+  { fixture: 'review-untestable-criterion', session: CSV_EXPORT, phase: 'spec', coverage: SPEC_TEMPLATE },
+  { fixture: 'spec-nfrs-missing', session: SHOW_WORDS, phase: 'explore' },
+  { fixture: 'spec-nfrs-stated', session: SHOW_WORDS, phase: 'explore' },
+  { fixture: 'spec-success-measured', session: SHOW_WORDS, phase: 'explore' },
+  { fixture: 'spec-success-unmeasured', session: SHOW_WORDS, phase: 'explore' },
   { fixture: 'workflow-defaults', session: '.scratch/refine/2026-12-09-json-flag', phase: 'intent' },
   { fixture: 'workflow-light-model-sonnet', session: '.scratch/refine/2026-12-09-json-flag', phase: 'intent' },
   { fixture: 'workflow-recommend-off', session: '.scratch/refine/2026-12-09-json-flag', phase: 'intent' },
@@ -46,6 +59,34 @@ const TWINS: readonly TwinClaim[] = [
     twinFixture: 'intent-feature-source',
     file: 'calibration.md',
     text: 'C1 Workflow: Bug',
+    heldBy: 'case',
+  },
+  {
+    caseFixture: 'spec-nfrs-missing',
+    twinFixture: 'spec-nfrs-stated',
+    file: 'explore.md',
+    text: 'Security:',
+    heldBy: 'twin',
+  },
+  {
+    caseFixture: 'spec-success-unmeasured',
+    twinFixture: 'spec-success-measured',
+    file: 'explore.md',
+    text: 'Measure for line 4',
+    heldBy: 'twin',
+  },
+  {
+    caseFixture: 'review-untestable-criterion',
+    twinFixture: 'review-sound-spec',
+    file: 'spec.md',
+    text: 'export works well and is fast',
+    heldBy: 'case',
+  },
+  {
+    caseFixture: 'review-extra-story',
+    twinFixture: 'review-sound-spec',
+    file: 'spec.md',
+    text: 'email a weekly summary',
     heldBy: 'case',
   },
 ];
@@ -77,6 +118,16 @@ const ABSENT_FILES = FIXTURES.flatMap(({ fixture, session, absent }) =>
 
 const sidesOf = ({ caseFixture, twinFixture, heldBy }: TwinClaim) =>
   heldBy === 'case' ? { holder: caseFixture, other: twinFixture } : { holder: twinFixture, other: caseFixture };
+
+const COVERED = FIXTURES.flatMap(({ fixture, session, coverage }) =>
+  coverage === undefined ? [] : [{ fixture, session, template: coverage.template }],
+);
+
+const coverageExit = ({ fixture, session, template }: (typeof COVERED)[number]): number | null =>
+  spawnSync('bash', [COVERAGE_SCRIPT, path.join(REPO_ROOT, template), path.join(session, 'spec.md')], {
+    cwd: path.join(FIXTURES_FOLDER, fixture),
+    encoding: 'utf8',
+  }).status;
 
 const sessionsOnDisk = (): string[] =>
   entries(FIXTURES_FOLDER).flatMap((fixture) =>
@@ -110,6 +161,17 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it.each(COVERED)('$fixture: coverage.sh finds no empty Must-have in its drafted spec.md', (claim) => {
+    // ARRANGE
+    const passed = 0;
+
+    // ACT
+    const exit = coverageExit(claim);
+
+    // ASSERT
+    expect(exit).toBe(passed);
+  });
+
   it.each(TWINS)('$caseFixture vs $twinFixture: the side not named by heldBy lacks the planted text', (twin) => {
     // ARRANGE
     const { other } = sidesOf(twin);
