@@ -496,6 +496,23 @@ describe('success cases', () => {
       expect(lock.version).toBe(2);
       expect(lock.skills['ask-matt'].ref).toBe('mine');
     });
+
+    it('keeps a curated entry the user deleted out when --force takes the seed', async () => {
+      // ARRANGE
+      const removed = 'ask-matt';
+      useCopyOf(olderLock);
+      const before = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, unknown> };
+      delete before.skills[removed];
+      write(cwd, 'skills-lock.json', `${JSON.stringify(before, null, 2)}\n`);
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { version: number; skills: Record<string, unknown> };
+      expect(outcome.code).toBe(0);
+      expect(lock.version).toBe(2);
+      expect(Object.keys(lock.skills)).not.toContain(removed);
+    });
   });
 
   describe('--keep', () => {
