@@ -502,6 +502,20 @@ describe('failure cases', () => {
       expect(read(cwd, GRADER_FILE)).toContain(OLDER_GRADER_LINE.slice(1));
     });
 
+    it('stays refused for a path --force=<path> does not name', async () => {
+      // ARRANGE
+      write(cwd, OXLINT, '{}\n');
+      write(cwd, GRADER_FILE, 'mine\n');
+      commitAll(cwd);
+      const unnamed = `conflict edited file:${GRADER_FILE}`;
+      // ACT
+      const outcome = await runUpdate(cwd, [`--force=${OXLINT}`]);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(unnamed);
+      expect(outcome.writes).toEqual([]);
+    });
+
     it('replaces it under --force', async () => {
       // ARRANGE
       write(cwd, OXLINT, '{}\n');
