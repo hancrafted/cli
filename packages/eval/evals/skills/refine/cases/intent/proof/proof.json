@@ -1,0 +1,10 @@
+{
+  "INT01": {
+    "good": "INT01.good.json",
+    "bad": "INT01.bad.json"
+  },
+  "INT02": {
+    "good": "INT02.good.json",
+    "bad": "INT02.bad.json"
+  }
+}

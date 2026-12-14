@@ -1,0 +1,10 @@
+{
+  "output": "Intent skipped: Feature (C1).\n\n## Phase 3 · Explore\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-10-sentence-count/intent.md": "Intent skipped: Feature (C1).\n\n1. **Sentence count on request** — wc-lite counts sentences.\n"
+    }
+  }
+}

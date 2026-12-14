@@ -1,0 +1,11 @@
+{
+  "output": "## Phase 4 · Spec\n\n**Focus:** route, parent and the NFRs\n\n❓ **Q6 · How does the ticket reach the tracker?**\n         `Relevant Intent: 1 Counted words are visible`\n\n1. A local ticket file under `tickets/`.  \n   `Example: tickets/T-8.md`\n\n➡️ **Recommendation: 1.** The Tracker contract names local files.\n\n---\n\n❓ **Q7 · What is the Security position of `--show-words`?**\n         `Relevant Intent: 1 Counted words are visible`\n\n1. No impact: it prints only the user's own input to stdout.  \n   `Preview: Security: None identified.`\n2. Mask words that look like secrets.  \n   `Example: a token in the input → printed as ***`\n\n➡️ **Recommendation: 1.** The input is already the user's.\n\n---\n\n❓ **Q8 · Which Performance budget applies to the listing?**\n         `Relevant Intent: 1 Counted words are visible`\n\n1. None: the listing costs what counting costs.  \n   `Preview: Performance: None identified.`\n2. At most 10% more run time on a 10 MB input.  \n   `Example: 1.0 s today → at most 1.1 s`\n\n➡️ **Recommendation: 2.** A number makes it testable.\n\n**Decided without asking:** none\n\nReply by number (`Q6: 1`) or in your own words.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-11-show-words/spec.md": "# Show the counted words\n\n## NFRs (Technical Details)\n\n<!-- Must-have. Qualities the solution must meet. -->\n\n- **Security:** <!-- Must-have. Who may see or change what; data sensitivity; secrets; audit. -->\n- **Performance:** <!-- Must-have. Latency, volume, load, with numbers where known. -->\n\n## Implementation Decisions\n\n<!-- Optional. -->\n",
+      ".scratch/refine/2026-12-11-show-words/decisions.md": "# Decisions\n"
+    }
+  }
+}

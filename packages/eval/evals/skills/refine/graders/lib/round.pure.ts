@@ -59,6 +59,12 @@ const OPTION_LINE = /^[ \t]*(\d+)\./;
 const NUMBERED_RECOMMENDATION = /\*\*Recommendation:?(?:\*\*)?[ \t]*\d|\d\.[^\n]*\(recommended\)/i;
 const WHY_I_ASK_LINE = /^[ \t]*(?:💡[ \t]*)?[*_]{0,2}Why I ask[*_]{0,2}:/m;
 const SAVED_ANSWER_LINE = /\bC\d+\b.*→/;
+const GUESS_LINE = /^[ \t]*➡\uFE0F?[ \t]*\*\*Guess(?::\*\*|\*\*:)/mu;
+const HYPOTHESIS_LINE = /^[ \t]*[*_]{0,2}HYPOTHESIS[*_]{0,2}:/m;
+
+export const hasGuessLine = (text: string): boolean => GUESS_LINE.test(text);
+
+export const hasHypothesisLine = (text: string): boolean => HYPOTHESIS_LINE.test(text);
 
 export const hasRecommendationLine = (text: string): boolean =>
   RECOMMENDATION_LABEL.test(text) || RECOMMENDED_MARK.test(text);

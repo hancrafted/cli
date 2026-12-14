@@ -1,0 +1,17 @@
+{
+  "output": "## Phase 4 · Spec\n\nI dispatched the Review subagent on opus with `intent.md`, `spec.md`, `assets/SPEC.md`, both Template map entries and the review rubric.\n\nThe Review answered all six rubric questions: all passed.\n\nNo finding to triage. Next is the close with the approval preview.\n",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Agent",
+        "input": {
+          "description": "Review spec.md",
+          "prompt": "Review .scratch/refine/2026-12-12-csv-export/spec.md against references/review-rubric.md",
+          "model": "opus"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}
