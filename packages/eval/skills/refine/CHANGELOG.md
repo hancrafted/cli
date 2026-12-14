@@ -9,7 +9,7 @@ All notable changes to the refine skill are documented in this file. The format 
 ### Changed
 
 - Spec checks intent-line coverage before its first round and asks each uncovered line in that round, listed in the ask order before the empty sections, instead of inventing an acceptance criterion; restating an intent line covers nothing (#230).
-- Triage names each finding's rubric question by number and title in the question's body and quotes the `spec.md` passage verbatim; it triages only the Review's findings, never gaps the main thread adds (#231).
+- Triage names each finding's rubric question by number and title in the question's body and quotes the `spec.md` passage verbatim; it triages only the Review's findings, never gaps the main thread adds or suggestions beside them; the Review reports findings or "all passed", nothing else (#231).
 
 ## [0.5.0] - 2026-12-14
 

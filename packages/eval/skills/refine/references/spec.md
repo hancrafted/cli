@@ -53,7 +53,7 @@ _Done when:_ the subagent's report exists, either "all passed" or findings that 
 
 ### 5. Triage
 
-Put each finding of the report to the Refiner as a question in a round, with its proposed fix: keep, fix or drop. Under its `Q<n>` heading, each question's body names the finding's rubric question by number and title (`Rubric 3 · Testable acceptance criteria`) and quotes the passage of `spec.md` verbatim, as the report quoted it. Triage only the report's findings, and add none of your own. Apply the fixes to `spec.md`, record each verdict in `decisions.md`, then run `coverage.sh` again.
+Put each finding of the report to the Refiner as a question in a round, with its proposed fix: keep, fix or drop. Under its `Q<n>` heading, each question's body names the finding's rubric question by number and title (`Rubric 3 · Testable acceptance criteria`) and quotes the passage of `spec.md` verbatim, as the report quoted it. Triage only the report's findings: add none of your own, and relay nothing else from the report. On "all passed" there is nothing to triage. Apply the fixes to `spec.md`, record each verdict in `decisions.md`, then run `coverage.sh` again.
 
 _Done when:_ every finding has a verdict in `decisions.md` and `coverage.sh` exits 0.
 
