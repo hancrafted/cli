@@ -192,7 +192,6 @@ plant "$CP" 'U3b: a hand-edited synced ADR staged for commit' "$CHECKCOMMIT" "se
 # Run only these: APPEND=1 ONLY_PLANT='U3e:' SCRATCH_ROOT=<empty folder> bash .audit/u3-planted-reds.sh   (commit first; a plant ends in git checkout)
 AGALL='npx archgate check --base refs/hancrafted/no-base'; ARCHT='npx vitest run --project archgate'
 H=packages/host/src; K=packages/kernel/src; CL=packages/cli/src; PACKS=packages/adr/packs; AGD=.archgate/adrs
-node_edit() { printf "node -e \"const fs=require('fs');const f='%s';const p=JSON.parse(fs.readFileSync(f));%s;fs.writeFileSync(f,JSON.stringify(p,null,2)+'\\\\n')\"" "$1" "$2"; }
 
 clone_plant() {
   local rule="$1" what="$2" violation="$3" touch="$4" check="$5"

@@ -22,6 +22,20 @@ open(path, "w").write(text.replace(old, new, 1))
 }
 export -f swap
 
+pad() {
+  python3 -c '
+import sys
+path, total = sys.argv[1], int(sys.argv[2])
+lines = open(path).read().split("\n")
+while len(lines) - 1 < total:
+    lines.insert(-1, "")
+open(path, "w").write("\n".join(lines))
+' "$1" "$2"
+}
+export -f pad
+
+node_edit() { printf "node -e \"const fs=require('fs');const f='%s';const p=JSON.parse(fs.readFileSync(f));%s;fs.writeFileSync(f,JSON.stringify(p,null,2)+'\\\\n')\"" "$1" "$2"; }
+
 plant_fingerprint() {
   {
     git status --porcelain=v1

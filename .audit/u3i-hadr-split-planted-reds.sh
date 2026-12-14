@@ -10,17 +10,6 @@ revert() {
   git checkout -q HEAD -- packages .archgate .claude scripts .oxlintrc.json
   git clean -qfd packages scripts .archgate .claude/rules >/dev/null
 }
-pad() {
-  python3 -c '
-import sys
-path, total = sys.argv[1], int(sys.argv[2])
-lines = open(path).read().split("\n")
-while len(lines) - 1 < total:
-    lines.insert(-1, "")
-open(path, "w").write("\n".join(lines))
-' "$1" "$2"
-}
-export -f swap pad
 
 PACK=packages/adr/packs/adrs
 H3="$PACK/HADR-003-adr-body-shape.rules.ts"

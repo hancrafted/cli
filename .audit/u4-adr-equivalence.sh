@@ -10,7 +10,7 @@ mkdir -p "$SCRATCH"
 [ -n "${NO_BUILD:-}" ] || npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null || exit 9
 printf 'repo\tvariant\tcommit\tarchgate_source\tarchgate_version\tpackage_pin\tarchgate_exit_raw\thancrafted_exit\thancrafted_console_exit\ttotal\tfailed\tviolations_archgate\tviolations_hancrafted\tonly_archgate\tonly_hancrafted\tconsole_same\tbare_archgate_exit_raw\tverdict\n' > "$OUT"
 status=0
-plant() {
+seed_violations() {
   local dir="$1" adr place
   adr=$(ls "$dir"/.archgate/adrs/*.md | head -1)
   grep -v '^## Context' "$adr" > "$adr.planted" && mv "$adr.planted" "$adr"
@@ -54,7 +54,7 @@ for entry in $REPOS; do
   version=$("$pinned" --version 2>/dev/null)
   pin=$(node -e 'const p=require(process.argv[1]);process.stdout.write((p.devDependencies?.archgate??p.dependencies?.archgate??"none"))' "$dir/package.json")
   for variant in clean planted broken-rule; do
-    case "$variant" in planted) plant "$dir" ;; broken-rule) git -C "$dir" checkout -q -- . && git -C "$dir" clean -fdq; breakrule "$dir" ;; esac
+    case "$variant" in planted) seed_violations "$dir" ;; broken-rule) git -C "$dir" checkout -q -- . && git -C "$dir" clean -fdq; breakrule "$dir" ;; esac
     run="$SCRATCH/$name.$variant.run"
     row=$(compare "$dir" "$run" "$pinned")
     [ -s "$run/compare.err" ] && sed "s/^/[$name $variant]/" "$run/compare.err" >&2
