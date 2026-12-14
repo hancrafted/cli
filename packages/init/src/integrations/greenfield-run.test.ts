@@ -7,7 +7,6 @@ import {
   readFileSync,
   readlinkSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -649,46 +648,6 @@ describe('edge cases', () => {
       const huskyIdx = calls.findIndex((c) => cmdLine(c) === 'npx husky');
       expect(huskyIdx).toBeGreaterThanOrEqual(0);
       expect(calls.findIndex((c) => c.args[0] === 'install')).toBeLessThan(huskyIdx);
-    });
-  });
-
-  describe('run — archgate retires dropped harness ADRs', () => {
-    const seed = (relative: string, contents = 'x'): void => {
-      mkdirSync(join(cwd, relative, '..'), { recursive: true });
-      writeFileSync(join(cwd, relative), contents);
-    };
-
-    const link = (name: string, target: string): void => {
-      mkdirSync(join(cwd, '.claude/rules'), { recursive: true });
-      symlinkSync(`../../.archgate/adrs/${target}`, join(cwd, '.claude/rules', name));
-    };
-
-    it('deletes a harness ADR the packs shipped before, with its link, and keeps ADRs the packs never shipped', async () => {
-      // ARRANGE
-      seed('.archgate/adrs/GEN-002-adr-symlink-claude-rules.md');
-      seed('.archgate/adrs/GEN-001-adr.md');
-      seed('.archgate/adrs/GEN-001-adr.rules.ts');
-      seed('.archgate/adrs/GEN-001-mine.md', 'user ADR');
-      seed('.archgate/adrs/HADR-099-ours.md', 'user ADR');
-      seed('.archgate/adrs/ARCH-002-layers.md', 'user ADR');
-      link('gen-002-adr-symlink-claude-rules.md', 'GEN-002-adr-symlink-claude-rules.md');
-      link('arch-002-layers.md', 'ARCH-002-layers.md');
-
-      // ACT
-      await run(FULL);
-
-      // ASSERT
-      for (const gone of ['GEN-002-adr-symlink-claude-rules.md', 'GEN-001-adr.md', 'GEN-001-adr.rules.ts']) {
-        expect(has(`.archgate/adrs/${gone}`)).toBe(false);
-      }
-      expect(
-        lstatSync(join(cwd, '.claude/rules/gen-002-adr-symlink-claude-rules.md'), { throwIfNoEntry: false }),
-      ).toBeUndefined();
-      expect(read('.archgate/adrs/GEN-001-mine.md')).toBe('user ADR');
-      expect(read('.archgate/adrs/HADR-099-ours.md')).toBe('user ADR');
-      expect(read('.archgate/adrs/ARCH-002-layers.md')).toBe('user ADR');
-      expect(lstatSync(join(cwd, '.claude/rules/arch-002-layers.md')).isSymbolicLink()).toBe(true);
-      expect(has('.archgate/adrs/HADR-001-adr-content.md')).toBe(true);
     });
   });
 

@@ -1,7 +1,11 @@
 import type { Facts, Finding } from '../detect/facts.types.ts';
 import type { Action, JsonObject, Label } from '../plan/plan.types.ts';
+import type { Policy } from '../update/part.types.ts';
 
-export type Ownership = 'tool' | 'seeded' | 'block' | 'merged' | 'lines' | 'symlink' | 'script';
+export interface Ownership {
+  kind: 'file' | 'block' | 'json' | 'line' | 'link';
+  policy: Policy;
+}
 
 export interface RenderedFile {
   path: string;
@@ -9,6 +13,7 @@ export interface RenderedFile {
   marker?: 'html' | 'hash';
   block?: string;
   target?: string;
+  command?: string;
   patch?: JsonObject;
 }
 

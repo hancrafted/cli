@@ -1,4 +1,4 @@
-import type { PackPlan, SyncPlan } from '@hancrafted/adr/contract';
+import type { PackPlan } from '@hancrafted/adr/contract';
 import type { Facts } from '../detect/facts.types.ts';
 
 export type IntegrationId =
@@ -62,7 +62,6 @@ export interface Answers {
 
 export interface Bundle {
   readonly packs: PackPlan;
-  readonly adrSync: SyncPlan;
   readonly agentDocs: Readonly<Record<string, string>>;
   readonly skillsLock: string;
   readonly graderKit: Readonly<Record<string, string>>;

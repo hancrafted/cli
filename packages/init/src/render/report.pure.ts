@@ -7,13 +7,13 @@ type FileOf = { [K in Action['kind']]: (action: Extract<Action, { kind: K }>) =>
 const none = (): undefined => undefined;
 
 const FILE_OF: FileOf = {
-  writeFile: (action) => ({ path: action.path, owner: action.overwrite ? 'tool' : 'seeded' }),
-  mergeJson: (action) => ({ path: action.path, owner: 'merged', patch: action.patch }),
-  appendLines: (action) => ({ path: action.path, owner: 'lines' }),
-  symlink: (action) => ({ path: action.path, owner: 'symlink', target: action.target }),
+  writeFile: (action) => ({ path: action.path, owner: { kind: 'file', policy: action.overwrite ? 'tool' : 'seed' } }),
+  mergeJson: (action) => ({ path: action.path, owner: { kind: 'json', policy: 'tool' }, patch: action.patch }),
+  appendLines: (action) => ({ path: action.path, owner: { kind: 'line', policy: 'union' } }),
+  symlink: (action) => ({ path: action.path, owner: { kind: 'link', policy: 'tool' }, target: action.target }),
   managedBlock: (action) => ({
     path: action.path,
-    owner: 'block',
+    owner: { kind: 'block', policy: 'tool' },
     marker: action.comment,
     ...(action.name ? { block: action.name } : {}),
   }),
@@ -30,7 +30,9 @@ const fileOf = (action: Action): RenderedFile | undefined =>
   (FILE_OF[action.kind] as (action: Action) => RenderedFile | undefined)(action);
 
 function scriptFilesOf(action: Action): RenderedFile[] {
-  return action.kind === 'runCommand' ? (action.writes ?? []).map((path) => ({ path, owner: 'script' })) : [];
+  if (action.kind !== 'runCommand') return [];
+  const command = [action.command, ...action.args].join(' ');
+  return (action.writes ?? []).map((path) => ({ path, owner: { kind: 'file', policy: 'seed' }, command }));
 }
 
 function filesOf(actions: Action[]): RenderedFile[] {

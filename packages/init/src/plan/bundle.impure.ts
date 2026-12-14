@@ -1,5 +1,5 @@
-import { observe, planPacks, planSync } from '@hancrafted/adr/contract';
-import type { AbsolutePath, AssetId, Assets, Fs } from '@hancrafted/kernel';
+import { planPacks } from '@hancrafted/adr/contract';
+import type { AssetId, Assets } from '@hancrafted/kernel';
 import type { Bundle } from './plan.types.ts';
 
 const ASSETS = 'packages/init/assets';
@@ -9,11 +9,7 @@ const AGENT_DOCS = ['issue-tracker', 'triage-labels', 'domain', 'grilling-voice'
 
 const assetOf = (relative: string): AssetId => `${ASSETS}/${relative}` as AssetId;
 
-export function loadBundle(
-  { assets, fs }: { assets: Assets; fs: Fs },
-  cwd: AbsolutePath,
-  chosen: readonly string[],
-): Bundle {
+export function loadBundle(assets: Assets, chosen: readonly string[]): Bundle {
   const agentDocs = Object.fromEntries(
     AGENT_DOCS.map((name) => [`docs/agents/${name}.md`, assets.text(assetOf(`agent-docs/${name}.md`))]),
   );
@@ -25,7 +21,6 @@ export function loadBundle(
   const packs = planPacks(assets, chosen);
   return {
     packs,
-    adrSync: planSync(packs.desired, observe(fs, cwd, packs.desired)),
     agentDocs,
     graderKit,
     skillsLock: assets.text(assetOf('skills-lock.json')),

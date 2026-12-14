@@ -27,7 +27,7 @@ Work the steps in order. Run every command from the project root.
 
    Use the `hancrafted` binary of version 0.2.0, the version this skill carries: the render reports it as `harnessVersion`, and a project that pins it in `harness.config.json` (`hancraftedVersion`) reads the same number. Run the binary from the project root, so the render reads the project's facts.
 
-3. Read `<render>/report.json`. It holds the greenfield files in `<render>/target/`, how the harness owns each one (`files[].owner`), the `scripts`, `devDependencies`, `commands`, `labels`, the project's `existing` harness parts, its `retiredAdrs`, and `notices` (for example why TypeScript 6 stays).
+3. Read `<render>/report.json`. It holds the greenfield files in `<render>/target/`, how the harness owns each one (`files[].owner`, a `kind` and a `policy`), the `scripts`, `devDependencies`, `commands`, `labels`, the project's `existing` harness parts, its `retiredAdrs`, and `notices` (for example why TypeScript 6 stays).
 
 **Done when:** you have a checklist with one line per `files` entry, plus one line each for scripts, dependencies, commands, labels and retired ADRs.
 
@@ -41,14 +41,14 @@ When the project has ESLint, Prettier, a 0.1.x harness or an npm-installed harne
 
 Handle every `files` entry by its owner. Compare the project file with `<render>/target/<path>` before you write.
 
-| Owner     | What to do in the project                                                                                                                                                                                                      |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `tool`    | Replace the file with the rendered one. When the project changed it on purpose (an extra ignore, an oxlint override with its reason, an extra CI step), put that change back on top and note it as a **delta** for the commit. |
-| `seeded`  | Keep the project's file. Create it from the render only when it is absent. For `harness.config.json`, add the keys the render has and the project lacks, with the rendered defaults; change no existing value.                 |
-| `block`   | Copy the text between the markers (`marker` `html` is `<!-- harness:begin -->`, `hash` is `# harness:begin`; `block` names it). Replace the project's block, or add the block when it has none. Leave all other text as is.    |
-| `merged`  | Deep-merge the entry's `patch` (not the rendered file) into the project's JSON: objects key by key, arrays as a union (project entries first), scalars from the patch. Keys the patch does not name stay.                      |
-| `lines`   | Append each rendered line the project file lacks.                                                                                                                                                                              |
-| `symlink` | Create a real relative symlink to `target` (`ln -s <target> <path>`; Windows needs Developer Mode). A copied file breaks archgate's symlink rule.                                                                              |
+| `owner`                                    | What to do in the project                                                                                                                                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `{kind: file, policy: tool}`               | Replace the file with the rendered one. When the project changed it on purpose (an extra ignore, an oxlint override with its reason, an extra CI step), put that change back on top and note it as a **delta** for the commit. |
+| `{kind: file, policy: seed}`               | Keep the project's file. Create it from the render only when it is absent. For `harness.config.json`, add the keys the render has and the project lacks, with the rendered defaults; change no existing value.                 |
+| `{kind: block, policy: tool}`              | Copy the text between the markers (`marker` `html` is `<!-- harness:begin -->`, `hash` is `# harness:begin`; `block` names it). Replace the project's block, or add the block when it has none. Leave all other text as is.    |
+| `{kind: json, policy: tool}`               | Deep-merge the entry's `patch` (not the rendered file) into the project's JSON: objects key by key, arrays as a union (project entries first), scalars from the patch. Keys the patch does not name stay.                      |
+| `{kind: line, policy: union}`              | Append each rendered line the project file lacks.                                                                                                                                                                              |
+| `{kind: link, policy: tool}`               | Create a real relative symlink to `target` (`ln -s <target> <path>`; Windows needs Developer Mode). A copied file breaks archgate's symlink rule.                                                                              |
 
 Then:
 
@@ -64,7 +64,7 @@ Then:
 
 1. `.npmrc` must hold the harness block (`save-prefix=~`) before this step.
 2. Install every entry of `devDependencies` in one call: `npm install --save-dev <entries>`. Then make every range in `package.json` `~` or exact (HDEP-002) and run `npm install` again. Uninstall `@hancrafted/typescript-ai-harness` and `@hancrafted/markdown-harness` when the project has them: the `hancrafted` binary replaces both.
-3. Run each `commands` entry in order. `(normalize CRLF to LF below <dir>)` means: rewrite CRLF line endings to LF in the text files below `<dir>`. drive's setup edits `.claude/settings.json` and `check:docs`; keep its changes. A `files` entry with owner `script` is written by such a command, so do not copy it from the render.
+3. Run each `commands` entry in order. `(normalize CRLF to LF below <dir>)` means: rewrite CRLF line endings to LF in the text files below `<dir>`. drive's setup edits `.claude/settings.json` and `check:docs`; keep its changes. A `files` entry with a `command` is written by that command, so do not copy it from the render.
 4. Create the missing `labels` with `gh label create <name> --color <color> --description "<description>"`. Without `gh` access, give the commands to the user.
 
 **Done when:** every command exits 0 and `npm ls --depth=0` reports no problem.

@@ -29,7 +29,7 @@ function manifestOf(fs: Fs, cwd: AbsolutePath): JsonObject {
 }
 
 export function planHarness(ports: Pick<Ports, 'assets' | 'fs'>, cwd: AbsolutePath, request: PlanRequest): Action[] {
-  const bundle = loadBundle(ports, cwd, request.answers.archgate?.packs ?? []);
+  const bundle = loadBundle(ports.assets, request.answers.archgate?.packs ?? []);
   const npmPlaceholders = npmPlaceholdersOf(manifestOf(ports.fs, cwd), holdsJavaScript(ports.fs, cwd));
   return buildPlan({ ...request, bundle, npmPlaceholders });
 }
