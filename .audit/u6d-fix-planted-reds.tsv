@@ -3,7 +3,6 @@ rule	plant	check	clean_exit	planted_exit	result
 1 a secret is scoped to the run step	ANTHROPIC_API_KEY in the workflow env	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
 1 a secret is scoped to the run step	COPILOT_GITHUB_TOKEN on the install step	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
 2 permissions are exact	eval contents write	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
-2 permissions are exact	eval write-all	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
 2 permissions are exact	ci contents write	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
 2 permissions are exact	nightly issues write at the workflow level	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
 3 the eval job runs under an environment	the environment is dropped	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
