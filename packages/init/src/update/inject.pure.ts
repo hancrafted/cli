@@ -1,112 +1,102 @@
 import { appendedText } from '../apply/append-lines.pure.ts';
-import { applyManagedBlock, marker } from '../apply/managed-block.pure.ts';
 import type { JsonObject, JsonValue } from '../plan/plan.types.ts';
-import { parseJsonObject, printJson, readPointer, skillPointer, writePointer } from './json-pointer.pure.ts';
+import { blockSpan, renderBlock } from './block.pure.ts';
+import type { BlockLocator } from './block.types.ts';
+import { jsonPrinter, parseJsonObject, readPointer, skillPointer, writePointer } from './json-pointer.pure.ts';
 import { LOCK_FILE } from './locator.pure.ts';
 import type { Locator } from './part.types.ts';
+import { splitLayout, withLayout } from './text-layout.pure.ts';
 
-const TRAILING_NEWLINES = /[\r\n]*$/;
-const LEADING_NEWLINES = /^[\r\n]+/;
+const TRAILING_NEWLINES = /\n*$/;
+const LEADING_NEWLINES = /^\n+/;
 
-type Block = Extract<Locator, { kind: 'block' }>;
+type InFile = Exclude<Locator, { kind: 'file' | 'link' }>;
 type Structured = Extract<Locator, { kind: 'json' | 'jsonItem' | 'skill' }>;
+type JsonItem = Extract<Locator, { kind: 'jsonItem' }>;
 
-interface Span {
-  readonly from: number;
-  readonly to: number;
-}
-
-function locate(locator: Block, fileText: string): Span | undefined {
-  const begin = marker(locator, 'begin');
-  const end = marker(locator, 'end');
-  const from = fileText.indexOf(begin);
-  const to = fileText.indexOf(end);
-  if (from === -1 && to === -1) return undefined;
-  if (from === -1 || to < from) throw new Error(`managed block: unpaired "${begin}" / "${end}" markers`);
-  return { from, to: to + end.length };
-}
-
-function joinAround(before: string, after: string): string {
-  if (!before && !after) return '';
+function joinAround(before: string, after: string): string | undefined {
+  if (!before && !after) return undefined;
   return before && after ? `${before}\n\n${after}` : `${before}${after}\n`;
 }
 
-function removeBlock(locator: Block, fileText: string): string {
-  const span = locate(locator, fileText);
-  if (!span) return fileText;
+function removeBlock(locator: BlockLocator, body: string): string | undefined {
+  const span = blockSpan(locator, body);
+  if (!span) return body;
   return joinAround(
-    fileText.slice(0, span.from).replace(TRAILING_NEWLINES, ''),
-    fileText.slice(span.to).replace(LEADING_NEWLINES, ''),
+    body.slice(0, span.from).replace(TRAILING_NEWLINES, ''),
+    body.slice(span.to).replace(LEADING_NEWLINES, ''),
   );
 }
 
-function injectBlock(locator: Block, fileText: string | undefined, text: string | undefined): string {
-  if (text === undefined) return removeBlock(locator, fileText ?? '');
-  return applyManagedBlock(fileText, { body: text, comment: locator.comment, name: locator.name });
+function injectBlock(locator: BlockLocator, body: string, text: string | undefined): string | undefined {
+  if (text === undefined) return removeBlock(locator, body);
+  const rendered = renderBlock(locator, text);
+  const span = blockSpan(locator, body);
+  if (span) return `${body.slice(0, span.from)}${rendered}${body.slice(span.to)}`;
+  if (!body.trim()) return `${rendered}\n`;
+  return `${body.replace(TRAILING_NEWLINES, '\n\n')}${rendered}\n`;
 }
 
-function injectLine(
-  locator: Extract<Locator, { kind: 'line' }>,
-  fileText: string | undefined,
-  text: string | undefined,
-): string {
-  const existing = fileText ?? '';
-  if (text !== undefined) return appendedText(existing, [text]) ?? existing;
+function injectLine(locator: Extract<Locator, { kind: 'line' }>, body: string, text: string | undefined): string {
+  if (text !== undefined) return appendedText(body, [text]) ?? body;
   const wanted = locator.line.trim();
-  return existing
+  return body
     .split('\n')
     .filter((line) => line.trim() !== wanted)
     .join('\n');
 }
 
-function memberList(document: JsonObject, locator: Extract<Locator, { kind: 'jsonItem' }>): JsonValue[] | undefined {
+function memberList(document: JsonObject, locator: JsonItem): JsonValue[] | undefined {
   const members = readPointer(document, locator.pointer);
   if (members !== undefined && !Array.isArray(members))
     throw new Error(`${locator.path}: ${locator.pointer} is not an array`);
   return members;
 }
 
-function injectItem(
-  document: JsonObject,
-  locator: Extract<Locator, { kind: 'jsonItem' }>,
-  text: string | undefined,
-): string {
+function itemValue(document: JsonObject, locator: JsonItem, text: string | undefined): JsonValue[] | undefined {
   const members = memberList(document, locator);
-  if (text !== undefined) {
-    const present = members ?? [];
-    return printJson(writePointer(document, locator.pointer, present.includes(text) ? present : [...present, text]));
-  }
-  if (members === undefined) return printJson(document);
-  return printJson(
-    writePointer(
-      document,
-      locator.pointer,
-      members.filter((member) => member !== locator.item),
-    ),
-  );
+  if (text !== undefined) return members?.includes(text) ? undefined : [...(members ?? []), text];
+  return members?.includes(locator.item) ? members.filter((member) => member !== locator.item) : undefined;
 }
 
-function injectValue(document: JsonObject, pointer: string, text: string | undefined): string {
+function nextDocument(document: JsonObject, locator: Structured, text: string | undefined): JsonObject | undefined {
+  if (locator.kind === 'jsonItem') {
+    const members = itemValue(document, locator, text);
+    return members && writePointer(document, locator.pointer, members);
+  }
+  const pointer = locator.kind === 'json' ? locator.pointer : skillPointer(locator.name);
   const value = text === undefined ? undefined : (JSON.parse(text) as JsonValue);
-  return printJson(writePointer(document, pointer, value));
+  const before = readPointer(document, pointer);
+  if (JSON.stringify(before) === JSON.stringify(value)) return undefined;
+  return writePointer(document, pointer, value);
 }
 
-function injectStructured(locator: Structured, fileText: string | undefined, text: string | undefined): string {
-  const document = parseJsonObject(fileText, locator.kind === 'skill' ? LOCK_FILE : locator.path);
-  if (locator.kind === 'jsonItem') return injectItem(document, locator, text);
-  return injectValue(document, locator.kind === 'json' ? locator.pointer : skillPointer(locator.name), text);
+function injectStructured(locator: Structured, body: string | undefined, text: string | undefined): string | undefined {
+  const document = parseJsonObject(body, locator.kind === 'skill' ? LOCK_FILE : locator.path);
+  const next = nextDocument(document, locator, text);
+  return next ? jsonPrinter(body, document)(next) : body;
 }
 
-export function inject(locator: Locator, fileText: string | undefined, text: string | undefined): string {
+function injectInFile(locator: InFile, body: string | undefined, text: string | undefined): string | undefined {
   switch (locator.kind) {
-    case 'file':
-    case 'link':
-      return text ?? '';
     case 'block':
-      return injectBlock(locator, fileText, text);
+      return injectBlock(locator, body ?? '', text);
     case 'line':
-      return injectLine(locator, fileText, text);
+      return injectLine(locator, body ?? '', text);
     default:
-      return injectStructured(locator, fileText, text);
+      return injectStructured(locator, body, text);
   }
+}
+
+function injectExisting(locator: InFile, fileText: string, text: string | undefined): string | undefined {
+  const { layout, body } = splitLayout(fileText);
+  const next = injectInFile(locator, body, text);
+  if (next === body) return fileText;
+  return next === undefined ? undefined : withLayout(next, layout);
+}
+
+export function inject(locator: Locator, fileText: string | undefined, text: string | undefined): string | undefined {
+  if (locator.kind === 'file' || locator.kind === 'link') return text;
+  if (fileText !== undefined) return injectExisting(locator, fileText, text);
+  return text === undefined ? undefined : injectInFile(locator, undefined, text);
 }

@@ -1,3 +1,4 @@
+import { formatJson } from '../plan/json-format.pure.ts';
 import type { JsonObject, JsonValue } from '../plan/plan.types.ts';
 
 const isObject = (value: JsonValue | undefined): value is JsonObject =>
@@ -60,6 +61,21 @@ function change(node: JsonValue | undefined, { at, segments }: Cursor, value: Js
 export const writePointer = (document: JsonObject, pointer: string, value: JsonValue | undefined): JsonObject =>
   change(document, { at: '', segments: segmentsOf(pointer) }, value);
 
-export const printJson = (document: JsonObject): string => `${JSON.stringify(document, null, 2)}\n`;
+const NEW_FILE_INDENT = '  ';
+const FIRST_INDENT = /\n([ \t]+)\S/;
+
+function indentOf(body: string, document: JsonObject): string {
+  const found = FIRST_INDENT.exec(body)?.[1];
+  if (found !== undefined) return found;
+  return Object.keys(document).length === 0 ? NEW_FILE_INDENT : '';
+}
+
+export function jsonPrinter(body: string | undefined, document: JsonObject): (next: JsonObject) => string {
+  if (body === undefined || body.trim() === '') return (next) => `${JSON.stringify(next, null, NEW_FILE_INDENT)}\n`;
+  const ending = body.endsWith('\n') ? '\n' : '';
+  if (formatJson(document).trimEnd() === body.trimEnd()) return (next) => `${formatJson(next).trimEnd()}${ending}`;
+  const indent = indentOf(body, document);
+  return (next) => `${JSON.stringify(next, null, indent)}${ending}`;
+}
 
 export const skillPointer = (name: string): string => `/skills/${name.replaceAll('~', '~0').replaceAll('/', '~1')}`;

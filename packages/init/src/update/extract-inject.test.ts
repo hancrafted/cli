@@ -16,6 +16,8 @@ const skill: Locator = { kind: 'skill', name: 'drive' };
 const lock = (names: readonly string[]): string =>
   `${JSON.stringify({ version: 2, skills: Object.fromEntries(names.map((name) => [name, { source: `s/${name}` }])) }, null, 2)}\n`;
 
+const parsed = (text: string | undefined): unknown => JSON.parse(text ?? 'null');
+
 const typed = <T>(rows: readonly T[]): readonly T[] => rows;
 
 describe('success cases', () => {
@@ -31,13 +33,13 @@ describe('success cases', () => {
       expect(written).toBe(text);
     });
 
-    it('removes by writing an empty text', () => {
+    it('deletes the file when the text is removed', () => {
       // ARRANGE
       const existing = 'old\n';
       // ACT
       const actual = inject(file, existing, undefined);
       // ASSERT
-      expect(actual).toBe('');
+      expect(actual).toBeUndefined();
     });
   });
 
@@ -102,14 +104,23 @@ describe('success cases', () => {
       expect(actual).toBe('"node a.js"');
     });
 
-    it('sets a value, keeps its neighbours and ends with a newline', () => {
+    it('sets a value, keeps its neighbours and keeps a compact file compact', () => {
       // ARRANGE
       const existing = JSON.stringify({ name: 'app', scripts: { test: 't' } });
+      const expected = JSON.stringify({ name: 'app', scripts: { test: 't', verify: 'node b.js' } });
       // ACT
       const actual = inject(script, existing, '"node b.js"');
       // ASSERT
-      expect(JSON.parse(actual)).toEqual({ name: 'app', scripts: { test: 't', verify: 'node b.js' } });
-      expect(actual.endsWith('}\n')).toBe(true);
+      expect(actual).toBe(expected);
+    });
+
+    it('writes a new file at two-space indent with a final newline', () => {
+      // ARRANGE
+      const expected = '{\n  "scripts": {\n    "verify": "x"\n  }\n}\n';
+      // ACT
+      const actual = inject(script, undefined, '"x"');
+      // ASSERT
+      expect(actual).toBe(expected);
     });
 
     it('creates the file and the objects on the way', () => {
@@ -118,7 +129,7 @@ describe('success cases', () => {
       // ACT
       const actual = inject(script, undefined, text);
       // ASSERT
-      expect(JSON.parse(actual)).toEqual({ scripts: { verify: 'x' } });
+      expect(parsed(actual)).toEqual({ scripts: { verify: 'x' } });
     });
 
     it('removes a key', () => {
@@ -127,7 +138,7 @@ describe('success cases', () => {
       // ACT
       const actual = inject(script, existing, undefined);
       // ASSERT
-      expect(JSON.parse(actual)).toEqual({ scripts: { test: 't' } });
+      expect(parsed(actual)).toEqual({ scripts: { test: 't' } });
     });
 
     it('reads and writes a non-string value', () => {
@@ -168,8 +179,8 @@ describe('success cases', () => {
       const appended = inject(item, existing, 'Bash(a)');
       const created = inject(item, '{}', 'Bash(a)');
       // ASSERT
-      expect(JSON.parse(appended)).toEqual({ permissions: { allow: ['Bash(b)', 'Bash(a)'] } });
-      expect(JSON.parse(created)).toEqual({ permissions: { allow: ['Bash(a)'] } });
+      expect(parsed(appended)).toEqual({ permissions: { allow: ['Bash(b)', 'Bash(a)'] } });
+      expect(parsed(created)).toEqual({ permissions: { allow: ['Bash(a)'] } });
     });
 
     it('does not duplicate a member already there', () => {
@@ -178,7 +189,7 @@ describe('success cases', () => {
       // ACT
       const actual = inject(item, existing, 'Bash(a)');
       // ASSERT
-      expect(JSON.parse(actual)).toEqual({ permissions: { allow: ['Bash(a)'] } });
+      expect(parsed(actual)).toEqual({ permissions: { allow: ['Bash(a)'] } });
     });
 
     it('removes a member', () => {
@@ -187,7 +198,7 @@ describe('success cases', () => {
       // ACT
       const actual = inject(item, existing, undefined);
       // ASSERT
-      expect(JSON.parse(actual)).toEqual({ permissions: { allow: ['Bash(b)'] } });
+      expect(parsed(actual)).toEqual({ permissions: { allow: ['Bash(b)'] } });
     });
   });
 
@@ -252,7 +263,7 @@ describe('success cases', () => {
       // ACT
       const actual = inject(skill, existing, '{"source":"s/drive"}');
       // ASSERT
-      expect(JSON.parse(actual)).toEqual({
+      expect(parsed(actual)).toEqual({
         version: 2,
         skills: { other: { source: 's/other' }, drive: { source: 's/drive' } },
       });
@@ -264,7 +275,7 @@ describe('success cases', () => {
       // ACT
       const actual = inject(skill, existing, undefined);
       // ASSERT
-      expect(JSON.parse(actual)).toEqual({ version: 2, skills: { other: { source: 's/other' } } });
+      expect(parsed(actual)).toEqual({ version: 2, skills: { other: { source: 's/other' } } });
     });
   });
 });
@@ -343,6 +354,42 @@ describe('failure cases', () => {
       expect(attempt).toThrow(/\/scripts/);
     });
 
+    it.each([
+      [
+        'two blocks of one name',
+        '<!-- harness:begin docs -->\nA\n<!-- harness:end docs -->\n\n<!-- harness:begin docs -->\nB\n<!-- harness:end docs -->\n',
+        /duplicate/,
+      ],
+      [
+        'an end before the begin',
+        '<!-- harness:end docs -->\n<!-- harness:begin docs -->\nA\n<!-- harness:end docs -->\n',
+        /duplicate/,
+      ],
+      ['a stray end only', 'top\n<!-- harness:end docs -->\n', /unpaired/],
+      ['a begin with no end', 'top\n\n<!-- harness:begin docs -->\n\nold\n', /unpaired/],
+      ['an end above its begin', '<!-- harness:end docs -->\nA\n<!-- harness:begin docs -->\n', /unpaired/],
+    ])('refuses to read %s', (_name, existing, message) => {
+      // ARRANGE
+      const expected = message;
+      // ACT
+      const attempt = () => extract(htmlBlock, existing);
+      // ASSERT
+      expect(attempt).toThrow(expected);
+    });
+
+    it.each([
+      ['write', 'C'],
+      ['remove', undefined],
+    ])('refuses to %s a block whose name appears twice', (_name, text) => {
+      // ARRANGE
+      const existing =
+        '<!-- harness:begin docs -->\nA\n<!-- harness:end docs -->\n\n<!-- harness:begin docs -->\nB\n<!-- harness:end docs -->\n';
+      // ACT
+      const attempt = () => inject(htmlBlock, existing, text);
+      // ASSERT
+      expect(attempt).toThrow(/duplicate/);
+    });
+
     it('refuses an unpaired block marker', () => {
       // ARRANGE
       const existing = 'top\n\n<!-- harness:begin docs -->\n\nold\n';
@@ -374,13 +421,62 @@ describe('edge cases', () => {
       expect(actual).toBe('<!-- harness:begin docs -->\n\none\n\n<!-- harness:end docs -->\n');
     });
 
-    it('leaves nothing but a newline-free empty file when the only block is removed', () => {
+    it('deletes a file whose only content was the removed block', () => {
       // ARRANGE
       const existing = '<!-- harness:begin docs -->\n\nold\n\n<!-- harness:end docs -->\n';
       // ACT
       const actual = inject(htmlBlock, existing, undefined);
       // ASSERT
-      expect(actual).toBe('');
+      expect(actual).toBeUndefined();
+    });
+
+    it('does not read a named hash block as the unnamed one', () => {
+      // ARRANGE
+      const existing = '# harness:begin lint\nnpx lint\n# harness:end lint\n';
+      // ACT
+      const actual = extract(hashBlock, existing);
+      // ASSERT
+      expect(actual).toBeUndefined();
+    });
+
+    it('does not read block ab as block a', () => {
+      // ARRANGE
+      const shortName: Locator = { kind: 'block', path: relPath('x'), name: 'a', comment: 'hash' };
+      const existing = '# harness:begin ab\nB\n# harness:end ab\n';
+      // ACT
+      const actual = extract(shortName, existing);
+      // ASSERT
+      expect(actual).toBeUndefined();
+    });
+
+    it('appends the unnamed hash block beside a named one and leaves the named one', () => {
+      // ARRANGE
+      const existing = '# harness:begin lint\nnpx lint\n# harness:end lint\n';
+      const expected =
+        '# harness:begin lint\nnpx lint\n# harness:end lint\n\n# harness:begin\nnpm test\n# harness:end\n';
+      // ACT
+      const actual = inject(hashBlock, existing, 'npm test');
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
+
+    it('keeps CRLF line endings when it writes a block', () => {
+      // ARRANGE
+      const existing = 'intro\r\n\r\n<!-- harness:begin docs -->\r\n\r\nold\r\n\r\n<!-- harness:end docs -->\r\n';
+      const expected = 'intro\r\n\r\n<!-- harness:begin docs -->\r\n\r\nnew\r\nx\r\n\r\n<!-- harness:end docs -->\r\n';
+      // ACT
+      const actual = inject(htmlBlock, existing, 'new\nx');
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
+
+    it('reads a multi-line block from a CRLF file with LF lines', () => {
+      // ARRANGE
+      const existing = '<!-- harness:begin docs -->\r\n\r\none\r\ntwo\r\n\r\n<!-- harness:end docs -->\r\n';
+      // ACT
+      const actual = extract(htmlBlock, existing);
+      // ASSERT
+      expect(actual).toBe('one\ntwo');
     });
 
     it('keeps another block with another name', () => {
@@ -395,14 +491,114 @@ describe('edge cases', () => {
     });
   });
 
+  describe('removal', () => {
+    it.each(
+      typed<[string, Locator]>([
+        ['a link', link],
+        ['a block', htmlBlock],
+        ['a line', line],
+        ['a json value', script],
+      ]),
+    )('leaves a missing file missing when it removes %s', (_name, locator) => {
+      // ARRANGE
+      const missing = undefined;
+      // ACT
+      const actual = inject(locator, missing, undefined);
+      // ASSERT
+      expect(actual).toBeUndefined();
+    });
+  });
+
   describe('json', () => {
+    it('reads a value from a file that starts with a byte order mark', () => {
+      // ARRANGE
+      const existing = '\uFEFF{"scripts":{"verify":"a"}}\n';
+      // ACT
+      const actual = extract(script, existing);
+      // ASSERT
+      expect(actual).toBe('"a"');
+    });
+
+    it('keeps the byte order mark and CRLF when it writes a value', () => {
+      // ARRANGE
+      const existing = '\uFEFF{\r\n  "scripts": {\r\n    "verify": "a"\r\n  }\r\n}\r\n';
+      const expected = '\uFEFF{\r\n  "scripts": {\r\n    "verify": "b"\r\n  }\r\n}\r\n';
+      // ACT
+      const actual = inject(script, existing, '"b"');
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
+
+    it('keeps a four-space indent when it sets a value', () => {
+      // ARRANGE
+      const existing = '{\n    "name": "app",\n    "scripts": {\n        "verify": "a"\n    }\n}\n';
+      const expected = '{\n    "name": "app",\n    "scripts": {\n        "verify": "b"\n    }\n}\n';
+      // ACT
+      const actual = inject(script, existing, '"b"');
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
+
+    it('keeps a tab indent and a missing final newline', () => {
+      // ARRANGE
+      const existing = '{\n\t"scripts": {\n\t\t"verify": "a"\n\t}\n}';
+      const expected = '{\n\t"scripts": {\n\t\t"verify": "b"\n\t}\n}';
+      // ACT
+      const actual = inject(script, existing, '"b"');
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
+
+    it('keeps the init layout of a seeded config when it sets one key', () => {
+      // ARRANGE
+      const version: Locator = { kind: 'json', path: relPath('harness.config.json'), pointer: '/hancraftedVersion' };
+      const existing = '{\n  "sourceGlobs": ["src/**/*.ts"],\n  "zoneGlobs": {},\n  "hancraftedVersion": "0.2.0"\n}\n';
+      const expected = '{\n  "sourceGlobs": ["src/**/*.ts"],\n  "zoneGlobs": {},\n  "hancraftedVersion": "0.3.0"\n}\n';
+      // ACT
+      const actual = inject(version, existing, '"0.3.0"');
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
+
+    it.each(
+      typed<{ name: string; locator: Locator; existing: string; text: string | undefined }>([
+        {
+          name: 'a value that is already set',
+          locator: script,
+          existing: '{ "scripts": {"verify":   "a"} }',
+          text: '"a"',
+        },
+        { name: 'a removed key that is absent', locator: script, existing: '{ "name":"app" }', text: undefined },
+        {
+          name: 'an array item already present',
+          locator: item,
+          existing: '{"permissions":{"allow":[ "Bash(a)" ]}}',
+          text: 'Bash(a)',
+        },
+        {
+          name: 'a removed array item that is absent',
+          locator: item,
+          existing: '{"permissions":{"allow":[ "Bash(b)" ]}}',
+          text: undefined,
+        },
+        { name: 'a removed array item with no array', locator: item, existing: '{ "x": 1 }', text: undefined },
+      ]),
+    )('returns the file byte for byte for $name', ({ locator, existing, text }) => {
+      // ARRANGE
+      const unchanged = existing;
+      // ACT
+      const actual = inject(locator, existing, text);
+      // ASSERT
+      expect(actual).toBe(unchanged);
+    });
+
     it('makes an empty object when the only key is removed', () => {
       // ARRANGE
       const existing = JSON.stringify({ scripts: { verify: 'x' } });
       // ACT
       const actual = inject(script, existing, undefined);
       // ASSERT
-      expect(JSON.parse(actual)).toEqual({ scripts: {} });
+      expect(parsed(actual)).toEqual({ scripts: {} });
     });
 
     it('leaves a file alone when removing a key that is not there', () => {
@@ -411,7 +607,7 @@ describe('edge cases', () => {
       // ACT
       const actual = inject(script, existing, undefined);
       // ASSERT
-      expect(JSON.parse(actual)).toEqual({ name: 'app' });
+      expect(parsed(actual)).toEqual({ name: 'app' });
     });
 
     it('does not read an inherited property', () => {
@@ -425,6 +621,24 @@ describe('edge cases', () => {
   });
 
   describe('line', () => {
+    it('appends to a CRLF file with a CRLF line', () => {
+      // ARRANGE
+      const existing = 'a\r\nb\r\n';
+      // ACT
+      const actual = inject(line, existing, 'dist/');
+      // ASSERT
+      expect(actual).toBe('a\r\nb\r\ndist/\r\n');
+    });
+
+    it('removes a line from a CRLF file and keeps CRLF', () => {
+      // ARRANGE
+      const existing = 'a\r\ndist/\r\nb\r\n';
+      // ACT
+      const actual = inject(line, existing, undefined);
+      // ASSERT
+      expect(actual).toBe('a\r\nb\r\n');
+    });
+
     it('appends after a file with no trailing newline', () => {
       // ARRANGE
       const existing = 'a';
