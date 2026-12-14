@@ -200,14 +200,14 @@ describe('failure cases', () => {
       expect(ports.ran().every((request) => request.command === 'git')).toBe(true);
     });
 
-    it('stops on an existing toolchain and says upgrading is not supported yet', async () => {
+    it('stops on an existing toolchain and points to hancrafted update', async () => {
       // ARRANGE
       const seed: MemorySeed = { files: { [`${CWD}/eslint.config.mjs`]: 'export default [];\n' } };
       // ACT
       const { code, err, ports } = await run(['--yes'], seed);
       // ASSERT
       expect(code).toBe(1);
-      expect(err).toContain('Upgrading an existing harness is not supported yet');
+      expect(err).toContain('hancrafted update');
       expect(text(ports, 'package.json')).toBeUndefined();
     });
 

@@ -1,0 +1,99 @@
+import { mergeObjects } from '../plan/json-merge.pure.ts';
+import type { Action, JsonObject, JsonValue } from '../plan/plan.types.ts';
+import { LOCK_FILE, partKey, relPath } from './locator.pure.ts';
+import { nestParts } from './overlap.pure.ts';
+import type { Locator, Part, Policy } from './part.types.ts';
+
+const CONFIG_FILE = relPath('harness.config.json');
+
+const isObject = (value: JsonValue): value is JsonObject =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const pointerSegment = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
+
+const partOf = (locator: Locator, policy: Policy, text: string): Part => ({
+  key: partKey(locator),
+  locator,
+  policy,
+  shipped: { text },
+});
+
+function leavesOf(path: string, value: JsonValue, pointer: string): Part[] {
+  const at = relPath(path);
+  if (isObject(value)) {
+    return Object.entries(value).flatMap(([key, item]) => leavesOf(path, item, `${pointer}/${pointerSegment(key)}`));
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap((item) =>
+      typeof item === 'string' ? [partOf({ kind: 'jsonItem', path: at, pointer, item }, 'union', item)] : [],
+    );
+  }
+  return [partOf({ kind: 'json', path: at, pointer }, 'tool', JSON.stringify(value))];
+}
+
+function mergedPatches(actions: readonly Action[]): Map<string, JsonObject> {
+  const patches = new Map<string, JsonObject>();
+  for (const action of actions) {
+    if (action.kind === 'mergeJson')
+      patches.set(action.path, mergeObjects(patches.get(action.path) ?? {}, action.patch));
+    if (action.kind === 'mergePackageJson') {
+      patches.set(
+        'package.json',
+        mergeObjects(patches.get('package.json') ?? {}, { scripts: action.patch.scripts ?? {} }),
+      );
+    }
+  }
+  return patches;
+}
+
+function lockSkills(contents: string): Part[] {
+  const lock = JSON.parse(contents) as { skills: Record<string, JsonValue> };
+  return Object.entries(lock.skills).map(([name, entry]) =>
+    partOf({ kind: 'skill', name }, 'tool', JSON.stringify(entry)),
+  );
+}
+
+function writtenParts(action: Extract<Action, { kind: 'writeFile' }>): Part[] {
+  const file = partOf(
+    { kind: 'file', path: relPath(action.path) },
+    action.overwrite ? 'tool' : 'seed',
+    action.contents,
+  );
+  return action.path === LOCK_FILE ? [file, ...lockSkills(action.contents)] : [file];
+}
+
+function partsOfAction(action: Action): Part[] {
+  switch (action.kind) {
+    case 'writeFile':
+      return writtenParts(action);
+    case 'managedBlock': {
+      const locator = {
+        kind: 'block',
+        path: relPath(action.path),
+        name: action.name ?? '',
+        comment: action.comment,
+      } as const;
+      return [partOf(locator, 'tool', action.body)];
+    }
+    case 'appendLines':
+      return action.lines.map((line) => partOf({ kind: 'line', path: relPath(action.path), line }, 'union', line));
+    case 'symlink':
+      return [partOf({ kind: 'link', path: relPath(action.path) }, 'tool', action.target)];
+    default:
+      return [];
+  }
+}
+
+export function partsOf(actions: readonly Action[], version: string): Part[] {
+  const merged = [...mergedPatches(actions)].flatMap(([path, patch]) => leavesOf(path, patch, ''));
+  const versionPart = partOf(
+    { kind: 'json', path: CONFIG_FILE, pointer: '/hancraftedVersion' },
+    'tool',
+    JSON.stringify(version),
+  );
+  const unique = new Map<string, Part>();
+  for (const part of [...actions.flatMap(partsOfAction), ...merged, versionPart]) {
+    if (!unique.has(part.key)) unique.set(part.key, part);
+  }
+  return nestParts([...unique.values()]);
+}

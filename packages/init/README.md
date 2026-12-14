@@ -122,7 +122,8 @@ init never damages what is already there:
 - **A failure is undone.** When an install or a command fails, init removes the files it
   created, restores the files it changed, and puts back `.git/config`, so the tree is as it
   was and a re-run works.
-- **No upgrades yet.** Upgrading an existing harness is not supported yet.
+- **A manifest of what init wrote.** `.hancrafted/manifest.json` holds one digest per part init wrote, never content. It lets `hancrafted update` tell an older template from an edit. `harness.config.json` also keeps the setup choices: `integrations`, `oxlintRules` and `huskyHooks`.
+- **An existing harness stops init.** The message points to `hancrafted update`.
 
 ---
 
@@ -201,7 +202,7 @@ repo (so a staged change can never commit a red tree).
 
 - **Distribution.** The `hancrafted` binary, built with `bun build --compile` from the monorepo. The harness it installs pins the binary version in `harness.config.json` (`hancraftedVersion`), and the generated CI installs the linux-x64 binary at that version. The release URL is a placeholder until the first release.
 - **Greenfield only.** On a project that already has a harness or toolchain, the CLI stops before
-  any write. Upgrading an existing harness is not supported yet.
+  any write; the message points to `hancrafted update`.
 - **Known limits.** 0.2.0 supports GitHub (or no remote), npm, husky and Node `>=24 <25 || >=26`,
   on Windows, Linux and macOS. pnpm, yarn, bun, GitLab and Bitbucket stop with a message. The
   skills setup needs network access and `sh` (Git Bash on Windows). TypeScript 7 is the default;

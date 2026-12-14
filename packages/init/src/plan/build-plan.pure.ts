@@ -1,6 +1,8 @@
 import type { Facts } from '../detect/facts.types.ts';
 import { formatJson } from './json-format.pure.ts';
 import type { Action, JsonObject, PlanInput } from './plan.types.ts';
+import { DEFAULT_HOOKS } from '../integrations/husky.pure.ts';
+import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
 import { has } from './selection.pure.ts';
 import { decideTypescript } from './typescript-policy.pure.ts';
 import { registry } from './registry.pure.ts';
@@ -22,6 +24,9 @@ function seedConfig({ facts, answers, version }: PlanInput): string {
     zoneGlobs: {},
     slots: 'off',
     adrPacks: packs,
+    integrations: answers.integrations,
+    oxlintRules: answers.oxlint?.rules ?? ALL_CLEAN_CODE_RULES,
+    huskyHooks: answers.husky?.hooks ?? DEFAULT_HOOKS,
     hancraftedVersion: version,
   };
   return formatJson(config);

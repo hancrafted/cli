@@ -487,7 +487,7 @@ describe('failure cases', () => {
       // ACT
       // ASSERT
       await expect(run(FULL, { detect: (dir) => realDetect(ports(), dir as AbsolutePath) })).rejects.toThrow(
-        /Upgrading an existing harness is not supported yet/,
+        /hancrafted update/,
       );
       expect(has('package.json')).toBe(false);
       expect(calls.filter((call) => call.command !== 'git')).toEqual([]);
