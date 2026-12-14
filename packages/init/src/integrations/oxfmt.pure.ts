@@ -1,6 +1,7 @@
 import { formatJson } from '../plan/json-format.pure.ts';
 import type { Integration, JsonObject } from '../plan/plan.types.ts';
-import { ARCHGATE_TS, ignoredPaths } from './ignores.pure.ts';
+import { has } from '../plan/selection.pure.ts';
+import { ARCHGATE_ADR_DOCS, ARCHGATE_TS, ignoredPaths } from './ignores.pure.ts';
 
 export const oxfmt: Integration = {
   id: 'oxfmt',
@@ -13,7 +14,7 @@ export const oxfmt: Integration = {
       singleQuote: true,
       sortImports: {},
       sortPackageJson: false,
-      ignorePatterns: ignoredPaths(input, ARCHGATE_TS),
+      ignorePatterns: [...ignoredPaths(input, ARCHGATE_TS), ...(has(input, 'archgate') ? [ARCHGATE_ADR_DOCS] : [])],
     };
     return [
       { kind: 'installDeps', dev: ['oxfmt'] },

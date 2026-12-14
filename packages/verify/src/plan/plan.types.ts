@@ -19,6 +19,7 @@ export interface Step {
   showOutput?: true;
   test?: TestRun;
   beforeSnapshot?: true;
+  failureHint?: string;
 }
 
 export type PlanAudience = 'ci' | 'developer';

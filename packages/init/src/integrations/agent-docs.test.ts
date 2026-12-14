@@ -133,6 +133,37 @@ describe('success cases', () => {
       }
     });
 
+    it('tells a reader how ADR packs are chosen and kept, naming the installed and the optional packs', async () => {
+      // ARRANGE
+      const answers: Answers = { ...DOCS, archgate: { packs: [] } };
+      // ACT
+      await runIn(cwd, answers);
+      // ASSERT
+      const standards = read('CODING_STANDARDS.md');
+      for (const needle of [
+        '## ADR packs',
+        'adrPacks',
+        'harness.config.json',
+        'hancrafted adr sync --pack hmod',
+        'hancrafted adr packs list',
+      ]) {
+        expect(standards).toContain(needle);
+      }
+      expect(standards).toContain('Installed: core.');
+      expect(standards).toContain('installs the core pack only');
+      expect(standards).toContain('`hmod`');
+      expect(read('AGENTS.md')).toContain('ADR packs');
+    });
+
+    it('lists a chosen optional pack as installed', async () => {
+      // ARRANGE
+      const answers: Answers = { ...DOCS, archgate: { packs: ['hmod'] } };
+      // ACT
+      await runIn(cwd, answers);
+      // ASSERT
+      expect(read('CODING_STANDARDS.md')).toContain('Installed: core, hmod.');
+    });
+
     it('creates only the triage and wayfinder labels the tracker lacks', async () => {
       // ARRANGE
       gh.existing = ['wontfix', 'wayfinder:map', 'bug'];

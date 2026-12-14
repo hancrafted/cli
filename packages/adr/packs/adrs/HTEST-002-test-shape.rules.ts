@@ -163,8 +163,9 @@ export default {
               });
             }
             if (body.malformed.length > 0 || body.markers.join() === MARKERS.join()) continue;
+            const has = body.markers.length === 0 ? 'has no ARRANGE, ACT or ASSERT markers' : `carries ${body.markers.join(', ')}`;
             ctx.report.violation({
-              message: `Test body carries [${body.markers.join(', ')}] — it needs // ARRANGE, // ACT, // ASSERT exactly once each, in that order (HTEST-002 [test-body-aaa]).`,
+              message: `Test body ${has} — it needs // ARRANGE, // ACT, // ASSERT exactly once each, in that order (HTEST-002 [test-body-aaa]).`,
               file,
               line: body.line,
             });

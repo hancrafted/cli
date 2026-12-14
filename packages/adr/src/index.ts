@@ -1,5 +1,5 @@
 import type { Command } from '@hancrafted/kernel';
-import { parseArgs, USAGE } from './command/args.pure.ts';
+import { HELP, parseArgs, USAGE } from './command/args.pure.ts';
 import { runAdr } from './command/adr-command.impure.ts';
 import type { AdrPorts } from './command/session.types.ts';
 
@@ -12,7 +12,7 @@ export function createAdrCommand(ports: AdrPorts): Command {
     run: async (argv, io, cwd) => {
       const args = parseArgs(argv);
       if (args.kind === 'help') {
-        io.out(`${USAGE}\n`);
+        io.out(HELP);
         return 0;
       }
       if (args.kind === 'usage') {

@@ -10,6 +10,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
@@ -544,6 +545,20 @@ describe('edge cases', () => {
       expect(actual).toContain('.archgate/**/*.ts');
     });
 
+    it('leaves every ADR markdown file alone, so a long inline files: list survives a commit', async () => {
+      // ARRANGE
+      await run(FULL, {});
+      const long = Array.from({ length: 12 }, (_, index) => `'packages/package-number-${index}/package.json'`);
+      const adr = `---\ntype: adr\nid: ARCH-001\nfiles: [${long.join(', ')}]\n---\n\n# Long\n`;
+      mkdirSync(join(cwd, '.archgate/adrs'), { recursive: true });
+      writeFileSync(join(cwd, '.archgate/adrs/ARCH-001-long.md'), adr);
+      const oxfmt = join(sourceTreeRoot(), 'node_modules', '.bin', 'oxfmt');
+      // ACT
+      spawnSync(oxfmt, ['--write', '.archgate/adrs/ARCH-001-long.md'], { cwd, encoding: 'utf8' });
+      // ASSERT
+      expect(read('.archgate/adrs/ARCH-001-long.md')).toBe(adr);
+    });
+
     it('keeps the tool-owned archgate code in oxfmt when archgate is not selected', async () => {
       // ARRANGE
       const answers: Answers = { integrations: ['oxfmt'] };
@@ -552,6 +567,7 @@ describe('edge cases', () => {
       // ASSERT
       const actual = JSON.parse(read('.oxfmtrc.json')).ignorePatterns;
       expect(actual).not.toContain('.archgate/**/*.ts');
+      expect(actual).not.toContain('.archgate/adrs/*.md');
     });
   });
 

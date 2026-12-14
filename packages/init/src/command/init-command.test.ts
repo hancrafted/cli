@@ -107,6 +107,23 @@ describe('success cases', () => {
         expect(ports.ran()).toEqual([]);
       },
     );
+
+    it('says what --yes installs, how ADR packs are chosen and kept, and where to list them', async () => {
+      // ARRANGE
+      const needles = [
+        'init --yes installs',
+        'archgate — deterministic ADR governance',
+        'core ADR pack only',
+        'adrPacks',
+        'harness.config.json',
+        'hancrafted adr sync --pack',
+        'hancrafted adr packs list',
+      ];
+      // ACT
+      const { out } = await run(['--help']);
+      // ASSERT
+      expect(needles.filter((needle) => !out.includes(needle))).toEqual([]);
+    });
   });
 
   describe('init --yes output', () => {
