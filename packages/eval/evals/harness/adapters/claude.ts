@@ -39,24 +39,16 @@ const allowedTools = (root: string, skill: string, scripts: readonly string[]): 
 
 const DISALLOWED_TOOLS = DENIED_COMMANDS.map((command) => `Bash(${command}:*)`).join(',');
 
-// debt: .audit/hancrafted-monorepo.debt.md
-const SESSION_START_DELAY = JSON.stringify({
-  hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'sleep 2' }] }] },
-});
-
 export const claudeSpec: CliSpec = {
   binaryName: 'claude',
   efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
   binary: (settings) => binaryFromSettings('claude', settings.claudeBinary, settings),
   skillDir: '.claude/skills',
   toolCallsObserved: true,
-  traceEnvironment: {
-    CLAUDE_CODE_ENABLE_TELEMETRY: '1',
-    CLAUDE_CODE_ENHANCED_TELEMETRY_BETA: '1',
-    OTEL_TRACES_EXPORTER: 'otlp',
-    OTEL_METRICS_EXPORTER: 'none',
-    OTEL_LOGS_EXPORTER: 'none',
-  },
+  traceEnvironment: (receiver) => ({
+    ENABLE_BETA_TRACING_DETAILED: '1',
+    BETA_TRACING_ENDPOINT: receiver,
+  }),
   args: ({ skill, message, sessionId, root, model, effort, scripts }) => [
     '-p',
     message,
@@ -73,9 +65,6 @@ export const claudeSpec: CliSpec = {
     DISALLOWED_TOOLS,
     '--setting-sources',
     'project,local',
-    // debt: .audit/hancrafted-monorepo.debt.md
-    '--settings',
-    SESSION_START_DELAY,
     ...(model === undefined ? [] : ['--model', model]),
     ...(effort === undefined ? [] : ['--effort', effort]),
   ],

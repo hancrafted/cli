@@ -52,12 +52,13 @@ hancrafted eval fake-cli                     # the fake CLI: no subscription, no
 - A real CLI without `EVALS_LIVE=1` fails at start. `EVALS_CLAUDE_BIN` or `EVALS_COPILOT_BIN` names a stand-in binary instead and lifts the guard for that CLI.
 - Each case runs three times per CLI (`evaluateOptions.repeat: 3`). **pass@3**: some of the three rows pass. **pass^3**: all three pass. Read both; pass^3 is the one that says the behaviour is reliable. After every run, and after `--regrade`, `hancrafted eval` prints both per provider and case, overall and per grader, and writes the same table as `results/<run>/report.md` (`evals/harness/report.pure.ts` builds it from `promptfoo.json`).
 - Scored runs are uncached. `--regrade` replays the last run's stored rows (output and metadata) without calling a CLI and without promptfoo's cache; tags its rows `regradedFrom=<run>`.
-- Live Claude runs carry a 2-second SessionStart delay so the CLI's spans nest under the run's span. Recorded as D1 in `.audit/hancrafted-monorepo.debt.md`.
 - Permissions: Claude gets an allow-list; Copilot gets scoped `--allow-tool` rules. Neither gets allow-all or a bypass.
 
 ## Traces
 
 Every run exports the CLI's own OpenTelemetry spans to promptfoo's receiver on `127.0.0.1` at a free port the run picks for itself; the harness stores them as `results/<run>/traces.json` (`{ runId, spans }`). The file is git-ignored: it holds prompts and user emails. Runs hold different ports, so any number of runs, in one checkout or in several, run at once.
+
+Claude exports through its beta tracing (`ENABLE_BETA_TRACING_DETAILED` and `BETA_TRACING_ENDPOINT`), which a headless run starts before its first prompt. The standard OTLP path waits for the remote managed settings fetch under a claude.ai login, so the run's first span is never recorded and the spans after it land in traces promptfoo does not keep. The beta path also sends Claude's events, which promptfoo stores as spans named after the event (`api_request`, `tool_result`, `user_prompt` and others), prompt and response text included. `.audit/u5g-d1-root-cause.md` holds the evidence.
 
 Load a stored run into a local Phoenix, loopback only:
 

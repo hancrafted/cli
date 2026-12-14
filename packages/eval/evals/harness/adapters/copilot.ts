@@ -26,11 +26,11 @@ export const copilotSpec: CliSpec = {
   binary: (settings) => binaryFromSettings('copilot', settings.copilotBinary, settings),
   skillDir: '.github/skills',
   toolCallsObserved: false,
-  traceEnvironment: {
+  traceEnvironment: () => ({
     COPILOT_OTEL_ENABLED: '1',
     COPILOT_OTEL_EXPORTER_TYPE: 'otlp-http',
     OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT: 'SPAN_ONLY',
-  },
+  }),
   args: ({ skill, message, root, model, effort, scripts }) => [
     '-p',
     message,
