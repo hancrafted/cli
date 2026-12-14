@@ -54,12 +54,9 @@ async function integrationsIn(declared: Declared, { ports, cwd, version }: Sessi
   };
   const baseline = new Set(plan([]).map(({ key }) => key));
   const ids = registry.map(({ id }) => id);
-  const own = new Map(ids.map((id) => [id, plan([id]).filter(({ key }) => !baseline.has(key))]));
-  const owners = new Map<string, number>();
-  for (const parts of own.values()) for (const { key } of parts) owners.set(key, (owners.get(key) ?? 0) + 1);
   return ids.filter((id) => {
-    const distinct = (own.get(id) ?? []).filter(({ key }) => owners.get(key) === 1);
-    const { currents } = observeParts(distinct, ports.fs, cwd);
+    const own = plan([id]).filter(({ key }) => !baseline.has(key));
+    const { currents } = observeParts(own, ports.fs, cwd);
     return [...currents.values()].some((current) => current !== undefined);
   });
 }
