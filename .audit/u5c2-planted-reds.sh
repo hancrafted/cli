@@ -7,6 +7,7 @@ OUT=.audit/u5c2-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 
 revert() {
+  git reset -q
   git checkout -q HEAD -- .
   git clean -qfd packages scripts .archgate .audit >/dev/null
 }
@@ -28,7 +29,7 @@ plant "U5c2 eval depends only on kernel" "eval depends on cli" "$ARCH" "$(node_e
 plant "U5c2 ARCH-004 without the three entries" "an eval file reads import.meta.dirname" "$ARCH" "$(write $H/adapters/fake-probe.ts $'export const probe = import.meta.dirname;\n')"
 plantswap "U5c2 debt record names an open unit" "D1 names a ticked unit" "$ARCH" .audit/hancrafted-monorepo.debt.md "Removing unit: U5e" "Removing unit: U5b"
 plantswap "U5c2 debt record names an open unit" "D1 has no removing-unit line" "$ARCH" .audit/hancrafted-monorepo.debt.md "- Removing unit:" "- Remove by:"
-plantswap "U5c2 run.slow.test.ts in the slow lane" "run.slow.test.ts excluded again" 'npx vitest list --config vitest.slow.config.ts --project eval | grep -qF run.slow.test.ts' vitest.slow.config.ts "include: ['evals/**/*.slow.test.ts']," "include: ['evals/**/*.slow.test.ts'], exclude: ['evals/harness/promptfoo/run.slow.test.ts'],"
+plantswap "U5c2 run.slow.test.ts in the slow lane" "run.slow.test.ts excluded again" 'npx vitest list --config vitest.slow.config.ts --project eval | grep -qF run.slow.test.ts' vitest.slow.config.ts "include: ['evals/**/*.slow.test.ts', 'skills/**/*.slow.test.ts']," "include: ['evals/**/*.slow.test.ts', 'skills/**/*.slow.test.ts'], exclude: ['evals/harness/promptfoo/run.slow.test.ts'],"
 plant "U5c2 strip check" "a kept file deleted" "$STRIP" "rm packages/eval/evals/harness/report.pure.ts && git add -A packages/eval"
 plant "U5c2 strip check" "a removed file brought back" "$STRIP" "git show 4f84bbc2:packages/eval/evals/harness/process.ts > packages/eval/evals/harness/process.ts && git add -A packages/eval"
 plantswap "U5c2 fake-cli baseline spans" "the CLI span renamed" "$BASELINE" packages/eval/assets/fake-cli.sh "fake_cli.interaction" "fake_cli.other"
