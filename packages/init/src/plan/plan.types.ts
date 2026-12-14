@@ -16,7 +16,10 @@ export type IntegrationId =
   | 'claude-settings'
   | 'skills'
   | 'github-ci'
+  | 'nightly'
   | 'trivy'
+  | 'dependabot'
+  | 'eval-manual'
   | 'eval';
 
 export interface PackageJsonPatch {

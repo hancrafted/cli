@@ -21,6 +21,8 @@
     "knip": "knip",
     "boundaries": "fallow architecture",
     "build:bin": "bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted",
+    "build:bin:linux-x64": "bun build --compile --target=bun-linux-x64 packages/cli/src/main.ts --outfile dist/hancrafted-linux-x64",
+    "check:linux-asset": "node scripts/linux-asset-check.ts",
     "check:skills": "node packages/cli/src/main.ts markdown check --each packages/eval/skills",
     "parity:markdown": "node scripts/parity-markdown.ts",
     "parity:init": "node scripts/parity-init.ts",

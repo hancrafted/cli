@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
@@ -14,7 +14,7 @@ const facts = (defaultBranch: string): Facts => ({ ...GREENFIELD, defaultBranch 
 
 const assets = treeAssets(sourceTreeRoot());
 
-const FULL: IntegrationId[] = ['archgate', 'vitest', 'verify', 'mutation', 'github-ci'];
+const FULL: IntegrationId[] = ['archgate', 'vitest', 'verify', 'mutation', 'github-ci', 'nightly'];
 
 interface Step {
   name?: string;
@@ -140,7 +140,9 @@ async function generate(integrations: IntegrationId[], branch = 'main'): Promise
   const answers: Answers = { integrations };
   await runHarness(ports(), answers, { cwd, facts: facts(branch) });
   const read = (name: string): Workflow =>
-    parse(readFileSync(join(cwd, `.github/workflows/${name}.yml`), 'utf8')) as Workflow;
+    existsSync(join(cwd, `.github/workflows/${name}.yml`))
+      ? (parse(readFileSync(join(cwd, `.github/workflows/${name}.yml`), 'utf8')) as Workflow)
+      : { on: {}, concurrency: { group: '', 'cancel-in-progress': false }, jobs: {} };
   return { ci: read('ci'), nightly: read('nightly') };
 }
 
