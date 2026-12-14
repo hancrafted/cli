@@ -83,6 +83,16 @@ describe('success cases', () => {
       ]);
     });
 
+    it('reads the old owner names as kind and policy, and ignores the command a seed file carries', () => {
+      // ARRANGE
+      const old = report({ files: [{ path: 'a.json', owner: 'script' }] });
+      const fresh = report({ files: [{ path: 'a.json', owner: { kind: 'file', policy: 'seed' }, command: 'x' }] });
+      // ACT
+      const actual = reportDifferences(old, fresh);
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+
     it('keys a managed block by its path and name, so two blocks of one hook stay apart', () => {
       // ARRANGE
       const old = report({

@@ -81,27 +81,31 @@ describe('success cases', () => {
     // ASSERT
     const owners = Object.fromEntries(report().files.map((file) => [file.path, file.owner]));
     expect(owners).toMatchObject({
-      'harness.config.json': 'seeded',
-      '.oxlintrc.json': 'tool',
-      '.claude/settings.json': 'merged',
-      'AGENTS.md': 'block',
-      '.husky/pre-commit': 'block',
-      '.gitignore': 'lines',
-      '.archgate/adrs/HADR-001-adr-content.md': 'tool',
-      '.claude/rules/hadr-002-adr-layout-and-frontmatter.md': 'symlink',
+      'harness.config.json': { kind: 'file', policy: 'seed' },
+      '.oxlintrc.json': { kind: 'file', policy: 'tool' },
+      '.claude/settings.json': { kind: 'json', policy: 'tool' },
+      'AGENTS.md': { kind: 'block', policy: 'tool' },
+      '.husky/pre-commit': { kind: 'block', policy: 'tool' },
+      '.gitignore': { kind: 'line', policy: 'union' },
+      '.archgate/adrs/HADR-001-adr-content.md': { kind: 'file', policy: 'tool' },
+      '.archgate/rules.d.ts': { kind: 'file', policy: 'seed' },
+      '.claude/rules/hadr-002-adr-layout-and-frontmatter.md': { kind: 'link', policy: 'tool' },
     });
     expect(entry('AGENTS.md')).toMatchObject({ marker: 'html' });
-    expect(entry('.npmrc')).toMatchObject({ owner: 'block', marker: 'hash' });
+    expect(entry('.npmrc')).toMatchObject({ owner: { kind: 'block', policy: 'tool' }, marker: 'hash' });
     expect(entry('package.json')?.patch).toEqual({ type: 'module', engines: { node: '>=24 <25 || >=26' } });
   });
 
-  it('reports a file a script writes with the owner script, and keeps it out of the rendered tree', async () => {
+  it('reports a file a command writes as a seed with that command, and keeps it out of the rendered tree', async () => {
     // ARRANGE
     brownfield();
     // ACT
     await render([out]);
     // ASSERT
-    expect(entry('docs/drive/binding.yml')).toMatchObject({ owner: 'script' });
+    expect(entry('docs/drive/binding.yml')).toMatchObject({
+      owner: { kind: 'file', policy: 'seed' },
+      command: expect.stringContaining('drive'),
+    });
     expect(existsSync(path.join(out, 'target', 'docs', 'drive', 'binding.yml'))).toBe(false);
   });
 

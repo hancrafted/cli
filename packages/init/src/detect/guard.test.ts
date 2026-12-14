@@ -58,14 +58,14 @@ describe('failure cases', () => {
       expect(actual?.message).toContain('Nothing was changed.');
     });
 
-    it('stops on an existing toolchain, names it and says upgrading is not supported yet', () => {
+    it('stops on an existing toolchain, names it and points to hancrafted update', () => {
       // ARRANGE
       const facts: Facts = { ...GREENFIELD, existing: [{ where: 'eslint.config.mjs', what: 'ESLint config' }] };
       // ACT
       const actual = stopOf(facts);
       // ASSERT
       expect(actual?.message).toContain('eslint.config.mjs');
-      expect(actual?.message).toContain('Upgrading an existing harness is not supported yet');
+      expect(actual?.message).toContain('hancrafted update');
     });
   });
   describe('assertNoConflicts', () => {

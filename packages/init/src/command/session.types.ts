@@ -1,6 +1,6 @@
 import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
 
-export type InitPorts = Pick<Ports, 'fs' | 'proc' | 'machine' | 'assets'>;
+export type InitPorts = Pick<Ports, 'fs' | 'proc' | 'machine' | 'assets' | 'hash'>;
 
 export interface InitSetup {
   readonly version: string;

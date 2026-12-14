@@ -35,7 +35,6 @@ const input: PlanInput = {
         droppedDomains: [],
       },
     },
-    adrSync: { changes: [], conflicts: [] },
     agentDocs: {},
     skillsLock: JSON.stringify(LOCK),
     graderKit: {},

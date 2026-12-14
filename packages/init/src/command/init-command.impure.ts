@@ -15,6 +15,7 @@ import type { Facts } from '../detect/facts.types.ts';
 import type { Action, Answers } from '../plan/plan.types.ts';
 import type { InitArgs } from './args.types.ts';
 import { closingNotes } from './closing.pure.ts';
+import { writeManifest } from './manifest.impure.ts';
 import type { Session } from './session.types.ts';
 
 type InitRun = Extract<InitArgs, { kind: 'init' }>;
@@ -76,6 +77,7 @@ async function applyOrRestore(actions: Action[], chosen: Chosen, session: Sessio
       interrupted: () => interruptedBy !== undefined,
       log: (message) => io.out(`  ${message}\n`),
     });
+    writeManifest(actions, session);
     return report.notices;
   } catch (error) {
     throw await undo(error, interruptedBy, restore);

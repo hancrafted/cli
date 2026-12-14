@@ -64,8 +64,24 @@ function keyedDifferences(label: string, old: ReadonlyMap<string, unknown>, fres
   });
 }
 
+const OLD_OWNERS: Readonly<Record<string, { kind: string; policy: string }>> = {
+  tool: { kind: 'file', policy: 'tool' },
+  seeded: { kind: 'file', policy: 'seed' },
+  script: { kind: 'file', policy: 'seed' },
+  block: { kind: 'block', policy: 'tool' },
+  merged: { kind: 'json', policy: 'tool' },
+  lines: { kind: 'line', policy: 'union' },
+  symlink: { kind: 'link', policy: 'tool' },
+};
+
+function comparable(file: Report['files'][number]): Record<string, unknown> {
+  const { command: _command, ...rest } = file;
+  const owner = typeof rest.owner === 'string' ? (OLD_OWNERS[rest.owner] ?? rest.owner) : rest.owner;
+  return { ...rest, owner };
+}
+
 const byPath = (files: Report['files']): Map<string, unknown> =>
-  new Map(files.map((file) => [`${file.path}${file.block === undefined ? '' : `#${file.block}`}`, file]));
+  new Map(files.map((file) => [`${file.path}${file.block === undefined ? '' : `#${file.block}`}`, comparable(file)]));
 
 const entriesOf = (record: Readonly<Record<string, unknown>>): Map<string, unknown> => new Map(Object.entries(record));
 

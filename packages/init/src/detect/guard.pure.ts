@@ -25,7 +25,8 @@ export function assertCanApply(facts: Facts): void {
     const found = facts.existing.map((finding) => `  - ${finding.where}: ${finding.what}`).join('\n');
     throw new HarnessStop(
       `Found an existing harness or toolchain. This CLI only sets up new projects.\n${found}\n` +
-        'Upgrading an existing harness is not supported yet. Nothing was changed.',
+        'To bring a harness that hancrafted init made up to date, run `hancrafted update`; to move another toolchain ' +
+        'onto the harness, follow the harness-update skill. Nothing was changed.',
     );
   }
 }

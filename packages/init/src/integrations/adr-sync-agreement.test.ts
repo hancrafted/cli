@@ -60,7 +60,7 @@ describe('failure cases', () => {
     it('stops on an .archgate/config.json that is not JSON, as adr sync does', async () => {
       // ARRANGE
       const seed: MemorySeed = { files: { [`${CWD}/.archgate/config.json`]: '{ nope' } };
-      const expected = '.archgate/config.json is not valid JSON';
+      const expected = '.archgate/config.json: existing file is not valid JSON';
       // ACT
       const outcome = initThenDrift(seed);
       // ASSERT
@@ -82,29 +82,6 @@ describe('edge cases', () => {
       // ASSERT
       await expect(outcome).rejects.toThrow('.claude/rules/hadr-001-content.md');
       expect(ports.fs.read(path as AbsolutePath)).toEqual({ kind: 'text', text: mine });
-    });
-
-    it('removes a rules link to an ADR the packs no longer scope, as adr sync does', async () => {
-      // ARRANGE
-      const seed: MemorySeed = {
-        symlinks: { [`${CWD}/.claude/rules/hadr-002-plain.md`]: '../../.archgate/adrs/HADR-002-plain.md' },
-      };
-      // ACT
-      const drift = await initThenDrift(seed);
-      // ASSERT
-      expect(drift).toEqual([]);
-    });
-
-    it('retires a dropped harness ADR and its rules link, as adr sync does', async () => {
-      // ARRANGE
-      const seed: MemorySeed = {
-        files: { [`${CWD}/.archgate/adrs/GEN-001-adr.md`]: 'old\n' },
-        symlinks: { [`${CWD}/.claude/rules/gen-001-adr.md`]: '../../.archgate/adrs/GEN-001-adr.md' },
-      };
-      // ACT
-      const drift = await initThenDrift(seed);
-      // ASSERT
-      expect(drift).toEqual([]);
     });
   });
 });

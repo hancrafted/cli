@@ -1,0 +1,207 @@
+import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { memoryPorts } from '@hancrafted/host/testing';
+import type { AbsolutePath, Io } from '@hancrafted/kernel';
+import { posix } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { createInitCommand } from '../index.ts';
+import { detect } from '../detect/detect.impure.ts';
+import type { Answers, CleanCodeRuleId, HuskyHook, IntegrationId } from '../plan/plan.types.ts';
+import { planHarness } from '../plan/plan-harness.impure.ts';
+import { decide } from './decide.pure.ts';
+import { digester } from './digest.pure.ts';
+import { extract } from './extract.pure.ts';
+import { pathOf } from './locator.pure.ts';
+import { parseManifest, serializeManifest } from './manifest.pure.ts';
+import type { Manifest } from './manifest.types.ts';
+import { partsOf } from './parts.pure.ts';
+import type { Part } from './part.types.ts';
+import { record } from './record.pure.ts';
+
+const CWD = '/project' as AbsolutePath;
+
+const VERSION = '9.9.9';
+
+const tree = treeAssets(sourceTreeRoot());
+
+const ASSETS: Readonly<Record<string, string>> = Object.fromEntries(
+  ['packages/adr/packs/', 'packages/init/assets/']
+    .flatMap((prefix) => tree.list(prefix))
+    .map((id) => [id, tree.text(id)]),
+);
+
+type Ports = ReturnType<typeof memoryPorts>;
+
+const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
+
+async function initProject(): Promise<Ports> {
+  const ports = memoryPorts({ assets: ASSETS, directories: [CWD] });
+  const code = await createInitCommand(ports, { version: VERSION }).run(['--yes'], io, CWD);
+  if (code !== 0) throw new Error(`init exited ${code}`);
+  return ports;
+}
+
+const absolute = (relative: string): AbsolutePath => `${CWD}/${relative}` as AbsolutePath;
+
+function textOf(ports: Ports, relative: string): string | undefined {
+  const read = ports.fs.read(absolute(relative));
+  return read.kind === 'text' ? read.text : undefined;
+}
+
+interface Config {
+  integrations: IntegrationId[];
+  adrPacks: string[];
+  oxlintRules: CleanCodeRuleId[];
+  huskyHooks: HuskyHook[];
+}
+
+const answersOf = (config: Config): Answers => ({
+  integrations: config.integrations,
+  archgate: { packs: config.adrPacks },
+  oxlint: { rules: config.oxlintRules },
+  husky: { hooks: config.huskyHooks },
+});
+
+function linkText(ports: Ports, relative: string, target: string): string | undefined {
+  if (ports.fs.kindOf(absolute(relative), false) !== 'symlink') return undefined;
+  const linked = ports.fs.realPath(absolute(relative));
+  const wanted = ports.fs.realPath(absolute(posix.join(posix.dirname(relative), target)));
+  return linked !== undefined && linked === wanted ? target : undefined;
+}
+
+function currentOf(ports: Ports, { locator, shipped }: Part): string | undefined {
+  if (locator.kind !== 'link') return extract(locator, textOf(ports, pathOf(locator)));
+  return 'text' in shipped ? linkText(ports, locator.path, shipped.text) : undefined;
+}
+
+async function stubCheck(ports: Ports): Promise<string[]> {
+  const config = JSON.parse(textOf(ports, 'harness.config.json') ?? '{}') as Config;
+  const manifest: Manifest = parseManifest(textOf(ports, '.hancrafted/manifest.json') ?? '', VERSION);
+  const facts = await detect(ports, CWD);
+  const parts = partsOf(planHarness(ports, CWD, { answers: answersOf(config), facts, version: VERSION }), VERSION);
+  const digest = digester(ports.hash);
+  return parts.flatMap((part) => {
+    const base = manifest.parts[part.key];
+    const decision = decide(part, { current: currentOf(ports, part), base, force: 'off', digest });
+    const recorded = record(part, decision, { base, digest });
+    const drift = decision.do === 'none' ? [] : [`${decision.do} ${part.key}`];
+    const unrecorded = JSON.stringify(recorded) === JSON.stringify(base) ? [] : [`unrecorded ${part.key}`];
+    return [...drift, ...unrecorded];
+  });
+}
+
+const manifestOf = (ports: Ports): Manifest => parseManifest(textOf(ports, '.hancrafted/manifest.json') ?? '', VERSION);
+
+const policyOf = (manifest: Manifest, key: string): string | undefined =>
+  Object.entries(manifest.parts).find(([name]) => name === key)?.[1].policy;
+
+describe('success cases', () => {
+  describe('init then a stub update --check', () => {
+    it('finds nothing to do and nothing to record', async () => {
+      // ARRANGE
+      const ports = await initProject();
+      // ACT
+      const lines = await stubCheck(ports);
+      // ASSERT
+      expect(lines).toEqual([]);
+    });
+  });
+
+  describe('the manifest', () => {
+    it('is written by the binary version and holds digests only', async () => {
+      // ARRANGE
+      const ports = await initProject();
+      // ACT
+      const raw = JSON.parse(textOf(ports, '.hancrafted/manifest.json') ?? '{}') as Manifest;
+      // ASSERT
+      expect(raw.schema).toBe(1);
+      expect(raw.writer).toBe(VERSION);
+      for (const entry of Object.values(raw.parts)) {
+        expect(Object.keys(entry).sort()).toEqual(['digest', 'policy']);
+      }
+    });
+
+    it('records the grader kit files as tool parts and the seeded config as a seed', async () => {
+      // ARRANGE
+      const ports = await initProject();
+      // ACT
+      const manifest = manifestOf(ports);
+      // ASSERT
+      expect(policyOf(manifest, 'file:evals/harness/graders/verdict.pure.ts')).toBe('tool');
+      expect(policyOf(manifest, 'file:evals/harness/graders/grader.types.ts')).toBe('tool');
+      expect(policyOf(manifest, 'file:harness.config.json')).toBe('seed');
+      expect(policyOf(manifest, 'json:harness.config.json#/hancraftedVersion')).toBe('tool');
+    });
+
+    it('records blocks, scripts and links, and leaves union lines and array items out', async () => {
+      // ARRANGE
+      const ports = await initProject();
+      // ACT
+      const keys = Object.keys(manifestOf(ports).parts);
+      // ASSERT
+      expect(keys).toContain('block:.husky/pre-commit#checks');
+      expect(keys).toContain('json:package.json#/scripts/verify');
+      expect(keys.some((key) => key.startsWith('link:.claude/rules/'))).toBe(true);
+      expect(keys.some((key) => key.startsWith('line:') || key.startsWith('jsonItem:'))).toBe(false);
+    });
+  });
+
+  describe('harness.config.json', () => {
+    it('keeps the three setup choices the update plan needs', async () => {
+      // ARRANGE
+      const ports = await initProject();
+      // ACT
+      const config = JSON.parse(textOf(ports, 'harness.config.json') ?? '{}') as Config;
+      // ASSERT
+      expect(config.integrations).toContain('archgate');
+      expect(config.oxlintRules).toEqual([
+        'complexity',
+        'max-lines-per-function',
+        'max-params',
+        'max-depth',
+        'max-lines',
+      ]);
+      expect(config.huskyHooks).toEqual(['pre-commit', 'pre-push']);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('a stub update --check', () => {
+    it('reports a part that left the manifest', async () => {
+      // ARRANGE
+      const ports = await initProject();
+      const manifest = manifestOf(ports);
+      const kept = Object.fromEntries(Object.entries(manifest.parts).filter(([key]) => key !== 'file:.oxlintrc.json'));
+      ports.fs.write(absolute('.hancrafted/manifest.json'), serializeManifest({ ...manifest, parts: kept }));
+      // ACT
+      const lines = await stubCheck(ports);
+      // ASSERT
+      expect(lines).toEqual(['unrecorded file:.oxlintrc.json']);
+    });
+
+    it('reads an edited tool file as the user’s, not as an older template', async () => {
+      // ARRANGE
+      const ports = await initProject();
+      ports.fs.write(absolute('.oxlintrc.json'), '{}\n');
+      // ACT
+      const lines = await stubCheck(ports);
+      // ASSERT
+      expect(lines).toEqual(['conflict file:.oxlintrc.json']);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('the manifest', () => {
+    it('is byte for byte the same for two projects made by the same binary', async () => {
+      // ARRANGE
+      const first = await initProject();
+      const second = await initProject();
+      // ACT
+      const manifests = [first, second].map((ports) => textOf(ports, '.hancrafted/manifest.json'));
+      // ASSERT
+      expect(manifests[0]).toBeDefined();
+      expect(manifests[1]).toBe(manifests[0]);
+    });
+  });
+});

@@ -1,7 +1,7 @@
 import { basename, isAbsolute, join } from 'node:path';
 import type { AbsolutePath, ExitCode, Proc } from '@hancrafted/kernel';
 import { detect } from '../detect/detect.impure.ts';
-import { loadBundle } from '../plan/bundle.impure.ts';
+import { observe, planPacks, planSync } from '@hancrafted/adr/contract';
 import { apply } from '../apply/apply.impure.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
 import { registry } from '../plan/registry.pure.ts';
@@ -17,8 +17,9 @@ const recordOnly = (proc: Proc): Proc => ({
 });
 
 function retiredAdrs({ ports, cwd }: Session, packs: readonly string[]): string[] {
-  const { adrSync } = loadBundle(ports, cwd, packs);
-  return adrSync.changes.flatMap((change) => (change.kind === 'delete' ? [basename(change.path)] : [])).sort();
+  const { desired } = planPacks(ports.assets, packs);
+  const { changes } = planSync(desired, observe(ports.fs, cwd, desired));
+  return changes.flatMap((change) => (change.kind === 'delete' ? [basename(change.path)] : [])).sort();
 }
 
 function summary(report: RenderReport, out: string): string {
