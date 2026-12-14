@@ -1,3 +1,4 @@
+import { canonical } from './canonical.pure.ts';
 import type { Decision, Observed, Provenance } from './decide.types.ts';
 import type { Part, Policy } from './part.types.ts';
 
@@ -48,12 +49,12 @@ function decideRetired(policy: Policy, observed: Observed): Decision {
   return decideTool(observed, DELETE);
 }
 
-const sameAsShipped = (shipped: string, { current, digest }: Observed): boolean =>
-  current !== undefined && digest(shipped) === digest(current);
+const sameAsShipped = (part: Part, shipped: string, { current, digest }: Observed): boolean =>
+  current !== undefined && digest(canonical(part.locator, shipped)) === digest(current);
 
 export function decide(part: Part, observed: Observed): Decision {
   if ('retired' in part.shipped) return decideRetired(part.policy, observed);
-  if (sameAsShipped(part.shipped.text, observed)) return NONE;
+  if (sameAsShipped(part, part.shipped.text, observed)) return NONE;
   if (observed.base?.policy === 'kept') return decideKept(observed);
   return SHIPPED_DECIDERS[part.policy](observed);
 }

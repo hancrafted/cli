@@ -45,6 +45,21 @@ The mapping from today's owners is mechanical. `tool` is file+tool. `seeded` is 
 
 Kinds differ only in two functions. `extract(locator, fileText) → string | undefined` reads a part. `inject(locator, fileText, text | undefined) → fileText` writes or removes it. The observer, the git bootstrap and the writer all use the same pair. The existing pure helpers already hold most of `inject`: `applyManagedBlock`, `appendedText`, the JSON merge, and the symlink step.
 
+**Amendment after the U6c-1 review.** The pair has these contracts, and U6c-3 relies on each.
+
+- `inject` returns `string | undefined`, and `undefined` means delete the file. A removed file or link part, a file whose only content was the removed block, and a removal from a file that does not exist all return `undefined`.
+- `extract` reads a part in its canonical form: a block body without its edge newlines, a JSON value as compact `JSON.stringify`, a line trimmed, with LF line endings. Shipped text is often not in that form (every husky body ends in a newline, merged JSON is printed at two spaces). So `canonical(locator, text) = extract(locator, inject(locator, undefined, text))` is the shipped side of every comparison: `decide` compares `digest(canonical(shipped))` with `digest(current)`, and `record` stores `digest(canonical(shipped))`. A shipped text that does not read back (an array item whose text is another item) throws. For every file, `extract(inject(file, text)) === canonical(text)`; canonical.test.ts checks it over init's real plan.
+- Block markers match whole lines. A block name with two begins or two ends, an end above its begin, or a begin with no end is refused with an error; extract does not read the first block or report the block missing.
+- An in-file edit keeps the file's layout: its byte order mark, its line ending (the first line break decides; a mixed file is written in that ending), and for JSON its printer. A JSON file in init's printer shape stays in it; any other keeps its first indent (compact when it has none) and its final newline or lack of one. An edit that changes nothing returns the file byte for byte.
+
+**Rule for parts that share a file.** A file part (a seed such as `harness.config.json`, or a tool file) can hold other parts: the tool part `/hancraftedVersion`, a managed block in a seeded `AGENTS.md`. Each nested part decides on its own. The file part's text, on both sides, is the file with every nested part removed: `nestParts(parts)` puts the locators of the other parts at the same path (skills at `skills-lock.json`, links excluded) on the file part as `nested`, and `extract` of a file part removes them with `inject(inner, text, undefined)` before it returns. `canonical` then masks the shipped seed the same way. So a seed the user never touched still reads as ours after its tool part moved on, and the seed's digest never follows the tool part. If removing a nested part fails (the user broke the seed's JSON), extract returns the whole text, which reads as theirs, so the seed is left. U6c-3 must:
+
+1. Build every Part list through `nestParts` before it decides.
+2. Apply a file part before the parts nested in it, in one pass over the file text: the file part writes its whole shipped text (nested parts included), then each nested part injects into the result, which is a no-op when the shipped values agree.
+3. Report a nested tool part whose host file the user deleted as conflict `deleted`, as `decide` returns. The host seed itself is left.
+
+**Manifest read order.** `parseManifest(text, binary)` checks the writer before anything else and throws `ManifestAheadError` when the writer is newer than the binary, so a manifest with fields or a schema this binary does not know reports "last updated by hancrafted X; this binary is Y" (exit 2). Build metadata (`+sha`) is ignored when versions are compared. Part keys percent-escape `%`, `#` and `=` in every component, so no two locators share a key.
+
 ### 1.2 The manifest: what the tool last wrote
 
 `.hancrafted/manifest.json`, committed and tool-owned. It holds only digests and never content, so it stays small and leaks nothing.

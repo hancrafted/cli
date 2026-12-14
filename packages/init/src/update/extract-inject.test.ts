@@ -610,6 +610,15 @@ describe('edge cases', () => {
       expect(parsed(actual)).toEqual({ name: 'app' });
     });
 
+    it('does not read the prototype through __proto__', () => {
+      // ARRANGE
+      const locator: Locator = { kind: 'json', path: relPath('c.json'), pointer: '/__proto__' };
+      // ACT
+      const actual = extract(locator, '{}');
+      // ASSERT
+      expect(actual).toBeUndefined();
+    });
+
     it('does not read an inherited property', () => {
       // ARRANGE
       const locator: Locator = { kind: 'json', path: relPath('c.json'), pointer: '/constructor' };
