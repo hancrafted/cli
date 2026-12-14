@@ -93,8 +93,12 @@ function writeShims(ports: RunPorts, run: RunFolder, context: RunContext): { pro
   return { provider: under(run.path, 'provider.mjs'), judge: under(run.path, 'judge.mjs') };
 }
 
-function storeReport(surroundings: Surroundings, run: RunFolder, rows: RunRow[]): void {
-  const markdown = reportMarkdown(passReport(rows));
+function storeReport(
+  surroundings: Surroundings,
+  run: RunFolder,
+  report: { rows: RunRow[]; traceContent: boolean },
+): void {
+  const markdown = reportMarkdown(passReport(report.rows), { traceContent: report.traceContent });
   surroundings.ports.fs.write(run.report, markdown);
   surroundings.io.out(`\n${markdown}report in ${relativeTo(surroundings.cwd, run.report)}\n`);
 }
@@ -134,6 +138,7 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
     ref: sha,
     runId,
     receiverPort,
+    traceContent: args.traceContent,
     ...(regradeFrom === undefined ? {} : { regradeFrom: regradeFrom.promptfoo }),
     self: ports.proc.self,
   };
@@ -175,14 +180,17 @@ async function execute(surroundings: Surroundings, args: Args, prepared: Prepare
   });
   if (ports.fs.kindOf(run.promptfoo, true) === 'file') {
     const record = readRun(ports.fs, run.promptfoo);
-    storeReport(surroundings, run, record.rows);
+    storeReport(surroundings, run, { rows: record.rows, traceContent: args.traceContent });
     run.writeTraces(record.spans);
     io.out(`${record.spans.length} spans in ${relativeTo(surroundings.cwd, run.traces)}\n`);
   }
   return promptfoo.code ?? 1;
 }
 
+const TRACE_CONTENT_NOTICE = "trace content is on: this run's traces will contain prompt, response and tool content\n";
+
 export async function runEval(surroundings: Surroundings, args: Args): Promise<ExitCode> {
+  if (args.traceContent) surroundings.io.err(TRACE_CONTENT_NOTICE);
   const { fs, machine } = surroundings.ports;
   const prepared = await prepare(surroundings, args);
   let interruptedBy: InterruptSignal | undefined;

@@ -56,6 +56,7 @@ async function live(
     effort: config.effort,
     runId: call.run.runId,
     receiverPort: call.run.receiverPort,
+    traceContent: call.run.traceContent === true,
     leaseEnvironment,
   });
   const result = await agent.run({

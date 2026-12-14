@@ -292,6 +292,39 @@ describe('edge cases', () => {
     expect(run.stderr).toContain('grades the committed HEAD');
   });
 
+  it('says on stderr and in report.md that --trace-content puts prompt, response and tool content in the traces', async () => {
+    // ARRANGE
+    const notice = 'trace content is on';
+    const note = 'Traces for this run contain prompt, response and tool content (--trace-content).';
+
+    // ACT
+    const run = await runProbe(['--trace-content']);
+
+    // ASSERT
+    expect(run.stderr).toContain(notice);
+    const folder = probeFolders().at(-1) ?? '';
+    expect(readFileSync(path.join(probeResults, folder, 'report.md'), 'utf8')).toContain(note);
+    expect(JSON.parse(readFileSync(path.join(probeResults, folder, 'run.json'), 'utf8'))).toMatchObject({
+      traceContent: true,
+    });
+  });
+
+  it('says nothing about trace content, and records it off, without --trace-content', async () => {
+    // ARRANGE
+    const notice = 'trace content';
+
+    // ACT
+    const run = await runProbe([]);
+
+    // ASSERT
+    expect(run.stderr).not.toContain(notice);
+    const folder = probeFolders().at(-1) ?? '';
+    expect(readFileSync(path.join(probeResults, folder, 'report.md'), 'utf8')).not.toContain('--trace-content');
+    expect(JSON.parse(readFileSync(path.join(probeResults, folder, 'run.json'), 'utf8'))).toMatchObject({
+      traceContent: false,
+    });
+  });
+
   it('stays quiet when the skill folder is clean', async () => {
     // ARRANGE
     const expected = 'uncommitted changes';

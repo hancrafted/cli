@@ -102,7 +102,13 @@ const verdicts = (entry: Tally): string => {
 
 const cell = (text: string): string => text.replaceAll('|', '\\|');
 
-export function reportMarkdown(report: readonly CaseReport[]): string {
+export interface ReportOptions {
+  readonly traceContent?: boolean;
+}
+
+const TRACE_CONTENT_NOTE = 'Traces for this run contain prompt, response and tool content (--trace-content).';
+
+export function reportMarkdown(report: readonly CaseReport[], options: ReportOptions = {}): string {
   if (report.length === 0) return '# Pass report\n\nno results in this run.\n';
   const rows = report.flatMap((entry) => [
     `| ${cell(entry.provider)} | ${cell(entry.description)} | (all graders) | ${verdicts(entry)} |`,
@@ -120,5 +126,6 @@ export function reportMarkdown(report: readonly CaseReport[]): string {
     '| --- | --- | --- | --- | --- | --- | --- |',
     ...rows,
     '',
+    ...(options.traceContent === true ? [TRACE_CONTENT_NOTE, ''] : []),
   ].join('\n');
 }

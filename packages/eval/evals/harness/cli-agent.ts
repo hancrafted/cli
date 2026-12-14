@@ -33,7 +33,7 @@ export interface CliSpec {
   binary(settings: AgentSettings): string | undefined;
   readonly skillDir: string;
   readonly toolCallsObserved: boolean;
-  traceEnvironment?(receiver: string): Readonly<Record<string, string>>;
+  traceEnvironment?(receiver: string, traceContent: boolean): Readonly<Record<string, string>>;
   args(context: ArgsContext): string[];
   parse(stdout: string): ParsedRun;
 }
@@ -49,6 +49,7 @@ export interface AgentOptions {
   readonly parent?: AbsolutePath;
   readonly runId?: string;
   readonly receiverPort: number;
+  readonly traceContent?: boolean;
   readonly leaseEnvironment?: Lease['environment'];
 }
 
@@ -73,12 +74,12 @@ function installedScripts(fs: Ports['fs'], scripts: AbsolutePath): string[] {
 export function traceVariables(
   spec: CliSpec,
   traceparent: string | undefined,
-  options: Pick<AgentOptions, 'runId' | 'receiverPort'>,
+  options: Pick<AgentOptions, 'runId' | 'receiverPort' | 'traceContent'>,
 ): Record<string, string> {
   if (traceparent === undefined) return {};
   return {
     TRACEPARENT: traceparent,
-    ...spec.traceEnvironment?.(receiverEndpoint(options.receiverPort)),
+    ...spec.traceEnvironment?.(receiverEndpoint(options.receiverPort), options.traceContent === true),
     ...exportEnvironment(options.runId, options.receiverPort),
   };
 }

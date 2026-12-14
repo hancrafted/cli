@@ -236,6 +236,30 @@ describe('edge cases', () => {
     expect(markdown).toContain(graderRow);
   });
 
+  it('notes that the traces hold prompt, response and tool content when the run asked for it', () => {
+    // ARRANGE
+    const report = passReport(saved(row('claude', 'a', { [FIRST]: true })));
+    const note = 'Traces for this run contain prompt, response and tool content (--trace-content).';
+
+    // ACT
+    const markdown = reportMarkdown(report, { traceContent: true });
+
+    // ASSERT
+    expect(markdown).toContain(note);
+  });
+
+  it('adds no content note to a run that did not ask for it', () => {
+    // ARRANGE
+    const report = passReport(saved(row('claude', 'a', { [FIRST]: true })));
+
+    // ACT
+    const markdown = reportMarkdown(report, { traceContent: false });
+
+    // ASSERT
+    expect(markdown).not.toContain('--trace-content');
+    expect(reportMarkdown(report)).toBe(markdown);
+  });
+
   it('says so when the run holds no rows', () => {
     // ARRANGE
     const empty: never[] = [];
