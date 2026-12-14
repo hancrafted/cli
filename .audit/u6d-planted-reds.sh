@@ -14,7 +14,7 @@ revert() {
 INIT=packages/init/src/integrations
 MODULES="npx vitest run --project init $INIT/ci-modules.test.ts"
 LINT="npx vitest run --config vitest.slow.config.ts --project init $INIT/ci-actionlint.slow.test.ts"
-ASSET="npx vitest run scripts/linux-asset-check.test.ts"
+ASSET="rm -f dist/hancrafted-linux-x64; node packages/cli/src/main.ts verify build"
 
 R1="1 a module selected is written"
 plantswap "$R1" "nightly is selected and writes nothing" "$MODULES" "$INIT/nightly.pure.ts" "    return [
