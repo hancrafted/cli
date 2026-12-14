@@ -81,6 +81,31 @@ describe('success cases', () => {
     expect(body.includes(Buffer.from(traceId, 'hex'))).toBe(true);
     expect(body.includes(Buffer.from('b7ad6b7169203331', 'hex'))).toBe(true);
   });
+
+  it('posts a long run in requests of at most 100 spans each, every span exactly once', async () => {
+    // ARRANGE
+    const { url, received } = await endpoint(200);
+    const total = 250;
+    const many: Span[] = Array.from({ length: total }, (_, index) => ({
+      ...spans[1],
+      spanId: index.toString(16).padStart(16, '0'),
+      name: `span-${String(index).padStart(4, '0')}`,
+    }));
+    const requestLimit = 100;
+    const expectedRequests = 3;
+
+    // ACT
+    const sent = await replayToPhoenix({ spans: many, project: 'refine', url });
+
+    // ASSERT
+    const namesPerRequest = received.map(
+      (request) => many.filter((span) => request.body.includes(Buffer.from(span.name))).length,
+    );
+    expect(sent).toBe(total);
+    expect(received).toHaveLength(expectedRequests);
+    for (const count of namesPerRequest) expect(count).toBeLessThanOrEqual(requestLimit);
+    expect(namesPerRequest.reduce((sum, count) => sum + count, 0)).toBe(total);
+  });
 });
 
 describe('failure cases', () => {
