@@ -25,7 +25,7 @@ async function shimIn(name: string, extraArgs: string[] = []) {
   const self = [process.execPath, path.join(folder, 'echo.mjs'), ...extraArgs];
   writeFileSync(
     path.join(folder, 'run.json'),
-    JSON.stringify({ repo: '/r', skillFolder: '/r/s', ref: 'abc', runId: 'a1b2c3d4', self }),
+    JSON.stringify({ repo: '/r', skillFolder: '/r/s', ref: 'abc', runId: 'a1b2c3d4', receiverPort: 49321, self }),
   );
   const provider = (await import(path.join(folder, 'provider.mjs'))) as {
     default: new (options: unknown) => ShimProvider;
@@ -135,7 +135,14 @@ describe('edge cases', () => {
     for (const file of ['provider.mjs', 'exchange.mjs']) copyFileSync(path.join(assets, file), path.join(folder, file));
     writeFileSync(
       path.join(folder, 'run.json'),
-      JSON.stringify({ repo: '/r', skillFolder: '/r/s', ref: 'a', runId: 'b', self: ['/no/such/binary'] }),
+      JSON.stringify({
+        repo: '/r',
+        skillFolder: '/r/s',
+        ref: 'a',
+        runId: 'b',
+        receiverPort: 49321,
+        self: ['/no/such/binary'],
+      }),
     );
     const { default: Provider } = (await import(path.join(folder, 'provider.mjs'))) as {
       default: new (options: unknown) => ShimProvider;

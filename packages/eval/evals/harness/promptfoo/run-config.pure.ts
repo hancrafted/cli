@@ -10,10 +10,17 @@ export interface Shims {
   readonly judge: string;
 }
 
+export interface ConfigInputs {
+  readonly shims: Shims;
+  readonly receiverPort: number;
+}
+
 export interface PreparedConfig {
   readonly text: string;
   readonly agents: readonly AgentName[];
 }
+
+const RECEIVER_PATH = ['tracing', 'otlp', 'http'];
 
 const endsWithSuffix = (value: unknown, suffix: string): value is string =>
   typeof value === 'string' && value.startsWith(FILE_PREFIX) && value.endsWith(suffix);
@@ -23,8 +30,9 @@ function configOf(document: Document, map: YAMLMap): unknown {
   return isNode(config) ? config.toJS(document) : config;
 }
 
-export function prepareConfig(configText: string, shims: Shims): PreparedConfig {
+export function prepareConfig(configText: string, { shims, receiverPort }: ConfigInputs): PreparedConfig {
   const document = parseDocument(configText);
+  if (document.hasIn(RECEIVER_PATH)) document.setIn([...RECEIVER_PATH, 'port'], receiverPort);
   const agents: AgentName[] = [];
   visit(document, {
     Map(_, map) {

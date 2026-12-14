@@ -62,7 +62,7 @@ defaultTest:
       id: file://../../harness/promptfoo/judge-provider.ts
       config:
         model: sonnet
-# promptfoo's OTLP receiver collects the spans of every run; the CLIs export to this host and port (harness/traces/export-environment.pure.ts).
+# promptfoo's OTLP receiver collects the spans of every run; the harness picks a free port per run (harness/promptfoo/run-config.pure.ts).
 tracing:
   enabled: true
   failOnReceiverStartFailure: true
@@ -70,7 +70,6 @@ tracing:
     http:
       enabled: true
       host: 127.0.0.1
-      port: 4318
 evaluateOptions:
   repeat: 3
 tests: file://cases/*.json

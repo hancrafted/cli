@@ -48,6 +48,7 @@ export interface AgentOptions {
   readonly timeoutMilliseconds?: number;
   readonly parent?: AbsolutePath;
   readonly runId?: string;
+  readonly receiverPort: number;
 }
 
 export function binaryFromSettings(
@@ -68,13 +69,13 @@ function installedScripts(fs: Ports['fs'], scripts: AbsolutePath): string[] {
     .sort();
 }
 
-function traceVariables(
-  spec: CliSpec,
-  traceparent: string | undefined,
-  runId: string | undefined,
-): Record<string, string> {
+function traceVariables(spec: CliSpec, traceparent: string | undefined, options: AgentOptions): Record<string, string> {
   if (traceparent === undefined) return {};
-  return { TRACEPARENT: traceparent, ...spec.traceEnvironment, ...exportEnvironment(runId) };
+  return {
+    TRACEPARENT: traceparent,
+    ...spec.traceEnvironment,
+    ...exportEnvironment(options.runId, options.receiverPort),
+  };
 }
 
 interface Execution {
@@ -99,7 +100,7 @@ async function execute(ports: AgentPorts, { spec, options, request, root }: Exec
     command: options.binary ?? spec.binaryName,
     args: spec.args(context),
     cwd: root,
-    environment: traceVariables(spec, request.traceparent, options.runId),
+    environment: traceVariables(spec, request.traceparent, options),
     timeoutMilliseconds: options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS,
   });
   return { result, parsed: spec.parse(result.stdout) };

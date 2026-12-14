@@ -109,6 +109,7 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
   const regradeFrom = args.regrade ? results.latestRun() : undefined;
   const sha = await commitOf(ports, target.repo, args.ref);
   const runId = ports.machine.randomId().slice(0, 8);
+  const receiverPort = await ports.machine.freeLoopbackPort();
   const run = results.createRun(new Date(ports.clock.now()), runId);
   io.out(`${args.skill} at ${args.ref} (${sha.slice(0, 7)}), results in ${relativeTo(target.repo, run.path)}\n`);
   const context = {
@@ -116,12 +117,13 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
     skillFolder: target.skillFolder,
     ref: sha,
     runId,
+    receiverPort,
     ...(regradeFrom === undefined ? {} : { regradeFrom: regradeFrom.promptfoo }),
     self: ports.proc.self,
   };
   const configText = ports.fs.read(target.config);
   if (configText.kind !== 'text') throw new Error(`cannot read ${target.config}`);
-  const prepared = prepareConfig(configText.text, writeShims(ports, run, context));
+  const prepared = prepareConfig(configText.text, { shims: writeShims(ports, run, context), receiverPort });
   for (const agent of prepared.agents) binaryFor(agent, settings);
   const transient = under(target.skillFolder, `promptfooconfig.run-${runId}.yaml`);
   ports.fs.write(transient, prepared.text);

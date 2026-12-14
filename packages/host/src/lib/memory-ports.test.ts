@@ -44,6 +44,15 @@ describe('success cases', () => {
       expect(seen).toEqual(['SIGINT', 'SIGTERM']);
     });
 
+    it('hands out a different loopback port on every call', async () => {
+      // ARRANGE
+      const { machine } = memoryPorts();
+      // ACT
+      const ports = [await machine.freeLoopbackPort(), await machine.freeLoopbackPort()];
+      // ASSERT
+      expect(ports[0]).not.toBe(ports[1]);
+    });
+
     it('reports darwin as its platform unless the seed names another', () => {
       // ARRANGE
       const seeded = memoryPorts({ platform: 'win32' });

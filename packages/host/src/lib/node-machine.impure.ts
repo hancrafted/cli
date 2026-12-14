@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { createServer } from 'node:net';
 import { cpus, homedir } from 'node:os';
 import type { InterruptSignal, Machine } from '@hancrafted/kernel';
 import { baseEnvironmentOf } from './base-environment.pure.ts';
@@ -6,6 +7,23 @@ import { continuousIntegrationOf } from './continuous-integration.pure.ts';
 import { stateDirectoryOf } from './state-directory.pure.ts';
 
 const INTERRUPT_SIGNALS: readonly InterruptSignal[] = ['SIGINT', 'SIGTERM'];
+
+const LOOPBACK = '127.0.0.1';
+
+function freeLoopbackPort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once('error', reject);
+    server.listen(0, LOOPBACK, () => {
+      const address = server.address();
+      const port = typeof address === 'object' && address !== null ? address.port : undefined;
+      server.close((error) => {
+        if (error !== undefined || port === undefined) reject(error ?? new Error('no port was bound'));
+        else resolve(port);
+      });
+    });
+  });
+}
 
 export function nodeMachine(
   variables: Readonly<Record<string, string | undefined>> = process.env,
@@ -16,6 +34,7 @@ export function nodeMachine(
     variables,
     baseEnvironment: (extra = {}, omit) => baseEnvironmentOf(variables, extra, omit),
     randomId: () => randomUUID(),
+    freeLoopbackPort,
     continuousIntegration: continuousIntegrationOf(variables),
     interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,
     onInterrupt(handler) {

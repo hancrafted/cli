@@ -5,6 +5,7 @@ import { answerJudgeCall } from '../evals/harness/promptfoo/judge-call.ts';
 import { answerProviderCall } from '../evals/harness/promptfoo/provider-call.ts';
 import { runEval, type Surroundings } from '../evals/harness/promptfoo/run.ts';
 import { parseJudgeCall, parseProviderCall } from '../evals/harness/promptfoo/shim-protocol.pure.ts';
+import { underAgentSlot } from './lib/agent-slot.impure.ts';
 import type { EvalPorts, EvalSettings } from './lib/eval-ports.types.ts';
 
 export type { EvalPorts, EvalSettings } from './lib/eval-ports.types.ts';
@@ -20,15 +21,29 @@ async function answerOnStdout(io: Io, answer: (text: string) => Promise<unknown>
   return 0;
 }
 
-async function perform({ ports, settings, io, cwd }: Surroundings, invocation: Invocation): Promise<ExitCode> {
+interface Performance extends Surroundings {
+  readonly ports: EvalPorts;
+}
+
+async function perform({ ports, settings, io, cwd }: Performance, invocation: Invocation): Promise<ExitCode> {
   switch (invocation.kind) {
     case 'help':
       io.out(HELP);
       return 0;
     case 'provider':
-      return answerOnStdout(io, (text) => answerProviderCall(ports, settings, parseProviderCall(text)));
+      return answerOnStdout(io, (text) => {
+        const call = parseProviderCall(text);
+        const answer = () => answerProviderCall(ports, settings, call);
+        return call.run.regradeFrom
+          ? answer()
+          : underAgentSlot({ slots: ports.slots, cwd, label: 'eval:agent' }, answer);
+      });
     case 'judge':
-      return answerOnStdout(io, (text) => answerJudgeCall(ports, settings, parseJudgeCall(text)));
+      return answerOnStdout(io, (text) =>
+        underAgentSlot({ slots: ports.slots, cwd, label: 'eval:judge' }, () =>
+          answerJudgeCall(ports, settings, parseJudgeCall(text)),
+        ),
+      );
     case 'export':
       await exportRun({ fs: ports.fs, io, cwd }, invocation.args);
       return 0;

@@ -50,19 +50,29 @@ case $mode in
     ;;
   cli)
     eval_folder="$root/packages/eval"
-    results="$eval_folder/evals/skills/fake-cli/results"
-    mkdir -p "$results"
-    ls "$results" >"$work/before"
     if [ -n "${2:-}" ]; then run_command="$2"; else run_command="node $root/packages/cli/src/main.ts"; fi
-    (cd "$root" && $run_command eval fake-cli --repo packages/eval >"$work/run.log" 2>&1) || {
-      tail -40 "$work/run.log"
-      exit 1
-    }
-    grep ' spans in ' "$work/run.log"
-    ls "$results" | grep -vxFf "$work/before" | while read -r created; do echo "$results/$created"; done >"$work/created"
+    runs=${U5D_RUNS:-2}
+    n=1
+    while [ "$n" -le "$runs" ]; do
+      (cd "$root" && $run_command eval fake-cli --repo packages/eval >"$work/run-$n.log" 2>&1; echo $? >"$work/run-$n.code") &
+      n=$((n + 1))
+    done
+    wait
     status=0
-    compare "$(tail -1 "$work/created")" "${2:-node packages/cli/src/main.ts} on $(git -C "$root" rev-parse --short HEAD)" || status=1
-    while read -r created; do rm -rf "$created"; done <"$work/created"
+    n=1
+    while [ "$n" -le "$runs" ]; do
+      if [ "$(cat "$work/run-$n.code")" != 0 ]; then
+        echo "run $n of $runs failed"
+        tail -40 "$work/run-$n.log"
+        status=1
+      else
+        grep ' spans in ' "$work/run-$n.log"
+        created=$(sed -n 's/^fake-cli at .*results in \(.*\)$/\1/p' "$work/run-$n.log" | head -1)
+        compare "$eval_folder/$created" "run $n of $runs, ${2:-node packages/cli/src/main.ts} on $(git -C "$root" rev-parse --short HEAD)" || status=1
+        rm -rf "${eval_folder:?}/$created"
+      fi
+      n=$((n + 1))
+    done
     exit "$status"
     ;;
   *)
