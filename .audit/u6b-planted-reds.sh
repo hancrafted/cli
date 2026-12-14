@@ -30,7 +30,7 @@ R2="2 a subfolder without a config is ungoverned, not failed"
 plantswap "$R2" "a folder without a config is run as governed" "$EACH_CHECK" "$EACH/each-folders.impure.ts" "governed: children.filter(holdsConfig)," "governed: children,"
 
 R3="3 --each refuses a root or config of its own"
-plantswap "$R3" "--root is allowed beside --each" "$EACH_CHECK" "$EACH/each-argv.pure.ts" "['--root', '--config', '--help']" "['--config', '--help']"
+retired "$R3" "--root is allowed beside --each" "each-argv.pure.ts no longer lists the flags: eachRefusal parses the rest with --root and --config appended, so the parser refuses a repeat; planted in u6b-fix-planted-reds.sh"
 
 R4="4 init gives the example skill its own config and check:docs runs --each"
 plantswap "$R4" "check:docs does not run --each" "$INIT_CHECK" "$INIT/markdown-harness.pure.ts" "  if (has(input, 'eval')) runs.push('hancrafted markdown check --each skills');

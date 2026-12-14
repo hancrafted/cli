@@ -1,9 +1,6 @@
-import { DEFAULT_CONFIG } from '../argv/usage.pure.ts';
 import type { EachArgv } from './each.types.ts';
 
 const EACH_FLAG = '--each';
-
-const FIXED_PER_FOLDER: readonly string[] = ['--root', '--config', '--help'];
 
 function refused(reason: string): EachArgv {
   return { kind: 'refused', reason };
@@ -19,11 +16,5 @@ export function eachArgv(argv: readonly string[]): EachArgv {
   const rest = [...argv.slice(0, at), ...argv.slice(at + 2)];
   if (rest.includes(EACH_FLAG)) return refused(`${EACH_FLAG} is given once`);
 
-  const fixed = rest.find((token) => FIXED_PER_FOLDER.includes(token));
-  if (fixed !== undefined) {
-    return refused(
-      `${fixed} cannot be combined with ${EACH_FLAG}: each folder is the root and holds its own ${DEFAULT_CONFIG}`,
-    );
-  }
   return { kind: 'each', folder, rest };
 }

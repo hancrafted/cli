@@ -23,8 +23,8 @@ plantswap "$R1" "the per-skill config is a part again" "$UPDATE_CHECK" "$UPD/par
 " ""
 
 R2="2 --each refuses what it cannot run before touching the filesystem"
-plantswap "$R2" "any command is accepted" "$EACH_CHECK" "$EACH/each-refusal.impure.ts" "if (!EACH_COMMANDS.includes(command))" "if (false)"
-plantswap "$R2" "a path operand is accepted" "$EACH_CHECK" "$EACH/each-refusal.impure.ts" "return paths === undefined ? undefined :" "return true ? undefined :"
+plantswap "$R2" "--root and query are not refused beside --each" "$EACH_CHECK" "$EACH/each-refusal.impure.ts" "[...moduleScopedArgv(rest), '--root', DEFAULT_ROOT, '--config', DEFAULT_CONFIG]" "[...moduleScopedArgv(rest)]"
+plantswap "$R2" "a path operand is accepted" "$EACH_CHECK" "$EACH/each-refusal.impure.ts" "return parsed.invocation.paths === undefined ? undefined :" "return true ? undefined :"
 plantswap "$R2" "the refusal is not consulted" "$EACH_CHECK" "$EACH/dispatch.impure.ts" "return reason === undefined ? runEach" "return true ? runEach"
 
 R3="3 a missing folder exits 2 and --each is appended only with eval"

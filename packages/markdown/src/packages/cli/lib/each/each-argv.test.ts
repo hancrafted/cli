@@ -29,9 +29,6 @@ describe('failure cases', () => {
       ['no folder', ['check', '--each']],
       ['a flag for a folder', ['check', '--each', '--root']],
       ['the flag twice', ['check', '--each', 'a', '--each', 'b']],
-      ['--root', ['check', '--each', 'skills', '--root', 'x']],
-      ['--config', ['check', '--each', 'skills', '--config', 'x.yaml']],
-      ['--help', ['--help', '--each', 'skills']],
     ])('refuses %s', (_label, argv) => {
       // ARRANGE
       // ACT

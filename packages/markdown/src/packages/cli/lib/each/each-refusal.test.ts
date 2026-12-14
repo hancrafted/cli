@@ -27,6 +27,9 @@ describe('failure cases', () => {
       ['an unknown flag', ['check', '--nope']],
       ['a path operand', ['check', 'a.md']],
       ['--now', ['check', '--now', '2026-01-01T00:00:00Z']],
+      ['--root', ['check', '--root', 'x']],
+      ['--config', ['check', '--config', 'x.yaml']],
+      ['--help', ['--help']],
     ])('refuses %s', (_label, rest) => {
       // ARRANGE
       // ACT
