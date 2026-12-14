@@ -117,3 +117,27 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** yes; update removes the folder and the `.claude/skills/<name>` link that points at it
 - **What to do:** commit the deletions. A link for the same skill in another agent folder (not `.claude/skills`) is left, so remove it by hand.
 - **Why:** the installer links each skill into the agent folder, and a dangling link breaks the agent's skill scan.
+
+### An installed skill folder the user edited, when the skills install is due
+
+- **Seen in:** U6c-5 review fix (F1), refine-dogfood scratch clones
+- **Signal:** `conflict edited folder:.agents/skills/<name>` with `the skills install would put back the version skills-lock.json pins; --force=.agents/skills/<name> takes it`, beside `effect skills experimental_install`
+- **Mechanical:** no
+- **What to do:** decide what the edit is. An edit to keep: copy the folder to a skill of your own under `skills/<name>` (or a new name) and drop or rename its skills-lock.json entry, then run update again. An edit to drop: run `update --force=.agents/skills/<name>`. A bare `--force` does not take a folder.
+- **Why:** skills@1.9.1 `experimental_install` restores every folder whose hash differs from the lock's `computedHash`, curated or not, and it cannot skip one. Update refuses the whole run rather than let the installer revert the edit. When no install is due the edited folder is left alone.
+
+### The tracker labels could not be created by gh (revised)
+
+- **Seen in:** U6c-5 review fix (F4)
+- **Signal:** `warning: Could not create the issue-tracker labels with gh ...` on update; `warning: the tracker labels are not created yet (gh could not create them); update retries them with gh` on `--check`
+- **Mechanical:** no
+- **What to do:** run the printed `gh label create` commands in a repo with a GitHub remote, or authenticate gh and run update again. `--check` exits 0 on this warning alone.
+- **Why:** the manifest records `{"pending": digest}` until gh confirms the labels, so every update retries; a repo with no GitHub remote keeps the warning and a gh call per update, never a failing `--check`. This replaces the U6c-5 entry above, which said update does not repeat them.
+
+### A skill folder that holds binary files, or a skills-lock.json entry with an old-style hash
+
+- **Seen in:** U6c-5 review fix (F1), refine-dogfood `to-review` (PNG files)
+- **Signal:** `conflict edited folder:.agents/skills/<name>` for a folder nobody edited
+- **Mechanical:** no
+- **What to do:** run `npx skills experimental_install` once by hand, or run `update --force=.agents/skills/<name>`, so the folder and its lock hash agree. Then report the folder, since update hashes bytes the way skills@1.9.1 does and should not raise this.
+- **Why:** update compares the folder with the lock entry's `computedHash` byte for byte. A lock written by an older skills CLI, or a folder it cannot read, reads as modified, which is the safe direction: update refuses instead of letting the installer overwrite it.
