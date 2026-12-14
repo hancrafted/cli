@@ -45,11 +45,13 @@ plantswap "$R2" "a real run leaves the tree dirty" "$ADOPTER" "$EVALPURE" "{ kin
 
 R3="3 init renders the grader kit as tool-owned files from the one in packages/eval"
 plantswap "$R3" "the kit is not rendered" "$INIT_TEST" "$EVALPURE" "      ...kit," ""
-plantswap "$R3" "the kit files are seeded, not tool-owned" "$INIT_TEST" "$EVALPURE" "        contents,
-        overwrite: true,
-      })," "        contents,
-        overwrite: false,
-      }),"
+plantswap "$R3" "the kit files are seeded, not tool-owned" "$INIT_TEST" "$EVALPURE" '      contents,
+      overwrite: true,
+    }));
+    const template' '      contents,
+      overwrite: false,
+    }));
+    const template'
 plantswap "$R3" "the kit README is not rendered" "$INIT_TEST" "$EVALPURE" "{ kind: 'writeFile', path: \`\${GRADER_KIT_FOLDER}/README.md\`, contents: KIT_README, overwrite: true }," ""
 plantswap "$R3" "a kit source file changes without its copy" "$KIT_CHECK" "$HARNESS/graders/verdict.pure.ts" "NOT_GRADED_PREFIX = 'not graded:'" "NOT_GRADED_PREFIX = 'ungraded:'"
 plantswap "$R3" "a kit file leaves the manifest" "$KIT_CHECK" "$HARNESS/grader-kit.json" '    "guards.pure.ts",' ""
@@ -84,7 +86,7 @@ plantswap "$R6" "the provider label is dropped" "$CONFIG_TEST" "$CONFIG" "...(ty
 R7="7 eval warns on another promptfoo version and names the install command"
 plantswap "$R7" "a different version does not warn" "$VERSION_TEST" "$VERSION" "if (installed === PROMPTFOO_BUILT_AGAINST) return undefined;" "return undefined;"
 plantswap "$R7" "the matching version warns" "$VERSION_TEST" "$VERSION" "if (installed === PROMPTFOO_BUILT_AGAINST) return undefined;" "if (installed === undefined) return undefined;"
-plantswap "$R7" "the missing error does not name the install command" "$VERSION_TEST" "$VERSION" "run \`\${PROMPTFOO_INSTALL}\` (\${PROMPTFOO_BUILT_AGAINST} is the version hancrafted eval is built against)" "add it to the project's dependencies"
+plantswap "$R7" "the missing error does not name the install command" "$VERSION_TEST" "$VERSION" 'run \`${PROMPTFOO_INSTALL}\` (${PROMPTFOO_BUILT_AGAINST} is the version hancrafted eval is built against)' "add it to the project's dependencies"
 plantswap "$R7" "eval never checks the installed version" "$ROUTE" "$TOOLING" "  const versionNotice = await installedVersionWarning(ports, promptfoo, run.repo);" "  const versionNotice = undefined;"
 TOOLING_CALL="  const tooling = await checkTooling(ports, settings, { repo: target.repo, providers: configured.providers, args });"
 export TOOLING_CALL RUN
