@@ -8,10 +8,15 @@ import { retiredParts } from './retired.pure.ts';
 
 const digest = digester(memoryPorts().hash)('x');
 
-const manifestOf = (locators: readonly Locator[], policy: 'tool' | 'seed' = 'tool'): Manifest => ({
+const manifestOf = (locators: readonly Locator[], policy: 'tool' | 'seed' | 'union' = 'tool'): Manifest => ({
   schema: 1,
   writer: '1.0.0',
-  parts: Object.fromEntries(locators.map((locator) => [partKey(locator), { policy, digest }])),
+  parts: Object.fromEntries(
+    locators.map((locator) => [
+      partKey(locator),
+      { policy, digest, ...(locator.kind === 'block' ? { comment: locator.comment } : {}) },
+    ]),
+  ),
 });
 
 describe('success cases', () => {
@@ -22,6 +27,8 @@ describe('success cases', () => {
       { kind: 'json', path: relPath('package.json'), pointer: '/scripts/a~1b' },
       { kind: 'block', path: relPath('.husky/pre-push'), name: 'checks', comment: 'hash' },
       { kind: 'block', path: relPath('CODING_STANDARDS.md'), name: 'a#b=c%d', comment: 'html' },
+      { kind: 'block', path: relPath('docs/page.html'), name: 'nav', comment: 'html' },
+      { kind: 'block', path: relPath('notes.md'), name: 'odd', comment: 'hash' },
     ] as const)('rebuilds the locator of a recorded %j', (locator) => {
       // ARRANGE
       const manifest = manifestOf([locator]);
@@ -29,6 +36,20 @@ describe('success cases', () => {
       const retired = retiredParts(manifest, []);
       // ASSERT
       expect(retired).toEqual([{ key: partKey(locator), locator, policy: 'tool', shipped: { retired: true } }]);
+    });
+  });
+
+  describe('retiredParts of union records', () => {
+    it.each([
+      { kind: 'line', path: relPath('.gitignore'), line: 'a#b' },
+      { kind: 'jsonItem', path: relPath('.claude/settings.json'), pointer: '/permissions/allow', item: 'Bash(x=1)' },
+    ] as const)('rebuilds a recorded %j as a retired union part', (locator) => {
+      // ARRANGE
+      const manifest = manifestOf([locator], 'union');
+      // ACT
+      const retired = retiredParts(manifest, []);
+      // ASSERT
+      expect(retired).toEqual([{ key: partKey(locator), locator, policy: 'union', shipped: { retired: true } }]);
     });
   });
 });
@@ -48,6 +69,26 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('retiredParts', () => {
+    it('takes a kept block record, which names no comment style and is never written', () => {
+      // ARRANGE
+      const key = partKey({ kind: 'block', path: relPath('docs/page.html'), name: 'nav', comment: 'html' });
+      const manifest: Manifest = { schema: 1, writer: '1.0.0', parts: { [key]: { policy: 'kept' } } };
+      // ACT
+      const retired = retiredParts(manifest, []);
+      // ASSERT
+      expect(retired.map((part) => part.key)).toEqual([key]);
+    });
+
+    it('refuses a block record that names no comment style, instead of dropping it', () => {
+      // ARRANGE
+      const key = partKey({ kind: 'block', path: relPath('docs/page.html'), name: 'nav', comment: 'html' });
+      const manifest: Manifest = { schema: 1, writer: '1.0.0', parts: { [key]: { policy: 'tool', digest } } };
+      // ACT
+      const retire = (): unknown => retiredParts(manifest, []);
+      // ASSERT
+      expect(retire).toThrow(/records no comment style/);
+    });
+
     it('skips a part the plan still ships, and keeps a seed record as a seed', () => {
       // ARRANGE
       const shipped: Locator = { kind: 'file', path: relPath('a.txt') };

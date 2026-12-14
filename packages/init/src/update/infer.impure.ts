@@ -42,7 +42,7 @@ const withoutSkills = (parts: readonly Part[]): Part[] => parts.filter(({ locato
 const owned = (parts: readonly Part[]): Part[] => withoutSkills(parts).filter(({ policy }) => policy !== 'union');
 
 async function integrationsIn(declared: Declared, { ports, cwd, version }: Session): Promise<IntegrationId[]> {
-  const facts = { ...(await detect(ports, cwd)), existing: [] };
+  const facts = await detect(ports, cwd);
   const plan = (integrations: IntegrationId[]): Part[] => {
     const answers: Answers = {
       integrations,

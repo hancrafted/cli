@@ -421,6 +421,34 @@ describe('edge cases', () => {
       expect(actual).toBe('<!-- harness:begin docs -->\n\none\n\n<!-- harness:end docs -->\n');
     });
 
+    it.each([
+      {
+        name: 'an html block at the top',
+        locator: htmlBlock,
+        existing: '<!-- harness:begin docs -->\n\nold\n\n<!-- harness:end docs -->\n\n# Mine\n',
+        expected: '# Mine\n',
+      },
+      {
+        name: 'a hash block at the top',
+        locator: hashBlock,
+        existing: '# harness:begin\nnpm test\n# harness:end\nnpm run mine\n',
+        expected: 'npm run mine\n',
+      },
+      {
+        name: 'a hash block between lines with no blank line around it',
+        locator: hashBlock,
+        existing: '#!/bin/sh\n# harness:begin\nnpm test\n# harness:end\nnpm run mine\n',
+        expected: '#!/bin/sh\nnpm run mine\n',
+      },
+    ])('removes $name without leaving a blank line', ({ locator, existing, expected }) => {
+      // ARRANGE
+      const removed = undefined;
+      // ACT
+      const actual = inject(locator, existing, removed);
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
+
     it('deletes a file whose only content was the removed block', () => {
       // ARRANGE
       const existing = '<!-- harness:begin docs -->\n\nold\n\n<!-- harness:end docs -->\n';

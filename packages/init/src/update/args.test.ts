@@ -68,5 +68,23 @@ describe('edge cases', () => {
       // ASSERT
       expect(results.map(({ kind }) => kind)).toEqual(['usage', 'usage']);
     });
+
+    it('refuses a path named by both --keep and --force, since one keeps it and the other takes it back', () => {
+      // ARRANGE
+      const argv = ['--keep=a.json,b.json', '--force=b.json'];
+      // ACT
+      const args = parseUpdateArgs(argv);
+      // ASSERT
+      expect(args).toEqual({ kind: 'usage', message: '--keep and --force both name b.json' });
+    });
+
+    it('takes --keep beside a bare --force, which never takes a kept path back', () => {
+      // ARRANGE
+      const argv = ['--keep=a.json', '--force'];
+      // ACT
+      const args = parseUpdateArgs(argv);
+      // ASSERT
+      expect(args.kind).toBe('update');
+    });
   });
 });

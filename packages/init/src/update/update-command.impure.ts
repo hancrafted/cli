@@ -17,7 +17,7 @@ import { digester } from './digest.pure.ts';
 import { planEdits } from './edits.pure.ts';
 import { inferChoices } from './infer.impure.ts';
 import { pathOf } from './locator.pure.ts';
-import { parseManifest, serializeManifest } from './manifest.pure.ts';
+import { MANIFEST_PATH, parseManifest, serializeManifest } from './manifest.pure.ts';
 import type { Manifest } from './manifest.types.ts';
 import { nextManifest } from './next-manifest.pure.ts';
 import { observeParts } from './observe.impure.ts';
@@ -28,7 +28,7 @@ import { reconcile } from './reconcile.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import { report } from './report.pure.ts';
 import { retiredParts } from './retired.pure.ts';
-import { actionsOf, MANIFEST_PATH, writeEdits } from './write-edits.impure.ts';
+import { actionsOf, writeEdits } from './write-edits.impure.ts';
 
 type UpdateRun = Extract<UpdateArgs, { kind: 'update' }>;
 
@@ -70,7 +70,7 @@ async function setupOf(session: Session): Promise<Setup> {
 }
 
 function shippedParts({ answers }: Setup, facts: Facts, { ports, cwd, version }: Session): Part[] {
-  return partsOf(planHarness(ports, cwd, { answers, facts: { ...facts, existing: [] }, version }), version);
+  return partsOf(planHarness(ports, cwd, { answers, facts, version }), version);
 }
 
 interface Base {
@@ -102,9 +102,27 @@ async function baseOf(shipped: readonly Part[], session: Session): Promise<Base>
   };
 }
 
+function retiredOf(manifest: Manifest, shipped: readonly Part[]): Part[] {
+  try {
+    return retiredParts(manifest, shipped);
+  } catch (error) {
+    throw new UpdateStop(2, `update: ${messageOf(error)}`);
+  }
+}
+
+function warnUnshipped(args: UpdateRun, parts: readonly Part[], session: Session): void {
+  if (args.force.kind !== 'named') return;
+  const shipped = new Set<string>(parts.map(({ locator }) => pathOf(locator)));
+  for (const path of args.force.paths.filter((named) => !shipped.has(named))) {
+    session.io.err(`update: warning: --force names ${path}, which update does not ship\n`);
+  }
+}
+
 function checkKept(keep: readonly string[], parts: readonly Part[]): void {
   const keepable = new Set<string>(
-    parts.filter(({ policy }) => policy === 'tool').map(({ locator }) => pathOf(locator)),
+    parts
+      .filter(({ policy, locator }) => policy === 'tool' && locator.kind !== 'skill')
+      .map(({ locator }) => pathOf(locator)),
   );
   const unknown = keep.filter((path) => !keepable.has(path));
   if (unknown.length > 0) {
@@ -125,10 +143,9 @@ async function propose(args: UpdateRun, session: Session): Promise<Proposal> {
   const setup = await setupOf(session);
   const shipped = shippedParts(setup, await detect(ports, cwd), session);
   const { manifest, lines } = await baseOf(shipped, session);
-  const parts = nestParts([...shipped, ...retiredParts(manifest, shipped)]).filter(
-    ({ locator }) => locator.kind !== 'skill',
-  );
+  const parts = nestParts([...shipped, ...retiredOf(manifest, shipped)]);
   checkKept(args.keep, parts);
+  warnUnshipped(args, parts, session);
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
   const digest = digester(ports.hash);
   const entries = reconcile({ parts, currents, manifest, force: args.force, keep: args.keep, digest });
@@ -142,9 +159,12 @@ function summaryOf(changes: number, conflicts: number, version: string): string 
   return `update: ${changes} change(s), 0 effect(s), ${conflicts} conflict(s)`;
 }
 
-function show(session: Session, { entries, manifestChanged, notes }: Proposal): { changes: number; conflicts: number } {
+function show(
+  session: Session,
+  { entries, manifestChanged, notes, textOf }: Proposal,
+): { changes: number; conflicts: number } {
   const { io, version } = session;
-  const { lines, changes, conflicts } = report(entries);
+  const { lines, changes, conflicts } = report(entries, textOf);
   for (const note of notes) io.out(`${note}\n`);
   for (const line of lines) io.out(`${line}\n`);
   if (manifestChanged) io.out(`record ${MANIFEST_PATH}\n`);
@@ -153,22 +173,31 @@ function show(session: Session, { entries, manifestChanged, notes }: Proposal): 
   return { changes: total, conflicts };
 }
 
+const SIGNAL_LANDING_MILLISECONDS = 10;
+
 async function writeAll(proposal: Proposal, session: Session): Promise<void> {
   const { ports, cwd } = session;
-  const tree = await treeState(ports, cwd);
-  if (tree.kind === 'folder') throw new HarnessStop(NOT_A_REPOSITORY);
-  if (!tree.clean) throw new HarnessStop(DIRTY);
-  const actions = actionsOf(planEdits(proposal.entries, proposal.textOf), proposal.manifestText);
-  const restore = await checkpoint(ports, cwd, { tree, actions });
   let interruptedBy: InterruptSignal | undefined;
   const stop = ports.machine.onInterrupt((signal) => {
     interruptedBy ??= signal;
   });
-  const interrupted = (): boolean => interruptedBy !== undefined;
+  const stopIfInterrupted = (): void => {
+    if (interruptedBy !== undefined) throw new Error(`stopped by ${interruptedBy}`);
+  };
   try {
-    writeEdits(actions, { ports, cwd, defaultBranch: '', interrupted, log: () => undefined });
-  } catch (error) {
-    throw await undo(error, { signal: interruptedBy, command: 'update' }, restore);
+    const tree = await treeState(ports, cwd);
+    if (tree.kind === 'folder') throw new HarnessStop(NOT_A_REPOSITORY);
+    if (!tree.clean) throw new HarnessStop(DIRTY);
+    const actions = actionsOf(planEdits(proposal.entries, proposal.textOf), proposal.manifestText);
+    const restore = await checkpoint(ports, cwd, { tree, actions });
+    try {
+      stopIfInterrupted();
+      writeEdits(actions, { ports, cwd, defaultBranch: '', interrupted: () => false, log: () => undefined });
+      await ports.clock.sleep(SIGNAL_LANDING_MILLISECONDS);
+      stopIfInterrupted();
+    } catch (error) {
+      throw await undo(error, { signal: interruptedBy, command: 'update' }, restore);
+    }
   } finally {
     stop();
   }

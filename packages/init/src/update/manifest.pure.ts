@@ -1,5 +1,5 @@
 import type { Manifest, Recorded } from './manifest.types.ts';
-import type { Digest, PartKey } from './part.types.ts';
+import type { BlockComment, Digest, PartKey } from './part.types.ts';
 import { isVersion, writerIsAhead } from './writer.pure.ts';
 
 class ManifestError extends Error {
@@ -18,6 +18,8 @@ export class ManifestAheadError extends Error {
     this.writer = writer;
   }
 }
+
+export const MANIFEST_PATH = '.hancrafted/manifest.json';
 
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const PART_KEY = /^(?:file|block|json|jsonItem|line|link|skill):./;
@@ -44,22 +46,36 @@ function parseKept(raw: Raw, key: string): Recorded {
   return { policy: 'kept' };
 }
 
-function parseWritten(raw: Raw, policy: 'tool' | 'seed', key: string): Recorded {
+const COMMENTS: readonly unknown[] = ['html', 'hash'];
+
+function commentField(raw: Raw, key: string): BlockComment | undefined {
+  if (raw.comment === undefined) return undefined;
+  if (!key.startsWith('block:')) throw new ManifestError(`${key}: only a block part has a comment style`);
+  if (!COMMENTS.includes(raw.comment)) throw new ManifestError(`${key}: comment is not html or hash`);
+  return raw.comment as BlockComment;
+}
+
+type WrittenPolicy = 'tool' | 'seed' | 'union';
+
+const WRITTEN_POLICIES: readonly unknown[] = ['tool', 'seed', 'union'];
+
+function parseWritten(raw: Raw, policy: WrittenPolicy, key: string): Recorded {
   const digest = digestField(raw, 'digest', key);
   if (digest === undefined) throw new ManifestError(`${key}: a ${policy} part needs a digest`);
   const tree = digestField(raw, 'tree', key);
   if (tree !== undefined && !key.startsWith('skill:')) throw new ManifestError(`${key}: only a skill part has a tree`);
-  return tree === undefined ? { policy, digest } : { policy, digest, tree };
+  const comment = commentField(raw, key);
+  return { policy, digest, ...(tree === undefined ? {} : { tree }), ...(comment === undefined ? {} : { comment }) };
 }
 
 function parseRecorded(key: string, raw: unknown): Recorded {
   if (!isRaw(raw)) throw new ManifestError(`${key}: not an object`);
-  rejectUnknown(raw, ['policy', 'digest', 'tree'], `${key}: `);
+  rejectUnknown(raw, ['policy', 'digest', 'tree', 'comment'], `${key}: `);
   if (raw.policy === 'kept') return parseKept(raw, key);
-  if (raw.policy !== 'tool' && raw.policy !== 'seed') {
+  if (!WRITTEN_POLICIES.includes(raw.policy)) {
     throw new ManifestError(`${key}: unknown policy ${JSON.stringify(raw.policy)}`);
   }
-  return parseWritten(raw, raw.policy, key);
+  return parseWritten(raw, raw.policy as WrittenPolicy, key);
 }
 
 function checkHeader(raw: Raw): string {
@@ -110,6 +126,7 @@ const ordered = (recorded: Recorded): Recorded =>
   recorded.policy === 'kept'
     ? { policy: 'kept' }
     : {
+        ...(recorded.comment === undefined ? {} : { comment: recorded.comment }),
         digest: recorded.digest,
         ...(recorded.tree === undefined ? {} : { tree: recorded.tree }),
         policy: recorded.policy,

@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -67,6 +68,13 @@ export const nodeFs = {
   realPath(path) {
     try {
       return realpathSync(path) as AbsolutePath;
+    } catch {
+      return undefined;
+    }
+  },
+  readLink(path) {
+    try {
+      return readlinkSync(path);
     } catch {
       return undefined;
     }

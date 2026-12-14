@@ -158,11 +158,29 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('record', () => {
-    it('never records a union part', () => {
+    it("records a union entry the tool adds, so a later removal reads as the user's", () => {
       // ARRANGE
       const decision: Decision = { do: 'create' };
       // ACT
       const actual = record(part('union'), decision, { base: undefined, digest });
+      // ASSERT
+      expect(actual).toEqual({ policy: 'union', digest: digest(SHIPPED) });
+    });
+
+    it('keeps the record of a union entry the user removed', () => {
+      // ARRANGE
+      const base: Recorded = { policy: 'union', digest: digest('shipped') };
+      // ACT
+      const actual = record(part('union'), { do: 'leave' }, { base, digest });
+      // ASSERT
+      expect(actual).toEqual(base);
+    });
+
+    it('drops the record of a union entry the binary no longer ships', () => {
+      // ARRANGE
+      const base: Recorded = { policy: 'union', digest: digest('shipped') };
+      // ACT
+      const actual = record(part('union', { retired: true }), { do: 'leave' }, { base, digest });
       // ASSERT
       expect(actual).toBeUndefined();
     });

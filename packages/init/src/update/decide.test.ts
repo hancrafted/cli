@@ -25,7 +25,7 @@ const part = (policy: Policy, shipped: Part['shipped'] = { text: SHIPPED }): Par
 
 const retired = { retired: true } as const;
 
-const wrote = (policy: 'tool' | 'seed', text: string): Recorded => ({ policy, digest: digest(text) });
+const wrote = (policy: 'tool' | 'seed' | 'union', text: string): Recorded => ({ policy, digest: digest(text) });
 const kept: Recorded = { policy: 'kept' };
 
 const NONE: Decision = { do: 'none' };
@@ -293,6 +293,26 @@ describe('failure cases', () => {
       const force: Force = 'named';
       // ACT
       const actual = decide(part('tool'), { current: undefined, base: kept, force: force, digest });
+      // ASSERT
+      expect(actual).toEqual(CREATE);
+    });
+  });
+
+  describe('a union entry the user removed', () => {
+    it.each(typed<Force>(['off', 'all']))('is left out under force %s', (force) => {
+      // ARRANGE
+      const base = wrote('union', SHIPPED);
+      // ACT
+      const actual = decide(part('union'), { current: undefined, base: base, force: force, digest });
+      // ASSERT
+      expect(actual).toEqual(LEAVE);
+    });
+
+    it('is added back when --force names its path', () => {
+      // ARRANGE
+      const base = wrote('union', SHIPPED);
+      // ACT
+      const actual = decide(part('union'), { current: undefined, base: base, force: 'named', digest });
       // ASSERT
       expect(actual).toEqual(CREATE);
     });

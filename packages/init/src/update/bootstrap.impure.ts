@@ -4,6 +4,7 @@ import { digester } from './digest.pure.ts';
 import { extract } from './extract.pure.ts';
 import { pathOf } from './locator.pure.ts';
 import type { Recorded } from './manifest.types.ts';
+import { written } from './record.pure.ts';
 import type { Part, PartKey } from './part.types.ts';
 
 async function git(ports: GitPorts, cwd: AbsolutePath, args: string[]): Promise<string | undefined> {
@@ -45,7 +46,7 @@ export async function bootstrapManifest(
   const digest = digester(context.ports.hash);
   const commit = await initCommit(context.ports, context.cwd);
   const byPath = new Map<string, Part[]>();
-  for (const part of parts.filter(({ policy }) => policy !== 'union')) {
+  for (const part of parts) {
     const path = pathOf(part.locator);
     byPath.set(path, [...(byPath.get(path) ?? []), part]);
   }
@@ -55,8 +56,8 @@ export async function bootstrapManifest(
     const texts = await initialTexts(group, path, { ...context, commit });
     for (const part of group) {
       const text = texts.get(part.key);
-      if (text === undefined) unknown.push(part);
-      else recorded.push([part.key, { policy: part.policy === 'seed' ? 'seed' : 'tool', digest: digest(text) }]);
+      if (text !== undefined) recorded.push([part.key, written(part.locator, part.policy, digest(text))]);
+      else if (part.policy !== 'union') unknown.push(part);
     }
   }
   return { manifest: { schema: 1, writer, parts: Object.fromEntries(recorded) }, unknown };

@@ -38,6 +38,8 @@ function validated({ check, force, keep, problem }: Collected): UpdateArgs {
   if (check && (force.kind !== 'off' || keep.length > 0)) {
     return usage('--check writes nothing, so it takes neither --force nor --keep');
   }
+  const both = force.kind === 'named' ? keep.filter((path) => force.paths.includes(path)) : [];
+  if (both.length > 0) return usage(`--keep and --force both name ${both.join(', ')}`);
   return { kind: 'update', check, force, keep };
 }
 

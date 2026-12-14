@@ -40,9 +40,9 @@ plantswap "$R8" "--force writes an edited seed" "$CMDTEST" "$UPDATE/decide.pure.
 plantswap "$R9" "the manifest keeps its old records" "$CMDTEST" "$UPDATE/next-manifest.pure.ts" "    else parts.set(part.key, recorded);" "    else if (!parts.has(part.key)) parts.set(part.key, recorded);"
 plantswap "$R10" "a dirty tree is written to" "$CMDTEST" "$COMMAND" "  if (!tree.clean) throw new HarnessStop(DIRTY);" ""
 plantswap "$R11" "no checkpoint is taken, so a stop restores nothing" "$CMDTEST" "$COMMAND" "  const restore = await checkpoint(ports, cwd, { tree, actions });" "  const restore = async (): Promise<void> => undefined;"
-plantswap "$R11" "the interrupt is not read before the manifest" "$CMDTEST" "$UPDATE/write-edits.impure.ts" "  guarded(context);
-" ""
-plantswap "$R12" "retired parts are not built from the manifest" "$CMDTEST" "$COMMAND" "  return nestParts([...shipped, ...retiredParts(manifest, shipped)]);" "  return nestParts([...shipped]);"
+plantswap "$R11" "the interrupt is not read after the writes" "$CMDTEST" "$COMMAND" "      await ports.clock.sleep(SIGNAL_LANDING_MILLISECONDS);
+      stopIfInterrupted();" "      await ports.clock.sleep(SIGNAL_LANDING_MILLISECONDS);"
+plantswap "$R12" "retired parts are not built from the manifest" "$CMDTEST" "$COMMAND" "  const parts = nestParts([...shipped, ...retiredOf(manifest, shipped)]);" "  const parts = nestParts([...shipped]);"
 plantswap "$R12" "emptied folders are left behind" "$CMDTEST" "$UPDATE/write-edits.impure.ts" "  pruneEmptyFolders(context.ports.fs, context.cwd, removed);" ""
 plantswap "$R13" "--keep is ignored when deciding" "$CMDTEST" "$UPDATE/reconcile.pure.ts" "  return kept ? KEPT : manifest.parts[part.key];" "  return manifest.parts[part.key] ?? (kept ? KEPT : undefined);"
 plantswap "$R13" "--force=<path> forces every path" "$CMDTEST" "$UPDATE/reconcile.pure.ts" "  return spec.kind === 'named' && spec.paths.includes(pathOf(part.locator)) ? 'named' : 'off';" "  return spec.kind === 'named' ? 'named' : 'off';"
@@ -51,3 +51,11 @@ plantswap "$R14" "an unknown integration is accepted" "$RUN $UPDATE/choices.test
 plantswap "$R15" "a manifest from a newer writer is read" "$CMDTEST" "$UPDATE/manifest.pure.ts" "writerIsAhead(writer, binary)" "false"
 plantswap "$R16" "CRLF is not folded before the digest" "$CMDTEST" "$UPDATE/digest.pure.ts" "text.replaceAll('\\r\\n', '\\n')" "text"
 plantswap "$R5" "the conflict diff is not printed" "$CMDTEST" "$UPDATE/report.pure.ts" "'    +++ shipped', " ""
+
+R17="17 review survivors (U6c-0/2/3 review)"
+plantswap "$R17" "nested parts left alone are not put back after a file write" "$CMDTEST" "$UPDATE/edits.pure.ts" "  return wroteFile && before !== undefined ? restoredLeft(written, group) : written;" "  return written;"
+plantswap "$R17" "the manifest is written first" "$CMDTEST" "$UPDATE/write-edits.impure.ts" "  writeStep(rest, context);
+" "  writeStep(actions.filter(isManifest), context);
+  writeStep(rest, context);
+"
+retired "$R17" "links are read without realPath of the folder" "links are read by readLink since the U6c fix round; observe no longer calls realPath, so the plant has no target"

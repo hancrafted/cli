@@ -107,17 +107,20 @@ describe('success cases', () => {
   });
 
   describe('the manifest', () => {
-    it('is written by the binary version and holds digests only', async () => {
+    it('is written by the binary version and holds digests only, with the comment style of each block', async () => {
       // ARRANGE
       const ports = await initProject();
+      const fields = ['digest', 'policy'];
+      const blockFields = ['comment', 'digest', 'policy'];
       // ACT
       const raw = JSON.parse(textOf(ports, '.hancrafted/manifest.json') ?? '{}') as Manifest;
       // ASSERT
       expect(raw.schema).toBe(1);
       expect(raw.writer).toBe(VERSION);
-      for (const entry of Object.values(raw.parts)) {
-        expect(Object.keys(entry).sort()).toEqual(['digest', 'policy']);
+      for (const [key, entry] of Object.entries(raw.parts)) {
+        expect(Object.keys(entry).sort()).toEqual(key.startsWith('block:') ? blockFields : fields);
       }
+      expect(raw.parts['block:.husky/pre-commit#checks' as keyof Manifest['parts']]).toMatchObject({ comment: 'hash' });
     });
 
     it('records the grader kit files as tool parts and the seeded config as a seed', async () => {
@@ -132,7 +135,7 @@ describe('success cases', () => {
       expect(policyOf(manifest, 'json:harness.config.json#/hancraftedVersion')).toBe('tool');
     });
 
-    it('records blocks, scripts and links, and leaves union lines and array items out', async () => {
+    it('records blocks, scripts, links, union lines and array items', async () => {
       // ARRANGE
       const ports = await initProject();
       // ACT
@@ -141,7 +144,8 @@ describe('success cases', () => {
       expect(keys).toContain('block:.husky/pre-commit#checks');
       expect(keys).toContain('json:package.json#/scripts/verify');
       expect(keys.some((key) => key.startsWith('link:.claude/rules/'))).toBe(true);
-      expect(keys.some((key) => key.startsWith('line:') || key.startsWith('jsonItem:'))).toBe(false);
+      expect(keys).toContain('line:.gitignore#node_modules/');
+      expect(keys.some((key) => key.startsWith('jsonItem:'))).toBe(true);
     });
   });
 

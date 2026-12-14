@@ -149,6 +149,18 @@ describe('success cases', () => {
       expect(fs.realPath(at(fixture, 'dir/relative-link'))).toBe(fs.realPath(at(fixture, 'a.txt')));
     });
 
+    it('reads the target of a link as it was written, without resolving it', () => {
+      // ARRANGE
+      const fixture = make();
+      const { fs } = fixture.ports;
+      const target = '../missing/nowhere.md';
+      fs.link(target, at(fixture, 'dir/dangling-link'));
+      // ACT
+      const actual = fs.readLink(at(fixture, 'dir/dangling-link'));
+      // ASSERT
+      expect(actual).toBe(target);
+    });
+
     it('removes a link without touching what it points at', () => {
       // ARRANGE
       const fixture = make();
@@ -428,6 +440,16 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe.each(adapters)('%s fs', (_name, make) => {
+    it('reads no link target for a file or an absent path', () => {
+      // ARRANGE
+      const fixture = make();
+      const { fs } = fixture.ports;
+      // ACT
+      const actual = [fs.readLink(at(fixture, 'a.txt')), fs.readLink(at(fixture, 'nope'))];
+      // ASSERT
+      expect(actual).toEqual([undefined, undefined]);
+    });
+
     it('answers no real path for an absent path', () => {
       // ARRANGE
       const fixture = make();

@@ -64,7 +64,13 @@ const GITIGNORE_LINES = ['.worktrees/', '.scratch/'];
 
 export const DRIVE_GUARD = 'node .agents/skills/drive/scripts/drive.ts guard';
 
-const LEARNINGS_STORE_KEEP = 'docs/agents/skill-home/learnings/drive/.gitkeep';
+const LEARNINGS_STORE = 'docs/agents/skill-home/learnings/drive';
+
+const LEARNINGS_STORE_KEEP = `${LEARNINGS_STORE}/.gitkeep`;
+
+export const LEARNINGS_CHECK =
+  `hancrafted markdown check --root ${LEARNINGS_STORE} --config .agents/skills/learnings/markdown-harness.config.yaml` +
+  ' && node .agents/skills/learnings/scripts/learnings.ts check';
 
 function formatLock(lock: SkillsLock): string {
   const skills = Object.fromEntries(Object.entries(lock.skills).sort(([a], [b]) => a.localeCompare(b)));

@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   cpSync,
   lstatSync,
   mkdirSync,
@@ -14,12 +15,14 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, AssetId, Assets, ExitCode, InterruptSignal, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createInitCommand, createUpdateCommand } from '../index.ts';
 import { canonical } from './canonical.pure.ts';
 import { digester } from './digest.pure.ts';
+import { inject } from './inject.pure.ts';
 import { partKey, relPath } from './locator.pure.ts';
 import { parseManifest, serializeManifest } from './manifest.pure.ts';
 import type { Locator } from './part.types.ts';
@@ -37,6 +40,7 @@ interface Behaviour {
   version?: string;
   onWrite?: (path: string, fire: (signal: InterruptSignal) => void) => void;
   failWrite?: (path: string) => boolean;
+  failRemove?: (path: string) => boolean;
 }
 
 const VERSION = '9.9.9';
@@ -116,11 +120,15 @@ function portsFor(behaviour: Behaviour, writes: string[], foreign: ProcessReques
     handlers.push(handler);
     return () => undefined;
   };
+  const remove = (path: AbsolutePath): void => {
+    if (behaviour.failRemove?.(path) === true) throw new Error(`disk refused to remove ${path}`);
+    real.fs.remove(path);
+  };
   return {
     ...real,
     machine: { ...real.machine, onInterrupt },
     proc: { ...real.proc, run },
-    fs: { ...real.fs, write },
+    fs: { ...real.fs, write, remove },
   };
 }
 
@@ -199,7 +207,35 @@ function recordAs(cwd: string, locator: Locator, text: string | undefined): void
 
 const NEXT = '9.9.10';
 
+const SELF_SIGNALLING_UPDATE = `
+import { nodePorts, sourceTreeRoot, treeAssets } from ${JSON.stringify(pathToFileURL(join(sourceTreeRoot(), 'packages/host/src/index.ts')).href)};
+import { createUpdateCommand } from ${JSON.stringify(pathToFileURL(join(sourceTreeRoot(), 'packages/init/src/index.ts')).href)};
+const real = nodePorts(treeAssets(sourceTreeRoot()));
+let sent = false;
+const write = (path, text, mode) => {
+  real.fs.write(path, text, mode);
+  if (!sent) { sent = true; process.kill(process.pid, process.argv[1]); }
+};
+const run = (request) => request.command === 'git' ? real.proc.run(request) : Promise.resolve({ code: 0, stdout: '', stderr: '', milliseconds: 0 });
+const ports = { ...real, fs: { ...real.fs, write }, proc: { ...real.proc, run } };
+const io = { out: (text) => process.stdout.write(text), err: (text) => process.stderr.write(text), readStdin: async () => '' };
+process.exitCode = await createUpdateCommand(ports, { version: '${NEXT}' }).run(['--force'], io, process.cwd());
+`;
+
+function updateSignalledAtFirstWrite(cwd: string, signal: InterruptSignal): { code: number | null; err: string } {
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', SELF_SIGNALLING_UPDATE, signal], {
+    cwd,
+    encoding: 'utf8',
+    env: cleanEnvironment(),
+  });
+  return { code: result.status, err: result.stderr };
+}
+
 const OLDER_SEED = assetsWith({ [SEED_ASSET]: (text) => `${text}declare const older: 1;\n` });
+
+const LOCK_ASSET = 'packages/init/assets/skills-lock.json';
+
+const OLDER_LOCK = assetsWith({ [LOCK_ASSET]: (text) => text.replace('"version": 2', '"version": 1') });
 
 const OLDER_BOTH = assetsWith({
   [GRADER_ASSET]: (text) => `${text}export const older = 1;\n`,
@@ -211,6 +247,7 @@ let current: string;
 let olderBoth: string;
 let olderSeed: string;
 let withoutGrader: string;
+let olderLock: string;
 let cwd: string;
 let counter = 0;
 
@@ -220,6 +257,7 @@ beforeAll(async () => {
   olderBoth = await makeTemplate(root, 'older-both', { assets: OLDER_BOTH });
   olderSeed = await makeTemplate(root, 'older-seed', { assets: OLDER_SEED });
   withoutGrader = await makeTemplate(root, 'without-grader', { assets: assetsWithout(GRADER_ASSET) });
+  olderLock = await makeTemplate(root, 'older-lock', { assets: OLDER_LOCK });
 }, 240_000);
 
 afterAll(() => removeRoot(root));
@@ -363,6 +401,22 @@ describe('success cases', () => {
     });
   });
 
+  describe('the docs check the drive skill extends', () => {
+    it('ships check:docs with the learnings check the drive setup appends, so update keeps it', async () => {
+      // ARRANGE
+      const learnings =
+        'hancrafted markdown check --root docs/agents/skill-home/learnings/drive ' +
+        '--config .agents/skills/learnings/markdown-harness.config.yaml && ' +
+        'node .agents/skills/learnings/scripts/learnings.ts check';
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      const scripts = (JSON.parse(read(cwd, 'package.json')) as { scripts: Record<string, string> }).scripts;
+      expect(scripts['check:docs'].endsWith(` && ${learnings}`)).toBe(true);
+      expect(outcome.code).toBe(0);
+    });
+  });
+
   describe('seeds', () => {
     it('shows an unedited seed with a changed template as an offer with its diff, and exits 0 on update and --check', async () => {
       // ARRANGE
@@ -405,6 +459,62 @@ describe('success cases', () => {
     });
   });
 
+  describe('a seeded skills-lock.json whose curated entry the user edited', () => {
+    const editEntry = (): void => {
+      useCopyOf(olderLock);
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, { ref: string }> };
+      lock.skills['ask-matt'].ref = 'mine';
+      write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+      commitAll(cwd);
+    };
+
+    it('offers the changed seed with a diff of the whole file that leaves the edited entry alone', async () => {
+      // ARRANGE
+      editEntry();
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('offer file:skills-lock.json');
+      expect(outcome.out).toContain('    -  "version": 1,');
+      expect(outcome.out).toContain('    +  "version": 2,');
+      expect(outcome.out).toMatch(/^ {7}"skills": \{$/m);
+      expect(outcome.out).not.toContain('"ref": "mine"');
+    });
+
+    it('keeps the edited entry when --force takes the seed', async () => {
+      // ARRANGE
+      editEntry();
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as {
+        version: number;
+        skills: Record<string, { ref: string }>;
+      };
+      expect(outcome.code).toBe(0);
+      expect(lock.version).toBe(2);
+      expect(lock.skills['ask-matt'].ref).toBe('mine');
+    });
+
+    it('keeps a curated entry the user deleted out when --force takes the seed', async () => {
+      // ARRANGE
+      const removed = 'ask-matt';
+      useCopyOf(olderLock);
+      const before = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, unknown> };
+      delete before.skills[removed];
+      write(cwd, 'skills-lock.json', `${JSON.stringify(before, null, 2)}\n`);
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { version: number; skills: Record<string, unknown> };
+      expect(outcome.code).toBe(0);
+      expect(lock.version).toBe(2);
+      expect(Object.keys(lock.skills)).not.toContain(removed);
+    });
+  });
+
   describe('--keep', () => {
     it('keeps an edited tool file from then on, and --force=<path> takes it back', async () => {
       // ARRANGE
@@ -428,16 +538,69 @@ describe('success cases', () => {
   });
 
   describe('union and link parts', () => {
-    it('adds back a line of .gitignore the user removed', async () => {
-      // ARRANGE
-      const wanted = '.env';
-      write(cwd, '.gitignore', 'node_modules/\n');
+    const IGNORED = 'coverage/';
+
+    const dropLine = (line: string): void => {
+      write(cwd, '.gitignore', read(cwd, '.gitignore').replace(`${line}\n`, ''));
       commitAll(cwd);
+    };
+
+    it('leaves out a line of .gitignore the user removed and lists it as kept removed', async () => {
+      // ARRANGE
+      dropLine(IGNORED);
+      const kept = `kept removed line:.gitignore#${IGNORED}`;
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
       expect(outcome.code).toBe(0);
-      expect(read(cwd, '.gitignore').split('\n')).toContain(wanted);
+      expect(outcome.out).toContain(kept);
+      expect(outcome.out).toContain('update: already at 9.9.9');
+      expect(read(cwd, '.gitignore').split('\n')).not.toContain(IGNORED);
+    });
+
+    it('adds back a removed line under --force=.gitignore', async () => {
+      // ARRANGE
+      dropLine(IGNORED);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force=.gitignore']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(read(cwd, '.gitignore').split('\n')).toContain(IGNORED);
+    });
+
+    it('adds a line the tool never wrote before', async () => {
+      // ARRANGE
+      recordAs(cwd, { kind: 'line', path: relPath('.gitignore'), line: IGNORED }, undefined);
+      dropLine(IGNORED);
+      const created = `create line:.gitignore#${IGNORED}`;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(created);
+      expect(read(cwd, '.gitignore').split('\n')).toContain(IGNORED);
+    });
+
+    it('leaves out an allow-list entry the user removed from .claude/settings.json', async () => {
+      // ARRANGE
+      const settings = JSON.parse(read(cwd, '.claude/settings.json')) as { permissions: { allow: string[] } };
+      const [removed, ...rest] = settings.permissions.allow;
+      settings.permissions.allow = rest;
+      write(cwd, '.claude/settings.json', `${JSON.stringify(settings, null, 2)}\n`);
+      commitAll(cwd);
+      const item = {
+        kind: 'jsonItem',
+        path: relPath('.claude/settings.json'),
+        pointer: '/permissions/allow',
+        item: removed,
+      };
+      const kept = `kept removed ${partKey(item as Locator)}`;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(kept);
+      expect(read(cwd, '.claude/settings.json')).not.toContain(JSON.stringify(removed));
     });
 
     it('creates a rules link the user deleted and committed only under --force', async () => {
@@ -499,10 +662,14 @@ describe('success cases', () => {
     const legacy = (): void => {
       useCopyOf(olderBoth);
       rmSync(join(cwd, '.hancrafted'), { recursive: true });
-      const config = JSON.parse(read(cwd, 'harness.config.json')) as Record<string, unknown>;
-      for (const key of ['integrations', 'oxlintRules', 'huskyHooks']) delete config[key];
-      write(cwd, 'harness.config.json', `${JSON.stringify(config, null, 2)}\n`);
-      commitAll(cwd, 'drop the manifest');
+      const config = relPath('harness.config.json');
+      const without = ['integrations', 'oxlintRules', 'huskyHooks'].reduce<string | undefined>(
+        (text, key) => inject({ kind: 'json', path: config, pointer: `/${key}` }, text, undefined),
+        read(cwd, config),
+      );
+      write(cwd, config, without ?? '');
+      git(cwd, 'add', '-A');
+      git(cwd, '-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '--quiet', '--amend', '--no-edit');
     };
 
     it('replaces an unedited older file, infers the setup choices and records the manifest', async () => {
@@ -546,6 +713,21 @@ describe('success cases', () => {
       const config = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
       expect(config.integrations).not.toContain('github-ci');
       expect(readdirSync(cwd)).not.toContain('.github');
+    });
+
+    it('reads a union line that was in the init commit and is gone now as removed by the user', async () => {
+      // ARRANGE
+      legacy();
+      const line = 'coverage/';
+      write(cwd, '.gitignore', read(cwd, '.gitignore').replace(`${line}\n`, ''));
+      commitAll(cwd, 'drop a line');
+      const kept = `kept removed line:.gitignore#${line}`;
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(kept);
+      expect(read(cwd, '.gitignore').split('\n')).not.toContain(line);
     });
 
     it('writes nothing on the second run', async () => {
@@ -762,6 +944,20 @@ describe('failure cases', () => {
       expect(outcome.out).toContain(conflict);
       expect(read(cwd, link)).toBe('a real file\n');
     });
+
+    it('is replaced by the link under --force=<path>', async () => {
+      // ARRANGE
+      const link = Object.keys(snapshot(cwd)).find((path) => path.startsWith('.claude/rules/')) ?? '';
+      const target = snapshot(cwd)[link];
+      rmSync(join(cwd, link));
+      writeFileSync(join(cwd, link), 'a real file\n');
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, [`--force=${link}`]);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(snapshot(cwd)[link]).toBe(target);
+    });
   });
 
   describe('a dirty tree', () => {
@@ -801,6 +997,36 @@ describe('failure cases', () => {
       expect(again.writes).toEqual([]);
     });
 
+    it.each([
+      ['SIGINT', 130],
+      ['SIGTERM', 143],
+    ] as const)('is put back by a real %s that lands during the writes, with exit %i', (signal, exit) => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const before = snapshot(cwd);
+      const message = `update: stopped by ${signal}. The project is back as it was before update.`;
+      // ACT
+      const outcome = updateSignalledAtFirstWrite(cwd, signal);
+      // ASSERT
+      expect(outcome.err).toContain(message);
+      expect(outcome.code).toBe(exit);
+      expect(snapshot(cwd)).toEqual(before);
+      expect(status()).toBe('');
+    });
+
+    it('writes the manifest last, so a run killed before it reads its files as in sync next time', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const manifest = join(cwd, '.hancrafted/manifest.json');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force'], { version: NEXT });
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.writes.length).toBeGreaterThan(1);
+      expect(outcome.writes.at(-1)).toBe(manifest);
+      expect(outcome.writes.filter((path) => path === manifest)).toHaveLength(1);
+    });
+
     it('is put back when the manifest cannot be written, with exit 3', async () => {
       // ARRANGE
       useCopyOf(olderBoth);
@@ -817,6 +1043,74 @@ describe('failure cases', () => {
       expect(outcome.code).toBe(3);
       expect(snapshot(cwd)).toEqual(before);
       expect(status()).toBe('');
+    });
+  });
+
+  describe('a stopped run whose put-back meets a read-only folder', () => {
+    const refuseManifestOnce = (): ((path: string) => boolean) => {
+      let refused = false;
+      return (path) => {
+        const first = path.endsWith('.hancrafted/manifest.json') && !refused;
+        refused = refused || first;
+        return first;
+      };
+    };
+
+    it('skips the files whose bytes never changed, so a read-only folder does not stop the put-back', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const before = snapshot(cwd);
+      const folder = join(cwd, '.hancrafted');
+      chmodSync(folder, 0o555);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force'], { version: NEXT }).finally(() => chmodSync(folder, 0o755));
+      // ASSERT
+      expect(outcome.code).toBe(3);
+      expect(outcome.err).toContain('The project is back as it was before update.');
+      expect(snapshot(cwd)).toEqual(before);
+      expect(status()).toBe('');
+    });
+
+    it('writes back no file whose bytes the run never changed', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const manifest = join(cwd, '.hancrafted/manifest.json');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force'], { version: NEXT, failWrite: refuseManifestOnce() });
+      // ASSERT
+      expect(outcome.code).toBe(3);
+      expect(outcome.writes).not.toContain(manifest);
+      expect(status()).toBe('');
+    });
+
+    it('goes on past a file it cannot write back, and git puts that file back', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const before = snapshot(cwd);
+      let configWrites = 0;
+      const refuseManifest = refuseManifestOnce();
+      const refuse = (path: string): boolean => {
+        if (path.endsWith('/harness.config.json')) configWrites += 1;
+        return refuseManifest(path) || (path.endsWith('/harness.config.json') && configWrites > 1);
+      };
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force'], { version: NEXT, failWrite: refuse });
+      // ASSERT
+      expect(outcome.code).toBe(3);
+      expect(snapshot(cwd)).toEqual(before);
+      expect(status()).toBe('');
+    });
+
+    it('names each path it could not put back', async () => {
+      // ARRANGE
+      useCopyOf(withoutGrader);
+      const stuck = (path: string): boolean => path.endsWith('/graders') || path.endsWith(`/${GRADER_FILE}`);
+      // ACT
+      const outcome = await runUpdate(cwd, [], { failWrite: refuseManifestOnce(), failRemove: stuck });
+      // ASSERT
+      expect(outcome.code).toBe(3);
+      expect(outcome.err).toContain('Putting the project back failed too');
+      expect(outcome.err).toContain(GRADER_FILE);
     });
   });
 
@@ -871,6 +1165,16 @@ describe('edge cases', () => {
       },
     );
 
+    it('warns when --force names a path update does not ship, and goes on', async () => {
+      // ARRANGE
+      const path = 'no/such/file.txt';
+      // ACT
+      const outcome = await runUpdate(cwd, [`--force=${path}`]);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.err).toBe(`update: warning: --force names ${path}, which update does not ship\n`);
+    });
+
     it('exits 2 when --keep names a path that is not a tool part', async () => {
       // ARRANGE
       const path = 'no/such/file.txt';
@@ -879,6 +1183,38 @@ describe('edge cases', () => {
       // ASSERT
       expect(outcome.code).toBe(2);
       expect(outcome.err).toContain(path);
+    });
+  });
+
+  describe('a link git checked out as a file', () => {
+    it('reads a file holding the link target as the link, as git writes it with core.symlinks=false', async () => {
+      // ARRANGE
+      const link = Object.keys(snapshot(cwd)).find((path) => path.startsWith('.claude/rules/')) ?? '';
+      const target = readlinkSync(join(cwd, link));
+      rmSync(join(cwd, link));
+      writeFileSync(join(cwd, link), target);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toContain(link);
+    });
+  });
+
+  describe('a rules link whose ADR is itself a link', () => {
+    it('reads the rules link by its own target, so it stays in sync', async () => {
+      // ARRANGE
+      const link = Object.keys(snapshot(cwd)).find((path) => path.startsWith('.claude/rules/')) ?? '';
+      const adr = join(cwd, link, '..', readlinkSync(join(cwd, link)));
+      writeFileSync(join(cwd, 'adr-elsewhere.md'), readFileSync(adr, 'utf8'));
+      rmSync(adr);
+      symlinkSync(join(cwd, 'adr-elsewhere.md'), adr);
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toContain(`link:${link}`);
     });
   });
 
