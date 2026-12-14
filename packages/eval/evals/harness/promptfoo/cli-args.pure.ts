@@ -2,12 +2,13 @@ export interface Args {
   readonly skill: string;
   readonly ref: string;
   readonly regrade: boolean;
+  readonly traceContent: boolean;
   readonly repo?: string;
   readonly passthrough: readonly string[];
 }
 
 export const USAGE =
-  'usage: hancrafted eval <skill> [--ref <git ref>] [--regrade] [--repo <dir>] [-- promptfoo eval options]';
+  'usage: hancrafted eval <skill> [--ref <git ref>] [--regrade] [--trace-content] [--repo <dir>] [-- promptfoo eval options]';
 
 const isSkillName = (value: string | undefined): value is string => value !== undefined && /^\w[\w-]*$/.test(value);
 
@@ -58,11 +59,15 @@ export function parseArgs(argv: readonly string[]): Args {
   const repos = takeFlag(refs.rest, '--repo');
   const rest = withoutSeparator(repos.rest);
   const repo = single(repos, '--repo', 'folder');
+  const regrade = rest.includes('--regrade');
+  const traceContent = rest.includes('--trace-content');
+  if (regrade && traceContent) throw new Error('--trace-content has no effect with --regrade, which calls no CLI');
   return {
     skill,
     ref: single(refs, '--ref', 'ref; run twice to compare refs') ?? 'HEAD',
-    regrade: rest.includes('--regrade'),
+    regrade,
+    traceContent,
     ...(repo === undefined ? {} : { repo }),
-    passthrough: rest.filter((argument) => argument !== '--regrade'),
+    passthrough: rest.filter((argument) => argument !== '--regrade' && argument !== '--trace-content'),
   };
 }

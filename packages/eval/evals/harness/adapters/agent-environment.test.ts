@@ -46,11 +46,20 @@ const CLAUDE_TRACING = {
   OTEL_LOG_TOOL_CONTENT: '0',
 };
 
+const CLAUDE_CONTENT_ON = {
+  OTEL_LOG_USER_PROMPTS: '1',
+  OTEL_LOG_ASSISTANT_RESPONSES: '1',
+  OTEL_LOG_TOOL_DETAILS: '1',
+  OTEL_LOG_TOOL_CONTENT: '1',
+};
+
 const COPILOT_TRACING = {
   COPILOT_OTEL_ENABLED: '1',
   COPILOT_OTEL_EXPORTER_TYPE: 'otlp-http',
-  OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT: 'SPAN_ONLY',
+  OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT: 'NO_CONTENT',
 };
+
+const COPILOT_CONTENT_ON = { OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT: 'SPAN_ONLY' };
 
 const RUN_EXPORT = {
   TRACEPARENT,
@@ -63,7 +72,11 @@ const SILENT = { code: 0, stdout: '', stderr: '', milliseconds: 0 };
 
 const SHELL_WITHOUT_TELEMETRY = { PATH: OPERATOR_SHELL.PATH, HOME: OPERATOR_SHELL.HOME };
 
-async function spawnEnvironment(spec: CliSpec, traceparent: string | undefined): Promise<ProcessEnvironment> {
+async function spawnEnvironment(
+  spec: CliSpec,
+  traceparent: string | undefined,
+  traceContent?: boolean,
+): Promise<ProcessEnvironment> {
   const ports = memoryPorts({
     variables: OPERATOR_SHELL,
     respond: (request, files) => {
@@ -76,6 +89,7 @@ async function spawnEnvironment(spec: CliSpec, traceparent: string | undefined):
     binary: spec.binaryName,
     runId: RUN_ID,
     receiverPort: RECEIVER_PORT,
+    ...(traceContent === undefined ? {} : { traceContent }),
   });
   await agent.run({ message: 'hi', skill: 'refine', ref: 'HEAD', traceparent });
   const launched = ports.ran().filter((request) => request.command === spec.binaryName);
@@ -95,12 +109,34 @@ describe('success cases', () => {
     expect(environment).toEqual(expected);
   });
 
-  it('starts a traced Copilot with its own tracing variables and the run receiver, whatever the shell exports', async () => {
+  it('starts a traced Copilot with its own tracing variables, no span content and the run receiver, whatever the shell exports', async () => {
     // ARRANGE
     const expected = { ...SHELL_WITHOUT_TELEMETRY, ...RUN_EXPORT, ...COPILOT_TRACING };
 
     // ACT
     const environment = await spawnEnvironment(copilotSpec, TRACEPARENT);
+
+    // ASSERT
+    expect(environment).toEqual(expected);
+  });
+
+  it('turns on the four Claude content switches for a run that asks for trace content', async () => {
+    // ARRANGE
+    const expected = { ...SHELL_WITHOUT_TELEMETRY, ...RUN_EXPORT, ...CLAUDE_TRACING, ...CLAUDE_CONTENT_ON };
+
+    // ACT
+    const environment = await spawnEnvironment(claudeSpec, TRACEPARENT, true);
+
+    // ASSERT
+    expect(environment).toEqual(expected);
+  });
+
+  it('turns on Copilot span content for a run that asks for trace content', async () => {
+    // ARRANGE
+    const expected = { ...SHELL_WITHOUT_TELEMETRY, ...RUN_EXPORT, ...COPILOT_TRACING, ...COPILOT_CONTENT_ON };
+
+    // ACT
+    const environment = await spawnEnvironment(copilotSpec, TRACEPARENT, true);
 
     // ASSERT
     expect(environment).toEqual(expected);
@@ -138,5 +174,34 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(environments).toEqual([expected, expected]);
+  });
+
+  it('keeps both agents content-free when the run says trace content is off', async () => {
+    // ARRANGE
+    const expected = [
+      { ...SHELL_WITHOUT_TELEMETRY, ...RUN_EXPORT, ...CLAUDE_TRACING },
+      { ...SHELL_WITHOUT_TELEMETRY, ...RUN_EXPORT, ...COPILOT_TRACING },
+    ];
+
+    // ACT
+    const environments = await Promise.all(
+      [claudeSpec, copilotSpec].map((spec) => spawnEnvironment(spec, TRACEPARENT, false)),
+    );
+
+    // ASSERT
+    expect(environments).toEqual(expected);
+  });
+
+  it('adds no content variable to an untraced agent, flag or not', async () => {
+    // ARRANGE
+    const expected = [SHELL_WITHOUT_TELEMETRY, SHELL_WITHOUT_TELEMETRY];
+
+    // ACT
+    const environments = await Promise.all(
+      [claudeSpec, copilotSpec].map((spec) => spawnEnvironment(spec, undefined, true)),
+    );
+
+    // ASSERT
+    expect(environments).toEqual(expected);
   });
 });

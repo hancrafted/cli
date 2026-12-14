@@ -8,6 +8,7 @@ export interface RunContext {
   readonly runId: string;
   readonly receiverPort: number;
   readonly regradeFrom?: string;
+  readonly traceContent?: boolean;
   readonly self: readonly string[];
 }
 
@@ -58,6 +59,7 @@ function isRunContext(value: unknown): value is RunContext {
     hasTextFields(value) &&
     Number.isInteger(value.receiverPort) &&
     isOptionalText(value.regradeFrom) &&
+    (value.traceContent === undefined || typeof value.traceContent === 'boolean') &&
     isTextList(value.self)
   );
 }

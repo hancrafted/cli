@@ -44,7 +44,7 @@ describe('failure cases', () => {
     const claudeOnly = ['ENABLE_BETA_TRACING_DETAILED', 'BETA_TRACING_ENDPOINT'];
 
     // ACT
-    const environment = copilotSpec.traceEnvironment?.(RECEIVER) ?? {};
+    const environment = copilotSpec.traceEnvironment?.(RECEIVER, false) ?? {};
 
     // ASSERT
     for (const name of claudeOnly) expect(environment).not.toHaveProperty(name);
