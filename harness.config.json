@@ -133,7 +133,8 @@
         "packages/eval/evals/harness/**/*.test.ts",
         "packages/eval/evals/harness/testing/**",
         "packages/eval/evals/skills/layout.test.ts",
-        "packages/eval/skills/refine/scripts/**"
+        "packages/eval/skills/refine/scripts/**/*.test.ts",
+        "packages/eval/skills/refine/scripts/test-helpers.ts"
       ],
       "allow": ["kernel", "host", "eval:core", "eval:edge"]
     },

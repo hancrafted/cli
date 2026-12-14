@@ -73,5 +73,12 @@ expect RED 'a check that builds a binary that was absent'
 if [ -e "$DIST" ]; then echo "FAIL a binary that was absent before the plant was left behind"; EXPECT=1; else echo "ok   a binary that was absent before the plant is removed"; fi
 rm -rf "$DIST_DIR"
 
+rows_before=$(wc -l < "$OUT")
+( revert() { git checkout -q -- packages; git clean -qfd packages >/dev/null; : > "$OUT"; }
+  plantswap r 'a revert that resets the output file' "$CHECK" $TARGET '"name"' '"name "' ) 2>/dev/null
+rows_after=$(wc -l < "$OUT")
+if [ "$rows_after" -eq $((rows_before + 1)) ]; then echo "ok   rows written before a revert that resets the output file survive it"; else echo "FAIL a revert that resets the output file left $rows_after rows, wanted $((rows_before + 1))"; EXPECT=1; fi
+expect RED 'a revert that resets the output file'
+
 rm -f "$OUT"
 exit "$EXPECT"

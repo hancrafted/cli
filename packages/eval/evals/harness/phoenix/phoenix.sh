@@ -18,7 +18,7 @@ Usage: evals/harness/phoenix/phoenix.sh <command>
   status                say whether it is up
 
 A run stores its traces in results/<run>/traces.json; load them into Phoenix with
-  npm run evals:export -- <skill> [<run>]
+  hancrafted eval export <skill> [<run>]
 EOF
 }
 

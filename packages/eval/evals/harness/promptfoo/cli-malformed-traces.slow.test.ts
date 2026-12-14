@@ -1,5 +1,14 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { ProcessResult } from '@hancrafted/kernel';
@@ -22,6 +31,8 @@ ${JSON.stringify(saved)}
 JSON
 `;
 const silentStub = '#!/bin/bash\nexit 0\n';
+const SEEN_WHILE_RUNNING = 'seen-while-promptfoo-runs.txt';
+const terminatingStub = `#!/bin/bash\nkill -TERM $PPID\nsleep 1\nls evals/skills/${SKILL} > ${SEEN_WHILE_RUNNING}\nexit 0\n`;
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'evals-cli-order-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -52,10 +63,12 @@ async function probe(name: string, promptfoo: string): Promise<Probe> {
 let good: Probe;
 let bad: Probe;
 let silent: Probe;
+let terminated: Probe;
 beforeAll(async () => {
   good = await probe('good', stub(wellFormed));
   bad = await probe('bad', stub(malformed));
   silent = await probe('silent', silentStub);
+  terminated = await probe('terminated', terminatingStub);
 });
 
 describe('success cases', () => {
@@ -108,5 +121,21 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(leftovers).toEqual([]);
+  });
+
+  it('removes the run config at the signal, before promptfoo exits, and exits 143 when the run is terminated', () => {
+    // ARRANGE
+    const repo = path.join(scratch, 'terminated');
+    const { result } = terminated;
+    const exitOnTerminate = 143;
+
+    // ACT
+    const seen = readFileSync(path.join(repo, SEEN_WHILE_RUNNING), 'utf8').split('\n');
+    const leftovers = readdirSync(path.join(repo, 'evals/skills', SKILL));
+
+    // ASSERT
+    expect(seen.filter((name) => name.startsWith('promptfooconfig.run-'))).toEqual([]);
+    expect(leftovers.filter((name) => name.startsWith('promptfooconfig.run-'))).toEqual([]);
+    expect(result.code, result.stdout + result.stderr).toBe(exitOnTerminate);
   });
 });

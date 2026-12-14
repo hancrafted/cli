@@ -88,12 +88,24 @@ afterAll(() => {
 });
 
 describe('failure cases', () => {
-  it('refuses when no run exists to re-grade', async () => {
+  it('refuses when no run exists to re-grade, and names the command that makes one', async () => {
     // ARRANGE
-    const refusal = 'hold promptfoo.json';
+    const refusal = 'hold promptfoo.json; run `hancrafted eval <skill>` first';
 
     // ACT
     const attempt = await runProbe(['--regrade'], {}, emptySkill);
+
+    // ASSERT
+    expect(attempt.code).toBe(1);
+    expect(attempt.stderr).toContain(refusal);
+  });
+
+  it('names the ref it cannot find', async () => {
+    // ARRANGE
+    const refusal = "cannot find the ref 'nosuchref'";
+
+    // ACT
+    const attempt = await runProbe(['--ref', 'nosuchref'], {}, emptySkill);
 
     // ASSERT
     expect(attempt.code).toBe(1);

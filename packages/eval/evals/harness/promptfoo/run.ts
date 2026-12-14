@@ -1,4 +1,4 @@
-import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, ExitCode, InterruptSignal, Io, Ports } from '@hancrafted/kernel';
 import { ancestors, assetId, inside, relativeTo, under } from '../absolute.pure.ts';
 import { isGitVariable } from '../git-environment.ts';
 import { passReport, reportMarkdown } from '../report.pure.ts';
@@ -20,6 +20,7 @@ const SHIM_ASSETS = {
 } as const;
 
 const RUN_FILE = 'run.json';
+const EXIT_ON_SIGNAL: Readonly<Record<InterruptSignal, ExitCode>> = { SIGINT: 130, SIGTERM: 143 };
 
 export interface Surroundings {
   readonly ports: RunPorts;
@@ -52,6 +53,14 @@ async function git(ports: RunPorts, repo: AbsolutePath, args: readonly string[])
   });
   if (result.code !== 0) throw new Error(result.stderr.trim() || `git ${args.join(' ')} exited with ${result.code}`);
   return result.stdout.trim();
+}
+
+async function commitOf(ports: RunPorts, repo: AbsolutePath, ref: string): Promise<string> {
+  try {
+    return await git(ports, repo, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
+  } catch {
+    throw new Error(`cannot find the ref '${ref}' in ${repo}; name a branch, tag or commit with --ref`);
+  }
 }
 
 function findPromptfoo(ports: RunPorts, repo: AbsolutePath): AbsolutePath {
@@ -98,7 +107,7 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
   const target = targetOf(ports, cwd, args);
   const results = resultsFolder(ports.fs, target.skillFolder);
   const regradeFrom = args.regrade ? results.latestRun() : undefined;
-  const sha = await git(ports, target.repo, ['rev-parse', '--verify', `${args.ref}^{commit}`]);
+  const sha = await commitOf(ports, target.repo, args.ref);
   const runId = ports.machine.randomId().slice(0, 8);
   const run = results.createRun(new Date(ports.clock.now()), runId);
   io.out(`${args.skill} at ${args.ref} (${sha.slice(0, 7)}), results in ${relativeTo(target.repo, run.path)}\n`);
@@ -155,11 +164,21 @@ async function execute(surroundings: Surroundings, args: Args, prepared: Prepare
   return promptfoo.code ?? 1;
 }
 
-export async function runEval(surroundings: Surroundings, args: Args): Promise<0 | 1> {
+export async function runEval(surroundings: Surroundings, args: Args): Promise<ExitCode> {
+  const { fs, machine } = surroundings.ports;
   const prepared = await prepare(surroundings, args);
+  let interruptedBy: InterruptSignal | undefined;
+  const stop = machine.onInterrupt((signal) => {
+    interruptedBy = signal;
+    fs.remove(prepared.transient);
+    stop();
+  });
   try {
-    return (await execute(surroundings, args, prepared)) === 0 ? 0 : 1;
+    const code = await execute(surroundings, args, prepared);
+    if (interruptedBy !== undefined) return EXIT_ON_SIGNAL[interruptedBy];
+    return code === 0 ? 0 : 1;
   } finally {
-    surroundings.ports.fs.remove(prepared.transient);
+    stop();
+    fs.remove(prepared.transient);
   }
 }

@@ -1,0 +1,18 @@
+rule	plant	check	clean_exit	planted_exit	result
+1 debt line read from its start	the rule reads every unit id on the line again	npx vitest run --project archgate HCODE-006	0	1	RED
+1 debt line read from its start	a two-unit leading list whose second unit is ticked	npx archgate check	0	1	RED
+1 debt line read from its start	a removing-unit line that opens with prose	npx archgate check	0	1	RED
+2 eval:test covers only refine script tests	a non-test refine script imports host	npm run -s boundaries	0	1	RED
+3 regrade replay keyed by case id and prompt	the case-id key drops the prompt	npx vitest run --project eval replay.pure	0	1	RED
+4 run config removed on SIGINT/SIGTERM	the interrupt handler keeps the run config	npx vitest run --config vitest.slow.config.ts --project eval cli-malformed-traces	0	1	RED
+4 run config removed on SIGINT/SIGTERM	an interrupted run exits by promptfoo's code	npx vitest run --config vitest.slow.config.ts --project eval cli-malformed-traces	0	1	RED
+5 no-path-resolve	resolve named from node:path/posix	npx oxlint --type-aware .	0	1	RED
+5 no-path-resolve	path.resolve through an alias	npx oxlint --type-aware .	0	1	RED
+5 no-path-resolve	resolve read off an awaited import	npx oxlint --type-aware .	0	1	RED
+5 no-path-resolve	Reflect.get(path, 'resolve')	npx oxlint --type-aware .	0	1	RED
+5 no-global-alias	the process through an alias of globalThis	npx oxlint --type-aware .	0	1	RED
+5 no-global-alias	Reflect.get(globalThis, 'process')	npx oxlint --type-aware .	0	1	RED
+5 no-cross-skill-import	a template-literal import into another skill	npx oxlint --type-aware .	0	1	RED
+6 plant rows survive a revert	plant_restore lets the revert reset the output file	scratch=$(mktemp -d) && git clone -q . "$scratch" && cp .audit/lib/plant.sh "$scratch/.audit/lib/plant.sh" && cd "$scratch" && git -c user.name=p -c user.email=p@p commit -qam plant --allow-empty && bash .audit/lib/plant-selftest.sh >/dev/null 2>&1; code=$?; rm -rf "$scratch"; exit $code	0	1	RED
+7 errors name hancrafted eval	the no-runs error names npm run evals again	npx vitest run --config vitest.slow.config.ts --project eval run.slow	0	1	RED
+7 errors name the ref	a missing ref fails with git's message	npx vitest run --config vitest.slow.config.ts --project eval run.slow	0	1	RED

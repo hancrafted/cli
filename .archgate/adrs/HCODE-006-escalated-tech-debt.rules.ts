@@ -7,7 +7,8 @@ const SUFFIX = '(HCODE-006 [exemption-names-removing-unit])';
 const DEBT_SUFFIX = '(HCODE-006 [debt-record-names-open-unit])';
 const DEBT_HEADING_RE = /^## (D\d+)\b.*$/gm;
 const REMOVING_UNIT_RE = /^- Removing unit:(.*)$/m;
-const UNIT_MENTION_RE = /\bU-?\d+(?:[a-z]\d*)?\b/g;
+const LEADING_UNITS_RE = /^\s*(U-?\d+(?:[a-z]\d*)?(?:\s*(?:,|and)\s*U-?\d+(?:[a-z]\d*)?)*)(?![A-Za-z0-9])/;
+const UNIT_MENTION_RE = /U-?\d+(?:[a-z]\d*)?/g;
 const UNIT_ID_RE = /^U-?\d+(?:[a-z]\d*)?$/;
 
 // decision: HCODE-006 §3
@@ -95,11 +96,16 @@ function debtRecords(text: string): DebtRecord[] {
   }));
 }
 
+function leadingUnits(line: string): string[] {
+  const leading = LEADING_UNITS_RE.exec(line);
+  return leading === null ? [] : (leading[1].match(UNIT_MENTION_RE) ?? []);
+}
+
 function debtProblem({ id, body }: DebtRecord, states: Map<string, boolean>): string | undefined {
   const line = REMOVING_UNIT_RE.exec(body)?.[1];
   if (line === undefined) return `${id} has no '- Removing unit:' line`;
-  const units = line.match(UNIT_MENTION_RE) ?? [];
-  if (units.length === 0) return `${id} names no unit id such as U5e on its removing-unit line`;
+  const units = leadingUnits(line);
+  if (units.length === 0) return `${id} names no unit id such as U5e at the start of its removing-unit line`;
   const stale = units.find((unit) => states.get(unit) !== true);
   if (stale === undefined) return undefined;
   if (!states.has(stale)) return `${id} names ${stale}, which no line of ${TODO_FILE} starts with`;
