@@ -1,0 +1,44 @@
+import type { ExitCode, InterruptSignal } from '@hancrafted/kernel';
+import type { Stopping } from './failure.types.ts';
+
+export const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+const restoredNote = (command: string): string => `The project is back as it was before ${command}.`;
+
+async function restoreFailure(restore: () => Promise<void>, command: string): Promise<string | undefined> {
+  try {
+    await restore();
+    return undefined;
+  } catch (restoreError) {
+    return (
+      `Putting the project back failed too: ${messageOf(restoreError)}\n` +
+      `The project may not be as it was before ${command}; check \`git status\` before you run ${command} again.`
+    );
+  }
+}
+
+export const EXIT_ON_SIGNAL: Readonly<Record<InterruptSignal, ExitCode>> = { SIGINT: 130, SIGTERM: 143 };
+
+export class Interrupted extends Error {
+  readonly signal: InterruptSignal;
+
+  constructor(signal: InterruptSignal, message: string) {
+    super(message);
+    this.signal = signal;
+  }
+}
+
+export async function undo(
+  error: unknown,
+  { signal, command }: Stopping,
+  restore: () => Promise<void>,
+): Promise<Error> {
+  const restoreFailed = await restoreFailure(restore, command);
+  if (signal !== undefined) {
+    const detail = restoreFailed === undefined ? ` ${restoredNote(command)}` : `\n${restoreFailed}`;
+    return new Interrupted(signal, `stopped by ${signal}.${detail}`);
+  }
+  return new Error(
+    `${messageOf(error)}\n${restoreFailed ?? `${restoredNote(command)} Fix the cause and run ${command} again.`}`,
+  );
+}

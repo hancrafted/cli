@@ -14,6 +14,7 @@ import { summarize } from '../plan/summary.pure.ts';
 import type { Facts } from '../detect/facts.types.ts';
 import type { Action, Answers } from '../plan/plan.types.ts';
 import type { InitArgs } from './args.types.ts';
+import { EXIT_ON_SIGNAL, Interrupted, messageOf, undo } from './failure.impure.ts';
 import { closingNotes } from './closing.pure.ts';
 import { writeManifest } from './manifest.impure.ts';
 import type { Session } from './session.types.ts';
@@ -24,41 +25,6 @@ async function gatherAnswers(yes: boolean, session: Session): Promise<Answers | 
   const preset = fullPreset();
   if (yes) return preset;
   return askAnswers(preset, optionalPacks(session.ports.assets));
-}
-
-const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-
-const RESTORED = 'The project is back as it was before init.';
-
-async function restoreFailure(restore: () => Promise<void>): Promise<string | undefined> {
-  try {
-    await restore();
-    return undefined;
-  } catch (restoreError) {
-    return (
-      `Putting the project back failed too: ${messageOf(restoreError)}\n` +
-      'The project may not be as it was before init; check `git status` before you run init again.'
-    );
-  }
-}
-
-const EXIT_ON_SIGNAL: Readonly<Record<InterruptSignal, ExitCode>> = { SIGINT: 130, SIGTERM: 143 };
-
-class Interrupted extends Error {
-  readonly signal: InterruptSignal;
-
-  constructor(signal: InterruptSignal, restoreFailed: string | undefined) {
-    super(
-      restoreFailed === undefined ? `stopped by ${signal}. ${RESTORED}` : `stopped by ${signal}.\n${restoreFailed}`,
-    );
-    this.signal = signal;
-  }
-}
-
-async function undo(error: unknown, signal: InterruptSignal | undefined, restore: () => Promise<void>): Promise<Error> {
-  const restoreFailed = await restoreFailure(restore);
-  if (signal !== undefined) return new Interrupted(signal, restoreFailed);
-  return new Error(`${messageOf(error)}\n${restoreFailed ?? `${RESTORED} Fix the cause and run init again.`}`);
 }
 
 async function applyOrRestore(actions: Action[], chosen: Chosen, session: Session): Promise<string[]> {
@@ -80,7 +46,7 @@ async function applyOrRestore(actions: Action[], chosen: Chosen, session: Sessio
     writeManifest(actions, session);
     return report.notices;
   } catch (error) {
-    throw await undo(error, interruptedBy, restore);
+    throw await undo(error, { signal: interruptedBy, command: 'init' }, restore);
   } finally {
     stop();
   }

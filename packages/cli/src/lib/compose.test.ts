@@ -29,7 +29,7 @@ describe('success cases', () => {
   describe('compose', () => {
     it('lists every command the kernel names, in one registered command each', () => {
       // ARRANGE
-      const expected = ['markdown', 'init', 'eval', 'adr', 'verify'];
+      const expected = ['markdown', 'init', 'update', 'eval', 'adr', 'verify'];
       // ACT
       const actual = compose(memoryPorts(), cwd).map((command) => command.name);
       // ASSERT

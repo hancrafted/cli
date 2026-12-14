@@ -1,0 +1,6 @@
+export type ForceSpec = { kind: 'off' } | { kind: 'all' } | { kind: 'named'; paths: readonly string[] };
+
+export type UpdateArgs =
+  | { kind: 'help' }
+  | { kind: 'usage'; message: string }
+  | { kind: 'update'; check: boolean; force: ForceSpec; keep: readonly string[] };
