@@ -15,6 +15,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, AssetId, Assets, ExitCode, InterruptSignal, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -205,6 +206,30 @@ function recordAs(cwd: string, locator: Locator, text: string | undefined): void
 }
 
 const NEXT = '9.9.10';
+
+const SELF_SIGNALLING_UPDATE = `
+import { nodePorts, sourceTreeRoot, treeAssets } from ${JSON.stringify(pathToFileURL(join(sourceTreeRoot(), 'packages/host/src/index.ts')).href)};
+import { createUpdateCommand } from ${JSON.stringify(pathToFileURL(join(sourceTreeRoot(), 'packages/init/src/index.ts')).href)};
+const real = nodePorts(treeAssets(sourceTreeRoot()));
+let sent = false;
+const write = (path, text, mode) => {
+  real.fs.write(path, text, mode);
+  if (!sent) { sent = true; process.kill(process.pid, process.argv[1]); }
+};
+const run = (request) => request.command === 'git' ? real.proc.run(request) : Promise.resolve({ code: 0, stdout: '', stderr: '', milliseconds: 0 });
+const ports = { ...real, fs: { ...real.fs, write }, proc: { ...real.proc, run } };
+const io = { out: (text) => process.stdout.write(text), err: (text) => process.stderr.write(text), readStdin: async () => '' };
+process.exitCode = await createUpdateCommand(ports, { version: '${NEXT}' }).run(['--force'], io, process.cwd());
+`;
+
+function updateSignalledAtFirstWrite(cwd: string, signal: InterruptSignal): { code: number | null; err: string } {
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', SELF_SIGNALLING_UPDATE, signal], {
+    cwd,
+    encoding: 'utf8',
+    env: cleanEnvironment(),
+  });
+  return { code: result.status, err: result.stderr };
+}
 
 const OLDER_SEED = assetsWith({ [SEED_ASSET]: (text) => `${text}declare const older: 1;\n` });
 
@@ -898,6 +923,23 @@ describe('failure cases', () => {
       expect(status()).toBe('');
       expect(rerun.code).toBe(0);
       expect(again.writes).toEqual([]);
+    });
+
+    it.each([
+      ['SIGINT', 130],
+      ['SIGTERM', 143],
+    ] as const)('is put back by a real %s that lands during the writes, with exit %i', (signal, exit) => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const before = snapshot(cwd);
+      const message = `update: stopped by ${signal}. The project is back as it was before update.`;
+      // ACT
+      const outcome = updateSignalledAtFirstWrite(cwd, signal);
+      // ASSERT
+      expect(outcome.err).toContain(message);
+      expect(outcome.code).toBe(exit);
+      expect(snapshot(cwd)).toEqual(before);
+      expect(status()).toBe('');
     });
 
     it('is put back when the manifest cannot be written, with exit 3', async () => {

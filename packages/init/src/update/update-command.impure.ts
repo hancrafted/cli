@@ -173,22 +173,31 @@ function show(
   return { changes: total, conflicts };
 }
 
+const SIGNAL_LANDING_MILLISECONDS = 10;
+
 async function writeAll(proposal: Proposal, session: Session): Promise<void> {
   const { ports, cwd } = session;
-  const tree = await treeState(ports, cwd);
-  if (tree.kind === 'folder') throw new HarnessStop(NOT_A_REPOSITORY);
-  if (!tree.clean) throw new HarnessStop(DIRTY);
-  const actions = actionsOf(planEdits(proposal.entries, proposal.textOf), proposal.manifestText);
-  const restore = await checkpoint(ports, cwd, { tree, actions });
   let interruptedBy: InterruptSignal | undefined;
   const stop = ports.machine.onInterrupt((signal) => {
     interruptedBy ??= signal;
   });
-  const interrupted = (): boolean => interruptedBy !== undefined;
+  const stopIfInterrupted = (): void => {
+    if (interruptedBy !== undefined) throw new Error(`stopped by ${interruptedBy}`);
+  };
   try {
-    writeEdits(actions, { ports, cwd, defaultBranch: '', interrupted, log: () => undefined });
-  } catch (error) {
-    throw await undo(error, { signal: interruptedBy, command: 'update' }, restore);
+    const tree = await treeState(ports, cwd);
+    if (tree.kind === 'folder') throw new HarnessStop(NOT_A_REPOSITORY);
+    if (!tree.clean) throw new HarnessStop(DIRTY);
+    const actions = actionsOf(planEdits(proposal.entries, proposal.textOf), proposal.manifestText);
+    const restore = await checkpoint(ports, cwd, { tree, actions });
+    try {
+      stopIfInterrupted();
+      writeEdits(actions, { ports, cwd, defaultBranch: '', interrupted: () => false, log: () => undefined });
+      await ports.clock.sleep(SIGNAL_LANDING_MILLISECONDS);
+      stopIfInterrupted();
+    } catch (error) {
+      throw await undo(error, { signal: interruptedBy, command: 'update' }, restore);
+    }
   } finally {
     stop();
   }

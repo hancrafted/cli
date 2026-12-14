@@ -32,10 +32,6 @@ function pruneEmptyFolders(fs: Fs, cwd: AbsolutePath, paths: readonly string[]):
 
 const isManifest = (action: Action): boolean => action.kind === 'writeFile' && action.path === MANIFEST_PATH;
 
-function guarded(context: ApplyContext): void {
-  if (context.interrupted()) throw new Error('stopped before the update finished');
-}
-
 export function writeEdits(actions: readonly Action[], context: ApplyContext): void {
   const rest = actions.filter((action) => !isManifest(action));
   const removed = rest.flatMap((action) => (action.kind === 'remove' ? [action.path] : []));
@@ -43,6 +39,5 @@ export function writeEdits(actions: readonly Action[], context: ApplyContext): v
   removeStep(rest, context);
   pruneEmptyFolders(context.ports.fs, context.cwd, removed);
   symlinkStep(rest, context);
-  guarded(context);
   writeStep(actions.filter(isManifest), context);
 }
