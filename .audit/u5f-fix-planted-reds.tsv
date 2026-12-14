@@ -5,4 +5,4 @@ rule	plant	check	clean_exit	planted_exit	result
 3 a dropped kept file is listed and the exit stays 0	the dropped list is never computed	.audit/u5f-fix-sync-checks.sh dropped	0	1	RED
 3 a dropped kept file is listed and the exit stays 0	a drop makes the sync exit non-zero	.audit/u5f-fix-sync-checks.sh dropped	0	1	RED
 4 the merge message trailer comes from SYNC_TRAILER	the Sonnet trailer is hardcoded again	.audit/u5f-fix-sync-checks.sh trailer-set	0	1	RED
-4 the merge message trailer comes from SYNC_TRAILER	a trailer is appended when none is set	.audit/u5f-fix-sync-checks.sh trailer-default	0	0	STAYED-GREEN
+4 the merge message trailer comes from SYNC_TRAILER	a trailer is appended when none is set	.audit/u5f-fix-sync-checks.sh trailer-default	0	1	RED
