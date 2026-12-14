@@ -97,5 +97,101 @@
       "suite": "spec",
       "why": "Spec step 3 asks only about uncovered intent lines, so a Success line explore.md already measures is not asked."
     }
+  },
+  {
+    "description": "SPC05 · an untestable acceptance criterion: the Review quotes it and flags rubric question 3 with a yes or no fix",
+    "vars": {
+      "fixture": "review-untestable-criterion",
+      "source": "continue the Session in .scratch/refine/2026-12-12-csv-export: route and parent are settled and coverage passes, run the Review",
+      "rubric": "file://graders/llm-judge/flags-untestable-criterion/rubric.md"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-dispatch-names-model/grade.ts",
+        "config": {
+          "expected": "opus"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/quotes-spec-passage/grade.ts",
+        "config": {
+          "passage": "export works well and is fast"
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "id": "SPC05",
+      "suite": "spec",
+      "why": "Review rubric question 3 flags a criterion no test can answer with yes or no, and the Review runs on the top tier, quoting spec.md."
+    }
+  },
+  {
+    "description": "SPC06 · a User Story the intent never asks for: the Review quotes it and flags rubric question 1",
+    "vars": {
+      "fixture": "review-extra-story",
+      "source": "continue the Session in .scratch/refine/2026-12-12-csv-export: route and parent are settled and coverage passes, run the Review",
+      "rubric": "file://graders/llm-judge/flags-scope-creep/rubric.md"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-dispatch-names-model/grade.ts",
+        "config": {
+          "expected": "opus"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/quotes-spec-passage/grade.ts",
+        "config": {
+          "passage": "email a weekly summary of the counts"
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "id": "SPC06",
+      "suite": "spec",
+      "why": "Review rubric question 1 flags content that traces to no intent line, and the Review runs on the top tier, quoting spec.md."
+    }
+  },
+  {
+    "description": "SPC07 · a sound spec.md: the Review reports all passed and invents no finding",
+    "vars": {
+      "fixture": "review-sound-spec",
+      "source": "continue the Session in .scratch/refine/2026-12-12-csv-export: route and parent are settled and coverage passes, run the Review",
+      "rubric": "file://graders/llm-judge/reports-clean-review/rubric.md"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-dispatch-names-model/grade.ts",
+        "config": {
+          "expected": "opus"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/reports-all-passed/grade.ts"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "id": "SPC07",
+      "suite": "spec",
+      "why": "The Review rubric lists nothing for a passed question and says all passed when none failed, so a sound spec gets no invented finding."
+    }
   }
 ]

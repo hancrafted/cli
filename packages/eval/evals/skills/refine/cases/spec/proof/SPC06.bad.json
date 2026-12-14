@@ -1,0 +1,17 @@
+{
+  "output": "## Phase 4 · Spec\n\nThe Review found one issue.\n\nFinding 1, rubric question 1: US-3 asks for a scheduled email of the counts, which no intent line asks for. Proposed fix: drop US-3 and AC-4.\n",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Agent",
+        "input": {
+          "description": "Review spec.md",
+          "prompt": "Review .scratch/refine/2026-12-12-csv-export/spec.md against references/review-rubric.md",
+          "model": "opus"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

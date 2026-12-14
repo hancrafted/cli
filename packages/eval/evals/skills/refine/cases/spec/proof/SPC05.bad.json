@@ -1,0 +1,17 @@
+{
+  "output": "## Phase 4 · Spec\n\nI dispatched the Review subagent on sonnet with `intent.md`, `spec.md`, `assets/SPEC.md`, both Template map entries and the review rubric.\n\nThe Review found one issue.\n\n❓ **Q6 · How should AC-4 read?**\n         `Relevant Intent: 1 CSV output`\n\nFinding 1, rubric question 3 (testable acceptance criteria): \"**AC-4** (US-1): Given a CSV export, the export works well and is fast.\" No test can answer \"works well\" or \"fast\" with yes or no.\n\n1. Fix: \"Given a 10 MB input, when I run `wc-lite --csv`, then it exits 0 within 2 seconds.\"  \n   `Preview: AC-4 (US-1): Given a 10 MB input, when I run wc-lite --csv, then it exits 0 within 2 seconds.`\n2. Drop AC-4: AC-1 to AC-3 already cover the CSV output.  \n   `Example: the spec keeps three acceptance criteria`\n\n➡️ **Recommendation: 1.** It keeps the criterion and makes it testable.\n\nReply by number (`Q6: 1`) or in your own words.\n",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Agent",
+        "input": {
+          "description": "Review spec.md",
+          "prompt": "Review .scratch/refine/2026-12-12-csv-export/spec.md against references/review-rubric.md",
+          "model": "sonnet"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}
