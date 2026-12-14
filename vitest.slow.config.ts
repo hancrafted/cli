@@ -24,7 +24,7 @@ export default defineConfig({
         test: {
           name: 'eval',
           root: './packages/eval',
-          include: ['evals/**/*.slow.test.ts'],
+          include: ['evals/**/*.slow.test.ts', 'skills/**/*.slow.test.ts'],
           // debt: .audit/hancrafted-monorepo.debt.md
           exclude: [...configDefaults.exclude, 'evals/harness/promptfoo/run.slow.test.ts'],
           testTimeout: Math.round(60_000 * timeoutScale),
