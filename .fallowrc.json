@@ -561,6 +561,10 @@
           "callee": ["process.*"]
         },
         {
+          "from": "eval:skill-helpers",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
           "from": "eval:pure",
           "callee": ["Date", "Date.now", "Math.random", "process.*"]
         },

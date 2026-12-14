@@ -67,3 +67,12 @@ plantswap 'offline adopter check' 'a failed warm-up is not reported' "$COLD" \
   scripts/adopter-eval.ts 'console.log(`adopter eval: ${mirror.report}`);' 'void mirror.report;'
 plant 'skill helpers zone' 'a new skill script importing a builtin, with the zone back on refine only' "$LINT" \
   "mkdir -p packages/eval/skills/other/scripts && printf \"import { readFileSync } from 'node:fs';\\nexport const read = readFileSync;\\n\" > packages/eval/skills/other/scripts/read.ts && perl -pi -e 's#packages/eval/skills/\\*/scripts/\\*\\*#packages/eval/skills/refine/scripts/test-helpers.ts#' .oxlintrc.json"
+
+DRIFT="node scripts/gen-fallowrc.ts --check"
+FALLOWCFG="npx vitest run scripts/fallow-config.test.ts"
+plant 'skill helpers zone keeps its ban' 'the zone stops declaring itself pure' "$DRIFT" \
+  "node -e \"const fs=require('fs');const f='harness.config.json';const p=JSON.parse(fs.readFileSync(f));delete p.zoneGlobs['eval:skill-helpers'].pure;fs.writeFileSync(f,JSON.stringify(p,null,2)+'\\\\n')\""
+plantswap 'skill helpers zone keeps its ban' 'calleesOf ignores the pure flag' "$FALLOWCFG" \
+  scripts/fallow-config.ts 'entry.parent !== undefined || zones[entry.name].pure === true' 'entry.parent !== undefined'
+plantswap 'skill helpers zone keeps its ban' 'calleesOf infers the ban from wildcard-less globs again' "$FALLOWCFG" \
+  scripts/fallow-config.ts 'zones[entry.name].pure === true' "entry.patterns.every((glob) => !glob.includes('*'))"

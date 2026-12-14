@@ -13,7 +13,7 @@ const ZONES: ZoneGlobs = {
   kernel: { globs: ['packages/kernel/src/**/*.types.ts', 'packages/kernel/src/index.ts'], allow: [] },
   host: { globs: ['packages/host/src/**'], allow: ['kernel'], gate: true },
   'slots:test': { globs: ['packages/slots/src/**/*.test.ts'], allow: ['kernel', 'host', 'slots'] },
-  'slots:contract': { globs: ['packages/slots/src/contract.ts'], allow: ['kernel'] },
+  'slots:contract': { globs: ['packages/slots/src/contract.ts'], allow: ['kernel'], pure: true },
   slots: { globs: ['packages/slots/src/**'], allow: ['kernel', 'slots:contract'] },
   cli: { globs: ['packages/cli/src/**'], allow: ['kernel', 'host', 'slots'] },
   tooling: { globs: ['scripts/**', 'vitest.config.ts'], allow: [] },
@@ -144,6 +144,26 @@ describe('success cases', () => {
       expect(actual).toEqual([undefined, undefined, undefined, undefined, undefined]);
     });
 
+    it('forbids Date, Date.now, Math.random and process.* in a wildcard gate zone that declares itself pure', () => {
+      // ARRANGE
+      const zones: ZoneGlobs = {
+        'md:scripts': { globs: ['packages/md/skills/*/scripts/**'], allow: [], gate: true, pure: true },
+      };
+      // ACT
+      const config = generated(zones, ['packages/md/src/packages/*']);
+      // ASSERT
+      expect(calleesOf(config, 'md:scripts')).toEqual(PURE_BANS);
+    });
+
+    it('leaves a file-list zone free of bans unless it declares itself pure', () => {
+      // ARRANGE
+      const zones: ZoneGlobs = { 'md:list': { globs: ['packages/md/src/contract.ts'], allow: [] } };
+      // ACT
+      const config = generated(zones, ['packages/md/src/packages/*']);
+      // ASSERT
+      expect(calleesOf(config, 'md:list')).toBeUndefined();
+    });
+
     it('bans process.* in a Package zone that imports a gate of its own package', () => {
       // ARRANGE
       const zones: ZoneGlobs = {
@@ -221,6 +241,15 @@ describe('failure cases', () => {
       const act = () => zoneGlobsOf(raw);
       // ASSERT
       expect(act).toThrow('zoneGlobs.a.gate must be true or false');
+    });
+
+    it('refuses a pure that is not true or false', () => {
+      // ARRANGE
+      const raw = { a: { globs: ['x/**'], allow: [], pure: 'yes' } };
+      // ACT
+      const act = () => zoneGlobsOf(raw);
+      // ASSERT
+      expect(act).toThrow('zoneGlobs.a.pure must be true or false');
     });
 
     it('refuses a missing zoneGlobs and a missing packageGlob', () => {

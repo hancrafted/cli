@@ -1,4 +1,4 @@
-export type ZoneSpec = { globs: string[]; allow: string[]; gate?: boolean };
+export type ZoneSpec = { globs: string[]; allow: string[]; gate?: boolean; pure?: boolean };
 export type ZoneGlobs = Record<string, ZoneSpec>;
 
 type Json = Record<string, unknown>;
@@ -57,15 +57,20 @@ function listOf(value: unknown, where: string, what: string): string[] {
   return value;
 }
 
+function flagOf(raw: Json, name: 'gate' | 'pure', where: string): Partial<Record<'gate' | 'pure', boolean>> {
+  const value = raw[name];
+  if (value === undefined) return {};
+  if (typeof value !== 'boolean') throw new Error(`${where}.${name} must be true or false`);
+  return { [name]: value };
+}
+
 function specOf(name: string, raw: unknown): ZoneSpec {
   const where = `zoneGlobs.${name}`;
   if (!isRecord(raw)) throw new Error(`${where} must be an object`);
   const globs = listOf(raw.globs, `${where}.globs`, 'a non-empty list of globs');
   if (globs.length === 0) throw new Error(`${where}.globs must be a non-empty list of globs`);
   const allow = listOf(raw.allow ?? [], `${where}.allow`, 'a list of zone names');
-  if (raw.gate === undefined) return { globs, allow };
-  if (typeof raw.gate !== 'boolean') throw new Error(`${where}.gate must be true or false`);
-  return { globs, allow, gate: raw.gate };
+  return { globs, allow, ...flagOf(raw, 'gate', where), ...flagOf(raw, 'pure', where) };
 }
 
 export function zoneGlobsOf(raw: unknown): ZoneGlobs {
@@ -148,7 +153,7 @@ function reachesPlatform(name: string, zones: ZoneGlobs): boolean {
 }
 
 function calleesOf(entry: Entry, zones: ZoneGlobs, hasPure: ReadonlySet<string>): string[] | undefined {
-  if (entry.parent !== undefined || entry.patterns.every((glob) => !glob.includes('*'))) return [...PURE_BANS];
+  if (entry.parent !== undefined || zones[entry.name].pure === true) return [...PURE_BANS];
   if (hasPure.has(entry.name) && !reachesPlatform(entry.name, zones)) return [...PROCESS_BAN];
   return undefined;
 }
