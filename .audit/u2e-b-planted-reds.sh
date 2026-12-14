@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-cd "$(git rev-parse --show-toplevel)" || exit 9
+AUDIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$AUDIT_DIR/.." || exit 9
+. "$AUDIT_DIR/lib/plant.sh"
+PLANT_FORMAT=vitest
 OUT=.audit/u2e-b-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'unit\tplant\tcheck\tclean_exit\tplanted_exit\tresult\tred_tests\tfirst_red_test\tfirst_assertion\n' > "$OUT"
 revert() { git checkout -q -- packages .archgate; }
-[ -z "$(git status --porcelain packages .archgate)" ] || { echo "commit or stash packages/.archgate before planting" >&2; exit 8; }
 
 HOGS=()
 stop_hogs() {
@@ -20,24 +22,6 @@ hogged() {
   "$@"
 }
 
-plant() {
-  local unit="$1" what="$2" check="$3" doit="$4"
-  [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
-  local clean planted log
-  bash -c "$check" >/dev/null 2>&1; clean=$?
-  bash -c "$doit"
-  if git diff --quiet -- packages .archgate; then echo "plant changed nothing: $what" >&2; revert; return 1; fi
-  log=$(bash -c "$check" 2>&1); planted=$?
-  revert
-  local verdict=RED
-  [ "$clean" -ne 0 ] && verdict=DIRTY-BASELINE
-  [ "$planted" -eq 0 ] && verdict=STAYED-GREEN
-  local first count assertion
-  first=$(printf '%s' "$log" | grep -m1 '×' | sed 's/^[[:space:]]*//' | cut -c1-110)
-  count=$(printf '%s' "$log" | grep -c '^ *×')
-  assertion=$(printf '%s' "$log" | grep -m1 'AssertionError' | cut -c1-110)
-  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$unit" "$what" "$check" "$clean" "$planted" "$verdict" "$count" "$first" "$assertion" | tee -a "$OUT"
-}
 
 S=packages/slots/src
 C=packages/cli/src
@@ -49,10 +33,6 @@ HO='npx vitest run --project host'
 VE='npx vitest run --project verify'
 export -f hogged stop_hogs
 
-retired() {
-  [ -z "${ONLY_PLANT:-}" ] || [[ "$2" == *"$ONLY_PLANT"* ]] || return 0
-  printf '%s\t%s\t-\t-\t-\tRETIRED: %s\t\t\t\n' "$1" "$2" "$3" | tee -a "$OUT"
-}
 plant 1-valve 'valve removed: a lone request waits for load' "$SL src/pool/grant.test.ts src/pool/slot-pool.test.ts" \
   "sed -i '' 's/const ceiling = push || free.cpu === capacity ? Math.max(free.idleCores, minimum) : free.idleCores;/const ceiling = free.idleCores;/' $S/pool/grant.pure.ts"
 plant 2-win32 'slotsEnabled ignores win32' "$CL src/lib/slots-setting.test.ts src/lib/compose.test.ts" \

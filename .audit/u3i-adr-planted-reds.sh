@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-cd "$(dirname "$0")/.." || exit 9
+AUDIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$AUDIT_DIR/.." || exit 9
+. "$AUDIT_DIR/lib/plant.sh"
 export W="$PWD"
 OUT=.audit/u3i-adr-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
@@ -7,29 +9,6 @@ revert() {
   git checkout -q HEAD -- packages .archgate .claude scripts
   git clean -qfd packages scripts .archgate .claude/rules >/dev/null
 }
-plant() {
-  local rule="$1" what="$2" check="$3" doit="$4"
-  [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
-  bash -c "$check" >/dev/null 2>&1; local clean=$?
-  bash -c "$doit"
-  local log; log=$(bash -c "$check" 2>&1); local planted=$?
-  revert
-  local v=RED; [ "$clean" -ne 0 ] && v=DIRTY-BASELINE; [ "$planted" -eq 0 ] && v=STAYED-GREEN
-  local failed; failed=$(printf '%s' "$log" | grep -o 'FAIL in [a-z, -]*' | head -1)
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "$check" "$clean" "$planted" "$v${failed:+ ($failed)}" | tee -a "$OUT"
-}
-swap() {
-  python3 -c '
-import sys
-path, old, new = sys.argv[1:4]
-text = open(path).read()
-if old not in text:
-    sys.exit("plant target missing: " + old)
-open(path, "w").write(text.replace(old, new, 1))
-' "$1" "$2" "$3"
-}
-export -f swap
-plantswap() { export PLANT_FILE="$4" PLANT_OLD="$5" PLANT_NEW="$6"; plant "$1" "$2" "$3" 'swap "$PLANT_FILE" "$PLANT_OLD" "$PLANT_NEW"'; }
 
 hc() { node "$W/packages/cli/src/main.ts" "$@"; }
 scratch() { mktemp -d "${TMPDIR:-/tmp}/u3i-plant-XXXXXX"; }

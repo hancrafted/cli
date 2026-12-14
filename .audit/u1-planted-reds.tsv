@@ -19,12 +19,12 @@ rule	check	clean_exit	planted_exit	verdict
 R1 floating promise (type-aware)	npx oxlint --type-aware	0	1	RED
 R1 unnecessary type assertion (type-aware)	npx oxlint --type-aware	0	1	RED
 R1 correctness category (use-isnan)	npx oxlint --type-aware	0	1	RED
-R2 folder with only expected-governance.json	npx vitest run --project markdown packages/markdown/src/conformance.test.ts	0	1	RED
-R2 folder with a misspelled expected file only	npx vitest run --project markdown packages/markdown/src/conformance.test.ts	0	1	RED
-R2 misspelled expected file beside valid ones	npx vitest run --project markdown packages/markdown/src/conformance.test.ts	0	1	RED
-R2 empty expected file	npx vitest run --project markdown packages/markdown/src/conformance.test.ts	0	1	RED
-R2 rejection stdout differs from frozen response	npx vitest run --project markdown packages/markdown/src/conformance.test.ts	0	1	RED
-R2 config folder with no expected file	npx vitest run --project markdown packages/markdown/src/conformance.test.ts	0	1	RED
+R2 folder with only expected-governance.json	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/conformance.test.ts	0	1	RED
+R2 folder with a misspelled expected file only	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/conformance.test.ts	0	1	RED
+R2 misspelled expected file beside valid ones	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/conformance.test.ts	0	1	RED
+R2 empty expected file	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/conformance.test.ts	0	1	RED
+R2 rejection stdout differs from frozen response	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/conformance.test.ts	0	1	RED
+R2 config folder with no expected file	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/conformance.test.ts	0	1	RED
 R3 default import from bare process	npx oxlint --type-aware	0	1	RED
 R3 globalThis.process	npx oxlint --type-aware	0	1	RED
 R3 bare builtin outside the old group (worker_threads)	npx oxlint --type-aware	0	1	RED
@@ -32,10 +32,9 @@ R3 bare builtin outside the old group (http)	npx oxlint --type-aware	0	1	RED
 R3 resolve from node:path	npx oxlint --type-aware	0	1	RED
 R3 process.* in an impure markdown zone (fallow)	npx fallow architecture	0	1	RED
 R5 process.chdir in markdown (fallow)	npx fallow architecture	0	1	RED
-R5 markdown ignores the cwd it is given	npx vitest run --project markdown packages/markdown/src/index.test.ts	0	1	RED
+R5 markdown ignores the cwd it is given	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/markdown-command.test.ts	0	1	RED
 R6 project loses its only test file	npx vitest run --project cli	0	1	RED
 R7 edge zoneGlobs allows but ARCH-003 forbids	npx archgate check	0	1	RED
 R7 unparseable workspace manifest	npx archgate check	0	1	RED
 R8 type error in an archgate rule	npx tsc -p tsconfig.json	0	1	RED
-R9 module flags looked up with in	npx vitest run --project markdown packages/markdown/src/packages/cli/lib/argv/module-flags.test.ts	0	1	RED
 R9 module flags looked up with in	npx vitest run --project markdown packages/markdown/src/packages/cli/lib/argv/module-flags.test.ts	0	1	RED

@@ -1,44 +1,13 @@
 #!/usr/bin/env bash
-cd "$(dirname "$0")/.." || exit 9
+AUDIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$AUDIT_DIR/.." || exit 9
+. "$AUDIT_DIR/lib/plant.sh"
 OUT=.audit/u3c-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 revert() {
   git checkout -q -- packages package.json harness.config.json .archgate .claude .husky scripts vitest.config.ts vitest.slow.config.ts .fallowrc.json .oxlintrc.json
   git clean -qfd packages scripts .archgate .claude/rules >/dev/null
 }
-BASELINES=$(mktemp -d)
-baseline() {
-  local key; key=$(printf '%s' "$1" | md5 -q)
-  [ -f "$BASELINES/$key" ] || { bash -c "$1" >/dev/null 2>&1; echo $? > "$BASELINES/$key"; }
-  cat "$BASELINES/$key"
-}
-plant() {
-  local rule="$1" what="$2" check="$3" doit="$4"
-  [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
-  local clean; clean=$(baseline "$check")
-  if ! bash -c "$doit" >/dev/null 2>&1; then
-    revert
-    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "$check" "$clean" "-" "PLANT-MISSING" | tee -a "$OUT"
-    return 0
-  fi
-  local log; log=$(bash -c "$check" 2>&1); local planted=$?
-  revert
-  local v=RED; [ "$clean" -ne 0 ] && v=DIRTY-BASELINE; [ "$planted" -eq 0 ] && v=STAYED-GREEN
-  local failed; failed=$(printf '%s' "$log" | grep -o 'FAIL in [a-z, -]*' | head -1)
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "$check" "$clean" "$planted" "$v${failed:+ ($failed)}" | tee -a "$OUT"
-}
-swap() {
-  python3 -c '
-import sys
-path, old, new = sys.argv[1:4]
-text = open(path).read()
-if old not in text:
-    sys.exit("plant target missing: " + old)
-open(path, "w").write(text.replace(old, new, 1))
-' "$1" "$2" "$3"
-}
-export -f swap
-plantswap() { export PLANT_FILE="$4" PLANT_OLD="$5" PLANT_NEW="$6"; plant "$1" "$2" "$3" 'swap "$PLANT_FILE" "$PLANT_OLD" "$PLANT_NEW"'; }
 
 TS='npx tsc -p tsconfig.json'; AG='npx archgate check'; FA='npx fallow dead-code'; LI='npx oxlint --type-aware'; G='npm run -s gate'
 INIT='npx vitest run --project init'; HOST='npx vitest run --project host'
@@ -72,7 +41,10 @@ plantswap 'U3c generated hooks' 'generated pre-commit without --from-hook' "$INI
 plantswap 'U3c generated hooks' 'generated pre-push without --from-hook' "$INIT" $IT/husky.pure.ts "verifyCommand('push', '--from-hook')" "verifyCommand('push')"
 plantswap 'U3c generated hooks' 'generated pre-commit calls npm run' "$INIT" $IT/husky.pure.ts "\`\${verifyCommand('commit', '--from-hook')}\\n\`" "'npm run -s verify:commit\\n'"
 plantswap 'U3c generated vitest' 'the unit config drops the test timeout scale' "$INIT" $IT/vitest.pure.ts 'testTimeout: Math.round(5_000 * timeoutScale),' 'testTimeout: 5_000,'
-plantswap 'U3c generated vitest' 'the lane configs drop the hook timeout scale' "$INIT" $IT/vitest.pure.ts 'hookTimeout: Math.round(10_000 * timeoutScale),' 'hookTimeout: 10_000,'
+plantswap 'U3c generated vitest' 'the lane configs drop the hook timeout scale' "$INIT" $IT/vitest.pure.ts 'hookTimeout: Math.round(10_000 * timeoutScale),`;' 'hookTimeout: 10_000,`;'
+plantswap 'U3c generated vitest' 'the unit config drops the hook timeout scale' "$INIT" $IT/vitest.pure.ts 'hookTimeout: Math.round(10_000 * timeoutScale),
+    coverage:' 'hookTimeout: 10_000,
+    coverage:'
 plantswap 'U3c generated vitest' 'the lane configs drop the test timeout scale' "$INIT" $IT/vitest.pure.ts 'testTimeout: Math.round(30_000 * timeoutScale),' 'testTimeout: 30_000,'
 plantswap 'U3c generated vitest' 'the scale module reads another variable' "$INIT" $IT/vitest.pure.ts 'env.${TIMEOUT_SCALE_VARIABLE}' 'env.TIMEOUT_SCALE'
 plantswap 'U3c generated vitest' 'the scale is not capped' "$INIT" $IT/vitest.pure.ts 'return Math.min(scale, MAXIMUM_TIMEOUT_SCALE);' 'return scale;'
@@ -86,7 +58,12 @@ plantswap 'U3c generated slots' 'slots default on in the seeded config' "$INIT" 
 plantswap 'U3c generated slots' 'the binary version pin is not seeded' "$INIT" $I/plan/build-plan.pure.ts '    hancraftedVersion: version,' '    hancraftedVersionOff: version,'
 plantswap 'U3c generated CI' 'the archgate job setup drops the install step' "$INIT" $IT/github-ci-steps.pure.ts '    ...INSTALL_HANCRAFTED,
   ];' '  ];'
-plantswap 'U3c generated CI' 'a CI job runs on windows-latest' "$INIT" $IT/github-ci-workflow.pure.ts "'runs-on: ubuntu-latest'," "'runs-on: windows-latest',"
+plantswap 'U3c generated CI' 'a CI job runs on windows-latest' "$INIT" $IT/github-ci-workflow.pure.ts "    'runs-on: ubuntu-latest',
+    'timeout-minutes: 15'," "    'runs-on: windows-latest',
+    'timeout-minutes: 15',"
+plantswap 'U3c generated CI' 'the gate job runs on windows-latest' "$INIT" $IT/github-ci-workflow.pure.ts "    'if: always()',
+    'runs-on: ubuntu-latest'," "    'if: always()',
+    'runs-on: windows-latest',"
 plantswap 'U3c generated CI' 'the install step downloads the darwin asset' "$INIT" $IT/github-ci-steps.pure.ts "'hancrafted-linux-x64'" "'hancrafted-darwin-arm64'"
 plantswap 'U3c generated CI' 'the CI runs the old harness package' "$INIT" $IT/github-ci-workflow.pure.ts "\`  run: \${verifyCommand('static')}\`" "'  run: npx typescript-ai-harness verify static'"
 plantswap 'U3c skill scripts' 'the commit-msg hook is not written' "$INIT" $IT/skills.pure.ts "{ kind: 'writeFile', path: COMMIT_MSG_HOOK_FILE, contents: COMMIT_MSG_HOOK, overwrite: true }," ''
@@ -123,7 +100,7 @@ plantswap '13 parity-init renders the old CLI' 'an allowlist entry no difference
   {' '[
   { "difference": "tree planted.txt: added", "reason": "stale" },
   {'
-plantswap '13 parity-init renders the old CLI' 'an allowlist entry without a reason' "$PARITY" $ALLOW '"reason": "the allowlist names the hancrafted binary' '"reason": " ", "unused": "the allowlist names the hancrafted binary'
+plantswap '13 parity-init renders the old CLI' 'an allowlist entry without a reason' 'npx vitest run --project tooling parity-init-diff.test.ts' scripts/parity-init-diff.ts "if (entry.reason.trim() === '')" "if (entry.reason === '')"
 plantswap '13 parity-init renders the old CLI' 'the intended hook change reverted (entry goes stale)' "$PARITY" $IT/husky.pure.ts "withVerify: \`\${verifyCommand('push', '--from-hook')}\\n\`" "withVerify: 'npm run -s verify:push\\n'"
 plantswap '13 parity-init renders the old CLI' 'the parity step renamed away in the build plan' 'npx vitest run --project cli repo-plans' harness.config.json '"parity-init"' '"parity-initx"'
 plantswap 'U3c apply' 'the .npmrc block is written after the install' "$INIT" $I/apply/apply.impure.ts '  managedBlockStep(actions, session);

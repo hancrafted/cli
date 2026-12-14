@@ -1,23 +1,10 @@
 #!/usr/bin/env bash
-cd "$(dirname "$0")/.." || exit 9
+AUDIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$AUDIT_DIR/.." || exit 9
+. "$AUDIT_DIR/lib/plant.sh"
 OUT=.audit/u2-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 revert() { git checkout -q -- packages package.json harness.config.json .archgate .husky scripts vitest.config.ts vitest.slow.config.ts; git clean -qfd packages scripts >/dev/null; }
-plant() {
-  local rule="$1" what="$2" check="$3" doit="$4"
-  [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
-  bash -c "$check" >/dev/null 2>&1; local clean=$?
-  bash -c "$doit"
-  local log; log=$(bash -c "$check" 2>&1); local planted=$?
-  revert
-  local v=RED; [ "$clean" -ne 0 ] && v=DIRTY-BASELINE; [ "$planted" -eq 0 ] && v=STAYED-GREEN
-  local failed; failed=$(printf '%s' "$log" | grep -o 'FAIL in [a-z, -]*' | head -1)
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "$check" "$clean" "$planted" "$v${failed:+ ($failed)}" | tee -a "$OUT"
-}
-retired() {
-  [ -z "${ONLY_PLANT:-}" ] || [[ "$2" == *"$ONLY_PLANT"* ]] || return 0
-  printf '%s\t%s\t-\t-\t-\tRETIRED: %s\n' "$1" "$2" "$3" | tee -a "$OUT"
-}
 TS='npx tsc -p tsconfig.json'; OX='npx oxlint --type-aware'; FA='npx fallow architecture'; AG='npx archgate check'
 V=packages/verify/src
 if [ -z "${U2B_ONLY:-}" ]; then
@@ -71,18 +58,6 @@ plant 'nesting: lease environment' 'execStep drops the lease environment' 'npx v
 plant 'flag: HANCRAFTED_SLOTS off' 'the off value is ignored' 'npx vitest run --project cli' "sed -i '' \"s/if (isSetting(forced)) return forced === 'on';/if (isSetting(forced)) return true;/\" packages/cli/src/lib/slots-setting.pure.ts"
 plant 'windows: shell spawn' 'the win32 branch spawns without a shell' 'npx vitest run --project host src/lib/node-proc.test.ts' "sed -i '' \"s/if (platform !== 'win32') return spawn/if (platform) return spawn/\" packages/host/src/lib/node-proc.impure.ts"
 plant 'windows: tool names' 'which ignores the .cmd suffix' 'npx vitest run --project host src/lib/windows-spawn.test.ts' "sed -i '' \"s/return platform === 'win32' ? WINDOWS_EXECUTABLE_SUFFIXES/return platform === 'never' ? WINDOWS_EXECUTABLE_SUFFIXES/\" packages/host/src/lib/windows-spawn.pure.ts"
-swap() {
-  python3 -c '
-import sys
-path, old, new = sys.argv[1:4]
-text = open(path).read()
-if old not in text:
-    sys.exit("plant target missing: " + old)
-open(path, "w").write(text.replace(old, new, 1))
-' "$1" "$2" "$3"
-}
-export -f swap
-plantswap() { export PLANT_FILE="$4" PLANT_OLD="$5" PLANT_NEW="$6"; plant "$1" "$2" "$3" 'swap "$PLANT_FILE" "$PLANT_OLD" "$PLANT_NEW"'; }
 VT='npx vitest run --project verify'
 LOAD=$V/budget/load.pure.ts
 EXEC=$V/schedule/exec-step.impure.ts
@@ -102,7 +77,9 @@ plantswap '25 pass stamp vouches for a clean tree only' 'U2e: a stamp is written
 plant '26 preflight catches a missing hook' 'U2e: .husky/pre-push is removed' 'node packages/cli/src/main.ts verify commit' 'rm .husky/pre-push'
 plantswap '26 preflight catches a missing hook' 'U2e: preflight stops looking for hook files' "$VT" "$V/facts/checkout-facts.impure.ts" "const missingHooks = required.filter((name) => ports.fs.kindOf(hookSource(hooks, name), true) !== 'file');" 'const missingHooks: string[] = [];'
 plantswap '27 verify push runs the gate steps' 'U2e: harness.config.json lists fallow-dead-code for all only' 'npx vitest run --project cli src/lib/repo-plans.test.ts' harness.config.json '"plans": ["all", "push"],' '"plans": ["all"],'
-plantswap '27 verify commit checks format and lint' 'U2e: harness.config.json drops the commit format step' 'npx vitest run --project cli src/lib/repo-plans.test.ts' harness.config.json '"plans": ["commit"],' '"plans": [],'
+plantswap '27 verify commit checks format and lint' 'U2e: harness.config.json drops the commit format step' 'npx vitest run --project cli src/lib/repo-plans.test.ts' harness.config.json '"args": ["run", "-s", "format:check"],
+      "plans": ["commit"],' '"args": ["run", "-s", "format:check"],
+      "plans": [],'
 GITFACTS=$V/facts/git-facts.impure.ts
 plantswap '28 pass stamp sees every untracked file' 'U2f: the stamp clean check obeys status.showUntrackedFiles' "$VT" "$GITFACTS" "'--untracked-files=all', " ''
 CIRULE=packages/host/src/lib/continuous-integration.pure.ts

@@ -1,34 +1,13 @@
 #!/usr/bin/env bash
-cd "$(dirname "$0")/.." || exit 9
+AUDIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$AUDIT_DIR/.." || exit 9
+. "$AUDIT_DIR/lib/plant.sh"
 OUT=.audit/u3-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 revert() {
   git checkout -q -- packages package.json harness.config.json .archgate .claude .husky scripts vitest.config.ts vitest.slow.config.ts vitest.setup.ts .fallowrc.json .audit/hancrafted-monorepo.todo.md
   git clean -qfd packages scripts .archgate .claude/rules >/dev/null
 }
-plant() {
-  local rule="$1" what="$2" check="$3" doit="$4"
-  [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
-  bash -c "$check" >/dev/null 2>&1; local clean=$?
-  bash -c "$doit"
-  local log; log=$(bash -c "$check" 2>&1); local planted=$?
-  revert
-  local v=RED; [ "$clean" -ne 0 ] && v=DIRTY-BASELINE; [ "$planted" -eq 0 ] && v=STAYED-GREEN
-  local failed; failed=$(printf '%s' "$log" | grep -o 'FAIL in [a-z, -]*' | head -1)
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "$check" "$clean" "$planted" "$v${failed:+ ($failed)}" | tee -a "$OUT"
-}
-swap() {
-  python3 -c '
-import sys
-path, old, new = sys.argv[1:4]
-text = open(path).read()
-if old not in text:
-    sys.exit("plant target missing: " + old)
-open(path, "w").write(text.replace(old, new, 1))
-' "$1" "$2" "$3"
-}
-export -f swap
-plantswap() { export PLANT_FILE="$4" PLANT_OLD="$5" PLANT_NEW="$6"; plant "$1" "$2" "$3" 'swap "$PLANT_FILE" "$PLANT_OLD" "$PLANT_NEW"'; }
 
 TS='npx tsc -p tsconfig.json'; AG='npx archgate check'; FA='npx fallow architecture'; G='npm run -s gate'
 ADRT='npx vitest run --project adr'; HOST='npx vitest run --project host'; CLI='npx vitest run --project cli'
@@ -36,10 +15,6 @@ SYNC='npm run -s adr:sync-check'; GEN='npm run -s gen:embedded:check'; SMOKE='np
 A=packages/adr/src; H=packages/host/src; TABLE=packages/cli/src/embedded.generated.ts
 PACKS=packages/adr/packs; SYNCED=.archgate/adrs
 
-retired() {
-  [ -z "${ONLY_PLANT:-}" ] || [[ "$2" == *"$ONLY_PLANT"* ]] || return 0
-  printf '%s\t%s\t-\t-\t-\tRETIRED: %s\n' "$1" "$2" "$3" | tee -a "$OUT"
-}
 plant '12 assets only through the generated manifest' 'import.meta.url in a domain package (adr)' "$AG" "printf 'export const plantedHere = import.meta.url;\n' >> $A/index.ts"
 plant '12 assets only through the generated manifest' 'import.meta.dirname in a script' "$AG" "printf 'export const plantedHere = import.meta.dirname;\n' >> scripts/gen-embedded.ts"
 plant '12 assets only through the generated manifest' 'import.meta.filename in the cli entry' "$AG" "printf 'export const plantedHere = import.meta.filename;\n' >> packages/cli/src/main.ts"
@@ -95,9 +70,9 @@ plant '17 every command is registered' 'adr dropped from the command table' "$TS
 plant '8 pure file reads no clock' 'Date.now in plan.pure.ts (adr)' 'npx oxlint --type-aware' "printf 'export const plantedNow = () => Date.now();\n' >> $A/sync/plan.pure.ts"
 plant '1 builtin import outside host' 'node:fs in an adr shell' 'npx oxlint --type-aware' "printf \"import { readFileSync } from 'node:fs';\nexport const plantedRead = readFileSync;\n\" >> $A/sync/observe.impure.ts"
 
-plantswap 'adr sync behaviour' '--check exits 0 on drift' "$ADRT" $A/command/adr-command.impure.ts '  return 1;
-}' '  return 0;
-}'
+plantswap 'adr sync behaviour' '--check exits 0 on drift' "$ADRT" $A/command/adr-command.impure.ts "run 'hancrafted adr sync'\\n\`);
+  return 1;" "run 'hancrafted adr sync'\\n\`);
+  return 0;"
 plantswap 'adr sync behaviour' 'a link is never created' "$ADRT" $A/sync/apply.impure.ts 'return relink(fs, path, change.target);' 'return undefined;'
 plantswap 'adr sync behaviour' 'the pack domains are never registered' "$ADRT" $A/sync/plan.pure.ts '...registration(desired, observed, retired),' ''
 plantswap 'adr sync behaviour' 'an optional pack is always selected' "$ADRT" $A/catalog/manifest.pure.ts '!pack.optional || chosen.includes(pack.id)' 'true'
@@ -113,6 +88,7 @@ plantswap 'main entry' 'main.ts node branch reads an empty table' "$CLI" package
 # The scratch plants need dist/hancrafted built from the committed packs (npm run -s build:bin).
 SCRATCH_ROOT="${SCRATCH_ROOT:-$(mktemp -d)}"
 BIN="$PWD/dist/hancrafted"; AGBIN="$PWD/node_modules/.bin/archgate"
+npm run -s build:bin >/dev/null || exit 9
 VERIFYT='npx vitest run --project verify'; ARCHT='npx vitest run --project archgate'
 K=packages/kernel/src; V=packages/verify/src; AGD=.archgate/adrs
 
@@ -135,10 +111,14 @@ scratch() {
   local dir="$SCRATCH_ROOT/target" clean planted log
   default_target "$dir"
   (cd "$dir" && "$AGBIN" check --adr "$adr" >/dev/null 2>&1); clean=$?
-  (cd "$dir" && bash -c "$doit")
+  local checked="archgate check --adr $adr (default-layout target synced by dist/hancrafted)"
+  if ! (cd "$dir" && plant_applied "$doit"); then
+    rm -rf "$dir"
+    plant_missing "$rule" "$what" "$checked" "$clean"
+    return 0
+  fi
   log=$(cd "$dir" && "$AGBIN" check --adr "$adr" 2>&1); planted=$?
-  local v=RED; [ "$clean" -ne 0 ] && v=DIRTY-BASELINE; [ "$planted" -eq 0 ] && v=STAYED-GREEN
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "archgate check --adr $adr (default-layout target synced by dist/hancrafted)" "$clean" "$planted" "$v" | tee -a "$OUT"
+  plant_row "$rule" "$what" "$checked" "$clean" "$planted" "$(plant_verdict "$clean" "$planted")" "$log"
   rm -rf "$dir"
 }
 
@@ -202,7 +182,9 @@ retired 'harness.config.json packageGlob schema' 'U3b: verify default package gl
 retired 'harness.config.json packageGlob schema' 'U3b: verify reads only the first packageGlob of a list' 'VQ9 deleted verify'"'"'s packageGlob reading; the list form is read by the HMOD rules (packageGlobs in each HMOD rules file)'
 
 CP='commit plan checks the synced ADRs (23)'
-plantswap "$CP" 'U3b: adr-sync leaves the commit plan' "$CLI" harness.config.json '"plans": ["commit", "static", "all", "push"],' '"plans": ["static", "all", "push"],'
+plantswap "$CP" 'U3b: adr-sync leaves the commit plan' "$CLI" harness.config.json '"args": ["run", "-s", "adr:sync-check"],
+      "plans": ["commit", "static", "all", "push"],' '"args": ["run", "-s", "adr:sync-check"],
+      "plans": ["static", "all", "push"],'
 CHECKCOMMIT='node packages/cli/src/main.ts verify commit --from-hook; rc=$?; git reset -q; exit $rc'
 plant "$CP" 'U3b: a hand-edited synced ADR staged for commit' "$CHECKCOMMIT" "sed -i '' 's/^## Context\$/## Context (edited)/' $AGD/HCODE-003-comments.md && git add $AGD/HCODE-003-comments.md"
 
@@ -215,18 +197,21 @@ node_edit() { printf "node -e \"const fs=require('fs');const f='%s';const p=JSON
 clone_plant() {
   local rule="$1" what="$2" violation="$3" touch="$4" check="$5"
   [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
-  local dir clean planted log
+  local dir clean planted log code checked="clone with origin/main at the plant, then: $touch; $check"
   for mode in clean planted; do
     dir=$(mktemp -d "$SCRATCH_ROOT/clone.XXXXXX"); git clone -q "$PWD" "$dir"; cp -cR node_modules "$dir/node_modules"
-    log=$(cd "$dir" && { [ "$mode" = clean ] || { bash -c "$violation" && git add -A && git commit -qm plant; }; } \
+    if [ "$mode" = planted ] && ! (cd "$dir" && plant_applied "$violation"); then
+      rm -rf "$dir"
+      plant_missing "$rule" "$what" "$checked" "$clean"
+      return 0
+    fi
+    log=$(cd "$dir" && { [ "$mode" = clean ] || { git add -A && git commit -qm plant; }; } \
       && git update-ref refs/remotes/origin/main HEAD && git config core.hooksPath .husky && bash -c "$touch" && bash -c "$check" 2>&1)
-    local code=$?
+    code=$?
     if [ "$mode" = clean ]; then clean=$code; else planted=$code; fi
     rm -rf "$dir"
   done
-  local v=RED; [ "$clean" -ne 0 ] && v=DIRTY-BASELINE; [ "$planted" -eq 0 ] && v=STAYED-GREEN
-  local failed; failed=$(printf '%s' "$log" | grep -o 'FAIL in [a-z, -]*' | head -1)
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "clone with origin/main at the plant, then: $touch; $check" "$clean" "$planted" "$v${failed:+ ($failed)}" | tee -a "$OUT"
+  plant_row "$rule" "$what" "$checked" "$clean" "$planted" "$(plant_verdict "$clean" "$planted")" "$log"
 }
 
 EVERY='every plan that is not commit runs every ADR'
@@ -397,5 +382,10 @@ plant "$RF" 'U3d: slots imports verify (generated edge)' "$FA" "printf \"import 
 plant "$RF" 'U3d: a new kernel file that no generated zone covers' "$FA" "printf 'export function plantedHere() { return 1; }\\n' > $K/clock.ts"
 
 RC='the generated CI runs on ubuntu-latest and installs the linux-x64 binary'
-plantswap "$RC" 'U3d: a generated CI job runs on macos-latest' "$INITCI" packages/init/src/integrations/github-ci-workflow.pure.ts "'runs-on: ubuntu-latest'," "'runs-on: macos-latest',"
+plantswap "$RC" 'U3d: a generated CI job runs on macos-latest' "$INITCI" packages/init/src/integrations/github-ci-workflow.pure.ts "    'runs-on: ubuntu-latest',
+    'timeout-minutes: 15'," "    'runs-on: macos-latest',
+    'timeout-minutes: 15',"
+plantswap "$RC" 'U3d: the gate job runs on macos-latest' "$INITCI" packages/init/src/integrations/github-ci-workflow.pure.ts "    'if: always()',
+    'runs-on: ubuntu-latest'," "    'if: always()',
+    'runs-on: macos-latest',"
 plantswap "$RC" 'U3d: the generated CI downloads the darwin asset' "$INITCI" packages/init/src/integrations/github-ci-steps.pure.ts "const HANCRAFTED_LINUX_ASSET = 'hancrafted-linux-x64';" "const HANCRAFTED_LINUX_ASSET = 'hancrafted-darwin-arm64';"

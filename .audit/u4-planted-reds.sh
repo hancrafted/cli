@@ -1,44 +1,16 @@
 #!/usr/bin/env bash
-cd "$(dirname "$0")/.." || exit 9
+AUDIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$AUDIT_DIR/.." || exit 9
+. "$AUDIT_DIR/lib/plant.sh"
+PLANT_FORMAT=plain
 export W="$PWD"
 OUT=.audit/u4-planted-reds.tsv
 export U4_SCRATCH="${U4_SCRATCH:-${TMPDIR:-/tmp}/u4-plant-scratch}"
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
-MISSING_EXIT=77
 revert() {
   git checkout -q HEAD -- packages .archgate .claude scripts
   git clean -qfd packages scripts .archgate .claude/rules >/dev/null
 }
-plant() {
-  local rule="$1" what="$2" check="$3" doit="$4"
-  [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
-  bash -c "$check" >/dev/null 2>&1; local clean=$?
-  bash -c "$doit"; local planted_ok=$?
-  if [ "$planted_ok" -ne 0 ]; then
-    revert
-    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "$check" "$clean" "-" "MISSING" | tee -a "$OUT"
-    return 0
-  fi
-  local log; log=$(bash -c "$check" 2>&1); local planted=$?
-  revert
-  local v=RED; [ "$clean" -ne 0 ] && v=DIRTY-BASELINE; [ "$planted" -eq 0 ] && v=STAYED-GREEN
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "$check" "$clean" "$planted" "$v" | tee -a "$OUT"
-}
-swap() {
-  python3 -c '
-import sys
-path, old, new = sys.argv[1:4]
-try:
-    text = open(path).read()
-except OSError:
-    sys.exit(77)
-if old not in text:
-    sys.exit(77)
-open(path, "w").write(text.replace(old, new, 1))
-' "$1" "$2" "$3"
-}
-export -f swap
-plantswap() { export PLANT_FILE="$4" PLANT_OLD="$5" PLANT_NEW="$6"; plant "$1" "$2" "$3" 'swap "$PLANT_FILE" "$PLANT_OLD" "$PLANT_NEW"'; }
 
 scratch() { mktemp -d "${TMPDIR:-/tmp}/u4-plant-XXXXXX"; }
 fresh_commit() {

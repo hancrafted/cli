@@ -1,34 +1,13 @@
 #!/usr/bin/env bash
-cd "$(dirname "$0")/.." || exit 9
+AUDIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$AUDIT_DIR/.." || exit 9
+. "$AUDIT_DIR/lib/plant.sh"
 OUT=.audit/u3g-init-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 revert() {
   git checkout -q HEAD -- packages
   git clean -qfd packages >/dev/null
 }
-plant() {
-  local rule="$1" what="$2" check="$3" doit="$4"
-  [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
-  bash -c "$check" >/dev/null 2>&1; local clean=$?
-  bash -c "$doit" || { revert; printf '%s\t%s\t%s\t-\t-\tPLANT-MISSING\n' "$rule" "$what" "$check" | tee -a "$OUT"; return 0; }
-  local log; log=$(bash -c "$check" 2>&1); local planted=$?
-  revert
-  local v=RED; [ "$clean" -ne 0 ] && v=DIRTY-BASELINE; [ "$planted" -eq 0 ] && v=STAYED-GREEN
-  local failed; failed=$(printf '%s' "$log" | grep -oE '(FAIL in [a-z, -]*|[0-9]+ failed)' | head -1)
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "$check" "$clean" "$planted" "$v${failed:+ ($failed)}" | tee -a "$OUT"
-}
-swap() {
-  python3 -c '
-import sys
-path, old, new = sys.argv[1:4]
-text = open(path).read()
-if old not in text:
-    sys.exit("plant target missing: " + old)
-open(path, "w").write(text.replace(old, new, 1))
-' "$1" "$2" "$3"
-}
-export -f swap
-plantswap() { export PLANT_FILE="$4" PLANT_OLD="$5" PLANT_NEW="$6"; plant "$1" "$2" "$3" 'swap "$PLANT_FILE" "$PLANT_OLD" "$PLANT_NEW"'; }
 
 INIT='npx vitest run --project init'
 EVAL='cd packages/eval && ../../node_modules/.bin/vitest run --root . skills/drive/scripts/setup/setup.pure.test.ts'
