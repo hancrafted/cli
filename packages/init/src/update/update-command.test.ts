@@ -207,6 +207,10 @@ const NEXT = '9.9.10';
 
 const OLDER_SEED = assetsWith({ [SEED_ASSET]: (text) => `${text}declare const older: 1;\n` });
 
+const LOCK_ASSET = 'packages/init/assets/skills-lock.json';
+
+const OLDER_LOCK = assetsWith({ [LOCK_ASSET]: (text) => text.replace('"version": 2', '"version": 1') });
+
 const OLDER_BOTH = assetsWith({
   [GRADER_ASSET]: (text) => `${text}export const older = 1;\n`,
   [SEED_ASSET]: (text) => `${text}declare const older: 1;\n`,
@@ -217,6 +221,7 @@ let current: string;
 let olderBoth: string;
 let olderSeed: string;
 let withoutGrader: string;
+let olderLock: string;
 let cwd: string;
 let counter = 0;
 
@@ -226,6 +231,7 @@ beforeAll(async () => {
   olderBoth = await makeTemplate(root, 'older-both', { assets: OLDER_BOTH });
   olderSeed = await makeTemplate(root, 'older-seed', { assets: OLDER_SEED });
   withoutGrader = await makeTemplate(root, 'without-grader', { assets: assetsWithout(GRADER_ASSET) });
+  olderLock = await makeTemplate(root, 'older-lock', { assets: OLDER_LOCK });
 }, 240_000);
 
 afterAll(() => removeRoot(root));
@@ -408,6 +414,45 @@ describe('success cases', () => {
       // ASSERT
       expect(outcome.code).toBe(0);
       expect(read(cwd, '.nvmrc')).toBe(shipped);
+    });
+  });
+
+  describe('a seeded skills-lock.json whose curated entry the user edited', () => {
+    const editEntry = (): void => {
+      useCopyOf(olderLock);
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, { ref: string }> };
+      lock.skills['ask-matt'].ref = 'mine';
+      write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+      commitAll(cwd);
+    };
+
+    it('offers the changed seed with a diff of the whole file that leaves the edited entry alone', async () => {
+      // ARRANGE
+      editEntry();
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('offer file:skills-lock.json');
+      expect(outcome.out).toContain('    -  "version": 1,');
+      expect(outcome.out).toContain('    +  "version": 2,');
+      expect(outcome.out).toMatch(/^ {7}"skills": \{$/m);
+      expect(outcome.out).not.toContain('"ref": "mine"');
+    });
+
+    it('keeps the edited entry when --force takes the seed', async () => {
+      // ARRANGE
+      editEntry();
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as {
+        version: number;
+        skills: Record<string, { ref: string }>;
+      };
+      expect(outcome.code).toBe(0);
+      expect(lock.version).toBe(2);
+      expect(lock.skills['ask-matt'].ref).toBe('mine');
     });
   });
 

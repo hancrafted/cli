@@ -1,5 +1,6 @@
 import { inject } from './inject.pure.ts';
 import { pathOf } from './locator.pure.ts';
+import type { Decision } from './decide.types.ts';
 import type { Edits } from './edits.types.ts';
 import type { Entry } from './reconcile.types.ts';
 
@@ -12,7 +13,7 @@ const isLink = ({ part }: Entry): boolean => part.locator.kind === 'link';
 
 function restoredLeft(text: string | undefined, group: readonly Entry[]): string | undefined {
   return group
-    .filter(({ decision, current }) => decision.do === 'leave' && current !== undefined)
+    .filter(({ decision }) => decision.do === 'leave')
     .reduce((next, { part, current }) => inject(part.locator, next, current), text);
 }
 
@@ -20,7 +21,7 @@ function editedFile(group: readonly Entry[], before: string | undefined): string
   const writing = group.filter(({ decision }) => WRITES.has(decision.do));
   const wroteFile = writing.some(({ part }) => part.locator.kind === 'file');
   const written = writing.reduce((text, entry) => inject(entry.part.locator, text, shippedText(entry)), before);
-  return wroteFile ? restoredLeft(written, group) : written;
+  return wroteFile && before !== undefined ? restoredLeft(written, group) : written;
 }
 
 function groupedByPath(entries: readonly Entry[]): Map<string, Entry[]> {
@@ -31,6 +32,20 @@ function groupedByPath(entries: readonly Entry[]): Map<string, Entry[]> {
     groups.set(path, host ? [entry, ...(groups.get(path) ?? [])] : [...(groups.get(path) ?? []), entry]);
   }
   return groups;
+}
+
+const FORCED: Decision = { do: 'replace' };
+
+export function forcedFileText(
+  entry: Entry,
+  entries: readonly Entry[],
+  before: string | undefined,
+): string | undefined {
+  const path = pathOf(entry.part.locator);
+  const group = (groupedByPath(entries).get(path) ?? []).map((member) =>
+    member === entry ? { ...member, decision: FORCED } : member,
+  );
+  return editedFile(group, before);
 }
 
 export function planEdits(entries: readonly Entry[], textOf: (path: string) => string | undefined): Edits {

@@ -1,26 +1,37 @@
 import { canonical } from './canonical.pure.ts';
 import { unifiedDiff } from './diff.pure.ts';
+import { forcedFileText } from './edits.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { Report } from './report.types.ts';
 
 const WRITES: ReadonlySet<string> = new Set(['create', 'replace', 'delete']);
 
-function diffOf({ part, current }: Entry): string[] {
-  const shipped = 'text' in part.shipped ? canonical(part.locator, part.shipped.text) : '';
-  return ['    --- current', '    +++ shipped', ...unifiedDiff(current ?? '', shipped).map((line) => `    ${line}`)];
+type TextOf = (path: string) => string | undefined;
+
+function sides(entry: Entry, entries: readonly Entry[], textOf: TextOf): readonly [string, string] {
+  const { part, current } = entry;
+  if (!('text' in part.shipped)) return [current ?? '', ''];
+  if (part.locator.kind !== 'file') return [current ?? '', canonical(part.locator, part.shipped.text)];
+  const before = textOf(part.locator.path);
+  return [before ?? '', forcedFileText(entry, entries, before) ?? ''];
 }
 
-function linesOf(entry: Entry): string[] {
+function diffOf(entry: Entry, entries: readonly Entry[], textOf: TextOf): string[] {
+  const [from, to] = sides(entry, entries, textOf);
+  return ['    --- current', '    +++ shipped', ...unifiedDiff(from, to).map((line) => `    ${line}`)];
+}
+
+function linesOf(entry: Entry, entries: readonly Entry[], textOf: TextOf): string[] {
   const { decision, part, recorded } = entry;
-  if (decision.do === 'conflict') return [`conflict ${decision.why} ${part.key}`, ...diffOf(entry)];
-  if (decision.do === 'offer') return [`offer ${part.key}`, ...diffOf(entry)];
+  if (decision.do === 'conflict') return [`conflict ${decision.why} ${part.key}`, ...diffOf(entry, entries, textOf)];
+  if (decision.do === 'offer') return [`offer ${part.key}`, ...diffOf(entry, entries, textOf)];
   if (decision.do === 'leave') return recorded?.policy === 'kept' ? [`kept ${part.key}`] : [];
   return WRITES.has(decision.do) ? [`${decision.do} ${part.key}`] : [];
 }
 
-export function report(entries: readonly Entry[]): Report {
+export function report(entries: readonly Entry[], textOf: TextOf): Report {
   return {
-    lines: entries.flatMap(linesOf),
+    lines: entries.flatMap((entry) => linesOf(entry, entries, textOf)),
     changes: entries.filter(({ decision }) => WRITES.has(decision.do)).length,
     conflicts: entries.filter(({ decision }) => decision.do === 'conflict').length,
   };

@@ -112,7 +112,9 @@ function warnUnshipped(args: UpdateRun, parts: readonly Part[], session: Session
 
 function checkKept(keep: readonly string[], parts: readonly Part[]): void {
   const keepable = new Set<string>(
-    parts.filter(({ policy }) => policy === 'tool').map(({ locator }) => pathOf(locator)),
+    parts
+      .filter(({ policy, locator }) => policy === 'tool' && locator.kind !== 'skill')
+      .map(({ locator }) => pathOf(locator)),
   );
   const unknown = keep.filter((path) => !keepable.has(path));
   if (unknown.length > 0) {
@@ -133,9 +135,7 @@ async function propose(args: UpdateRun, session: Session): Promise<Proposal> {
   const setup = await setupOf(session);
   const shipped = shippedParts(setup, await detect(ports, cwd), session);
   const { manifest, lines } = await baseOf(shipped, session);
-  const parts = nestParts([...shipped, ...retiredParts(manifest, shipped)]).filter(
-    ({ locator }) => locator.kind !== 'skill',
-  );
+  const parts = nestParts([...shipped, ...retiredParts(manifest, shipped)]);
   checkKept(args.keep, parts);
   warnUnshipped(args, parts, session);
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
@@ -151,9 +151,12 @@ function summaryOf(changes: number, conflicts: number, version: string): string 
   return `update: ${changes} change(s), 0 effect(s), ${conflicts} conflict(s)`;
 }
 
-function show(session: Session, { entries, manifestChanged, notes }: Proposal): { changes: number; conflicts: number } {
+function show(
+  session: Session,
+  { entries, manifestChanged, notes, textOf }: Proposal,
+): { changes: number; conflicts: number } {
   const { io, version } = session;
-  const { lines, changes, conflicts } = report(entries);
+  const { lines, changes, conflicts } = report(entries, textOf);
   for (const note of notes) io.out(`${note}\n`);
   for (const line of lines) io.out(`${line}\n`);
   if (manifestChanged) io.out(`record ${MANIFEST_PATH}\n`);
