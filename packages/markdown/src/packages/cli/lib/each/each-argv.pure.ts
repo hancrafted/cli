@@ -1,7 +1,7 @@
 import { DEFAULT_CONFIG } from '../argv/usage.pure.ts';
 import type { EachArgv } from './each.types.ts';
 
-export const EACH_FLAG = '--each';
+const EACH_FLAG = '--each';
 
 const FIXED_PER_FOLDER: readonly string[] = ['--root', '--config', '--help'];
 
