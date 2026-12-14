@@ -56,10 +56,8 @@ function refusingRecords(world: ReturnType<typeof machine>, pid: number) {
     },
   };
   world.alive.add(pid);
-  const pool = slotPool(
-    watched({ ...world.base, fs, proc: { ...world.base.proc, pid } }, () => undefined),
-    4,
-  );
+  const ports = watched({ ...world.base, fs, proc: { ...world.base.proc, pid } }, () => undefined);
+  const pool = slotPool(ports, 4);
   return { pool, state };
 }
 
