@@ -6,7 +6,7 @@ export U4_SCRATCH="${U4_SCRATCH:-${TMPDIR:-/tmp}/u4-plant-scratch}"
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 MISSING_EXIT=77
 revert() {
-  git checkout -q HEAD -- packages .archgate .claude scripts .audit
+  git checkout -q HEAD -- packages .archgate .claude scripts
   git clean -qfd packages scripts .archgate .claude/rules >/dev/null
 }
 plant() {
@@ -116,6 +116,7 @@ repro_equivalence_cli() {
 }
 repro_equivalence_missing_archgate_is_not_equal() {
   local t; t=$(scratch); cd "$t" || return 9
+  (cd "$W" && npm run -s build:bin >/dev/null) || return 9
   mkdir -p .archgate/adrs && printf '{}\n' > .archgate/config.json
   git init -q
   PATH="/usr/bin:/bin" "$W/dist/hancrafted" adr check >/dev/null 2>&1
