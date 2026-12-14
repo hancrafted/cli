@@ -34,9 +34,14 @@ R10="10 init output is an oxfmt fixed point"
 
 plantswap "$R1" "the rules links are left out of the plan" "$RUN $SRC/render/render.test.ts" "$ARCHGATE" "  ...desired.links.map((link): Action => ({ kind: 'symlink', path: link.path, target: link.target })),
 " ""
-plantswap "$R1" "the pack ADR files are left out of the plan" "$RUN $SRC/integrations/greenfield-run.test.ts" "$ARCHGATE" "  ...desired.files.map((file): Action => ({ kind: 'writeFile', path: file.path, contents: file.text, overwrite: true })),
+plantswap "$R1" "the pack ADR files are left out of the plan" "$RUN $SRC/integrations/greenfield-run.test.ts" "$ARCHGATE" "  ...desired.files.map((file): Action => ({
+    kind: 'writeFile',
+    path: file.path,
+    contents: file.text,
+    overwrite: true,
+  })),
 " ""
-plantswap "$R2" "a pack seed is written as tool-owned" "$RUN $SRC/render/render.test.ts" "$ARCHGATE" "contents: file.text, overwrite: false" "contents: file.text, overwrite: true"
+plantswap "$R2" "a pack seed is written as tool-owned" "$RUN $SRC/render/render.test.ts" "$ARCHGATE" "    overwrite: false," "    overwrite: true,"
 plantswap "$R3" "a block is reported as a file" "$RUN $SRC/render/render.test.ts" "$REPORT" "owner: { kind: 'block', policy: 'tool' }" "owner: { kind: 'file', policy: 'tool' }"
 plantswap "$R3" "a file a command writes is reported as tool-owned" "$RUN $SRC/render/render.test.ts" "$REPORT" "owner: { kind: 'file', policy: 'seed' }, command" "owner: { kind: 'file', policy: 'tool' }, command"
 plantswap "$R4" "the first part is left out of the manifest" "$RUN $UPDATE/init-records.test.ts" "$INITIAL" "const recorded: [PartKey, Recorded][] = parts.flatMap(" "const recorded: [PartKey, Recorded][] = parts.slice(1).flatMap("
