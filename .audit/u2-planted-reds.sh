@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-cd ~/Developer/cli || exit 9
+cd "$(dirname "$0")/.." || exit 9
 OUT=.audit/u2-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 revert() { git checkout -q -- packages package.json harness.config.json .archgate .husky scripts vitest.config.ts vitest.slow.config.ts; git clean -qfd packages scripts >/dev/null; }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-cd ~/Developer/cli || exit 9
+cd "$(dirname "$0")/.." || exit 9
 OUT=.audit/u3-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 revert() {
