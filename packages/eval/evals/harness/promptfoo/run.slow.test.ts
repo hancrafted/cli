@@ -56,7 +56,7 @@ const copyFakeCli = (folder: string): void => {
     recursive: true,
     filter: (source) => !source.includes(`${path.sep}results`),
   });
-  const casesFile = path.join(folder, 'cases/echo.json');
+  const casesFile = path.join(folder, 'cases/echo/echo.json');
   const [noteSeen] = JSON.parse(readFileSync(casesFile, 'utf8'));
   writeFileSync(casesFile, JSON.stringify([noteSeen]));
 };

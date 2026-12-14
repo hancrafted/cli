@@ -13,7 +13,7 @@ interface Case {
 }
 
 const rubric = readFileSync(path.join(import.meta.dirname, 'rubric.md'), 'utf8');
-const casesUsingRubric = (JSON.parse(readFileSync(path.join(skill, 'cases/spec.json'), 'utf8')) as Case[]).filter(
+const casesUsingRubric = (JSON.parse(readFileSync(path.join(skill, 'cases/spec/spec.json'), 'utf8')) as Case[]).filter(
   ({ vars }) => vars?.rubric === RUBRIC,
 );
 
@@ -49,9 +49,9 @@ describe('flags-untestable-criterion', () => {
   describe('failure cases', () => {
     it('fails when a case outside the spec suite names this rubric', () => {
       // ARRANGE
-      const others = readdirSync(path.join(skill, 'cases')).filter(
-        (file) => file.endsWith('.json') && file !== 'spec.json',
-      );
+      const others = readdirSync(path.join(skill, 'cases'))
+        .filter((suite) => suite !== 'spec')
+        .map((suite) => path.join(suite, `${suite}.json`));
 
       // ACT
       const naming = others.filter((file) => readFileSync(path.join(skill, 'cases', file), 'utf8').includes(RUBRIC));

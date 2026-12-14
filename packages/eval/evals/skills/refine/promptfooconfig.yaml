@@ -80,4 +80,4 @@ tracing:
       port: 4318
 evaluateOptions:
   repeat: 3
-tests: file://cases/*.json
+tests: file://cases/*/*.json

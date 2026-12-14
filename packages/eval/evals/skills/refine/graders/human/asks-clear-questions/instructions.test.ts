@@ -13,9 +13,11 @@ const example = (name: string): string => readFileSync(path.join(folder, 'exampl
 const caseIds = (text: string): string[] =>
   [...text.matchAll(/^- \*\*([A-Z]{2,4}\d{2})\*\*/gm)].map((match) => match[1] ?? '');
 const knownIds = (): string[] =>
-  (JSON.parse(readFileSync(path.join(skill, 'cases/calibration.json'), 'utf8')) as { metadata: { id: string } }[]).map(
-    ({ metadata }) => metadata.id,
-  );
+  (
+    JSON.parse(readFileSync(path.join(skill, 'cases/calibration/calibration.json'), 'utf8')) as {
+      metadata: { id: string };
+    }[]
+  ).map(({ metadata }) => metadata.id);
 
 describe('asks-clear-questions', () => {
   describe('success cases', () => {

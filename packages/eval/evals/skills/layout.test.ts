@@ -54,12 +54,38 @@ const filesBelow = (folder: string): string[] =>
     return statSync(full).isDirectory() ? filesBelow(full) : [full];
   });
 
+interface CasesEntry {
+  readonly name: string;
+  readonly files?: readonly string[];
+}
+
+const casesFolder = (skill: string): string => path.join(skillFolder(skill), 'cases');
+const caseFile = (skill: string, suite: string): string => path.join(casesFolder(skill), suite, `${suite}.json`);
+
+const casesEntriesOf = (skill: string): CasesEntry[] =>
+  entries(casesFolder(skill)).map((name) => {
+    const full = path.join(casesFolder(skill), name);
+    return statSync(full).isDirectory() ? { name, files: entries(full) } : { name };
+  });
+
+const caseLayoutFailures = (found: readonly CasesEntry[]): string[] =>
+  found.flatMap(({ name, files }) => {
+    if (files === undefined) return [`cases/${name} sits loose; move it to cases/${stem(name)}/${name}`];
+    const own = `${name}.json`;
+    return [
+      ...(files.includes(own) ? [] : [`cases/${name}/ has no ${own}`]),
+      ...files
+        .filter((file) => file.endsWith('.json') && file !== own)
+        .map((file) => `cases/${name}/${file} is not named for its folder; rename it ${own}`),
+    ];
+  });
+
 const suitesOf = (skill: string): Suite[] =>
-  entries(path.join(skillFolder(skill), 'cases'))
-    .filter((name) => name.endsWith('.json'))
-    .map((name) => ({
-      suite: stem(name),
-      cases: JSON.parse(readFileSync(path.join(skillFolder(skill), 'cases', name), 'utf8')) as TestCase[],
+  entries(casesFolder(skill))
+    .filter((suite) => existsSync(caseFile(skill, suite)))
+    .map((suite) => ({
+      suite,
+      cases: JSON.parse(readFileSync(caseFile(skill, suite), 'utf8')) as TestCase[],
     }));
 
 const casesOf = (skill: string): TestCase[] => suitesOf(skill).flatMap(({ cases }) => cases);
@@ -224,6 +250,19 @@ describe('success cases', () => {
     expect(unresolved).toEqual([]);
   });
 
+  it('keeps the cases of every suite in cases/<suite>/<suite>.json, with nothing loose in cases/', () => {
+    // ARRANGE
+    const layouts = skills.map((skill) => ({ skill, found: casesEntriesOf(skill) }));
+
+    // ACT
+    const failures = layouts.flatMap(({ skill, found }) =>
+      caseLayoutFailures(found).map((failure) => `${skill}/${failure}`),
+    );
+
+    // ASSERT
+    expect(failures).toEqual([]);
+  });
+
   it('gives every case an ID that opens its description, its suite and why it exists, with one code per suite and no ID twice', () => {
     // ARRANGE
     const suites = skills.map((skill) => ({ skill, suites: suitesOf(skill) }));
@@ -325,18 +364,12 @@ describe('success cases', () => {
 
   it('holds no metadata.proof and no reference to a labeled output, a round or an example in any case file', () => {
     // ARRANGE
-    const caseFiles = skills.flatMap((skill) =>
-      entries(path.join(skillFolder(skill), 'cases'))
-        .filter((name) => name.endsWith('.json'))
-        .map((name) => ({ skill, name })),
-    );
+    const caseFiles = skills.flatMap((skill) => suitesOf(skill).map(({ suite }) => ({ skill, suite })));
 
     // ACT
     const found = caseFiles
-      .filter(({ skill, name }) =>
-        PROOF_OR_EXAMPLE_REFERENCE.test(readFileSync(path.join(skillFolder(skill), 'cases', name), 'utf8')),
-      )
-      .map(({ skill, name }) => `${skill}/cases/${name}`);
+      .filter(({ skill, suite }) => PROOF_OR_EXAMPLE_REFERENCE.test(readFileSync(caseFile(skill, suite), 'utf8')))
+      .map(({ skill, suite }) => `${skill}/cases/${suite}/${suite}.json`);
 
     // ASSERT
     expect(found).toEqual([]);
@@ -344,6 +377,26 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('flags a loose case file, a suite folder without its case file and a case file named for another suite', () => {
+    // ARRANGE
+    const found = [
+      { name: 'intent.json' },
+      { name: 'explore', files: ['proof'] },
+      { name: 'spec', files: ['spec.json', 'review.json', 'proof'] },
+    ];
+    const expected = [
+      'cases/intent.json sits loose; move it to cases/intent/intent.json',
+      'cases/explore/ has no explore.json',
+      'cases/spec/review.json is not named for its folder; rename it spec.json',
+    ];
+
+    // ACT
+    const failures = caseLayoutFailures(found);
+
+    // ASSERT
+    expect(failures).toEqual(expected);
+  });
+
   it('flags an assertion with weight 0 and none with a positive weight', () => {
     // ARRANGE
     const grader = 'file://graders/code/asks-workflow/grade.ts';
