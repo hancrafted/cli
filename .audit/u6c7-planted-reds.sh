@@ -17,7 +17,7 @@ R2="2 a differing existing file is never written by init"
 R3="3 npm placeholders are the known bases"
 R4="4 managed block markers match whole lines"
 
-plant "$R1" "a per-action judge table is left in the apply folder" "npx oxlint $APPLY/judges.pure.ts && npx fallow" 'printf "export const JUDGES = { writeFile: () => [] as string[] };\n" > '"$APPLY"'/judges.pure.ts'
+plant "$R1" "a per-action judge table is left in the apply folder" "node packages/cli/src/main.ts verify static" 'printf "export const JUDGES = { writeFile: () => [] as string[] };\n" > '"$APPLY"'/judges.pure.ts'
 plantswap "$R2" "the no-base decision runs with --force, so a differing tool file is replaced" "$CONFLICTS" "$APPLY/conflicts.pure.ts" "force: 'off'" "force: 'all'"
 plantswap "$R2" "the same plant seen from the command: init overwrites an existing knip.json" "$SAFETY" "$APPLY/conflicts.pure.ts" "force: 'off'" "force: 'all'"
 plantswap "$R2" "a differing existing file with no base reads as ours, so decide replaces it" "$SAFETY" "packages/init/src/update/decide.pure.ts" "return base.digest === digest(current) ? 'ours' : 'theirs';" "return 'ours';"
