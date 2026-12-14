@@ -170,7 +170,7 @@ effect skills experimental_install --force
 record .hancrafted/manifest.json
 update: 3 change(s), 2 effect(s), 0 conflict(s)
   install npm i -D fallow@~3.51.0
-up to date, audited 641 packages in 2s
+up to date, audited 641 packages in 1s
   run    npx --yes skills@1.9.1 experimental_install --agent claude-code --force
 ◒  Downloading 32 sources…[1G[J◐  Downloading 32 sources…[1G[J◓  Downloading 32 sources…[1G[J◑  Downloading 32 sources…[1G[J◒  Downloading 32 sources…[1G[J◐  Downloadin
   eol    .agents/skills (CRLF to LF)
@@ -207,7 +207,6 @@ skills-lock ask-matt ref: fe3b143d813e0d9f0b22531e4e4c5f239745d643
 manifest ask-matt tree recorded: true
 gh calls: 1
 ```
-
 
 ## A repo made by the binary before U6d
 
