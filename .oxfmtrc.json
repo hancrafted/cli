@@ -7,6 +7,14 @@
   "tabWidth": 2,
   "arrowParens": "always",
   "endOfLine": "lf",
+  "overrides": [
+    {
+      "files": ["packages/eval/skills/**", "packages/eval/evals/skills/**"],
+      "options": {
+        "sortImports": {}
+      }
+    }
+  ],
   "ignorePatterns": [
     ".archgate/rules.d.ts",
     ".archgate/rule-context.testing.ts",

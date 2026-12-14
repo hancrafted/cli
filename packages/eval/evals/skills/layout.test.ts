@@ -1,6 +1,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+
 import {
   caseFailures,
   GRADER_ENTRY,
@@ -11,10 +14,9 @@ import {
   shapeFailures,
   unreadExamples,
 } from '../harness/grader-shape.pure.ts';
-import type { AbsolutePath } from '@hancrafted/kernel';
 import { parseRound, type ProofFile } from '../harness/proof.pure.ts';
-import { hostPorts } from '../harness/testing/host-ports.ts';
 import { type Assertion, fileGraders, type ProofStore, proofStore, suiteProofFailures } from '../harness/proof.ts';
+import { hostPorts } from '../harness/testing/host-ports.ts';
 
 const { fs } = hostPorts({});
 const skillsFolder = import.meta.dirname;

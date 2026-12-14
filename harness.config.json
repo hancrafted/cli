@@ -67,7 +67,8 @@
         "packages/verify/src/plan/plan.types.ts",
         "packages/verify/src/plan/plan-names.pure.ts"
       ],
-      "allow": ["kernel", "verify"]
+      "allow": ["kernel", "verify"],
+      "pure": true
     },
     "verify": {
       "globs": ["packages/verify/src/**"],
@@ -106,7 +107,8 @@
         "packages/adr/src/sync/plan.pure.ts",
         "packages/adr/src/sync/retire.pure.ts"
       ],
-      "allow": ["kernel", "adr"]
+      "allow": ["kernel", "adr"],
+      "pure": true
     },
     "adr": {
       "globs": ["packages/adr/src/**"],
@@ -133,9 +135,10 @@
       "allow": ["kernel", "host", "eval"]
     },
     "eval:skill-helpers": {
-      "globs": ["packages/eval/skills/refine/scripts/test-helpers.ts"],
+      "globs": ["packages/eval/skills/*/scripts/**"],
       "allow": [],
-      "gate": true
+      "gate": true,
+      "pure": true
     },
     "eval:test": {
       "globs": [

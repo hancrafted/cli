@@ -150,7 +150,7 @@
       },
       {
         "name": "eval:skill-helpers",
-        "patterns": ["packages/eval/skills/refine/scripts/test-helpers.ts"]
+        "patterns": ["packages/eval/skills/*/scripts/**"]
       },
       {
         "name": "eval:test",
