@@ -350,5 +350,13 @@
   {
     "difference": "report files[.claude/rules/hadr-006-adr-rule-markers.md]: added",
     "reason": "U3i split HADR-003 so each rules file fits the 250-line max-lines cap: adr-rule-mentions and its rule-marker prose moved to the new HADR-006 ADR Rule Markers, rule id unchanged; HADR-005 links every ADR with paths into .claude/rules"
+  },
+  {
+    "difference": "tree .oxfmtrc.json: content",
+    "reason": "U4 ignores .archgate/adrs/*.md in the generated oxfmt config: HADR-002 requires an inline files: list and oxfmt re-wraps one longer than 120 columns, so a first commit failed HADR-002 on HDEP-002"
+  },
+  {
+    "difference": "tree AGENTS.md: content",
+    "reason": "U4 points the coding-standards rule at the ADR packs section of CODING_STANDARDS.md (how optional packs are chosen and kept)"
   }
 ]

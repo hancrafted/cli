@@ -1,0 +1,47 @@
+rule	plant	check	clean_exit	planted_exit	result
+R1 adr check shows a readable report by default and keeps a machine format behind --output	the default format is json	npx vitest run --project adr src/command	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	the chosen format is not passed to archgate	npx vitest run --project adr src/command	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	any --output value is accepted	npx vitest run --project adr src/command	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	a second --output is accepted	npx vitest run --project adr src/command	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	the refusal hint is dropped	npx vitest run --project adr src/command	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	the refusal hint also lands in the machine format	npx vitest run --project adr src/command	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	the refusal hint no longer names the ADR folder	npx vitest run --project adr src/command	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	an archgate rule error (exit 2) is an environment failure again	npx vitest run --project adr src/command	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	an archgate crash counts as a refusal	npx vitest run --project adr src/command	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	adr check forgets the project's own archgate (PATH before node_modules/.bin)	npx vitest run --project host src/lib/node-proc.test.ts	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	adr check forgets the project's own archgate (memory ports)	npx vitest run --project adr src/command	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	hancrafted prints archgate's json in the default format (equivalence script, cli repo)	repro_equivalence_cli	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	hancrafted maps archgate's pass to a failure (equivalence script, cli repo)	repro_equivalence_cli	0	1	RED
+R2 verify shows archgate readably and names the failing rule and file	the archgate step goes back to the JSON line	npx vitest run --project verify src/plan src/schedule src/command	0	1	RED
+R2 verify shows archgate readably and names the failing rule and file	the commit plan's archgate step drops the console report	npx vitest run --project verify src/plan src/schedule src/command	0	1	RED
+R2 verify shows archgate readably and names the failing rule and file	the every-ADR archgate step drops the console report	npx vitest run --project verify src/plan src/schedule src/command	0	1	RED
+R2 verify shows archgate readably and names the failing rule and file	the failure hint runs onto the last output line	npx vitest run --project verify src/plan src/schedule src/command	0	1	RED
+R2 verify shows archgate readably and names the failing rule and file	the failure hint is not set on the archgate step	npx vitest run --project verify src/plan src/schedule src/command	0	1	RED
+R2 verify shows archgate readably and names the failing rule and file	the failure hint no longer names the ADR folder	npx vitest run --project verify src/plan src/schedule src/command	0	1	RED
+R2 verify shows archgate readably and names the failing rule and file	tool() drops the failure hint	npx vitest run --project verify src/plan src/schedule src/command	0	1	RED
+R2 verify shows archgate readably and names the failing rule and file	a plain describe/it first commit is no longer refused readably (scratch repro)	repro_plain_commit_refused_readably	0	1	RED
+R2 verify shows archgate readably and names the failing rule and file	the first-commit refusal loses its ADR pointer (scratch repro)	repro_plain_commit_refused_readably	0	1	RED
+R3 the HTEST-002 message tells a new user what to add	an unmarked body prints an empty list again	node packages/cli/src/main.ts adr sync >/dev/null && npx vitest run --project archgate adrs/HTEST-002-test-shape.rules.test.ts	0	1	RED
+R3 the HTEST-002 message tells a new user what to add	a partly marked body is no longer named by its markers	node packages/cli/src/main.ts adr sync >/dev/null && npx vitest run --project archgate adrs/HTEST-002-test-shape.rules.test.ts	0	1	RED
+R4 the generated formatter config leaves the ADR markdown alone	oxfmt no longer ignores the ADR markdown	npx vitest run --project init src/command src/integrations/agent-docs.test.ts src/integrations/greenfield-run.test.ts	0	1	RED
+R4 the generated formatter config leaves the ADR markdown alone	the ignore glob matches nothing	npx vitest run --project init src/command src/integrations/agent-docs.test.ts src/integrations/greenfield-run.test.ts	0	1	RED
+R5 pack selection is visible in help and the generated docs	adr --help drops how a pack is recorded	npx vitest run --project adr src/command	0	1	RED
+R5 pack selection is visible in help and the generated docs	adr --help drops what init --yes installs	npx vitest run --project adr src/command	0	1	RED
+R5 pack selection is visible in help and the generated docs	adr --help drops the machine format	npx vitest run --project adr src/command	0	1	RED
+R5 pack selection is visible in help and the generated docs	adr --help prints the one-line usage only	npx vitest run --project adr src/command	0	1	RED
+R5 pack selection is visible in help and the generated docs	an error usage grows to the full help	npx vitest run --project adr src/command	0	1	RED
+R5 pack selection is visible in help and the generated docs	init --help prints the one-line usage only	npx vitest run --project init src/command src/integrations/agent-docs.test.ts src/integrations/greenfield-run.test.ts	0	1	RED
+R5 pack selection is visible in help and the generated docs	init --help drops the integration list	npx vitest run --project init src/command src/integrations/agent-docs.test.ts src/integrations/greenfield-run.test.ts	0	1	RED
+R5 pack selection is visible in help and the generated docs	init --help drops the core-only statement	npx vitest run --project init src/command src/integrations/agent-docs.test.ts src/integrations/greenfield-run.test.ts	0	1	RED
+R5 pack selection is visible in help and the generated docs	init --help drops the pack listing command	npx vitest run --project init src/command src/integrations/agent-docs.test.ts src/integrations/greenfield-run.test.ts	0	1	RED
+R5 pack selection is visible in help and the generated docs	CODING_STANDARDS.md loses its ADR packs section	npx vitest run --project init src/command src/integrations/agent-docs.test.ts src/integrations/greenfield-run.test.ts	0	1	RED
+R5 pack selection is visible in help and the generated docs	CODING_STANDARDS.md stops naming the installed packs	npx vitest run --project init src/command src/integrations/agent-docs.test.ts src/integrations/greenfield-run.test.ts	0	1	RED
+R5 pack selection is visible in help and the generated docs	AGENTS.md stops pointing at the pack choice	npx vitest run --project init src/command src/integrations/agent-docs.test.ts src/integrations/greenfield-run.test.ts	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	no archgate at all is not exit 3 (scratch repro)	repro_equivalence_missing_archgate_is_not_equal	0	1	RED
+R1 adr check shows a readable report by default and keeps a machine format behind --output	adr check adds no --base (scope drifts from every file)	npx vitest run --project adr src/command	0	1	RED
+R2 verify shows archgate readably and names the failing rule and file	the failure hint is not printed	npx vitest run --project verify src/plan src/schedule src/command	0	1	RED
+R4 the generated formatter config leaves the ADR markdown alone	the ignore is written without archgate too	npx vitest run --project init src/command src/integrations/agent-docs.test.ts src/integrations/greenfield-run.test.ts	0	1	RED
+R4 the generated formatter config leaves the ADR markdown alone	a conforming first commit is blocked by a reformatted ADR (scratch repro)	repro_conforming_commit_lands	0	1	RED
+R5 pack selection is visible in help and the generated docs	CODING_STANDARDS.md stops listing the optional packs	npx vitest run --project init src/command src/integrations/agent-docs.test.ts src/integrations/greenfield-run.test.ts	0	1	RED
+R5 pack selection is visible in help and the generated docs	CODING_STANDARDS.md drops the --yes statement	npx vitest run --project init src/command src/integrations/agent-docs.test.ts src/integrations/greenfield-run.test.ts	0	1	RED
+R3 the HTEST-002 message tells a new user what to add	an unmarked body prints an empty list again (scratch repro)	repro_plain_commit_refused_readably	0	1	RED
