@@ -94,6 +94,18 @@ describe('success cases', () => {
       ]);
     });
 
+    it('reads the bytes of a file, following a symlink', () => {
+      // ARRANGE
+      const fixture = make();
+      // ACT
+      const actual = [
+        fixture.ports.fs.readBytes(at(fixture, 'a.txt')),
+        fixture.ports.fs.readBytes(at(fixture, 'link')),
+      ];
+      // ASSERT
+      expect(actual).toEqual([new TextEncoder().encode('hello'), new TextEncoder().encode('hello')]);
+    });
+
     it('lists a directory sorted by name with the kind of each entry, links not followed', () => {
       // ARRANGE
       const fixture = make();
@@ -332,6 +344,15 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe.each(adapters)('%s fs', (_name, make) => {
+    it('answers undefined for the bytes of an absent file or a directory instead of throwing', () => {
+      // ARRANGE
+      const fixture = make();
+      // ACT
+      const actual = [fixture.ports.fs.readBytes(at(fixture, 'nope')), fixture.ports.fs.readBytes(at(fixture, 'dir'))];
+      // ASSERT
+      expect(actual).toEqual([undefined, undefined]);
+    });
+
     it('answers missing for an absent file and failed for a directory instead of throwing', () => {
       // ARRANGE
       const fixture = make();

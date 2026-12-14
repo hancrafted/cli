@@ -2,5 +2,8 @@ import { createHash } from 'node:crypto';
 import type { Hash } from '@hancrafted/kernel';
 
 export const nodeHash = {
-  sha256: (text) => createHash('sha256').update(text, 'utf8').digest('hex'),
+  sha256: (data) =>
+    (typeof data === 'string' ? createHash('sha256').update(data, 'utf8') : createHash('sha256').update(data)).digest(
+      'hex',
+    ),
 } satisfies Hash;
