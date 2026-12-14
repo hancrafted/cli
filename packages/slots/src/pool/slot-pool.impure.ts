@@ -5,7 +5,7 @@ import { decodeTicket, encode } from '../store/record-codec.pure.ts';
 import { attempt, inspect, withdraw } from './admission.impure.ts';
 import type { PoolContext, SlotPorts } from './admission.types.ts';
 import { loadMeter } from './load-meter.impure.ts';
-import type { TicketRecord } from './pool.types.ts';
+import type { TicketRecord } from '../store/records.types.ts';
 import { snapshotOf } from './snapshot.pure.ts';
 
 const POLL_MILLISECONDS = 250;

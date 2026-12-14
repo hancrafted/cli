@@ -1,23 +1,24 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts } from '@hancrafted/host';
-import type {
-  AbsolutePath,
-  Lease,
-  LeaseId,
-  LeaseOwner,
-  Ports,
-  SlotPool,
-  SlotPriority,
-  SlotRequest,
-} from '@hancrafted/kernel';
+import type { AbsolutePath, Lease, LeaseId, Ports, SlotPool } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
+import { cpu, owner } from '../fixtures/records.pure.ts';
 import { leaseStore } from '../store/lease-store.impure.ts';
 import { slotPool } from './slot-pool.impure.ts';
 
-const owner: LeaseOwner = { repo: '/repo' as AbsolutePath, worktree: '/repo' as AbsolutePath, label: 'disk' };
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
@@ -102,14 +103,17 @@ async function until(holds: () => boolean): Promise<void> {
 }
 
 function holdMutex(ports: Ports, root: AbsolutePath): () => void {
-  const mutex = join(root, 'mutex');
-  mkdirSync(mutex);
+  const generation = join(root, 'mutex', '1000000');
+  mkdirSync(generation, { recursive: true });
   writeFileSync(
-    join(mutex, 'owner.json'),
+    join(generation, 'owner.json'),
     JSON.stringify({ pid: process.pid, acquiredAt: ports.clock.now(), token: 'other' }),
   );
-  return () => rmSync(mutex, { recursive: true, force: true });
+  return () => renameSync(join(generation, 'owner.json'), join(generation, 'released'));
 }
+
+const heldGenerations = (root: AbsolutePath): string[] =>
+  readdirSync(join(root, 'mutex')).filter((name) => existsSync(join(root, 'mutex', name, 'owner.json')));
 
 function grantAsAnotherProcess(root: AbsolutePath, id: LeaseId, cpus: number): void {
   const { fs, clock } = nodePorts();
@@ -154,8 +158,6 @@ function deadPid(): number {
   return spawnSync(process.execPath, ['-e', '']).pid;
 }
 
-const cpu = (minimum: number, maximum: number, priority?: SlotPriority): SlotRequest =>
-  priority === undefined ? { kind: 'cpu', minimum, maximum } : { kind: 'cpu', minimum, maximum, priority };
 const pause = (milliseconds: number) => new Promise<void>((done) => setTimeout(done, milliseconds));
 
 describe('success cases', () => {
@@ -226,10 +228,10 @@ describe('edge cases', () => {
     it('breaks a mutex that a crashed process left behind', async () => {
       // ARRANGE
       const { ports, root } = diskPorts();
-      const mutex = join(root, 'mutex');
-      mkdirSync(mutex, { recursive: true });
+      const generation = join(root, 'mutex', '4');
+      mkdirSync(generation, { recursive: true });
       const acquiredAt = ports.clock.now();
-      writeFileSync(join(mutex, 'owner.json'), JSON.stringify({ pid: deadPid(), acquiredAt }));
+      writeFileSync(join(generation, 'owner.json'), JSON.stringify({ pid: deadPid(), acquiredAt, token: 'crashed' }));
       // ACT
       const lease = await slotPool(ports, 4).acquire(cpu(1, 2), owner);
       // ASSERT
@@ -412,13 +414,9 @@ describe('edge cases', () => {
     it('sweeps what a crash left behind once it is old, and keeps what a live process may still use', async () => {
       // ARRANGE
       const { ports, root } = diskPorts();
-      const leftovers = [
-        'mutex.staging.1-1-1',
-        'break.taken.1-1-2',
-        'leases/a.json.1.ab.tmp',
-        'tickets/b.json.1.cd.tmp',
-      ];
-      const fresh = ['mutex.staging.2-2-1', 'leases/c.json.2.ef.tmp'];
+      const leftovers = ['mutex/3', 'mutex/staging.1-1-1', 'leases/a.json.1.ab.tmp', 'tickets/b.json.1.cd.tmp'];
+      const fresh = ['mutex/staging.2-2-1', 'leases/c.json.2.ef.tmp'];
+      mkdirSync(join(root, 'mutex'), { recursive: true });
       mkdirSync(join(root, 'leases'), { recursive: true });
       mkdirSync(join(root, 'tickets'), { recursive: true });
       for (const name of [...leftovers, ...fresh]) {
@@ -435,7 +433,7 @@ describe('edge cases', () => {
       expect(fresh.filter((name) => existsSync(join(root, name)))).toEqual(fresh);
     });
 
-    it('leaves no lease, ticket or mutex behind once every lease is released', async () => {
+    it('leaves no lease or ticket behind and the mutex free once every lease is released', async () => {
       // ARRANGE
       const { ports, root } = diskPorts();
       const pool = slotPool(ports, 4);
@@ -445,7 +443,7 @@ describe('edge cases', () => {
       // ASSERT
       const store = leaseStore(ports.fs, root);
       expect([store.leases(), store.tickets()]).toEqual([[], []]);
-      expect(ports.fs.kindOf(join(root, 'mutex') as AbsolutePath, false)).toBeUndefined();
+      expect(heldGenerations(root)).toEqual([]);
     });
   });
 });

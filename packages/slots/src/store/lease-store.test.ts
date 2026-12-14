@@ -1,30 +1,14 @@
 import { memoryPorts } from '@hancrafted/host/testing';
-import type { AbsolutePath, EpochMilliseconds, LeaseId, LeaseOwner } from '@hancrafted/kernel';
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import type { LeaseRecord, TicketRecord } from '../pool/pool.types.ts';
+import { at, cpu, leaseRecord, ticketRecord } from '../fixtures/records.pure.ts';
+import type { LeaseRecord, TicketRecord } from './records.types.ts';
 import { leaseStore } from './lease-store.impure.ts';
 
 const root = '/state/slots' as AbsolutePath;
-const owner: LeaseOwner = { repo: '/repo' as never, worktree: '/repo' as never, label: 'x' };
-const at = (milliseconds: number) => milliseconds as EpochMilliseconds;
+const lease = (id: string): LeaseRecord => leaseRecord({ id, holding: { kind: 'cpu', cpu: 2 } });
 
-const lease = (id: string): LeaseRecord => ({
-  id: id as LeaseId,
-  pid: 1,
-  owner,
-  holding: { kind: 'cpu', cpu: 2 },
-  grantedAt: at(0),
-  heartbeatAt: at(0),
-});
-
-const ticket = (id: string): TicketRecord => ({
-  id: id as LeaseId,
-  pid: 1,
-  owner,
-  request: { kind: 'cpu', minimum: 1, maximum: 2 },
-  createdAt: at(0),
-  heartbeatAt: at(0),
-});
+const ticket = (id: string): TicketRecord => ticketRecord({ id, request: cpu(1, 2) });
 
 describe('success cases', () => {
   describe('leaseStore', () => {

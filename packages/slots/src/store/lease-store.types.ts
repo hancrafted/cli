@@ -1,4 +1,4 @@
-import type { LeaseRecord, TicketRecord } from '../pool/pool.types.ts';
+import type { LeaseRecord, TicketRecord } from './records.types.ts';
 
 export interface LeaseStore {
   leases(): LeaseRecord[];

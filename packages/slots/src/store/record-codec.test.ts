@@ -1,33 +1,32 @@
-import type { EpochMilliseconds, LeaseId, LeaseOwner } from '@hancrafted/kernel';
+import type { AbsolutePath, LeaseOwner } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import type { LeaseRecord, MutexOwner, TicketRecord } from '../pool/pool.types.ts';
-import { decodeLease, decodeMutexOwner, decodeTicket, encode } from './record-codec.pure.ts';
+import { at, leaseRecord, ticketRecord } from '../fixtures/records.pure.ts';
+import type { LeaseRecord, TicketRecord } from './records.types.ts';
+import { decodeLease, decodeTicket, encode } from './record-codec.pure.ts';
 
 const owner: LeaseOwner = {
-  repo: '/repo' as never,
-  worktree: '/repo/wt' as never,
+  repo: '/repo' as AbsolutePath,
+  worktree: '/repo/wt' as AbsolutePath,
   label: 'verify:test',
   session: 's1',
 };
-const at = (milliseconds: number) => milliseconds as EpochMilliseconds;
 
-const lease: LeaseRecord = {
-  id: '12-34-1-1' as LeaseId,
+const lease: LeaseRecord = leaseRecord({
+  id: '12-34-1-1',
   pid: 12,
   owner,
   holding: { kind: 'cpu', cpu: 4 },
   grantedAt: at(10),
   heartbeatAt: at(20),
-};
+});
 
-const ticket: TicketRecord = {
-  id: '12-34-1-2' as LeaseId,
+const ticket: TicketRecord = ticketRecord({
+  id: '12-34-1-2',
   pid: 12,
-  owner: { repo: '/repo' as never, worktree: '/repo' as never, label: 'eval' },
   request: { kind: 'exclusive', resource: 'port:4318' },
   createdAt: at(5),
   heartbeatAt: at(6),
-};
+});
 
 describe('success cases', () => {
   describe('decodeLease', () => {
@@ -63,17 +62,6 @@ describe('success cases', () => {
       expect(actual).toEqual([ticket, cpuTicket]);
     });
   });
-
-  describe('decodeMutexOwner', () => {
-    it('reads back the pid, the time and the token', () => {
-      // ARRANGE
-      const mutex: MutexOwner = { pid: 9, acquiredAt: at(77), token: '9-77-1' };
-      // ACT
-      const actual = decodeMutexOwner(encode(mutex));
-      // ASSERT
-      expect(actual).toEqual(mutex);
-    });
-  });
 });
 
 describe('failure cases', () => {
@@ -93,6 +81,16 @@ describe('failure cases', () => {
       const unknown = JSON.stringify({ ...lease, holding: { kind: 'gpu', cpu: 1 } });
       // ACT
       const actual = [decodeLease(negative), decodeLease(unknown)];
+      // ASSERT
+      expect(actual).toEqual([undefined, undefined]);
+    });
+
+    it('answers nothing for a lease or a ticket without a heartbeat time', () => {
+      // ARRANGE
+      const leaseText = JSON.stringify({ ...lease, heartbeatAt: undefined });
+      const ticketText = JSON.stringify({ ...ticket, heartbeatAt: undefined });
+      // ACT
+      const actual = [decodeLease(leaseText), decodeTicket(ticketText)];
       // ASSERT
       expect(actual).toEqual([undefined, undefined]);
     });
@@ -117,26 +115,6 @@ describe('failure cases', () => {
       expect(actual).toBeUndefined();
     });
   });
-
-  describe('decodeMutexOwner', () => {
-    it('reads an owner file written before tokens existed as an owner without a token', () => {
-      // ARRANGE
-      const text = JSON.stringify({ pid: 9, acquiredAt: 77 });
-      // ACT
-      const actual = decodeMutexOwner(text);
-      // ASSERT
-      expect(actual).toEqual({ pid: 9, acquiredAt: at(77), token: undefined });
-    });
-
-    it('answers nothing for an empty owner file left by a crash', () => {
-      // ARRANGE
-      const text = '';
-      // ACT
-      const actual = decodeMutexOwner(text);
-      // ASSERT
-      expect(actual).toBeUndefined();
-    });
-  });
 });
 
 describe('edge cases', () => {
@@ -152,6 +130,15 @@ describe('edge cases', () => {
   });
 
   describe('decodeTicket', () => {
+    it('keeps only the kind and resource of an exclusive request, whatever else the file holds', () => {
+      // ARRANGE
+      const text = JSON.stringify({ ...ticket, request: { kind: 'exclusive', resource: 'port:4318', extra: 1 } });
+      // ACT
+      const actual = decodeTicket(text);
+      // ASSERT
+      expect(actual?.request).toEqual({ kind: 'exclusive', resource: 'port:4318' });
+    });
+
     it('reads a tool resource', () => {
       // ARRANGE
       const toolTicket: TicketRecord = { ...ticket, request: { kind: 'exclusive', resource: 'tool:promptfoo' } };

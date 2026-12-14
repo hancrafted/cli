@@ -1,13 +1,12 @@
 import { memoryPorts, type MemorySeed } from '@hancrafted/host/testing';
-import type { AbsolutePath, EpochMilliseconds, Lease, LeaseId, LeaseOwner, SlotPool } from '@hancrafted/kernel';
+import type { AbsolutePath, Lease, SlotPool } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+import { cpu, leaseRecord, owner, port, ticketRecord, at } from '../fixtures/records.pure.ts';
+import { after, watched } from '../fixtures/watched-clock.impure.ts';
 import { leaseStore } from '../store/lease-store.impure.ts';
-import type { LeaseRecord, TicketRecord } from './pool.types.ts';
 import { slotPool } from './slot-pool.impure.ts';
 
 const root = '/state/slots' as AbsolutePath;
-const owner: LeaseOwner = { repo: '/repo' as AbsolutePath, worktree: '/repo' as AbsolutePath, label: 'test' };
-const FUSE_SLEEPS = 5_000;
 const quarterIdle = [[{ idle: 0, busy: 0 }], [{ idle: 25, busy: 75 }]];
 const saturated = [[{ idle: 0, busy: 0 }], [{ idle: 0, busy: 100 }]];
 const idleThenBusy = [[{ idle: 0, busy: 0 }], [{ idle: 100, busy: 0 }], [{ idle: 100, busy: 300 }]];
@@ -23,43 +22,22 @@ function machine(seed: MemorySeed = {}) {
   const alive = new Set<number>();
   const base = memoryPorts({ cores: 8, ...seed, isAlive: (pid) => alive.has(pid) });
   const store = leaseStore(base.fs, root);
-  function processWith(pid: number, onSleep: (count: number) => void = () => undefined) {
+  const poolFor = (pid: number, capacity: number, onSleep: () => void = () => undefined): SlotPool => {
     alive.add(pid);
-    let sleeps = 0;
-    const clock = {
-      ...base.clock,
-      sleep: async (milliseconds: number) => {
-        sleeps += 1;
-        if (sleeps > FUSE_SLEEPS) throw new Error('the pool waited without end');
-        await base.clock.sleep(milliseconds);
-        onSleep(sleeps);
-      },
-    };
-    return { ...base, clock, proc: { ...base.proc, pid } };
-  }
-  const poolFor = (pid: number, capacity: number, onSleep?: (count: number) => void): SlotPool =>
-    slotPool(processWith(pid, onSleep), capacity);
-  return { base, store, alive, processWith, poolFor };
+    return slotPool(watched({ ...base, proc: { ...base.proc, pid } }, onSleep), capacity);
+  };
+  const after_ = (milliseconds: number, action: () => void) => after(base.clock, milliseconds, action);
+  return { base, store, alive, poolFor, after: after_ };
 }
 
-const cpu = (minimum: number, maximum: number) => ({ kind: 'cpu', minimum, maximum }) as const;
-const port = (number: number) => ({ kind: 'exclusive', resource: `port:${number}` }) as const;
-const at = (milliseconds: number) => milliseconds as EpochMilliseconds;
-
-function leaseRecord(pid: number, cpus: number, heartbeatAt: number): LeaseRecord {
-  return {
-    id: `${pid}-seed` as LeaseId,
+const seededLease = (pid: number, cpus: number, heartbeatAt: number) =>
+  leaseRecord({
+    id: `${pid}-seed`,
     pid,
-    owner,
     holding: { kind: 'cpu', cpu: cpus },
     grantedAt: at(heartbeatAt),
     heartbeatAt: at(heartbeatAt),
-  };
-}
-
-function ticketRecord(pid: number, request: TicketRecord['request'], createdAt: number): TicketRecord {
-  return { id: `${pid}-ticket` as LeaseId, pid, owner, request, createdAt: at(createdAt), heartbeatAt: at(createdAt) };
-}
+  });
 
 describe('success cases', () => {
   describe('slotPool', () => {
@@ -107,11 +85,14 @@ describe('success cases', () => {
       const world = machine();
       const holder = await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
       let whileWaiting: ReturnType<SlotPool['snapshot']> | undefined;
-      const waiterPool = world.poolFor(12, 4, (count) => {
-        if (count !== 3) return;
-        whileWaiting = waiterPool.snapshot();
-        holder.release();
-      });
+      const waiterPool = world.poolFor(
+        12,
+        4,
+        world.after(500, () => {
+          whileWaiting = waiterPool.snapshot();
+          holder.release();
+        }),
+      );
       // ACT
       const waiter = await waiterPool.acquire(cpu(2, 4), owner);
       // ASSERT
@@ -124,9 +105,11 @@ describe('success cases', () => {
       // ARRANGE
       const world = machine();
       const holder = await world.poolFor(11, 4).acquire(port(4318), owner);
-      const waiterPool = world.poolFor(12, 4, (count) => {
-        if (count === 3) holder.release();
-      });
+      const waiterPool = world.poolFor(
+        12,
+        4,
+        world.after(500, () => holder.release()),
+      );
       // ACT
       const waiter = await waiterPool.acquire(port(4318), owner);
       // ASSERT
@@ -184,6 +167,37 @@ describe('success cases', () => {
       expect(second.timeoutScale).toBeCloseTo(1 / 0.6 / 1.5, 5);
     });
 
+    it('keeps its lease when the state directory refuses one heartbeat, and beats again at the next', async () => {
+      // ARRANGE
+      const world = machine();
+      let refusing = false;
+      const fs = {
+        ...world.base.fs,
+        write: (...args: Parameters<typeof world.base.fs.write>) => {
+          if (refusing) throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
+          world.base.fs.write(...args);
+        },
+      };
+      const lease = await slotPool(
+        watched({ ...world.base, fs }, () => undefined),
+        4,
+      ).acquire(cpu(1, 4), owner);
+      const before = world.store.leases()[0]?.heartbeatAt ?? 0;
+      // ACT
+      refusing = true;
+      await world.base.clock.sleep(5_000);
+      await new Promise((settled) => setTimeout(settled, 0));
+      const refused = world.store.leases()[0]?.heartbeatAt;
+      refusing = false;
+      await world.base.clock.sleep(5_000);
+      await new Promise((settled) => setTimeout(settled, 0));
+      const after = world.store.leases()[0]?.heartbeatAt ?? 0;
+      lease.release();
+      // ASSERT
+      expect(refused).toBe(before);
+      expect(after).toBeGreaterThan(before);
+    });
+
     it('rewrites the heartbeat of a held lease and stops once it is released', async () => {
       // ARRANGE
       const world = machine();
@@ -233,9 +247,11 @@ describe('failure cases', () => {
       const world = machine();
       await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
       const controller = new AbortController();
-      const waiterPool = world.poolFor(12, 4, (count) => {
-        if (count === 3) controller.abort();
-      });
+      const waiterPool = world.poolFor(
+        12,
+        4,
+        world.after(500, () => controller.abort()),
+      );
       // ACT
       const outcome = waiterPool.acquire(cpu(2, 4), owner, controller.signal);
       // ASSERT
@@ -267,11 +283,13 @@ describe('failure cases', () => {
       // ARRANGE
       const world = machine({ startedAt: 100_000 });
       world.alive.add(99);
-      world.store.putLease(leaseRecord(99, 4, 100_000));
+      world.store.putLease(seededLease(99, 4, 100_000));
       const controller = new AbortController();
-      const waiterPool = world.poolFor(12, 4, (count) => {
-        if (count === 6) controller.abort();
-      });
+      const waiterPool = world.poolFor(
+        12,
+        4,
+        world.after(1_500, () => controller.abort()),
+      );
       // ACT
       const outcome = waiterPool.acquire(cpu(1, 4), owner, controller.signal);
       // ASSERT
@@ -286,7 +304,7 @@ describe('edge cases', () => {
     it('reclaims the lease of a process that died and grants its slots', async () => {
       // ARRANGE
       const world = machine({ startedAt: 100_000 });
-      world.store.putLease(leaseRecord(99, 4, 100_000));
+      world.store.putLease(seededLease(99, 4, 100_000));
       // ACT
       const lease = await world.poolFor(12, 4).acquire(cpu(1, 4), owner);
       // ASSERT
@@ -298,7 +316,7 @@ describe('edge cases', () => {
       // ARRANGE
       const world = machine({ startedAt: 100_000 });
       world.alive.add(99);
-      world.store.putLease(leaseRecord(99, 4, 100_000 - 60_001));
+      world.store.putLease(seededLease(99, 4, 100_000 - 60_001));
       // ACT
       const lease = await world.poolFor(12, 4).acquire(cpu(1, 4), owner);
       // ASSERT
@@ -308,7 +326,9 @@ describe('edge cases', () => {
     it('drops the ticket of a waiter whose process died, so it never blocks the queue', async () => {
       // ARRANGE
       const world = machine({ startedAt: 100_000 });
-      world.store.putTicket(ticketRecord(99, cpu(4, 4), 99_000));
+      world.store.putTicket(
+        ticketRecord({ id: '99-ticket', pid: 99, request: cpu(4, 4), createdAt: at(99_000), heartbeatAt: at(99_000) }),
+      );
       // ACT
       const lease = await world.poolFor(12, 4).acquire(cpu(4, 4), owner);
       // ASSERT
@@ -319,7 +339,7 @@ describe('edge cases', () => {
     it('lists only live records in a snapshot and removes nothing', () => {
       // ARRANGE
       const world = machine({ startedAt: 100_000 });
-      world.store.putLease(leaseRecord(99, 4, 100_000));
+      world.store.putLease(seededLease(99, 4, 100_000));
       const pool = world.poolFor(12, 4);
       // ACT
       const snapshot = pool.snapshot();
@@ -333,9 +353,11 @@ describe('edge cases', () => {
       const world = machine();
       const holder = await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
       const order: string[] = [];
-      const early = world.poolFor(12, 4, (count) => {
-        if (count === 4) holder.release();
-      });
+      const early = world.poolFor(
+        12,
+        4,
+        world.after(1_000, () => holder.release()),
+      );
       const late = world.poolFor(13, 4);
       const serve = async (pool: SlotPool, name: string): Promise<Lease> => {
         const lease = await pool.acquire(cpu(4, 4), owner);
@@ -357,12 +379,14 @@ describe('edge cases', () => {
       const world = machine();
       const holder = await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
       const order: string[] = [];
-      const early = world.poolFor(12, 4, (count) => {
-        if (count === 4) holder.release();
-      });
+      const early = world.poolFor(
+        12,
+        4,
+        world.after(1_000, () => holder.release()),
+      );
       const late = world.poolFor(13, 4);
       const serve = async (pool: SlotPool, name: string, priority: 'push' | 'other'): Promise<Lease> => {
-        const lease = await pool.acquire({ ...cpu(4, 4), priority }, owner);
+        const lease = await pool.acquire(cpu(4, 4, priority), owner);
         order.push(name);
         lease.release();
         return lease;
@@ -380,9 +404,13 @@ describe('edge cases', () => {
       // ARRANGE
       const world = machine();
       const holder = await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
-      const waiterPool = world.poolFor(12, 4, (count) => {
-        if (count === 2) for (const ticket of world.store.tickets()) world.store.removeTicket(ticket.id);
-        if (count === 4) holder.release();
+      const reclaimTickets = world.after(400, () => {
+        for (const ticket of world.store.tickets()) world.store.removeTicket(ticket.id);
+      });
+      const release = world.after(1_000, () => holder.release());
+      const waiterPool = world.poolFor(12, 4, () => {
+        reclaimTickets();
+        release();
       });
       // ACT
       const waiter = await waiterPool.acquire(cpu(2, 4), owner);
@@ -393,8 +421,11 @@ describe('edge cases', () => {
     it('grants a re-filed ticket in the same attempt that re-files it, not one poll later', async () => {
       // ARRANGE
       const world = machine();
-      const pool = world.poolFor(12, 4, (count) => {
-        if (count === 1) for (const ticket of world.store.tickets()) world.store.removeTicket(ticket.id);
+      let reclaimed = false;
+      const pool = world.poolFor(12, 4, () => {
+        if (reclaimed) return;
+        reclaimed = world.store.tickets().length > 0;
+        for (const ticket of world.store.tickets()) world.store.removeTicket(ticket.id);
       });
       const started = world.base.clock.now();
       // ACT
@@ -409,9 +440,11 @@ describe('edge cases', () => {
       const world = machine();
       const holder = await world.poolFor(11, 4).acquire(cpu(1, 4), owner);
       const giveUp = new AbortController();
-      const waiterPool = world.poolFor(12, 4, (count) => {
-        if (count === 260) holder.release();
-        if (count === 280) giveUp.abort();
+      const release = world.after(65_000, () => holder.release());
+      const abort = world.after(70_000, () => giveUp.abort());
+      const waiterPool = world.poolFor(12, 4, () => {
+        release();
+        abort();
       });
       // ACT
       const waiter = await waiterPool.acquire(cpu(2, 4), owner, giveUp.signal);
@@ -424,7 +457,7 @@ describe('edge cases', () => {
       const world = machine({ cores: 16 });
       const test = await world.poolFor(11, 15).acquire(cpu(2, 15), owner);
       // ACT
-      const push = await world.poolFor(12, 15).acquire({ ...cpu(2, 15), priority: 'push' }, owner);
+      const push = await world.poolFor(12, 15).acquire(cpu(2, 15, 'push'), owner);
       // ASSERT
       expect([test.cpu, push.cpu]).toEqual([13, 2]);
     });

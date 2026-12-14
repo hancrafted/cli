@@ -1,10 +1,11 @@
 import type { PoolContext } from './admission.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath, Lease } from '@hancrafted/kernel';
-import { withMutex } from '../store/admission-mutex.impure.ts';
-import { decide, heldAs } from './grant.pure.ts';
+import { withMutex } from '../mutex/mutex.impure.ts';
+import { cpuOf, decide, heldAs } from './grant.pure.ts';
 import { timeoutScaleFor } from './load.pure.ts';
-import type { Grant, LeaseRecord, Standing, TicketRecord } from './pool.types.ts';
+import type { LeaseRecord, RecordBase, TicketRecord } from '../store/records.types.ts';
+import type { Grant, Standing } from './pool.types.ts';
 import { HEARTBEAT_MILLISECONDS, litter, reclaimable } from './reclaim.pure.ts';
 
 interface Inspection {
@@ -12,10 +13,7 @@ interface Inspection {
   readonly dead: { readonly leases: readonly LeaseRecord[]; readonly tickets: readonly TicketRecord[] };
 }
 
-function split<T extends { pid: number; heartbeatAt: LeaseRecord['heartbeatAt'] }>(
-  { ports }: PoolContext,
-  records: readonly T[],
-): { live: T[]; dead: T[] } {
+function split<T extends RecordBase>({ ports }: PoolContext, records: readonly T[]): { live: T[]; dead: T[] } {
   const now = ports.clock.now();
   const verdicts = records.map((record) => reclaimable(record, ports.proc.isAlive(record.pid), now));
   return { live: records.filter((_, index) => !verdicts[index]), dead: records.filter((_, index) => verdicts[index]) };
@@ -29,15 +27,10 @@ export function inspect(context: PoolContext): Inspection {
 
 function sweep({ ports, root }: PoolContext): void {
   const now = ports.clock.now();
-  const places = [
-    { place: 'pool', folder: root },
-    { place: 'records', folder: join(root, 'leases') },
-    { place: 'records', folder: join(root, 'tickets') },
-  ] as const;
-  for (const { place, folder } of places) {
+  for (const folder of [join(root, 'leases'), join(root, 'tickets')]) {
     for (const { name } of ports.fs.list(folder as AbsolutePath) ?? []) {
       const path = join(folder, name) as AbsolutePath;
-      if (litter({ place, name, modifiedAt: ports.fs.modifiedAt(path) }, now)) ports.fs.remove(path);
+      if (litter({ name, modifiedAt: ports.fs.modifiedAt(path) }, now)) ports.fs.remove(path);
     }
   }
 }
@@ -70,6 +63,10 @@ function keep(context: PoolContext, holder: Holder, idle: number): void {
   holder.standing = 'held';
 }
 
+function retryUnlessDefect(error: unknown): void {
+  if (!(error instanceof Error && 'code' in error)) throw error;
+}
+
 function heartbeat(context: PoolContext, holder: Holder): () => void {
   let beating = false;
   return context.ports.clock.repeat(HEARTBEAT_MILLISECONDS, () => {
@@ -78,7 +75,7 @@ function heartbeat(context: PoolContext, holder: Holder): () => void {
     void context
       .idle()
       .then((idle) => withMutex(context.ports, context.root, () => keep(context, holder, idle)))
-      .catch(() => undefined)
+      .catch(retryUnlessDefect)
       .finally(() => {
         beating = false;
       });
@@ -96,7 +93,7 @@ function leaseOf(context: PoolContext, holder: Holder, timeoutScale: number): Le
   const stopHeartbeat = heartbeat(context, holder);
   return {
     id: record.id,
-    cpu: record.holding.kind === 'cpu' ? record.holding.cpu : 0,
+    cpu: cpuOf(record.holding),
     timeoutScale,
     environment: {},
     release() {
@@ -105,7 +102,7 @@ function leaseOf(context: PoolContext, holder: Holder, timeoutScale: number): Le
       holder.standing = 'released';
       stopHeartbeat();
       if (requeued)
-        void withMutex(context.ports, context.root, () => removeHeld(context, record.id)).catch(() => undefined);
+        void withMutex(context.ports, context.root, () => removeHeld(context, record.id)).catch(retryUnlessDefect);
       else removeHeld(context, record.id);
     },
   };
