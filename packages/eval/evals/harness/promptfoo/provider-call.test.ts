@@ -60,6 +60,17 @@ describe('success cases', () => {
     // ASSERT
     expect(environment.OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT).toBe(expected);
   });
+
+  it('keeps a boolean trace-content flag when it parses the provider call', () => {
+    // ARRANGE
+    const text = JSON.stringify(callFor('claude', true));
+
+    // ACT
+    const parsed = parseProviderCall(text);
+
+    // ASSERT
+    expect(parsed.run.traceContent).toBe(true);
+  });
 });
 
 describe('failure cases', () => {

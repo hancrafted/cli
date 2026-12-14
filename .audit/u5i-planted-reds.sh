@@ -13,7 +13,7 @@ revert() {
 
 HARNESS=packages/eval/evals/harness
 FAST="npx vitest run --project eval $HARNESS"
-SLOW="npx vitest run --config vitest.slow.config.ts $HARNESS/promptfoo/run.slow.test.ts -t 'trace content'"
+SLOW="npx vitest run --config vitest.slow.config.ts $HARNESS/promptfoo/run.slow.test.ts -t 'trace.content'"
 CLAUDE=$HARNESS/adapters/claude.ts
 COPILOT=$HARNESS/adapters/copilot.ts
 AGENT=$HARNESS/cli-agent.ts
