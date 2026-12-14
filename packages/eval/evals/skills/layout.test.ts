@@ -31,7 +31,7 @@ const PROOF_OR_EXAMPLE_REFERENCE = /"proof"|labeled-outputs|examples\/|\/proof\/
 interface TestCase {
   readonly description?: string;
   readonly vars?: { readonly fixture?: string; readonly rubric?: string };
-  readonly assert?: readonly Assertion[];
+  readonly assert?: readonly (Assertion & { readonly weight?: number })[];
   readonly metadata?: {
     readonly id?: string;
     readonly suite?: string;
@@ -117,6 +117,11 @@ const namingFailures = (suites: readonly Suite[]): string[] => [
   ...suites.flatMap(({ suite, cases }) => cases.flatMap((testCase) => caseNamingFailures(suite, testCase))),
   ...suiteNamingFailures(suites),
 ];
+
+const zeroWeightFailures = (skill: string, testCase: TestCase): string[] =>
+  (testCase.assert ?? [])
+    .filter((assertion) => assertion.weight === 0)
+    .map((assertion) => `${skill}: ${testCase.description} has weight 0 on ${String(assertion.value)}`);
 
 const resolvesInside = (skill: string, file: string): boolean =>
   existsSync(file) && (isUnder(file, skillFolder(skill)) || isUnder(file, sharedGraders));
@@ -235,6 +240,17 @@ describe('success cases', () => {
     expect(failures).toEqual([]);
   });
 
+  it('gives no assertion weight 0, which promptfoo forces to pass', () => {
+    // ARRANGE
+    const cases = skills.flatMap((skill) => casesOf(skill).map((testCase) => ({ skill, testCase })));
+
+    // ACT
+    const weightless = cases.flatMap(({ skill, testCase }) => zeroWeightFailures(skill, testCase));
+
+    // ASSERT
+    expect(weightless).toEqual([]);
+  });
+
   it('accepts a suite whose cases follow the naming', () => {
     // ARRANGE
     const followed = { suite: 'calibration', cases: [named('CAL01'), named('CAL02')] };
@@ -331,6 +347,25 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('flags an assertion with weight 0 and none with a positive weight', () => {
+    // ARRANGE
+    const grader = 'file://graders/code/asks-workflow/grade.ts';
+    const weighted = named('CAL01', {
+      assert: [
+        { type: 'javascript', value: grader, weight: 0 },
+        { type: 'javascript', value: grader, weight: 1 },
+        { type: 'javascript', value: grader },
+      ],
+    });
+    const expected = [expect.stringContaining(`has weight 0 on ${grader}`)];
+
+    // ACT
+    const failures = zeroWeightFailures('refine', weighted);
+
+    // ASSERT
+    expect(failures).toEqual(expected);
+  });
+
   it('flags an ID that is not a suite code plus two digits', () => {
     // ARRANGE
     const lettered = { suite: 'calibration', cases: [named('a')] };

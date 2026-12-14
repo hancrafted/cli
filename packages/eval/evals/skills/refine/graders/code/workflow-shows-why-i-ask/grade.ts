@@ -1,13 +1,16 @@
 import type { Grader } from '../../../../../harness/graders/grader.types.ts';
 import { verdict } from '../../../../../harness/graders/verdict.pure.ts';
-import { hasWhyIAskLine } from '../../lib/round.pure.ts';
+import { hasWhyIAskLine, hasWhyIAskUnderRecommendation } from '../../lib/round.pure.ts';
 
 const grade: Grader = (output) => {
-  const found = hasWhyIAskLine(output);
+  const misplaced = 'no Why I ask line sits directly under the Recommendation line of its question';
+  const missing = 'output has no Why I ask line';
 
-  const pass = found;
+  const underRecommendation = hasWhyIAskUnderRecommendation(output);
 
-  return verdict(pass, found ? 'output has a Why I ask line' : 'output has no Why I ask line');
+  if (underRecommendation)
+    return verdict(true, 'a question has its Why I ask line directly under its Recommendation line');
+  return verdict(false, hasWhyIAskLine(output) ? misplaced : missing);
 };
 
 export default grade;

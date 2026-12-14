@@ -1,24 +1,50 @@
 ## Phase 1 · Calibration
 
-Calibration fits my wording to you and the Source. Nothing reaches the tracker until you approve a preview.
+Calibration fits how I talk to you and sets who decides what. Nothing reaches the tracker until you approve a preview.
 
-**Source:** [T-7](tickets/T-7.md) Export timesheets as CSV.
+**Source** (idea, not a ticket):
 
-❓ **C1 · Which workflow fits this Source?**
+- A command that counts the words in a text file.
+- You are writing it up only for the QA lead, who owns how it is tested and decides on it.
 
-1. Change Request: T-7 exists and its behaviour changes.  
-   `Example: "CSV export gains a date range" → today's export changes`
-2. Feature: a new behaviour for users.  
-   `Example: "a PDF export" → a new export exists afterwards`
+Your saved profile is fresh, so I ask two questions and list the rest.
 
-➡️ **Recommendation: 1.** Change Request: T-7 is already refined, and this changes it.
+**Focus:** workflow, concerns
 
 ---
 
-From your profile: C2 Which concerns do you own in this Session? → Product + Engineering.
+❓ **C1 · Which workflow fits this Source?**
 
-**Decided without asking:** none
+1. Feature: new behaviour with no existing behaviour behind it.  
+   `Example: "a command that counts words" → a new capability; nothing counts words today`
+2. Change Request: changes behaviour the Source calls correct today.  
+   `Example: "count words instead of lines"`
 
-Reply by number (`C1: 1`), or in your own words.
+➡️ **Recommendation: 1.** Feature: the Source says "a command that counts", a new need.
 
-Type "approved" to continue.
+---
+
+❓ **C2 · Which concerns do you own in this Session?**
+
+1. Product: what users get and why.  
+   `Example: what counts as a word; what the user sees on success`
+2. Engineering: contracts, seams, architecture, NFRs.  
+   `Example: command name, arguments, exit codes, output shape`
+3. Verification: how it is proven.  
+   `Example: acceptance tests per criterion; test strategy; proof per piece`
+
+You write this up for the QA lead, so I ask again. Pick one or more.
+
+➡️ **Recommendation: 1, 2.** Your saved profile says Product + Engineering, and the acceptance criteria cover the testing.
+
+---
+
+**Saved profile, accepted unless you reopen one** (`C<n>: <answer>` reopens it):
+
+- C3 AI familiarity → used agents on real work
+- C4 Reading style → concise, inverted pyramid, simple words
+
+```text
+C1: 1
+C2: 1, 2
+```

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { runFromOutput } from './results-reader.pure.ts';
+import { PROMPTFOO_FAILURE_ERROR, runFromOutput } from './results-reader.pure.ts';
 
 const rowsFromOutput = (saved: unknown) => runFromOutput(saved).rows;
 
 const NOT_GRADED = 'not-graded';
+const GRADER_FAILURE = 1;
 const savedRow = (overrides: Record<string, unknown> = {}) => ({
   provider: { id: 'agent:fake', label: 'fake-sonnet' },
   prompt: { raw: 'the prompt' },
@@ -120,10 +121,23 @@ describe('failure cases', () => {
     const failure = 'run failed: exit 1';
 
     // ACT
-    const [row] = rowsFromOutput(output(savedRow({ error: failure, success: false })));
+    const [row] = rowsFromOutput(
+      output(savedRow({ error: failure, success: false, failureReason: PROMPTFOO_FAILURE_ERROR })),
+    );
 
     // ASSERT
     expect(row).toMatchObject({ error: failure, success: false });
+  });
+
+  it('drops the error of a row that only failed a grader, so a re-grade can score it again', () => {
+    // ARRANGE
+    const reason = 'output has no Why I ask line';
+
+    // ACT
+    const [row] = rowsFromOutput(output(savedRow({ error: reason, success: false, failureReason: GRADER_FAILURE })));
+
+    // ASSERT
+    expect(row?.error).toBeUndefined();
   });
 });
 

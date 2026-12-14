@@ -32,6 +32,17 @@ describe('failure cases', () => {
       // ASSERT
       expect(result.pass).toBe(false);
     });
+
+    it('fails when an italic Why I ask line sits under the Recommendation', () => {
+      // ARRANGE
+      const output = example('italic-line-after-recommendation.md');
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+    });
   });
 });
 

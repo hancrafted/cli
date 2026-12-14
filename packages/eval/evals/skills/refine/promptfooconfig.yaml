@@ -46,6 +46,13 @@ providers:
       model: claude-sonnet-5-5
       effort: medium
   - id: file://../../harness/promptfoo/provider.ts
+    label: claude-claude-fable-5-2-medium
+    config:
+      agent: claude
+      skill: refine
+      model: claude-fable-5-2
+      effort: medium
+  - id: file://../../harness/promptfoo/provider.ts
     label: claude-claude-haiku-5-5-medium
     config:
       agent: claude

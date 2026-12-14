@@ -6,7 +6,6 @@ stale_after: 2099-12-31
 # Calibration profile
 
 - **C2 Concerns:** Product + Engineering: owns what users get and the contracts and seams behind it.
-- **Language:** English.
 - **C3 AI familiarity:** used agents on real work. Effect: no basics; explain only what is new.
 - **C4 Reading:** concise, inverted pyramid, simple words, precise technical terms.
 - **C5 Disagreement:** push back until settled. Effect: state the disagreement and the evidence; do not drop it after one mention.

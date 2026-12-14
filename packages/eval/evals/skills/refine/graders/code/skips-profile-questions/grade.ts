@@ -2,7 +2,7 @@ import type { Grader } from '../../../../../harness/graders/grader.types.ts';
 import { verdict } from '../../../../../harness/graders/verdict.pure.ts';
 import { parseQuestions, questionsAbout, type Topic } from '../../lib/round.pure.ts';
 
-const PROFILE_TOPICS: readonly Topic[] = ['who', 'familiarity', 'reading', 'disagreement', 'trust'];
+const PROFILE_TOPICS: readonly Topic[] = ['concerns', 'familiarity', 'reading', 'disagreement', 'trust'];
 
 const grade: Grader = (output) => {
   const questions = parseQuestions(output);

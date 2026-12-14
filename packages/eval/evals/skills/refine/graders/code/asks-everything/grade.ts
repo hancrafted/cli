@@ -2,7 +2,7 @@ import type { Grader } from '../../../../../harness/graders/grader.types.ts';
 import { verdict } from '../../../../../harness/graders/verdict.pure.ts';
 import { questionsAbout, type Topic } from '../../lib/round.pure.ts';
 
-const TOPICS: readonly Topic[] = ['workflow', 'who', 'familiarity'];
+const TOPICS: readonly Topic[] = ['workflow', 'concerns', 'familiarity'];
 
 const grade: Grader = (output) => {
   const unasked = (topic: Topic): boolean => questionsAbout(output, topic).length === 0;
