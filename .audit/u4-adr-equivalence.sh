@@ -4,11 +4,11 @@ W="$PWD"
 SCRATCH="${U4_SCRATCH:-${TMPDIR:-/tmp}/u4-adr-equivalence}"
 OUT="${OUT:-.audit/u4-adr-equivalence.tsv}"
 BASE=refs/hancrafted/no-base
-HC="$W/dist/hancrafted"
+HC="${HC:-$W/dist/hancrafted}"
 REPOS="${REPOS:-typescript-ai-harness=$HOME/Developer/typescript-ai-harness skills=$HOME/Developer/skills markdown-harness=$HOME/Developer/markdown-harness cli=$W}"
 mkdir -p "$SCRATCH"
-[ -n "${NO_BUILD:-}" ] || npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null || exit 9
-printf 'repo\tvariant\tcommit\tarchgate_source\tarchgate_version\tpackage_pin\tarchgate_exit_raw\thancrafted_exit\thancrafted_console_exit\ttotal\tfailed\tviolations_archgate\tviolations_hancrafted\tonly_archgate\tonly_hancrafted\tconsole_same\tbare_archgate_exit_raw\tverdict\n' > "$OUT"
+[ -n "${NO_BUILD:-}" ] || { npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null; } || exit 9
+printf 'repo\tvariant\tcommit\tarchgate_source\tarchgate_version\tpackage_pin\tarchgate_exit_raw\thancrafted_exit\thancrafted_console_exit\ttotal\tfailed\tviolations_archgate\tviolations_hancrafted\tonly_archgate\tonly_hancrafted\tconsole_same\tstderr_same\tbare_archgate_exit_raw\tverdict\n' > "$OUT"
 status=0
 seed_violations() {
   local dir="$1" adr place
@@ -21,6 +21,17 @@ seed_violations() {
     printf "import { describe, it } from 'vitest';\ndescribe('planted', () => {\n  it('x', () => {});\n});\n" > "$dir/$place/planted.test.ts"
   done
 }
+commit_as_base() {
+  local dir="$1" tree commit
+  git -C "$dir" add -A
+  tree=$(git -C "$dir" write-tree)
+  commit=$(GIT_AUTHOR_NAME=plant GIT_AUTHOR_EMAIL=plant@example.invalid GIT_COMMITTER_NAME=plant GIT_COMMITTER_EMAIL=plant@example.invalid \
+    git -C "$dir" commit-tree "$tree" -p HEAD -m 'planted violations, committed')
+  git -C "$dir" update-ref HEAD "$commit"
+  git -C "$dir" for-each-ref --format='%(refname)' refs/remotes | while IFS= read -r ref; do
+    [ "${ref##*/}" = HEAD ] || git -C "$dir" update-ref "$ref" "$commit"
+  done
+}
 breakrule() {
   printf 'export default {{{\n' >> "$(ls "$1"/.archgate/adrs/*.rules.ts | head -1)"
 }
@@ -28,7 +39,7 @@ compare() {
   local dir="$1" run="$2" pinned="$3"
   rm -rf "$run"; mkdir -p "$run"
   (cd "$dir" && "$pinned" check --base "$BASE" --output json >"$run/archgate.json" 2>"$run/archgate.err" </dev/null; echo $? >"$run/archgate.code")
-  (cd "$dir" && "$pinned" check --base "$BASE" --output console >"$run/archgate-console.out" 2>/dev/null </dev/null)
+  (cd "$dir" && "$pinned" check --base "$BASE" --output console >"$run/archgate-console.out" 2>"$run/archgate-console.err" </dev/null)
   (cd "$dir" && "$pinned" check >/dev/null 2>&1 </dev/null; echo $? >"$run/archgate-bare.code")
   (cd "$dir" && "$HC" adr check --output json >"$run/hancrafted.json" 2>"$run/hancrafted.err" </dev/null; echo $? >"$run/hancrafted.code")
   (cd "$dir" && "$HC" adr check >"$run/hancrafted-console.out" 2>"$run/hancrafted-console.err" </dev/null; echo $? >"$run/hancrafted-console.code")
@@ -53,8 +64,12 @@ for entry in $REPOS; do
   else printf '%s\tNO-ARCHGATE\n' "$name" | tee -a "$OUT"; status=1; continue; fi
   version=$("$pinned" --version 2>/dev/null)
   pin=$(node -e 'const p=require(process.argv[1]);process.stdout.write((p.devDependencies?.archgate??p.dependencies?.archgate??"none"))' "$dir/package.json")
-  for variant in clean planted broken-rule; do
-    case "$variant" in planted) seed_violations "$dir" ;; broken-rule) git -C "$dir" checkout -q -- . && git -C "$dir" clean -fdq; breakrule "$dir" ;; esac
+  for variant in clean planted broken-rule committed; do
+    case "$variant" in
+      planted) seed_violations "$dir" ;;
+      broken-rule) git -C "$dir" checkout -q -- . && git -C "$dir" clean -fdq; breakrule "$dir" ;;
+      committed) git -C "$dir" checkout -q -- . && git -C "$dir" clean -fdq; seed_violations "$dir"; commit_as_base "$dir" ;;
+    esac
     run="$SCRATCH/$name.$variant.run"
     row=$(compare "$dir" "$run" "$pinned")
     [ -s "$run/compare.err" ] && sed "s/^/[$name $variant]/" "$run/compare.err" >&2

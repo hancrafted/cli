@@ -27,6 +27,14 @@ const violationsOf = (report) =>
 
 const EXPECTED = { 0: 0, 1: 1, 2: 1 };
 const mapped = (code) => EXPECTED[code] ?? 3;
+const ARCHGATE_SCAN_WARNING = /^warn: ADR \S+: Resolved \d+ files /;
+const HANCRAFTED_HINT = /^adr check: the rules above name their ADR;/;
+const stderrLines = (text, dropped) =>
+  text
+    .split('\n')
+    .filter((line) => !ARCHGATE_SCAN_WARNING.test(line) && !dropped.test(line))
+    .join('\n');
+const NOTHING = /$^/;
 const stripTiming = (text) => text.replace(/\(\d+(\.\d+)?m?s\)/g, '(T)').replace(/"durationMs":[\d.]+/g, '"durationMs":T');
 
 const archgate = parse(read('archgate.json'));
@@ -41,6 +49,9 @@ const b = violationsOf(hancrafted);
 const onlyA = [...a].filter((item) => !b.has(item));
 const onlyB = [...b].filter((item) => !a.has(item));
 const consoleSame = stripTiming(read('archgate-console.out')) === stripTiming(read('hancrafted-console.out'));
+const stderrSame =
+  stderrLines(read('archgate.err'), NOTHING) === stderrLines(read('hancrafted.err'), NOTHING) &&
+  stderrLines(read('archgate-console.err'), NOTHING) === stderrLines(read('hancrafted-console.err'), HANCRAFTED_HINT);
 const parsed = archgate !== undefined && hancrafted !== undefined;
 const same =
   parsed &&
@@ -49,6 +60,7 @@ const same =
   onlyA.length === 0 &&
   onlyB.length === 0 &&
   consoleSame &&
+  stderrSame &&
   archgate.pass === hancrafted.pass &&
   archgate.total === hancrafted.total &&
   archgate.failed === hancrafted.failed;
@@ -64,6 +76,7 @@ const fields = [
   onlyA.length,
   onlyB.length,
   consoleSame,
+  stderrSame,
   bareRaw,
   same ? 'EQUAL' : 'DIFFERENT',
 ];
