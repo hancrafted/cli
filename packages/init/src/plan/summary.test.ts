@@ -64,5 +64,31 @@ describe('edge cases', () => {
       // ASSERT
       expect(lines).toEqual(['write  .nvmrc (unless it exists)']);
     });
+
+    it('names each block, so two blocks in one file read as two lines that differ', () => {
+      // ARRANGE
+      const actions: Action[] = [
+        { kind: 'managedBlock', path: '.husky/pre-commit', body: 'a', comment: 'hash', name: 'drive' },
+        { kind: 'managedBlock', path: '.husky/pre-commit', body: 'b', comment: 'hash', name: 'checks' },
+      ];
+      // ACT
+      const lines = summarize(actions);
+      // ASSERT
+      expect(lines).toEqual([
+        'block  .husky/pre-commit (harness:begin drive..harness:end drive)',
+        'block  .husky/pre-commit (harness:begin checks..harness:end checks)',
+      ]);
+    });
+
+    it('shows the value a merge replaces and a key it removes', () => {
+      // ARRANGE
+      const actions: Action[] = [
+        { kind: 'mergeJson', path: 'p.json', patch: { type: 'module' }, replacing: { type: 'commonjs', main: 'i.js' } },
+      ];
+      // ACT
+      const lines = summarize(actions);
+      // ASSERT
+      expect(lines).toEqual(['merge  p.json keys: type "commonjs" -> "module", main "i.js" -> removed']);
+    });
   });
 });

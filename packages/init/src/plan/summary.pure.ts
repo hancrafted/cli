@@ -18,7 +18,10 @@ const DESCRIBE: Describe = {
   mergePackageJson: (action) => `merge  package.json scripts: ${names(Object.keys(action.patch.scripts ?? {}))}`,
   mergeJson: (action) => `merge  ${action.path} keys: ${names(mergedKeys(action))}`,
   appendLines: (action) => `append ${action.path} += ${names(action.lines)}`,
-  managedBlock: (action) => `block  ${action.path} (harness:begin..harness:end)`,
+  managedBlock: (action) => {
+    const name = action.name === undefined ? '' : ` ${action.name}`;
+    return `block  ${action.path} (harness:begin${name}..harness:end${name})`;
+  },
   installDeps: (action) => `install ${action.dev.join(', ')}`,
   runCommand: (action) => `run    ${action.command} ${action.args.join(' ')}`,
   normalizeLineEndings: (action) => `eol    ${action.dir} (CRLF to LF)`,
