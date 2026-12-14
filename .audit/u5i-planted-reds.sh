@@ -14,6 +14,7 @@ revert() {
 HARNESS=packages/eval/evals/harness
 FAST="npx vitest run --project eval $HARNESS"
 SLOW="npx vitest run --config vitest.slow.config.ts $HARNESS/promptfoo/run.slow.test.ts -t 'trace.content'"
+SLOWALL="npx vitest run --config vitest.slow.config.ts $HARNESS/promptfoo/run.slow.test.ts"
 CLAUDE=$HARNESS/adapters/claude.ts
 COPILOT=$HARNESS/adapters/copilot.ts
 AGENT=$HARNESS/cli-agent.ts
@@ -74,7 +75,7 @@ plantswap "$RULE4" "a true capture key is not read" "$FAST/copilot-capture.pure.
 plantswap "$RULE4" "a flat dotted key is not read" "$FAST/copilot-capture.pure.test.ts" "$CAPTURE" "if (key in settings) return settings[key];" ""
 plantswap "$RULE4" "the run never checks the Copilot settings" "$SLOW" "$RUN" "args.traceContent || !agents.includes('copilot') ? undefined : copilotSettingsFile(ports)" "undefined"
 plantswap "$RULE4" "the run checks them for a run that asked for content" "$SLOW" "$RUN" "args.traceContent || !agents.includes('copilot') ? undefined : copilotSettingsFile(ports)" "!agents.includes('copilot') ? undefined : copilotSettingsFile(ports)"
-plantswap "$RULE4" "the run checks them without Copilot in the run" "$SLOW" "$RUN" "args.traceContent || !agents.includes('copilot') ? undefined : copilotSettingsFile(ports)" "args.traceContent ? undefined : copilotSettingsFile(ports)"
+plantswap "$RULE4" "the run checks them without Copilot in the run" "$SLOWALL" "$RUN" "args.traceContent || !agents.includes('copilot') ? undefined : copilotSettingsFile(ports)" "args.traceContent ? undefined : copilotSettingsFile(ports)"
 plantswap "$RULE4" "the stderr warning is dropped" "$SLOW" "$RUN" "warnings: copilot.warnings }" "warnings: [] }"
 plantswap "$RULE4" "the report note is not passed on" "$SLOW" "$RUN" "      copilotCapture: prepared.copilotCapture,
 " ""
