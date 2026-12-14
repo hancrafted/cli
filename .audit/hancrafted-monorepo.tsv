@@ -384,3 +384,4 @@ when	unit	decision	evidence
 2026-12-14	U5b	ADR eval SKL-002 skill design: dropped, same reason as SKL-001 (skill body frame and human gates; hancrafted/skills owns skill content)	SKL-002 files: skills/*/SKILL.md
 2026-12-14	U5b	ADR eval SKL-003 skill context: dropped, same reason as SKL-001 (stateful-skill homes and the context protocol; hancrafted/skills owns skill content)	SKL-003 files: skills/*/SKILL.md
 2026-12-14	U5b	no skills ADR moved into this repo's ARCH domain: every rule either has a pack home, is skill content, or is a U5c finding (F1-F4) that a pack change or a repo ADR settles when the harness enters the gate	rows above
+2026-12-14	U5b	operator: HTEST-003 in the shipped pack gains a live lane, *.live.test.ts, for tests that call real paid agents or APIs; like the slow and build lanes it runs only in its own config and never in the fast lane. Carried out in U5c with the harness's live tests	operator reply 'Yes, add live lane'; U5b finding F2
