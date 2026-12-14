@@ -942,6 +942,19 @@ describe('failure cases', () => {
       expect(status()).toBe('');
     });
 
+    it('writes the manifest last, so a run killed before it reads its files as in sync next time', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const manifest = join(cwd, '.hancrafted/manifest.json');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force'], { version: NEXT });
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.writes.length).toBeGreaterThan(1);
+      expect(outcome.writes.at(-1)).toBe(manifest);
+      expect(outcome.writes.filter((path) => path === manifest)).toHaveLength(1);
+    });
+
     it('is put back when the manifest cannot be written, with exit 3', async () => {
       // ARRANGE
       useCopyOf(olderBoth);
