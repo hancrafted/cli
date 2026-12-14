@@ -5,10 +5,6 @@ cd "$AUDIT_DIR/.." || exit 9
 PLANT_FORMAT=plain
 OUT=.audit/u5c1-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
-revert() {
-  git checkout -q HEAD -- .
-  git clean -qfd packages scripts .archgate >/dev/null
-}
 
 H=packages/eval/evals/harness
 S=packages/eval/evals/skills

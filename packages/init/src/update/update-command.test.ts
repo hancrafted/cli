@@ -20,6 +20,7 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, AssetId, Assets, ExitCode, InterruptSignal, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createInitCommand, createUpdateCommand } from '../index.ts';
+import { fakeInstalls, realFileAccess } from '../testing.ts';
 import { canonical } from './canonical.pure.ts';
 import { digester } from './digest.pure.ts';
 import { inject } from './inject.pure.ts';
@@ -33,9 +34,17 @@ interface Outcome {
   err: string;
   writes: string[];
   foreign: ProcessRequest[];
+  order: string[];
+}
+
+interface Sinks {
+  writes: string[];
+  foreign: ProcessRequest[];
+  order: string[];
 }
 
 interface Behaviour {
+  failing?: string;
   assets?: Assets;
   version?: string;
   onWrite?: (path: string, fire: (signal: InterruptSignal) => void) => void;
@@ -101,18 +110,22 @@ function commitAll(cwd: string, message = 'commit'): void {
 
 const SILENT = { code: 0, stdout: '', stderr: '', milliseconds: 0 };
 
-function portsFor(behaviour: Behaviour, writes: string[], foreign: ProcessRequest[]) {
+function portsFor(behaviour: Behaviour, { writes, foreign, order }: Sinks) {
   const real = nodePorts(behaviour.assets ?? CURRENT_ASSETS);
+  const installs = fakeInstalls(realFileAccess(real.fs));
   const handlers: ((signal: InterruptSignal) => void)[] = [];
   const fire = (signal: InterruptSignal): void => handlers.forEach((handler) => handler(signal));
   const run = async (request: ProcessRequest) => {
     if (request.command === 'git') return real.proc.run(request);
     foreign.push(request);
-    return SILENT;
+    order.push(`run ${request.command}`);
+    if (request.command === behaviour.failing) return { ...SILENT, code: 1 };
+    return installs(request) ?? SILENT;
   };
   const write = (path: AbsolutePath, text: string, mode?: number): void => {
     if (behaviour.failWrite?.(path) === true) throw new Error(`disk refused ${path}`);
     writes.push(path);
+    order.push(`write ${path}`);
     real.fs.write(path, text, mode);
     behaviour.onWrite?.(path, fire);
   };
@@ -140,13 +153,14 @@ async function drive(
 ): Promise<Outcome> {
   const writes: string[] = [];
   const foreign: ProcessRequest[] = [];
-  const ports = portsFor(behaviour, writes, foreign);
+  const order: string[] = [];
+  const ports = portsFor(behaviour, { writes, foreign, order });
   let out = '';
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
   const make: Factory = command === 'init' ? createInitCommand : createUpdateCommand;
   const code = await make(ports, { version: behaviour.version ?? VERSION }).run(argv, io, cwd as AbsolutePath);
-  return { code, out, err, writes, foreign };
+  return { code, out, err, writes, foreign, order };
 }
 
 const runUpdate = (cwd: string, argv: string[] = [], behaviour: Behaviour = {}): Promise<Outcome> =>
@@ -260,7 +274,7 @@ beforeAll(async () => {
   olderLock = await makeTemplate(root, 'older-lock', { assets: OLDER_LOCK });
 }, 240_000);
 
-afterAll(() => removeRoot(root));
+afterAll(() => removeRoot(root), 120_000);
 
 beforeEach(() => {
   counter += 1;
@@ -287,6 +301,28 @@ const SEED_OFFER = `offer file:${SEED_FILE}`;
 const OLDER_SEED_LINE = '-declare const older: 1;';
 
 const OLDER_GRADER_LINE = '-export const older = 1;';
+
+function editPackage(cwd: string, change: (manifest: { devDependencies: Record<string, string> }) => void): void {
+  const manifest = JSON.parse(read(cwd, 'package.json')) as { devDependencies: Record<string, string> };
+  change(manifest);
+  write(cwd, 'package.json', `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
+function rewriteManifest(cwd: string, change: (parts: Record<string, unknown>) => void, dropLabels = false): void {
+  const path = join(cwd, '.hancrafted/manifest.json');
+  const manifest = JSON.parse(readFileSync(path, 'utf8')) as { parts: Record<string, unknown>; labels?: unknown };
+  change(manifest.parts);
+  if (dropLabels) delete manifest.labels;
+  writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
+const digestOf = (text: string): string => digester(nodePorts(CURRENT_ASSETS).hash)(text);
+
+const npmInstalls = (outcome: Outcome): string[][] =>
+  outcome.foreign.filter(({ command }) => command === 'npm').map(({ args }) => [...args]);
+
+const skillsInstalls = (outcome: Outcome): number =>
+  outcome.foreign.filter(({ args }) => args.includes('experimental_install')).length;
 
 describe('success cases', () => {
   describe('a repo made by this binary', () => {
@@ -468,25 +504,46 @@ describe('success cases', () => {
       commitAll(cwd);
     };
 
-    it('offers the changed seed with a diff of the whole file that leaves the edited entry alone', async () => {
+    it('refuses the edited entry as conflict edited and offers the changed seed, writing nothing', async () => {
       // ARRANGE
       editEntry();
+      const before = snapshot(cwd);
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain('conflict edited skill:ask-matt');
+      expect(outcome.out).toContain('offer file:skills-lock.json');
+      expect(outcome.out).toContain('    -  "version": 1,');
+      expect(outcome.out).toContain('    +  "version": 2,');
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('keeps the edited entry under --keep=skills-lock.json and only offers the seed', async () => {
+      // ARRANGE
+      editEntry();
+      // ACT
+      const outcome = await runUpdate(cwd, ['--keep=skills-lock.json']);
+      // ASSERT
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as {
+        version: number;
+        skills: Record<string, { ref: string }>;
+      };
       expect(outcome.code).toBe(0);
       expect(outcome.out).toContain('offer file:skills-lock.json');
       expect(outcome.out).toContain('    -  "version": 1,');
       expect(outcome.out).toContain('    +  "version": 2,');
       expect(outcome.out).toMatch(/^ {7}"skills": \{$/m);
       expect(outcome.out).not.toContain('"ref": "mine"');
+      expect(lock.skills['ask-matt'].ref).toBe('mine');
+      expect(lock.version).toBe(1);
     });
 
-    it('keeps the edited entry when --force takes the seed', async () => {
+    it('keeps the edited entry when --force takes the seed and --keep holds the entries', async () => {
       // ARRANGE
       editEntry();
       // ACT
-      const outcome = await runUpdate(cwd, ['--force']);
+      const outcome = await runUpdate(cwd, ['--keep=skills-lock.json', '--force']);
       // ASSERT
       const lock = JSON.parse(read(cwd, 'skills-lock.json')) as {
         version: number;
@@ -497,7 +554,41 @@ describe('success cases', () => {
       expect(lock.skills['ask-matt'].ref).toBe('mine');
     });
 
-    it('keeps a curated entry the user deleted out when --force takes the seed', async () => {
+    it('keeps a deleted entry out when --force takes the seed and --keep holds the entries', async () => {
+      // ARRANGE
+      useCopyOf(olderLock);
+      const before = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, unknown> };
+      delete before.skills['ask-matt'];
+      write(cwd, 'skills-lock.json', `${JSON.stringify(before, null, 2)}\n`);
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--keep=skills-lock.json', '--force']);
+      // ASSERT
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { version: number; skills: Record<string, unknown> };
+      expect(outcome.code).toBe(0);
+      expect(lock.version).toBe(2);
+      expect(Object.keys(lock.skills)).not.toContain('ask-matt');
+    });
+
+    it('puts the shipped entry back under --force and reinstalls the skills', async () => {
+      // ARRANGE
+      editEntry();
+      const shipped = (JSON.parse(read(current, 'skills-lock.json')) as { skills: Record<string, { ref: string }> })
+        .skills['ask-matt'].ref;
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as {
+        version: number;
+        skills: Record<string, { ref: string }>;
+      };
+      expect(outcome.code).toBe(0);
+      expect(lock.version).toBe(2);
+      expect(lock.skills['ask-matt'].ref).toBe(shipped);
+      expect(outcome.foreign.some(({ args }) => args.includes('experimental_install'))).toBe(true);
+    });
+
+    it('refuses a curated entry the user deleted as conflict deleted, and --force brings it back', async () => {
       // ARRANGE
       const removed = 'ask-matt';
       useCopyOf(olderLock);
@@ -506,12 +597,14 @@ describe('success cases', () => {
       write(cwd, 'skills-lock.json', `${JSON.stringify(before, null, 2)}\n`);
       commitAll(cwd);
       // ACT
-      const outcome = await runUpdate(cwd, ['--force']);
+      const refused = await runUpdate(cwd);
+      const forced = await runUpdate(cwd, ['--force']);
       // ASSERT
       const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { version: number; skills: Record<string, unknown> };
-      expect(outcome.code).toBe(0);
-      expect(lock.version).toBe(2);
-      expect(Object.keys(lock.skills)).not.toContain(removed);
+      expect(refused.code).toBe(1);
+      expect(refused.out).toContain('conflict deleted skill:ask-matt');
+      expect(forced.code).toBe(0);
+      expect(Object.keys(lock.skills)).toContain(removed);
     });
   });
 
@@ -555,6 +648,23 @@ describe('success cases', () => {
       expect(outcome.code).toBe(0);
       expect(outcome.out).toContain(kept);
       expect(outcome.out).toContain('update: already at 9.9.9');
+      expect(read(cwd, '.gitignore').split('\n')).not.toContain(IGNORED);
+    });
+
+    it('reads union lines from the init commit when the manifest records none', async () => {
+      // ARRANGE
+      const path = join(cwd, '.hancrafted/manifest.json');
+      const manifest = parseManifest(readFileSync(path, 'utf8'), VERSION);
+      const owned = Object.entries(manifest.parts).filter(([, recorded]) => recorded.policy !== 'union');
+      writeFileSync(path, serializeManifest({ ...manifest, parts: Object.fromEntries(owned) }));
+      commitAll(cwd, 'a manifest from before union records');
+      dropLine(IGNORED);
+      const kept = `kept removed line:.gitignore#${IGNORED}`;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(kept);
       expect(read(cwd, '.gitignore').split('\n')).not.toContain(IGNORED);
     });
 
@@ -694,7 +804,11 @@ describe('success cases', () => {
       const recorded = (folder: string): string[] =>
         Object.entries(parseManifest(read(folder, '.hancrafted/manifest.json'), VERSION).parts)
           .filter(([key]) => !key.startsWith('skill:') && key !== `file:${SEED_FILE}`)
-          .map(([key, entry]) => `${key} ${JSON.stringify(entry)}`);
+          .map(([key, entry]) =>
+            key.includes('#/devDependencies/') && entry.policy === 'union'
+              ? `${key} union`
+              : `${key} ${JSON.stringify(entry)}`,
+          );
       expect(recorded(cwd)).toEqual(recorded(current));
     });
 
@@ -812,6 +926,351 @@ describe('success cases', () => {
       // ASSERT
       expect(outcome.code).toBe(0);
       expect(snapshot(cwd)[workflow]).toBeUndefined();
+    });
+  });
+
+  describe('dev dependencies', () => {
+    const olderFallow = (): void => {
+      editPackage(cwd, ({ devDependencies }) => {
+        devDependencies.fallow = '~3.50.0';
+      });
+      rewriteManifest(cwd, (parts) => {
+        parts['json:package.json#/devDependencies/fallow'] = {
+          policy: 'tool',
+          digest: digestOf('"~3.50.0"'),
+        };
+      });
+      commitAll(cwd, 'an older fallow');
+    };
+
+    it('installs the shipped range of a tool dev dependency the older binary wrote, then converges', async () => {
+      // ARRANGE
+      olderFallow();
+      // ACT
+      const outcome = await runUpdate(cwd);
+      commitAll(cwd);
+      const again = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('replace json:package.json#/devDependencies/fallow');
+      expect(outcome.out).toContain('effect npm install --save-dev fallow@~3.51.0');
+      expect(npmInstalls(outcome)).toEqual([['install', '--save-dev', 'fallow@~3.51.0']]);
+      expect(JSON.parse(read(cwd, 'package.json')).devDependencies.fallow).toBe('~3.51.0');
+      expect(again.out).toContain('already at 9.9.9');
+      expect(again.foreign).toEqual([]);
+      expect(again.writes).toEqual([]);
+    });
+
+    it('runs npm after the files and before the manifest', async () => {
+      // ARRANGE
+      olderFallow();
+      // ACT
+      const { order } = await runUpdate(cwd);
+      // ASSERT
+      const npm = order.indexOf('run npm');
+      expect(npm).toBeGreaterThan(-1);
+      expect(order.slice(0, npm).some((event) => event.startsWith('write '))).toBe(false);
+      expect(order.slice(npm + 1).filter((event) => event.startsWith('write '))).toHaveLength(1);
+      expect(order.at(-1)).toMatch(/write .*manifest\.json$/);
+    });
+
+    it('lists the effect under --check, exits 1 and runs nothing', async () => {
+      // ARRANGE
+      olderFallow();
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain('effect npm install --save-dev fallow@~3.51.0');
+      expect(outcome.out).toMatch(/update: \d+ change\(s\), 1 effect\(s\), 0 conflict\(s\)/);
+      expect(outcome.foreign).toEqual([]);
+      expect(outcome.writes).toEqual([]);
+    });
+
+    it('adds a loose dev dependency the tool never recorded at the version npm picks, never replaces it', async () => {
+      // ARRANGE
+      editPackage(cwd, ({ devDependencies }) => {
+        delete devDependencies.husky;
+      });
+      rewriteManifest(cwd, (parts) => {
+        delete parts['json:package.json#/devDependencies/husky'];
+      });
+      commitAll(cwd, 'husky never recorded');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      commitAll(cwd);
+      editPackage(cwd, ({ devDependencies }) => {
+        devDependencies.husky = '~8.0.0';
+      });
+      commitAll(cwd, 'the user picks husky 8');
+      const again = await runUpdate(cwd);
+      // ASSERT
+      expect(npmInstalls(outcome)).toEqual([['install', '--save-dev', 'husky@latest']]);
+      expect(again.code).toBe(0);
+      expect(again.foreign).toEqual([]);
+      expect(JSON.parse(read(cwd, 'package.json')).devDependencies.husky).toBe('~8.0.0');
+    });
+
+    it('leaves a loose dev dependency the user removed out and reports it as kept removed', async () => {
+      // ARRANGE
+      editPackage(cwd, ({ devDependencies }) => {
+        delete devDependencies.husky;
+      });
+      commitAll(cwd, 'the user drops husky');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('kept removed json:package.json#/devDependencies/husky');
+      expect(outcome.foreign).toEqual([]);
+    });
+
+    it('reports a dev dependency the binary no longer ships and does not uninstall it', async () => {
+      // ARRANGE
+      editPackage(cwd, ({ devDependencies }) => {
+        devDependencies['leftover-tool'] = '~1.0.0';
+      });
+      rewriteManifest(cwd, (parts) => {
+        parts['json:package.json#/devDependencies/leftover-tool'] = {
+          policy: 'tool',
+          digest: digestOf('"~1.0.0"'),
+        };
+      });
+      commitAll(cwd, 'a retired dev dependency');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      commitAll(cwd);
+      const again = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('no longer shipped: leftover-tool; remove with `npm uninstall leftover-tool`');
+      expect(outcome.foreign).toEqual([]);
+      expect(JSON.parse(read(cwd, 'package.json')).devDependencies['leftover-tool']).toBe('~1.0.0');
+      expect(again.out).toContain('already at 9.9.9');
+      expect(again.out).not.toContain('no longer shipped');
+    });
+  });
+
+  describe('skills', () => {
+    const olderEntry = (name: string): void => {
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, Record<string, string>> };
+      lock.skills[name] = { ...lock.skills[name], ref: 'older-ref', computedHash: 'older-hash' };
+      write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+      write(cwd, `.agents/skills/${name}/SKILL.md`, 'older-hash\n');
+      rewriteManifest(cwd, (parts) => {
+        const key = `skill:${name}`;
+        parts[key] = {
+          ...(parts[key] as object),
+          digest: digestOf(JSON.stringify(lock.skills[name])),
+          tree: digestOf('SKILL.md\0older-hash\n\0'),
+        };
+      });
+      commitAll(cwd, `an older ${name}`);
+    };
+
+    it('rewrites a changed entry, reinstalls once, records the new tree and converges', async () => {
+      // ARRANGE
+      olderEntry('ask-matt');
+      const shipped = (JSON.parse(read(current, 'skills-lock.json')) as { skills: Record<string, { ref: string }> })
+        .skills['ask-matt'].ref;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      commitAll(cwd);
+      const again = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('replace skill:ask-matt');
+      expect(outcome.out).toContain('effect skills experimental_install --force\n');
+      expect(skillsInstalls(outcome)).toBe(1);
+      expect(outcome.foreign.find(({ args }) => args.includes('experimental_install'))?.args).toContain('--force');
+      expect(JSON.parse(read(cwd, 'skills-lock.json')).skills['ask-matt'].ref).toBe(shipped);
+      expect(again.code).toBe(0);
+      expect(again.foreign).toEqual([]);
+      const installed = JSON.parse(read(cwd, 'skills-lock.json')).skills['ask-matt'].computedHash;
+      const manifest = JSON.parse(read(cwd, '.hancrafted/manifest.json')) as {
+        parts: Record<string, { tree: string }>;
+      };
+      expect(manifest.parts['skill:ask-matt'].tree).toBe(digestOf(`SKILL.md\0${installed}\n\0`));
+    });
+
+    it('refuses to reinstall over a skill folder the user edited, and says which', async () => {
+      // ARRANGE
+      olderEntry('ask-matt');
+      write(cwd, '.agents/skills/cleanup/SKILL.md', 'my own cleanup\n');
+      commitAll(cwd, 'an edited skill');
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain('conflict edited skill:cleanup');
+      expect(outcome.out).toContain('the installed folder .agents/skills/cleanup differs from what the install wrote');
+      expect(snapshot(cwd)).toEqual(before);
+      expect(outcome.foreign).toEqual([]);
+    });
+
+    it('reinstalls over the edited folder under --force', async () => {
+      // ARRANGE
+      olderEntry('ask-matt');
+      write(cwd, '.agents/skills/cleanup/SKILL.md', 'my own cleanup\n');
+      commitAll(cwd, 'an edited skill');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(skillsInstalls(outcome)).toBe(1);
+      expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).not.toBe('my own cleanup\n');
+    });
+
+    it('leaves an edited skill folder alone when no install is due', async () => {
+      // ARRANGE
+      write(cwd, '.agents/skills/cleanup/SKILL.md', 'my own cleanup\n');
+      commitAll(cwd, 'an edited skill');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('already at 9.9.9');
+      expect(outcome.foreign).toEqual([]);
+    });
+
+    it('exits 1 under --check when only an effect is due, and runs it nowhere', async () => {
+      // ARRANGE
+      rmSync(join(cwd, '.agents/skills/ask-matt'), { recursive: true });
+      rewriteManifest(cwd, (parts) => {
+        const key = 'skill:ask-matt';
+        const { policy, digest } = parts[key] as { policy: string; digest: string };
+        parts[key] = { policy, digest };
+      });
+      commitAll(cwd, 'a skill folder gone, no tree recorded');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain('update: 0 change(s), 1 effect(s), 0 conflict(s)');
+      expect(outcome.foreign).toEqual([]);
+    });
+
+    it('reinstalls when a shipped skill folder is missing, and records nothing else', async () => {
+      // ARRANGE
+      rmSync(join(cwd, '.agents/skills/ask-matt'), { recursive: true });
+      commitAll(cwd, 'a skill folder gone');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      commitAll(cwd);
+      const again = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(skillsInstalls(outcome)).toBe(1);
+      expect(outcome.foreign.find(({ args }) => args.includes('experimental_install'))?.args).not.toContain('--force');
+      expect(again.out).toContain('already at 9.9.9');
+    });
+
+    it('does not adopt the edit of another skill folder when it reinstalls only a missing one', async () => {
+      // ARRANGE
+      rmSync(join(cwd, '.agents/skills/ask-matt'), { recursive: true });
+      write(cwd, '.agents/skills/cleanup/SKILL.md', 'my own cleanup\n');
+      commitAll(cwd, 'a missing folder and an edited one');
+      const key = 'skill:cleanup';
+      const recorded = (): unknown =>
+        (JSON.parse(read(cwd, '.hancrafted/manifest.json')) as { parts: Record<string, unknown> }).parts[key];
+      const before = recorded();
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(recorded()).toEqual(before);
+    });
+
+    it('removes a retired skill entry and its folder, and drops its record', async () => {
+      // ARRANGE
+      const entry = { source: 'x/y', ref: 'r', commit: 'r', sourceType: 'github', skillPath: 'skills/gone/SKILL.md' };
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, unknown> };
+      lock.skills.gone = entry;
+      write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+      write(cwd, '.agents/skills/gone/SKILL.md', 'gone\n');
+      mkdirSync(join(cwd, '.claude/skills'), { recursive: true });
+      symlinkSync('../../.agents/skills/gone', join(cwd, '.claude/skills/gone'));
+      const tree = digestOf(`SKILL.md\0gone\n\0`);
+      rewriteManifest(cwd, (parts) => {
+        parts['skill:gone'] = { policy: 'tool', digest: digestOf(JSON.stringify(entry)), tree };
+      });
+      commitAll(cwd, 'a skill the binary no longer ships');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      commitAll(cwd);
+      const again = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('delete skill:gone');
+      expect(outcome.out).toContain('effect remove .agents/skills/gone');
+      expect(Object.keys(JSON.parse(read(cwd, 'skills-lock.json')).skills)).not.toContain('gone');
+      expect(readdirSync(join(cwd, '.agents/skills'))).not.toContain('gone');
+      expect(readdirSync(join(cwd, '.claude/skills'))).not.toContain('gone');
+      expect(again.out).toContain('already at 9.9.9');
+    });
+  });
+
+  describe('tracker labels', () => {
+    it('ensures the labels when the manifest records none, once', async () => {
+      // ARRANGE
+      rewriteManifest(cwd, () => undefined, true);
+      commitAll(cwd, 'a manifest from before the label digest');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      commitAll(cwd);
+      const again = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('effect labels ensure (gh)');
+      expect(outcome.foreign.some(({ command, args }) => command === 'gh' && args[0] === 'label')).toBe(true);
+      expect(again.out).toContain('already at 9.9.9');
+      expect(again.foreign).toEqual([]);
+    });
+  });
+
+  describe('setup choices from before the nightly split', () => {
+    const beforeSplit = (): void => {
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
+      config.integrations = config.integrations.filter((id) => !['nightly', 'dependabot', 'eval-manual'].includes(id));
+      write(cwd, 'harness.config.json', `${JSON.stringify(config, null, 2)}\n`);
+      commitAll(cwd, 'saved choices from before the split');
+    };
+
+    it('adds nightly to the saved choices and keeps nightly.yml instead of retiring it', async () => {
+      // ARRANGE
+      beforeSplit();
+      // ACT
+      const outcome = await runUpdate(cwd);
+      commitAll(cwd);
+      const again = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('migrated integrations: added nightly');
+      expect(outcome.out).not.toContain('delete file:.github/workflows/nightly.yml');
+      expect(read(cwd, '.github/workflows/nightly.yml')).toBe(read(current, '.github/workflows/nightly.yml'));
+      const saved = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
+      expect(saved.integrations).toContain('nightly');
+      expect(saved.integrations.indexOf('nightly')).toBe(saved.integrations.indexOf('github-ci') + 1);
+      expect(again.out).toContain('already at 9.9.9');
+      expect(again.out).not.toContain('migrated');
+    });
+
+    it('does not add nightly when the tree never held a nightly.yml the tool wrote', async () => {
+      // ARRANGE
+      beforeSplit();
+      rmSync(join(cwd, '.github/workflows/nightly.yml'));
+      rewriteManifest(cwd, (parts) => {
+        delete parts['file:.github/workflows/nightly.yml'];
+      });
+      commitAll(cwd, 'no nightly workflow');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.out).not.toContain('migrated');
+      expect((JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] }).integrations).not.toContain(
+        'nightly',
+      );
     });
   });
 });
@@ -1046,6 +1505,26 @@ describe('failure cases', () => {
     });
   });
 
+  describe('a signal that lands with a write failure', () => {
+    it('stays a stop with the write cause named, and puts the project back', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const before = snapshot(cwd);
+      const stopOnFirstWrite = (_path: string, fire: (signal: 'SIGINT') => void): void => fire('SIGINT');
+      const refuseManifest = (path: string): boolean => path.endsWith('.hancrafted/manifest.json');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force'], {
+        version: NEXT,
+        onWrite: stopOnFirstWrite,
+        failWrite: refuseManifest,
+      });
+      // ASSERT
+      expect(outcome.code).toBe(130);
+      expect(outcome.err).toMatch(/stopped by SIGINT; disk refused .*manifest\.json\./);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+  });
+
   describe('a stopped run whose put-back meets a read-only folder', () => {
     const refuseManifestOnce = (): ((path: string) => boolean) => {
       let refused = false;
@@ -1136,6 +1615,58 @@ describe('failure cases', () => {
       // ASSERT
       expect(outcome.code).toBe(2);
       expect(outcome.err).toMatch(message);
+    });
+  });
+
+  describe('an effect that fails', () => {
+    it('puts the project back and exits 3 when npm fails', async () => {
+      // ARRANGE
+      editPackage(cwd, ({ devDependencies }) => {
+        devDependencies.fallow = '~3.50.0';
+      });
+      rewriteManifest(cwd, (parts) => {
+        parts['json:package.json#/devDependencies/fallow'] = { policy: 'tool', digest: digestOf('"~3.50.0"') };
+      });
+      commitAll(cwd, 'an older fallow');
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, [], { failing: 'npm' });
+      // ASSERT
+      expect(outcome.code).toBe(3);
+      expect(outcome.err).toContain('back as it was');
+      expect(snapshot(cwd)).toEqual(before);
+      expect(status()).toBe('');
+    });
+  });
+
+  describe('a dev dependency the user changed', () => {
+    it('refuses as conflict edited and runs no npm', async () => {
+      // ARRANGE
+      editPackage(cwd, ({ devDependencies }) => {
+        devDependencies.fallow = '^3.60.0';
+      });
+      commitAll(cwd, 'the user moves fallow');
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain('conflict edited json:package.json#/devDependencies/fallow');
+      expect(outcome.foreign).toEqual([]);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('is kept by --keep=package.json', async () => {
+      // ARRANGE
+      editPackage(cwd, ({ devDependencies }) => {
+        devDependencies.fallow = '^3.60.0';
+      });
+      commitAll(cwd, 'the user moves fallow');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--keep=package.json']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(JSON.parse(read(cwd, 'package.json')).devDependencies.fallow).toBe('^3.60.0');
     });
   });
 });

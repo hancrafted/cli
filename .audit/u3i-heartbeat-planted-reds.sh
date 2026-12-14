@@ -5,10 +5,6 @@ cd "$AUDIT_DIR/.." || exit 9
 PLANT_FORMAT=plain
 OUT=.audit/u3i-heartbeat-planted-reds.tsv
 printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
-revert() {
-  git checkout -q -- packages
-  git clean -qfd packages >/dev/null
-}
 
 A=packages/slots/src/pool/admission.impure.ts
 POOL='npx vitest run --project slots src/pool/slot-pool.test.ts'

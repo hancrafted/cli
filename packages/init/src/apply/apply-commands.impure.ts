@@ -3,6 +3,7 @@ import type { Action } from '../plan/plan.types.ts';
 import { describeAction } from '../plan/summary.pure.ts';
 import { at } from './file-access.impure.ts';
 import { normalizeLineEndings } from './line-endings.impure.ts';
+import { Stopped } from './stopped.pure.ts';
 import type { ApplyContext } from './session.types.ts';
 
 interface CommandRun {
@@ -12,7 +13,7 @@ interface CommandRun {
 }
 
 async function execute(session: ApplyContext, { line, command, args }: CommandRun): Promise<void> {
-  if (session.interrupted()) throw new Error('interrupted');
+  if (session.interrupted()) throw new Stopped();
   session.log(line);
   const { proc, machine } = session.ports;
   const environment = machine.baseEnvironment();

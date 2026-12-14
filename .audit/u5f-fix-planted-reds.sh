@@ -8,11 +8,6 @@ SKILLS=${SKILLS:?SKILLS names a skills clone that has 95ee16e and 038909e}
 export SKILLS
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 
-revert() {
-  git reset -q
-  git checkout -q HEAD -- .
-  git clean -qfd packages scripts .archgate .audit >/dev/null
-}
 
 S=.audit/u5f-sync-skills.sh
 M=.audit/u5b-eval-strip.mjs

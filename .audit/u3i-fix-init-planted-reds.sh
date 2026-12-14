@@ -4,10 +4,6 @@ cd "$AUDIT_DIR/.." || exit 9
 . "$AUDIT_DIR/lib/plant.sh"
 OUT=.audit/u3i-fix-init-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
-revert() {
-  git checkout -q HEAD -- packages
-  git clean -qfd packages >/dev/null
-}
 
 INIT='npx vitest run --project init'
 HOST='npx vitest run --project host'

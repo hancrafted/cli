@@ -8,7 +8,7 @@ const SKILL_RUNTIME_DEPS = ['yaml'];
 
 const LOCK_FILE = 'skills-lock.json';
 
-const INSTALL_COMMAND = {
+export const INSTALL_COMMAND = {
   command: 'npx',
   args: ['--yes', SKILLS_CLI, 'experimental_install', '--agent', 'claude-code'],
 };

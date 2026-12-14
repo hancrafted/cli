@@ -7,10 +7,6 @@ export W="$PWD"
 OUT=.audit/u4-planted-reds.tsv
 export U4_SCRATCH="${U4_SCRATCH:-${TMPDIR:-/tmp}/u4-plant-scratch}"
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
-revert() {
-  git checkout -q HEAD -- packages .archgate .claude scripts
-  git clean -qfd packages scripts .archgate .claude/rules >/dev/null
-}
 
 scratch() { mktemp -d "${TMPDIR:-/tmp}/u4-plant-XXXXXX"; }
 fresh_commit() {

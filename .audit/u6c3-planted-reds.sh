@@ -6,13 +6,11 @@ PLANT_FORMAT=vitest
 OUT=.audit/u6c3-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\tfailed\tfirst\tassertion\n' > "$OUT"
 
-revert() {
-  git reset -q
-  git checkout -q HEAD -- .
-}
 
 UPDATE=packages/init/src/update
 COMMAND=$UPDATE/update-command.impure.ts
+WRITEALL=$UPDATE/write-all.impure.ts
+PROPOSE=$UPDATE/propose.impure.ts
 RUN="npx vitest run --project init"
 CMDTEST="$RUN $UPDATE/update-command.test.ts"
 
@@ -28,21 +26,21 @@ R14="14 the command line"
 R15="15 the repo ahead of the binary"
 R16="16 line endings are not edits"
 
-plantswap "$R4" "--check applies the changes" "$CMDTEST" "$COMMAND" "  if (args.check) return changes > 0 || conflicts > 0 ? 1 : 0;" "  if (args.check) {
-    if (changes > 0) await writeAll(proposal, session);
-    return changes > 0 || conflicts > 0 ? 1 : 0;
+plantswap "$R4" "--check applies the changes" "$CMDTEST" "$COMMAND" "  if (args.check) return drifted(counts) ? 1 : 0;" "  if (args.check) {
+    if (counts.changes > 0) await writeAll(proposal, session);
+    return drifted(counts) ? 1 : 0;
   }"
 plantswap "$R5" "the safe changes are applied beside a conflict" "$CMDTEST" "$COMMAND" "    session.io.err(REFUSED);
     return 1;" "    session.io.err(REFUSED);
-    if (changes > 0) await writeAll(proposal, session);
+    if (counts.changes > 0) await writeAll(proposal, session);
     return 1;"
 plantswap "$R8" "--force writes an edited seed" "$CMDTEST" "$UPDATE/decide.pure.ts" "  if (origin !== 'ours') return LEAVE;" "  if (origin !== 'ours') return force === 'off' ? LEAVE : REPLACE;"
-plantswap "$R9" "the manifest keeps its old records" "$CMDTEST" "$UPDATE/next-manifest.pure.ts" "    else parts.set(part.key, recorded);" "    else if (!parts.has(part.key)) parts.set(part.key, recorded);"
-plantswap "$R10" "a dirty tree is written to" "$CMDTEST" "$COMMAND" "  if (!tree.clean) throw new HarnessStop(DIRTY);" ""
-plantswap "$R11" "no checkpoint is taken, so a stop restores nothing" "$CMDTEST" "$COMMAND" "  const restore = await checkpoint(ports, cwd, { tree, actions });" "  const restore = async (): Promise<void> => undefined;"
-plantswap "$R11" "the interrupt is not read after the writes" "$CMDTEST" "$COMMAND" "      await ports.clock.sleep(SIGNAL_LANDING_MILLISECONDS);
+plantswap "$R9" "the manifest keeps its old records" "$CMDTEST" "$UPDATE/next-manifest.pure.ts" "    else parts.set(entry.part.key, recorded);" "    else if (!parts.has(entry.part.key)) parts.set(entry.part.key, recorded);"
+plantswap "$R10" "a dirty tree is written to" "$CMDTEST" "$WRITEALL" "  if (!tree.clean) throw new HarnessStop(DIRTY);" ""
+plantswap "$R11" "no checkpoint is taken, so a stop restores nothing" "$CMDTEST" "$WRITEALL" "  const restore = await checkpoint(ports, cwd, { tree, actions });" "  const restore = async (): Promise<void> => undefined;"
+plantswap "$R11" "the interrupt is not read after the writes" "$CMDTEST" "$WRITEALL" "      await ports.clock.sleep(SIGNAL_LANDING_MILLISECONDS);
       stopIfInterrupted();" "      await ports.clock.sleep(SIGNAL_LANDING_MILLISECONDS);"
-plantswap "$R12" "retired parts are not built from the manifest" "$CMDTEST" "$COMMAND" "  const parts = nestParts([...shipped, ...retiredOf(manifest, shipped)]);" "  const parts = nestParts([...shipped]);"
+plantswap "$R12" "retired parts are not built from the manifest" "$CMDTEST" "$PROPOSE" "  const parts = nestParts([...shipped, ...retiredOf(manifest, shipped)]);" "  const parts = nestParts([...shipped]);"
 plantswap "$R12" "emptied folders are left behind" "$CMDTEST" "$UPDATE/write-edits.impure.ts" "  pruneEmptyFolders(context.ports.fs, context.cwd, removed);" ""
 plantswap "$R13" "--keep is ignored when deciding" "$CMDTEST" "$UPDATE/reconcile.pure.ts" "  return kept ? KEPT : manifest.parts[part.key];" "  return manifest.parts[part.key] ?? (kept ? KEPT : undefined);"
 plantswap "$R13" "--force=<path> forces every path" "$CMDTEST" "$UPDATE/reconcile.pure.ts" "  return spec.kind === 'named' && spec.paths.includes(pathOf(part.locator)) ? 'named' : 'off';" "  return spec.kind === 'named' ? 'named' : 'off';"

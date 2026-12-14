@@ -4,10 +4,6 @@ cd "$AUDIT_DIR/.." || exit 9
 . "$AUDIT_DIR/lib/plant.sh"
 OUT=.audit/u3i-cli-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
-revert() {
-  git checkout -q -- packages scripts harness.config.json
-  git clean -qfd packages >/dev/null
-}
 
 C=packages/cli/src/lib
 M=packages/markdown/src/packages/cli/lib

@@ -6,10 +6,6 @@ PLANT_FORMAT=plain
 export W="$PWD"
 OUT=.audit/u3i-hadr-split-planted-reds.tsv
 printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
-revert() {
-  git checkout -q HEAD -- packages .archgate .claude scripts .oxlintrc.json
-  git clean -qfd packages scripts .archgate .claude/rules >/dev/null
-}
 
 PACK=packages/adr/packs/adrs
 H3="$PACK/HADR-003-adr-body-shape.rules.ts"

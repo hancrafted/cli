@@ -1,6 +1,7 @@
 import { SKILL_MARKDOWN_CONFIG_PATH } from '../integrations/skill-markdown-config.pure.ts';
 import { mergeObjects } from '../plan/json-merge.pure.ts';
 import type { Action, JsonObject, JsonValue } from '../plan/plan.types.ts';
+import { devDependencyParts } from './devdeps.pure.ts';
 import { LOCK_FILE, partKey, relPath } from './locator.pure.ts';
 import { nestParts } from './overlap.pure.ts';
 import type { Locator, Part, Policy } from './part.types.ts';
@@ -109,7 +110,7 @@ export function partsOf(actions: readonly Action[], version: string): Part[] {
     JSON.stringify(version),
   );
   const unique = new Map<string, Part>();
-  for (const part of [...actions.flatMap(partsOfAction), ...merged, versionPart]) {
+  for (const part of [...actions.flatMap(partsOfAction), ...merged, ...devDependencyParts(actions), versionPart]) {
     if (!unique.has(part.key)) unique.set(part.key, part);
   }
   return nestParts([...unique.values()]);

@@ -5,7 +5,6 @@ cd "$AUDIT_DIR/.." || exit 9
 PLANT_FORMAT=vitest
 OUT=.audit/u2f-b-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'unit\tplant\tcheck\tclean_exit\tplanted_exit\tresult\tred_tests\tfirst_red_test\tfirst_assertion\n' > "$OUT"
-revert() { git checkout -q -- packages .archgate; }
 
 
 

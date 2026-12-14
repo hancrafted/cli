@@ -4,10 +4,6 @@ cd "$AUDIT_DIR/.." || exit 9
 . "$AUDIT_DIR/lib/plant.sh"
 OUT=.audit/u3-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
-revert() {
-  git checkout -q -- packages package.json harness.config.json .archgate .claude .husky scripts vitest.config.ts vitest.slow.config.ts vitest.setup.ts .fallowrc.json .audit/hancrafted-monorepo.todo.md
-  git clean -qfd packages scripts .archgate .claude/rules >/dev/null
-}
 
 TS='npx tsc -p tsconfig.json'; AG='npx archgate check'; FA='npx fallow architecture'; G='npm run -s gate'
 ADRT='npx vitest run --project adr'; HOST='npx vitest run --project host'; CLI='npx vitest run --project cli'

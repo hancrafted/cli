@@ -6,13 +6,10 @@ PLANT_FORMAT=vitest
 OUT=.audit/u6c4-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\tfailed\tfirst\tassertion\n' > "$OUT"
 
-revert() {
-  git reset -q
-  git checkout -q HEAD -- .
-}
 
 UPDATE=packages/init/src/update
 COMMAND=$UPDATE/update-command.impure.ts
+SETUP=$UPDATE/setup.impure.ts
 BOOT=$UPDATE/bootstrap.impure.ts
 INFER=$UPDATE/infer.impure.ts
 CMDTEST="npx vitest run --project init $UPDATE/update-command.test.ts"
@@ -29,8 +26,8 @@ plantswap "$R17" "every integration is inferred" "$CMDTEST" "$INFER" "return [..
 plantswap "$R17" "the hooks are always both" "$CMDTEST" "$INFER" "return found.length > 0 ? found : DEFAULT_HOOKS;" "return DEFAULT_HOOKS;"
 plantswap "$R17" "the inferred choices are not written back" "$CMDTEST" "$UPDATE/parts.pure.ts" "const CHOICE_KEYS = ['integrations', 'oxlintRules', 'huskyHooks'];" "const CHOICE_KEYS: string[] = [];"
 retired "$R17" "a shared part counts as an integration owning it" "the owners filter was dead code: every part shared between integrations is in the baseline plan, so it was deleted"
-plantswap "$R18" "the bootstrap line is not printed" "$CMDTEST" "$COMMAND" "\`bootstrap: no" "\`bootstrapped: no"
+plantswap "$R18" "the bootstrap line is not printed" "$CMDTEST" "$SETUP" "\`bootstrap: no" "\`bootstrapped: no"
 plantswap "$R18" "the inferred lines are not printed" "$CMDTEST" "$INFER" "\`inferred \${key}" "\`guessed \${key}"
-plantswap "$R19" "history is read even when a manifest exists" "$CMDTEST" "$COMMAND" "  if (text !== undefined) {
+plantswap "$R19" "history is read even when a manifest exists" "$CMDTEST" "$SETUP" "  if (text !== undefined) {
     try {" "  if (false as boolean) {
     try {"

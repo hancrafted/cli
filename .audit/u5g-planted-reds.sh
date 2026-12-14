@@ -6,10 +6,6 @@ PLANT_FORMAT=vitest
 OUT=.audit/u5g-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\tfailed\tfirst\tassertion\n' > "$OUT"
 
-revert() {
-  git reset -q
-  git checkout -q HEAD -- .
-}
 
 TEST='npx vitest run packages/eval/evals/harness/adapters/claude-tracing.test.ts'
 CLAUDE=packages/eval/evals/harness/adapters/claude.ts

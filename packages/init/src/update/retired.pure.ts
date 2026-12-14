@@ -11,18 +11,13 @@ function itemLocator(path: RelPath, selector: string): Locator | undefined {
     : { kind: 'jsonItem', path, pointer: unescaped(pointer), item: unescaped(item) };
 }
 
-const LEFT_ALONE: BlockComment = 'hash';
-
-function commentOf(path: RelPath, selector: string, recorded: Recorded): BlockComment {
-  if (recorded.policy === 'kept') return LEFT_ALONE;
-  if (recorded.comment === undefined) {
-    throw new Error(`manifest: block:${path}#${selector} records no comment style, so update cannot remove it`);
-  }
-  return recorded.comment;
-}
+const commentOf = (path: RelPath, recorded: Recorded): BlockComment => {
+  if (recorded.policy !== 'kept' && recorded.comment !== undefined) return recorded.comment;
+  return path.endsWith('.md') ? 'html' : 'hash';
+};
 
 function blockLocator(path: RelPath, selector: string, recorded: Recorded): Locator {
-  return { kind: 'block', path, name: unescaped(selector), comment: commentOf(path, selector, recorded) };
+  return { kind: 'block', path, name: unescaped(selector), comment: commentOf(path, recorded) };
 }
 
 function inFileLocator(
@@ -41,6 +36,7 @@ function locatorOfKey(key: string, recorded: Recorded): Locator | undefined {
   const colon = key.indexOf(':');
   const kind = key.slice(0, colon);
   const [place, selector] = key.slice(colon + 1).split('#');
+  if (kind === 'skill') return { kind, name: unescaped(place) };
   const path = relPath(unescaped(place));
   if (kind === 'file' || kind === 'link') return { kind, path };
   return inFileLocator(kind, path, { selector, recorded });

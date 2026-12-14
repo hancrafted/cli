@@ -3,7 +3,6 @@ AUDIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$AUDIT_DIR/.." || exit 9
 . "$AUDIT_DIR/lib/plant.sh"
 OUT="$(mktemp)"
-revert() { git checkout -q -- packages; git clean -qfd packages >/dev/null; }
 
 TARGET=packages/kernel/package.json
 CHECK="grep -q '\"name\"' packages/kernel/package.json"
@@ -44,12 +43,12 @@ expect_stop() {
 }
 
 LEAK=scripts/plant-selftest-leak.txt
-( plant r 'a revert that misses a path' 'true' "echo leak > $LEAK" ) 2>/dev/null
+( plant_revert() { :; }; plant r 'a revert that misses a path' 'true' "echo leak > $LEAK" ) 2>/dev/null
 code=$?; rm -f "$LEAK"
 expect LEAKED 'a revert that leaves a planted file behind'
 expect_stop "$code" 'a revert that leaves a planted file behind'
 
-( plant r 'a failing plant that leaks' 'true' "echo leak > $LEAK; exit 1" ) 2>/dev/null
+( plant_revert() { :; }; plant r 'a failing plant that leaks' 'true' "echo leak > $LEAK; exit 1" ) 2>/dev/null
 code=$?; rm -f "$LEAK"
 expect LEAKED 'a plant that fails after it wrote a file the revert misses'
 expect_stop "$code" 'a plant that fails after it wrote a file the revert misses'
@@ -73,12 +72,12 @@ expect RED 'a check that builds a binary that was absent'
 if [ -e "$DIST" ]; then echo "FAIL a binary that was absent before the plant was left behind"; EXPECT=1; else echo "ok   a binary that was absent before the plant is removed"; fi
 rm -rf "$DIST_DIR"
 
-rows_before=$(wc -l < "$OUT")
-( revert() { git checkout -q -- packages; git clean -qfd packages >/dev/null; : > "$OUT"; }
-  plantswap r 'a revert that resets the output file' "$CHECK" $TARGET '"name"' '"name "' ) 2>/dev/null
-rows_after=$(wc -l < "$OUT")
-if [ "$rows_after" -eq $((rows_before + 1)) ]; then echo "ok   rows written before a revert that resets the output file survive it"; else echo "FAIL a revert that resets the output file left $rows_after rows, wanted $((rows_before + 1))"; EXPECT=1; fi
-expect RED 'a revert that resets the output file'
+ROWS=.audit/hancrafted-monorepo.tsv
+printf 'uncommitted\trow\n' >> "$ROWS"
+( plantswap r 'a plant run beside an uncommitted decision row' "$CHECK" $TARGET '"name"' '"name "' ) 2>/dev/null
+if [ "$(tail -1 "$ROWS")" = "$(printf 'uncommitted\trow')" ]; then echo "ok   an uncommitted row in the decision log survives a plant run"; else echo "FAIL a plant run reset the decision log"; EXPECT=1; fi
+expect RED 'a plant run beside an uncommitted decision row'
+git checkout -q HEAD -- "$ROWS"
 
 rm -f "$OUT"
 exit "$EXPECT"

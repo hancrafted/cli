@@ -5,10 +5,6 @@ cd "$AUDIT_DIR/.." || exit 9
 export W="$PWD"
 OUT=.audit/u3i-adr-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
-revert() {
-  git checkout -q HEAD -- packages .archgate .claude scripts
-  git clean -qfd packages scripts .archgate .claude/rules >/dev/null
-}
 
 hc() { node "$W/packages/cli/src/main.ts" "$@"; }
 scratch() { mktemp -d "${TMPDIR:-/tmp}/u3i-plant-XXXXXX"; }

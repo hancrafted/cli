@@ -1,4 +1,5 @@
 import type { ExitCode, InterruptSignal } from '@hancrafted/kernel';
+import { Stopped } from '../apply/stopped.pure.ts';
 import type { Stopping } from './failure.types.ts';
 
 export const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -36,7 +37,8 @@ export async function undo(
   const restoreFailed = await restoreFailure(restore, command);
   if (signal !== undefined) {
     const detail = restoreFailed === undefined ? ` ${restoredNote(command)}` : `\n${restoreFailed}`;
-    return new Interrupted(signal, `stopped by ${signal}.${detail}`);
+    const cause = error instanceof Stopped ? '' : `; ${messageOf(error)}`;
+    return new Interrupted(signal, `stopped by ${signal}${cause}.${detail}`);
   }
   return new Error(
     `${messageOf(error)}\n${restoreFailed ?? `${restoredNote(command)} Fix the cause and run ${command} again.`}`,

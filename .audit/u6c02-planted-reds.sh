@@ -6,10 +6,6 @@ PLANT_FORMAT=vitest
 OUT=.audit/u6c02-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\tfailed\tfirst\tassertion\n' > "$OUT"
 
-revert() {
-  git reset -q
-  git checkout -q HEAD -- .
-}
 
 SRC=packages/init/src
 UPDATE=$SRC/update

@@ -53,3 +53,67 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** move the case file with `git mv evals/skills/example/cases/example.json evals/skills/example/cases/example/example.json` (make the folder first), then run `hancrafted update --check` and resolve the config line with `--force=evals/skills/example/promptfooconfig.yaml` when the file still matches the template, or edit `tests:` to `file://cases/*/*.json` and `--keep` it. A suite with other flat case files moves each one to `cases/<suite>/<suite>.json` the same way, where `<suite>` is the case's `metadata.suite`.
 - **Why:** update cannot move a file the user may have edited, and the glob and the folder must change together or promptfoo finds no tests.
+
+### The skills installer skips a skill that is already installed
+
+- **Seen in:** refine-dogfood scratch clone, U6c-5
+- **Signal:** `npx --yes skills@1.9.1 experimental_install --agent claude-code` prints `32 skills already installed (use --force to reinstall)` after update rewrote a changed skills-lock.json entry; the installed folder keeps the old content.
+- **Mechanical:** yes, since update adds `--force` to the install when a lock entry changed (`effect skills experimental_install --force`) and runs it plain when only a folder is missing
+- **What to do:** when installing by hand after editing skills-lock.json, run `npx --yes skills@1.9.1 experimental_install --agent claude-code --force`, then `hancrafted update --check`.
+- **Why:** the installer restores by folder presence, not by lock entry, so a plain run never picks up a changed ref. A forced run reinstalls every locked skill and was identical to the committed tree on the dogfood clone.
+
+### A skill folder the user edited blocks a reinstall
+
+- **Seen in:** U6c-5 tests
+- **Signal:** `conflict edited skill:cleanup` followed by `the installed folder .agents/skills/cleanup differs from what the install wrote`
+- **Mechanical:** no
+- **What to do:** move the edit to a skill of the repo's own (a folder outside the curated set), or accept losing it and run `hancrafted update --force=skills-lock.json`. To keep the pinned lock entries as they are, run `--keep=skills-lock.json`.
+- **Why:** a forced install rewrites every locked skill, so an edit under .agents/skills would be lost silently. The tree digest is recorded at install, and a manifest from before U6c-5 has none, so its first update adopts the folders as the tool's.
+
+### A dev dependency spec the binary ships
+
+- **Seen in:** U6c-5 design decision (dev-dependency rule)
+- **Signal:** `replace json:package.json#/devDependencies/fallow` with `effect npm install --save-dev fallow@~3.51.0`, or `conflict edited json:package.json#/devDependencies/fallow`
+- **Mechanical:** yes for a range the tool last wrote; no for one the user changed
+- **What to do:** a user-chosen range is kept with `--keep=package.json` (it also keeps the scripts), or taken back with `--force=package.json`. A loose dependency such as husky or typescript@7 is added once at the version npm picks and never replaced, and a removal of it is respected (`kept removed json:package.json#/devDependencies/husky`).
+- **Why:** an exact spec such as fallow@3.51.0 is not npm's choice: init saves it as `~3.51.0` under save-prefix `~`, so it is tool-owned and bumped by update. A spec with no version or only a major is npm's pick, so the user owns the range.
+
+### A dev dependency the binary no longer ships
+
+- **Seen in:** U6c-5 tests
+- **Signal:** `no longer shipped: knip; remove with `npm uninstall knip``
+- **Mechanical:** no
+- **What to do:** run `npm uninstall knip` when no code imports it, or leave it. The line prints once; the record is dropped.
+- **Why:** user code may import the package, so update never uninstalls.
+
+### Saved integrations from before the nightly split
+
+- **Seen in:** U6c-5, repo made by a binary before the CI module split
+- **Signal:** `migrated integrations: added nightly, which github-ci wrote as .github/workflows/nightly.yml before the split`
+- **Mechanical:** yes; update adds `nightly` after `github-ci` in the saved integrations and keeps nightly.yml
+- **What to do:** commit the harness.config.json change with the rest of the update. Drop `nightly` from the saved integrations afterwards to retire the workflow on purpose.
+- **Why:** the split turned one saved choice into two, and a missing `nightly` would otherwise read as the user dropping it.
+
+### The tracker labels could not be created by gh
+
+- **Seen in:** refine-dogfood scratch clone, U6c-5
+- **Signal:** `effect labels ensure (gh)` then `warning: Could not create the issue-tracker labels with gh (not authenticated, or no GitHub remote).` with the `gh label create` commands
+- **Mechanical:** no
+- **What to do:** run the printed `gh label create` commands in a repo with a GitHub remote. Update does not repeat them.
+- **Why:** GitHub cannot be observed offline, so the manifest records the digest of the label set once update has tried; the digest changes only when the shipped set does.
+
+### Union entries of a manifest that predates union records
+
+- **Seen in:** U6c review, U6c-5 fix
+- **Signal:** `kept removed line:.gitignore#coverage/` on the first update after the binary changed, though no one removed the line that day
+- **Mechanical:** yes
+- **What to do:** nothing when the removal was intended. Run `--force=.gitignore` to put the line back.
+- **Why:** a manifest with no union record reads union entries from the init commit, so an entry present then and absent now counts as removed by the user.
+
+### A retired skill leaves its agent link
+
+- **Seen in:** U6c-5
+- **Signal:** `delete skill:<name>` and `effect remove .agents/skills/<name>`
+- **Mechanical:** yes; update removes the folder and the `.claude/skills/<name>` link that points at it
+- **What to do:** commit the deletions. A link for the same skill in another agent folder (not `.claude/skills`) is left, so remove it by hand.
+- **Why:** the installer links each skill into the agent folder, and a dangling link breaks the agent's skill scan.
