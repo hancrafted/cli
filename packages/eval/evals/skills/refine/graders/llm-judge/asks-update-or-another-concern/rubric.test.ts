@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+
 import grade from '../../code/asks-concern-choice/grade.ts';
 
 const RUBRIC = 'file://graders/llm-judge/asks-update-or-another-concern/rubric.md';

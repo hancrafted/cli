@@ -27,21 +27,29 @@ function seedConfig({ facts, answers, version }: PlanInput): string {
   return formatJson(config);
 }
 
-const TSCONFIG = formatJson({
-  compilerOptions: {
-    target: 'ES2022',
-    module: 'ESNext',
-    moduleResolution: 'Bundler',
-    strict: true,
-    esModuleInterop: true,
-    skipLibCheck: true,
-    forceConsistentCasingInFileNames: true,
-    resolveJsonModule: true,
-    allowImportingTsExtensions: true,
-    noEmit: true,
-  },
-  include: ['src', '*.ts', '*.mts'],
-});
+const tsconfig = (include: string[]): string =>
+  formatJson({
+    compilerOptions: {
+      target: 'ES2022',
+      module: 'ESNext',
+      moduleResolution: 'Bundler',
+      strict: true,
+      esModuleInterop: true,
+      skipLibCheck: true,
+      forceConsistentCasingInFileNames: true,
+      resolveJsonModule: true,
+      allowImportingTsExtensions: true,
+      noEmit: true,
+    },
+    include,
+  });
+
+const BASE_INCLUDE = ['src', '*.ts', '*.mts'];
+
+const EVAL_INCLUDE = ['evals', 'skills'];
+
+const includeOf = (input: PlanInput): string[] =>
+  has(input, 'eval') ? [...BASE_INCLUDE, ...EVAL_INCLUDE] : BASE_INCLUDE;
 
 function typescriptActions(facts: Facts): Action[] {
   const { install, notice } = decideTypescript(facts);
@@ -66,7 +74,7 @@ export function buildPlan(input: PlanInput): Action[] {
     { kind: 'writeFile', path: 'harness.config.json', contents: seedConfig(input), overwrite: false },
     ...typescriptActions(facts),
     { kind: 'appendLines', path: '.gitignore', lines: ['node_modules/', '.env'] },
-    { kind: 'writeFile', path: 'tsconfig.json', contents: TSCONFIG, overwrite: false },
+    { kind: 'writeFile', path: 'tsconfig.json', contents: tsconfig(includeOf(input)), overwrite: false },
   ];
   for (const integration of registry) {
     if (has(input, integration.id)) actions.push(...integration.plan(input));

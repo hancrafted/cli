@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { excerpt, linkNode, scrubbedPath, STALE_PREFIX, sweepStale } from './adopter-eval-environment.ts';
+import { warmMirror } from './adopter-eval-mirror.ts';
 import { invoke, note, type Result, stopRunning } from './adopter-eval-process.ts';
 import { resultsFolder, rowProblems, rowsOf, spanProblems } from './adopter-eval-results.ts';
 import { SKILL, SUITE_FILES } from './adopter-eval-suite.ts';
@@ -71,14 +72,23 @@ async function commit(project: string, message: string): Promise<void> {
   expectExit(`git commit (${message})`, await git(project, [...GIT_IDENTITY, 'commit', '-q', '-m', message]));
 }
 
-async function initProject(binary: string, project: string, tools: string): Promise<void> {
+async function initProject(
+  binary: string,
+  project: string,
+  surroundings: { tools: string; routing: Readonly<Record<string, string>> },
+): Promise<void> {
+  const { tools, routing } = surroundings;
   stubTools(tools);
   expectExit('git init', await git(project, ['init', '-q']));
   const path = `${tools}${delimiter}${process.env.PATH ?? ''}`;
   const init = { command: binary, args: ['init', '--yes'], cwd: project, path };
   expectExit(
     'init --yes',
-    await invoke({ ...init, environment: WARM_CACHE, timeoutMilliseconds: INIT_TIMEOUT_MILLISECONDS }),
+    await invoke({
+      ...init,
+      environment: { ...WARM_CACHE, ...routing },
+      timeoutMilliseconds: INIT_TIMEOUT_MILLISECONDS,
+    }),
   );
 }
 
@@ -112,6 +122,30 @@ async function checkSuccess(binary: string, project: string, path: string): Prom
     found.push('report.md has no passing row');
   problems.push(...found.map((line) => `eval: ${line}`));
   if (found.length > 0 && ran.stderr.trim() !== '') problems.push(`eval stderr: ${excerpt(ran.stderr)}`);
+}
+
+const tool = (project: string, path: string, args: readonly string[]) =>
+  invoke({ command: 'node', args, cwd: project, path });
+
+async function checkFormat(project: string, path: string): Promise<void> {
+  expectExit('oxfmt --check', await tool(project, path, ['node_modules/oxfmt/bin/oxfmt', '--check', '.']));
+}
+
+async function checkTypecheckCoversGraders(project: string, path: string): Promise<void> {
+  const tsc = (label: string) =>
+    tool(project, path, ['node_modules/typescript/bin/tsc', '-p', '.']).then((ran) => ({ label, ran }));
+  const clean = await tsc('tsc');
+  expectExit(clean.label, clean.ran);
+  const grader = join(project, `evals/skills/${TEMPLATE_SKILL}/graders/code/echoes-the-message/grade.ts`);
+  const original = readFileSync(grader, 'utf8');
+  writeFileSync(grader, `${original}\nexport const broken: number = 'not a number';\n`);
+  try {
+    const broken = await tsc('tsc with a type error in a grader');
+    if (broken.ran.code === 0)
+      problems.push('tsc passed with a type error in the example grader: evals/ is not covered');
+  } finally {
+    writeFileSync(grader, original);
+  }
 }
 
 async function checkTreeClean(project: string): Promise<void> {
@@ -156,13 +190,17 @@ async function adopt(parent: string): Promise<void> {
   copyFileSync(source, binary);
   const project = join(parent, 'project');
   mkdirSync(project);
+  const mirror = await warmMirror(resolve('packages/init/assets/skills-lock.json'));
+  console.log(`adopter eval: ${mirror.report}`);
   const setup = [
-    ['init', () => initProject(binary, project, join(parent, 'tools'))],
+    ['init', () => initProject(binary, project, { tools: join(parent, 'tools'), routing: mirror.environment })],
     ['write suite', () => writeSuite(project)],
     ['commit', () => commit(project, 'the project')],
   ] as const;
   for (const [label, step] of setup) if (!(await attempt(label, step))) return;
   const path = pathWithoutPromptfoo(join(parent, 'node-only'));
+  await attempt('format', () => checkFormat(project, path));
+  await attempt('typecheck', () => checkTypecheckCoversGraders(project, path));
   await attempt('eval success', () => checkSuccess(binary, project, path));
   await attempt('eval of the init template suite', () => checkTemplate(binary, project, path));
   await attempt('git status after eval', () => checkTreeClean(project));

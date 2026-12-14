@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+
 import type { GraderContext } from '../../../../../harness/metadata.pure.ts';
 import grade from './grade.ts';
 

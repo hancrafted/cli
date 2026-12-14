@@ -65,6 +65,17 @@ describe('success cases', () => {
       expect((json('package.json').scripts as Record<string, string>).eval).toBe('hancrafted eval');
     });
 
+    it('makes tsc cover the graders and skill scripts, so a type error there fails the adopter', async () => {
+      // ARRANGE
+      const covered = ['src', '*.ts', '*.mts', 'evals', 'skills'];
+
+      // ACT
+      await run();
+
+      // ASSERT
+      expect(json('tsconfig.json').include).toEqual(covered);
+    });
+
     it('ignores the eval outputs, so a run leaves the tree clean', async () => {
       // ARRANGE
       const ignored = ['evals/.promptfoo/', 'evals/skills/*/results/'];
@@ -156,6 +167,17 @@ describe('failure cases', () => {
       expect(installs()).not.toContain(`promptfoo@${PROMPTFOO_VERSION}`);
       expect(json('knip.json').ignoreDependencies).not.toContain('promptfoo');
       expect(read('.fallowrc.json')).not.toContain('evals/**');
+    });
+
+    it('leaves tsc on src alone when the integration is not chosen', async () => {
+      // ARRANGE
+      const without: Answers = { integrations: ['knip', 'fallow', 'verify'] };
+
+      // ACT
+      await run(without);
+
+      // ASSERT
+      expect(json('tsconfig.json').include).toEqual(['src', '*.ts', '*.mts']);
     });
   });
 });

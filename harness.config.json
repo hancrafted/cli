@@ -133,7 +133,7 @@
       "allow": ["kernel", "host", "eval"]
     },
     "eval:skill-helpers": {
-      "globs": ["packages/eval/skills/refine/scripts/test-helpers.ts"],
+      "globs": ["packages/eval/skills/*/scripts/**"],
       "allow": [],
       "gate": true
     },
