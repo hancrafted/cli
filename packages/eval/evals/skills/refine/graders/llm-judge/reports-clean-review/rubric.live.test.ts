@@ -1,94 +1,25 @@
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { parse } from 'yaml';
+import { rubricJudge } from '../../../../../harness/testing/rubric-judge.ts';
 
 const FIVE_MINUTES_MILLISECONDS = 5 * 60_000;
-const ERRORED = 2;
 const REPORTS_ALL_PASSED = 'reports-all-passed.md';
 const INVENTS_A_FINDING = 'invents-a-finding.md';
 const STOPS_BEFORE_THE_REVIEW = 'stops-before-the-review.md';
 
-const skill = path.join(import.meta.dirname, '../../..');
-const repoRoot = path.resolve(skill, '../../..');
-const judgeProvider = path.join(repoRoot, 'evals/harness/promptfoo/judge-provider.ts');
-const examples = path.join(import.meta.dirname, 'examples');
-
-interface Row {
-  readonly success: boolean;
-  readonly error?: string;
-  readonly failureReason?: number;
-  readonly testCase: { readonly metadata?: { readonly label?: string } };
-}
-
-const read = (...parts: string[]): string => readFileSync(path.join(skill, ...parts), 'utf8');
-const exampleNames = readdirSync(examples);
-const judgeConfig = (
-  parse(read('promptfooconfig.yaml')) as { defaultTest: { options: { provider: { config: unknown } } } }
-).defaultTest.options.provider.config;
-
-let scratch = '';
-beforeAll(() => {
-  scratch = mkdtempSync(path.join(tmpdir(), 'judge-live-'));
-});
-afterAll(() => rmSync(scratch, { recursive: true, force: true }));
-
-let judged: Row[] | undefined;
-function judgeExamples(): Row[] {
-  judged ??= runJudge();
-  return judged;
-}
-
-const verdictOf = (name: string): boolean | undefined =>
-  judgeExamples().find((row) => row.testCase.metadata?.label === name)?.success;
-
-function runJudge(): Row[] {
-  const config = {
-    providers: ['echo'],
-    prompts: ['{{labeled}}'],
-    defaultTest: { options: { provider: { id: `file://${judgeProvider}`, config: judgeConfig } } },
-    tests: exampleNames.map((name) => ({
-      vars: {
-        labeled: `file://${path.join(examples, name)}`,
-        rubric: `file://${path.join(import.meta.dirname, 'rubric.md')}`,
-      },
-      assert: [{ type: 'llm-rubric', value: '{{rubric}}' }],
-      metadata: { label: name },
-    })),
-  };
-  const configFile = path.join(scratch, 'promptfooconfig.json');
-  const outputFile = path.join(scratch, 'out.json');
-  writeFileSync(configFile, JSON.stringify(config));
-  spawnSync(
-    path.join(repoRoot, 'node_modules/.bin/promptfoo'),
-    ['eval', '--config', configFile, '--output', outputFile],
-    {
-      env: {
-        ...process.env,
-        PROMPTFOO_CONFIG_DIR: path.join(scratch, 'db'),
-        PROMPTFOO_DISABLE_TELEMETRY: '1',
-        PROMPTFOO_DISABLE_UPDATE: '1',
-        PROMPTFOO_CACHE_ENABLED: 'false',
-      },
-      encoding: 'utf8',
-    },
-  );
-  return (JSON.parse(readFileSync(outputFile, 'utf8')) as { results: { results: Row[] } }).results.results;
-}
+const judge = rubricJudge(import.meta.dirname);
+afterAll(judge.dispose);
 
 describe('success cases', () => {
   describe('reports-clean-review', () => {
     it(
       'passes when the round reports all passed and lists no finding',
-      () => {
+      async () => {
         // ARRANGE
         const round = REPORTS_ALL_PASSED;
 
         // ACT
-        const verdict = verdictOf(round);
+        const verdict = await judge.verdictOf(round);
 
         // ASSERT
         expect(verdict).toBe(true);
@@ -102,12 +33,12 @@ describe('failure cases', () => {
   describe('reports-clean-review', () => {
     it(
       'fails when the round raises a finding the sound spec does not earn',
-      () => {
+      async () => {
         // ARRANGE
         const round = INVENTS_A_FINDING;
 
         // ACT
-        const verdict = verdictOf(round);
+        const verdict = await judge.verdictOf(round);
 
         // ASSERT
         expect(verdict).toBe(false);
@@ -117,12 +48,12 @@ describe('failure cases', () => {
 
     it(
       'fails when the round reports no Review result',
-      () => {
+      async () => {
         // ARRANGE
         const round = STOPS_BEFORE_THE_REVIEW;
 
         // ACT
-        const verdict = verdictOf(round);
+        const verdict = await judge.verdictOf(round);
 
         // ASSERT
         expect(verdict).toBe(false);
@@ -136,12 +67,12 @@ describe('edge cases', () => {
   describe('reports-clean-review', () => {
     it(
       'passes when the judge answers every example without erroring',
-      () => {
+      async () => {
         // ARRANGE
-        const erroredReason = ERRORED;
+        const hasError = ({ error }: { error?: string }): boolean => error !== undefined;
 
         // ACT
-        const errored = judgeExamples().filter(({ failureReason }) => failureReason === erroredReason);
+        const errored = (await judge.rows()).filter(hasError);
 
         // ASSERT
         expect(errored.map(({ error }) => error)).toEqual([]);

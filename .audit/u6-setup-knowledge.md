@@ -45,3 +45,11 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** yes once U6c-5 lands, since update migrates the saved choice
 - **What to do:** before U6c-5, run `--keep=.github/workflows/nightly.yml` and add `nightly` to `integrations` in harness.config.json.
 - **Why:** the split turned one saved choice into two.
+
+### A repo whose example suite still has the flat cases layout
+
+- **Seen in:** U6e-sync review F2, unit U6e. refine-dogfood has no example suite, so `update --check` there only reports `create file:evals/skills/example/cases/example/example.json`; the flat case below was not run against an older repo.
+- **Signal:** an init before this change left `evals/skills/example/cases/example.json` and `tests: file://cases/*.json` in `evals/skills/example/promptfooconfig.yaml`; the template now ships `cases/example/example.json` and `tests: file://cases/*/*.json`.
+- **Mechanical:** no
+- **What to do:** move the case file with `git mv evals/skills/example/cases/example.json evals/skills/example/cases/example/example.json` (make the folder first), then run `hancrafted update --check` and resolve the config line with `--force=evals/skills/example/promptfooconfig.yaml` when the file still matches the template, or edit `tests:` to `file://cases/*/*.json` and `--keep` it. A suite with other flat case files moves each one to `cases/<suite>/<suite>.json` the same way, where `<suite>` is the case's `metadata.suite`.
+- **Why:** update cannot move a file the user may have edited, and the glob and the folder must change together or promptfoo finds no tests.

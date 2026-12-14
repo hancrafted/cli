@@ -54,7 +54,7 @@ tracing:
     http:
       enabled: true
       host: 127.0.0.1
-tests: file://cases/*.json
+tests: file://cases/*/*.json
 `;
 
 const CASES = formatJson([
@@ -140,7 +140,7 @@ export const TEMPLATE_FILES: Readonly<Record<string, string>> = {
   [`skills/${TEMPLATE_SKILL}/SKILL.md`]: SKILL_MD,
   [`skills/${TEMPLATE_SKILL}/${SKILL_MARKDOWN_CONFIG_PATH}`]: SKILL_MARKDOWN_CONFIG,
   [`evals/skills/${TEMPLATE_SKILL}/promptfooconfig.yaml`]: CONFIG,
-  [`evals/skills/${TEMPLATE_SKILL}/cases/example.json`]: CASES,
+  [`evals/skills/${TEMPLATE_SKILL}/cases/example/example.json`]: CASES,
   [`evals/skills/${TEMPLATE_SKILL}/graders/code/${GRADER}/grade.ts`]: GRADE,
   [`evals/skills/${TEMPLATE_SKILL}/graders/code/${GRADER}/grade.test.ts`]: GRADE_TEST,
 };
