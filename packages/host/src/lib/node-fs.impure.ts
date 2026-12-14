@@ -24,6 +24,16 @@ function kindOfStats(stats: Pick<Stats, 'isFile' | 'isDirectory' | 'isSymbolicLi
   return stats.isFile() ? 'file' : 'other';
 }
 
+type Symlink = (target: string, path: string, type: 'file' | 'junction') => void;
+
+export function linkThrough(symlink: Symlink): Fs['link'] {
+  return (target, path) => {
+    const resolved = isAbsolute(target) ? target : join(dirname(path), target);
+    const targetIsDirectory = statSync(resolved, { throwIfNoEntry: false })?.isDirectory() === true;
+    symlink(target, path, linkTypeOf(targetIsDirectory));
+  };
+}
+
 function errorCode(error: unknown): string {
   return error instanceof Error && 'code' in error ? String(error.code) : 'UNKNOWN';
 }
@@ -61,11 +71,7 @@ export const nodeFs = {
       return undefined;
     }
   },
-  link(target, path) {
-    const resolved = isAbsolute(target) ? target : join(dirname(path), target);
-    const targetIsDirectory = statSync(resolved, { throwIfNoEntry: false })?.isDirectory() === true;
-    symlinkSync(target, path, linkTypeOf(targetIsDirectory));
-  },
+  link: linkThrough(symlinkSync),
   modifiedAt(path) {
     try {
       const stats = statSync(path, { throwIfNoEntry: false });
