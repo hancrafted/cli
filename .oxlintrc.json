@@ -113,7 +113,8 @@
     ],
     "hancrafted/no-verdict-assertion": "error",
     "hancrafted-imports/no-path-resolve": "error",
-    "hancrafted-imports/no-cross-skill-import": "error"
+    "hancrafted-imports/no-cross-skill-import": "error",
+    "hancrafted-globals/no-global-alias": "error"
   },
   "overrides": [
     {
@@ -175,7 +176,8 @@
       ],
       "rules": {
         "no-restricted-globals": "off",
-        "no-restricted-properties": "off"
+        "no-restricted-properties": "off",
+        "hancrafted-globals/no-global-alias": "off"
       }
     },
     {
@@ -233,7 +235,8 @@
             "property": "randomUUID",
             "message": "Pure files are deterministic"
           }
-        ]
+        ],
+        "hancrafted-globals/no-global-alias": "error"
       }
     },
     {
@@ -343,5 +346,9 @@
       }
     }
   ],
-  "jsPlugins": ["./scripts/oxlint-no-verdict-assertion.ts", "./scripts/oxlint-import-rules.ts"]
+  "jsPlugins": [
+    "./scripts/oxlint-no-verdict-assertion.ts",
+    "./scripts/oxlint-import-rules.ts",
+    "./scripts/oxlint-global-alias.ts"
+  ]
 }

@@ -59,6 +59,17 @@ describe('failure cases', () => {
         'a destructured binding',
         "import path from 'node:path';\nconst { resolve } = path;\nexport const where = resolve('a');\n",
       ],
+      [
+        'a named import from path/posix',
+        "import { resolve } from 'node:path/posix';\nexport const where = resolve('a');\n",
+      ],
+      ['an alias', "import path from 'node:path';\nconst p = path;\nexport const where = p.resolve('a');\n"],
+      ['an awaited dynamic import', "export const where = (await import('node:path')).resolve('a');\n"],
+      [
+        'a destructured dynamic import',
+        "const { resolve } = await import('node:path');\nexport const where = resolve('a');\n",
+      ],
+      ['Reflect.get', "import path from 'node:path';\nexport const where = Reflect.get(path, 'resolve')('a');\n"],
     ])('refuses path.resolve reached through %s', (_case, source) => {
       // ARRANGE
       const file = 'probe.ts';
@@ -74,6 +85,7 @@ describe('failure cases', () => {
       ['a static import', "import { home } from '../../drive/scripts/home.ts';\nexport const there = home;\n"],
       ['a re-export', "export { home } from '../../drive/scripts/home.ts';\n"],
       ['a dynamic import', "export const there = await import('../../drive/scripts/home.ts');\n"],
+      ['a template-literal dynamic import', 'export const there = await import(`../../drive/scripts/home.ts`);\n'],
       ['a type-only import', "import type { Home } from '../../drive/scripts/home.ts';\nexport type There = Home;\n"],
     ])('refuses a skill script that reaches another skill through %s', (_case, source) => {
       // ARRANGE
