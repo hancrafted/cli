@@ -35,15 +35,15 @@ Options:
 
 ### 3. Nesting
 
-1. `cli` MUST give cpu lease children `HANCRAFTED_LEASE=<id>:<cpu>`, which MUST skip the machine pool for `min(maximum, parent cpu)`; only `cli` MUST read it.
+1. `cli` MUST give cpu lease children `HANCRAFTED_LEASE=<id>:<cpu>`, which MUST skip the pool for `min(maximum, parent cpu)`; only `cli` MUST read it.
 
 ### 4. Semantics
 
-1. A grant MUST be `min(maximum, free, floor(cores * idle))`, at least `minimum`, which a lone or `push` request MUST get while slots allow; `commit` and `other` MUST leave `min(2, floor(capacity / 6))` to `push`. Both pools MUST read load per acquire (1 s reuse).
+1. A grant MUST be `min(maximum, free, floor(cores * idle))`, at least `minimum`, which a lone or `push` request MUST get if slots allow; `commit` and `other` MUST leave `min(2, floor(capacity / 6))` to `push`. Both pools MUST read load per acquire (1 s reuse).
 2. Service MUST be `push`, `commit`, `other`, FIFO per class; the mutex holder MUST write each grant in the queue; a cpu ticket MUST wait while one ahead does; each grant MUST count against idle cores left.
-3. Records MUST be files under `<state directory>/slots`, reclaimed at a dead pid or a 60 s old heartbeat. Mutex entry MUST rename a claim to the next generation, held while none is above; the highest MUST free at release, owner death or 10 s, never removed.
+3. Records MUST be files under `<state directory>/slots`, reclaimed at a dead pid or a 60 s old heartbeat. Mutex entry MUST rename a claim to the next generation, held while none is above; the highest MUST free at release, owner death or 10 s a waiter waited, never removed.
 4. Heartbeats MUST run under the mutex; `release()` MUST be idempotent. A heartbeat MUST NOT recreate a removed lease; its holder MUST run on and re-queue under the mutex at most its holding, keeping its arrival, heartbeating its grant.
-5. `acquire` MUST throw on a ticket that does not decode. Holders MUST sweep lower generations, staging over 10 s and `.tmp` over 60 s.
+5. `acquire` MUST throw on a ticket that does not decode. Holders MUST sweep older generations, staging over 10 s, `.tmp` over 60 s.
 
 ### 5. Removal
 
@@ -57,7 +57,7 @@ Options:
 2. **DO** take a `SlotPool` as a port argument in a domain. (Decision 1)
 3. **DO** run `HANCRAFTED_SLOTS=on` and `HANCRAFTED_SLOTS=off` to compare a run with and without the pool. (Decision 2)
 4. **DO** merge `Lease.environment` into the environment of every process a lease covers. (Decision 3)
-5. **DO** put a test for each timing in a record's lifetime: reclaim at a dead pid, at 60 s, a mutex generation freed at a dead owner and at 10 s, and a reclaimed live lease that re-queues, is re-granted and releases. (Decision 4)
+5. **DO** put a test for each timing in a record's lifetime: reclaim at a dead pid, at 60 s, a mutex generation freed at a dead owner and after 10 s of waiting, whatever the wall clock says, and a reclaimed live lease that re-queues, is re-granted and releases. (Decision 4)
 6. **DO** prove a mutex change with real processes racing over one directory, with delays between every file operation. (Decision 4)
 7. **DO** test a cross-process rule with several pools over one real directory, each with its own capacity, idle reading or clock. (Decision 4)
 
@@ -86,13 +86,13 @@ Options:
 
 **Risks:**
 
-1. **A stalled process can still meet a successor inside the mutex.** Nobody removes or renames the highest generation, so a judgement can only claim the next number, and one rename wins it; a crashed holder or claimer leaves nothing two waiters can both take. What remains needs a stall past 10 s: a holder stalled that long is judged free and overlaps its successor. **Mitigation:** an admission takes milliseconds, and the worst case is two requests granted the same slots, which later admissions count as two leases. A waiter that claimed a number reused after a sweep sees the higher generation and gives it up. The U3i race test runs 12 processes over a crashed holder and a crashed breaker with up to 40 ms before each rename: 9 of 10 runs overlapped under the old break lock, none under generations.
+1. **A stalled process can still meet a successor inside the mutex.** Nobody removes or renames the highest generation, so a judgement can only claim the next number, and one rename wins it; a crashed holder or claimer leaves nothing two waiters can both take. What remains needs a stall past 10 s: a waiter frees a live holder only after it has itself slept 10 s while that generation stayed highest, so a holder stalled that long overlaps its successor. A step of the wall clock frees nobody, since the judgement never compares the holder's written time with the waiter's clock. A step forward past 10 s can still sweep a live claimer's staging folder, because the sweep judges litter by modification time; that claimer loses its claim and tries again. **Mitigation:** an admission takes milliseconds, and the worst case is two requests granted the same slots, which later admissions count as two leases. A waiter that claimed a number reused after a sweep sees the higher generation and gives it up. The U3i race test runs 12 processes over a crashed holder with up to 40 ms before each rename: 9 of 10 runs overlapped under the old break lock, which also had a crashed breaker to judge, and none under generations.
 2. **A saturated machine keeps a waiter waiting.** **Mitigation:** one decision covers the whole queue and never grants past a waiting cpu ticket, whatever capacity or idle reading each process has, so once a ticket heads the queue the cpu leases only end, and a request alone in an empty pool gets its minimum. The head waits no longer than the leases held when it reached the head. A push waits only for leases of earlier pushes, also after a re-queue, because a re-queued push asks for its first minimum.
 3. **A pid is reused by an unrelated process.** **Mitigation:** the 60 s heartbeat limit reclaims a record that nobody refreshes.
 4. **A run of push tickets keeps a lower class waiting.** Classes are strict, so `other` waits while pushes keep arriving. **Mitigation:** a push is a human act and ends, so a lower class waits only as long as the pushes ahead of it; no lease is ever pre-empted.
 5. **Processes disagree on capacity.** Each process decides with its own `HANCRAFTED_CPU_SLOTS`, so a mismatch moves the ceiling to whoever decides. **Mitigation:** the head is never passed either way; one environment sets one value for a measurement.
 6. **A lost lease runs uncounted.** A holder whose lease was reclaimed runs until its re-queued ticket is granted, and a re-grant may count fewer slots than it runs, never below its minimum. A machine sleep past 60 s makes every lease look lost at once: the first admission after waking reclaims them all and fills the pool again, so up to about twice the capacity runs until the old work ends. **Mitigation:** the re-queued ticket keeps its first arrival time, so no cpu ticket behind it is granted while it waits. After a sleep nothing fails; work runs slower until the old leases end. A grace rule after a clock jump was rejected: a process started on waking has no earlier reading to compare, and a pool-wide marker would delay the reclaim of a lone stalled holder.
-7. **The pool is unproven on Windows.** The mutex break and every record write rely on atomic renames, and a Windows rename can fail while another process holds a file inside open. No test has run the pool there. **Mitigation:** `slotsEnabled` returns off on `win32`, so Windows runs the unbounded pool; a Windows CI job that runs the pool tests comes before the pool may be switched on there.
+7. **The pool is unproven on Windows.** The mutex generations and every record write rely on atomic renames, and a Windows rename can fail while another process holds a file inside open. No test has run the pool there. **Mitigation:** `slotsEnabled` returns off on `win32`, so Windows runs the unbounded pool; a Windows CI job that runs the pool tests comes before the pool may be switched on there.
 
 ## Compliance and Enforcement
 
