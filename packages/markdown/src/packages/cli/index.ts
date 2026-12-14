@@ -1,7 +1,6 @@
 import type { Command } from '@hancrafted/kernel';
-import { moduleScopedArgv } from './lib/argv/module-flags.pure.ts';
+import { dispatch } from './lib/each/dispatch.impure.ts';
 import { assessHook } from './lib/run/assess-hook.impure.ts';
-import { run } from './lib/run/invocation-run.impure.ts';
 
 export function createMarkdownCommand(): Command {
   return {
@@ -13,7 +12,7 @@ export function createMarkdownCommand(): Command {
         if (out !== '') io.out(out);
         return 0;
       }
-      const { stdout, stderr, code } = run(moduleScopedArgv(argv), cwd);
+      const { stdout, stderr, code } = dispatch(argv, cwd);
       if (stdout !== '') io.out(stdout);
       if (stderr !== '') io.err(stderr);
       return code;
