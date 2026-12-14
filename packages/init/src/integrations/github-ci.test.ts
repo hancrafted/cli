@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
@@ -140,9 +140,7 @@ async function generate(integrations: IntegrationId[], branch = 'main'): Promise
   const answers: Answers = { integrations };
   await runHarness(ports(), answers, { cwd, facts: facts(branch) });
   const read = (name: string): Workflow =>
-    existsSync(join(cwd, `.github/workflows/${name}.yml`))
-      ? (parse(readFileSync(join(cwd, `.github/workflows/${name}.yml`), 'utf8')) as Workflow)
-      : { on: {}, concurrency: { group: '', 'cancel-in-progress': false }, jobs: {} };
+    parse(readFileSync(join(cwd, `.github/workflows/${name}.yml`), 'utf8')) as Workflow;
   return { ci: read('ci'), nightly: read('nightly') };
 }
 
@@ -320,7 +318,7 @@ describe('edge cases', () => {
     it('installs no npm package for the plans, because the hancrafted binary runs them', async () => {
       // ARRANGE
       // ACT
-      await generate(['github-ci']);
+      await generate(['github-ci', 'nightly']);
       // ASSERT
       const harnessPackages = calls
         .flatMap((call) => call.args)
@@ -356,7 +354,7 @@ describe('edge cases', () => {
 
     it('skips the archgate cache when archgate is not selected', async () => {
       // ARRANGE
-      const integrations: IntegrationId[] = ['github-ci'];
+      const integrations: IntegrationId[] = ['github-ci', 'nightly'];
       // ACT
       const { ci } = await generate(integrations);
       // ASSERT

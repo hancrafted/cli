@@ -14,6 +14,7 @@ const HEADER = [
   '# It has no push, pull_request or schedule trigger. EVALS_LIVE=1 is set on the one job that runs the evals.',
   '# Repository secrets: ANTHROPIC_API_KEY for the claude provider, COPILOT_GITHUB_TOKEN for the copilot provider.',
   '# A secret reaches only the run step as an environment variable, and nothing prints it.',
+  '# The job runs under the evals environment: restrict that environment to the default branch (Settings, Environments, Deployment branches).',
   'on:',
   '  workflow_dispatch:',
   '    inputs:',
@@ -37,6 +38,10 @@ const HEADER = [
   'jobs:',
 ];
 
+const UPLOAD_ARTIFACT = 'actions/upload-artifact@v7';
+const SKILL_PATTERN = '^[a-z0-9][a-z0-9-]*$';
+const PROVIDERS_PATTERN = '^([A-Za-z0-9][A-Za-z0-9._|()*+?-]*)?$';
+
 const RUN_EVAL = [
   '- name: Run the evals',
   '  shell: node {0}',
@@ -46,10 +51,28 @@ const RUN_EVAL = [
   '    PROVIDERS: ${{ inputs.providers }}',
   '  run: |',
   "    const { spawnSync } = require('node:child_process');",
+  "    const fs = require('node:fs');",
   "    const { env, exit } = require('node:process');",
+  '    const refuse = (message) => {',
+  "      console.error('::error::' + message);",
+  '      exit(1);',
+  '    };',
+  `    if (!/${SKILL_PATTERN}/.test(env.SKILL)) refuse('the skill input must match ${SKILL_PATTERN}');`,
+  "    if (!fs.existsSync('evals/skills/' + env.SKILL + '/promptfooconfig.yaml')) refuse('the skill input names no folder under evals/skills');",
+  `    if (!/${PROVIDERS_PATTERN}/.test(env.PROVIDERS)) refuse('the providers input must match ${PROVIDERS_PATTERN}');`,
   "    const filter = env.PROVIDERS ? ['--filter-providers', env.PROVIDERS] : [];",
   "    const run = spawnSync('hancrafted', ['eval', env.SKILL, ...filter], { stdio: 'inherit' });",
   '    exit(run.status ?? 1);',
+];
+
+const UPLOAD_REPORT = [
+  '- name: Upload the report',
+  '  if: always()',
+  `  uses: ${UPLOAD_ARTIFACT}`,
+  '  with:',
+  '    name: eval-report',
+  '    path: evals/skills/${{ inputs.skill }}/results/*/report.md',
+  '    if-no-files-found: ignore',
 ];
 
 const INSTALL_AGENTS = [
@@ -60,12 +83,13 @@ const INSTALL_AGENTS = [
 export function evalWorkflow(input: Pick<PlanInput, 'answers' | 'facts'>): string {
   const evalJob = job('eval', [
     'name: live evals',
+    'environment: evals',
     'runs-on: ubuntu-latest',
     'timeout-minutes: 120',
     'env:',
     "  EVALS_LIVE: '1'",
     'steps:',
-    ...indent([...setupSteps(has(input, 'archgate')), ...INSTALL_AGENTS, ...RUN_EVAL], 2),
+    ...indent([...setupSteps(has(input, 'archgate')), ...INSTALL_AGENTS, ...RUN_EVAL, ...UPLOAD_REPORT], 2),
   ]);
   return `${[...HEADER, ...evalJob].join('\n')}\n`;
 }
