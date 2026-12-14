@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
@@ -7,6 +7,7 @@ import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Answers } from '../plan/plan.types.ts';
 import { recordingPorts, runHarness } from '../testing.ts';
+import { SKILL_MARKDOWN_CONFIG } from './skill-markdown-config.pure.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
@@ -51,6 +52,19 @@ function checkDocs(): number {
   return 0;
 }
 
+const REFINE = join(sourceTreeRoot(), 'packages', 'eval', 'skills', 'refine');
+
+const SKILL_CONFIG = 'markdown-harness.config.yaml';
+
+const copyRefine = (): void => {
+  cpSync(REFINE, join(cwd, 'skills', 'refine'), { recursive: true });
+};
+
+const editRefine = (relative: string, edit: (text: string) => string): void => {
+  const path = join(cwd, 'skills', 'refine', relative);
+  writeFileSync(path, edit(readFileSync(path, 'utf8')));
+};
+
 describe('success cases', () => {
   describe('markdown-harness', () => {
     it('passes a corpus whose governed files carry their frontmatter', () => {
@@ -63,6 +77,33 @@ describe('success cases', () => {
       const status = checkDocs();
       // ASSERT
       expect(status).toBe(0);
+    });
+
+    it('passes the refine skill copied into a fresh project, governed by its own config', () => {
+      // ARRANGE
+      copyRefine();
+      // ACT
+      const status = checkDocs();
+      // ASSERT
+      expect(status).toBe(0);
+    });
+
+    it('passes the example skill that the eval integration seeds', async () => {
+      // ARRANGE
+      await run({ integrations: ['markdown-harness', 'eval'] });
+      // ACT
+      const status = checkDocs();
+      // ASSERT
+      expect(status).toBe(0);
+    });
+
+    it('seeds the example skill with the same config the refine skill ships', () => {
+      // ARRANGE
+      const shipped = readFileSync(join(REFINE, SKILL_CONFIG), 'utf8');
+      // ACT
+      const seeded = SKILL_MARKDOWN_CONFIG;
+      // ASSERT
+      expect(seeded).toBe(shipped);
     });
 
     it('installs no markdown dependency, since the check runs in the hancrafted binary', () => {
@@ -125,10 +166,80 @@ describe('failure cases', () => {
       expect(status).toBe(1);
     });
   });
+  describe('markdown-harness skills', () => {
+    it.each([
+      ['a renamed body heading', 'SKILL.md', (text: string) => text.replace('## Overview', '## Summary')],
+      ['an unknown frontmatter key', 'SKILL.md', (text: string) => text.replace(/^---\n/, '---\nflavour: mint\n')],
+      [
+        'a description without Use when',
+        'SKILL.md',
+        (text: string) => text.replace(/^description:.*$/m, 'description: Refines tickets into specs.'),
+      ],
+      ['a name with capitals', 'SKILL.md', (text: string) => text.replace(/^name:.*$/m, 'name: Refine_Skill')],
+      [
+        'a heading under Overview',
+        'SKILL.md',
+        (text: string) => text.replace('## Overview\n', '## Overview\n\n### Extra\n'),
+      ],
+      [
+        'frontmatter in a references file',
+        'references/spec.md',
+        (text: string) => `---\ntype: reference\n---\n\n${text}`,
+      ],
+    ])('fails %s', (_label, file, edit) => {
+      // ARRANGE
+      copyRefine();
+      editRefine(file, edit);
+      // ACT
+      const status = checkDocs();
+      // ASSERT
+      expect(status).toBe(1);
+    });
+
+    it('fails a second skill that carries the config, whichever folder runs first', () => {
+      // ARRANGE
+      copyRefine();
+      write('skills/another/SKILL.md', doc({ name: 'another', description: 'No trigger here.' }));
+      write(`skills/another/${SKILL_CONFIG}`, SKILL_MARKDOWN_CONFIG);
+      // ACT
+      const status = checkDocs();
+      // ASSERT
+      expect(status).toBe(1);
+    });
+  });
 });
 
 describe('edge cases', () => {
   describe('markdown-harness', () => {
+    it('lists a skill without its own config as ungoverned and does not fail it', () => {
+      // ARRANGE
+      write('skills/other/SKILL.md', doc({ name: 'Other_Skill', description: 'No trigger here.' }));
+      copyRefine();
+      // ACT
+      const status = checkDocs();
+      // ASSERT
+      expect(status).toBe(0);
+    });
+
+    it('stops governing a copied skill whose config is removed, so the config is what governs it', () => {
+      // ARRANGE
+      copyRefine();
+      rmSync(join(cwd, 'skills', 'refine', SKILL_CONFIG));
+      editRefine('SKILL.md', (text) => text.replace('## Overview', '## Summary'));
+      // ACT
+      const status = checkDocs();
+      // ASSERT
+      expect(status).toBe(0);
+    });
+
+    it('passes a project with no skills folder', () => {
+      // ARRANGE
+      // ACT
+      const status = checkDocs();
+      // ASSERT
+      expect(status).toBe(0);
+    });
+
     it('passes a markdown file without frontmatter at an ungoverned path', () => {
       // ARRANGE
       write('notes/idea.md', doc({}));

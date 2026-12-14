@@ -208,7 +208,7 @@ describe('edge cases', () => {
       const seeded = writes(actions).filter((action) => !owned(action.path) && action.path.includes('example'));
       expect(kit.length).toBe(KIT_FILES.length + 1);
       expect(kit.every((action) => action.overwrite)).toBe(true);
-      expect(seeded.length).toBe(5);
+      expect(seeded.length).toBe(6);
       expect(seeded.every((action) => !action.overwrite)).toBe(true);
     });
 

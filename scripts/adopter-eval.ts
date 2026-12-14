@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { excerpt, linkNode, scrubbedPath, STALE_PREFIX, sweepStale } from './adopter-eval-environment.ts';
 import { warmMirror } from './adopter-eval-mirror.ts';
+import { checkCopiedSkillIsGoverned } from './adopter-eval-governance.ts';
 import { invoke, note, type Result, stopRunning } from './adopter-eval-process.ts';
 import { resultsFolder, rowProblems, rowsOf, spanProblems } from './adopter-eval-results.ts';
 import { SKILL, SUITE_FILES } from './adopter-eval-suite.ts';
@@ -206,6 +207,10 @@ async function adopt(parent: string): Promise<void> {
   await attempt('git status after eval', () => checkTreeClean(project));
   await attempt('eval without promptfoo', () => checkPromptfooMissing(binary, project, path));
   await attempt('eval without the skill', () => checkSkillMissing(binary, project, path));
+  await attempt(
+    'copied skill governed by its own config',
+    async () => void problems.push(...(await checkCopiedSkillIsGoverned(binary, parent))),
+  );
 }
 
 function removeParent(): void {
