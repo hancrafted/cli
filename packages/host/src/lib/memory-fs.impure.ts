@@ -59,8 +59,10 @@ function makeFolders(entries: Map<string, Entry>, path: string): void {
   for (const folder of [...parentsOf(path), path]) if (!entries.has(folder)) entries.set(folder, { kind: 'directory' });
 }
 
+const coded = (code: string, path: string): Error => Object.assign(new Error(`${code}: ${path}`), { code });
+
 function requireParent(entries: Map<string, Entry>, path: string): void {
-  if (!entries.has(parentsOf(path).at(-1) ?? '/')) throw new Error(`ENOENT: ${path}`);
+  if (!entries.has(parentsOf(path).at(-1) ?? '/')) throw coded('ENOENT', path);
 }
 
 function removeTree(entries: Map<string, Entry>, stamps: Map<string, EpochMilliseconds>, path: string): void {
@@ -99,7 +101,7 @@ function renameOperation(entries: Map<string, Entry>, stamps: Map<string, EpochM
 function linkOperation(entries: Map<string, Entry>): Fs['link'] {
   return (target, path) => {
     requireParent(entries, path);
-    if (entries.has(path)) throw new Error(`EEXIST: ${path}`);
+    if (entries.has(path)) throw coded('EEXIST', path);
     entries.set(path, { kind: 'symlink', target });
   };
 }

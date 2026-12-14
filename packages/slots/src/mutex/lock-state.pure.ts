@@ -28,14 +28,14 @@ export function decodeMutexOwner(text: string): MutexOwner | undefined {
 const olderThanStale = (since: EpochMilliseconds | undefined, now: EpochMilliseconds): boolean =>
   since !== undefined && now - since > MUTEX_STALE_MILLISECONDS;
 
-export function vacant(generation: Generation, now: EpochMilliseconds): boolean {
+export function vacant(generation: Generation, waitedMilliseconds: number): boolean {
   switch (generation.kind) {
     case 'released':
       return true;
     case 'held':
-      return !generation.alive || olderThanStale(generation.owner.acquiredAt, now);
+      return !generation.alive || waitedMilliseconds > MUTEX_STALE_MILLISECONDS;
     case 'unreadable':
-      return olderThanStale(generation.modifiedAt, now);
+      return waitedMilliseconds > MUTEX_STALE_MILLISECONDS;
   }
 }
 

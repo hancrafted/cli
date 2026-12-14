@@ -11,4 +11,4 @@ export interface MutexOwner {
 export type Generation =
   | { readonly kind: 'released' }
   | { readonly kind: 'held'; readonly owner: MutexOwner; readonly alive: boolean }
-  | { readonly kind: 'unreadable'; readonly modifiedAt: EpochMilliseconds | undefined };
+  | { readonly kind: 'unreadable' };

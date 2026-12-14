@@ -352,6 +352,16 @@ describe('failure cases', () => {
       expect(refuse).toThrow();
       expect(fs.makeDirectory(at(fixture, 'dir'), true)).toBe('exists');
     });
+
+    it('throws an error coded ENOENT for a write into a directory that does not exist', () => {
+      // ARRANGE
+      const fixture = make();
+      const { fs } = fixture.ports;
+      // ACT
+      const attempt = () => fs.write(at(fixture, 'nope/file.txt'), 'x');
+      // ASSERT
+      expect(attempt).toThrow(expect.objectContaining({ code: 'ENOENT' }));
+    });
   });
 
   describe.each(adapters)('%s fs writes', (_name, make) => {
