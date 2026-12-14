@@ -28,7 +28,7 @@ type Raw = Record<string, unknown>;
 
 const isRaw = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function digestField(raw: Raw, field: 'digest' | 'tree', key: string): Digest | undefined {
+function digestField(raw: Raw, field: 'digest' | 'tree' | 'labels', key: string): Digest | undefined {
   const value = raw[field];
   if (value === undefined) return undefined;
   if (typeof value !== 'string' || !DIGEST.test(value))
@@ -109,7 +109,7 @@ function refuseAhead(raw: Raw, binary: string): void {
 export function parseManifest(text: string, binary: string): Manifest {
   const raw = parseJson(text);
   refuseAhead(raw, binary);
-  rejectUnknown(raw, ['schema', 'writer', 'parts'], '');
+  rejectUnknown(raw, ['schema', 'writer', 'parts', 'labels'], '');
   const writer = checkHeader(raw);
   if (!isRaw(raw.parts)) throw new ManifestError('parts is not an object');
   const parts: Record<PartKey, Recorded> = {};
@@ -117,7 +117,8 @@ export function parseManifest(text: string, binary: string): Manifest {
     if (!PART_KEY.test(key)) throw new ManifestError(`${key}: not a part key`);
     parts[key as PartKey] = parseRecorded(key, value);
   }
-  return { schema: 1, writer, parts };
+  const labels = digestField(raw, 'labels', 'labels');
+  return { schema: 1, writer, parts, ...(labels === undefined ? {} : { labels }) };
 }
 
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
@@ -138,5 +139,6 @@ export function serializeManifest(manifest: Manifest): string {
       .sort(byCodeUnit)
       .map((key) => [key, ordered(manifest.parts[key as PartKey])]),
   );
-  return `${JSON.stringify({ parts, schema: manifest.schema, writer: manifest.writer }, null, 2)}\n`;
+  const labels = manifest.labels === undefined ? {} : { labels: manifest.labels };
+  return `${JSON.stringify({ ...labels, parts, schema: manifest.schema, writer: manifest.writer }, null, 2)}\n`;
 }

@@ -39,5 +39,8 @@ export function writeEdits(actions: readonly Action[], context: ApplyContext): v
   removeStep(rest, context);
   pruneEmptyFolders(context.ports.fs, context.cwd, removed);
   symlinkStep(rest, context);
-  writeStep(actions.filter(isManifest), context);
+}
+
+export function writeManifestFile(text: string, context: ApplyContext): void {
+  writeStep([{ kind: 'writeFile', path: MANIFEST_PATH, contents: text, overwrite: true }], context);
 }

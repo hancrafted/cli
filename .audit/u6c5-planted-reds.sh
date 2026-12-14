@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+AUDIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$AUDIT_DIR/.." || exit 9
+. "$AUDIT_DIR/lib/plant.sh"
+PLANT_FORMAT=vitest
+OUT=.audit/u6c5-planted-reds.tsv
+[ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\tfailed\tfirst\tassertion\n' > "$OUT"
+
+UPDATE=packages/init/src/update
+RUN="npx vitest run --project init"
+CMDTEST="$RUN $UPDATE/update-command.test.ts"
+RECTEST="$RUN $UPDATE/init-records.test.ts"
+DEVTEST="$RUN $UPDATE/devdeps.test.ts"
+
+R1="1 dev dependency specs"
+R2="2 dev dependencies are installed by npm, once, after the files"
+R3="3 skill trees and the skills install"
+R4="4 retired skills and dev dependencies"
+R5="5 the labels digest"
+R6="6 init records trees, labels and dev dependencies"
+R7="7 saved choices from before the nightly split"
+R8="8 review fixes (3b to 3d)"
+
+plantswap "$R1" "an exact spec is read as npm's pick, not as a tool range" "$DEVTEST" "$UPDATE/devdeps.pure.ts" "  if (EXACT.test(range)) return { name, version: \`~\${range}\`, owned: true };" "  if (EXACT.test(range)) return { name, version: range, owned: false };"
+plantswap "$R1" "a loose spec is a tool part, so update replaces what the user picked" "$CMDTEST" "$UPDATE/devdeps.pure.ts" "  return { name, version: range === '' ? 'latest' : range, owned: false };" "  return { name, version: range === '' ? 'latest' : range, owned: true };"
+plantswap "$R1" "the install spec drops the version" "$CMDTEST" "$UPDATE/devdeps.pure.ts" "  return \`\${dependencyName(part)}@\${version}\`;" "  return dependencyName(part);"
+plantswap "$R2" "a dev dependency change is injected into package.json instead of installed" "$CMDTEST" "$UPDATE/edits.pure.ts" " && !isDevDependency(candidate.part))" ")"
+plantswap "$R2" "the manifest is written before the effects" "$CMDTEST" "$UPDATE/write-all.impure.ts" "  const notices = await runEffects(proposal.effects, { context, labels: proposal.labels });
+  const after = skillTrees({ fs: ports.fs, cwd }, [...proposal.refreshed], digester(ports.hash));
+  writeManifestFile(proposal.manifestWith(after), context);" "  writeManifestFile(proposal.manifestWith(undefined), context);
+  const notices = await runEffects(proposal.effects, { context, labels: proposal.labels });"
+plantswap "$R2" "--check runs the effects" "$CMDTEST" "$UPDATE/update-command.impure.ts" "  if (args.check) return drifted(counts) ? 1 : 0;" "  if (args.check) {
+    if (counts.effects > 0) await writeAll(proposal, session);
+    return drifted(counts) ? 1 : 0;
+  }"
+plantswap "$R2" "--check ignores a due effect" "$CMDTEST" "$UPDATE/update-command.impure.ts" "const drifted = ({ changes, effects, conflicts }: Counts): boolean => changes > 0 || effects > 0 || conflicts > 0;" "const drifted = ({ changes, conflicts }: Counts): boolean => changes > 0 || conflicts > 0;"
+plantswap "$R2" "a failed effect leaves the files written" "$CMDTEST" "$UPDATE/write-all.impure.ts" "      throw await undo(error, { signal: interruptedBy, command: 'update' }, restore);" "      throw error;"
+plantswap "$R3" "the skills install runs even when every tree matches" "$CMDTEST" "$UPDATE/reconcile.pure.ts" "  refreshedSkills(entries, trees).size > 0;" "  true;"
+plantswap "$R3" "a changed entry is reinstalled without --force" "$CMDTEST" "$UPDATE/effects.pure.ts" "force: skillsReplaced(entries)" "force: false"
+plantswap "$R3" "a skill folder the user edited is reinstalled over" "$CMDTEST" "$UPDATE/reconcile.pure.ts" "  return differs && free && atRisk(entry, replaced);" "  return false;"
+plantswap "$R3" "an edit of another skill is adopted when only a missing folder is reinstalled" "$CMDTEST" "$UPDATE/next-manifest.pure.ts" "trees?.has(name) === true &&" "trees !== undefined &&"
+plantswap "$R3" "the installed tree of a skill is never recorded after the install" "$CMDTEST" "$UPDATE/write-all.impure.ts" "writeManifestFile(proposal.manifestWith(after), context);" "writeManifestFile(proposal.manifestWith(undefined), context);"
+plantswap "$R3" "a missing skill folder does not trigger the install" "$CMDTEST" "$UPDATE/reconcile.pure.ts" "      (REPLACING.has(decision.do) || trees.get(skillName(part)) === undefined),
+  );" "      REPLACING.has(decision.do),
+  );"
+plantswap "$R3" "--keep cannot name the skill lock" "$CMDTEST" "$UPDATE/reconcile.pure.ts" "  const kept = part.policy === 'tool' && keep.includes(pathOf(part.locator));" "  const kept = part.policy === 'tool' && !isSkill(part) && keep.includes(pathOf(part.locator));"
+plantswap "$R3" "the tree digest depends on the listing order" "$RUN $UPDATE/tree.test.ts" "$UPDATE/tree.pure.ts" "  digest([...files].sort(byCodeUnit)" "  digest([...files]"
+plantswap "$R3" "the tree digest keeps CRLF" "$RUN $UPDATE/tree.test.ts" "$UPDATE/tree.pure.ts" "text.replaceAll('\\r\\n', '\\n')" "text"
+plantswap "$R4" "a retired skill folder is not removed" "$CMDTEST" "$UPDATE/effects.impure.ts" "      for (const name of effect.names) context.ports.fs.remove(" "      for (const name of []) context.ports.fs.remove("
+plantswap "$R4" "a retired skill record is not rebuilt from the manifest" "$RUN $UPDATE/retired.test.ts" "$UPDATE/retired.pure.ts" "  if (kind === 'skill') return { kind, name: unescaped(place) };" ""
+plantswap "$R4" "a retired dev dependency is uninstalled from package.json" "$CMDTEST" "$UPDATE/reconcile.pure.ts" "  if (!isShipped(part) && isDevDependency(part)) return { part, decision: LEAVE, current, recorded: undefined };" ""
+plantswap "$R4" "a retired dev dependency is not reported" "$CMDTEST" "$UPDATE/report.pure.ts" "no longer shipped:" "no longer needed:"
+plantswap "$R5" "the labels are ensured on every run" "$CMDTEST" "$UPDATE/propose.impure.ts" "labelsDue: wanted !== undefined && wanted !== manifest.labels" "labelsDue: wanted !== undefined"
+plantswap "$R5" "a changed label set is never ensured" "$CMDTEST" "$UPDATE/propose.impure.ts" "labelsDue: wanted !== undefined && wanted !== manifest.labels" "labelsDue: false"
+plantswap "$R5" "the labels digest is not written to the manifest" "$CMDTEST" "$UPDATE/next-manifest.pure.ts" "...(labels === undefined ? {} : { labels }) };" "};"
+plantswap "$R5" "the manifest reader rejects the labels field" "$RUN $UPDATE/manifest.test.ts" "$UPDATE/manifest.pure.ts" "['schema', 'writer', 'parts', 'labels']" "['schema', 'writer', 'parts']"
+plantswap "$R6" "init does not record the skill trees" "$RECTEST" "$UPDATE/initial.pure.ts" "  return tree === undefined ? entry : { ...entry, tree };" "  return entry;"
+plantswap "$R6" "init does not record the labels digest" "$RECTEST" "$UPDATE/initial.pure.ts" "...(labels === undefined ? {} : { labels }) };" "};"
+plantswap "$R6" "dev dependencies are not parts" "$RECTEST" "$UPDATE/parts.pure.ts" "      ...devDependencyParts(actions)," ""
+plantswap "$R7" "the saved choices are not migrated" "$CMDTEST" "$UPDATE/migrate.pure.ts" "  if (!nightlyWritten) return { declared, lines: [] };" "  return { declared, lines: [] };"
+plantswap "$R7" "nightly is added though the tool never wrote nightly.yml" "$CMDTEST" "$UPDATE/migrate.pure.ts" "  if (!nightlyWritten) return { declared, lines: [] };" ""
+plantswap "$R7" "the migrated choice is not written back" "$CMDTEST" "$UPDATE/setup.impure.ts" "const rewrite = migration.lines.length > 0 ? [CHOICE_KEY] : [];" "const rewrite: PartKey[] = [];"
+plantswap "$R7" "nightly goes at the end of the saved list" "$CMDTEST" "$UPDATE/migrate.pure.ts" "[...integrations.slice(0, at), 'nightly', ...integrations.slice(at)]" "[...integrations, 'nightly']"
+plantswap "$R8" "a manifest with no union records reads none from the init commit" "$CMDTEST" "$UPDATE/setup.impure.ts" "  if (Object.values(manifest.parts).some(isUnionRecord)) return manifest;" "  return manifest;"
+plantswap "$R8" "a block record with no comment style takes html for every path" "$RUN $UPDATE/retired.test.ts" "$UPDATE/retired.pure.ts" "return path.endsWith('.md') ? 'html' : 'hash';" "return 'html';"
+plantswap "$R8" "a stop that lands with a write failure drops the write cause" "$CMDTEST" packages/init/src/command/failure.impure.ts "    const cause = error instanceof Stopped ? '' : \`; \${messageOf(error)}\`;" "    const cause = '';"

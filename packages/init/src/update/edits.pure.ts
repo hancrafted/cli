@@ -1,3 +1,4 @@
+import { isDevDependency } from './devdeps.pure.ts';
 import { inject } from './inject.pure.ts';
 import { pathOf } from './locator.pure.ts';
 import type { Decision } from './decide.types.ts';
@@ -26,7 +27,7 @@ function editedFile(group: readonly Entry[], before: string | undefined): string
 
 function groupedByPath(entries: readonly Entry[]): Map<string, Entry[]> {
   const groups = new Map<string, Entry[]>();
-  for (const entry of entries.filter((candidate) => !isLink(candidate))) {
+  for (const entry of entries.filter((candidate) => !isLink(candidate) && !isDevDependency(candidate.part))) {
     const path = pathOf(entry.part.locator);
     const host = entry.part.locator.kind === 'file';
     groups.set(path, host ? [entry, ...(groups.get(path) ?? [])] : [...(groups.get(path) ?? []), entry]);

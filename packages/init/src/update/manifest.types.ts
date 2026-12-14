@@ -13,4 +13,5 @@ export interface Manifest {
   readonly schema: 1;
   readonly writer: string;
   readonly parts: Readonly<Record<PartKey, Recorded>>;
+  readonly labels?: Digest;
 }

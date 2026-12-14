@@ -36,6 +36,7 @@ function locatorOfKey(key: string, recorded: Recorded): Locator | undefined {
   const colon = key.indexOf(':');
   const kind = key.slice(0, colon);
   const [place, selector] = key.slice(colon + 1).split('#');
+  if (kind === 'skill') return { kind, name: unescaped(place) };
   const path = relPath(unescaped(place));
   if (kind === 'file' || kind === 'link') return { kind, path };
   return inFileLocator(kind, path, { selector, recorded });

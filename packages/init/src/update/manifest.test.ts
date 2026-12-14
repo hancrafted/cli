@@ -31,6 +31,35 @@ const shuffled: Manifest = {
 };
 
 describe('success cases', () => {
+  describe('the labels digest', () => {
+    it('is read back and written back', () => {
+      // ARRANGE
+      const labelled: Manifest = { ...manifest, labels: hash('e') };
+      // ACT
+      const parsed = parseManifest(serializeManifest(labelled), BINARY);
+      // ASSERT
+      expect(parsed.labels).toBe(hash('e'));
+      expect(serializeManifest(parsed)).toBe(serializeManifest(labelled));
+    });
+
+    it('is absent from a manifest that records none', () => {
+      // ARRANGE
+      // ACT
+      const text = serializeManifest(manifest);
+      // ASSERT
+      expect(text).not.toContain('labels');
+    });
+
+    it('is refused when it is not a sha256 digest', () => {
+      // ARRANGE
+      const text = JSON.stringify({ schema: 1, writer: '0.2.0', parts: {}, labels: 'nope' });
+      // ACT
+      const parse = (): unknown => parseManifest(text, BINARY);
+      // ASSERT
+      expect(parse).toThrow(/labels: labels is not a sha256 digest/);
+    });
+  });
+
   describe('serializeManifest', () => {
     it('lists part keys in sorted order', () => {
       // ARRANGE

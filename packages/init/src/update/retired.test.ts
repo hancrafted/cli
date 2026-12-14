@@ -56,13 +56,14 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('retiredParts', () => {
-    it('skips a skill record, which only the effects unit retires', () => {
+    it('rebuilds a skill record as a retired skill part', () => {
       // ARRANGE
-      const manifest = manifestOf([{ kind: 'skill', name: 'drive' }]);
+      const locator: Locator = { kind: 'skill', name: 'drive' };
+      const manifest = manifestOf([locator]);
       // ACT
       const retired = retiredParts(manifest, []);
       // ASSERT
-      expect(retired).toEqual([]);
+      expect(retired).toEqual([{ key: partKey(locator), locator, policy: 'tool', shipped: { retired: true } }]);
     });
   });
 });
