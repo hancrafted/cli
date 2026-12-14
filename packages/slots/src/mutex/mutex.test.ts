@@ -10,6 +10,8 @@ const OWN_PID = 10;
 const OTHER_PID = 20;
 const DEAD_PID = 99;
 
+const fused = (seed: Parameters<typeof memoryPorts>[0]): Ports => watched(memoryPorts(seed), () => undefined);
+
 const inFolder = (name: string | number) => `${folder}/${name}` as AbsolutePath;
 
 interface Holder {
@@ -52,7 +54,7 @@ describe('success cases', () => {
   describe('withMutex', () => {
     it('runs the body while it holds one generation and frees it afterwards', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID });
+      const base = fused({ pid: OWN_PID });
       let heldInside: string[] = [];
       // ACT
       const result = await withMutex(base, root, () => {
@@ -67,7 +69,7 @@ describe('success cases', () => {
 
     it('writes its pid, the time and a unique token into the generation it holds', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID, startedAt: 5_000 });
+      const base = fused({ pid: OWN_PID, startedAt: 5_000 });
       let owner: ReturnType<typeof ownerOfHeld>;
       // ACT
       await withMutex(base, root, () => {
@@ -79,7 +81,7 @@ describe('success cases', () => {
 
     it('hands every entry a token no other entry has, even from one pid at one instant', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID });
+      const base = fused({ pid: OWN_PID });
       const tokens: (string | undefined)[] = [];
       // ACT
       await withMutex(base, root, () => tokens.push(ownerOfHeld(base)?.token));
@@ -90,7 +92,7 @@ describe('success cases', () => {
 
     it('waits while a live owner holds the mutex and enters once it is released', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID, isAlive: () => true });
+      const base = fused({ pid: OWN_PID, isAlive: () => true });
       heldBy(base, 1, { pid: OTHER_PID });
       const startedAt = base.clock.now();
       const world = watched(
@@ -109,7 +111,7 @@ describe('success cases', () => {
 
     it('takes the generation after the highest and removes every older one', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID });
+      const base = fused({ pid: OWN_PID });
       for (const generation of [2, 3]) {
         heldBy(base, generation, { pid: OTHER_PID });
         releaseGeneration(base, generation);
@@ -129,7 +131,7 @@ describe('failure cases', () => {
   describe('withMutex', () => {
     it('enters at once over a holder whose pid is dead', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID });
+      const base = fused({ pid: OWN_PID });
       heldBy(base, 1, { pid: DEAD_PID });
       const startedAt = base.clock.now();
       // ACT
@@ -140,7 +142,7 @@ describe('failure cases', () => {
 
     it('enters at once over a live holder that has held the mutex for more than 10 seconds', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID, startedAt: 50_000, isAlive: () => true });
+      const base = fused({ pid: OWN_PID, startedAt: 50_000, isAlive: () => true });
       heldBy(base, 1, { pid: OTHER_PID, acquiredAgo: 10_001 });
       const startedAt = base.clock.now();
       // ACT
@@ -151,7 +153,7 @@ describe('failure cases', () => {
 
     it('waits for a waiter that claimed the next generation first, though both judged the dead holder', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID, isAlive: (pid) => pid !== DEAD_PID });
+      const base = fused({ pid: OWN_PID, isAlive: (pid) => pid !== DEAD_PID });
       heldBy(base, 1, { pid: DEAD_PID });
       const other = { ...base, proc: { ...base.proc, pid: OTHER_PID } };
       const events: string[] = [];
@@ -173,7 +175,7 @@ describe('failure cases', () => {
 
     it('gives up a generation it claimed after a newer one appeared, and waits for the newer holder', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID, isAlive: (pid) => pid !== DEAD_PID });
+      const base = fused({ pid: OWN_PID, isAlive: (pid) => pid !== DEAD_PID });
       heldBy(base, 1, { pid: DEAD_PID });
       let superseded = false;
       const racer = renamingWith(base, (_, to) => {
@@ -198,7 +200,7 @@ describe('failure cases', () => {
 
     it('frees the mutex when the body throws, and rethrows', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID });
+      const base = fused({ pid: OWN_PID });
       // ACT
       const outcome = withMutex(base, root, () => {
         throw new Error('boom');
@@ -214,7 +216,7 @@ describe('edge cases', () => {
   describe('withMutex', () => {
     it('enters at once over a generation that never received an owner file once it is 10 seconds old', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID, isAlive: () => true });
+      const base = fused({ pid: OWN_PID, isAlive: () => true });
       base.fs.makeDirectory(inFolder(1), false);
       await base.clock.sleep(10_001);
       const startedAt = base.clock.now();
@@ -226,7 +228,7 @@ describe('edge cases', () => {
 
     it('waits out the 10 second grace of a generation with no owner file before it enters', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID, isAlive: () => true });
+      const base = fused({ pid: OWN_PID, isAlive: () => true });
       base.fs.makeDirectory(inFolder(1), false);
       const startedAt = base.clock.now();
       // ACT
@@ -241,7 +243,7 @@ describe('edge cases', () => {
 
     it('frees only its own generation when a newer holder took over while the body ran', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID, isAlive: () => true });
+      const base = fused({ pid: OWN_PID, isAlive: () => true });
       // ACT
       await withMutex(base, root, () => heldBy(base, 2, { pid: OTHER_PID }));
       // ASSERT
@@ -250,7 +252,7 @@ describe('edge cases', () => {
 
     it('is not blocked by the staging directory of a crashed claimer, and sweeps it once it is old', async () => {
       // ARRANGE
-      const base = memoryPorts({ pid: OWN_PID });
+      const base = fused({ pid: OWN_PID });
       base.fs.makeDirectory(inFolder('staging.1-1-1'), false);
       await base.clock.sleep(10_001);
       const startedAt = base.clock.now();

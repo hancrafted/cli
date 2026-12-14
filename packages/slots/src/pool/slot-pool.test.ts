@@ -178,7 +178,10 @@ describe('success cases', () => {
           world.base.fs.write(...args);
         },
       };
-      const lease = await slotPool({ ...world.base, fs }, 4).acquire(cpu(1, 4), owner);
+      const lease = await slotPool(
+        watched({ ...world.base, fs }, () => undefined),
+        4,
+      ).acquire(cpu(1, 4), owner);
       const before = world.store.leases()[0]?.heartbeatAt ?? 0;
       // ACT
       refusing = true;
