@@ -93,6 +93,18 @@ describe('success cases', () => {
     });
   });
 
+  describe('the next binary', () => {
+    it('replaces a husky block it wrote when the body changes', () => {
+      // ARRANGE
+      const hook: Locator = { kind: 'block', path: relPath('.husky/pre-push'), name: 'checks', comment: 'hash' };
+      const older = run([part(hook, 'tool', 'npx tsc --noEmit\n')], {}, {});
+      // ACT
+      const newer = run([part(hook, 'tool', 'npm run verify:push\n')], older.files, older.bases);
+      // ASSERT
+      expect(newer.decisions[keyOf(hook)]).toBe(REPLACE.do);
+    });
+  });
+
   describe('a seed file that holds a tool part', () => {
     it('reads the untouched seed as ours after the tool part moves on', () => {
       // ARRANGE
