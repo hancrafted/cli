@@ -2,33 +2,11 @@
 
 import { describe, expect, it } from 'vitest';
 import ruleSet from './HCODE-006-escalated-tech-debt.rules';
-
-interface Reported {
-  message: string;
-  file?: string;
-}
+import { fakeRuleContext } from '../rule-context.testing';
 
 function makeCtx(files: Record<string, unknown>) {
-  const violations: Reported[] = [];
-  const ctx = {
-    projectRoot: '/repo',
-    scopedFiles: Object.keys(files),
-    changedFiles: [],
-    async readJSON(path: string) {
-      if (path in files) return files[path];
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async readFile(path: string) {
-      if (typeof files[path] === 'string') return files[path];
-      throw new Error(`ENOENT: ${path}`);
-    },
-    report: {
-      violation: (reported: Reported) => violations.push(reported),
-      warning: () => undefined,
-      info: () => undefined,
-    },
-  } as unknown as RuleContext;
-  return { ctx, violations };
+  const asText = (value: unknown): string => (typeof value === 'string' ? value : JSON.stringify(value));
+  return fakeRuleContext(Object.fromEntries(Object.entries(files).map(([path, value]) => [path, asText(value)])));
 }
 
 const CONFIG = 'harness.config.json';

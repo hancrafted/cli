@@ -2,45 +2,12 @@
 
 import { describe, expect, it } from 'vitest';
 import ruleSet from './ARCH-004-embedded-assets-through-the-generated-manifest.rules';
-
-interface Reported {
-  message: string;
-  file?: string;
-  line?: number;
-}
+import { fakeRuleContext } from '../rule-context.testing';
 
 const WORKSPACES = ['packages/kernel', 'packages/host', 'packages/adr', 'packages/cli'];
 
 function makeCtx(sources: Record<string, string>, root: unknown = { workspaces: WORKSPACES }) {
-  const violations: Reported[] = [];
-  const globs: string[] = [];
-  const ctx = {
-    projectRoot: '/repo',
-    scopedFiles: Object.keys(sources),
-    changedFiles: [],
-    async readJSON(path: string) {
-      if (path === 'package.json' && root !== null) return root;
-      throw new Error(`ENOENT: ${path}`);
-    },
-    async grepFiles(pattern: RegExp, glob: string) {
-      globs.push(glob);
-      const prefix = glob.replace('/**/*.ts', '/');
-      return Object.entries(sources)
-        .filter(([file]) => file.startsWith(prefix))
-        .flatMap(([file, text]) =>
-          text
-            .split('\n')
-            .map((content, index) => ({ file, line: index + 1, column: 1, content }))
-            .filter(({ content }) => pattern.test(content)),
-        );
-    },
-    report: {
-      violation: (reported: Reported) => violations.push(reported),
-      warning: () => undefined,
-      info: () => undefined,
-    },
-  } as unknown as RuleContext;
-  return { ctx, violations, globs };
+  return fakeRuleContext(root === null ? sources : { ...sources, 'package.json': JSON.stringify(root) });
 }
 
 const rule = ruleSet.rules['no-self-relative-reads'];
@@ -113,13 +80,15 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('searches every workspace named in package.json and scripts', async () => {
+  it('searches every workspace named in package.json and scripts, and no other folder', async () => {
     // ARRANGE
-    const { ctx, globs } = makeCtx({});
+    const named = ['packages/kernel/src/a.ts', 'packages/adr/src/b.ts', 'packages/cli/src/c.ts', 'scripts/d.ts'];
+    const unnamed = ['packages/eval/src/e.ts', 'tools/f.ts'];
+    const { ctx, violations } = makeCtx(Object.fromEntries([...named, ...unnamed].map((file) => [file, READ_URL])));
     // ACT
     await rule.check(ctx);
     // ASSERT
-    expect(globs).toEqual([...WORKSPACES.map((workspace) => `${workspace}/**/*.ts`), 'scripts/**/*.ts']);
+    expect(violations.map((violation) => violation.file)).toEqual(named);
   });
 
   it('fails a read in a file whose name only resembles a test', async () => {
