@@ -9,6 +9,7 @@ interface FixtureClaim {
   readonly fixture: string;
   readonly session: string;
   readonly phase: Phase;
+  readonly absent?: readonly string[];
 }
 
 interface TwinClaim {
@@ -25,6 +26,12 @@ const SESSIONS_FOLDER = '.scratch/refine';
 const PHASE_LINE = /^Phase: (\S+)$/m;
 
 const FIXTURES: readonly FixtureClaim[] = [
+  {
+    fixture: 'explore-close-shown',
+    session: '.scratch/refine/2026-12-10-sentence-count',
+    phase: 'explore',
+    absent: ['spec.brief.md'],
+  },
   { fixture: 'intent-bug-source', session: '.scratch/refine/2026-12-10-hyphen-words', phase: 'calibration' },
   { fixture: 'intent-feature-source', session: '.scratch/refine/2026-12-10-sentence-count', phase: 'calibration' },
   { fixture: 'workflow-defaults', session: '.scratch/refine/2026-12-09-json-flag', phase: 'intent' },
@@ -63,6 +70,10 @@ const holdsText = (fixture: string, file: string, text: string): boolean => {
   const full = path.join(FIXTURES_FOLDER, fixture, sessionOf(fixture), file);
   return existsSync(full) && readFileSync(full, 'utf8').includes(text);
 };
+
+const ABSENT_FILES = FIXTURES.flatMap(({ fixture, session, absent }) =>
+  (absent ?? []).map((file) => ({ fixture, session, file })),
+);
 
 const sidesOf = ({ caseFixture, twinFixture, heldBy }: TwinClaim) =>
   heldBy === 'case' ? { holder: caseFixture, other: twinFixture } : { holder: twinFixture, other: caseFixture };
@@ -108,6 +119,17 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(held).toBe(false);
+  });
+
+  it.each(ABSENT_FILES)('$fixture: its Session holds no $file', ({ fixture, session, file }) => {
+    // ARRANGE
+    const full = path.join(FIXTURES_FOLDER, fixture, session, file);
+
+    // ACT
+    const present = existsSync(full);
+
+    // ASSERT
+    expect(present).toBe(false);
   });
 });
 
