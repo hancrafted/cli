@@ -28,6 +28,7 @@
     "gen:fallowrc": "node scripts/gen-fallowrc.ts",
     "gen:fallowrc:check": "node scripts/gen-fallowrc.ts --check",
     "smoke:bin": "node scripts/binary-smoke.ts",
+    "smoke:adopter": "node scripts/adopter-eval.ts",
     "adr:sync-check": "node packages/cli/src/main.ts adr sync --check",
     "test:live": "vitest run --config vitest.live.config.ts"
   },
