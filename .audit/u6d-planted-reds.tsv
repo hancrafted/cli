@@ -1,3 +1,28 @@
 rule	plant	check	clean_exit	planted_exit	result
-1 a module selected is written	nightly is selected and writes nothing	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	-	MISSING-TARGET
+1 a module selected is written	nightly is selected and writes nothing	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
 1 a module selected is written	dependabot is selected and writes nothing	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+1 a module selected is written	eval-manual writes the workflow to another path	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+1 a module selected is written	github-ci also writes nightly.yml	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+2 eval-manual never triggers on a change	the eval workflow triggers on push	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+2 eval-manual never triggers on a change	the eval workflow triggers on a schedule	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+2 eval-manual never triggers on a change	the live opt-in is dropped	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+2 eval-manual never triggers on a change	the provider filter input is dropped	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+2 eval-manual never triggers on a change	the run step echoes a secret	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+2 eval-manual never triggers on a change	a secret reaches an earlier step	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+3 every job calls the binary	the unit job runs npm test	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+3 every job calls the binary	the nightly slow job runs npm test	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+3 every job calls the binary	the mutation job runs fallow directly	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+4 the binary step works before a release exists	a missing asset is not an error	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+4 the binary step works before a release exists	the message no longer names U7	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+4 the binary step works before a release exists	the message no longer names the override	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+4 the binary step works before a release exists	the downloaded asset is arm64	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+4 the binary step works before a release exists	the supplied binary is ignored	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+4 the binary step works before a release exists	the install no longer reaches the path	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+4 the binary step works before a release exists	the pinned version is not read	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+4 the binary step works before a release exists	the install exits zero after a failed download	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+5 actionlint stays clean on every module	the gate needs a job that does not exist	npx vitest run --config vitest.slow.config.ts --project init packages/init/src/integrations/ci-actionlint.slow.test.ts	0	1	RED
+5 actionlint stays clean on every module	the eval workflow uses an unknown context	npx vitest run --config vitest.slow.config.ts --project init packages/init/src/integrations/ci-actionlint.slow.test.ts	0	1	RED
+5 actionlint stays clean on every module	the nightly report needs an unknown job	npx vitest run --config vitest.slow.config.ts --project init packages/init/src/integrations/ci-actionlint.slow.test.ts	0	1	RED
+6 the build produces the linux-x64 asset	the cross-compile target is dropped	npx vitest run scripts/linux-asset-check.test.ts	0	1	RED
+6 the build produces the linux-x64 asset	the asset is written under another name	npx vitest run scripts/linux-asset-check.test.ts	0	1	RED
+6 the build produces the linux-x64 asset	the verify build plan no longer builds it	npx vitest run scripts/linux-asset-check.test.ts	0	1	RED

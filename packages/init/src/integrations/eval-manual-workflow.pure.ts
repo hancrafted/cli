@@ -2,7 +2,7 @@ import type { PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
 import { indent, job, setupSteps } from './github-ci-steps.pure.ts';
 
-export const EVAL_SECRETS = ['ANTHROPIC_API_KEY', 'COPILOT_GITHUB_TOKEN'] as const;
+const EVAL_SECRETS = ['ANTHROPIC_API_KEY', 'COPILOT_GITHUB_TOKEN'] as const;
 
 const CLAUDE_CODE_VERSION = '2.1.346';
 const COPILOT_VERSION = '1.0.126';

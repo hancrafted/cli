@@ -10,7 +10,7 @@ export const yamlQuote = (text: string): string => `'${text.replaceAll("'", "''"
 export const indent = (lines: readonly string[], spaces: number): string[] =>
   lines.map((line) => (line === '' ? line : `${' '.repeat(spaces)}${line}`));
 
-export const BINARY_OVERRIDE = 'HANCRAFTED_BINARY';
+const BINARY_OVERRIDE = 'HANCRAFTED_BINARY';
 
 const MISSING_ASSET = `' has no release asset at ' + url + ' (HTTP ' + response.status + '). The hancrafted release pipeline (U7) publishes ${HANCRAFTED_LINUX_ASSET}; until a release exists, build it with bun build --compile --target=bun-linux-x64 and set ${BINARY_OVERRIDE} to the file.'`;
 

@@ -11,6 +11,7 @@ export type FallowConfig = {
   $schema: string;
   entry: string[];
   ignorePatterns: string[];
+  ignoreBinaries: string[];
   rules: Record<string, string>;
   boundaries: {
     zones: Zone[];
@@ -31,6 +32,7 @@ const IGNORE_PATTERNS = [
   '.agents/**',
   '.worktrees/**',
 ];
+const IGNORE_BINARIES = ['actionlint'];
 const RULES = {
   'circular-dependencies': 'error',
   'package-cycle': 'error',
@@ -171,6 +173,7 @@ export function fallowConfigOf(zones: ZoneGlobs, packageGlobs: readonly string[]
     $schema: SCHEMA,
     entry: [...ENTRY],
     ignorePatterns: [...IGNORE_PATTERNS],
+    ignoreBinaries: [...IGNORE_BINARIES],
     rules: { ...RULES },
     boundaries: {
       zones: entries.map(({ name, patterns }) => ({ name, patterns })),
