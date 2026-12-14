@@ -55,6 +55,14 @@ async function git(ports: RunPorts, repo: AbsolutePath, args: readonly string[])
   return result.stdout.trim();
 }
 
+async function commitOf(ports: RunPorts, repo: AbsolutePath, ref: string): Promise<string> {
+  try {
+    return await git(ports, repo, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
+  } catch {
+    throw new Error(`cannot find the ref '${ref}' in ${repo}; name a branch, tag or commit with --ref`);
+  }
+}
+
 function findPromptfoo(ports: RunPorts, repo: AbsolutePath): AbsolutePath {
   const found = ancestors(repo)
     .map((folder) => ports.proc.which('promptfoo', folder))
@@ -99,7 +107,7 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
   const target = targetOf(ports, cwd, args);
   const results = resultsFolder(ports.fs, target.skillFolder);
   const regradeFrom = args.regrade ? results.latestRun() : undefined;
-  const sha = await git(ports, target.repo, ['rev-parse', '--verify', `${args.ref}^{commit}`]);
+  const sha = await commitOf(ports, target.repo, args.ref);
   const runId = ports.machine.randomId().slice(0, 8);
   const run = results.createRun(new Date(ports.clock.now()), runId);
   io.out(`${args.skill} at ${args.ref} (${sha.slice(0, 7)}), results in ${relativeTo(target.repo, run.path)}\n`);
