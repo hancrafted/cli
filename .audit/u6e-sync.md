@@ -4,11 +4,11 @@ Lever: `SYNC_TRAILER=... sh .audit/u5f-sync-skills.sh ~/Developer/skills 038909e
 
 - 17 skills commits rewritten; per-commit proof matched author, dates, message, parents and tree under packages/eval.
 - Conflicts 2: `evals/README.md` and `evals/skills/fake-cli/promptfooconfig.yaml`. Both kept HEAD (hancrafted:provider ids, no fixed tracing port) and took upstream's `tests: file://cases/*/*.json` and the cases/<suite>/ layout text.
-- Conformed in the merge: strip-comments and invert-blocks run on 37 touched .ts files (10 stripped). The invert script appends three empty describes to a non-test file with no describe; removed by hand from 13 grade.ts and lib files (the gate caught it in verify:commit). Worth fixing in `.audit/u5f-invert-blocks.py` for the next sync; not changed here.
+- Conformed in the merge: strip-comments and invert-blocks run on 38 touched .ts paths (10 stripped). The invert script appends three empty describes to a non-test file with no describe; removed by hand from 13 grade.ts and lib files (the gate caught it in verify:commit). Fixed after review: `.audit/u5f-invert-blocks.py` now prints NOOP and writes nothing for a file that is not `*.test.*` or holds no top-level describe.
 - Strip policy: 0 removed; 3 kept case files dropped (moved into suite folders upstream); manifest `.audit/u5b-eval-kept-files.txt` updated by the script.
 - skills/refine: SKILL.md, CHANGELOG.md, references/review-rubric.md, references/spec.md, scripts/home.test.ts arrived by the merge; docs/ and decision-record changes upstream are outside the kept set.
 
-Suite now: 26 cases (calibration 9, workflow 6, intent 2, explore 2, spec 7; was 15), 11 proof pairs, 17 fixtures (was 9), 3 new LLM-judge rubrics with live tests (skipped offline).
+Suite now: 26 cases (calibration 9, workflow 6, intent 2, explore 2, spec 7; was 15), 26 proof pairs (11 new), 17 fixtures (was 7), 3 new LLM-judge rubrics with live tests (skipped offline).
 
 Checks at 4d1c4f18:
 - `npm run gate` PASS (eval-strip, check-skills, test 86.5 s, fake-cli-baseline).

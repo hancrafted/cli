@@ -3,6 +3,8 @@
 Usage: python3 -I invert_blocks.py [--write] FILE...
 Top-level text between describes, and declarations a describe holds before
 its first block, are hoisted above the first describe, in order.
+Leaves a file alone (prints NOOP) when its name does not end in .test.ts or
+when it holds no top-level describe, so a grader or lib file is never rewritten.
 Refuses (exit 1, prints reason) any file whose top-level describe holds
 anything besides the three blocks and blank lines.
 """
@@ -70,11 +72,15 @@ def main(argv):
     write = "--write" in argv
     bad = 0
     for path in [a for a in argv if a != "--write"]:
+        if not re.search(r"\.test\.[cm]?[jt]sx?$", path):
+            print(f"NOOP {path}: not a test file"); continue
         lines = open(path).read().rstrip("\n").split("\n")
         try:
             head, tops = parse(lines)
         except (ValueError, IndexError) as e:
             print(f"SKIP {path}: {e}"); bad += 1; continue
+        if not tops:
+            print(f"NOOP {path}: no top-level describe"); continue
         if write:
             open(path, "w").write(render(head, tops))
         print(f"OK {path} ({len(tops)} describe)")
