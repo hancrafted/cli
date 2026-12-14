@@ -68,7 +68,7 @@ plantswap "$R6" 'outside load holds a push back again' "$GRANT" $P/grant.pure.ts
 plantswap "$R6" 'pool level: no push reserve' "$POOL" $P/grant.pure.ts "  return Math.min(PUSH_RESERVE_CEILING, Math.floor(capacity / SLOTS_PER_RESERVED_SLOT));" "  return 0;"
 
 R7='slots item 7: crash leftovers are swept'
-plantswap "$R7" 'the sweep removes nothing' "$DISK" $P/admission.impure.ts "      if (litter({ place, name, modifiedAt: ports.fs.modifiedAt(path) }, now)) ports.fs.remove(path);" "      if (litter({ place, name, modifiedAt: ports.fs.modifiedAt(path) }, now)) continue;"
+plantswap "$R7" 'the sweep removes nothing' "$DISK" $P/admission.impure.ts "      if (litter({ name, modifiedAt: ports.fs.modifiedAt(path) }, now)) ports.fs.remove(path);" "      if (litter({ name, modifiedAt: ports.fs.modifiedAt(path) }, now)) continue;"
 
 R8='U3h review: the re-queue, release and withdraw paths keep their MUSTs'
 plantswap "$R8" 'review: a heartbeat runs outside the mutex' "$DISK" $P/admission.impure.ts ".then((idle) => withMutex(context.ports, context.root, () => keep(context, holder, idle)))" ".then((idle) => keep(context, holder, idle))"
@@ -79,7 +79,7 @@ plantswap "$R8" 'review: release leaves the re-queued ticket' "$DISK" $P/admissi
 plantswap "$R8" 'review: withdraw leaves a lease another process granted' "$DISK" $P/admission.impure.ts "    context.store.removeTicket(ticket.id);
     context.store.removeLease(ticket.id);" "    context.store.removeTicket(ticket.id);"
 plantswap "$R8" 'review: a re-queued holder releases outside the mutex' "$DISK" $P/admission.impure.ts "      if (requeued)
-        void withMutex(context.ports, context.root, () => removeHeld(context, record.id)).catch(() => undefined);
+        void withMutex(context.ports, context.root, () => removeHeld(context, record.id)).catch(retryUnlessDefect);
       else removeHeld(context, record.id);" "      removeHeld(context, record.id);"
 plantswap "$R8" 'review: a re-queued push asks for all it held' "$GRANT" $P/grant.pure.ts "  return { ...request, maximum: holding.cpu };" "  return { ...request, minimum: holding.cpu, maximum: holding.cpu };"
 plantswap "$R8" 'review: disk: a re-queued push asks for all it held' "$DISK" $P/grant.pure.ts "  return { ...request, maximum: holding.cpu };" "  return { ...request, minimum: holding.cpu, maximum: holding.cpu };"
