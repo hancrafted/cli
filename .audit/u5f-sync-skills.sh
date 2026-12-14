@@ -5,7 +5,9 @@ usage='usage: u5f-sync-skills.sh <skills-clone> <from> <to> [--no-merge]
   <from> is the skills commit already imported, <to> the skills commit to import.
   Rewrites <from>..<to> into packages/eval, checks every rewritten commit against its source,
   merges them (no commit) and applies the strip policy. A clean merge is committed; otherwise the
-  conflicting files are listed and the merge is left for conforming.'
+  conflicting files are listed and the merge is left for conforming. A new upstream file the strip
+  would remove must be on .audit/u5b-eval-remove-allow.txt, else the script stops before merging.
+  SYNC_TRAILER, when set, is appended to the merge commit message as its last line.'
 
 skills=${1:?$usage}
 from=${2:?$usage}
@@ -72,10 +74,24 @@ echo "per-commit: $checked rewritten commits match authorship, dates, messages, 
 git -C "$root" update-ref "refs/sync/skills-$(echo "$to_sha" | cut -c1-7)" "$new_to"
 [ "$mode" = "--no-merge" ] && exit 0
 
+if git -C "$root" merge-base --is-ancestor "$new_to" HEAD; then
+  echo "already synced: $to ($(echo "$new_to" | cut -c1-8)) is an ancestor of HEAD"
+  exit 0
+fi
+
 [ -z "$(git -C "$root" status --porcelain)" ] || fail "the working tree is not clean"
 git -C "$root" diff --name-only --no-renames "$new_from" "$new_to" | sed "s#^$subdir/##" >"$work/touched"
 git -C "$root" diff --name-only --no-renames --diff-filter=D "$new_from" "$new_to" | sed "s#^$subdir/##" >"$work/deleted-upstream"
 git -C "$root" diff --name-only --no-renames --diff-filter=A "$new_from" "$new_to" | sed "s#^$subdir/##" >"$work/added-upstream"
+
+node "$audit/u5b-eval-strip.mjs" unclassified "$work/added-upstream" || exit 5
+grep -Fxf "$work/deleted-upstream" "$audit/u5b-eval-kept-files.txt" >"$work/dropped" || true
+
+report_dropped() {
+  [ -s "$work/dropped" ] || return 0
+  echo "DROPPED KEPT FILES (deleted upstream, now deleted here): $(wc -l <"$work/dropped" | tr -d ' ')"
+  cat "$work/dropped"
+}
 
 git -C "$root" merge --no-ff --no-commit "$new_to" >"$work/merge.out" 2>&1 || true
 git -C "$root" diff --name-only --diff-filter=U | sed "s#^$subdir/##" >"$work/unmerged"
@@ -100,21 +116,25 @@ message="chore: sync packages/eval to skills main at $(echo "$to_sha" | cut -c1-
 Imports the commits hancrafted/skills main gained since $(echo "$from_sha" | cut -c1-7), rewritten into
 packages/eval by the same filter-branch subdirectory rewrite as before (.audit/u5f-sync-skills.sh).
 Files the strip removes stay removed; files upstream added or deleted are classified in
-.audit/u5b-eval-kept-files.txt.
+.audit/u5b-eval-kept-files.txt."
+[ -z "${SYNC_TRAILER:-}" ] || message="$message
 
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+$SYNC_TRAILER"
 printf '%s\n' "$message" >"$(git -C "$root" rev-parse --git-path MERGE_MSG)"
 git -C "$root" diff --name-only --diff-filter=U | sed "s#^$subdir/##" >"$work/conflicts"
 if [ -s "$work/conflicts" ]; then
   echo "CONFLICTS TO CONFORM ($(wc -l <"$work/conflicts" | tr -d ' ')), merge left in progress:"
   cat "$work/conflicts"
+  report_dropped
   echo "message for the merge commit is in MERGE_MSG; resolve, git add, git commit"
   exit 3
 fi
 
 if git -C "$root" commit -q -F "$(git -C "$root" rev-parse --git-path MERGE_MSG)"; then
   echo "merged: $(git -C "$root" rev-parse --short HEAD)"
+  report_dropped
 else
+  report_dropped
   echo "MERGE STAGED, hook refused it: conform the staged tree, then run git commit (message kept in MERGE_MSG)"
   exit 4
 fi

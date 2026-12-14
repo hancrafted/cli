@@ -1,0 +1,8 @@
+rule	plant	check	clean_exit	planted_exit	result
+1 a new upstream file the strip would remove stops the sync	the unclassified check no longer stops the script	.audit/u5f-fix-sync-checks.sh new-file	0	1	RED
+1 a new upstream file the strip would remove stops the sync	the allow list is ignored	.audit/u5f-fix-sync-checks.sh allowed-new-file	0	1	RED
+2 a rerun on a synced tree exits 0 with already synced	the ancestor test never fires	.audit/u5f-fix-sync-checks.sh rerun	0	1	RED
+3 a dropped kept file is listed and the exit stays 0	the dropped list is never computed	.audit/u5f-fix-sync-checks.sh dropped	0	1	RED
+3 a dropped kept file is listed and the exit stays 0	a drop makes the sync exit non-zero	.audit/u5f-fix-sync-checks.sh dropped	0	1	RED
+4 the merge message trailer comes from SYNC_TRAILER	the Sonnet trailer is hardcoded again	.audit/u5f-fix-sync-checks.sh trailer-set	0	1	RED
+4 the merge message trailer comes from SYNC_TRAILER	a trailer is appended when none is set	.audit/u5f-fix-sync-checks.sh trailer-default	0	1	RED
