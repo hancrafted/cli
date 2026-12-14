@@ -60,5 +60,6 @@ plantswap "$R5" "references may carry frontmatter" "$SKILLS_CHECK" "$REFINE_CONF
 plantswap "$R5" "the references rule names another folder" "$SKILLS_CHECK" "$REFINE_CONFIG" "folders: [references/]" "folders: [reference/]"
 
 R6="6 the adopter check proves a copied refine is governed by its own config"
-plantswap "$R6" "the copied refine config lets a renamed heading through" "$ADOPTER_CHECK" "$REFINE_CONFIG" "      undefinedHeadings: forbid
-" ""
+plantswap "$R6" "the copied refine config no longer selects SKILL.md for the body frame" "$ADOPTER_CHECK" "$REFINE_CONFIG" "    - ruleId: skill-body-frame
+      fileNames: [SKILL.md]" "    - ruleId: skill-body-frame
+      fileNames: [SKILLS.md]"

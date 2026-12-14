@@ -1,0 +1,16 @@
+rule	plant	check	clean_exit	planted_exit	result
+1 --each runs every governed folder as its own root and reports the worst exit	a violating folder does not set exit 1	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/each-config.test.ts	0	1	RED
+1 --each runs every governed folder as its own root and reports the worst exit	a folder runs against the parent root	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/each-config.test.ts	0	1	RED
+1 --each runs every governed folder as its own root and reports the worst exit	a dot-folder is walked	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/each-config.test.ts	0	1	RED
+2 a subfolder without a config is ungoverned, not failed	a folder without a config is run as governed	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/each-config.test.ts	0	1	RED
+3 --each refuses a root or config of its own	--root is allowed beside --each	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/each-config.test.ts	0	1	RED
+4 init gives the example skill its own config and check:docs runs --each	check:docs does not run --each	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts	0	1	RED
+4 init gives the example skill its own config and check:docs runs --each	the example description has no Use when	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts	0	1	RED
+4 init gives the example skill its own config and check:docs runs --each	the example body drops its Overview	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts	0	1	RED
+4 init gives the example skill its own config and check:docs runs --each	update replaces the seeded example files	npx vitest run --project init packages/init/src/integrations/eval.test.ts	0	1	RED
+5 the skill's own config governs SKILL.md and references	an unknown key is allowed	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts -t fails	0	1	RED
+5 the skill's own config governs SKILL.md and references	a description needs no Use when	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts -t fails	0	1	RED
+5 the skill's own config governs SKILL.md and references	the name pattern is dropped	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts -t fails	0	1	RED
+5 the skill's own config governs SKILL.md and references	a heading outside the frame is allowed	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts -t fails	0	1	RED
+5 the skill's own config governs SKILL.md and references	references may carry frontmatter	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts -t fails	0	1	RED
+5 the skill's own config governs SKILL.md and references	the references rule names another folder	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts -t fails	0	1	RED

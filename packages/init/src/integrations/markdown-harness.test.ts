@@ -97,6 +97,15 @@ describe('success cases', () => {
       expect(status).toBe(0);
     });
 
+    it('seeds the example skill with a config of its own', async () => {
+      // ARRANGE
+      await run({ integrations: ['markdown-harness', 'eval'] });
+      // ACT
+      const seeded = readFileSync(join(cwd, 'skills', 'example', SKILL_CONFIG), 'utf8');
+      // ASSERT
+      expect(seeded).toBe(SKILL_MARKDOWN_CONFIG);
+    });
+
     it('seeds the example skill with the same config the refine skill ships', () => {
       // ARRANGE
       const shipped = readFileSync(join(REFINE, SKILL_CONFIG), 'utf8');
