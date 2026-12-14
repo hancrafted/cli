@@ -40,7 +40,6 @@
   "devDependencies": {
     "@types/node": "~26.3.0",
     "@vitest/coverage-v8": "~5.1.2",
-    "actionlint": "~2.0.6",
     "archgate": "~0.62.0",
     "fallow": "~3.51.0",
     "fallow-type-aware": "~3.51.0",

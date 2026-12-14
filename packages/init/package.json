@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "@hancrafted/host": "*",
+    "actionlint": "~2.0.6",
     "yaml": "~2.9.1"
   },
   "engines": {
