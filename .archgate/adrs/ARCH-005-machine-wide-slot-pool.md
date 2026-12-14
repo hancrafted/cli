@@ -25,7 +25,7 @@ Options:
 
 ### 1. One seam (📜 Rule: `slot-seam`)
 
-1. `SlotPool` types MUST live in `kernel`, all `verify` and `eval` MUST see; `slots` MUST depend on `kernel` only and export only `slotPool(ports, capacity)`.
+1. `SlotPool` types MUST live in `kernel`, seen by `verify` and `eval`; `slots` MUST depend on `kernel` only and export only `slotPool(ports, capacity)`.
 2. Only `cli`'s `compose.impure.ts` and tests MAY import `@hancrafted/slots`.
 
 ### 2. Off switch
@@ -42,7 +42,7 @@ Options:
 1. A grant MUST be `min(maximum, free, floor(cores * idle))`, at least `minimum`, which a lone or `push` request MUST get if slots allow; `commit` and `other` MUST leave `min(2, floor(capacity / 6))` to `push`. Both pools MUST read load per acquire (1 s reuse).
 2. Service MUST be `push`, `commit`, `other`, FIFO per class; the mutex holder MUST write each grant in the queue; a cpu ticket MUST wait while one ahead does; each grant MUST count against idle cores left.
 3. Records MUST be files under `<state directory>/slots`, reclaimed at a dead pid or a 60 s old heartbeat. Mutex entry MUST rename a claim to the next generation, held while none is above; the highest MUST free at release, owner death or 10 s a waiter waited, never removed.
-4. Heartbeats MUST run under the mutex; `release()` MUST be idempotent. A heartbeat MUST NOT recreate a removed lease; its holder MUST run on and re-queue under the mutex at most its holding, keeping its arrival, heartbeating its grant.
+4. Heartbeats and a re-queued release MUST run under the mutex and swallow every error; `release()` MUST be idempotent. A heartbeat MUST NOT recreate a removed lease; its holder MUST run on and re-queue at most its holding, with its arrival.
 5. `acquire` MUST throw on a ticket that does not decode. Holders MUST sweep older generations, staging over 10 s, `.tmp` over 60 s.
 
 ### 5. Removal

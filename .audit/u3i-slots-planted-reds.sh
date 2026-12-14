@@ -56,7 +56,7 @@ plantswap "$B" 'the sweep removes nothing' "$MUTEX" $M/mutex.impure.ts "    swee
 
 Q='U3i quality refactors keep their MUSTs'
 plantswap "$Q" 'SQ5: a tokenless owner is read as an owner' "$LOCK" $M/lock-state.pure.ts "  if (typeof fields.token !== 'string') return undefined;" "  if (typeof fields.token !== 'string') return { pid: fields.pid, acquiredAt: fields.acquiredAt as EpochMilliseconds, token: '' };"
-plantswap "$Q" 'SQ6: a refused heartbeat is not caught' "$POOL" $P/admission.impure.ts "      .catch(retryUnlessDefect)
+plantswap "$Q" 'SQ6: a heartbeat error is not caught' "$POOL" $P/admission.impure.ts "      .catch(keepRunningOnCoordinationError)
 " ""
 plantswap "$Q" 'SQ8: a record without a heartbeat decodes' "$CODEC" $S/record-codec.pure.ts " || !isStamp(heartbeatAt)) return undefined;" ") return undefined;"
 plantswap "$Q" 'SQ9: an exclusive request keeps every field on disk' "$CODEC" $S/record-codec.pure.ts "  return holding?.kind === 'exclusive' ? holding : undefined;" "  return holding?.kind === 'exclusive' ? (value as SlotRequest) : undefined;"
