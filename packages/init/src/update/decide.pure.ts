@@ -33,7 +33,10 @@ function decideSeed(observed: Observed): Decision {
   return force === 'off' ? OFFER : REPLACE;
 }
 
-const decideUnion = ({ current }: Observed): Decision => (current === undefined ? CREATE : LEAVE);
+function decideUnion({ current, base, force }: Observed): Decision {
+  if (current !== undefined) return LEAVE;
+  return base === undefined || force === 'named' ? CREATE : LEAVE;
+}
 
 const decideKept = ({ current, force }: Observed): Decision => (force === 'named' ? writing(current) : LEAVE);
 

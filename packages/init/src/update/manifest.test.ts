@@ -103,7 +103,7 @@ describe('failure cases', () => {
       ['an unknown top-level key', JSON.stringify({ schema: 1, writer: '0.2.0', parts: {}, writtenAt: 'now' })],
       [
         'an unknown policy',
-        JSON.stringify({ schema: 1, writer: '0.2.0', parts: { 'file:a': { policy: 'union', digest: hash('a') } } }),
+        JSON.stringify({ schema: 1, writer: '0.2.0', parts: { 'file:a': { policy: 'owned', digest: hash('a') } } }),
       ],
       [
         'a malformed digest',

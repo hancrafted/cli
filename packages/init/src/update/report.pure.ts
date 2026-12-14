@@ -21,11 +21,18 @@ function diffOf(entry: Entry, entries: readonly Entry[], textOf: TextOf): string
   return ['    --- current', '    +++ shipped', ...unifiedDiff(from, to).map((line) => `    ${line}`)];
 }
 
+function leftLines({ part, current, recorded }: Entry): string[] {
+  if (recorded?.policy === 'kept') return [`kept ${part.key}`];
+  return recorded?.policy === 'union' && current === undefined && 'text' in part.shipped
+    ? [`kept removed ${part.key}`]
+    : [];
+}
+
 function linesOf(entry: Entry, entries: readonly Entry[], textOf: TextOf): string[] {
-  const { decision, part, recorded } = entry;
+  const { decision, part } = entry;
   if (decision.do === 'conflict') return [`conflict ${decision.why} ${part.key}`, ...diffOf(entry, entries, textOf)];
   if (decision.do === 'offer') return [`offer ${part.key}`, ...diffOf(entry, entries, textOf)];
-  if (decision.do === 'leave') return recorded?.policy === 'kept' ? [`kept ${part.key}`] : [];
+  if (decision.do === 'leave') return leftLines(entry);
   return WRITES.has(decision.do) ? [`${decision.do} ${part.key}`] : [];
 }
 

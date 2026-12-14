@@ -4,9 +4,18 @@ import type { Locator, Part, RelPath } from './part.types.ts';
 
 const unescaped = (text: string): string => text.replaceAll('%3D', '=').replaceAll('%23', '#').replaceAll('%25', '%');
 
+function itemLocator(path: RelPath, selector: string): Locator | undefined {
+  const [pointer, item] = selector.split('=');
+  return item === undefined
+    ? undefined
+    : { kind: 'jsonItem', path, pointer: unescaped(pointer), item: unescaped(item) };
+}
+
 function inFileLocator(kind: string, path: RelPath, selector: string | undefined): Locator | undefined {
   if (selector === undefined) return undefined;
   if (kind === 'json') return { kind, path, pointer: unescaped(selector) };
+  if (kind === 'line') return { kind, path, line: unescaped(selector) };
+  if (kind === 'jsonItem') return itemLocator(path, selector);
   if (kind !== 'block') return undefined;
   return { kind, path, name: unescaped(selector), comment: path.endsWith('.md') ? 'html' : 'hash' };
 }
@@ -26,7 +35,7 @@ export function retiredParts(manifest: Manifest, shipped: readonly Part[]): Part
     if (known.has(key as Part['key'])) return [];
     const locator = locatorOfKey(key);
     if (locator === undefined || partKey(locator) !== key) return [];
-    const policy = recorded.policy === 'seed' ? 'seed' : 'tool';
+    const policy = recorded.policy === 'kept' ? 'tool' : recorded.policy;
     return [{ key: key as Part['key'], locator, policy, shipped: { retired: true } } satisfies Part];
   });
 }

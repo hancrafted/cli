@@ -1,7 +1,7 @@
 import type { Digest, PartKey } from './part.types.ts';
 
 export type Recorded =
-  | { readonly policy: 'tool' | 'seed'; readonly digest: Digest; readonly tree?: Digest }
+  | { readonly policy: 'tool' | 'seed' | 'union'; readonly digest: Digest; readonly tree?: Digest }
   | { readonly policy: 'kept' };
 
 export interface Manifest {

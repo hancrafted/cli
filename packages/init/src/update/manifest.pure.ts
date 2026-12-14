@@ -46,7 +46,11 @@ function parseKept(raw: Raw, key: string): Recorded {
   return { policy: 'kept' };
 }
 
-function parseWritten(raw: Raw, policy: 'tool' | 'seed', key: string): Recorded {
+type WrittenPolicy = 'tool' | 'seed' | 'union';
+
+const WRITTEN_POLICIES: readonly unknown[] = ['tool', 'seed', 'union'];
+
+function parseWritten(raw: Raw, policy: WrittenPolicy, key: string): Recorded {
   const digest = digestField(raw, 'digest', key);
   if (digest === undefined) throw new ManifestError(`${key}: a ${policy} part needs a digest`);
   const tree = digestField(raw, 'tree', key);
@@ -58,10 +62,10 @@ function parseRecorded(key: string, raw: unknown): Recorded {
   if (!isRaw(raw)) throw new ManifestError(`${key}: not an object`);
   rejectUnknown(raw, ['policy', 'digest', 'tree'], `${key}: `);
   if (raw.policy === 'kept') return parseKept(raw, key);
-  if (raw.policy !== 'tool' && raw.policy !== 'seed') {
+  if (!WRITTEN_POLICIES.includes(raw.policy)) {
     throw new ManifestError(`${key}: unknown policy ${JSON.stringify(raw.policy)}`);
   }
-  return parseWritten(raw, raw.policy, key);
+  return parseWritten(raw, raw.policy as WrittenPolicy, key);
 }
 
 function checkHeader(raw: Raw): string {

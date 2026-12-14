@@ -11,7 +11,6 @@ const recordRetired = (decision: Decision, base: Recorded | undefined): Recorded
 
 export function record(part: Part, decision: Decision, { base, digest }: Basis): Recorded | undefined {
   const { locator, policy, shipped } = part;
-  if (policy === 'union') return undefined;
   if ('retired' in shipped) return recordRetired(decision, base);
   const written: Recorded = { policy, digest: digest(canonical(locator, shipped.text)) };
   if (WRITES.has(decision.do)) return written;

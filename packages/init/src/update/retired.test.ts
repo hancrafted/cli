@@ -8,7 +8,7 @@ import { retiredParts } from './retired.pure.ts';
 
 const digest = digester(memoryPorts().hash)('x');
 
-const manifestOf = (locators: readonly Locator[], policy: 'tool' | 'seed' = 'tool'): Manifest => ({
+const manifestOf = (locators: readonly Locator[], policy: 'tool' | 'seed' | 'union' = 'tool'): Manifest => ({
   schema: 1,
   writer: '1.0.0',
   parts: Object.fromEntries(locators.map((locator) => [partKey(locator), { policy, digest }])),
@@ -29,6 +29,20 @@ describe('success cases', () => {
       const retired = retiredParts(manifest, []);
       // ASSERT
       expect(retired).toEqual([{ key: partKey(locator), locator, policy: 'tool', shipped: { retired: true } }]);
+    });
+  });
+
+  describe('retiredParts of union records', () => {
+    it.each([
+      { kind: 'line', path: relPath('.gitignore'), line: 'a#b' },
+      { kind: 'jsonItem', path: relPath('.claude/settings.json'), pointer: '/permissions/allow', item: 'Bash(x=1)' },
+    ] as const)('rebuilds a recorded %j as a retired union part', (locator) => {
+      // ARRANGE
+      const manifest = manifestOf([locator], 'union');
+      // ACT
+      const retired = retiredParts(manifest, []);
+      // ASSERT
+      expect(retired).toEqual([{ key: partKey(locator), locator, policy: 'union', shipped: { retired: true } }]);
     });
   });
 });

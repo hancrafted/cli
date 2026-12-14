@@ -21,6 +21,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createInitCommand, createUpdateCommand } from '../index.ts';
 import { canonical } from './canonical.pure.ts';
 import { digester } from './digest.pure.ts';
+import { inject } from './inject.pure.ts';
 import { partKey, relPath } from './locator.pure.ts';
 import { parseManifest, serializeManifest } from './manifest.pure.ts';
 import type { Locator } from './part.types.ts';
@@ -479,16 +480,69 @@ describe('success cases', () => {
   });
 
   describe('union and link parts', () => {
-    it('adds back a line of .gitignore the user removed', async () => {
-      // ARRANGE
-      const wanted = '.env';
-      write(cwd, '.gitignore', 'node_modules/\n');
+    const IGNORED = 'coverage/';
+
+    const dropLine = (line: string): void => {
+      write(cwd, '.gitignore', read(cwd, '.gitignore').replace(`${line}\n`, ''));
       commitAll(cwd);
+    };
+
+    it('leaves out a line of .gitignore the user removed and lists it as kept removed', async () => {
+      // ARRANGE
+      dropLine(IGNORED);
+      const kept = `kept removed line:.gitignore#${IGNORED}`;
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
       expect(outcome.code).toBe(0);
-      expect(read(cwd, '.gitignore').split('\n')).toContain(wanted);
+      expect(outcome.out).toContain(kept);
+      expect(outcome.out).toContain('update: already at 9.9.9');
+      expect(read(cwd, '.gitignore').split('\n')).not.toContain(IGNORED);
+    });
+
+    it('adds back a removed line under --force=.gitignore', async () => {
+      // ARRANGE
+      dropLine(IGNORED);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force=.gitignore']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(read(cwd, '.gitignore').split('\n')).toContain(IGNORED);
+    });
+
+    it('adds a line the tool never wrote before', async () => {
+      // ARRANGE
+      recordAs(cwd, { kind: 'line', path: relPath('.gitignore'), line: IGNORED }, undefined);
+      dropLine(IGNORED);
+      const created = `create line:.gitignore#${IGNORED}`;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(created);
+      expect(read(cwd, '.gitignore').split('\n')).toContain(IGNORED);
+    });
+
+    it('leaves out an allow-list entry the user removed from .claude/settings.json', async () => {
+      // ARRANGE
+      const settings = JSON.parse(read(cwd, '.claude/settings.json')) as { permissions: { allow: string[] } };
+      const [removed, ...rest] = settings.permissions.allow;
+      settings.permissions.allow = rest;
+      write(cwd, '.claude/settings.json', `${JSON.stringify(settings, null, 2)}\n`);
+      commitAll(cwd);
+      const item = {
+        kind: 'jsonItem',
+        path: relPath('.claude/settings.json'),
+        pointer: '/permissions/allow',
+        item: removed,
+      };
+      const kept = `kept removed ${partKey(item as Locator)}`;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(kept);
+      expect(read(cwd, '.claude/settings.json')).not.toContain(JSON.stringify(removed));
     });
 
     it('creates a rules link the user deleted and committed only under --force', async () => {
@@ -511,10 +565,14 @@ describe('success cases', () => {
     const legacy = (): void => {
       useCopyOf(olderBoth);
       rmSync(join(cwd, '.hancrafted'), { recursive: true });
-      const config = JSON.parse(read(cwd, 'harness.config.json')) as Record<string, unknown>;
-      for (const key of ['integrations', 'oxlintRules', 'huskyHooks']) delete config[key];
-      write(cwd, 'harness.config.json', `${JSON.stringify(config, null, 2)}\n`);
-      commitAll(cwd, 'drop the manifest');
+      const config = relPath('harness.config.json');
+      const without = ['integrations', 'oxlintRules', 'huskyHooks'].reduce<string | undefined>(
+        (text, key) => inject({ kind: 'json', path: config, pointer: `/${key}` }, text, undefined),
+        read(cwd, config),
+      );
+      write(cwd, config, without ?? '');
+      git(cwd, 'add', '-A');
+      git(cwd, '-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '--quiet', '--amend', '--no-edit');
     };
 
     it('replaces an unedited older file, infers the setup choices and records the manifest', async () => {
@@ -558,6 +616,21 @@ describe('success cases', () => {
       const config = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
       expect(config.integrations).not.toContain('github-ci');
       expect(readdirSync(cwd)).not.toContain('.github');
+    });
+
+    it('reads a union line that was in the init commit and is gone now as removed by the user', async () => {
+      // ARRANGE
+      legacy();
+      const line = 'coverage/';
+      write(cwd, '.gitignore', read(cwd, '.gitignore').replace(`${line}\n`, ''));
+      commitAll(cwd, 'drop a line');
+      const kept = `kept removed line:.gitignore#${line}`;
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(kept);
+      expect(read(cwd, '.gitignore').split('\n')).not.toContain(line);
     });
 
     it('writes nothing on the second run', async () => {

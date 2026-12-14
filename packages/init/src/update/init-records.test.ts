@@ -132,7 +132,7 @@ describe('success cases', () => {
       expect(policyOf(manifest, 'json:harness.config.json#/hancraftedVersion')).toBe('tool');
     });
 
-    it('records blocks, scripts and links, and leaves union lines and array items out', async () => {
+    it('records blocks, scripts, links, union lines and array items', async () => {
       // ARRANGE
       const ports = await initProject();
       // ACT
@@ -141,7 +141,8 @@ describe('success cases', () => {
       expect(keys).toContain('block:.husky/pre-commit#checks');
       expect(keys).toContain('json:package.json#/scripts/verify');
       expect(keys.some((key) => key.startsWith('link:.claude/rules/'))).toBe(true);
-      expect(keys.some((key) => key.startsWith('line:') || key.startsWith('jsonItem:'))).toBe(false);
+      expect(keys).toContain('line:.gitignore#node_modules/');
+      expect(keys.some((key) => key.startsWith('jsonItem:'))).toBe(true);
     });
   });
 
