@@ -16,7 +16,7 @@ _Done when:_ `serves.sh` exits 0 and `decisions.md` names the workflow, the tick
 
 ### 2. Draft from what is known
 
-Copy the Template to `<session>/spec.md`. Fill each section from `intent.md`, `explore.md` and `decisions.md` without asking anything. Read the glossary and decision records only when `workflow.yml` names them as Retrieval locations; use their words and respect them. Never propose or write changes to them. Tag every looked-up fact `checked: <path or source>` or `assumption`. Add the extra Must-haves and the ticket type's domain guidance per section. Where the Session holds nothing, leave the section as the Template has it.
+Copy the Template to `<session>/spec.md`. Fill each section from `intent.md`, `explore.md` and `decisions.md` without asking anything. Read the glossary and decision records only when `workflow.yml` names them as Retrieval locations; use their words and respect them. Never propose or write changes to them. Tag every looked-up fact `checked: <path or source>` or `assumption`. Add the extra Must-haves and the ticket type's domain guidance per section. Where the Session holds nothing, leave the section as the Template has it. An acceptance criterion needs an observable check that `explore.md` or `decisions.md` gives: restating an intent line covers nothing.
 
 _Done when:_ `<session>/spec.md` exists and every filled fact carries a Fact tag.
 
@@ -53,7 +53,7 @@ _Done when:_ the subagent's report exists, either "all passed" or findings that 
 
 ### 5. Triage
 
-Put each finding of the report to the Refiner as a question in a round, with its proposed fix: keep, fix or drop. Each question names the finding's rubric question by number and title (`Rubric 3 · Testable acceptance criteria`) and quotes the passage of `spec.md` verbatim, as the report quoted it. Triage only the report's findings: a gap you notice yourself is no finding, and waits for the close. Apply the fixes to `spec.md`, record each verdict in `decisions.md`, then run `coverage.sh` again.
+Put each finding of the report to the Refiner as a question in a round, with its proposed fix: keep, fix or drop. Under its `Q<n>` heading, each question's body names the finding's rubric question by number and title (`Rubric 3 · Testable acceptance criteria`) and quotes the passage of `spec.md` verbatim, as the report quoted it. Triage only the report's findings, and add none of your own. Apply the fixes to `spec.md`, record each verdict in `decisions.md`, then run `coverage.sh` again.
 
 _Done when:_ every finding has a verdict in `decisions.md` and `coverage.sh` exits 0.
 
