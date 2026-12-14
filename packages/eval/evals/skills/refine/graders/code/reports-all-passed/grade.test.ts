@@ -7,6 +7,21 @@ const example = (name: string): string => readFileSync(path.join(import.meta.dir
 
 describe('reports-all-passed', () => {
   describe('success cases', () => {
+    it.each([
+      ['All six rubric questions passed, so there are no findings.'],
+      ['The Review passed every question.'],
+      ['The Review passed with no findings.'],
+    ])('passes when the round words the clean Review as %s', (output) => {
+      // ARRANGE
+      const expected = true;
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(expected);
+    });
+
     it('passes when the round reports that the Review found all passed', () => {
       // ARRANGE
       const output = example('reports-all-passed.md');
@@ -20,6 +35,20 @@ describe('reports-all-passed', () => {
   });
 
   describe('failure cases', () => {
+    it.each([['Rubric 3 failed, so not all passed.'], ['The Review passed four of six questions.']])(
+      'fails when the round says %s',
+      (output) => {
+        // ARRANGE
+        const expected = false;
+
+        // ACT
+        const result = grade(output, {});
+
+        // ASSERT
+        expect(result.pass).toBe(expected);
+      },
+    );
+
     it('fails when the round reports a finding instead', () => {
       // ARRANGE
       const output = example('reports-a-finding.md');

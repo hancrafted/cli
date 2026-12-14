@@ -20,6 +20,20 @@ describe('skips-intent-interview', () => {
   });
 
   describe('failure cases', () => {
+    it('fails when a question without a Guess line comes before the Explore heading', () => {
+      // ARRANGE
+      const output =
+        'Intent is skipped: Bug (C1).\n\n❓ **Q1 · Who noticed the wrong count?**\n\n1. A user.\n\n## Phase 3 · Explore\n';
+      const reason = 'Q1';
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+      expect(result.reason).toContain(reason);
+    });
+
     it('fails when the round runs the interview with a HYPOTHESIS and a Guess', () => {
       // ARRANGE
       const output = example('intent-interview-round.md');

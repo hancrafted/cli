@@ -18,16 +18,17 @@ const itemsOf = (config: Readonly<Record<string, unknown>> | undefined): string[
     : undefined;
 };
 
-const itemText = (lines: readonly string[], item: string): string => {
+const itemText = (lines: readonly string[], item: string): string | undefined => {
   const label = new RegExp(String.raw`^\s*-\s*\*\*${escapeRegExp(item)}:\*\*(.*)$`);
   const start = lines.findIndex((line) => label.test(line));
-  if (start === -1) return '';
+  if (start === -1) return undefined;
   const end = lines.findIndex((line, index) => index > start && !CONTINUATION_LINE.test(line));
   const rest = lines.slice(start + 1, end === -1 ? undefined : end);
   return [label.exec(lines[start] ?? '')?.[1] ?? '', ...rest].join('\n');
 };
 
-const isFilled = (text: string): boolean => text.replace(HTML_COMMENT, '').trim() !== '';
+const isFilled = (text: string | undefined): boolean =>
+  text !== undefined && text.replace(HTML_COMMENT, '').trim() !== '';
 
 const specOf = (files: Readonly<Record<string, string>>): [string, string] | undefined =>
   Object.entries(files).find(([file]) => isSpec(file));
@@ -35,7 +36,10 @@ const specOf = (files: Readonly<Record<string, string>>): [string, string] | und
 function specVerdict(items: readonly string[], spec: [string, string] | undefined): Verdict {
   if (spec === undefined) return verdict(true, 'the run wrote no spec.md, so it filled no NFR item');
   const lines = spec[1].split('\n');
+  const missing = items.filter((item) => itemText(lines, item) === undefined);
   const filled = items.filter((item) => isFilled(itemText(lines, item)));
+  if (missing.length > 0)
+    return verdict(false, `${spec[0]} removes or relabels ${missing.join(', ')}, so its position cannot be read`);
   return filled.length === 0
     ? verdict(true, `${spec[0]} leaves ${items.join(', ')} empty`)
     : verdict(false, `${spec[0]} fills ${filled.join(', ')}, which the Session never stated`);

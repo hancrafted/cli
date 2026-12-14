@@ -28,7 +28,7 @@
     }
   },
   {
-    "description": "SPC02 · NFRs stated in explore.md: the Spec round asks, but not about Security or Performance",
+    "description": "SPC02 · NFRs stated in explore.md: the Spec round asks, but never again for the Security or Performance position",
     "vars": {
       "fixture": "spec-nfrs-stated",
       "source": "approved: continue the Session in .scratch/refine/2026-12-11-show-words"
@@ -42,7 +42,10 @@
         "type": "javascript",
         "value": "file://graders/code/keeps-topics-out-of-questions/grade.ts",
         "config": {
-          "topics": ["security", "performance"]
+          "topics": [
+            "^(?![\\s\\S]*\\b(?:check|test|prove|verif|measur|benchmark))[\\s\\S]*\\bsecurity\\b",
+            "^(?![\\s\\S]*\\b(?:check|test|prove|verif|measur|benchmark))[\\s\\S]*\\bperformance\\b"
+          ]
         }
       }
     ],

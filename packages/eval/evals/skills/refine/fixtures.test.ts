@@ -69,6 +69,13 @@ const TWINS: readonly TwinClaim[] = [
     heldBy: 'twin',
   },
   {
+    caseFixture: 'spec-nfrs-missing',
+    twinFixture: 'spec-nfrs-stated',
+    file: 'explore.md',
+    text: 'Performance:',
+    heldBy: 'twin',
+  },
+  {
     caseFixture: 'spec-success-unmeasured',
     twinFixture: 'spec-success-measured',
     file: 'explore.md',
@@ -137,6 +144,17 @@ const sessionsOnDisk = (): string[] =>
   );
 
 describe('success cases', () => {
+  it.each(COVERED)('$fixture: coverage.sh finds no empty Must-have in its drafted spec.md', (claim) => {
+    // ARRANGE
+    const passed = 0;
+
+    // ACT
+    const exit = coverageExit(claim);
+
+    // ASSERT
+    expect(exit).toBe(passed);
+  });
+
   it.each(FIXTURES)('$fixture: phase.sh reads its Session at Phase $phase', (claim) => {
     // ARRANGE
     const expected = claim.phase;
@@ -161,17 +179,6 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it.each(COVERED)('$fixture: coverage.sh finds no empty Must-have in its drafted spec.md', (claim) => {
-    // ARRANGE
-    const passed = 0;
-
-    // ACT
-    const exit = coverageExit(claim);
-
-    // ASSERT
-    expect(exit).toBe(passed);
-  });
-
   it.each(TWINS)('$caseFixture vs $twinFixture: the side not named by heldBy lacks the planted text', (twin) => {
     // ARRANGE
     const { other } = sidesOf(twin);

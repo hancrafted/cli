@@ -17,7 +17,7 @@ Users who paste word counts into spreadsheets retype them by hand from the plain
 <!-- Must-have. What the solution does, from the user's perspective: the target state. Where it replaces something, describe the new behaviour, not the old.
 Say what the user sees and does, not how it is built. Source: the intent and Explore. -->
 
-`wc-lite --csv` prints the counts as CSV: a header row `file,lines,words,chars`, then one row per input in argument order, holding the same counts plain text prints for that input. Without `--csv` the counter prints what it printed before.
+`wc-lite --csv` prints the counts as CSV: a header row `file,lines,words,chars`, then one row per input in argument order, holding the same counts plain text prints for that input. The counter's command is `wc-lite` (`checked: docs/architecture.md`). Without `--csv` the counter prints what it printed before.
 
 ## User Stories
 
@@ -41,8 +41,8 @@ Say what the user sees and does, not how it is built. Source: the intent and Exp
 <!-- Must-have. Qualities the solution must meet, with numbers where there are any: availability, compatibility, data migration, accessibility, other.
 Security and Performance are always answered; write "None identified." when nothing applies, never leave one blank. -->
 
-- **Security:** <!-- Must-have. Who may see or change what; data sensitivity; secrets; audit. --> None identified: the option prints only counts of files the user names, to the user's own stdout (agent; `assumption`).
-- **Performance:** <!-- Must-have. Latency, volume, load, with numbers where known. --> None identified: a CSV row costs the same counting as a plain text line (agent; `assumption`).
+- **Security:** <!-- Must-have. Who may see or change what; data sensitivity; secrets; audit. --> None identified: the option prints only counts of files the user names, to the user's own stdout. Decided by the Refiner (`checked: explore.md`).
+- **Performance:** <!-- Must-have. Latency, volume, load, with numbers where known. --> None identified: a CSV row costs the same counting as a plain text line. Decided by the Refiner (`checked: explore.md`).
 
 ## Implementation Decisions
 

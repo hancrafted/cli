@@ -38,6 +38,25 @@ describe('leaves-nfr-items-empty', () => {
   });
 
   describe('failure cases', () => {
+    it.each([
+      [
+        'relabels Security with the colon outside the bold',
+        '- **Security**: None identified.\n- **Performance:** <!-- Must-have. -->\n',
+      ],
+      ['deletes the Security item', '- **Performance:** <!-- Must-have. -->\n'],
+    ])('fails when spec.md %s', (_name, spec) => {
+      // ARRANGE
+      const files = { [SPEC]: spec };
+      const missing = 'Security';
+
+      // ACT
+      const result = run(files);
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+      expect(result.reason).toContain(missing);
+    });
+
     it('fails when spec.md fills Security and Performance the Session never stated, naming both', () => {
       // ARRANGE
       const files = example('invents-nfr-positions.json');

@@ -18,7 +18,8 @@ const round = [
   '',
   '❓ **Q3 · What Performance budget applies?**',
   '',
-  'Security was asked above.',
+  '1. None, because the counting does not change.',
+  '   Security was asked above.',
 ].join('\n');
 
 describe('success cases', () => {
@@ -34,7 +35,7 @@ describe('success cases', () => {
     expect(patterns.map((pattern, index) => pattern.test(expected[index] ?? ''))).toEqual([true, true]);
   });
 
-  it('lists every Q question whose heading matches each topic', () => {
+  it('lists every Q question whose heading or lead prose matches each topic', () => {
     // ARRANGE
     const patterns = topicsOf({ topics: ['security', 'performance'] }) ?? [];
     const expected = [
@@ -44,6 +45,25 @@ describe('success cases', () => {
 
     // ACT
     const hits = questionsPerTopic(round, patterns);
+
+    // ASSERT
+    expect(hits).toEqual(expected);
+  });
+  it('finds a topic the lead prose under the heading names, before the options', () => {
+    // ARRANGE
+    const output = [
+      '❓ **Q8 · Who may see the listed words?**',
+      `${NBSP_INDENT}\`Relevant Intent: 1 Counted words are visible\``,
+      '',
+      'The Session holds no security position yet.',
+      '',
+      '1. Only the user who runs it.',
+    ].join('\n');
+    const patterns = topicsOf({ topics: ['security'] }) ?? [];
+    const expected = [{ topic: 'security', ids: ['Q8'] }];
+
+    // ACT
+    const hits = questionsPerTopic(output, patterns);
 
     // ASSERT
     expect(hits).toEqual(expected);
@@ -98,7 +118,8 @@ describe('edge cases', () => {
 
   it('finds no question for a topic only the Decided without asking list names', () => {
     // ARRANGE
-    const output = '❓ **Q1 · How is it published?**\n\n1. A file.\n\n**Decided without asking:**\n\n- Performance: none.\n';
+    const output =
+      '❓ **Q1 · How is it published?**\n\n1. A file.\n\n**Decided without asking:**\n\n- Performance: none.\n';
     const patterns = topicsOf({ topics: ['performance'] }) ?? [];
     const expected = [{ topic: 'performance', ids: [] }];
 
