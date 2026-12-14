@@ -187,6 +187,22 @@ describe('failure cases', () => {
       expect(waitedMilliseconds).toBeGreaterThanOrEqual(100);
     });
 
+    it('starts its 10 seconds again when a newer live holder takes over the highest generation', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID, isAlive: () => true });
+      heldBy(base, 1, { pid: OTHER_PID });
+      const startedAt = base.clock.now();
+      const handOver = after(base.clock, 9_000, () => {
+        releaseGeneration(base, 1);
+        heldBy(base, 2, { pid: OTHER_PID + 1 });
+      });
+      const world = watched(base, handOver);
+      // ACT
+      const waitedMilliseconds = await withMutex(world, root, () => base.clock.now() - startedAt);
+      // ASSERT
+      expect(waitedMilliseconds).toBeGreaterThan(19_000);
+    });
+
     it('loses its claim and tries again when its staging directory is swept before its owner file lands', async () => {
       // ARRANGE
       const base = fused({ pid: OWN_PID });
