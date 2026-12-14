@@ -50,3 +50,33 @@ plantswap "$RULE3" "the report note is always written" "$FAST/report.pure.test.t
 plantswap "$RULE3" "the run passes no flag to the report" "$SLOW" "$RUN" "{ traceContent: report.traceContent }" "{}"
 plantswap "$RULE3" "the stderr notice is dropped" "$SLOW" "$RUN" "  if (args.traceContent) surroundings.io.err(TRACE_CONTENT_NOTICE);
 " ""
+
+PROVIDER_ASSET=packages/eval/assets/provider.mjs
+FAKE=$HARNESS/adapters/fake.ts
+SPANS=$HARNESS/promptfoo/spans.pure.ts
+CAPTURE=$HARNESS/copilot-capture.pure.ts
+
+RULE4="4 Copilot settings that override NO_CONTENT are named"
+RULE5="5 grader reasons stay out of traces.json unless the run asks"
+
+plantswap "$RULE2" "the shim asset drops the flag before the child" "$SLOW" "$PROVIDER_ASSET" "      run,
+      options:" "      run: { ...run, traceContent: false },
+      options:"
+plantswap "$RULE2" "the fake CLI spec ignores the flag" "npx vitest run --config vitest.slow.config.ts $HARNESS/adapters/fake.slow.test.ts" "$FAKE" "FAKE_CLI_TRACE_CONTENT: traceContent ? '1' : '0'" "FAKE_CLI_TRACE_CONTENT: '0'"
+plantswap "$RULE3" "the stderr notice precedes prepare" "$SLOW" "$RUN" "  const prepared = await prepare(surroundings, args);
+  if (args.traceContent) surroundings.io.err(TRACE_CONTENT_NOTICE);" "  if (args.traceContent) surroundings.io.err(TRACE_CONTENT_NOTICE);
+  const prepared = await prepare(surroundings, args);"
+plantswap "$RULE4" "a true capture key is not read" "$FAST/copilot-capture.pure.test.ts" "$CAPTURE" "valueAt(settings, key) === true" "valueAt(settings, key) === false"
+plantswap "$RULE4" "a flat dotted key is not read" "$FAST/copilot-capture.pure.test.ts" "$CAPTURE" "if (key in settings) return settings[key];" ""
+plantswap "$RULE4" "the run never checks the Copilot settings" "$SLOW" "$RUN" "args.traceContent || !agents.includes('copilot') ? undefined : copilotSettingsFile(ports)" "undefined"
+plantswap "$RULE4" "the run checks them for a run that asked for content" "$SLOW" "$RUN" "args.traceContent || !agents.includes('copilot') ? undefined : copilotSettingsFile(ports)" "!agents.includes('copilot') ? undefined : copilotSettingsFile(ports)"
+plantswap "$RULE4" "the run checks them without Copilot in the run" "$SLOW" "$RUN" "args.traceContent || !agents.includes('copilot') ? undefined : copilotSettingsFile(ports)" "args.traceContent ? undefined : copilotSettingsFile(ports)"
+plantswap "$RULE4" "the stderr warning is dropped" "$SLOW" "$RUN" "warnings: copilot.warnings }" "warnings: [] }"
+plantswap "$RULE4" "the report note is not passed on" "$SLOW" "$RUN" "      copilotCapture: prepared.copilotCapture,
+" ""
+plantswap "$RULE4" "the report writes the Copilot note for no keys" "$FAST/report.pure.test.ts" "$REPORT" "(options.copilotCapture ?? []).length > 0 ?" "true ?"
+plantswap "$RULE5" "traces.json keeps the grader reason by default" "$SLOW" "$RUN" "run.writeTraces(args.traceContent ? record.spans : withoutGraderExplanations(record.spans));" "run.writeTraces(record.spans);"
+plantswap "$RULE5" "traces.json drops the grader reason even with the flag" "$SLOW" "$RUN" "run.writeTraces(args.traceContent ? record.spans : withoutGraderExplanations(record.spans));" "run.writeTraces(withoutGraderExplanations(record.spans));"
+plantswap "$RULE5" "the filter keeps the grader reason" "$FAST/promptfoo/spans.pure.test.ts" "$SPANS" "if (!(EXPLANATION in span.attributes)) return span;
+    const { [EXPLANATION]: _reason, ...attributes } = span.attributes;
+    return { ...span, attributes };" "return span;"
