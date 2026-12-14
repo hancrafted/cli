@@ -3,9 +3,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const USAGE =
-  'usage: node .audit/u5b-eval-strip.mjs check|strip [eval-dir] | kept <file> | sync <deleted-list> <added-list>';
+  'usage: node .audit/u5b-eval-strip.mjs check|strip [eval-dir] | kept <file> | unclassified <added-list> | sync <deleted-list> <added-list>';
 const [, , mode, directoryArgument] = process.argv;
-if (!['check', 'strip', 'kept', 'sync'].includes(mode)) {
+if (!['check', 'strip', 'kept', 'unclassified', 'sync'].includes(mode)) {
   console.error(USAGE);
   process.exit(2);
 }
@@ -13,6 +13,7 @@ if (!['check', 'strip', 'kept', 'sync'].includes(mode)) {
 const keepListFile = path.join(import.meta.dirname, 'u5b-eval-keep.txt');
 const manifestFile = path.join(import.meta.dirname, 'u5b-eval-kept-files.txt');
 const removedFile = path.join(import.meta.dirname, 'u5b-eval-removed.tsv');
+const allowFile = path.join(import.meta.dirname, 'u5b-eval-remove-allow.txt');
 const directory = path.resolve(
   mode === 'check' || mode === 'strip' ? (directoryArgument ?? path.join(import.meta.dirname, '../packages/eval')) : path.join(import.meta.dirname, '../packages/eval'),
 );
@@ -123,6 +124,19 @@ function sync(deletedListFile, addedListFile) {
   console.log(`removed by the strip: ${doomed.length}`);
 }
 
+function unclassified(addedListFile) {
+  const allowed = lines(allowFile);
+  const bad = lines(addedListFile).filter((file) => !isKept(file) && !allowed.some((entry) => matches(file, entry)));
+  if (bad.length === 0) return 0;
+  console.log(
+    `NEW UPSTREAM FILES THE STRIP WOULD REMOVE (keep them in ${path.basename(keepListFile)} or allow their removal in ${path.basename(allowFile)}):\n${bad.join('\n')}`,
+  );
+  return 1;
+}
+
+if (mode === 'unclassified') {
+  process.exit(unclassified(directoryArgument));
+}
 if (mode === 'kept') {
   process.exit(isKept(directoryArgument ?? '') ? 0 : 1);
 }
