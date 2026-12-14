@@ -26,7 +26,7 @@ const caseVarsText = (vars: Readonly<Record<string, unknown>>): string =>
       .sort(([a], [b]) => a.localeCompare(b)),
   );
 
-const idKeyText = (provider: string, id: string): string => `${provider}\nid ${id}`;
+const idKeyText = (provider: string, id: string, prompt: string): string => `${provider}\nid ${id}\n${prompt}`;
 
 const varsKeyText = ({ provider, prompt, vars }: CaseKey): string => `${provider}\n${prompt}\n${caseVarsText(vars)}`;
 
@@ -38,7 +38,7 @@ const storedResponse = (row: RunRow): StoredResponse => ({
 
 function rowKeyText(row: RunRow): string | undefined {
   if (row.prompt === undefined || row.vars === undefined) return undefined;
-  if (row.caseId !== undefined) return idKeyText(row.provider, row.caseId);
+  if (row.caseId !== undefined) return idKeyText(row.provider, row.caseId, row.prompt);
   return varsKeyText({ provider: row.provider, prompt: row.prompt, vars: row.vars });
 }
 
@@ -49,6 +49,7 @@ export function replayOf(rows: readonly RunRow[]): RegradeReplay {
     if (key !== undefined) queues.set(key, [...(queues.get(key) ?? []), storedResponse(row)]);
   }
   const queueOf = (key: CaseKey) =>
-    (key.id === undefined ? undefined : queues.get(idKeyText(key.provider, key.id))) ?? queues.get(varsKeyText(key));
+    (key.id === undefined ? undefined : queues.get(idKeyText(key.provider, key.id, key.prompt))) ??
+    queues.get(varsKeyText(key));
   return { at: (key, occurrence) => queueOf(key)?.[occurrence] };
 }

@@ -74,6 +74,22 @@ describe('success cases', () => {
     expect(found?.output).toBe('x');
   });
 
+  it('gives two prompts of one case each its own rows, since the shim counts repeats per prompt', () => {
+    // ARRANGE
+    const second = { ...row('fake', 'from the second prompt', 'CAL01'), prompt: 'q' };
+    const replay = replayOf(saved(row('fake', 'from the first prompt', 'CAL01'), second));
+    const expected = ['from the second prompt', 'from the first prompt'];
+
+    // ACT
+    const outputs = [
+      replay.at({ ...keyOf('fake', 'CAL01'), prompt: 'q' }, 0)?.output,
+      replay.at(keyOf('fake', 'CAL01'), 0)?.output,
+    ];
+
+    // ASSERT
+    expect(outputs).toEqual(expected);
+  });
+
   it('keeps two providers of one agent apart by label, since they share an id', () => {
     // ARRANGE
     const replay = replayOf(saved(row('sonnet', 'on sonnet', 'CAL01'), row('opus', 'on opus', 'CAL01')));
