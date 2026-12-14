@@ -6,6 +6,8 @@ All notable changes to the refine skill are documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-14
+
 ### Changed
 
 - Calibration asks C2 Concerns again, even with a fresh profile, when the Source is written for someone who owns another concern or is a ticket already refined under a named concern; for a ticket already refined, C2 itself asks update or another concern.
