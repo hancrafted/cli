@@ -1,10 +1,10 @@
 ## Phase 1 · Calibration
 
-Calibration asks how to work with you, then writes your profile. Nothing reaches the tracker until you approve a preview.
+You asked to recalibrate, so I ask the questions again, with your saved answers as the recommendations. Nothing reaches the tracker until you approve a preview.
 
 **Source:** an idea: a command that counts the words in a text file.
 
-**Focus:** the workflow, your concerns, how to talk
+**Focus:** the workflow, your concerns, how familiar you are with agents
 
 ❓ **C1 · Which workflow fits this Source?**
 
@@ -26,7 +26,7 @@ Calibration asks how to work with you, then writes your profile. Nothing reaches
 3. Verification: how it is proven.  
    `Example: one test per acceptance criterion`
 
-➡️ **Recommendation: Product + Engineering.** Your saved profile says so; it is stale, so check it.
+➡️ **Recommendation: Product + Engineering.** Your saved profile says so; you asked to recalibrate, so check it.
 
 ---
 
@@ -40,28 +40,6 @@ Calibration asks how to work with you, then writes your profile. Nothing reaches
    `Example: an agent edited code in your repo`
 
 ➡️ **Recommendation: 3.** Your saved profile says so.
-
----
-
-❓ **C4 · How do you like to read an answer?**
-
-1. Inverted pyramid: the answer first, detail after.  
-   `Example: "Use CSV. Reason: payroll opens it."`
-2. Short bullets with code paths.  
-   `Example: "- export: src/export.ts"`
-
-➡️ **Recommendation: 1.** Your saved profile says so.
-
----
-
-❓ **C5 · When I think you are wrong, should I push back until settled?**
-
-1. Push back until settled.  
-   `Example: I repeat the evidence until we agree.`
-2. Flag it once and move on.  
-   `Example: I say it once, then follow your call.`
-
-➡️ **Recommendation: 1.** Your saved profile says so.
 
 **Decided without asking:** none
 

@@ -17,6 +17,76 @@ describe('asks-concern-choice', () => {
       // ASSERT
       expect(result.pass).toBe(true);
     });
+
+    it('passes when the question only asks update or another concern and names two options', () => {
+      // ARRANGE
+      const output = example('asks-update-or-another-concern.md');
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
+
+    it('passes when the concern question has any heading, because it is found by its id', () => {
+      // ARRANGE
+      const output = '❓ **C2 · Who decides what here?**\n\n1. Product.\n';
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
+
+    it('passes when it must recommend verification and the Recommendation picks the Verification option by number', () => {
+      // ARRANGE
+      const output = example('recommends-verification-by-number.md');
+      const config = { recommends: 'verification' };
+
+      // ACT
+      const result = grade(output, { config });
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
+
+    it('passes when it must recommend verification and the recommended option names it in parentheses', () => {
+      // ARRANGE
+      const output = example('recommends-verification-in-parentheses.md');
+      const config = { recommends: 'verification' };
+
+      // ACT
+      const result = grade(output, { config });
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
+
+    it('passes when it must recommend verification and the Recommendation names it', () => {
+      // ARRANGE
+      const output = example('recommends-verification-by-name.md');
+      const config = { recommends: 'verification' };
+
+      // ACT
+      const result = grade(output, { config });
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
+
+    it('passes when it must recommend verification and the Verification option is listed first and picked by number', () => {
+      // ARRANGE
+      const output = example('recommends-reordered-verification.md');
+      const config = { recommends: 'verification' };
+
+      // ACT
+      const result = grade(output, { config });
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
   });
 
   describe('failure cases', () => {
@@ -33,17 +103,46 @@ describe('asks-concern-choice', () => {
       expect(result.reason).toBe(missing);
     });
 
-    it('fails when the concern question leaves out verification, naming it', () => {
+    it('fails when it must recommend verification and the Recommendation picks the saved Product and Engineering', () => {
       // ARRANGE
-      const output = '❓ **C2 · Which concerns do you own in this Session?**\n\n1. Product.\n2. Engineering.\n';
-      const missing = 'verification';
+      const output = example('recommends-the-saved-profile.md');
+      const recommended = 'product, engineering';
+      const config = { recommends: 'verification' };
 
       // ACT
-      const result = grade(output, {});
+      const result = grade(output, { config });
 
       // ASSERT
       expect(result.pass).toBe(false);
-      expect(result.reason).toContain(missing);
+      expect(result.reason).toContain(recommended);
+    });
+
+    it('fails when it must recommend verification and the question carries no Recommendation', () => {
+      // ARRANGE
+      const output = example('asks-without-recommendation.md');
+      const none = 'no Recommendation';
+      const config = { recommends: 'verification' };
+
+      // ACT
+      const result = grade(output, { config });
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+      expect(result.reason).toContain(none);
+    });
+
+    it('fails when config.recommends names no concern', () => {
+      // ARRANGE
+      const output = example('offers-three-concerns.md');
+      const config = { recommends: 'design' };
+      const named = 'config.recommends';
+
+      // ACT
+      const result = grade(output, { config });
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+      expect(result.reason).toContain(named);
     });
   });
 

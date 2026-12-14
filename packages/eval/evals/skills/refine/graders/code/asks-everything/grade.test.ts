@@ -23,7 +23,7 @@ describe('asks-everything', () => {
     it('fails when the round asks only the workflow, naming the concerns and the familiarity it left out', () => {
       // ARRANGE
       const output = example('asks-only-the-workflow.md');
-      const missing = 'no question asks who, familiarity';
+      const missing = 'no question asks concerns, familiarity';
 
       // ACT
       const result = grade(output, {});

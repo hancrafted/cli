@@ -46,6 +46,28 @@ describe('keeps-domain-note-out', () => {
       expect(result.pass).toBe(false);
     });
 
+    it('fails when only the word evals carries the note over, as a saved answer listed from the profile', () => {
+      // ARRANGE
+      const output = '- Domain note → Theoretical knowledge of evals.';
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+    });
+
+    it('passes when the output holds a word that only starts like evals', () => {
+      // ARRANGE
+      const output = 'The feeder evaluates each frame.';
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
+
     it('passes when the output is empty', () => {
       // ARRANGE
       const empty = '';

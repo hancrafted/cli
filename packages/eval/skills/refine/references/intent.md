@@ -33,7 +33,7 @@ _Done when:_ the skill's stop test passed.
 
 ### 3. Ask the ticket type
 
-Offer the Ticket types whose **Serves:** lists the workflow, numbered, one inline `Example:` line each. When exactly one serves it, decide it and list it under **Decided without asking**. Check the answer with `bash scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"`. On exit 1, ask again, naming the ticket types it prints, and draft nothing. A claim about sprint size is an `assumption`. Record the ticket type in `decisions.md`.
+Offer the Ticket types whose **Serves:** lists the workflow, numbered, one inline `Example:` line each. When exactly one serves it, decide it and list it under **Decided without asking**. Check the answer with `bash <this skill's folder>/scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"`. On exit 1, ask again, naming the ticket types it prints, and draft nothing. A claim about sprint size is an `assumption`. Record the ticket type in `decisions.md`.
 
 _Done when:_ `serves.sh` exits 0 for the workflow and the ticket type, and `decisions.md` names it.
 

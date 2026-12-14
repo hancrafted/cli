@@ -20,13 +20,13 @@ _Done when:_ every recommendation ends with "Correct me." and the round ends wit
 
 ### 3. principles
 
-End each recommendation with one last line, "Why I ask: <principle>", naming the one that applies:
+End each recommendation with one last line, "Why I ask: <principle>": its own line, after the options and directly under the Recommendation line, naming the one that applies:
 
 - **Shift left**: settle it now, while a change is cheap, not in development or test.
 - **Low coupling**: keep this part free to change without touching its neighbours.
 - **Dependency inversion**: depend on what this part needs, not on a concrete tool or system.
 
-One line, no lecture, one principle; skip the line when none applies.
+One line, no lecture, one principle; skip the line when none applies. It names a principle behind the recommendation, never why a question comes first: put that order reason in the round's opening, not in a Why I ask line.
 
 _Done when:_ every recommendation ends with one principle line, or none applies.
 

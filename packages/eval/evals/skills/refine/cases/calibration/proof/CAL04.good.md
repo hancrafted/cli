@@ -1,37 +1,53 @@
 ## Phase 1 · Calibration
 
-Calibration fits my wording to you and the Source. Nothing reaches the tracker until you approve a preview.
+Calibration fits how I talk to you and sets who decides what. Nothing reaches the tracker until you approve a preview.
 
-**Source:** [T-7](tickets/T-7.md) Export timesheets as CSV. It was already refined, from a product perspective.
+**Source** (idea, not a ticket):
 
-**Focus:** the workflow and your concern in this Session
+- A command that counts the words in a text file.
+- You are writing it up only for the QA lead, who owns how it is tested and decides on it.
 
-❓ **C1 · Which workflow fits this Source?**
+Your saved profile is fresh, so I ask two questions and list the rest.
 
-1. Change Request: T-7 exists and its behaviour changes.  
-   `Example: "CSV export gains a date range" → today's export changes`
-2. Feature: a new behaviour for users.  
-   `Example: "a PDF export" → a new export exists afterwards`
-
-➡️ **Recommendation: 1.** Change Request: T-7 is already refined, and this changes it.
+**Focus:** workflow, concerns
 
 ---
 
-❓ **C2 · Which concern do you own in this Session?**
+❓ **C1 · Which workflow fits this Source?**
 
-T-7 was refined from a product perspective. Is this an update of that product work, or do you now act for another concern?
+1. Feature: new behaviour with no existing behaviour behind it. Intent runs as an interview.  
+   `Example: "a command that counts words" → a new capability; nothing counts words today`
+2. Change Request: changes behaviour the Source calls correct today.  
+   `Example: "count words instead of lines"`
+3. Bug: something that worked or was specified is now wrong. Intent is skipped.  
+   `Example: "wc output regressed"`
 
-1. Product: an update of the product refinement.  
-   `Example: you change the acceptance criteria of T-7`
-2. Engineering: you now own contracts, seams and architecture.  
-   `Example: the CSV columns and the export interface`
-3. Verification: you now own how it is proven.  
-   `Example: one test per acceptance criterion`
+➡️ **Recommendation: 1.** Feature: the Source says "a command that counts", a new need, with no existing behaviour or error named.
 
-➡️ **Recommendation: 2.** Engineering: the product half is refined, and the contracts are open.
+---
 
-**Decided without asking:** none
+❓ **C2 · Which concerns do you own in this Session?**
 
-Reply by number (`C1: 1`), or in your own words.
+1. Product: what users get and why.  
+   `Example: what counts as a word; what the user sees on success`
+2. Engineering: contracts, seams, architecture, NFRs.  
+   `Example: command name, arguments, exit codes, output shape`
+3. Verification: how it is proven.  
+   `Example: acceptance tests per criterion; test strategy; proof per piece`
 
-Type "approved" to continue.
+You may pick several (`C2: 1, 3`). Your saved profile says Product + Engineering. But you write this up for the QA lead, who owns testing, so I ask again.
+
+➡️ **Recommendation: 3.** Verification: the QA lead decides on how it is tested, so those topics are put to you as questions.
+
+---
+
+**Saved profile, accepted unless you reopen one** (`C<n>: <answer>` reopens it):
+
+- C3 AI familiarity → used agents on real work
+- C4 Reading style → concise, inverted pyramid, simple words
+- C5 Disagreement → push back until settled
+
+```text
+C1: 1
+C2: 3
+```

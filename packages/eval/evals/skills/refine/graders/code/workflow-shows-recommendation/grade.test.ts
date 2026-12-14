@@ -17,6 +17,17 @@ describe('workflow-shows-recommendation', () => {
       // ASSERT
       expect(result.pass).toBe(true);
     });
+
+    it('passes when the Recommendation is bold but has no arrow', () => {
+      // ARRANGE
+      const output = example('recommends-without-arrow.md');
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
   });
 
   describe('failure cases', () => {
