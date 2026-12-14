@@ -10,6 +10,6 @@ rule	plant	check	clean_exit	planted_exit	result
 4 a signal removes the folder	no signal handler is registered	bash .audit/u5h-fix-scenarios.sh interrupt	0	1	RED
 4 a stale folder is swept	the sweep keeps old folders and removes new ones	npx vitest run --project tooling --project eval scripts/adopter-eval-environment.test.ts packages/eval/evals/harness/promptfoo/dirty-skill.pure.test.ts	0	1	RED
 5 a cold cache falls back to the network	the fallback attempt is gone	bash .audit/u5h-fix-scenarios.sh cold_network	0	1	RED
-6 eval warns about a dirty skill	the warning is never issued	npx vitest run --config vitest.slow.config.ts --project eval packages/eval/evals/harness/promptfoo/run.slow.test.ts -t "uncommitted skill edits"	0	0	STAYED-GREEN
-6 eval warns about a dirty skill	an explicit --ref still gets the warning	npx vitest run --config vitest.slow.config.ts --project eval packages/eval/evals/harness/promptfoo/run.slow.test.ts -t "uncommitted skill edits"	0	0	STAYED-GREEN
+6 eval warns about a dirty skill	the warning is never issued	npx vitest run --config vitest.slow.config.ts --project eval packages/eval/evals/harness/promptfoo/run.slow.test.ts -t "warns, naming|stays quiet when --ref"	0	1	RED
+6 eval warns about a dirty skill	an explicit --ref still gets the warning	npx vitest run --config vitest.slow.config.ts --project eval packages/eval/evals/harness/promptfoo/run.slow.test.ts -t "warns, naming|stays quiet when --ref"	0	1	RED
 6 eval warns about a dirty skill	the warning does not say HEAD is graded	npx vitest run --project tooling --project eval scripts/adopter-eval-environment.test.ts packages/eval/evals/harness/promptfoo/dirty-skill.pure.test.ts	0	1	RED
