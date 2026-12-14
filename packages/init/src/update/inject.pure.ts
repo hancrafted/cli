@@ -14,18 +14,20 @@ type InFile = Exclude<Locator, { kind: 'file' | 'link' }>;
 type Structured = Extract<Locator, { kind: 'json' | 'jsonItem' | 'skill' }>;
 type JsonItem = Extract<Locator, { kind: 'jsonItem' }>;
 
+const newlinesAt = (text: string, edge: RegExp): number => edge.exec(text)?.[0].length ?? 0;
+
 function joinAround(before: string, after: string): string | undefined {
-  if (!before && !after) return undefined;
-  return before && after ? `${before}\n\n${after}` : `${before}${after}\n`;
+  const head = before.replace(TRAILING_NEWLINES, '');
+  const tail = after.replace(LEADING_NEWLINES, '');
+  if (!head || !tail) return head ? `${head}\n` : tail || undefined;
+  const blank = Math.min(newlinesAt(before, TRAILING_NEWLINES), newlinesAt(after, LEADING_NEWLINES)) >= 2;
+  return `${head}${blank ? '\n\n' : '\n'}${tail}`;
 }
 
 function removeBlock(locator: BlockLocator, body: string): string | undefined {
   const span = blockSpan(locator, body);
   if (!span) return body;
-  return joinAround(
-    body.slice(0, span.from).replace(TRAILING_NEWLINES, ''),
-    body.slice(span.to).replace(LEADING_NEWLINES, ''),
-  );
+  return joinAround(body.slice(0, span.from), body.slice(span.to));
 }
 
 function injectBlock(locator: BlockLocator, body: string, text: string | undefined): string | undefined {

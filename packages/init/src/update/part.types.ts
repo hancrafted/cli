@@ -2,8 +2,10 @@ export type RelPath = string & { readonly __brand: 'RelPath' };
 export type PartKey = string & { readonly __brand: 'PartKey' };
 export type Digest = string & { readonly __brand: 'Digest' };
 
+export type BlockComment = 'html' | 'hash';
+
 export type InFileLocator =
-  | { kind: 'block'; path: RelPath; name: string; comment: 'html' | 'hash' }
+  | { kind: 'block'; path: RelPath; name: string; comment: BlockComment }
   | { kind: 'json'; path: RelPath; pointer: string }
   | { kind: 'jsonItem'; path: RelPath; pointer: string; item: string }
   | { kind: 'line'; path: RelPath; line: string }

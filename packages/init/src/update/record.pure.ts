@@ -1,7 +1,7 @@
 import { canonical } from './canonical.pure.ts';
 import type { Decision } from './decide.types.ts';
 import type { Recorded } from './manifest.types.ts';
-import type { Part } from './part.types.ts';
+import type { Digest, Locator, Part, Policy } from './part.types.ts';
 import type { Basis } from './record.types.ts';
 
 const WRITES: ReadonlySet<Decision['do']> = new Set(['create', 'replace']);
@@ -9,11 +9,15 @@ const WRITES: ReadonlySet<Decision['do']> = new Set(['create', 'replace']);
 const recordRetired = (decision: Decision, base: Recorded | undefined): Recorded | undefined =>
   decision.do === 'conflict' ? base : undefined;
 
+export function written(locator: Locator, policy: Policy, digest: Digest): Recorded {
+  return locator.kind === 'block' ? { policy, digest, comment: locator.comment } : { policy, digest };
+}
+
 export function record(part: Part, decision: Decision, { base, digest }: Basis): Recorded | undefined {
   const { locator, policy, shipped } = part;
   if ('retired' in shipped) return recordRetired(decision, base);
-  const written: Recorded = { policy, digest: digest(canonical(locator, shipped.text)) };
-  if (WRITES.has(decision.do)) return written;
-  if (decision.do === 'none') return base?.policy === 'kept' ? base : written;
+  const wrote = written(locator, policy, digest(canonical(locator, shipped.text)));
+  if (WRITES.has(decision.do)) return wrote;
+  if (decision.do === 'none') return base?.policy === 'kept' ? base : wrote;
   return base;
 }

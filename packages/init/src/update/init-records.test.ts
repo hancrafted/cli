@@ -107,17 +107,20 @@ describe('success cases', () => {
   });
 
   describe('the manifest', () => {
-    it('is written by the binary version and holds digests only', async () => {
+    it('is written by the binary version and holds digests only, with the comment style of each block', async () => {
       // ARRANGE
       const ports = await initProject();
+      const fields = ['digest', 'policy'];
+      const blockFields = ['comment', 'digest', 'policy'];
       // ACT
       const raw = JSON.parse(textOf(ports, '.hancrafted/manifest.json') ?? '{}') as Manifest;
       // ASSERT
       expect(raw.schema).toBe(1);
       expect(raw.writer).toBe(VERSION);
-      for (const entry of Object.values(raw.parts)) {
-        expect(Object.keys(entry).sort()).toEqual(['digest', 'policy']);
+      for (const [key, entry] of Object.entries(raw.parts)) {
+        expect(Object.keys(entry).sort()).toEqual(key.startsWith('block:') ? blockFields : fields);
       }
+      expect(raw.parts['block:.husky/pre-commit#checks' as keyof Manifest['parts']]).toMatchObject({ comment: 'hash' });
     });
 
     it('records the grader kit files as tool parts and the seeded config as a seed', async () => {

@@ -106,6 +106,22 @@ describe('failure cases', () => {
         JSON.stringify({ schema: 1, writer: '0.2.0', parts: { 'file:a': { policy: 'owned', digest: hash('a') } } }),
       ],
       [
+        'a comment style on a part that is not a block',
+        JSON.stringify({
+          schema: 1,
+          writer: '0.2.0',
+          parts: { 'file:a': { policy: 'tool', digest: hash('a'), comment: 'html' } },
+        }),
+      ],
+      [
+        'an unknown comment style',
+        JSON.stringify({
+          schema: 1,
+          writer: '0.2.0',
+          parts: { 'block:a.md#x': { policy: 'tool', digest: hash('a'), comment: 'slash' } },
+        }),
+      ],
+      [
         'a malformed digest',
         JSON.stringify({ schema: 1, writer: '0.2.0', parts: { 'file:a': { policy: 'tool', digest: 'sha256:xyz' } } }),
       ],

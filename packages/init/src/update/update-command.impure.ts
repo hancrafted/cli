@@ -102,6 +102,14 @@ async function baseOf(shipped: readonly Part[], session: Session): Promise<Base>
   };
 }
 
+function retiredOf(manifest: Manifest, shipped: readonly Part[]): Part[] {
+  try {
+    return retiredParts(manifest, shipped);
+  } catch (error) {
+    throw new UpdateStop(2, `update: ${messageOf(error)}`);
+  }
+}
+
 function warnUnshipped(args: UpdateRun, parts: readonly Part[], session: Session): void {
   if (args.force.kind !== 'named') return;
   const shipped = new Set<string>(parts.map(({ locator }) => pathOf(locator)));
@@ -135,7 +143,7 @@ async function propose(args: UpdateRun, session: Session): Promise<Proposal> {
   const setup = await setupOf(session);
   const shipped = shippedParts(setup, await detect(ports, cwd), session);
   const { manifest, lines } = await baseOf(shipped, session);
-  const parts = nestParts([...shipped, ...retiredParts(manifest, shipped)]);
+  const parts = nestParts([...shipped, ...retiredOf(manifest, shipped)]);
   checkKept(args.keep, parts);
   warnUnshipped(args, parts, session);
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
