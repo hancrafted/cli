@@ -85,15 +85,13 @@ def NEW <<'EOT'
 EOT
 plantswap "$R2" "nightly issues write at the workflow level" "$MODULES" "$INIT/github-ci-nightly.pure.ts" "$OLD" "$NEW"
 def OLD <<'EOT'
-    'steps:',
-    '  - name: File the failure',
+    'timeout-minutes: 60',
 EOT
 def NEW <<'EOT'
-    'steps:',
-    '  - name: File the failure',
-    '    permissions: write-all',
+    'timeout-minutes: 60',
+    'permissions: write-all',
 EOT
-plantswap "$R2" "a nightly step claims write-all" "$MODULES" "$INIT/github-ci-nightly.pure.ts" "$OLD" "$NEW"
+plantswap "$R2" "the nightly slow job claims write-all" "$MODULES" "$INIT/github-ci-nightly.pure.ts" "$OLD" "$NEW"
 
 R3="3 the eval job runs under an environment"
 def OLD <<'EOT'
@@ -195,9 +193,9 @@ plantswap "$R9" "the check script exits zero for a bad asset" "$ASSET" "scripts/
 R10="10 actionlint comes from the repository"
 plantswap "$R10" "the gate needs a job that does not exist" "$LINT" "$INIT/github-ci-workflow.pure.ts" "'needs: [static, unit, build]'," "'needs: [static, unit, builds]',"
 def OLD <<'EOT'
-    '    SKILL: ${{ inputs.skill }}',
+  '    SKILL: ${{ inputs.skill }}',
 EOT
 def NEW <<'EOT'
-    '    SKILL: ${{ inputz.skill }}',
+  '    SKILL: ${{ inputz.skill }}',
 EOT
 plantswap "$R10" "the eval workflow uses an unknown context" "$LINT" "$EVAL" "$OLD" "$NEW"
