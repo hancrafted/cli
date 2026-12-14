@@ -39,7 +39,10 @@ plantswap "$RULE2" "the flag is ignored by Copilot" "$FAST/adapters/agent-enviro
 plantswap "$RULE2" "the agent options drop the flag" "$FAST/adapters/agent-environment.test.ts" "$AGENT" "options.traceContent === true)," "false),"
 plantswap "$RULE2" "the provider shim drops the flag" "$FAST/promptfoo/provider-call.test.ts" "$PROVIDER" "traceContent: call.run.traceContent === true," ""
 plantswap "$RULE2" "the run context parser drops the flag" "$FAST/promptfoo/provider-call.test.ts" "$SHIM" "    (value.traceContent === undefined || typeof value.traceContent === 'boolean') &&" "    value.traceContent === undefined &&"
-plantswap "$RULE2" "the run never writes the flag to run.json" "$SLOW" "$RUN" "    traceContent: args.traceContent," ""
+plantswap "$RULE2" "the run never writes the flag to run.json" "$SLOW" "$RUN" "    receiverPort,
+    traceContent: args.traceContent,
+" "    receiverPort,
+"
 plantswap "$RULE2" "the parser ignores --trace-content" "$FAST/promptfoo/cli-args.pure.test.ts" "$ARGS" "const traceContent = rest.includes('--trace-content');" "const traceContent = false;"
 plantswap "$RULE2" "--trace-content is passed on to promptfoo" "$FAST/promptfoo/cli-args.pure.test.ts" "$ARGS" "argument !== '--regrade' && argument !== '--trace-content'" "argument !== '--regrade'"
 plantswap "$RULE2" "--trace-content is allowed with --regrade" "$FAST/promptfoo/cli-args.pure.test.ts" "$ARGS" "if (regrade && traceContent) throw" "if (false) throw"
@@ -47,7 +50,8 @@ plantswap "$RULE3" "the help drops --trace-content from the usage line" "$FAST/p
 plantswap "$RULE3" "the help drops the explanation" "$FAST/promptfoo/command-args.pure.test.ts" "$HELPTEXT" "--trace-content puts prompt, response and tool content in that run's traces" "--trace-content is a flag"
 plantswap "$RULE3" "the report note is dropped" "$FAST/report.pure.test.ts" "$REPORT" "...(options.traceContent === true ? [TRACE_CONTENT_NOTE, ''] : [])," ""
 plantswap "$RULE3" "the report note is always written" "$FAST/report.pure.test.ts" "$REPORT" "options.traceContent === true ? [TRACE_CONTENT_NOTE, ''] : []" "[TRACE_CONTENT_NOTE, '']"
-plantswap "$RULE3" "the run passes no flag to the report" "$SLOW" "$RUN" "{ traceContent: report.traceContent }" "{}"
+plantswap "$RULE3" "the run passes no flag to the report" "$SLOW" "$RUN" "    traceContent: report.traceContent,
+" ""
 plantswap "$RULE3" "the stderr notice is dropped" "$SLOW" "$RUN" "  if (args.traceContent) surroundings.io.err(TRACE_CONTENT_NOTICE);
 " ""
 

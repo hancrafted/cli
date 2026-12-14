@@ -400,6 +400,19 @@ describe('edge cases', () => {
     expect(asked.stderr).not.toContain('telemetry.captureContent');
   });
 
+  it('says nothing about Copilot settings for a run with no Copilot agent', async () => {
+    // ARRANGE
+    const copilotHome = path.join(probeRepo, 'copilot-home');
+    mkdirSync(copilotHome, { recursive: true });
+    writeFileSync(path.join(copilotHome, 'settings.json'), JSON.stringify({ telemetry: { captureContent: true } }));
+
+    // ACT
+    const run = await runProbe([], { COPILOT_HOME: copilotHome });
+
+    // ASSERT
+    expect(run.stderr).not.toContain('telemetry.captureContent');
+  });
+
   it('stays quiet when the skill folder is clean', async () => {
     // ARRANGE
     const expected = 'uncommitted changes';

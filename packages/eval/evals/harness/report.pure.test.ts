@@ -281,6 +281,7 @@ describe('edge cases', () => {
     const markdown = reportMarkdown(report, { copilotCapture: [] });
 
     // ASSERT
+    expect(markdown).not.toContain('Copilot settings');
     expect(markdown).toBe(reportMarkdown(report));
   });
 
