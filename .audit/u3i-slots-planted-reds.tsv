@@ -7,7 +7,7 @@ slots-bugs 4: one claim wins each mutex generation, so racing breakers never bot
 slots-bugs 4: one claim wins each mutex generation, so racing breakers never both enter	the sweep removes the generation it holds	npx vitest run --project slots src/mutex/mutex.test.ts	0	1	RED
 slots-bugs 4: one claim wins each mutex generation, so racing breakers never both enter	the sweep removes nothing	npx vitest run --project slots src/mutex/mutex.test.ts	0	1	RED
 U3i quality refactors keep their MUSTs	SQ5: a tokenless owner is read as an owner	npx vitest run --project slots src/mutex/lock-state.test.ts	0	1	RED
-U3i quality refactors keep their MUSTs	SQ6: a refused heartbeat is not caught	npx vitest run --project slots src/pool/slot-pool.test.ts	0	1	RED
+U3i quality refactors keep their MUSTs	SQ6: a heartbeat error is not caught	npx vitest run --project slots src/pool/slot-pool.test.ts	0	1	RED
 U3i quality refactors keep their MUSTs	SQ8: a record without a heartbeat decodes	npx vitest run --project slots src/store/record-codec.test.ts	0	1	RED
 U3i quality refactors keep their MUSTs	SQ9: an exclusive request keeps every field on disk	npx vitest run --project slots src/store/record-codec.test.ts	0	1	RED
 U3i quality refactors keep their MUSTs	SQ11: cpuOf drops the cpu of a holding	npx vitest run --project slots src/pool/grant.test.ts	0	1	RED
