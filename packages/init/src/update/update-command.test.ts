@@ -1158,10 +1158,13 @@ describe('success cases', () => {
       // ARRANGE
       olderEntry('ask-matt');
       // ACT
-      await runUpdate(cwd);
+      const outcome = await runUpdate(cwd);
       // ASSERT
       const manifest = JSON.parse(read(cwd, '.hancrafted/manifest.json')) as { parts: Record<string, object> };
-      expect(Object.keys(manifest.parts['skill:ask-matt']).sort()).toEqual(['digest', 'policy']);
+      const skills = Object.entries(manifest.parts).filter(([key]) => key.startsWith('skill:'));
+      expect(outcome.code).toBe(0);
+      expect(skills.length).toBeGreaterThan(1);
+      for (const [, recorded] of skills) expect(Object.keys(recorded).sort()).toEqual(['digest', 'policy']);
     });
 
     it('leaves an edited skill folder alone when no install is due', async () => {
@@ -1315,6 +1318,22 @@ describe('success cases', () => {
         const outcome = await refusedKeeping('gone');
         // ASSERT
         expect(outcome.out).toContain('delete skill:gone');
+      });
+
+      it('refuses a folder the user made at the name of a skill update now ships', async () => {
+        // ARRANGE
+        const lock = lockOf();
+        delete lock.skills['ask-matt'];
+        write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+        rewriteManifest(cwd, (parts) => {
+          delete parts['skill:ask-matt'];
+        });
+        commitAll(cwd, 'a binary that did not ship ask-matt yet');
+        editFolder('ask-matt');
+        // ACT
+        const outcome = await refusedKeeping('ask-matt');
+        // ASSERT
+        expect(outcome.out).toContain('create skill:ask-matt');
       });
 
       it('exits 1 under --check and names the folder', async () => {
