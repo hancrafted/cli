@@ -101,3 +101,11 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** yes
 - **What to do:** nothing when the removal was intended. Run `--force=.gitignore` to put the line back.
 - **Why:** a manifest with no union record reads union entries from the init commit, so an entry present then and absent now counts as removed by the user.
+
+### A retired skill leaves its agent link
+
+- **Seen in:** U6c-5
+- **Signal:** `delete skill:<name>` and `effect remove .agents/skills/<name>`
+- **Mechanical:** yes; update removes the folder and the `.claude/skills/<name>` link that points at it
+- **What to do:** commit the deletions. A link for the same skill in another agent folder (not `.claude/skills`) is left, so remove it by hand.
+- **Why:** the installer links each skill into the agent folder, and a dangling link breaks the agent's skill scan.

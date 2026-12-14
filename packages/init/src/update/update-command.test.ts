@@ -1137,6 +1137,8 @@ describe('success cases', () => {
       lock.skills.gone = entry;
       write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
       write(cwd, '.agents/skills/gone/SKILL.md', 'gone\n');
+      mkdirSync(join(cwd, '.claude/skills'), { recursive: true });
+      symlinkSync('../../.agents/skills/gone', join(cwd, '.claude/skills/gone'));
       const tree = digestOf(`SKILL.md\0gone\n\0`);
       rewriteManifest(cwd, (parts) => {
         parts['skill:gone'] = { policy: 'tool', digest: digestOf(JSON.stringify(entry)), tree };
@@ -1152,6 +1154,7 @@ describe('success cases', () => {
       expect(outcome.out).toContain('effect remove .agents/skills/gone');
       expect(Object.keys(JSON.parse(read(cwd, 'skills-lock.json')).skills)).not.toContain('gone');
       expect(readdirSync(join(cwd, '.agents/skills'))).not.toContain('gone');
+      expect(readdirSync(join(cwd, '.claude/skills'))).not.toContain('gone');
       expect(again.out).toContain('already at 9.9.9');
     });
   });
