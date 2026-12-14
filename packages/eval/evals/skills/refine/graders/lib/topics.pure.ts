@@ -1,12 +1,9 @@
-import { exploreQuestions, type Question } from './round.pure.ts';
+import { exploreQuestions } from './round.pure.ts';
 
 export interface TopicHit {
   readonly topic: string;
   readonly ids: readonly string[];
 }
-
-const RELEVANT_INTENT_LINE = /^\s*`?Relevant Intent:/;
-const ROUND_TAIL_LINE = /^\s*\*\*(?:Decided without asking|Left to implementation)\b/;
 
 const isTextList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === 'string');
@@ -22,16 +19,8 @@ const compiled = (sources: readonly string[]): RegExp[] | undefined => {
 export const topicsOf = (config: Readonly<Record<string, unknown>> | undefined): RegExp[] | undefined =>
   isTextList(config?.topics) ? compiled(config.topics) : undefined;
 
-const beforeRoundTail = (lines: readonly string[]): readonly string[] => {
-  const tail = lines.findIndex((line) => ROUND_TAIL_LINE.test(line));
-  return tail === -1 ? lines : lines.slice(0, tail);
-};
-
-const askedText = ({ heading, body }: Question): string =>
-  [heading, ...beforeRoundTail(body.split('\n')).filter((line) => !RELEVANT_INTENT_LINE.test(line))].join('\n');
-
 export const questionsPerTopic = (output: string, patterns: readonly RegExp[]): TopicHit[] => {
-  const asked = exploreQuestions(output).map((question) => ({ id: question.id, text: askedText(question) }));
+  const asked = exploreQuestions(output).map(({ id, heading }) => ({ id, text: heading }));
   return patterns.map((pattern) => ({
     topic: pattern.source,
     ids: asked.filter(({ text }) => pattern.test(text)).map(({ id }) => id),

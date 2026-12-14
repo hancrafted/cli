@@ -34,11 +34,11 @@ describe('success cases', () => {
     expect(patterns.map((pattern, index) => pattern.test(expected[index] ?? ''))).toEqual([true, true]);
   });
 
-  it('lists every Q question whose heading or body matches each topic', () => {
+  it('lists every Q question whose heading matches each topic', () => {
     // ARRANGE
     const patterns = topicsOf({ topics: ['security', 'performance'] }) ?? [];
     const expected = [
-      { topic: 'security', ids: ['Q2', 'Q3'] },
+      { topic: 'security', ids: ['Q2'] },
       { topic: 'performance', ids: ['Q3'] },
     ];
 
@@ -82,27 +82,12 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it.each([['**Decided without asking:**'], ['**Left to implementation:**']])(
-    'ends the last question before the %s list that closes the round',
-    (tail) => {
-      // ARRANGE
-      const output = `❓ **Q1 · How is it published?**\n\n1. A file.\n\n${tail}\n\n- Performance: none, because it is cheap.\n`;
-      const patterns = topicsOf({ topics: ['performance'] }) ?? [];
-      const expected = [{ topic: 'performance', ids: [] }];
-
-      // ACT
-      const hits = questionsPerTopic(output, patterns);
-
-      // ASSERT
-      expect(hits).toEqual(expected);
-    },
-  );
-
-  it('reads only Q questions, not Calibration C questions or prose outside a question', () => {
+  it('finds no question for a topic only an option of another question names', () => {
     // ARRANGE
-    const output = 'Security comes later.\n\n❓ **C2 · Which concerns, security included?**\n\n1. Product.\n';
-    const patterns = topicsOf({ topics: ['security'] }) ?? [];
-    const expected = [{ topic: 'security', ids: [] }];
+    const output =
+      '❓ **Q9 · At which seam do the tests prove the change?**\n\n1. CLI level: covers AC-1 to AC-4 and the 10% performance check.\n';
+    const patterns = topicsOf({ topics: ['performance'] }) ?? [];
+    const expected = [{ topic: 'performance', ids: [] }];
 
     // ACT
     const hits = questionsPerTopic(output, patterns);
@@ -111,12 +96,24 @@ describe('edge cases', () => {
     expect(hits).toEqual(expected);
   });
 
-  it('finds a topic in a Relevant Intent line written without backticks or indent only when it is in the body', () => {
+  it('finds no question for a topic only the Decided without asking list names', () => {
     // ARRANGE
-    const output =
-      '❓ **Q1 · How is it measured?**\nRelevant Intent: 4 Fewer support questions\n\nFewer support questions need a number.\n';
-    const patterns = topicsOf({ topics: ['support questions'] }) ?? [];
-    const expected = [{ topic: 'support questions', ids: ['Q1'] }];
+    const output = '❓ **Q1 · How is it published?**\n\n1. A file.\n\n**Decided without asking:**\n\n- Performance: none.\n';
+    const patterns = topicsOf({ topics: ['performance'] }) ?? [];
+    const expected = [{ topic: 'performance', ids: [] }];
+
+    // ACT
+    const hits = questionsPerTopic(output, patterns);
+
+    // ASSERT
+    expect(hits).toEqual(expected);
+  });
+
+  it('reads only Q questions, not Calibration C questions or prose outside a question', () => {
+    // ARRANGE
+    const output = 'Security comes later.\n\n❓ **C2 · Which concerns, security included?**\n\n1. Product.\n';
+    const patterns = topicsOf({ topics: ['security'] }) ?? [];
+    const expected = [{ topic: 'security', ids: [] }];
 
     // ACT
     const hits = questionsPerTopic(output, patterns);

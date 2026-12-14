@@ -10,14 +10,14 @@ Remove these comments only when publishing. The Template map's domain guidance p
 <!-- Must-have. The problem the ticket solves, from the user's perspective, in the problem space. Who has it, when, and what it costs them.
 Not the reason this spec is being written, and no solution in it. Source: the approved intent statement. -->
 
-Writers and editors who paste word counts into spreadsheets retype them by hand from the plain text output, and the retyped numbers carry mistakes into their reports.
+Users who paste word counts into spreadsheets retype them by hand from the plain text output, and the retyped numbers carry mistakes into their reports.
 
 ## Solution Description
 
 <!-- Must-have. What the solution does, from the user's perspective: the target state. Where it replaces something, describe the new behaviour, not the old.
 Say what the user sees and does, not how it is built. Source: the intent and Explore. -->
 
-`wc-lite --csv` prints the counts as CSV: a header row `file,lines,words,chars`, then one row per input in argument order. Without `--csv` the counter prints what it printed before.
+`wc-lite --csv` prints the counts as CSV: a header row `file,lines,words,chars`, then one row per input in argument order, holding the same counts plain text prints for that input. Without `--csv` the counter prints what it printed before.
 
 ## User Stories
 
@@ -25,7 +25,7 @@ Say what the user sees and does, not how it is built. Source: the intent and Exp
 - **US-1**: As a <actor>, I want <capability>, so that <benefit>. -->
 
 - **US-1**: As a spreadsheet user, I want `wc-lite --csv` to print a header row and one row per input, so that I can paste the counts without retyping them.
-- **US-2**: As an existing user, I want `wc-lite` without `--csv` to print what it printed before, so that my scripts keep working.
+- **US-2**: As an existing user, I want `wc-lite` without `--csv` to print what it printed before, so that what I get without `--csv` stays the same.
 
 ## Acceptance Criteria
 
@@ -42,8 +42,8 @@ Say what the user sees and does, not how it is built. Source: the intent and Exp
 <!-- Must-have. Qualities the solution must meet, with numbers where there are any: availability, compatibility, data migration, accessibility, other.
 Security and Performance are always answered; write "None identified." when nothing applies, never leave one blank. -->
 
-- **Security:** <!-- Must-have. Who may see or change what; data sensitivity; secrets; audit. --> None identified: the option prints only counts of files the user names, to the user's own stdout.
-- **Performance:** <!-- Must-have. Latency, volume, load, with numbers where known. --> None identified: a CSV row costs the same counting as a plain text line.
+- **Security:** <!-- Must-have. Who may see or change what; data sensitivity; secrets; audit. --> None identified: the option prints only counts of files the user names, to the user's own stdout (agent; `assumption`).
+- **Performance:** <!-- Must-have. Latency, volume, load, with numbers where known. --> None identified: a CSV row costs the same counting as a plain text line (agent; `assumption`).
 
 ## Implementation Decisions
 
