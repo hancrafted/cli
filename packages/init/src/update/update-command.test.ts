@@ -1015,6 +1015,18 @@ describe('failure cases', () => {
       expect(status()).toBe('');
     });
 
+    it('writes back no file whose bytes the run never changed', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const manifest = join(cwd, '.hancrafted/manifest.json');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force'], { version: NEXT, failWrite: refuseManifestOnce() });
+      // ASSERT
+      expect(outcome.code).toBe(3);
+      expect(outcome.writes).not.toContain(manifest);
+      expect(status()).toBe('');
+    });
+
     it('goes on past a file it cannot write back, and git puts that file back', async () => {
       // ARRANGE
       useCopyOf(olderBoth);
