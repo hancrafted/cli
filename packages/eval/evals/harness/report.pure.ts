@@ -1,3 +1,4 @@
+import { captureNote } from './copilot-capture.pure.ts';
 import type { Outcome, RunRow } from './run-rows.types.ts';
 
 export interface Tally {
@@ -104,6 +105,7 @@ const cell = (text: string): string => text.replaceAll('|', '\\|');
 
 export interface ReportOptions {
   readonly traceContent?: boolean;
+  readonly copilotCapture?: readonly string[];
 }
 
 const TRACE_CONTENT_NOTE = 'Traces for this run contain prompt, response and tool content (--trace-content).';
@@ -127,5 +129,6 @@ export function reportMarkdown(report: readonly CaseReport[], options: ReportOpt
     ...rows,
     '',
     ...(options.traceContent === true ? [TRACE_CONTENT_NOTE, ''] : []),
+    ...((options.copilotCapture ?? []).length > 0 ? [captureNote(options.copilotCapture ?? []), ''] : []),
   ].join('\n');
 }

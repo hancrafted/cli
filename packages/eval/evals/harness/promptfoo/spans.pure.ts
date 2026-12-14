@@ -41,3 +41,13 @@ export function spansFromOutput(output: unknown): Span[] {
     return trace.spans.map((span: unknown) => toSpan(traceId, span));
   });
 }
+
+const EXPLANATION = 'gen_ai.evaluation.explanation';
+
+export function withoutGraderExplanations(spans: readonly Span[]): Span[] {
+  return spans.map((span) => {
+    if (!(EXPLANATION in span.attributes)) return span;
+    const { [EXPLANATION]: _reason, ...attributes } = span.attributes;
+    return { ...span, attributes };
+  });
+}

@@ -7,10 +7,12 @@ import type { RunRow } from '../run-rows.types.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import { binaryFor } from './agent-choice.ts';
 import type { Args } from './cli-args.pure.ts';
+import { capturingKeys, captureWarning, unreadableSettingsWarning } from '../copilot-capture.pure.ts';
 import { dirtySkillWarning } from './dirty-skill.pure.ts';
 import { prepareConfig } from './run-config.pure.ts';
 import { readRun } from './results-reader.ts';
 import type { RunContext } from './shim-protocol.pure.ts';
+import { withoutGraderExplanations } from './spans.pure.ts';
 
 export type RunPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'assets'>;
 
@@ -96,9 +98,12 @@ function writeShims(ports: RunPorts, run: RunFolder, context: RunContext): { pro
 function storeReport(
   surroundings: Surroundings,
   run: RunFolder,
-  report: { rows: RunRow[]; traceContent: boolean },
+  report: { rows: RunRow[]; traceContent: boolean; copilotCapture: readonly string[] },
 ): void {
-  const markdown = reportMarkdown(passReport(report.rows), { traceContent: report.traceContent });
+  const markdown = reportMarkdown(passReport(report.rows), {
+    traceContent: report.traceContent,
+    copilotCapture: report.copilotCapture,
+  });
   surroundings.ports.fs.write(run.report, markdown);
   surroundings.io.out(`\n${markdown}report in ${relativeTo(surroundings.cwd, run.report)}\n`);
 }
@@ -119,6 +124,32 @@ interface Prepared {
   readonly regradeFrom: RunFolder | undefined;
   readonly sha: string;
   readonly transient: AbsolutePath;
+  readonly copilotCapture: readonly string[];
+  readonly warnings: readonly string[];
+}
+
+interface CopilotSettingsCheck {
+  readonly keys: readonly string[];
+  readonly warnings: readonly string[];
+}
+
+function copilotSettingsFile(ports: RunPorts): AbsolutePath | undefined {
+  const { COPILOT_HOME: copilotHome, HOME: home } = ports.machine.variables;
+  const folder = copilotHome ?? (home === undefined ? undefined : under(home as AbsolutePath, '.copilot'));
+  return folder === undefined ? undefined : under(folder as AbsolutePath, 'settings.json');
+}
+
+function checkCopilotSettings(ports: RunPorts, file: AbsolutePath): CopilotSettingsCheck {
+  const read = ports.fs.read(file);
+  if (read.kind === 'missing') return { keys: [], warnings: [] };
+  const keys = read.kind === 'text' ? capturingKeys(read.text) : undefined;
+  if (keys === undefined) return { keys: [], warnings: [unreadableSettingsWarning(file)] };
+  return { keys, warnings: keys.length > 0 ? [captureWarning(file, keys)] : [] };
+}
+
+function copilotSettingsCheck(ports: RunPorts, agents: readonly string[], args: Args): CopilotSettingsCheck {
+  const file = args.traceContent || !agents.includes('copilot') ? undefined : copilotSettingsFile(ports);
+  return file === undefined ? { keys: [], warnings: [] } : checkCopilotSettings(ports, file);
 }
 
 async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared> {
@@ -148,7 +179,8 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
   for (const agent of prepared.agents) binaryFor(agent, settings);
   const transient = under(target.skillFolder, `promptfooconfig.run-${runId}.yaml`);
   ports.fs.write(transient, prepared.text);
-  return { target, run, regradeFrom, sha, transient };
+  const copilot = copilotSettingsCheck(ports, prepared.agents, args);
+  return { target, run, regradeFrom, sha, transient, copilotCapture: copilot.keys, warnings: copilot.warnings };
 }
 
 function runEnvironment(ports: RunPorts, repo: AbsolutePath) {
@@ -180,8 +212,12 @@ async function execute(surroundings: Surroundings, args: Args, prepared: Prepare
   });
   if (ports.fs.kindOf(run.promptfoo, true) === 'file') {
     const record = readRun(ports.fs, run.promptfoo);
-    storeReport(surroundings, run, { rows: record.rows, traceContent: args.traceContent });
-    run.writeTraces(record.spans);
+    storeReport(surroundings, run, {
+      rows: record.rows,
+      traceContent: args.traceContent,
+      copilotCapture: prepared.copilotCapture,
+    });
+    run.writeTraces(args.traceContent ? record.spans : withoutGraderExplanations(record.spans));
     io.out(`${record.spans.length} spans in ${relativeTo(surroundings.cwd, run.traces)}\n`);
   }
   return promptfoo.code ?? 1;
@@ -190,9 +226,10 @@ async function execute(surroundings: Surroundings, args: Args, prepared: Prepare
 const TRACE_CONTENT_NOTICE = "trace content is on: this run's traces will contain prompt, response and tool content\n";
 
 export async function runEval(surroundings: Surroundings, args: Args): Promise<ExitCode> {
-  if (args.traceContent) surroundings.io.err(TRACE_CONTENT_NOTICE);
   const { fs, machine } = surroundings.ports;
   const prepared = await prepare(surroundings, args);
+  if (args.traceContent) surroundings.io.err(TRACE_CONTENT_NOTICE);
+  for (const warning of prepared.warnings) surroundings.io.err(warning);
   let interruptedBy: InterruptSignal | undefined;
   const stop = machine.onInterrupt((signal) => {
     interruptedBy = signal;

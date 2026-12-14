@@ -13,6 +13,7 @@ export const fakeSpec = (script: string): CliSpec => ({
   binary: () => undefined,
   skillDir: '.claude/skills',
   toolCallsObserved: true,
+  traceEnvironment: (_receiver, traceContent) => ({ FAKE_CLI_TRACE_CONTENT: traceContent ? '1' : '0' }),
   args: ({ message, sessionId }) => [
     '-c',
     script,

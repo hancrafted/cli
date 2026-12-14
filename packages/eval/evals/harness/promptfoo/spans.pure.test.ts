@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spansFromOutput } from './spans.pure.ts';
+import { spansFromOutput, withoutGraderExplanations } from './spans.pure.ts';
 
 const providerSpan = {
   spanId: '92db92594e27ff02',
@@ -10,6 +10,16 @@ const providerSpan = {
   attributes: { 'promptfoo.span.role': 'target' },
   statusCode: 1,
 };
+
+const EXPLANATION = 'gen_ai.evaluation.explanation';
+const graderSpan = {
+  traceId: 't1',
+  spanId: 'g1',
+  name: 'grader',
+  startTime: 1,
+  attributes: { [EXPLANATION]: 'the answer quotes the prompt', 'gen_ai.evaluation.score.label': 'pass' },
+};
+const plainSpan = { traceId: 't1', spanId: 'p1', name: 'fake', startTime: 1, attributes: { a: 1 } };
 
 describe('success cases', () => {
   it('flattens the traces of promptfoo.json into spans that each carry their trace id', () => {
@@ -34,6 +44,18 @@ describe('success cases', () => {
     ]);
     expect(spans[0]).toEqual({ ...providerSpan, traceId: 't1' });
     expect(spans[1]?.attributes).toEqual({});
+  });
+
+  it('drops the grader reason from a span and keeps every other attribute', () => {
+    // ARRANGE
+    const spans = [graderSpan, plainSpan];
+
+    // ACT
+    const kept = withoutGraderExplanations(spans);
+
+    // ASSERT
+    expect(kept[0]?.attributes).toEqual({ 'gen_ai.evaluation.score.label': 'pass' });
+    expect(kept[1]).toBe(plainSpan);
   });
 });
 
@@ -71,5 +93,16 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(spans).toEqual([]);
+  });
+
+  it('leaves the input spans untouched', () => {
+    // ARRANGE
+    const spans = [graderSpan];
+
+    // ACT
+    withoutGraderExplanations(spans);
+
+    // ASSERT
+    expect(spans[0]?.attributes[EXPLANATION]).toBe('the answer quotes the prompt');
   });
 });
