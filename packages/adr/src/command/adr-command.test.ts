@@ -281,6 +281,18 @@ describe('success cases', () => {
       expect(actual.err).toContain('--output json');
     });
 
+    it('keeps a refusal whose report mentions --output a refusal, with the ADR hint', async () => {
+      // ARRANGE
+      const stderr = "warn: run with '--output json' for details\n";
+      const respond = () => ({ code: 1, stdout: '  x HTEST-002/test-body-aaa\n', stderr, milliseconds: 0 });
+      const seed = { files: WITH_PROJECT, tools: { archgate: '/bin/archgate' }, respond };
+      // ACT
+      const actual = await run(['check'], seed);
+      // ASSERT
+      expect(actual.code).toBe(1);
+      expect(actual.err).toContain('.archgate/adrs/');
+    });
+
     it('forwards the machine format untouched, with no hint added', async () => {
       // ARRANGE
       const respond = () => ({ code: 1, stdout: '{"pass":false}\n', stderr: '', milliseconds: 0 });
