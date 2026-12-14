@@ -1,7 +1,11 @@
 PLANT_BASELINES="${PLANT_BASELINES:-$(mktemp -d)}"
 PLANT_FORMAT="${PLANT_FORMAT:-failed}"
+PLANT_DIST="${PLANT_DIST:-dist/hancrafted}"
+PLANT_REBUILD="${PLANT_REBUILD:-npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null}"
 
-[ -z "$(git status --porcelain -- . ':!.audit/*.tsv')" ] || { echo "commit or stash before planting: a plant ends in git checkout" >&2; exit 8; }
+plant_tree_changes() { git status --porcelain -- . ':!.audit/*.tsv'; }
+
+[ -z "$(plant_tree_changes)" ] || { echo "commit or stash before planting: a plant ends in git checkout" >&2; exit 8; }
 
 swap() {
   python3 -c '
@@ -17,6 +21,20 @@ open(path, "w").write(text.replace(old, new, 1))
 ' "$1" "$2" "$3"
 }
 export -f swap
+
+pad() {
+  python3 -c '
+import sys
+path, total = sys.argv[1], int(sys.argv[2])
+lines = open(path).read().split("\n")
+while len(lines) - 1 < total:
+    lines.insert(-1, "")
+open(path, "w").write("\n".join(lines))
+' "$1" "$2"
+}
+export -f pad
+
+node_edit() { printf "node -e \"const fs=require('fs');const f='%s';const p=JSON.parse(fs.readFileSync(f));%s;fs.writeFileSync(f,JSON.stringify(p,null,2)+'\\\\n')\"" "$1" "$2"; }
 
 plant_fingerprint() {
   {
@@ -74,18 +92,36 @@ plant_missing() {
   plant_row "$1" "$2" "$3" "$4" "-" "MISSING-TARGET" ""
 }
 
+plant_dist_print() {
+  if [ -f "$PLANT_DIST" ]; then shasum < "$PLANT_DIST"; else echo absent; fi
+}
+
+plant_restore() {
+  local rule="$1" what="$2" check="$3" clean="$4" planted="$5" dist_before="$6" left
+  revert
+  if [ "$(plant_dist_print)" != "$dist_before" ]; then
+    if [ "$dist_before" = absent ]; then rm -f "$PLANT_DIST"; else bash -c "$PLANT_REBUILD" || left="$PLANT_DIST could not be rebuilt"; fi
+  fi
+  left="${left:-$(plant_tree_changes | tr '\n' ' ')}"
+  [ -z "$left" ] && return 0
+  echo "LEAKED: $what (revert left: $left); every later plant would read this tree, so the run stops" >&2
+  plant_row "$rule" "$what" "$check" "$clean" "$planted" "LEAKED" ""
+  exit 10
+}
+
 plant() {
-  local rule="$1" what="$2" check="$3" doit="$4" clean planted log
+  local rule="$1" what="$2" check="$3" doit="$4" clean planted log dist_before
   [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
   declare -F revert >/dev/null || { echo "plant.sh: the script must define revert" >&2; exit 9; }
   clean=$(plant_baseline "$check")
+  dist_before=$(plant_dist_print)
   if ! plant_applied "$doit"; then
-    revert
+    plant_restore "$rule" "$what" "$check" "$clean" "-" "$dist_before"
     plant_missing "$rule" "$what" "$check" "$clean"
     return 0
   fi
   log=$(bash -c "$check" 2>&1); planted=$?
-  revert
+  plant_restore "$rule" "$what" "$check" "$clean" "$planted" "$dist_before"
   plant_row "$rule" "$what" "$check" "$clean" "$planted" "$(plant_verdict "$clean" "$planted")" "$log"
 }
 

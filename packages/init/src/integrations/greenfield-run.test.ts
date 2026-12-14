@@ -554,8 +554,13 @@ describe('edge cases', () => {
       writeFileSync(join(cwd, '.archgate/adrs/ARCH-001-long.md'), adr);
       const oxfmt = join(sourceTreeRoot(), 'node_modules', '.bin', 'oxfmt');
       // ACT
-      spawnSync(oxfmt, ['--write', '.archgate/adrs/ARCH-001-long.md'], { cwd, encoding: 'utf8' });
+      const formatted = spawnSync(
+        oxfmt,
+        ['--write', '--no-error-on-unmatched-pattern', '.archgate/adrs/ARCH-001-long.md'],
+        { cwd, encoding: 'utf8' },
+      );
       // ASSERT
+      expect({ status: formatted.status, error: formatted.error }).toEqual({ status: 0, error: undefined });
       expect(read('.archgate/adrs/ARCH-001-long.md')).toBe(adr);
     });
 

@@ -109,11 +109,15 @@ plantswap "$R1" "the default format is json" "$ADRT" $A/command/args.pure.ts "co
 plantswap "$R1" "the chosen format is not passed to archgate" "$ADRT" $A/check/archgate.impure.ts ", '--output', output]" ']'
 plantswap "$R1" "any --output value is accepted" "$ADRT" $A/command/args.pure.ts "!isOutput(output)" 'false'
 plantswap "$R1" "a second --output is accepted" "$ADRT" $A/command/args.pure.ts "outputs.length > 1 ||" ''
-plantswap "$R1" "the refusal hint is dropped" "$ADRT" $A/check/archgate.impure.ts "if (refused(result.code) && output === 'console') io.err(REFUSED_HINT);" ''
+plantswap "$R1" "the refusal hint is dropped" "$ADRT" $A/check/archgate.impure.ts "? REFUSED_HINT : ''" "? '' : ''"
 plantswap "$R1" "the refusal hint also lands in the machine format" "$ADRT" $A/check/archgate.impure.ts " && output === 'console'" ''
 plantswap "$R1" "the refusal hint no longer names the ADR folder" "$ADRT" $A/check/archgate.impure.ts 'read it in .archgate/adrs/' 'read it'
 plantswap "$R1" "an archgate rule error (exit 2) is an environment failure again" "$ADRT" $A/check/archgate.impure.ts 'const ARCHGATE_RULE_ERROR = 2;' 'const ARCHGATE_RULE_ERROR = 99;'
 plantswap "$R1" "an archgate crash counts as a refusal" "$ADRT" $A/check/archgate.impure.ts '(code === 0 ? 0 : refused(code) ? 1 : 3)' '(code === 0 ? 0 : 1)'
+R6='R6 an archgate older than 0.52.0, which rejects --output, is named as the cause, not answered with the ADR hint'
+plantswap "$R6" "an unknown --output reads as a refusal again" "$ADRT" $A/check/archgate.impure.ts "  if (outputFlagUnsupported(code, stderr)) return { note: unsupportedOutputNote(tool), exit: 3 };" ''
+plantswap "$R6" "the note names the wrong minimum version" "$ADRT" $A/check/archgate.impure.ts "const OUTPUT_FLAG_ADDED_IN = '0.52.0';" "const OUTPUT_FLAG_ADDED_IN = '0.50.0';"
+plantswap "$R6" "any exit-1 stderr mentioning --output is taken for an old archgate" "$ADRT" $A/check/archgate.impure.ts "/unknown option '--output'/" "/--output/"
 plantswap "$R1" "adr check forgets the project's own archgate (PATH before node_modules/.bin)" 'npx vitest run --project host src/lib/node-proc.test.ts' packages/host/src/lib/node-proc.impure.ts "const folders = [join(cwd, 'node_modules', '.bin'), ...(process.env.PATH ?? '').split(delimiter)];" "const folders = [...(process.env.PATH ?? '').split(delimiter), join(cwd, 'node_modules', '.bin')];"
 plantswap "$R1" "adr check forgets the project's own archgate (memory ports)" "$ADRT" packages/host/src/lib/memory-ports.impure.ts '    which(tool, cwd) {' '    which(tool) {'
 plantswap "$R1" "no archgate at all is not exit 3 (scratch repro)" 'repro_equivalence_missing_archgate_is_not_equal' $A/check/archgate.impure.ts "not installed (looked in node_modules/.bin and on PATH)\\n\`);

@@ -6,7 +6,7 @@ SRC=packages/markdown/src
 PKG=$SRC/packages/cli
 [ -f "$SRC/index.ts" ] || { echo "already moved"; exit 0; }
 
-edit() {
+replace_counted() {
   python3 -c '
 import sys
 path, old, new, count = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
@@ -21,14 +21,14 @@ git mv "$SRC/index.ts" "$PKG/index.ts"
 git mv "$SRC/index.test.ts" "$PKG/tests/markdown-command.test.ts"
 git mv "$SRC/conformance.test.ts" "$PKG/tests/conformance.test.ts"
 
-edit "$PKG/index.ts" "'./packages/cli/lib/" "'./lib/" 3
-edit "$PKG/tests/markdown-command.test.ts" "from './index.ts'" "from '../index.ts'" 1
-edit "$PKG/tests/markdown-command.test.ts" "'../fixtures/conformance/frontmatter'" "'../../../../fixtures/conformance/frontmatter'" 1
-edit "$PKG/tests/conformance.test.ts" "'../fixtures/conformance'" "'../../../../fixtures/conformance'" 1
-edit "$PKG/tests/conformance.test.ts" "new URL('./packages', import.meta.url)" "new URL('../..', import.meta.url)" 1
+replace_counted "$PKG/index.ts" "'./packages/cli/lib/" "'./lib/" 3
+replace_counted "$PKG/tests/markdown-command.test.ts" "from './index.ts'" "from '../index.ts'" 1
+replace_counted "$PKG/tests/markdown-command.test.ts" "'../fixtures/conformance/frontmatter'" "'../../../../fixtures/conformance/frontmatter'" 1
+replace_counted "$PKG/tests/conformance.test.ts" "'../fixtures/conformance'" "'../../../../fixtures/conformance'" 1
+replace_counted "$PKG/tests/conformance.test.ts" "new URL('./packages', import.meta.url)" "new URL('../..', import.meta.url)" 1
 
-edit packages/markdown/package.json '"./src/index.ts"' '"./src/packages/cli/index.ts"' 1
-edit harness.config.json '"adrExemptions": {
+replace_counted packages/markdown/package.json '"./src/index.ts"' '"./src/packages/cli/index.ts"' 1
+replace_counted harness.config.json '"adrExemptions": {
     "HMOD-001": ["packages/markdown/src/*.ts"]
   },' '"adrExemptions": {},' 1
 

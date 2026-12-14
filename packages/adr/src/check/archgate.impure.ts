@@ -13,10 +13,28 @@ const refused = (code: number | null): boolean => code === ARCHGATE_VIOLATIONS |
 
 const exitCodeOf = (code: number | null): ExitCode => (code === 0 ? 0 : refused(code) ? 1 : 3);
 
+const OUTPUT_FLAG_ADDED_IN = '0.52.0';
+const OUTPUT_FLAG_UNKNOWN = /unknown option '--output'/;
+
+const outputFlagUnsupported = (code: number | null, stderr: string): boolean =>
+  code === ARCHGATE_VIOLATIONS && OUTPUT_FLAG_UNKNOWN.test(stderr);
+
 const REFUSED_HINT =
   "adr check: the rules above name their ADR; read it in .archgate/adrs/ for why and how to fix. '--output json' prints the machine format.\n";
 
+const unsupportedOutputNote = (tool: string): string =>
+  `adr: ${tool} does not know --output, which archgate added in ${OUTPUT_FLAG_ADDED_IN}; install archgate ${OUTPUT_FLAG_ADDED_IN} or newer (the npm package runs the binary cached in ~/.archgate/bin, whatever version the project pins)\n`;
+
 type CheckArgs = Extract<AdrArgs, { kind: 'check' }>;
+
+const closingOf = (
+  tool: string,
+  { code, stderr }: { code: number | null; stderr: string },
+  output: CheckArgs['output'],
+): { note: string; exit: ExitCode } => {
+  if (outputFlagUnsupported(code, stderr)) return { note: unsupportedOutputNote(tool), exit: 3 };
+  return { note: refused(code) && output === 'console' ? REFUSED_HINT : '', exit: exitCodeOf(code) };
+};
 
 export async function runArchgate({ base, output }: CheckArgs, { ports, cwd, io }: Session): Promise<ExitCode> {
   const tool = ports.proc.which(ARCHGATE, cwd);
@@ -40,6 +58,7 @@ export async function runArchgate({ base, output }: CheckArgs, { ports, cwd, io 
   });
   io.out(result.stdout);
   io.err(result.stderr);
-  if (refused(result.code) && output === 'console') io.err(REFUSED_HINT);
-  return exitCodeOf(result.code);
+  const closing = closingOf(tool, result, output);
+  if (closing.note !== '') io.err(closing.note);
+  return closing.exit;
 }

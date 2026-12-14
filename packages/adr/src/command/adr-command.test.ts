@@ -281,6 +281,18 @@ describe('success cases', () => {
       expect(actual.err).toContain('--output json');
     });
 
+    it('keeps a refusal whose report mentions --output a refusal, with the ADR hint', async () => {
+      // ARRANGE
+      const stderr = "warn: run with '--output json' for details\n";
+      const respond = () => ({ code: 1, stdout: '  x HTEST-002/test-body-aaa\n', stderr, milliseconds: 0 });
+      const seed = { files: WITH_PROJECT, tools: { archgate: '/bin/archgate' }, respond };
+      // ACT
+      const actual = await run(['check'], seed);
+      // ASSERT
+      expect(actual.code).toBe(1);
+      expect(actual.err).toContain('.archgate/adrs/');
+    });
+
     it('forwards the machine format untouched, with no hint added', async () => {
       // ARRANGE
       const respond = () => ({ code: 1, stdout: '{"pass":false}\n', stderr: '', milliseconds: 0 });
@@ -436,6 +448,19 @@ describe('failure cases', () => {
       // ASSERT
       expect(actual.code).toBe(3);
       expect(actual.err).toContain('archgate is not installed');
+    });
+
+    it('exits 3 and names the archgate version that added --output when archgate rejects it, with no ADR hint', async () => {
+      // ARRANGE
+      const respond = () => ({ code: 1, stdout: '', stderr: "error: unknown option '--output'\n", milliseconds: 0 });
+      const seed = { files: WITH_PROJECT, tools: { archgate: '/bin/archgate' }, respond };
+      const minimumVersion = 'archgate 0.52.0 or newer';
+      // ACT
+      const actual = await run(['check'], seed);
+      // ASSERT
+      expect(actual.code).toBe(3);
+      expect(actual.err).toContain(minimumVersion);
+      expect(actual.err).not.toContain('.archgate/adrs/');
     });
 
     it('exits 3 when archgate itself cannot run', async () => {
