@@ -1,0 +1,11 @@
+rule	plant	check	clean_exit	planted_exit	result
+finding 5: a claim whose staging folder is swept before its owner write is a lost claim, retried	a swept claim rethrows ENOENT	timeout -k 5 120 npx vitest run --project slots src/mutex/mutex.test.ts	0	1	RED
+finding 5: a claim whose staging folder is swept before its owner write is a lost claim, retried	every coded claim error is retried, a full disk included	timeout -k 5 120 npx vitest run --project slots src/mutex/mutex.test.ts	0	124	RED
+finding 5: a claim whose staging folder is swept before its owner write is a lost claim, retried	the memory fs throws an uncoded ENOENT	npx vitest run --project host src/lib/ports-contract.test.ts	0	1	RED
+finding 6: a waiter frees a live holder only after 10 s of its own waiting, whatever the wall clock says	the holder time against the waiter clock decides again	timeout -k 5 120 npx vitest run --project slots src/mutex/mutex.test.ts	0	1	RED
+finding 6: a waiter frees a live holder only after 10 s of its own waiting, whatever the wall clock says	a waiter never counts its sleeps	timeout -k 5 120 npx vitest run --project slots src/mutex/mutex.test.ts	0	1	RED
+finding 6: a waiter frees a live holder only after 10 s of its own waiting, whatever the wall clock says	the wait carries over to a newer holder	timeout -k 5 120 npx vitest run --project slots src/mutex/mutex.test.ts	0	1	RED
+finding 6: a waiter frees a live holder only after 10 s of its own waiting, whatever the wall clock says	a live young holder is judged free	timeout -k 5 120 npx vitest run --project slots src/mutex/mutex.test.ts	0	1	RED
+finding 6: a waiter frees a live holder only after 10 s of its own waiting, whatever the wall clock says	a dead holder waits out the 10 s	timeout -k 5 120 npx vitest run --project slots src/mutex/mutex.test.ts	0	1	RED
+finding 6: a waiter frees a live holder only after 10 s of its own waiting, whatever the wall clock says	an unreadable generation is freed at once	timeout -k 5 120 npx vitest run --project slots src/mutex/mutex.test.ts	0	1	RED
+finding 9: the crashed-holder race still proves one claim wins each generation	processes: a claim replaces the generation another waiter claimed	for run in 1 2 3; do npx vitest run --project slots src/mutex/mutex-processes.test.ts || exit 1; done	0	1	RED
