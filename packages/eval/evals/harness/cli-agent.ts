@@ -4,7 +4,7 @@ import { launchCli } from './launcher.ts';
 import { changedFiles } from './metadata.pure.ts';
 import type { Agent, AgentRequest, AgentResult, ToolCall } from './ports.ts';
 import type { AgentSettings } from './settings.types.ts';
-import { exportEnvironment } from './traces/export-environment.pure.ts';
+import { exportEnvironment, receiverEndpoint } from './traces/export-environment.pure.ts';
 import { createWorkspace } from './workspace.ts';
 
 const DEFAULT_TIMEOUT_MILLISECONDS = 20 * 60_000;
@@ -33,7 +33,7 @@ export interface CliSpec {
   binary(settings: AgentSettings): string | undefined;
   readonly skillDir: string;
   readonly toolCallsObserved: boolean;
-  readonly traceEnvironment?: Readonly<Record<string, string>>;
+  traceEnvironment?(receiver: string): Readonly<Record<string, string>>;
   args(context: ArgsContext): string[];
   parse(stdout: string): ParsedRun;
 }
@@ -74,7 +74,7 @@ function traceVariables(spec: CliSpec, traceparent: string | undefined, options:
   if (traceparent === undefined) return {};
   return {
     TRACEPARENT: traceparent,
-    ...spec.traceEnvironment,
+    ...spec.traceEnvironment?.(receiverEndpoint(options.receiverPort)),
     ...exportEnvironment(options.runId, options.receiverPort),
   };
 }

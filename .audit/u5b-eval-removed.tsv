@@ -20,3 +20,4 @@ evals/harness/promptfoo/cli.ts	U5c2	became promptfoo/run.ts over ports
 evals/harness/promptfoo/judge-provider.slow.test.ts	U5c2	became promptfoo/judge-call.slow.test.ts
 evals/harness/promptfoo/judge-provider.ts	U5c2	became promptfoo/judge-call.ts behind the embedded shim
 evals/harness/promptfoo/provider.ts	U5c2	became promptfoo/provider-call.ts behind the embedded shim
+evals/harness/adapters/session-start-delay.test.ts	U5g	became adapters/claude-tracing.test.ts when the SessionStart hook gave way to beta tracing
