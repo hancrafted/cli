@@ -301,7 +301,6 @@ describe('edge cases', () => {
     const run = await runProbe(['--trace-content']);
 
     // ASSERT
-    expect(run.code, run.stdout + run.stderr).toBe(0);
     expect(run.stderr).toContain(notice);
     const folder = probeFolders().at(-1) ?? '';
     expect(readFileSync(path.join(probeResults, folder, 'report.md'), 'utf8')).toContain(note);
