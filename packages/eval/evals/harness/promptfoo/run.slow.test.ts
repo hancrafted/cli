@@ -1,8 +1,9 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import type { ProcessResult } from '@hancrafted/kernel';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { cliRunner } from '../testing/host-ports.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -16,6 +17,8 @@ const childEnvironment = {
   TMPDIR: tmpdir(),
 };
 const ROWS_FAILED = 1;
+const checkedInSuites = path.join(repoRoot, 'evals/skills');
+const suitesBefore = readdirSync(checkedInSuites).sort();
 const created = (): string[] => readdirSync(results).filter((name) => !before.has(name));
 
 afterAll(() => {
@@ -33,16 +36,18 @@ interface StoredSpan {
   attributes: Record<string, unknown>;
 }
 
-const skill = `regrade-probe-${process.pid}`;
-const emptySkill = `regrade-empty-${process.pid}`;
-const skillFolder = path.join(repoRoot, 'evals/skills', skill);
-const emptySkillFolder = path.join(repoRoot, 'evals/skills', emptySkill);
+const SETUP_TIMEOUT_MILLISECONDS = Math.round(120_000 * inject('timeoutScale'));
+const probeRepo = path.join(repoRoot, `.regrade-probe-${process.pid}`);
+const skill = 'regrade-probe';
+const emptySkill = 'regrade-empty';
+const skillFolder = path.join(probeRepo, 'evals/skills', skill);
+const emptySkillFolder = path.join(probeRepo, 'evals/skills', emptySkill);
 const probeResults = path.join(skillFolder, 'results');
 const invocations = path.join(skillFolder, 'cli-invocations.log');
 const grader = path.join(skillFolder, 'graders/code/saw-note/grade.ts');
 
 const runProbe = (args: string[], environment: Record<string, string> = {}, probe = skill) =>
-  hancrafted(['eval', probe, ...args], {
+  hancrafted(['eval', probe, '--repo', probeRepo, ...args], {
     cwd: repoRoot,
     variables: { ...childEnvironment, FAKE_CLI_LOG: invocations, ...environment },
   });
@@ -71,20 +76,32 @@ interface Regrade {
   readonly callsAfterRegrade: number;
 }
 
-let regrade: Regrade;
-beforeAll(async () => {
+const git = (cwd: string, ...args: string[]): string =>
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' });
+
+function makeProbeRepo(): void {
+  cpSync(path.join(repoRoot, 'skills/refine'), path.join(probeRepo, 'skills/refine'), { recursive: true });
+  mkdirSync(path.join(probeRepo, 'evals'));
+  symlinkSync(path.join(repoRoot, 'evals/harness'), path.join(probeRepo, 'evals/harness'), 'dir');
+  git(probeRepo, 'init', '-q');
+  git(probeRepo, 'add', 'skills');
+  git(probeRepo, 'commit', '-q', '-m', 'probe');
   copyFakeCli(skillFolder);
   copyFakeCli(emptySkillFolder);
+}
+
+let regrade: Regrade;
+beforeAll(async () => {
+  makeProbeRepo();
   const scored = await runProbe([]);
   const callsAfterScoring = cliCalls();
   writeFileSync(grader, "export default () => ({ pass: false, score: 0, reason: 'stricter grader' });\n");
   const regraded = await runProbe(['--regrade'], { FAKE_CLI_EXIT: '1' });
   const [original = '', folder = ''] = probeFolders();
   regrade = { scored, regraded, original, folder, callsAfterScoring, callsAfterRegrade: cliCalls() };
-});
+}, SETUP_TIMEOUT_MILLISECONDS);
 afterAll(() => {
-  rmSync(emptySkillFolder, { recursive: true, force: true });
-  rmSync(skillFolder, { recursive: true, force: true });
+  rmSync(probeRepo, { recursive: true, force: true });
 });
 
 describe('failure cases', () => {
@@ -221,6 +238,17 @@ describe('success cases', () => {
 });
 
 describe('edge cases', () => {
+  it('builds its probe suites outside the checked-in suites folder, so a scan of that folder meanwhile sees only checked-in suites', () => {
+    // ARRANGE
+    const expected = suitesBefore;
+
+    // ACT
+    const during = readdirSync(checkedInSuites).sort();
+
+    // ASSERT
+    expect(during).toEqual(expected);
+  });
+
   it('stores no CLI spans for a re-grade, which called none', () => {
     // ARRANGE
     const { folder } = regrade;
