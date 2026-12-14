@@ -324,8 +324,21 @@ describe('success cases', () => {
       // ASSERT
       expect(first.code).toBe(0);
       expect(snapshot(cwd)).toEqual(snapshot(fresh));
+      expect(readdirSync(cwd)).not.toContain('legacy');
       expect(second.code).toBe(0);
       expect(second.writes).toEqual([]);
+    });
+
+    it('exits 1 from --check on a clean tree with drift and writes nothing', async () => {
+      // ARRANGE
+      makeOlder();
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check'], { version: NEXT });
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.writes).toEqual([]);
+      expect(snapshot(cwd)).toEqual(before);
     });
 
     it('exits 1 from --check on a dirty tree and writes nothing', async () => {
