@@ -26,36 +26,33 @@ plantswap "$R1" "an exact spec is read as npm's pick, not as a tool range" "$DEV
 plantswap "$R1" "a loose spec is a tool part, so update replaces what the user picked" "$(only 'loose dev dependency')" "$UPDATE/devdeps.pure.ts" "  return { name, version: range === '' ? 'latest' : range, owned: false };" "  return { name, version: range === '' ? 'latest' : range, owned: true };"
 plantswap "$R1" "the install spec drops the version" "$(only 'installs the shipped range of a tool dev dependency')" "$UPDATE/devdeps.pure.ts" "  return \`\${dependencyName(part)}@\${version}\`;" "  return dependencyName(part);"
 plantswap "$R2" "a dev dependency change is injected into package.json instead of installed" "$(only 'runs npm after the files')" "$UPDATE/edits.pure.ts" " && !isDevDependency(candidate.part))" ")"
-plantswap "$R2" "the manifest is written before the effects" "$(only 'runs npm after the files')" "$UPDATE/write-all.impure.ts" "  const notices = await runEffects(proposal.effects, { context, labels: proposal.labels });
-  const after = skillTrees({ fs: ports.fs, cwd }, [...proposal.refreshed], digester(ports.hash));
-  writeManifestFile(proposal.manifestWith(after), context);" "  writeManifestFile(proposal.manifestWith(undefined), context);
-  const notices = await runEffects(proposal.effects, { context, labels: proposal.labels });"
+plantswap "$R2" "the manifest is written before the effects" "$(only 'runs npm after the files')" "$UPDATE/write-all.impure.ts" "  const ran = await runEffects(effectsToRun(proposal), { context, labels: proposal.labels });
+  writeManifestFile(manifestAfter(proposal, ran), context);" "  writeManifestFile(serializeManifest(proposal.manifest), context);
+  const ran = await runEffects(effectsToRun(proposal), { context, labels: proposal.labels });"
 plantswap "$R2" "--check runs the effects" "$(only 'lists the effect under --check')" "$UPDATE/update-command.impure.ts" "  if (args.check) return drifted(counts) ? 1 : 0;" "  if (args.check) {
     if (counts.effects > 0) await writeAll(proposal, session);
     return drifted(counts) ? 1 : 0;
   }"
 plantswap "$R2" "--check ignores a due effect" "$(only 'exits 1 under --check when only an effect is due')" "$UPDATE/update-command.impure.ts" "const drifted = ({ changes, effects, conflicts }: Counts): boolean => changes > 0 || effects > 0 || conflicts > 0;" "const drifted = ({ changes, conflicts }: Counts): boolean => changes > 0 || conflicts > 0;"
 plantswap "$R2" "a failed effect leaves the files written" "$(only 'puts the project back and exits 3 when npm fails')" "$UPDATE/write-all.impure.ts" "      throw await undo(error, { signal: interruptedBy, command: 'update' }, restore);" "      throw error;"
-plantswap "$R3" "the skills install runs even when every tree matches" "$(only 'leaves an edited skill folder alone when no install is due')" "$UPDATE/reconcile.pure.ts" "  refreshedSkills(entries, trees).size > 0;" "  true;"
-plantswap "$R3" "a changed entry is reinstalled without --force" "$(only 'rewrites a changed entry')" "$UPDATE/effects.pure.ts" "force: skillsReplaced(entries)" "force: false"
-plantswap "$R3" "a skill folder the user edited is reinstalled over" "$(only 'refuses to reinstall over a skill folder')" "$UPDATE/reconcile.pure.ts" "  return differs && free && atRisk(entry, replaced);" "  return false;"
-plantswap "$R3" "an edit of another skill is adopted when only a missing folder is reinstalled" "$(only 'does not adopt the edit')" "$UPDATE/next-manifest.pure.ts" "trees?.has(name) === true &&" "trees !== undefined &&"
-plantswap "$R3" "the installed tree of a skill is never recorded after the install" "$(only 'rewrites a changed entry')" "$UPDATE/write-all.impure.ts" "writeManifestFile(proposal.manifestWith(after), context);" "writeManifestFile(proposal.manifestWith(undefined), context);"
-plantswap "$R3" "a missing skill folder does not trigger the install" "$(only 'reinstalls when a shipped skill folder is missing')" "$UPDATE/reconcile.pure.ts" "      (REPLACING.has(decision.do) || trees.get(skillName(part)) === undefined),
-  );" "      REPLACING.has(decision.do),
-  );"
-plantswap "$R3" "--keep cannot name the skill lock" "$(only 'keeps the edited entry under --keep')" "$UPDATE/reconcile.pure.ts" "  const kept = part.policy === 'tool' && keep.includes(pathOf(part.locator));" "  const kept = part.policy === 'tool' && !isSkill(part) && keep.includes(pathOf(part.locator));"
-plantswap "$R3" "the tree digest depends on the listing order" "$RUN $UPDATE/tree.test.ts" "$UPDATE/tree.pure.ts" "      .sort(byCodeUnit)" ""
+plantswap "$R3" "the skills install runs even when every folder matches" "$(only 'leaves an edited skill folder alone when no install is due')" "$UPDATE/skill-install.pure.ts" "  const install = installDue(skills, states);" "  const install = true;"
+retired "$R3" "a changed entry is reinstalled without --force" "U6c-5 fix F1: the install never passes --force (a changed entry carries a new computedHash, so the installer restores that folder alone); u6c5-fix plant 'the install runs with --force' guards the opposite"
+plantswap "$R3" "a skill folder the user edited is reinstalled over" "$(only 'a skill folder the user edited, when an install is due')" "$UPDATE/skill-install.pure.ts" "    .filter((name) => states.get(name) === 'modified')" "    .filter(() => false)"
+retired "$R3" "an edit of another skill is adopted when only a missing folder is reinstalled" "U6c-5 fix F1: no tree is recorded or adopted; that edit is now refused (update-command test 'refuses a curated skill the install would put back while it restores another')"
+retired "$R3" "the installed tree of a skill is never recorded after the install" "U6c-5 fix F1: the manifest records no skill tree; the base is the lock entry's computedHash"
+plantswap "$R3" "a missing skill folder does not trigger the install" "$(only 'reinstalls a missing shipped skill folder')" "$UPDATE/skill-install.pure.ts" "(decision !== 'conflict' && states.get(name) === 'missing')" "false"
+plantswap "$R3" "--keep cannot name the skill lock" "$(only 'keeps the edited entry under --keep')" "$UPDATE/reconcile.pure.ts" "  const kept = part.policy === 'tool' && keep.includes(pathOf(part.locator));" "  const kept = part.policy === 'tool' && part.locator.kind !== 'skill' && keep.includes(pathOf(part.locator));"
+plantswap "$R3" "the folder hash depends on the listing order" "$RUN $UPDATE/skill-folder.test.ts" "$UPDATE/skill-folder.pure.ts" "  const sorted = encoded.toSorted(([left], [right]) => compareBytes(left, right));" "  const sorted = encoded;"
 retired "$R3" "the tree digest keeps CRLF" "the tree digest folds CRLF through the shared digester, so the second fold in treeDigest was dead and is deleted; tree.test.ts still asserts CRLF is not an edit"
 plantswap "$R4" "a retired skill folder is not removed" "$(only 'removes a retired skill entry')" "$UPDATE/effects.impure.ts" "      for (const name of effect.names) prune(context, name);" "      for (const name of []) prune(context, name);"
 plantswap "$R4" "a retired skill record is not rebuilt from the manifest" "$RUN $UPDATE/retired.test.ts" "$UPDATE/retired.pure.ts" "  if (kind === 'skill') return { kind, name: unescaped(place) };" ""
 plantswap "$R4" "a retired dev dependency is uninstalled from package.json" "$(only 'reports a dev dependency the binary no longer ships')" "$UPDATE/reconcile.pure.ts" "  if (!isShipped(part) && isDevDependency(part)) return { part, decision: LEAVE, current, recorded: undefined };" ""
 plantswap "$R4" "a retired dev dependency is not reported" "$(only 'reports a dev dependency the binary no longer ships')" "$UPDATE/report.pure.ts" "no longer shipped:" "no longer needed:"
-plantswap "$R5" "the labels are ensured on every run" "$(only 'tracker labels')" "$UPDATE/propose.impure.ts" "labelsDue: wanted !== undefined && wanted !== manifest.labels" "labelsDue: wanted !== undefined"
-plantswap "$R5" "a changed label set is never ensured" "$(only 'tracker labels')" "$UPDATE/propose.impure.ts" "labelsDue: wanted !== undefined && wanted !== manifest.labels" "labelsDue: false"
+plantswap "$R5" "the labels are ensured on every run" "$(only 'tracker labels')" "$UPDATE/labels.pure.ts" "  if (wanted === undefined || recorded === wanted) return 'settled';" "  if (wanted === undefined) return 'settled';"
+plantswap "$R5" "a changed label set is never ensured" "$(only 'tracker labels')" "$UPDATE/propose.impure.ts" "labelsDue: tracker.labelsStatus === 'due'" "labelsDue: false"
 plantswap "$R5" "the labels digest is not written to the manifest" "$(only 'tracker labels')" "$UPDATE/next-manifest.pure.ts" "...(labels === undefined ? {} : { labels }) };" "};"
 plantswap "$R5" "the manifest reader rejects the labels field" "$RUN $UPDATE/manifest.test.ts" "$UPDATE/manifest.pure.ts" "['schema', 'writer', 'parts', 'labels']" "['schema', 'writer', 'parts']"
-plantswap "$R6" "init does not record the skill trees" "$RECTEST" "$UPDATE/initial.pure.ts" "  return tree === undefined ? entry : { ...entry, tree };" "  return entry;"
+retired "$R6" "init does not record the skill trees" "U6c-5 fix F1: init records no skill tree; init-records asserts a skill record holds digest and policy only"
 plantswap "$R6" "init does not record the labels digest" "$RECTEST" "$UPDATE/initial.pure.ts" "...(labels === undefined ? {} : { labels }) };" "};"
 plantswap "$R6" "dev dependencies are not parts" "$RECTEST" "$UPDATE/parts.pure.ts" "...devDependencyParts(actions), " ""
 plantswap "$R7" "the saved choices are not migrated" "$(only 'setup choices from before the nightly split')" "$UPDATE/migrate.pure.ts" "  if (!nightlyWritten) return { declared, lines: [] };" "  return { declared, lines: [] };"
