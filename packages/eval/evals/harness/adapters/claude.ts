@@ -1,4 +1,4 @@
-import type { Ports } from '@hancrafted/kernel';
+import type { Lease, Ports } from '@hancrafted/kernel';
 import {
   binaryFromSettings,
   createCliAgent,
@@ -104,6 +104,7 @@ export interface JudgeOptions {
   readonly binary?: string;
   readonly model?: string;
   readonly timeoutMilliseconds?: number;
+  readonly leaseEnvironment?: Lease['environment'];
 }
 
 export async function runClaudeJudge(
@@ -117,6 +118,7 @@ export async function runClaudeJudge(
       command: options.binary ?? claudeSpec.binaryName,
       args: claudeJudgeArgs(prompt, options.model),
       cwd: folder,
+      environment: options.leaseEnvironment,
       timeoutMilliseconds: options.timeoutMilliseconds ?? JUDGE_TIMEOUT_MILLISECONDS,
     });
   } finally {

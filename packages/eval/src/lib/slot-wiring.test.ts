@@ -1,9 +1,11 @@
 import { memoryPorts } from '@hancrafted/host/testing';
-import type { AbsolutePath, Io, Lease, LeaseId, SlotPool } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Lease, LeaseId, ProcessRequest, SlotPool } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { createEvalCommand } from '../index.ts';
 
 const cwd = '/work/repo' as AbsolutePath;
+const slotEnvironment = { HANCRAFTED_LEASE: 'lease-1:1' };
+const FAKE_CLI_ASSET = 'packages/eval/assets/fake-cli.sh';
 
 function recordingPool(): { pool: SlotPool; events: string[] } {
   const events: string[] = [];
@@ -14,7 +16,7 @@ function recordingPool(): { pool: SlotPool; events: string[] } {
         id: 'lease-1' as LeaseId,
         cpu: 1,
         timeoutScale: 1,
-        environment: {},
+        environment: slotEnvironment,
         release: () => void events.push('release'),
       };
       return lease;
@@ -47,8 +49,24 @@ const providerCall = (regradeFrom?: string) =>
 
 const judgeCall = JSON.stringify({ options: { config: { model: 'sonnet' } }, prompt: 'grade' });
 
-function commandOn(pool: SlotPool) {
-  return createEvalCommand({ ...memoryPorts(), slots: pool }, { live: false });
+function commandOn(pool: SlotPool, ports = memoryPorts()) {
+  return createEvalCommand({ ...ports, slots: pool }, { live: false, claudeBinary: 'claude-stand-in' });
+}
+
+const SILENT_RESULT = { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+
+function portsInstallingTheSkill() {
+  return memoryPorts({
+    assets: { [FAKE_CLI_ASSET]: 'echo fake' },
+    respond(request: ProcessRequest, files) {
+      if (request.command === 'tar') files.write(`${request.args[3]}/skills/s/SKILL.md`, 'skill');
+      return SILENT_RESULT;
+    },
+  });
+}
+
+function leaseVariableOf(ports: ReturnType<typeof memoryPorts>, command: string): string | undefined {
+  return ports.ran().find((request) => request.command === command)?.environment?.HANCRAFTED_LEASE;
 }
 
 describe('success cases', () => {
@@ -73,6 +91,30 @@ describe('success cases', () => {
     // ASSERT
     expect(events).toEqual(['acquire eval:judge', 'release']);
   });
+
+  it('hands the agent the environment of its slot, so a hancrafted call inside the agent draws on that slot', async () => {
+    // ARRANGE
+    const { pool } = recordingPool();
+    const ports = portsInstallingTheSkill();
+
+    // ACT
+    await commandOn(pool, ports).run(['provider'], ioReading(providerCall()), cwd);
+
+    // ASSERT
+    expect(leaseVariableOf(ports, 'bash')).toBe(slotEnvironment.HANCRAFTED_LEASE);
+  });
+
+  it('hands the judge the environment of its slot', async () => {
+    // ARRANGE
+    const { pool } = recordingPool();
+    const ports = memoryPorts();
+
+    // ACT
+    await commandOn(pool, ports).run(['judge'], ioReading(judgeCall), cwd);
+
+    // ASSERT
+    expect(leaseVariableOf(ports, 'claude-stand-in')).toBe(slotEnvironment.HANCRAFTED_LEASE);
+  });
 });
 
 describe('failure cases', () => {
@@ -89,6 +131,17 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('takes no slot for a judge call it cannot parse', async () => {
+    // ARRANGE
+    const { pool, events } = recordingPool();
+
+    // ACT
+    await commandOn(pool).run(['judge'], ioReading('not json'), cwd);
+
+    // ASSERT
+    expect(events).toEqual([]);
+  });
+
   it('takes no slot for a call it cannot parse', async () => {
     // ARRANGE
     const { pool, events } = recordingPool();
