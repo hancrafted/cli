@@ -12,20 +12,13 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
-import {
-  excerpt,
-  INSTALL_ATTEMPTS,
-  linkNode,
-  scrubbedPath,
-  STALE_PREFIX,
-  sweepStale,
-} from './adopter-eval-environment.ts';
+import { excerpt, linkNode, scrubbedPath, STALE_PREFIX, sweepStale } from './adopter-eval-environment.ts';
 import { invoke, note, type Result, stopRunning } from './adopter-eval-process.ts';
-import { promptfooLock } from './adopter-eval-lock.ts';
 import { resultsFolder, rowProblems, rowsOf, spanProblems } from './adopter-eval-results.ts';
 import { SKILL, SUITE_FILES } from './adopter-eval-suite.ts';
 
-const repository = process.cwd();
+const TEMPLATE_SKILL = 'example';
+
 const source = resolve(process.argv[2] ?? 'dist/hancrafted');
 const problems: string[] = [];
 const GIT_IDENTITY = [
@@ -36,10 +29,11 @@ const GIT_IDENTITY = [
   '-c',
   'core.hooksPath=/dev/null',
 ];
-const STUBBED_TOOLS = ['npm', 'npx', 'gh', 'node'];
+const STUBBED_TOOLS = ['gh'];
+const INIT_TIMEOUT_MILLISECONDS = 600_000;
+const WARM_CACHE = { npm_config_prefer_offline: 'true' };
 const STALE_AFTER_MILLISECONDS = 30 * 60_000;
 const EXIT_ON_SIGNAL = { SIGINT: 130, SIGTERM: 143 } as const;
-const COLD_CACHE_HINT = 'the check needs a warm npm cache or the network: run npm ci in the repository first';
 let parentFolder: string | undefined;
 
 function expectExit(label: string, result: Result): void {
@@ -81,7 +75,11 @@ async function initProject(binary: string, project: string, tools: string): Prom
   stubTools(tools);
   expectExit('git init', await git(project, ['init', '-q']));
   const path = `${tools}${delimiter}${process.env.PATH ?? ''}`;
-  expectExit('init --yes', await invoke({ command: binary, args: ['init', '--yes'], cwd: project, path }));
+  const init = { command: binary, args: ['init', '--yes'], cwd: project, path };
+  expectExit(
+    'init --yes',
+    await invoke({ ...init, environment: WARM_CACHE, timeoutMilliseconds: INIT_TIMEOUT_MILLISECONDS }),
+  );
 }
 
 function writeSuite(project: string): void {
@@ -92,32 +90,22 @@ function writeSuite(project: string): void {
   }
 }
 
-async function installPromptfoo(project: string): Promise<void> {
-  const manifestPath = join(project, 'package.json');
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  const { version, lock } = promptfooLock(repository, manifest.name);
-  const withPromptfoo = { ...manifest, devDependencies: { ...manifest.devDependencies, promptfoo: version } };
-  writeFileSync(manifestPath, `${JSON.stringify(withPromptfoo, null, 2)}\n`);
-  writeFileSync(join(project, 'package-lock.json'), `${JSON.stringify(lock, null, 2)}\n`);
-  const failures: string[] = [];
-  for (const { flag, says } of INSTALL_ATTEMPTS) {
-    const args = ['ci', flag, '--ignore-scripts', '--no-audit', '--no-fund'];
-    const installed = await invoke({ command: 'npm', args, cwd: project });
-    if (installed.code === 0) {
-      console.log(`adopter eval: promptfoo installed with npm ci ${flag} (${says})`);
-      return;
-    }
-    failures.push(note(`npm ci ${flag}`, installed));
-  }
-  problems.push(`${failures.join('\n')}\n(${COLD_CACHE_HINT})`);
+const evalSkill = (binary: string, project: string, path: string) => (skill: string) =>
+  invoke({ command: binary, args: ['eval', skill], cwd: project, path });
+
+async function checkTemplate(binary: string, project: string, path: string): Promise<void> {
+  const ran = await evalSkill(binary, project, path)(TEMPLATE_SKILL);
+  if (ran.code !== 0) return void problems.push(note(`eval ${TEMPLATE_SKILL}`, ran));
+  const folder = resultsFolder(project, ran.stdout);
+  if (!readFileSync(join(folder, 'report.md'), 'utf8').includes('pass@1 yes'))
+    problems.push(`eval ${TEMPLATE_SKILL}: report.md has no passing row`);
 }
 
-const evalSkill = (binary: string, project: string, path: string) =>
-  invoke({ command: binary, args: ['eval', SKILL], cwd: project, path });
-
 async function checkSuccess(binary: string, project: string, path: string): Promise<void> {
-  const ran = await evalSkill(binary, project, path);
+  const ran = await evalSkill(binary, project, path)(SKILL);
   if (ran.code !== 0) return void problems.push(note('eval', ran));
+  if (ran.stderr.includes('built against'))
+    problems.push(`eval warned about the promptfoo version: ${excerpt(ran.stderr)}`);
   const folder = resultsFolder(project, ran.stdout);
   const found = [...rowProblems(rowsOf(folder)), ...spanProblems(folder)];
   if (!readFileSync(join(folder, 'report.md'), 'utf8').includes('pass@1 yes'))
@@ -126,12 +114,17 @@ async function checkSuccess(binary: string, project: string, path: string): Prom
   if (found.length > 0 && ran.stderr.trim() !== '') problems.push(`eval stderr: ${excerpt(ran.stderr)}`);
 }
 
+async function checkTreeClean(project: string): Promise<void> {
+  const status = await git(project, ['status', '--porcelain']);
+  if (status.stdout.trim() !== '') problems.push(`eval left the tree dirty: ${excerpt(status.stdout)}`);
+}
+
 async function checkPromptfooMissing(binary: string, project: string, path: string): Promise<void> {
   const hidden = join(project, 'node_modules.hidden');
   renameSync(join(project, 'node_modules'), hidden);
   try {
-    const ran = await evalSkill(binary, project, path);
-    if (ran.code !== 1 || !ran.stderr.includes('promptfoo is not installed'))
+    const ran = await evalSkill(binary, project, path)(SKILL);
+    if (ran.code !== 1 || !ran.stderr.includes('promptfoo is not installed') || !ran.stderr.includes('promptfoo@'))
       problems.push(note('eval without promptfoo', ran));
   } finally {
     renameSync(hidden, join(project, 'node_modules'));
@@ -141,7 +134,7 @@ async function checkPromptfooMissing(binary: string, project: string, path: stri
 async function checkSkillMissing(binary: string, project: string, path: string): Promise<void> {
   expectExit('git rm skill', await git(project, ['rm', '-rq', `skills/${SKILL}`]));
   await commit(project, 'drop the skill');
-  const ran = await evalSkill(binary, project, path);
+  const ran = await evalSkill(binary, project, path)(SKILL);
   const errors = rowsOf(resultsFolder(project, ran.stdout)).map((row) => row.error ?? '');
   const names = (error: string) => error.includes(`cannot install ${SKILL}`) && error.includes(`skills/${SKILL}`);
   if (ran.code !== 1 || errors.length === 0 || !errors.every(names))
@@ -166,12 +159,13 @@ async function adopt(parent: string): Promise<void> {
   const setup = [
     ['init', () => initProject(binary, project, join(parent, 'tools'))],
     ['write suite', () => writeSuite(project)],
-    ['install promptfoo', () => installPromptfoo(project)],
     ['commit', () => commit(project, 'the project')],
   ] as const;
   for (const [label, step] of setup) if (!(await attempt(label, step))) return;
   const path = pathWithoutPromptfoo(join(parent, 'node-only'));
   await attempt('eval success', () => checkSuccess(binary, project, path));
+  await attempt('eval of the init template suite', () => checkTemplate(binary, project, path));
+  await attempt('git status after eval', () => checkTreeClean(project));
   await attempt('eval without promptfoo', () => checkPromptfooMissing(binary, project, path));
   await attempt('eval without the skill', () => checkSkillMissing(binary, project, path));
 }

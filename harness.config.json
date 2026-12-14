@@ -132,15 +132,19 @@
       "globs": ["packages/eval/src/**/*.test.ts"],
       "allow": ["kernel", "host", "eval"]
     },
+    "eval:skill-helpers": {
+      "globs": ["packages/eval/skills/refine/scripts/test-helpers.ts"],
+      "allow": [],
+      "gate": true
+    },
     "eval:test": {
       "globs": [
         "packages/eval/evals/harness/**/*.test.ts",
         "packages/eval/evals/harness/testing/**",
         "packages/eval/evals/skills/layout.test.ts",
-        "packages/eval/skills/refine/scripts/**/*.test.ts",
-        "packages/eval/skills/refine/scripts/test-helpers.ts"
+        "packages/eval/skills/refine/scripts/**/*.test.ts"
       ],
-      "allow": ["kernel", "host", "eval:core", "eval:edge"]
+      "allow": ["kernel", "host", "eval:core", "eval:edge", "eval:skill-helpers"]
     },
     "eval": {
       "globs": ["packages/eval/src/**"],
@@ -252,6 +256,14 @@
       "command": "npm",
       "args": ["run", "-s", "adr:sync-check"],
       "plans": ["commit", "static", "all", "push"],
+      "lane": "docs",
+      "phase": 1
+    },
+    {
+      "name": "gen-grader-kit",
+      "command": "npm",
+      "args": ["run", "-s", "gen:grader-kit:check"],
+      "plans": ["static", "all", "push"],
       "lane": "docs",
       "phase": 1
     },

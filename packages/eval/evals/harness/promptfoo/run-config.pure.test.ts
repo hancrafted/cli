@@ -28,7 +28,46 @@ describe('success cases', () => {
     const config = parse(prepared.text);
     expect(config.tracing.otlp.http).toEqual({ enabled: true, host: '127.0.0.1', port: 49_321 });
     expect(config.providers[0].id).toBe('file:///run/provider.mjs');
-    expect(prepared.agents).toEqual(['fake']);
+    expect(prepared.providers.map(({ agent }) => agent)).toEqual(['fake']);
+  });
+
+  it('points a provider named hancrafted:provider at its shim, and keeps its label and agent', () => {
+    // ARRANGE
+    const named = WITH_TRACING.replace('file://../../harness/promptfoo/provider.ts', 'hancrafted:provider').replace(
+      'config:',
+      'label: claude\n    config:',
+    );
+
+    // ACT
+    const prepared = prepareConfig(named, { shims: SHIMS, receiverPort: 49_321 });
+
+    // ASSERT
+    expect(prepared.providers).toEqual([{ agent: 'fake', label: 'claude', id: 'file:///run/provider.mjs' }]);
+    expect(parse(prepared.text).providers[0].id).toBe('file:///run/provider.mjs');
+  });
+
+  it('points a judge named hancrafted:judge at its shim', () => {
+    // ARRANGE
+    const judged = `${WITH_TRACING}defaultTest:\n  options:\n    provider:\n      id: hancrafted:judge\n`;
+
+    // ACT
+    const prepared = prepareConfig(judged, { shims: SHIMS, receiverPort: 49_321 });
+
+    // ASSERT
+    expect(parse(prepared.text).defaultTest.options.provider.id).toBe('file:///run/judge.mjs');
+  });
+
+  it('still points the old file:// provider and judge ids at their shims', () => {
+    // ARRANGE
+    const legacy = `${WITH_TRACING}defaultTest:\n  options:\n    provider:\n      id: file://../../harness/promptfoo/judge-provider.ts\n`;
+
+    // ACT
+    const prepared = prepareConfig(legacy, { shims: SHIMS, receiverPort: 49_321 });
+
+    // ASSERT
+    const config = parse(prepared.text);
+    expect(config.providers[0].id).toBe('file:///run/provider.mjs');
+    expect(config.defaultTest.options.provider.id).toBe('file:///run/judge.mjs');
   });
 
   it('replaces a port the config names, so no run keeps a fixed port', () => {

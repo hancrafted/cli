@@ -16,7 +16,8 @@ export type IntegrationId =
   | 'claude-settings'
   | 'skills'
   | 'github-ci'
-  | 'trivy';
+  | 'trivy'
+  | 'eval';
 
 export interface PackageJsonPatch {
   scripts?: Record<string, string>;
@@ -64,6 +65,7 @@ export interface Bundle {
   readonly adrSync: SyncPlan;
   readonly agentDocs: Readonly<Record<string, string>>;
   readonly skillsLock: string;
+  readonly graderKit: Readonly<Record<string, string>>;
 }
 
 export interface PlanInput {

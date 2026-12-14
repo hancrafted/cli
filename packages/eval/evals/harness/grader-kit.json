@@ -1,0 +1,11 @@
+{
+  "files": [
+    "graders/grader.types.ts",
+    "graders/verdict.pure.ts",
+    "graders/code/ends-with-line-containing/grade.ts",
+    "guards.pure.ts",
+    "metadata.pure.ts",
+    "tool-call.types.ts",
+    "human-rating.md"
+  ]
+}

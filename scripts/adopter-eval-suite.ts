@@ -12,7 +12,7 @@ Say hello.
 
 const CONFIG = `description: ${SKILL}, driven by the fake agent
 providers:
-  - id: file://../../harness/promptfoo/provider.ts
+  - id: hancrafted:provider
     label: fake
     config:
       agent: fake
@@ -28,10 +28,16 @@ tracing:
 tests: file://cases/*.json
 `;
 
-const GRADER = `export default function grade(output: string, context: { config: { expect: string } }) {
-  const pass = output.includes('skill=---') && output.includes(context.config.expect);
-  return { pass, score: pass ? 1 : 0, reason: pass ? 'echoed the skill and the note line' : 'the reply lacks the expected line' };
-}
+const GRADER = `import type { Grader } from '../../../../../harness/graders/grader.types.ts';
+import { verdict } from '../../../../../harness/graders/verdict.pure.ts';
+
+const grade: Grader = (output, context) => {
+  const expected = String(context.config?.expect);
+  const pass = output.includes('skill=---') && output.includes(expected);
+  return verdict(pass, pass ? 'echoed the skill and the note line' : 'the reply lacks the expected line');
+};
+
+export default grade;
 `;
 
 interface Case {

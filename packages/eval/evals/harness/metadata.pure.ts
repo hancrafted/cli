@@ -1,4 +1,4 @@
-import type { AgentResult, ToolCall } from './ports.ts';
+import type { ToolCall } from './tool-call.types.ts';
 
 export interface RunMetadata {
   readonly toolCalls: readonly ToolCall[];
@@ -12,33 +12,4 @@ export interface RunMetadata {
 export interface GraderContext {
   readonly metadata?: Partial<RunMetadata>;
   readonly config?: Readonly<Record<string, unknown>>;
-}
-
-export const runMetadata = ({
-  toolCalls,
-  toolCallsObserved,
-  files,
-  exitCode,
-  stderr,
-  timedOut,
-}: AgentResult): RunMetadata => ({
-  toolCalls,
-  toolCallsObserved,
-  files,
-  exitCode,
-  stderr,
-  timedOut,
-});
-
-export function changedFiles(
-  before: Readonly<Record<string, string>>,
-  after: Readonly<Record<string, string>>,
-): Record<string, string> {
-  return Object.fromEntries(Object.entries(after).filter(([name, content]) => before[name] !== content));
-}
-
-export function runFailure({ timedOut, exitCode, output }: AgentResult): string | undefined {
-  if (timedOut) return 'run failed: timed out';
-  if (exitCode !== 0) return `run failed: exit ${exitCode}`;
-  return output.trim() === '' ? 'run failed: empty output' : undefined;
 }

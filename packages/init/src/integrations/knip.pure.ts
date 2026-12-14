@@ -1,17 +1,14 @@
 import { formatJson } from '../plan/json-format.pure.ts';
 import type { Integration, JsonObject, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
-import { CALLS_THE_BINARY } from '../plan/verify-command.pure.ts';
-import { ARCHGATE_TS } from './ignores.pure.ts';
-
-const binariesOutsideTheProject = (input: PlanInput): JsonObject =>
-  CALLS_THE_BINARY.some((id) => has(input, id)) ? { ignoreBinaries: ['hancrafted'] } : {};
+import { ARCHGATE_TS, binariesOutsideTheProject } from './ignores.pure.ts';
 
 function toolsRunByScriptsOfOthers(input: PlanInput): string[] {
   return [
     ...(has(input, 'archgate') ? ['archgate'] : []),
     ...(has(input, 'husky') ? ['lint-staged'] : []),
     ...(has(input, 'mutation') ? ['fallow-type-aware'] : []),
+    ...(has(input, 'eval') ? ['promptfoo'] : []),
   ];
 }
 

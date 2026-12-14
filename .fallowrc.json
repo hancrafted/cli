@@ -149,13 +149,16 @@
         "patterns": ["packages/eval/src/**/*.test.ts"]
       },
       {
+        "name": "eval:skill-helpers",
+        "patterns": ["packages/eval/skills/refine/scripts/test-helpers.ts"]
+      },
+      {
         "name": "eval:test",
         "patterns": [
           "packages/eval/evals/harness/**/*.test.ts",
           "packages/eval/evals/harness/testing/**",
           "packages/eval/evals/skills/layout.test.ts",
-          "packages/eval/skills/refine/scripts/**/*.test.ts",
-          "packages/eval/skills/refine/scripts/test-helpers.ts"
+          "packages/eval/skills/refine/scripts/**/*.test.ts"
         ]
       },
       {
@@ -382,8 +385,12 @@
         "allow": ["kernel", "host", "host:pure", "eval", "eval:pure"]
       },
       {
+        "from": "eval:skill-helpers",
+        "allow": []
+      },
+      {
         "from": "eval:test",
-        "allow": ["kernel", "host", "host:pure", "eval:core", "eval:edge"]
+        "allow": ["kernel", "host", "host:pure", "eval:core", "eval:edge", "eval:skill-helpers"]
       },
       {
         "from": "eval:pure",
@@ -552,6 +559,10 @@
         {
           "from": "markdown",
           "callee": ["process.*"]
+        },
+        {
+          "from": "eval:skill-helpers",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
         },
         {
           "from": "eval:pure",

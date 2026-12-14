@@ -1,8 +1,9 @@
 import type { AbsolutePath, Lease, Ports } from '@hancrafted/kernel';
 import { under } from './absolute.pure.ts';
 import { launchCli } from './launcher.ts';
-import { changedFiles } from './metadata.pure.ts';
-import type { Agent, AgentRequest, AgentResult, ToolCall } from './ports.ts';
+import { changedFiles } from './run-metadata.pure.ts';
+import type { ToolCall } from './tool-call.types.ts';
+import type { Agent, AgentRequest, AgentResult } from './ports.ts';
 import type { AgentSettings } from './settings.types.ts';
 import { exportEnvironment, receiverEndpoint } from './traces/export-environment.pure.ts';
 import { createWorkspace } from './workspace.ts';

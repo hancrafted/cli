@@ -1,9 +1,5 @@
 import type { AbsolutePath } from '@hancrafted/kernel';
-
-export interface ToolCall {
-  readonly name: string;
-  readonly input: unknown;
-}
+import type { ToolCall } from './tool-call.types.ts';
 
 export interface AgentRequest {
   readonly message: string;
