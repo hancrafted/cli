@@ -1,0 +1,3 @@
+rule	plant	check	clean_exit	planted_exit	result
+1 a module selected is written	nightly is selected and writes nothing	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	-	MISSING-TARGET
+1 a module selected is written	dependabot is selected and writes nothing	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
