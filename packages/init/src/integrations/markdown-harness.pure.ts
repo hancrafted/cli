@@ -1,5 +1,6 @@
 import type { Action, Integration, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
+import { LEARNINGS_CHECK } from './skills.pure.ts';
 
 const ARCHGATE_DOCS_CONFIG_PATH = '.archgate/markdown-harness.config.yaml';
 
@@ -63,6 +64,7 @@ function checkDocsScript(input: PlanInput): string {
   const runs = ['hancrafted markdown check'];
   if (has(input, 'archgate'))
     runs.push(`hancrafted markdown check --root .archgate --config ${ARCHGATE_DOCS_CONFIG_PATH}`);
+  if (has(input, 'skills')) runs.push(LEARNINGS_CHECK);
   return runs.join(' && ');
 }
 

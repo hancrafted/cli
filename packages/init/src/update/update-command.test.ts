@@ -401,6 +401,22 @@ describe('success cases', () => {
     });
   });
 
+  describe('the docs check the drive skill extends', () => {
+    it('ships check:docs with the learnings check the drive setup appends, so update keeps it', async () => {
+      // ARRANGE
+      const learnings =
+        'hancrafted markdown check --root docs/agents/skill-home/learnings/drive ' +
+        '--config .agents/skills/learnings/markdown-harness.config.yaml && ' +
+        'node .agents/skills/learnings/scripts/learnings.ts check';
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      const scripts = (JSON.parse(read(cwd, 'package.json')) as { scripts: Record<string, string> }).scripts;
+      expect(scripts['check:docs'].endsWith(` && ${learnings}`)).toBe(true);
+      expect(outcome.code).toBe(0);
+    });
+  });
+
   describe('seeds', () => {
     it('shows an unedited seed with a changed template as an offer with its diff, and exits 0 on update and --check', async () => {
       // ARRANGE
