@@ -304,6 +304,14 @@
       "phase": 2
     },
     {
+      "name": "adopter-eval",
+      "command": "npm",
+      "args": ["run", "-s", "smoke:adopter"],
+      "plans": ["build"],
+      "lane": "code",
+      "phase": 3
+    },
+    {
       "name": "parity-init",
       "command": "npm",
       "args": ["run", "-s", "parity:init"],
