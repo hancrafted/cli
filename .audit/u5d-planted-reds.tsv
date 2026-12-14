@@ -1,0 +1,11 @@
+rule	plant	check	clean_exit	planted_exit	result
+1 each run has its own receiver port	the run takes port 4318 again (node entry, two runs at once)	sh .audit/u5b-fake-cli-baseline.sh cli	0	1	RED
+1 each run has its own receiver port	the run takes port 4318 again (built binary, two runs at once)	npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null && sh .audit/u5b-fake-cli-baseline.sh cli dist/hancrafted	0	1	RED
+2 the run's port reaches promptfoo	the run's config copy keeps no port	npx vitest run --project eval run-config.pure	0	1	RED
+2 the run's port reaches promptfoo	the run's config copy keeps no port (two runs at once)	sh .audit/u5b-fake-cli-baseline.sh cli	0	1	RED
+3 the run's port reaches the agent CLI	the exported endpoint is fixed to 4318	npx vitest run --project eval export-environment	0	1	RED
+3 the run's port reaches the agent CLI	the provider hands the agent port 4318	sh .audit/u5b-fake-cli-baseline.sh cli	0	1	RED
+4 a free port is free	the host hands out port 4318 every time	npx vitest run --project host node-machine	0	1	RED
+5 agent calls hold a slot	an agent call takes no slot	npx vitest run --project eval agent-slot slot-wiring	0	1	RED
+5 agent calls hold a slot	a judge call takes no slot	npx vitest run --project eval agent-slot slot-wiring	0	1	RED
+5 agent calls hold a slot	the slot is never given back	npx vitest run --project eval agent-slot slot-wiring	0	1	RED

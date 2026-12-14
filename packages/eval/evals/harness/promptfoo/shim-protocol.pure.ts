@@ -5,6 +5,7 @@ export interface RunContext {
   readonly skillFolder: string;
   readonly ref: string;
   readonly runId: string;
+  readonly receiverPort: number;
   readonly regradeFrom?: string;
   readonly self: readonly string[];
 }
@@ -42,13 +43,14 @@ const isTextList = (value: unknown): value is string[] =>
 
 const isOptionalText = (value: unknown): boolean => value === undefined || typeof value === 'string';
 
+const hasTextFields = (value: Record<string, unknown>): boolean =>
+  ['repo', 'skillFolder', 'ref', 'runId'].every((name) => typeof value[name] === 'string');
+
 function isRunContext(value: unknown): value is RunContext {
   return (
     isRecord(value) &&
-    typeof value.repo === 'string' &&
-    typeof value.skillFolder === 'string' &&
-    typeof value.ref === 'string' &&
-    typeof value.runId === 'string' &&
+    hasTextFields(value) &&
+    Number.isInteger(value.receiverPort) &&
     isOptionalText(value.regradeFrom) &&
     isTextList(value.self)
   );

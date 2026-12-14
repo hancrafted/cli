@@ -4,11 +4,11 @@ Every run traces itself and stores its spans; one command loads them into a loca
 
 ## What a run stores
 
-`hancrafted eval <skill>` turns on promptfoo's tracing (the skill's `promptfooconfig.yaml`). The provider hands promptfoo's `traceparent` to the CLI as `TRACEPARENT`, and the CLI exports its own OpenTelemetry spans to promptfoo's receiver on `127.0.0.1:4318`, tagged `eval.run_id=<run id>`. The CLI's spans nest under promptfoo's provider span. After the run the harness writes `results/<timestamp>-<run id>/traces.json`: `{ "runId", "spans" }`, every span carrying its `traceId`. A row of `promptfoo.json` names its trace by the same `traceId`.
+`hancrafted eval <skill>` turns on promptfoo's tracing (the skill's `promptfooconfig.yaml`). The provider hands promptfoo's `traceparent` to the CLI as `TRACEPARENT`, and the CLI exports its own OpenTelemetry spans to promptfoo's receiver on `127.0.0.1` at a port the run picked free, tagged `eval.run_id=<run id>`. The CLI's spans nest under promptfoo's provider span. After the run the harness writes `results/<timestamp>-<run id>/traces.json`: `{ "runId", "spans" }`, every span carrying its `traceId`. A row of `promptfoo.json` names its trace by the same `traceId`.
 
 `traces.json` holds prompts and user emails; it stays under git-ignored `results/`. Phoenix stays on loopback.
 
-Only one run can hold port 4318 at a time; a second run fails at start (`failOnReceiverStartFailure`).
+Each run picks its own free port, so runs do not collide. A run whose picked port another process takes between the pick and promptfoo's bind fails at start (`failOnReceiverStartFailure`); run it again.
 
 ## Export to Phoenix
 

@@ -22,6 +22,8 @@ const SILENT: ProcessResult = { code: 0, stdout: '', stderr: '', milliseconds: 0
 
 const DEFAULT_PID = 1_000;
 
+const FIRST_FREE_PORT = 40_000;
+
 function memoryProc(seed: MemorySeed, entries: Map<string, Entry>, requests: ProcessRequest[]): Proc {
   const pid = seed.pid ?? DEFAULT_PID;
   return {
@@ -74,6 +76,14 @@ function memoryClock(startedAt: number): Clock {
   };
 }
 
+function portCounter(): () => Promise<number> {
+  let handedOut = 0;
+  return () => {
+    handedOut += 1;
+    return Promise.resolve(FIRST_FREE_PORT + handedOut);
+  };
+}
+
 function memoryMachine(seed: MemorySeed, interrupts: Set<(signal: InterruptSignal) => void>): Machine {
   const variables = seed.variables ?? {};
   const history = seed.cpuTimes ?? [[]];
@@ -86,6 +96,7 @@ function memoryMachine(seed: MemorySeed, interrupts: Set<(signal: InterruptSigna
       identifiers += 1;
       return `${identifiers.toString(16).padStart(8, '0')}-0000-4000-8000-000000000000`;
     },
+    freeLoopbackPort: portCounter(),
     continuousIntegration: continuousIntegrationOf(variables),
     interactive: seed.interactive ?? false,
     onInterrupt(handler) {

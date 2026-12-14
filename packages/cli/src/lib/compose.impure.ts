@@ -23,7 +23,10 @@ type Factories = { readonly [Name in CommandName]: (context: Context) => Command
 const FACTORIES: Factories = {
   markdown: () => ({ ...createMarkdownCommand(), name: 'markdown' }),
   init: ({ ports }) => ({ ...createInitCommand(ports, { version: HANCRAFTED_VERSION }), name: 'init' }),
-  eval: ({ ports }) => ({ ...createEvalCommand(ports, evalSettingsOf(ports.machine.variables)), name: 'eval' }),
+  eval: ({ ports, slots }) => ({
+    ...createEvalCommand({ ...ports, slots }, evalSettingsOf(ports.machine.variables)),
+    name: 'eval',
+  }),
   adr: ({ ports }) => ({ ...createAdrCommand(ports), name: 'adr' }),
   verify: ({ ports, slots }) => ({ ...createVerifyCommand({ ...ports, slots }), name: 'verify' }),
 };

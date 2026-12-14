@@ -51,6 +51,7 @@ async function live(ports: AgentPorts, settings: AgentSettings, call: ProviderCa
     model: config.model,
     effort: config.effort,
     runId: call.run.runId,
+    receiverPort: call.run.receiverPort,
   });
   const result = await agent.run({
     message: call.prompt,

@@ -65,6 +65,7 @@ export interface Machine {
   readonly variables: Readonly<Record<string, string | undefined>>;
   baseEnvironment(extra?: Readonly<Record<string, string>>, omit?: (name: string) => boolean): ProcessEnvironment;
   randomId(): string;
+  freeLoopbackPort(): Promise<number>;
   readonly continuousIntegration: boolean;
   readonly interactive: boolean;
   onInterrupt(handler: (signal: InterruptSignal) => void): () => void;

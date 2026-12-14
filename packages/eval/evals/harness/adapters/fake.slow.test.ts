@@ -11,6 +11,7 @@ const scratch = mkdtempSync(path.join(tmpdir(), 'fake-agent-test-')) as Absolute
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 const variables = { PATH: '/usr/bin:/bin', HOME: scratch };
 const ports = hostPorts(variables);
+const RECEIVER_PORT = 49_321;
 
 const git = (cwd: string, ...args: string[]): string =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
@@ -38,7 +39,7 @@ describe('success cases', () => {
   it('installs the skill from the ref, copies the fixture, runs one message and returns output, tool calls and the files it wrote', async () => {
     // ARRANGE
     const { root, first } = repo();
-    const agent = fakeAgent(ports, { repo: root as AbsolutePath, parent: scratch });
+    const agent = fakeAgent(ports, { repo: root as AbsolutePath, parent: scratch, receiverPort: RECEIVER_PORT });
 
     // ACT
     const result = await agent.run({ message: 'hello', skill: 'refine', ref: first, fixture: fixture() });
@@ -63,6 +64,7 @@ describe('success cases', () => {
       repo: root as AbsolutePath,
       parent: scratch,
       runId,
+      receiverPort: RECEIVER_PORT,
     });
 
     // ACT
@@ -81,7 +83,7 @@ describe('failure cases', () => {
     const refusal = /cannot install missing at HEAD/;
 
     // ACT
-    const run = fakeAgent(ports, { repo: root as AbsolutePath, parent: scratch }).run({
+    const run = fakeAgent(ports, { repo: root as AbsolutePath, parent: scratch, receiverPort: RECEIVER_PORT }).run({
       message: 'hi',
       skill: 'missing',
       ref: 'HEAD',
@@ -99,7 +101,11 @@ describe('edge cases', () => {
     const expected = 'skill=skill-v2 note=none msg=hi';
 
     // ACT
-    const result = await fakeAgent(ports, { repo: root as AbsolutePath, parent: scratch }).run({
+    const result = await fakeAgent(ports, {
+      repo: root as AbsolutePath,
+      parent: scratch,
+      receiverPort: RECEIVER_PORT,
+    }).run({
       message: 'hi',
       skill: 'refine',
       ref: second,
