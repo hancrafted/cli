@@ -3,12 +3,32 @@ PLANT_FORMAT="${PLANT_FORMAT:-failed}"
 PLANT_DIST="${PLANT_DIST:-dist/hancrafted}"
 PLANT_REBUILD="${PLANT_REBUILD:-npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null}"
 
-plant_tree_changes() { git status --porcelain -- . ':!.audit/*.tsv'; }
+plant_tree_changes() { git status --porcelain --untracked-files=no -- . ':!.audit/*.tsv'; }
+
+plant_untracked() { git ls-files -o --exclude-standard -- . ':!.audit/*.tsv' | LC_ALL=C sort; }
+
+PLANT_ADDED=''
+
+plant_remove_added() {
+  local file
+  while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    rm -f -- "$file"
+    rmdir -p -- "$(dirname -- "$file")" 2>/dev/null || true
+  done <<< "$PLANT_ADDED"
+}
 
 plant_revert() {
   git reset -q -- . ':!.audit/*.tsv'
   git checkout -q HEAD -- . ':!.audit/*.tsv'
-  git clean -qfd -- . ':!.audit/*.tsv' >/dev/null
+  plant_remove_added
+}
+
+plant_added_left() {
+  local file
+  while IFS= read -r file; do
+    [ -n "$file" ] && [ -e "$file" ] && printf '%s ' "$file"
+  done <<< "$PLANT_ADDED"
 }
 
 [ -z "$(plant_tree_changes)" ] || { echo "commit or stash before planting: a plant ends in git checkout" >&2; exit 8; }
@@ -54,9 +74,12 @@ plant_fingerprint() {
 }
 
 plant_applied() {
-  local before after
+  local before after untracked
   before=$(plant_fingerprint)
-  bash -ec "$1" || return 1
+  untracked=$(plant_untracked)
+  bash -ec "$1"; local applied=$?
+  PLANT_ADDED=$(LC_ALL=C comm -13 <(printf '%s\n' "$untracked") <(plant_untracked))
+  [ "$applied" -eq 0 ] || return 1
   after=$(plant_fingerprint)
   [ "$before" != "$after" ]
 }
@@ -108,7 +131,8 @@ plant_restore() {
   if [ "$(plant_dist_print)" != "$dist_before" ]; then
     if [ "$dist_before" = absent ]; then rm -f "$PLANT_DIST"; else bash -c "$PLANT_REBUILD" || left="$PLANT_DIST could not be rebuilt"; fi
   fi
-  left="${left:-$(plant_tree_changes | tr '\n' ' ')}"
+  left="${left:-$(plant_tree_changes | tr '\n' ' ')$(plant_added_left)}"
+  PLANT_ADDED=''
   [ -z "$left" ] && return 0
   echo "LEAKED: $what (revert left: $left); every later plant would read this tree, so the run stops" >&2
   plant_row "$rule" "$what" "$check" "$clean" "$planted" "LEAKED" ""
