@@ -1,0 +1,13 @@
+evals/README.md	harness	the harness's own README: layout, run, traces
+evals/harness/	harness	promptfoo provider, judge provider, adapters, graders contract, phoenix export, fixtures and tests
+!evals/harness/boundaries.slow.test.ts	tooling	tests skills' .dependency-cruiser.cjs, which goes; the three rules move in U5c
+!evals/harness/graders/verdict-assertion.slow.test.ts	tooling	tests skills' eslint.config.mjs, which goes; the Verdict rule moves in U5c
+evals/skills/layout.test.ts	suites	checks the suite folders' names, graders and proofs
+evals/skills/fake-cli/	suites	the deterministic suite of the U5 gate
+evals/skills/refine/	suites	the live suite of the U5 gate
+skills/refine/	run time	workspace.ts installs skills/<skill> by git archive at the ref; both suites name skill refine
+package.json	run time	type module for the .ts entry points, the evals scripts, promptfoo and @opentelemetry deps
+package-lock.json	run time	reproducible install of those deps
+.gitignore	run time	keeps run results and the promptfoo store out of git
+.gitattributes	run time	keeps fake-cli.sh LF so bash runs it on Windows checkouts
+LICENSE	legal	MIT licence of the copied skills code

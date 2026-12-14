@@ -1,0 +1,3 @@
+provider	case	success	score	output	graders	toolCalls	toolCallsObserved	files	exitCode	timedOut	error
+fake	ECHO01	true	1	"skill=--- note=a saved note msg=idea: a tiny tool"	file://graders/code/saw-note/grade.ts=true:echoed the fixture note	[{"name":"Write","input":{"file_path":"out/result.md"}}]	true	{"out/result.md":"written by the fake cli\n"}	0	false	null
+fake	ECHO02	true	1	"skill=--- note=a saved note msg=idea: a tiny tool"	file://graders/code/wrote-result/grade.ts=true:wrote out/result.md with a Write call	[{"name":"Write","input":{"file_path":"out/result.md"}}]	true	{"out/result.md":"written by the fake cli\n"}	0	false	null
