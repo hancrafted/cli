@@ -9,6 +9,8 @@ OUT=.audit/u6c-fix-planted-reds.tsv
 
 UPDATE=packages/init/src/update
 COMMAND=$UPDATE/update-command.impure.ts
+WRITEALL=$UPDATE/write-all.impure.ts
+PROPOSE=$UPDATE/propose.impure.ts
 RUN="npx vitest run --project init"
 CMDTEST="$RUN $UPDATE/update-command.test.ts"
 SUITE="$RUN $UPDATE"
@@ -24,8 +26,7 @@ R8="8 retired blocks keep their comment style"
 R9="9 the command line"
 R10="10 check:docs keeps the learnings check"
 
-plantswap "$R1" "skill parts are decided like tool parts" "$CMDTEST" "$UPDATE/reconcile.pure.ts" "    if (deferred(part)) return { part, decision: LEAVE, current, recorded: base };
-" ""
+retired "$R1" "skill parts are decided like tool parts" "U6c-5 decides skill parts, so the interim rule this plant removed (leave with current text) no longer exists; the skill rows of update-command.test.ts and u6c5-planted-reds.sh guard the replacement"
 plantswap "$R1" "a left part that is absent is not removed again" "$SUITE" "$UPDATE/edits.pure.ts" "    .filter(({ decision }) => decision.do === 'leave')" "    .filter(({ decision, current }) => decision.do === 'leave' && current !== undefined)"
 plantswap "$R1" "a file part's diff is masked again" "$CMDTEST" "$UPDATE/report.pure.ts" "  return [before ?? '', forcedFileText(entry, entries, before) ?? ''];" "  return [current ?? '', canonical(part.locator, part.shipped.text)];"
 plantswap "$R2" "unchanged files are written back" "$CMDTEST" "$ROLLBACK" "    for (const prior of priors.filter((candidate) => !isRestored(ports, cwd, candidate))) {" "    for (const prior of priors) {"
@@ -46,17 +47,17 @@ plantswap "$R4" "union entries are not recorded" "$SUITE" "$UPDATE/record.pure.t
 plantswap "$R4" "the bootstrap reads no union base" "$CMDTEST" "$UPDATE/bootstrap.impure.ts" "  for (const part of parts) {" "  for (const part of parts.filter(({ policy }) => policy !== 'union')) {"
 plantswap "$R4" "kept removed is not printed" "$CMDTEST" "$UPDATE/report.pure.ts" "    ? [\`kept removed \${part.key}\`]" "    ? []"
 plantswap "$R4" "a retired union record is built as a tool part" "$SUITE" "$UPDATE/retired.pure.ts" "recorded.policy === 'kept' ? 'tool' : recorded.policy" "recorded.policy === 'seed' ? 'seed' : 'tool'"
-plantswap "$R7" "update waits for no signal after the writes" "$CMDTEST" "$COMMAND" "      await ports.clock.sleep(SIGNAL_LANDING_MILLISECONDS);
+plantswap "$R7" "update waits for no signal after the writes" "$CMDTEST" "$WRITEALL" "      await ports.clock.sleep(SIGNAL_LANDING_MILLISECONDS);
 " ""
-plantswap "$R7" "the handler is removed before the writes end" "$CMDTEST" "$COMMAND" "      writeEdits(actions, { ports, cwd, defaultBranch: '', interrupted: () => false, log: () => undefined });" "      writeEdits(actions, { ports, cwd, defaultBranch: '', interrupted: () => false, log: () => undefined });
-      stop();"
+plantswap "$R7" "the handler is removed before the writes end" "$CMDTEST" "$WRITEALL" "      await writeThenEffects({ proposal, actions }, context, session);" "      stop();
+      await writeThenEffects({ proposal, actions }, context, session);"
 plantswap "$R8" "a retired block's style is guessed from its path" "$SUITE" "$UPDATE/retired.pure.ts" "  return recorded.comment;" "  return path.endsWith('.md') ? 'html' : 'hash';"
 plantswap "$R8" "a block record carries no style" "$SUITE" "$UPDATE/record.pure.ts" "locator.kind === 'block' ? { policy, digest, comment: locator.comment } : { policy, digest }" "{ policy, digest }"
 plantswap "$R8" "a kept retired block is refused" "$SUITE" "$UPDATE/retired.pure.ts" "  if (recorded.policy === 'kept') return LEFT_ALONE;
 " ""
 plantswap "$R8" "a removed block always leaves a blank line" "$SUITE" "$UPDATE/inject.pure.ts" "\${blank ? '\\n\\n' : '\\n'}" "\\n\\n"
 plantswap "$R9" "a path both kept and forced is accepted" "$RUN $UPDATE/args.test.ts" "$UPDATE/args.pure.ts" "  if (both.length > 0) return usage(" "  if (both.length < 0) return usage("
-plantswap "$R9" "an unshipped --force path is not warned" "$CMDTEST" "$COMMAND" "  warnUnshipped(args, parts, session);
+plantswap "$R9" "an unshipped --force path is not warned" "$CMDTEST" "$PROPOSE" "  warnUnshipped(args, parts, session);
 " ""
 plantswap "$R10" "check:docs lacks the learnings check" "$CMDTEST" "packages/init/src/integrations/markdown-harness.pure.ts" "  if (has(input, 'skills')) runs.push(LEARNINGS_CHECK);
 " ""
