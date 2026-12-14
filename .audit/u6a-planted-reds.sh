@@ -86,8 +86,11 @@ plantswap "$R7" "a different version does not warn" "$VERSION_TEST" "$VERSION" "
 plantswap "$R7" "the matching version warns" "$VERSION_TEST" "$VERSION" "if (installed === PROMPTFOO_BUILT_AGAINST) return undefined;" "if (installed === undefined) return undefined;"
 plantswap "$R7" "the missing error does not name the install command" "$VERSION_TEST" "$VERSION" "run \`\${PROMPTFOO_INSTALL}\` (\${PROMPTFOO_BUILT_AGAINST} is the version hancrafted eval is built against)" "add it to the project's dependencies"
 plantswap "$R7" "eval never checks the installed version" "$ROUTE" "$TOOLING" "  const versionNotice = await installedVersionWarning(ports, promptfoo, run.repo);" "  const versionNotice = undefined;"
-plantswap "$R7" "eval creates the results folder before it looks for promptfoo" "$ROUTE" "$RUN" "  const tooling = await checkTooling(ports, settings, { repo: target.repo, providers: configured.providers, args });
-" ""
+TOOLING_CALL="  const tooling = await checkTooling(ports, settings, { repo: target.repo, providers: configured.providers, args });"
+export TOOLING_CALL RUN
+plant "$R7" "eval creates the results folder before it looks for promptfoo" "$ROUTE" 'swap "$RUN" "$TOOLING_CALL
+" "" && swap "$RUN" "  return { target, run, regradeFrom, sha, transient, ...tooling };" "$TOOLING_CALL
+  return { target, run, regradeFrom, sha, transient, ...tooling };"'
 
 R8="8 --filter-providers applies before a real CLI is refused"
 plantswap "$R8" "the filter is ignored" "$FILTER_TEST" "$FILTER" "  if (regex === undefined) return providers;
