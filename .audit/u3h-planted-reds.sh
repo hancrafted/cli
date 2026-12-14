@@ -79,7 +79,9 @@ plantswap "$R8" 'review: release leaves the re-queued ticket' "$DISK" $P/admissi
 plantswap "$R8" 'review: withdraw leaves a lease another process granted' "$DISK" $P/admission.impure.ts "    context.store.removeTicket(ticket.id);
     context.store.removeLease(ticket.id);" "    context.store.removeTicket(ticket.id);"
 plantswap "$R8" 'review: a re-queued holder releases outside the mutex' "$DISK" $P/admission.impure.ts "      if (requeued)
-        void withMutex(context.ports, context.root, () => removeHeld(context, record.id)).catch(retryUnlessDefect);
+        void withMutex(context.ports, context.root, () => removeHeld(context, record.id)).catch(
+          keepRunningOnCoordinationError,
+        );
       else removeHeld(context, record.id);" "      removeHeld(context, record.id);"
 plantswap "$R8" 'review: a re-queued push asks for all it held' "$GRANT" $P/grant.pure.ts "  return { ...request, maximum: holding.cpu };" "  return { ...request, minimum: holding.cpu, maximum: holding.cpu };"
 plantswap "$R8" 'review: disk: a re-queued push asks for all it held' "$DISK" $P/grant.pure.ts "  return { ...request, maximum: holding.cpu };" "  return { ...request, minimum: holding.cpu, maximum: holding.cpu };"

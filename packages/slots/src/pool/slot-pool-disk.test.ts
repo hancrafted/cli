@@ -141,6 +141,15 @@ async function reclaimedWhileRunning(
   return { stalled, successor };
 }
 
+function jumpingClock(ports: Ports): { ports: Ports; jump: (offsetMilliseconds: number) => void } {
+  let offset = 0;
+  const now = () => (ports.clock.now() + offset) as ReturnType<Ports['clock']['now']>;
+  const jump = (offsetMilliseconds: number) => {
+    offset = offsetMilliseconds;
+  };
+  return { ports: { ...ports, clock: { ...ports.clock, now } }, jump };
+}
+
 function pausing(ports: Ports): { ports: Ports; nextPause: () => Promise<void> } {
   let paused = (): void => undefined;
   const sleep = (milliseconds: number) => {
@@ -384,6 +393,32 @@ describe('edge cases', () => {
       // ASSERT
       expect([stalled.cpu, successor.cpu]).toEqual([4, 2]);
       expect(actual).toEqual({ regranted: { kind: 'cpu', cpu: 2 }, held: 4 });
+    });
+
+    it('keeps a waiter queued past the stale window by refreshing its ticket while it waits', async () => {
+      // ARRANGE
+      const { ports } = diskPorts();
+      const waitedMilliseconds = 30_000;
+      const observerAheadMilliseconds = 65_000;
+      const holder = await slotPool(ports, 4).acquire(cpu(4, 4), owner);
+      const clock = jumpingClock(ports);
+      const waiting = pausing(clock.ports);
+      const giveUp = new AbortController();
+      const filedAndWaiting = waiting.nextPause();
+      const outcome = slotPool(waiting.ports, 4)
+        .acquire(cpu(1, 4), owner, giveUp.signal)
+        .catch(() => undefined);
+      await filedAndWaiting;
+      const triedAgain = waiting.nextPause();
+      clock.jump(waitedMilliseconds);
+      await triedAgain;
+      // ACT
+      const seen = slotPool(processAhead(ports, observerAheadMilliseconds, 5_000), 4).snapshot();
+      giveUp.abort();
+      holder.release();
+      await outcome;
+      // ASSERT
+      expect(seen.waiting).toEqual([{ owner, request: cpu(1, 4) }]);
     });
 
     it('removes a lease another process granted to a ticket whose owner then gave up', async () => {
