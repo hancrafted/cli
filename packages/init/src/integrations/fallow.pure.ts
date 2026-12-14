@@ -1,7 +1,8 @@
 import type { ZoneGlobs } from '../detect/facts.types.ts';
 import { formatJson } from '../plan/json-format.pure.ts';
-import type { Action, Integration, JsonObject } from '../plan/plan.types.ts';
-import { ignoredPaths } from './ignores.pure.ts';
+import type { Action, Integration, JsonObject, PlanInput } from '../plan/plan.types.ts';
+import { has } from '../plan/selection.pure.ts';
+import { binariesOutsideTheProject, ignoredPaths } from './ignores.pure.ts';
 import { classifierModel, TEST_GLOBS, zoneModel } from './fallow-zones.pure.ts';
 
 export const FALLOW_VERSION = '3.51.0';
@@ -42,8 +43,24 @@ const ALL_OFF = [...KNIP_OWNED, ...BASE_RULES.filter((rule) => rule !== 'boundar
 
 const severities = (names: string[], severity: string): [string, string][] => names.map((name) => [name, severity]);
 
-function fallowConfig(zoneGlobs: ZoneGlobs | undefined, hmod: boolean, ignores: string[]): string {
-  const model = zoneModel(zoneGlobs, hmod);
+const EVAL_UNZONED = ['evals/**', 'skills/**'];
+
+const EVAL_ENTRIES = ['evals/harness/**/*.ts'];
+
+const isHmod = (input: PlanInput): boolean => (input.answers.archgate?.packs ?? []).includes('hmod');
+
+function boundaries(input: PlanInput, hmod: boolean): JsonObject {
+  const model = zoneModel(input.facts.zoneGlobs, hmod);
+  const unzoned = has(input, 'eval') ? [...UNZONED_ROOT_FILES, ...EVAL_UNZONED] : UNZONED_ROOT_FILES;
+  return {
+    zones: model.zones,
+    rules: model.rules,
+    coverage: { requireAllFiles: true, allowUnmatched: unzoned },
+  };
+}
+
+function fallowConfig(input: PlanInput): string {
+  const hmod = isHmod(input);
   const config: JsonObject = {
     $schema: './node_modules/fallow/schema.json',
     minimumVersion: FALLOW_VERSION,
@@ -55,19 +72,17 @@ function fallowConfig(zoneGlobs: ZoneGlobs | undefined, hmod: boolean, ignores: 
       'vitest.live.config.ts',
       'vitest.live.setup.ts',
       'vitest.mutation.config.ts',
+      ...(has(input, 'eval') ? EVAL_ENTRIES : []),
     ],
-    ignorePatterns: ignores,
+    ignorePatterns: ignoredPaths(input),
     rules: Object.fromEntries([
       ...severities(KNIP_OWNED, 'off'),
       ...severities(BASE_RULES, 'error'),
       ...(hmod ? [['policy-violation', 'error']] : []),
     ]),
-    boundaries: {
-      zones: model.zones,
-      rules: model.rules,
-      coverage: { requireAllFiles: true, allowUnmatched: UNZONED_ROOT_FILES },
-    },
+    boundaries: boundaries(input, hmod),
     ...(hmod ? { rulePacks: [`./${RULE_PACK_FILE}`] } : {}),
+    ...binariesOutsideTheProject(input),
   };
   return formatJson(config);
 }
@@ -182,12 +197,12 @@ export const fallow: Integration = {
   label: 'fallow — dependency graph & module boundaries',
 
   plan(input) {
-    const hmod = (input.answers.archgate?.packs ?? []).includes('hmod');
+    const hmod = isHmod(input);
     const { zoneGlobs } = input.facts;
     const ignores = ignoredPaths(input);
     return [
       { kind: 'installDeps', dev: [`fallow@${FALLOW_VERSION}`] },
-      { kind: 'writeFile', path: '.fallowrc.json', contents: fallowConfig(zoneGlobs, hmod, ignores), overwrite: true },
+      { kind: 'writeFile', path: '.fallowrc.json', contents: fallowConfig(input), overwrite: true },
       ...(hmod ? hmodActions(zoneGlobs, ignores) : []),
       { kind: 'appendLines', path: '.gitignore', lines: ['.fallow/'] },
       { kind: 'mergePackageJson', patch: { scripts: { boundaries: boundariesScript(hmod) } } },

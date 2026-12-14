@@ -9,11 +9,6 @@ export const GIT_ISOLATION: Readonly<Record<string, string>> = {
   GIT_CONFIG_NOSYSTEM: '1',
 };
 
-export const INSTALL_ATTEMPTS = [
-  { flag: '--offline', says: 'warm npm cache, no network' },
-  { flag: '--prefer-offline', says: 'cold npm cache, network' },
-] as const;
-
 export function scrubbedPath(
   pathVariable: string,
   nodeFolder: string,

@@ -2,6 +2,7 @@ import type { Integration } from './plan.types.ts';
 import { agentDocs } from '../integrations/agent-docs.pure.ts';
 import { archgate } from '../integrations/archgate.pure.ts';
 import { claudeSettings } from '../integrations/claude-settings.pure.ts';
+import { evalSuites } from '../integrations/eval.pure.ts';
 import { fallow } from '../integrations/fallow.pure.ts';
 import { githubCi } from '../integrations/github-ci.pure.ts';
 import { husky } from '../integrations/husky.pure.ts';
@@ -31,4 +32,5 @@ export const registry: Integration[] = [
   skills,
   githubCi,
   trivy,
+  evalSuites,
 ];

@@ -123,6 +123,7 @@
         "packages/markdown/src/packages/foundation/lib/platform/**",
         "**/*.test.ts",
         "scripts/**",
+        "packages/eval/skills/refine/scripts/test-helpers.ts",
         "vitest.config.ts",
         "vitest.slow.config.ts",
         "vitest.live.config.ts",
@@ -164,6 +165,7 @@
       "files": [
         "packages/host/**",
         "packages/cli/src/main.ts",
+        "packages/eval/skills/refine/scripts/test-helpers.ts",
         "scripts/**",
         "packages/markdown/src/packages/foundation/lib/platform/**",
         "**/*.test.ts",

@@ -68,7 +68,14 @@ import asset64 from '../../init/assets/agent-docs/domain.md' with { type: 'file'
 import asset65 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
 import asset66 from '../../init/assets/agent-docs/issue-tracker.md' with { type: 'file' };
 import asset67 from '../../init/assets/agent-docs/triage-labels.md' with { type: 'file' };
-import asset68 from '../../init/assets/skills-lock.json' with { type: 'file' };
+import asset68 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset' with { type: 'file' };
+import asset69 from '../../init/assets/grader-kit/graders/grader.types.ts.asset' with { type: 'file' };
+import asset70 from '../../init/assets/grader-kit/graders/verdict.pure.ts.asset' with { type: 'file' };
+import asset71 from '../../init/assets/grader-kit/guards.pure.ts.asset' with { type: 'file' };
+import asset72 from '../../init/assets/grader-kit/human-rating.md.asset' with { type: 'file' };
+import asset73 from '../../init/assets/grader-kit/metadata.pure.ts.asset' with { type: 'file' };
+import asset74 from '../../init/assets/grader-kit/tool-call.types.ts.asset' with { type: 'file' };
+import asset75 from '../../init/assets/skills-lock.json' with { type: 'file' };
 
 export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/HADR-001-adr-content.md': asset0,
@@ -139,5 +146,12 @@ export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/init/assets/agent-docs/grilling-voice.md': asset65,
   'packages/init/assets/agent-docs/issue-tracker.md': asset66,
   'packages/init/assets/agent-docs/triage-labels.md': asset67,
-  'packages/init/assets/skills-lock.json': asset68,
+  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset': asset68,
+  'packages/init/assets/grader-kit/graders/grader.types.ts.asset': asset69,
+  'packages/init/assets/grader-kit/graders/verdict.pure.ts.asset': asset70,
+  'packages/init/assets/grader-kit/guards.pure.ts.asset': asset71,
+  'packages/init/assets/grader-kit/human-rating.md.asset': asset72,
+  'packages/init/assets/grader-kit/metadata.pure.ts.asset': asset73,
+  'packages/init/assets/grader-kit/tool-call.types.ts.asset': asset74,
+  'packages/init/assets/skills-lock.json': asset75,
 };

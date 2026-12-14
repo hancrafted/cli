@@ -6,7 +6,7 @@ import { fakeAgent } from '../adapters/fake.ts';
 import type { AgentOptions, AgentPorts } from '../cli-agent.ts';
 import { fixtureFolder } from '../fixture-folder.ts';
 import { isRecord } from '../guards.pure.ts';
-import { runFailure, runMetadata } from '../metadata.pure.ts';
+import { runFailure, runMetadata } from '../run-metadata.pure.ts';
 import type { Agent } from '../ports.ts';
 import { replayOf, type CaseKey } from '../regrade/replay.pure.ts';
 import type { AgentSettings } from '../settings.types.ts';

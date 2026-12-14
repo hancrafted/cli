@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import {
   excerpt,
   GIT_ISOLATION,
-  INSTALL_ATTEMPTS,
   linkNode,
   scrubbedPath,
   STALE_PREFIX,
@@ -59,17 +58,6 @@ describe('success cases', () => {
       const actual = GIT_ISOLATION;
       // ASSERT
       expect(actual).toEqual(expected);
-    });
-  });
-
-  describe('INSTALL_ATTEMPTS', () => {
-    it('tries the warm cache first and falls back to a cold cache with the network', () => {
-      // ARRANGE
-      const flags = INSTALL_ATTEMPTS.map((attempt) => attempt.flag);
-      // ACT
-      const actual = flags;
-      // ASSERT
-      expect(actual).toEqual(['--offline', '--prefer-offline']);
     });
   });
 

@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { excerpt, GIT_ISOLATION } from './adopter-eval-environment.ts';
 
-const COMMAND_TIMEOUT_MILLISECONDS = 120_000;
+const DEFAULT_TIMEOUT_MILLISECONDS = 120_000;
 let running: ChildProcess | undefined;
 
 export interface Invocation {
@@ -9,6 +9,8 @@ export interface Invocation {
   args: readonly string[];
   cwd: string;
   path?: string;
+  environment?: Readonly<Record<string, string>>;
+  timeoutMilliseconds?: number;
 }
 
 export interface Result {
@@ -18,9 +20,9 @@ export interface Result {
   stderr: string;
 }
 
-function environment(path: string): NodeJS.ProcessEnv {
+function environment(path: string, extra: Readonly<Record<string, string>>): NodeJS.ProcessEnv {
   const kept = Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'));
-  return { ...Object.fromEntries(kept), ...GIT_ISOLATION, PATH: path };
+  return { ...Object.fromEntries(kept), ...GIT_ISOLATION, ...extra, PATH: path };
 }
 
 function killGroup(child: ChildProcess): void {
@@ -32,11 +34,12 @@ function killGroup(child: ChildProcess): void {
   }
 }
 
-export function invoke({ command, args, cwd, path = process.env.PATH ?? '' }: Invocation): Promise<Result> {
+export function invoke(invocation: Invocation): Promise<Result> {
+  const { command, args, cwd, path = process.env.PATH ?? '', environment: extra = {} } = invocation;
   return new Promise((settle) => {
     const child = spawn(command, args, {
       cwd,
-      env: environment(path),
+      env: environment(path, extra),
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -45,7 +48,7 @@ export function invoke({ command, args, cwd, path = process.env.PATH ?? '' }: In
     let stderr = '';
     child.stdout.setEncoding('utf8').on('data', (chunk: string) => void (stdout += chunk));
     child.stderr.setEncoding('utf8').on('data', (chunk: string) => void (stderr += chunk));
-    const timer = setTimeout(() => killGroup(child), COMMAND_TIMEOUT_MILLISECONDS);
+    const timer = setTimeout(() => killGroup(child), invocation.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS);
     child.on('error', (error) => {
       clearTimeout(timer);
       settle({ code: null, signal: null, stdout, stderr: `${stderr}${error.message}` });

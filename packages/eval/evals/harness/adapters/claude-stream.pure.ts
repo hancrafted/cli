@@ -1,6 +1,6 @@
 import type { ParsedRun } from '../cli-agent.ts';
 import { isRecord } from '../guards.pure.ts';
-import type { ToolCall } from '../ports.ts';
+import type { ToolCall } from '../tool-call.types.ts';
 
 interface StreamEvent {
   readonly type?: string;

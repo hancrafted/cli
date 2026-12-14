@@ -38,6 +38,7 @@ const input: PlanInput = {
     adrSync: { changes: [], conflicts: [] },
     agentDocs: {},
     skillsLock: JSON.stringify(LOCK),
+    graderKit: {},
   },
 };
 

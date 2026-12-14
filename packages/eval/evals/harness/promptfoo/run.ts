@@ -1,14 +1,13 @@
 import type { AbsolutePath, ExitCode, InterruptSignal, Io, Ports } from '@hancrafted/kernel';
-import { ancestors, assetId, inside, relativeTo, under } from '../absolute.pure.ts';
+import { assetId, inside, relativeTo, under } from '../absolute.pure.ts';
 import { isGitVariable } from '../git-environment.ts';
 import { passReport, reportMarkdown } from '../report.pure.ts';
 import { resultsFolder, type RunFolder } from '../results-folder.ts';
 import type { RunRow } from '../run-rows.types.ts';
 import type { AgentSettings } from '../settings.types.ts';
-import { binaryFor } from './agent-choice.ts';
 import type { Args } from './cli-args.pure.ts';
-import { capturingKeys, captureWarning, unreadableSettingsWarning } from '../copilot-capture.pure.ts';
 import { dirtySkillWarning } from './dirty-skill.pure.ts';
+import { checkTooling, runEnvironment } from './tooling-check.ts';
 import { prepareConfig } from './run-config.pure.ts';
 import { readRun } from './results-reader.ts';
 import type { RunContext } from './shim-protocol.pure.ts';
@@ -80,15 +79,6 @@ async function warnWhenDirty(surroundings: Surroundings, target: Target, args: A
   if (warning !== undefined) surroundings.io.err(warning);
 }
 
-function findPromptfoo(ports: RunPorts, repo: AbsolutePath): AbsolutePath {
-  const found = ancestors(repo)
-    .map((folder) => ports.proc.which('promptfoo', folder))
-    .find((candidate) => candidate !== undefined);
-  if (found === undefined)
-    throw new Error(`promptfoo is not installed for ${repo}; add it to the project's dependencies`);
-  return found;
-}
-
 function writeShims(ports: RunPorts, run: RunFolder, context: RunContext): { provider: string; judge: string } {
   for (const [name, id] of Object.entries(SHIM_ASSETS)) ports.fs.write(under(run.path, name), ports.assets.text(id));
   ports.fs.write(under(run.path, RUN_FILE), `${JSON.stringify(context, null, 2)}\n`);
@@ -123,38 +113,19 @@ interface Prepared {
   readonly run: RunFolder;
   readonly regradeFrom: RunFolder | undefined;
   readonly sha: string;
+  readonly promptfoo: AbsolutePath;
   readonly transient: AbsolutePath;
   readonly copilotCapture: readonly string[];
   readonly warnings: readonly string[];
 }
 
-interface CopilotSettingsCheck {
-  readonly keys: readonly string[];
-  readonly warnings: readonly string[];
-}
-
-function copilotSettingsFile(ports: RunPorts): AbsolutePath | undefined {
-  const { COPILOT_HOME: copilotHome, HOME: home } = ports.machine.variables;
-  const folder = copilotHome ?? (home === undefined ? undefined : under(home as AbsolutePath, '.copilot'));
-  return folder === undefined ? undefined : under(folder as AbsolutePath, 'settings.json');
-}
-
-function checkCopilotSettings(ports: RunPorts, file: AbsolutePath): CopilotSettingsCheck {
-  const read = ports.fs.read(file);
-  if (read.kind === 'missing') return { keys: [], warnings: [] };
-  const keys = read.kind === 'text' ? capturingKeys(read.text) : undefined;
-  if (keys === undefined) return { keys: [], warnings: [unreadableSettingsWarning(file)] };
-  return { keys, warnings: keys.length > 0 ? [captureWarning(file, keys)] : [] };
-}
-
-function copilotSettingsCheck(ports: RunPorts, agents: readonly string[], args: Args): CopilotSettingsCheck {
-  const file = args.traceContent || !agents.includes('copilot') ? undefined : copilotSettingsFile(ports);
-  return file === undefined ? { keys: [], warnings: [] } : checkCopilotSettings(ports, file);
-}
-
 async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared> {
   const { ports, io, cwd, settings } = surroundings;
   const target = targetOf(ports, cwd, args);
+  const configText = ports.fs.read(target.config);
+  if (configText.kind !== 'text') throw new Error(`cannot read ${target.config}`);
+  const configured = prepareConfig(configText.text, { shims: { provider: '', judge: '' }, receiverPort: 0 });
+  const tooling = await checkTooling(ports, settings, { repo: target.repo, providers: configured.providers, args });
   const results = resultsFolder(ports.fs, target.skillFolder);
   const regradeFrom = args.regrade ? results.latestRun() : undefined;
   const sha = await commitOf(ports, target.repo, args.ref);
@@ -173,33 +144,17 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
     ...(regradeFrom === undefined ? {} : { regradeFrom: regradeFrom.promptfoo }),
     self: ports.proc.self,
   };
-  const configText = ports.fs.read(target.config);
-  if (configText.kind !== 'text') throw new Error(`cannot read ${target.config}`);
   const prepared = prepareConfig(configText.text, { shims: writeShims(ports, run, context), receiverPort });
-  for (const agent of prepared.agents) binaryFor(agent, settings);
   const transient = under(target.skillFolder, `promptfooconfig.run-${runId}.yaml`);
   ports.fs.write(transient, prepared.text);
-  const copilot = copilotSettingsCheck(ports, prepared.agents, args);
-  return { target, run, regradeFrom, sha, transient, copilotCapture: copilot.keys, warnings: copilot.warnings };
-}
-
-function runEnvironment(ports: RunPorts, repo: AbsolutePath) {
-  return ports.machine.baseEnvironment(
-    {
-      PROMPTFOO_CONFIG_DIR: under(repo, 'evals/.promptfoo/db'),
-      PROMPTFOO_DISABLE_TELEMETRY: '1',
-      PROMPTFOO_DISABLE_UPDATE: '1',
-      PROMPTFOO_CACHE_ENABLED: 'false',
-    },
-    isGitVariable,
-  );
+  return { target, run, regradeFrom, sha, transient, ...tooling };
 }
 
 async function execute(surroundings: Surroundings, args: Args, prepared: Prepared) {
   const { ports, io } = surroundings;
   const { target, run, regradeFrom, transient } = prepared;
   const promptfoo = await ports.proc.run({
-    command: findPromptfoo(ports, target.repo),
+    command: prepared.promptfoo,
     args: promptfooArguments(io, {
       config: transient,
       output: run.promptfoo,

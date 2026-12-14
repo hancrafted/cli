@@ -1,0 +1,211 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Action, Answers } from '../plan/plan.types.ts';
+import { recordingPorts, runHarness } from '../testing.ts';
+import { PROMPTFOO_VERSION } from './eval.pure.ts';
+
+const EVAL: Answers = { integrations: ['eval', 'knip', 'fallow', 'oxfmt', 'verify'] };
+
+const treeRoot = sourceTreeRoot();
+
+const assets = treeAssets(treeRoot);
+
+let cwd: AbsolutePath;
+
+let calls: ProcessRequest[];
+
+beforeEach(() => {
+  cwd = mkdtempSync(join(tmpdir(), 'harness-eval-')) as AbsolutePath;
+  calls = [];
+});
+
+afterEach(() => {
+  rmSync(cwd, { recursive: true, force: true });
+});
+
+const run = (answers: Answers = EVAL) => runHarness(recordingPorts(nodePorts(assets), calls), answers, { cwd });
+
+const read = (relative: string): string => readFileSync(join(cwd, relative), 'utf8');
+
+const json = (relative: string) => JSON.parse(read(relative)) as Record<string, unknown>;
+
+const writes = (actions: Action[]) => actions.filter((action) => action.kind === 'writeFile');
+
+const installs = (): string[] => calls.filter((call) => call.args.includes('--save-dev')).flatMap((call) => call.args);
+
+const kitSource = (relative: string): string =>
+  readFileSync(join(treeRoot, 'packages/eval/evals/harness', relative), 'utf8');
+
+const KIT_FILES = [
+  'graders/grader.types.ts',
+  'graders/verdict.pure.ts',
+  'graders/code/ends-with-line-containing/grade.ts',
+  'guards.pure.ts',
+  'metadata.pure.ts',
+  'tool-call.types.ts',
+  'human-rating.md',
+];
+
+describe('success cases', () => {
+  describe('eval', () => {
+    it('installs promptfoo at the version the harness is built against and adds an eval script', async () => {
+      // ARRANGE
+      const pinned = `promptfoo@${PROMPTFOO_VERSION}`;
+
+      // ACT
+      await run();
+
+      // ASSERT
+      expect(installs()).toContain(pinned);
+      expect((json('package.json').scripts as Record<string, string>).eval).toBe('hancrafted eval');
+    });
+
+    it('ignores the eval outputs, so a run leaves the tree clean', async () => {
+      // ARRANGE
+      const ignored = ['evals/.promptfoo/', 'evals/skills/*/results/'];
+
+      // ACT
+      await run();
+
+      // ASSERT
+      const lines = read('.gitignore').split('\n');
+      expect(lines).toEqual(expect.arrayContaining(ignored));
+    });
+
+    it.each(KIT_FILES)('renders the kit file %s byte for byte from the one in the eval harness', async (file) => {
+      // ARRANGE
+      const source = kitSource(file);
+
+      // ACT
+      await run();
+
+      // ASSERT
+      expect(read(`evals/harness/${file}`)).toBe(source);
+    });
+
+    it('scaffolds skills/ and evals/skills/ with an example skill, a suite and a grader that imports the kit', async () => {
+      // ARRANGE
+      const scaffold = [
+        'skills/example/SKILL.md',
+        'evals/skills/example/promptfooconfig.yaml',
+        'evals/skills/example/cases/example.json',
+        'evals/skills/example/graders/code/echoes-the-message/grade.ts',
+        'evals/skills/example/graders/code/echoes-the-message/grade.test.ts',
+      ];
+
+      // ACT
+      await run();
+
+      // ASSERT
+      expect(scaffold.filter((file) => !existsSync(join(cwd, file)))).toEqual([]);
+      expect(read(scaffold[3] ?? '')).toContain("'../../../../../harness/graders/verdict.pure.ts'");
+      expect(read(scaffold[1] ?? '')).toContain('id: hancrafted:provider');
+    });
+
+    it('lets fallow accept evals/ and skills/ and the kit, and knip accept promptfoo and the binary', async () => {
+      // ARRANGE
+      const expected = ['evals/**', 'skills/**'];
+
+      // ACT
+      await run();
+
+      // ASSERT
+      const fallow = json('.fallowrc.json') as {
+        entry: string[];
+        ignoreBinaries: string[];
+        boundaries: { coverage: { allowUnmatched: string[] } };
+      };
+      const knip = json('knip.json') as { ignoreDependencies: string[]; ignoreBinaries: string[] };
+      expect(fallow.boundaries.coverage.allowUnmatched).toEqual(expect.arrayContaining(expected));
+      expect(fallow.entry).toContain('evals/harness/**/*.ts');
+      expect(fallow.ignoreBinaries).toContain('hancrafted');
+      expect(knip.ignoreDependencies).toContain('promptfoo');
+    });
+
+    it('passes the project’s own format check on everything it generated', async () => {
+      // ARRANGE
+      const oxfmt = join(treeRoot, 'node_modules/.bin/oxfmt');
+
+      // ACT
+      await run();
+      const checked = spawnSync(oxfmt, ['--check', '.'], { cwd, encoding: 'utf8' });
+
+      // ASSERT
+      expect(checked.stdout + checked.stderr).toContain('All matched files use the correct format');
+      expect(checked.status).toBe(0);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('eval', () => {
+    it('adds none of it when the integration is not chosen', async () => {
+      // ARRANGE
+      const without: Answers = { integrations: ['knip', 'fallow', 'verify'] };
+
+      // ACT
+      await run(without);
+
+      // ASSERT
+      expect(existsSync(join(cwd, 'evals'))).toBe(false);
+      expect(installs()).not.toContain(`promptfoo@${PROMPTFOO_VERSION}`);
+      expect(json('knip.json').ignoreDependencies).not.toContain('promptfoo');
+      expect(read('.fallowrc.json')).not.toContain('evals/**');
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('eval', () => {
+    it('ignores the hancrafted binary in fallow and knip when eval is the only integration that calls it', async () => {
+      // ARRANGE
+      const alone: Answers = { integrations: ['eval', 'knip', 'fallow'] };
+
+      // ACT
+      await run(alone);
+
+      // ASSERT
+      expect(json('.fallowrc.json').ignoreBinaries).toEqual(['hancrafted']);
+      expect(json('knip.json').ignoreBinaries).toEqual(['hancrafted']);
+    });
+
+    it('writes the kit as tool-owned files and the example suite as seeded ones', async () => {
+      // ARRANGE
+      const owned = (path: string) => path.startsWith('evals/harness/');
+
+      // ACT
+      const { actions } = await run();
+
+      // ASSERT
+      const kit = writes(actions).filter((action) => owned(action.path));
+      const seeded = writes(actions).filter((action) => !owned(action.path) && action.path.includes('example'));
+      expect(kit.length).toBe(KIT_FILES.length + 1);
+      expect(kit.every((action) => action.overwrite)).toBe(true);
+      expect(seeded.length).toBe(5);
+      expect(seeded.every((action) => !action.overwrite)).toBe(true);
+    });
+
+    it('imports nothing outside the kit from a kit file, so an adopter has everything it needs', () => {
+      // ARRANGE
+      const specifier = /from\s+'([^']+)'/g;
+
+      // ACT
+      const imports = KIT_FILES.filter((file) => file.endsWith('.ts')).flatMap((file) =>
+        [...kitSource(file).matchAll(specifier)].map((match) => ({ file, from: match[1] ?? '' })),
+      );
+
+      // ASSERT
+      expect(imports.filter(({ from }) => !from.startsWith('.'))).toEqual([]);
+      const dangling = imports.filter(({ file, from }) => {
+        const target = join('packages/eval/evals/harness', file, '..', from);
+        return !KIT_FILES.includes(target.slice('packages/eval/evals/harness/'.length));
+      });
+      expect(dangling).toEqual([]);
+    });
+  });
+});

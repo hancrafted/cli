@@ -24,15 +24,17 @@ const row = { success: true, response: { output: 'ok' }, testCase: { metadata: {
 const wellFormed = { results: { results: [row] }, traces: [{ traceId: 't1', spans: [{ spanId: 's1', name: 'x' }] }] };
 const malformed = { results: { results: [row] }, traces: [{ traceId: 't1', spans: 'not a list' }] };
 
+const VERSION_GUARD = '[ "$1" = "--version" ] && echo 0.127.0 && exit 0\n';
+
 const stub = (saved: unknown): string => `#!/bin/bash
-while [ "$#" -gt 0 ]; do [ "$1" = "--output" ] && output="$2"; shift; done
+${VERSION_GUARD}while [ "$#" -gt 0 ]; do [ "$1" = "--output" ] && output="$2"; shift; done
 cat > "$output" <<'JSON'
 ${JSON.stringify(saved)}
 JSON
 `;
-const silentStub = '#!/bin/bash\nexit 0\n';
+const silentStub = `#!/bin/bash\n${VERSION_GUARD}exit 0\n`;
 const SEEN_WHILE_RUNNING = 'seen-while-promptfoo-runs.txt';
-const terminatingStub = `#!/bin/bash\nkill -TERM $PPID\nsleep 1\nls evals/skills/${SKILL} > ${SEEN_WHILE_RUNNING}\nexit 0\n`;
+const terminatingStub = `#!/bin/bash\n${VERSION_GUARD}kill -TERM $PPID\nsleep 1\nls evals/skills/${SKILL} > ${SEEN_WHILE_RUNNING}\nexit 0\n`;
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'evals-cli-order-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
