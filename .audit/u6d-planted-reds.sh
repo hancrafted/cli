@@ -62,7 +62,7 @@ plantswap "$R4" "the message no longer names the override" "$MODULES" "$INIT/git
 plantswap "$R4" "the downloaded asset is arm64" "$MODULES" "$INIT/github-ci-steps.pure.ts" "const HANCRAFTED_LINUX_ASSET = 'hancrafted-linux-x64';" "const HANCRAFTED_LINUX_ASSET = 'hancrafted-linux-arm64';"
 plantswap "$R4" "the supplied binary is ignored" "$MODULES" "$INIT/github-ci-steps.pure.ts" "\`    if (env.\${BINARY_OVERRIDE}) {\`," "'    if (false) {',"
 plantswap "$R4" "the install no longer reaches the path" "$MODULES" "$INIT/github-ci-steps.pure.ts" "env.GITHUB_PATH, env.RUNNER_TEMP" "env.GITHUB_PATHS, env.RUNNER_TEMP"
-plantswap "$R4" "the pinned version is not read" "$MODULES" "$INIT/github-ci-steps.pure.ts" "'/v' + hancraftedVersion + '/" "'/vlatest/"
+plantswap "$R4" "the pinned version is not read" "$MODULES" "$INIT/github-ci-steps.pure.ts" "+ hancraftedVersion + '/" "+ '0.0.0' + '/"
 plantswap "$R4" "the install exits zero after a failed download" "$MODULES" "$INIT/github-ci-steps.pure.ts" "'      exit(1);'," "'      exit(0);',"
 
 R5="5 actionlint stays clean on every module"
@@ -73,4 +73,4 @@ plantswap "$R5" "the nightly report needs an unknown job" "$LINT" "$INIT/github-
 R6="6 the build produces the linux-x64 asset"
 plantswap "$R6" "the cross-compile target is dropped" "$ASSET" "package.json" "--target=bun-linux-x64 " ""
 plantswap "$R6" "the asset is written under another name" "$ASSET" "package.json" "--outfile dist/hancrafted-linux-x64" "--outfile dist/hancrafted-linux"
-plantswap "$R6" "the verify build plan no longer builds it" "$ASSET" "harness.config.json" '"name": "build-bin-linux-x64"' '"name": "build-bin-linux-x64-off"'
+plantswap "$R6" "the verify build plan no longer builds it" "$ASSET" "harness.config.json" '"args": ["run", "-s", "build:bin:linux-x64"]' '"args": ["run", "-s", "build:bin"]'
