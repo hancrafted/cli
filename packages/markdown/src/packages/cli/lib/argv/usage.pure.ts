@@ -5,6 +5,7 @@ export const DEFAULT_ROOT = '.';
 export const PROGRAM = 'hancrafted markdown';
 
 export const USAGE = `usage: ${PROGRAM} [[<module>] check [<path> ...]] [--root <dir>] [--config <file>]
+       ${PROGRAM} [<module>] {check|audit} --each <dir>
        ${PROGRAM} [<module>]  query  <path> [--config <file>]
        ${PROGRAM} [<module>]  query  --batch <path> [<path> ...] [--config <file>]
        ${PROGRAM} [<module>]  query  --intents <path> [--config <file>]
@@ -23,6 +24,7 @@ export const USAGE = `usage: ${PROGRAM} [[<module>] check [<path> ...]] [--root 
             Never exits 1.
   assess    what one file is worth believing, at one instant. Reads the file and
             answers PROCEED, REVIEW or FIX_FILE. Never exits 1.
+  --each    check or audit once per subfolder of <dir> that holds its own config.
   <module>  one Module's top-level config key, to run that Module alone. A command
             always follows it. Without one, every Module implementing the command runs.
   --help    this text, plus the flag defaults and the exit-code contract. Exits 0.
@@ -36,6 +38,18 @@ export const HELP = `${USAGE}
   --root <dir>     the directory whose markdown files form the corpus. Default \`.\`.
   --config <file>  the config file, resolved from the current directory and never
                    from --root. Default \`${DEFAULT_CONFIG}\`.
+  --each <dir>     check or audit only. Runs the command once for every immediate
+                   subfolder of <dir> that holds a ${DEFAULT_CONFIG}, with that
+                   folder as --root and its file as --config, so a rule set that
+                   ships inside a folder governs that folder wherever it is copied.
+                   Dot-folders are skipped. A subfolder without the file is listed
+                   in \`ungoverned\` and does not fail. The answer is one JSON
+                   document: \`each\`, \`present\` (false for a <dir> that does
+                   not exist, which holds nothing to check and exits 0), \`runs\` (root, config, exit and the
+                   response of each folder, as that folder would print it alone)
+                   and \`ungoverned\`. Exits 2 if any run cannot report, else 1 if
+                   any folder has a violation, else 0. Cannot be combined with
+                   --root or --config.
   --batch          query only; accepts one or more paths. result.results[n]
                    answers the raw paths[n], retaining duplicates and order.
                    A rejected config occupies result directly.

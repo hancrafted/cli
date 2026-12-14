@@ -63,6 +63,7 @@ function checkDocsScript(input: PlanInput): string {
   const runs = ['hancrafted markdown check'];
   if (has(input, 'archgate'))
     runs.push(`hancrafted markdown check --root .archgate --config ${ARCHGATE_DOCS_CONFIG_PATH}`);
+  runs.push('hancrafted markdown check --each skills');
   return runs.join(' && ');
 }
 

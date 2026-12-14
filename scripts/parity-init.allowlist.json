@@ -506,5 +506,13 @@
   {
     "difference": "report files[.archgate/rules.d.ts]: changed",
     "reason": "U6c-0 plans the full ADR pack set: a pack seed (rules.d.ts, written only when missing) is reported as a seed owner, where the old report called every adr sync write tool-owned"
+  },
+  {
+    "difference": "tree skills/example/markdown-harness.config.yaml: added",
+    "reason": "U6b: the example skill the eval integration seeds carries its own markdown-harness.config.yaml, which governs that skill wherever it is copied; the old harness governed no skills"
+  },
+  {
+    "difference": "report files[skills/example/markdown-harness.config.yaml]: added",
+    "reason": "U6b: the example skill the eval integration seeds carries its own markdown-harness.config.yaml, which governs that skill wherever it is copied; the old harness governed no skills"
   }
 ]
