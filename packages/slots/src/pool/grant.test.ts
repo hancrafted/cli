@@ -1,6 +1,6 @@
 import type { SlotRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { at, cpu, leaseRecord, port, ticketRecord } from '../fixtures/records.pure.ts';
+import { at, cpu, leaseRecord, ticketRecord } from '../fixtures/records.pure.ts';
 import { decide, heldAs } from './grant.pure.ts';
 import type { Holding, LeaseRecord, TicketRecord } from '../store/records.types.ts';
 import type { Conditions, Standing } from './pool.types.ts';
@@ -89,15 +89,6 @@ describe('success cases', () => {
       // ASSERT
       expect(actual).toEqual([{ kind: 'cpu', cpu: 7 }, 'wait', 'wait']);
     });
-
-    it('grants an exclusive resource nobody holds', () => {
-      // ARRANGE
-      const queue = [ticket('a', port(4318))];
-      // ACT
-      const actual = verdict({ leases: [holding(8)], queue }, 'a');
-      // ASSERT
-      expect(actual).toEqual({ kind: 'exclusive', resource: 'port:4318' });
-    });
   });
 });
 
@@ -118,16 +109,6 @@ describe('failure cases', () => {
       const saturated = conditions({ idle: 0.1 });
       // ACT
       const actual = verdict({ leases: [holding(1)], queue }, 'a', saturated);
-      // ASSERT
-      expect(actual).toBe('wait');
-    });
-
-    it('waits for an exclusive resource another lease holds', () => {
-      // ARRANGE
-      const queue = [ticket('a', port(4318))];
-      const held = lease('holder', { kind: 'exclusive', resource: 'port:4318' });
-      // ACT
-      const actual = verdict({ leases: [held], queue }, 'a');
       // ASSERT
       expect(actual).toBe('wait');
     });
@@ -259,25 +240,6 @@ describe('edge cases', () => {
       const actual = verdict({ leases: [], queue }, 'test', small);
       // ASSERT
       expect(actual).toEqual({ kind: 'cpu', cpu: 5 });
-    });
-
-    it('backfills a cpu ticket past a head that waits for an exclusive resource', () => {
-      // ARRANGE
-      const held = lease('holder', { kind: 'exclusive', resource: 'port:4318' });
-      const queue = [ticket('head', port(4318), 1), ticket('worker', cpu(2, 4), 2)];
-      // ACT
-      const actual = verdict({ leases: [held], queue }, 'worker');
-      // ASSERT
-      expect(actual).toEqual({ kind: 'cpu', cpu: 4 });
-    });
-
-    it('keeps a later ticket for the same resource behind an earlier one even when the resource is free', () => {
-      // ARRANGE
-      const queue = [ticket('first', port(4318), 1), ticket('second', port(4318), 2)];
-      // ACT
-      const actual = [verdict({ leases: [], queue }, 'first'), verdict({ leases: [], queue }, 'second')];
-      // ASSERT
-      expect(actual).toEqual([{ kind: 'exclusive', resource: 'port:4318' }, 'wait']);
     });
 
     it('grants a lone request its minimum when load alone would make it wait, since waiting cannot help', () => {

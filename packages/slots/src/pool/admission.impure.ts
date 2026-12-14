@@ -2,7 +2,7 @@ import type { PoolContext } from './admission.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath, Lease } from '@hancrafted/kernel';
 import { withMutex } from '../mutex/mutex.impure.ts';
-import { cpuOf, decide, heldAs } from './grant.pure.ts';
+import { decide, heldAs } from './grant.pure.ts';
 import { timeoutScaleFor } from './load.pure.ts';
 import type { LeaseRecord, RecordBase, TicketRecord } from '../store/records.types.ts';
 import type { Grant, Standing } from './pool.types.ts';
@@ -91,7 +91,7 @@ function leaseOf(context: PoolContext, holder: Holder, timeoutScale: number): Le
   const stopHeartbeat = heartbeat(context, holder);
   return {
     id: record.id,
-    cpu: cpuOf(record.holding),
+    cpu: record.holding.cpu,
     timeoutScale,
     environment: {},
     release() {

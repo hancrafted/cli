@@ -17,7 +17,7 @@ describe('success cases', () => {
         capacity: 7,
         holders: [
           { id: 'a' as LeaseId, owner: owner('verify:test'), cpu: 5 },
-          { id: 'b' as LeaseId, owner: owner('eval'), cpu: 0, resource: 'port:4318' },
+          { id: 'b' as LeaseId, owner: owner('eval:agent'), cpu: 1 },
         ],
         waiting: [
           { owner: owner('verify:lint'), request: { kind: 'cpu', minimum: 1, maximum: 4 } },
@@ -28,10 +28,10 @@ describe('success cases', () => {
       const actual = describeSnapshot(snapshot);
       // ASSERT
       expect(actual).toEqual([
-        'slot pool: 5 of 7 cpu slots held',
+        'slot pool: 6 of 7 cpu slots held',
         'holding:',
         '  5 cpu  verify:test  /repo/wt',
-        '  port:4318  eval  /repo/wt',
+        '  1 cpu  eval:agent  /repo/wt',
         'waiting:',
         '  1-4 cpu  verify:lint  /repo/wt',
         '  2 cpu  verify:slow  /repo/wt',

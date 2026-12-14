@@ -115,9 +115,7 @@ describe('success cases', () => {
       // ASSERT
       expect(hook.code).toBe(0);
       expect(pool.requests.length).toBeGreaterThan(0);
-      expect(
-        new Set(pool.requests.map((request) => (request.kind === 'cpu' ? request.priority : 'exclusive'))),
-      ).toEqual(new Set(['push']));
+      expect(new Set(pool.requests.map((request) => request.priority))).toEqual(new Set(['push']));
     });
 
     it('verifies the pushed commit in a temporary worktree even when the clean checkout sits at it', async () => {

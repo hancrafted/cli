@@ -1,10 +1,9 @@
 import type { EpochMilliseconds, LeaseId, LeaseOwner, SlotRequest } from '@hancrafted/kernel';
 
-export type Resource = Extract<SlotRequest, { kind: 'exclusive' }>['resource'];
-
-export type Holding =
-  | { readonly kind: 'cpu'; readonly cpu: number }
-  | { readonly kind: 'exclusive'; readonly resource: Resource };
+export interface Holding {
+  readonly kind: 'cpu';
+  readonly cpu: number;
+}
 
 export interface RecordBase {
   readonly id: LeaseId;

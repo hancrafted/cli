@@ -1,11 +1,10 @@
 import type { SlotPriority, SlotRequest } from '@hancrafted/kernel';
-import type { Holding, LeaseRecord, Resource, TicketRecord } from '../store/records.types.ts';
+import type { Holding, LeaseRecord, TicketRecord } from '../store/records.types.ts';
 import type { Conditions, Grant, Standing } from './pool.types.ts';
 
 interface Free {
   readonly cpu: number;
   readonly idleCores: number;
-  readonly held: ReadonlySet<Resource>;
   readonly cpuTicketWaits: boolean;
 }
 
@@ -14,7 +13,7 @@ const MINIMUM_CPU = 1;
 const CLASS_RANK: Readonly<Record<SlotPriority, number>> = { push: 0, commit: 1, other: 2 };
 
 function classRank(request: SlotRequest): number {
-  return CLASS_RANK[request.kind === 'cpu' ? priorityOf(request) : 'other'];
+  return CLASS_RANK[priorityOf(request)];
 }
 
 export function serviceOrder(left: TicketRecord, right: TicketRecord): number {
@@ -25,27 +24,13 @@ export function serviceOrder(left: TicketRecord, right: TicketRecord): number {
   );
 }
 
-export function cpuOf(holding: Holding): number {
-  return holding.kind === 'cpu' ? holding.cpu : 0;
-}
-
 function freeAfter(leases: readonly LeaseRecord[], conditions: Conditions): Free {
-  const held = new Set<Resource>();
-  let cpu = conditions.capacity;
-  for (const { holding } of leases) {
-    cpu -= cpuOf(holding);
-    if (holding.kind === 'exclusive') held.add(holding.resource);
-  }
-  return { cpu, idleCores: Math.floor(conditions.cores * conditions.idle), held, cpuTicketWaits: false };
+  const cpu = leases.reduce((left, { holding }) => left - holding.cpu, conditions.capacity);
+  return { cpu, idleCores: Math.floor(conditions.cores * conditions.idle), cpuTicketWaits: false };
 }
 
 function take(free: Free, holding: Holding): Free {
-  if (holding.kind === 'cpu') return { ...free, cpu: free.cpu - holding.cpu, idleCores: free.idleCores - holding.cpu };
-  return { ...free, held: new Set([...free.held, holding.resource]) };
-}
-
-function passOver(free: Free, request: SlotRequest): Free {
-  return request.kind === 'cpu' ? { ...free, cpuTicketWaits: true } : free;
+  return { ...free, cpu: free.cpu - holding.cpu, idleCores: free.idleCores - holding.cpu };
 }
 
 const PUSH_RESERVE_CEILING = 2;
@@ -55,15 +40,11 @@ function pushReserve(capacity: number): number {
   return Math.min(PUSH_RESERVE_CEILING, Math.floor(capacity / SLOTS_PER_RESERVED_SLOT));
 }
 
-function priorityOf(request: Extract<SlotRequest, { kind: 'cpu' }>): SlotPriority {
+function priorityOf(request: SlotRequest): SlotPriority {
   return request.priority ?? 'other';
 }
 
-function cpuStartable(
-  request: Extract<SlotRequest, { kind: 'cpu' }>,
-  free: Free,
-  capacity: number,
-): Holding | undefined {
+function cpuStartable(request: SlotRequest, free: Free, capacity: number): Holding | undefined {
   const push = priorityOf(request) === 'push';
   const reserved = push ? 0 : pushReserve(capacity);
   const minimum = Math.max(Math.min(request.minimum, request.maximum, capacity - reserved), MINIMUM_CPU);
@@ -73,14 +54,10 @@ function cpuStartable(
 }
 
 function startable(request: SlotRequest, free: Free, capacity: number): Holding | undefined {
-  if (request.kind === 'exclusive') {
-    return free.held.has(request.resource) ? undefined : { kind: 'exclusive', resource: request.resource };
-  }
   return free.cpuTicketWaits ? undefined : cpuStartable(request, free, capacity);
 }
 
 export function heldAs(request: SlotRequest, holding: Holding): SlotRequest {
-  if (request.kind === 'exclusive' || holding.kind === 'exclusive') return request;
   return { ...request, maximum: holding.cpu };
 }
 
@@ -89,7 +66,7 @@ export function decide(standing: Standing, conditions: Conditions): Grant[] {
   const grants: Grant[] = [];
   for (const ticket of [...standing.queue].sort(serviceOrder)) {
     const holding = startable(ticket.request, free, conditions.capacity);
-    if (holding === undefined) free = passOver(free, ticket.request);
+    if (holding === undefined) free = { ...free, cpuTicketWaits: true };
     else {
       grants.push({ ticket, holding });
       free = take(free, holding);

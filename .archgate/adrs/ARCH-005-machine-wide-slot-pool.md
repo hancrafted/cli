@@ -6,7 +6,7 @@ domain: architecture
 rules: true
 files: ['packages/**/*.ts']
 paths: ['packages/slots/**', 'packages/cli/src/lib/compose.impure.ts', 'packages/cli/src/lib/*pool*.ts', 'packages/cli/src/lib/*lease*.ts', 'packages/cli/src/lib/slots-setting*.ts']
-description: 'The CPU and exclusive-resource pool shared by every process on a machine is optional: it sits behind one kernel interface, one flag and one import in cli, so removing it is a deletion and a pool-off run behaves the same.'
+description: 'The CPU pool shared by every process on a machine is optional: it sits behind one kernel interface, one flag and one import in cli, so removing it is a deletion and a pool-off run behaves the same.'
 ---
 
 # The Machine-Wide Slot Pool

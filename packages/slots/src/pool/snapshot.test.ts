@@ -11,18 +11,15 @@ const ticket = (id: string, createdAt: number): TicketRecord =>
 
 describe('success cases', () => {
   describe('snapshotOf', () => {
-    it('lists the holders oldest first with their cpu, and an exclusive holder with its resource', () => {
+    it('lists the holders oldest first with their cpu', () => {
       // ARRANGE
-      const leases = [
-        lease('later', 20, { kind: 'exclusive', resource: 'port:4318' }),
-        lease('earlier', 10, { kind: 'cpu', cpu: 3 }),
-      ];
+      const leases = [lease('later', 20, { kind: 'cpu', cpu: 1 }), lease('earlier', 10, { kind: 'cpu', cpu: 3 })];
       // ACT
       const actual = snapshotOf({ leases, queue: [] }, 8);
       // ASSERT
       expect(actual.holders).toEqual([
         { id: 'earlier', owner, cpu: 3 },
-        { id: 'later', owner, cpu: 0, resource: 'port:4318' },
+        { id: 'later', owner, cpu: 1 },
       ]);
     });
 

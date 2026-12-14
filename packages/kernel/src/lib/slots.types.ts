@@ -4,9 +4,12 @@ export type LeaseId = string & { readonly __brand: 'LeaseId' };
 
 export type SlotPriority = 'push' | 'commit' | 'other';
 
-export type SlotRequest =
-  | { kind: 'cpu'; minimum: number; maximum: number; priority?: SlotPriority }
-  | { kind: 'exclusive'; resource: `port:${number}` | `tool:${string}` };
+export interface SlotRequest {
+  readonly kind: 'cpu';
+  readonly minimum: number;
+  readonly maximum: number;
+  readonly priority?: SlotPriority;
+}
 
 export interface LeaseOwner {
   readonly repo: AbsolutePath;
@@ -30,7 +33,6 @@ export interface PoolSnapshot {
     readonly id: LeaseId;
     readonly owner: LeaseOwner;
     readonly cpu: number;
-    readonly resource?: string;
   }[];
   readonly waiting: readonly { readonly owner: LeaseOwner; readonly request: SlotRequest }[];
 }
