@@ -97,8 +97,12 @@ plant_dist_print() {
 }
 
 plant_restore() {
-  local rule="$1" what="$2" check="$3" clean="$4" planted="$5" dist_before="$6" left
+  local rule="$1" what="$2" check="$3" clean="$4" planted="$5" dist_before="$6" left rows
+  rows="$(mktemp)"
+  cp "$OUT" "$rows"
   revert
+  cp "$rows" "$OUT"
+  rm -f "$rows"
   if [ "$(plant_dist_print)" != "$dist_before" ]; then
     if [ "$dist_before" = absent ]; then rm -f "$PLANT_DIST"; else bash -c "$PLANT_REBUILD" || left="$PLANT_DIST could not be rebuilt"; fi
   fi
