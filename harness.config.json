@@ -329,8 +329,8 @@
     },
     {
       "name": "fake-cli-baseline",
-      "command": "sh",
-      "args": [".audit/u5b-fake-cli-baseline.sh", "cli"],
+      "command": "env",
+      "args": ["U5D_RUNS=1", "sh", ".audit/u5b-fake-cli-baseline.sh", "cli"],
       "plans": ["push"],
       "lane": "code",
       "phase": 6

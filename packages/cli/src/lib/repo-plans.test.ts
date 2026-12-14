@@ -126,6 +126,25 @@ describe('edge cases', () => {
       expect(lanes).toEqual(['docs', 'docs', 'docs']);
     });
 
+    it('push runs one fake-cli eval while all and build each run two at once, so a push pays for one eval', () => {
+      // ARRANGE
+      const read = nodePorts().fs.read(`${repository}/harness.config.json` as AbsolutePath);
+      const config = JSON.parse(read.kind === 'text' ? read.text : '{}') as {
+        extraVerifySteps: { name: string; command: string; args: string[]; plans: string[] }[];
+      };
+      const expected = { push: 'U5D_RUNS=1', all: 'default', build: 'default' };
+      // ACT
+      const runs = Object.fromEntries(
+        config.extraVerifySteps
+          .filter((step) => step.name.startsWith('fake-cli-baseline'))
+          .flatMap((step) =>
+            step.plans.map((plan) => [plan, step.args.find((arg) => arg.startsWith('U5D_RUNS=')) ?? 'default']),
+          ),
+      );
+      // ASSERT
+      expect(runs).toEqual(expected);
+    });
+
     it('all keeps its dead-code, build and parity steps in their phases', async () => {
       // ARRANGE
       const gateSteps = ['fallow-dead-code', 'build-bin', 'parity-markdown'];
