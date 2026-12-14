@@ -150,6 +150,7 @@ describe('success cases', () => {
         expect(standards).toContain(needle);
       }
       expect(standards).toContain('Installed: core.');
+      expect(standards).toContain('installs the core pack only');
       expect(standards).toContain('`hmod`');
       expect(read('AGENTS.md')).toContain('ADR packs');
     });

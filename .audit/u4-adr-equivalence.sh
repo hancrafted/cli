@@ -7,7 +7,7 @@ BASE=refs/hancrafted/no-base
 HC="$W/dist/hancrafted"
 REPOS="${REPOS:-typescript-ai-harness=$HOME/Developer/typescript-ai-harness skills=$HOME/Developer/skills markdown-harness=$HOME/Developer/markdown-harness cli=$W}"
 mkdir -p "$SCRATCH"
-[ -n "${NO_BUILD:-}" ] || npm run -s build:bin >/dev/null || exit 9
+[ -n "${NO_BUILD:-}" ] || npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null || exit 9
 printf 'repo\tvariant\tcommit\tarchgate_source\tarchgate_version\tpackage_pin\tarchgate_exit_raw\thancrafted_exit\thancrafted_console_exit\ttotal\tfailed\tviolations_archgate\tviolations_hancrafted\tonly_archgate\tonly_hancrafted\tconsole_same\tbare_archgate_exit_raw\tverdict\n' > "$OUT"
 status=0
 plant() {

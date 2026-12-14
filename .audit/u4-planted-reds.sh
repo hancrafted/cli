@@ -43,7 +43,7 @@ plantswap() { export PLANT_FILE="$4" PLANT_OLD="$5" PLANT_NEW="$6"; plant "$1" "
 scratch() { mktemp -d "${TMPDIR:-/tmp}/u4-plant-XXXXXX"; }
 fresh_commit() {
   local t; t=$(scratch); cd "$t" || return 9
-  (cd "$W" && npm run -s build:bin >/dev/null) || return 9
+  (cd "$W" && npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null) || return 9
   export PATH="$W/dist:$PATH"
   git init -q && git config user.email plant@example.com && git config user.name plant
   hancrafted init --yes >/dev/null 2>&1 || return 9
@@ -51,7 +51,8 @@ fresh_commit() {
   printf 'export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));\n' > src/clamp.ts
   printf '%s\n' "$1" > src/clamp.test.ts
   git add -A >/dev/null 2>&1
-  git commit -qm 'feat: first' >"$t/commit.log" 2>&1
+  printf 'feat: first\n\n### Added\n1. clamp\n\nSource: plant | u4 planted red\n' > "$t/message"
+  git commit -q -F "$t/message" >"$t/commit.log" 2>&1
   echo $? >"$t/commit.code"
   FRESH_DIR="$t"
 }
@@ -116,7 +117,7 @@ repro_equivalence_cli() {
 }
 repro_equivalence_missing_archgate_is_not_equal() {
   local t; t=$(scratch); cd "$t" || return 9
-  (cd "$W" && npm run -s build:bin >/dev/null) || return 9
+  (cd "$W" && npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null) || return 9
   mkdir -p .archgate/adrs && printf '{}\n' > .archgate/config.json
   git init -q
   PATH="/usr/bin:/bin" "$W/dist/hancrafted" adr check >/dev/null 2>&1
@@ -143,8 +144,10 @@ plantswap "$R1" "an archgate rule error (exit 2) is an environment failure again
 plantswap "$R1" "an archgate crash counts as a refusal" "$ADRT" $A/check/archgate.impure.ts '(code === 0 ? 0 : refused(code) ? 1 : 3)' '(code === 0 ? 0 : 1)'
 plantswap "$R1" "adr check forgets the project's own archgate (PATH before node_modules/.bin)" 'npx vitest run --project host src/lib/node-proc.test.ts' packages/host/src/lib/node-proc.impure.ts "const folders = [join(cwd, 'node_modules', '.bin'), ...(process.env.PATH ?? '').split(delimiter)];" "const folders = [...(process.env.PATH ?? '').split(delimiter), join(cwd, 'node_modules', '.bin')];"
 plantswap "$R1" "adr check forgets the project's own archgate (memory ports)" "$ADRT" packages/host/src/lib/memory-ports.impure.ts '    which(tool, cwd) {' '    which(tool) {'
-plantswap "$R1" "no archgate at all is not exit 3 (scratch repro)" 'repro_equivalence_missing_archgate_is_not_equal' $A/check/archgate.impure.ts "io.err(\`adr: \${ARCHGATE} is not installed" "io.err(\`adr: \${ARCHGATE} missing"
-plantswap "$R1" "adr check adds no --base (scope drifts from every file)" 'repro_equivalence_cli' $A/check/archgate.impure.ts "'--base', base ?? BASE_THAT_NEVER_RESOLVES, " ''
+plantswap "$R1" "no archgate at all is not exit 3 (scratch repro)" 'repro_equivalence_missing_archgate_is_not_equal' $A/check/archgate.impure.ts "not installed (looked in node_modules/.bin and on PATH)\\n\`);
+    return 3;" "not installed (looked in node_modules/.bin and on PATH)\\n\`);
+    return 1;"
+plantswap "$R1" "adr check adds no --base (scope drifts from every file)" "$ADRT" $A/check/archgate.impure.ts "'--base', base ?? BASE_THAT_NEVER_RESOLVES, " ''
 plantswap "$R1" "hancrafted prints archgate's json in the default format (equivalence script, cli repo)" 'repro_equivalence_cli' $A/check/archgate.impure.ts "'--output', output]" "'--output', 'json']"
 plantswap "$R1" "hancrafted maps archgate's pass to a failure (equivalence script, cli repo)" 'repro_equivalence_cli' $A/check/archgate.impure.ts '(code === 0 ? 0 :' '(code === 5 ? 0 :'
 
@@ -152,7 +155,7 @@ R2='R2 verify shows archgate readably and names the failing rule and file'
 plantswap "$R2" "the archgate step goes back to the JSON line" "$VERT" $V/plan/plans.pure.ts "const CONSOLE_REPORT = ['--output', 'console'];" 'const CONSOLE_REPORT: string[] = [];'
 plantswap "$R2" "the commit plan's archgate step drops the console report" "$VERT" $V/plan/plans.pure.ts "args: ['check', ...CONSOLE_REPORT]," "args: ['check'],"
 plantswap "$R2" "the every-ADR archgate step drops the console report" "$VERT" $V/plan/plans.pure.ts "args: ['check', '--base', BASE_THAT_NEVER_RESOLVES, ...CONSOLE_REPORT]," "args: ['check', '--base', BASE_THAT_NEVER_RESOLVES],"
-plantswap "$R2" "the failure hint is not printed" "$VERT" $V/schedule/step-report.pure.ts '\${run.output}\${failureHint(step, run)}' '\${run.output}'
+plantswap "$R2" "the failure hint is not printed" "$VERT" $V/schedule/step-report.pure.ts '${run.output}${failureHint(step, run)}' '${run.output}'
 plantswap "$R2" "the failure hint runs onto the last output line" "$VERT" $V/schedule/step-report.pure.ts "output.endsWith('\\n') || output === '' ? '' : '\\n'" "''"
 plantswap "$R2" "the failure hint is not set on the archgate step" "$VERT" $V/plan/plans.pure.ts "  failureHint: ARCHGATE_HINT,
 });
@@ -189,6 +192,6 @@ plantswap "$R5" "init --help drops the core-only statement" "$INITT" $I/command/
 plantswap "$R5" "init --help drops the pack listing command" "$INITT" $I/command/help.pure.ts 'hancrafted adr packs list shows' 'it shows'
 plantswap "$R5" "CODING_STANDARDS.md loses its ADR packs section" "$INITT" $I/integrations/agent-docs.pure.ts '## ADR packs' '## Notes'
 plantswap "$R5" "CODING_STANDARDS.md stops naming the installed packs" "$INITT" $I/integrations/agent-docs.pure.ts 'Installed: ${installed}.' 'Using: ${installed}.'
-plantswap "$R5" "CODING_STANDARDS.md stops listing the optional packs" "$INITT" $I/integrations/agent-docs.pure.ts "const choices = optional.map((pack) => \`- \\\\\`\${pack.id}\\\\\`: \${pack.label}\`).join('\\\\n');" "const choices = '';"
-plantswap "$R5" "CODING_STANDARDS.md drops the --yes statement" "$INITT" $I/integrations/agent-docs.pure.ts 'installs the core pack only. \`hancrafted adr packs list\`' 'installs packs. \`hancrafted adr packs list\`'
+plantswap "$R5" "CODING_STANDARDS.md stops listing the optional packs" "$INITT" $I/integrations/agent-docs.pure.ts 'const choices = optional.map(' "const choices = ''; optional.map("
+plantswap "$R5" "CODING_STANDARDS.md drops the --yes statement" "$INITT" $I/integrations/agent-docs.pure.ts 'installs the core pack only.' 'installs packs.'
 plantswap "$R5" "AGENTS.md stops pointing at the pack choice" "$INITT" $I/integrations/agent-docs.pure.ts 'It also says how the optional ADR packs are chosen and kept.' ''

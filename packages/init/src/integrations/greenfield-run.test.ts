@@ -567,6 +567,7 @@ describe('edge cases', () => {
       // ASSERT
       const actual = JSON.parse(read('.oxfmtrc.json')).ignorePatterns;
       expect(actual).not.toContain('.archgate/**/*.ts');
+      expect(actual).not.toContain('.archgate/adrs/*.md');
     });
   });
 
