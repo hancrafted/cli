@@ -1,0 +1,10 @@
+{
+  "output": "## Phase 4 · Spec\n\n❓ **Q6 · What is the Security position of `--show-words`?**\n         `Relevant Intent: 1 Counted words are visible`\n\n1. No impact: it prints only the user's own input to stdout.\n2. Mask words that look like secrets.\n\n➡️ **Recommendation: 1.** The input is already the user's.\n\n**Decided without asking:**\n\n- Performance: None identified, because the listing costs what counting costs.\n\nReply by number (`Q6: 1`) or in your own words.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-11-show-words/spec.md": "# Show the counted words\n\n## NFRs (Technical Details)\n\n<!-- Must-have. Qualities the solution must meet. -->\n\n- **Security:** <!-- Must-have. Who may see or change what. --> None identified: the input is the user's own.\n- **Performance:** <!-- Must-have. Latency, volume, load. --> At most 10% more run time on a 10 MB input (assumption).\n\n## Implementation Decisions\n\n<!-- Optional. -->\n"
+    }
+  }
+}
