@@ -1,0 +1,2 @@
+rule	plant	check	clean_exit	planted_exit	result	failed	first	assertion
+1 Claude CLI spans nest under the run span	Claude is back on the standard OTLP path, without the beta variables	EVALS_LIVE=1 npx vitest run --config vitest.live.config.ts packages/eval/evals/harness/adapters/claude-span-nesting.live.test.ts	0	1	RED	1	× puts the Claude CLI interaction span in the run trace, under the run span 6265ms	AssertionError: expected { interactions: [], …(1) } to deeply equal { interactions: [ { …(2) } ], …(1) }

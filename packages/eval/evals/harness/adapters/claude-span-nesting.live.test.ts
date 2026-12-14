@@ -1,0 +1,97 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { homedir, tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { AbsolutePath } from '@hancrafted/kernel';
+import { launchCli } from '../launcher.ts';
+import { exportEnvironment, receiverEndpoint } from '../traces/export-environment.pure.ts';
+import { hostPorts } from '../testing/host-ports.ts';
+import { claudeSpec } from './claude.ts';
+import { nestingUnder, type Span, spansFromPost } from './claude-span-nesting.pure.ts';
+
+const TRACE_ID = '0af7651916cd43dd8448eb211c80319c';
+const RUN_SPAN_ID = 'b7ad6b7169203331';
+const RUN_ID = 'claude-spans-nest-under-run';
+const PROMPT = 'Run the shell command: ls. Then reply with ok.';
+const RUN_TIMEOUT_MILLISECONDS = 4 * 60_000;
+
+const spans: Span[] = [];
+let server: Server;
+let port = 0;
+let folder = '';
+
+beforeAll(async () => {
+  server = createServer((request, response) => {
+    const chunks: Buffer[] = [];
+    request.on('data', (chunk: Buffer) => chunks.push(chunk));
+    request.on('end', () => {
+      spans.push(...spansFromPost(request.url, Buffer.concat(chunks).toString('utf8')));
+      response.writeHead(200, { 'content-type': 'application/json' });
+      response.end('{}');
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  port = (server.address() as AddressInfo).port;
+  folder = mkdtempSync(path.join(tmpdir(), 'claude-spans-nest-'));
+});
+
+afterAll(async () => {
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  rmSync(folder, { recursive: true, force: true });
+});
+
+describe('success cases', () => {
+  it('puts the Claude CLI interaction span in the run trace, under the run span', async () => {
+    // ARRANGE
+    const ports = hostPorts({
+      PATH: process.env.PATH,
+      HOME: homedir(),
+      TMPDIR: tmpdir(),
+      USER: process.env.USER,
+      LOGNAME: process.env.LOGNAME,
+      SHELL: process.env.SHELL,
+    });
+    const git = await ports.proc.run({
+      command: 'git',
+      args: ['init', '-q'],
+      cwd: folder as AbsolutePath,
+      environment: ports.machine.baseEnvironment(),
+      output: 'capture',
+    });
+    expect(git.code).toBe(0);
+    const environment = {
+      TRACEPARENT: `00-${TRACE_ID}-${RUN_SPAN_ID}-01`,
+      ...claudeSpec.traceEnvironment?.(receiverEndpoint(port)),
+      ...exportEnvironment(RUN_ID, port),
+    };
+    const args = claudeSpec.args({
+      skill: 'trace-probe',
+      message: PROMPT,
+      sessionId: crypto.randomUUID(),
+      root: folder,
+      model: 'haiku',
+      effort: undefined,
+      scripts: [],
+    });
+
+    // ACT
+    const run = await launchCli(ports, {
+      command: claudeSpec.binaryName,
+      args,
+      cwd: folder as AbsolutePath,
+      environment,
+      timeoutMilliseconds: RUN_TIMEOUT_MILLISECONDS,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    const nesting = nestingUnder(spans, TRACE_ID);
+
+    // ASSERT
+    expect(run.exitCode, run.stderr).toBe(0);
+    expect(nesting).toEqual({
+      interactions: [{ traceId: TRACE_ID, parentSpanId: RUN_SPAN_ID }],
+      outsideRunTrace: [],
+    });
+  });
+});
