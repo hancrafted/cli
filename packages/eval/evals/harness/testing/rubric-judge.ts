@@ -2,6 +2,8 @@ import path from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { parse } from 'yaml';
+import { readRun } from '../promptfoo/results-reader.ts';
+import type { RunRow } from '../run-rows.types.ts';
 
 const checkout = sourceTreeRoot();
 const packageRoot = path.join(checkout, 'packages/eval') as AbsolutePath;
@@ -10,15 +12,8 @@ const SHIM_FILES = ['judge.mjs', 'exchange.mjs'];
 
 export const promptfooBinary = path.join(checkout, 'node_modules/.bin/promptfoo');
 
-export interface Row {
-  readonly success: boolean;
-  readonly error?: string;
-  readonly failureReason?: number;
-  readonly testCase: { readonly metadata?: { readonly label?: string } };
-}
-
 export interface RubricJudge {
-  readonly rows: () => Promise<Row[]>;
+  readonly rows: () => Promise<RunRow[]>;
   readonly verdictOf: (name: string) => Promise<boolean | undefined>;
   readonly dispose: () => void;
 }
@@ -52,12 +47,12 @@ function promptfooConfig(folder: string, shim: string): object {
     tests: names.map((name) => ({
       vars: { labeled: `file://${path.join(examples, name)}`, rubric: `file://${path.join(folder, 'rubric.md')}` },
       assert: [{ type: 'llm-rubric', value: '{{rubric}}' }],
-      metadata: { label: name },
+      metadata: { id: name },
     })),
   };
 }
 
-async function runPromptfoo(folder: string, scratch: AbsolutePath): Promise<Row[]> {
+async function runPromptfoo(folder: string, scratch: AbsolutePath): Promise<RunRow[]> {
   const configFile = path.join(scratch, 'promptfooconfig.json') as AbsolutePath;
   const outputFile = path.join(scratch, 'out.json') as AbsolutePath;
   ports.fs.write(configFile, JSON.stringify(promptfooConfig(folder, stageJudgeShim(scratch))));
@@ -73,18 +68,16 @@ async function runPromptfoo(folder: string, scratch: AbsolutePath): Promise<Row[
     }),
     output: 'capture',
   });
-  const output = ports.fs.read(outputFile);
-  if (output.kind !== 'text') throw new Error('promptfoo wrote no results');
-  return (JSON.parse(output.text) as { results: { results: Row[] } }).results.results;
+  return readRun(ports.fs, outputFile).rows;
 }
 
 export function rubricJudge(folder: string): RubricJudge {
   const scratch = ports.fs.makeTemporaryDirectory('judge-live-');
-  let judged: Promise<Row[]> | undefined;
-  const rows = (): Promise<Row[]> => (judged ??= runPromptfoo(folder, scratch));
+  let judged: Promise<RunRow[]> | undefined;
+  const rows = (): Promise<RunRow[]> => (judged ??= runPromptfoo(folder, scratch));
   return {
     rows,
-    verdictOf: async (name) => (await rows()).find((row) => row.testCase.metadata?.label === name)?.success,
+    verdictOf: async (name) => (await rows()).find((row) => row.caseId === name)?.success,
     dispose: () => ports.fs.remove(scratch),
   };
 }

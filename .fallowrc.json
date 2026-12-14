@@ -415,7 +415,7 @@
       },
       {
         "from": "eval:skills:refine",
-        "allow": ["eval:core", "eval:edge"]
+        "allow": ["eval:core", "eval:edge", "eval:test"]
       },
       {
         "from": "eval:input-skills",

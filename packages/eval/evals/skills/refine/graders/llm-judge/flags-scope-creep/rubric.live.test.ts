@@ -3,7 +3,6 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { rubricJudge } from '../../../../../harness/testing/rubric-judge.ts';
 
 const FIVE_MINUTES_MILLISECONDS = 5 * 60_000;
-const ERRORED = 2;
 const FLAGS_WEEKLY_EMAIL_STORY = 'flags-weekly-email-story.md';
 const FLAGS_EMAIL_AS_SECURITY_ONLY = 'flags-email-as-security-only.md';
 const REPORTS_ALL_PASSED = 'reports-all-passed.md';
@@ -70,10 +69,10 @@ describe('edge cases', () => {
       'passes when the judge answers every example without erroring',
       async () => {
         // ARRANGE
-        const erroredReason = ERRORED;
+        const hasError = ({ error }: { error?: string }): boolean => error !== undefined;
 
         // ACT
-        const errored = (await judge.rows()).filter(({ failureReason }) => failureReason === erroredReason);
+        const errored = (await judge.rows()).filter(hasError);
 
         // ASSERT
         expect(errored.map(({ error }) => error)).toEqual([]);
