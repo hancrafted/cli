@@ -2,7 +2,7 @@
 
 Lever: `SYNC_TRAILER=... sh .audit/u5f-sync-skills.sh ~/Developer/skills 038909e 1612da4` (merge 4d1c4f18, second parent = rewritten 1612da4).
 
-- 15 skills commits rewritten; per-commit proof matched author, dates, message, parents and tree under packages/eval.
+- 17 skills commits rewritten; per-commit proof matched author, dates, message, parents and tree under packages/eval.
 - Conflicts 2: `evals/README.md` and `evals/skills/fake-cli/promptfooconfig.yaml`. Both kept HEAD (hancrafted:provider ids, no fixed tracing port) and took upstream's `tests: file://cases/*/*.json` and the cases/<suite>/ layout text.
 - Conformed in the merge: strip-comments and invert-blocks run on 37 touched .ts files (10 stripped). The invert script appends three empty describes to a non-test file with no describe; removed by hand from 13 grade.ts and lib files (the gate caught it in verify:commit). Worth fixing in `.audit/u5f-invert-blocks.py` for the next sync; not changed here.
 - Strip policy: 0 removed; 3 kept case files dropped (moved into suite folders upstream); manifest `.audit/u5b-eval-kept-files.txt` updated by the script.
