@@ -10,22 +10,38 @@ export const yamlQuote = (text: string): string => `'${text.replaceAll("'", "''"
 export const indent = (lines: readonly string[], spaces: number): string[] =>
   lines.map((line) => (line === '' ? line : `${' '.repeat(spaces)}${line}`));
 
+const BINARY_OVERRIDE = 'HANCRAFTED_BINARY';
+
+const MISSING_ASSET = `' has no release asset at ' + url + ' (HTTP ' + response.status + '). The hancrafted release pipeline (U7) publishes ${HANCRAFTED_LINUX_ASSET}; until a release exists, build it with bun build --compile --target=bun-linux-x64 and set ${BINARY_OVERRIDE} to the file.'`;
+
 const INSTALL_HANCRAFTED = [
   '- name: Install hancrafted',
   '  shell: node {0}',
   '  run: |',
   "    const fs = require('node:fs');",
   "    const path = require('node:path');",
-  "    const { env } = require('node:process');",
+  "    const { env, exit } = require('node:process');",
   "    const { hancraftedVersion } = JSON.parse(fs.readFileSync('harness.config.json', 'utf8'));",
+  "    const binary = path.join(env.RUNNER_TEMP, 'hancrafted');",
+  '    const finish = () => {',
+  '      fs.chmodSync(binary, 0o755);',
+  "      fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\\n');",
+  '    };',
+  `    if (env.${BINARY_OVERRIDE}) {`,
+  `      fs.copyFileSync(env.${BINARY_OVERRIDE}, binary);`,
+  '      finish();',
+  '      return;',
+  '    }',
   `    const url = '${HANCRAFTED_RELEASE_URL}/v' + hancraftedVersion + '/${HANCRAFTED_LINUX_ASSET}';`,
   '    (async () => {',
   '      const response = await fetch(url);',
-  "      if (!response.ok) throw new Error(url + ': ' + response.status);",
-  "      const binary = path.join(env.RUNNER_TEMP, 'hancrafted');",
-  '      fs.writeFileSync(binary, Buffer.from(await response.arrayBuffer()), { mode: 0o755 });',
-  "      fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\\n');",
-  '    })();',
+  `      if (!response.ok) throw new Error('hancrafted v' + hancraftedVersion + ${MISSING_ASSET});`,
+  '      fs.writeFileSync(binary, Buffer.from(await response.arrayBuffer()));',
+  '      finish();',
+  '    })().catch((error) => {',
+  "      console.error('::error::' + error.message);",
+  '      exit(1);',
+  '    });',
 ];
 
 const ARCHGATE_CACHE = [

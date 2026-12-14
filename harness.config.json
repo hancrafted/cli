@@ -319,6 +319,22 @@
       "phase": 1
     },
     {
+      "name": "build-bin-linux-x64",
+      "command": "npm",
+      "args": ["run", "-s", "build:bin:linux-x64"],
+      "plans": ["build"],
+      "lane": "code",
+      "phase": 1
+    },
+    {
+      "name": "linux-asset",
+      "command": "npm",
+      "args": ["run", "-s", "check:linux-asset"],
+      "plans": ["build"],
+      "lane": "code",
+      "phase": 2
+    },
+    {
       "name": "binary-smoke",
       "command": "npm",
       "args": ["run", "-s", "smoke:bin"],

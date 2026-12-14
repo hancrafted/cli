@@ -2,6 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "exclude": ["types", "nsTypes"],
   "ignore": [".agents/**", ".claude/**", ".worktrees/**"],
+  "ignoreBinaries": ["actionlint"],
   "ignoreDependencies": ["archgate", "fallow-type-aware", "promptfoo"],
   "workspaces": {
     ".": {

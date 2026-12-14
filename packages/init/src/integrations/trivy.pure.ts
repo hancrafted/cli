@@ -50,7 +50,7 @@ jobs:
 
 export const trivy: Integration = {
   id: 'trivy',
-  label: 'trivy — dependency & config vulnerability scan (CI)',
+  label: 'trivy — security workflow: dependency, config and secret scan on pull requests and weekly (GitHub Actions)',
 
   plan() {
     return [

@@ -381,7 +381,7 @@
   },
   {
     "difference": "report scripts[test:live]: added",
-    "reason": "the live lane never runs in a verify plan (HTEST-003 \u00a71.4), so a script is its only way in"
+    "reason": "the live lane never runs in a verify plan (HTEST-003 §1.4), so a script is its only way in"
   },
   {
     "difference": "tree .gitignore: content",
@@ -514,5 +514,21 @@
   {
     "difference": "report files[skills/example/markdown-harness.config.yaml]: added",
     "reason": "U6b: the example skill the eval integration seeds carries its own markdown-harness.config.yaml, which governs that skill wherever it is copied; the old harness governed no skills"
+  },
+  {
+    "difference": "tree .github/dependabot.yml: added",
+    "reason": "U6d: the new dependabot and eval-manual integrations add .github/dependabot.yml and the manual eval workflow; the old harness has neither"
+  },
+  {
+    "difference": "tree .github/workflows/eval.yml: added",
+    "reason": "U6d: the new dependabot and eval-manual integrations add .github/dependabot.yml and the manual eval workflow; the old harness has neither"
+  },
+  {
+    "difference": "report files[.github/dependabot.yml]: added",
+    "reason": "U6d: the new dependabot and eval-manual integrations add .github/dependabot.yml and the manual eval workflow; the old harness has neither"
+  },
+  {
+    "difference": "report files[.github/workflows/eval.yml]: added",
+    "reason": "U6d: the new dependabot and eval-manual integrations add .github/dependabot.yml and the manual eval workflow; the old harness has neither"
   }
 ]
