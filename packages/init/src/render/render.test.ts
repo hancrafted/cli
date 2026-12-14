@@ -88,6 +88,7 @@ describe('success cases', () => {
       '.husky/pre-commit': { kind: 'block', policy: 'tool' },
       '.gitignore': { kind: 'line', policy: 'union' },
       '.archgate/adrs/HADR-001-adr-content.md': { kind: 'file', policy: 'tool' },
+      '.archgate/rules.d.ts': { kind: 'file', policy: 'seed' },
       '.claude/rules/hadr-002-adr-layout-and-frontmatter.md': { kind: 'link', policy: 'tool' },
     });
     expect(entry('AGENTS.md')).toMatchObject({ marker: 'html' });
