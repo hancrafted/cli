@@ -31,14 +31,58 @@ Wall time with the beta arm was 3.4 s to 7.9 s per probe. The slow runs carried 
 
 ## The fix
 
-`ENABLE_BETA_TRACING_DETAILED=1` and `BETA_TRACING_ENDPOINT=<receiver>` make `WL()` true. In a headless run `M2e` then calls the init at once (`Eager telemetry init (beta tracing)`), and `bootstrapTelemetry` registers the beta tracer provider synchronously. The propagator follows one microtask later, ahead of any later start-up step, so the interaction span always sees both. No timing guess is left.
+`ENABLE_BETA_TRACING_DETAILED=1` and `BETA_TRACING_ENDPOINT=<receiver>` make `WL()` true. In a headless run `M2e` then starts the init at once (`Eager telemetry init (beta tracing)`), and `bootstrapTelemetry` registers the beta tracer provider synchronously.
+
+This is not an ordering guarantee. `M2e` starts the eager init as a promise it never awaits (`R(o,e).catch(...)`). Inside it, `initializeTelemetry` (`Js`) reaches `setGlobalPropagator` only after `await mr()`, and nothing before the first prompt awaits the init. The init wins because the CLI's own start-up before the first interaction (settings, plugin and MCP loading) takes far longer than those awaited steps, not because an `await` orders them. That is a timing margin, not a guarantee.
+
+### Residual race
+
+If the first `claude_code.interaction` span starts before the eager init reaches `setGlobalPropagator`, the no-op propagator ignores `TRACEPARENT`. The interaction then starts a new trace, and promptfoo drops it as unlinked. The faster the CLI's start-up (no connectors, no plugins, cached settings), the smaller the margin. A CLI release that moves the first prompt earlier, or adds an await to the init, can lose it. The margin was never measured. The live-lane test `claude-span-nesting.live.test.ts` and the U5e lever show a loss as an interaction outside the run trace, or as `parent.source` other than `env`. It won in every beta run recorded: p3, p5 to p9, and the two fix-round runs below.
 
 Tradeoffs, all visible in the probes:
 
 - Spans go out as OTLP/JSON to `BETA_TRACING_ENDPOINT/v1/traces`; promptfoo's receiver accepts JSON. The `OTEL_EXPORTER_OTLP_*` variables from `exportEnvironment` no longer carry Claude's spans; `OTEL_RESOURCE_ATTRIBUTES` still tags them.
-- The beta path also posts Claude's events to `/v1/logs` (23 to 119 per probe), and promptfoo stores each as a 1 ms span named after the event. `traces.json` grows, and gains `api_request` (with `cost_usd`), `tool_result`, `user_prompt` and `assistant_response`, prompt and response text included. The file was already git-ignored for prompts and emails.
-- Detailed tracing adds the prompt as `new_context` on the interaction span.
+- The beta path also posts Claude's events to `/v1/logs` (23 to 119 per probe), and promptfoo stores each as a 1 ms span named after the event. `traces.json` grows, and gains `api_request` (with `cost_usd`), `tool_result`, `user_prompt` and `assistant_response`. With the U5g fix-round pins their prompt and response fields hold `<REDACTED>`. The file was already git-ignored for prompts and emails.
+- The content each span carries depends on the `OTEL_LOG_*` switches. The fix round below pins them.
 - The harness depends on the CLI keeping the eager beta path. If a release drops it, spans go missing again, and the U5e lever shows it as 0 nested rows.
+
+## Fix round: the shell no longer decides what a trace holds
+
+The review found that the harness passed the operator's whole shell to the CLI, and the probes ran under `env -i`, so they never saw it. In a shell that exports `CLAUDE_CODE_ENABLE_TELEMETRY=1`, `OTEL_METRICS_EXPORTER=otlp`, `OTEL_LOG_USER_PROMPTS=1`, `OTEL_LOG_TOOL_DETAILS=1` and `OTEL_LOG_TOOL_CONTENT=1`, the beta path adds the full system prompt, model output on every `llm_request`, tool input and tool output. An `OTEL_EXPORTER_OTLP_HEADERS` in the shell would also have reached the child.
+
+How 2.1.332 reads the switches (`strings -n 20` of the binary):
+
+- `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_TOOL_DETAILS` and `OTEL_LOG_TOOL_CONTENT` are `L.bool()`, which is `He()`: only `1`, `true`, `yes` and `on` turn them on. `0` is off, the same as unset.
+- `OTEL_LOG_ASSISTANT_RESPONSES` is `L.triBool()` and falls back to `OTEL_LOG_USER_PROMPTS` when unset (`LNo`).
+- The `system_prompt` event, `system_prompt_preview` and `response.model_output` need `OTEL_LOG_USER_PROMPTS`. `tool_input` needs `OTEL_LOG_TOOL_DETAILS`. A `new_context` of `[TOOL RESULT: ...]` needs `OTEL_LOG_TOOL_CONTENT`.
+- A project settings file can only turn these off, and a value set in the starting environment wins over it. Pinning `0` in the environment is therefore stronger than leaving the variable unset.
+
+The fix:
+
+- `launchCli` drops every shell variable named `OTEL_*`, `COPILOT_OTEL_*` or `CLAUDE_CODE_OTEL_*`, plus `CLAUDE_CODE_ENABLE_TELEMETRY`, `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA`, `ENABLE_ENHANCED_TELEMETRY_BETA`, `ENABLE_BETA_TRACING_DETAILED`, `BETA_TRACING_ENDPOINT`, `TRACEPARENT` and `TRACESTATE`. This applies to every agent child, Copilot and the judge included. The harness then adds its own.
+- Claude also gets `OTEL_METRICS_EXPORTER=none`, `OTEL_LOGS_EXPORTER=none`, and `0` for `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_DETAILS` and `OTEL_LOG_TOOL_CONTENT`.
+- `agent-environment.test.ts` pins the environment that `proc.run` receives for Claude and for Copilot, with and without a traceparent, under a shell that sets all of the above.
+
+`OTEL_LOGS_EXPORTER=none` does not stop the beta path's events. They still reach the receiver on `/v1/logs`.
+
+### Measurement with the pins
+
+Run 2026-12-14T12:56:53Z: one `hancrafted eval` case on haiku (`Run the shell command: ls. Then reply with ok.`, one repeat), Claude Code 2.1.332, under the operator's login, from a scratch eval that was deleted afterwards.
+
+| Measure | Value |
+| --- | --- |
+| `traces.json` size | 85,148 bytes |
+| Spans in `traces.json` | 47, all in 1 trace |
+| Claude spans | 7: `interaction` 1, `llm_request` 3, `tool` 1, `tool.execution` 1, `tool.blocked_on_user` 1 |
+| Event spans (beta `/v1/logs`) | 37: `tool` 17, `mcp_server_connection` 8, `plugin_loaded` 5, `api_request` 2, `managed_settings_resolved`, `user_prompt`, `tool_decision`, `tool_result`, `assistant_response` 1 each |
+| promptfoo spans | 3: provider, grader, test case |
+| `parent.source` on the interaction span | `env` |
+| `system_prompt` event, `system_prompt_preview`, `response.model_output`, `tool_input`, tool-result `new_context` | none |
+| `prompt`, `prompt_text`, `response`, `user_prompt` values | `<REDACTED>` |
+
+The largest span is an `llm_request` at about 2.7 kB. It is dominated by the `tools` attribute, which lists every tool name with a hash. The `tool` and `mcp_server_connection` events come from the operator's claude.ai connectors, which load whatever the setting sources say. Spans still carry `user.email`, `user.account_uuid` and `organization.id`, as before.
+
+The live-lane test ran under the same shell-like environment (2026-12-14T12:56:40Z) and passed: 1 interaction under the run span with `parent.source=env`, no span outside the run trace, and no content leak.
 
 ## What upstream would have to change
 
@@ -54,4 +98,4 @@ Draft issue for anthropics/claude-code, not filed:
 
 ## Paid probes
 
-9 headless runs, each one trivial prompt on haiku: p1 to p8 above and one run of the stored lever. Logged in `hancrafted-monorepo.tsv` under U5g.
+9 headless runs, each one trivial prompt on haiku: p1 to p8 above and one run of the stored lever. Logged in `hancrafted-monorepo.tsv` under U5g. The fix round spent 3 more: the live-lane test, the measurement run and one planted red of the live-lane test.

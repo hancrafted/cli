@@ -1,5 +1,6 @@
 import type { AbsolutePath, Ports, ProcessEnvironment } from '@hancrafted/kernel';
 import { isGitVariable } from './git-environment.ts';
+import { isTelemetryVariable } from './traces/export-environment.pure.ts';
 
 export interface CliResult {
   readonly stdout: string;
@@ -26,7 +27,7 @@ export const childEnvironment = (
 ): ProcessEnvironment =>
   machine.baseEnvironment(
     Object.fromEntries(Object.entries(additions).filter(([name]) => !isOmitted(name))),
-    isOmitted,
+    (name) => isOmitted(name) || isTelemetryVariable(name),
   );
 
 export const gitEnvironment = (machine: Pick<Ports['machine'], 'baseEnvironment'>): ProcessEnvironment =>

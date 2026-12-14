@@ -51,10 +51,10 @@ export interface PhoenixReplay {
   readonly url?: string;
 }
 
-export async function replayToPhoenix({ spans, project, url = PHOENIX_URL }: PhoenixReplay): Promise<number> {
-  const base = assertLoopback(url);
-  if (spans.length === 0) return 0;
-  const body = ProtobufTraceSerializer.serializeRequest(spans.map((span) => toReadable(span, project)));
+const SPANS_PER_REQUEST_COUNT = 100;
+
+async function postBatch(base: string, batch: readonly ReadableSpan[]): Promise<void> {
+  const body = ProtobufTraceSerializer.serializeRequest([...batch]);
   const response = await fetch(`${base}/v1/traces`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-protobuf' },
@@ -66,5 +66,13 @@ export async function replayToPhoenix({ spans, project, url = PHOENIX_URL }: Pho
     );
   });
   if (!response.ok) throw new Error(`Phoenix refused the spans: HTTP ${response.status} from ${base}/v1/traces`);
+}
+
+export async function replayToPhoenix({ spans, project, url = PHOENIX_URL }: PhoenixReplay): Promise<number> {
+  const base = assertLoopback(url);
+  const readable = spans.map((span) => toReadable(span, project));
+  for (let start = 0; start < readable.length; start += SPANS_PER_REQUEST_COUNT) {
+    await postBatch(base, readable.slice(start, start + SPANS_PER_REQUEST_COUNT));
+  }
   return spans.length;
 }

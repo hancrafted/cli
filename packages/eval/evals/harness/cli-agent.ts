@@ -70,7 +70,11 @@ function installedScripts(fs: Ports['fs'], scripts: AbsolutePath): string[] {
     .sort();
 }
 
-function traceVariables(spec: CliSpec, traceparent: string | undefined, options: AgentOptions): Record<string, string> {
+export function traceVariables(
+  spec: CliSpec,
+  traceparent: string | undefined,
+  options: Pick<AgentOptions, 'runId' | 'receiverPort'>,
+): Record<string, string> {
   if (traceparent === undefined) return {};
   return {
     TRACEPARENT: traceparent,
