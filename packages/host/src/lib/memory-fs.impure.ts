@@ -111,9 +111,15 @@ function linkTarget(entries: Map<string, Entry>, path: string): string | undefin
   return entry?.kind === 'symlink' ? entry.target : undefined;
 }
 
-function readOperations(entries: Map<string, Entry>): Pick<Fs, 'read' | 'list' | 'kindOf' | 'realPath' | 'readLink'> {
+function readOperations(
+  entries: Map<string, Entry>,
+): Pick<Fs, 'read' | 'readBytes' | 'list' | 'kindOf' | 'realPath' | 'readLink'> {
   return {
     read: (path) => readText(entries, path),
+    readBytes: (path) => {
+      const read = readText(entries, path);
+      return read.kind === 'text' ? new TextEncoder().encode(read.text) : undefined;
+    },
     list: (directory) => listing(entries, directory),
     kindOf: (path, follow) => (follow ? resolveEntry(entries, path) : entries.get(path))?.kind,
     realPath: (path) => resolvePath(entries, path) as AbsolutePath | undefined,

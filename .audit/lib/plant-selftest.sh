@@ -53,6 +53,17 @@ code=$?; rm -f "$LEAK"
 expect LEAKED 'a plant that fails after it wrote a file the revert misses'
 expect_stop "$code" 'a plant that fails after it wrote a file the revert misses'
 
+ADDED=scripts/plant-selftest-added.txt
+BEFORE=scripts/plant-selftest-before.env
+DURING=scripts/plant-selftest-during.env
+echo kept > "$BEFORE"
+plant r 'a plant that adds a file' "echo concurrent > $DURING; test ! -f $ADDED" "echo planted > $ADDED" 2>/dev/null
+expect RED 'a plant that adds a file'
+if [ -e "$ADDED" ]; then echo "FAIL the file the plant added was left behind"; EXPECT=1; else echo "ok   the file the plant added is removed"; fi
+if [ -f "$BEFORE" ]; then echo "ok   an untracked file made before the run survives it"; else echo "FAIL an untracked file made before the run was deleted"; EXPECT=1; fi
+if [ -f "$DURING" ]; then echo "ok   an untracked file made while the check ran survives it"; else echo "FAIL an untracked file made while the check ran was deleted"; EXPECT=1; fi
+rm -f "$ADDED" "$BEFORE" "$DURING"
+
 DIST_DIR="$(mktemp -d)"
 DIST="$DIST_DIR/hancrafted"
 echo built-from-head > "$DIST"

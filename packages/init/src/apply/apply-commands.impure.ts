@@ -38,13 +38,15 @@ export async function ensureGitRepoStep(session: ApplyContext): Promise<void> {
   });
 }
 
+const SAVE_RANGES = ['--save-exact=false', '--save-prefix=~'];
+
 export async function installStep(actions: Action[], session: ApplyContext): Promise<void> {
   const dev = [...new Set(ofKind(actions, 'installDeps').flatMap((action) => action.dev))];
   if (dev.length === 0) return;
   await execute(session, {
     line: `install npm i -D ${dev.join(' ')}`,
     command: 'npm',
-    args: ['install', '--save-dev', ...dev],
+    args: ['install', '--save-dev', ...SAVE_RANGES, ...dev],
   });
 }
 

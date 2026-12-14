@@ -48,6 +48,13 @@ export const nodeFs = {
       return code === 'ENOENT' ? { kind: 'missing' } : { kind: 'failed', code };
     }
   },
+  readBytes(path) {
+    try {
+      return new Uint8Array(readFileSync(path));
+    } catch {
+      return undefined;
+    }
+  },
   list(directory) {
     try {
       return readdirSync(directory, { withFileTypes: true })

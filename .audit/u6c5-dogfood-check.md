@@ -230,3 +230,36 @@ check exit 0
 saved integrations: ["archgate","oxlint","oxfmt","vitest","knip","fallow","mutation","markdown-harness","agent-docs","verify","claude-settings","husky","skills","github-ci","nightly","trivy","eval"]
 nightly.yml kept: yes
 ```
+
+## U6c-5 review fix (F1 to F6)
+
+The binary under test is `dist/hancrafted` built at `8c4c2d33`. The "before" column is the U6c-5 binary (`e4e8fe93`). Each run used a fresh scratch clone of refine-dogfood, with gh shimmed to fail. Scripts: `.audit/u6c5-fix-repros.sh <scratch> [binary]` (F1, F2) and `.audit/u6c5-fix-pre-u6d-del.sh <scratch>` (F3).
+
+| Repro | Before | After |
+| --- | --- | --- |
+| F1 (a) user-owned skill `my-grill` edited, a curated folder missing | update exit 0, edit reverted | update exit 1, `conflict edited folder:.agents/skills/my-grill`, edit kept |
+| F1 (b) curated `cleanup` edited, another curated folder missing | update exit 0, edit reverted | update exit 1, conflict on the folder, edit kept |
+| F1 (c) curated `cleanup` edited, `ask-matt` at an older ref, no tree recorded | update exit 0 (install ran with --force), edit reverted | update exit 1, conflict on the folder, edit kept |
+| F1 (c) with `--force=.agents/skills/cleanup` | warned the path does not ship, exit 0, reverted anyway | update exit 0, folder replaced by the pinned version |
+| F2 `npm_config_save_exact=true`, older fallow range | package.json `3.51.0`; second update exit 1; --check exit 1 | package.json `~3.51.0`; update 0; second update 0; --check 0 |
+| F3 pre-U6d project, user deleted nightly.yml | update 1; second update 1; --check 1 | --check 1; update 0; second update 0; --check 0; nightly.yml absent; saved integrations lack `nightly` |
+
+Dogfood proof rerun (`.audit/u6c5-dogfood-proof.sh`, the drift now gives ask-matt an older folder with its own computedHash, so the real `skills experimental_install` has to restore it):
+
+```
+1. --check                         exit 1
+2. update (2 conflicts)            exit 1, files changed 0
+3. update --keep/--force           exit 0
+4. second update                   exit 0, files changed 0
+5. --check                         exit 0
+6. --check after the drift         exit 1
+7. update (real npm and skills)    exit 0
+8. second update                   exit 0, files changed 0
+9. --check                         exit 0
+package.json fallow: ~3.51.0
+installed fallow: 3.51.0
+ask-matt folder has the older line: 0
+gh calls: 4
+```
+
+Every update and the three --check runs that follow a failed gh call print the label warning. On a --check that warning alone exits 0 (F4).

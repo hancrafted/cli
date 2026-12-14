@@ -9,7 +9,7 @@ import { propose } from './propose.impure.ts';
 import type { Proposal } from './proposal.types.ts';
 import { report } from './report.pure.ts';
 import { UpdateStop } from './update-stop.pure.ts';
-import { writeAll } from './write-all.impure.ts';
+import { retryLabels, writeAll } from './write-all.impure.ts';
 
 type UpdateRun = Extract<UpdateArgs, { kind: 'update' }>;
 
@@ -26,14 +26,28 @@ function summaryOf({ changes, effects, conflicts }: Counts, version: string): st
   return `update: ${changes} change(s), ${effects} effect(s), ${conflicts} conflict(s)`;
 }
 
-function show(session: Session, { entries, effects, manifestChanged, notes, textOf }: Proposal): Counts {
+const folderLines = (path: string): string[] => [
+  `conflict edited folder:${path}`,
+  `    the skills install would put back the version skills-lock.json pins; --force=${path} takes it`,
+];
+
+const LABELS_PENDING =
+  'warning: the tracker labels are not created yet (gh could not create them); update retries them with gh';
+
+function show(session: Session, proposal: Proposal, check: boolean): Counts {
+  const { entries, effects, folders, manifestChanged, notes, textOf } = proposal;
   const { io, version } = session;
   const { lines, changes, conflicts } = report(entries, textOf);
   for (const note of notes) io.out(`${note}\n`);
-  for (const line of lines) io.out(`${line}\n`);
+  for (const line of [...lines, ...folders.flatMap(folderLines)]) io.out(`${line}\n`);
   for (const effect of effects) io.out(`${effectLine(effect)}\n`);
   if (manifestChanged) io.out(`record ${MANIFEST_PATH}\n`);
-  const counts = { changes: changes + (manifestChanged ? 1 : 0), effects: effects.length, conflicts };
+  if (check && proposal.labelsStatus === 'retry') io.out(`${LABELS_PENDING}\n`);
+  const counts = {
+    changes: changes + Number(manifestChanged),
+    effects: effects.length,
+    conflicts: conflicts + folders.length,
+  };
   io.out(`${summaryOf(counts, version)}\n`);
   return counts;
 }
@@ -42,13 +56,14 @@ const drifted = ({ changes, effects, conflicts }: Counts): boolean => changes > 
 
 async function update(args: UpdateRun, session: Session): Promise<ExitCode> {
   const proposal = await propose(args, session);
-  const counts = show(session, proposal);
+  const counts = show(session, proposal, args.check);
   if (args.check) return drifted(counts) ? 1 : 0;
   if (counts.conflicts > 0) {
     session.io.err(REFUSED);
     return 1;
   }
   if (drifted(counts)) await writeAll(proposal, session);
+  else if (proposal.labelsStatus === 'retry') await retryLabels(proposal, session);
   return 0;
 }
 

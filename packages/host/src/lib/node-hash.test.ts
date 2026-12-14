@@ -20,6 +20,15 @@ describe('success cases', () => {
       // ASSERT
       expect(actual).toBe(expected);
     });
+
+    it('hashes bytes that are not UTF-8 as they are', () => {
+      // ARRANGE
+      const data = new Uint8Array([0x89, 0x50, 0x0d, 0x0a, 0x00, 0xff]);
+      // ACT
+      const actual = hash.sha256(data);
+      // ASSERT
+      expect(actual).toBe(createHash('sha256').update(data).digest('hex'));
+    });
   });
 });
 

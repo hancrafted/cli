@@ -33,7 +33,7 @@ printf 'files changed after the second run: %s\n' "$(git status --porcelain | wc
 run '5. --check after the second run' update --check
 node "$HERE/.audit/u6c5-dogfood-drift.mjs" "$CLONE"
 commit 'simulate an older binary: older fallow range and older ask-matt entry'
-printf '\n(drift applied: devDependencies.fallow ~3.50.0 and skill ask-matt at ref older-ref, both recorded as what the older binary wrote)\n'
+printf '\n(drift applied: devDependencies.fallow ~3.50.0 and skill ask-matt at ref older-ref, the ask-matt folder and its computedHash as that older version installed them, all recorded as what the older binary wrote)\n'
 run '6. --check with an older dev dependency and skill' update --check
 run '7. update (real npm install and skills install in the scratch clone)' update
 commit 'update the dev dependency and the skill'
@@ -44,6 +44,6 @@ printf '\n### converged state\n\n```\n'
 printf 'package.json fallow: %s\n' "$(jq -r .devDependencies.fallow package.json)"
 printf 'installed fallow: %s\n' "$(jq -r .version node_modules/fallow/package.json)"
 printf 'skills-lock ask-matt ref: %s\n' "$(jq -r '.skills["ask-matt"].ref' skills-lock.json)"
-printf 'manifest ask-matt tree recorded: %s\n' "$(jq -r '.parts["skill:ask-matt"].tree != null' .hancrafted/manifest.json)"
+printf 'ask-matt folder has the older line: %s\n' "$(grep -c 'A line the older pinned version had' .agents/skills/ask-matt/SKILL.md)"
 printf 'gh calls: %s\n' "$(wc -l < "$SCRATCH/gh-calls.log" | tr -d ' ')"
 printf '```\n'

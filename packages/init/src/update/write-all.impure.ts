@@ -8,11 +8,12 @@ import type { Action } from '../plan/plan.types.ts';
 import { HarnessStop } from '../detect/guard.pure.ts';
 import { treeState } from '../detect/tree.impure.ts';
 import type { TreeState } from '../detect/tree.types.ts';
-import { digester } from './digest.pure.ts';
 import { planEdits } from './edits.pure.ts';
 import { runEffects } from './effects.impure.ts';
+import type { Effect, Ran } from './effects.types.ts';
+import { labelsRecord } from './labels.pure.ts';
+import { serializeManifest } from './manifest.pure.ts';
 import type { Proposal } from './proposal.types.ts';
-import { skillTrees } from './trees.impure.ts';
 import { actionsOf, writeEdits, writeManifestFile } from './write-edits.impure.ts';
 
 const DIRTY =
@@ -30,17 +31,34 @@ async function cleanTree({ ports, cwd }: Session): Promise<TreeState> {
   return tree;
 }
 
+const RETRY: readonly Effect[] = [{ kind: 'labels' }];
+
+const effectsToRun = ({ effects, labelsStatus }: Proposal): readonly Effect[] =>
+  labelsStatus === 'retry' ? [...effects, ...RETRY] : effects;
+
+function manifestAfter(proposal: Proposal, { labelsCreated }: Ran): string {
+  const { manifest, labelsWanted } = proposal;
+  const labels = labelsCreated === undefined ? manifest.labels : labelsRecord(labelsWanted, labelsCreated);
+  return serializeManifest({ ...manifest, ...(labels === undefined ? {} : { labels }) });
+}
+
 async function writeThenEffects(
   { proposal, actions }: { proposal: Proposal; actions: readonly Action[] },
   context: ApplyContext,
   session: Session,
 ): Promise<void> {
-  const { ports, cwd } = session;
   writeEdits(actions, context);
-  const notices = await runEffects(proposal.effects, { context, labels: proposal.labels });
-  const after = skillTrees({ fs: ports.fs, cwd }, [...proposal.refreshed], digester(ports.hash));
-  writeManifestFile(proposal.manifestWith(after), context);
-  for (const message of notices) session.io.out(`warning: ${message}\n`);
+  const ran = await runEffects(effectsToRun(proposal), { context, labels: proposal.labels });
+  writeManifestFile(manifestAfter(proposal, ran), context);
+  for (const message of ran.notices) session.io.out(`warning: ${message}\n`);
+}
+
+export async function retryLabels(proposal: Proposal, session: Session): Promise<void> {
+  const context = contextOf(session, () => false);
+  const ran = await runEffects(RETRY, { context, labels: proposal.labels });
+  const text = manifestAfter(proposal, ran);
+  if (text !== serializeManifest(proposal.manifest)) writeManifestFile(text, context);
+  for (const message of ran.notices) session.io.out(`warning: ${message}\n`);
 }
 
 function contextOf(session: Session, interrupted: () => boolean): ApplyContext {
@@ -59,7 +77,7 @@ export async function writeAll(proposal: Proposal, session: Session): Promise<vo
   };
   try {
     const tree = await cleanTree(session);
-    const actions = actionsOf(planEdits(proposal.entries, proposal.textOf), proposal.manifestText);
+    const actions = actionsOf(planEdits(proposal.entries, proposal.textOf), serializeManifest(proposal.manifest));
     const restore = await checkpoint(ports, cwd, { tree, actions });
     try {
       stopIfInterrupted();

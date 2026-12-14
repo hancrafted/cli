@@ -6,6 +6,7 @@ export type EntryKind = 'file' | 'directory' | 'symlink' | 'other';
 
 export interface Fs {
   read(path: AbsolutePath): FsRead;
+  readBytes(path: AbsolutePath): Uint8Array | undefined;
   list(directory: AbsolutePath): readonly { name: string; kind: EntryKind }[] | undefined;
   kindOf(path: AbsolutePath, follow: boolean): EntryKind | undefined;
   realPath(path: AbsolutePath): AbsolutePath | undefined;
@@ -82,7 +83,7 @@ export interface Assets {
 }
 
 export interface Hash {
-  sha256(text: string): string;
+  sha256(data: string | Uint8Array): string;
 }
 
 export interface Ports {

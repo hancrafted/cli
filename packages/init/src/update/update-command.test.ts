@@ -20,7 +20,7 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, AssetId, Assets, ExitCode, InterruptSignal, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createInitCommand, createUpdateCommand } from '../index.ts';
-import { fakeInstalls, realFileAccess } from '../testing.ts';
+import { fakeInstalls, fakeSkillHash, fakeSkillText, withFakeHashes } from '../testing.ts';
 import { canonical } from './canonical.pure.ts';
 import { digester } from './digest.pure.ts';
 import { inject } from './inject.pure.ts';
@@ -45,6 +45,7 @@ interface Sinks {
 
 interface Behaviour {
   failing?: string;
+  npmrc?: { saveExact?: boolean };
   assets?: Assets;
   version?: string;
   onWrite?: (path: string, fire: (signal: InterruptSignal) => void) => void;
@@ -64,10 +65,17 @@ const SEED_ASSET = 'packages/adr/packs/rules.d.ts';
 
 const SEED_FILE = '.archgate/rules.d.ts';
 
+const LOCK_ASSET = 'packages/init/assets/skills-lock.json';
+
+const HASH = nodePorts(CURRENT).hash;
+
+const installable = (id: AssetId): string =>
+  id === LOCK_ASSET ? withFakeHashes(CURRENT.text(id), HASH) : CURRENT.text(id);
+
 function assetsWith(overrides: Readonly<Record<string, (text: string) => string>>): Assets {
   return {
     list: (prefix) => CURRENT.list(prefix),
-    text: (id: AssetId) => (overrides[id] ?? ((text: string) => text))(CURRENT.text(id)),
+    text: (id: AssetId) => (overrides[id] ?? ((text: string) => text))(installable(id)),
   };
 }
 
@@ -75,7 +83,7 @@ const CURRENT_ASSETS: Assets = assetsWith({});
 
 const assetsWithout = (dropped: string): Assets => ({
   list: (prefix) => CURRENT.list(prefix).filter((id) => id !== dropped),
-  text: (id: AssetId) => CURRENT.text(id),
+  text: installable,
 });
 
 const cleanEnvironment = (): Record<string, string> =>
@@ -112,7 +120,7 @@ const SILENT = { code: 0, stdout: '', stderr: '', milliseconds: 0 };
 
 function portsFor(behaviour: Behaviour, { writes, foreign, order }: Sinks) {
   const real = nodePorts(behaviour.assets ?? CURRENT_ASSETS);
-  const installs = fakeInstalls(realFileAccess(real.fs));
+  const installs = fakeInstalls(real, { userConfig: behaviour.npmrc });
   const handlers: ((signal: InterruptSignal) => void)[] = [];
   const fire = (signal: InterruptSignal): void => handlers.forEach((handler) => handler(signal));
   const run = async (request: ProcessRequest) => {
@@ -247,8 +255,6 @@ function updateSignalledAtFirstWrite(cwd: string, signal: InterruptSignal): { co
 
 const OLDER_SEED = assetsWith({ [SEED_ASSET]: (text) => `${text}declare const older: 1;\n` });
 
-const LOCK_ASSET = 'packages/init/assets/skills-lock.json';
-
 const OLDER_LOCK = assetsWith({ [LOCK_ASSET]: (text) => text.replace('"version": 2', '"version": 1') });
 
 const OLDER_BOTH = assetsWith({
@@ -317,6 +323,8 @@ function rewriteManifest(cwd: string, change: (parts: Record<string, unknown>) =
 }
 
 const digestOf = (text: string): string => digester(nodePorts(CURRENT_ASSETS).hash)(text);
+
+const NPM_INSTALL = ['install', '--save-dev', '--save-exact=false', '--save-prefix=~'];
 
 const npmInstalls = (outcome: Outcome): string[][] =>
   outcome.foreign.filter(({ command }) => command === 'npm').map(({ args }) => [...args]);
@@ -954,11 +962,36 @@ describe('success cases', () => {
       expect(outcome.code).toBe(0);
       expect(outcome.out).toContain('replace json:package.json#/devDependencies/fallow');
       expect(outcome.out).toContain('effect npm install --save-dev fallow@~3.51.0');
-      expect(npmInstalls(outcome)).toEqual([['install', '--save-dev', 'fallow@~3.51.0']]);
+      expect(npmInstalls(outcome)).toEqual([[...NPM_INSTALL, 'fallow@~3.51.0']]);
       expect(JSON.parse(read(cwd, 'package.json')).devDependencies.fallow).toBe('~3.51.0');
       expect(again.out).toContain('already at 9.9.9');
       expect(again.foreign).toEqual([]);
       expect(again.writes).toEqual([]);
+    });
+
+    it('keeps the shipped range when the user npm config saves exact versions, and converges', async () => {
+      // ARRANGE
+      olderFallow();
+      const exact = { npmrc: { saveExact: true } };
+      // ACT
+      const outcome = await runUpdate(cwd, [], exact);
+      commitAll(cwd);
+      const again = await runUpdate(cwd, ['--check'], exact);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(JSON.parse(read(cwd, 'package.json')).devDependencies.fallow).toBe('~3.51.0');
+      expect(again.code).toBe(0);
+    });
+
+    it('saves the shipped range at init when the user npm config saves exact versions', async () => {
+      // ARRANGE
+      const exact = { npmrc: { saveExact: true } };
+      // ACT
+      const made = await makeTemplate(join(root, `exact-${counter}`), 'made', exact);
+      const check = await runUpdate(made, ['--check'], exact);
+      // ASSERT
+      expect(JSON.parse(read(made, 'package.json')).devDependencies.fallow).toBe('~3.51.0');
+      expect(check.code).toBe(0);
     });
 
     it('runs npm after the files and before the manifest', async () => {
@@ -1005,7 +1038,7 @@ describe('success cases', () => {
       commitAll(cwd, 'the user picks husky 8');
       const again = await runUpdate(cwd);
       // ASSERT
-      expect(npmInstalls(outcome)).toEqual([['install', '--save-dev', 'husky@latest']]);
+      expect(npmInstalls(outcome)).toEqual([[...NPM_INSTALL, 'husky@latest']]);
       expect(again.code).toBe(0);
       expect(again.foreign).toEqual([]);
       expect(JSON.parse(read(cwd, 'package.json')).devDependencies.husky).toBe('~8.0.0');
@@ -1052,27 +1085,59 @@ describe('success cases', () => {
   });
 
   describe('skills', () => {
+    type LockEntry = Record<string, string>;
+
+    const lockOf = (): { skills: Record<string, LockEntry> } =>
+      JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, LockEntry> };
+
+    const installedAs = (name: string, entry: LockEntry): LockEntry => {
+      const pinned = { ...entry, computedHash: fakeSkillHash(name, entry, HASH) };
+      rmSync(join(cwd, `.agents/skills/${name}`), { recursive: true, force: true });
+      write(cwd, `.agents/skills/${name}/SKILL.md`, fakeSkillText(name, pinned));
+      return pinned;
+    };
+
     const olderEntry = (name: string): void => {
-      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, Record<string, string>> };
-      lock.skills[name] = { ...lock.skills[name], ref: 'older-ref', computedHash: 'older-hash' };
+      const lock = lockOf();
+      lock.skills[name] = installedAs(name, { ...lock.skills[name], ref: 'older-ref', commit: 'older-ref' });
       write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
-      write(cwd, `.agents/skills/${name}/SKILL.md`, 'older-hash\n');
       rewriteManifest(cwd, (parts) => {
         const key = `skill:${name}`;
-        parts[key] = {
-          ...(parts[key] as object),
-          digest: digestOf(JSON.stringify(lock.skills[name])),
-          tree: digestOf('SKILL.md\0older-hash\n\0'),
-        };
+        parts[key] = { policy: 'tool', digest: digestOf(JSON.stringify(lock.skills[name])) };
       });
       commitAll(cwd, `an older ${name}`);
     };
 
-    it('rewrites a changed entry, reinstalls once, records the new tree and converges', async () => {
+    const userSkill = (name: string): void => {
+      const lock = lockOf();
+      lock.skills[name] = installedAs(name, {
+        source: 'me/my-skills',
+        ref: 'main',
+        sourceType: 'github',
+        skillPath: `skills/${name}/SKILL.md`,
+      });
+      write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+      commitAll(cwd, `the user installs ${name}`);
+    };
+
+    const MY_EDIT = 'my own words\n';
+
+    const editFolder = (name: string): void => {
+      write(cwd, `.agents/skills/${name}/SKILL.md`, MY_EDIT);
+      commitAll(cwd, `the user edits ${name}`);
+    };
+
+    const missingFolder = (name: string): void => {
+      rmSync(join(cwd, `.agents/skills/${name}`), { recursive: true });
+      commitAll(cwd, `${name} folder gone`);
+    };
+
+    it('rewrites a changed entry, reinstalls it without --force and converges', async () => {
       // ARRANGE
       olderEntry('ask-matt');
-      const shipped = (JSON.parse(read(current, 'skills-lock.json')) as { skills: Record<string, { ref: string }> })
-        .skills['ask-matt'].ref;
+      const shipped = (JSON.parse(read(current, 'skills-lock.json')) as { skills: Record<string, LockEntry> }).skills[
+        'ask-matt'
+      ];
       // ACT
       const outcome = await runUpdate(cwd);
       commitAll(cwd);
@@ -1080,52 +1145,31 @@ describe('success cases', () => {
       // ASSERT
       expect(outcome.code).toBe(0);
       expect(outcome.out).toContain('replace skill:ask-matt');
-      expect(outcome.out).toContain('effect skills experimental_install --force\n');
+      expect(outcome.out).toContain('effect skills experimental_install\n');
       expect(skillsInstalls(outcome)).toBe(1);
-      expect(outcome.foreign.find(({ args }) => args.includes('experimental_install'))?.args).toContain('--force');
-      expect(JSON.parse(read(cwd, 'skills-lock.json')).skills['ask-matt'].ref).toBe(shipped);
+      expect(outcome.foreign.find(({ args }) => args.includes('experimental_install'))?.args).not.toContain('--force');
+      expect(lockOf().skills['ask-matt']).toEqual(shipped);
+      expect(read(cwd, '.agents/skills/ask-matt/SKILL.md')).toBe(fakeSkillText('ask-matt', shipped));
       expect(again.code).toBe(0);
       expect(again.foreign).toEqual([]);
-      const installed = JSON.parse(read(cwd, 'skills-lock.json')).skills['ask-matt'].computedHash;
-      const manifest = JSON.parse(read(cwd, '.hancrafted/manifest.json')) as {
-        parts: Record<string, { tree: string }>;
-      };
-      expect(manifest.parts['skill:ask-matt'].tree).toBe(digestOf(`SKILL.md\0${installed}\n\0`));
     });
 
-    it('refuses to reinstall over a skill folder the user edited, and says which', async () => {
+    it('records no tree for a skill in the manifest', async () => {
       // ARRANGE
       olderEntry('ask-matt');
-      write(cwd, '.agents/skills/cleanup/SKILL.md', 'my own cleanup\n');
-      commitAll(cwd, 'an edited skill');
-      const before = snapshot(cwd);
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
-      expect(outcome.code).toBe(1);
-      expect(outcome.out).toContain('conflict edited skill:cleanup');
-      expect(outcome.out).toContain('the installed folder .agents/skills/cleanup differs from what the install wrote');
-      expect(snapshot(cwd)).toEqual(before);
-      expect(outcome.foreign).toEqual([]);
-    });
-
-    it('reinstalls over the edited folder under --force', async () => {
-      // ARRANGE
-      olderEntry('ask-matt');
-      write(cwd, '.agents/skills/cleanup/SKILL.md', 'my own cleanup\n');
-      commitAll(cwd, 'an edited skill');
-      // ACT
-      const outcome = await runUpdate(cwd, ['--force']);
-      // ASSERT
+      const manifest = JSON.parse(read(cwd, '.hancrafted/manifest.json')) as { parts: Record<string, object> };
+      const skills = Object.entries(manifest.parts).filter(([key]) => key.startsWith('skill:'));
       expect(outcome.code).toBe(0);
-      expect(skillsInstalls(outcome)).toBe(1);
-      expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).not.toBe('my own cleanup\n');
+      expect(skills.length).toBeGreaterThan(1);
+      for (const [, recorded] of skills) expect(Object.keys(recorded).sort()).toEqual(['digest', 'policy']);
     });
 
     it('leaves an edited skill folder alone when no install is due', async () => {
       // ARRANGE
-      write(cwd, '.agents/skills/cleanup/SKILL.md', 'my own cleanup\n');
-      commitAll(cwd, 'an edited skill');
+      editFolder('cleanup');
       // ACT
       const outcome = await runUpdate(cwd);
       // ASSERT
@@ -1136,13 +1180,7 @@ describe('success cases', () => {
 
     it('exits 1 under --check when only an effect is due, and runs it nowhere', async () => {
       // ARRANGE
-      rmSync(join(cwd, '.agents/skills/ask-matt'), { recursive: true });
-      rewriteManifest(cwd, (parts) => {
-        const key = 'skill:ask-matt';
-        const { policy, digest } = parts[key] as { policy: string; digest: string };
-        parts[key] = { policy, digest };
-      });
-      commitAll(cwd, 'a skill folder gone, no tree recorded');
+      missingFolder('ask-matt');
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
@@ -1151,10 +1189,10 @@ describe('success cases', () => {
       expect(outcome.foreign).toEqual([]);
     });
 
-    it('reinstalls when a shipped skill folder is missing, and records nothing else', async () => {
+    it('reinstalls a missing shipped skill folder without --force, and touches no other folder', async () => {
       // ARRANGE
-      rmSync(join(cwd, '.agents/skills/ask-matt'), { recursive: true });
-      commitAll(cwd, 'a skill folder gone');
+      missingFolder('ask-matt');
+      const cleanup = read(cwd, '.agents/skills/cleanup/SKILL.md');
       // ACT
       const outcome = await runUpdate(cwd);
       commitAll(cwd);
@@ -1163,37 +1201,40 @@ describe('success cases', () => {
       expect(outcome.code).toBe(0);
       expect(skillsInstalls(outcome)).toBe(1);
       expect(outcome.foreign.find(({ args }) => args.includes('experimental_install'))?.args).not.toContain('--force');
+      expect(read(cwd, '.agents/skills/ask-matt/SKILL.md')).toBe(
+        fakeSkillText('ask-matt', lockOf().skills['ask-matt']),
+      );
+      expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).toBe(cleanup);
       expect(again.out).toContain('already at 9.9.9');
     });
 
-    it('does not adopt the edit of another skill folder when it reinstalls only a missing one', async () => {
+    it('takes an edited folder back under --force=<folder>', async () => {
       // ARRANGE
-      rmSync(join(cwd, '.agents/skills/ask-matt'), { recursive: true });
-      write(cwd, '.agents/skills/cleanup/SKILL.md', 'my own cleanup\n');
-      commitAll(cwd, 'a missing folder and an edited one');
-      const key = 'skill:cleanup';
-      const recorded = (): unknown =>
-        (JSON.parse(read(cwd, '.hancrafted/manifest.json')) as { parts: Record<string, unknown> }).parts[key];
-      const before = recorded();
+      missingFolder('ask-matt');
+      editFolder('cleanup');
       // ACT
-      const outcome = await runUpdate(cwd);
+      const outcome = await runUpdate(cwd, ['--force=.agents/skills/cleanup']);
       // ASSERT
       expect(outcome.code).toBe(0);
-      expect(recorded()).toEqual(before);
+      expect(skillsInstalls(outcome)).toBe(1);
+      expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).toBe(fakeSkillText('cleanup', lockOf().skills.cleanup));
     });
 
     it('removes a retired skill entry and its folder, and drops its record', async () => {
       // ARRANGE
-      const entry = { source: 'x/y', ref: 'r', commit: 'r', sourceType: 'github', skillPath: 'skills/gone/SKILL.md' };
-      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, unknown> };
-      lock.skills.gone = entry;
+      const lock = lockOf();
+      lock.skills.gone = installedAs('gone', {
+        source: 'x/y',
+        ref: 'r',
+        commit: 'r',
+        sourceType: 'github',
+        skillPath: 'skills/gone/SKILL.md',
+      });
       write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
-      write(cwd, '.agents/skills/gone/SKILL.md', 'gone\n');
       mkdirSync(join(cwd, '.claude/skills'), { recursive: true });
       symlinkSync('../../.agents/skills/gone', join(cwd, '.claude/skills/gone'));
-      const tree = digestOf(`SKILL.md\0gone\n\0`);
       rewriteManifest(cwd, (parts) => {
-        parts['skill:gone'] = { policy: 'tool', digest: digestOf(JSON.stringify(entry)), tree };
+        parts['skill:gone'] = { policy: 'tool', digest: digestOf(JSON.stringify(lock.skills.gone)) };
       });
       commitAll(cwd, 'a skill the binary no longer ships');
       // ACT
@@ -1204,14 +1245,155 @@ describe('success cases', () => {
       expect(outcome.code).toBe(0);
       expect(outcome.out).toContain('delete skill:gone');
       expect(outcome.out).toContain('effect remove .agents/skills/gone');
-      expect(Object.keys(JSON.parse(read(cwd, 'skills-lock.json')).skills)).not.toContain('gone');
+      expect(Object.keys(lockOf().skills)).not.toContain('gone');
       expect(readdirSync(join(cwd, '.agents/skills'))).not.toContain('gone');
       expect(readdirSync(join(cwd, '.claude/skills'))).not.toContain('gone');
       expect(again.out).toContain('already at 9.9.9');
     });
+
+    describe('a skill folder the user edited, when an install is due', () => {
+      const refusedKeeping = async (name: string, argv: string[] = []): Promise<Outcome> => {
+        const before = snapshot(cwd);
+        const outcome = await runUpdate(cwd, argv);
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toContain(`conflict edited folder:.agents/skills/${name}`);
+        expect(read(cwd, `.agents/skills/${name}/SKILL.md`)).toBe(MY_EDIT);
+        expect(snapshot(cwd)).toEqual(before);
+        expect(outcome.foreign).toEqual([]);
+        return outcome;
+      };
+
+      it('refuses a user-owned skill the install would put back', async () => {
+        // ARRANGE
+        userSkill('mine');
+        editFolder('mine');
+        missingFolder('ask-matt');
+        // ACT
+        const outcome = await refusedKeeping('mine');
+        // ASSERT
+        expect(outcome.out).toContain('--force=.agents/skills/mine');
+      });
+
+      it('refuses a curated skill the install would put back while it restores another, missing one', async () => {
+        // ARRANGE
+        editFolder('cleanup');
+        missingFolder('ask-matt');
+        // ACT
+        const outcome = await refusedKeeping('cleanup');
+        // ASSERT
+        expect(outcome.err).toContain('nothing was changed');
+      });
+
+      it('refuses it when a changed entry is reinstalled and the manifest records no tree', async () => {
+        // ARRANGE
+        editFolder('cleanup');
+        olderEntry('ask-matt');
+        // ACT
+        const outcome = await refusedKeeping('cleanup');
+        // ASSERT
+        expect(outcome.out).toContain('replace skill:ask-matt');
+      });
+
+      it('refuses it under a bare --force, which takes no folder', async () => {
+        // ARRANGE
+        editFolder('cleanup');
+        olderEntry('ask-matt');
+        // ACT
+        const outcome = await refusedKeeping('cleanup', ['--force']);
+        // ASSERT
+        expect(outcome.out).toContain('--force=.agents/skills/cleanup');
+      });
+
+      it('refuses a retired skill whose folder the user edited', async () => {
+        // ARRANGE
+        const lock = lockOf();
+        lock.skills.gone = installedAs('gone', { source: 'x/y', ref: 'r', commit: 'r', sourceType: 'github' });
+        write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+        rewriteManifest(cwd, (parts) => {
+          parts['skill:gone'] = { policy: 'tool', digest: digestOf(JSON.stringify(lock.skills.gone)) };
+        });
+        commitAll(cwd, 'a skill the binary no longer ships');
+        editFolder('gone');
+        // ACT
+        const outcome = await refusedKeeping('gone');
+        // ASSERT
+        expect(outcome.out).toContain('delete skill:gone');
+      });
+
+      it('refuses a folder the user made at the name of a skill update now ships', async () => {
+        // ARRANGE
+        const lock = lockOf();
+        delete lock.skills['ask-matt'];
+        write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+        rewriteManifest(cwd, (parts) => {
+          delete parts['skill:ask-matt'];
+        });
+        commitAll(cwd, 'a binary that did not ship ask-matt yet');
+        editFolder('ask-matt');
+        // ACT
+        const outcome = await refusedKeeping('ask-matt');
+        // ASSERT
+        expect(outcome.out).toContain('create skill:ask-matt');
+      });
+
+      it('exits 1 under --check and names the folder', async () => {
+        // ARRANGE
+        editFolder('cleanup');
+        missingFolder('ask-matt');
+        // ACT
+        const outcome = await runUpdate(cwd, ['--check']);
+        // ASSERT
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toContain('conflict edited folder:.agents/skills/cleanup');
+      });
+    });
   });
 
   describe('tracker labels', () => {
+    const labelsRecord = (): unknown =>
+      (JSON.parse(read(cwd, '.hancrafted/manifest.json')) as { labels?: unknown }).labels;
+
+    const ghCalls = (outcome: Outcome): number => outcome.foreign.filter(({ command }) => command === 'gh').length;
+
+    it('records the labels as not created when gh fails, warns under --check, and retries on a later update', async () => {
+      // ARRANGE
+      rewriteManifest(cwd, () => undefined, true);
+      commitAll(cwd, 'a manifest from before the label digest');
+      // ACT
+      const failed = await runUpdate(cwd, [], { failing: 'gh' });
+      commitAll(cwd);
+      const check = await runUpdate(cwd, ['--check'], { failing: 'gh' });
+      const retried = await runUpdate(cwd);
+      commitAll(cwd);
+      const settled = await runUpdate(cwd);
+      // ASSERT
+      expect(failed.code).toBe(0);
+      expect(failed.out).toContain('warning: Could not create the issue-tracker labels');
+      expect(check.code).toBe(0);
+      expect(check.out).toContain('warning: the tracker labels are not created yet');
+      expect(ghCalls(check)).toBe(0);
+      expect(retried.code).toBe(0);
+      expect(ghCalls(retried)).toBeGreaterThan(0);
+      expect(labelsRecord()).toMatch(/^sha256:/);
+      expect(settled.out).toContain('already at 9.9.9');
+      expect(settled.foreign).toEqual([]);
+    });
+
+    it('keeps retrying while gh fails and writes nothing', async () => {
+      // ARRANGE
+      rewriteManifest(cwd, () => undefined, true);
+      commitAll(cwd, 'a manifest from before the label digest');
+      await runUpdate(cwd, [], { failing: 'gh' });
+      commitAll(cwd);
+      // ACT
+      const again = await runUpdate(cwd, [], { failing: 'gh' });
+      // ASSERT
+      expect(again.code).toBe(0);
+      expect(ghCalls(again)).toBeGreaterThan(0);
+      expect(again.writes).toEqual([]);
+      expect(status()).toBe('');
+    });
+
     it('ensures the labels when the manifest records none, once', async () => {
       // ARRANGE
       rewriteManifest(cwd, () => undefined, true);
@@ -1254,6 +1436,21 @@ describe('success cases', () => {
       expect(saved.integrations.indexOf('nightly')).toBe(saved.integrations.indexOf('github-ci') + 1);
       expect(again.out).toContain('already at 9.9.9');
       expect(again.out).not.toContain('migrated');
+    });
+
+    it('does not add nightly back when the user deleted the nightly.yml the tool wrote', async () => {
+      // ARRANGE
+      beforeSplit();
+      rmSync(join(cwd, '.github/workflows/nightly.yml'));
+      commitAll(cwd, 'the user drops nightly');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toContain('migrated');
+      expect(readdirSync(join(cwd, '.github/workflows'))).not.toContain('nightly.yml');
+      const saved = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
+      expect(saved.integrations).not.toContain('nightly');
     });
 
     it('does not add nightly when the tree never held a nightly.yml the tool wrote', async () => {

@@ -2,7 +2,6 @@ import { canonical } from './canonical.pure.ts';
 import { dependencyName, isDevDependency } from './devdeps.pure.ts';
 import { unifiedDiff } from './diff.pure.ts';
 import { forcedFileText } from './edits.pure.ts';
-import { SKILLS_FOLDER } from './tree.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { Report } from './report.types.ts';
 
@@ -36,15 +35,10 @@ function leftLines(entry: Entry): string[] {
   return removed ? [`kept removed ${part.key}`] : retiredDependency(entry);
 }
 
-const installedNote = ({ part, current }: Entry): string[] =>
-  part.locator.kind === 'skill' && 'text' in part.shipped && current === canonical(part.locator, part.shipped.text)
-    ? [`    the installed folder ${SKILLS_FOLDER}/${part.locator.name} differs from what the install wrote`]
-    : [];
-
 function linesOf(entry: Entry, entries: readonly Entry[], textOf: TextOf): string[] {
   const { decision, part } = entry;
   if (decision.do === 'conflict') {
-    return [`conflict ${decision.why} ${part.key}`, ...installedNote(entry), ...diffOf(entry, entries, textOf)];
+    return [`conflict ${decision.why} ${part.key}`, ...diffOf(entry, entries, textOf)];
   }
   if (decision.do === 'offer') return [`offer ${part.key}`, ...diffOf(entry, entries, textOf)];
   if (decision.do === 'leave') return leftLines(entry);

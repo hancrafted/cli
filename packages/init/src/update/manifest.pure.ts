@@ -1,4 +1,4 @@
-import type { Manifest, Recorded } from './manifest.types.ts';
+import type { LabelsRecord, Manifest, Recorded } from './manifest.types.ts';
 import type { BlockComment, Digest, PartKey } from './part.types.ts';
 import { isVersion, writerIsAhead } from './writer.pure.ts';
 
@@ -28,7 +28,7 @@ type Raw = Record<string, unknown>;
 
 const isRaw = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function digestField(raw: Raw, field: 'digest' | 'tree' | 'labels', key: string): Digest | undefined {
+function digestField(raw: Raw, field: 'digest' | 'labels' | 'pending', key: string): Digest | undefined {
   const value = raw[field];
   if (value === undefined) return undefined;
   if (typeof value !== 'string' || !DIGEST.test(value))
@@ -42,7 +42,7 @@ function rejectUnknown(raw: Raw, allowed: readonly string[], where: string): voi
 }
 
 function parseKept(raw: Raw, key: string): Recorded {
-  if ('digest' in raw || 'tree' in raw) throw new ManifestError(`${key}: a kept part carries no digest`);
+  if ('digest' in raw) throw new ManifestError(`${key}: a kept part carries no digest`);
   return { policy: 'kept' };
 }
 
@@ -62,20 +62,26 @@ const WRITTEN_POLICIES: readonly unknown[] = ['tool', 'seed', 'union'];
 function parseWritten(raw: Raw, policy: WrittenPolicy, key: string): Recorded {
   const digest = digestField(raw, 'digest', key);
   if (digest === undefined) throw new ManifestError(`${key}: a ${policy} part needs a digest`);
-  const tree = digestField(raw, 'tree', key);
-  if (tree !== undefined && !key.startsWith('skill:')) throw new ManifestError(`${key}: only a skill part has a tree`);
   const comment = commentField(raw, key);
-  return { policy, digest, ...(tree === undefined ? {} : { tree }), ...(comment === undefined ? {} : { comment }) };
+  return { policy, digest, ...(comment === undefined ? {} : { comment }) };
 }
 
 function parseRecorded(key: string, raw: unknown): Recorded {
   if (!isRaw(raw)) throw new ManifestError(`${key}: not an object`);
-  rejectUnknown(raw, ['policy', 'digest', 'tree', 'comment'], `${key}: `);
+  rejectUnknown(raw, ['policy', 'digest', 'comment'], `${key}: `);
   if (raw.policy === 'kept') return parseKept(raw, key);
   if (!WRITTEN_POLICIES.includes(raw.policy)) {
     throw new ManifestError(`${key}: unknown policy ${JSON.stringify(raw.policy)}`);
   }
   return parseWritten(raw, raw.policy as WrittenPolicy, key);
+}
+
+function labelsField(raw: Raw): LabelsRecord | undefined {
+  if (!isRaw(raw.labels)) return digestField(raw, 'labels', 'labels');
+  rejectUnknown(raw.labels, ['pending'], 'labels: ');
+  const pending = digestField(raw.labels, 'pending', 'labels');
+  if (pending === undefined) throw new ManifestError('labels: pending is not a sha256 digest');
+  return { pending };
 }
 
 function checkHeader(raw: Raw): string {
@@ -117,7 +123,7 @@ export function parseManifest(text: string, binary: string): Manifest {
     if (!PART_KEY.test(key)) throw new ManifestError(`${key}: not a part key`);
     parts[key as PartKey] = parseRecorded(key, value);
   }
-  const labels = digestField(raw, 'labels', 'labels');
+  const labels = labelsField(raw);
   return { schema: 1, writer, parts, ...(labels === undefined ? {} : { labels }) };
 }
 
@@ -129,7 +135,6 @@ const ordered = (recorded: Recorded): Recorded =>
     : {
         ...(recorded.comment === undefined ? {} : { comment: recorded.comment }),
         digest: recorded.digest,
-        ...(recorded.tree === undefined ? {} : { tree: recorded.tree }),
         policy: recorded.policy,
       };
 

@@ -1,18 +1,19 @@
 import type { Label } from '../plan/plan.types.ts';
 import type { Effect } from './effects.types.ts';
+import type { LabelsStatus } from './labels.types.ts';
+import type { Manifest } from './manifest.types.ts';
 import type { Digest } from './part.types.ts';
 import type { Entry } from './reconcile.types.ts';
-
-export type TreeAfter = ReadonlyMap<string, Digest | undefined>;
 
 export interface Proposal {
   readonly entries: Entry[];
   readonly effects: readonly Effect[];
+  readonly folders: readonly string[];
   readonly labels: readonly Label[];
-  readonly manifestText: string;
+  readonly labelsWanted: Digest | undefined;
+  readonly labelsStatus: LabelsStatus;
+  readonly manifest: Manifest;
   readonly manifestChanged: boolean;
-  readonly refreshed: ReadonlySet<string>;
-  readonly manifestWith: (trees: TreeAfter | undefined) => string;
   readonly notes: readonly string[];
   readonly textOf: (path: string) => string | undefined;
 }
