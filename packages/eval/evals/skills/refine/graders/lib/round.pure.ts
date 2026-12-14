@@ -4,7 +4,7 @@ export interface Question {
   readonly body: string;
 }
 
-export const QUESTION_IDS = {
+const QUESTION_IDS = {
   workflow: 'C1',
   concerns: 'C2',
   familiarity: 'C3',
