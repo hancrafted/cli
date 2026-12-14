@@ -1,0 +1,27 @@
+rule	plant	check	clean_exit	planted_exit	result
+1 fast config skips live files	init's fast config no longer excludes live files	npx vitest run --project init src/integrations/vitest.test.ts	0	1	RED
+1 live lane refuses without opt-in	the rendered live guard lets any run start	npx vitest run --project init src/integrations/vitest.test.ts	0	1	RED
+1 live lane has a script	init renders no test:live script	npx vitest run --project init src/integrations/vitest.test.ts	0	1	RED
+1 fallow takes the live files	the live setup is no unzoned root file	npx vitest run --project init src/integrations/fallow.test.ts	0	1	RED
+1 fallow takes the live files	the live setup is no fallow entry point	npx vitest run --project init src/integrations/fallow.test.ts	0	1	RED
+1 HMOD-002 counts .live.test	HMOD-002 drops the live lane suffix	node packages/cli/src/main.ts adr sync >/dev/null && npx vitest run --project archgate .archgate/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts	0	1	RED
+2 no fast block from a live file	a fast file draws blocks from its live sibling	node packages/cli/src/main.ts adr sync >/dev/null && npx vitest run --project archgate .archgate/adrs/HTEST-002-test-shape.rules.test.ts	0	1	RED
+2 no slow block from a live file	a slow file draws blocks from its live sibling	node packages/cli/src/main.ts adr sync >/dev/null && npx vitest run --project archgate .archgate/adrs/HTEST-002-test-shape.rules.test.ts	0	1	RED
+2 fast never leans on build	a fast file draws blocks from its build sibling	node packages/cli/src/main.ts adr sync >/dev/null && npx vitest run --project archgate .archgate/adrs/HTEST-002-test-shape.rules.test.ts	0	1	RED
+2 a live file draws from its siblings	a live file draws only from itself	node packages/cli/src/main.ts adr sync >/dev/null && npx vitest run --project archgate .archgate/adrs/HTEST-002-test-shape.rules.test.ts	0	1	RED
+2 rubric fast suite has a failure case	rubric.test.ts loses its failure block	npx archgate check	0	1	RED
+2 export slow suite has a success case	export.slow.test.ts loses its success block	npx archgate check	0	1	RED
+2 export slow success case exports a run	export.ts names another run in its output	npx vitest run --config vitest.slow.config.ts --project eval phoenix/export.slow.test.ts	0	1	RED
+3 stale node_modules refused	a missing install lock reads as fresh	npx vitest run --project verify src/facts/install-drift.test.ts	0	1	RED
+3 stale node_modules refused	an installed version is not compared	npx vitest run --project verify src/facts/install-drift.test.ts	0	1	RED
+3 stale node_modules refused	preflight ignores a stale install	npx vitest run --project verify src/plan/preflight.test.ts src/facts/checkout-facts.test.ts	0	1	RED
+3 the hook worktree sees the install lock	the worktree skips node_modules/.package-lock.json	npx vitest run --project verify src/snapshot/hook-commit.test.ts	0	1	RED
+3 stale node_modules refused	package-lock.json names another vitest than node_modules holds	node packages/cli/src/main.ts verify commit	0	1	RED
+4 eval fast lane skips slow and live	the eval exclude covers evals only	npx vitest run --project tooling scripts/vitest-configs.test.ts	0	1	RED
+4 eval slow lane takes skills	the eval slow lane includes evals only	npx vitest run --project tooling scripts/vitest-configs.test.ts	0	1	RED
+5 a skill script imports only its own skill	a new skill imports a refine script	npx oxlint --type-aware .	0	1	RED
+5 a skill script imports only its own skill	refine re-exports from another skill	npx oxlint --type-aware .	0	1	RED
+5 a skill script imports only its own skill	the rule compares no skill names	npx vitest run --project tooling scripts/oxlint-import-rules.test.ts	0	1	RED
+6 path.resolve banned by member access	a kernel file calls path.resolve on a default import	npx oxlint --type-aware .	0	1	RED
+6 path.resolve banned by member access	a harness core file calls resolve on a namespace import	npx oxlint --type-aware .	0	1	RED
+6 path.resolve banned by member access	proof.ts goes back to path.resolve	npx oxlint --type-aware .	0	1	RED
