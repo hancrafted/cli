@@ -63,6 +63,27 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('says a body with no markers has none, never an empty list', async () => {
+    // ARRANGE
+    const source = "describe('success cases', () => {\n  it('x', () => {\n    expect(1).toBe(1);\n  });\n});\n";
+    const { ctx, violations } = ctxWith({ 'src/a.test.ts': source });
+    // ACT
+    await aaa.check(ctx);
+    // ASSERT
+    expect(messagesOf(violations)).toContain('has no ARRANGE, ACT or ASSERT markers');
+    expect(messagesOf(violations)).not.toContain('[]');
+  });
+
+  it('lists the markers a partly marked body carries by name', async () => {
+    // ARRANGE
+    const source = "describe('success cases', () => {\n  it('x', () => {\n    // ACT\n    // ARRANGE\n  });\n});\n";
+    const { ctx, violations } = ctxWith({ 'src/a.test.ts': source });
+    // ACT
+    await aaa.check(ctx);
+    // ASSERT
+    expect(messagesOf(violations)).toContain('carries ACT, ARRANGE');
+  });
+
   it('fails a combined or lower-case marker', async () => {
     // ARRANGE
     const source =

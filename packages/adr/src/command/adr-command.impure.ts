@@ -100,7 +100,7 @@ function sync(args: SyncArgs, session: Session): ExitCode {
 
 export async function runAdr(args: RunnableArgs, session: Session): Promise<ExitCode> {
   try {
-    if (args.kind === 'check') return await runArchgate(args.base, session);
+    if (args.kind === 'check') return await runArchgate(args, session);
     return args.kind === 'packs-list' ? listPacks(session) : sync(args, session);
   } catch (error) {
     session.io.err(`adr: ${error instanceof Error ? error.message : String(error)}\n`);

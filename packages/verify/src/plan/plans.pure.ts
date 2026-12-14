@@ -12,13 +12,15 @@ const npmScript = (name: string, scriptName: string, lane: LaneId): Step => ({
 
 interface Tool {
   name: string;
+  failureHint?: string;
   bin: string;
   args: string[];
   lane: LaneId;
 }
 
-const tool = ({ name, bin, args, lane }: Tool): Step => ({
+const tool = ({ name, bin, args, lane, failureHint }: Tool): Step => ({
   name,
+  ...(failureHint === undefined ? {} : { failureHint }),
   command: bin,
   args,
   lane,
@@ -26,12 +28,21 @@ const tool = ({ name, bin, args, lane }: Tool): Step => ({
 });
 
 const BASE_THAT_NEVER_RESOLVES = 'refs/hancrafted/no-base';
-const ARCHGATE_CHANGED_ADRS = tool({ name: 'archgate', bin: 'archgate', args: ['check'], lane: 'docs' });
+const CONSOLE_REPORT = ['--output', 'console'];
+const ARCHGATE_HINT = 'each rule above names its ADR, which you can read in .archgate/adrs/ for why and how to fix';
+const ARCHGATE_CHANGED_ADRS = tool({
+  name: 'archgate',
+  bin: 'archgate',
+  args: ['check', ...CONSOLE_REPORT],
+  lane: 'docs',
+  failureHint: ARCHGATE_HINT,
+});
 const ARCHGATE_EVERY_ADR = tool({
   name: 'archgate',
   bin: 'archgate',
-  args: ['check', '--base', BASE_THAT_NEVER_RESOLVES],
+  args: ['check', '--base', BASE_THAT_NEVER_RESOLVES, ...CONSOLE_REPORT],
   lane: 'docs',
+  failureHint: ARCHGATE_HINT,
 });
 const DOCS = npmScript('docs', 'check:docs', 'docs');
 const FORMAT = npmScript('format', 'format:check', 'docs');

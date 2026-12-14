@@ -6,8 +6,13 @@ export function describeRequirement(requirement: Requirement): string {
   return `${requirement.file} does not exist`;
 }
 
+function failureHint({ failureHint: hint }: Step, { output }: StepRun): string {
+  if (hint === undefined) return '';
+  return `${output.endsWith('\n') || output === '' ? '' : '\n'}${hint}`;
+}
+
 export function stepReport(step: Step, run: StepRun): string {
   const took = `(${(run.milliseconds / 1000).toFixed(1)}s)`;
-  if (run.code !== 0) return `✖ ${step.name} ${took}\n${run.output}`;
+  if (run.code !== 0) return `✖ ${step.name} ${took}\n${run.output}${failureHint(step, run)}`;
   return step.showOutput ? `✔ ${step.name} ${took}\n${run.output}`.trimEnd() : `✔ ${step.name} ${took}`;
 }

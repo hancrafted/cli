@@ -264,9 +264,60 @@ describe('success cases', () => {
       const actual = await run(['check', '--base', 'origin/main'], seed);
       // ASSERT
       expect(actual.ports.ran().map(({ command, args }) => [command, ...args])).toEqual([
-        ['/bin/archgate', 'check', '--base', 'origin/main'],
+        ['/bin/archgate', 'check', '--base', 'origin/main', '--output', 'console'],
       ]);
-      expect([actual.code, actual.out, actual.err]).toEqual([1, 'checked\n', 'violation\n']);
+      expect([actual.code, actual.out]).toEqual([1, 'checked\n']);
+      expect(actual.err.startsWith('violation\n')).toBe(true);
+    });
+
+    it('points a person at the ADRs when archgate refuses in the console format', async () => {
+      // ARRANGE
+      const respond = () => ({ code: 1, stdout: '  x HTEST-002/test-body-aaa\n', stderr: '', milliseconds: 0 });
+      const seed = { files: WITH_PROJECT, tools: { archgate: '/bin/archgate' }, respond };
+      // ACT
+      const actual = await run(['check'], seed);
+      // ASSERT
+      expect(actual.err).toContain('.archgate/adrs/');
+      expect(actual.err).toContain('--output json');
+    });
+
+    it('forwards the machine format untouched, with no hint added', async () => {
+      // ARRANGE
+      const respond = () => ({ code: 1, stdout: '{"pass":false}\n', stderr: '', milliseconds: 0 });
+      const seed = { files: WITH_PROJECT, tools: { archgate: '/bin/archgate' }, respond };
+      // ACT
+      const actual = await run(['check', '--output', 'json'], seed);
+      // ASSERT
+      expect(actual.ports.ran().map(({ args }) => args.slice(-2))).toEqual([['--output', 'json']]);
+      expect([actual.code, actual.out, actual.err]).toEqual([1, '{"pass":false}\n', '']);
+    });
+
+    it.each([
+      [0, 0],
+      [1, 1],
+      [2, 1],
+      [127, 3],
+      [null, 3],
+    ])('answers archgate exit %s with hancrafted exit %s', async (archgateCode, expected) => {
+      // ARRANGE
+      const respond = () => ({ code: archgateCode, stdout: '', stderr: '', milliseconds: 0 });
+      const seed = { files: WITH_PROJECT, tools: { archgate: '/bin/archgate' }, respond };
+      // ACT
+      const actual = await run(['check', '--output', 'json'], seed);
+      // ASSERT
+      expect(actual.code).toBe(expected);
+    });
+
+    it("runs the project's pinned archgate, not the one on PATH", async () => {
+      // ARRANGE
+      const seed: MemorySeed = {
+        files: { ...WITH_PROJECT, '/project/node_modules/.bin/archgate': '#!/bin/sh' },
+        tools: { archgate: '/usr/local/bin/archgate' },
+      };
+      // ACT
+      const actual = await run(['check'], seed);
+      // ASSERT
+      expect(actual.ports.ran().map(({ command }) => command)).toEqual(['/project/node_modules/.bin/archgate']);
     });
 
     it('checks every ADR over every file when no base is named, and exits 0 when archgate does', async () => {
@@ -276,7 +327,7 @@ describe('success cases', () => {
       const actual = await run(['check'], seed);
       // ASSERT
       expect(actual.ports.ran().map(({ command, args }) => [command, ...args])).toEqual([
-        ['/project/node_modules/.bin/archgate', 'check', '--base', 'refs/hancrafted/no-base'],
+        ['/project/node_modules/.bin/archgate', 'check', '--base', 'refs/hancrafted/no-base', '--output', 'console'],
       ]);
       expect(actual.code).toBe(0);
     });
@@ -387,9 +438,9 @@ describe('failure cases', () => {
       expect(actual.err).toContain('archgate is not installed');
     });
 
-    it('exits 3 when archgate fails for a reason other than a violation', async () => {
+    it('exits 3 when archgate itself cannot run', async () => {
       // ARRANGE
-      const respond = () => ({ code: 2, stdout: '', stderr: 'crashed\n', milliseconds: 0 });
+      const respond = () => ({ code: 127, stdout: '', stderr: 'crashed\n', milliseconds: 0 });
       // ACT
       const actual = await run(['check'], { files: WITH_PROJECT, tools: { archgate: '/bin/archgate' }, respond });
       // ASSERT
@@ -471,6 +522,7 @@ describe('edge cases', () => {
         const actual = await run(argv);
         // ASSERT
         expect([actual.code, actual.err, actual.out.startsWith(expected)]).toEqual([0, '', true]);
+        expect(actual.out).toContain('adrPacks');
       },
     );
   });

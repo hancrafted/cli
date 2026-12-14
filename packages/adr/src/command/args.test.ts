@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseArgs, USAGE } from './args.pure.ts';
+import { HELP, parseArgs, USAGE } from './args.pure.ts';
 
 describe('success cases', () => {
   describe('parseArgs', () => {
@@ -9,7 +9,7 @@ describe('success cases', () => {
       // ACT
       const actual = parseArgs(argv);
       // ASSERT
-      expect(actual).toEqual({ kind: 'check', base: undefined });
+      expect(actual).toEqual({ kind: 'check', base: undefined, output: 'console' });
     });
 
     it('reads adr check --base as that ref', () => {
@@ -18,7 +18,16 @@ describe('success cases', () => {
       // ACT
       const actual = parseArgs(argv);
       // ASSERT
-      expect(actual).toEqual({ kind: 'check', base: 'origin/main' });
+      expect(actual).toEqual({ kind: 'check', base: 'origin/main', output: 'console' });
+    });
+
+    it.each(['console', 'json'])('reads adr check --output %s as that format', (format) => {
+      // ARRANGE
+      const argv = ['check', '--output', format];
+      // ACT
+      const actual = parseArgs(argv);
+      // ASSERT
+      expect(actual).toEqual({ kind: 'check', base: undefined, output: format });
     });
 
     it('reads adr sync with its switch and every --pack', () => {
@@ -63,6 +72,9 @@ describe('failure cases', () => {
       [['check', '--base']],
       [['check', '--base', 'a', '--base', 'b']],
       [['check', '--verbose']],
+      [['check', '--output']],
+      [['check', '--output', 'sarif']],
+      [['check', '--output', 'json', '--output', 'console']],
       [['sync', '--pack']],
       [['sync', '--pack', '--check']],
       [['sync', 'extra']],
@@ -86,6 +98,33 @@ describe('edge cases', () => {
       const actual = subcommands.filter((name) => USAGE.includes(name));
       // ASSERT
       expect(actual).toEqual(subcommands);
+    });
+  });
+
+  describe('HELP', () => {
+    it('says how optional packs are chosen and kept, and names the machine format', () => {
+      // ARRANGE
+      const needles = [
+        'adrPacks',
+        'harness.config.json',
+        'adr sync --pack',
+        'adr packs list',
+        '--output json',
+        'init --yes',
+      ];
+      // ACT
+      const actual = needles.filter((needle) => HELP.includes(needle));
+      // ASSERT
+      expect(actual).toEqual(needles);
+    });
+
+    it('keeps USAGE to one line for an error', () => {
+      // ARRANGE
+      const lines = USAGE.trim().split('\n');
+      // ACT
+      const actual = lines.length;
+      // ASSERT
+      expect(actual).toBe(1);
     });
   });
 });

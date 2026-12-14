@@ -58,6 +58,22 @@ describe('success cases', () => {
     });
   });
 
+  describe('archgate failure hint', () => {
+    it('points a failed archgate step at the ADR the rule names', () => {
+      // ARRANGE
+      const hints = (['commit', 'all'] as const).map(
+        (name) =>
+          planFor(name, config)
+            .plan.phases.flat()
+            .find((step) => step.name === 'archgate')?.failureHint,
+      );
+      // ACT
+      const actual = hints.map((hint) => hint?.includes('.archgate/adrs/'));
+      // ASSERT
+      expect(actual).toEqual([true, true]);
+    });
+  });
+
   describe('archgate scope', () => {
     it('all, push and static check every ADR and commit checks the ADRs a changed file triggers', () => {
       // ARRANGE
@@ -68,8 +84,8 @@ describe('success cases', () => {
       // ACT
       const actual = (['commit', 'all', 'push', 'static'] as const).map(archgateArgs);
       // ASSERT
-      const everyAdr = ['check', '--base', 'refs/hancrafted/no-base'];
-      expect(actual).toEqual([['check'], everyAdr, everyAdr, everyAdr]);
+      const everyAdr = ['check', '--base', 'refs/hancrafted/no-base', '--output', 'console'];
+      expect(actual).toEqual([['check', '--output', 'console'], everyAdr, everyAdr, everyAdr]);
     });
   });
 

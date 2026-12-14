@@ -138,6 +138,29 @@ describe('failure cases', () => {
       expect(code).toBe(1);
     });
 
+    it('prints the failing archgate rule and file from the readable report, not a JSON line', async () => {
+      // ARRANGE
+      const report =
+        '  x HTEST-002/test-body-aaa Every it body carries markers\n    [error] Test body has no markers (HTEST-002 [test-body-aaa]). src/clamp.test.ts:5\n';
+      const respond: MemorySeed['respond'] = (request) => ({
+        code: request.command === 'git' ? 0 : 1,
+        stdout: report,
+        stderr: '',
+        milliseconds: 0,
+      });
+      const { ports, out, err, run } = setup({ respond });
+      // ACT
+      const code = await run(['all']);
+      // ASSERT
+      const shown = [...out, ...err].join('');
+      expect([code, shown.includes('HTEST-002/test-body-aaa'), shown.includes('src/clamp.test.ts:5')]).toEqual([
+        1,
+        true,
+        true,
+      ]);
+      expect(ports.ran().find((request) => request.command !== 'git')?.args).toContain('console');
+    });
+
     it('reports a malformed config as a failed verify instead of throwing', async () => {
       // ARRANGE
       const files = { ...healthy, '/project/harness.config.json': '{"extraVerifySteps":"no"}' };

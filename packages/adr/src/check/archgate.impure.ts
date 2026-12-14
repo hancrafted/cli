@@ -1,13 +1,24 @@
 import { posix } from 'node:path';
 import type { AbsolutePath, ExitCode } from '@hancrafted/kernel';
+import type { AdrArgs } from '../command/args.types.ts';
 import type { Session } from '../command/session.types.ts';
 
 const ARCHGATE = 'archgate';
 const BASE_THAT_NEVER_RESOLVES = 'refs/hancrafted/no-base';
 
-const exitCodeOf = (code: number | null): ExitCode => (code === 0 ? 0 : code === 1 ? 1 : 3);
+const ARCHGATE_VIOLATIONS = 1;
+const ARCHGATE_RULE_ERROR = 2;
 
-export async function runArchgate(base: string | undefined, { ports, cwd, io }: Session): Promise<ExitCode> {
+const refused = (code: number | null): boolean => code === ARCHGATE_VIOLATIONS || code === ARCHGATE_RULE_ERROR;
+
+const exitCodeOf = (code: number | null): ExitCode => (code === 0 ? 0 : refused(code) ? 1 : 3);
+
+const REFUSED_HINT =
+  "adr check: the rules above name their ADR; read it in .archgate/adrs/ for why and how to fix. '--output json' prints the machine format.\n";
+
+type CheckArgs = Extract<AdrArgs, { kind: 'check' }>;
+
+export async function runArchgate({ base, output }: CheckArgs, { ports, cwd, io }: Session): Promise<ExitCode> {
   const tool = ports.proc.which(ARCHGATE, cwd);
   if (tool === undefined) {
     io.err(`adr: ${ARCHGATE} is not installed (looked in node_modules/.bin and on PATH)\n`);
@@ -19,7 +30,7 @@ export async function runArchgate(base: string | undefined, { ports, cwd, io }: 
     );
     return 3;
   }
-  const args = ['check', '--base', base ?? BASE_THAT_NEVER_RESOLVES];
+  const args = ['check', '--base', base ?? BASE_THAT_NEVER_RESOLVES, '--output', output];
   const result = await ports.proc.run({
     command: tool,
     args,
@@ -29,5 +40,6 @@ export async function runArchgate(base: string | undefined, { ports, cwd, io }: 
   });
   io.out(result.stdout);
   io.err(result.stderr);
+  if (refused(result.code) && output === 'console') io.err(REFUSED_HINT);
   return exitCodeOf(result.code);
 }
