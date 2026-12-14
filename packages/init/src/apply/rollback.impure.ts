@@ -39,12 +39,27 @@ function priorOf(ports: RollbackPorts, cwd: AbsolutePath, path: string): Prior {
   return { path, kind: 'text', text: read.text };
 }
 
-function putBack(ports: RollbackPorts, cwd: AbsolutePath, priors: readonly Prior[]): void {
-  for (const prior of priors) {
-    const absolute = join(cwd, prior.path) as AbsolutePath;
-    if (prior.kind === 'missing') ports.fs.remove(absolute);
-    if (prior.kind === 'text') ports.fs.write(absolute, prior.text);
+function isRestored(ports: RollbackPorts, cwd: AbsolutePath, prior: Prior): boolean {
+  const absolute = join(cwd, prior.path) as AbsolutePath;
+  if (prior.kind === 'kept') return true;
+  if (prior.kind === 'missing') return ports.fs.kindOf(absolute, false) === undefined;
+  const read = ports.fs.kindOf(absolute, false) === 'file' ? ports.fs.read(absolute) : undefined;
+  return read?.kind === 'text' && read.text === prior.text;
+}
+
+function succeeded(step: () => void): boolean {
+  try {
+    step();
+    return true;
+  } catch {
+    return false;
   }
+}
+
+function putBack(ports: RollbackPorts, cwd: AbsolutePath, prior: Prior): void {
+  const absolute = join(cwd, prior.path) as AbsolutePath;
+  if (prior.kind === 'missing') ports.fs.remove(absolute);
+  if (prior.kind === 'text') ports.fs.write(absolute, prior.text);
 }
 
 async function gitConfigKept(ports: RollbackPorts, cwd: AbsolutePath): Promise<() => void> {
@@ -64,16 +79,31 @@ function emptyFolder(ports: RollbackPorts, cwd: AbsolutePath): Restore {
   };
 }
 
+async function leftOver(
+  ports: RollbackPorts,
+  cwd: AbsolutePath,
+  { priors, before }: { priors: readonly Prior[]; before: ReadonlySet<string> },
+): Promise<string[]> {
+  const added = (await untracked(ports, cwd)).filter((entry) => !before.has(entry));
+  const changed = entries(await git(ports, cwd, ['diff', '--name-only', '--relative', '-z']));
+  const unrestored = priors.filter((prior) => !isRestored(ports, cwd, prior)).map(({ path }) => path);
+  return [...new Set([...unrestored, ...added, ...changed])].sort();
+}
+
 async function cleanRepository(ports: RollbackPorts, cwd: AbsolutePath, actions: readonly Action[]): Promise<Restore> {
   const priors = plannedPaths(actions).map((path) => priorOf(ports, cwd, path));
   const before = new Set(await untracked(ports, cwd));
   return async () => {
     for (const entry of await untracked(ports, cwd)) {
-      if (!before.has(entry)) ports.fs.remove(join(cwd, entry) as AbsolutePath);
+      if (!before.has(entry)) succeeded(() => ports.fs.remove(join(cwd, entry) as AbsolutePath));
     }
-    putBack(ports, cwd, priors);
+    for (const prior of priors.filter((candidate) => !isRestored(ports, cwd, candidate))) {
+      succeeded(() => putBack(ports, cwd, prior));
+    }
     const changed = entries(await git(ports, cwd, ['diff', '--name-only', '--relative', '-z']));
-    if (changed.length > 0) await git(ports, cwd, ['checkout', '--', ...changed]);
+    if (changed.length > 0) await gitResult(ports, cwd, ['checkout', '--', ...changed]);
+    const left = await leftOver(ports, cwd, { priors, before });
+    if (left.length > 0) throw new Error(`these paths could not be put back: ${left.join(', ')}`);
   };
 }
 

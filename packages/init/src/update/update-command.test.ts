@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   cpSync,
   lstatSync,
   mkdirSync,
@@ -37,6 +38,7 @@ interface Behaviour {
   version?: string;
   onWrite?: (path: string, fire: (signal: InterruptSignal) => void) => void;
   failWrite?: (path: string) => boolean;
+  failRemove?: (path: string) => boolean;
 }
 
 const VERSION = '9.9.9';
@@ -116,11 +118,15 @@ function portsFor(behaviour: Behaviour, writes: string[], foreign: ProcessReques
     handlers.push(handler);
     return () => undefined;
   };
+  const remove = (path: AbsolutePath): void => {
+    if (behaviour.failRemove?.(path) === true) throw new Error(`disk refused to remove ${path}`);
+    real.fs.remove(path);
+  };
   return {
     ...real,
     machine: { ...real.machine, onInterrupt },
     proc: { ...real.proc, run },
-    fs: { ...real.fs, write },
+    fs: { ...real.fs, write, remove },
   };
 }
 
@@ -792,6 +798,62 @@ describe('failure cases', () => {
       expect(outcome.code).toBe(3);
       expect(snapshot(cwd)).toEqual(before);
       expect(status()).toBe('');
+    });
+  });
+
+  describe('a stopped run whose put-back meets a read-only folder', () => {
+    const refuseManifestOnce = (): ((path: string) => boolean) => {
+      let refused = false;
+      return (path) => {
+        const first = path.endsWith('.hancrafted/manifest.json') && !refused;
+        refused = refused || first;
+        return first;
+      };
+    };
+
+    it('skips the files whose bytes never changed, so a read-only folder does not stop the put-back', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const before = snapshot(cwd);
+      const folder = join(cwd, '.hancrafted');
+      chmodSync(folder, 0o555);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force'], { version: NEXT }).finally(() => chmodSync(folder, 0o755));
+      // ASSERT
+      expect(outcome.code).toBe(3);
+      expect(outcome.err).toContain('The project is back as it was before update.');
+      expect(snapshot(cwd)).toEqual(before);
+      expect(status()).toBe('');
+    });
+
+    it('goes on past a file it cannot write back, and git puts that file back', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const before = snapshot(cwd);
+      let configWrites = 0;
+      const refuseManifest = refuseManifestOnce();
+      const refuse = (path: string): boolean => {
+        if (path.endsWith('/harness.config.json')) configWrites += 1;
+        return refuseManifest(path) || (path.endsWith('/harness.config.json') && configWrites > 1);
+      };
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force'], { version: NEXT, failWrite: refuse });
+      // ASSERT
+      expect(outcome.code).toBe(3);
+      expect(snapshot(cwd)).toEqual(before);
+      expect(status()).toBe('');
+    });
+
+    it('names each path it could not put back', async () => {
+      // ARRANGE
+      useCopyOf(withoutGrader);
+      const stuck = (path: string): boolean => path.endsWith('/graders') || path.endsWith(`/${GRADER_FILE}`);
+      // ACT
+      const outcome = await runUpdate(cwd, [], { failWrite: refuseManifestOnce(), failRemove: stuck });
+      // ASSERT
+      expect(outcome.code).toBe(3);
+      expect(outcome.err).toContain('Putting the project back failed too');
+      expect(outcome.err).toContain(GRADER_FILE);
     });
   });
 
