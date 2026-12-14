@@ -79,15 +79,26 @@ describe('edge cases', () => {
       expect(retired.map((part) => part.key)).toEqual([key]);
     });
 
-    it('refuses a block record that names no comment style, instead of dropping it', () => {
-      // ARRANGE
-      const key = partKey({ kind: 'block', path: relPath('docs/page.html'), name: 'nav', comment: 'html' });
-      const manifest: Manifest = { schema: 1, writer: '1.0.0', parts: { [key]: { policy: 'tool', digest } } };
-      // ACT
-      const retire = (): unknown => retiredParts(manifest, []);
-      // ASSERT
-      expect(retire).toThrow(/records no comment style/);
-    });
+    it.each([
+      { path: 'docs/page.md', name: 'nav', comment: 'html' },
+      { path: '.husky/pre-push', name: 'checks', comment: 'hash' },
+      { path: 'AGENTS.md', name: 'a#b', comment: 'html' },
+    ] as const)(
+      'reads the comment style of a block record from the path of $path when the record names none',
+      (block) => {
+        // ARRANGE
+        const locator: Locator = { kind: 'block', path: relPath(block.path), name: block.name, comment: block.comment };
+        const manifest: Manifest = {
+          schema: 1,
+          writer: '1.0.0',
+          parts: { [partKey(locator)]: { policy: 'tool', digest } },
+        };
+        // ACT
+        const retired = retiredParts(manifest, []);
+        // ASSERT
+        expect(retired).toEqual([{ key: partKey(locator), locator, policy: 'tool', shipped: { retired: true } }]);
+      },
+    );
 
     it('skips a part the plan still ships, and keeps a seed record as a seed', () => {
       // ARRANGE

@@ -47,12 +47,11 @@ function isRestored(ports: RollbackPorts, cwd: AbsolutePath, prior: Prior): bool
   return read?.kind === 'text' && read.text === prior.text;
 }
 
-function succeeded(step: () => void): boolean {
+function attempt(step: () => void): void {
   try {
     step();
-    return true;
   } catch {
-    return false;
+    return;
   }
 }
 
@@ -95,10 +94,10 @@ async function cleanRepository(ports: RollbackPorts, cwd: AbsolutePath, actions:
   const before = new Set(await untracked(ports, cwd));
   return async () => {
     for (const entry of await untracked(ports, cwd)) {
-      if (!before.has(entry)) succeeded(() => ports.fs.remove(join(cwd, entry) as AbsolutePath));
+      if (!before.has(entry)) attempt(() => ports.fs.remove(join(cwd, entry) as AbsolutePath));
     }
     for (const prior of priors.filter((candidate) => !isRestored(ports, cwd, candidate))) {
-      succeeded(() => putBack(ports, cwd, prior));
+      attempt(() => putBack(ports, cwd, prior));
     }
     const changed = entries(await git(ports, cwd, ['diff', '--name-only', '--relative', '-z']));
     if (changed.length > 0) await gitResult(ports, cwd, ['checkout', '--', ...changed]);

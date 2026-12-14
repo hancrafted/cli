@@ -558,6 +558,23 @@ describe('success cases', () => {
       expect(read(cwd, '.gitignore').split('\n')).not.toContain(IGNORED);
     });
 
+    it('reads union lines from the init commit when the manifest records none', async () => {
+      // ARRANGE
+      const path = join(cwd, '.hancrafted/manifest.json');
+      const manifest = parseManifest(readFileSync(path, 'utf8'), VERSION);
+      const owned = Object.entries(manifest.parts).filter(([, recorded]) => recorded.policy !== 'union');
+      writeFileSync(path, serializeManifest({ ...manifest, parts: Object.fromEntries(owned) }));
+      commitAll(cwd, 'a manifest from before union records');
+      dropLine(IGNORED);
+      const kept = `kept removed line:.gitignore#${IGNORED}`;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(kept);
+      expect(read(cwd, '.gitignore').split('\n')).not.toContain(IGNORED);
+    });
+
     it('adds back a removed line under --force=.gitignore', async () => {
       // ARRANGE
       dropLine(IGNORED);
@@ -1043,6 +1060,26 @@ describe('failure cases', () => {
       expect(outcome.code).toBe(3);
       expect(snapshot(cwd)).toEqual(before);
       expect(status()).toBe('');
+    });
+  });
+
+  describe('a signal that lands with a write failure', () => {
+    it('stays a stop with the write cause named, and puts the project back', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const before = snapshot(cwd);
+      const stopOnFirstWrite = (_path: string, fire: (signal: 'SIGINT') => void): void => fire('SIGINT');
+      const refuseManifest = (path: string): boolean => path.endsWith('.hancrafted/manifest.json');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force'], {
+        version: NEXT,
+        onWrite: stopOnFirstWrite,
+        failWrite: refuseManifest,
+      });
+      // ASSERT
+      expect(outcome.code).toBe(130);
+      expect(outcome.err).toMatch(/stopped by SIGINT; disk refused .*manifest\.json\./);
+      expect(snapshot(cwd)).toEqual(before);
     });
   });
 

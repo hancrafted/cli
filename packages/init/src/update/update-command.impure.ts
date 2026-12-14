@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import type { AbsolutePath, ExitCode, InterruptSignal } from '@hancrafted/kernel';
 import { checkpoint } from '../apply/rollback.impure.ts';
 import { readText } from '../apply/file-access.impure.ts';
+import { Stopped } from '../apply/stopped.pure.ts';
 import { detect } from '../detect/detect.impure.ts';
 import { HarnessStop } from '../detect/guard.pure.ts';
 import { treeState } from '../detect/tree.impure.ts';
@@ -18,7 +19,7 @@ import { planEdits } from './edits.pure.ts';
 import { inferChoices } from './infer.impure.ts';
 import { pathOf } from './locator.pure.ts';
 import { MANIFEST_PATH, parseManifest, serializeManifest } from './manifest.pure.ts';
-import type { Manifest } from './manifest.types.ts';
+import type { Manifest, Recorded } from './manifest.types.ts';
 import { nextManifest } from './next-manifest.pure.ts';
 import { observeParts } from './observe.impure.ts';
 import { nestParts } from './overlap.pure.ts';
@@ -78,12 +79,23 @@ interface Base {
   readonly lines: readonly string[];
 }
 
+const isUnionRecord = (recorded: Recorded): boolean => recorded.policy === 'union';
+
+async function withUnionBase(manifest: Manifest, shipped: readonly Part[], session: Session): Promise<Manifest> {
+  if (Object.values(manifest.parts).some(isUnionRecord)) return manifest;
+  const { ports, cwd, version } = session;
+  const unions = shipped.filter(({ policy, locator }) => policy === 'union' && locator.kind !== 'skill');
+  const { manifest: initial } = await bootstrapManifest(unions, version, { ports, cwd });
+  return { ...manifest, parts: { ...initial.parts, ...manifest.parts } };
+}
+
 async function baseOf(shipped: readonly Part[], session: Session): Promise<Base> {
   const { ports, cwd, version } = session;
   const text = readText(ports.fs, at(cwd, MANIFEST_PATH));
   if (text !== undefined) {
     try {
-      return { manifest: parseManifest(text, version), lines: [] };
+      const manifest = parseManifest(text, version);
+      return { manifest: await withUnionBase(manifest, shipped, session), lines: [] };
     } catch (error) {
       throw new UpdateStop(2, `update: ${messageOf(error)}`);
     }
@@ -182,7 +194,7 @@ async function writeAll(proposal: Proposal, session: Session): Promise<void> {
     interruptedBy ??= signal;
   });
   const stopIfInterrupted = (): void => {
-    if (interruptedBy !== undefined) throw new Error(`stopped by ${interruptedBy}`);
+    if (interruptedBy !== undefined) throw new Stopped();
   };
   try {
     const tree = await treeState(ports, cwd);
