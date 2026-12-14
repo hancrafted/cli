@@ -7,6 +7,8 @@ const TOOL_IGNORES = ['node_modules/**', 'dist/**', 'coverage/**'];
 
 export const ARCHGATE_TS = '.archgate/**/*.ts';
 
+export const ARCHGATE_ADR_DOCS = '.archgate/adrs/*.md';
+
 export function ignoredPaths(input: PlanInput, archgateGlob = '.archgate/**'): string[] {
   return [...HARNESS_IGNORES, ...TOOL_IGNORES, ...(has(input, 'archgate') ? [archgateGlob] : [])];
 }

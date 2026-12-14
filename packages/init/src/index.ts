@@ -1,5 +1,6 @@
 import type { Command } from '@hancrafted/kernel';
 import { parseArgs, USAGE } from './command/args.pure.ts';
+import { HELP } from './command/help.pure.ts';
 import { runInit } from './command/init-command.impure.ts';
 import type { InitPorts, InitSetup } from './command/session.types.ts';
 import { renderCommand } from './render/render.impure.ts';
@@ -13,7 +14,7 @@ export function createInitCommand(ports: InitPorts, { version }: InitSetup): Com
       const args = parseArgs(argv);
       const session = { ports, cwd, io, version };
       if (args.kind === 'help') {
-        io.out(`${USAGE}\n`);
+        io.out(HELP);
         return 0;
       }
       if (args.kind === 'usage') {
