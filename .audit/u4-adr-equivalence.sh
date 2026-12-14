@@ -31,6 +31,8 @@ commit_as_base() {
   git -C "$dir" for-each-ref --format='%(refname)' refs/remotes | while IFS= read -r ref; do
     [ "${ref##*/}" = HEAD ] || git -C "$dir" update-ref "$ref" "$commit"
   done
+  git -C "$dir" update-ref refs/remotes/origin/main "$commit"
+  printf 'an untracked change, so plain archgate judges this file only\n' > "$dir/u4-touched.txt"
 }
 breakrule() {
   printf 'export default {{{\n' >> "$(ls "$1"/.archgate/adrs/*.rules.ts | head -1)"
@@ -50,7 +52,7 @@ for entry in $REPOS; do
   origin="${entry#*=}"
   dir="$SCRATCH/$name"
   if [ -d "$dir/.git" ]; then
-    git -C "$dir" fetch -q origin && git -C "$dir" reset -q --hard FETCH_HEAD && git -C "$dir" clean -fdq
+    git -C "$dir" fetch -q --prune origin && git -C "$dir" reset -q --hard FETCH_HEAD && git -C "$dir" clean -fdq
   else
     git clone -q --no-hardlinks "$origin" "$dir" || { printf '%s\tCLONE-FAILED\n' "$name" | tee -a "$OUT"; status=1; continue; }
   fi
