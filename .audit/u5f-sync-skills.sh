@@ -102,7 +102,7 @@ if [ -s "$work/conflicts" ]; then
   exit 3
 fi
 
-git -C "$root" commit -q --no-verify -m "chore: sync packages/eval to skills main at $(echo "$to_sha" | cut -c1-7) with history
+message="chore: sync packages/eval to skills main at $(echo "$to_sha" | cut -c1-7) with history
 
 Imports the commits hancrafted/skills main gained since $(echo "$from_sha" | cut -c1-7), rewritten into
 packages/eval by the same filter-branch subdirectory rewrite as before (.audit/u5f-sync-skills.sh).
@@ -110,4 +110,10 @@ Files the strip removes stay removed; files upstream added or deleted are classi
 .audit/u5b-eval-kept-files.txt.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
-echo "merged: $(git -C "$root" rev-parse --short HEAD)"
+printf '%s\n' "$message" >"$(git -C "$root" rev-parse --git-path MERGE_MSG)"
+if git -C "$root" commit -q -F "$(git -C "$root" rev-parse --git-path MERGE_MSG)"; then
+  echo "merged: $(git -C "$root" rev-parse --short HEAD)"
+else
+  echo "MERGE STAGED, hook refused it: conform the staged tree, then run git commit (message kept in MERGE_MSG)"
+  exit 4
+fi
