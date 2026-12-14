@@ -7,7 +7,7 @@ const KEBAB = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const EXTENSION = '(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)';
 const KEBAB_RE = new RegExp(`^${KEBAB}$`);
 const ENTRY_POINT_RE = new RegExp(`^${KEBAB}\\.${EXTENSION}$`);
-const INTERNAL_RE = new RegExp(`^${KEBAB}\\.(?:pure|impure|types|test|slow\\.test|build\\.test)\\.${EXTENSION}$`);
+const INTERNAL_RE = new RegExp(`^${KEBAB}\\.(?:pure|impure|types|test|slow\\.test|build\\.test|live\\.test)\\.${EXTENSION}$`);
 const GENERATED_RE = /\.generated\./;
 const MECHANISM_NAMES = new Set(['utils', 'util', 'common', 'helpers', 'helper', 'misc']);
 
@@ -135,7 +135,7 @@ function shapeProblem(name: string, atPackageRoot: boolean): string | null {
   }
   return INTERNAL_RE.test(name)
     ? null
-    : `'${name}' needs exactly one classifier: .pure, .impure, .types or .test (lanes: .slow.test, .build.test)`;
+    : `'${name}' needs exactly one classifier: .pure, .impure, .types or .test (lanes: .slow.test, .build.test, .live.test)`;
 }
 
 function nameProblem({ names, relative, beside }: Located): string | null {
@@ -152,7 +152,7 @@ export default {
   rules: {
     'hmod-file-names': {
       description:
-        'Inside a Package (a folder that packageGlob of harness.config.json names, default src/packages/*), a root file is a kebab-case entry point with no classifier; every deeper file carries exactly one classifier (.pure, .impure, .types, .test, with the .slow/.build test lanes); every name is kebab-case and names a subject, never utils, common, helpers or misc.',
+        'Inside a Package (a folder that packageGlob of harness.config.json names, default src/packages/*), a root file is a kebab-case entry point with no classifier; every deeper file carries exactly one classifier (.pure, .impure, .types, .test, with the .slow/.build/.live test lanes); every name is kebab-case and names a subject, never utils, common, helpers or misc.',
       severity: 'error',
       async check(ctx) {
         const values = await projectValues(ctx);

@@ -20,7 +20,11 @@ const REPOSITORY_VARIABLES = [
   'GIT_COMMON_DIR',
 ];
 
-const LANE_GLOBS = ['**/*.slow.test.ts', '**/*.build.test.ts'];
+const LIVE_GLOB = '**/*.live.test.ts';
+
+const LANE_GLOBS = ['**/*.slow.test.ts', '**/*.build.test.ts', LIVE_GLOB];
+
+const LIVE_VARIABLE = 'HANCRAFTED_LIVE';
 
 const TIMEOUT_SCALE_VARIABLE = 'HANCRAFTED_TIMEOUT_SCALE';
 
@@ -91,6 +95,31 @@ ${excludeList([...HARNESS_IGNORES, ...LANE_GLOBS])}
 });
 `;
 
+const LIVE_SETUP = `${PROCESS_DECLARATION}
+
+const { env } = process;
+
+export function setup(): void {
+  if (env.${LIVE_VARIABLE} !== '1') {
+    throw new Error('the live lane calls paid agents and APIs; set ${LIVE_VARIABLE}=1 to opt in');
+  }
+}
+`;
+
+const LANE_LIVE = `import { configDefaults, defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    globalSetup: ['./vitest.live.setup.ts'],
+    setupFiles: ['./vitest.setup.ts'],
+    include: ['${LIVE_GLOB}'],
+${excludeList(HARNESS_IGNORES)}
+    testTimeout: 300_000,
+    hookTimeout: 60_000,
+  },
+});
+`;
+
 const LANE_SLOW = laneConfig('**/*.slow.test.ts');
 
 const LANE_BUILD = laneConfig('**/*.build.test.ts');
@@ -107,7 +136,18 @@ export const vitest: Integration = {
       { kind: 'writeFile', path: 'vitest.config.ts', contents: CONFIG, overwrite: true },
       { kind: 'writeFile', path: 'vitest.slow.config.ts', contents: LANE_SLOW, overwrite: true },
       { kind: 'writeFile', path: 'vitest.build.config.ts', contents: LANE_BUILD, overwrite: true },
-      { kind: 'mergePackageJson', patch: { scripts: { test: 'vitest run', 'test:watch': 'vitest watch' } } },
+      { kind: 'writeFile', path: 'vitest.live.config.ts', contents: LANE_LIVE, overwrite: true },
+      { kind: 'writeFile', path: 'vitest.live.setup.ts', contents: LIVE_SETUP, overwrite: true },
+      {
+        kind: 'mergePackageJson',
+        patch: {
+          scripts: {
+            test: 'vitest run',
+            'test:watch': 'vitest watch',
+            'test:live': 'vitest run --config vitest.live.config.ts',
+          },
+        },
+      },
       { kind: 'appendLines', path: '.gitignore', lines: ['coverage/'] },
     ];
   },

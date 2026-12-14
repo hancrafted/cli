@@ -96,6 +96,22 @@ describe('success cases', () => {
     });
   });
 
+  describe('vitest lane files', () => {
+    it('passes the live lane config and its opt-in guard at the project root', async () => {
+      // ARRANGE
+      await generate({ devDependencies: ['vitest'] });
+      write({
+        ...GREET_FILES,
+        'vitest.live.setup.ts': 'export function setup(): void {}\n',
+        'vitest.live.config.ts': "export default { test: { globalSetup: ['./vitest.live.setup.ts'] } };\n",
+      });
+      // ACT
+      const result = check();
+      // ASSERT
+      expect(result).toEqual({ exitCode: 0, findings: [] });
+    });
+  });
+
   describe('zones from zoneGlobs', () => {
     const zoneGlobs: ZoneGlobs = {
       shared: { globs: ['src/shared/**'] },

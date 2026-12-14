@@ -30,6 +30,7 @@ describe('success cases', () => {
     'src/packages/billing/lib/round.test.ts',
     'src/packages/billing/lib/round.slow.test.ts',
     'src/packages/billing/tests/checkout.build.test.ts',
+    'src/packages/billing/lib/pay.live.test.ts',
   ])('passes %s', async (path) => {
     // ARRANGE
     const expected: unknown[] = [];
