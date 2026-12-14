@@ -11,7 +11,7 @@ export const GRADER_TEST: Readonly<Record<string, string>> = {
 const GRADER_LIVE_TEST: Readonly<Record<string, string>> = {
   'llm-judge': 'rubric.live.test.ts',
 };
-export const EXAMPLES = 'examples';
+const EXAMPLES = 'examples';
 
 const NEGATION_WORDS = ['not', 'no'];
 const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -30,7 +30,7 @@ const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/
 const stemOf = (file: string): string => (file.split('/').at(-1) ?? file).replace(/\.[^.]+$/, '');
 
 export const isLoose = (file: string): boolean => file.split('/').length === 2;
-export const isExample = (file: string): boolean => file.startsWith(`${EXAMPLES}/`);
+const isExample = (file: string): boolean => file.startsWith(`${EXAMPLES}/`);
 
 export const graderName = (file: string): string => IN_GRADER_FOLDER.exec(file)?.[1] ?? stemOf(file);
 
@@ -76,9 +76,11 @@ export const shapeFailures = (files: readonly string[]): string[] => [
 
 export const caseFailures = (name: string, source: string): string[] => {
   const titles = [...source.matchAll(CASE_TITLE)].map((match) => match[2] ?? '');
-  const named = new RegExp(`\\bdescribe\\(\\s*(['"\`])${escapeRegExp(name)}\\1`).test(source);
+  const named = new RegExp(
+    `\\bdescribe\\(\\s*(['"\`])(?:success|failure|edge) cases\\1[\\s\\S]*?\\bdescribe\\(\\s*(['"\`])${escapeRegExp(name)}\\2`,
+  ).test(source);
   return [
-    named ? undefined : `no describe named ${name}`,
+    named ? undefined : `no describe named ${name} inside a success, failure or edge cases block`,
     ...titles
       .filter((title) => !CASE_OPENINGS.some((opening) => title.startsWith(opening)))
       .map((title) => `case "${title}" opens with neither "passes when" nor "fails when"`),

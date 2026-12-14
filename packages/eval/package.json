@@ -1,6 +1,5 @@
 {
-  "name": "skills",
-  "version": "0.0.0",
+  "name": "@hancrafted/eval",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,9 +10,10 @@
   "devDependencies": {
     "@opentelemetry/otlp-transformer": "~0.301.2",
     "@opentelemetry/resources": "~3.1.2",
-    "@types/node": "~26.1.2",
     "promptfoo": "~0.127.0",
-    "vitest": "~4.1.10",
     "yaml": "~2.9.1"
+  },
+  "engines": {
+    "node": ">=24 <25 || >=26"
   }
 }

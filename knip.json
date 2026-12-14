@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "exclude": ["types", "nsTypes"],
-  "ignore": ["packages/eval/**", ".agents/**", ".claude/**", ".worktrees/**"],
+  "ignore": [".agents/**", ".claude/**", ".worktrees/**"],
   "ignoreDependencies": ["archgate", "fallow-type-aware"],
   "workspaces": {
     ".": {
@@ -32,6 +32,10 @@
     "packages/cli": {
       "entry": ["src/main.ts"],
       "project": ["src/**/*.ts"]
+    },
+    "packages/eval": {
+      "entry": ["evals/harness/promptfoo/provider.ts", "evals/harness/promptfoo/judge-provider.ts"],
+      "project": ["evals/**/*.ts", "skills/**/*.ts"]
     }
   }
 }

@@ -1,0 +1,34 @@
+rule	plant	check	clean_exit	planted_exit	result
+U5c1 eval under tsc	a type error in a harness file	npx tsc --noEmit	0	1	RED
+U5c1 eval under oxlint	a core file imports a node builtin	npx oxlint --type-aware .	0	1	RED
+U5c1 eval under oxlint	a skill file reads the process	npx oxlint --type-aware .	0	1	RED
+U5c1 eval under oxfmt	a misformatted harness file	npx oxfmt --check	0	1	RED
+U5c1 core never imports the promptfoo package	a core file imports promptfoo	npx oxlint --type-aware .	0	1	RED
+U5c1 core never imports an adapter	a core file imports an adapter	npm run -s boundaries	0	1	RED
+U5c1 core never imports an adapter	a core file imports the promptfoo entry folder	npm run -s boundaries	0	1	RED
+U5c1 harness imports no skill	a harness file imports a skill grader	npm run -s boundaries	0	1	RED
+U5c1 harness imports no skill	an adapter imports a skill grader	npm run -s boundaries	0	1	RED
+U5c1 a skill imports only its own files	refine imports a fake-cli grader	npm run -s boundaries	0	1	RED
+U5c1 a Verdict only from verdict()	an as Verdict assertion in a grader	npx oxlint --type-aware .	0	1	RED
+U5c1 eval under knip	an unused export in a harness file	npm run -s knip	0	1	RED
+U5c1 eval under knip	an undeclared dependency in a harness file	npm run -s knip	0	1	RED
+U5c1 eval under fallow	an unreachable harness file	npx fallow dead-code	0	1	RED
+U5c1 HCODE-003 on eval	a prose comment in a harness file	npx archgate check	0	1	RED
+U5c1 HCODE-003 on eval	a SETUP marker in a grader	npx archgate check	0	1	RED
+U5c1 HCODE-004 on eval	a debt pointer to a missing record	npx archgate check	0	1	RED
+U5c1 HTEST-002 on grader tests	a grader test with a fourth top-level describe	npx archgate check	0	1	RED
+U5c1 HTEST-002 on live tests	a live test with one block and no sibling	npx archgate check	0	1	RED
+U5c1 ARCH-004 on eval	a new eval file reads import.meta.dirname	npx archgate check	0	1	RED
+U5c1 HMOD-004 on eval	a pure eval file calls path.resolve	npx archgate check	0	1	RED
+U5c1 ARCH-003 on eval	eval depends on host	npx archgate check	0	1	RED
+U5c1 grader shape tool	a grader describe renamed away from its folder	npx vitest run --project eval evals/skills/layout.test.ts	0	1	RED
+U5c1 fast lane	a failing eval test	npx vitest run --project eval	0	1	RED
+U5c1 slow lane	a failing eval slow test	npx vitest run --config vitest.slow.config.ts --project eval	0	1	RED
+U5c1 slow lane	run.slow.test.ts back in the slow lane	npx vitest run --config vitest.slow.config.ts --project eval	0	1	RED
+U5c1 live lane	the live guard removed	! env -u EVALS_LIVE node -e "import(\"./vitest.live.setup.ts\").then((module) => module.setup())" >/dev/null 2>&1	0	1	RED
+U5c1 live lane	live tests in the slow lane	! npx vitest list --config vitest.slow.config.ts --project eval | grep -qF ".live.test.ts"	0	1	RED
+U5c1 live lane	live tests in the fast lane	! npx vitest list --project eval | grep -qE "^\[eval\] [^ ]*\.live\.test\.ts"	0	1	RED
+U5c1 fallowrc generated	a zone widened without regenerating	npm run -s gen:fallowrc:check	0	1	RED
+U5c1 HTEST-002 pairing	the .live lane dropped from the pairing	npx vitest run --project archgate HTEST-002	0	1	RED
+U5c1 HTEST-003 pack	the pack edited without adr sync	node packages/cli/src/main.ts adr sync --check	0	1	RED
+U5c1 init parity	the HTEST-002 allowlist entry removed	npm run -s parity:init	0	1	RED

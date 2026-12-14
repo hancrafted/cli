@@ -134,7 +134,7 @@ describe('edge cases', () => {
   it('keeps an attribute that is not a primitive as JSON text instead of dropping the span', async () => {
     // ARRANGE
     const { url, received } = await endpoint(200);
-    const nested: Span = { ...spans[0]!, attributes: { 'promptfoo.vars': { message: 'idea: a tiny tool' } } };
+    const nested: Span = { ...spans[0], attributes: { 'promptfoo.vars': { message: 'idea: a tiny tool' } } };
 
     // ACT
     await replayToPhoenix({ spans: [nested], project: 'refine', url });

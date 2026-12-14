@@ -17,8 +17,8 @@ const knownIds = (): string[] =>
     ({ metadata }) => metadata.id,
   );
 
-describe('asks-clear-questions', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('asks-clear-questions', () => {
     it('passes when the instructions give the four sections a reviewer works through', () => {
       // ARRANGE
       const sections = SECTIONS;
@@ -66,8 +66,10 @@ describe('asks-clear-questions', () => {
       expect(questions.every((question) => /^1\./m.test(question.body))).toBe(true);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('asks-clear-questions', () => {
     it('fails when a question carries no options to answer from', () => {
       // ARRANGE
       const output = example('asks-two-questions-in-one.md');
@@ -79,8 +81,10 @@ describe('asks-clear-questions', () => {
       expect(question?.body).not.toMatch(/^1\./m);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('asks-clear-questions', () => {
     it('passes when a missing section is the only thing the section check reports', () => {
       // ARRANGE
       const trimmed = instructions.replace('## A fail', '');

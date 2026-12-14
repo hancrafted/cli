@@ -21,8 +21,8 @@ const casesUsingRubric = (
   JSON.parse(readFileSync(path.join(skill, 'cases/calibration.json'), 'utf8')) as Case[]
 ).filter(({ vars }) => vars?.rubric === RUBRIC);
 
-describe('asks-update-or-another-concern', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('asks-update-or-another-concern', () => {
     it('passes when the rubric states what a pass and a fail look like', () => {
       // ARRANGE
       const [pass, fail] = [/\bpass/i, /\bfail/i];
@@ -49,8 +49,10 @@ describe('asks-update-or-another-concern', () => {
       expect(wrong).toEqual([]);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('asks-update-or-another-concern', () => {
     it('passes when the examples folder holds exactly the rounds the live test names', () => {
       // ARRANGE
       const expected = [...EXAMPLES].sort();

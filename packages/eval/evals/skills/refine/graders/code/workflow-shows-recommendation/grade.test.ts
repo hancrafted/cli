@@ -5,8 +5,8 @@ import grade from './grade.ts';
 
 const example = (name: string): string => readFileSync(path.join(import.meta.dirname, 'examples', name), 'utf8');
 
-describe('workflow-shows-recommendation', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('workflow-shows-recommendation', () => {
     it('passes when the round has the Recommendation line', () => {
       // ARRANGE
       const output = example('round-with-recommendation.md');
@@ -18,8 +18,10 @@ describe('workflow-shows-recommendation', () => {
       expect(result.pass).toBe(true);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('workflow-shows-recommendation', () => {
     it('fails when the round has no Recommendation line', () => {
       // ARRANGE
       const output = example('round-without-recommendation.md');
@@ -31,8 +33,10 @@ describe('workflow-shows-recommendation', () => {
       expect(result.pass).toBe(false);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('workflow-shows-recommendation', () => {
     it('fails when the output is empty', () => {
       // ARRANGE
       const output = '';

@@ -20,7 +20,7 @@ A suite that has only happy paths looks complete and is not. Three fixed blocks 
 ### 1. Three blocks (📜 Rule: `suite-three-blocks`)
 
 1. A test file MUST split at top level into exactly three `describe` blocks, `success cases`, `failure cases` and `edge cases`, once each, each with at least one test. There is no fourth name.
-2. A lane file (`*.slow.test.ts`, `*.build.test.ts`) and its fast sibling hold the three blocks between them.
+2. A lane file (`*.slow.test.ts`, `*.build.test.ts`, `*.live.test.ts`) and its fast sibling hold the three blocks between them, and so do any two lane files of one stem.
 3. `describe` MUST NOT nest past two levels, and a test MUST NOT sit at file top level.
 
 ### 2. Marked bodies (📜 Rule: `test-body-aaa`)

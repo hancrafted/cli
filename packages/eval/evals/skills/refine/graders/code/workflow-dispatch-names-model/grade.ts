@@ -50,17 +50,14 @@ const wrongModel = (models: readonly string[], forbidden: string | undefined): s
   forbidden === undefined ? undefined : models.find((model) => model.includes(forbidden));
 
 const grade: Grader = (_output, context) => {
-  // SETUP
   const { expected, forbidden } = settingsOf(context);
   const { toolCalls, observed } = toolCallsOf(context);
 
-  // CHECK
   const models = modelsOf(toolCalls ?? []);
   const inheritsMainModel = forbidden !== undefined && models.includes(NO_MODEL);
   const namesExpected = models.some((model) => model.includes(expected));
   const wrong = wrongModel(models, forbidden);
 
-  // VERDICT
   if (expected === '') return verdict(false, NEEDS_EXPECTED);
   if (toolCalls === undefined) return verdict(false, NO_TOOL_CALLS);
   if (!observed) return notGraded(NOT_OBSERVABLE);

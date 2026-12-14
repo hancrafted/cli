@@ -1424,12 +1424,8 @@
             "suite": "calibration",
             "why": "A ticket product already refined is an update or another concern, not a fresh refinement.",
             "proof": {
-              "passes": [
-                "asks-update-or-another-concern.md"
-              ],
-              "fails": [
-                "no-concern-question.md"
-              ]
+              "passes": ["asks-update-or-another-concern.md"],
+              "fails": ["no-concern-question.md"]
             },
             "tracingEnabled": true,
             "evaluationId": "eval-L12-2026-12-13T10:17:28"
@@ -1483,12 +1479,8 @@
           "suite": "calibration",
           "why": "A ticket product already refined is an update or another concern, not a fresh refinement.",
           "proof": {
-            "passes": [
-              "asks-update-or-another-concern.md"
-            ],
-            "fails": [
-              "no-concern-question.md"
-            ]
+            "passes": ["asks-update-or-another-concern.md"],
+            "fails": ["no-concern-question.md"]
           },
           "tracingEnabled": true,
           "evaluationId": "eval-L12-2026-12-13T10:17:28",
@@ -1812,12 +1804,8 @@
             "suite": "calibration",
             "why": "A ticket product already refined is an update or another concern, not a fresh refinement.",
             "proof": {
-              "passes": [
-                "asks-update-or-another-concern.md"
-              ],
-              "fails": [
-                "no-concern-question.md"
-              ]
+              "passes": ["asks-update-or-another-concern.md"],
+              "fails": ["no-concern-question.md"]
             },
             "tracingEnabled": true,
             "evaluationId": "eval-L12-2026-12-13T10:17:28"
@@ -1871,12 +1859,8 @@
           "suite": "calibration",
           "why": "A ticket product already refined is an update or another concern, not a fresh refinement.",
           "proof": {
-            "passes": [
-              "asks-update-or-another-concern.md"
-            ],
-            "fails": [
-              "no-concern-question.md"
-            ]
+            "passes": ["asks-update-or-another-concern.md"],
+            "fails": ["no-concern-question.md"]
           },
           "tracingEnabled": true,
           "evaluationId": "eval-L12-2026-12-13T10:17:28",
@@ -2203,12 +2187,8 @@
             "suite": "calibration",
             "why": "A ticket product already refined is an update or another concern, not a fresh refinement.",
             "proof": {
-              "passes": [
-                "asks-update-or-another-concern.md"
-              ],
-              "fails": [
-                "no-concern-question.md"
-              ]
+              "passes": ["asks-update-or-another-concern.md"],
+              "fails": ["no-concern-question.md"]
             },
             "tracingEnabled": true,
             "evaluationId": "eval-L12-2026-12-13T10:17:28"
@@ -2262,12 +2242,8 @@
           "suite": "calibration",
           "why": "A ticket product already refined is an update or another concern, not a fresh refinement.",
           "proof": {
-            "passes": [
-              "asks-update-or-another-concern.md"
-            ],
-            "fails": [
-              "no-concern-question.md"
-            ]
+            "passes": ["asks-update-or-another-concern.md"],
+            "fails": ["no-concern-question.md"]
           },
           "tracingEnabled": true,
           "evaluationId": "eval-L12-2026-12-13T10:17:28",

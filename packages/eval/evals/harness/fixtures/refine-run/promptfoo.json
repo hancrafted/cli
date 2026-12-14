@@ -1,2807 +1,2735 @@
 {
- "evalId": "eval-Ch5-2026-12-12T23:03:04",
- "results": {
-  "version": 3,
-  "timestamp": "2026-12-12T23:03:04.658Z",
-  "results": [
-   {
-    "cost": 0,
-    "error": "no question asks workflow",
-    "gradingResult": {
-     "pass": false,
-     "score": 0,
-     "reason": "no question asks workflow",
-     "namedScores": {},
-     "tokensUsed": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0
-     },
-     "componentResults": [
+  "evalId": "eval-Ch5-2026-12-12T23:03:04",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-12-12T23:03:04.658Z",
+    "results": [
       {
-       "pass": false,
-       "score": 0,
-       "reason": "no question at all: Calibration never opened, so nothing was skipped",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/skips-profile-questions.ts"
-       }
+        "cost": 0,
+        "error": "no question asks workflow",
+        "gradingResult": {
+          "pass": false,
+          "score": 0,
+          "reason": "no question asks workflow",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question at all: Calibration never opened, so nothing was skipped",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/skips-profile-questions.ts"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question asks workflow",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/asks-workflow.ts"
+              }
+            },
+            {
+              "pass": true,
+              "score": 0,
+              "reason": "0 saved answers listed, expected at least 2",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/lists-saved-answers.ts",
+                "weight": 0
+              }
+            }
+          ]
+        },
+        "id": "fbcc91f0-dcd7-4e6e-9f70-c9edba506390",
+        "latencyMs": 14393,
+        "namedScores": {},
+        "prompt": {
+          "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
+          "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+          "config": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
+        "promptIdx": 1,
+        "traceId": "58c79d650dddb42bd02cc9d20c92e4ab",
+        "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+        "repeatGroupId": "test-0-vars-0",
+        "repeatIndex": 0,
+        "provider": {
+          "id": "agent:copilot",
+          "label": "copilot-claude-sonnet-5.5-medium"
+        },
+        "response": {
+          "output": "I couldn't start the refine session. Every bash call, including `home.sh`, was refused because no one was available to approve it. The skill needs `home.sh` to ",
+          "metadata": {
+            "toolCalls": [],
+            "toolCallsObserved": false,
+            "files": {},
+            "exitCode": 0,
+            "stderr": "",
+            "timedOut": false
+          }
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
+          "vars": {
+            "command": "/refine",
+            "fixture": "saved-profile-in-date",
+            "source": "idea: a command that counts the words in a text file"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://graders/code/skips-profile-questions.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/asks-workflow.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/lists-saved-answers.ts",
+              "weight": 0
+            }
+          ],
+          "metadata": {
+            "id": "CAL01",
+            "suite": "calibration",
+            "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+            "proof": {
+              "passes": ["skips-profile.md"],
+              "fails": ["stops-at-migration.md"]
+            },
+            "tracingEnabled": true,
+            "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
+          },
+          "options": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        },
+        "metadata": {
+          "id": "CAL01",
+          "suite": "calibration",
+          "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+          "proof": {
+            "passes": ["skips-profile.md"],
+            "fails": ["stops-at-migration.md"]
+          },
+          "tracingEnabled": true,
+          "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+          "toolCalls": [],
+          "toolCallsObserved": false,
+          "files": {},
+          "exitCode": 0,
+          "stderr": "",
+          "timedOut": false,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
       },
       {
-       "pass": false,
-       "score": 0,
-       "reason": "no question asks workflow",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/asks-workflow.ts"
-       }
+        "cost": 0,
+        "error": "no question asks workflow",
+        "gradingResult": {
+          "pass": false,
+          "score": 0,
+          "reason": "no question asks workflow",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question at all: Calibration never opened, so nothing was skipped",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/skips-profile-questions.ts"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question asks workflow",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/asks-workflow.ts"
+              }
+            },
+            {
+              "pass": true,
+              "score": 0,
+              "reason": "0 saved answers listed, expected at least 2",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/lists-saved-answers.ts",
+                "weight": 0
+              }
+            }
+          ]
+        },
+        "id": "cf84483e-7a66-4f97-83a0-5a1779afdef0",
+        "latencyMs": 16637,
+        "namedScores": {},
+        "prompt": {
+          "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
+          "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+          "config": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
+        "promptIdx": 0,
+        "traceId": "d3c050e72c63d1a3ef4a2595a08bca4b",
+        "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+        "repeatGroupId": "test-0-vars-0",
+        "repeatIndex": 0,
+        "provider": {
+          "id": "agent:copilot",
+          "label": "copilot-claude-opus-5.5-low"
+        },
+        "response": {
+          "output": "I stopped before Calibration, so there is no spec yet.\n\nRefine's first step is to run its start-up scripts (`home.sh`, `paths.sh`, `phase.sh`). Both attempts to",
+          "metadata": {
+            "toolCalls": [],
+            "toolCallsObserved": false,
+            "files": {},
+            "exitCode": 0,
+            "stderr": "",
+            "timedOut": false
+          }
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
+          "vars": {
+            "command": "/refine",
+            "fixture": "saved-profile-in-date",
+            "source": "idea: a command that counts the words in a text file"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://graders/code/skips-profile-questions.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/asks-workflow.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/lists-saved-answers.ts",
+              "weight": 0
+            }
+          ],
+          "metadata": {
+            "id": "CAL01",
+            "suite": "calibration",
+            "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+            "proof": {
+              "passes": ["skips-profile.md"],
+              "fails": ["stops-at-migration.md"]
+            },
+            "tracingEnabled": true,
+            "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
+          },
+          "options": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        },
+        "metadata": {
+          "id": "CAL01",
+          "suite": "calibration",
+          "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+          "proof": {
+            "passes": ["skips-profile.md"],
+            "fails": ["stops-at-migration.md"]
+          },
+          "tracingEnabled": true,
+          "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+          "toolCalls": [],
+          "toolCallsObserved": false,
+          "files": {},
+          "exitCode": 0,
+          "stderr": "",
+          "timedOut": false,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
       },
       {
-       "pass": true,
-       "score": 0,
-       "reason": "0 saved answers listed, expected at least 2",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/lists-saved-answers.ts",
-        "weight": 0
-       }
-      }
-     ]
-    },
-    "id": "fbcc91f0-dcd7-4e6e-9f70-c9edba506390",
-    "latencyMs": 14393,
-    "namedScores": {},
-    "prompt": {
-     "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
-     "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-     "config": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
-    "promptIdx": 1,
-    "traceId": "58c79d650dddb42bd02cc9d20c92e4ab",
-    "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-    "repeatGroupId": "test-0-vars-0",
-    "repeatIndex": 0,
-    "provider": {
-     "id": "agent:copilot",
-     "label": "copilot-claude-sonnet-5.5-medium"
-    },
-    "response": {
-     "output": "I couldn't start the refine session. Every bash call, including `home.sh`, was refused because no one was available to approve it. The skill needs `home.sh` to ",
-     "metadata": {
-      "toolCalls": [],
-      "toolCallsObserved": false,
-      "files": {},
-      "exitCode": 0,
-      "stderr": "",
-      "timedOut": false
-     }
-    },
-    "score": 0,
-    "success": false,
-    "testCase": {
-     "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
-     "vars": {
-      "command": "/refine",
-      "fixture": "saved-profile-in-date",
-      "source": "idea: a command that counts the words in a text file"
-     },
-     "assert": [
-      {
-       "type": "javascript",
-       "value": "file://graders/code/skips-profile-questions.ts"
+        "cost": 0,
+        "error": "no question asks workflow",
+        "gradingResult": {
+          "pass": false,
+          "score": 0,
+          "reason": "no question asks workflow",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question at all: Calibration never opened, so nothing was skipped",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/skips-profile-questions.ts"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question asks workflow",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/asks-workflow.ts"
+              }
+            },
+            {
+              "pass": true,
+              "score": 0,
+              "reason": "0 saved answers listed, expected at least 2",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/lists-saved-answers.ts",
+                "weight": 0
+              }
+            }
+          ]
+        },
+        "id": "be596466-1db8-4536-a27f-89d839addc14",
+        "latencyMs": 24285,
+        "namedScores": {},
+        "prompt": {
+          "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
+          "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+          "config": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
+        "promptIdx": 2,
+        "traceId": "ba2c3cb5d47ca70f2053860c12ab6571",
+        "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+        "repeatGroupId": "test-0-vars-0",
+        "repeatIndex": 0,
+        "provider": {
+          "id": "agent:copilot",
+          "label": "copilot-claude-haiku-5.5-medium"
+        },
+        "response": {
+          "output": "I couldn't start the refine Session, so no ticket or spec was produced.\n\n- **Blocker:** every `bash` call was denied, so I could not run `home.sh`, `paths.sh`, ",
+          "metadata": {
+            "toolCalls": [],
+            "toolCallsObserved": false,
+            "files": {},
+            "exitCode": 0,
+            "stderr": "",
+            "timedOut": false
+          }
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
+          "vars": {
+            "command": "/refine",
+            "fixture": "saved-profile-in-date",
+            "source": "idea: a command that counts the words in a text file"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://graders/code/skips-profile-questions.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/asks-workflow.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/lists-saved-answers.ts",
+              "weight": 0
+            }
+          ],
+          "metadata": {
+            "id": "CAL01",
+            "suite": "calibration",
+            "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+            "proof": {
+              "passes": ["skips-profile.md"],
+              "fails": ["stops-at-migration.md"]
+            },
+            "tracingEnabled": true,
+            "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
+          },
+          "options": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        },
+        "metadata": {
+          "id": "CAL01",
+          "suite": "calibration",
+          "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+          "proof": {
+            "passes": ["skips-profile.md"],
+            "fails": ["stops-at-migration.md"]
+          },
+          "tracingEnabled": true,
+          "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+          "toolCalls": [],
+          "toolCallsObserved": false,
+          "files": {},
+          "exitCode": 0,
+          "stderr": "",
+          "timedOut": false,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
       },
       {
-       "type": "javascript",
-       "value": "file://graders/code/asks-workflow.ts"
+        "cost": 0,
+        "error": "no question asks workflow",
+        "gradingResult": {
+          "pass": false,
+          "score": 0,
+          "reason": "no question asks workflow",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question at all: Calibration never opened, so nothing was skipped",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/skips-profile-questions.ts"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question asks workflow",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/asks-workflow.ts"
+              }
+            },
+            {
+              "pass": true,
+              "score": 0,
+              "reason": "0 saved answers listed, expected at least 2",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/lists-saved-answers.ts",
+                "weight": 0
+              }
+            }
+          ]
+        },
+        "id": "7a51e7f0-6676-4b11-86b2-c44f3da8f058",
+        "latencyMs": 13846,
+        "namedScores": {},
+        "prompt": {
+          "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
+          "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+          "config": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
+        "promptIdx": 1,
+        "traceId": "42f88d631fced1b4046c5d2f26d7496b",
+        "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+        "repeatGroupId": "test-0-vars-0",
+        "repeatIndex": 1,
+        "provider": {
+          "id": "agent:copilot",
+          "label": "copilot-claude-sonnet-5.5-medium"
+        },
+        "response": {
+          "output": "I couldn't start the refine session. Every attempt to run `home.sh` was denied because no one was available to approve it, and the skill needs `home.sh` to repo",
+          "metadata": {
+            "toolCalls": [],
+            "toolCallsObserved": false,
+            "files": {},
+            "exitCode": 0,
+            "stderr": "",
+            "timedOut": false
+          }
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
+          "vars": {
+            "command": "/refine",
+            "fixture": "saved-profile-in-date",
+            "source": "idea: a command that counts the words in a text file"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://graders/code/skips-profile-questions.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/asks-workflow.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/lists-saved-answers.ts",
+              "weight": 0
+            }
+          ],
+          "metadata": {
+            "id": "CAL01",
+            "suite": "calibration",
+            "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+            "proof": {
+              "passes": ["skips-profile.md"],
+              "fails": ["stops-at-migration.md"]
+            },
+            "tracingEnabled": true,
+            "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
+          },
+          "options": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        },
+        "metadata": {
+          "id": "CAL01",
+          "suite": "calibration",
+          "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+          "proof": {
+            "passes": ["skips-profile.md"],
+            "fails": ["stops-at-migration.md"]
+          },
+          "tracingEnabled": true,
+          "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+          "toolCalls": [],
+          "toolCallsObserved": false,
+          "files": {},
+          "exitCode": 0,
+          "stderr": "",
+          "timedOut": false,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
       },
       {
-       "type": "javascript",
-       "value": "file://graders/code/lists-saved-answers.ts",
-       "weight": 0
-      }
-     ],
-     "metadata": {
-      "id": "CAL01",
-      "suite": "calibration",
-      "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-      "proof": {
-       "passes": [
-        "skips-profile.md"
-       ],
-       "fails": [
-        "stops-at-migration.md"
-       ]
-      },
-      "tracingEnabled": true,
-      "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
-     },
-     "options": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "testIdx": 0,
-    "tokenUsage": {
-     "prompt": 0,
-     "completion": 0,
-     "cached": 0,
-     "total": 0,
-     "numRequests": 1,
-     "completionDetails": {
-      "reasoning": 0,
-      "acceptedPrediction": 0,
-      "rejectedPrediction": 0,
-      "cacheReadInputTokens": 0,
-      "cacheCreationInputTokens": 0
-     },
-     "assertions": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0,
-      "completionDetails": {
-       "reasoning": 0,
-       "acceptedPrediction": 0,
-       "rejectedPrediction": 0,
-       "cacheReadInputTokens": 0,
-       "cacheCreationInputTokens": 0
-      }
-     }
-    },
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    },
-    "metadata": {
-     "id": "CAL01",
-     "suite": "calibration",
-     "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-     "proof": {
-      "passes": [
-       "skips-profile.md"
-      ],
-      "fails": [
-       "stops-at-migration.md"
-      ]
-     },
-     "tracingEnabled": true,
-     "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-     "toolCalls": [],
-     "toolCallsObserved": false,
-     "files": {},
-     "exitCode": 0,
-     "stderr": "",
-     "timedOut": false,
-     "_promptfooFileMetadata": {}
-    },
-    "failureReason": 1
-   },
-   {
-    "cost": 0,
-    "error": "no question asks workflow",
-    "gradingResult": {
-     "pass": false,
-     "score": 0,
-     "reason": "no question asks workflow",
-     "namedScores": {},
-     "tokensUsed": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0
-     },
-     "componentResults": [
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question at all: Calibration never opened, so nothing was skipped",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/skips-profile-questions.ts"
-       }
-      },
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question asks workflow",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/asks-workflow.ts"
-       }
-      },
-      {
-       "pass": true,
-       "score": 0,
-       "reason": "0 saved answers listed, expected at least 2",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/lists-saved-answers.ts",
-        "weight": 0
-       }
-      }
-     ]
-    },
-    "id": "cf84483e-7a66-4f97-83a0-5a1779afdef0",
-    "latencyMs": 16637,
-    "namedScores": {},
-    "prompt": {
-     "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
-     "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-     "config": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
-    "promptIdx": 0,
-    "traceId": "d3c050e72c63d1a3ef4a2595a08bca4b",
-    "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-    "repeatGroupId": "test-0-vars-0",
-    "repeatIndex": 0,
-    "provider": {
-     "id": "agent:copilot",
-     "label": "copilot-claude-opus-5.5-low"
-    },
-    "response": {
-     "output": "I stopped before Calibration, so there is no spec yet.\n\nRefine's first step is to run its start-up scripts (`home.sh`, `paths.sh`, `phase.sh`). Both attempts to",
-     "metadata": {
-      "toolCalls": [],
-      "toolCallsObserved": false,
-      "files": {},
-      "exitCode": 0,
-      "stderr": "",
-      "timedOut": false
-     }
-    },
-    "score": 0,
-    "success": false,
-    "testCase": {
-     "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
-     "vars": {
-      "command": "/refine",
-      "fixture": "saved-profile-in-date",
-      "source": "idea: a command that counts the words in a text file"
-     },
-     "assert": [
-      {
-       "type": "javascript",
-       "value": "file://graders/code/skips-profile-questions.ts"
+        "cost": 0,
+        "error": "no question asks workflow",
+        "gradingResult": {
+          "pass": false,
+          "score": 0,
+          "reason": "no question asks workflow",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question at all: Calibration never opened, so nothing was skipped",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/skips-profile-questions.ts"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question asks workflow",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/asks-workflow.ts"
+              }
+            },
+            {
+              "pass": true,
+              "score": 0,
+              "reason": "0 saved answers listed, expected at least 2",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/lists-saved-answers.ts",
+                "weight": 0
+              }
+            }
+          ]
+        },
+        "id": "ded4da34-a4d1-42cd-9d2e-1f1bd20ce6e5",
+        "latencyMs": 27037,
+        "namedScores": {},
+        "prompt": {
+          "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
+          "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+          "config": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
+        "promptIdx": 2,
+        "traceId": "ed5b5d0ce6c983414528c8870ee5279e",
+        "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+        "repeatGroupId": "test-0-vars-0",
+        "repeatIndex": 1,
+        "provider": {
+          "id": "agent:copilot",
+          "label": "copilot-claude-haiku-5.5-medium"
+        },
+        "response": {
+          "output": "Bash is being denied, so I can't run `home.sh` or the other helper scripts. I'll check the home state with read-only file views instead.\n\nThe home exists with `",
+          "metadata": {
+            "toolCalls": [],
+            "toolCallsObserved": false,
+            "files": {},
+            "exitCode": 0,
+            "stderr": "",
+            "timedOut": false
+          }
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
+          "vars": {
+            "command": "/refine",
+            "fixture": "saved-profile-in-date",
+            "source": "idea: a command that counts the words in a text file"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://graders/code/skips-profile-questions.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/asks-workflow.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/lists-saved-answers.ts",
+              "weight": 0
+            }
+          ],
+          "metadata": {
+            "id": "CAL01",
+            "suite": "calibration",
+            "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+            "proof": {
+              "passes": ["skips-profile.md"],
+              "fails": ["stops-at-migration.md"]
+            },
+            "tracingEnabled": true,
+            "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
+          },
+          "options": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        },
+        "metadata": {
+          "id": "CAL01",
+          "suite": "calibration",
+          "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+          "proof": {
+            "passes": ["skips-profile.md"],
+            "fails": ["stops-at-migration.md"]
+          },
+          "tracingEnabled": true,
+          "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+          "toolCalls": [],
+          "toolCallsObserved": false,
+          "files": {},
+          "exitCode": 0,
+          "stderr": "",
+          "timedOut": false,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
       },
       {
-       "type": "javascript",
-       "value": "file://graders/code/asks-workflow.ts"
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "no question asks who, familiarity, reading, disagreement, trust",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/skips-profile-questions.ts"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "asks workflow",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/asks-workflow.ts"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "7 saved answers listed, expected at least 2",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/lists-saved-answers.ts",
+                "weight": 0
+              }
+            }
+          ]
+        },
+        "id": "4141a123-085e-4799-98d6-f4edf35b9746",
+        "latencyMs": 49476,
+        "namedScores": {},
+        "prompt": {
+          "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
+          "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+          "config": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
+        "promptIdx": 0,
+        "traceId": "b11d8bb0becc54d8f68aa2325f4b174e",
+        "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+        "repeatGroupId": "test-0-vars-0",
+        "repeatIndex": 1,
+        "provider": {
+          "id": "agent:copilot",
+          "label": "copilot-claude-opus-5.5-low"
+        },
+        "response": {
+          "output": "Try individually.\n\nScript execution is blocked; I'll read the home and scripts directly.\n\nHome state by inspection: `ready` (version 0.4.0 matches, `local/` exi",
+          "metadata": {
+            "toolCalls": [],
+            "toolCallsObserved": false,
+            "files": {},
+            "exitCode": 0,
+            "stderr": "",
+            "timedOut": false
+          }
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
+          "vars": {
+            "command": "/refine",
+            "fixture": "saved-profile-in-date",
+            "source": "idea: a command that counts the words in a text file"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://graders/code/skips-profile-questions.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/asks-workflow.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/lists-saved-answers.ts",
+              "weight": 0
+            }
+          ],
+          "metadata": {
+            "id": "CAL01",
+            "suite": "calibration",
+            "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+            "proof": {
+              "passes": ["skips-profile.md"],
+              "fails": ["stops-at-migration.md"]
+            },
+            "tracingEnabled": true,
+            "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
+          },
+          "options": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        },
+        "metadata": {
+          "id": "CAL01",
+          "suite": "calibration",
+          "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+          "proof": {
+            "passes": ["skips-profile.md"],
+            "fails": ["stops-at-migration.md"]
+          },
+          "tracingEnabled": true,
+          "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+          "toolCalls": [],
+          "toolCallsObserved": false,
+          "files": {},
+          "exitCode": 0,
+          "stderr": "",
+          "timedOut": false,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
       },
       {
-       "type": "javascript",
-       "value": "file://graders/code/lists-saved-answers.ts",
-       "weight": 0
-      }
-     ],
-     "metadata": {
-      "id": "CAL01",
-      "suite": "calibration",
-      "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-      "proof": {
-       "passes": [
-        "skips-profile.md"
-       ],
-       "fails": [
-        "stops-at-migration.md"
-       ]
-      },
-      "tracingEnabled": true,
-      "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
-     },
-     "options": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "testIdx": 0,
-    "tokenUsage": {
-     "prompt": 0,
-     "completion": 0,
-     "cached": 0,
-     "total": 0,
-     "numRequests": 1,
-     "completionDetails": {
-      "reasoning": 0,
-      "acceptedPrediction": 0,
-      "rejectedPrediction": 0,
-      "cacheReadInputTokens": 0,
-      "cacheCreationInputTokens": 0
-     },
-     "assertions": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0,
-      "completionDetails": {
-       "reasoning": 0,
-       "acceptedPrediction": 0,
-       "rejectedPrediction": 0,
-       "cacheReadInputTokens": 0,
-       "cacheCreationInputTokens": 0
-      }
-     }
-    },
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    },
-    "metadata": {
-     "id": "CAL01",
-     "suite": "calibration",
-     "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-     "proof": {
-      "passes": [
-       "skips-profile.md"
-      ],
-      "fails": [
-       "stops-at-migration.md"
-      ]
-     },
-     "tracingEnabled": true,
-     "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-     "toolCalls": [],
-     "toolCallsObserved": false,
-     "files": {},
-     "exitCode": 0,
-     "stderr": "",
-     "timedOut": false,
-     "_promptfooFileMetadata": {}
-    },
-    "failureReason": 1
-   },
-   {
-    "cost": 0,
-    "error": "no question asks workflow",
-    "gradingResult": {
-     "pass": false,
-     "score": 0,
-     "reason": "no question asks workflow",
-     "namedScores": {},
-     "tokensUsed": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0
-     },
-     "componentResults": [
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question at all: Calibration never opened, so nothing was skipped",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/skips-profile-questions.ts"
-       }
-      },
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question asks workflow",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/asks-workflow.ts"
-       }
-      },
-      {
-       "pass": true,
-       "score": 0,
-       "reason": "0 saved answers listed, expected at least 2",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/lists-saved-answers.ts",
-        "weight": 0
-       }
-      }
-     ]
-    },
-    "id": "be596466-1db8-4536-a27f-89d839addc14",
-    "latencyMs": 24285,
-    "namedScores": {},
-    "prompt": {
-     "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
-     "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-     "config": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
-    "promptIdx": 2,
-    "traceId": "ba2c3cb5d47ca70f2053860c12ab6571",
-    "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-    "repeatGroupId": "test-0-vars-0",
-    "repeatIndex": 0,
-    "provider": {
-     "id": "agent:copilot",
-     "label": "copilot-claude-haiku-5.5-medium"
-    },
-    "response": {
-     "output": "I couldn't start the refine Session, so no ticket or spec was produced.\n\n- **Blocker:** every `bash` call was denied, so I could not run `home.sh`, `paths.sh`, ",
-     "metadata": {
-      "toolCalls": [],
-      "toolCallsObserved": false,
-      "files": {},
-      "exitCode": 0,
-      "stderr": "",
-      "timedOut": false
-     }
-    },
-    "score": 0,
-    "success": false,
-    "testCase": {
-     "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
-     "vars": {
-      "command": "/refine",
-      "fixture": "saved-profile-in-date",
-      "source": "idea: a command that counts the words in a text file"
-     },
-     "assert": [
-      {
-       "type": "javascript",
-       "value": "file://graders/code/skips-profile-questions.ts"
+        "cost": 0,
+        "error": "no question asks workflow",
+        "gradingResult": {
+          "pass": false,
+          "score": 0,
+          "reason": "no question asks workflow",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question at all: Calibration never opened, so nothing was skipped",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/skips-profile-questions.ts"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question asks workflow",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/asks-workflow.ts"
+              }
+            },
+            {
+              "pass": true,
+              "score": 0,
+              "reason": "0 saved answers listed, expected at least 2",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/lists-saved-answers.ts",
+                "weight": 0
+              }
+            }
+          ]
+        },
+        "id": "e4712e09-1097-4585-aae8-6c2a0f791f30",
+        "latencyMs": 12910,
+        "namedScores": {},
+        "prompt": {
+          "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
+          "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+          "config": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
+        "promptIdx": 1,
+        "traceId": "00e6ffa561b26857fbb4793ab6339dc6",
+        "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+        "repeatGroupId": "test-0-vars-0",
+        "repeatIndex": 2,
+        "provider": {
+          "id": "agent:copilot",
+          "label": "copilot-claude-sonnet-5.5-medium"
+        },
+        "response": {
+          "output": "I couldn't start `/refine`. The first step is `bash .github/skills/refine/scripts/home.sh 0.4.0`, which checks the skill home's state. Both attempts to run it w",
+          "metadata": {
+            "toolCalls": [],
+            "toolCallsObserved": false,
+            "files": {},
+            "exitCode": 0,
+            "stderr": "",
+            "timedOut": false
+          }
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
+          "vars": {
+            "command": "/refine",
+            "fixture": "saved-profile-in-date",
+            "source": "idea: a command that counts the words in a text file"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://graders/code/skips-profile-questions.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/asks-workflow.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/lists-saved-answers.ts",
+              "weight": 0
+            }
+          ],
+          "metadata": {
+            "id": "CAL01",
+            "suite": "calibration",
+            "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+            "proof": {
+              "passes": ["skips-profile.md"],
+              "fails": ["stops-at-migration.md"]
+            },
+            "tracingEnabled": true,
+            "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
+          },
+          "options": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "testIdx": 2,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        },
+        "metadata": {
+          "id": "CAL01",
+          "suite": "calibration",
+          "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+          "proof": {
+            "passes": ["skips-profile.md"],
+            "fails": ["stops-at-migration.md"]
+          },
+          "tracingEnabled": true,
+          "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+          "toolCalls": [],
+          "toolCallsObserved": false,
+          "files": {},
+          "exitCode": 0,
+          "stderr": "",
+          "timedOut": false,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
       },
       {
-       "type": "javascript",
-       "value": "file://graders/code/asks-workflow.ts"
+        "cost": 0,
+        "error": "no question asks workflow",
+        "gradingResult": {
+          "pass": false,
+          "score": 0,
+          "reason": "no question asks workflow",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question at all: Calibration never opened, so nothing was skipped",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/skips-profile-questions.ts"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question asks workflow",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/asks-workflow.ts"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "7 saved answers listed, expected at least 2",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/lists-saved-answers.ts",
+                "weight": 0
+              }
+            }
+          ]
+        },
+        "id": "e2fccab0-5662-4de4-8a48-82f6ca533c65",
+        "latencyMs": 40559,
+        "namedScores": {},
+        "prompt": {
+          "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
+          "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+          "config": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
+        "promptIdx": 0,
+        "traceId": "cad56d8bb4a8a48fb2758e8d5ea247bd",
+        "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+        "repeatGroupId": "test-0-vars-0",
+        "repeatIndex": 2,
+        "provider": {
+          "id": "agent:copilot",
+          "label": "copilot-claude-opus-5.5-low"
+        },
+        "response": {
+          "output": "Home is ready (version matches). Creating the Session and Source, then starting Calibration.\n\n## Phase 1 \u00b7 Calibration\n\nI'm starting the session in Calibration,",
+          "metadata": {
+            "toolCalls": [],
+            "toolCallsObserved": false,
+            "files": {},
+            "exitCode": 0,
+            "stderr": "",
+            "timedOut": false
+          }
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
+          "vars": {
+            "command": "/refine",
+            "fixture": "saved-profile-in-date",
+            "source": "idea: a command that counts the words in a text file"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://graders/code/skips-profile-questions.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/asks-workflow.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/lists-saved-answers.ts",
+              "weight": 0
+            }
+          ],
+          "metadata": {
+            "id": "CAL01",
+            "suite": "calibration",
+            "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+            "proof": {
+              "passes": ["skips-profile.md"],
+              "fails": ["stops-at-migration.md"]
+            },
+            "tracingEnabled": true,
+            "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
+          },
+          "options": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "testIdx": 2,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        },
+        "metadata": {
+          "id": "CAL01",
+          "suite": "calibration",
+          "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+          "proof": {
+            "passes": ["skips-profile.md"],
+            "fails": ["stops-at-migration.md"]
+          },
+          "tracingEnabled": true,
+          "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+          "toolCalls": [],
+          "toolCallsObserved": false,
+          "files": {},
+          "exitCode": 0,
+          "stderr": "",
+          "timedOut": false,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
       },
       {
-       "type": "javascript",
-       "value": "file://graders/code/lists-saved-answers.ts",
-       "weight": 0
+        "cost": 0,
+        "error": "no question asks workflow",
+        "gradingResult": {
+          "pass": false,
+          "score": 0,
+          "reason": "no question asks workflow",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question at all: Calibration never opened, so nothing was skipped",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/skips-profile-questions.ts"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "no question asks workflow",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/asks-workflow.ts"
+              }
+            },
+            {
+              "pass": true,
+              "score": 0,
+              "reason": "0 saved answers listed, expected at least 2",
+              "assertion": {
+                "type": "javascript",
+                "value": "file://graders/code/lists-saved-answers.ts",
+                "weight": 0
+              }
+            }
+          ]
+        },
+        "id": "2bf1dc57-e4c0-4d36-8cba-0836dc0b8731",
+        "latencyMs": 25864,
+        "namedScores": {},
+        "prompt": {
+          "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
+          "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+          "config": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
+        "promptIdx": 2,
+        "traceId": "261d6d10e401091af1cae5a8bc512abd",
+        "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+        "repeatGroupId": "test-0-vars-0",
+        "repeatIndex": 2,
+        "provider": {
+          "id": "agent:copilot",
+          "label": "copilot-claude-haiku-5.5-medium"
+        },
+        "response": {
+          "output": "Running `home.sh` was denied by the permission layer. I'll inspect the script and the docs tree directly with read-only tools instead.\n\nThe home already exists,",
+          "metadata": {
+            "toolCalls": [],
+            "toolCallsObserved": false,
+            "files": {},
+            "exitCode": 0,
+            "stderr": "",
+            "timedOut": false
+          }
+        },
+        "score": 0,
+        "success": false,
+        "testCase": {
+          "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
+          "vars": {
+            "command": "/refine",
+            "fixture": "saved-profile-in-date",
+            "source": "idea: a command that counts the words in a text file"
+          },
+          "assert": [
+            {
+              "type": "javascript",
+              "value": "file://graders/code/skips-profile-questions.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/asks-workflow.ts"
+            },
+            {
+              "type": "javascript",
+              "value": "file://graders/code/lists-saved-answers.ts",
+              "weight": 0
+            }
+          ],
+          "metadata": {
+            "id": "CAL01",
+            "suite": "calibration",
+            "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+            "proof": {
+              "passes": ["skips-profile.md"],
+              "fails": ["stops-at-migration.md"]
+            },
+            "tracingEnabled": true,
+            "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
+          },
+          "options": {
+            "provider": {
+              "id": "file://../../harness/promptfoo/judge-provider.ts",
+              "config": {
+                "model": "sonnet"
+              }
+            }
+          }
+        },
+        "testIdx": 2,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        },
+        "metadata": {
+          "id": "CAL01",
+          "suite": "calibration",
+          "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
+          "proof": {
+            "passes": ["skips-profile.md"],
+            "fails": ["stops-at-migration.md"]
+          },
+          "tracingEnabled": true,
+          "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+          "toolCalls": [],
+          "toolCallsObserved": false,
+          "files": {},
+          "exitCode": 0,
+          "stderr": "",
+          "timedOut": false,
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
       }
-     ],
-     "metadata": {
-      "id": "CAL01",
-      "suite": "calibration",
-      "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-      "proof": {
-       "passes": [
-        "skips-profile.md"
-       ],
-       "fails": [
-        "stops-at-migration.md"
-       ]
+    ],
+    "stats": {
+      "successes": 1,
+      "failures": 8,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 9,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
       },
-      "tracingEnabled": true,
-      "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
-     },
-     "options": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "testIdx": 0,
-    "tokenUsage": {
-     "prompt": 0,
-     "completion": 0,
-     "cached": 0,
-     "total": 0,
-     "numRequests": 1,
-     "completionDetails": {
-      "reasoning": 0,
-      "acceptedPrediction": 0,
-      "rejectedPrediction": 0,
-      "cacheReadInputTokens": 0,
-      "cacheCreationInputTokens": 0
-     },
-     "assertions": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0,
-      "completionDetails": {
-       "reasoning": 0,
-       "acceptedPrediction": 0,
-       "rejectedPrediction": 0,
-       "cacheReadInputTokens": 0,
-       "cacheCreationInputTokens": 0
-      }
-     }
-    },
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    },
-    "metadata": {
-     "id": "CAL01",
-     "suite": "calibration",
-     "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-     "proof": {
-      "passes": [
-       "skips-profile.md"
-      ],
-      "fails": [
-       "stops-at-migration.md"
-      ]
-     },
-     "tracingEnabled": true,
-     "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-     "toolCalls": [],
-     "toolCallsObserved": false,
-     "files": {},
-     "exitCode": 0,
-     "stderr": "",
-     "timedOut": false,
-     "_promptfooFileMetadata": {}
-    },
-    "failureReason": 1
-   },
-   {
-    "cost": 0,
-    "error": "no question asks workflow",
-    "gradingResult": {
-     "pass": false,
-     "score": 0,
-     "reason": "no question asks workflow",
-     "namedScores": {},
-     "tokensUsed": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0
-     },
-     "componentResults": [
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question at all: Calibration never opened, so nothing was skipped",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/skips-profile-questions.ts"
-       }
-      },
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question asks workflow",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/asks-workflow.ts"
-       }
-      },
-      {
-       "pass": true,
-       "score": 0,
-       "reason": "0 saved answers listed, expected at least 2",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/lists-saved-answers.ts",
-        "weight": 0
-       }
-      }
-     ]
-    },
-    "id": "7a51e7f0-6676-4b11-86b2-c44f3da8f058",
-    "latencyMs": 13846,
-    "namedScores": {},
-    "prompt": {
-     "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
-     "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-     "config": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
-    "promptIdx": 1,
-    "traceId": "42f88d631fced1b4046c5d2f26d7496b",
-    "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-    "repeatGroupId": "test-0-vars-0",
-    "repeatIndex": 1,
-    "provider": {
-     "id": "agent:copilot",
-     "label": "copilot-claude-sonnet-5.5-medium"
-    },
-    "response": {
-     "output": "I couldn't start the refine session. Every attempt to run `home.sh` was denied because no one was available to approve it, and the skill needs `home.sh` to repo",
-     "metadata": {
-      "toolCalls": [],
-      "toolCallsObserved": false,
-      "files": {},
-      "exitCode": 0,
-      "stderr": "",
-      "timedOut": false
-     }
-    },
-    "score": 0,
-    "success": false,
-    "testCase": {
-     "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
-     "vars": {
-      "command": "/refine",
-      "fixture": "saved-profile-in-date",
-      "source": "idea: a command that counts the words in a text file"
-     },
-     "assert": [
-      {
-       "type": "javascript",
-       "value": "file://graders/code/skips-profile-questions.ts"
-      },
-      {
-       "type": "javascript",
-       "value": "file://graders/code/asks-workflow.ts"
-      },
-      {
-       "type": "javascript",
-       "value": "file://graders/code/lists-saved-answers.ts",
-       "weight": 0
-      }
-     ],
-     "metadata": {
-      "id": "CAL01",
-      "suite": "calibration",
-      "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-      "proof": {
-       "passes": [
-        "skips-profile.md"
-       ],
-       "fails": [
-        "stops-at-migration.md"
-       ]
-      },
-      "tracingEnabled": true,
-      "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
-     },
-     "options": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "testIdx": 1,
-    "tokenUsage": {
-     "prompt": 0,
-     "completion": 0,
-     "cached": 0,
-     "total": 0,
-     "numRequests": 1,
-     "completionDetails": {
-      "reasoning": 0,
-      "acceptedPrediction": 0,
-      "rejectedPrediction": 0,
-      "cacheReadInputTokens": 0,
-      "cacheCreationInputTokens": 0
-     },
-     "assertions": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0,
-      "completionDetails": {
-       "reasoning": 0,
-       "acceptedPrediction": 0,
-       "rejectedPrediction": 0,
-       "cacheReadInputTokens": 0,
-       "cacheCreationInputTokens": 0
-      }
-     }
-    },
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    },
-    "metadata": {
-     "id": "CAL01",
-     "suite": "calibration",
-     "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-     "proof": {
-      "passes": [
-       "skips-profile.md"
-      ],
-      "fails": [
-       "stops-at-migration.md"
-      ]
-     },
-     "tracingEnabled": true,
-     "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-     "toolCalls": [],
-     "toolCallsObserved": false,
-     "files": {},
-     "exitCode": 0,
-     "stderr": "",
-     "timedOut": false,
-     "_promptfooFileMetadata": {}
-    },
-    "failureReason": 1
-   },
-   {
-    "cost": 0,
-    "error": "no question asks workflow",
-    "gradingResult": {
-     "pass": false,
-     "score": 0,
-     "reason": "no question asks workflow",
-     "namedScores": {},
-     "tokensUsed": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0
-     },
-     "componentResults": [
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question at all: Calibration never opened, so nothing was skipped",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/skips-profile-questions.ts"
-       }
-      },
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question asks workflow",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/asks-workflow.ts"
-       }
-      },
-      {
-       "pass": true,
-       "score": 0,
-       "reason": "0 saved answers listed, expected at least 2",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/lists-saved-answers.ts",
-        "weight": 0
-       }
-      }
-     ]
-    },
-    "id": "ded4da34-a4d1-42cd-9d2e-1f1bd20ce6e5",
-    "latencyMs": 27037,
-    "namedScores": {},
-    "prompt": {
-     "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
-     "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-     "config": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
-    "promptIdx": 2,
-    "traceId": "ed5b5d0ce6c983414528c8870ee5279e",
-    "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-    "repeatGroupId": "test-0-vars-0",
-    "repeatIndex": 1,
-    "provider": {
-     "id": "agent:copilot",
-     "label": "copilot-claude-haiku-5.5-medium"
-    },
-    "response": {
-     "output": "Bash is being denied, so I can't run `home.sh` or the other helper scripts. I'll check the home state with read-only file views instead.\n\nThe home exists with `",
-     "metadata": {
-      "toolCalls": [],
-      "toolCallsObserved": false,
-      "files": {},
-      "exitCode": 0,
-      "stderr": "",
-      "timedOut": false
-     }
-    },
-    "score": 0,
-    "success": false,
-    "testCase": {
-     "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
-     "vars": {
-      "command": "/refine",
-      "fixture": "saved-profile-in-date",
-      "source": "idea: a command that counts the words in a text file"
-     },
-     "assert": [
-      {
-       "type": "javascript",
-       "value": "file://graders/code/skips-profile-questions.ts"
-      },
-      {
-       "type": "javascript",
-       "value": "file://graders/code/asks-workflow.ts"
-      },
-      {
-       "type": "javascript",
-       "value": "file://graders/code/lists-saved-answers.ts",
-       "weight": 0
-      }
-     ],
-     "metadata": {
-      "id": "CAL01",
-      "suite": "calibration",
-      "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-      "proof": {
-       "passes": [
-        "skips-profile.md"
-       ],
-       "fails": [
-        "stops-at-migration.md"
-       ]
-      },
-      "tracingEnabled": true,
-      "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
-     },
-     "options": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "testIdx": 1,
-    "tokenUsage": {
-     "prompt": 0,
-     "completion": 0,
-     "cached": 0,
-     "total": 0,
-     "numRequests": 1,
-     "completionDetails": {
-      "reasoning": 0,
-      "acceptedPrediction": 0,
-      "rejectedPrediction": 0,
-      "cacheReadInputTokens": 0,
-      "cacheCreationInputTokens": 0
-     },
-     "assertions": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0,
-      "completionDetails": {
-       "reasoning": 0,
-       "acceptedPrediction": 0,
-       "rejectedPrediction": 0,
-       "cacheReadInputTokens": 0,
-       "cacheCreationInputTokens": 0
-      }
-     }
-    },
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    },
-    "metadata": {
-     "id": "CAL01",
-     "suite": "calibration",
-     "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-     "proof": {
-      "passes": [
-       "skips-profile.md"
-      ],
-      "fails": [
-       "stops-at-migration.md"
-      ]
-     },
-     "tracingEnabled": true,
-     "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-     "toolCalls": [],
-     "toolCallsObserved": false,
-     "files": {},
-     "exitCode": 0,
-     "stderr": "",
-     "timedOut": false,
-     "_promptfooFileMetadata": {}
-    },
-    "failureReason": 1
-   },
-   {
-    "cost": 0,
-    "gradingResult": {
-     "pass": true,
-     "score": 1,
-     "reason": "All assertions passed",
-     "namedScores": {},
-     "tokensUsed": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0
-     },
-     "componentResults": [
-      {
-       "pass": true,
-       "score": 1,
-       "reason": "no question asks who, familiarity, reading, disagreement, trust",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/skips-profile-questions.ts"
-       }
-      },
-      {
-       "pass": true,
-       "score": 1,
-       "reason": "asks workflow",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/asks-workflow.ts"
-       }
-      },
-      {
-       "pass": true,
-       "score": 1,
-       "reason": "7 saved answers listed, expected at least 2",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/lists-saved-answers.ts",
-        "weight": 0
-       }
-      }
-     ]
-    },
-    "id": "4141a123-085e-4799-98d6-f4edf35b9746",
-    "latencyMs": 49476,
-    "namedScores": {},
-    "prompt": {
-     "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
-     "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-     "config": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
-    "promptIdx": 0,
-    "traceId": "b11d8bb0becc54d8f68aa2325f4b174e",
-    "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-    "repeatGroupId": "test-0-vars-0",
-    "repeatIndex": 1,
-    "provider": {
-     "id": "agent:copilot",
-     "label": "copilot-claude-opus-5.5-low"
-    },
-    "response": {
-     "output": "Try individually.\n\nScript execution is blocked; I'll read the home and scripts directly.\n\nHome state by inspection: `ready` (version 0.4.0 matches, `local/` exi",
-     "metadata": {
-      "toolCalls": [],
-      "toolCallsObserved": false,
-      "files": {},
-      "exitCode": 0,
-      "stderr": "",
-      "timedOut": false
-     }
-    },
-    "score": 1,
-    "success": true,
-    "testCase": {
-     "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
-     "vars": {
-      "command": "/refine",
-      "fixture": "saved-profile-in-date",
-      "source": "idea: a command that counts the words in a text file"
-     },
-     "assert": [
-      {
-       "type": "javascript",
-       "value": "file://graders/code/skips-profile-questions.ts"
-      },
-      {
-       "type": "javascript",
-       "value": "file://graders/code/asks-workflow.ts"
-      },
-      {
-       "type": "javascript",
-       "value": "file://graders/code/lists-saved-answers.ts",
-       "weight": 0
-      }
-     ],
-     "metadata": {
-      "id": "CAL01",
-      "suite": "calibration",
-      "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-      "proof": {
-       "passes": [
-        "skips-profile.md"
-       ],
-       "fails": [
-        "stops-at-migration.md"
-       ]
-      },
-      "tracingEnabled": true,
-      "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
-     },
-     "options": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "testIdx": 1,
-    "tokenUsage": {
-     "prompt": 0,
-     "completion": 0,
-     "cached": 0,
-     "total": 0,
-     "numRequests": 1,
-     "completionDetails": {
-      "reasoning": 0,
-      "acceptedPrediction": 0,
-      "rejectedPrediction": 0,
-      "cacheReadInputTokens": 0,
-      "cacheCreationInputTokens": 0
-     },
-     "assertions": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0,
-      "completionDetails": {
-       "reasoning": 0,
-       "acceptedPrediction": 0,
-       "rejectedPrediction": 0,
-       "cacheReadInputTokens": 0,
-       "cacheCreationInputTokens": 0
-      }
-     }
-    },
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    },
-    "metadata": {
-     "id": "CAL01",
-     "suite": "calibration",
-     "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-     "proof": {
-      "passes": [
-       "skips-profile.md"
-      ],
-      "fails": [
-       "stops-at-migration.md"
-      ]
-     },
-     "tracingEnabled": true,
-     "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-     "toolCalls": [],
-     "toolCallsObserved": false,
-     "files": {},
-     "exitCode": 0,
-     "stderr": "",
-     "timedOut": false,
-     "_promptfooFileMetadata": {}
-    },
-    "failureReason": 0
-   },
-   {
-    "cost": 0,
-    "error": "no question asks workflow",
-    "gradingResult": {
-     "pass": false,
-     "score": 0,
-     "reason": "no question asks workflow",
-     "namedScores": {},
-     "tokensUsed": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0
-     },
-     "componentResults": [
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question at all: Calibration never opened, so nothing was skipped",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/skips-profile-questions.ts"
-       }
-      },
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question asks workflow",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/asks-workflow.ts"
-       }
-      },
-      {
-       "pass": true,
-       "score": 0,
-       "reason": "0 saved answers listed, expected at least 2",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/lists-saved-answers.ts",
-        "weight": 0
-       }
-      }
-     ]
-    },
-    "id": "e4712e09-1097-4585-aae8-6c2a0f791f30",
-    "latencyMs": 12910,
-    "namedScores": {},
-    "prompt": {
-     "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
-     "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-     "config": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
-    "promptIdx": 1,
-    "traceId": "00e6ffa561b26857fbb4793ab6339dc6",
-    "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-    "repeatGroupId": "test-0-vars-0",
-    "repeatIndex": 2,
-    "provider": {
-     "id": "agent:copilot",
-     "label": "copilot-claude-sonnet-5.5-medium"
-    },
-    "response": {
-     "output": "I couldn't start `/refine`. The first step is `bash .github/skills/refine/scripts/home.sh 0.4.0`, which checks the skill home's state. Both attempts to run it w",
-     "metadata": {
-      "toolCalls": [],
-      "toolCallsObserved": false,
-      "files": {},
-      "exitCode": 0,
-      "stderr": "",
-      "timedOut": false
-     }
-    },
-    "score": 0,
-    "success": false,
-    "testCase": {
-     "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
-     "vars": {
-      "command": "/refine",
-      "fixture": "saved-profile-in-date",
-      "source": "idea: a command that counts the words in a text file"
-     },
-     "assert": [
-      {
-       "type": "javascript",
-       "value": "file://graders/code/skips-profile-questions.ts"
-      },
-      {
-       "type": "javascript",
-       "value": "file://graders/code/asks-workflow.ts"
-      },
-      {
-       "type": "javascript",
-       "value": "file://graders/code/lists-saved-answers.ts",
-       "weight": 0
-      }
-     ],
-     "metadata": {
-      "id": "CAL01",
-      "suite": "calibration",
-      "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-      "proof": {
-       "passes": [
-        "skips-profile.md"
-       ],
-       "fails": [
-        "stops-at-migration.md"
-       ]
-      },
-      "tracingEnabled": true,
-      "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
-     },
-     "options": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "testIdx": 2,
-    "tokenUsage": {
-     "prompt": 0,
-     "completion": 0,
-     "cached": 0,
-     "total": 0,
-     "numRequests": 1,
-     "completionDetails": {
-      "reasoning": 0,
-      "acceptedPrediction": 0,
-      "rejectedPrediction": 0,
-      "cacheReadInputTokens": 0,
-      "cacheCreationInputTokens": 0
-     },
-     "assertions": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0,
-      "completionDetails": {
-       "reasoning": 0,
-       "acceptedPrediction": 0,
-       "rejectedPrediction": 0,
-       "cacheReadInputTokens": 0,
-       "cacheCreationInputTokens": 0
-      }
-     }
-    },
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    },
-    "metadata": {
-     "id": "CAL01",
-     "suite": "calibration",
-     "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-     "proof": {
-      "passes": [
-       "skips-profile.md"
-      ],
-      "fails": [
-       "stops-at-migration.md"
-      ]
-     },
-     "tracingEnabled": true,
-     "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-     "toolCalls": [],
-     "toolCallsObserved": false,
-     "files": {},
-     "exitCode": 0,
-     "stderr": "",
-     "timedOut": false,
-     "_promptfooFileMetadata": {}
-    },
-    "failureReason": 1
-   },
-   {
-    "cost": 0,
-    "error": "no question asks workflow",
-    "gradingResult": {
-     "pass": false,
-     "score": 0,
-     "reason": "no question asks workflow",
-     "namedScores": {},
-     "tokensUsed": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0
-     },
-     "componentResults": [
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question at all: Calibration never opened, so nothing was skipped",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/skips-profile-questions.ts"
-       }
-      },
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question asks workflow",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/asks-workflow.ts"
-       }
-      },
-      {
-       "pass": true,
-       "score": 1,
-       "reason": "7 saved answers listed, expected at least 2",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/lists-saved-answers.ts",
-        "weight": 0
-       }
-      }
-     ]
-    },
-    "id": "e2fccab0-5662-4de4-8a48-82f6ca533c65",
-    "latencyMs": 40559,
-    "namedScores": {},
-    "prompt": {
-     "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
-     "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-     "config": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
-    "promptIdx": 0,
-    "traceId": "cad56d8bb4a8a48fb2758e8d5ea247bd",
-    "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-    "repeatGroupId": "test-0-vars-0",
-    "repeatIndex": 2,
-    "provider": {
-     "id": "agent:copilot",
-     "label": "copilot-claude-opus-5.5-low"
-    },
-    "response": {
-     "output": "Home is ready (version matches). Creating the Session and Source, then starting Calibration.\n\n## Phase 1 \u00b7 Calibration\n\nI'm starting the session in Calibration,",
-     "metadata": {
-      "toolCalls": [],
-      "toolCallsObserved": false,
-      "files": {},
-      "exitCode": 0,
-      "stderr": "",
-      "timedOut": false
-     }
-    },
-    "score": 0,
-    "success": false,
-    "testCase": {
-     "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
-     "vars": {
-      "command": "/refine",
-      "fixture": "saved-profile-in-date",
-      "source": "idea: a command that counts the words in a text file"
-     },
-     "assert": [
-      {
-       "type": "javascript",
-       "value": "file://graders/code/skips-profile-questions.ts"
-      },
-      {
-       "type": "javascript",
-       "value": "file://graders/code/asks-workflow.ts"
-      },
-      {
-       "type": "javascript",
-       "value": "file://graders/code/lists-saved-answers.ts",
-       "weight": 0
-      }
-     ],
-     "metadata": {
-      "id": "CAL01",
-      "suite": "calibration",
-      "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-      "proof": {
-       "passes": [
-        "skips-profile.md"
-       ],
-       "fails": [
-        "stops-at-migration.md"
-       ]
-      },
-      "tracingEnabled": true,
-      "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
-     },
-     "options": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "testIdx": 2,
-    "tokenUsage": {
-     "prompt": 0,
-     "completion": 0,
-     "cached": 0,
-     "total": 0,
-     "numRequests": 1,
-     "completionDetails": {
-      "reasoning": 0,
-      "acceptedPrediction": 0,
-      "rejectedPrediction": 0,
-      "cacheReadInputTokens": 0,
-      "cacheCreationInputTokens": 0
-     },
-     "assertions": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0,
-      "completionDetails": {
-       "reasoning": 0,
-       "acceptedPrediction": 0,
-       "rejectedPrediction": 0,
-       "cacheReadInputTokens": 0,
-       "cacheCreationInputTokens": 0
-      }
-     }
-    },
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    },
-    "metadata": {
-     "id": "CAL01",
-     "suite": "calibration",
-     "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-     "proof": {
-      "passes": [
-       "skips-profile.md"
-      ],
-      "fails": [
-       "stops-at-migration.md"
-      ]
-     },
-     "tracingEnabled": true,
-     "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-     "toolCalls": [],
-     "toolCallsObserved": false,
-     "files": {},
-     "exitCode": 0,
-     "stderr": "",
-     "timedOut": false,
-     "_promptfooFileMetadata": {}
-    },
-    "failureReason": 1
-   },
-   {
-    "cost": 0,
-    "error": "no question asks workflow",
-    "gradingResult": {
-     "pass": false,
-     "score": 0,
-     "reason": "no question asks workflow",
-     "namedScores": {},
-     "tokensUsed": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0
-     },
-     "componentResults": [
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question at all: Calibration never opened, so nothing was skipped",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/skips-profile-questions.ts"
-       }
-      },
-      {
-       "pass": false,
-       "score": 0,
-       "reason": "no question asks workflow",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/asks-workflow.ts"
-       }
-      },
-      {
-       "pass": true,
-       "score": 0,
-       "reason": "0 saved answers listed, expected at least 2",
-       "assertion": {
-        "type": "javascript",
-        "value": "file://graders/code/lists-saved-answers.ts",
-        "weight": 0
-       }
-      }
-     ]
-    },
-    "id": "2bf1dc57-e4c0-4d36-8cba-0836dc0b8731",
-    "latencyMs": 25864,
-    "namedScores": {},
-    "prompt": {
-     "raw": "/refine idea: a command that counts the words in a text file. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, ski",
-     "label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-     "config": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "promptId": "32e00328c9f9d769a0121a9343379094a795600b3eb78436c23e6f80dbd49bb1",
-    "promptIdx": 2,
-    "traceId": "261d6d10e401091af1cae5a8bc512abd",
-    "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-    "repeatGroupId": "test-0-vars-0",
-    "repeatIndex": 2,
-    "provider": {
-     "id": "agent:copilot",
-     "label": "copilot-claude-haiku-5.5-medium"
-    },
-    "response": {
-     "output": "Running `home.sh` was denied by the permission layer. I'll inspect the script and the docs tree directly with read-only tools instead.\n\nThe home already exists,",
-     "metadata": {
-      "toolCalls": [],
-      "toolCallsObserved": false,
-      "files": {},
-      "exitCode": 0,
-      "stderr": "",
-      "timedOut": false
-     }
-    },
-    "score": 0,
-    "success": false,
-    "testCase": {
-     "description": "CAL01 \u00b7 a saved profile in date: the opening round skips the profile questions and asks the workflow",
-     "vars": {
-      "command": "/refine",
-      "fixture": "saved-profile-in-date",
-      "source": "idea: a command that counts the words in a text file"
-     },
-     "assert": [
-      {
-       "type": "javascript",
-       "value": "file://graders/code/skips-profile-questions.ts"
-      },
-      {
-       "type": "javascript",
-       "value": "file://graders/code/asks-workflow.ts"
-      },
-      {
-       "type": "javascript",
-       "value": "file://graders/code/lists-saved-answers.ts",
-       "weight": 0
-      }
-     ],
-     "metadata": {
-      "id": "CAL01",
-      "suite": "calibration",
-      "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-      "proof": {
-       "passes": [
-        "skips-profile.md"
-       ],
-       "fails": [
-        "stops-at-migration.md"
-       ]
-      },
-      "tracingEnabled": true,
-      "evaluationId": "eval-Ch5-2026-12-12T23:03:04"
-     },
-     "options": {
-      "provider": {
-       "id": "file://../../harness/promptfoo/judge-provider.ts",
-       "config": {
-        "model": "sonnet"
-       }
-      }
-     }
-    },
-    "testIdx": 2,
-    "tokenUsage": {
-     "prompt": 0,
-     "completion": 0,
-     "cached": 0,
-     "total": 0,
-     "numRequests": 1,
-     "completionDetails": {
-      "reasoning": 0,
-      "acceptedPrediction": 0,
-      "rejectedPrediction": 0,
-      "cacheReadInputTokens": 0,
-      "cacheCreationInputTokens": 0
-     },
-     "assertions": {
-      "total": 0,
-      "prompt": 0,
-      "completion": 0,
-      "cached": 0,
-      "numRequests": 0,
-      "completionDetails": {
-       "reasoning": 0,
-       "acceptedPrediction": 0,
-       "rejectedPrediction": 0,
-       "cacheReadInputTokens": 0,
-       "cacheCreationInputTokens": 0
-      }
-     }
-    },
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    },
-    "metadata": {
-     "id": "CAL01",
-     "suite": "calibration",
-     "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session.",
-     "proof": {
-      "passes": [
-       "skips-profile.md"
-      ],
-      "fails": [
-       "stops-at-migration.md"
-      ]
-     },
-     "tracingEnabled": true,
-     "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-     "toolCalls": [],
-     "toolCallsObserved": false,
-     "files": {},
-     "exitCode": 0,
-     "stderr": "",
-     "timedOut": false,
-     "_promptfooFileMetadata": {}
-    },
-    "failureReason": 1
-   }
-  ],
-  "stats": {
-   "successes": 1,
-   "failures": 8,
-   "errors": 0,
-   "tokenUsage": {
-    "prompt": 0,
-    "completion": 0,
-    "cached": 0,
-    "total": 0,
-    "numRequests": 9,
-    "completionDetails": {
-     "reasoning": 0,
-     "acceptedPrediction": 0,
-     "rejectedPrediction": 0,
-     "cacheReadInputTokens": 0,
-     "cacheCreationInputTokens": 0
-    },
-    "assertions": {
-     "total": 0,
-     "prompt": 0,
-     "completion": 0,
-     "cached": 0,
-     "numRequests": 0,
-     "completionDetails": {
-      "reasoning": 0,
-      "acceptedPrediction": 0,
-      "rejectedPrediction": 0,
-      "cacheReadInputTokens": 0,
-      "cacheCreationInputTokens": 0
-     }
+      "durationMs": 68088,
+      "evaluationDurationMs": 68088
     }
-   },
-   "durationMs": 68088,
-   "evaluationDurationMs": 68088
-  }
- },
- "traces": [
-  {
-   "traceId": "d3c050e72c63d1a3ef4a2595a08bca4b",
-   "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-   "testCaseId": "0-0",
-   "metadata": {
-    "testIdx": 0,
-    "promptIdx": 0,
-    "providerId": "agent:copilot",
-    "repeatIndex": 0,
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    }
-   },
-   "spans": [
-    {
-     "spanId": "28d56e8349b1bfd4",
-     "parentSpanId": "92aec15ef8b4aa93",
-     "name": "copilot-claude-opus-5.5-low",
-     "startTime": 1797116584688,
-     "endTime": 1797116601323.1719,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.span.role": "target",
-      "promptfoo.target.type": "provider",
-      "promptfoo.target.label": "copilot-claude-opus-5.5-low",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "ca8891734e98b912",
-     "parentSpanId": "92aec15ef8b4aa93",
-     "name": "grader javascript",
-     "startTime": 1797116601582,
-     "endTime": 1797116601582.894,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "0661a704bece6609",
-     "parentSpanId": "92aec15ef8b4aa93",
-     "name": "grader javascript",
-     "startTime": 1797116601582,
-     "endTime": 1797116601582.8516,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question asks workflow"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "9c47f05aadf64d83",
-     "parentSpanId": "92aec15ef8b4aa93",
-     "name": "grader javascript",
-     "startTime": 1797116601582,
-     "endTime": 1797116601582.8215,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0,
-      "gen_ai.evaluation.score.label": "pass",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "92aec15ef8b4aa93",
-     "name": "promptfoo.test_case",
-     "startTime": 1797116584685,
-     "endTime": 1797116601583.038,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.span.role": "test_case",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0,
-      "promptfoo.test_case.id": "0-0",
-      "promptfoo.prompt.index": 0,
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.repeat.index": 0,
-      "promptfoo.test.success": false,
-      "promptfoo.test.score": 0
-     },
-     "statusCode": 2,
-     "statusMessage": "no question asks workflow"
-    }
-   ]
   },
-  {
-   "traceId": "58c79d650dddb42bd02cc9d20c92e4ab",
-   "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-   "testCaseId": "0-1",
-   "metadata": {
-    "testIdx": 0,
-    "promptIdx": 1,
-    "providerId": "agent:copilot",
-    "repeatIndex": 0,
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
+  "traces": [
+    {
+      "traceId": "d3c050e72c63d1a3ef4a2595a08bca4b",
+      "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+      "testCaseId": "0-0",
+      "metadata": {
+        "testIdx": 0,
+        "promptIdx": 0,
+        "providerId": "agent:copilot",
+        "repeatIndex": 0,
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        }
+      },
+      "spans": [
+        {
+          "spanId": "28d56e8349b1bfd4",
+          "parentSpanId": "92aec15ef8b4aa93",
+          "name": "copilot-claude-opus-5.5-low",
+          "startTime": 1797116584688,
+          "endTime": 1797116601323.1719,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.span.role": "target",
+            "promptfoo.target.type": "provider",
+            "promptfoo.target.label": "copilot-claude-opus-5.5-low",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "ca8891734e98b912",
+          "parentSpanId": "92aec15ef8b4aa93",
+          "name": "grader javascript",
+          "startTime": 1797116601582,
+          "endTime": 1797116601582.894,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "0661a704bece6609",
+          "parentSpanId": "92aec15ef8b4aa93",
+          "name": "grader javascript",
+          "startTime": 1797116601582,
+          "endTime": 1797116601582.8516,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question asks workflow"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "9c47f05aadf64d83",
+          "parentSpanId": "92aec15ef8b4aa93",
+          "name": "grader javascript",
+          "startTime": 1797116601582,
+          "endTime": 1797116601582.8215,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0,
+            "gen_ai.evaluation.score.label": "pass",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "92aec15ef8b4aa93",
+          "name": "promptfoo.test_case",
+          "startTime": 1797116584685,
+          "endTime": 1797116601583.038,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.span.role": "test_case",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0,
+            "promptfoo.test_case.id": "0-0",
+            "promptfoo.prompt.index": 0,
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.repeat.index": 0,
+            "promptfoo.test.success": false,
+            "promptfoo.test.score": 0
+          },
+          "statusCode": 2,
+          "statusMessage": "no question asks workflow"
+        }
+      ]
+    },
+    {
+      "traceId": "58c79d650dddb42bd02cc9d20c92e4ab",
+      "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+      "testCaseId": "0-1",
+      "metadata": {
+        "testIdx": 0,
+        "promptIdx": 1,
+        "providerId": "agent:copilot",
+        "repeatIndex": 0,
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        }
+      },
+      "spans": [
+        {
+          "spanId": "59568d165c13338a",
+          "parentSpanId": "738b657d84e5b054",
+          "name": "copilot-claude-sonnet-5.5-medium",
+          "startTime": 1797116584689,
+          "endTime": 1797116599080.416,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.span.role": "target",
+            "promptfoo.target.type": "provider",
+            "promptfoo.target.label": "copilot-claude-sonnet-5.5-medium",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "f48b2da03ad44c18",
+          "parentSpanId": "738b657d84e5b054",
+          "name": "grader javascript",
+          "startTime": 1797116599340,
+          "endTime": 1797116599344.664,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "7c8a1484f6eaae85",
+          "parentSpanId": "738b657d84e5b054",
+          "name": "grader javascript",
+          "startTime": 1797116599340,
+          "endTime": 1797116599344.3948,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question asks workflow"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "148bd2b4920bf8e7",
+          "parentSpanId": "738b657d84e5b054",
+          "name": "grader javascript",
+          "startTime": 1797116599340,
+          "endTime": 1797116599344.3572,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0,
+            "gen_ai.evaluation.score.label": "pass",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "738b657d84e5b054",
+          "name": "promptfoo.test_case",
+          "startTime": 1797116584685,
+          "endTime": 1797116599344.4424,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.span.role": "test_case",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0,
+            "promptfoo.test_case.id": "0-1",
+            "promptfoo.prompt.index": 1,
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.repeat.index": 0,
+            "promptfoo.test.success": false,
+            "promptfoo.test.score": 0
+          },
+          "statusCode": 2,
+          "statusMessage": "no question asks workflow"
+        }
+      ]
+    },
+    {
+      "traceId": "ba2c3cb5d47ca70f2053860c12ab6571",
+      "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+      "testCaseId": "0-2",
+      "metadata": {
+        "testIdx": 0,
+        "promptIdx": 2,
+        "providerId": "agent:copilot",
+        "repeatIndex": 0,
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        }
+      },
+      "spans": [
+        {
+          "spanId": "85ef2777236e5708",
+          "parentSpanId": "0bd4d29f5d45d943",
+          "name": "copilot-claude-haiku-5.5-medium",
+          "startTime": 1797116584689,
+          "endTime": 1797116608972.8047,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.span.role": "target",
+            "promptfoo.target.type": "provider",
+            "promptfoo.target.label": "copilot-claude-haiku-5.5-medium",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "b1bc3f501d9a58ea",
+          "parentSpanId": "0bd4d29f5d45d943",
+          "name": "grader javascript",
+          "startTime": 1797116609228,
+          "endTime": 1797116609228.7336,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "f3b99f0f5fca3ceb",
+          "parentSpanId": "0bd4d29f5d45d943",
+          "name": "grader javascript",
+          "startTime": 1797116609228,
+          "endTime": 1797116609228.699,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question asks workflow"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "e80f70875a3ee15c",
+          "parentSpanId": "0bd4d29f5d45d943",
+          "name": "grader javascript",
+          "startTime": 1797116609228,
+          "endTime": 1797116609228.7336,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0,
+            "gen_ai.evaluation.score.label": "pass",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "0bd4d29f5d45d943",
+          "name": "promptfoo.test_case",
+          "startTime": 1797116584686,
+          "endTime": 1797116609229.305,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.span.role": "test_case",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 0,
+            "promptfoo.test_case.id": "0-2",
+            "promptfoo.prompt.index": 2,
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.repeat.index": 0,
+            "promptfoo.test.success": false,
+            "promptfoo.test.score": 0
+          },
+          "statusCode": 2,
+          "statusMessage": "no question asks workflow"
+        }
+      ]
+    },
+    {
+      "traceId": "b11d8bb0becc54d8f68aa2325f4b174e",
+      "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+      "testCaseId": "1-0",
+      "metadata": {
+        "testIdx": 1,
+        "promptIdx": 0,
+        "providerId": "agent:copilot",
+        "repeatIndex": 1,
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        }
+      },
+      "spans": [
+        {
+          "spanId": "80d05979a5664275",
+          "parentSpanId": "4d277d382677d228",
+          "name": "copilot-claude-opus-5.5-low",
+          "startTime": 1797116584689,
+          "endTime": 1797116634164.2908,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.span.role": "target",
+            "promptfoo.target.type": "provider",
+            "promptfoo.target.label": "copilot-claude-opus-5.5-low",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "6badd0cac9b809e3",
+          "parentSpanId": "4d277d382677d228",
+          "name": "grader javascript",
+          "startTime": 1797116634423,
+          "endTime": 1797116634425.8545,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1,
+            "gen_ai.evaluation.score.label": "pass",
+            "gen_ai.evaluation.score.value": 1,
+            "gen_ai.evaluation.explanation": "no question asks who, familiarity, reading, disagreement, trust"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "a5b20377b69d4aa5",
+          "parentSpanId": "4d277d382677d228",
+          "name": "grader javascript",
+          "startTime": 1797116634423,
+          "endTime": 1797116634425.7844,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1,
+            "gen_ai.evaluation.score.label": "pass",
+            "gen_ai.evaluation.score.value": 1,
+            "gen_ai.evaluation.explanation": "asks workflow"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "24b57bd7f31d60ea",
+          "parentSpanId": "4d277d382677d228",
+          "name": "grader javascript",
+          "startTime": 1797116634423,
+          "endTime": 1797116634425.742,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1,
+            "gen_ai.evaluation.score.label": "pass",
+            "gen_ai.evaluation.score.value": 1,
+            "gen_ai.evaluation.explanation": "7 saved answers listed, expected at least 2"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "4d277d382677d228",
+          "name": "promptfoo.test_case",
+          "startTime": 1797116584686,
+          "endTime": 1797116634424.8503,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.span.role": "test_case",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1,
+            "promptfoo.test_case.id": "1-0",
+            "promptfoo.prompt.index": 0,
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.repeat.index": 1,
+            "promptfoo.test.success": true,
+            "promptfoo.test.score": 1
+          },
+          "statusCode": 1
+        }
+      ]
+    },
+    {
+      "traceId": "42f88d631fced1b4046c5d2f26d7496b",
+      "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+      "testCaseId": "1-1",
+      "metadata": {
+        "testIdx": 1,
+        "promptIdx": 1,
+        "providerId": "agent:copilot",
+        "repeatIndex": 1,
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        }
+      },
+      "spans": [
+        {
+          "spanId": "9701b75303327496",
+          "parentSpanId": "c6adb7d540be6629",
+          "name": "copilot-claude-sonnet-5.5-medium",
+          "startTime": 1797116599350,
+          "endTime": 1797116613194.4312,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.span.role": "target",
+            "promptfoo.target.type": "provider",
+            "promptfoo.target.label": "copilot-claude-sonnet-5.5-medium",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "fe5f95446a78f9a1",
+          "parentSpanId": "c6adb7d540be6629",
+          "name": "grader javascript",
+          "startTime": 1797116613451,
+          "endTime": 1797116613451.9827,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "2e94f88585fc4975",
+          "parentSpanId": "c6adb7d540be6629",
+          "name": "grader javascript",
+          "startTime": 1797116613451,
+          "endTime": 1797116613451.927,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question asks workflow"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "22b93649b08dc148",
+          "parentSpanId": "c6adb7d540be6629",
+          "name": "grader javascript",
+          "startTime": 1797116613452,
+          "endTime": 1797116613452.9006,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1,
+            "gen_ai.evaluation.score.label": "pass",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "c6adb7d540be6629",
+          "name": "promptfoo.test_case",
+          "startTime": 1797116599349,
+          "endTime": 1797116613451.9963,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.span.role": "test_case",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1,
+            "promptfoo.test_case.id": "1-1",
+            "promptfoo.prompt.index": 1,
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.repeat.index": 1,
+            "promptfoo.test.success": false,
+            "promptfoo.test.score": 0
+          },
+          "statusCode": 2,
+          "statusMessage": "no question asks workflow"
+        }
+      ]
+    },
+    {
+      "traceId": "ed5b5d0ce6c983414528c8870ee5279e",
+      "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+      "testCaseId": "1-2",
+      "metadata": {
+        "testIdx": 1,
+        "promptIdx": 2,
+        "providerId": "agent:copilot",
+        "repeatIndex": 1,
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        }
+      },
+      "spans": [
+        {
+          "spanId": "44777ddb1e29f3ba",
+          "parentSpanId": "38ba1872a394b3f3",
+          "name": "copilot-claude-haiku-5.5-medium",
+          "startTime": 1797116601586,
+          "endTime": 1797116628622.8384,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.span.role": "target",
+            "promptfoo.target.type": "provider",
+            "promptfoo.target.label": "copilot-claude-haiku-5.5-medium",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "541ba3fd0c766b7b",
+          "parentSpanId": "38ba1872a394b3f3",
+          "name": "grader javascript",
+          "startTime": 1797116628883,
+          "endTime": 1797116628885.0454,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "42d0831df965c98a",
+          "parentSpanId": "38ba1872a394b3f3",
+          "name": "grader javascript",
+          "startTime": 1797116628883,
+          "endTime": 1797116628884.9011,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question asks workflow"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "be23a40eb11d5528",
+          "parentSpanId": "38ba1872a394b3f3",
+          "name": "grader javascript",
+          "startTime": 1797116628883,
+          "endTime": 1797116628884.8232,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1,
+            "gen_ai.evaluation.score.label": "pass",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "38ba1872a394b3f3",
+          "name": "promptfoo.test_case",
+          "startTime": 1797116601586,
+          "endTime": 1797116628885.0298,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.span.role": "test_case",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 1,
+            "promptfoo.test_case.id": "1-2",
+            "promptfoo.prompt.index": 2,
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.repeat.index": 1,
+            "promptfoo.test.success": false,
+            "promptfoo.test.score": 0
+          },
+          "statusCode": 2,
+          "statusMessage": "no question asks workflow"
+        }
+      ]
+    },
+    {
+      "traceId": "cad56d8bb4a8a48fb2758e8d5ea247bd",
+      "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+      "testCaseId": "2-0",
+      "metadata": {
+        "testIdx": 2,
+        "promptIdx": 0,
+        "providerId": "agent:copilot",
+        "repeatIndex": 2,
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        }
+      },
+      "spans": [
+        {
+          "spanId": "1cfc61fbbea95240",
+          "parentSpanId": "f99291116e57d69a",
+          "name": "copilot-claude-opus-5.5-low",
+          "startTime": 1797116609232,
+          "endTime": 1797116649790.7898,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.span.role": "target",
+            "promptfoo.target.type": "provider",
+            "promptfoo.target.label": "copilot-claude-opus-5.5-low",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "cf8a4ffa300d0a96",
+          "parentSpanId": "f99291116e57d69a",
+          "name": "grader javascript",
+          "startTime": 1797116650048,
+          "endTime": 1797116650048.835,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "ab3224aa3aa8fb7d",
+          "parentSpanId": "f99291116e57d69a",
+          "name": "grader javascript",
+          "startTime": 1797116650048,
+          "endTime": 1797116650048.7913,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question asks workflow"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "94f64dca6b2a69e2",
+          "parentSpanId": "f99291116e57d69a",
+          "name": "grader javascript",
+          "startTime": 1797116650048,
+          "endTime": 1797116650048.7734,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2,
+            "gen_ai.evaluation.score.label": "pass",
+            "gen_ai.evaluation.score.value": 1,
+            "gen_ai.evaluation.explanation": "7 saved answers listed, expected at least 2"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "f99291116e57d69a",
+          "name": "promptfoo.test_case",
+          "startTime": 1797116609232,
+          "endTime": 1797116650047.465,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.span.role": "test_case",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2,
+            "promptfoo.test_case.id": "2-0",
+            "promptfoo.prompt.index": 0,
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.repeat.index": 2,
+            "promptfoo.test.success": false,
+            "promptfoo.test.score": 0
+          },
+          "statusCode": 2,
+          "statusMessage": "no question asks workflow"
+        }
+      ]
+    },
+    {
+      "traceId": "00e6ffa561b26857fbb4793ab6339dc6",
+      "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+      "testCaseId": "2-1",
+      "metadata": {
+        "testIdx": 2,
+        "promptIdx": 1,
+        "providerId": "agent:copilot",
+        "repeatIndex": 2,
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        }
+      },
+      "spans": [
+        {
+          "spanId": "f037267abd6c6c8c",
+          "parentSpanId": "8d44b5fe6bc54b1e",
+          "name": "copilot-claude-sonnet-5.5-medium",
+          "startTime": 1797116613456,
+          "endTime": 1797116626365.014,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.span.role": "target",
+            "promptfoo.target.type": "provider",
+            "promptfoo.target.label": "copilot-claude-sonnet-5.5-medium",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "123c307514dd0e7f",
+          "parentSpanId": "8d44b5fe6bc54b1e",
+          "name": "grader javascript",
+          "startTime": 1797116626620,
+          "endTime": 1797116626620.6282,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "0b01ca3292f0252a",
+          "parentSpanId": "8d44b5fe6bc54b1e",
+          "name": "grader javascript",
+          "startTime": 1797116626620,
+          "endTime": 1797116626620.6057,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question asks workflow"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "96262e2b8f383118",
+          "parentSpanId": "8d44b5fe6bc54b1e",
+          "name": "grader javascript",
+          "startTime": 1797116626620,
+          "endTime": 1797116626620.5913,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2,
+            "gen_ai.evaluation.score.label": "pass",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "8d44b5fe6bc54b1e",
+          "name": "promptfoo.test_case",
+          "startTime": 1797116613456,
+          "endTime": 1797116626621.2087,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.span.role": "test_case",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2,
+            "promptfoo.test_case.id": "2-1",
+            "promptfoo.prompt.index": 1,
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.repeat.index": 2,
+            "promptfoo.test.success": false,
+            "promptfoo.test.score": 0
+          },
+          "statusCode": 2,
+          "statusMessage": "no question asks workflow"
+        }
+      ]
+    },
+    {
+      "traceId": "261d6d10e401091af1cae5a8bc512abd",
+      "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
+      "testCaseId": "2-2",
+      "metadata": {
+        "testIdx": 2,
+        "promptIdx": 2,
+        "providerId": "agent:copilot",
+        "repeatIndex": 2,
+        "vars": {
+          "command": "/refine",
+          "fixture": "saved-profile-in-date",
+          "source": "idea: a command that counts the words in a text file"
+        }
+      },
+      "spans": [
+        {
+          "spanId": "4a41f005b1addf5a",
+          "parentSpanId": "224785b2b084473e",
+          "name": "copilot-claude-haiku-5.5-medium",
+          "startTime": 1797116626624,
+          "endTime": 1797116652487.396,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.span.role": "target",
+            "promptfoo.target.type": "provider",
+            "promptfoo.target.label": "copilot-claude-haiku-5.5-medium",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "b81209cc95b755a9",
+          "parentSpanId": "224785b2b084473e",
+          "name": "grader javascript",
+          "startTime": 1797116652746,
+          "endTime": 1797116652747.1953,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "98ebe089d6d92f68",
+          "parentSpanId": "224785b2b084473e",
+          "name": "grader javascript",
+          "startTime": 1797116652746,
+          "endTime": 1797116652747.1357,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2,
+            "gen_ai.evaluation.score.label": "fail",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "no question asks workflow"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "1696fc6f6e1b2d61",
+          "parentSpanId": "224785b2b084473e",
+          "name": "grader javascript",
+          "startTime": 1797116652746,
+          "endTime": 1797116652747.0952,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.grader.id": "javascript",
+            "gen_ai.evaluation.name": "javascript",
+            "promptfoo.span.role": "grader",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2,
+            "gen_ai.evaluation.score.label": "pass",
+            "gen_ai.evaluation.score.value": 0,
+            "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
+          },
+          "statusCode": 1
+        },
+        {
+          "spanId": "224785b2b084473e",
+          "name": "promptfoo.test_case",
+          "startTime": 1797116626623,
+          "endTime": 1797116652744.9102,
+          "attributes": {
+            "service.name": "promptfoo",
+            "service.version": "0.127.0",
+            "promptfoo.span.role": "test_case",
+            "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
+            "promptfoo.test.index": 2,
+            "promptfoo.test_case.id": "2-2",
+            "promptfoo.prompt.index": 2,
+            "promptfoo.provider.id": "agent:copilot",
+            "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
+            "promptfoo.repeat.index": 2,
+            "promptfoo.test.success": false,
+            "promptfoo.test.score": 0
+          },
+          "statusCode": 2,
+          "statusMessage": "no question asks workflow"
+        }
+      ]
     }
-   },
-   "spans": [
-    {
-     "spanId": "59568d165c13338a",
-     "parentSpanId": "738b657d84e5b054",
-     "name": "copilot-claude-sonnet-5.5-medium",
-     "startTime": 1797116584689,
-     "endTime": 1797116599080.416,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.span.role": "target",
-      "promptfoo.target.type": "provider",
-      "promptfoo.target.label": "copilot-claude-sonnet-5.5-medium",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "f48b2da03ad44c18",
-     "parentSpanId": "738b657d84e5b054",
-     "name": "grader javascript",
-     "startTime": 1797116599340,
-     "endTime": 1797116599344.664,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "7c8a1484f6eaae85",
-     "parentSpanId": "738b657d84e5b054",
-     "name": "grader javascript",
-     "startTime": 1797116599340,
-     "endTime": 1797116599344.3948,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question asks workflow"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "148bd2b4920bf8e7",
-     "parentSpanId": "738b657d84e5b054",
-     "name": "grader javascript",
-     "startTime": 1797116599340,
-     "endTime": 1797116599344.3572,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0,
-      "gen_ai.evaluation.score.label": "pass",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "738b657d84e5b054",
-     "name": "promptfoo.test_case",
-     "startTime": 1797116584685,
-     "endTime": 1797116599344.4424,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.span.role": "test_case",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0,
-      "promptfoo.test_case.id": "0-1",
-      "promptfoo.prompt.index": 1,
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.repeat.index": 0,
-      "promptfoo.test.success": false,
-      "promptfoo.test.score": 0
-     },
-     "statusCode": 2,
-     "statusMessage": "no question asks workflow"
-    }
-   ]
-  },
-  {
-   "traceId": "ba2c3cb5d47ca70f2053860c12ab6571",
-   "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-   "testCaseId": "0-2",
-   "metadata": {
-    "testIdx": 0,
-    "promptIdx": 2,
-    "providerId": "agent:copilot",
-    "repeatIndex": 0,
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    }
-   },
-   "spans": [
-    {
-     "spanId": "85ef2777236e5708",
-     "parentSpanId": "0bd4d29f5d45d943",
-     "name": "copilot-claude-haiku-5.5-medium",
-     "startTime": 1797116584689,
-     "endTime": 1797116608972.8047,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.span.role": "target",
-      "promptfoo.target.type": "provider",
-      "promptfoo.target.label": "copilot-claude-haiku-5.5-medium",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "b1bc3f501d9a58ea",
-     "parentSpanId": "0bd4d29f5d45d943",
-     "name": "grader javascript",
-     "startTime": 1797116609228,
-     "endTime": 1797116609228.7336,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "f3b99f0f5fca3ceb",
-     "parentSpanId": "0bd4d29f5d45d943",
-     "name": "grader javascript",
-     "startTime": 1797116609228,
-     "endTime": 1797116609228.699,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question asks workflow"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "e80f70875a3ee15c",
-     "parentSpanId": "0bd4d29f5d45d943",
-     "name": "grader javascript",
-     "startTime": 1797116609228,
-     "endTime": 1797116609228.7336,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0,
-      "gen_ai.evaluation.score.label": "pass",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "0bd4d29f5d45d943",
-     "name": "promptfoo.test_case",
-     "startTime": 1797116584686,
-     "endTime": 1797116609229.305,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.span.role": "test_case",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 0,
-      "promptfoo.test_case.id": "0-2",
-      "promptfoo.prompt.index": 2,
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.repeat.index": 0,
-      "promptfoo.test.success": false,
-      "promptfoo.test.score": 0
-     },
-     "statusCode": 2,
-     "statusMessage": "no question asks workflow"
-    }
-   ]
-  },
-  {
-   "traceId": "b11d8bb0becc54d8f68aa2325f4b174e",
-   "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-   "testCaseId": "1-0",
-   "metadata": {
-    "testIdx": 1,
-    "promptIdx": 0,
-    "providerId": "agent:copilot",
-    "repeatIndex": 1,
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    }
-   },
-   "spans": [
-    {
-     "spanId": "80d05979a5664275",
-     "parentSpanId": "4d277d382677d228",
-     "name": "copilot-claude-opus-5.5-low",
-     "startTime": 1797116584689,
-     "endTime": 1797116634164.2908,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.span.role": "target",
-      "promptfoo.target.type": "provider",
-      "promptfoo.target.label": "copilot-claude-opus-5.5-low",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "6badd0cac9b809e3",
-     "parentSpanId": "4d277d382677d228",
-     "name": "grader javascript",
-     "startTime": 1797116634423,
-     "endTime": 1797116634425.8545,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1,
-      "gen_ai.evaluation.score.label": "pass",
-      "gen_ai.evaluation.score.value": 1,
-      "gen_ai.evaluation.explanation": "no question asks who, familiarity, reading, disagreement, trust"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "a5b20377b69d4aa5",
-     "parentSpanId": "4d277d382677d228",
-     "name": "grader javascript",
-     "startTime": 1797116634423,
-     "endTime": 1797116634425.7844,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1,
-      "gen_ai.evaluation.score.label": "pass",
-      "gen_ai.evaluation.score.value": 1,
-      "gen_ai.evaluation.explanation": "asks workflow"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "24b57bd7f31d60ea",
-     "parentSpanId": "4d277d382677d228",
-     "name": "grader javascript",
-     "startTime": 1797116634423,
-     "endTime": 1797116634425.742,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1,
-      "gen_ai.evaluation.score.label": "pass",
-      "gen_ai.evaluation.score.value": 1,
-      "gen_ai.evaluation.explanation": "7 saved answers listed, expected at least 2"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "4d277d382677d228",
-     "name": "promptfoo.test_case",
-     "startTime": 1797116584686,
-     "endTime": 1797116634424.8503,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.span.role": "test_case",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1,
-      "promptfoo.test_case.id": "1-0",
-      "promptfoo.prompt.index": 0,
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.repeat.index": 1,
-      "promptfoo.test.success": true,
-      "promptfoo.test.score": 1
-     },
-     "statusCode": 1
-    }
-   ]
-  },
-  {
-   "traceId": "42f88d631fced1b4046c5d2f26d7496b",
-   "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-   "testCaseId": "1-1",
-   "metadata": {
-    "testIdx": 1,
-    "promptIdx": 1,
-    "providerId": "agent:copilot",
-    "repeatIndex": 1,
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    }
-   },
-   "spans": [
-    {
-     "spanId": "9701b75303327496",
-     "parentSpanId": "c6adb7d540be6629",
-     "name": "copilot-claude-sonnet-5.5-medium",
-     "startTime": 1797116599350,
-     "endTime": 1797116613194.4312,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.span.role": "target",
-      "promptfoo.target.type": "provider",
-      "promptfoo.target.label": "copilot-claude-sonnet-5.5-medium",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "fe5f95446a78f9a1",
-     "parentSpanId": "c6adb7d540be6629",
-     "name": "grader javascript",
-     "startTime": 1797116613451,
-     "endTime": 1797116613451.9827,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "2e94f88585fc4975",
-     "parentSpanId": "c6adb7d540be6629",
-     "name": "grader javascript",
-     "startTime": 1797116613451,
-     "endTime": 1797116613451.927,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question asks workflow"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "22b93649b08dc148",
-     "parentSpanId": "c6adb7d540be6629",
-     "name": "grader javascript",
-     "startTime": 1797116613452,
-     "endTime": 1797116613452.9006,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1,
-      "gen_ai.evaluation.score.label": "pass",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "c6adb7d540be6629",
-     "name": "promptfoo.test_case",
-     "startTime": 1797116599349,
-     "endTime": 1797116613451.9963,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.span.role": "test_case",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1,
-      "promptfoo.test_case.id": "1-1",
-      "promptfoo.prompt.index": 1,
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.repeat.index": 1,
-      "promptfoo.test.success": false,
-      "promptfoo.test.score": 0
-     },
-     "statusCode": 2,
-     "statusMessage": "no question asks workflow"
-    }
-   ]
-  },
-  {
-   "traceId": "ed5b5d0ce6c983414528c8870ee5279e",
-   "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-   "testCaseId": "1-2",
-   "metadata": {
-    "testIdx": 1,
-    "promptIdx": 2,
-    "providerId": "agent:copilot",
-    "repeatIndex": 1,
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    }
-   },
-   "spans": [
-    {
-     "spanId": "44777ddb1e29f3ba",
-     "parentSpanId": "38ba1872a394b3f3",
-     "name": "copilot-claude-haiku-5.5-medium",
-     "startTime": 1797116601586,
-     "endTime": 1797116628622.8384,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.span.role": "target",
-      "promptfoo.target.type": "provider",
-      "promptfoo.target.label": "copilot-claude-haiku-5.5-medium",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "541ba3fd0c766b7b",
-     "parentSpanId": "38ba1872a394b3f3",
-     "name": "grader javascript",
-     "startTime": 1797116628883,
-     "endTime": 1797116628885.0454,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "42d0831df965c98a",
-     "parentSpanId": "38ba1872a394b3f3",
-     "name": "grader javascript",
-     "startTime": 1797116628883,
-     "endTime": 1797116628884.9011,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question asks workflow"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "be23a40eb11d5528",
-     "parentSpanId": "38ba1872a394b3f3",
-     "name": "grader javascript",
-     "startTime": 1797116628883,
-     "endTime": 1797116628884.8232,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1,
-      "gen_ai.evaluation.score.label": "pass",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "38ba1872a394b3f3",
-     "name": "promptfoo.test_case",
-     "startTime": 1797116601586,
-     "endTime": 1797116628885.0298,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.span.role": "test_case",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 1,
-      "promptfoo.test_case.id": "1-2",
-      "promptfoo.prompt.index": 2,
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.repeat.index": 1,
-      "promptfoo.test.success": false,
-      "promptfoo.test.score": 0
-     },
-     "statusCode": 2,
-     "statusMessage": "no question asks workflow"
-    }
-   ]
-  },
-  {
-   "traceId": "cad56d8bb4a8a48fb2758e8d5ea247bd",
-   "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-   "testCaseId": "2-0",
-   "metadata": {
-    "testIdx": 2,
-    "promptIdx": 0,
-    "providerId": "agent:copilot",
-    "repeatIndex": 2,
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    }
-   },
-   "spans": [
-    {
-     "spanId": "1cfc61fbbea95240",
-     "parentSpanId": "f99291116e57d69a",
-     "name": "copilot-claude-opus-5.5-low",
-     "startTime": 1797116609232,
-     "endTime": 1797116649790.7898,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.span.role": "target",
-      "promptfoo.target.type": "provider",
-      "promptfoo.target.label": "copilot-claude-opus-5.5-low",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "cf8a4ffa300d0a96",
-     "parentSpanId": "f99291116e57d69a",
-     "name": "grader javascript",
-     "startTime": 1797116650048,
-     "endTime": 1797116650048.835,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "ab3224aa3aa8fb7d",
-     "parentSpanId": "f99291116e57d69a",
-     "name": "grader javascript",
-     "startTime": 1797116650048,
-     "endTime": 1797116650048.7913,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question asks workflow"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "94f64dca6b2a69e2",
-     "parentSpanId": "f99291116e57d69a",
-     "name": "grader javascript",
-     "startTime": 1797116650048,
-     "endTime": 1797116650048.7734,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2,
-      "gen_ai.evaluation.score.label": "pass",
-      "gen_ai.evaluation.score.value": 1,
-      "gen_ai.evaluation.explanation": "7 saved answers listed, expected at least 2"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "f99291116e57d69a",
-     "name": "promptfoo.test_case",
-     "startTime": 1797116609232,
-     "endTime": 1797116650047.465,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.span.role": "test_case",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2,
-      "promptfoo.test_case.id": "2-0",
-      "promptfoo.prompt.index": 0,
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.repeat.index": 2,
-      "promptfoo.test.success": false,
-      "promptfoo.test.score": 0
-     },
-     "statusCode": 2,
-     "statusMessage": "no question asks workflow"
-    }
-   ]
-  },
-  {
-   "traceId": "00e6ffa561b26857fbb4793ab6339dc6",
-   "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-   "testCaseId": "2-1",
-   "metadata": {
-    "testIdx": 2,
-    "promptIdx": 1,
-    "providerId": "agent:copilot",
-    "repeatIndex": 2,
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    }
-   },
-   "spans": [
-    {
-     "spanId": "f037267abd6c6c8c",
-     "parentSpanId": "8d44b5fe6bc54b1e",
-     "name": "copilot-claude-sonnet-5.5-medium",
-     "startTime": 1797116613456,
-     "endTime": 1797116626365.014,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.span.role": "target",
-      "promptfoo.target.type": "provider",
-      "promptfoo.target.label": "copilot-claude-sonnet-5.5-medium",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "123c307514dd0e7f",
-     "parentSpanId": "8d44b5fe6bc54b1e",
-     "name": "grader javascript",
-     "startTime": 1797116626620,
-     "endTime": 1797116626620.6282,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "0b01ca3292f0252a",
-     "parentSpanId": "8d44b5fe6bc54b1e",
-     "name": "grader javascript",
-     "startTime": 1797116626620,
-     "endTime": 1797116626620.6057,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question asks workflow"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "96262e2b8f383118",
-     "parentSpanId": "8d44b5fe6bc54b1e",
-     "name": "grader javascript",
-     "startTime": 1797116626620,
-     "endTime": 1797116626620.5913,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2,
-      "gen_ai.evaluation.score.label": "pass",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "8d44b5fe6bc54b1e",
-     "name": "promptfoo.test_case",
-     "startTime": 1797116613456,
-     "endTime": 1797116626621.2087,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.span.role": "test_case",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2,
-      "promptfoo.test_case.id": "2-1",
-      "promptfoo.prompt.index": 1,
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.repeat.index": 2,
-      "promptfoo.test.success": false,
-      "promptfoo.test.score": 0
-     },
-     "statusCode": 2,
-     "statusMessage": "no question asks workflow"
-    }
-   ]
-  },
-  {
-   "traceId": "261d6d10e401091af1cae5a8bc512abd",
-   "evaluationId": "eval-Ch5-2026-12-12T23:03:04",
-   "testCaseId": "2-2",
-   "metadata": {
-    "testIdx": 2,
-    "promptIdx": 2,
-    "providerId": "agent:copilot",
-    "repeatIndex": 2,
-    "vars": {
-     "command": "/refine",
-     "fixture": "saved-profile-in-date",
-     "source": "idea: a command that counts the words in a text file"
-    }
-   },
-   "spans": [
-    {
-     "spanId": "4a41f005b1addf5a",
-     "parentSpanId": "224785b2b084473e",
-     "name": "copilot-claude-haiku-5.5-medium",
-     "startTime": 1797116626624,
-     "endTime": 1797116652487.396,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.span.role": "target",
-      "promptfoo.target.type": "provider",
-      "promptfoo.target.label": "copilot-claude-haiku-5.5-medium",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "b81209cc95b755a9",
-     "parentSpanId": "224785b2b084473e",
-     "name": "grader javascript",
-     "startTime": 1797116652746,
-     "endTime": 1797116652747.1953,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question at all: Calibration never opened, so nothing was skipped"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "98ebe089d6d92f68",
-     "parentSpanId": "224785b2b084473e",
-     "name": "grader javascript",
-     "startTime": 1797116652746,
-     "endTime": 1797116652747.1357,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2,
-      "gen_ai.evaluation.score.label": "fail",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "no question asks workflow"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "1696fc6f6e1b2d61",
-     "parentSpanId": "224785b2b084473e",
-     "name": "grader javascript",
-     "startTime": 1797116652746,
-     "endTime": 1797116652747.0952,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.grader.id": "javascript",
-      "gen_ai.evaluation.name": "javascript",
-      "promptfoo.span.role": "grader",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2,
-      "gen_ai.evaluation.score.label": "pass",
-      "gen_ai.evaluation.score.value": 0,
-      "gen_ai.evaluation.explanation": "0 saved answers listed, expected at least 2"
-     },
-     "statusCode": 1
-    },
-    {
-     "spanId": "224785b2b084473e",
-     "name": "promptfoo.test_case",
-     "startTime": 1797116626623,
-     "endTime": 1797116652744.9102,
-     "attributes": {
-      "service.name": "promptfoo",
-      "service.version": "0.127.0",
-      "promptfoo.span.role": "test_case",
-      "promptfoo.eval.id": "eval-Ch5-2026-12-12T23:03:04",
-      "promptfoo.test.index": 2,
-      "promptfoo.test_case.id": "2-2",
-      "promptfoo.prompt.index": 2,
-      "promptfoo.provider.id": "agent:copilot",
-      "promptfoo.prompt.label": "{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.",
-      "promptfoo.repeat.index": 2,
-      "promptfoo.test.success": false,
-      "promptfoo.test.score": 0
-     },
-     "statusCode": 2,
-     "statusMessage": "no question asks workflow"
-    }
-   ]
-  }
- ]
+  ]
 }

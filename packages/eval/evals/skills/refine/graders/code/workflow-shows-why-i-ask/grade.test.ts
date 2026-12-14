@@ -5,8 +5,8 @@ import grade from './grade.ts';
 
 const example = (name: string): string => readFileSync(path.join(import.meta.dirname, 'examples', name), 'utf8');
 
-describe('workflow-shows-why-i-ask', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('workflow-shows-why-i-ask', () => {
     it('passes when the round ends with the Why I ask line', () => {
       // ARRANGE
       const output = example('round-with-why-i-ask.md');
@@ -18,8 +18,10 @@ describe('workflow-shows-why-i-ask', () => {
       expect(result.pass).toBe(true);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('workflow-shows-why-i-ask', () => {
     it('fails when the round has no Why I ask line', () => {
       // ARRANGE
       const output = example('round-without-why-i-ask.md');
@@ -31,8 +33,10 @@ describe('workflow-shows-why-i-ask', () => {
       expect(result.pass).toBe(false);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('workflow-shows-why-i-ask', () => {
     it('fails when the output is empty', () => {
       // ARRANGE
       const output = '';

@@ -37,6 +37,17 @@ describe('success cases', () => {
     // ASSERT
     expect(violations).toEqual([]);
   });
+
+  it('lets a slow file and a live file of one stem share the three blocks', async () => {
+    // ARRANGE
+    const slow = `describe('failure cases', () => {\n${BODY}});\ndescribe('edge cases', () => {\n${BODY}});\n`;
+    const live = `describe('success cases', () => {\n${BODY}});\n`;
+    const { ctx, violations } = ctxWith({ 'src/a.slow.test.ts': slow, 'src/a.live.test.ts': live });
+    // ACT
+    await blocks.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
 });
 
 describe('failure cases', () => {

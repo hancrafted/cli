@@ -5,15 +5,12 @@ import { parseQuestions, questionsAbout, type Topic } from '../../lib/round.pure
 const PROFILE_TOPICS: readonly Topic[] = ['who', 'familiarity', 'reading', 'disagreement', 'trust'];
 
 const grade: Grader = (output) => {
-  // SETUP
   const questions = parseQuestions(output);
   const asked = PROFILE_TOPICS.flatMap((topic) => questionsAbout(output, topic));
 
-  // CHECK
   const calibrationOpened = questions.length > 0;
   const profileSkipped = asked.length === 0;
 
-  // VERDICT
   if (!calibrationOpened) {
     return verdict(false, 'no question at all: Calibration never opened, so nothing was skipped');
   }

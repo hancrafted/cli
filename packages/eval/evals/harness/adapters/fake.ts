@@ -3,7 +3,7 @@ import { createCliAgent, type AgentOptions, type CliSpec } from '../cli-agent.ts
 import type { Agent } from '../ports.ts';
 import { parseClaudeStream } from './claude-stream.pure.ts';
 
-export const FAKE_CLI = path.join(import.meta.dirname, 'fake-cli.sh');
+const FAKE_CLI = path.join(import.meta.dirname, 'fake-cli.sh');
 
 export const fakeSpec: CliSpec = {
   binaryName: 'bash',

@@ -1,4 +1,3 @@
-import path from 'node:path';
 import type { AgentResult, ToolCall } from './ports.ts';
 
 export interface RunMetadata {
@@ -42,13 +41,4 @@ export function runFailure({ timedOut, exitCode, output }: AgentResult): string 
   if (timedOut) return 'run failed: timed out';
   if (exitCode !== 0) return `run failed: exit ${exitCode}`;
   return output.trim() === '' ? 'run failed: empty output' : undefined;
-}
-
-export function fixtureFolder(skillFolder: string, name: string): string {
-  const folder = path.resolve(skillFolder, 'fixtures');
-  const resolved = path.resolve(folder, name);
-  if (name === '' || path.isAbsolute(name) || !resolved.startsWith(`${folder}${path.sep}`)) {
-    throw new Error(`fixture "${name}" must name a folder under ${folder}`);
-  }
-  return resolved;
 }

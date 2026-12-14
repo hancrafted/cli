@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const REFINE_SCRIPTS = fileURLToPath(new URL('.', import.meta.url));
+const REFINE_SCRIPTS = fileURLToPath(new URL('.', import.meta.url));
 
 export interface RunResult {
   code: number;
@@ -33,12 +33,6 @@ export function runBash(script: string, args: string[], cwd: string): RunResult 
     encoding: 'utf8',
   });
   return { code: result.status ?? -1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
-}
-
-export function git(cwd: string, args: string[]): string {
-  const result = spawnSync('git', args, { cwd, env: hermeticEnv(), encoding: 'utf8' });
-  if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
-  return result.stdout.trim();
 }
 
 export function makeDir(prefix: string): string {
