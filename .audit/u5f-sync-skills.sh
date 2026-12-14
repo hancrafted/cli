@@ -95,13 +95,6 @@ fi
 node "$audit/u5b-eval-strip.mjs" sync "$work/deleted-upstream" "$work/added-upstream"
 git -C "$root" add .audit/u5b-eval-kept-files.txt .audit/u5b-eval-removed.tsv
 
-git -C "$root" diff --name-only --diff-filter=U | sed "s#^$subdir/##" >"$work/conflicts"
-if [ -s "$work/conflicts" ]; then
-  echo "CONFLICTS TO CONFORM ($(wc -l <"$work/conflicts" | tr -d ' ')), merge left in progress:"
-  cat "$work/conflicts"
-  exit 3
-fi
-
 message="chore: sync packages/eval to skills main at $(echo "$to_sha" | cut -c1-7) with history
 
 Imports the commits hancrafted/skills main gained since $(echo "$from_sha" | cut -c1-7), rewritten into
@@ -111,6 +104,14 @@ Files the strip removes stay removed; files upstream added or deleted are classi
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 printf '%s\n' "$message" >"$(git -C "$root" rev-parse --git-path MERGE_MSG)"
+git -C "$root" diff --name-only --diff-filter=U | sed "s#^$subdir/##" >"$work/conflicts"
+if [ -s "$work/conflicts" ]; then
+  echo "CONFLICTS TO CONFORM ($(wc -l <"$work/conflicts" | tr -d ' ')), merge left in progress:"
+  cat "$work/conflicts"
+  echo "message for the merge commit is in MERGE_MSG; resolve, git add, git commit"
+  exit 3
+fi
+
 if git -C "$root" commit -q -F "$(git -C "$root" rev-parse --git-path MERGE_MSG)"; then
   echo "merged: $(git -C "$root" rev-parse --short HEAD)"
 else
