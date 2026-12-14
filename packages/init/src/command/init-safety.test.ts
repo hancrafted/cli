@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, ExitCode, Io, ProcessRequest } from '@hancrafted/kernel';
+import type { AbsolutePath, ExitCode, InterruptSignal, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createInitCommand } from '../index.ts';
 
@@ -38,6 +38,7 @@ function committedRepository(files: Readonly<Record<string, string>>): void {
 
 interface Outcome {
   code: ExitCode;
+  out: string;
   err: string;
 }
 
@@ -49,6 +50,7 @@ interface Scenario {
   failing?: string;
   restoreFails?: boolean;
   interruptOn?: string;
+  signal?: InterruptSignal;
 }
 
 function sideEffectOf(request: ProcessRequest): void {
@@ -56,10 +58,11 @@ function sideEffectOf(request: ProcessRequest): void {
   if (request.command === 'npm') createdByNpm();
 }
 
-async function init(argv: string[], { failing, restoreFails = false, interruptOn }: Scenario = {}): Promise<Outcome> {
+async function init(argv: string[], scenario: Scenario = {}): Promise<Outcome> {
+  const { failing, restoreFails = false, interruptOn, signal = 'SIGINT' } = scenario;
   const real = nodePorts(assets);
-  const handlers: (() => void)[] = [];
-  const onInterrupt = (handler: () => void) => {
+  const handlers: ((signal: InterruptSignal) => void)[] = [];
+  const onInterrupt = (handler: (signal: InterruptSignal) => void) => {
     handlers.push(handler);
     return () => undefined;
   };
@@ -67,14 +70,15 @@ async function init(argv: string[], { failing, restoreFails = false, interruptOn
     if (restoreFails && isGitDiff(request)) return { code: 128, stdout: '', stderr: '', milliseconds: 0 };
     if (request.command === 'git') return real.proc.run(request);
     sideEffectOf(request);
-    if (request.command === interruptOn) for (const handler of handlers) handler();
+    if (request.command === interruptOn) for (const handler of handlers) handler(signal);
     return { code: request.command === failing ? 1 : 0, stdout: '', stderr: '', milliseconds: 0 };
   };
   const ports = { ...real, machine: { ...real.machine, onInterrupt }, proc: { ...real.proc, run } };
+  let out = '';
   let err = '';
-  const io: Io = { out: () => undefined, err: (text) => void (err += text), readStdin: async () => '' };
+  const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
   const code = await createInitCommand(ports, { version: '9.9.9' }).run(argv, io, cwd);
-  return { code, err };
+  return { code, out, err };
 }
 
 const listing = (relative = '.'): string[] => readdirSync(join(cwd, relative)).sort();
@@ -236,11 +240,32 @@ describe('failure cases', () => {
       const tree = { status: git('status', '--porcelain', '--ignored'), files: listing() };
       const rerun = await init(['--yes']);
       // ASSERT
-      expect(interrupted.code).toBe(3);
-      expect(interrupted.err).toContain('interrupted');
-      expect(interrupted.err).toContain('back as it was');
+      expect(interrupted.code).toBe(130);
+      expect(interrupted.err).toBe('init: stopped by SIGINT. The project is back as it was before init.\n');
       expect(tree).toEqual({ status: '', files: expected });
       expect(rerun.code).toBe(0);
+    });
+
+    it('logs no command after the interrupt, since none of them runs', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      // ACT
+      const { out } = await init(['--yes'], { interruptOn: 'npm' });
+      // ASSERT
+      const lastLine = out.trimEnd().split('\n').at(-1) ?? '';
+      expect(lastLine.trim()).toMatch(/^install npm i -D /);
+    });
+
+    it('exits 143 when SIGTERM stops it, as a process killed by SIGTERM does', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      // ACT
+      const { code, err } = await init(['--yes'], { interruptOn: 'npm', signal: 'SIGTERM' });
+      // ASSERT
+      expect({ code, err }).toEqual({
+        code: 143,
+        err: 'init: stopped by SIGTERM. The project is back as it was before init.\n',
+      });
     });
   });
 });
@@ -285,6 +310,17 @@ describe('edge cases', () => {
       expect(code).toBe(3);
       expect(listing()).toEqual([]);
       expect({ paths: everyPath(), config: git('config', '--local', '--list') }).toEqual(parent);
+    });
+
+    it('reports an interrupt and a failed restore, and does not claim the project is back', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      // ACT
+      const { code, err } = await init(['--yes'], { interruptOn: 'npm', restoreFails: true });
+      // ASSERT
+      expect(code).toBe(130);
+      expect(err).toMatch(/^init: stopped by SIGINT\.\nPutting the project back failed too: /);
+      expect(err).not.toContain('back as it was');
     });
 
     it('reports both the failure and a failed restore, and does not claim the project is back', async () => {

@@ -55,12 +55,14 @@ export interface CpuTimes {
   busy: number;
 }
 
+export type InterruptSignal = 'SIGINT' | 'SIGTERM';
+
 export interface Machine {
   readonly variables: Readonly<Record<string, string | undefined>>;
   baseEnvironment(extra?: Readonly<Record<string, string>>): ProcessEnvironment;
   readonly continuousIntegration: boolean;
   readonly interactive: boolean;
-  onInterrupt(handler: () => void): () => void;
+  onInterrupt(handler: (signal: InterruptSignal) => void): () => void;
   readonly cores: number;
   readonly platform: string;
   readonly stateDirectory: AbsolutePath;

@@ -32,6 +32,18 @@ describe('success cases', () => {
       expect(seen).toEqual(['first', 'second', 'second']);
     });
 
+    it('hands the handler SIGINT unless interrupt() names another signal', () => {
+      // ARRANGE
+      const ports = memoryPorts();
+      const seen: string[] = [];
+      ports.machine.onInterrupt((signal) => seen.push(signal));
+      // ACT
+      ports.interrupt();
+      ports.interrupt('SIGTERM');
+      // ASSERT
+      expect(seen).toEqual(['SIGINT', 'SIGTERM']);
+    });
+
     it('reports darwin as its platform unless the seed names another', () => {
       // ARRANGE
       const seeded = memoryPorts({ platform: 'win32' });
