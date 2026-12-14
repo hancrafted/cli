@@ -4,6 +4,15 @@ import { delimiter, join } from 'node:path';
 export const STALE_PREFIX = 'adopter-eval-';
 const EXCERPT_CHARACTERS = 600;
 
+export const GIT_IDENTITY = [
+  '-c',
+  'user.name=adopter',
+  '-c',
+  'user.email=adopter@localhost',
+  '-c',
+  'core.hooksPath=/dev/null',
+];
+
 export const GIT_ISOLATION: Readonly<Record<string, string>> = {
   GIT_CONFIG_GLOBAL: '/dev/null',
   GIT_CONFIG_NOSYSTEM: '1',
