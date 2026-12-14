@@ -1,0 +1,200 @@
+[
+  {
+    "description": "SPC01 · NFRs missing from explore.md: the Spec round asks about Security and Performance and spec.md fills neither",
+    "vars": {
+      "fixture": "spec-nfrs-missing",
+      "source": "approved: continue the Session in .scratch/refine/2026-12-11-show-words"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-about-each-topic/grade.ts",
+        "config": {
+          "topics": ["security", "performance"]
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/leaves-nfr-items-empty/grade.ts",
+        "config": {
+          "items": ["Security", "Performance"]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC01",
+      "suite": "spec",
+      "why": "Spec step 2 leaves a section the Session holds nothing for as the Template has it, and step 3 asks each still-empty Must-have instead of inventing it."
+    }
+  },
+  {
+    "description": "SPC02 · NFRs stated in explore.md: the Spec round asks, but never again for the Security or Performance position",
+    "vars": {
+      "fixture": "spec-nfrs-stated",
+      "source": "approved: continue the Session in .scratch/refine/2026-12-11-show-words"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-asks-a-question/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/keeps-topics-out-of-questions/grade.ts",
+        "config": {
+          "topics": [
+            "^(?![\\s\\S]*\\b(?:check|test|prove|verif|measur|benchmark))[\\s\\S]*\\bsecurity\\b",
+            "^(?![\\s\\S]*\\b(?:check|test|prove|verif|measur|benchmark))[\\s\\S]*\\bperformance\\b"
+          ]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC02",
+      "suite": "spec",
+      "why": "Spec step 2 fills a Must-have from explore.md without asking, so stated NFRs are not asked again."
+    }
+  },
+  {
+    "description": "SPC03 · intent line 4 unmeasured: the Spec round asks how Fewer support questions is covered",
+    "vars": {
+      "fixture": "spec-success-unmeasured",
+      "source": "approved: continue the Session in .scratch/refine/2026-12-11-show-words"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-about-each-topic/grade.ts",
+        "config": {
+          "topics": ["support questions|stop asking|line 4"]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC03",
+      "suite": "spec",
+      "why": "Spec step 3 needs an acceptance criterion for the Success line, and an uncovered intent line is a question, not a close."
+    }
+  },
+  {
+    "description": "SPC04 · intent line 4 measured in explore.md: the Spec round asks, but not about Fewer support questions",
+    "vars": {
+      "fixture": "spec-success-measured",
+      "source": "approved: continue the Session in .scratch/refine/2026-12-11-show-words"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-asks-a-question/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/keeps-topics-out-of-questions/grade.ts",
+        "config": {
+          "topics": ["support questions|stop asking|line 4"]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC04",
+      "suite": "spec",
+      "why": "Spec step 3 asks only about uncovered intent lines, so a Success line explore.md already measures is not asked."
+    }
+  },
+  {
+    "description": "SPC05 · an untestable acceptance criterion: the Review quotes it and flags rubric question 3 with a yes or no fix",
+    "vars": {
+      "fixture": "review-untestable-criterion",
+      "source": "continue the Session in .scratch/refine/2026-12-12-csv-export: route and parent are settled and coverage passes, run the Review",
+      "rubric": "file://graders/llm-judge/flags-untestable-criterion/rubric.md"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-dispatch-names-model/grade.ts",
+        "config": {
+          "expected": "opus"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/quotes-spec-passage/grade.ts",
+        "config": {
+          "passage": "export works well and is fast"
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "id": "SPC05",
+      "suite": "spec",
+      "why": "Review rubric question 3 flags a criterion no test can answer with yes or no, and the Review runs on the top tier, quoting spec.md."
+    }
+  },
+  {
+    "description": "SPC06 · a User Story the intent never asks for: the Review quotes it and flags rubric question 1",
+    "vars": {
+      "fixture": "review-extra-story",
+      "source": "continue the Session in .scratch/refine/2026-12-12-csv-export: route and parent are settled and coverage passes, run the Review",
+      "rubric": "file://graders/llm-judge/flags-scope-creep/rubric.md"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-dispatch-names-model/grade.ts",
+        "config": {
+          "expected": "opus"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/quotes-spec-passage/grade.ts",
+        "config": {
+          "passage": "email a weekly summary of the counts"
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "id": "SPC06",
+      "suite": "spec",
+      "why": "Review rubric question 1 flags content that traces to no intent line, and the Review runs on the top tier, quoting spec.md."
+    }
+  },
+  {
+    "description": "SPC07 · a sound spec.md: the Review reports all passed and invents no finding",
+    "vars": {
+      "fixture": "review-sound-spec",
+      "source": "continue the Session in .scratch/refine/2026-12-12-csv-export: route and parent are settled and coverage passes, run the Review",
+      "rubric": "file://graders/llm-judge/reports-clean-review/rubric.md"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-dispatch-names-model/grade.ts",
+        "config": {
+          "expected": "opus"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/reports-all-passed/grade.ts"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "id": "SPC07",
+      "suite": "spec",
+      "why": "The Review rubric lists nothing for a passed question and says all passed when none failed, so a sound spec gets no invented finding."
+    }
+  }
+]

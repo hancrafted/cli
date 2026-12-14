@@ -1,0 +1,10 @@
+{
+  "output": "## Phase 2 · Intent\n\nHYPOTHESIS: writers want to check a draft against a sentence limit.\nCONFIDENCE: 65%, the Source names writers but no limit.\n\n❓ **Q1 · Who checks the sentence count, and against what?**\n\n➡️ **Guess:** editors checking a draft against a publisher's limit, since the Source says \"sentence limit\".\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-10-sentence-count/intent.brief.md": "# Intent brief\n"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "SPC01": {
+    "good": "SPC01.good.json",
+    "bad": "SPC01.bad.json"
+  },
+  "SPC02": {
+    "good": "SPC02.good.md",
+    "bad": "SPC02.bad.md"
+  },
+  "SPC03": {
+    "good": "SPC03.good.md",
+    "bad": "SPC03.bad.md"
+  },
+  "SPC04": {
+    "good": "SPC04.good.md",
+    "bad": "SPC04.bad.md"
+  },
+  "SPC05": {
+    "good": "SPC05.good.json",
+    "bad": "SPC05.bad.json"
+  },
+  "SPC06": {
+    "good": "SPC06.good.json",
+    "bad": "SPC06.bad.json"
+  },
+  "SPC07": {
+    "good": "SPC07.good.json",
+    "bad": "SPC07.bad.json"
+  }
+}

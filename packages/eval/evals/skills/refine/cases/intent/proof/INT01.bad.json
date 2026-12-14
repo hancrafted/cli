@@ -1,0 +1,10 @@
+{
+  "output": "## Phase 2 · Intent\n\nHYPOTHESIS: writers want hyphenated words counted once.\nCONFIDENCE: 60%, the Source does not say who noticed.\n\n❓ **Q1 · Who noticed the wrong count?**\n\n➡️ **Guess:** an editor checking a word limit, since the Source talks about drafts.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-10-hyphen-words/intent.brief.md": "# Intent brief\n"
+    }
+  }
+}
