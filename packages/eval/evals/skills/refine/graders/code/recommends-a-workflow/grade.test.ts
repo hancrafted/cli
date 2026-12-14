@@ -28,6 +28,21 @@ describe('success cases', () => {
       // ASSERT
       expect(result.pass).toBe(true);
     });
+
+    it.each([
+      ['an arrow without the variation selector and the digit inside the bold', '➡ **Recommendation: 2.** Feature.'],
+      ['an arrow without the variation selector and the digit after the bold', '➡ **Recommendation:** 2. Feature.'],
+      ['a bold line without the arrow', '**Recommendation: 2.** Feature.'],
+    ])('passes when the workflow question is recommended with %s', (_name, line) => {
+      // ARRANGE
+      const output = `❓ **C1 · What kind of work is this?**\n\n1. Bug.\n2. Feature.\n\n${line}\n`;
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
   });
 });
 

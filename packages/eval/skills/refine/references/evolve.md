@@ -28,7 +28,7 @@ _Done when:_ the Refiner answered, and `local/calibration.md` changed only on a 
 
 ### 4. Record learnings
 
-When the run had a correction or a failed step and `/learnings` is available (check with `bash scripts/invocable.sh learnings`), ask "Record learnings from this run?" and on yes run `/learnings` for skill `refine`. When it is user-only, print its copy-paste prompt. A clean run asks nothing.
+When the run had a correction or a failed step and `/learnings` is available (check with `bash <this skill's folder>/scripts/invocable.sh learnings`), ask "Record learnings from this run?" and on yes run `/learnings` for skill `refine`. When it is user-only, print its copy-paste prompt. A clean run asks nothing.
 
 _Done when:_ the question was asked and answered, or the run was clean.
 

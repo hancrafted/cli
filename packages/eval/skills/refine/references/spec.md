@@ -8,7 +8,7 @@ Open with `## Phase 4 · Spec`. Every question is a round in the [grilling forma
 
 ### 1. Take the Template from the Session
 
-Read the Brief, `intent.md`, `explore.md`, `decisions.md` and the home's `TEMPLATE-MAP.md`. The workflow comes from `calibration.md` (C1), the ticket type from `decisions.md`; do not re-guess them from signals. When Intent was skipped, the ticket type is not yet chosen: offer the ticket types that serve the workflow in the first round, or decide it when only one does. Check the pair with `bash scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"`; on exit 1, ask again and draft nothing. When Explore widened the scope past the ticket type (a Story that became several), say so and offer a ticket type that fits.
+Read the Brief, `intent.md`, `explore.md`, `decisions.md` and the home's `TEMPLATE-MAP.md`. The workflow comes from `calibration.md` (C1), the ticket type from `decisions.md`; do not re-guess them from signals. When Intent was skipped, the ticket type is not yet chosen: offer the ticket types that serve the workflow in the first round, or decide it when only one does. Check the pair with `bash <this skill's folder>/scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"`; on exit 1, ask again and draft nothing. When Explore widened the scope past the ticket type (a Story that became several), say so and offer a ticket type that fits.
 
 The Template is the ticket type's Template path. The extra Must-haves are the workflow's plus the ticket type's. List the pair under **Decided without asking** in the first round, with its reason; left uncontested, it is the Refiner's confirmation.
 
@@ -28,9 +28,9 @@ The first round asks the **route** (how the ticket reaches the tracker, from the
 2. The **test seam**, under the Template's test section: the level where a test proves the change. For a Refiner whose concerns in `concerns:` do not list seams under `ask`, decide it with the reason; otherwise ask.
 3. When the Refiner owns `verification`, a **proof layer** per acceptance criterion under the Template's test section, from the trust pyramid (codebase, static analysis, verification, prose, human review). A missing proof tool becomes a Story that uses `/create-verification-skill` or `/create-formal-verification-skill` (pstack).
 4. For an Epic, the **Stories** (see below).
-5. Every section still empty, as `bash scripts/coverage.sh <template> <session>/spec.md [extra...]` lists it, passing each extra Must-have section title as an extra argument.
+5. Every section still empty, as `bash <this skill's folder>/scripts/coverage.sh <template> <session>/spec.md [extra...]` lists it, passing each extra Must-have section title as an extra argument.
 
-Use the bound grilling skill when the Workflow file binds one (check with `bash scripts/invocable.sh <skill>`; when `user-only`, print the copy-paste prompt naming the Brief and wait). Write each answer into `spec.md` and append the decision to `decisions.md`, with who decided; a Refiner's correction of a fact is a domain veto. Run `coverage.sh` after each round.
+Use the bound grilling skill when the Workflow file binds one (check with `bash <this skill's folder>/scripts/invocable.sh <skill>`; when `user-only`, print the copy-paste prompt naming the Brief and wait). Write each answer into `spec.md` and append the decision to `decisions.md`, with who decided; a Refiner's correction of a fact is a domain veto. Run `coverage.sh` after each round.
 
 **Epic Stories.** Each Story is a vertical slice, verifiable on its own, sized for one fresh context window, prefactoring first, with blocking edges. Show the breakdown as a numbered list: title, blocked by, what it delivers, acceptance criteria. Iterate in rounds until the Refiner approves it, before the preview (`/to-tickets` "quiz the breakdown").
 

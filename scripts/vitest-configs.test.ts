@@ -20,6 +20,19 @@ async function timeoutsOf(config: string, scale: string | undefined): Promise<nu
   }
 }
 
+async function evalTimeoutsOf(config: string, scale: string | undefined): Promise<number[]> {
+  if (scale === undefined) delete process.env[SCALE_VARIABLE];
+  else process.env[SCALE_VARIABLE] = scale;
+  const vitest = await createVitest('test', { watch: false, root: repository, config, reporters: [] });
+  try {
+    const project = vitest.projects.find((candidate) => candidate.name === 'eval');
+    if (project === undefined) throw new Error(`${config} has no eval project`);
+    return [project.config.testTimeout, project.config.hookTimeout];
+  } finally {
+    await vitest.close();
+  }
+}
+
 async function providedScales(config: string, scale: string): Promise<unknown[]> {
   process.env[SCALE_VARIABLE] = scale;
   const vitest = await createVitest('test', { watch: false, root: repository, config, reporters: [] });
@@ -104,6 +117,17 @@ describe('success cases', () => {
     });
   });
 
+  describe('the eval project of the slow config', () => {
+    it('gives its hooks the limit of its tests, stretched by the timeout scale', async () => {
+      // ARRANGE
+      const scale = '3';
+      // ACT
+      const actual = await evalTimeoutsOf('vitest.slow.config.ts', scale);
+      // ASSERT
+      expect(actual).toEqual([180_000, 180_000]);
+    });
+  });
+
   describe('the eval project of the slow and live configs', () => {
     it('takes its lane file under evals and under skills', async () => {
       // ARRANGE
@@ -176,6 +200,17 @@ describe('edge cases', () => {
       const actual = await evalProjectTakes('vitest.config.ts', files);
       // ASSERT
       expect(actual).toEqual([true, true]);
+    });
+  });
+
+  describe('the eval project of the slow config', () => {
+    it('keeps 60 s for tests and hooks when no scale is given', async () => {
+      // ARRANGE
+      const scale = undefined;
+      // ACT
+      const actual = await evalTimeoutsOf('vitest.slow.config.ts', scale);
+      // ASSERT
+      expect(actual).toEqual([60_000, 60_000]);
     });
   });
 

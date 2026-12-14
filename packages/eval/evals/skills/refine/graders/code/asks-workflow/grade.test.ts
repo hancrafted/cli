@@ -18,9 +18,20 @@ describe('success cases', () => {
       expect(result.pass).toBe(true);
     });
 
-    it('passes when the heading never says workflow but the options name the workflows', () => {
+    it('passes when the heading never says workflow and the sign sits inside the bold', () => {
       // ARRANGE
-      const output = example('names-workflows-in-options.md');
+      const output = example('puts-sign-inside-bold.md');
+
+      // ACT
+      const result = grade(output, {});
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
+
+    it('passes when the round is in German, because the question is found by its id', () => {
+      // ARRANGE
+      const output = example('asks-in-german.md');
 
       // ACT
       const result = grade(output, {});
@@ -50,9 +61,9 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('asks-workflow', () => {
-    it('fails when the options name only one workflow', () => {
+    it('fails when the options name the workflows under another question id', () => {
       // ARRANGE
-      const output = '❓ **C1 · Pick one**\n\n1. Bug fixes.\n2. Product.\n';
+      const output = '❓ **C3 · Which workflow fits this Source?**\n\n1. Feature.\n2. Change Request.\n3. Bug.\n';
 
       // ACT
       const result = grade(output, {});

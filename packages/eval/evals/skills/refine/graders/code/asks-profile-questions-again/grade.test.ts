@@ -25,7 +25,7 @@ describe('failure cases', () => {
     it('fails when the profile is only listed as saved answers, naming the questions it left out', () => {
       // ARRANGE
       const output = example('lists-profile-as-saved-answers.md');
-      const missing = 'no question asks who, familiarity';
+      const missing = 'no question asks concerns, familiarity';
 
       // ACT
       const result = grade(output, {});

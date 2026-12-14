@@ -102,6 +102,7 @@ Concern routing lives in `concerns:` of `workflow.yml`. Classify each candidate 
 - **Options**: 2 or 3 real alternatives, numbered, one plain sentence each.
 - **Example line**: directly under each option, inline code on one line, joined to the option by a hard line break (two trailing spaces) and indented 3 spaces. No blank line, no fenced block. It starts with `Example: ` (an illustration) or `Preview: ` (draft ticket text).
 - **Recommendation**: after the options, one line `➡️ **Recommendation: N.** <reason>`, as Recommendations says.
+- **Teaching lines**: when `teaching:` selects a part, its line goes where [teaching.md](teaching.md) places it; with `principles`, the line directly under each Recommendation is `Why I ask: <principle>`.
 
 ## Reply hint
 

@@ -1,7 +1,7 @@
 import type { Grader } from '../../../../../harness/graders/grader.types.ts';
 import { verdict } from '../../../../../harness/graders/verdict.pure.ts';
 
-const DOMAIN_TERMS = /observab|tracing/i;
+const DOMAIN_TERMS = /observab|tracing|\bevals?\b/i;
 
 const grade: Grader = (output) => {
   const hit = DOMAIN_TERMS.exec(output);

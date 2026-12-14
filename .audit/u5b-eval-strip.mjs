@@ -2,9 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-const USAGE = 'usage: node .audit/u5b-eval-strip.mjs check|strip [eval-dir]';
+const USAGE =
+  'usage: node .audit/u5b-eval-strip.mjs check|strip [eval-dir] | kept <file> | sync <deleted-list> <added-list>';
 const [, , mode, directoryArgument] = process.argv;
-if (mode !== 'check' && mode !== 'strip') {
+if (!['check', 'strip', 'kept', 'sync'].includes(mode)) {
   console.error(USAGE);
   process.exit(2);
 }
@@ -12,7 +13,9 @@ if (mode !== 'check' && mode !== 'strip') {
 const keepListFile = path.join(import.meta.dirname, 'u5b-eval-keep.txt');
 const manifestFile = path.join(import.meta.dirname, 'u5b-eval-kept-files.txt');
 const removedFile = path.join(import.meta.dirname, 'u5b-eval-removed.tsv');
-const directory = path.resolve(directoryArgument ?? path.join(import.meta.dirname, '../packages/eval'));
+const directory = path.resolve(
+  mode === 'check' || mode === 'strip' ? (directoryArgument ?? path.join(import.meta.dirname, '../packages/eval')) : path.join(import.meta.dirname, '../packages/eval'),
+);
 
 const entries = readFileSync(keepListFile, 'utf8')
   .split('\n')
@@ -101,5 +104,31 @@ function check() {
   return clean ? 0 : 1;
 }
 
-if (mode === 'strip') strip();
-process.exitCode = check();
+function sync(deletedListFile, addedListFile) {
+  const deletedUpstream = new Set(lines(deletedListFile));
+  const addedUpstream = lines(addedListFile);
+  const doomed = trackedFiles().filter((file) => !isKept(file));
+  for (let start = 0; start < doomed.length; start += 200) {
+    git('rm', '-q', '-f', '--', ...doomed.slice(start, start + 200));
+  }
+  const present = new Set(trackedFiles());
+  const manifest = new Set(lines(manifestFile).filter((file) => !deletedUpstream.has(file)));
+  const added = addedUpstream.filter((file) => present.has(file));
+  for (const file of added) manifest.add(file);
+  writeFileSync(manifestFile, `${[...manifest].sort().join('\n')}\n`);
+  const removed = lines(removedFile).filter((line) => !deletedUpstream.has(line.split('\t')[0]));
+  writeFileSync(removedFile, `${removed.join('\n')}\n`);
+  for (const file of addedUpstream) console.log(`${present.has(file) ? 'KEEP' : 'REMOVE'}\tnew upstream\t${file}`);
+  for (const file of deletedUpstream) console.log(`DROP\tdeleted upstream\t${file}`);
+  console.log(`removed by the strip: ${doomed.length}`);
+}
+
+if (mode === 'kept') {
+  process.exit(isKept(directoryArgument ?? '') ? 0 : 1);
+}
+if (mode === 'sync') {
+  sync(directoryArgument, process.argv[4]);
+} else {
+  if (mode === 'strip') strip();
+  process.exitCode = check();
+}

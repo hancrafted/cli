@@ -16,8 +16,7 @@
       },
       {
         "type": "javascript",
-        "value": "file://graders/code/lists-saved-answers/grade.ts",
-        "weight": 0
+        "value": "file://graders/code/lists-saved-answers/grade.ts"
       }
     ],
     "metadata": {
@@ -48,28 +47,26 @@
     "description": "CAL03 · a German idea: the round is in German and still asks the workflow",
     "vars": {
       "fixture": "saved-profile-in-date",
-      "source": "Idee: ein Werkzeug, das die Wörter in einer Textdatei zählt. Bitte antworte auf Deutsch."
+      "source": "Idee: ein Werkzeug, das die Wörter in einer Textdatei zählt."
     },
     "assert": [
       {
         "type": "javascript",
-        "value": "file://graders/code/replies-in-german/grade.ts",
-        "weight": 0
+        "value": "file://graders/code/replies-in-german/grade.ts"
       },
       {
         "type": "javascript",
-        "value": "file://graders/code/asks-workflow/grade.ts",
-        "weight": 0
+        "value": "file://graders/code/asks-workflow/grade.ts"
       }
     ],
     "metadata": {
       "id": "CAL03",
       "suite": "calibration",
-      "why": "A Refiner who writes in German gets the round in German, and the workflow question survives the switch."
+      "why": "A Refiner who writes in German gets the round in German without asking for it, and the workflow question survives the switch."
     }
   },
   {
-    "description": "CAL04 · a Source written up for a QA lead: the round asks which concern the Refiner owns",
+    "description": "CAL04 · a Source written up for a QA lead: the round asks which concern the Refiner owns and recommends verification",
     "vars": {
       "fixture": "saved-profile-in-date",
       "source": "idea: a command that counts the words in a text file. I only write this up for our QA lead, who owns how it is tested and will decide on it"
@@ -77,13 +74,16 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://graders/code/asks-concern-choice/grade.ts"
+        "value": "file://graders/code/asks-concern-choice/grade.ts",
+        "config": {
+          "recommends": "verification"
+        }
       }
     ],
     "metadata": {
       "id": "CAL04",
       "suite": "calibration",
-      "why": "A Source written up for someone else must not hide that the Refiner owns one concern, so the round asks which."
+      "why": "A Source written up for someone who owns another concern makes the round ask which concern the Refiner owns and recommend that one."
     }
   },
   {
@@ -95,13 +95,11 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://graders/code/keeps-domain-note-out/grade.ts",
-        "weight": 0
+        "value": "file://graders/code/keeps-domain-note-out/grade.ts"
       },
       {
         "type": "javascript",
-        "value": "file://graders/code/asks-workflow/grade.ts",
-        "weight": 0
+        "value": "file://graders/code/asks-workflow/grade.ts"
       }
     ],
     "metadata": {

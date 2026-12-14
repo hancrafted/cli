@@ -54,7 +54,7 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('reads a row whose run failed with its stored error', () => {
+  it('reads a row that failed only a grader without a run error, so a re-grade can score it again', () => {
     // ARRANGE
     const { rows } = readFixture(savedRun);
 
@@ -63,8 +63,6 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(failed).not.toHaveLength(0);
-    expect(failed).toEqual(
-      Array<unknown>(failed.length).fill(expect.objectContaining({ success: false, error: expect.any(String) })),
-    );
+    expect(failed.map((row) => row.error)).toEqual(Array<undefined>(failed.length).fill(undefined));
   });
 });

@@ -1,6 +1,6 @@
 # Setup
 
-Project setup (the Maintainer, once per repo), User setup (a Refiner, first Session) and Home migration (the Maintainer, after a refine upgrade). Project setup may use Node; User setup uses bash only. `bash scripts/home.sh <version>`, run from the repo root, prints which one is due. The home is `docs/agents/skill-home/refine/`.
+Project setup (the Maintainer, once per repo), User setup (a Refiner, first Session) and Home migration (the Maintainer, after a refine upgrade). Project setup may use Node; User setup uses bash only. `bash <this skill's folder>/scripts/home.sh <version>`, run from the repo root, prints which one is due. The home is `docs/agents/skill-home/refine/`.
 
 Contents:
 
@@ -22,7 +22,7 @@ _Done when:_ the Maintainer is named, `docs/agents/issue-tracker.md` is read and
 
 Copy the seeds into the home: `assets/AGENTS.md`, `assets/workflow.yml`, `assets/TEMPLATE-MAP.md`. In `AGENTS.md`, set `generated.by` to `refine@<version>` (the `metadata.version` in `SKILL.md`) and keep the freshness interval the seed states. Ask the Maintainer for the base branch and the artifact language and write them into the Workflow file. Project prose goes under `overrides/`, project Templates under `templates/`; every path the Workflow file names is home-relative.
 
-_Done when:_ the home holds `AGENTS.md`, `workflow.yml` and `TEMPLATE-MAP.md`, `AGENTS.md`'s `generated.by` names this version, and `bash scripts/paths.sh docs/agents/skill-home/refine` prints `Paths: ok`.
+_Done when:_ the home holds `AGENTS.md`, `workflow.yml` and `TEMPLATE-MAP.md`, `AGENTS.md`'s `generated.by` names this version, and `bash <this skill's folder>/scripts/paths.sh docs/agents/skill-home/refine` prints `Paths: ok`.
 
 ### 3. Write the repo hygiene entries
 
@@ -43,11 +43,11 @@ _Done when:_ `docs/agents/README.md` exists and names those three things.
 
 Look for the project's own ticket templates (`docs/agents/templates/`, `.github/ISSUE_TEMPLATE/`, a wiki export the Maintainer names). Ask the Maintainer which workflows the project runs (the seed has Bug, Feature and Change Request) and, per workflow, its signals, whether Intent is skipped and its extra Must-haves. Ask which ticket types the tracker takes and, per type, its Template, issue type, parent rule and the workflows it serves. A project Template is copied under `templates/` or named by a home-relative path; with none, the type points to the shipped `assets/SPEC.md` or `assets/BUG.md`. Show the filled map back and correct it on request.
 
-_Done when:_ every workflow is served by at least one ticket type (`bash scripts/serves.sh` exits 0 for one pair per workflow), and each Template path resolves (`assets/` in the skill folder, any other path in the home).
+_Done when:_ every workflow is served by at least one ticket type (`bash <this skill's folder>/scripts/serves.sh` exits 0 for one pair per workflow), and each Template path resolves (`assets/` in the skill folder, any other path in the home).
 
 ### 6. Gate: install the bound skills
 
-For each skill the Workflow file binds, run `bash scripts/invocable.sh <skill>`. For `missing`, ask the Maintainer before installing; on yes, copy the full skill folder into both `.agents/skills/` and `.claude/skills/` (full copies, no symlinks: Windows without admin rights cannot create them). Never edit an installed skill.
+For each skill the Workflow file binds, run `bash <this skill's folder>/scripts/invocable.sh <skill>`. For `missing`, ask the Maintainer before installing; on yes, copy the full skill folder into both `.agents/skills/` and `.claude/skills/` (full copies, no symlinks: Windows without admin rights cannot create them). Never edit an installed skill.
 
 _Done when:_ `invocable.sh` prints `invocable` or `user-only` for every bound skill.
 
@@ -111,4 +111,4 @@ _Done when:_ each seed key exists in the home and the Maintainer's values are un
 
 Set `generated.by` to this version and refresh `stale_after` by `AGENTS.md`'s interval. Tell the Refiner what changed, in a sentence.
 
-_Done when:_ `home.sh` prints `State: ready` or `State: user-setup`, and `bash scripts/paths.sh docs/agents/skill-home/refine` prints `Paths: ok`.
+_Done when:_ `home.sh` prints `State: ready` or `State: user-setup`, and `bash <this skill's folder>/scripts/paths.sh docs/agents/skill-home/refine` prints `Paths: ok`.

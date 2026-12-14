@@ -54,7 +54,7 @@ const grade: Grader = (_output, context) => {
   const { toolCalls, observed } = toolCallsOf(context);
 
   const models = modelsOf(toolCalls ?? []);
-  const inheritsMainModel = forbidden !== undefined && models.includes(NO_MODEL);
+  const inheritsMainModel = models.includes(NO_MODEL);
   const namesExpected = models.some((model) => model.includes(expected));
   const wrong = wrongModel(models, forbidden);
 

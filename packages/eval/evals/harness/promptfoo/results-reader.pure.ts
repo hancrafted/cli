@@ -54,6 +54,8 @@ const providerOf = (row: Record<string, unknown>): string => {
 const optional = <K extends string, V>(key: K, value: V | undefined): Partial<Record<K, V>> =>
   value === undefined ? {} : ({ [key]: value } as Record<K, V>);
 
+export const PROMPTFOO_FAILURE_ERROR = 2;
+
 function rowOf(row: Record<string, unknown>): RunRow {
   const testCase = recordOf(row.testCase);
   const response = recordOf(row.response);
@@ -66,7 +68,7 @@ function rowOf(row: Record<string, unknown>): RunRow {
     success: row.success === true,
     output: text(response.output) ?? '',
     metadata: recordOf(response.metadata),
-    ...optional('error', text(row.error)),
+    ...optional('error', row.failureReason === PROMPTFOO_FAILURE_ERROR ? text(row.error) : undefined),
     ...optional('traceId', text(row.traceId)),
     graders: gradersOf(row, testCase),
   };
