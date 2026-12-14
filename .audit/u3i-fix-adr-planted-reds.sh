@@ -76,10 +76,10 @@ repro_yarn_catalog_reported() {
   hc adr sync >/dev/null || return 9
   archgate_bin check --adr HDEP-002 --base refs/hancrafted/no-base 2>/dev/null | grep -q "catalog.left uses '\^1.2.3'"
 }
-repro_hand_built_stand_in_fails_archgate() {
-  cd "$W" && ! archgate_bin check --base refs/hancrafted/no-base >/dev/null 2>&1
+repro_repo_passes_archgate() {
+  cd "$W" && archgate_bin check --base refs/hancrafted/no-base >/dev/null 2>&1
 }
-export -f hc scratch archgate_bin repro_pack_choice_kept repro_dropped_domain_removed repro_check_judges_every_file repro_sync_outside_project_refused repro_yarn_catalog_reported repro_hand_built_stand_in_fails_archgate
+export -f hc scratch archgate_bin repro_pack_choice_kept repro_dropped_domain_removed repro_check_judges_every_file repro_sync_outside_project_refused repro_yarn_catalog_reported repro_repo_passes_archgate
 
 A=packages/adr/src; PACKS=packages/adr/packs
 ADRT='npx vitest run --project adr src/command/adr-command.test.ts'
@@ -114,7 +114,7 @@ H4=$PACKS/adrs/HADR-004-adr-rules-files.rules.ts
 plantswap "$R3" 'the rule lets a hand cast through' "$(packt HADR-004-adr-rules-files.rules.test.ts)" $H4 '  const problem = HAND_BUILT_STAND_IN.test(source)' '  const problem = false'
 plantswap "$R3" 'the rule lets a test without the shared import through' "$(packt HADR-004-adr-rules-files.rules.test.ts)" $H4 ': SHARED_STAND_IN.test(source)' ': true'
 plantswap "$R3" 'the rule misses the satisfies form' "$(packt HADR-004-adr-rules-files.rules.test.ts)" $H4 '(?:as|satisfies)' '(?:as)'
-plantswap "$R3" 'a hand-built stand-in returns to ARCH-005 (real archgate over the repo)' 'repro_hand_built_stand_in_fails_archgate' .archgate/adrs/ARCH-005-machine-wide-slot-pool.rules.test.ts "const seam = ruleSet.rules['slot-seam'];" "const seam = ruleSet.rules['slot-seam'];
+plantswap "$R3" 'a hand-built stand-in returns to ARCH-005 (real archgate over the repo)' 'repro_repo_passes_archgate' .archgate/adrs/ARCH-005-machine-wide-slot-pool.rules.test.ts "const seam = ruleSet.rules['slot-seam'];" "const seam = ruleSet.rules['slot-seam'];
 export const extra = { report: {} } as unknown as RuleContext;"
 plantswap "$R3" 'fakeRuleContext serves an empty program for every path' "$ARCHT adrs/ARCH-002-ports-in-kernel-adapters-in-host.rules.test.ts" .archgate/rule-context.testing.ts '    return known[path];' "    return { type: 'Program', sourceType: 'module', body: [] };"
 plantswap "$R3" 'migrated ARCH-002 test: runtime code in kernel passes' "$ARCHT adrs/ARCH-002-ports-in-kernel-adapters-in-host.rules.test.ts" .archgate/adrs/ARCH-002-ports-in-kernel-adapters-in-host.rules.ts '          if (body.length === 0) continue;' '          continue;'
