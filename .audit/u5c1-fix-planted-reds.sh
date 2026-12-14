@@ -19,11 +19,6 @@ SYNC='node packages/cli/src/main.ts adr sync >/dev/null'
 LINT='npx oxlint --type-aware .'
 ARCH='npx archgate check'
 write() { printf 'printf %q > %q' "$2" "$1"; }
-cut_block() { printf "python3 -c %q %q %q %q" 'import sys,re
-p,start,end=sys.argv[1:4]
-s=open(p).read()
-i=s.index(start); j=s.index(end,i)
-open(p,"w").write(s[:i]+s[j:])' "$1" "$2" "$3"; }
 
 plantswap "1 fast config skips live files" "init's fast config no longer excludes live files" \
   "npx vitest run --project init src/integrations/vitest.test.ts" \
@@ -56,10 +51,10 @@ plantswap "2 fast never leans on build" "a fast file draws blocks from its build
 plantswap "2 a live file draws from its siblings" "a live file draws only from itself" \
   "$SYNC && npx vitest run --project archgate .archgate/adrs/HTEST-002-test-shape.rules.test.ts" \
   $PACKS/HTEST-002-test-shape.rules.ts "  '.live': ['', '.slow', '.build']," "  '.live': [],"
-plant "2 rubric fast suite has a failure case" "rubric.test.ts loses its failure block" "$ARCH" \
-  "$(cut_block $RUBRIC "describe('failure cases'" "describe('edge cases'")"
-plant "2 export slow suite has a success case" "export.slow.test.ts loses its success block" "$ARCH" \
-  "$(cut_block $H/phoenix/export.slow.test.ts "describe('success cases'" "describe('failure cases'")"
+plantswap "2 rubric fast suite has a failure case" "rubric.test.ts hides its failure block from the rule" "$ARCH" \
+  $RUBRIC "describe('failure cases', () => {" "describe.each([])('failure cases', () => {"
+plantswap "2 export slow suite has a success case" "export.slow.test.ts hides its success block from the rule" "$ARCH" \
+  $H/phoenix/export.slow.test.ts "describe('success cases', () => {" "describe.each([])('success cases', () => {"
 plantswap "2 export slow success case exports a run" "export.ts names another run in its output" \
   "npx vitest run --config vitest.slow.config.ts --project eval phoenix/export.slow.test.ts" \
   $H/phoenix/export.ts 'spans of run ${stored.runId}' 'spans of run ${skill}'
