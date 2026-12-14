@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest';
+import type { Digest, PartKey } from './part.types.ts';
+import type { Manifest } from './manifest.types.ts';
+import { parseManifest, serializeManifest } from './manifest.pure.ts';
+
+const key = (text: string): PartKey => text as PartKey;
+const hash = (digit: string): Digest => `sha256:${digit.repeat(64)}` as Digest;
+
+const manifest: Manifest = {
+  schema: 1,
+  writer: '0.2.0',
+  parts: {
+    [key('file:ci.yml')]: { policy: 'tool', digest: hash('a') },
+    [key('file:.nvmrc')]: { policy: 'seed', digest: hash('b') },
+    [key('skill:drive')]: { policy: 'tool', digest: hash('c'), tree: hash('d') },
+    [key('file:keep.md')]: { policy: 'kept' },
+  },
+};
+
+const shuffled: Manifest = {
+  schema: 1,
+  writer: '0.2.0',
+  parts: {
+    [key('file:keep.md')]: { policy: 'kept' },
+    [key('skill:drive')]: { tree: hash('d'), digest: hash('c'), policy: 'tool' },
+    [key('file:.nvmrc')]: { digest: hash('b'), policy: 'seed' },
+    [key('file:ci.yml')]: { digest: hash('a'), policy: 'tool' },
+  },
+};
+
+describe('success cases', () => {
+  describe('serializeManifest', () => {
+    it('lists part keys in sorted order', () => {
+      // ARRANGE
+      const expected = ['file:.nvmrc', 'file:ci.yml', 'file:keep.md', 'skill:drive'];
+      // ACT
+      const actual = Object.keys((JSON.parse(serializeManifest(manifest)) as Manifest).parts);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('writes the same bytes whatever order the parts and fields arrive in', () => {
+      // ARRANGE
+      const reordered = shuffled;
+      // ACT
+      const actual = serializeManifest(reordered);
+      // ASSERT
+      expect(actual).toBe(serializeManifest(manifest));
+    });
+
+    it('writes only schema, writer and parts, with no timestamp', () => {
+      // ARRANGE
+      const expected = ['parts', 'schema', 'writer'];
+      // ACT
+      const actual = Object.keys(JSON.parse(serializeManifest(manifest)) as object).sort();
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('ends with one newline and indents by two spaces', () => {
+      // ARRANGE
+      const lead = '{\n  "parts": {\n    "file:.nvmrc": {';
+      // ACT
+      const actual = serializeManifest(manifest);
+      // ASSERT
+      expect(actual.startsWith(lead)).toBe(true);
+      expect(actual.endsWith('}\n')).toBe(true);
+    });
+  });
+
+  describe('parseManifest', () => {
+    it('reads back what serializeManifest wrote', () => {
+      // ARRANGE
+      const text = serializeManifest(manifest);
+      // ACT
+      const actual = parseManifest(text);
+      // ASSERT
+      expect(actual).toEqual(manifest);
+    });
+
+    it('is byte-stable through parse and serialise', () => {
+      // ARRANGE
+      const text = serializeManifest(manifest);
+      // ACT
+      const actual = serializeManifest(parseManifest(text));
+      // ASSERT
+      expect(actual).toBe(text);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('parseManifest', () => {
+    it.each([
+      ['not json', '{'],
+      ['an array', '[]'],
+      ['no schema', JSON.stringify({ writer: '0.2.0', parts: {} })],
+      ['a newer schema', JSON.stringify({ schema: 2, writer: '0.2.0', parts: {} })],
+      ['a non-version writer', JSON.stringify({ schema: 1, writer: 'latest', parts: {} })],
+      ['no parts', JSON.stringify({ schema: 1, writer: '0.2.0' })],
+      ['an unknown top-level key', JSON.stringify({ schema: 1, writer: '0.2.0', parts: {}, writtenAt: 'now' })],
+      [
+        'an unknown policy',
+        JSON.stringify({ schema: 1, writer: '0.2.0', parts: { 'file:a': { policy: 'union', digest: hash('a') } } }),
+      ],
+      [
+        'a malformed digest',
+        JSON.stringify({ schema: 1, writer: '0.2.0', parts: { 'file:a': { policy: 'tool', digest: 'sha256:xyz' } } }),
+      ],
+      [
+        'a tool part with no digest',
+        JSON.stringify({ schema: 1, writer: '0.2.0', parts: { 'file:a': { policy: 'tool' } } }),
+      ],
+      [
+        'a kept part with a digest',
+        JSON.stringify({ schema: 1, writer: '0.2.0', parts: { 'file:a': { policy: 'kept', digest: hash('a') } } }),
+      ],
+      [
+        'a part key with no kind',
+        JSON.stringify({ schema: 1, writer: '0.2.0', parts: { 'a.txt': { policy: 'kept' } } }),
+      ],
+      [
+        'a tree on a non-skill part',
+        JSON.stringify({
+          schema: 1,
+          writer: '0.2.0',
+          parts: { 'file:a': { policy: 'tool', digest: hash('a'), tree: hash('b') } },
+        }),
+      ],
+    ])('rejects %s', (_name, text) => {
+      // ARRANGE
+      const message = /manifest/;
+      // ACT
+      const attempt = () => parseManifest(text);
+      // ASSERT
+      expect(attempt).toThrow(message);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('serializeManifest', () => {
+    it('writes an empty parts object for an empty manifest', () => {
+      // ARRANGE
+      const empty: Manifest = { schema: 1, writer: '0.2.0', parts: {} };
+      // ACT
+      const actual = serializeManifest(empty);
+      // ASSERT
+      expect(actual).toBe('{\n  "parts": {},\n  "schema": 1,\n  "writer": "0.2.0"\n}\n');
+    });
+
+    it('sorts keys by code unit, not by locale', () => {
+      // ARRANGE
+      const mixed: Manifest = {
+        schema: 1,
+        writer: '0.2.0',
+        parts: {
+          [key('file:b')]: { policy: 'kept' },
+          [key('file:B')]: { policy: 'kept' },
+          [key('file:a')]: { policy: 'kept' },
+        },
+      };
+      // ACT
+      const actual = Object.keys((JSON.parse(serializeManifest(mixed)) as Manifest).parts);
+      // ASSERT
+      expect(actual).toEqual(['file:B', 'file:a', 'file:b']);
+    });
+  });
+});

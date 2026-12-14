@@ -7,6 +7,7 @@ export type {
   EntryKind,
   Fs,
   FsRead,
+  Hash,
   InterruptSignal,
   Machine,
   Ports,

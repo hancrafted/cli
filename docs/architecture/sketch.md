@@ -79,7 +79,7 @@ export interface Command {
 //   export function createVerifyCommand(ports: VerifyPorts): Command;
 
 // kernel/src/ports.types.ts. Owner: kernel. Implementer: host. Wired by: cli.
-export interface Ports { fs: Fs; proc: Proc; clock: Clock; machine: Machine; assets: Assets }
+export interface Ports { fs: Fs; proc: Proc; clock: Clock; machine: Machine; assets: Assets; hash: Hash }
 
 export type FsRead = { kind: 'text'; text: string } | { kind: 'missing' } | { kind: 'failed'; code: string };
 export type EntryKind = 'file' | 'directory' | 'symlink' | 'other';
@@ -127,6 +127,7 @@ export interface Machine {
   cpuTimes(): readonly { idle: number; busy: number }[];
   randomId(): string;                      // eval run ids (today randomUUID in cli.ts, cli-agent.ts)
 }
+export interface Hash { sha256(text: string): string }   // lowercase hex of the UTF-8 bytes; pure code takes it as an argument because HMOD-004 bars node:crypto
 export interface Assets {                  // bun: /$bunfs via file imports; node: the repo tree
   text(id: AssetId): string;
   list(prefix: string): readonly AssetId[];
