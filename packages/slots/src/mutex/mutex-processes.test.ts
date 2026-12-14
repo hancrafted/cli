@@ -99,15 +99,9 @@ function deadPid(): number {
 }
 
 function crashed(scene: Race): void {
-  const owner = (token: string) => JSON.stringify({ pid: deadPid(), acquiredAt: 1, token });
-  for (const [folder, token] of [
-    ['mutex', 'crashed-holder'],
-    ['break', 'crashed-breaker'],
-    ['mutex/7', 'crashed-holder'],
-  ] as const) {
-    mkdirSync(join(scene.root, folder), { recursive: true });
-    writeFileSync(join(scene.root, folder, 'owner.json'), owner(token));
-  }
+  const generation = join(scene.root, 'mutex', '7');
+  mkdirSync(generation, { recursive: true });
+  writeFileSync(join(generation, 'owner.json'), JSON.stringify({ pid: deadPid(), acquiredAt: 1, token: 'crashed' }));
 }
 
 async function go(scene: Race, processes: number): Promise<void> {
@@ -145,7 +139,7 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('withMutex across processes', () => {
-    it('lets one process in at a time when every waiter judges a crashed breaker and a crashed holder stale at once', async () => {
+    it('lets one process in at a time when every waiter judges the generation of a crashed holder free at once', async () => {
       // ARRANGE
       const scene = race();
       crashed(scene);
