@@ -6,10 +6,6 @@ PLANT_FORMAT=vitest
 OUT=.audit/u5g-fix-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\tfailed\tfirst\tassertion\n' > "$OUT"
 
-revert() {
-  git reset -q
-  git checkout -q HEAD -- .
-}
 
 HARNESS=packages/eval/evals/harness
 SPAWN="npx vitest run --project eval $HARNESS/adapters/agent-environment.test.ts $HARNESS/launcher.test.ts"

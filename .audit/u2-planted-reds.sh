@@ -4,7 +4,6 @@ cd "$AUDIT_DIR/.." || exit 9
 . "$AUDIT_DIR/lib/plant.sh"
 OUT=.audit/u2-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
-revert() { git checkout -q -- packages package.json harness.config.json .archgate .husky scripts vitest.config.ts vitest.slow.config.ts; git clean -qfd packages scripts >/dev/null; }
 TS='npx tsc -p tsconfig.json'; OX='npx oxlint --type-aware'; FA='npx fallow architecture'; AG='npx archgate check'
 V=packages/verify/src
 if [ -z "${U2B_ONLY:-}" ]; then

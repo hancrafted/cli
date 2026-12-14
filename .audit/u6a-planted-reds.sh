@@ -6,10 +6,6 @@ PLANT_FORMAT=plain
 OUT=.audit/u6a-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 
-revert() {
-  git reset -q
-  git checkout -q HEAD -- .
-}
 
 INIT_SRC=packages/init/src/integrations
 HARNESS=packages/eval/evals/harness

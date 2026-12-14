@@ -4,10 +4,6 @@ cd "$AUDIT_DIR/.." || exit 9
 . "$AUDIT_DIR/lib/plant.sh"
 OUT=.audit/u3g-verify-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
-revert() {
-  git checkout -q -- packages harness.config.json
-  git clean -qfd packages >/dev/null
-}
 
 V=packages/verify/src
 HOOKS='npx vitest run --project cli src/lib/snapshot-hooks.test.ts'

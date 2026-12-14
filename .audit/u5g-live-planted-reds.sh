@@ -6,10 +6,6 @@ PLANT_FORMAT=vitest
 OUT=.audit/u5g-live-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\tfailed\tfirst\tassertion\n' > "$OUT"
 
-revert() {
-  git reset -q
-  git checkout -q HEAD -- .
-}
 
 TEST='EVALS_LIVE=1 npx vitest run --config vitest.live.config.ts packages/eval/evals/harness/adapters/claude-span-nesting.live.test.ts'
 CLAUDE=packages/eval/evals/harness/adapters/claude.ts

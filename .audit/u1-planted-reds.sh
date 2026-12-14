@@ -8,7 +8,6 @@ OUT=.audit/u1-planted-reds.tsv
 printf 'rule\tcheck\tclean_exit\tplanted_exit\tverdict\n' > "$OUT"
 BS=packages/markdown/src/packages/body-structure-harness
 PURE=$BS/lib/validate/section-faults.pure.ts
-revert() { git checkout -q -- . ':!.audit'; git clean -qfd packages scripts >/dev/null; }
 OX='npx oxlint --type-aware'; FA='npx fallow architecture'; TS='npx tsc -p tsconfig.json'; AG='npx archgate check'
 plant '1 builtin import outside host' - "$OX" "printf \"import { readFileSync } from 'node:fs';\nexport const plantedRead = readFileSync;\n\" >> $BS/check.ts"
 plant '2 process global outside entry' - "$OX" "printf 'export const plantedExit = process.exitCode;\n' >> packages/cli/src/lib/execute.impure.ts"

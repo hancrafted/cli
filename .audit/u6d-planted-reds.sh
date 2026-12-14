@@ -6,10 +6,6 @@ PLANT_FORMAT=plain
 OUT=.audit/u6d-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 
-revert() {
-  git reset -q
-  git checkout -q HEAD -- .
-}
 
 INIT=packages/init/src/integrations
 MODULES="npx vitest run --project init $INIT/ci-modules.test.ts"

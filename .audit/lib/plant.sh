@@ -5,6 +5,12 @@ PLANT_REBUILD="${PLANT_REBUILD:-npm run -s gen:embedded >/dev/null && npm run -s
 
 plant_tree_changes() { git status --porcelain -- . ':!.audit/*.tsv'; }
 
+plant_revert() {
+  git reset -q -- . ':!.audit/*.tsv'
+  git checkout -q HEAD -- . ':!.audit/*.tsv'
+  git clean -qfd -- . ':!.audit/*.tsv' >/dev/null
+}
+
 [ -z "$(plant_tree_changes)" ] || { echo "commit or stash before planting: a plant ends in git checkout" >&2; exit 8; }
 
 swap() {
@@ -97,12 +103,8 @@ plant_dist_print() {
 }
 
 plant_restore() {
-  local rule="$1" what="$2" check="$3" clean="$4" planted="$5" dist_before="$6" left rows
-  rows="$(mktemp)"
-  cp "$OUT" "$rows"
-  revert
-  cp "$rows" "$OUT"
-  rm -f "$rows"
+  local rule="$1" what="$2" check="$3" clean="$4" planted="$5" dist_before="$6" left
+  plant_revert
   if [ "$(plant_dist_print)" != "$dist_before" ]; then
     if [ "$dist_before" = absent ]; then rm -f "$PLANT_DIST"; else bash -c "$PLANT_REBUILD" || left="$PLANT_DIST could not be rebuilt"; fi
   fi
@@ -116,7 +118,6 @@ plant_restore() {
 plant() {
   local rule="$1" what="$2" check="$3" doit="$4" clean planted log dist_before
   [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
-  declare -F revert >/dev/null || { echo "plant.sh: the script must define revert" >&2; exit 9; }
   clean=$(plant_baseline "$check")
   dist_before=$(plant_dist_print)
   if ! plant_applied "$doit"; then

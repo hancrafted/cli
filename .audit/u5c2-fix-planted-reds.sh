@@ -6,11 +6,6 @@ PLANT_FORMAT=plain
 OUT=.audit/u5c2-fix-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 
-revert() {
-  git reset -q
-  git checkout -q HEAD -- .
-  git clean -qfd packages scripts .archgate .audit >/dev/null
-}
 
 H=packages/eval/evals/harness
 REFINE=packages/eval/skills/refine/scripts
@@ -38,6 +33,6 @@ plant "5 no-path-resolve" "Reflect.get(path, 'resolve')" "$LINT" "$(write $H/pro
 plant "5 no-global-alias" "the process through an alias of globalThis" "$LINT" "$(write $H/probe.ts $'const g = globalThis;\nexport const probe = g.process;\n')"
 plant "5 no-global-alias" "Reflect.get(globalThis, 'process')" "$LINT" "$(write $H/probe.ts $'export const probe = Reflect.get(globalThis, \'process\');\n')"
 plant "5 no-cross-skill-import" "a template-literal import into another skill" "$LINT" "$(write $REFINE/probe.ts $'export const probe = await import(`../../drive/scripts/home.ts`);\n')"
-plantswap "6 plant rows survive a revert" "plant_restore lets the revert reset the output file" "$SELFTEST" .audit/lib/plant.sh $'  revert\n  cp "$rows" "$OUT"' '  revert'
+plantswap "6 plant rows survive a revert" "plant_revert resets the decision log" "$SELFTEST" .audit/lib/plant.sh "  git checkout -q HEAD -- . ':!.audit/*.tsv'" "  git checkout -q HEAD -- ."
 plantswap "7 errors name hancrafted eval" "the no-runs error names npm run evals again" "$RUN_SLOW" $H/results-folder.ts 'run \`hancrafted eval <skill>\` first' 'run \`npm run evals -- <skill>\` first'
 plantswap "7 errors name the ref" "a missing ref fails with git's message" "$RUN_SLOW" $H/promptfoo/run.ts "    throw new Error(\`cannot find the ref '\${ref}' in \${repo}; name a branch, tag or commit with --ref\`);" '    throw new Error(`no such revision in ${repo}`);'

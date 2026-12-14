@@ -6,11 +6,6 @@ PLANT_FORMAT=plain
 OUT=.audit/u5h-planted-reds.tsv
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 
-revert() {
-  git reset -q
-  git checkout -q HEAD -- .
-  git clean -qfd packages scripts .archgate .audit >/dev/null
-}
 
 R=packages/eval/evals/harness/promptfoo/run.ts
 W=packages/eval/evals/harness/workspace.ts
