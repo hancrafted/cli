@@ -51,3 +51,8 @@ export interface PackPlan {
   readonly adrs: readonly CatalogAdr[];
   readonly desired: Desired;
 }
+
+export type ProjectPlace =
+  | { readonly kind: 'root' }
+  | { readonly kind: 'inside'; readonly root: string }
+  | { readonly kind: 'none' };

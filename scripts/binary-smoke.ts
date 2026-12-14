@@ -166,6 +166,7 @@ function smoke(): void {
     copyFileSync(source, binary);
     checkSurface(binary, target);
     checkPacksList(binary, target);
+    mkdirSync(join(target, '.git'));
     expectExit('adr sync', run(binary, ['adr', 'sync', '--pack', 'hmod'], target));
     checkSyncedFiles(target);
     expectExit('adr sync --check', run(binary, ['adr', 'sync', '--check', '--pack', 'hmod'], target));

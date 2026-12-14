@@ -8,7 +8,7 @@ import { applyChange } from '../sync/apply.impure.ts';
 import { observe } from '../sync/observe.impure.ts';
 import { planSync } from '../sync/plan.pure.ts';
 import { configuredPacks } from '../sync/project-packs.impure.ts';
-import { enclosingRoot } from '../sync/project-root.impure.ts';
+import { placeOf, ROOT_MARKERS } from '../sync/project-root.impure.ts';
 import { describeApplied, describeConflict, describeDrift } from '../sync/report.pure.ts';
 import type { Change, Conflict, Desired } from '../sync/sync.types.ts';
 import type { AdrArgs } from './args.types.ts';
@@ -48,11 +48,14 @@ function reportSync(changes: readonly Change[], selected: string, io: Io): ExitC
   return 0;
 }
 
-function refusesInsideProject({ ports, cwd, io }: Session): boolean {
-  const root = enclosingRoot(ports.fs, cwd);
-  if (root === undefined) return false;
+function refusesOutsideProject({ ports, cwd, io }: Session): boolean {
+  const place = placeOf(ports.fs, cwd);
+  if (place.kind === 'root') return false;
+  const [git, archgate, config] = ROOT_MARKERS;
   io.err(
-    `adr: ${cwd} is inside the project at ${root}; run it there, or create ${cwd}/.archgate to make this folder a project of its own\n`,
+    place.kind === 'inside'
+      ? `adr: ${cwd} is inside the project at ${place.root}; run it there, or create ${cwd}/.archgate to make this folder a project of its own\n`
+      : `adr: ${cwd} is not a project: it has no ${git}, ${archgate} or ${config}. Run adr sync from the root of a project checkout, or run 'hancrafted init' to set one up. Nothing was changed.\n`,
   );
   return true;
 }
@@ -72,7 +75,7 @@ function applyChosen(args: SyncArgs, { desired, selected }: Chosen, { ports, cwd
 
 function sync(args: SyncArgs, session: Session): ExitCode {
   const { ports, cwd, io } = session;
-  if (refusesInsideProject(session)) return 2;
+  if (refusesOutsideProject(session)) return 2;
   const catalog = readCatalog(ports.assets);
   const selection = selectPacks(catalog.manifest, [...configuredPacks(ports.fs, cwd), ...args.packs]);
   if (selection.kind === 'unknown') {

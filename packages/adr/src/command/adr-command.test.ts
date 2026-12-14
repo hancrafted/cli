@@ -54,8 +54,12 @@ async function runAt(ports: Outcome['ports'], cwd: AbsolutePath, argv: string[])
   return { code, out, err, ports };
 }
 
-const run = (argv: string[], seed: MemorySeed = {}, ports = memoryPorts({ assets: PACKS, ...seed })) =>
-  runAt(ports, CWD, argv);
+const GIT_MARKER = { '/project/.git': 'gitdir: elsewhere' };
+
+const projectPorts = (seed: MemorySeed = {}) =>
+  memoryPorts({ assets: PACKS, ...seed, files: { ...GIT_MARKER, ...seed.files } });
+
+const run = (argv: string[], seed: MemorySeed = {}, ports = projectPorts(seed)) => runAt(ports, CWD, argv);
 
 const WITH_PROJECT = { '/project/.archgate/config.json': '{}' };
 
@@ -352,6 +356,23 @@ describe('failure cases', () => {
         expect(actual.err).toContain('is inside the project at /project');
         expect(ports.fs.kindOf('/project/packages/foo/.archgate' as AbsolutePath, false)).toBeUndefined();
         expect(ports.fs.kindOf('/project/packages/foo/.claude' as AbsolutePath, false)).toBeUndefined();
+      },
+    );
+  });
+
+  describe('adr sync in a folder that is no project', () => {
+    it.each([['sync'], ['sync', '--check']])(
+      'exits 2 for adr %s, names the folder and the markers it lacks, and writes nothing',
+      async (...argv) => {
+        // ARRANGE
+        const ports = memoryPorts({ assets: PACKS });
+        // ACT
+        const actual = await runAt(ports, CWD, argv);
+        // ASSERT
+        expect(actual.code).toBe(2);
+        expect(actual.err).toContain('/project is not a project: it has no .git, .archgate or harness.config.json');
+        expect(actual.err).toContain("run 'hancrafted init'");
+        expect(ports.fs.list(CWD)).toBeUndefined();
       },
     );
   });

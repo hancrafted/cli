@@ -40,6 +40,7 @@ async function syncInto(argv: string[], target: AbsolutePath): Promise<{ code: E
 function scratchTarget(): AbsolutePath {
   const target = mkdtempSync(join(tmpdir(), 'adr-shipped-'));
   cleanups.push(() => rmSync(target, { recursive: true, force: true }));
+  mkdirSync(join(target, '.git'));
   return target as AbsolutePath;
 }
 
