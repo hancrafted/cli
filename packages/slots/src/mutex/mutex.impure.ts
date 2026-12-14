@@ -37,17 +37,31 @@ function generationAt(seat: Seat, number: number): Generation {
   const owner = ownerOf(seat, path);
   if (owner !== undefined) return { kind: 'held', owner, alive: proc.isAlive(owner.pid) };
   if (fs.kindOf(join(path, RELEASED_FILE) as AbsolutePath, false) !== undefined) return { kind: 'released' };
-  return { kind: 'unreadable', modifiedAt: fs.modifiedAt(path) };
+  return { kind: 'unreadable' };
+}
+
+const sweptAway = (error: unknown): boolean => error instanceof Error && 'code' in error && error.code === 'ENOENT';
+
+function stage(seat: Seat): AbsolutePath | undefined {
+  const { ports, token } = seat;
+  const staging = inFolder(seat, stagingName(token));
+  const owner: MutexOwner = { pid: ports.proc.pid, acquiredAt: ports.clock.now(), token };
+  try {
+    ports.fs.makeDirectory(staging, false);
+    ports.fs.write(join(staging, OWNER_FILE) as AbsolutePath, JSON.stringify(owner));
+    return staging;
+  } catch (error) {
+    ports.fs.remove(staging);
+    if (sweptAway(error)) return undefined;
+    throw error;
+  }
 }
 
 function claim(seat: Seat, number: number): boolean {
-  const { ports, token } = seat;
-  const staging = inFolder(seat, stagingName(token));
-  ports.fs.makeDirectory(staging, false);
-  const owner: MutexOwner = { pid: ports.proc.pid, acquiredAt: ports.clock.now(), token };
-  ports.fs.write(join(staging, OWNER_FILE) as AbsolutePath, JSON.stringify(owner));
-  if (ports.fs.rename(staging, inFolder(seat, number)) === 'renamed') return true;
-  ports.fs.remove(staging);
+  const staging = stage(seat);
+  if (staging === undefined) return false;
+  if (seat.ports.fs.rename(staging, inFolder(seat, number)) === 'renamed') return true;
+  seat.ports.fs.remove(staging);
   return false;
 }
 
@@ -56,15 +70,27 @@ function release(seat: Seat, number: number): void {
   seat.ports.fs.rename(join(path, OWNER_FILE) as AbsolutePath, join(path, RELEASED_FILE) as AbsolutePath);
 }
 
+interface Watch {
+  generation: number | undefined;
+  waitedMilliseconds: number;
+}
+
+function topIsFree(seat: Seat, watch: Watch): boolean {
+  const top = highest(seat);
+  if (top !== watch.generation) Object.assign(watch, { generation: top, waitedMilliseconds: 0 });
+  return top === undefined || vacant(generationAt(seat, top), watch.waitedMilliseconds);
+}
+
 async function enter(seat: Seat): Promise<number> {
   seat.ports.fs.makeDirectory(seat.folder, false);
+  const watch: Watch = { generation: undefined, waitedMilliseconds: 0 };
   for (;;) {
-    const top = highest(seat);
-    if (top !== undefined && !vacant(generationAt(seat, top), seat.ports.clock.now())) {
+    if (!topIsFree(seat, watch)) {
       await seat.ports.clock.sleep(RETRY_MILLISECONDS);
+      watch.waitedMilliseconds += RETRY_MILLISECONDS;
       continue;
     }
-    const next = (top ?? 0) + 1;
+    const next = (watch.generation ?? 0) + 1;
     if (!claim(seat, next)) continue;
     if (highest(seat) === next) return next;
     release(seat, next);

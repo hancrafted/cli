@@ -423,6 +423,8 @@ describe('edge cases', () => {
         if (name.endsWith('.tmp')) writeFileSync(join(root, name), '{');
         else mkdirSync(join(root, name));
       }
+      const crashedOwner = { pid: deadPid(), acquiredAt: ports.clock.now(), token: 'crashed' };
+      writeFileSync(join(root, 'mutex/3/owner.json'), JSON.stringify(crashedOwner));
       const twoMinutesAgo = new Date(ports.clock.now() - 120_000);
       for (const name of leftovers) utimesSync(join(root, name), twoMinutesAgo, twoMinutesAgo);
       // ACT

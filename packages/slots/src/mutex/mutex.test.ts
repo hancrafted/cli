@@ -1,5 +1,5 @@
 import { memoryPorts } from '@hancrafted/host/testing';
-import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, EpochMilliseconds, Ports } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { after, watched } from '../fixtures/watched-clock.impure.ts';
 import { withMutex } from './mutex.impure.ts';
@@ -48,6 +48,23 @@ function renamingWith(ports: Ports, hook: (from: AbsolutePath, to: AbsolutePath)
     return ports.fs.rename(from, to);
   };
   return { ...ports, fs: { ...ports.fs, rename } };
+}
+
+type Write = Ports['fs']['write'];
+
+function writingWith(ports: Ports, hook: (path: AbsolutePath) => void): Ports {
+  const write: Write = (path, text, mode) => {
+    hook(path);
+    ports.fs.write(path, text, mode);
+  };
+  return { ...ports, fs: { ...ports.fs, write } };
+}
+
+const stagingOf = (path: AbsolutePath): AbsolutePath | undefined =>
+  /\/staging\.[^/]+\/owner\.json$/.test(path) ? (path.slice(0, -'/owner.json'.length) as AbsolutePath) : undefined;
+
+function refused(code: string): Error {
+  return Object.assign(new Error(`${code}: refused`), { code });
 }
 
 describe('success cases', () => {
@@ -140,15 +157,66 @@ describe('failure cases', () => {
       expect(enteredAt).toBe(startedAt);
     });
 
-    it('enters at once over a live holder that has held the mutex for more than 10 seconds', async () => {
+    it('frees a live holder only after waiting 10 seconds itself, however long ago the holder says it entered', async () => {
       // ARRANGE
       const base = fused({ pid: OWN_PID, startedAt: 50_000, isAlive: () => true });
-      heldBy(base, 1, { pid: OTHER_PID, acquiredAgo: 10_001 });
+      heldBy(base, 1, { pid: OTHER_PID, acquiredAgo: 40_000 });
       const startedAt = base.clock.now();
       // ACT
-      const enteredAt = await withMutex(base, root, () => base.clock.now());
+      const waitedMilliseconds = await withMutex(base, root, () => base.clock.now() - startedAt);
       // ASSERT
-      expect(enteredAt).toBe(startedAt);
+      expect(waitedMilliseconds).toBeGreaterThan(10_000);
+      expect(waitedMilliseconds).toBeLessThan(10_100);
+    });
+
+    it('keeps waiting for a live holder when the wall clock steps forward past 10 seconds', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID, isAlive: () => true });
+      heldBy(base, 1, { pid: OTHER_PID });
+      const startedAt = base.clock.now();
+      let stepMilliseconds = 0;
+      const now = () => (base.clock.now() + stepMilliseconds) as EpochMilliseconds;
+      const stepped: Ports = { ...base, clock: { ...base.clock, now } };
+      const world = watched(stepped, () => {
+        stepMilliseconds = 60_000;
+        after(base.clock, 100, () => releaseGeneration(base, 1))();
+      });
+      // ACT
+      const waitedMilliseconds = await withMutex(world, root, () => base.clock.now() - startedAt);
+      // ASSERT
+      expect(waitedMilliseconds).toBeGreaterThanOrEqual(100);
+    });
+
+    it('loses its claim and tries again when its staging directory is swept before its owner file lands', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID });
+      let swept = 0;
+      const world = writingWith(base, (path) => {
+        const staging = stagingOf(path);
+        if (staging === undefined || swept > 0) return;
+        swept += 1;
+        base.fs.remove(staging);
+      });
+      let heldInside: string[] = [];
+      // ACT
+      const result = await withMutex(world, root, () => {
+        heldInside = heldGenerations(base);
+        return 'done';
+      });
+      // ASSERT
+      expect({ result, swept, heldInside }).toEqual({ result: 'done', swept: 1, heldInside: ['1'] });
+    });
+
+    it('rethrows a claim whose owner file the disk refuses for any reason but a missing directory', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID });
+      const world = writingWith(base, (path) => {
+        if (stagingOf(path) !== undefined) throw refused('ENOSPC');
+      });
+      // ACT
+      const outcome = withMutex(world, root, () => 'done');
+      // ASSERT
+      await expect(outcome).rejects.toThrow('ENOSPC');
     });
 
     it('waits for a waiter that claimed the next generation first, though both judged the dead holder', async () => {
@@ -214,16 +282,17 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('withMutex', () => {
-    it('enters at once over a generation that never received an owner file once it is 10 seconds old', async () => {
+    it('waits 10 seconds itself over a generation that never received an owner file, however old it is', async () => {
       // ARRANGE
       const base = fused({ pid: OWN_PID, isAlive: () => true });
       base.fs.makeDirectory(inFolder(1), false);
-      await base.clock.sleep(10_001);
+      await base.clock.sleep(60_000);
       const startedAt = base.clock.now();
       // ACT
-      const enteredAt = await withMutex(base, root, () => base.clock.now());
+      const waitedMilliseconds = await withMutex(base, root, () => base.clock.now() - startedAt);
       // ASSERT
-      expect(enteredAt).toBe(startedAt);
+      expect(waitedMilliseconds).toBeGreaterThan(10_000);
+      expect(waitedMilliseconds).toBeLessThan(10_100);
     });
 
     it('waits out the 10 second grace of a generation with no owner file before it enters', async () => {

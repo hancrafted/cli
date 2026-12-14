@@ -4,9 +4,9 @@ import { decodeMutexOwner, highestGeneration, mutexLitter, vacant } from './lock
 import type { Generation } from './mutex.types.ts';
 
 const NOW = at(100_000);
-const held = (acquiredAgo: number, alive: boolean): Generation => ({
+const held = (alive: boolean): Generation => ({
   kind: 'held',
-  owner: { pid: 5, acquiredAt: at(100_000 - acquiredAgo), token: 'five' },
+  owner: { pid: 5, acquiredAt: at(1), token: 'five' },
   alive,
 });
 
@@ -23,11 +23,15 @@ describe('success cases', () => {
   });
 
   describe('vacant', () => {
-    it('frees a released generation, one whose owner pid is dead and one a live owner has held past 10 seconds', () => {
+    it('frees a released generation and one whose owner pid is dead at once, and a live owner once waited past 10 seconds', () => {
       // ARRANGE
-      const generations: Generation[] = [{ kind: 'released' }, held(0, false), held(10_001, true)];
+      const waits: [Generation, number][] = [
+        [{ kind: 'released' }, 0],
+        [held(false), 0],
+        [held(true), 10_001],
+      ];
       // ACT
-      const actual = generations.map((generation) => vacant(generation, NOW));
+      const actual = waits.map(([generation, waited]) => vacant(generation, waited));
       // ASSERT
       expect(actual).toEqual([true, true, true]);
     });
@@ -78,11 +82,11 @@ describe('failure cases', () => {
   });
 
   describe('vacant', () => {
-    it('keeps a generation a live owner has held for less than 10 seconds', () => {
+    it('keeps a live owner while the waiter has waited 10 seconds or less, whatever time the owner wrote', () => {
       // ARRANGE
-      const generation = held(9_999, true);
+      const generation = held(true);
       // ACT
-      const actual = vacant(generation, NOW);
+      const actual = vacant(generation, 10_000);
       // ASSERT
       expect(actual).toBe(false);
     });
@@ -91,23 +95,13 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('vacant', () => {
-    it('gives a generation with no readable owner 10 seconds, then frees it', () => {
+    it('gives a generation with no readable owner 10 seconds of waiting, then frees it', () => {
       // ARRANGE
-      const fresh: Generation = { kind: 'unreadable', modifiedAt: at(100_000 - 9_999) };
-      const old: Generation = { kind: 'unreadable', modifiedAt: at(100_000 - 10_001) };
+      const generation: Generation = { kind: 'unreadable' };
       // ACT
-      const actual = [vacant(fresh, NOW), vacant(old, NOW)];
+      const actual = [vacant(generation, 10_000), vacant(generation, 10_001)];
       // ASSERT
       expect(actual).toEqual([false, true]);
-    });
-
-    it('keeps a generation that vanished while it was being inspected', () => {
-      // ARRANGE
-      const generation: Generation = { kind: 'unreadable', modifiedAt: undefined };
-      // ACT
-      const actual = vacant(generation, NOW);
-      // ASSERT
-      expect(actual).toBe(false);
     });
   });
 
