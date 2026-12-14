@@ -6,14 +6,14 @@ domain: harness-adr
 rules: true
 files: ['.archgate/adrs/*.md', '.archgate/adrs/*.rules.ts']
 paths: ['.archgate/adrs/**']
-description: "The body every ADR carries: six canonical sections, numbered Decision anchors, numbered Do's and Don'ts blocks, and rule markers on both sides."
+description: "The body every ADR carries: six canonical sections, numbered Decision anchors and numbered Do's and Don'ts blocks."
 ---
 
 # ADR Body Shape
 
 ## Context
 
-An agent finds a constraint faster when every ADR has the same sections in the same order. A pointer such as `HADR-003 §2` resolves only when Decision anchors are numbered. A rule that no prose names is invisible to the author, and prose that names a rule that does not exist states a check that never runs.
+An agent finds a constraint faster when every ADR has the same sections in the same order. A pointer such as `HADR-003 §2` resolves only when Decision anchors are numbered. HADR-006 builds on these numbered anchors to tie each rule marker to its rule.
 
 ## Decision
 
@@ -30,11 +30,6 @@ An agent finds a constraint faster when every ADR has the same sections in the s
 1. The section MUST hold one `### Do's` heading and then one `### Don'ts` heading.
 2. Each block MUST be an ordered list from 1, each item with a bold `**DO**` or `**DON'T**` prefix.
 
-### 4. Rule markers (📜 Rule: `adr-rule-mentions`)
-
-1. Each companion rule MUST appear once in Decision as `(📜 Rule: <id>)` and once in Do's and Don'ts as `(Decision N, 📜 Rule: <id>)`, with N the anchor that carries it.
-2. A marker MUST name a rule that the companion `.rules.ts` declares.
-
 ## Do's and Don'ts
 
 ### Do's
@@ -42,13 +37,11 @@ An agent finds a constraint faster when every ADR has the same sections in the s
 1. **DO** write all six sections, in order. (Decision 1, 📜 Rule: `adr-required-sections`)
 2. **DO** number Decision anchors `### 1.`, `### 2.` with an ordered list in each. (Decision 2, 📜 Rule: `adr-numbered-decision`)
 3. **DO** put `### Do's` before `### Don'ts`, each list starting at 1. (Decision 3, 📜 Rule: `adr-numbered-dos-donts`)
-4. **DO** mark each rule once in Decision and once in Do's and Don'ts. (Decision 4, 📜 Rule: `adr-rule-mentions`)
 
 ### Don'ts
 
 1. **DON'T** use unordered bullets inside a Decision anchor. (Decision 2)
 2. **DON'T** let the Don'ts list continue the numbers of the Do's list. (Decision 3)
-3. **DON'T** keep a marker after you delete its rule. (Decision 4)
 
 ## Consequences
 
@@ -56,7 +49,6 @@ An agent finds a constraint faster when every ADR has the same sections in the s
 
 1. **Same shape everywhere:** an agent reads any ADR the same way.
 2. **Stable pointers:** `<ID> §N` resolves to one anchor.
-3. **Rules and prose agree:** a missing or phantom marker fails the check.
 
 **Negative:**
 
@@ -68,7 +60,7 @@ An agent finds a constraint faster when every ADR has the same sections in the s
 
 ## Compliance and Enforcement
 
-1. **Rules** (archgate, error): `adr-required-sections`, `adr-numbered-decision`, `adr-numbered-dos-donts`, `adr-rule-mentions`.
+1. **Rules** (archgate, error): `adr-required-sections`, `adr-numbered-decision`, `adr-numbered-dos-donts`.
 2. **Review:** section quality.
 
 **Exceptions:** raise a separate ADR; human approval required.
@@ -77,4 +69,5 @@ An agent finds a constraint faster when every ADR has the same sections in the s
 
 - [HADR-002 ADR Layout and Frontmatter](./HADR-002-adr-layout-and-frontmatter.md)
 - [HADR-004 ADR Rules Files](./HADR-004-adr-rules-files.md)
+- [HADR-006 ADR Rule Markers](./HADR-006-adr-rule-markers.md) — the rule markers that point at these anchors.
 - [HCODE-004 Pointer Markers](./HCODE-004-pointer-markers.md)

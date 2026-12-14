@@ -20,8 +20,8 @@ import { readCatalog } from './catalog.impure.ts';
 import { stemOf } from './adr-files.pure.ts';
 
 const assets = treeAssets(sourceTreeRoot());
-const SHIPPED_ADRS = 22;
-const CORE_ADRS = 16;
+const SHIPPED_ADRS = 23;
+const CORE_ADRS = 17;
 const REPO_ONLY_ADR = 'HCODE-006';
 const SHARED_STAND_IN_IMPORT = "from '../rule-context.testing'";
 const cleanups: (() => void)[] = [];
@@ -46,7 +46,7 @@ function scratchTarget(): AbsolutePath {
 
 describe('success cases', () => {
   describe('the shipped catalog', () => {
-    it('holds 22 ADRs, 16 in the required core pack and 6 in the optional hmod pack', () => {
+    it('holds 23 ADRs, 17 in the required core pack and 6 in the optional hmod pack', () => {
       // ARRANGE
       const catalog = readCatalog(assets);
       // ACT
