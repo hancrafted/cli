@@ -1,6 +1,7 @@
 import type { Check } from '../grader/check.ts';
 import { describeElement, type ElementFacts } from '../grader/element.pure.ts';
 import { inPage, type Kit } from '../grader/in-page.ts';
+import { emulateColorScheme } from '../grader/layout.ts';
 
 type Rgba = readonly number[];
 
@@ -84,7 +85,7 @@ export const check: Check<readonly Sample[]> = {
   async observe({ page }) {
     const samples: Sample[] = [];
     for (const scheme of SCHEMES) {
-      await page.emulateMedia({ colorScheme: scheme });
+      await emulateColorScheme(page, scheme);
       samples.push(...(await inPage(page, textSamples, scheme)));
     }
     return samples;

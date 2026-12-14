@@ -8,7 +8,6 @@ export interface ProcessRequest {
   readonly cwd: string;
   readonly env: NodeJS.ProcessEnv;
   readonly timeoutMilliseconds: number;
-  /** How long a process gets after SIGTERM before SIGKILL. */
   readonly killGraceMilliseconds?: number;
 }
 
@@ -19,12 +18,12 @@ export interface ProcessResult {
   readonly timedOut: boolean;
 }
 
-function signalGroup(pid: number | undefined, signal: NodeJS.Signals): void {
-  if (pid === undefined) return;
+function signalLiveGroup(pid: number | undefined, signal: NodeJS.Signals): boolean {
+  if (pid === undefined) return false;
   try {
-    process.kill(-pid, signal);
+    return process.kill(-pid, signal);
   } catch {
-    // The group is already gone.
+    return false;
   }
 }
 
@@ -33,15 +32,14 @@ interface Timeout {
   clear(): void;
 }
 
-/** SIGTERM at the timeout, SIGKILL after the grace period, both to the whole process group. */
 function armTimeout(child: ChildProcess, request: ProcessRequest): Timeout {
   let fired = false;
   let hardKill: NodeJS.Timeout | undefined;
   const timer = setTimeout(() => {
     fired = true;
-    signalGroup(child.pid, 'SIGTERM');
+    signalLiveGroup(child.pid, 'SIGTERM');
     hardKill = setTimeout(
-      () => signalGroup(child.pid, 'SIGKILL'),
+      () => signalLiveGroup(child.pid, 'SIGKILL'),
       request.killGraceMilliseconds ?? DEFAULT_KILL_GRACE_MILLISECONDS,
     );
   }, request.timeoutMilliseconds);
@@ -73,7 +71,7 @@ export function runProcess(request: ProcessRequest): Promise<ProcessResult> {
     });
     child.on('close', (code) => {
       timeout.clear();
-      signalGroup(child.pid, 'SIGKILL');
+      signalLiveGroup(child.pid, 'SIGKILL');
       resolve({ stdout, stderr, exitCode: code ?? -1, timedOut: timeout.fired() });
     });
   });

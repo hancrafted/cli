@@ -1,0 +1,1 @@
+export const x = (saved: unknown) => { const { results: { results } } = saved as any; return results; };

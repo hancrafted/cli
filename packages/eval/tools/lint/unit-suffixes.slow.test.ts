@@ -4,7 +4,7 @@ import { UNIT_SUFFIX_DENYLIST } from './unit-suffixes.ts';
 
 const UNIT_MESSAGE = 'abbreviates a unit';
 
-const AREAS = ['tests/probe.ts', 'tools/probe/probe.ts', 'skills/probe/scripts/probe.ts'];
+const AREAS = ['tests/probe.ts', 'tools/probe/probe.ts', 'skills/probe/scripts/probe.ts', 'evals/probe/probe.ts'];
 
 const FULL_WORDS = [
   'Milliseconds',

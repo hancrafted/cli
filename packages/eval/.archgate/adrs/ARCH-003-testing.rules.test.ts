@@ -19,6 +19,7 @@ function makeCtx(files: Record<string, string>) {
       const shapes: Record<string, (f: string) => boolean> = {
         'skills/*/scripts/**/*.test.ts': (f) => /^skills\/[^/]+\/scripts\/.*\.test\.ts$/.test(f),
         'tools/**/*.test.ts': (f) => f.startsWith('tools/') && f.endsWith('.test.ts'),
+        'evals/**/*.test.ts': (f) => f.startsWith('evals/') && f.endsWith('.test.ts'),
       };
       if (!(pattern in shapes)) throw new Error(`unexpected glob ${pattern}`);
       return Object.keys(files).filter(shapes[pattern]);
@@ -103,6 +104,33 @@ describe('suite-three-blocks', () => {
     expect(violations).toEqual([]);
   });
 
+  it('passes a live file and its slow sibling holding all three blocks between them', async () => {
+    // ARRANGE
+    const { ctx, violations } = makeCtx({
+      'evals/harness/export.slow.test.ts': [block('failure cases'), block('edge cases')].join('\n'),
+      'evals/harness/export.live.test.ts': block('success cases'),
+    });
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
+  it("passes a grader's live test and its fast sibling holding all three blocks between them", async () => {
+    // ARRANGE
+    const folder = 'evals/skills/x/graders/llm-judge/asks-update';
+    const wrapped = (inner: string) => `describe('asks-update', () => {\n${inner}});\n`;
+    const indented = (name: string) => `  ${block(name).split('\n').join('\n  ')}\n`;
+    const { ctx, violations } = makeCtx({
+      [`${folder}/rubric.test.ts`]: wrapped(indented('success cases') + indented('edge cases')),
+      [`${folder}/rubric.live.test.ts`]: wrapped(indented('failure cases')),
+    });
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
   it('fails a slow file without a fast sibling, naming the blocks it lacks', async () => {
     // ARRANGE
     const slowFile = 'tools/thing.pure.slow.test.ts';
@@ -174,6 +202,21 @@ describe('suite-three-blocks', () => {
     expect([...new Set(violations.map((v) => v.file))]).toEqual(judged);
   });
 
+  it('judges eval tests under evals/, the live and slow ones included', async () => {
+    // ARRANGE
+    const source = block('ScriptRunner');
+    const judged = [
+      'evals/harness/proof.pure.test.ts',
+      'evals/harness/workspace.slow.test.ts',
+      'evals/skills/x/graders/llm-judge/y/rubric.live.test.ts',
+    ];
+    const { ctx, violations } = makeCtx(Object.fromEntries(judged.map((f) => [f, source])));
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect([...new Set(violations.map((v) => v.file))]).toEqual(judged);
+  });
+
   it('leaves the shell commit tests, rules tests and non-test files alone', async () => {
     // ARRANGE
     const source = block('ScriptRunner');
@@ -197,6 +240,95 @@ describe('suite-three-blocks', () => {
     await rule.check(ctx);
     // ASSERT
     expect(violations[0].message).toContain(provenance);
+  });
+});
+
+const GRADER_FILE = 'tools/graders/code/asks-workflow/grade.test.ts';
+const GRADER = 'asks-workflow';
+const indented = (source: string) =>
+  source
+    .split('\n')
+    .map((line) => (line === '' ? line : `  ${line}`))
+    .join('\n');
+const wrapped = (name: string, inner: string) => `describe('${name}', () => {\n${indented(inner)}});\n`;
+
+describe('suite-three-blocks in a grader folder', () => {
+  const rule = ruleSet.rules['suite-three-blocks'];
+
+  it('passes a grader test that wraps the three blocks in one describe named for its folder', async () => {
+    // ARRANGE
+    const { ctx, violations } = makeCtx({ [GRADER_FILE]: wrapped(GRADER, SUITE) });
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
+  it('fails a grader test whose three blocks sit at top level, unwrapped', async () => {
+    // ARRANGE
+    const { ctx, violations } = makeCtx({ [GRADER_FILE]: SUITE });
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect(violations.map((v) => v.message)).toEqual([
+      expect.stringMatching(/'success cases' sits outside a describe named 'asks-workflow'/),
+      expect.stringMatching(/'failure cases' sits outside a describe named 'asks-workflow'/),
+      expect.stringMatching(/'edge cases' sits outside a describe named 'asks-workflow'/),
+      expect.stringMatching(/no describe 'success cases', 'failure cases', 'edge cases' inside 'asks-workflow'/),
+    ]);
+  });
+
+  it('fails a wrapping describe named other than its folder, on its line', async () => {
+    // ARRANGE
+    const source = wrapped('asks the workflow', SUITE);
+    const { ctx, violations } = makeCtx({ [GRADER_FILE]: source });
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([
+      expect.objectContaining({
+        line: 1,
+        message: expect.stringMatching(/'asks the workflow' sits outside a describe named 'asks-workflow'/),
+      }),
+    ]);
+  });
+
+  it('fails a fourth name or a missing block inside the wrapping describe', async () => {
+    // ARRANGE
+    const inner = [block('success cases'), block('edge cases'), block('script arguments')].join('\n');
+    const { ctx, violations } = makeCtx({ [GRADER_FILE]: wrapped(GRADER, inner) });
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect(violations.map((v) => v.message)).toEqual([
+      expect.stringMatching(/'script arguments' inside 'asks-workflow' is not one of/),
+      expect.stringMatching(/no describe 'failure cases' inside 'asks-workflow'/),
+    ]);
+  });
+
+  it('passes every test a grader folder holds by kind, each wrapped in its folder name', async () => {
+    // ARRANGE
+    const { ctx, violations } = makeCtx({
+      'tools/graders/llm-judge/asks-update/rubric.live.test.ts': wrapped('asks-update', SUITE),
+      'tools/graders/human/reads-clearly/instructions.test.ts': wrapped('reads-clearly', SUITE),
+    });
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
+  it('keeps the three top-level blocks for a test loose in graders/<kind>/ or in graders/lib/', async () => {
+    // ARRANGE
+    const loose = 'tools/graders/code/question-detection.test.ts';
+    const { ctx, violations } = makeCtx({
+      [loose]: wrapped('question-detection', SUITE),
+      'tools/graders/lib/round.pure.test.ts': SUITE,
+    });
+    // ACT
+    await rule.check(ctx);
+    // ASSERT
+    expect(violations.map((v) => v.file)).toEqual([loose, loose]);
   });
 });
 

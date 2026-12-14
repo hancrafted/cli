@@ -36,7 +36,14 @@ export default defineConfig({
   test: {
     passWithNoTests: false,
     include: ['**/*.slow.test.ts'],
-    exclude: [...configDefaults.exclude, '.worktrees/**', '.references/**', '.agents/**', '.claude/**'],
+    exclude: [
+      ...configDefaults.exclude,
+      '**/*.live.test.ts',
+      '.worktrees/**',
+      '.references/**',
+      '.agents/**',
+      '.claude/**',
+    ],
     globalSetup: ['tests/slow-fence/strip-git-env.setup.ts'],
     setupFiles: ['evals/harness/strip-git-env.setup.ts'],
     testTimeout: 60_000,

@@ -10,6 +10,9 @@ const MARKER_REGISTRY = [
   '// ARRANGE',
   '// ACT',
   '// ASSERT',
+  '// SETUP',
+  '// CHECK',
+  '// VERDICT',
   '// @ts-expect-error',
   '{/* @ts-expect-error */}',
   '/// <reference … />',
@@ -18,6 +21,10 @@ const MARKER_REGISTRY = [
 ];
 
 const AAA_MARKERS = ['ARRANGE', 'ACT', 'ASSERT'];
+const GRADER_MARKERS = ['SETUP', 'CHECK', 'VERDICT'];
+const GRADER_ENTRY_GLOB = 'evals/**/graders/code/*/grade.ts';
+const GRADER_ENTRY = /^evals\/(?:.+\/)?graders\/code\/[^/]+\/grade\.ts$/;
+const GRADER_PROVENANCE = '(GEN-006 [grader-body-markers])';
 const TS_EXPECT_ERROR = '@ts-expect-error';
 const REFERENCE_BARE = /^\/ <reference (?:path|types|lib|no-default-lib)="[^"]*" \/>$/;
 const REFERENCE_OPEN = /^\/ <reference\b/;
@@ -452,7 +459,8 @@ function scriptPosition(code: string, src: string, comment: Comment, jsx: boolea
 
 const positionMessage = (position: Position) => `${HELP[position][0]}: ${HELP[position][1]} ${LADDER} ${PROVENANCE}`;
 
-async function scriptFinding(ctx: RuleContext, src: string, code: string, comment: Comment, jsx: boolean) {
+async function scriptFinding(ctx: RuleContext, file: string, src: string, code: string, comment: Comment) {
+  const jsx = JSX_EXTENSION.test(file);
   const jsxSlot = jsx && code.slice(0, comment.start).trimEnd().endsWith('{');
   if (LINT_DIRECTIVE.test(comment.body)) return positionMessage('directive');
   const marker = markerVerdict(comment, jsxSlot);
@@ -475,12 +483,11 @@ async function cssFinding(ctx: RuleContext, src: string, comment: Comment) {
 async function findingsIn(ctx: RuleContext, file: string): Promise<Finding[]> {
   const src = await ctx.readFile(file);
   const css = CSS_EXTENSION.test(file);
-  const jsx = JSX_EXTENSION.test(file);
-  const comments = css ? scanCss(src) : scanScript(src, jsx);
+  const comments = css ? scanCss(src) : scanScript(src, JSX_EXTENSION.test(file));
   const code = blankComments(src, comments);
   const findings: Finding[] = [];
   for (const comment of comments) {
-    const text = css ? await cssFinding(ctx, src, comment) : await scriptFinding(ctx, src, code, comment, jsx);
+    const text = css ? await cssFinding(ctx, src, comment) : await scriptFinding(ctx, file, src, code, comment);
     if (text !== null) findings.push({ line: lineOf(src, comment.start), text });
   }
   return findings;
@@ -488,6 +495,7 @@ async function findingsIn(ctx: RuleContext, file: string): Promise<Finding[]> {
 
 function governed(file: string): boolean {
   if (!file.includes('/') || /(?:^|\/)fixtures\//.test(file) || /\.generated\./.test(file)) return false;
+  if (GRADER_ENTRY.test(file)) return false;
   return SCRIPT_EXTENSION.test(file) || CSS_EXTENSION.test(file);
 }
 
@@ -513,8 +521,39 @@ async function checkRegistryParity(ctx: RuleContext): Promise<void> {
   });
 }
 
+const isGraderMarker = (comment: Comment) => !comment.block && GRADER_MARKERS.includes(comment.body.trim());
+
+function graderBodyFindings(src: string): Finding[] {
+  const comments = scanScript(src, false);
+  const strays = comments
+    .filter((comment) => !isGraderMarker(comment))
+    .map((comment) => ({
+      line: lineOf(src, comment.start),
+      text: `Comment in a grader entry: a grade.ts holds only the bare markers // SETUP, // CHECK, // VERDICT; move the text into a name, the grader's grade.test.ts or the commit body ${GRADER_PROVENANCE}.`,
+    }));
+  const found = comments.filter(isGraderMarker).map((comment) => comment.body.trim());
+  if (found.join() === GRADER_MARKERS.join()) return strays;
+  const order = {
+    line: 1,
+    text: `Grader entry carries [${found.join(', ')}]: it needs // SETUP, // CHECK, // VERDICT exactly once each, in that order ${GRADER_PROVENANCE}.`,
+  };
+  return [...strays, order];
+}
+
 export default {
   rules: {
+    'grader-body-markers': {
+      description:
+        'Every code grader entry, evals/**/graders/code/<name>/grade.ts, carries // SETUP, // CHECK and // VERDICT, bare, once each, in that order, and no other comment (§8.1). Finds the entries by its own glob, on every run, and is the only rule that reports a comment in one.',
+      severity: 'error',
+      async check(ctx) {
+        for (const file of await ctx.glob(GRADER_ENTRY_GLOB)) {
+          for (const finding of graderBodyFindings(await ctx.readFile(file))) {
+            ctx.report.violation({ message: finding.text, file, line: finding.line });
+          }
+        }
+      },
+    },
     'no-comments': {
       description:
         'Governed code carries no prose comment, JSDoc included, in TS, JS and CSS: only a registered marker, bare, survives, and every pointer marker resolves to a target of its kind. Checks the files this run changed, so a commit checks its staged files and the full run every file.',

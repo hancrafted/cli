@@ -23,6 +23,7 @@
     "verify:change-kind": "node tools/verify/change-kind.ts",
     "lint-staged": "lint-staged",
     "test:slow": "vitest run --config vitest.slow.config.mts",
+    "test:live": "vitest run --config vitest.live.config.mts",
     "refs": "node tools/references/refs.ts",
     "review:prove": "node skills/to-review/scripts/prove.ts",
     "check:docs": "npm run check:skills && for s in $(find docs/agents/skill-home/learnings -mindepth 1 -maxdepth 1 -type d 2>/dev/null); do mh check --root \"$s\" --config skills/learnings/markdown-harness.config.yaml || exit 1; done && node skills/learnings/scripts/learnings.ts check",
