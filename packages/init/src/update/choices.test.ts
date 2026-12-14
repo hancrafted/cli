@@ -18,27 +18,20 @@ describe('success cases', () => {
       // ACT
       const choices = choicesOf(text);
       // ASSERT
-      expect(choices).toEqual({
-        answers: {
-          integrations: ['archgate', 'oxlint'],
-          archgate: { packs: ['hmod'] },
-          oxlint: { rules: ['complexity'] },
-          husky: { hooks: ['pre-push'] },
-        },
-      });
+      expect(choices).toEqual({ declared: VALID });
     });
   });
 });
 
 describe('failure cases', () => {
   describe('choicesOf', () => {
-    it.each(['integrations', 'adrPacks', 'oxlintRules', 'huskyHooks'])('names the missing key %s', (key) => {
+    it('names the missing key adrPacks', () => {
       // ARRANGE
-      const { [key]: _missing, ...rest } = VALID as Record<string, unknown>;
+      const { adrPacks: _missing, ...rest } = VALID;
       // ACT
       const choices = choicesOf(config(rest));
       // ASSERT
-      expect(choices).toEqual({ problem: expect.stringContaining(key) });
+      expect(choices).toEqual({ problem: expect.stringContaining('adrPacks') });
     });
 
     it('names an integration this binary does not know', () => {
@@ -54,6 +47,14 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('choicesOf', () => {
+    it.each(['integrations', 'oxlintRules', 'huskyHooks'])('leaves the missing key %s to be inferred', (key) => {
+      // ARRANGE
+      const { [key]: _missing, ...rest } = VALID as Record<string, unknown>;
+      // ACT
+      const choices = choicesOf(config(rest));
+      // ASSERT
+      expect(choices).toEqual({ declared: expect.not.objectContaining({ [key]: expect.anything() }) });
+    });
     it.each(['not json', '[]', '"text"'])('refuses %s as a config', (text) => {
       // ARRANGE
       const input = text;

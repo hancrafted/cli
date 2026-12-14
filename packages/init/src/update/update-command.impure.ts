@@ -8,11 +8,14 @@ import { treeState } from '../detect/tree.impure.ts';
 import { EXIT_ON_SIGNAL, Interrupted, messageOf, undo } from '../command/failure.impure.ts';
 import type { Session } from '../command/session.types.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
+import type { Facts } from '../detect/facts.types.ts';
 import type { Answers } from '../plan/plan.types.ts';
 import type { UpdateArgs } from './args.types.ts';
-import { choicesOf } from './choices.pure.ts';
+import { answersOf, choicesOf } from './choices.pure.ts';
+import { bootstrapManifest } from './bootstrap.impure.ts';
 import { digester } from './digest.pure.ts';
 import { planEdits } from './edits.pure.ts';
+import { inferChoices } from './infer.impure.ts';
 import { pathOf } from './locator.pure.ts';
 import { parseManifest, serializeManifest } from './manifest.pure.ts';
 import type { Manifest } from './manifest.types.ts';
@@ -41,10 +44,6 @@ class UpdateStop extends Error {
 const NOT_INITIALISED =
   'update: harness.config.json is missing, so this is not a repo made by hancrafted init. Run `hancrafted init` first.';
 
-const NO_MANIFEST =
-  'update: .hancrafted/manifest.json is missing, so update cannot tell what an older hancrafted wrote. ' +
-  'Reading that from git history is coming; until then this repo cannot be updated.';
-
 const DIRTY =
   'update: the working tree has uncommitted changes. Commit or stash them first, so a failed update can put the tree back. Nothing was changed.';
 
@@ -55,30 +54,52 @@ const REFUSED = 'update: nothing was changed. Resolve each conflict, or run upda
 
 const at = (cwd: AbsolutePath, path: string): AbsolutePath => join(cwd, path) as AbsolutePath;
 
-interface State {
+interface Setup {
   readonly answers: Answers;
-  readonly manifest: Manifest;
+  readonly lines: readonly string[];
 }
 
-function stateOf({ ports, cwd, version }: Session): State {
+async function setupOf(session: Session): Promise<Setup> {
+  const { ports, cwd } = session;
   const config = readText(ports.fs, at(cwd, 'harness.config.json'));
   if (config === undefined) throw new UpdateStop(2, NOT_INITIALISED);
   const choices = choicesOf(config);
   if ('problem' in choices) throw new UpdateStop(2, `update: ${choices.problem}`);
-  const text = readText(ports.fs, at(cwd, MANIFEST_PATH));
-  if (text === undefined) throw new UpdateStop(2, NO_MANIFEST);
-  try {
-    return { answers: choices.answers, manifest: parseManifest(text, version) };
-  } catch (error) {
-    throw new UpdateStop(2, `update: ${messageOf(error)}`);
-  }
+  const { settled, lines } = await inferChoices(choices.declared, session);
+  return { answers: answersOf(settled), lines };
 }
 
-async function partsOfPlan({ answers, manifest }: State, { ports, cwd, version }: Session): Promise<Part[]> {
-  const facts = await detect(ports, cwd);
-  const actions = planHarness(ports, cwd, { answers, facts: { ...facts, existing: [] }, version });
-  const shipped = partsOf(actions, version);
-  return nestParts([...shipped, ...retiredParts(manifest, shipped)]);
+function shippedParts({ answers }: Setup, facts: Facts, { ports, cwd, version }: Session): Part[] {
+  return partsOf(planHarness(ports, cwd, { answers, facts: { ...facts, existing: [] }, version }), version);
+}
+
+interface Base {
+  readonly manifest: Manifest;
+  readonly lines: readonly string[];
+}
+
+async function baseOf(shipped: readonly Part[], session: Session): Promise<Base> {
+  const { ports, cwd, version } = session;
+  const text = readText(ports.fs, at(cwd, MANIFEST_PATH));
+  if (text !== undefined) {
+    try {
+      return { manifest: parseManifest(text, version), lines: [] };
+    } catch (error) {
+      throw new UpdateStop(2, `update: ${messageOf(error)}`);
+    }
+  }
+  const { manifest, unknown } = await bootstrapManifest(
+    shipped.filter(({ locator }) => locator.kind !== 'skill'),
+    version,
+    { ports, cwd },
+  );
+  const based = Object.keys(manifest.parts).length;
+  return {
+    manifest,
+    lines: [
+      `bootstrap: no ${MANIFEST_PATH}; read the base of ${based} part(s) from git history, ${unknown.length} have none`,
+    ],
+  };
 }
 
 function checkKept(keep: readonly string[], parts: readonly Part[]): void {
@@ -95,20 +116,25 @@ interface Proposal {
   readonly entries: Entry[];
   readonly manifestText: string;
   readonly manifestChanged: boolean;
+  readonly notes: readonly string[];
   readonly textOf: (path: string) => string | undefined;
 }
 
 async function propose(args: UpdateRun, session: Session): Promise<Proposal> {
   const { ports, cwd, version } = session;
-  const state = stateOf(session);
-  const all = await partsOfPlan(state, session);
-  const parts = all.filter(({ locator }) => locator.kind !== 'skill');
+  const setup = await setupOf(session);
+  const shipped = shippedParts(setup, await detect(ports, cwd), session);
+  const { manifest, lines } = await baseOf(shipped, session);
+  const parts = nestParts([...shipped, ...retiredParts(manifest, shipped)]).filter(
+    ({ locator }) => locator.kind !== 'skill',
+  );
   checkKept(args.keep, parts);
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
   const digest = digester(ports.hash);
-  const entries = reconcile({ parts, currents, manifest: state.manifest, force: args.force, keep: args.keep, digest });
-  const manifestText = serializeManifest(nextManifest(entries, state.manifest, version));
-  return { entries, manifestText, manifestChanged: manifestText !== serializeManifest(state.manifest), textOf };
+  const entries = reconcile({ parts, currents, manifest, force: args.force, keep: args.keep, digest });
+  const manifestText = serializeManifest(nextManifest(entries, manifest, version));
+  const manifestChanged = manifestText !== serializeManifest(manifest) || lines.length > 0;
+  return { entries, manifestText, manifestChanged, notes: [...setup.lines, ...lines], textOf };
 }
 
 function summaryOf(changes: number, conflicts: number, version: string): string {
@@ -116,9 +142,10 @@ function summaryOf(changes: number, conflicts: number, version: string): string 
   return `update: ${changes} change(s), 0 effect(s), ${conflicts} conflict(s)`;
 }
 
-function show(session: Session, { entries, manifestChanged }: Proposal): { changes: number; conflicts: number } {
+function show(session: Session, { entries, manifestChanged, notes }: Proposal): { changes: number; conflicts: number } {
   const { io, version } = session;
   const { lines, changes, conflicts } = report(entries);
+  for (const note of notes) io.out(`${note}\n`);
   for (const line of lines) io.out(`${line}\n`);
   if (manifestChanged) io.out(`record ${MANIFEST_PATH}\n`);
   const total = changes + (manifestChanged ? 1 : 0);

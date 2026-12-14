@@ -53,13 +53,25 @@ function lockSkills(contents: string): Part[] {
   );
 }
 
+const CHOICE_KEYS = ['integrations', 'oxlintRules', 'huskyHooks'];
+
+function choiceParts(contents: string): Part[] {
+  const config = JSON.parse(contents) as JsonObject;
+  return CHOICE_KEYS.flatMap((key) =>
+    key in config
+      ? [partOf({ kind: 'json', path: CONFIG_FILE, pointer: `/${key}` }, 'union', JSON.stringify(config[key]))]
+      : [],
+  );
+}
+
 function writtenParts(action: Extract<Action, { kind: 'writeFile' }>): Part[] {
   const file = partOf(
     { kind: 'file', path: relPath(action.path) },
     action.overwrite ? 'tool' : 'seed',
     action.contents,
   );
-  return action.path === LOCK_FILE ? [file, ...lockSkills(action.contents)] : [file];
+  if (action.path === LOCK_FILE) return [file, ...lockSkills(action.contents)];
+  return action.path === CONFIG_FILE ? [file, ...choiceParts(action.contents)] : [file];
 }
 
 function partsOfAction(action: Action): Part[] {

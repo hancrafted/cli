@@ -449,6 +449,112 @@ describe('success cases', () => {
     });
   });
 
+  describe('a repo made before the manifest', () => {
+    const legacy = (): void => {
+      useCopyOf(olderBoth);
+      rmSync(join(cwd, '.hancrafted'), { recursive: true });
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as Record<string, unknown>;
+      for (const key of ['integrations', 'oxlintRules', 'huskyHooks']) delete config[key];
+      write(cwd, 'harness.config.json', `${JSON.stringify(config, null, 2)}\n`);
+      commitAll(cwd, 'drop the manifest');
+    };
+
+    it('replaces an unedited older file, infers the setup choices and records the manifest', async () => {
+      // ARRANGE
+      legacy();
+      const wanted = JSON.parse(read(current, 'harness.config.json')) as Record<string, unknown>;
+      const lines = [
+        GRADER_REPLACE,
+        SEED_OFFER,
+        'bootstrap: no .hancrafted/manifest.json',
+        'record .hancrafted/manifest.json',
+      ];
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      for (const line of lines) expect(outcome.out).toContain(line);
+      expect(outcome.out).toMatch(/inferred integrations: .*archgate/);
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as Record<string, unknown>;
+      for (const key of ['integrations', 'oxlintRules', 'huskyHooks']) expect(config[key]).toEqual(wanted[key]);
+      expect(read(cwd, GRADER_FILE)).toBe(read(current, GRADER_FILE));
+      const recorded = (folder: string): string[] =>
+        Object.entries(parseManifest(read(folder, '.hancrafted/manifest.json'), VERSION).parts)
+          .filter(([key]) => !key.startsWith('skill:') && key !== `file:${SEED_FILE}`)
+          .map(([key, entry]) => `${key} ${JSON.stringify(entry)}`);
+      expect(recorded(cwd)).toEqual(recorded(current));
+    });
+
+    it('leaves an integration and a hook the tree never had out of the inferred choices', async () => {
+      // ARRANGE
+      legacy();
+      rmSync(join(cwd, '.github'), { recursive: true });
+      rmSync(join(cwd, '.husky/pre-push'));
+      commitAll(cwd, 'drop ci and the push hook');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.out).toMatch(/inferred integrations: .*archgate/);
+      expect(outcome.out).not.toMatch(/inferred integrations: .*github-ci/);
+      expect(outcome.out).toContain('inferred huskyHooks: pre-commit\n');
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
+      expect(config.integrations).not.toContain('github-ci');
+      expect(readdirSync(cwd)).not.toContain('.github');
+    });
+
+    it('writes nothing on the second run', async () => {
+      // ARRANGE
+      legacy();
+      await runUpdate(cwd);
+      commitAll(cwd, 'update');
+      // ACT
+      const second = await runUpdate(cwd);
+      // ASSERT
+      expect(second.code).toBe(0);
+      expect(second.out).toMatch(/already at 9\.9\.9/);
+      expect(second.writes).toEqual([]);
+    });
+
+    it('refuses a file the user edited after init and changes nothing', async () => {
+      // ARRANGE
+      legacy();
+      write(cwd, OXLINT, `${read(cwd, OXLINT)}\n`.replace('{', '{ "x": 1,'));
+      commitAll(cwd, 'user edit');
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(`conflict edited file:${OXLINT}`);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('takes the oldest commit as the base, not the newest', async () => {
+      // ARRANGE
+      legacy();
+      write(cwd, GRADER_FILE, `${read(cwd, GRADER_FILE)}export const edited = 1;\n`);
+      commitAll(cwd, 'user edit');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(`conflict edited file:${GRADER_FILE}`);
+    });
+
+    it('reads every differing tool file as unknown when there is no git history', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      rmSync(join(cwd, '.hancrafted'), { recursive: true });
+      rmSync(join(cwd, '.git'), { recursive: true });
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(`conflict unknown file:${GRADER_FILE}`);
+      expect(outcome.out).not.toContain(GRADER_REPLACE);
+    });
+  });
+
   describe('setup choices', () => {
     it('retires the files of an integration the user dropped from harness.config.json', async () => {
       // ARRANGE
@@ -662,17 +768,6 @@ describe('failure cases', () => {
       // ASSERT
       expect(outcome.code).toBe(2);
       expect(outcome.err).toMatch(pointer);
-    });
-
-    it('exits 2 when there is no manifest and names the git-history fallback as coming', async () => {
-      // ARRANGE
-      rmSync(join(cwd, '.hancrafted'), { recursive: true });
-      const message = /git history/;
-      // ACT
-      const outcome = await runUpdate(cwd);
-      // ASSERT
-      expect(outcome.code).toBe(2);
-      expect(outcome.err).toMatch(message);
     });
 
     it('exits 2 when the manifest was written by a newer hancrafted', async () => {
