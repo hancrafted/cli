@@ -1021,11 +1021,13 @@ describe('success cases', () => {
       const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, Record<string, string>> };
       lock.skills[name] = { ...lock.skills[name], ref: 'older-ref', computedHash: 'older-hash' };
       write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+      write(cwd, `.agents/skills/${name}/SKILL.md`, 'older-hash\n');
       rewriteManifest(cwd, (parts) => {
         const key = `skill:${name}`;
         parts[key] = {
           ...(parts[key] as object),
           digest: digestOf(JSON.stringify(lock.skills[name])),
+          tree: digestOf('SKILL.md\0older-hash\n\0'),
         };
       });
       commitAll(cwd, `an older ${name}`);
@@ -1049,6 +1051,11 @@ describe('success cases', () => {
       expect(JSON.parse(read(cwd, 'skills-lock.json')).skills['ask-matt'].ref).toBe(shipped);
       expect(again.code).toBe(0);
       expect(again.foreign).toEqual([]);
+      const installed = JSON.parse(read(cwd, 'skills-lock.json')).skills['ask-matt'].computedHash;
+      const manifest = JSON.parse(read(cwd, '.hancrafted/manifest.json')) as {
+        parts: Record<string, { tree: string }>;
+      };
+      expect(manifest.parts['skill:ask-matt'].tree).toBe(digestOf(`SKILL.md\0${installed}\n\0`));
     });
 
     it('refuses to reinstall over a skill folder the user edited, and says which', async () => {
