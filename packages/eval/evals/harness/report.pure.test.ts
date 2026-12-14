@@ -260,6 +260,31 @@ describe('edge cases', () => {
     expect(reportMarkdown(report)).toBe(markdown);
   });
 
+  it('notes the Copilot settings keys that capture content whatever the run asked', () => {
+    // ARRANGE
+    const report = passReport(saved(row('copilot', 'a', { [FIRST]: true })));
+
+    // ACT
+    const markdown = reportMarkdown(report, { copilotCapture: ['telemetry.captureContent'] });
+
+    // ASSERT
+    expect(markdown).toContain('telemetry.captureContent');
+    expect(markdown).toContain('prompt, response and tool content');
+    expect(markdown).not.toContain('(--trace-content)');
+  });
+
+  it('adds no Copilot capture note when no settings key captures content', () => {
+    // ARRANGE
+    const report = passReport(saved(row('copilot', 'a', { [FIRST]: true })));
+
+    // ACT
+    const markdown = reportMarkdown(report, { copilotCapture: [] });
+
+    // ASSERT
+    expect(markdown).not.toContain('Copilot settings');
+    expect(markdown).toBe(reportMarkdown(report));
+  });
+
   it('says so when the run holds no rows', () => {
     // ARRANGE
     const empty: never[] = [];

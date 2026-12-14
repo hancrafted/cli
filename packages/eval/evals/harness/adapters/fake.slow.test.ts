@@ -73,6 +73,32 @@ describe('success cases', () => {
     // ASSERT
     expect(readFileSync(log, 'utf8')).toContain(`|${traceparent}|eval.run_id=${runId}`);
   });
+
+  it('hands the CLI the trace-content flag only when the agent option asks for it', async () => {
+    // ARRANGE
+    const { root, second } = repo();
+    const log = path.join(scratch, 'content.log');
+    const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
+    const agentWith = (traceContent: boolean) =>
+      fakeAgent(hostPorts({ ...variables, FAKE_CLI_LOG: log }), {
+        repo: root as AbsolutePath,
+        parent: scratch,
+        runId: 'a1b2c3d4',
+        receiverPort: RECEIVER_PORT,
+        traceContent,
+      });
+
+    // ACT
+    await agentWith(true).run({ message: 'hi', skill: 'refine', ref: second, traceparent });
+    await agentWith(false).run({ message: 'hi', skill: 'refine', ref: second, traceparent });
+
+    // ASSERT
+    const fields = readFileSync(log, 'utf8')
+      .trim()
+      .split('\n')
+      .map((line) => line.split('|')[3]);
+    expect(fields).toEqual(['1', '0']);
+  });
 });
 
 describe('failure cases', () => {

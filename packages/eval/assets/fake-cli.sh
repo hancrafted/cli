@@ -14,7 +14,7 @@ while (($#)); do
 done
 
 if [[ -n ${FAKE_CLI_LOG:-} ]]; then
-  printf '%s|%s|%s\n' "$PWD" "${TRACEPARENT:-}" "${OTEL_RESOURCE_ATTRIBUTES:-}" >>"$FAKE_CLI_LOG"
+  printf '%s|%s|%s|%s\n' "$PWD" "${TRACEPARENT:-}" "${OTEL_RESOURCE_ATTRIBUTES:-}" "${FAKE_CLI_TRACE_CONTENT:-}" >>"$FAKE_CLI_LOG"
 fi
 
 export_span() {

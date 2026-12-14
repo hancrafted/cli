@@ -40,8 +40,10 @@ const SETUP_TIMEOUT_MILLISECONDS = Math.round(120_000 * inject('timeoutScale'));
 const probeRepo = path.join(repoRoot, `.regrade-probe-${process.pid}`);
 const skill = 'regrade-probe';
 const emptySkill = 'regrade-empty';
+const copilotSkill = 'copilot-probe';
 const skillFolder = path.join(probeRepo, 'evals/skills', skill);
 const emptySkillFolder = path.join(probeRepo, 'evals/skills', emptySkill);
+const copilotSkillFolder = path.join(probeRepo, 'evals/skills', copilotSkill);
 const probeResults = path.join(skillFolder, 'results');
 const invocations = path.join(skillFolder, 'cli-invocations.log');
 const grader = path.join(skillFolder, 'graders/code/saw-note/grade.ts');
@@ -54,6 +56,8 @@ const runProbe = (args: string[], environment: Record<string, string> = {}, prob
 const probeFolders = (): string[] => (existsSync(probeResults) ? readdirSync(probeResults).sort() : []);
 const cliCalls = (): number =>
   existsSync(invocations) ? readFileSync(invocations, 'utf8').split('\n').filter(Boolean).length : 0;
+const lastInvocation = (): string[] => (readFileSync(invocations, 'utf8').trim().split('\n').at(-1) ?? '').split('|');
+const TRACE_CONTENT_FIELD = 3;
 const probeSaved = (folder: string) =>
   JSON.parse(readFileSync(path.join(probeResults, folder, 'promptfoo.json'), 'utf8'));
 
@@ -88,6 +92,9 @@ function makeProbeRepo(): void {
   git(probeRepo, 'commit', '-q', '-m', 'probe');
   copyFakeCli(skillFolder);
   copyFakeCli(emptySkillFolder);
+  copyFakeCli(copilotSkillFolder);
+  const config = path.join(copilotSkillFolder, 'promptfooconfig.yaml');
+  writeFileSync(config, readFileSync(config, 'utf8').replace('agent: fake', 'agent: copilot'));
 }
 
 let regrade: Regrade;
@@ -323,6 +330,87 @@ describe('edge cases', () => {
     expect(JSON.parse(readFileSync(path.join(probeResults, folder, 'run.json'), 'utf8'))).toMatchObject({
       traceContent: false,
     });
+  });
+
+  it('hands the child launched through the shim the trace-content flag, and withholds it without the flag', async () => {
+    // ARRANGE
+    const withFlag = ['--trace-content'];
+
+    // ACT
+    await runProbe(withFlag);
+    const asked = lastInvocation()[TRACE_CONTENT_FIELD];
+    await runProbe([]);
+    const notAsked = lastInvocation()[TRACE_CONTENT_FIELD];
+
+    // ASSERT
+    expect(asked).toBe('1');
+    expect(notAsked).toBe('0');
+  });
+
+  it('drops the grader reason from traces.json without --trace-content, and keeps it with the flag', async () => {
+    // ARRANGE
+    const explanation = 'gen_ai.evaluation.explanation';
+    const explained = (folder: string): number =>
+      JSON.parse(readFileSync(path.join(probeResults, folder, 'traces.json'), 'utf8')).spans.filter(
+        (span: StoredSpan) => explanation in span.attributes,
+      ).length;
+
+    // ACT
+    await runProbe([]);
+    const without = explained(probeFolders().at(-1) ?? '');
+    await runProbe(['--trace-content']);
+    const withContent = explained(probeFolders().at(-1) ?? '');
+
+    // ASSERT
+    expect(without).toBe(0);
+    expect(withContent).toBeGreaterThan(0);
+  });
+
+  it('does not announce trace content for a run that fails on a bad ref', async () => {
+    // ARRANGE
+    const notice = 'trace content is on';
+
+    // ACT
+    const attempt = await runProbe(['--trace-content', '--ref', 'nosuchref'], {}, emptySkill);
+
+    // ASSERT
+    expect(attempt.code).toBe(1);
+    expect(attempt.stderr).toContain("cannot find the ref 'nosuchref'");
+    expect(attempt.stderr).not.toContain(notice);
+  });
+
+  it('warns on stderr and in report.md when Copilot settings capture content without --trace-content, and says nothing with the flag', async () => {
+    // ARRANGE
+    const copilotHome = path.join(probeRepo, 'copilot-home');
+    mkdirSync(copilotHome, { recursive: true });
+    writeFileSync(path.join(copilotHome, 'settings.json'), JSON.stringify({ telemetry: { captureContent: true } }));
+    const copilotEnvironment = { COPILOT_HOME: copilotHome, EVALS_COPILOT_BIN: '/usr/bin/true' };
+
+    // ACT
+    const quiet = await runProbe([], copilotEnvironment, copilotSkill);
+    const quietFolder = readdirSync(path.join(copilotSkillFolder, 'results')).at(-1) ?? '';
+    const asked = await runProbe(['--trace-content'], copilotEnvironment, copilotSkill);
+
+    // ASSERT
+    expect(quiet.stderr).toContain(path.join(copilotHome, 'settings.json'));
+    expect(quiet.stderr).toContain('telemetry.captureContent');
+    expect(readFileSync(path.join(copilotSkillFolder, 'results', quietFolder, 'report.md'), 'utf8')).toContain(
+      'telemetry.captureContent',
+    );
+    expect(asked.stderr).not.toContain('telemetry.captureContent');
+  });
+
+  it('says nothing about Copilot settings for a run with no Copilot agent', async () => {
+    // ARRANGE
+    const copilotHome = path.join(probeRepo, 'copilot-home');
+    mkdirSync(copilotHome, { recursive: true });
+    writeFileSync(path.join(copilotHome, 'settings.json'), JSON.stringify({ telemetry: { captureContent: true } }));
+
+    // ACT
+    const run = await runProbe([], { COPILOT_HOME: copilotHome });
+
+    // ASSERT
+    expect(run.stderr).not.toContain('telemetry.captureContent');
   });
 
   it('stays quiet when the skill folder is clean', async () => {
