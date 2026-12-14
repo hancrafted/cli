@@ -3,8 +3,9 @@ rule	plant	check	clean_exit	planted_exit	result
 1 --each runs every governed folder as its own root and reports the worst exit	a folder runs against the parent root	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/each-config.test.ts	0	1	RED
 1 --each runs every governed folder as its own root and reports the worst exit	a dot-folder is walked	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/each-config.test.ts	0	1	RED
 2 a subfolder without a config is ungoverned, not failed	a folder without a config is run as governed	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/each-config.test.ts	0	1	RED
-3 --each refuses a root or config of its own	--root is allowed beside --each	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/each-config.test.ts	0	1	RED
+3 --each refuses a root or config of its own	--root is allowed beside --each	-	-	-	RETIRED: each-argv.pure.ts no longer lists the flags: eachRefusal parses the rest with --root and --config appended, so the parser refuses a repeat; planted in u6b-fix-planted-reds.sh
 4 init gives the example skill its own config and check:docs runs --each	check:docs does not run --each	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts	0	1	RED
+4 init gives the example skill its own config and check:docs runs --each	the example skill has no config	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts	0	1	RED
 4 init gives the example skill its own config and check:docs runs --each	the example description has no Use when	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts	0	1	RED
 4 init gives the example skill its own config and check:docs runs --each	the example body drops its Overview	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts	0	1	RED
 4 init gives the example skill its own config and check:docs runs --each	update replaces the seeded example files	npx vitest run --project init packages/init/src/integrations/eval.test.ts	0	1	RED
@@ -14,5 +15,4 @@ rule	plant	check	clean_exit	planted_exit	result
 5 the skill's own config governs SKILL.md and references	a heading outside the frame is allowed	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts -t fails	0	1	RED
 5 the skill's own config governs SKILL.md and references	references may carry frontmatter	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts -t fails	0	1	RED
 5 the skill's own config governs SKILL.md and references	the references rule names another folder	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts -t fails	0	1	RED
-4 init gives the example skill its own config and check:docs runs --each	the example skill has no config	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts	0	1	RED
 6 the adopter check proves a copied refine is governed by its own config	the copied refine config no longer selects SKILL.md for the body frame	node scripts/adopter-eval.ts dist/hancrafted	0	1	RED

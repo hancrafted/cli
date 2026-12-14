@@ -83,6 +83,12 @@ complete set of constraints, and a file no rule names is invisible to the tool.
 **Governance is opt-in** — a rule that matches nothing governs nothing, and the tool stays silent.
 **The tool reports; the user decides.** Propose frontmatter edits, and write what they approve.
 
+**A folder can carry its own config.** `hancrafted markdown check --each <dir>` runs `check` (or `audit`) once for every
+immediate subfolder of `<dir>` that holds a `markdown-harness.config.yaml`, with that folder as the root. It answers one
+`command: "each"` document. A folder with no config is listed under `ungoverned`, a folder whose config governs no file
+fails, and a `<dir>` that does not exist exits 2. Only `check` and `audit` take it, with no path and no `--root` or
+`--config`.
+
 **Treat a script's exit 0 as evidence about the script alone.** Where a step claims the freshness
 hook works, the evidence is a row in `docs/markdown-harness/activity.csv`. `demo.md` step 4 is the
 worked example.

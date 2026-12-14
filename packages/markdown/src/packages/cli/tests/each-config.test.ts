@@ -50,6 +50,14 @@ beforeAll(() => {
   writeFileSync(join(tree, 'good', 'one', config), TYPED);
   writeFileSync(join(tree, 'good', 'one', 'NOTE.md'), GOOD);
   symlinkSync(join(tree, 'skills', 'alpha'), join(tree, 'good', 'linked'));
+  mkdirSync(join(tree, 'shape', 'bare'), { recursive: true });
+  writeFileSync(join(tree, 'shape', 'bare', config), TYPED);
+  mkdirSync(join(tree, 'shape', 'lower'), { recursive: true });
+  writeFileSync(join(tree, 'shape', 'lower', config), TYPED);
+  writeFileSync(join(tree, 'shape', 'lower', 'note.md'), GOOD);
+  mkdirSync(join(tree, 'shape', 'group', 'inner'), { recursive: true });
+  writeFileSync(join(tree, 'shape', 'group', 'inner', config), TYPED);
+  writeFileSync(join(tree, 'shape', 'group', 'inner', 'NOTE.md'), BAD);
 });
 
 afterAll(() => rmSync(tree, { recursive: true, force: true }));
@@ -64,6 +72,7 @@ describe('success cases', () => {
       const body = JSON.parse(answer.stdout);
       // ASSERT
       expect(answer.code).toBe(0);
+      expect(body.command).toBe('each');
       expect(body.each).toBe('good');
       expect(body.runs.map((run: { root: string }) => run.root)).toEqual(['good/linked', 'good/one']);
       expect(body.ungoverned).toEqual([]);
@@ -119,6 +128,46 @@ describe('failure cases', () => {
       expect(answer.code).toBe(2);
     });
 
+    it('fails a governed folder that holds no SKILL-style file its config governs', () => {
+      // ARRANGE
+      const args = ['check', '--each', 'shape'];
+      // ACT
+      const answer = mh(args);
+      const body = JSON.parse(answer.stdout);
+      const empty = body.runs.filter((run: { governsNothing?: true }) => run.governsNothing === true);
+      // ASSERT
+      expect(answer.code).toBe(1);
+      expect(empty.map((run: { root: string }) => run.root)).toEqual(['shape/bare', 'shape/lower']);
+    });
+
+    it('exits 2 for a folder that does not exist', () => {
+      // ARRANGE
+      const args = ['check', '--each', 'nowhere'];
+      // ACT
+      const answer = mh(args);
+      // ASSERT
+      expect(answer.code).toBe(2);
+      expect(answer.stdout).toBe('');
+      expect(answer.stderr).toContain('nowhere');
+    });
+
+    it.each([
+      ['query', ['query', 'a.md', '--each', 'skills']],
+      ['assess', ['assess', 'a.md', '--each', 'skills']],
+      ['an unknown command', ['nonsense', '--each', 'skills']],
+      ['an unknown command over a missing folder', ['nonsense', '--each', 'nowhere']],
+      ['an unknown flag', ['check', '--each', 'skills', '--nope']],
+      ['a path operand', ['check', 'a.md', '--each', 'skills']],
+    ])('exits 2 with usage once for %s', (_label, args) => {
+      // ARRANGE
+      // ACT
+      const answer = mh(args);
+      // ASSERT
+      expect(answer.code).toBe(2);
+      expect(answer.stdout).toBe('');
+      expect(answer.stderr.split('usage: hancrafted markdown').length).toBe(2);
+    });
+
     it.each([
       ['a file for the folder', ['check', '--each', 'skills/README.md']],
       ['--root', ['check', '--each', 'skills', '--root', 'skills']],
@@ -142,8 +191,10 @@ describe('edge cases', () => {
       // ARRANGE
       const args = ['check', '--each', 'skills'];
       // ACT
-      const body = JSON.parse(mh(args).stdout);
+      const answer = mh(args);
+      const body = JSON.parse(answer.stdout);
       // ASSERT
+      expect(body.runs.map((run: { exit: number }) => run.exit)).toEqual([0, 1]);
       expect(body.ungoverned).toEqual(['skills/gamma']);
     });
 
@@ -169,15 +220,14 @@ describe('edge cases', () => {
       expect(body.ungoverned).toEqual(['plain/only']);
     });
 
-    it('exits 0 for a folder that does not exist, and says so', () => {
+    it('does not descend into a subfolder without a config, and lists it as ungoverned', () => {
       // ARRANGE
-      const args = ['check', '--each', 'nowhere'];
+      const args = ['check', '--each', 'shape'];
       // ACT
-      const answer = mh(args);
-      const body = JSON.parse(answer.stdout);
+      const body = JSON.parse(mh(args).stdout);
       // ASSERT
-      expect(answer.code).toBe(0);
-      expect(body).toEqual({ each: 'nowhere', present: false, runs: [], ungoverned: [] });
+      expect(body.ungoverned).toEqual(['shape/group']);
+      expect(body.runs.map((run: { root: string }) => run.root)).not.toContain('shape/group/inner');
     });
 
     it('resolves the folder from the current directory', () => {

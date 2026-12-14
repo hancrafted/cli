@@ -21,7 +21,7 @@ SEED_CHECK="npx vitest run --project init $INIT/eval.test.ts"
 ADOPTER_CHECK="node scripts/adopter-eval.ts dist/hancrafted"
 
 R1="1 --each runs every governed folder as its own root and reports the worst exit"
-plantswap "$R1" "a violating folder does not set exit 1" "$EACH_CHECK" "$EACH/each-response.pure.ts" "  return runs.some((run) => run.code === CORPUS_IS_WRONG) ? CORPUS_IS_WRONG : NOTHING_WRONG;" "  return NOTHING_WRONG;"
+plantswap "$R1" "a violating folder does not set exit 1" "$EACH_CHECK" "$EACH/each-response.pure.ts" "  return worst === CANNOT_REPORT ? CANNOT_REPORT : worst === CORPUS_IS_WRONG ? CORPUS_IS_WRONG : NOTHING_WRONG;" "  return NOTHING_WRONG;"
 plantswap "$R1" "a folder runs against the parent root" "$EACH_CHECK" "$EACH/each-run.impure.ts" "[...rest, '--root', root, '--config', config]" "[...rest, '--config', config]"
 plantswap "$R1" "a dot-folder is walked" "$EACH_CHECK" "$EACH/each-folders.impure.ts" "    .filter((name) => !name.startsWith('.'))
 " ""
@@ -30,10 +30,10 @@ R2="2 a subfolder without a config is ungoverned, not failed"
 plantswap "$R2" "a folder without a config is run as governed" "$EACH_CHECK" "$EACH/each-folders.impure.ts" "governed: children.filter(holdsConfig)," "governed: children,"
 
 R3="3 --each refuses a root or config of its own"
-plantswap "$R3" "--root is allowed beside --each" "$EACH_CHECK" "$EACH/each-argv.pure.ts" "['--root', '--config', '--help']" "['--config', '--help']"
+retired "$R3" "--root is allowed beside --each" "each-argv.pure.ts no longer lists the flags: eachRefusal parses the rest with --root and --config appended, so the parser refuses a repeat; planted in u6b-fix-planted-reds.sh"
 
 R4="4 init gives the example skill its own config and check:docs runs --each"
-plantswap "$R4" "check:docs does not run --each" "$INIT_CHECK" "$INIT/markdown-harness.pure.ts" "  runs.push('hancrafted markdown check --each skills');
+plantswap "$R4" "check:docs does not run --each" "$INIT_CHECK" "$INIT/markdown-harness.pure.ts" "  if (has(input, 'eval')) runs.push('hancrafted markdown check --each skills');
 " ""
 plantswap "$R4" "the example skill has no config" "$INIT_CHECK" "$INIT/eval-template.pure.ts" "  [\`skills/\${TEMPLATE_SKILL}/\${SKILL_MARKDOWN_CONFIG_PATH}\`]: SKILL_MARKDOWN_CONFIG,
 " ""

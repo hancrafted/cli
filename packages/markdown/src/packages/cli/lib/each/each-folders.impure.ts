@@ -1,7 +1,10 @@
 import { readHostDirectory, resolvedKindOf } from '../../../foundation/lib/platform/node-host.impure.ts';
 import { DEFAULT_CONFIG } from '../argv/usage.pure.ts';
 import type { EachFolders } from './each.types.ts';
-import { eachChildPath } from './each-response.pure.ts';
+
+export function eachChildPath(folder: string, name: string): string {
+  return `${folder.replace(/\/+$/, '')}/${name}`;
+}
 
 function byCodeUnit(left: string, right: string): number {
   if (left < right) return -1;

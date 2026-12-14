@@ -15,7 +15,6 @@ export interface EachTermination {
 }
 
 export interface EachAnswer {
-  readonly present: boolean;
   readonly runs: readonly EachRun[];
   readonly ungoverned: readonly string[];
 }

@@ -3,6 +3,7 @@ import type { AssessResult } from './assess.types.ts';
 import type { AuditResult } from './audit.types.ts';
 import type { CheckResult } from './check.types.ts';
 import type { ConfigErrorResult } from './config-error.types.ts';
+import type { EachResponse } from './each.types.ts';
 import type { QueryResult } from './query.types.ts';
 import type {
   AssessResponse,
@@ -57,8 +58,16 @@ export function assessResponse(
   return { command: 'assess', modules, path, now, config, result };
 }
 
+export function eachResponse<TViolation>(
+  invocation: Pick<EachResponse<TViolation>, 'each'>,
+  runs: EachResponse<TViolation>['runs'],
+  ungoverned: readonly string[],
+): EachResponse<TViolation> {
+  return { command: 'each', each: invocation.each, runs, ungoverned };
+}
+
 export function serializeResponse<TRequirements, TViolation>(
-  response: MarkdownHarnessResponse<TRequirements, TViolation>,
+  response: MarkdownHarnessResponse<TRequirements, TViolation> | EachResponse<TViolation>,
 ): string {
   return `${JSON.stringify(response, null, 2)}\n`;
 }

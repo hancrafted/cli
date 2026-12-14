@@ -377,6 +377,21 @@ never counted — so governance is opt-in by path, and no file carries a require
 existing.
 _Avoid_: tracked file, included file, covered file
 
+**Each run**:
+One `check` or `audit` that `--each <dir>` makes for one immediate subfolder of `<dir>`, with that folder
+as its root and its own `markdown-harness.config.yaml` as its config. The `each` response (`command:
+"each"`) holds one answer per each run and the subfolders that hold no config.
+_Avoid_: shard, sub-corpus, per-folder check
+
+**Ungoverned folder**:
+A subfolder of the `--each` directory that holds no config. It is listed in `ungoverned`, never run and
+never failed. Not the same as an ungoverned path, which a scoped check lists.
+_Avoid_: skipped folder, unconfigured folder
+
+**Governs nothing**:
+An each run whose config governs no file in its folder. The run fails with exit 1 and `governsNothing: true`.
+_Avoid_: empty folder, missing SKILL.md
+
 **Type vocabulary**:
 The set of document kinds a repo recognises, spelled as `allowed` records on the `type` field
 of the Rules that care. It is implicit: the union of those records across the config,

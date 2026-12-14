@@ -23,6 +23,7 @@ export type {
   RuleRef,
   SelectorRef,
 } from './lib/audit.types.ts';
+export type { EachResponse, EachRunResponse } from './lib/each.types.ts';
 export { scopedCheck } from './lib/check-scope.pure.ts';
 export type {
   CheckPath,
@@ -52,6 +53,7 @@ export {
   batchQueryResponse,
   checkResponse,
   configError,
+  eachResponse,
   queryResponse,
   serializeResponse,
 } from './lib/response.pure.ts';

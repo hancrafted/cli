@@ -1,3 +1,4 @@
+import { SKILL_MARKDOWN_CONFIG_PATH } from '../integrations/skill-markdown-config.pure.ts';
 import { mergeObjects } from '../plan/json-merge.pure.ts';
 import type { Action, JsonObject, JsonValue } from '../plan/plan.types.ts';
 import { LOCK_FILE, partKey, relPath } from './locator.pure.ts';
@@ -5,6 +6,9 @@ import { nestParts } from './overlap.pure.ts';
 import type { Locator, Part, Policy } from './part.types.ts';
 
 const CONFIG_FILE = relPath('harness.config.json');
+
+const isPerSkillConfig = (path: string): boolean =>
+  path.startsWith('skills/') && path.endsWith(`/${SKILL_MARKDOWN_CONFIG_PATH}`);
 
 const isObject = (value: JsonValue): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -65,6 +69,7 @@ function choiceParts(contents: string): Part[] {
 }
 
 function writtenParts(action: Extract<Action, { kind: 'writeFile' }>): Part[] {
+  if (isPerSkillConfig(action.path)) return [];
   const file = partOf(
     { kind: 'file', path: relPath(action.path) },
     action.overwrite ? 'tool' : 'seed',

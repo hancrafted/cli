@@ -21,6 +21,7 @@
     "knip": "knip",
     "boundaries": "fallow architecture",
     "build:bin": "bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted",
+    "check:skills": "node packages/cli/src/main.ts markdown check --each packages/eval/skills",
     "parity:markdown": "node scripts/parity-markdown.ts",
     "parity:init": "node scripts/parity-init.ts",
     "gen:embedded": "node scripts/gen-embedded.ts",
