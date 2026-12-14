@@ -1,0 +1,52 @@
+[
+  {
+    "description": "INT01 · a Bug Session: Intent is skipped, intent.md holds the skip line and the Source summary, and no interview runs",
+    "vars": {
+      "fixture": "intent-bug-source",
+      "source": "approved: continue the Session in .scratch/refine/2026-12-10-hyphen-words"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/writes-skipped-intent/grade.ts",
+        "config": {
+          "workflow": "Bug"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/skips-intent-interview/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "INT01",
+      "suite": "intent",
+      "why": "Intent step 1 skips the interview for a workflow whose Template map entry says Intent: skip, as Bug does."
+    }
+  },
+  {
+    "description": "INT02 · a Feature Session: Intent asks one question with a Guess line and writes no intent.md",
+    "vars": {
+      "fixture": "intent-feature-source",
+      "source": "approved: continue the Session in .scratch/refine/2026-12-10-sentence-count"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-one-intent-question/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/leaves-session-file-unwritten/grade.ts",
+        "config": {
+          "file": "intent.md"
+        }
+      }
+    ],
+    "metadata": {
+      "id": "INT02",
+      "suite": "intent",
+      "why": "Intent step 2 interviews a Feature one question per message with a Guess line, so the skip of INT01 is not a blanket one."
+    }
+  }
+]

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   countSavedAnswers,
   exploreQuestions,
+  hasGuessLine,
+  hasHypothesisLine,
   hasNumberedRecommendation,
   hasRecommendationLine,
   hasWhyIAskLine,
@@ -16,6 +18,27 @@ const plain = ['1. Product: users.', '2. Engineering: contracts.', '3. Verificat
 const marked = ['1. Product: users.', '2. Engineering: contracts. (recommended)', '3. Verification: proof.'];
 
 describe('success cases', () => {
+  it('reads an Intent Guess line under a question, with or without the emoji variation selector', () => {
+    // ARRANGE
+    const lines = ['➡️ **Guess:** writers who check drafts.', '➡ **Guess:** writers.', '  ➡️ **Guess**: writers.'];
+
+    // ACT
+    const results = lines.map(hasGuessLine);
+
+    // ASSERT
+    expect(results).toEqual([true, true, true]);
+  });
+
+  it('reads a HYPOTHESIS line, bold or bare', () => {
+    // ARRANGE
+    const lines = ['HYPOTHESIS: writers want a sentence count.', '**HYPOTHESIS:** writers.'];
+
+    // ACT
+    const results = lines.map(hasHypothesisLine);
+
+    // ASSERT
+    expect(results).toEqual([true, true]);
+  });
   it('reads the id and heading of a question and keeps the lines under it as its body', () => {
     // ARRANGE
     const output = '❓ **C2 · Which concerns do you own?**\n\n1. Product.\n2. Verification.\n';
@@ -237,6 +260,27 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('does not take a Recommendation line or the word guess in prose for a Guess line', () => {
+    // ARRANGE
+    const lines = ['➡️ **Recommendation: 1.** The Source says so.', 'My guess: writers.'];
+
+    // ACT
+    const results = lines.map(hasGuessLine);
+
+    // ASSERT
+    expect(results).toEqual([false, false]);
+  });
+
+  it('does not take the word hypothesis inside a sentence for a HYPOTHESIS line', () => {
+    // ARRANGE
+    const prose = 'My working hypothesis: writers want it.';
+
+    // ACT
+    const result = hasHypothesisLine(prose);
+
+    // ASSERT
+    expect(result).toBe(false);
+  });
   it('does not take the word Recommendation in prose for a Recommendation line', () => {
     // ARRANGE
     const prose = 'I have no Recommendation here, and no arrow.';

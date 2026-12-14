@@ -1,0 +1,11 @@
+{
+  "output": "Intent skipped: Bug (C1). The Source summary is the intent.\n\n## Phase 3 · Explore\n\n1. **Hyphenated words count once** — `wc-lite --words` counts `well-known` as two words; it should count one.\n\n**Focus:** what counts as one word\n\n❓ **Q1 · Which joiners keep a word whole?**\n         `Relevant Intent: 1 Hyphenated words count once`\n\n1. Hyphens only.  \n   `Example: well-known → 1 word`\n2. Hyphens and apostrophes.  \n   `Example: don't → 1 word`\n\n➡️ **Recommendation: 1.** The Source names hyphens only.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-10-hyphen-words/intent.brief.md": "# Intent brief\n",
+      ".scratch/refine/2026-12-10-hyphen-words/intent.md": "Intent skipped: Bug (C1).\n\n1. **Hyphenated words count once** — `wc-lite --words` counts `well-known` as two words; it should count one.\n2. **Counts as before** — The word count matched the old behaviour before the regression.\n"
+    }
+  }
+}
