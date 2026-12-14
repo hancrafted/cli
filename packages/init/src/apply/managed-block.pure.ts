@@ -1,5 +1,5 @@
 import type { Block } from './managed-block.types.ts';
-const marker = (block: Block, edge: 'begin' | 'end'): string => {
+export const marker = (block: Pick<Block, 'comment' | 'name'>, edge: 'begin' | 'end'): string => {
   const text = `harness:${edge}${block.name ? ` ${block.name}` : ''}`;
   return block.comment === 'html' ? `<!-- ${text} -->` : `# ${text}`;
 };

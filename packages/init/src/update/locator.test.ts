@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import { partKey, pathOf, relPath } from './locator.pure.ts';
+import type { Locator, RelPath } from './part.types.ts';
+
+const at = (text: string): RelPath => relPath(text);
+
+const typed = <T>(rows: readonly T[]): readonly T[] => rows;
+
+describe('success cases', () => {
+  describe('partKey', () => {
+    it.each(
+      typed<[Locator, string]>([
+        [{ kind: 'file', path: at('ci.yml') }, 'file:ci.yml'],
+        [{ kind: 'block', path: at('AGENTS.md'), name: 'docs', comment: 'html' }, 'block:AGENTS.md#docs'],
+        [{ kind: 'json', path: at('package.json'), pointer: '/scripts/verify' }, 'json:package.json#/scripts/verify'],
+        [
+          {
+            kind: 'jsonItem',
+            path: at('.claude/settings.json'),
+            pointer: '/permissions/allow',
+            item: 'Bash(npm test)',
+          },
+          'jsonItem:.claude/settings.json#/permissions/allow=Bash(npm test)',
+        ],
+        [{ kind: 'line', path: at('.gitignore'), line: 'node_modules/' }, 'line:.gitignore#node_modules/'],
+        [{ kind: 'link', path: at('.claude/rules/a.md') }, 'link:.claude/rules/a.md'],
+        [{ kind: 'skill', name: 'drive' }, 'skill:drive'],
+      ]),
+    )('names %j', (locator, expected) => {
+      // ARRANGE
+      const wanted = expected;
+      // ACT
+      const actual = partKey(locator);
+      // ASSERT
+      expect(actual).toBe(wanted);
+    });
+  });
+
+  describe('pathOf', () => {
+    it('gives a file part its own path', () => {
+      // ARRANGE
+      const locator: Locator = { kind: 'file', path: at('ci.yml') };
+      // ACT
+      const actual = pathOf(locator);
+      // ASSERT
+      expect(actual).toBe('ci.yml');
+    });
+
+    it('gives a skill part the lock file', () => {
+      // ARRANGE
+      const locator: Locator = { kind: 'skill', name: 'drive' };
+      // ACT
+      const actual = pathOf(locator);
+      // ASSERT
+      expect(actual).toBe('skills-lock.json');
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('relPath', () => {
+    it.each(['', '/etc/passwd', '../up.txt', 'a/../b', 'a\\b', './a', 'a//b', 'a/'])('rejects %j', (text) => {
+      // ARRANGE
+      const message = /path/;
+      // ACT
+      const attempt = () => relPath(text);
+      // ASSERT
+      expect(attempt).toThrow(message);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('relPath', () => {
+    it('keeps a dotfile folder path', () => {
+      // ARRANGE
+      const text = '.hancrafted/manifest.json';
+      // ACT
+      const actual = relPath(text);
+      // ASSERT
+      expect(actual).toBe(text);
+    });
+  });
+
+  describe('partKey', () => {
+    it('keeps two blocks in one file apart', () => {
+      // ARRANGE
+      const first: Locator = { kind: 'block', path: at('a.md'), name: 'one', comment: 'html' };
+      const second: Locator = { ...first, name: 'two' };
+      // ACT
+      const actual = partKey(first);
+      // ASSERT
+      expect(actual).not.toBe(partKey(second));
+    });
+  });
+});

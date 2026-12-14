@@ -1,0 +1,107 @@
+import type { Manifest, Recorded } from './manifest.types.ts';
+import type { Digest, PartKey } from './part.types.ts';
+import { isVersion } from './writer.pure.ts';
+
+class ManifestError extends Error {
+  constructor(message: string) {
+    super(`manifest: ${message}`);
+    this.name = 'ManifestError';
+  }
+}
+
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
+const PART_KEY = /^(?:file|block|json|jsonItem|line|link|skill):./;
+
+type Raw = Record<string, unknown>;
+
+const isRaw = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function digestField(raw: Raw, field: 'digest' | 'tree', key: string): Digest | undefined {
+  const value = raw[field];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || !DIGEST.test(value))
+    throw new ManifestError(`${key}: ${field} is not a sha256 digest`);
+  return value as Digest;
+}
+
+function rejectUnknown(raw: Raw, allowed: readonly string[], where: string): void {
+  const extra = Object.keys(raw).filter((field) => !allowed.includes(field));
+  if (extra.length > 0) throw new ManifestError(`${where}unknown field ${extra.join(', ')}`);
+}
+
+function parseKept(raw: Raw, key: string): Recorded {
+  if ('digest' in raw || 'tree' in raw) throw new ManifestError(`${key}: a kept part carries no digest`);
+  return { policy: 'kept' };
+}
+
+function parseWritten(raw: Raw, policy: 'tool' | 'seed', key: string): Recorded {
+  const digest = digestField(raw, 'digest', key);
+  if (digest === undefined) throw new ManifestError(`${key}: a ${policy} part needs a digest`);
+  const tree = digestField(raw, 'tree', key);
+  if (tree !== undefined && !key.startsWith('skill:')) throw new ManifestError(`${key}: only a skill part has a tree`);
+  return tree === undefined ? { policy, digest } : { policy, digest, tree };
+}
+
+function parseRecorded(key: string, raw: unknown): Recorded {
+  if (!isRaw(raw)) throw new ManifestError(`${key}: not an object`);
+  rejectUnknown(raw, ['policy', 'digest', 'tree'], `${key}: `);
+  if (raw.policy === 'kept') return parseKept(raw, key);
+  if (raw.policy !== 'tool' && raw.policy !== 'seed') {
+    throw new ManifestError(`${key}: unknown policy ${JSON.stringify(raw.policy)}`);
+  }
+  return parseWritten(raw, raw.policy, key);
+}
+
+function checkHeader(raw: Raw): string {
+  if (typeof raw.schema === 'number' && raw.schema > 1) {
+    throw new ManifestError(`schema ${raw.schema} was written by a newer hancrafted; this binary reads schema 1`);
+  }
+  if (raw.schema !== 1) throw new ManifestError('schema must be 1');
+  if (typeof raw.writer !== 'string' || !isVersion(raw.writer))
+    throw new ManifestError('writer is not a version like 1.2.3');
+  return raw.writer;
+}
+
+function parseJson(text: string): Raw {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch (cause) {
+    throw new ManifestError(`not valid JSON (${(cause as Error).message})`);
+  }
+  if (!isRaw(raw)) throw new ManifestError('not an object');
+  rejectUnknown(raw, ['schema', 'writer', 'parts'], '');
+  return raw;
+}
+
+export function parseManifest(text: string): Manifest {
+  const raw = parseJson(text);
+  const writer = checkHeader(raw);
+  if (!isRaw(raw.parts)) throw new ManifestError('parts is not an object');
+  const parts: Record<PartKey, Recorded> = {};
+  for (const [key, value] of Object.entries(raw.parts)) {
+    if (!PART_KEY.test(key)) throw new ManifestError(`${key}: not a part key`);
+    parts[key as PartKey] = parseRecorded(key, value);
+  }
+  return { schema: 1, writer, parts };
+}
+
+const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
+
+const ordered = (recorded: Recorded): Recorded =>
+  recorded.policy === 'kept'
+    ? { policy: 'kept' }
+    : {
+        digest: recorded.digest,
+        ...(recorded.tree === undefined ? {} : { tree: recorded.tree }),
+        policy: recorded.policy,
+      };
+
+export function serializeManifest(manifest: Manifest): string {
+  const parts = Object.fromEntries(
+    Object.keys(manifest.parts)
+      .sort(byCodeUnit)
+      .map((key) => [key, ordered(manifest.parts[key as PartKey])]),
+  );
+  return `${JSON.stringify({ parts, schema: manifest.schema, writer: manifest.writer }, null, 2)}\n`;
+}
