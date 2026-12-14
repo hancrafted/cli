@@ -29,6 +29,15 @@ const CHECKS: Check[] = [
         }
       : null,
   (facts) =>
+    facts.nodeModules === 'stale'
+      ? {
+          id: 'node-modules-stale',
+          problem:
+            'node_modules does not match package-lock.json (node_modules/.package-lock.json is missing or lists other packages), so checks would run against the wrong dependencies.',
+          fix: 'Run `npm ci` in this checkout.',
+        }
+      : null,
+  (facts) =>
     facts.hooksNotInstalled
       ? {
           id: 'hooks-not-installed',

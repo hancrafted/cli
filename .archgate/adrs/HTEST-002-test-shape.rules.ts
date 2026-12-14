@@ -75,10 +75,17 @@ async function governedFiles(ctx: RuleContext, values: ProjectValues): Promise<s
   return [...(await globAll(ctx, values.sourceGlobs))].filter((file) => !exempt.has(file)).sort();
 }
 
+const SIBLING_LANES: Record<string, string[]> = {
+  '': ['.slow'],
+  '.slow': [''],
+  '.build': [''],
+  '.live': ['', '.slow', '.build'],
+};
+
 function laneSiblings(file: string): string[] {
-  const stem = /^(.*?)(?:\.(?:slow|build|live))?\.test\.([cm]?[jt]sx?)$/.exec(file);
+  const stem = /^(.*?)(\.(?:slow|build|live))?\.test\.([cm]?[jt]sx?)$/.exec(file);
   if (stem === null) return [];
-  return ['', '.slow', '.build', '.live'].map((lane) => `${stem[1]}${lane}.test.${stem[2]}`).filter((name) => name !== file);
+  return SIBLING_LANES[stem[2] ?? ''].map((lane) => `${stem[1]}${lane}.test.${stem[3]}`);
 }
 
 interface Body {
@@ -117,7 +124,7 @@ export default {
   rules: {
     'suite-three-blocks': {
       description:
-        'Every governed test file splits at top level into the describe blocks success cases, failure cases and edge cases, once each, with no fourth name; a lane file (*.slow.test.ts, *.build.test.ts, *.live.test.ts) and its siblings in the other lanes hold the three between them.',
+        'Every governed test file splits at top level into the describe blocks success cases, failure cases and edge cases, once each, with no fourth name; a fast file and its *.slow.test.ts sibling hold the three between them, a *.build.test.ts file draws the blocks it lacks from its fast sibling, and a *.live.test.ts file draws them from any sibling, while no other file draws a block from a live file.',
       severity: 'error',
       async check(ctx) {
         const files = await testFiles(ctx);

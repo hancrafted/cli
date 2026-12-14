@@ -37,6 +37,18 @@ const environment = (variables: Record<string, string>): ProcessEnvironment =>
   nodeMachine({}).baseEnvironment(variables);
 const node = (script: string, env: ProcessEnvironment, input?: string) =>
   nodeProc.run({ command: process.execPath, args: ['-e', script], cwd, environment: env, output: 'capture', input });
+const nodeWithin = (script: string, timeoutMilliseconds: number, killGraceMilliseconds?: number) =>
+  nodeProc.run({
+    command: process.execPath,
+    args: ['-e', script],
+    cwd,
+    environment: environment({}),
+    output: 'capture',
+    timeoutMilliseconds,
+    killGraceMilliseconds,
+  });
+const SLEEP_FOREVER = 'setInterval(() => undefined, 1000)';
+const IGNORE_SIGTERM = "process.on('SIGTERM', () => undefined); setInterval(() => undefined, 1000)";
 
 const COUNT_STDIN =
   "let n = 0; process.stdin.on('data', (d) => (n += d.length)); process.stdin.on('end', () => console.log('read ' + n))";
@@ -59,6 +71,46 @@ describe('success cases', () => {
       const actual = await node(COUNT_STDIN, env, 'abcd');
       // ASSERT
       expect(actual.stdout).toBe('read 4\n');
+    });
+  });
+
+  describe('nodeProc.run with a timeout', () => {
+    it('reports a child that finishes inside the timeout as not timed out', async () => {
+      // ARRANGE
+      const script = "process.stdout.write('done')";
+      // ACT
+      const actual = await nodeWithin(script, 60_000);
+      // ASSERT
+      expect([actual.code, actual.stdout, actual.timedOut]).toEqual([0, 'done', false]);
+    });
+
+    it('ends a child that outlives the timeout and reports it timed out', async () => {
+      // ARRANGE
+      const timeoutMilliseconds = 200;
+      // ACT
+      const actual = await nodeWithin(SLEEP_FOREVER, timeoutMilliseconds);
+      // ASSERT
+      expect([actual.code, actual.timedOut]).toEqual([null, true]);
+    });
+
+    it('kills a child that ignores SIGTERM once the grace period passes', async () => {
+      // ARRANGE
+      const grace = 200;
+      // ACT
+      const actual = await nodeWithin(IGNORE_SIGTERM, 200, grace);
+      // ASSERT
+      expect([actual.code, actual.timedOut]).toEqual([null, true]);
+    });
+
+    it('leaves no process of the child group behind once it closes', async () => {
+      // ARRANGE
+      const script = `const child = require('node:child_process').spawn(process.execPath, ['-e', '${SLEEP_FOREVER}'], { stdio: 'ignore' }); process.stdout.write(String(child.pid)); process.exit(0)`;
+      // ACT
+      const actual = await nodeWithin(script, 60_000);
+      // ASSERT
+      const straggler = Number(actual.stdout);
+      await new Promise((settled) => setTimeout(settled, 300));
+      expect(nodeProc.isAlive(straggler)).toBe(false);
     });
   });
 
@@ -85,6 +137,15 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('nodeProc.run', () => {
+    it('reports no timedOut field for a request without a timeout', async () => {
+      // ARRANGE
+      const env = environment({});
+      // ACT
+      const actual = await node('', env);
+      // ASSERT
+      expect(actual.timedOut).toBeUndefined();
+    });
+
     it('rejects when the command does not exist', async () => {
       // ARRANGE
       const request = {

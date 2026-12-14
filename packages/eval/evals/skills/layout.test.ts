@@ -11,9 +11,12 @@ import {
   shapeFailures,
   unreadExamples,
 } from '../harness/grader-shape.pure.ts';
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { parseRound, type ProofFile } from '../harness/proof.pure.ts';
+import { hostPorts } from '../harness/testing/host-ports.ts';
 import { type Assertion, fileGraders, type ProofStore, proofStore, suiteProofFailures } from '../harness/proof.ts';
 
+const { fs } = hostPorts({});
 const skillsFolder = import.meta.dirname;
 const sharedGraders = path.join(skillsFolder, '../harness/graders');
 const DENY_LIST = ['fresh', 'stale', 'salt', 'recorded'];
@@ -43,7 +46,7 @@ interface Suite {
 
 const entries = (folder: string): string[] => (existsSync(folder) ? readdirSync(folder) : []);
 const skills = entries(skillsFolder).filter((name) => statSync(path.join(skillsFolder, name)).isDirectory());
-const skillFolder = (skill: string): string => path.join(skillsFolder, skill);
+const skillFolder = (skill: string): AbsolutePath => path.join(skillsFolder, skill) as AbsolutePath;
 const stem = (name: string): string => name.replace(/\.[^.]+$/, '');
 const isUnder = (file: string, folder: string): boolean => file.startsWith(`${folder}${path.sep}`);
 const isTest = (file: string): boolean => file.endsWith('.test.ts');
@@ -296,15 +299,15 @@ describe('success cases', () => {
     // ACT
     const failures = await Promise.all(
       suites.map(async ({ skill, suite }) =>
-        (await suiteProofFailures(skillFolder(skill), suite.cases, proofStore(skillFolder(skill), suite.suite))).map(
-          (failure) => `${skill}/${suite.suite}: ${failure}`,
-        ),
+        (
+          await suiteProofFailures(skillFolder(skill), suite.cases, proofStore(fs, skillFolder(skill), suite.suite))
+        ).map((failure) => `${skill}/${suite.suite}: ${failure}`),
       ),
     );
 
     // ASSERT
     expect(failures.flat()).toEqual([]);
-    expect(Object.keys(proofStore(skillFolder('refine'), 'calibration').proof)).toContain('CAL01');
+    expect(Object.keys(proofStore(fs, skillFolder('refine'), 'calibration').proof)).toContain('CAL01');
   });
 
   it('holds no metadata.proof and no reference to a labeled output, a round or an example in any case file', () => {

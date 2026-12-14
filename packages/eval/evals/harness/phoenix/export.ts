@@ -1,22 +1,19 @@
-import path from 'node:path';
+import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
+import { inside, under } from '../absolute.pure.ts';
 import { resultsFolder } from '../results-folder.ts';
-import { parseExportArgs } from './export-args.pure.ts';
+import type { ExportArgs } from './export-args.pure.ts';
 import { PHOENIX_URL } from './loopback.pure.ts';
 import { replayToPhoenix } from './replay.ts';
 
-const repoRoot = path.resolve(import.meta.dirname, '../../..');
-
-async function main(): Promise<void> {
-  const { skill, run } = parseExportArgs(process.argv.slice(2));
-  const results = resultsFolder(path.join(repoRoot, 'evals/skills', skill));
-  const stored = run === undefined ? results.latestRun() : results.run(run);
-  const sent = await replayToPhoenix({ spans: stored.readTraces(), project: skill });
-  console.log(`${sent} spans of run ${stored.runId} sent to Phoenix project "${skill}" (${PHOENIX_URL})`);
-}
-
-try {
-  await main();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
+export async function exportRun(
+  surroundings: { readonly fs: Ports['fs']; readonly io: Io; readonly cwd: AbsolutePath },
+  args: ExportArgs,
+): Promise<void> {
+  const repo = inside(surroundings.cwd, args.repo ?? '.');
+  const results = resultsFolder(surroundings.fs, under(repo, 'evals/skills', args.skill));
+  const stored = args.run === undefined ? results.latestRun() : results.run(args.run);
+  const sent = await replayToPhoenix({ spans: stored.readTraces(), project: args.skill });
+  surroundings.io.out(
+    `${sent} spans of run ${stored.runId} sent to Phoenix project "${args.skill}" (${PHOENIX_URL})\n`,
+  );
 }

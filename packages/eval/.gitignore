@@ -2,3 +2,4 @@ node_modules/
 coverage/
 evals/.promptfoo/
 evals/skills/*/results/
+evals/skills/*/promptfooconfig.run-*.yaml

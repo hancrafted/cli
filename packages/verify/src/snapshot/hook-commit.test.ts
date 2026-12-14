@@ -85,6 +85,20 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('verify commit from the pre-commit hook', () => {
+    it('finds the install lock of the checkout in the worktree, so an npm project passes preflight there', async () => {
+      // ARRANGE
+      const packages = { 'node_modules/dep': { version: '1.0.0' } };
+      write('package-lock.json', `${JSON.stringify({ packages: { '': { name: 'fx' }, ...packages } })}\n`);
+      write('node_modules/.package-lock.json', `${JSON.stringify({ packages })}\n`);
+      write('.gitignore', 'node_modules/\n');
+      await git('add', '.');
+      // ACT
+      const hook = await verifyCommit(['commit', '--from-hook']);
+      // ASSERT
+      expect(hook.out).not.toContain('node-modules-stale');
+      expect(hook.code).toBe(0);
+    });
+
     it('verifies the first commit of a repository that has no HEAD yet', async () => {
       // ARRANGE
       await git('add', '.');

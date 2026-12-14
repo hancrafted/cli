@@ -1,6 +1,6 @@
 export interface CheckoutFacts {
   inRepository: boolean;
-  nodeModules: 'directory' | 'symlink' | 'missing';
+  nodeModules: 'directory' | 'symlink' | 'missing' | 'stale';
   hooksNotInstalled: boolean;
   missingHooks: string[];
   coreBare: boolean;

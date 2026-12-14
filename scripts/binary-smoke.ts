@@ -95,6 +95,17 @@ function checkSurface(binary: string, cwd: string): void {
   if (/\bmh\b/.test(help.stdout)) problems.push('markdown --help: still names mh');
 }
 
+const EVAL_USAGE_LEAD = 'usage: hancrafted eval';
+
+function checkEval(binary: string, cwd: string): void {
+  const help = run(binary, ['eval', '--help'], cwd);
+  expectExit('eval --help', help);
+  if (!help.stdout.startsWith(EVAL_USAGE_LEAD)) problems.push(`eval --help: does not open with '${EVAL_USAGE_LEAD}'`);
+  const missing = run(binary, ['eval', 'fake-cli'], cwd);
+  if (missing.code !== 1 || !missing.stderr.includes('no evals/skills/fake-cli/promptfooconfig.yaml'))
+    problems.push(`eval fake-cli in an empty folder: exit ${missing.code}: ${missing.stderr.trim()}`);
+}
+
 const STUBBED_TOOLS = ['npm', 'npx', 'gh', 'node'];
 
 function recordingTools(folder: string): void {
@@ -166,6 +177,7 @@ function smoke(): void {
     copyFileSync(source, binary);
     checkSurface(binary, target);
     checkPacksList(binary, target);
+    checkEval(binary, target);
     mkdirSync(join(target, '.git'));
     expectExit('adr sync', run(binary, ['adr', 'sync', '--pack', 'hmod'], target));
     checkSyncedFiles(target);

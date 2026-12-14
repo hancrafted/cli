@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { configDefaults, defineConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 import { timeoutScaleFrom } from './scripts/timeout-scale.ts';
 
 const workspaces = ['kernel', 'host', 'slots', 'verify', 'markdown', 'adr', 'init', 'cli'];
@@ -24,9 +24,7 @@ export default defineConfig({
         test: {
           name: 'eval',
           root: './packages/eval',
-          include: ['evals/**/*.slow.test.ts'],
-          // debt: .audit/hancrafted-monorepo.debt.md
-          exclude: [...configDefaults.exclude, 'evals/harness/promptfoo/run.slow.test.ts'],
+          include: ['evals/**/*.slow.test.ts', 'skills/**/*.slow.test.ts'],
           testTimeout: Math.round(60_000 * timeoutScale),
           hookTimeout: Math.round(10_000 * timeoutScale),
           env: { PACKAGE_ROOT: resolve('packages', 'eval') },

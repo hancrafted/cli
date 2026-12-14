@@ -6,7 +6,7 @@ import { fakeSpec } from './fake.ts';
 describe('success cases', () => {
   it('lets a grader trust an empty tool-call list from Claude and the stream-json stand-in', () => {
     // ARRANGE
-    const specs = [claudeSpec, fakeSpec];
+    const specs = [claudeSpec, fakeSpec('echo')];
 
     // ACT
     const observed = specs.map((spec) => spec.toolCallsObserved);

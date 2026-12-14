@@ -30,7 +30,7 @@ describe('failure cases', () => {
     'refuses %j with the usage',
     (argv) => {
       // ARRANGE
-      const usage = /usage: npm run evals:export/;
+      const usage = /usage: hancrafted eval export/;
 
       // ACT
       const parse = () => parseExportArgs(argv);

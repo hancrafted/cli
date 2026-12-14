@@ -3,11 +3,14 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import type { AbsolutePath } from '@hancrafted/kernel';
+import { hostPorts } from '../testing/host-ports.ts';
 import { fakeAgent } from './fake.ts';
 
-const scratch = mkdtempSync(path.join(tmpdir(), 'fake-agent-test-'));
+const scratch = mkdtempSync(path.join(tmpdir(), 'fake-agent-test-')) as AbsolutePath;
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
-const environment = { PATH: '/usr/bin:/bin', HOME: scratch };
+const variables = { PATH: '/usr/bin:/bin', HOME: scratch };
+const ports = hostPorts(variables);
 
 const git = (cwd: string, ...args: string[]): string =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
@@ -25,8 +28,8 @@ function repo(): { root: string; first: string; second: string } {
   return { root, first, second: git(root, 'rev-parse', 'HEAD') };
 }
 
-function fixture(): string {
-  const dir = mkdtempSync(path.join(scratch, 'fixture-'));
+function fixture(): AbsolutePath {
+  const dir = mkdtempSync(path.join(scratch, 'fixture-')) as AbsolutePath;
   writeFileSync(path.join(dir, 'NOTE.md'), 'a saved note\n');
   return dir;
 }
@@ -35,7 +38,7 @@ describe('success cases', () => {
   it('installs the skill from the ref, copies the fixture, runs one message and returns output, tool calls and the files it wrote', async () => {
     // ARRANGE
     const { root, first } = repo();
-    const agent = fakeAgent({ repoRoot: root, parent: scratch, environment });
+    const agent = fakeAgent(ports, { repo: root as AbsolutePath, parent: scratch });
 
     // ACT
     const result = await agent.run({ message: 'hello', skill: 'refine', ref: first, fixture: fixture() });
@@ -56,10 +59,9 @@ describe('success cases', () => {
     const log = path.join(scratch, 'calls.log');
     const traceparent = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
     const runId = 'a1b2c3d4';
-    const agent = fakeAgent({
-      repoRoot: root,
+    const agent = fakeAgent(hostPorts({ ...variables, FAKE_CLI_LOG: log }), {
+      repo: root as AbsolutePath,
       parent: scratch,
-      environment: { ...environment, FAKE_CLI_LOG: log },
       runId,
     });
 
@@ -79,7 +81,7 @@ describe('failure cases', () => {
     const refusal = /cannot install missing at HEAD/;
 
     // ACT
-    const run = fakeAgent({ repoRoot: root, parent: scratch, environment }).run({
+    const run = fakeAgent(ports, { repo: root as AbsolutePath, parent: scratch }).run({
       message: 'hi',
       skill: 'missing',
       ref: 'HEAD',
@@ -97,7 +99,7 @@ describe('edge cases', () => {
     const expected = 'skill=skill-v2 note=none msg=hi';
 
     // ACT
-    const result = await fakeAgent({ repoRoot: root, parent: scratch, environment }).run({
+    const result = await fakeAgent(ports, { repo: root as AbsolutePath, parent: scratch }).run({
       message: 'hi',
       skill: 'refine',
       ref: second,

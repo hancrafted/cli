@@ -1,3 +1,5 @@
+import type { AbsolutePath } from '@hancrafted/kernel';
+
 export interface ToolCall {
   readonly name: string;
   readonly input: unknown;
@@ -6,7 +8,7 @@ export interface ToolCall {
 export interface AgentRequest {
   readonly message: string;
   readonly skill: string;
-  readonly fixture?: string;
+  readonly fixture?: AbsolutePath;
   readonly ref: string;
   readonly traceparent?: string;
 }

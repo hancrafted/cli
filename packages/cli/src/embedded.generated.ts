@@ -60,11 +60,15 @@ import asset56 from '../../adr/packs/adrs/HTEST-003-test-lanes.md' with { type: 
 import asset57 from '../../adr/packs/packs.json' with { type: 'file' };
 import asset58 from '../../adr/packs/rule-context.testing.ts' with { type: 'file' };
 import asset59 from '../../adr/packs/rules.d.ts' with { type: 'file' };
-import asset60 from '../../init/assets/agent-docs/domain.md' with { type: 'file' };
-import asset61 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
-import asset62 from '../../init/assets/agent-docs/issue-tracker.md' with { type: 'file' };
-import asset63 from '../../init/assets/agent-docs/triage-labels.md' with { type: 'file' };
-import asset64 from '../../init/assets/skills-lock.json' with { type: 'file' };
+import asset60 from '../../eval/assets/exchange.mjs' with { type: 'file' };
+import asset61 from '../../eval/assets/fake-cli.sh' with { type: 'file' };
+import asset62 from '../../eval/assets/judge.mjs' with { type: 'file' };
+import asset63 from '../../eval/assets/provider.mjs' with { type: 'file' };
+import asset64 from '../../init/assets/agent-docs/domain.md' with { type: 'file' };
+import asset65 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
+import asset66 from '../../init/assets/agent-docs/issue-tracker.md' with { type: 'file' };
+import asset67 from '../../init/assets/agent-docs/triage-labels.md' with { type: 'file' };
+import asset68 from '../../init/assets/skills-lock.json' with { type: 'file' };
 
 export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/HADR-001-adr-content.md': asset0,
@@ -127,9 +131,13 @@ export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/packs.json': asset57,
   'packages/adr/packs/rule-context.testing.ts': asset58,
   'packages/adr/packs/rules.d.ts': asset59,
-  'packages/init/assets/agent-docs/domain.md': asset60,
-  'packages/init/assets/agent-docs/grilling-voice.md': asset61,
-  'packages/init/assets/agent-docs/issue-tracker.md': asset62,
-  'packages/init/assets/agent-docs/triage-labels.md': asset63,
-  'packages/init/assets/skills-lock.json': asset64,
+  'packages/eval/assets/exchange.mjs': asset60,
+  'packages/eval/assets/fake-cli.sh': asset61,
+  'packages/eval/assets/judge.mjs': asset62,
+  'packages/eval/assets/provider.mjs': asset63,
+  'packages/init/assets/agent-docs/domain.md': asset64,
+  'packages/init/assets/agent-docs/grilling-voice.md': asset65,
+  'packages/init/assets/agent-docs/issue-tracker.md': asset66,
+  'packages/init/assets/agent-docs/triage-labels.md': asset67,
+  'packages/init/assets/skills-lock.json': asset68,
 };

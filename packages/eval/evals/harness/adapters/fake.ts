@@ -1,18 +1,22 @@
-import path from 'node:path';
-import { createCliAgent, type AgentOptions, type CliSpec } from '../cli-agent.ts';
+import { assetId } from '../absolute.pure.ts';
+import { createCliAgent, type AgentOptions, type AgentPorts, type CliSpec } from '../cli-agent.ts';
 import type { Agent } from '../ports.ts';
 import { parseClaudeStream } from './claude-stream.pure.ts';
 
-const FAKE_CLI = path.join(import.meta.dirname, 'fake-cli.sh');
+const FAKE_CLI_ASSET = assetId('packages/eval/assets/fake-cli.sh');
 
-export const fakeSpec: CliSpec = {
+const FAKE_CLI_NAME = 'fake-cli';
+
+export const fakeSpec = (script: string): CliSpec => ({
   binaryName: 'bash',
   efforts: [],
   binary: () => undefined,
   skillDir: '.claude/skills',
   toolCallsObserved: true,
   args: ({ message, sessionId }) => [
-    FAKE_CLI,
+    '-c',
+    script,
+    FAKE_CLI_NAME,
     '-p',
     message,
     '--session-id',
@@ -21,6 +25,7 @@ export const fakeSpec: CliSpec = {
     'stream-json',
   ],
   parse: parseClaudeStream,
-};
+});
 
-export const fakeAgent = (options: AgentOptions): Agent => createCliAgent(fakeSpec, options);
+export const fakeAgent = (ports: AgentPorts, options: AgentOptions): Agent =>
+  createCliAgent(fakeSpec(ports.assets.text(FAKE_CLI_ASSET)), ports, options);

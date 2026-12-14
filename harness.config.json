@@ -9,6 +9,7 @@
     "packages/adr/src/**/*.ts",
     "packages/init/src/**/*.ts",
     "packages/cli/src/**/*.ts",
+    "packages/eval/src/**/*.ts",
     "packages/eval/evals/**/*.ts",
     "packages/eval/skills/**/*.ts",
     "packages/adr/packs/adrs/*.ts",
@@ -22,6 +23,7 @@
   "packageGlob": [
     "packages/adr/src",
     "packages/cli/src",
+    "packages/eval/src",
     "packages/host/src",
     "packages/init/src",
     "packages/kernel/src",
@@ -126,17 +128,30 @@
       "globs": ["packages/markdown/src/**"],
       "allow": ["kernel", "markdown:contract", "markdown:foundation", "markdown:frontmatter", "markdown:body-structure"]
     },
+    "eval:test": {
+      "globs": [
+        "packages/eval/evals/harness/**/*.test.ts",
+        "packages/eval/evals/harness/testing/**",
+        "packages/eval/evals/skills/layout.test.ts",
+        "packages/eval/skills/refine/scripts/**"
+      ],
+      "allow": ["kernel", "host", "eval:core", "eval:edge"]
+    },
+    "eval": {
+      "globs": ["packages/eval/src/**"],
+      "allow": ["kernel", "eval:core", "eval:edge"]
+    },
     "eval:edge": {
       "globs": [
         "packages/eval/evals/harness/adapters/**",
         "packages/eval/evals/harness/promptfoo/**",
         "packages/eval/evals/harness/phoenix/**"
       ],
-      "allow": ["eval:core"]
+      "allow": ["kernel", "eval:core"]
     },
     "eval:core": {
       "globs": ["packages/eval/evals/harness/**"],
-      "allow": []
+      "allow": ["kernel"]
     },
     "eval:skills:fake-cli": {
       "globs": ["packages/eval/evals/skills/fake-cli/**"],
@@ -146,17 +161,17 @@
       "globs": ["packages/eval/evals/skills/refine/**"],
       "allow": ["eval:core", "eval:edge"]
     },
-    "eval:skills": {
-      "globs": ["packages/eval/evals/skills/layout.test.ts"],
-      "allow": ["eval:core", "eval:edge"]
-    },
     "eval:input-skills": {
       "globs": ["packages/eval/skills/**"],
       "allow": []
     },
+    "eval:assets": {
+      "globs": ["packages/eval/assets/**"],
+      "allow": []
+    },
     "cli": {
       "globs": ["packages/cli/src/**"],
-      "allow": ["kernel", "host", "markdown", "adr", "init", "slots", "verify", "adr:packs"]
+      "allow": ["kernel", "host", "markdown", "adr", "init", "slots", "verify", "adr:packs", "eval", "eval:assets"]
     },
     "tooling": {
       "globs": [
@@ -290,6 +305,38 @@
       "plans": ["build"],
       "lane": "code",
       "phase": 2
+    },
+    {
+      "name": "eval-strip",
+      "command": "node",
+      "args": [".audit/u5b-eval-strip.mjs", "check"],
+      "plans": ["static", "all", "push"],
+      "lane": "docs",
+      "phase": 1
+    },
+    {
+      "name": "fake-cli-baseline",
+      "command": "sh",
+      "args": [".audit/u5b-fake-cli-baseline.sh", "cli"],
+      "plans": ["all"],
+      "lane": "code",
+      "phase": 4
+    },
+    {
+      "name": "fake-cli-baseline",
+      "command": "sh",
+      "args": [".audit/u5b-fake-cli-baseline.sh", "cli"],
+      "plans": ["push"],
+      "lane": "code",
+      "phase": 6
+    },
+    {
+      "name": "fake-cli-baseline-binary",
+      "command": "sh",
+      "args": [".audit/u5b-fake-cli-baseline.sh", "cli", "dist/hancrafted"],
+      "plans": ["build"],
+      "lane": "code",
+      "phase": 3
     }
   ]
 }

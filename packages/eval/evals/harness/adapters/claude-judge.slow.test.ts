@@ -2,13 +2,14 @@ import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { hostPorts } from '../testing/host-ports.ts';
 import { claudeJudgeArgs, runClaudeJudge } from './claude.ts';
 
 const FAILING_EXIT = 3;
 const PATH = '/bin:/usr/bin';
 const PROMPT = 'grade this';
 const MODEL = 'sonnet';
-const parentEnvironment = { PATH, GIT_DIR: '/outer/.git', CLAUDECODE: '1', KEPT: 'yes' };
+const ports = hostPorts({ PATH, GIT_DIR: '/outer/.git', CLAUDECODE: '1', KEPT: 'yes' });
 
 const stubScript = (body: string): string => `#!/bin/bash\n${body}\n`;
 let folder = '';
@@ -39,7 +40,7 @@ describe('success cases', () => {
     const expectedArgs = claudeJudgeArgs(PROMPT, MODEL);
 
     // ACT
-    const result = await runClaudeJudge(PROMPT, { binary: reporter, model: MODEL, parentEnvironment });
+    const result = await runClaudeJudge(ports, PROMPT, { binary: reporter, model: MODEL });
 
     // ASSERT
     const [cwd = '', inherited, ...args] = result.stdout.trimEnd().split('\n');
@@ -53,10 +54,10 @@ describe('success cases', () => {
 describe('failure cases', () => {
   it('stops a judge that overruns its timeout and reports it', async () => {
     // ARRANGE
-    const options = { binary: sleeper, parentEnvironment, timeoutMilliseconds: 100 };
+    const options = { binary: sleeper, timeoutMilliseconds: 100 };
 
     // ACT
-    const result = await runClaudeJudge(PROMPT, options);
+    const result = await runClaudeJudge(ports, PROMPT, options);
 
     // ASSERT
     expect(result.timedOut).toBe(true);
@@ -66,10 +67,10 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('removes its temp folder and reports the exit code when the judge CLI fails', async () => {
     // ARRANGE
-    const options = { binary: failer, parentEnvironment };
+    const options = { binary: failer };
 
     // ACT
-    const result = await runClaudeJudge(PROMPT, options);
+    const result = await runClaudeJudge(ports, PROMPT, options);
 
     // ASSERT
     expect(result.exitCode).toBe(FAILING_EXIT);

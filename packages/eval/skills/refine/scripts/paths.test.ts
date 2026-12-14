@@ -1,6 +1,8 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { makeDir, runBash, writeTree } from './test-helpers.ts';
+import { bashRunner, makeDir, writeTree } from './test-helpers.ts';
+
+const runBash = bashRunner(import.meta.dirname);
 
 const WORKFLOW = [
   'phases:',
@@ -21,7 +23,7 @@ function home(files: Record<string, string>): string {
 }
 
 describe('success cases', () => {
-  it('passes when every path in workflow.yml resolves relative to the home', () => {
+  it('passes when every path in workflow.yml resolves relative to the home', async () => {
     // ARRANGE
     const dir = home({
       'workflow.yml': WORKFLOW,
@@ -30,7 +32,7 @@ describe('success cases', () => {
     });
     const expected = 'Paths: ok';
     // ACT
-    const result = runBash('paths.sh', [dir], dir);
+    const result = await runBash('paths.sh', [dir], dir);
     // ASSERT
     expect(result.code).toBe(0);
     expect(result.stdout).toContain(expected);
@@ -38,18 +40,18 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('names a path that does not resolve relative to the home', () => {
+  it('names a path that does not resolve relative to the home', async () => {
     // ARRANGE
     const dir = home({ 'workflow.yml': WORKFLOW, 'overrides/grilling-format.md': '# Grilling format\n' });
     const expected = 'Unresolved: override: overrides/explore.md (workflow.yml:4)';
     // ACT
-    const result = runBash('paths.sh', [dir], dir);
+    const result = await runBash('paths.sh', [dir], dir);
     // ASSERT
     expect(result.code).toBe(1);
     expect(result.stdout).toContain(expected);
   });
 
-  it('names a home file that points into an installed skill', () => {
+  it('names a home file that points into an installed skill', async () => {
     // ARRANGE
     const dir = home({
       'workflow.yml': WORKFLOW,
@@ -58,13 +60,13 @@ describe('failure cases', () => {
     });
     const expected = 'Skill path: overrides/grilling-format.md:1';
     // ACT
-    const result = runBash('paths.sh', [dir], dir);
+    const result = await runBash('paths.sh', [dir], dir);
     // ASSERT
     expect(result.code).toBe(1);
     expect(result.stdout).toContain(expected);
   });
 
-  it("names an override that resolves outside the home's overrides folder", () => {
+  it("names an override that resolves outside the home's overrides folder", async () => {
     // ARRANGE
     const workflow = WORKFLOW.replace('override: overrides/explore.md', 'override: references/teaching.md');
     const dir = home({
@@ -74,13 +76,13 @@ describe('failure cases', () => {
     });
     const expected = 'Outside overrides/: override: references/teaching.md (workflow.yml:4)';
     // ACT
-    const result = runBash('paths.sh', [dir], dir);
+    const result = await runBash('paths.sh', [dir], dir);
     // ASSERT
     expect(result.code).toBe(1);
     expect(result.stdout).toContain(expected);
   });
 
-  it('names a grilling format that climbs out of the overrides folder', () => {
+  it('names a grilling format that climbs out of the overrides folder', async () => {
     // ARRANGE
     const workflow = WORKFLOW.replace(
       'grilling_format: overrides/grilling-format.md',
@@ -93,19 +95,19 @@ describe('failure cases', () => {
     });
     const expected = 'Outside overrides/: grilling_format: overrides/../grilling-format.md (workflow.yml:5)';
     // ACT
-    const result = runBash('paths.sh', [dir], dir);
+    const result = await runBash('paths.sh', [dir], dir);
     // ASSERT
     expect(result.code).toBe(1);
     expect(result.stdout).toContain(expected);
   });
 
-  it('refuses a home without workflow.yml', () => {
+  it('refuses a home without workflow.yml', async () => {
     // ARRANGE
     const dir = home({});
     const expected = 'No workflow.yml';
     const usageExit = 2;
     // ACT
-    const result = runBash('paths.sh', [dir], dir);
+    const result = await runBash('paths.sh', [dir], dir);
     // ASSERT
     expect(result.code).toBe(usageExit);
     expect(result.stderr).toContain(expected);
@@ -113,7 +115,7 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('flags a repo-relative path into the old home as unresolved', () => {
+  it('flags a repo-relative path into the old home as unresolved', async () => {
     // ARRANGE
     const workflow = WORKFLOW.replace('override: overrides/explore.md', 'override: docs/refine/overrides/explore.md');
     const dir = home({
@@ -123,13 +125,13 @@ describe('edge cases', () => {
     });
     const expected = 'Unresolved: override: docs/refine/overrides/explore.md';
     // ACT
-    const result = runBash('paths.sh', [dir], dir);
+    const result = await runBash('paths.sh', [dir], dir);
     // ASSERT
     expect(result.code).toBe(1);
     expect(result.stdout).toContain(expected);
   });
 
-  it('skips the local folder, which the Refiner owns', () => {
+  it('skips the local folder, which the Refiner owns', async () => {
     // ARRANGE
     const dir = home({
       'workflow.yml': WORKFLOW,
@@ -139,18 +141,18 @@ describe('edge cases', () => {
     });
     const expected = 'Paths: ok';
     // ACT
-    const result = runBash('paths.sh', [join(dir)], dir);
+    const result = await runBash('paths.sh', [join(dir)], dir);
     // ASSERT
     expect(result.code).toBe(0);
     expect(result.stdout).toContain(expected);
   });
 
-  it('ignores an empty or commented override', () => {
+  it('ignores an empty or commented override', async () => {
     // ARRANGE
     const dir = home({ 'workflow.yml': "review:\n  override: ''\n# override: overrides/spec.md\n" });
     const expected = 'Paths: ok';
     // ACT
-    const result = runBash('paths.sh', [dir], dir);
+    const result = await runBash('paths.sh', [dir], dir);
     // ASSERT
     expect(result.code).toBe(0);
     expect(result.stdout).toContain(expected);

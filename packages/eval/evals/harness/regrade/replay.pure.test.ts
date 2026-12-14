@@ -28,7 +28,7 @@ describe('success cases', () => {
     const expected = ['one', 'two', undefined];
 
     // ACT
-    const outputs = expected.map(() => replay.next(keyOf('fake', 'CAL01'))?.output);
+    const outputs = expected.map((_, occurrence) => replay.at(keyOf('fake', 'CAL01'), occurrence)?.output);
 
     // ASSERT
     expect(outputs).toEqual(expected);
@@ -40,7 +40,7 @@ describe('success cases', () => {
     const expected = { files: { 'out.md': 'one' } };
 
     // ACT
-    const stored = replay.next(keyOf('fake', 'CAL01'));
+    const stored = replay.at(keyOf('fake', 'CAL01'), 0);
 
     // ASSERT
     expect(stored?.metadata).toEqual(expected);
@@ -52,7 +52,7 @@ describe('success cases', () => {
     const expected = ['from CAL07', 'from CAL01'];
 
     // ACT
-    const outputs = [replay.next(keyOf('fake', 'CAL07'))?.output, replay.next(keyOf('fake', 'CAL01'))?.output];
+    const outputs = [replay.at(keyOf('fake', 'CAL07'), 0)?.output, replay.at(keyOf('fake', 'CAL01'), 0)?.output];
 
     // ASSERT
     expect(outputs).toEqual(expected);
@@ -68,7 +68,7 @@ describe('success cases', () => {
     const key = { ...keyOf('fake', 'CAL08'), vars: { ...VARS, rubric: 'A pass: the round asks a question.' } };
 
     // ACT
-    const found = replay.next(key);
+    const found = replay.at(key, 0);
 
     // ASSERT
     expect(found?.output).toBe('x');
@@ -80,7 +80,7 @@ describe('success cases', () => {
     const expected = ['on opus', 'on sonnet'];
 
     // ACT
-    const outputs = [replay.next(keyOf('opus', 'CAL01'))?.output, replay.next(keyOf('sonnet', 'CAL01'))?.output];
+    const outputs = [replay.at(keyOf('opus', 'CAL01'), 0)?.output, replay.at(keyOf('sonnet', 'CAL01'), 0)?.output];
 
     // ASSERT
     expect(outputs).toEqual(expected);
@@ -92,7 +92,7 @@ describe('success cases', () => {
     const replay = replayOf(saved({ ...row('fake', 'x', 'CAL01'), error: failure }));
 
     // ACT
-    const stored = replay.next(keyOf('fake', 'CAL01'));
+    const stored = replay.at(keyOf('fake', 'CAL01'), 0);
 
     // ASSERT
     expect(stored?.error).toBe(failure);
@@ -105,7 +105,7 @@ describe('failure cases', () => {
     const replay = replayOf(saved(row('fake', 'x', 'CAL01')));
 
     // ACT
-    const stored = replay.next(keyOf('fake', 'CAL02'));
+    const stored = replay.at(keyOf('fake', 'CAL02'), 0);
 
     // ASSERT
     expect(stored).toBeUndefined();
@@ -119,7 +119,7 @@ describe('edge cases', () => {
     const other = { ...keyOf('fake', 'CAL01'), vars: { ...VARS, fixture: 'other' } };
 
     // ACT
-    const found = [replay.next(other)?.output, replay.next(keyOf('fake', 'CAL01'))?.output];
+    const found = [replay.at(other, 0)?.output, replay.at(keyOf('fake', 'CAL01'), 0)?.output];
 
     // ASSERT
     expect(found).toEqual([undefined, 'x']);
@@ -131,7 +131,7 @@ describe('edge cases', () => {
     const replay = replayOf(saved(malformed));
 
     // ACT
-    const found = replay.next(keyOf('fake'));
+    const found = replay.at(keyOf('fake'), 0);
 
     // ASSERT
     expect(found).toBeUndefined();

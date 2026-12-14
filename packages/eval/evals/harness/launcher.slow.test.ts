@@ -1,17 +1,20 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterAll, describe, expect, it } from 'vitest';
 import { launchCli } from './launcher.ts';
+import { hostPorts } from './testing/host-ports.ts';
 
-const workFolder = mkdtempSync(path.join(tmpdir(), 'evals-launcher-'));
+const workFolder = mkdtempSync(path.join(tmpdir(), 'evals-launcher-')) as AbsolutePath;
 afterAll(() => rmSync(workFolder, { recursive: true, force: true }));
+
+const ports = hostPorts({ PATH: '/bin:/usr/bin', GIT_DIR: '/outer/.git', CLAUDECODE: '1', KEPT: 'yes' });
 
 const launch = (script: string, extra = {}) => ({
   command: 'bash',
   args: ['-c', script],
   cwd: workFolder,
-  parentEnvironment: { PATH: '/bin:/usr/bin', GIT_DIR: '/outer/.git', CLAUDECODE: '1', KEPT: 'yes' },
   timeoutMilliseconds: 5_000,
   ...extra,
 });
@@ -25,7 +28,7 @@ describe('success cases', () => {
     const expected = 'yes|unset|unset|added\n';
 
     // ACT
-    const result = await launchCli(request);
+    const result = await launchCli(ports, request);
 
     // ASSERT
     expect(result.stdout).toBe(expected);
@@ -38,7 +41,7 @@ describe('failure cases', () => {
     const overrun = launch('sleep 30', { timeoutMilliseconds: 100 });
 
     // ACT
-    const result = await launchCli(overrun);
+    const result = await launchCli(ports, overrun);
 
     // ASSERT
     expect(result.timedOut).toBe(true);
@@ -52,7 +55,7 @@ describe('edge cases', () => {
     const expected = 4;
 
     // ACT
-    const result = await launchCli(failing);
+    const result = await launchCli(ports, failing);
 
     // ASSERT
     expect(result.exitCode).toBe(expected);

@@ -2,7 +2,7 @@
 
 Headless evals of skills on plain [promptfoo](https://www.promptfoo.dev/docs/intro): one folder per skill under `evals/skills/`, one shared harness under `evals/harness/`. Design: [decision record 0003](../docs/decision-records/0003-evals-one-folder-per-skill-on-plain-promptfoo.md).
 
-Words: a **case** is one test object (a message, a fixture, graders); a **fixture** is the folder a run starts from; a **grader** scores one output and lives in its own folder; an **example** is a small output a grader's test reads with a stated verdict; **not graded** is the verdict of a grader that could not see what it needs; a **case proof** is the known-good and known-bad **round** (one run's output, and for a metadata grader its tool calls and files) that show the case's graders catch what they should; a **run** is one `npm run evals` call.
+Words: a **case** is one test object (a message, a fixture, graders); a **fixture** is the folder a run starts from; a **grader** scores one output and lives in its own folder; an **example** is a small output a grader's test reads with a stated verdict; **not graded** is the verdict of a grader that could not see what it needs; a **case proof** is the known-good and known-bad **round** (one run's output, and for a metadata grader its tool calls and files) that show the case's graders catch what they should; a **run** is one `hancrafted eval` call.
 
 ## Layout
 
@@ -10,12 +10,12 @@ Words: a **case** is one test object (a message, a fixture, graders); a **fixtur
 evals/
   harness/                      what promptfoo lacks; skill folders import it, never the reverse
     adapters/                   claude.ts, copilot.ts, fake.ts (+ fake-cli.sh): one per CLI
-    promptfoo/                  cli.ts (npm run evals), provider.ts, judge-provider.ts
-    report.pure.ts              the pass@3 / pass^3 report cli.ts prints and writes
+    promptfoo/                  run.ts (hancrafted eval), provider-call.ts, judge-call.ts: the command and the processes its shims spawn
+    report.pure.ts              the pass@3 / pass^3 report run.ts prints and writes
     graders/                    grader.types.ts (Grader), verdict.pure.ts (verdict, notGraded): the contract
     graders/{code,llm-judge,human}/<name>/   graders every skill may share, shaped as below
-    phoenix/                    phoenix.sh, export.ts (npm run evals:export)
-  .promptfoo/db/                git-ignored: the store promptfoo's viewer reads (npm run evals:view)
+    phoenix/                    phoenix.sh, export.ts (hancrafted eval export)
+  .promptfoo/db/                git-ignored: the store promptfoo's viewer reads
   skills/<skill>/               mirrors skills/<skill>/
     promptfooconfig.yaml        providers, prompt, repeat: 3, tracing
     cases/<suite>.json          promptfoo test objects: vars.fixture, assert, metadata id, suite, why
@@ -34,24 +34,23 @@ Helpers several of a skill's graders share sit in `graders/lib/`, for example re
 ## Run it
 
 ```bash
-npm run evals -- refine                       # refine names claude and copilot: needs EVALS_LIVE=1
-EVALS_LIVE=1 npm run evals -- refine          # real CLIs spend subscription runs; this opts in
-EVALS_LIVE=1 npm run evals -- refine --ref 'a639531^1'   # compare two refs: two runs, one per ref
-EVALS_LIVE=1 npm run evals -- refine --ref a639531
-npm run evals -- refine --regrade             # score the last run's outputs again; no CLI call
-EVALS_LIVE=1 npm run evals -- refine --filter-metadata suite=calibration    # one suite
-EVALS_LIVE=1 npm run evals -- refine --filter-metadata id=CAL02 --filter-providers claude   # one case, one CLI
-EVALS_LIVE=1 npm run evals -- refine --filter-metadata id=CAL01 --filter-providers 'copilot-claude-.*'   # one case, three Copilot models
-EVALS_LIVE=1 npm run evals -- refine --filter-metadata id=CAL01 --filter-providers 'claude-claude-.*'    # one case, three Claude models
-npm run evals -- fake-cli                     # the fake CLI: no subscription, no EVALS_LIVE
-npm run evals:view                            # promptfoo's viewer on this repo's saved runs
+hancrafted eval refine                       # refine names claude and copilot: needs EVALS_LIVE=1
+EVALS_LIVE=1 hancrafted eval refine          # real CLIs spend subscription runs; this opts in
+EVALS_LIVE=1 hancrafted eval refine --ref 'a639531^1'   # compare two refs: two runs, one per ref
+EVALS_LIVE=1 hancrafted eval refine --ref a639531
+hancrafted eval refine --regrade             # score the last run's outputs again; no CLI call
+EVALS_LIVE=1 hancrafted eval refine --filter-metadata suite=calibration    # one suite
+EVALS_LIVE=1 hancrafted eval refine --filter-metadata id=CAL02 --filter-providers claude   # one case, one CLI
+EVALS_LIVE=1 hancrafted eval refine --filter-metadata id=CAL01 --filter-providers 'copilot-claude-.*'   # one case, three Copilot models
+EVALS_LIVE=1 hancrafted eval refine --filter-metadata id=CAL01 --filter-providers 'claude-claude-.*'    # one case, three Claude models
+hancrafted eval fake-cli                     # the fake CLI: no subscription, no EVALS_LIVE
 ```
 
-- `<skill>` is the folder name under `evals/skills/`. The harness adds `--ref` and `--regrade`; every other argument goes to `promptfoo eval` as published: `--filter-metadata <key>=<value>` (`id`, `suite`), `--filter-pattern <regex>` (on case descriptions), `--filter-providers`, `--filter-first-n`, `--filter-failing <run>`.
+- `<skill>` is the folder name under `evals/skills/` of the repo `--repo` names (default: the current folder, which must hold `evals/skills` and `skills/<skill>`; this monorepo's is `packages/eval`). The harness adds `--ref` and `--regrade`; every other argument goes to `promptfoo eval` as published: `--filter-metadata <key>=<value>` (`id`, `suite`), `--filter-pattern <regex>` (on case descriptions), `--filter-providers`, `--filter-first-n`, `--filter-failing <run>`.
 - `--ref <git ref>` takes one ref; a second `--ref` is an error. To compare refs, run twice and read the two `report.md` files.
 - `--ref <git ref>` is the commit the run installs the skill from (default `HEAD`); the harness resolves it to one SHA, so a commit made mid-run changes nothing.
 - A real CLI without `EVALS_LIVE=1` fails at start. `EVALS_CLAUDE_BIN` or `EVALS_COPILOT_BIN` names a stand-in binary instead and lifts the guard for that CLI.
-- Each case runs three times per CLI (`evaluateOptions.repeat: 3`). **pass@3**: some of the three rows pass. **pass^3**: all three pass. Read both; pass^3 is the one that says the behaviour is reliable. After every run, and after `--regrade`, `cli.ts` prints both per provider and case, overall and per grader, and writes the same table as `results/<run>/report.md` (`evals/harness/report.pure.ts` builds it from `promptfoo.json`).
+- Each case runs three times per CLI (`evaluateOptions.repeat: 3`). **pass@3**: some of the three rows pass. **pass^3**: all three pass. Read both; pass^3 is the one that says the behaviour is reliable. After every run, and after `--regrade`, `hancrafted eval` prints both per provider and case, overall and per grader, and writes the same table as `results/<run>/report.md` (`evals/harness/report.pure.ts` builds it from `promptfoo.json`).
 - Scored runs are uncached. `--regrade` replays the last run's stored rows (output and metadata) without calling a CLI and without promptfoo's cache; tags its rows `regradedFrom=<run>`.
 - Live Claude runs carry a 2-second SessionStart delay so the CLI's spans nest under the run's span. Tech debt: https://github.com/hancrafted/skills/issues/193.
 - Permissions: Claude gets an allow-list; Copilot gets scoped `--allow-tool` rules. Neither gets allow-all or a bypass.
@@ -64,8 +63,8 @@ Load a stored run into a local Phoenix, loopback only:
 
 ```bash
 evals/harness/phoenix/phoenix.sh start          # Phoenix on http://127.0.0.1:6006 (uvx; data in ~/.phoenix)
-npm run evals:export -- refine                  # the newest finished run (holds promptfoo.json); fails naming the run if it stored no traces.json
-npm run evals:export -- refine a1b2c3d4         # a run id or its results folder name
+hancrafted eval export refine                  # the newest finished run (holds promptfoo.json); fails naming the run if it stored no traces.json
+hancrafted eval export refine a1b2c3d4         # a run id or its results folder name
 evals/harness/phoenix/phoenix.sh stop
 ```
 
@@ -90,6 +89,6 @@ Goal: `evals/skills/<skill>/` with at least one case a person can read, and one 
    - **Not graded.** When the grader cannot see what it reads (a grader of `toolCalls` when `toolCallsObserved` is `false`: Copilot hides tool calls), it returns `notGraded(reason)`: promptfoo records `pass: true`, a reason starting `not graded:` and `metadata.outcome: 'not-graded'`, and `report.md` counts the row outside pass@3 and pass^3. A row is not graded when every grader that counts toward it is not graded; a weight-0 grader only informs, so its pass does not grade the row (a failing one still fails it). A run that failed, timed out or printed nothing never reaches a grader.
    - **Test.** `grade.test.ts` has one top-level `describe` named for the grader, holding `success cases`, `failure cases` and `edge cases` (ARCH-003 §2.1), and every case, `.each` ones included, opens "passes when" or "fails when", at least one of each. It runs the grader on each file in `examples/`, which it names as a whole quoted string (`example('asks-concerns-only.md')`), and on hand-built contexts. Each kind has its legal tests in its folder: `grade.test.ts` for code, `rubric.test.ts` plus `rubric.live.test.ts` for an LLM judge, `instructions.test.ts` for a human grader. `layout.test.ts` walks the tree and fails, by the policy in `evals/harness/grader-shape.pure.ts`, a folder without its entry, its test or examples, any other file in it, a name with a `not-` or `no-` word, a case that opens otherwise and an example no test reads.
 6. **Prove the case.** Each case with a `file://` code grader needs a case proof in `cases/<suite>/proof/`: `proof.json` maps the case ID to one known-good round and one known-bad round stored beside it, `{ "CAL01": { "good": "CAL01.good.md", "bad": "CAL01.bad.md" } }`. A round is a `.md` file holding the output text; for a metadata grader it is a `.json` file `{ "output": "", "metadata": { "toolCalls": [...], "toolCallsObserved": true, "files": {...} } }` (the fields of `RunMetadata`). `layout.test.ts` runs every code grader of the case on both: all must pass the known-good round, and at least one must fail the known-bad round. It fails a case with a code grader and no entry, an entry for no case, a missing round and a round no entry names. Case files hold no proof and no reference to a round or an example; each grader's own `examples/` (step 5) prove that grader alone. Share a round between cases only when each relies on all of it; otherwise give every case its own.
-7. **Run it.** `npm run evals -- <skill>` (add `EVALS_LIVE=1` for a real CLI; `results/` is git-ignored, leave it uncommitted), then `npm run verify` and `npm run test:slow`.
+7. **Run it.** `hancrafted eval <skill>` (add `EVALS_LIVE=1` for a real CLI; `results/` is git-ignored, leave it uncommitted), then `npm run verify` and `npm run test:slow`.
 
 An LLM-judge grader is a folder `graders/llm-judge/<name>/` with its rubric, `rubric.md`, referenced as `file://` from `vars.rubric` and run by `llm-rubric`, and `examples/`: `rubric.test.ts` checks the rubric and its wiring in `verify`, and `rubric.live.test.ts` runs the judge on the examples (`EVALS_LIVE=1 npm run test:live`); `report.md` names it for its folder. A human grader is a folder `graders/human/<name>/` with `instructions.md` for promptfoo's viewer rating, `examples/` and `instructions.test.ts`: each names the cases it applies to, and [harness/human-rating.md](harness/human-rating.md) says how to open the viewer and rate. Examples: `evals/skills/refine/`.

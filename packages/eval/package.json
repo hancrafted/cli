@@ -2,16 +2,18 @@
   "name": "@hancrafted/eval",
   "private": true,
   "type": "module",
-  "scripts": {
-    "evals": "node evals/harness/promptfoo/cli.ts",
-    "evals:view": "PROMPTFOO_CONFIG_DIR=evals/.promptfoo/db promptfoo view",
-    "evals:export": "node evals/harness/phoenix/export.ts"
+  "exports": {
+    ".": "./src/index.ts"
   },
-  "devDependencies": {
+  "dependencies": {
+    "@hancrafted/kernel": "*",
     "@opentelemetry/otlp-transformer": "~0.301.2",
     "@opentelemetry/resources": "~3.1.2",
-    "promptfoo": "~0.127.0",
     "yaml": "~2.9.1"
+  },
+  "devDependencies": {
+    "@hancrafted/host": "*",
+    "promptfoo": "~0.127.0"
   },
   "engines": {
     "node": ">=24 <25 || >=26"

@@ -2,9 +2,10 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import JudgeProvider from './judge-provider.ts';
+import { hostPorts } from '../testing/host-ports.ts';
+import { answerJudgeCall } from './judge-call.ts';
 
-const scratch = mkdtempSync(path.join(tmpdir(), 'judge-provider-test-'));
+const scratch = mkdtempSync(path.join(tmpdir(), 'judge-call-test-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const log = path.join(scratch, 'calls.log');
@@ -17,21 +18,18 @@ writeFileSync(
 );
 chmodSync(standIn, 0o755);
 
-const environment = (extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => ({
-  PATH: '/usr/bin:/bin',
-  EVALS_CLAUDE_BIN: standIn,
-  JUDGE_REPLY: REPLY,
-  ...extra,
-});
+const portsWith = (extra: Record<string, string> = {}) =>
+  hostPorts({ PATH: '/usr/bin:/bin', JUDGE_REPLY: REPLY, ...extra });
+const settings = { live: false, claudeBinary: standIn };
+const call = (config?: unknown) => ({ options: { config }, prompt: 'grade this output' });
 
 describe('success cases', () => {
   it('sends the grading prompt to one tool-less claude call and returns its reply', async () => {
     // ARRANGE
-    const judge = new JudgeProvider({ config: { model: 'sonnet' } }, environment());
     const expectedArgs = ['-p', 'grade this output', '--tools', '', '--model', 'sonnet'];
 
     // ACT
-    const result = await judge.callApi('grade this output');
+    const result = await answerJudgeCall(portsWith(), settings, call({ model: 'sonnet' }));
 
     // ASSERT
     expect(result).toEqual({ output: REPLY });
@@ -42,47 +40,35 @@ describe('success cases', () => {
 
   it('runs in a throwaway folder it removes afterwards', async () => {
     // ARRANGE
-    const judge = new JudgeProvider({}, environment());
+    const ports = portsWith();
 
     // ACT
-    await judge.callApi('grade');
+    await answerJudgeCall(ports, settings, call());
 
     // ASSERT
     const [folder = ''] = readFileSync(log, 'utf8').split('\n');
-    expect(() => readFileSync(folder)).toThrow();
-    expect(path.dirname(folder)).not.toBe(process.cwd());
-  });
-
-  it('names itself so promptfoo labels the judge', () => {
-    // ARRANGE
-    const expected = 'agent:claude-judge';
-
-    // ACT
-    const id = new JudgeProvider({}, environment()).id();
-
-    // ASSERT
-    expect(id).toBe(expected);
+    expect(ports.fs.kindOf(folder as never, false)).toBeUndefined();
   });
 });
 
 describe('failure cases', () => {
-  it('refuses to start without EVALS_LIVE=1 or a stand-in binary, naming the opt-in', () => {
+  it('refuses to start without the live opt-in or a stand-in binary, naming the opt-in', async () => {
     // ARRANGE
     const refusal = /EVALS_LIVE=1/;
 
     // ACT
-    const start = () => new JudgeProvider({}, { PATH: '/usr/bin:/bin' });
+    const start = answerJudgeCall(portsWith(), { live: false }, call());
 
     // ASSERT
-    expect(start).toThrow(refusal);
+    await expect(start).rejects.toThrow(refusal);
   });
 
   it('returns an error, not a verdict, when claude exits non-zero', async () => {
     // ARRANGE
-    const judge = new JudgeProvider({}, environment({ JUDGE_EXIT: '3' }));
+    const ports = portsWith({ JUDGE_EXIT: '3' });
 
     // ACT
-    const result = await judge.callApi('grade');
+    const result = await answerJudgeCall(ports, settings, call());
 
     // ASSERT
     expect(result).toEqual({ error: expect.stringContaining('exit 3') });
@@ -92,13 +78,24 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('leaves --model out when its config names none, so the CLI default holds', async () => {
     // ARRANGE
-    const judge = new JudgeProvider({}, environment());
+    const ports = portsWith();
 
     // ACT
-    await judge.callApi('grade');
+    await answerJudgeCall(ports, settings, call());
 
     // ASSERT
     const [, ...args] = readFileSync(log, 'utf8').trimEnd().split('\n');
     expect(args).not.toContain('--model');
+  });
+
+  it('refuses a judge config whose model is not a string', async () => {
+    // ARRANGE
+    const refusal = /judge config/;
+
+    // ACT
+    const answer = answerJudgeCall(portsWith(), settings, call({ model: 3 }));
+
+    // ASSERT
+    await expect(answer).rejects.toThrow(refusal);
   });
 });

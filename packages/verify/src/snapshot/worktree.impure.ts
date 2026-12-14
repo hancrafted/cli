@@ -90,6 +90,10 @@ interface Linking {
   workspaces: Set<string>;
 }
 
+const INSTALL_LOCK = '.package-lock.json';
+
+const linksAsPackage = (name: string): boolean => !name.startsWith('.') || name === INSTALL_LOCK;
+
 function linkTarget(linking: Linking, from: AbsolutePath): { target: AbsolutePath; workspace?: string } | undefined {
   const real = linking.ports.fs.realPath(from);
   if (real === undefined) return undefined;
@@ -120,7 +124,7 @@ function linkModules(linking: Linking, source: AbsolutePath, target: AbsolutePat
     const to = join(target, entry.name) as AbsolutePath;
     if (entry.name === '.bin') linkBins(linking, from, to);
     else if (entry.name.startsWith('@') && entry.kind === 'directory') linkModules(linking, from, to);
-    else if (!entry.name.startsWith('.')) linkPackage(linking, from, to);
+    else if (linksAsPackage(entry.name)) linkPackage(linking, from, to);
   }
 }
 

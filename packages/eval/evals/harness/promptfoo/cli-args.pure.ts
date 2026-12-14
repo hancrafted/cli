@@ -2,41 +2,67 @@ export interface Args {
   readonly skill: string;
   readonly ref: string;
   readonly regrade: boolean;
+  readonly repo?: string;
   readonly passthrough: readonly string[];
 }
 
-const USAGE = 'usage: npm run evals -- <skill> [--ref <git ref>] [--regrade] [promptfoo eval options]';
+export const USAGE =
+  'usage: hancrafted eval <skill> [--ref <git ref>] [--regrade] [--repo <dir>] [-- promptfoo eval options]';
 
 const isSkillName = (value: string | undefined): value is string => value !== undefined && /^\w[\w-]*$/.test(value);
 
-const REF_FLAG = '--ref';
-
-function refOf(argument: string, next: string | undefined): { ref: string; consumed: number } | undefined {
-  if (argument.startsWith(`${REF_FLAG}=`)) return { ref: argument.slice(REF_FLAG.length + 1), consumed: 0 };
-  if (argument !== REF_FLAG) return undefined;
-  if (next === undefined) throw new Error(`--ref needs a git ref. ${USAGE}`);
-  return { ref: next, consumed: 1 };
+interface Taken {
+  readonly values: string[];
+  readonly rest: string[];
 }
 
-function takeRef(argv: readonly string[]): { ref: string; rest: string[] } {
-  const rest: string[] = [];
-  const refs: string[] = [];
+function valueOf(
+  flag: string,
+  argument: string,
+  next: string | undefined,
+): { value: string; consumed: number } | undefined {
+  if (argument.startsWith(`${flag}=`)) return { value: argument.slice(flag.length + 1), consumed: 0 };
+  if (argument !== flag) return undefined;
+  if (next === undefined) throw new Error(`${flag} needs a value. ${USAGE}`);
+  return { value: next, consumed: 1 };
+}
+
+function takeFlag(argv: readonly string[], flag: string): Taken {
+  const taken: Taken = { values: [], rest: [] };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index] ?? '';
-    const found = refOf(argument, argv[index + 1]);
-    if (found === undefined) rest.push(argument);
+    const found = valueOf(flag, argument, argv[index + 1]);
+    if (found === undefined) taken.rest.push(argument);
     else {
-      refs.push(found.ref);
+      taken.values.push(found.value);
       index += found.consumed;
     }
   }
-  if (refs.length > 1) throw new Error('--ref takes one ref; run twice to compare refs');
-  return { ref: refs[0] ?? 'HEAD', rest };
+  return taken;
+}
+
+function single(taken: Taken, flag: string, hint: string): string | undefined {
+  if (taken.values.length > 1) throw new Error(`${flag} takes one ${hint}`);
+  return taken.values[0];
+}
+
+function withoutSeparator(rest: readonly string[]): string[] {
+  const at = rest.indexOf('--');
+  return at === -1 ? [...rest] : [...rest.slice(0, at), ...rest.slice(at + 1)];
 }
 
 export function parseArgs(argv: readonly string[]): Args {
   const [skill, ...others] = argv;
   if (!isSkillName(skill)) throw new Error(USAGE);
-  const { ref, rest } = takeRef(others);
-  return { skill, ref, regrade: rest.includes('--regrade'), passthrough: rest.filter((a) => a !== '--regrade') };
+  const refs = takeFlag(others, '--ref');
+  const repos = takeFlag(refs.rest, '--repo');
+  const rest = withoutSeparator(repos.rest);
+  const repo = single(repos, '--repo', 'folder');
+  return {
+    skill,
+    ref: single(refs, '--ref', 'ref; run twice to compare refs') ?? 'HEAD',
+    regrade: rest.includes('--regrade'),
+    ...(repo === undefined ? {} : { repo }),
+    passthrough: rest.filter((argument) => argument !== '--regrade'),
+  };
 }

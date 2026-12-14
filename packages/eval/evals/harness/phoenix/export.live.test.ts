@@ -1,14 +1,17 @@
-import { spawnSync } from 'node:child_process';
 import { readdirSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { readRun } from '../promptfoo/results-reader.ts';
+import { cliRunner, hostPorts } from '../testing/host-ports.ts';
 import { PHOENIX_URL } from './loopback.pure.ts';
 
 const PROJECT = 'fake-cli';
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
 const results = path.join(repoRoot, 'evals/skills', PROJECT, 'results');
+const hancrafted = cliRunner({ node: process.execPath, main: path.resolve(repoRoot, '../cli/src/main.ts') });
+const { fs } = hostPorts({});
 const childEnvironment = {
   PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`,
   HOME: homedir(),
@@ -37,29 +40,27 @@ afterAll(async () => {
 });
 
 const exportRun = (...args: string[]) =>
-  spawnSync('node', ['evals/harness/phoenix/export.ts', ...args], { cwd: repoRoot, encoding: 'utf8' });
+  hancrafted(['eval', 'export', ...args], { cwd: repoRoot, variables: childEnvironment });
 
 describe('success cases', () => {
   it('shows the stored run traces in a Phoenix project named for the skill, the CLI span under its provider span', async () => {
     // ARRANGE
     expect(await projectExists(), `${PROJECT} is already a Phoenix project; remove it first`).toBe(false);
     const before = new Set(readdirSync(results));
-    const run = spawnSync('node', ['evals/harness/promptfoo/cli.ts', PROJECT], {
-      cwd: repoRoot,
-      env: childEnvironment,
-      encoding: 'utf8',
-    });
-    expect(run.status, run.stdout + run.stderr).toBe(0);
+    const run = await hancrafted(['eval', PROJECT], { cwd: repoRoot, variables: childEnvironment });
+    expect(run.code, run.stdout + run.stderr).toBe(0);
     createdRun = readdirSync(results).find((name) => !before.has(name)) ?? '';
-    const traceIds = readRun(path.join(results, createdRun, 'promptfoo.json')).rows.flatMap((row) => row.traceId ?? []);
+    const traceIds = readRun(fs, path.join(results, createdRun, 'promptfoo.json') as AbsolutePath).rows.flatMap(
+      (row) => row.traceId ?? [],
+    );
     const phoenixWaitMilliseconds = 30_000;
 
     // ACT
     createdProject = true;
-    const exported = exportRun(PROJECT, createdRun);
+    const exported = await exportRun(PROJECT, createdRun);
 
     // ASSERT
-    expect(exported.status, exported.stdout + exported.stderr).toBe(0);
+    expect(exported.code, exported.stdout + exported.stderr).toBe(0);
     await expect
       .poll(async () => (await phoenixSpans()).map((span) => span.context.trace_id), {
         timeout: phoenixWaitMilliseconds,

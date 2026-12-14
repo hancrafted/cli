@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { cpus, homedir } from 'node:os';
 import type { InterruptSignal, Machine } from '@hancrafted/kernel';
 import { baseEnvironmentOf } from './base-environment.pure.ts';
@@ -13,7 +14,8 @@ export function nodeMachine(
 ): Machine {
   return {
     variables,
-    baseEnvironment: (extra = {}) => baseEnvironmentOf(variables, extra),
+    baseEnvironment: (extra = {}, omit) => baseEnvironmentOf(variables, extra, omit),
+    randomId: () => randomUUID(),
     continuousIntegration: continuousIntegrationOf(variables),
     interactive: process.stdin.isTTY === true && process.stdout.isTTY === true,
     onInterrupt(handler) {

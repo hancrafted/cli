@@ -16,6 +16,7 @@ export interface MemorySeed {
   platform?: string;
   stateDirectory?: string;
   pid?: number;
+  self?: readonly string[];
   isAlive?: (pid: number) => boolean;
   starts?: Readonly<Record<number, string>>;
   cpuTimes?: readonly (readonly CpuTimes[])[];

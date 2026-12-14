@@ -11,6 +11,10 @@ const graders = (result) =>
     .sort()
     .join(' | ');
 
+const spanNames = Object.fromEntries(
+  (run.traces ?? []).map((trace) => [trace.traceId, trace.spans.map((span) => span.name).sort().join(',')]),
+);
+
 const row = (result) => {
   const metadata = result.metadata ?? {};
   return [
@@ -26,9 +30,10 @@ const row = (result) => {
     metadata.exitCode,
     metadata.timedOut,
     cell(result.error),
+    spanNames[result.traceId] ?? '',
   ].join('\t');
 };
 
-const header = ['provider', 'case', 'success', 'score', 'output', 'graders', 'toolCalls', 'toolCallsObserved', 'files', 'exitCode', 'timedOut', 'error'];
+const header = ['provider', 'case', 'success', 'score', 'output', 'graders', 'toolCalls', 'toolCallsObserved', 'files', 'exitCode', 'timedOut', 'error', 'spans'];
 const rows = run.results.results.map(row).sort();
 process.stdout.write(`${[header.join('\t'), ...rows].join('\n')}\n`);

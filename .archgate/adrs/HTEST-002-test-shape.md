@@ -20,7 +20,7 @@ A suite that has only happy paths looks complete and is not. Three fixed blocks 
 ### 1. Three blocks (📜 Rule: `suite-three-blocks`)
 
 1. A test file MUST split at top level into exactly three `describe` blocks, `success cases`, `failure cases` and `edge cases`, once each, each with at least one test. There is no fourth name.
-2. A lane file (`*.slow.test.ts`, `*.build.test.ts`, `*.live.test.ts`) and its fast sibling hold the three blocks between them, and so do any two lane files of one stem.
+2. A fast file and its `*.slow.test.ts` sibling hold the three blocks between them. A `*.build.test.ts` file draws the blocks it lacks from its fast sibling. A `*.live.test.ts` file draws them from any sibling of its stem, but a fast, slow or build file MUST NOT count a block that only a live file holds, since the live lane runs only on opt-in.
 3. `describe` MUST NOT nest past two levels, and a test MUST NOT sit at file top level.
 
 ### 2. Marked bodies (📜 Rule: `test-body-aaa`)
@@ -40,8 +40,9 @@ A suite that has only happy paths looks complete and is not. Three fixed blocks 
 ### Don'ts
 
 1. **DON'T** add a fourth top-level block or a test outside the three. (Decision 1)
-2. **DON'T** merge markers: `// ARRANGE / ACT` is two markers short. (Decision 2)
-3. **DON'T** collapse an assertion into a boolean in `// ACT`. (Decision 2)
+2. **DON'T** leave a suite's failure or edge cases only in its `*.live.test.ts` sibling. (Decision 1)
+3. **DON'T** merge markers: `// ARRANGE / ACT` is two markers short. (Decision 2)
+4. **DON'T** collapse an assertion into a boolean in `// ACT`. (Decision 2)
 
 ## Consequences
 

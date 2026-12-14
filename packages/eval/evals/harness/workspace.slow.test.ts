@@ -12,11 +12,13 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import type { AbsolutePath } from '@hancrafted/kernel';
+import { hostPorts } from './testing/host-ports.ts';
 import { createWorkspace } from './workspace.ts';
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'workspace-test-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
-const baseEnvironment = { PATH: '/usr/bin:/bin', HOME: scratch };
+const ports = hostPorts({ PATH: '/usr/bin:/bin', HOME: scratch });
 
 const git = (cwd: string, ...args: string[]): string =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
@@ -34,8 +36,8 @@ function repoWithTwoRefs(): { root: string; first: string; second: string } {
   return { root, first, second: git(root, 'rev-parse', 'HEAD') };
 }
 
-function fixtureDir(): string {
-  const dir = mkdtempSync(path.join(scratch, 'fixture-'));
+function fixtureDir(): AbsolutePath {
+  const dir = mkdtempSync(path.join(scratch, 'fixture-')) as AbsolutePath;
   mkdirSync(path.join(dir, 'docs/agents/skill-home/refine/local'), { recursive: true });
   writeFileSync(path.join(dir, 'docs/agents/skill-home/refine/local/calibration.md'), 'profile\n');
   return dir;
@@ -47,15 +49,14 @@ describe('success cases', () => {
     const { root, first } = repoWithTwoRefs();
 
     // ACT
-    const workspace = await createWorkspace({
-      repoRoot: root,
+    const workspace = await createWorkspace(ports, {
+      repo: root as AbsolutePath,
       skill: 'refine',
       ref: first,
       skillDir: '.claude/skills',
-      environment: baseEnvironment,
     });
     const installed = readFileSync(path.join(workspace.root, '.claude/skills/refine/SKILL.md'), 'utf8');
-    await workspace.remove();
+    workspace.remove();
 
     // ASSERT
     expect(installed).toBe('version one\n');
@@ -67,19 +68,18 @@ describe('success cases', () => {
     const fixture = fixtureDir();
 
     // ACT
-    const workspace = await createWorkspace({
-      repoRoot: root,
+    const workspace = await createWorkspace(ports, {
+      repo: root as AbsolutePath,
       skill: 'refine',
       ref: second,
       skillDir: '.claude/skills',
-      environment: baseEnvironment,
       fixture,
     });
     const profile = readFileSync(
       path.join(workspace.root, 'docs/agents/skill-home/refine/local/calibration.md'),
       'utf8',
     );
-    await workspace.remove();
+    workspace.remove();
 
     // ASSERT
     expect(profile).toBe('profile\n');
@@ -88,16 +88,15 @@ describe('success cases', () => {
   it('removes the whole workspace', async () => {
     // ARRANGE
     const { root, second } = repoWithTwoRefs();
-    const workspace = await createWorkspace({
-      repoRoot: root,
+    const workspace = await createWorkspace(ports, {
+      repo: root as AbsolutePath,
       skill: 'refine',
       ref: second,
       skillDir: '.claude/skills',
-      environment: baseEnvironment,
     });
 
     // ACT
-    await workspace.remove();
+    workspace.remove();
 
     // ASSERT
     expect(existsSync(workspace.root)).toBe(false);
@@ -106,19 +105,18 @@ describe('success cases', () => {
   it('snapshots what the run wrote but leaves the installed skill out', async () => {
     // ARRANGE
     const { root, second } = repoWithTwoRefs();
-    const workspace = await createWorkspace({
-      repoRoot: root,
+    const workspace = await createWorkspace(ports, {
+      repo: root as AbsolutePath,
       skill: 'refine',
       ref: second,
       skillDir: '.claude/skills',
-      environment: baseEnvironment,
     });
     mkdirSync(path.join(workspace.root, '.scratch/refine/x'), { recursive: true });
     writeFileSync(path.join(workspace.root, '.scratch/refine/x/calibration.md'), 'asked\n');
 
     // ACT
-    const files = await workspace.snapshot();
-    await workspace.remove();
+    const files = workspace.snapshot();
+    workspace.remove();
 
     // ASSERT
     expect(files).toEqual({ '.scratch/refine/x/calibration.md': 'asked\n' });
@@ -132,17 +130,16 @@ describe('success cases', () => {
     writeFileSync(path.join(fixture, '.claude/settings.json'), '{}\n');
 
     // ACT
-    const workspace = await createWorkspace({
-      repoRoot: root,
+    const workspace = await createWorkspace(ports, {
+      repo: root as AbsolutePath,
       skill: 'refine',
       ref: second,
       skillDir: '.claude/skills',
-      environment: baseEnvironment,
       fixture,
     });
     const skill = readFileSync(path.join(workspace.root, '.claude/skills/refine/SKILL.md'), 'utf8');
     const settings = existsSync(path.join(workspace.root, '.claude/settings.json'));
-    await workspace.remove();
+    workspace.remove();
 
     // ASSERT
     expect([skill, settings]).toEqual(['version two\n', true]);
@@ -153,15 +150,14 @@ describe('failure cases', () => {
   it('throws for a ref the repository does not have and leaves no workspace behind', async () => {
     // ARRANGE
     const { root } = repoWithTwoRefs();
-    const parent = mkdtempSync(path.join(scratch, 'parent-'));
+    const parent = mkdtempSync(path.join(scratch, 'parent-')) as AbsolutePath;
 
     // ACT
-    const attempt = createWorkspace({
-      repoRoot: root,
+    const attempt = createWorkspace(ports, {
+      repo: root as AbsolutePath,
       skill: 'refine',
       ref: 'no-such-ref',
       skillDir: '.claude/skills',
-      environment: baseEnvironment,
       parent,
     });
 
@@ -178,14 +174,13 @@ describe('failure cases', () => {
     writeFileSync(path.join(fixture, '.claude/skills/refine/SKILL.md'), 'stale copy\n');
 
     // ACT
-    const attempt = createWorkspace({
-      repoRoot: root,
+    const attempt = createWorkspace(ports, {
+      repo: root as AbsolutePath,
       skill: 'refine',
       ref: second,
       skillDir: '.claude/skills',
-      environment: baseEnvironment,
       fixture,
-      parent: scratch,
+      parent: scratch as AbsolutePath,
     });
 
     // ASSERT
@@ -198,16 +193,17 @@ describe('edge cases', () => {
     // ARRANGE
     const { root, second } = repoWithTwoRefs();
     const options = {
-      repoRoot: root,
+      repo: root as AbsolutePath,
       skill: 'refine',
       ref: second,
       skillDir: '.claude/skills',
-      environment: baseEnvironment,
     };
 
     // ACT
-    const [a, b] = await Promise.all([createWorkspace(options), createWorkspace(options)]);
-    await Promise.all([a.remove(), b.remove()]);
+    const a = await createWorkspace(ports, options);
+    const b = await createWorkspace(ports, options);
+    a.remove();
+    b.remove();
 
     // ASSERT
     expect(a.root).not.toBe(b.root);
@@ -217,17 +213,16 @@ describe('edge cases', () => {
     // ARRANGE
     const { root, second } = repoWithTwoRefs();
     const options = {
-      repoRoot: root,
+      repo: root as AbsolutePath,
       skill: 'refine',
       ref: second,
       skillDir: '.claude/skills',
-      environment: baseEnvironment,
     };
 
     // ACT
-    const workspace = await createWorkspace(options);
+    const workspace = await createWorkspace(ports, options);
     const real = realpathSync(workspace.root);
-    await workspace.remove();
+    workspace.remove();
 
     // ASSERT
     expect(workspace.root).toBe(real);
@@ -239,17 +234,16 @@ describe('edge cases', () => {
     const other = mkdtempSync(path.join(scratch, 'other-'));
     git(other, 'init', '-q');
     const before = git(other, 'config', 'core.bare');
-    const environment = { ...baseEnvironment, GIT_DIR: path.join(other, '.git') };
+    const hostile = hostPorts({ PATH: '/usr/bin:/bin', HOME: scratch, GIT_DIR: path.join(other, '.git') });
 
     // ACT
-    const workspace = await createWorkspace({
-      repoRoot: root,
+    const workspace = await createWorkspace(hostile, {
+      repo: root as AbsolutePath,
       skill: 'refine',
       ref: second,
       skillDir: '.claude/skills',
-      environment,
     });
-    await workspace.remove();
+    workspace.remove();
 
     // ASSERT
     expect(git(other, 'config', 'core.bare')).toBe(before);

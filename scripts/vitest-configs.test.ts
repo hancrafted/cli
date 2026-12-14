@@ -46,6 +46,17 @@ function testFilesWithFixedTimeouts(): string[] {
   });
 }
 
+async function evalProjectTakes(config: string, files: readonly string[]): Promise<boolean[]> {
+  const vitest = await createVitest('test', { watch: false, root: repository, config, reporters: [] });
+  try {
+    const project = vitest.projects.find((candidate) => candidate.name === 'eval');
+    if (project === undefined) throw new Error(`${config} has no eval project`);
+    return files.map((file) => project.matchesTestGlob(join(repository, 'packages/eval', file)));
+  } finally {
+    await vitest.close();
+  }
+}
+
 afterEach(() => {
   if (original === undefined) delete process.env[SCALE_VARIABLE];
   else process.env[SCALE_VARIABLE] = original;
@@ -93,6 +104,24 @@ describe('success cases', () => {
     });
   });
 
+  describe('the eval project of the slow and live configs', () => {
+    it('takes its lane file under evals and under skills', async () => {
+      // ARRANGE
+      const slow = ['evals/harness/a.slow.test.ts', 'skills/refine/scripts/a.slow.test.ts'];
+      const live = ['evals/harness/a.live.test.ts', 'skills/refine/scripts/a.live.test.ts'];
+      // ACT
+      const actual = [
+        await evalProjectTakes('vitest.slow.config.ts', slow),
+        await evalProjectTakes('vitest.live.config.ts', live),
+      ];
+      // ASSERT
+      expect(actual).toEqual([
+        [true, true],
+        [true, true],
+      ]);
+    });
+  });
+
   describe('the test files of this repository', () => {
     it('pass no fixed number as a per-test timeout, which would override the stretched config', () => {
       // ARRANGE
@@ -105,6 +134,22 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('the eval project of the fast config', () => {
+    it('takes no slow or live test file, under evals or skills', async () => {
+      // ARRANGE
+      const files = [
+        'evals/harness/a.slow.test.ts',
+        'evals/harness/a.live.test.ts',
+        'skills/refine/scripts/a.slow.test.ts',
+        'skills/refine/scripts/a.live.test.ts',
+      ];
+      // ACT
+      const actual = await evalProjectTakes('vitest.config.ts', files);
+      // ASSERT
+      expect(actual).toEqual([false, false, false, false]);
+    });
+  });
+
   describe('the vitest configs of this repository', () => {
     it('keep their own timeouts for a scale that is junk or below 1', async () => {
       // ARRANGE
@@ -123,6 +168,17 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('the eval project of the fast config', () => {
+    it('takes a fast test file under evals and under skills', async () => {
+      // ARRANGE
+      const files = ['evals/harness/a.test.ts', 'skills/refine/scripts/a.test.ts'];
+      // ACT
+      const actual = await evalProjectTakes('vitest.config.ts', files);
+      // ASSERT
+      expect(actual).toEqual([true, true]);
+    });
+  });
+
   describe('the vitest configs of this repository', () => {
     it('keep their own timeouts when no scale is given', async () => {
       // ARRANGE

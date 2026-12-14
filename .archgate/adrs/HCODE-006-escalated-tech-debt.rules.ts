@@ -2,11 +2,16 @@
 
 const CONFIG_FILE = 'harness.config.json';
 const TODO_FILE = '.audit/hancrafted-monorepo.todo.md';
+const DEBT_FILE = '.audit/hancrafted-monorepo.debt.md';
 const SUFFIX = '(HCODE-006 [exemption-names-removing-unit])';
-const UNIT_ID_RE = /^U-?\d+[a-z]?$/;
+const DEBT_SUFFIX = '(HCODE-006 [debt-record-names-open-unit])';
+const DEBT_HEADING_RE = /^## (D\d+)\b.*$/gm;
+const REMOVING_UNIT_RE = /^- Removing unit:(.*)$/m;
+const UNIT_MENTION_RE = /\bU-?\d+(?:[a-z]\d*)?\b/g;
+const UNIT_ID_RE = /^U-?\d+(?:[a-z]\d*)?$/;
 
 // decision: HCODE-006 §3
-const UNIT_LINE_RE = /^[ \t]*- \[([ x])\] (U-?\d+[a-z]?)(?![A-Za-z0-9])/gm;
+const UNIT_LINE_RE = /^[ \t]*- \[([ x])\] (U-?\d+(?:[a-z]\d*)?)(?![A-Za-z0-9])/gm;
 
 type Json = Record<string, unknown>;
 
@@ -77,8 +82,47 @@ function problemsOf(declared: Declared): string[] {
   return problems.filter((problem): problem is string => problem !== undefined);
 }
 
+interface DebtRecord {
+  id: string;
+  body: string;
+}
+
+function debtRecords(text: string): DebtRecord[] {
+  const headings = [...text.matchAll(DEBT_HEADING_RE)];
+  return headings.map((heading, index) => ({
+    id: heading[1],
+    body: text.slice(heading.index, headings[index + 1]?.index ?? text.length),
+  }));
+}
+
+function debtProblem({ id, body }: DebtRecord, states: Map<string, boolean>): string | undefined {
+  const line = REMOVING_UNIT_RE.exec(body)?.[1];
+  if (line === undefined) return `${id} has no '- Removing unit:' line`;
+  const units = line.match(UNIT_MENTION_RE) ?? [];
+  if (units.length === 0) return `${id} names no unit id such as U5e on its removing-unit line`;
+  const stale = units.find((unit) => states.get(unit) !== true);
+  if (stale === undefined) return undefined;
+  if (!states.has(stale)) return `${id} names ${stale}, which no line of ${TODO_FILE} starts with`;
+  return `${id} names ${stale}, which is ticked while the record stays; remove the record with its fence or reopen the unit`;
+}
+
 export default {
   rules: {
+    'debt-record-names-open-unit': {
+      description:
+        'Every record of the repo debt file names, on its removing-unit line, units that are still open in the audit todo; a record whose unit is ticked has outlived its fence.',
+      severity: 'error',
+      async check(ctx) {
+        const text = await ctx.readFile(DEBT_FILE).catch(() => undefined);
+        if (text === undefined) return;
+        const states = await readUnitStates(ctx);
+        if (states === undefined) return;
+        for (const record of debtRecords(text)) {
+          const problem = debtProblem(record, states);
+          if (problem !== undefined) ctx.report.violation({ message: `${problem}. ${DEBT_SUFFIX}`, file: DEBT_FILE });
+        }
+      },
+    },
     'exemption-names-removing-unit': {
       description:
         'Every ADR that adrExemptions exempts names, in adrExemptionUnits, one unit id that is still open in the audit todo; an entry for an ADR with no exemption is stale.',

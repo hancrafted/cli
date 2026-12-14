@@ -2,6 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { nodeMachine } from './node-machine.impure.ts';
 
 describe('success cases', () => {
+  describe('nodeMachine ids and environment', () => {
+    it('hands out a distinct random id on every call', () => {
+      // ARRANGE
+      const machine = nodeMachine({});
+      // ACT
+      const ids = [machine.randomId(), machine.randomId()];
+      // ASSERT
+      expect(ids[0]).not.toBe(ids[1]);
+      expect(ids[0]).toMatch(/^[0-9a-f]{8}-/);
+    });
+
+    it('leaves out the variables the omit predicate names', () => {
+      // ARRANGE
+      const machine = nodeMachine({ GIT_AUTHOR_NAME: 'a', CLAUDECODE: '1', KEEP: 'yes' });
+      // ACT
+      const actual = machine.baseEnvironment({}, (name) => name.startsWith('GIT_') || name === 'CLAUDECODE');
+      // ASSERT
+      expect(actual).toEqual({ KEEP: 'yes' });
+    });
+  });
   describe('nodeMachine', () => {
     it('reports the platform of the process by default', () => {
       // ARRANGE

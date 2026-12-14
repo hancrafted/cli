@@ -1,2 +1,0 @@
-const p = process;
-const home = p.env.HOME;

@@ -1,5 +1,9 @@
+import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
 import { childEnvironment } from './launcher.ts';
+
+const environmentOf = (parent: Record<string, string>, extra?: Record<string, string>) =>
+  childEnvironment(memoryPorts({ variables: parent }).machine, extra);
 
 describe('success cases', () => {
   it('passes the parent environment through and adds the extra variables', () => {
@@ -9,7 +13,7 @@ describe('success cases', () => {
     const expected = { PATH: '/bin', HOME: '/home/u', TRACEPARENT: '00-a-b-01' };
 
     // ACT
-    const environment = childEnvironment(parent, extra);
+    const environment = environmentOf(parent, extra);
 
     // ASSERT
     expect(environment).toEqual(expected);
@@ -19,11 +23,11 @@ describe('success cases', () => {
 describe('failure cases', () => {
   it('strips every git variable, so a hook-launched run cannot reach the outer repository', () => {
     // ARRANGE
-    const parent = { GIT_DIR: '/outer/.git', GIT_INDEX_FILE: '/outer/index', PATH: '/bin' };
+    const parent = { GIT_DIR: '/outer/.git', GIT_INDEX_FILE: '/outer/index', GIT_AUTHOR_NAME: 'a', PATH: '/bin' };
     const expected = { PATH: '/bin' };
 
     // ACT
-    const environment = childEnvironment(parent);
+    const environment = environmentOf(parent);
 
     // ASSERT
     expect(environment).toEqual(expected);
@@ -35,7 +39,7 @@ describe('failure cases', () => {
     const expected = { PATH: '/bin' };
 
     // ACT
-    const environment = childEnvironment(parent);
+    const environment = environmentOf(parent);
 
     // ASSERT
     expect(environment).toEqual(expected);
@@ -48,7 +52,7 @@ describe('failure cases', () => {
     const expected = { PATH: '/bin', TRACEPARENT: '00-a-b-01' };
 
     // ACT
-    const environment = childEnvironment(parent, extra);
+    const environment = environmentOf(parent, extra);
 
     // ASSERT
     expect(environment).toEqual(expected);
@@ -61,7 +65,7 @@ describe('edge cases', () => {
     const parent = { PATH: '/bin' };
 
     // ACT
-    const environment = childEnvironment(parent);
+    const environment = environmentOf(parent);
 
     // ASSERT
     expect(Object.keys(environment)).toEqual(Object.keys(parent));
@@ -73,7 +77,7 @@ describe('edge cases', () => {
     const before = { ...parent };
 
     // ACT
-    childEnvironment(parent, { A: 'b' });
+    environmentOf(parent, { A: 'b' });
 
     // ASSERT
     expect(parent).toEqual(before);

@@ -1,4 +1,4 @@
-import path from 'node:path';
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { fixtureFolder } from './fixture-folder.ts';
 
@@ -8,7 +8,7 @@ describe('success cases', () => {
     const expected = '/repo/evals/skills/refine/fixtures/saved-profile-expired';
 
     // ACT
-    const folder = fixtureFolder('/repo/evals/skills/refine', 'saved-profile-expired');
+    const folder = fixtureFolder('/repo/evals/skills/refine' as AbsolutePath, 'saved-profile-expired');
 
     // ASSERT
     expect(folder).toBe(expected);
@@ -21,7 +21,7 @@ describe('failure cases', () => {
     const refusal = /fixture/;
 
     // ACT
-    const resolve = () => fixtureFolder('/repo/evals/skills/refine', name);
+    const resolve = () => fixtureFolder('/repo/evals/skills/refine' as AbsolutePath, name);
 
     // ASSERT
     expect(resolve).toThrow(refusal);
@@ -29,12 +29,12 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('resolves a relative skill folder, so EVALS_SKILL_DIR need not be absolute', () => {
+  it('accepts a nested fixture name that stays under fixtures/', () => {
     // ARRANGE
-    const expected = path.resolve('evals/skills/refine/fixtures/saved-profile-expired');
+    const expected = '/repo/evals/skills/refine/fixtures/saved/profile';
 
     // ACT
-    const folder = fixtureFolder('evals/skills/refine', 'saved-profile-expired');
+    const folder = fixtureFolder('/repo/evals/skills/refine' as AbsolutePath, 'saved/profile');
 
     // ASSERT
     expect(folder).toBe(expected);

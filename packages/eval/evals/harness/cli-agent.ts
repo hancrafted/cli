@@ -1,9 +1,9 @@
-import { randomUUID } from 'node:crypto';
-import { readdirSync } from 'node:fs';
-import path from 'node:path';
+import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import { under } from './absolute.pure.ts';
 import { launchCli } from './launcher.ts';
 import { changedFiles } from './metadata.pure.ts';
 import type { Agent, AgentRequest, AgentResult, ToolCall } from './ports.ts';
+import type { AgentSettings } from './settings.types.ts';
 import { exportEnvironment } from './traces/export-environment.pure.ts';
 import { createWorkspace } from './workspace.ts';
 
@@ -30,7 +30,7 @@ export interface ArgsContext {
 export interface CliSpec {
   readonly binaryName: string;
   readonly efforts: readonly string[];
-  binary(environment: NodeJS.ProcessEnv): string | undefined;
+  binary(settings: AgentSettings): string | undefined;
   readonly skillDir: string;
   readonly toolCallsObserved: boolean;
   readonly traceEnvironment?: Readonly<Record<string, string>>;
@@ -38,37 +38,34 @@ export interface CliSpec {
   parse(stdout: string): ParsedRun;
 }
 
+export type AgentPorts = Pick<Ports, 'fs' | 'proc' | 'machine' | 'assets'>;
+
 export interface AgentOptions {
-  readonly repoRoot: string;
+  readonly repo: AbsolutePath;
   readonly binary?: string;
   readonly model?: string;
   readonly effort?: string;
   readonly timeoutMilliseconds?: number;
-  readonly parent?: string;
-  readonly environment: NodeJS.ProcessEnv;
+  readonly parent?: AbsolutePath;
   readonly runId?: string;
 }
 
-export function binaryFromEnvironment(
+export function binaryFromSettings(
   cli: string,
-  variable: string,
-  environment: NodeJS.ProcessEnv,
+  binary: string | undefined,
+  settings: AgentSettings,
 ): string | undefined {
-  const binary = environment[variable];
-  if (binary === undefined && environment.EVALS_LIVE !== '1') {
+  if (binary === undefined && !settings.live) {
     throw new Error(`a run against the real ${cli} CLI spends subscription runs; set EVALS_LIVE=1 to opt in`);
   }
   return binary;
 }
 
-function installedScripts(root: string, skillDir: string, skill: string): string[] {
-  try {
-    return readdirSync(path.join(root, skillDir, skill, 'scripts'))
-      .filter((name) => name.endsWith('.sh'))
-      .sort();
-  } catch {
-    return [];
-  }
+function installedScripts(fs: Ports['fs'], scripts: AbsolutePath): string[] {
+  return (fs.list(scripts) ?? [])
+    .map((entry) => entry.name)
+    .filter((name) => name.endsWith('.sh'))
+    .sort();
 }
 
 function traceVariables(
@@ -84,56 +81,55 @@ interface Execution {
   readonly spec: CliSpec;
   readonly options: AgentOptions;
   readonly request: AgentRequest;
-  readonly root: string;
+  readonly root: AbsolutePath;
 }
 
-async function execute({ spec, options, request, root }: Execution) {
+async function execute(ports: AgentPorts, { spec, options, request, root }: Execution) {
+  const scripts = under(root, spec.skillDir, request.skill, 'scripts');
   const context = {
     skill: request.skill,
     message: request.message,
-    sessionId: randomUUID(),
+    sessionId: ports.machine.randomId(),
     root,
     model: options.model,
     effort: options.effort,
-    scripts: installedScripts(root, spec.skillDir, request.skill),
+    scripts: installedScripts(ports.fs, scripts),
   };
-  const result = await launchCli({
+  const result = await launchCli(ports, {
     command: options.binary ?? spec.binaryName,
     args: spec.args(context),
     cwd: root,
-    parentEnvironment: options.environment,
     environment: traceVariables(spec, request.traceparent, options.runId),
     timeoutMilliseconds: options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS,
   });
   return { result, parsed: spec.parse(result.stdout) };
 }
 
-export function createCliAgent(spec: CliSpec, options: AgentOptions): Agent {
+export function createCliAgent(spec: CliSpec, ports: AgentPorts, options: AgentOptions): Agent {
   return {
     async run(request): Promise<AgentResult> {
-      const workspace = await createWorkspace({
-        repoRoot: options.repoRoot,
+      const workspace = await createWorkspace(ports, {
+        repo: options.repo,
         skill: request.skill,
         ref: request.ref,
         skillDir: spec.skillDir,
         fixture: request.fixture,
         parent: options.parent,
-        environment: options.environment,
       });
       try {
-        const before = await workspace.snapshot();
-        const { result, parsed } = await execute({ spec, options, request, root: workspace.root });
+        const before = workspace.snapshot();
+        const { result, parsed } = await execute(ports, { spec, options, request, root: workspace.root });
         return {
           output: parsed.output,
           toolCalls: parsed.toolCalls,
           toolCallsObserved: spec.toolCallsObserved,
-          files: changedFiles(before, await workspace.snapshot()),
+          files: changedFiles(before, workspace.snapshot()),
           exitCode: result.exitCode,
           stderr: result.stderr,
           timedOut: result.timedOut,
         };
       } finally {
-        await workspace.remove();
+        workspace.remove();
       }
     },
   };

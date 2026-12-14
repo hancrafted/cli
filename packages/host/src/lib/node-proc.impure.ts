@@ -2,6 +2,7 @@ import { spawn, spawnSync, type StdioOptions } from 'node:child_process';
 import { accessSync, constants, statSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import type { AbsolutePath, Proc, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
+import { armDeadline, signalGroup } from './process-group.impure.ts';
 import { collapseCaseVariants, shellCommandLine, toolFileNames } from './windows-spawn.pure.ts';
 
 function stdioOf(request: ProcessRequest): StdioOptions {
@@ -10,7 +11,8 @@ function stdioOf(request: ProcessRequest): StdioOptions {
 }
 
 function launch(request: ProcessRequest, platform: string) {
-  const options = { cwd: request.cwd, stdio: stdioOf(request) };
+  const detached = request.timeoutMilliseconds !== undefined && platform !== 'win32';
+  const options = { cwd: request.cwd, stdio: stdioOf(request), detached };
   if (platform !== 'win32') return spawn(request.command, request.args, { ...options, env: request.environment });
   const env = collapseCaseVariants(request.environment);
   return spawn(shellCommandLine(request.command, request.args), { ...options, env, shell: true });
@@ -24,15 +26,22 @@ function run(request: ProcessRequest, platform: string): Promise<ProcessResult> 
     const err: Buffer[] = [];
     child.stdout?.on('data', (chunk: Buffer) => out.push(chunk));
     child.stderr?.on('data', (chunk: Buffer) => err.push(chunk));
-    child.on('error', reject);
-    child.on('close', (code) =>
+    const deadline = armDeadline(child, request);
+    child.on('error', (error) => {
+      deadline?.clear();
+      reject(error);
+    });
+    child.on('close', (code) => {
+      deadline?.clear();
+      if (deadline !== undefined) signalGroup(child.pid, 'SIGKILL');
       resolve({
         code,
         stdout: Buffer.concat(out).toString('utf8'),
         stderr: Buffer.concat(err).toString('utf8'),
         milliseconds: Date.now() - started,
-      }),
-    );
+        ...(deadline === undefined ? {} : { timedOut: deadline.fired() }),
+      });
+    });
     if (request.input !== undefined) child.stdin?.end(request.input);
   });
 }
@@ -71,10 +80,11 @@ function startTime(pid: number, platform: string, timeZone: 'UTC' | undefined): 
   return started === '' ? undefined : started;
 }
 
-export function createNodeProc(platform: string): Proc {
+export function createNodeProc(platform: string, self: readonly string[] = [process.execPath]): Proc {
   return {
     run: (request) => run(request, platform),
     which: (tool, cwd) => which(tool, cwd, platform),
+    self,
     pid: process.pid,
     isAlive,
     startTime: (pid, timeZone) => startTime(pid, platform, timeZone),
