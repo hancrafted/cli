@@ -14,3 +14,5 @@ rule	plant	check	clean_exit	planted_exit	result
 5 the skill's own config governs SKILL.md and references	a heading outside the frame is allowed	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts -t fails	0	1	RED
 5 the skill's own config governs SKILL.md and references	references may carry frontmatter	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts -t fails	0	1	RED
 5 the skill's own config governs SKILL.md and references	the references rule names another folder	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts -t fails	0	1	RED
+4 init gives the example skill its own config and check:docs runs --each	the example skill has no config	npx vitest run --project init packages/init/src/integrations/markdown-harness.test.ts	0	1	RED
+6 the adopter check proves a copied refine is governed by its own config	the copied refine config no longer selects SKILL.md for the body frame	node scripts/adopter-eval.ts dist/hancrafted	0	1	RED
