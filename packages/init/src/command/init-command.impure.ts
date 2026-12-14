@@ -43,7 +43,7 @@ async function applyOrRestore(actions: Action[], chosen: Chosen, session: Sessio
       interrupted: () => interruptedBy !== undefined,
       log: (message) => io.out(`  ${message}\n`),
     });
-    writeManifest(actions, session);
+    writeManifest(actions, session, { labelsCreated: report.notices.length === 0 });
     return report.notices;
   } catch (error) {
     throw await undo(error, { signal: interruptedBy, command: 'init' }, restore);

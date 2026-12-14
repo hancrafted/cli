@@ -25,8 +25,9 @@ const at = (cwd: AbsolutePath, path: string): AbsolutePath => join(cwd, path) as
 const CHOICE_KEY = 'json:harness.config.json#/integrations' as PartKey;
 
 function nightlyWritten({ ports, cwd, version }: Session): boolean {
+  if (readText(ports.fs, at(cwd, NIGHTLY_FILE)) === undefined) return false;
   const text = readText(ports.fs, at(cwd, MANIFEST_PATH));
-  if (text === undefined) return readText(ports.fs, at(cwd, NIGHTLY_FILE)) !== undefined;
+  if (text === undefined) return true;
   try {
     return parseManifest(text, version).parts[`file:${NIGHTLY_FILE}` as PartKey]?.policy === 'tool';
   } catch {

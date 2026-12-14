@@ -4,7 +4,7 @@ import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createInitCommand } from '../index.ts';
-import { fakeInstalls, SILENT } from '../testing.ts';
+import { fakeInstalls, SILENT, withFakeHashes } from '../testing.ts';
 import { detect } from '../detect/detect.impure.ts';
 import type { Answers, CleanCodeRuleId, HuskyHook, IntegrationId } from '../plan/plan.types.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
@@ -13,11 +13,10 @@ import { digester } from './digest.pure.ts';
 import { extract } from './extract.pure.ts';
 import { pathOf } from './locator.pure.ts';
 import { parseManifest, serializeManifest } from './manifest.pure.ts';
-import type { Manifest, Recorded } from './manifest.types.ts';
+import type { Manifest } from './manifest.types.ts';
 import { partsOf } from './parts.pure.ts';
 import type { Part } from './part.types.ts';
 import { record } from './record.pure.ts';
-import { withTree } from './tree-record.pure.ts';
 
 const CWD = '/project' as AbsolutePath;
 
@@ -28,22 +27,24 @@ const tree = treeAssets(sourceTreeRoot());
 const ASSETS: Readonly<Record<string, string>> = Object.fromEntries(
   ['packages/adr/packs/', 'packages/init/assets/']
     .flatMap((prefix) => tree.list(prefix))
-    .map((id) => [id, tree.text(id)]),
+    .map((id) => [id, tree.text(id)])
+    .map(([id, text]) => [
+      id,
+      id.endsWith('assets/skills-lock.json') ? withFakeHashes(text, memoryPorts().hash) : text,
+    ]),
 );
 
 type Ports = ReturnType<typeof memoryPorts>;
 
 const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
 
-async function initProject(): Promise<Ports> {
+const GH_FAILS = { ...SILENT, code: 1 };
+
+async function initProject({ ghFails = false }: { ghFails?: boolean } = {}): Promise<Ports> {
   const ports: Ports = memoryPorts({
     assets: ASSETS,
     directories: [CWD],
-    respond: (request, files) =>
-      fakeInstalls({
-        read: (path) => textOf(ports, path.slice(CWD.length + 1)),
-        write: (path, text) => files.write(path, text),
-      })(request) ?? SILENT,
+    respond: (request) => (ghFails && request.command === 'gh' ? GH_FAILS : (fakeInstalls(ports)(request) ?? SILENT)),
   });
   const code = await createInitCommand(ports, { version: VERSION }).run(['--yes'], io, CWD);
   if (code !== 0) throw new Error(`init exited ${code}`);
@@ -83,8 +84,6 @@ function currentOf(ports: Ports, { locator, shipped }: Part): string | undefined
   return 'text' in shipped ? linkText(ports, locator.path, shipped.text) : undefined;
 }
 
-const withoutTree = (recorded: Recorded | undefined): Recorded | undefined => withTree(recorded, undefined);
-
 async function stubCheck(ports: Ports): Promise<string[]> {
   const config = JSON.parse(textOf(ports, 'harness.config.json') ?? '{}') as Config;
   const manifest: Manifest = parseManifest(textOf(ports, '.hancrafted/manifest.json') ?? '', VERSION);
@@ -96,8 +95,7 @@ async function stubCheck(ports: Ports): Promise<string[]> {
     const decision = decide(part, { current: currentOf(ports, part), base, force: 'off', digest });
     const recorded = record(part, decision, { base, digest });
     const drift = decision.do === 'none' || decision.do === 'leave' ? [] : [`${decision.do} ${part.key}`];
-    const unrecorded =
-      JSON.stringify(withoutTree(recorded)) === JSON.stringify(withoutTree(base)) ? [] : [`unrecorded ${part.key}`];
+    const unrecorded = JSON.stringify(recorded) === JSON.stringify(base) ? [] : [`unrecorded ${part.key}`];
     return [...drift, ...unrecorded];
   });
 }
@@ -125,7 +123,7 @@ describe('success cases', () => {
       const ports = await initProject();
       const fields = ['digest', 'policy'];
       const blockFields = ['comment', 'digest', 'policy'];
-      const skillFields = ['digest', 'policy', 'tree'];
+      const skillFields = ['digest', 'policy'];
       // ACT
       const raw = JSON.parse(textOf(ports, '.hancrafted/manifest.json') ?? '{}') as Manifest;
       // ASSERT
@@ -138,16 +136,22 @@ describe('success cases', () => {
       expect(raw.parts['block:.husky/pre-commit#checks' as keyof Manifest['parts']]).toMatchObject({ comment: 'hash' });
     });
 
-    it('records the installed folder of every skill and the digest of the tracker labels', async () => {
+    it('records the digest of the tracker labels once gh created them', async () => {
       // ARRANGE
       const ports = await initProject();
       // ACT
       const manifest = manifestOf(ports);
       // ASSERT
-      const skills = Object.entries(manifest.parts).filter(([key]) => key.startsWith('skill:'));
-      expect(skills.length).toBeGreaterThan(0);
-      for (const [, entry] of skills) expect(entry).toHaveProperty('tree');
       expect(manifest.labels).toMatch(/^sha256:[0-9a-f]{64}$/);
+    });
+
+    it('records the tracker labels as not created when gh fails', async () => {
+      // ARRANGE
+      const ports = await initProject({ ghFails: true });
+      // ACT
+      const raw = JSON.parse(textOf(ports, '.hancrafted/manifest.json') ?? '{}') as { labels?: unknown };
+      // ASSERT
+      expect(raw.labels).toEqual({ pending: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) });
     });
 
     it('records an exact dev dependency spec as a tool part at its saved range and a loose one as an add-only part', async () => {

@@ -14,7 +14,7 @@ const manifest: Manifest = {
   parts: {
     [key('file:ci.yml')]: { policy: 'tool', digest: hash('a') },
     [key('file:.nvmrc')]: { policy: 'seed', digest: hash('b') },
-    [key('skill:drive')]: { policy: 'tool', digest: hash('c'), tree: hash('d') },
+    [key('skill:drive')]: { policy: 'tool', digest: hash('c') },
     [key('file:keep.md')]: { policy: 'kept' },
   },
 };
@@ -24,7 +24,7 @@ const shuffled: Manifest = {
   writer: '0.2.0',
   parts: {
     [key('file:keep.md')]: { policy: 'kept' },
-    [key('skill:drive')]: { tree: hash('d'), digest: hash('c'), policy: 'tool' },
+    [key('skill:drive')]: { digest: hash('c'), policy: 'tool' },
     [key('file:.nvmrc')]: { digest: hash('b'), policy: 'seed' },
     [key('file:ci.yml')]: { digest: hash('a'), policy: 'tool' },
   },
@@ -40,6 +40,16 @@ describe('success cases', () => {
       // ASSERT
       expect(parsed.labels).toBe(hash('e'));
       expect(serializeManifest(parsed)).toBe(serializeManifest(labelled));
+    });
+
+    it('reads back and writes back labels that gh has not created yet', () => {
+      // ARRANGE
+      const pending: Manifest = { ...manifest, labels: { pending: hash('e') } };
+      // ACT
+      const parsed = parseManifest(serializeManifest(pending), BINARY);
+      // ASSERT
+      expect(parsed.labels).toEqual({ pending: hash('e') });
+      expect(serializeManifest(parsed)).toBe(serializeManifest(pending));
     });
 
     it('is absent from a manifest that records none', () => {
@@ -167,12 +177,17 @@ describe('failure cases', () => {
         JSON.stringify({ schema: 1, writer: '0.2.0', parts: { 'a.txt': { policy: 'kept' } } }),
       ],
       [
-        'a tree on a non-skill part',
+        'a tree on a skill part',
         JSON.stringify({
           schema: 1,
           writer: '0.2.0',
-          parts: { 'file:a': { policy: 'tool', digest: hash('a'), tree: hash('b') } },
+          parts: { 'skill:a': { policy: 'tool', digest: hash('a'), tree: hash('b') } },
         }),
+      ],
+      ['pending labels with no digest', JSON.stringify({ schema: 1, writer: '0.2.0', parts: {}, labels: {} })],
+      [
+        'pending labels with an unknown field',
+        JSON.stringify({ schema: 1, writer: '0.2.0', parts: {}, labels: { pending: hash('a'), at: 1 } }),
       ],
     ])('rejects %s', (_name, text) => {
       // ARRANGE

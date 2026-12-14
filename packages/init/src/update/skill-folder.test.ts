@@ -1,0 +1,141 @@
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import { memoryPorts } from '@hancrafted/host/testing';
+import type { AbsolutePath } from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
+import { folderState, skillFolderHash } from './skill-folder.pure.ts';
+import { folderStates } from './skill-folders.impure.ts';
+
+const { hash } = memoryPorts();
+
+const sha256 = (data: Uint8Array): string => hash.sha256(data);
+
+const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
+
+const PLAIN_HASH = '47d8fdf5c7e1f6af3ac3a8a9f25b62a4f8ba44578249cebb6f14eacddd5dd26e';
+
+const BINARY_HASH = '9c20f1399f82fddc74f5ff0666a1101e073b1af9c84a1bb6dc5a182b4fb06236';
+
+const LINKED_HASH = '4e24b8d6c6920460b16604730c18591ea256ddf4f9699428863eb0df43491156';
+
+const FILES = [
+  ['sub/b.md', bytes('café 😀\n')],
+  ['SKILL.md', bytes('line one\r\nline two\n')],
+  ['sub/Z.md', bytes('Z')],
+] as const;
+
+const CWD = '/project' as AbsolutePath;
+
+const FOLDER = `${CWD}/.agents/skills/x`;
+
+const SEEDED = {
+  [`${FOLDER}/SKILL.md`]: 'line one\r\nline two\n',
+  [`${FOLDER}/sub/b.md`]: 'café 😀\n',
+  [`${FOLDER}/sub/Z.md`]: 'Z',
+  [`${FOLDER}/metadata.json`]: '{"x":1}',
+  [`${FOLDER}/.git/HEAD`]: 'x',
+  [`${FOLDER}/__pycache__/c.pyc`]: 'p',
+  [`${CWD}/outside.md`]: 'outside\n',
+};
+
+const LINKS = {
+  [`${FOLDER}/link.md`]: 'sub/b.md',
+  [`${FOLDER}/out.md`]: '../../../outside.md',
+  [`${FOLDER}/dirlink`]: 'sub',
+};
+
+const statesOf = (seed: Parameters<typeof memoryPorts>[0], hashes: Map<string, string | undefined>) => {
+  const ports = memoryPorts(seed);
+  return folderStates({ fs: ports.fs, cwd: CWD, sha256 }, hashes);
+};
+
+describe('success cases', () => {
+  describe('skillFolderHash', () => {
+    it('matches the computedHash skills@1.9.1 wrote for the same folder', () => {
+      // ARRANGE
+      // ACT
+      const computed = skillFolderHash(FILES, sha256);
+      // ASSERT
+      expect(computed).toBe(PLAIN_HASH);
+    });
+
+    it('hashes the bytes of a binary file, folding CRLF only where skills@1.9.1 does', () => {
+      // ARRANGE
+      const files = [
+        ['SKILL.md', bytes('x')],
+        ['bin.dat', new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff])],
+        ['crlf.bin', new Uint8Array([0xff, 0x0d, 0x0a, 0xfe])],
+      ] as const;
+      // ACT
+      const computed = skillFolderHash(files, sha256);
+      // ASSERT
+      expect(computed).toBe(BINARY_HASH);
+    });
+  });
+
+  describe('folderStates', () => {
+    it('reads a folder the way skills@1.9.1 does, without metadata.json, .git and __pycache__', () => {
+      // ARRANGE
+      const hashes = new Map([['x', PLAIN_HASH]]);
+      // ACT
+      const states = statesOf({ files: SEEDED }, hashes);
+      // ASSERT
+      expect(states.get('x')).toBe('tracked');
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('folderState', () => {
+    it.each([
+      [
+        'an edited file',
+        [['SKILL.md', bytes('line one\nline 2\n')], ...FILES.slice(0, 1), ...FILES.slice(2)],
+        PLAIN_HASH,
+      ],
+      ['an added file', [...FILES, ['extra.md', bytes('')]], PLAIN_HASH],
+      ['no recorded hash', FILES, undefined],
+      ['an empty recorded hash', FILES, ''],
+    ] as const)('reads %s as modified', (_name, files, recorded) => {
+      // ARRANGE
+      // ACT
+      const state = folderState(files, recorded, sha256);
+      // ASSERT
+      expect(state).toBe('modified');
+    });
+
+    it.each([
+      ['no folder', undefined],
+      ['a folder without SKILL.md', [['README.md', bytes('x')]] as const],
+    ])('reads %s as missing', (_name, files) => {
+      // ARRANGE
+      // ACT
+      const state = folderState(files, PLAIN_HASH, sha256);
+      // ASSERT
+      expect(state).toBe('missing');
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('folderStates', () => {
+    it('follows links inside the folder and skips links that leave it, as skills@1.9.1 does', () => {
+      // ARRANGE
+      const root = realpathSync(mkdtempSync(join(tmpdir(), 'skill-folder-')));
+      const at = (path: string): string => join(root, path.slice(CWD.length));
+      for (const [path, text] of Object.entries(SEEDED)) {
+        mkdirSync(dirname(at(path)), { recursive: true });
+        writeFileSync(at(path), text);
+      }
+      for (const [path, target] of Object.entries(LINKS)) symlinkSync(target, at(path));
+      const ports = nodePorts(treeAssets(sourceTreeRoot()));
+      // ACT
+      const states = folderStates({ fs: ports.fs, cwd: root as AbsolutePath, sha256 }, new Map([['x', LINKED_HASH]]));
+      rmSync(root, { recursive: true, force: true });
+      // ASSERT
+      expect(states.get('x')).toBe('tracked');
+    });
+  });
+});
