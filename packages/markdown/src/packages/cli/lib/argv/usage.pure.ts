@@ -38,18 +38,20 @@ export const HELP = `${USAGE}
   --root <dir>     the directory whose markdown files form the corpus. Default \`.\`.
   --config <file>  the config file, resolved from the current directory and never
                    from --root. Default \`${DEFAULT_CONFIG}\`.
-  --each <dir>     check or audit only. Runs the command once for every immediate
-                   subfolder of <dir> that holds a ${DEFAULT_CONFIG}, with that
-                   folder as --root and its file as --config, so a rule set that
-                   ships inside a folder governs that folder wherever it is copied.
-                   Dot-folders are skipped. A subfolder without the file is listed
-                   in \`ungoverned\` and does not fail. The answer is one JSON
-                   document: \`each\`, \`present\` (false for a <dir> that does
-                   not exist, which holds nothing to check and exits 0), \`runs\` (root, config, exit and the
-                   response of each folder, as that folder would print it alone)
-                   and \`ungoverned\`. Exits 2 if any run cannot report, else 1 if
-                   any folder has a violation, else 0. Cannot be combined with
-                   --root or --config.
+  --each <dir>     check or audit only, with no path. Runs the command once for
+                   every immediate subfolder of <dir> that holds a ${DEFAULT_CONFIG},
+                   with that folder as --root and its file as --config, so a rule
+                   set that ships inside a folder governs that folder wherever it
+                   is copied. Dot-folders are skipped and nothing is entered below
+                   one level. A subfolder without the file is listed in
+                   \`ungoverned\` and does not fail. A folder whose config governs
+                   no file fails (\`governsNothing\`). The answer is one JSON
+                   document, \`command: "each"\`: \`each\`, \`runs\` (root, config,
+                   exit and the response of each folder, as that folder would print
+                   it alone) and \`ungoverned\`. A <dir> that does not exist is a
+                   usage error. Exits 2 if any run cannot report, else 1 if any
+                   folder has a violation, else 0. Cannot be combined with --root
+                   or --config.
   --batch          query only; accepts one or more paths. result.results[n]
                    answers the raw paths[n], retaining duplicates and order.
                    A rejected config occupies result directly.

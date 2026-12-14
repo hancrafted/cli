@@ -271,6 +271,14 @@
       "phase": 1
     },
     {
+      "name": "check-skills",
+      "command": "npm",
+      "args": ["run", "-s", "check:skills"],
+      "plans": ["static", "all", "push"],
+      "lane": "docs",
+      "phase": 1
+    },
+    {
       "name": "gen-embedded",
       "command": "npm",
       "args": ["run", "-s", "gen:embedded:check"],

@@ -456,6 +456,45 @@ describe('success cases', () => {
     });
   });
 
+  describe('a repo made before per-skill markdown configs', () => {
+    const SKILL_CONFIG_FILE = 'skills/example/markdown-harness.config.yaml';
+    const SKILL_CONFIG_LOCATOR: Locator = { kind: 'file', path: relPath(SKILL_CONFIG_FILE) };
+
+    it('does not record the per-skill config in the manifest init writes', () => {
+      // ARRANGE
+      const manifest = parseManifest(read(current, '.hancrafted/manifest.json'), VERSION);
+      // ACT
+      const recorded = Object.keys(manifest.parts);
+      // ASSERT
+      expect(recorded).not.toContain(partKey(SKILL_CONFIG_LOCATOR));
+    });
+
+    it('does not create the config next to the old SKILL.md, and check:docs stays green', async () => {
+      // ARRANGE
+      rmSync(join(cwd, SKILL_CONFIG_FILE));
+      recordAs(cwd, SKILL_CONFIG_LOCATOR, undefined);
+      commitAll(cwd, 'pre-U6b');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.writes.filter((path) => path.endsWith('markdown-harness.config.yaml'))).toEqual([]);
+      expect(readdirSync(join(cwd, 'skills/example'))).toEqual(['SKILL.md']);
+    });
+
+    it('leaves no orphan config in a renamed example folder', async () => {
+      // ARRANGE
+      rmSync(join(cwd, 'skills/example'), { recursive: true });
+      recordAs(cwd, SKILL_CONFIG_LOCATOR, undefined);
+      commitAll(cwd, 'example removed');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.writes.filter((path) => path.endsWith('markdown-harness.config.yaml'))).toEqual([]);
+      expect(readdirSync(join(cwd, 'skills')).includes('example')).toBe(false);
+    });
+  });
+
   describe('a repo made before the manifest', () => {
     const legacy = (): void => {
       useCopyOf(olderBoth);

@@ -1,34 +1,43 @@
 import type { ExitCode } from '@hancrafted/kernel';
+import type { EachResponse, EachRunResponse } from '../../../response-contract/index.ts';
+import { eachResponse, serializeResponse } from '../../../response-contract/index.ts';
+import { CANNOT_REPORT, CORPUS_IS_WRONG, NOTHING_WRONG } from '../run/exit-codes.pure.ts';
 import type { EachAnswer, EachRun, EachTermination } from './each.types.ts';
 
-const CANNOT_REPORT = 2;
-const CORPUS_IS_WRONG = 1;
-const NOTHING_WRONG = 0;
-const INDENTATION = 2;
-
-export function eachChildPath(folder: string, name: string): string {
-  return `${folder.replace(/\/+$/, '')}/${name}`;
+function worstCode(runs: readonly EachRunResponse[]): ExitCode {
+  const worst = Math.max(NOTHING_WRONG, ...runs.map((run) => run.exit));
+  return worst === CANNOT_REPORT ? CANNOT_REPORT : worst === CORPUS_IS_WRONG ? CORPUS_IS_WRONG : NOTHING_WRONG;
 }
 
-function worstCode(runs: readonly EachRun[]): ExitCode {
-  if (runs.some((run) => run.code === CANNOT_REPORT)) return CANNOT_REPORT;
-  return runs.some((run) => run.code === CORPUS_IS_WRONG) ? CORPUS_IS_WRONG : NOTHING_WRONG;
+function governsNothing(response: EachRunResponse['response']): boolean {
+  if (response === null || response.command !== 'check') return false;
+  return 'summary' in response.result && response.result.summary.governedFiles === 0;
 }
 
-function answered(run: EachRun) {
+function answered(run: EachRun): EachRunResponse {
+  const response = run.stdout === '' ? null : (JSON.parse(run.stdout) as EachRunResponse['response']);
+  const empty = run.code === NOTHING_WRONG && governsNothing(response);
   return {
     root: run.root,
     config: run.config,
-    exit: run.code,
-    response: run.stdout === '' ? null : (JSON.parse(run.stdout) as unknown),
+    exit: empty ? CORPUS_IS_WRONG : run.code,
+    ...(empty ? { governsNothing: true as const } : {}),
+    response,
   };
 }
 
-export function eachTermination(folder: string, { present, runs, ungoverned }: EachAnswer): EachTermination {
-  const body = { each: folder, present, runs: runs.map(answered), ungoverned };
+function attributed(run: EachRun): string {
+  return run.stderr
+    .split('\n')
+    .map((line, index, lines) => (line === '' && index === lines.length - 1 ? '' : `${run.root}: ${line}\n`))
+    .join('');
+}
+
+export function eachTermination(folder: string, { runs, ungoverned }: EachAnswer): EachTermination {
+  const body: EachResponse = eachResponse({ each: folder }, runs.map(answered), ungoverned);
   return {
-    stdout: `${JSON.stringify(body, null, INDENTATION)}\n`,
-    stderr: runs.map((run) => run.stderr).join(''),
-    code: worstCode(runs),
+    stdout: serializeResponse(body),
+    stderr: runs.map(attributed).join(''),
+    code: worstCode(body.runs),
   };
 }

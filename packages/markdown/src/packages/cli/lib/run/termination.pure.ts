@@ -25,16 +25,13 @@ import type {
   Route,
 } from './termination.types.ts';
 import { unreadableGovernedFile } from './unreadable-file.pure.ts';
+import { CANNOT_REPORT, CORPUS_IS_WRONG, NOTHING_WRONG } from './exit-codes.pure.ts';
 
 interface Termination {
   stdout: string;
   stderr: string;
   code: ExitCode;
 }
-
-const CANNOT_REPORT = 2;
-const NOTHING_WRONG = 0;
-const CORPUS_IS_WRONG = 1;
 
 function cannotReport(stderr: string): Termination {
   return { stdout: '', stderr, code: CANNOT_REPORT };

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
@@ -24,7 +24,7 @@ const run = (answers: Answers) => runHarness(ports(), answers, { cwd });
 beforeEach(async () => {
   cwd = mkdtempSync(join(tmpdir(), 'harness-mh-')) as AbsolutePath;
   calls = [];
-  await run({ integrations: ['archgate', 'markdown-harness'] });
+  await run({ integrations: ['archgate', 'markdown-harness', 'eval'] });
 });
 
 afterEach(() => {
@@ -41,12 +41,16 @@ const doc = (frontmatter: Record<string, string>): string => {
   return `${lines.length ? `---\n${lines.join('\n')}\n---\n\n` : ''}# Heading\n`;
 };
 
+let lastStdout = '';
+
 function checkDocs(): number {
+  lastStdout = '';
   const pkg = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
   const commands = pkg.scripts['check:docs'].split('&&').map((command) => command.trim().split(/\s+/));
   for (const [bin, ...args] of commands) {
     expect(bin).toBe('hancrafted');
     const result = spawnSync(process.execPath, [ENTRY, ...args], { cwd, encoding: 'utf8' });
+    lastStdout += result.stdout;
     if (result.status !== 0) return result.status ?? 1;
   }
   return 0;
@@ -205,6 +209,33 @@ describe('failure cases', () => {
       expect(status).toBe(1);
     });
 
+    it('fails when the eval project has lost its skills folder', () => {
+      // ARRANGE
+      rmSync(join(cwd, 'skills'), { recursive: true });
+      // ACT
+      const status = checkDocs();
+      // ASSERT
+      expect(status).toBe(2);
+    });
+
+    it('fails a skill folder that holds no SKILL.md its config governs', () => {
+      // ARRANGE
+      rmSync(join(cwd, 'skills', 'example', 'SKILL.md'));
+      // ACT
+      const status = checkDocs();
+      // ASSERT
+      expect(status).toBe(1);
+    });
+
+    it('fails a skill.md written in lower case, which the config does not govern', () => {
+      // ARRANGE
+      renameSync(join(cwd, 'skills', 'example', 'SKILL.md'), join(cwd, 'skills', 'example', 'skill.md'));
+      // ACT
+      const status = checkDocs();
+      // ASSERT
+      expect(status).toBe(1);
+    });
+
     it('fails a second skill that carries the config, whichever folder runs first', () => {
       // ARRANGE
       copyRefine();
@@ -228,6 +259,9 @@ describe('edge cases', () => {
       const status = checkDocs();
       // ASSERT
       expect(status).toBe(0);
+      expect(JSON.parse(lastStdout.slice(lastStdout.indexOf('{\n  "command": "each"'))).ungoverned).toEqual([
+        'skills/other',
+      ]);
     });
 
     it('stops governing a copied skill whose config is removed, so the config is what governs it', () => {
@@ -241,12 +275,19 @@ describe('edge cases', () => {
       expect(status).toBe(0);
     });
 
-    it('passes a project with no skills folder', () => {
+    it('names no skills folder in check:docs when eval is not chosen, so a project without skills passes', async () => {
       // ARRANGE
+      rmSync(cwd, { recursive: true, force: true });
+      cwd = mkdtempSync(join(tmpdir(), 'harness-mh-')) as AbsolutePath;
+      await run({ integrations: ['archgate', 'markdown-harness'] });
       // ACT
       const status = checkDocs();
+      const script = (
+        JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
+      ).scripts['check:docs'];
       // ASSERT
       expect(status).toBe(0);
+      expect(script).not.toContain('--each');
     });
 
     it('passes a markdown file without frontmatter at an ungoverned path', () => {

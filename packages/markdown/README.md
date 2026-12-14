@@ -123,6 +123,20 @@ what it deliberately stays quiet about.
 
 </details>
 
+### Check every folder against its own config
+
+```bash
+mh check --each skills
+```
+
+Runs `check` (or `audit`) once for every immediate subfolder of `skills/` that holds its own
+`markdown-harness.config.yaml`, with that folder as the root and that file as the config, so a rule set
+that ships inside a folder governs it wherever it is copied. One JSON document answers, `command: "each"`:
+`runs` holds each folder's own response, `ungoverned` lists subfolders with no config. A folder whose
+config governs no file fails, and a `<dir>` that does not exist exits 2. Only `check` and `audit` accept
+the flag, and it cannot be combined with `--root` or `--config`. The scope and its limits are recorded in
+[design-ADR 0012](docs/design-adr/0012-each-envelope-and-folder-config.md).
+
 ## What it does today
 
 Four commands, and a `--help` that is the only one not answering in JSON.
