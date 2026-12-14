@@ -68,38 +68,38 @@ plant 'HMOD-002 files are classified' 'an unclassified file in an init module' "
 plant '15 unused exports' 'an unused export in init' 'npx knip' "printf 'export const plantedUnused = 1;\n' >> $I/plan/summary.pure.ts"
 plant '17 every command is registered' 'init dropped from the command table' "$TS" "sed -i '' \"/  init: ({ ports }) =>/d\" packages/cli/src/lib/compose.impure.ts"
 
-plantswap 'U3c generated hooks' 'generated pre-commit without --from-hook' "$INIT" $IT/husky-template.pure.ts "verifyCommand('commit', '--from-hook')" "verifyCommand('commit')"
-plantswap 'U3c generated hooks' 'generated pre-push without --from-hook' "$INIT" $IT/husky-template.pure.ts "verifyCommand('push', '--from-hook')" "verifyCommand('push')"
-plantswap 'U3c generated hooks' 'generated pre-commit calls npm run' "$INIT" $IT/husky-template.pure.ts "\`\${verifyCommand('commit', '--from-hook')}\\n\`" "'npm run -s verify:commit\\n'"
-plantswap 'U3c generated vitest' 'the unit config drops the test timeout scale' "$INIT" $IT/vitest-template.pure.ts 'testTimeout: Math.round(5_000 * timeoutScale),' 'testTimeout: 5_000,'
-plantswap 'U3c generated vitest' 'the lane configs drop the hook timeout scale' "$INIT" $IT/vitest-template.pure.ts 'hookTimeout: Math.round(10_000 * timeoutScale),' 'hookTimeout: 10_000,'
-plantswap 'U3c generated vitest' 'the lane configs drop the test timeout scale' "$INIT" $IT/vitest-template.pure.ts 'testTimeout: Math.round(30_000 * timeoutScale),' 'testTimeout: 30_000,'
-plantswap 'U3c generated vitest' 'the scale module reads another variable' "$INIT" $IT/vitest-template.pure.ts 'env.${TIMEOUT_SCALE_VARIABLE}' 'env.TIMEOUT_SCALE'
-plantswap 'U3c generated vitest' 'the scale is not capped' "$INIT" $IT/vitest-template.pure.ts 'return Math.min(scale, MAXIMUM_TIMEOUT_SCALE);' 'return scale;'
-plantswap 'U3c generated vitest' 'the mutation runner config drops the scale' "$INIT" $IT/mutation-template.pure.ts 'testTimeout: Math.round(30_000 * timeoutScale)' 'testTimeout: 30_000'
-plantswap 'U3c generated vitest' 'the scale module is not written' "$INIT" $IT/vitest.pure.ts "{ kind: 'writeFile', path: 'vitest.timeout-scale.ts', contents: vitestTimeoutScale(), overwrite: true }," ''
+plantswap 'U3c generated hooks' 'generated pre-commit without --from-hook' "$INIT" $IT/husky.pure.ts "verifyCommand('commit', '--from-hook')" "verifyCommand('commit')"
+plantswap 'U3c generated hooks' 'generated pre-push without --from-hook' "$INIT" $IT/husky.pure.ts "verifyCommand('push', '--from-hook')" "verifyCommand('push')"
+plantswap 'U3c generated hooks' 'generated pre-commit calls npm run' "$INIT" $IT/husky.pure.ts "\`\${verifyCommand('commit', '--from-hook')}\\n\`" "'npm run -s verify:commit\\n'"
+plantswap 'U3c generated vitest' 'the unit config drops the test timeout scale' "$INIT" $IT/vitest.pure.ts 'testTimeout: Math.round(5_000 * timeoutScale),' 'testTimeout: 5_000,'
+plantswap 'U3c generated vitest' 'the lane configs drop the hook timeout scale' "$INIT" $IT/vitest.pure.ts 'hookTimeout: Math.round(10_000 * timeoutScale),' 'hookTimeout: 10_000,'
+plantswap 'U3c generated vitest' 'the lane configs drop the test timeout scale' "$INIT" $IT/vitest.pure.ts 'testTimeout: Math.round(30_000 * timeoutScale),' 'testTimeout: 30_000,'
+plantswap 'U3c generated vitest' 'the scale module reads another variable' "$INIT" $IT/vitest.pure.ts 'env.${TIMEOUT_SCALE_VARIABLE}' 'env.TIMEOUT_SCALE'
+plantswap 'U3c generated vitest' 'the scale is not capped' "$INIT" $IT/vitest.pure.ts 'return Math.min(scale, MAXIMUM_TIMEOUT_SCALE);' 'return scale;'
+plantswap 'U3c generated vitest' 'the mutation runner config drops the scale' "$INIT" $IT/mutation.pure.ts 'testTimeout: Math.round(30_000 * timeoutScale)' 'testTimeout: 30_000'
+plantswap 'U3c generated vitest' 'the scale module is not written' "$INIT" $IT/vitest.pure.ts "{ kind: 'writeFile', path: 'vitest.timeout-scale.ts', contents: TIMEOUT_SCALE, overwrite: true }," ''
 plantswap 'U3c generated scripts' 'the verify script calls the plan verify' "$INIT" $IT/verify.pure.ts "verify: verifyCommand('all')" "verify: 'hancrafted verify verify'"
-plantswap 'U3c generated scripts' 'check:docs calls mh' "$INIT" $IT/markdown-harness-template.pure.ts "const runs = ['hancrafted markdown check'];" "const runs = ['mh check'];"
-plantswap 'U3c generated scripts' 'test:mutation calls the old subcommand' "$INIT" $IT/mutation.pure.ts "'test:mutation': mutationCommand()" "'test:mutation': 'typescript-ai-harness mutation'"
-plantswap 'U3c generated scripts' 'the claude allowlist names the old binary' "$INIT" $IT/claude-settings-template.pure.ts "'Bash(hancrafted verify*)'," "'Bash(typescript-ai-harness verify*)',"
-plantswap 'U3c generated slots' 'slots default on in the seeded config' "$INIT" $IT/build-plan.pure.ts '"slots": "off",' '"slots": "on",'
-plantswap 'U3c generated slots' 'the binary version pin is not seeded' "$INIT" $IT/build-plan.pure.ts '  "hancraftedVersion": ${JSON.stringify(version)}' '  "hancraftedVersionOff": ${JSON.stringify(version)}'
+plantswap 'U3c generated scripts' 'check:docs calls mh' "$INIT" $IT/markdown-harness.pure.ts "const runs = ['hancrafted markdown check'];" "const runs = ['mh check'];"
+plantswap 'U3c generated scripts' 'test:mutation calls the old subcommand' "$INIT" $IT/mutation.pure.ts "'test:mutation': verifyCommand('mutation')" "'test:mutation': 'typescript-ai-harness mutation'"
+plantswap 'U3c generated scripts' 'the claude allowlist names the old binary' "$INIT" $IT/claude-settings.pure.ts "'Bash(hancrafted verify*)'," "'Bash(typescript-ai-harness verify*)',"
+plantswap 'U3c generated slots' 'slots default on in the seeded config' "$INIT" $I/plan/build-plan.pure.ts "slots: 'off'," "slots: 'on',"
+plantswap 'U3c generated slots' 'the binary version pin is not seeded' "$INIT" $I/plan/build-plan.pure.ts '    hancraftedVersion: version,' '    hancraftedVersionOff: version,'
 plantswap 'U3c generated CI' 'the archgate job setup drops the install step' "$INIT" $IT/github-ci-steps.pure.ts '    ...INSTALL_HANCRAFTED,
   ];' '  ];'
 plantswap 'U3c generated CI' 'a CI job runs on windows-latest' "$INIT" $IT/github-ci-workflow.pure.ts "'runs-on: ubuntu-latest'," "'runs-on: windows-latest',"
 plantswap 'U3c generated CI' 'the install step downloads the darwin asset' "$INIT" $IT/github-ci-steps.pure.ts "'hancrafted-linux-x64'" "'hancrafted-darwin-arm64'"
 plantswap 'U3c generated CI' 'the CI runs the old harness package' "$INIT" $IT/github-ci-workflow.pure.ts "\`  run: \${verifyCommand('static')}\`" "'  run: npx typescript-ai-harness verify static'"
 plantswap 'U3c skill scripts' 'the commit-msg hook is not written' "$INIT" $IT/skills.pure.ts "{ kind: 'writeFile', path: COMMIT_MSG_HOOK_FILE, contents: COMMIT_MSG_HOOK, overwrite: true }," ''
-plantswap 'U3c skill scripts' 'the commit-msg hook body changes' "$INIT" $IT/skills-template.pure.ts '    exec sh "$root/$gate" "$1"' '    exec bash "$root/$gate" "$1"'
+plantswap 'U3c skill scripts' 'the commit-msg hook body changes' "$INIT" $IT/skills.pure.ts '    exec sh "$root/$gate" "$1"' '    exec bash "$root/$gate" "$1"'
 plantswap 'U3c skill scripts' 'core.commentChar is set whatever git strips' "$INIT" $IT/skills.pure.ts "commentString.startsWith('#')" 'true'
-plantswap 'U3c skill scripts' 'drive setup declares no files' "$INIT" $IT/skills.pure.ts '...DRIVE_SETUP_COMMAND, writes: DRIVE_SETUP_WRITES' '...DRIVE_SETUP_COMMAND'
-plantswap 'U3c skill scripts' 'the setup-husky script is run again' "$INIT" $IT/skills.pure.ts "      ...commentCharActions(ctx)," "      { kind: 'runCommand', command: 'sh', args: ['.agents/skills/commit/scripts/setup-husky'] },
-      ...commentCharActions(ctx),"
+plantswap 'U3c skill scripts' 'drive setup declares no files' "$INIT" $IT/skills.pure.ts ', writes: DRIVE_SETUP_WRITES }' ' }'
+plantswap 'U3c skill scripts' 'the setup-husky script is run again' "$INIT" $IT/skills.pure.ts "      ...commentCharActions(input)," "      { kind: 'runCommand', command: 'sh', args: ['.agents/skills/commit/scripts/setup-husky'] },
+      ...commentCharActions(input),"
 
-plantswap 'U3c apply' 'a symlink replaces a directory' "$INIT" $I/apply/apply-files.impure.ts "if (fs.kindOf(link, false) === 'directory') throw new Error(\`\${action.path} is a directory\`);" ''
+plantswap 'U3c apply' 'a symlink replaces a directory' "$INIT" $I/apply/apply-files.impure.ts "if (existing !== undefined && existing !== 'symlink') {" 'if (false) {'
 plantswap 'U3c apply' 'a hook is written without its mode' "$INIT" $I/apply/apply-files.impure.ts 'fs.write(target, action.contents, fileMode(action.path));' 'fs.write(target, action.contents);'
 plantswap 'U3c apply' 'a seeded file is overwritten' "$INIT" $I/apply/apply-files.impure.ts 'if (!action.overwrite && exists(fs, target)) {' 'if (false && exists(fs, target)) {'
-plantswap 'U3c apply' 'a dry run runs the installs' "$INIT" $I/apply/apply-commands.impure.ts 'if (!session.dryRun) await execute(session, '"'"'npm'"'"', ['"'"'install'"'"', '"'"'--save-dev'"'"', ...dev]);' 'await execute(session, '"'"'npm'"'"', ['"'"'install'"'"', '"'"'--save-dev'"'"', ...dev]);'
+plantswap 'U3c apply' 'a dry run runs the installs (the dry-run return moved to init-command)' "$INIT" $I/command/init-command.impure.ts 'if (args.dryRun) {' 'if (false) {'
 plantswap 'U3c apply' 'a failing command does not stop the apply' "$INIT" $I/apply/apply-commands.impure.ts 'if (result.code !== 0) throw' 'if (result.code === 12345) throw'
 plantswap 'U3c render' 'a render writes into a folder that is not empty' "$INIT" $I/render/render.impure.ts 'if ((ports.fs.list(out)?.length ?? 0) > 0)' 'if (false)'
 plantswap 'U3c render' 'a render reports no file a script writes' "$INIT" $I/render/report.pure.ts "action.kind === 'runCommand' ? (action.writes ?? [])" "action.kind === 'runCommand' ? ([] as string[])"
@@ -114,9 +114,9 @@ plant '12 assets only through the generated manifest' 'an init asset added witho
 plant '20 binary reads no asset from the source tree' 'the skills lock dropped from the embedded table (init --yes)' "$SMOKE" "sed -i '' \"/init\\/assets\\/skills-lock.json': asset[0-9]*,/d\" $TABLE"
 plant '20 binary reads no asset from the source tree' 'an agent doc dropped from the embedded table (init --yes)' "$SMOKE" "sed -i '' \"/init\\/assets\\/agent-docs\\/domain.md': asset[0-9]*,/d\" $TABLE"
 
-plantswap '13 parity-init renders the old CLI' 'an unallowlisted difference: .nvmrc changes' "$PARITY" $I/integrations/build-plan.pure.ts "contents: '24\\n'" "contents: '26\\n'"
+plantswap '13 parity-init renders the old CLI' 'an unallowlisted difference: .nvmrc changes' "$PARITY" $I/plan/build-plan.pure.ts "contents: '24\\n'" "contents: '26\\n'"
 plantswap '13 parity-init renders the old CLI' 'an unallowlisted difference: a script changes' "$PARITY" $IT/oxlint.pure.ts "lint: 'oxlint --type-aware .'" "lint: 'oxlint .'"
-plantswap '13 parity-init renders the old CLI' 'an unallowlisted difference: a workflow is dropped' "$PARITY" $IT/registry.pure.ts '  githubCi,
+plantswap '13 parity-init renders the old CLI' 'an unallowlisted difference: a workflow is dropped' "$PARITY" $I/plan/registry.pure.ts '  githubCi,
   trivy,' '  githubCi,'
 plantswap '13 parity-init renders the old CLI' 'an unallowlisted difference: a gitignore line' "$PARITY" $IT/vitest.pure.ts "lines: ['coverage/']" "lines: ['coverage/', 'planted/']"
 plantswap '13 parity-init renders the old CLI' 'an allowlist entry no difference matches' "$PARITY" $ALLOW '[
@@ -124,7 +124,7 @@ plantswap '13 parity-init renders the old CLI' 'an allowlist entry no difference
   { "difference": "tree planted.txt: added", "reason": "stale" },
   {'
 plantswap '13 parity-init renders the old CLI' 'an allowlist entry without a reason' "$PARITY" $ALLOW '"reason": "the allowlist names the hancrafted binary' '"reason": " ", "unused": "the allowlist names the hancrafted binary'
-plantswap '13 parity-init renders the old CLI' 'the intended hook change reverted (entry goes stale)' "$PARITY" $IT/husky-template.pure.ts "withVerify: \`\${verifyCommand('push', '--from-hook')}\\n\`" "withVerify: 'npm run -s verify:push\\n'"
+plantswap '13 parity-init renders the old CLI' 'the intended hook change reverted (entry goes stale)' "$PARITY" $IT/husky.pure.ts "withVerify: \`\${verifyCommand('push', '--from-hook')}\\n\`" "withVerify: 'npm run -s verify:push\\n'"
 plantswap '13 parity-init renders the old CLI' 'the parity step renamed away in the build plan' 'npx vitest run --project cli repo-plans' harness.config.json '"parity-init"' '"parity-initx"'
 plantswap 'U3c apply' 'the .npmrc block is written after the install' "$INIT" $I/apply/apply.impure.ts '  managedBlockStep(actions, session);
   appendStep(actions, session);

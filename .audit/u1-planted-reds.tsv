@@ -38,3 +38,4 @@ R7 edge zoneGlobs allows but ARCH-003 forbids	npx archgate check	0	1	RED
 R7 unparseable workspace manifest	npx archgate check	0	1	RED
 R8 type error in an archgate rule	npx tsc -p tsconfig.json	0	1	RED
 R9 module flags looked up with in	npx vitest run --project markdown packages/markdown/src/packages/cli/lib/argv/module-flags.test.ts	0	1	RED
+R9 module flags looked up with in	npx vitest run --project markdown packages/markdown/src/packages/cli/lib/argv/module-flags.test.ts	0	1	RED

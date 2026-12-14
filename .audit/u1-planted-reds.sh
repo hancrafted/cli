@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Plant one violation per U1 rule, run its check, expect non-zero, revert.
-cd ~/Developer/cli || exit 9
-OUT=/private/tmp/claude-501/s/505101373360/scratchpad/planted/results.tsv
+cd "$(dirname "$0")/.." || exit 9
+OUT=.audit/u1-planted-reds.tsv
 printf 'rule\tcheck\tclean_exit\tplanted_exit\tverdict\n' > "$OUT"
 BS=packages/markdown/src/packages/body-structure-harness
 PURE=$BS/lib/validate/section-faults.pure.ts

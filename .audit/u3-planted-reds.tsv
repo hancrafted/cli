@@ -10,11 +10,13 @@ rule	plant	check	clean_exit	planted_exit	result
 20 binary reads no asset from the source tree	one entry dropped from the generated table	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
 20 binary reads no asset from the source tree	one entry dropped from the generated table (gate)	npm run -s gate	0	1	RED (FAIL in gen-embedded)
 20 binary reads no asset from the source tree	main.ts picks the tree adapter under bun too	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
+20 binary reads no asset from the source tree	the smoke points at /usr/bin/true	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
+20 binary reads no asset from the source tree	the table embeds other bytes under one id	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
 23 synced ADR copies equal the pack	hand-edit one line of HCODE-003-comments.md	npm run -s adr:sync-check	0	1	RED
 23 synced ADR copies equal the pack	hand-edit one line of HCODE-003-comments.md (gate)	npm run -s gate	0	1	RED (FAIL in archgate, adr-sync)
 23 synced ADR copies equal the pack	a synced ADR deleted	npm run -s adr:sync-check	0	1	RED
 23 synced ADR copies equal the pack	a synced rules file edited	npm run -s adr:sync-check	0	1	RED
-23 synced ADR copies equal the pack	rules.d.ts edited	npm run -s adr:sync-check	0	1	RED
+23 synced ADR copies equal the pack	rules.d.ts edited	-	-	-	RETIRED: rules.d.ts is a seeded file now (packs.json seededFiles): adr sync writes it once and never compares it again, so an edit to it is no drift; the guarantee that a seeded file is not compared is planted in u3i-adr-planted-reds.sh (a seeded file is compared and rewritten again) and u3i-fix-adr-planted-reds.sh
 23 synced ADR copies equal the pack	a pack edited and not synced	npm run -s adr:sync-check	0	1	RED
 23 synced ADR copies equal the pack	a retired ADR file left in .archgate/adrs	npm run -s adr:sync-check	0	1	RED
 23 synced ADR copies equal the pack	a pack domain unregistered in .archgate/config.json	npm run -s adr:sync-check	0	1	RED
@@ -22,14 +24,14 @@ rule	plant	check	clean_exit	planted_exit	result
 23 synced ADR copies equal the pack	a pack ADR link removed	npm run -s adr:sync-check	0	1	RED
 23 synced ADR copies equal the pack	the adr-sync step dropped from harness.config.json	npx vitest run --project cli	0	1	RED
 23 synced ADR copies equal the pack	the adr-sync step moved to the code lane	npx vitest run --project cli	0	1	RED
-retire policy	a retired stem is also shipped (packs.json)	npx vitest run --project adr	0	1	RED
+retire policy	a retired stem is also shipped (packs.json)	-	-	-	RETIRED: packs.json has no retired list; the stems adr sync deletes are the history stems no selected pack ships (retiredStems), so a stem that is both shipped and recorded is never retired; planted below as 'a shipped ADR is retired as well'
 retire policy	planSync stops deleting retired files	npx vitest run --project adr	0	1	RED
-retire policy	retire ignores the legacy list	npx vitest run --project adr	0	1	RED
+retire policy	retire ignores the legacy list	-	-	-	RETIRED: the legacy list is gone: retiring is one rule, history minus shipped (retiredStems in adr-files.pure.ts), with the history carrying the GEN- stems
 retire policy	retire deletes a project-owned ADR	npx vitest run --project adr	0	1	RED
-retire policy	retire deletes repo-only ADRs outside the reserved domains	npx vitest run --project adr	0	1	RED
+retire policy	retire deletes repo-only ADRs outside the reserved domains	-	-	-	RETIRED: the reserved-domain keep list is gone: only a stem in the history is retired, so a repo-only ADR is safe by construction; planted below as 'retire deletes a project-owned ADR'
 retire policy	the link of a retired ADR is not removed	npx vitest run --project adr	0	1	RED
 retire policy	a shipped ADR is retired as well (keep list empty)	npx vitest run --project adr	0	1	RED
-retire policy	the manifest accepts a shipped ADR as project-owned	npx vitest run --project adr	0	1	RED
+retire policy	the manifest accepts a shipped ADR as project-owned	-	-	-	RETIRED: projectOwned is gone from packs.json; a repo-only ADR is simply absent from the history, so there is no owned list left to cross-check against the shipped ADRs
 9 host Assets adapter matches the kernel port	rename Assets.text to readText in treeAssets only	npx tsc -p tsconfig.json	0	1	RED
 9 host Assets adapter matches the kernel port	rename Assets.text to readText in embeddedAssets only	npx tsc -p tsconfig.json	0	1	RED
 9 host Assets adapter matches the kernel port	rename Assets.text to readText in memoryAssets only	npx tsc -p tsconfig.json	0	1	RED
@@ -52,10 +54,8 @@ adr sync behaviour	adrPacks in harness.config.json is ignored	npx vitest run --p
 adr sync behaviour	a link to another ADR counts as ok	npx vitest run --project adr	0	1	RED
 adr sync behaviour	a hand edit is not seen	npx vitest run --project adr	0	1	RED
 adr check	--base is not passed to archgate	npx vitest run --project adr	0	1	RED
-main entry	main.ts node branch reads an empty table	npx vitest run --project cli	0	1	RED
-20 binary reads no asset from the source tree	the smoke points at /usr/bin/true	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
-20 binary reads no asset from the source tree	the table embeds other bytes under one id	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
 adr check	a violation exits 3 instead of 1	npx vitest run --project adr	0	1	RED
+main entry	main.ts node branch reads an empty table	npx vitest run --project cli	0	1	RED
 6 kernel is types only	U3b: a constant exported from a kernel types file	npx archgate check	0	1	RED
 6 kernel is types only	U3b: a function exported from kernel index.ts	npx archgate check	0	1	RED
 6 kernel is types only	U3b: an executable statement in a kernel types file	npx archgate check	0	1	RED
@@ -70,7 +70,6 @@ HMOD-001 this repository layout (packages/<p>/src)	U3b: HMOD-001 verify dropped 
 HMOD-002 this repository layout (packages/<p>/src)	U3b: HMOD-002 an unclassified file below the Package root	npx archgate check	0	1	RED
 HMOD-002 this repository layout (packages/<p>/src)	U3b: HMOD-002 a classified file at a Package root	npx archgate check	0	1	RED
 HMOD-002 this repository layout (packages/<p>/src)	U3b: HMOD-002 a mechanism folder	npx archgate check	0	1	RED
-HMOD-002 this repository layout (packages/<p>/src)	U3b: HMOD-002 kernel exemption removed	npx archgate check	0	1	RED
 HMOD-003 this repository layout (packages/<p>/src)	U3b: HMOD-003 an exported interface in a pure file	npx archgate check	0	1	RED
 HMOD-003 this repository layout (packages/<p>/src)	U3b: HMOD-003 a runtime export in a types file	npx archgate check	0	1	RED
 HMOD-004 this repository layout (packages/<p>/src)	U3b: HMOD-004 path.resolve in a pure file	npx archgate check	0	1	RED
@@ -101,13 +100,14 @@ rule tests of the rewritten rules	U3b: HMOD-004 path.resolve is not a clock-like
 rule tests of the rewritten rules	U3b: HMOD-004 a multi-line resolve import passes	npx vitest run --project archgate	0	1	RED
 rule tests of the rewritten rules	U3b: HCODE-004 has no debt label	npx vitest run --project archgate	0	1	RED
 rule tests of the rewritten rules	U3b: HCODE-003 does not admit the debt marker	npx vitest run --project archgate	0	1	RED
-harness.config.json packageGlob schema	U3b: verify skips the packageGlob validity check	npx vitest run --project verify	0	1	RED
-harness.config.json packageGlob schema	U3b: verify default package glob is src/*	npx vitest run --project verify	0	1	RED
-harness.config.json packageGlob schema	U3b: verify reads only the first packageGlob of a list	npx vitest run --project verify	0	1	RED
+harness.config.json packageGlob schema	U3b: verify skips the packageGlob validity check	-	-	-	RETIRED: VQ9 deleted verify's packageGlob handling: packageGlob is read only by the HMOD pack rules, whose schema plants are the HMOD-001/002/003 packageGlob plants in this script and u3i-adr-planted-reds.sh (AB4)
+harness.config.json packageGlob schema	U3b: verify default package glob is src/*	-	-	-	RETIRED: VQ9 deleted verify's packageGlob default; the default src/packages/* lives in the HMOD rules (the 'packageGlob is ignored for the default glob' plants)
+harness.config.json packageGlob schema	U3b: verify reads only the first packageGlob of a list	-	-	-	RETIRED: VQ9 deleted verify's packageGlob reading; the list form is read by the HMOD rules (packageGlobs in each HMOD rules file)
 commit plan checks the synced ADRs (23)	U3b: adr-sync leaves the commit plan	npx vitest run --project cli	0	1	RED
 commit plan checks the synced ADRs (23)	U3b: a hand-edited synced ADR staged for commit	node packages/cli/src/main.ts verify commit --from-hook; rc=$?; git reset -q; exit $rc	0	1	RED (FAIL in adr-sync)
 every plan that is not commit runs every ADR	U3e: a violation in a committed file, a docs-only diff, verify all	clone with origin/main at the plant, then: printf '\nedited\n' >> docs/architecture/sketch.md; node packages/cli/src/main.ts verify all	0	1	RED (FAIL in archgate)
 every plan that is not commit runs every ADR	U3e: a violation in a committed file, a docs-only diff, verify static (CI)	clone with origin/main at the plant, then: printf '\nedited\n' >> docs/architecture/sketch.md; node packages/cli/src/main.ts verify static	0	1	RED (FAIL in archgate)
+ARCH-004 and HDEP-002 files: reach the manifests	U3e: a manifest-only change triggers ARCH-004 over a committed import.meta use	clone with origin/main at the plant, then: node -e "const fs=require('fs');const f='package.json';const p=JSON.parse(fs.readFileSync(f));p.description='edited';fs.writeFileSync(f,JSON.stringify(p,null,2)+'\n')"; node_modules/.bin/archgate check	0	1	RED
 ARCH-004 and HDEP-002 files: reach the manifests	U3e: a manifest-only change triggers HDEP-002 over a committed caret in another manifest	clone with origin/main at the plant, then: node -e "const fs=require('fs');const f='packages/kernel/package.json';const p=JSON.parse(fs.readFileSync(f));p.description='edited';fs.writeFileSync(f,JSON.stringify(p,null,2)+'\n')"; node_modules/.bin/archgate check	0	1	RED
 sourceGlobs reach the pack rule sources, the synced rules and the root configs	U3e: a prose comment in a pack rule file	npx archgate check --base refs/hancrafted/no-base	0	1	RED
 sourceGlobs reach the pack rule sources, the synced rules and the root configs	U3e: a prose comment in a pack rule file (gate)	npm run -s gate	0	1	RED (FAIL in archgate, adr-sync)
@@ -137,14 +137,13 @@ HDEP-002 reads the workspace manifests	U3e: HDEP-002 a caret on a workspace depe
 HDEP-002 reads the workspace manifests	U3e: HDEP-002 a caret on a devDependency of a workspace manifest	npx archgate check --base refs/hancrafted/no-base	0	1	RED
 HDEP-002 reads the workspace manifests	U3e: HDEP-002 allows * for every dependency name	npx vitest run --project archgate	0	1	RED
 HDEP-002 reads the workspace manifests	U3e: HDEP-002 reads the root manifest only	npx vitest run --project archgate	0	1	RED
-ARCH-004 and HDEP-002 files: reach the manifests	U3e: a manifest-only change triggers ARCH-004 over a committed import.meta use	clone with origin/main at the plant, then: node -e "const fs=require('fs');const f='package.json';const p=JSON.parse(fs.readFileSync(f));p.description='edited';fs.writeFileSync(f,JSON.stringify(p,null,2)+'\n')"; node_modules/.bin/archgate check	0	1	RED
 HMOD-001 holds with no exemption: markdown src holds only Package folders	U3f: a source file back at the markdown src root	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HMOD-001"'	0	1	RED
 HMOD-001 holds with no exemption: markdown src holds only Package folders	U3f: a source file back at the markdown src root (gate)	npm run -s gate	0	1	RED (FAIL in archgate)
 HMOD-001 holds with no exemption: markdown src holds only Package folders	U3f: the old entry, an index.ts barrel, back at the markdown src root	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HMOD-001"'	0	1	RED
 HMOD-001 holds with no exemption: markdown src holds only Package folders	U3f: a test file back at the markdown src root	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HMOD-001"'	0	1	RED
 HMOD-001 holds with no exemption: markdown src holds only Package folders	U3f: a source file in markdown src/packages beside the Package folders	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HMOD-001"'	0	1	RED
 HMOD-001 holds with no exemption: markdown src holds only Package folders	U3f: a source file in a Package folder that is not kebab-case	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HMOD-001"'	0	1	RED
-the markdown public entry moved with its file	U3f: the markdown export still names the removed src/index.ts	npx tsc -p tsconfig.json	0	1	RED
+the markdown public entry moved with its file	U3f: the markdown export still names the removed src/index.ts	npx tsc -p tsconfig.json	0	0	STAYED-GREEN
 the markdown public entry moved with its file	U3f: the markdown export names a cli root file that is not the factory	npx tsc -p tsconfig.json	0	1	RED
 the markdown public entry moved with its file	U3f: a deep import of the moved entry from cli compose	npx tsc -p tsconfig.json	0	1	RED
 the moved tests still drive the real command	U3f: markdown prints a trailing space (conformance runner)	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/conformance.test.ts	0	1	RED
@@ -155,18 +154,19 @@ the relative paths rewritten by the move are read	U3f: the conformance runner fi
 the relative paths rewritten by the move are read	U3f: the CONFIG_ closure reads from one folder too high (SRC)	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/conformance.test.ts	0	1	RED
 the relative paths rewritten by the move are read	U3f: the command test reads the fixture one folder short	npx vitest run --project markdown packages/markdown/src/packages/cli/tests/markdown-command.test.ts	0	1	RED
 HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: HCODE-006 listed in the core pack while packs.json still marks it project-owned	npm run -s adr:sync-check	0	3	RED
-HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: HCODE-006 shipped in the core pack and dropped from projectOwned (shipped-packs tests)	npx vitest run --project adr packages/adr/src/catalog/shipped-packs.test.ts	0	1	RED
-HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: HCODE-006 shipped in the core pack and dropped from projectOwned (the init render differs from typescript-ai-harness)	npm run -s build:bin >/dev/null 2>&1; ! npm run -s parity:init 2>&1 | grep -q 'HCODE-006'	0	1	RED
-HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: projectOwned emptied, so adr sync would retire the repo HCODE-006	npm run -s adr:sync-check	0	1	RED
 HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: retire deletes a project-owned ADR (shipped-packs test on a real folder)	npx vitest run --project adr packages/adr/src/catalog/shipped-packs.test.ts	0	1	RED
 HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: the HCODE-006 link under .claude/rules removed (HADR-005)	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HADR-005"'	0	1	RED
 .fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: an allow list of .fallowrc.json widened by hand	! npm run -s gen:fallowrc:check 2>&1 | grep -qF rule\ differs:\ host	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: an allow list of .fallowrc.json widened by hand (gate)	npm run -s gate	0	1	RED (FAIL in gen-fallowrc)
 .fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a call ban dropped from .fallowrc.json by hand	! npm run -s gen:fallowrc:check 2>&1 | grep -qF call\ ban\ missing\ from\ .fallowrc.json:\ verify	0	1	RED
 .fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone pattern of .fallowrc.json changed by hand	! npm run -s gen:fallowrc:check 2>&1 | grep -qF zone\ differs:\ cli	0	1	RED
 .fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a trailing blank line added to .fallowrc.json	! npm run -s gen:fallowrc:check 2>&1 | grep -qF differs\ from\ the\ generated\ text	0	1	RED
 .fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: .fallowrc.json deleted	! npm run -s gen:fallowrc:check 2>&1 | grep -qF .fallowrc.json\ does\ not\ exist	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone added to harness.config.json without regenerating	! npm run -s gen:fallowrc:check 2>&1 | grep -qF zone\ missing\ from\ .fallowrc.json:\ stray	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone added to harness.config.json without regenerating (gate)	npm run -s gate	0	1	RED (FAIL in gen-fallowrc)
 .fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: an allow list widened in harness.config.json without regenerating	! npm run -s gen:fallowrc:check 2>&1 | grep -qF rule\ differs:\ slots	0	1	RED
 .fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone glob narrowed in harness.config.json without regenerating	! npm run -s gen:fallowrc:check 2>&1 | grep -qF zone\ differs:\ slots	0	1	RED
+.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone gains gate in harness.config.json without regenerating	! npm run -s gen:fallowrc:check 2>&1 | grep -qF call\ ban\ not\ in\ zoneGlobs:\ slots	0	1	RED
 .fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone listed after a broader zone (slots:test after slots)	! npm run -s gen:fallowrc:check 2>&1 | grep -qF zone\ \'slots:test\'\ is\ listed\ after\ \'slots\'	0	1	RED
 .fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: an allow entry that names no zone	! npm run -s gen:fallowrc:check 2>&1 | grep -qF \'kernal\'\ is\ no\ zone\ in\ zoneGlobs	0	1	RED
 .fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone with no globs	! npm run -s gen:fallowrc:check 2>&1 | grep -qF zoneGlobs.host.globs\ must\ be\ a\ non-empty\ list\ of\ globs	0	1	RED
@@ -185,6 +185,7 @@ the generator keeps its derivation rules	U3d: call bans are left out of the drif
 the generator keeps its derivation rules	U3d: the generator skips the formatter	npx vitest run --project tooling	0	1	RED
 the generator keeps its derivation rules	U3d: --check passes whatever the file holds	npx vitest run --project tooling	0	1	RED
 every exemption names an open unit (HCODE-006)	U3d: an exemption added with no unit	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HCODE-006"'	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: an exemption added with no unit (gate)	npm run -s gate	0	1	RED (FAIL in archgate)
 every exemption names an open unit (HCODE-006)	U3d: an exemption whose unit is ticked in the todo	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HCODE-006"'	0	1	RED
 every exemption names an open unit (HCODE-006)	U3d: an exemption whose unit is not in the todo	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HCODE-006"'	0	1	RED
 every exemption names an open unit (HCODE-006)	U3d: an exemption whose unit value is not a unit id	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HCODE-006"'	0	1	RED
@@ -192,6 +193,7 @@ every exemption names an open unit (HCODE-006)	U3d: a unit entry for an ADR with
 every exemption names an open unit (HCODE-006)	U3d: the unit id no longer leads its todo line	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HCODE-006"'	0	1	RED
 every exemption names an open unit (HCODE-006)	U3d: the audit todo is deleted while an exemption names a unit	! npx archgate check --base refs/hancrafted/no-base 2>/dev/null | grep -q '"adrId":"HCODE-006"'	0	1	RED
 every exemption names an open unit (HCODE-006)	U3d: the rule ignores a ticked unit	npx vitest run --project archgate .archgate/adrs/HCODE-006-escalated-tech-debt.rules.test.ts	0	1	RED
+every exemption names an open unit (HCODE-006)	U3d: a token that only starts like a unit id opens a unit (U3dd opens U3d)	npx vitest run --project archgate .archgate/adrs/HCODE-006-escalated-tech-debt.rules.test.ts	0	1	RED
 every exemption names an open unit (HCODE-006)	U3d: a stale unit entry is not reported	npx vitest run --project archgate .archgate/adrs/HCODE-006-escalated-tech-debt.rules.test.ts	0	1	RED
 every exemption names an open unit (HCODE-006)	U3d: an empty glob list counts as an exemption	npx vitest run --project archgate .archgate/adrs/HCODE-006-escalated-tech-debt.rules.test.ts	0	1	RED
 every exemption names an open unit (HCODE-006)	U3d: a unit value is not checked against the unit id form	npx vitest run --project archgate .archgate/adrs/HCODE-006-escalated-tech-debt.rules.test.ts	0	1	RED
@@ -205,9 +207,6 @@ the regenerated fallow config still enforces the zones	U3d: slots imports verify
 the regenerated fallow config still enforces the zones	U3d: a new kernel file that no generated zone covers	npx fallow architecture	0	1	RED
 the generated CI runs on ubuntu-latest and installs the linux-x64 binary	U3d: a generated CI job runs on macos-latest	npx vitest run --project init packages/init/src/integrations/github-ci.test.ts	0	1	RED
 the generated CI runs on ubuntu-latest and installs the linux-x64 binary	U3d: the generated CI downloads the darwin asset	npx vitest run --project init packages/init/src/integrations/github-ci.test.ts	0	1	RED
-.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: an allow list of .fallowrc.json widened by hand (gate)	npm run -s gate	0	1	RED (FAIL in gen-fallowrc)
-.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone added to harness.config.json without regenerating	! npm run -s gen:fallowrc:check 2>&1 | grep -qF zone\ missing\ from\ .fallowrc.json:\ stray	0	1	RED
-.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone added to harness.config.json without regenerating (gate)	npm run -s gate	0	1	RED (FAIL in gen-fallowrc)
-.fallowrc.json is generated from zoneGlobs and a hand edit or a stale file is red	U3d: a zone gains gate in harness.config.json without regenerating	! npm run -s gen:fallowrc:check 2>&1 | grep -qF call\ ban\ not\ in\ zoneGlobs:\ slots	0	1	RED
-every exemption names an open unit (HCODE-006)	U3d: a token that only starts like a unit id opens a unit (U3dd opens U3d)	npx vitest run --project archgate .archgate/adrs/HCODE-006-escalated-tech-debt.rules.test.ts	0	1	RED
-every exemption names an open unit (HCODE-006)	U3d: an exemption added with no unit (gate)	npm run -s gate	0	1	RED (FAIL in archgate)
+HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: HCODE-006 entered in the packs history, so adr sync would retire the repo HCODE-006 (replaces the projectOwned plant)	npm run -s adr:sync-check	0	1	RED
+HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: HCODE-006 shipped in the core pack (shipped-packs tests)	npx vitest run --project adr packages/adr/src/catalog/shipped-packs.test.ts	0	1	RED
+HCODE-006 is repo-only: never shipped in a pack, never retired in a project	U3d: HCODE-006 shipped in the core pack (the init render differs from typescript-ai-harness)	npm run -s build:bin >/dev/null 2>&1; ! npm run -s parity:init 2>&1 | grep -q 'HCODE-006'	0	1	RED

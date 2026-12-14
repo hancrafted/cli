@@ -72,6 +72,9 @@ repro_dropped_pack_removed() {
   git init -q
   hc adr sync --pack hmod >/dev/null || return 9
   hc adr sync >/dev/null || return 9
+  test -e .archgate/adrs/HMOD-001-source-layout.md || return 9
+  printf '{\n  "adrPacks": []\n}\n' > harness.config.json
+  hc adr sync >/dev/null || return 9
   test ! -e .archgate/adrs/HMOD-001-source-layout.md && test ! -L .claude/rules/hmod-001-source-layout.md && hc adr sync --check >/dev/null
 }
 repro_regenerated_types_accepted() {
@@ -97,6 +100,7 @@ repro_check_without_archgate_folder() {
 }
 repro_pack_core_message() {
   local t; t=$(scratch); cd "$t" || return 9
+  git init -q
   hc adr sync --pack core > out.txt 2>&1
   grep -q 'is a required ADR pack' out.txt
 }
@@ -114,7 +118,7 @@ CFGT='npx vitest run --project adr src/catalog/pack-rules-config.test.ts'
 AQ2='AQ2 one RuleContext stand-in'
 plantswap "$AQ2" 'U3i: the stand-in matches ** without the zero-segment form again' "$CTXT" $STANDIN "'**/': '(?:.*/)?'," "'**/': '.*/',"
 plantswap "$AQ2" 'U3i: the stand-in lists files for a ./ pattern, which archgate does not in a git repository' "$CTXT" $STANDIN "if (pattern.startsWith('./')) return [];" "if (pattern.startsWith('./')) pattern = pattern.slice(2);"
-plantswap "$AQ2" 'U3i: the stand-in reads a missing file as empty' "$CTXT" $STANDIN 'throw new Error(`ENOENT: ${path}`);' 'return "";'
+plantswap "$AQ2" 'U3i: the stand-in reads a missing file as empty' "$CTXT" $STANDIN 'if (!Object.hasOwn(files, path)) throw new Error(`ENOENT: ${path}`);' 'if (!Object.hasOwn(files, path)) return "";'
 plantswap "$AQ2" 'U3i: a rules test imports a stand-in of its own again' "$SHIPPED" $PACKS/adrs/HCODE-005-naming.rules.test.ts "from '../rule-context.testing'" "from '../rule-context-copy'"
 plantswap "$AQ2" 'U3i: one rules file copies stringList with another body' "$HELPERS" $PACKS/adrs/HCODE-005-naming.rules.ts '  if (value === undefined) return fallback;' '  if (value === undefined) return [...fallback];'
 plantswap "$AQ2" 'U3i: the stand-in gains an unused export (fallow)' 'npx fallow dead-code' $STANDIN 'export type Reported' 'export const unusedHelper = 1;
@@ -161,12 +165,8 @@ plantswap "$LOWS" 'U3i: a seeded file is compared and rewritten again' "$ADRT" $
 plantswap "$LOWS" 'U3i: rules.d.ts moves back to the files sync compares (scratch repro: tampered copy, sync --check)' 'repro_regenerated_types_accepted' $PACKS/packs.json '  "supportingFiles": ["rule-context.testing.ts"],
   "seededFiles": ["rules.d.ts"]' '  "supportingFiles": ["rule-context.testing.ts", "rules.d.ts"],
   "seededFiles": []'
-plantswap "$LOWS" 'U3i: sync runs from a subfolder again' "$ADRT" $A/command/adr-command.impure.ts '  const root = enclosingRoot(ports.fs, cwd);
-  if (root === undefined) return false;' '  const root = enclosingRoot(ports.fs, cwd);
-  if (root === undefined || root !== undefined) return false;'
-plantswap "$LOWS" 'U3i: sync runs from a subfolder again (scratch repro: packages/foo, built tree)' 'repro_sync_from_subfolder_refused' $A/command/adr-command.impure.ts '  const root = enclosingRoot(ports.fs, cwd);
-  if (root === undefined) return false;' '  const root = enclosingRoot(ports.fs, cwd);
-  if (root === undefined || root !== undefined) return false;'
+plantswap "$LOWS" 'U3i: sync runs from a subfolder again' "$ADRT" $A/command/adr-command.impure.ts "  if (place.kind === 'root') return false;" "  if (place.kind !== 'none') return false;"
+plantswap "$LOWS" 'U3i: sync runs from a subfolder again (scratch repro: packages/foo, built tree)' 'repro_sync_from_subfolder_refused' $A/command/adr-command.impure.ts "  if (place.kind === 'root') return false;" "  if (place.kind !== 'none') return false;"
 plantswap "$LOWS" 'U3i: adr --help is a usage error again' "$ADRT" $A/command/args.pure.ts "const HELP_FLAGS = ['--help', '-h'];" 'const HELP_FLAGS: string[] = [];'
 plantswap "$LOWS" 'U3i: adr --help is a usage error again (scratch repro: exit code, built tree)' 'repro_adr_help_exits_zero' $A/command/args.pure.ts "const HELP_FLAGS = ['--help', '-h'];" 'const HELP_FLAGS: string[] = [];'
 plantswap "$LOWS" 'U3i: adr check passes archgate init advice through again' "$ADRT" $A/check/archgate.impure.ts "if (ports.fs.kindOf(posix.join(cwd, '.archgate') as AbsolutePath, false) === undefined) {" 'if (false) {'

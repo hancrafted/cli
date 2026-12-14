@@ -1,5 +1,6 @@
 rule	plant	check	clean_exit	planted_exit	result
 AQ2 one RuleContext stand-in	U3i: the stand-in matches ** without the zero-segment form again	npx vitest run --project adr src/catalog/rule-context.test.ts	0	1	RED
+AQ2 one RuleContext stand-in	U3i: the stand-in lists files for a ./ pattern, which archgate does not in a git repository	npx vitest run --project adr src/catalog/rule-context.test.ts	0	1	RED
 AQ2 one RuleContext stand-in	U3i: the stand-in reads a missing file as empty	npx vitest run --project adr src/catalog/rule-context.test.ts	0	1	RED
 AQ2 one RuleContext stand-in	U3i: a rules test imports a stand-in of its own again	npx vitest run --project adr src/catalog/shipped-packs.test.ts	0	1	RED
 AQ2 one RuleContext stand-in	U3i: one rules file copies stringList with another body	npx vitest run --project adr src/catalog/copied-helpers.test.ts	0	1	RED
@@ -35,4 +36,3 @@ Lows and friction	U3i: --pack core is an unknown optional pack again (scratch re
 AQ3 the HCODE-003 lexer (kept; archgate comment tokens are unreliable)	U3i: a regex class holding slashes ends the regex	hc adr sync >/dev/null && npx vitest run --project archgate	0	1	RED
 AQ3 the HCODE-003 lexer (kept; archgate comment tokens are unreliable)	U3i: the lexer reads // in JSX text as a comment	hc adr sync >/dev/null && npx vitest run --project archgate	0	1	RED
 AQ3 the HCODE-003 lexer (kept; archgate comment tokens are unreliable)	U3i: a template substitution does not return to the template	hc adr sync >/dev/null && npx vitest run --project archgate	0	1	RED
-AQ2 one RuleContext stand-in	U3i: the stand-in lists files for a ./ pattern, which archgate does not in a git repository	npx vitest run --project adr src/catalog/rule-context.test.ts	0	1	RED

@@ -42,14 +42,18 @@ GRANT='npx vitest run --project slots src/pool/grant.test.ts'
 SLOTS='npx vitest run --project slots'
 
 B='slots-bugs 4: one claim wins each mutex generation, so racing breakers never both enter'
-plantswap "$B" 'processes: a claim replaces a generation another waiter claimed' "$PROCESSES" $M/mutex.impure.ts "  if (ports.fs.rename(staging, inFolder(seat, number)) === 'renamed') return true;" "  ports.fs.remove(inFolder(seat, number));
-  if (ports.fs.rename(staging, inFolder(seat, number)) === 'renamed') return true;"
+retired() {
+  [ -z "${ONLY_PLANT:-}" ] || [[ "$2" == *"$ONLY_PLANT"* ]] || return 0
+  printf '%s\t%s\t-\t-\t-\tRETIRED: %s\n' "$1" "$2" "$3" | tee -a "$OUT"
+}
+plantswap "$B" 'processes: a claim replaces a generation another waiter claimed' "$PROCESSES" $M/mutex.impure.ts "  if (seat.ports.fs.rename(staging, inFolder(seat, number)) === 'renamed') return true;" "  seat.ports.fs.remove(inFolder(seat, number));
+  if (seat.ports.fs.rename(staging, inFolder(seat, number)) === 'renamed') return true;"
 plantswap "$B" 'a claimer holds a reused number without looking for a higher one' "$MUTEX" $M/mutex.impure.ts "    if (highest(seat) === next) return next;
     release(seat, next);" "    return next;"
-plantswap "$B" 'processes: a waiter renames away the highest generation it judged free' "$PROCESSES" $M/mutex.impure.ts "    const next = (top ?? 0) + 1;" "    if (top !== undefined) seat.ports.fs.rename(inFolder(seat, top), inFolder(seat, trashName(seat.token, top)));
-    const next = top ?? 1;"
-plantswap "$B" 'a live young holder is judged free' "$MUTEX" $M/lock-state.pure.ts "      return !generation.alive || olderThanStale(generation.owner.acquiredAt, now);" "      return true;"
-plantswap "$B" 'a dead holder waits out the 10 s' "$MUTEX" $M/lock-state.pure.ts "      return !generation.alive || olderThanStale(generation.owner.acquiredAt, now);" "      return olderThanStale(generation.owner.acquiredAt, now);"
+plantswap "$B" 'processes: a waiter renames away the highest generation it judged free' "$PROCESSES" $M/mutex.impure.ts "    const next = (watch.generation ?? 0) + 1;" "    if (watch.generation !== undefined) seat.ports.fs.rename(inFolder(seat, watch.generation), inFolder(seat, trashName(seat.token, watch.generation)));
+    const next = watch.generation ?? 1;"
+retired 'slots-bugs 4: one claim wins each mutex generation, so racing breakers never both enter' 'a live young holder is judged free' 'the clock-step fix moved the staleness verdict from the holder'"'"'s wall-clock age to the waiter'"'"'s own waited time; the plant is re-pointed in u3i-fix-slots-planted-reds.sh (finding 6: a live young holder is judged free)'
+retired 'slots-bugs 4: one claim wins each mutex generation, so racing breakers never both enter' 'a dead holder waits out the 10 s' 'same move as the live-young-holder plant: re-pointed in u3i-fix-slots-planted-reds.sh (finding 6: a dead holder waits out the 10 s)'
 plantswap "$B" 'the sweep removes the generation it holds' "$MUTEX" $M/lock-state.pure.ts "  if (GENERATION_NAME.test(entry.name)) return Number(entry.name) < holding;" "  if (GENERATION_NAME.test(entry.name)) return Number(entry.name) <= holding;"
 plantswap "$B" 'the sweep removes nothing' "$MUTEX" $M/mutex.impure.ts "    sweep(seat, holding);
 " ""
