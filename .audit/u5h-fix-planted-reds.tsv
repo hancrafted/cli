@@ -1,0 +1,15 @@
+rule	plant	check	clean_exit	planted_exit	result
+1 every problem is reported	a step that throws is rethrown, not recorded	bash .audit/u5h-fix-scenarios.sh silent_binary	0	1	RED
+1 every problem is reported	setup continues after a failed npm ci	bash .audit/u5h-fix-scenarios.sh cold_offline	0	1	RED
+1 every problem is reported	the command's stderr is left out of the problem	bash .audit/u5h-fix-scenarios.sh broken_binary	0	1	RED
+1 every problem is reported	the warm-cache hint is dropped	bash .audit/u5h-fix-scenarios.sh cold_offline	0	1	RED
+2 the scrub keeps node reachable	the scrubbed PATH has no node folder	bash .audit/u5h-fix-scenarios.sh hostile_path	0	1	RED
+2 the scrub stays load-bearing	no folder is dropped for holding promptfoo	npm run -s smoke:adopter	0	1	RED
+3 git config is isolated	the global git config is read	bash .audit/u5h-fix-scenarios.sh gitconfig	0	1	RED
+4 a stale folder is swept	the age limit is never reached	bash .audit/u5h-fix-scenarios.sh interrupt	0	1	RED
+4 a signal removes the folder	no signal handler is registered	bash .audit/u5h-fix-scenarios.sh interrupt	0	1	RED
+4 a stale folder is swept	the sweep keeps old folders and removes new ones	npx vitest run --project tooling --project eval scripts/adopter-eval-environment.test.ts packages/eval/evals/harness/promptfoo/dirty-skill.pure.test.ts	0	1	RED
+5 a cold cache falls back to the network	the fallback attempt is gone	bash .audit/u5h-fix-scenarios.sh cold_network	0	1	RED
+6 eval warns about a dirty skill	the warning is never issued	npx vitest run --config vitest.slow.config.ts --project eval packages/eval/evals/harness/promptfoo/run.slow.test.ts -t "uncommitted skill edits"	0	0	STAYED-GREEN
+6 eval warns about a dirty skill	an explicit --ref still gets the warning	npx vitest run --config vitest.slow.config.ts --project eval packages/eval/evals/harness/promptfoo/run.slow.test.ts -t "uncommitted skill edits"	0	0	STAYED-GREEN
+6 eval warns about a dirty skill	the warning does not say HEAD is graded	npx vitest run --project tooling --project eval scripts/adopter-eval-environment.test.ts packages/eval/evals/harness/promptfoo/dirty-skill.pure.test.ts	0	1	RED

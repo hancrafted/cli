@@ -18,7 +18,7 @@ R=packages/eval/evals/harness/promptfoo/run.ts
 D=packages/eval/evals/harness/promptfoo/dirty-skill.pure.ts
 scenario() { printf 'bash .audit/u5h-fix-scenarios.sh %s' "$1"; }
 smoke='npm run -s smoke:adopter'
-slow='npx vitest run --config vitest.slow.config.ts --project eval packages/eval/evals/harness/promptfoo/run.slow.test.ts -t "uncommitted skill edits"'
+slow='npx vitest run --config vitest.slow.config.ts --project eval packages/eval/evals/harness/promptfoo/run.slow.test.ts -t "warns, naming|stays quiet when --ref"'
 unit='npx vitest run --project tooling --project eval scripts/adopter-eval-environment.test.ts packages/eval/evals/harness/promptfoo/dirty-skill.pure.test.ts'
 
 plantswap "1 every problem is reported" "a step that throws is rethrown, not recorded" "$(scenario silent_binary)" $A 'problems.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);' 'throw error;'
