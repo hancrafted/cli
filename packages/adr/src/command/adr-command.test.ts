@@ -438,6 +438,19 @@ describe('failure cases', () => {
       expect(actual.err).toContain('archgate is not installed');
     });
 
+    it('exits 3 and names the archgate version that added --output when archgate rejects it, with no ADR hint', async () => {
+      // ARRANGE
+      const respond = () => ({ code: 1, stdout: '', stderr: "error: unknown option '--output'\n", milliseconds: 0 });
+      const seed = { files: WITH_PROJECT, tools: { archgate: '/bin/archgate' }, respond };
+      const minimumVersion = 'archgate 0.52.0 or newer';
+      // ACT
+      const actual = await run(['check'], seed);
+      // ASSERT
+      expect(actual.code).toBe(3);
+      expect(actual.err).toContain(minimumVersion);
+      expect(actual.err).not.toContain('.archgate/adrs/');
+    });
+
     it('exits 3 when archgate itself cannot run', async () => {
       // ARRANGE
       const respond = () => ({ code: 127, stdout: '', stderr: 'crashed\n', milliseconds: 0 });
