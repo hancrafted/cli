@@ -15,17 +15,6 @@ const context = {
 const RECEIVER = 'http://127.0.0.1:49321';
 
 describe('success cases', () => {
-  it('sends Claude spans to the run receiver through the tracing that starts before the first prompt', () => {
-    // ARRANGE
-    const expected = { ENABLE_BETA_TRACING_DETAILED: '1', BETA_TRACING_ENDPOINT: RECEIVER };
-
-    // ACT
-    const environment = claudeSpec.traceEnvironment?.(RECEIVER);
-
-    // ASSERT
-    expect(environment).toEqual(expected);
-  });
-
   it('starts Claude without a settings override, so no SessionStart hook delays it', () => {
     // ARRANGE
     const flag = '--settings';

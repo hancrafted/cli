@@ -57,6 +57,25 @@ describe('failure cases', () => {
     // ASSERT
     expect(environment).toEqual(expected);
   });
+  it("strips the shell's telemetry variables but keeps the ones the harness adds", () => {
+    // ARRANGE
+    const parent = {
+      PATH: '/bin',
+      CLAUDE_CODE_ENABLE_TELEMETRY: '1',
+      OTEL_EXPORTER_OTLP_HEADERS: 'authorization=Bearer t',
+      OTEL_LOG_USER_PROMPTS: '1',
+      COPILOT_OTEL_FILE_EXPORTER_PATH: '/tmp/spans',
+      TRACEPARENT: '00-shell-01',
+    };
+    const extra = { TRACEPARENT: '00-a-b-01', OTEL_LOG_USER_PROMPTS: '0' };
+    const expected = { PATH: '/bin', TRACEPARENT: '00-a-b-01', OTEL_LOG_USER_PROMPTS: '0' };
+
+    // ACT
+    const environment = environmentOf(parent, extra);
+
+    // ASSERT
+    expect(environment).toEqual(expected);
+  });
 });
 
 describe('edge cases', () => {

@@ -48,6 +48,12 @@ export const claudeSpec: CliSpec = {
   traceEnvironment: (receiver) => ({
     ENABLE_BETA_TRACING_DETAILED: '1',
     BETA_TRACING_ENDPOINT: receiver,
+    OTEL_METRICS_EXPORTER: 'none',
+    OTEL_LOGS_EXPORTER: 'none',
+    OTEL_LOG_USER_PROMPTS: '0',
+    OTEL_LOG_ASSISTANT_RESPONSES: '0',
+    OTEL_LOG_TOOL_DETAILS: '0',
+    OTEL_LOG_TOOL_CONTENT: '0',
   }),
   args: ({ skill, message, sessionId, root, model, effort, scripts }) => [
     '-p',
