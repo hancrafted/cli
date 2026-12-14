@@ -1,7 +1,7 @@
 /// <reference path="../rules.d.ts" />
 
 // decision: GEN-004 §2.4
-const SOURCE_DIRS = ['skills/*/scripts', 'tools', '.github'];
+const SOURCE_DIRS = ['skills/*/scripts', 'tools', 'evals', '.github'];
 const SOURCE_GLOBS = [
   '**/*.ts',
   '**/*.tsx',

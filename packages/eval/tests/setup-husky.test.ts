@@ -1,7 +1,11 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createDir, createRepo, gitConfig, message, REPO_ROOT, runScript, SETUP_HUSKY } from './helpers/commit-gate';
+
+const SPAWNING_TEST_TIMEOUT_MILLISECONDS = 30_000;
+
+vi.setConfig({ testTimeout: SPAWNING_TEST_TIMEOUT_MILLISECONDS });
 
 function copySkill(dir: string): void {
   cpSync(join(REPO_ROOT, 'skills', 'commit'), join(dir, '.agents', 'skills', 'commit'), { recursive: true });

@@ -1,9 +1,8 @@
 import { isRecord } from '../guards.pure.ts';
-import type { Span } from '../trace-store.ts';
+import type { Span } from '../run-rows.types.ts';
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
 const numeric = (value: unknown): number | undefined => (typeof value === 'number' ? value : undefined);
-/** The entries that hold a value, so an absent optional field stays absent in `traces.json`. */
 const present = (entries: Record<string, string | number | undefined>): Record<string, string | number> =>
   Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== undefined)) as Record<
     string,
@@ -31,7 +30,6 @@ function toSpan(traceId: string, value: unknown): Span {
   };
 }
 
-/** The spans of every trace promptfoo's `--output` file holds under `traces`, one list; a run without tracing yields none. */
 export function spansFromOutput(output: unknown): Span[] {
   if (!isRecord(output) || Array.isArray(output)) throw new Error('not a promptfoo output: expected a JSON object');
   const traces = Array.isArray(output.traces) ? output.traces : [];

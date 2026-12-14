@@ -1,52 +1,95 @@
 import { describe, expect, it } from 'vitest';
-import { parseArgs, resultsFolder } from './cli-args.pure.ts';
+import { parseArgs } from './cli-args.pure.ts';
 
-describe('parseArgs', () => {
+describe('success cases', () => {
   it('takes the skill first and defaults the ref to HEAD', () => {
-    expect(parseArgs(['refine'])).toEqual({ skill: 'refine', ref: 'HEAD', regrade: false, passthrough: [] });
+    // ARRANGE
+    const expected = { skill: 'refine', ref: 'HEAD', regrade: false, passthrough: [] };
+
+    // ACT
+    const parsed = parseArgs(['refine']);
+
+    // ASSERT
+    expect(parsed).toEqual(expected);
   });
 
   it('takes --ref and passes every other argument to promptfoo untouched', () => {
-    expect(parseArgs(['refine', '--ref', 'main', '--filter-pattern', 'a', '-j', '2'])).toEqual({
+    // ARRANGE
+    const expected = {
       skill: 'refine',
       ref: 'main',
       regrade: false,
       passthrough: ['--filter-pattern', 'a', '-j', '2'],
-    });
-  });
+    };
 
-  it('accepts --ref=value', () => {
-    expect(parseArgs(['refine', '--ref=abc123']).ref).toBe('abc123');
+    // ACT
+    const parsed = parseArgs(['refine', '--ref', 'main', '--filter-pattern', 'a', '-j', '2']);
+
+    // ASSERT
+    expect(parsed).toEqual(expected);
   });
 
   it('takes --regrade anywhere after the skill, leaving the other arguments in order', () => {
-    expect(parseArgs(['refine', '-j', '2', '--regrade', '--filter-pattern', 'a'])).toEqual({
+    // ARRANGE
+    const expected = {
       skill: 'refine',
       ref: 'HEAD',
       regrade: true,
       passthrough: ['-j', '2', '--filter-pattern', 'a'],
-    });
-  });
+    };
 
-  it.each([[[]], [['--ref', 'main']], [['../x']]])('refuses %j, which names no skill', (argv) => {
-    expect(() => parseArgs(argv)).toThrow(/usage/);
-  });
+    // ACT
+    const parsed = parseArgs(['refine', '-j', '2', '--regrade', '--filter-pattern', 'a']);
 
-  it.each([[['--ref', 'a', '--ref', 'b']], [['--ref=a', '--ref', 'b']]])('refuses a second --ref in %j', (others) => {
-    expect(() => parseArgs(['refine', ...others])).toThrow('--ref takes one ref; run twice to compare refs');
-  });
-
-  it('refuses --ref without a value', () => {
-    expect(() => parseArgs(['refine', '--ref'])).toThrow(/--ref/);
+    // ASSERT
+    expect(parsed).toEqual(expected);
   });
 });
 
-describe('resultsFolder', () => {
-  it('names the folder <timestamp>-<run id> under the skill results/', () => {
-    const date = new Date('2026-12-09T10:11:12.345Z');
+describe('failure cases', () => {
+  it.each([[[]], [['--ref', 'main']], [['../x']]])('refuses %j, which names no skill', (argv) => {
+    // ARRANGE
+    const usage = /usage/;
 
-    expect(resultsFolder('/repo/evals/skills/refine', date, 'ab12cd34')).toBe(
-      '/repo/evals/skills/refine/results/2026-12-09T10-11-12Z-ab12cd34',
-    );
+    // ACT
+    const parse = () => parseArgs(argv);
+
+    // ASSERT
+    expect(parse).toThrow(usage);
+  });
+
+  it.each([[['--ref', 'a', '--ref', 'b']], [['--ref=a', '--ref', 'b']]])('refuses a second --ref in %j', (others) => {
+    // ARRANGE
+    const refusal = '--ref takes one ref; run twice to compare refs';
+
+    // ACT
+    const parse = () => parseArgs(['refine', ...others]);
+
+    // ASSERT
+    expect(parse).toThrow(refusal);
+  });
+
+  it('refuses --ref without a value', () => {
+    // ARRANGE
+    const refusal = /--ref/;
+
+    // ACT
+    const parse = () => parseArgs(['refine', '--ref']);
+
+    // ASSERT
+    expect(parse).toThrow(refusal);
+  });
+});
+
+describe('edge cases', () => {
+  it('accepts --ref=value', () => {
+    // ARRANGE
+    const expected = 'abc123';
+
+    // ACT
+    const parsed = parseArgs(['refine', '--ref=abc123']);
+
+    // ASSERT
+    expect(parsed.ref).toBe(expected);
   });
 });

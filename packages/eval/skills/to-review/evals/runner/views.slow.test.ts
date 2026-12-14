@@ -7,12 +7,14 @@ import { launch } from '../../scripts/grader/run.ts';
 import { CASES, referenceOf } from './cases.ts';
 import { captureViews } from './views.ts';
 
+const HOOK_TIMEOUT_MILLISECONDS = 60_000;
+
 let browser: Browser;
 let dir: string;
 beforeAll(async () => {
   browser = await launch();
-});
-afterAll(async () => browser?.close());
+}, HOOK_TIMEOUT_MILLISECONDS);
+afterAll(async () => browser?.close(), HOOK_TIMEOUT_MILLISECONDS);
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), 'decision-views-test-'));
 });

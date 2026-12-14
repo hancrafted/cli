@@ -165,6 +165,17 @@ describe('tech-debt-links-issue', () => {
     expect(violations[0].file).toBe(file);
   });
 
+  it('checks eval harness and grader code as source', async () => {
+    // ARRANGE
+    const file = 'evals/skills/refine/graders/code/asks-workflow/grade.ts';
+    const files = { [file]: `// ${MARK}: fenced grader\n` };
+    // ACT
+    const violations = await run(files);
+    // ASSERT
+    expect(violations).toHaveLength(1);
+    expect(violations[0].file).toBe(file);
+  });
+
   it('leaves the root test harness and skill prose outside the source scope', async () => {
     // ARRANGE
     const files = {

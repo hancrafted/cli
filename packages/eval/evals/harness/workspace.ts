@@ -1,14 +1,14 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { withoutGitVariables } from './git-environment.ts';
 
 const execute = promisify(execFile);
-const run = (command: string, args: string[], options: { cwd?: string } = {}) =>
-  execute(command, args, { ...options, env: withoutGitVariables(process.env) });
+const run = (command: string, args: string[], options: { environment: NodeJS.ProcessEnv; cwd?: string }) =>
+  execute(command, args, { cwd: options.cwd, env: withoutGitVariables(options.environment) });
 const SNAPSHOT_LIMIT_BYTES = 256 * 1024;
 const NEVER_SNAPSHOT = ['.git', '.eval', '.github/hooks'];
 
@@ -19,6 +19,7 @@ export interface WorkspaceOptions {
   readonly skillDir: string;
   readonly fixture?: string;
   readonly parent?: string;
+  readonly environment: NodeJS.ProcessEnv;
 }
 
 export interface Workspace {
@@ -27,20 +28,21 @@ export interface Workspace {
   remove(): Promise<void>;
 }
 
-async function installSkill(options: WorkspaceOptions, root: string): Promise<void> {
-  const stage = path.join(root, '.eval', 'stage');
-  await mkdir(stage, { recursive: true });
-  const tarball = path.join(root, '.eval', 'skill.tar');
+async function archiveSkill(options: WorkspaceOptions, tarball: string): Promise<void> {
   try {
-    await run('git', [
-      '-C',
-      options.repoRoot,
-      'archive',
-      '--format=tar',
-      `--output=${tarball}`,
-      options.ref,
-      `skills/${options.skill}`,
-    ]);
+    await run(
+      'git',
+      [
+        '-C',
+        options.repoRoot,
+        'archive',
+        '--format=tar',
+        `--output=${tarball}`,
+        options.ref,
+        `skills/${options.skill}`,
+      ],
+      { environment: options.environment },
+    );
   } catch (error) {
     throw new Error(
       `cannot install ${options.skill} at ${options.ref}: ${error instanceof Error ? error.message : String(error)}`,
@@ -49,7 +51,14 @@ async function installSkill(options: WorkspaceOptions, root: string): Promise<vo
       },
     );
   }
-  await run('tar', ['-xf', tarball, '-C', stage]);
+}
+
+async function installSkill(options: WorkspaceOptions, root: string): Promise<void> {
+  const stage = path.join(root, '.eval', 'stage');
+  await mkdir(stage, { recursive: true });
+  const tarball = path.join(root, '.eval', 'skill.tar');
+  await archiveSkill(options, tarball);
+  await run('tar', ['-xf', tarball, '-C', stage], { environment: options.environment });
   const target = path.join(root, options.skillDir, options.skill);
   await mkdir(path.dirname(target), { recursive: true });
   await rename(path.join(stage, 'skills', options.skill), target);
@@ -83,9 +92,9 @@ async function copyFixture(options: WorkspaceOptions, root: string): Promise<voi
 }
 
 export async function createWorkspace(options: WorkspaceOptions): Promise<Workspace> {
-  const root = await mkdtemp(path.join(options.parent ?? tmpdir(), 'evals-'));
+  const root = await realpath(await mkdtemp(path.join(options.parent ?? tmpdir(), 'evals-')));
   try {
-    await run('git', ['init', '-q'], { cwd: root });
+    await run('git', ['init', '-q'], { environment: options.environment, cwd: root });
     await installSkill(options, root);
     if (options.fixture !== undefined) await copyFixture(options, root);
   } catch (error) {

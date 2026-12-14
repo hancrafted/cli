@@ -1,0 +1,5 @@
+❓ **C1 · What kind of work is this Source?**
+
+1. Feature: a new behaviour for users.
+2. Change Request: a behaviour that works today changes.
+3. Bug: something that worked is wrong.

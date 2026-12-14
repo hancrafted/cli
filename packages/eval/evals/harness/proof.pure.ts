@@ -1,24 +1,46 @@
-/**
- * What `metadata.proof` of a case lists, by labeled output name. A `fails` entry is either a name (every code grader
- * of the case must fail it) or `{ output, grader }` (only that grader, written as in `assert`, must fail it).
- */
-export type FailEntry = string | { readonly output: string; readonly grader: string };
+import type { RunMetadata } from './metadata.pure.ts';
 
-export interface Proof {
-  readonly passes: readonly string[];
-  readonly fails: readonly FailEntry[];
+export const PROOF_FOLDER = 'proof';
+export const PROOF_FILE = 'proof.json';
+const JSON_ROUND = '.json';
+
+export interface CaseProof {
+  readonly good: string;
+  readonly bad: string;
 }
 
-/** The labeled output a `fails` entry names. */
-export const failOutput = (entry: FailEntry): string => (typeof entry === 'string' ? entry : entry.output);
+export type ProofFile = Readonly<Record<string, CaseProof>>;
 
-/** Every labeled output a proof names, passing or failing. */
-export const proofOutputs = (proof: Proof): string[] => [...proof.passes, ...proof.fails.map(failOutput)];
+export interface Round {
+  readonly output: string;
+  readonly metadata?: Partial<RunMetadata>;
+}
 
-/** The outputs the grader `grader` (its `assert` value or `vars.rubric`) must fail: the bare names, and the entries aimed at it. */
-export const failsFor = (proof: Proof, grader: string): string[] =>
-  proof.fails.flatMap((entry) => (typeof entry === 'string' || entry.grader === grader ? [failOutput(entry)] : []));
+export function parseRound(fileName: string, text: string): Round {
+  if (!fileName.endsWith(JSON_ROUND)) return { output: text };
+  const { output = '', metadata } = JSON.parse(text) as { output?: string; metadata?: Partial<RunMetadata> };
+  return { output, metadata };
+}
 
-/** The graders `fails` entries aim at, which a case must also use. */
-export const aimedGraders = (proof: Proof): string[] =>
-  proof.fails.flatMap((entry) => (typeof entry === 'string' ? [] : [entry.grader]));
+export const proofRounds = ({ good, bad }: CaseProof): string[] => [good, bad];
+
+export interface ProofSuite {
+  readonly caseIds: readonly string[];
+  readonly provable: readonly string[];
+  readonly files: readonly string[];
+}
+
+export function proofShapeFailures(proof: ProofFile, { caseIds, provable, files }: ProofSuite): string[] {
+  const named = Object.values(proof).flatMap(proofRounds);
+  return [
+    ...provable.filter((id) => proof[id] === undefined).map((id) => `${id} has a code grader and no proof entry`),
+    ...Object.keys(proof)
+      .filter((id) => !caseIds.includes(id))
+      .map((id) => `proof entry ${id} names no case of the suite`),
+    ...Object.entries(proof)
+      .filter(([, { good, bad }]) => good === bad)
+      .map(([id]) => `${id} uses one round as its known-good and its known-bad`),
+    ...[...new Set(named)].filter((file) => !files.includes(file)).map((file) => `proof names ${file}, which is gone`),
+    ...files.filter((file) => !named.includes(file)).map((file) => `${file} is no case's known-good or known-bad`),
+  ];
+}

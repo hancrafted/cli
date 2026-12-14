@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { fileTraceStore, latestRunId } from '../traces/file-trace-store.ts';
+import { resultsFolder } from '../results-folder.ts';
 import { parseExportArgs } from './export-args.pure.ts';
 import { PHOENIX_URL } from './loopback.pure.ts';
 import { replayToPhoenix } from './replay.ts';
@@ -8,11 +8,10 @@ const repoRoot = path.resolve(import.meta.dirname, '../../..');
 
 async function main(): Promise<void> {
   const { skill, run } = parseExportArgs(process.argv.slice(2));
-  const resultsRoot = path.join(repoRoot, 'evals/skills', skill, 'results');
-  const runId = run ?? latestRunId(resultsRoot);
-  const spans = await fileTraceStore(resultsRoot).read(runId);
-  const sent = await replayToPhoenix({ spans, project: skill });
-  console.log(`${sent} spans of run ${runId} sent to Phoenix project "${skill}" (${PHOENIX_URL})`);
+  const results = resultsFolder(path.join(repoRoot, 'evals/skills', skill));
+  const stored = run === undefined ? results.latestRun() : results.run(run);
+  const sent = await replayToPhoenix({ spans: stored.readTraces(), project: skill });
+  console.log(`${sent} spans of run ${stored.runId} sent to Phoenix project "${skill}" (${PHOENIX_URL})`);
 }
 
 try {
