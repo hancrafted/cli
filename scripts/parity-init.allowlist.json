@@ -381,6 +381,126 @@
   },
   {
     "difference": "report scripts[test:live]: added",
-    "reason": "the live lane never runs in a verify plan (HTEST-003 §1.4), so a script is its only way in"
+    "reason": "the live lane never runs in a verify plan (HTEST-003 \u00a71.4), so a script is its only way in"
+  },
+  {
+    "difference": "tree .gitignore: content",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "tree evals/harness/README.md: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "tree evals/harness/graders/code/ends-with-line-containing/grade.ts: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "tree evals/harness/graders/grader.types.ts: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "tree evals/harness/graders/verdict.pure.ts: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "tree evals/harness/guards.pure.ts: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "tree evals/harness/human-rating.md: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "tree evals/harness/metadata.pure.ts: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "tree evals/harness/tool-call.types.ts: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "tree evals/skills/example/cases/example.json: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "tree evals/skills/example/graders/code/echoes-the-message/grade.test.ts: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "tree evals/skills/example/graders/code/echoes-the-message/grade.ts: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "tree evals/skills/example/promptfooconfig.yaml: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "tree skills/example/SKILL.md: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[evals/harness/README.md]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[evals/harness/graders/code/ends-with-line-containing/grade.ts]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[evals/harness/graders/grader.types.ts]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[evals/harness/graders/verdict.pure.ts]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[evals/harness/guards.pure.ts]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[evals/harness/human-rating.md]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[evals/harness/metadata.pure.ts]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[evals/harness/tool-call.types.ts]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[evals/skills/example/cases/example.json]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[evals/skills/example/graders/code/echoes-the-message/grade.test.ts]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[evals/skills/example/graders/code/echoes-the-message/grade.ts]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[evals/skills/example/promptfooconfig.yaml]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[skills/example/SKILL.md]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report scripts[eval]: added",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report devDependencies: +promptfoo@0.127.0",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report notices: +promptfoo is pinned to ~0.127.0, the version `hancrafted eval` is built against; a newer one runs with a warning. npm audit reports advisories in its dependency tree and npm warns that its esbuild and fsevents install scripts are not covered by allowScripts. They run in your dev tree only.",
+    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
   }
 ]
