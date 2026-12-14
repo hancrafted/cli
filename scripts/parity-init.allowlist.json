@@ -420,7 +420,7 @@
     "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
   },
   {
-    "difference": "tree evals/skills/example/cases/example.json: added",
+    "difference": "tree evals/skills/example/cases/example/example.json: added",
     "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
   },
   {
@@ -472,7 +472,7 @@
     "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
   },
   {
-    "difference": "report files[evals/skills/example/cases/example.json]: added",
+    "difference": "report files[evals/skills/example/cases/example/example.json]: added",
     "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
   },
   {

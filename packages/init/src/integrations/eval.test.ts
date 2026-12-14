@@ -104,7 +104,7 @@ describe('success cases', () => {
       const scaffold = [
         'skills/example/SKILL.md',
         'evals/skills/example/promptfooconfig.yaml',
-        'evals/skills/example/cases/example.json',
+        'evals/skills/example/cases/example/example.json',
         'evals/skills/example/graders/code/echoes-the-message/grade.ts',
         'evals/skills/example/graders/code/echoes-the-message/grade.test.ts',
       ];
@@ -116,6 +116,19 @@ describe('success cases', () => {
       expect(scaffold.filter((file) => !existsSync(join(cwd, file)))).toEqual([]);
       expect(read(scaffold[3] ?? '')).toContain("'../../../../../harness/graders/verdict.pure.ts'");
       expect(read(scaffold[1] ?? '')).toContain('id: hancrafted:provider');
+    });
+
+    it('puts the example case where the suite config globs its tests, in cases/<suite>/<suite>.json', async () => {
+      // ARRANGE
+      const config = 'evals/skills/example/promptfooconfig.yaml';
+      const caseFile = 'evals/skills/example/cases/example/example.json';
+
+      // ACT
+      await run();
+
+      // ASSERT
+      expect(read(config)).toContain('tests: file://cases/*/*.json');
+      expect(existsSync(join(cwd, caseFile))).toBe(true);
     });
 
     it('lets fallow accept evals/ and skills/ and the kit, and knip accept promptfoo and the binary', async () => {

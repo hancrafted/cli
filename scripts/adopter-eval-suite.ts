@@ -25,7 +25,7 @@ tracing:
     http:
       enabled: true
       host: 127.0.0.1
-tests: file://cases/*.json
+tests: file://cases/*/*.json
 `;
 
 const GRADER = `import type { Grader } from '../../../../../harness/graders/grader.types.ts';
@@ -77,7 +77,7 @@ export const EXPECTED_ROWS: Readonly<Record<string, string>> = {
 export const SUITE_FILES: Readonly<Record<string, string>> = {
   [`skills/${SKILL}/SKILL.md`]: SKILL_MD,
   [`${SUITE}/promptfooconfig.yaml`]: CONFIG,
-  [`${SUITE}/cases/echo.json`]: `${JSON.stringify(CASES, null, 2)}\n`,
+  [`${SUITE}/cases/echo/echo.json`]: `${JSON.stringify(CASES, null, 2)}\n`,
   [`${SUITE}/fixtures/note-present/NOTE.md`]: 'a saved note\n',
   [`${SUITE}/graders/code/echoes-note/grade.ts`]: GRADER,
 };
