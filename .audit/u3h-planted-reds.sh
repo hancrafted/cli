@@ -42,7 +42,7 @@ PROBE='bash .audit/u3h-probe.sh'
 
 R1='T4.1 push and commit priority follow the plan name, not its label'
 plantswap "$R1" 'the plan run passes a label-free default name' "$HOOKPUSH" $V/schedule/run-plan.impure.ts "cpuRequestFor(step, context.ports.machine.cores, plan.name)" "cpuRequestFor(step, context.ports.machine.cores, 'all')"
-plantswap "$R1" 'the push plan maps to other' "$HOOKPUSH" $V/schedule/cpu-request.pure.ts "  push: 'push'," "  push: 'other',"
+plantswap "$R1" 'the push plan maps to other' "$HOOKPUSH" $V/plan/plans.pure.ts "priority: 'push', hook: 'push'" "priority: 'other', hook: 'push'"
 plantswap "$R1" 'mutation drops its priority again' "$MUTATION" $V/mutation/mutation.impure.ts "cpuRequest('test', ports.machine.cores, 'other')" "{ kind: 'cpu', minimum: 2, maximum: Math.max(ports.machine.cores - 1, 1) }"
 
 R2='T4.2 a heartbeat never recreates a lease another process reclaimed'

@@ -35,6 +35,7 @@ hc() { node "$W/packages/cli/src/main.ts" "$@"; }
 scratch() { mktemp -d "${TMPDIR:-/tmp}/u3g-plant-XXXXXX"; }
 repro_own_adr_survives() {
   local t; t=$(scratch); cd "$t" || return 9
+  git init -q
   hc adr sync >/dev/null || return 9
   printf -- '---\nid: HCODE-007\n---\nours\n' > .archgate/adrs/HCODE-007-ours.md
   hc adr sync >/dev/null
@@ -42,6 +43,7 @@ repro_own_adr_survives() {
 }
 repro_file_at_link_survives() {
   local t; t=$(scratch); cd "$t" || return 9
+  git init -q
   hc adr sync >/dev/null || return 9
   rm .claude/rules/hadr-001-adr-content.md .claude/rules/hadr-002-adr-layout-and-frontmatter.md
   printf 'my notes\n' > .claude/rules/hadr-001-adr-content.md

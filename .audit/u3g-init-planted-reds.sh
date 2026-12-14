@@ -44,7 +44,7 @@ plantswap 'T1.4 tsconfig and module type' 'U3g: tsconfig without allowImportingT
   $I/plan/build-plan.pure.ts '    allowImportingTsExtensions: true,
 ' ''
 plantswap 'T1.4 tsconfig and module type' 'U3g: package.json patch without type module' "$INIT" \
-  $I/plan/build-plan.pure.ts "patch: { type: 'module', engines" "patch: { engines"
+  $I/plan/build-plan.pure.ts "const patch = { type: 'module', engines" "const patch = { engines"
 plantswap 'T3.3 dirty tree and no overwrite' 'U3g: a dirty repository passes the tree guard' "$INIT" \
   $I/detect/guard.pure.ts "if (tree.kind === 'repository' && !tree.clean)" "if (tree.kind === 'repository' && tree.clean && !tree.clean)"
 plantswap 'T3.3 dirty tree and no overwrite' 'U3g: a non-empty folder outside git passes the tree guard' "$INIT" \
@@ -92,7 +92,8 @@ plantswap "$R 3 npm init placeholders" 'U3g review: the npm test placeholder is 
   $I/apply/conflicts.pure.ts "    if (name === 'test' && existing === NPM_TEST_PLACEHOLDER) return [];
 " ''
 plantswap "$R 3 npm init placeholders" 'U3g review: type commonjs is replaced over JavaScript files' "$INIT" \
-  $I/apply/conflicts.pure.ts "current === 'commonjs' && !signs.javaScriptFiles" "current === 'commonjs'"
+  $I/plan/npm-placeholders.pure.ts "  if (javaScriptFiles) return {};
+" ""
 plantswap "$R 4 one test per conflict judge" 'U3g review: the writeFile judge is dropped' "$INIT" \
   $I/apply/conflicts.pure.ts '  writeFile: replacedFile,' '  writeFile: () => [],'
 plantswap "$R 4 one test per conflict judge" 'U3g review: the symlink judge is dropped' "$INIT" \

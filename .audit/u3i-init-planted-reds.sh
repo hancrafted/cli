@@ -85,11 +85,11 @@ plantswap 'SIGINT rolls back' 'U3i: apply never checks for an interrupt' "$INIT"
   $I/apply/apply-commands.impure.ts "  if (session.interrupted()) throw new Error('interrupted');
 " ''
 plantswap 'SIGINT rolls back' 'U3i: init registers no interrupt handler' "$INIT" \
-  $I/command/init-command.impure.ts '  const stop = ports.machine.onInterrupt(() => {
-    interrupted = true;
+  $I/command/init-command.impure.ts '  const stop = ports.machine.onInterrupt((signal) => {
+    interruptedBy ??= signal;
   });' '  const stop = () => undefined;'
 plantswap 'SIGINT rolls back' 'U3i: the node host listens for no signal' "$INITHOST" \
-  $H/node-machine.impure.ts '      for (const signal of signals) process.on(signal, handler);
+  $H/node-machine.impure.ts '      for (const [signal, listener] of listeners) process.on(signal, listener);
 ' ''
 plantswap 'SIGINT rolls back' 'U3i: the memory host fires no handler' "$INITHOST" \
   $H/memory-ports.impure.ts "interrupt: (signal = 'SIGINT') => interrupts.forEach((handler) => handler(signal))," 'interrupt: () => undefined,'

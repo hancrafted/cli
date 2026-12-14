@@ -49,28 +49,31 @@ HO='npx vitest run --project host'
 VE='npx vitest run --project verify'
 export -f hogged stop_hogs
 
+retired() {
+  [ -z "${ONLY_PLANT:-}" ] || [[ "$2" == *"$ONLY_PLANT"* ]] || return 0
+  printf '%s\t%s\t-\t-\t-\tRETIRED: %s\t\t\t\n' "$1" "$2" "$3" | tee -a "$OUT"
+}
 plant 1-valve 'valve removed: a lone request waits for load' "$SL src/pool/grant.test.ts src/pool/slot-pool.test.ts" \
-  "sed -i '' 's/const ceiling = free.cpu === conditions.capacity ? Math.max(loadCeiling, minimum) : loadCeiling;/const ceiling = loadCeiling;/' $S/pool/grant.pure.ts"
+  "sed -i '' 's/const ceiling = push || free.cpu === capacity ? Math.max(free.idleCores, minimum) : free.idleCores;/const ceiling = free.idleCores;/' $S/pool/grant.pure.ts"
 plant 2-win32 'slotsEnabled ignores win32' "$CL src/lib/slots-setting.test.ts src/lib/compose.test.ts" \
   "sed -i '' \"/platform === 'win32'/d\" $C/lib/slots-setting.pure.ts"
 plant 2b-default 'slotsEnabled defaults to on again' "$CL src/lib/slots-setting.test.ts src/lib/compose.test.ts" \
   "sed -i '' \"s/return configured === 'on';/return configured !== 'off';/\" $C/lib/slots-setting.pure.ts"
-plant 3-mutex 'break without the token check' "$SL src/store/admission-mutex.test.ts" \
-  "sed -i '' 's/ownerIn(ports, taken)?.token === expected.token/true/' $S/store/admission-mutex.impure.ts"
-plant 3-mutex 'release deletes whatever mutex is there' "$SL src/store/admission-mutex.test.ts" \
-  "sed -i '' 's/discardIfCarrying(seat, { token: seat.token });/seat.ports.fs.remove(mutexOf(seat.root));/' $S/store/admission-mutex.impure.ts"
-plant 3-mutex 'rename back may replace an existing mutex (memoryFs rename clobbers)' "$SL src/store/admission-mutex.test.ts" \
+retired 3-mutex 'break without the token check' 'the break lock and its token check no longer exist (generational mutex); a release that touches another holder is the release-marks-the-highest-generation plant below'
+plant 3-mutex 'release marks the highest generation, not the one it holds' "$SL src/mutex/mutex.test.ts" \
+  "sed -i '' 's/    release(seat, holding);/    release(seat, highest(seat) ?? holding);/' $S/mutex/mutex.impure.ts"
+plant 3-mutex 'rename back may replace an existing mutex (memoryFs rename clobbers)' "$SL src/mutex/mutex.test.ts" \
   "sed -i '' \"/if (entries.has(to)) return 'exists';/d\" $H/lib/memory-fs.impure.ts"
-plant 3-mutex 'nodeFs rename replaces an existing target' "$HO src/lib/ports.contract.test.ts" \
+plant 3-mutex 'nodeFs rename replaces an existing target' "$HO src/lib/ports-contract.test.ts" \
   "sed -i '' \"/if (lstatSync(to, { throwIfNoEntry: false }) !== undefined) return 'exists';/d\" $H/lib/node-fs.impure.ts"
 plant 5-priority 'push ticket queued behind a lower class' "$SL src/pool/grant.test.ts src/pool/slot-pool.test.ts src/pool/snapshot.test.ts" \
   "sed -i '' '/classRank(left.request) - classRank(right.request) ||/d' $S/pool/grant.pure.ts"
 plant 5-priority 'backfill of a lower class delays the blocked higher class' "$SL src/pool/grant.test.ts" \
-  "sed -i '' 's/return free.cpu - holding.cpu >= reserved ? holding : undefined;/return holding;/' $S/pool/grant.pure.ts"
+  "sed -i '' 's/Math.min(request.maximum, free.cpu - reserved, ceiling)/Math.min(request.maximum, free.cpu, ceiling)/' $S/pool/grant.pure.ts"
 plant 5-priority 'the ticket codec drops the priority' "$SL src/store/record-codec.test.ts src/pool/slot-pool.test.ts" \
   "sed -i '' 's/, ...priority };/ };/' $S/store/record-codec.pure.ts"
 plant 5-priority 'verify sends every request as other' "$VE src/schedule/cpu-request.test.ts" \
-  "sed -i '' \"s/PRIORITY_BY_PLAN_LABEL\[planLabel\] ?? 'other'/'other'/\" $V/schedule/cpu-request.pure.ts"
+  "sed -i '' 's/PLANS\[plan\].priority/\"other\"/' $V/schedule/cpu-request.pure.ts"
 plant 6-sampling 'unboundedPool samples once per pool' "$CL src/lib/unbounded-pool.test.ts" \
   "sed -i '' 's/ .. age < REUSE_MILLISECONDS//' $C/lib/idle-meter.impure.ts"
 plant 6-sampling 'slot pool samples once per pool' "$SL src/pool/slot-pool.test.ts" \
