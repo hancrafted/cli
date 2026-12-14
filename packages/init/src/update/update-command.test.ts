@@ -531,8 +531,43 @@ describe('success cases', () => {
       };
       expect(outcome.code).toBe(0);
       expect(outcome.out).toContain('offer file:skills-lock.json');
+      expect(outcome.out).toContain('    -  "version": 1,');
+      expect(outcome.out).toContain('    +  "version": 2,');
+      expect(outcome.out).toMatch(/^ {7}"skills": \{$/m);
+      expect(outcome.out).not.toContain('"ref": "mine"');
       expect(lock.skills['ask-matt'].ref).toBe('mine');
       expect(lock.version).toBe(1);
+    });
+
+    it('keeps the edited entry when --force takes the seed and --keep holds the entries', async () => {
+      // ARRANGE
+      editEntry();
+      // ACT
+      const outcome = await runUpdate(cwd, ['--keep=skills-lock.json', '--force']);
+      // ASSERT
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as {
+        version: number;
+        skills: Record<string, { ref: string }>;
+      };
+      expect(outcome.code).toBe(0);
+      expect(lock.version).toBe(2);
+      expect(lock.skills['ask-matt'].ref).toBe('mine');
+    });
+
+    it('keeps a deleted entry out when --force takes the seed and --keep holds the entries', async () => {
+      // ARRANGE
+      useCopyOf(olderLock);
+      const before = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, unknown> };
+      delete before.skills['ask-matt'];
+      write(cwd, 'skills-lock.json', `${JSON.stringify(before, null, 2)}\n`);
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--keep=skills-lock.json', '--force']);
+      // ASSERT
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { version: number; skills: Record<string, unknown> };
+      expect(outcome.code).toBe(0);
+      expect(lock.version).toBe(2);
+      expect(Object.keys(lock.skills)).not.toContain('ask-matt');
     });
 
     it('puts the shipped entry back under --force and reinstalls the skills', async () => {
