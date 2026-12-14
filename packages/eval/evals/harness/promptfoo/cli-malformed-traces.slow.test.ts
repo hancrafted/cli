@@ -22,6 +22,7 @@ ${JSON.stringify(saved)}
 JSON
 `;
 const silentStub = '#!/bin/bash\nexit 0\n';
+const terminatingStub = '#!/bin/bash\nkill -TERM $PPID\nsleep 1\nexit 0\n';
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'evals-cli-order-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -52,10 +53,12 @@ async function probe(name: string, promptfoo: string): Promise<Probe> {
 let good: Probe;
 let bad: Probe;
 let silent: Probe;
+let terminated: Probe;
 beforeAll(async () => {
   good = await probe('good', stub(wellFormed));
   bad = await probe('bad', stub(malformed));
   silent = await probe('silent', silentStub);
+  terminated = await probe('terminated', terminatingStub);
 });
 
 describe('success cases', () => {
@@ -108,5 +111,19 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(leftovers).toEqual([]);
+  });
+
+  it('removes the run config and exits 143 when the run is terminated while promptfoo runs', () => {
+    // ARRANGE
+    const skillFolder = path.join(scratch, 'terminated/evals/skills', SKILL);
+    const { result } = terminated;
+    const exitOnTerminate = 143;
+
+    // ACT
+    const leftovers = readdirSync(skillFolder).filter((name) => name.startsWith('promptfooconfig.run-'));
+
+    // ASSERT
+    expect(leftovers).toEqual([]);
+    expect(result.code, result.stdout + result.stderr).toBe(exitOnTerminate);
   });
 });

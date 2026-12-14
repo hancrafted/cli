@@ -1,4 +1,4 @@
-import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, ExitCode, InterruptSignal, Io, Ports } from '@hancrafted/kernel';
 import { ancestors, assetId, inside, relativeTo, under } from '../absolute.pure.ts';
 import { isGitVariable } from '../git-environment.ts';
 import { passReport, reportMarkdown } from '../report.pure.ts';
@@ -20,6 +20,7 @@ const SHIM_ASSETS = {
 } as const;
 
 const RUN_FILE = 'run.json';
+const EXIT_ON_SIGNAL: Readonly<Record<InterruptSignal, ExitCode>> = { SIGINT: 130, SIGTERM: 143 };
 
 export interface Surroundings {
   readonly ports: RunPorts;
@@ -155,11 +156,21 @@ async function execute(surroundings: Surroundings, args: Args, prepared: Prepare
   return promptfoo.code ?? 1;
 }
 
-export async function runEval(surroundings: Surroundings, args: Args): Promise<0 | 1> {
+export async function runEval(surroundings: Surroundings, args: Args): Promise<ExitCode> {
+  const { fs, machine } = surroundings.ports;
   const prepared = await prepare(surroundings, args);
+  let interruptedBy: InterruptSignal | undefined;
+  const stop = machine.onInterrupt((signal) => {
+    interruptedBy = signal;
+    fs.remove(prepared.transient);
+    stop();
+  });
   try {
-    return (await execute(surroundings, args, prepared)) === 0 ? 0 : 1;
+    const code = await execute(surroundings, args, prepared);
+    if (interruptedBy !== undefined) return EXIT_ON_SIGNAL[interruptedBy];
+    return code === 0 ? 0 : 1;
   } finally {
-    surroundings.ports.fs.remove(prepared.transient);
+    stop();
+    fs.remove(prepared.transient);
   }
 }
