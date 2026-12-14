@@ -4,7 +4,7 @@ import { fakeSpec } from '../adapters/fake.ts';
 import type { CliSpec } from '../cli-agent.ts';
 import { isRecord } from '../guards.pure.ts';
 
-export const AGENTS = ['claude', 'copilot', 'fake'] as const;
+const AGENTS = ['claude', 'copilot', 'fake'] as const;
 export type AgentName = (typeof AGENTS)[number];
 
 const SPECS: Record<AgentName, CliSpec> = { claude: claudeSpec, copilot: copilotSpec, fake: fakeSpec };

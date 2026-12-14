@@ -9,7 +9,8 @@
     "packages/markdown",
     "packages/adr",
     "packages/init",
-    "packages/cli"
+    "packages/cli",
+    "packages/eval"
   ],
   "type": "module",
   "scripts": {
@@ -27,7 +28,8 @@
     "gen:fallowrc": "node scripts/gen-fallowrc.ts",
     "gen:fallowrc:check": "node scripts/gen-fallowrc.ts --check",
     "smoke:bin": "node scripts/binary-smoke.ts",
-    "adr:sync-check": "node packages/cli/src/main.ts adr sync --check"
+    "adr:sync-check": "node packages/cli/src/main.ts adr sync --check",
+    "test:live": "vitest run --config vitest.live.config.ts"
   },
   "devDependencies": {
     "@types/node": "~26.3.0",

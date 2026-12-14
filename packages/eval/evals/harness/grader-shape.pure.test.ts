@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { caseFailures, graderName, shapeFailures, unreadExamples } from './grader-shape.pure.ts';
 
 const GRADER = 'asks-workflow';
-const wellFormedTest = (cases: string): string => `describe('${GRADER}', () => {\n${cases}});\n`;
+const wellFormedTest = (cases: string): string =>
+  `describe('success cases', () => {\n  describe('${GRADER}', () => {\n${cases}  });\n});\n`;
 
 describe('success cases', () => {
   it('accepts a code grader folder with its entry, grade.test.ts and an example', () => {
@@ -51,7 +52,7 @@ describe('success cases', () => {
     expect(failures).toEqual([]);
   });
 
-  it('accepts a grader test under a describe named for it, with cases that open passes when and fails when', () => {
+  it('accepts a grader test with a describe named for it inside a case block, with cases that open passes when and fails when', () => {
     // ARRANGE
     const source = wellFormedTest("  it('passes when it asks', () => {});\n  it('fails when it skips', () => {});\n");
 
@@ -176,15 +177,27 @@ describe('failure cases', () => {
     );
   });
 
-  it('flags a grader test without a describe named for the grader, or with a case that opens otherwise', () => {
+  it('flags a grader test without a describe named for the grader inside a case block, or with a case that opens otherwise', () => {
     // ARRANGE
     const source =
       "describe('success cases', () => {\n  it('passes when it asks', () => {});\n  it('reads the heading', () => {});\n});";
     const expected = [
-      'asks-workflow: no describe named asks-workflow',
+      'asks-workflow: no describe named asks-workflow inside a success, failure or edge cases block',
       'asks-workflow: case "reads the heading" opens with neither "passes when" nor "fails when"',
       'asks-workflow: no case opens with "fails when"',
     ];
+
+    // ACT
+    const failures = caseFailures(GRADER, source);
+
+    // ASSERT
+    expect(failures).toEqual(expected);
+  });
+
+  it('flags a grader describe that wraps the case blocks instead of sitting inside one', () => {
+    // ARRANGE
+    const source = `describe('${GRADER}', () => {\n  describe('success cases', () => {\n    it('passes when it asks', () => {});\n    it('fails when it skips', () => {});\n  });\n});\n`;
+    const expected = ['asks-workflow: no describe named asks-workflow inside a success, failure or edge cases block'];
 
     // ACT
     const failures = caseFailures(GRADER, source);

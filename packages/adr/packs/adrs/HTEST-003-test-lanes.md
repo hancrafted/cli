@@ -6,7 +6,7 @@ domain: harness-test
 rules: false
 files: ['**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'vitest*.config.*']
 paths: ['**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'vitest*.config.*']
-description: 'Tests run in lanes chosen by file suffix: a fast lane with a 3 s budget per test, measured inside a CPU lease, a .slow lane for changed code and nightly, and a .build lane after a build.'
+description: 'Tests run in lanes chosen by file suffix: a fast lane with a 3 s budget per test, measured inside a CPU lease, a .slow lane for changed code and nightly, and a .build lane after a build, and a .live lane that only an explicit opt-in runs.'
 ---
 
 # Test Lanes
@@ -22,6 +22,7 @@ Agents run tests at every step, often several agents on one machine. A suite wit
 1. `*.test.ts` is the fast lane: it runs in every plan of `verify`, and each test MUST finish within 3 s on CI.
 2. `*.slow.test.ts` holds a test that does seconds of real work or reads the live repository; it runs at push for code changed since the merge-base with the default branch, and in full nightly.
 3. `*.build.test.ts` checks built output; it runs after `build`.
+4. `*.live.test.ts` holds a test that calls a real paid agent or API; it runs only in its own config, never in a `verify` plan, and that config MUST refuse to start unless an explicit opt-in variable is set.
 
 ### 2. The budget
 
@@ -36,12 +37,13 @@ Agents run tests at every step, often several agents on one machine. A suite wit
 
 1. **DO** put a slow test in `<name>.slow.test.ts` beside its fast sibling. (Decision 1)
 2. **DO** put a test that needs a build in `<name>.build.test.ts`. (Decision 1)
-3. **DO** move or speed up a test the budget names. (Decision 2)
+3. **DO** put a test that spends paid runs in `<name>.live.test.ts` and guard its config behind an opt-in variable. (Decision 1)
+4. **DO** move or speed up a test the budget names. (Decision 2)
 
 ### Don'ts
 
 1. **DON'T** raise a test timeout to fit a slow test into the fast lane. (Decision 2)
-2. **DON'T** invent a lane suffix beside `.slow` and `.build`. (Decision 1)
+2. **DON'T** invent a lane suffix beside `.slow`, `.build` and `.live`. (Decision 1)
 
 ## Consequences
 

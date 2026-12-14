@@ -21,7 +21,7 @@
   },
   {
     "difference": "tree .archgate/adrs/HTEST-003-test-lanes.md: content",
-    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen; U3e added vitest*.config.* to files: so a change to a vitest config triggers it"
+    "reason": "U3b rewrote this pack ADR after the import (HCODE-003 jsdoc, HCODE-004 debt: marker, HTEST-003 lane text); packages/adr/packs is the source of truth and the copy in typescript-ai-harness is frozen; U3e added vitest*.config.* to files: so a change to a vitest config triggers it; U5c1 added the .live lane (opt-in, own config), the operator decision of 2026-12-14"
   },
   {
     "difference": "tree .archgate/harness-bundle.json: removed",
@@ -257,7 +257,7 @@
   },
   {
     "difference": "tree .archgate/adrs/HTEST-002-test-shape.rules.ts: content",
-    "reason": "U3g (T2.4): the rules that read harness.config.json now fail, naming the file, on a config that does not parse, is not an object, or gives a known key the wrong type, where the frozen copy fell back to the defaults and passed silently; a missing file still means the defaults"
+    "reason": "U3g (T2.4): the rules that read harness.config.json now fail, naming the file, on a config that does not parse, is not an object, or gives a known key the wrong type, where the frozen copy fell back to the defaults and passed silently; a missing file still means the defaults; U5c1 pairs the three blocks across every lane file of one stem, .live included"
   },
   {
     "difference": "tree knip.json: content",
@@ -358,5 +358,9 @@
   {
     "difference": "tree AGENTS.md: content",
     "reason": "U4 points the coding-standards rule at the ADR packs section of CODING_STANDARDS.md (how optional packs are chosen and kept)"
+  },
+  {
+    "difference": "tree .archgate/adrs/HTEST-002-test-shape.md: content",
+    "reason": "U5c1 states that a .live lane file and any other lane file of one stem hold the three blocks between them, with the .live lane of HTEST-003"
   }
 ]

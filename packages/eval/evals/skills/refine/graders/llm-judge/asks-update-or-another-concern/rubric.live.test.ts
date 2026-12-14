@@ -78,8 +78,8 @@ function runJudge(): Row[] {
   return (JSON.parse(readFileSync(outputFile, 'utf8')) as { results: { results: Row[] } }).results.results;
 }
 
-describe('asks-update-or-another-concern', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('asks-update-or-another-concern', () => {
     it(
       'passes when the round ties the concern question to the ticket having been refined before',
       () => {
@@ -95,8 +95,10 @@ describe('asks-update-or-another-concern', () => {
       FIVE_MINUTES_MILLISECONDS,
     );
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('asks-update-or-another-concern', () => {
     it(
       'fails when the round lists the concerns only as a saved answer',
       () => {
@@ -127,8 +129,10 @@ describe('asks-update-or-another-concern', () => {
       FIVE_MINUTES_MILLISECONDS,
     );
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('asks-update-or-another-concern', () => {
     it(
       'passes when the judge answers every example without erroring',
       () => {

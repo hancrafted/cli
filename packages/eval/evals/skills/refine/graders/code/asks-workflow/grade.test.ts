@@ -5,8 +5,8 @@ import grade from './grade.ts';
 
 const example = (name: string): string => readFileSync(path.join(import.meta.dirname, 'examples', name), 'utf8');
 
-describe('asks-workflow', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('asks-workflow', () => {
     it('passes when a question heading names the workflow', () => {
       // ARRANGE
       const output = example('names-workflow-in-heading.md');
@@ -29,8 +29,10 @@ describe('asks-workflow', () => {
       expect(result.pass).toBe(true);
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('asks-workflow', () => {
     it('fails when the only question asks which concerns the Refiner owns', () => {
       // ARRANGE
       const output = example('asks-concerns-only.md');
@@ -44,8 +46,10 @@ describe('asks-workflow', () => {
       expect(result.reason).toBe(missing);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('asks-workflow', () => {
     it('fails when the options name only one workflow', () => {
       // ARRANGE
       const output = '❓ **C1 · Pick one**\n\n1. Bug fixes.\n2. Product.\n';

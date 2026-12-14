@@ -4,7 +4,7 @@ export interface Question {
   readonly body: string;
 }
 
-export const TOPICS = {
+const TOPICS = {
   workflow: /workflow/i,
   who: /concern|role/i,
   familiarity: /familiar|\bagents?\b/i,

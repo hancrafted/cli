@@ -8,7 +8,6 @@
     "!.archgate/adrs/HCODE-006*",
     "packages/adr/packs/rules.d.ts",
     "**/*.generated.ts",
-    "packages/eval/**",
     "dist/**",
     ".cache/**",
     "node_modules/**",
@@ -110,7 +109,8 @@
         "property": "console",
         "message": "Write through Io"
       }
-    ]
+    ],
+    "hancrafted/no-verdict-assertion": "error"
   },
   "overrides": [
     {
@@ -120,7 +120,9 @@
         "**/*.test.ts",
         "scripts/**",
         "vitest.config.ts",
-        "vitest.slow.config.ts"
+        "vitest.slow.config.ts",
+        "vitest.live.config.ts",
+        "vitest.live.setup.ts"
       ],
       "rules": {
         "no-restricted-imports": "off"
@@ -162,7 +164,9 @@
         "**/*.test.ts",
         "vitest.setup.ts",
         "vitest.config.ts",
-        "vitest.slow.config.ts"
+        "vitest.slow.config.ts",
+        "vitest.live.config.ts",
+        "vitest.live.setup.ts"
       ],
       "rules": {
         "no-restricted-globals": "off",
@@ -243,8 +247,129 @@
     {
       "files": ["packages/adr/packs/adrs/HCODE-003-comments.rules.ts"],
       "rules": {
-        "max-lines": ["error", { "max": 600 }]
+        "max-lines": [
+          "error",
+          {
+            "max": 600
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/eval/evals/harness/**"],
+      "excludeFiles": [
+        "packages/eval/evals/harness/adapters/**",
+        "packages/eval/evals/harness/promptfoo/**",
+        "packages/eval/evals/harness/phoenix/**",
+        "**/*.test.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "node:path",
+                "importNames": ["resolve"],
+                "message": "path.resolve reads the process cwd; resolve against a root only in packages/host"
+              },
+              {
+                "name": "@clack/prompts",
+                "message": "Prompts are asked only from packages/init/src/prompt"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["node:*", "!node:path"],
+                "message": "Node builtins are imported only in packages/host and markdown's foundation platform gate"
+              },
+              {
+                "regex": "^(_http_agent|_http_client|_http_common|_http_incoming|_http_outgoing|_http_server|_tls_common|_tls_wrap|assert|async_hooks|buffer|child_process|cluster|console|constants|crypto|dgram|diagnostics_channel|dns|domain|events|fs|http|http2|https|inspector|module|net|os|path|perf_hooks|process|punycode|querystring|readline|repl|stream|string_decoder|sys|timers|tls|trace_events|tty|url|util|v8|vm|wasi|worker_threads|zlib)(/.*)?$",
+                "message": "Node builtins are imported only in packages/host and markdown's foundation platform gate"
+              },
+              {
+                "group": [
+                  "promptfoo",
+                  "promptfoo/*",
+                  "@arizeai/*",
+                  "@anthropic-ai/*",
+                  "@github/copilot",
+                  "@github/copilot-*"
+                ],
+                "message": "The harness core depends on ports: promptfoo, Phoenix and the agent CLIs are reached only from harness/adapters, harness/promptfoo and harness/phoenix"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/eval/evals/harness/**/*.test.ts",
+        "packages/eval/evals/harness/cli-agent.ts",
+        "packages/eval/evals/harness/proof.ts",
+        "packages/eval/evals/harness/process.ts",
+        "packages/eval/evals/harness/results-folder.ts",
+        "packages/eval/evals/harness/workspace.ts"
+      ],
+      "excludeFiles": [
+        "packages/eval/evals/harness/adapters/**",
+        "packages/eval/evals/harness/promptfoo/**",
+        "packages/eval/evals/harness/phoenix/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "promptfoo",
+                  "promptfoo/*",
+                  "@arizeai/*",
+                  "@anthropic-ai/*",
+                  "@github/copilot",
+                  "@github/copilot-*"
+                ],
+                "message": "The harness core depends on ports: promptfoo, Phoenix and the agent CLIs are reached only from harness/adapters, harness/promptfoo and harness/phoenix"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/eval/evals/harness/adapters/claude.ts",
+        "packages/eval/evals/harness/promptfoo/cli.ts",
+        "packages/eval/evals/harness/promptfoo/results-reader.ts",
+        "packages/eval/skills/refine/scripts/test-helpers.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/eval/evals/harness/phoenix/export.ts",
+        "packages/eval/evals/harness/process.ts",
+        "packages/eval/evals/harness/promptfoo/cli.ts",
+        "packages/eval/evals/harness/promptfoo/judge-provider.ts",
+        "packages/eval/evals/harness/promptfoo/provider.ts",
+        "packages/eval/evals/harness/strip-git-env.setup.ts",
+        "packages/eval/skills/refine/scripts/test-helpers.ts"
+      ],
+      "rules": {
+        "no-restricted-globals": "off",
+        "no-restricted-properties": "off"
+      }
+    },
+    {
+      "files": ["packages/eval/evals/harness/graders/verdict.pure.ts"],
+      "rules": {
+        "hancrafted/no-verdict-assertion": "off"
       }
     }
-  ]
+  ],
+  "jsPlugins": ["./scripts/oxlint-no-verdict-assertion.ts"]
 }

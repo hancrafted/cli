@@ -15,7 +15,6 @@
     "packages/init/assets/**",
     "packages/adr/packs/**",
     "**/*.generated.ts",
-    "packages/eval/**",
     "packages/markdown/fixtures/**",
     "packages/markdown/docs/**",
     "packages/markdown/skills/**",

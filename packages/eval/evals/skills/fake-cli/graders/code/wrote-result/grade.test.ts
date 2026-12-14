@@ -10,8 +10,8 @@ const example = (name: string) =>
   };
 const write = { name: 'Write', input: { file_path: 'out/result.md' } };
 
-describe('wrote-result', () => {
-  describe('success cases', () => {
+describe('success cases', () => {
+  describe('wrote-result', () => {
     it('passes when the run wrote out/result.md with the fake cli line and called Write', () => {
       // ARRANGE
       const { output, metadata } = example('wrote-and-called-write.json');
@@ -23,8 +23,10 @@ describe('wrote-result', () => {
       expect(result).toMatchObject({ pass: true, score: 1 });
     });
   });
+});
 
-  describe('failure cases', () => {
+describe('failure cases', () => {
+  describe('wrote-result', () => {
     it('fails when the run wrote the file without a Write tool call', () => {
       // ARRANGE
       const { output, metadata } = example('wrote-without-a-write-call.json');
@@ -48,8 +50,10 @@ describe('wrote-result', () => {
       expect(result.pass).toBe(false);
     });
   });
+});
 
-  describe('edge cases', () => {
+describe('edge cases', () => {
+  describe('wrote-result', () => {
     it('fails when the run left no out/result.md', () => {
       // ARRANGE
       const metadata = { files: {}, toolCalls: [write] };

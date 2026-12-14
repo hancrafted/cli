@@ -41,7 +41,7 @@ const allowedTools = (root: string, skill: string, scripts: readonly string[]): 
 
 const DISALLOWED_TOOLS = DENIED_COMMANDS.map((command) => `Bash(${command}:*)`).join(',');
 
-// tech-debt: https://github.com/hancrafted/skills/issues/193
+// debt: .audit/hancrafted-monorepo.debt.md
 const SESSION_START_DELAY = JSON.stringify({
   hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'sleep 2' }] }] },
 });
@@ -75,7 +75,7 @@ export const claudeSpec: CliSpec = {
     DISALLOWED_TOOLS,
     '--setting-sources',
     'project,local',
-    // tech-debt: https://github.com/hancrafted/skills/issues/193
+    // debt: .audit/hancrafted-monorepo.debt.md
     '--settings',
     SESSION_START_DELAY,
     ...(model === undefined ? [] : ['--model', model]),

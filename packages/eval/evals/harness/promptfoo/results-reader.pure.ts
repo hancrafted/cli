@@ -48,7 +48,7 @@ function gradersOf(row: Record<string, unknown>, testCase: Record<string, unknow
 
 const providerOf = (row: Record<string, unknown>): string => {
   const provider = recordOf(row.provider);
-  return String(provider.label ?? provider.id ?? 'provider');
+  return text(provider.label) ?? text(provider.id) ?? 'provider';
 };
 
 const optional = <K extends string, V>(key: K, value: V | undefined): Partial<Record<K, V>> =>

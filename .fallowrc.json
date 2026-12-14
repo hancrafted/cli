@@ -1,10 +1,9 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
-  "entry": ["vitest.slow.config.ts"],
+  "entry": ["vitest.slow.config.ts", "vitest.live.config.ts", "packages/eval/evals/harness/promptfoo/provider.ts"],
   "ignorePatterns": [
     "packages/adr/packs/rules.d.ts",
     ".archgate/**",
-    "packages/eval/**",
     "packages/markdown/skills/**",
     ".claude/**",
     ".agents/**",
@@ -145,6 +144,34 @@
         "patterns": ["packages/markdown/src/**"]
       },
       {
+        "name": "eval:edge",
+        "patterns": [
+          "packages/eval/evals/harness/adapters/**",
+          "packages/eval/evals/harness/promptfoo/**",
+          "packages/eval/evals/harness/phoenix/**"
+        ]
+      },
+      {
+        "name": "eval:core",
+        "patterns": ["packages/eval/evals/harness/**"]
+      },
+      {
+        "name": "eval:skills:fake-cli",
+        "patterns": ["packages/eval/evals/skills/fake-cli/**"]
+      },
+      {
+        "name": "eval:skills:refine",
+        "patterns": ["packages/eval/evals/skills/refine/**"]
+      },
+      {
+        "name": "eval:skills",
+        "patterns": ["packages/eval/evals/skills/layout.test.ts"]
+      },
+      {
+        "name": "eval:input-skills",
+        "patterns": ["packages/eval/skills/**"]
+      },
+      {
         "name": "cli:pure",
         "patterns": ["packages/cli/src/**/*.pure.ts"]
       },
@@ -154,7 +181,14 @@
       },
       {
         "name": "tooling",
-        "patterns": ["scripts/**", "vitest.config.ts", "vitest.slow.config.ts", "vitest.setup.ts"]
+        "patterns": [
+          "scripts/**",
+          "vitest.config.ts",
+          "vitest.live.config.ts",
+          "vitest.live.setup.ts",
+          "vitest.slow.config.ts",
+          "vitest.setup.ts"
+        ]
       }
     ],
     "rules": [
@@ -321,6 +355,30 @@
         ]
       },
       {
+        "from": "eval:edge",
+        "allow": ["eval:core"]
+      },
+      {
+        "from": "eval:core",
+        "allow": []
+      },
+      {
+        "from": "eval:skills:fake-cli",
+        "allow": ["eval:core", "eval:edge"]
+      },
+      {
+        "from": "eval:skills:refine",
+        "allow": ["eval:core", "eval:edge"]
+      },
+      {
+        "from": "eval:skills",
+        "allow": ["eval:core", "eval:edge"]
+      },
+      {
+        "from": "eval:input-skills",
+        "allow": []
+      },
+      {
         "from": "cli:pure",
         "allow": [
           "kernel",
@@ -449,6 +507,10 @@
         {
           "from": "markdown",
           "callee": ["process.*"]
+        },
+        {
+          "from": "eval:skills",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
         },
         {
           "from": "cli:pure",

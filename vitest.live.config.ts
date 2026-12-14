@@ -1,0 +1,21 @@
+import { resolve } from 'node:path';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    passWithNoTests: false,
+    globalSetup: [resolve('vitest.live.setup.ts')],
+    projects: [
+      {
+        test: {
+          name: 'eval',
+          root: './packages/eval',
+          include: ['evals/**/*.live.test.ts'],
+          testTimeout: 300_000,
+          env: { PACKAGE_ROOT: resolve('packages', 'eval') },
+          setupFiles: [resolve('vitest.setup.ts'), resolve('packages/eval/evals/harness/strip-git-env.setup.ts')],
+        },
+      },
+    ],
+  },
+});

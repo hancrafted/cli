@@ -42,7 +42,7 @@ function toReadable(span: Span, project: string): ReadableSpan {
     droppedEventsCount: 0,
     droppedLinksCount: 0,
   };
-  return readable as unknown as ReadableSpan;
+  return readable;
 }
 
 export interface PhoenixReplay {

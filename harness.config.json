@@ -9,12 +9,15 @@
     "packages/adr/src/**/*.ts",
     "packages/init/src/**/*.ts",
     "packages/cli/src/**/*.ts",
+    "packages/eval/evals/**/*.ts",
+    "packages/eval/skills/**/*.ts",
     "packages/adr/packs/adrs/*.ts",
     "packages/adr/packs/*.testing.ts",
     ".archgate/adrs/*.ts",
     "scripts/**/*.ts",
     "*.config.ts",
-    "vitest.setup.ts"
+    "vitest.setup.ts",
+    "vitest.live.setup.ts"
   ],
   "packageGlob": [
     "packages/adr/src",
@@ -123,12 +126,47 @@
       "globs": ["packages/markdown/src/**"],
       "allow": ["kernel", "markdown:contract", "markdown:foundation", "markdown:frontmatter", "markdown:body-structure"]
     },
+    "eval:edge": {
+      "globs": [
+        "packages/eval/evals/harness/adapters/**",
+        "packages/eval/evals/harness/promptfoo/**",
+        "packages/eval/evals/harness/phoenix/**"
+      ],
+      "allow": ["eval:core"]
+    },
+    "eval:core": {
+      "globs": ["packages/eval/evals/harness/**"],
+      "allow": []
+    },
+    "eval:skills:fake-cli": {
+      "globs": ["packages/eval/evals/skills/fake-cli/**"],
+      "allow": ["eval:core", "eval:edge"]
+    },
+    "eval:skills:refine": {
+      "globs": ["packages/eval/evals/skills/refine/**"],
+      "allow": ["eval:core", "eval:edge"]
+    },
+    "eval:skills": {
+      "globs": ["packages/eval/evals/skills/layout.test.ts"],
+      "allow": ["eval:core", "eval:edge"]
+    },
+    "eval:input-skills": {
+      "globs": ["packages/eval/skills/**"],
+      "allow": []
+    },
     "cli": {
       "globs": ["packages/cli/src/**"],
       "allow": ["kernel", "host", "markdown", "adr", "init", "slots", "verify", "adr:packs"]
     },
     "tooling": {
-      "globs": ["scripts/**", "vitest.config.ts", "vitest.slow.config.ts", "vitest.setup.ts"],
+      "globs": [
+        "scripts/**",
+        "vitest.config.ts",
+        "vitest.live.config.ts",
+        "vitest.live.setup.ts",
+        "vitest.slow.config.ts",
+        "vitest.setup.ts"
+      ],
       "allow": []
     }
   },

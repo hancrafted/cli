@@ -13,6 +13,8 @@
     "packages/adr/src",
     "packages/init/src",
     "packages/cli/src",
+    "packages/eval/evals",
+    "packages/eval/skills",
     "scripts",
     "*.ts",
     ".archgate/rules.d.ts",
