@@ -22,7 +22,6 @@ U3c generated hooks	generated pre-commit without --from-hook	npx vitest run --pr
 U3c generated hooks	generated pre-push without --from-hook	npx vitest run --project init	0	1	RED
 U3c generated hooks	generated pre-commit calls npm run	npx vitest run --project init	0	1	RED
 U3c generated vitest	the unit config drops the test timeout scale	npx vitest run --project init	0	1	RED
-U3c generated vitest	the lane configs drop the hook timeout scale	npx vitest run --project init	0	1	RED
 U3c generated vitest	the lane configs drop the test timeout scale	npx vitest run --project init	0	1	RED
 U3c generated vitest	the scale module reads another variable	npx vitest run --project init	0	1	RED
 U3c generated vitest	the scale is not capped	npx vitest run --project init	0	1	RED
@@ -35,7 +34,6 @@ U3c generated scripts	the claude allowlist names the old binary	npx vitest run -
 U3c generated slots	slots default on in the seeded config	npx vitest run --project init	0	1	RED
 U3c generated slots	the binary version pin is not seeded	npx vitest run --project init	0	1	RED
 U3c generated CI	the archgate job setup drops the install step	npx vitest run --project init	0	1	RED
-U3c generated CI	a CI job runs on windows-latest	npx vitest run --project init	0	1	RED
 U3c generated CI	the install step downloads the darwin asset	npx vitest run --project init	0	1	RED
 U3c generated CI	the CI runs the old harness package	npx vitest run --project init	0	1	RED
 U3c skill scripts	the commit-msg hook is not written	npx vitest run --project init	0	1	RED
@@ -64,9 +62,13 @@ U3c host	memory fs forgets the mode	npx vitest run --project host	0	1	RED
 13 parity-init renders the old CLI	an unallowlisted difference: a workflow is dropped	npm run -s build:bin && npm run -s parity:init	0	1	RED
 13 parity-init renders the old CLI	an unallowlisted difference: a gitignore line	npm run -s build:bin && npm run -s parity:init	0	1	RED
 13 parity-init renders the old CLI	an allowlist entry no difference matches	npm run -s build:bin && npm run -s parity:init	0	1	RED
-13 parity-init renders the old CLI	an allowlist entry without a reason	npm run -s build:bin && npm run -s parity:init	0	1	RED
 13 parity-init renders the old CLI	the intended hook change reverted (entry goes stale)	npm run -s build:bin && npm run -s parity:init	0	1	RED
 13 parity-init renders the old CLI	the parity step renamed away in the build plan	npx vitest run --project cli repo-plans	0	1	RED
 U3c apply	the .npmrc block is written after the install	npx vitest run --project init	0	1	RED
 20 binary reads no asset from the source tree	the binary init writes no commit-msg hook	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
 20 binary reads no asset from the source tree	the table embeds other bytes under one init asset	npm run -s build:bin && npm run -s smoke:bin	0	1	RED
+U3c generated vitest	the lane configs drop the hook timeout scale	npx vitest run --project init	0	1	RED
+U3c generated vitest	the unit config drops the hook timeout scale	npx vitest run --project init	0	1	RED
+U3c generated CI	a CI job runs on windows-latest	npx vitest run --project init	0	1	RED
+U3c generated CI	the gate job runs on windows-latest	npx vitest run --project init	0	1	RED
+13 parity-init renders the old CLI	an allowlist entry without a reason	npx vitest run --project tooling parity-init-diff.test.ts	0	1	RED

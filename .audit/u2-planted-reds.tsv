@@ -20,6 +20,7 @@ gate: build-bin	build:bin points at a missing entry	npm run -s gate	0	1	RED (FAI
 gate: parity-markdown	parity points at /usr/bin/true	npm run -s gate	0	1	RED (FAIL in parity-markdown)
 gate: fallow dead-code (extra step)	unused export	npm run -s gate	0	1	RED (FAIL in knip, fallow-dead-code)
 11 pool never exceeds capacity	decide allows capacity + 1	npx vitest run --config vitest.slow.config.ts	0	0	STAYED-GREEN
+11 pool never exceeds capacity	decide allows capacity + 1 (slots unit tests)	npx vitest run --project slots src/pool/grant.test.ts	0	1	RED
 21 only cli imports slots	verify imports @hancrafted/slots (fallow zone)	npx fallow architecture	0	1	RED
 21 only cli imports slots	verify imports @hancrafted/slots (ARCH-005 slot-seam)	npx archgate check	0	1	RED
 21 only cli imports slots	verify imports @hancrafted/slots (knip unlisted dependency)	npx knip	0	1	RED
@@ -50,10 +51,10 @@ windows: tool names	which ignores the .cmd suffix	npx vitest run --project host 
 26 preflight catches a missing hook	U2e: .husky/pre-push is removed	node packages/cli/src/main.ts verify commit	0	1	RED
 26 preflight catches a missing hook	U2e: preflight stops looking for hook files	npx vitest run --project verify	0	1	RED
 27 verify push runs the gate steps	U2e: harness.config.json lists fallow-dead-code for all only	npx vitest run --project cli src/lib/repo-plans.test.ts	0	1	RED
-27 verify commit checks format and lint	U2e: harness.config.json drops the commit format step	npx vitest run --project cli src/lib/repo-plans.test.ts	0	1	RED
 28 pass stamp sees every untracked file	U2f: the stamp clean check obeys status.showUntrackedFiles	npx vitest run --project verify	0	1	RED
 29 CI=false and CI=0 are not CI	U2f: the CI rule counts any non-empty value	npx vitest run --project host src/lib/continuous-integration.test.ts	0	1	RED
 29 CI=false and CI=0 are not CI	U2f: runPlan reads CI raw for the timeout pin	npx vitest run --project verify src/schedule/run-plan.test.ts	0	0	STAYED-GREEN
+29 CI=false and CI=0 are not CI	U2f: slotsEnabled reads CI raw	npx vitest run --project cli src/lib/slots-setting.test.ts	0	1	RED
 29 CI=false and CI=0 are not CI	U2f: slotsEnabled reads CI raw	npx vitest run --project cli src/lib/slots-setting.test.ts	0	1	RED
 30 slow tests stretch their own timeouts	U2f: pool-capacity passes a fixed 60 s timeout again	npx vitest run --project tooling	0	1	RED
 30 slow tests stretch their own timeouts	U2f: the slow config stops handing the scale to the tests	npx vitest run --project tooling	0	1	RED
@@ -94,4 +95,4 @@ windows: tool names	which ignores the .cmd suffix	npx vitest run --project host 
 44 a hook pass stamps its commit	U2g: the hook writes no stamp	npx vitest run --project verify src/snapshot	0	1	RED
 45 the hooks call verify in hook mode	U2g: the pre-commit hook drops --from-hook	npx vitest run --project cli src/lib/repo-hooks.test.ts	0	1	RED
 45 the hooks call verify in hook mode	U2g: --from-hook is accepted for a plan with no hook	npx vitest run --project verify src/command/args.test.ts	0	1	RED
-11 pool never exceeds capacity	decide allows capacity + 1 (slots unit tests)	npx vitest run --project slots src/pool/grant.test.ts	0	1	RED
+27 verify commit checks format and lint	U2e: harness.config.json drops the commit format step	npx vitest run --project cli src/lib/repo-plans.test.ts	0	1	RED
