@@ -2,33 +2,12 @@
 
 import { describe, expect, it } from 'vitest';
 import ruleSet from './ARCH-003-workspace-package-graph.rules';
-
-interface Reported {
-  message: string;
-  file?: string;
-}
+import { fakeRuleContext } from '../rule-context.testing';
 
 function makeCtx(files: Record<string, unknown>) {
-  const violations: Reported[] = [];
-  const ctx = {
-    projectRoot: '/repo',
-    scopedFiles: Object.keys(files),
-    changedFiles: [],
-    async glob(pattern: string) {
-      const matcher = new RegExp(`^${pattern.replaceAll('.', '\\.').replaceAll('*', '[^/]+')}$`);
-      return Object.keys(files).filter((path) => matcher.test(path));
-    },
-    async readJSON(path: string) {
-      if (path in files) return files[path];
-      throw new Error(`ENOENT: ${path}`);
-    },
-    report: {
-      violation: (reported: Reported) => violations.push(reported),
-      warning: () => undefined,
-      info: () => undefined,
-    },
-  } as unknown as RuleContext;
-  return { ctx, violations };
+  return fakeRuleContext(
+    Object.fromEntries(Object.entries(files).map(([path, value]) => [path, JSON.stringify(value)])),
+  );
 }
 
 const edges = ruleSet.rules['workspace-edges'];

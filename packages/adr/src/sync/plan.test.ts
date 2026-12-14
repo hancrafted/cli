@@ -13,6 +13,7 @@ const desired: Desired = {
   links: [{ path: LINK, target: '../../.archgate/adrs/HADR-001-content.md' }],
   unscopedLinks: ['.claude/rules/hadr-002-plain.md'],
   retire: { stems: ['HADR-001-old', 'GEN-001-adr'] },
+  droppedDomains: ['harness-module'],
 };
 
 const inSync: Observed = {

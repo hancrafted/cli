@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot } from '@hancrafted/host';
@@ -16,6 +16,7 @@ afterEach(() => {
 async function runMain(args: string[]) {
   const cwd = mkdtempSync(join(tmpdir(), 'main-assets-')) as AbsolutePath;
   cleanups.push(() => rmSync(cwd, { recursive: true, force: true }));
+  mkdirSync(join(cwd, '.git'));
   const environment = ports.machine.baseEnvironment();
   return ports.proc.run({ command: process.execPath, args: [ENTRY, ...args], cwd, environment, output: 'capture' });
 }
@@ -51,7 +52,7 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('main.ts under node', () => {
-    it('syncs the required pack into an empty working folder', async () => {
+    it('syncs the required pack into a fresh project folder', async () => {
       // ARRANGE
       const args = ['adr', 'sync'];
       // ACT

@@ -5,6 +5,7 @@
 const ADR_ID = 'HDEP-002';
 const PACKAGE_JSON = 'package.json';
 const PNPM_WORKSPACE = 'pnpm-workspace.yaml';
+const YARNRC = '.yarnrc.yml';
 const NPMRC = '.npmrc';
 const DEP_FIELDS = ['dependencies', 'devDependencies'] as const;
 const SEMVER_CORE = String.raw`\d+\.\d+\.\d+(?:-[0-9A-Za-z-.]+)?(?:\+[0-9A-Za-z-.]+)?`;
@@ -118,10 +119,10 @@ function parseManifest(raw: string): Manifest | null {
   }
 }
 
-async function readPnpmWorkspace(ctx: RuleContext): Promise<Manifest | null | undefined> {
-  if ((await readOrNull(ctx, PNPM_WORKSPACE)) === null) return undefined;
+async function readYamlFile(ctx: RuleContext, path: string): Promise<Manifest | null | undefined> {
+  if ((await readOrNull(ctx, path)) === null) return undefined;
   try {
-    const { content } = await ctx.readYAML(PNPM_WORKSPACE);
+    const { content } = await ctx.readYAML(path);
     return isMap(content) ? content : null;
   } catch {
     return null;
@@ -155,14 +156,12 @@ async function reportManifest(ctx: RuleContext, [file, pkg]: ManifestEntry, name
   }
 }
 
-async function reportPnpmWorkspace(ctx: RuleContext, pnpm: Manifest | null | undefined): Promise<void> {
-  if (pnpm === undefined || (await isExempt(ctx, PNPM_WORKSPACE))) return;
+async function reportYamlCatalog(ctx: RuleContext, path: string, parsed: Manifest | null | undefined): Promise<void> {
+  if (parsed === undefined || (await isExempt(ctx, path))) return;
   const problems =
-    pnpm === null
-      ? [`${PNPM_WORKSPACE} is not valid YAML, so its members and catalog cannot be checked`]
-      : catalogProblems(pnpm);
+    parsed === null ? [`${path} is not valid YAML, so the ranges it holds cannot be checked`] : catalogProblems(parsed);
   for (const problem of problems) {
-    ctx.report.violation({ message: `${problem} (HDEP-002 [dependency-range-form]).`, file: PNPM_WORKSPACE });
+    ctx.report.violation({ message: `${problem} (HDEP-002 [dependency-range-form]).`, file: path });
   }
 }
 
@@ -178,18 +177,19 @@ export default {
   rules: {
     'dependency-range-form': {
       description:
-        'Every dependencies and devDependencies entry in the root package.json and in each workspace manifest (the workspaces field and the packages list of pnpm-workspace.yaml) is a ~x.y.z tilde range or an exact x.y.z pin; carets, wildcards, dist-tags, comparison ranges, URLs and file:/link: specs fail. A dependency on a workspace package of the same repository may be * or workspace:*, workspace:~ or workspace:^, and a catalog: reference is allowed because the catalog entry it names is held to the same form.',
+        'Every dependencies and devDependencies entry in the root package.json and in each workspace manifest (the workspaces field and the packages list of pnpm-workspace.yaml) is a ~x.y.z tilde range or an exact x.y.z pin; carets, wildcards, dist-tags, comparison ranges, URLs and file:/link: specs fail. A dependency on a workspace package of the same repository may be * or workspace:*, workspace:~ or workspace:^, and a catalog: reference is allowed because the catalog entry it names, in pnpm-workspace.yaml, .yarnrc.yml or the root package.json, is held to the same form.',
       severity: 'error',
       async check(ctx) {
         const rootRaw = await readOrNull(ctx, PACKAGE_JSON);
         if (rootRaw === null) return;
         const root = parseManifest(rootRaw);
-        const pnpm = await readPnpmWorkspace(ctx);
+        const pnpm = await readYamlFile(ctx, PNPM_WORKSPACE);
         const files = await workspaceManifests(ctx, workspacePatterns(root, pnpm));
         const manifests = await readManifests(ctx, root, files);
         const names = workspaceNamesOf(manifests);
         for (const entry of manifests) await reportManifest(ctx, entry, names);
-        await reportPnpmWorkspace(ctx, pnpm);
+        await reportYamlCatalog(ctx, PNPM_WORKSPACE, pnpm);
+        await reportYamlCatalog(ctx, YARNRC, await readYamlFile(ctx, YARNRC));
       },
     },
     'npmrc-save-prefix': {

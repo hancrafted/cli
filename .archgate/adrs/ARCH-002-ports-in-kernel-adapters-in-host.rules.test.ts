@@ -2,35 +2,19 @@
 
 import { describe, expect, it } from 'vitest';
 import ruleSet from './ARCH-002-ports-in-kernel-adapters-in-host.rules';
-
-interface Reported {
-  message: string;
-  file?: string;
-  line?: number;
-}
+import { fakeRuleContext } from '../rule-context.testing';
 
 type Kernel = Record<string, readonly string[]>;
 
 function makeCtx(kernel: Kernel) {
-  const violations: Reported[] = [];
-  const ctx = {
-    projectRoot: '/repo',
-    scopedFiles: Object.keys(kernel),
-    changedFiles: [],
-    async glob(pattern: string) {
-      const prefix = pattern.replace('**/*', '');
-      return Object.keys(kernel).filter((file) => file.startsWith(prefix));
-    },
-    async ast(file: string) {
-      return { type: 'Program', body: (kernel[file] ?? []).map((type) => ({ type })) };
-    },
-    report: {
-      violation: (reported: Reported) => violations.push(reported),
-      warning: () => undefined,
-      info: () => undefined,
-    },
-  } as unknown as RuleContext;
-  return { ctx, violations };
+  const files = Object.fromEntries(Object.keys(kernel).map((file) => [file, '']));
+  const programs = Object.fromEntries(
+    Object.entries(kernel).map(([file, types]): [string, EsTreeProgram] => [
+      file,
+      { type: 'Program', sourceType: 'module', body: types.map((type) => ({ type })) },
+    ]),
+  );
+  return fakeRuleContext(files, { programs });
 }
 
 const rule = ruleSet.rules['kernel-types-only'];

@@ -3,7 +3,11 @@
 // decision: HADR-004 §1
 // decision: HADR-004 §2
 // decision: HADR-004 §3
+// decision: HADR-004 §5
 const RULES_GLOB = '.archgate/adrs/*.rules.ts';
+const TESTS_GLOB = '.archgate/adrs/*.rules.test.ts';
+const SHARED_STAND_IN = /import\s*\{[^}]*\bfakeRuleContext\b[^}]*\}\s*from\s*["']\.\.\/rule-context\.testing(?:\.ts)?["']/;
+const HAND_BUILT_STAND_IN = /\b(?:as|satisfies)\s+(?:unknown\s+as\s+)?RuleContext\b/;
 
 function basename(p: string): string {
   return p.split('/').pop() ?? p;
@@ -33,6 +37,27 @@ export default {
               file: rf,
             });
           }
+        }
+      },
+    },
+
+    'adr-rules-test-stand-in': {
+      description:
+        "Every .archgate/adrs/*.rules.test.ts builds its RuleContext with fakeRuleContext from '../rule-context.testing' and carries no stand-in of its own (no 'as RuleContext', 'as unknown as RuleContext' or 'satisfies RuleContext').",
+      severity: 'error',
+      async check(ctx) {
+        for (const tf of await ctx.glob(TESTS_GLOB)) {
+          const source = await ctx.readFile(tf);
+          const problem = HAND_BUILT_STAND_IN.test(source)
+            ? 'builds a RuleContext stand-in of its own'
+            : SHARED_STAND_IN.test(source)
+              ? undefined
+              : "does not import fakeRuleContext from '../rule-context.testing'";
+          if (problem === undefined) continue;
+          ctx.report.violation({
+            message: `Rules test ${problem}; build the stand-in with fakeRuleContext from '../rule-context.testing' (HADR-004 [adr-rules-test-stand-in]).`,
+            file: tf,
+          });
         }
       },
     },

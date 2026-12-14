@@ -3,6 +3,7 @@ import type { AbsolutePath, ExitCode } from '@hancrafted/kernel';
 import type { Session } from '../command/session.types.ts';
 
 const ARCHGATE = 'archgate';
+const BASE_THAT_NEVER_RESOLVES = 'refs/hancrafted/no-base';
 
 const exitCodeOf = (code: number | null): ExitCode => (code === 0 ? 0 : code === 1 ? 1 : 3);
 
@@ -18,7 +19,7 @@ export async function runArchgate(base: string | undefined, { ports, cwd, io }: 
     );
     return 3;
   }
-  const args = base === undefined ? ['check'] : ['check', '--base', base];
+  const args = ['check', '--base', base ?? BASE_THAT_NEVER_RESOLVES];
   const result = await ports.proc.run({
     command: tool,
     args,

@@ -1,3 +1,4 @@
+import { prefixOfFile } from '../catalog/adr-id.pure.ts';
 import { isRecord } from '../catalog/guards.pure.ts';
 import { ADRS_TARGET, CONFIG_PATH, linkPathOf, RULES_FOLDER } from './desire.pure.ts';
 import { retiredAdrFiles } from './retire.pure.ts';
@@ -15,11 +16,23 @@ function writes(desired: Desired, observed: Observed): Change[] {
   return [...owned, ...seeded];
 }
 
-function registration(desired: Desired, observed: Observed): Change[] {
+function carriedPrefixes(observed: Observed, retired: readonly string[]): Set<string | undefined> {
+  const gone = new Set(retired);
+  return new Set(observed.adrFolder.filter((file) => !gone.has(file)).map(prefixOfFile));
+}
+
+function registration(desired: Desired, observed: Observed, retired: readonly string[]): Change[] {
   const existing = isRecord(observed.config?.domains) ? observed.config.domains : {};
+  const carried = carriedPrefixes(observed, retired);
+  const dropped = new Set(
+    desired.droppedDomains.filter((name) => Object.hasOwn(existing, name) && !carried.has(String(existing[name]))),
+  );
   const stale = Object.entries(desired.domains).some(([name, prefix]) => existing[name] !== prefix);
-  if (!stale) return [];
-  const merged = { ...observed.config, domains: { ...existing, ...desired.domains } };
+  if (!stale && dropped.size === 0) return [];
+  const domains = Object.fromEntries(
+    Object.entries({ ...existing, ...desired.domains }).filter(([name]) => !dropped.has(name)),
+  );
+  const merged = { ...observed.config, domains };
   return [{ kind: 'config', path: CONFIG_PATH, text: `${JSON.stringify(merged, null, 2)}\n` }];
 }
 
@@ -49,7 +62,7 @@ export function planSync(desired: Desired, observed: Observed): SyncPlan {
     changes: [
       ...retired.map((file): Change => ({ kind: 'delete', path: `${ADRS_TARGET}/${file}` })),
       ...writes(desired, observed),
-      ...registration(desired, observed),
+      ...registration(desired, observed, retired),
       ...unlinks(desired, observed, retired),
       ...links(desired, observed),
     ],

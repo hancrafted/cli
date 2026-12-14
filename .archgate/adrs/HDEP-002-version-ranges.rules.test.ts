@@ -63,6 +63,18 @@ describe('success cases', () => {
     expect(violations).toEqual([]);
   });
 
+  it('passes a catalog: reference whose range the yarn catalogs of .yarnrc.yml pin', async () => {
+    // ARRANGE
+    const { ctx, violations } = fakeRuleContext({
+      'package.json': pkg({ a: 'catalog:', b: 'catalog:react' }),
+      '.yarnrc.yml': JSON.stringify({ catalog: { a: '~1.2.3' }, catalogs: { react: { b: '19.0.0' } } }),
+    });
+    // ACT
+    await ranges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
   it('reads the workspace members from pnpm-workspace.yaml', async () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
@@ -158,6 +170,34 @@ describe('failure cases', () => {
       'catalog.c',
       'catalogs.react.d',
     ]);
+  });
+
+  it('fails a loose range in the yarn catalogs of .yarnrc.yml, and names that file', async () => {
+    // ARRANGE
+    const { ctx, violations } = fakeRuleContext({
+      'package.json': JSON.stringify({ name: 'root', packageManager: 'yarn@4.10.0', dependencies: { a: 'catalog:' } }),
+      '.yarnrc.yml': JSON.stringify({ catalog: { a: '^1.2.3' }, catalogs: { react: { b: 'latest' } } }),
+    });
+    // ACT
+    await ranges.check(ctx);
+    // ASSERT
+    expect(violations.map((reported) => [reported.file, reported.message.split(' uses ')[0]])).toEqual([
+      ['.yarnrc.yml', 'catalog.a'],
+      ['.yarnrc.yml', 'catalogs.react.b'],
+    ]);
+  });
+
+  it('reports a .yarnrc.yml that does not parse', async () => {
+    // ARRANGE
+    const { ctx, violations } = fakeRuleContext({
+      'package.json': JSON.stringify({ name: 'root' }),
+      '.yarnrc.yml': '{ nope',
+    });
+    // ACT
+    await ranges.check(ctx);
+    // ASSERT
+    expect(violations.map((reported) => reported.file)).toEqual(['.yarnrc.yml']);
+    expect(messagesOf(violations)).toMatch(/not valid YAML/);
   });
 
   it('reports a pnpm-workspace.yaml that does not parse', async () => {

@@ -2,29 +2,12 @@
 
 import { describe, expect, it } from 'vitest';
 import ruleSet from './ARCH-005-machine-wide-slot-pool.rules';
-
-interface Reported {
-  message: string;
-  file?: string;
-  line?: number;
-}
+import { fakeRuleContext } from '../rule-context.testing';
 
 function makeCtx(importers: readonly string[]) {
-  const violations: Reported[] = [];
-  const ctx = {
-    projectRoot: '/repo',
-    scopedFiles: [],
-    changedFiles: [],
-    async grepFiles() {
-      return importers.map((file, index) => ({ file, line: index + 1, column: 1, content: '' }));
-    },
-    report: {
-      violation: (reported: Reported) => violations.push(reported),
-      warning: () => undefined,
-      info: () => undefined,
-    },
-  } as unknown as RuleContext;
-  return { ctx, violations };
+  const importOnLine = (line: number) =>
+    `${'\n'.repeat(line - 1)}import { createSlotPool } from '@hancrafted/slots';\n`;
+  return fakeRuleContext(Object.fromEntries(importers.map((file, index) => [file, importOnLine(index + 1)])));
 }
 
 const seam = ruleSet.rules['slot-seam'];

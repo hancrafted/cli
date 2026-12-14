@@ -62,6 +62,15 @@ describe('success cases', () => {
       expect(config).toMatchObject({ slots: 'off', hancraftedVersion: '9.9.9', baseBranch: 'main' });
     });
 
+    it('seeds adrPacks, the field adr sync reads the pack choice from, even when no optional pack is chosen', async () => {
+      // ARRANGE
+      // ACT
+      const { ports } = await run(['--yes']);
+      // ASSERT
+      const config = JSON.parse(text(ports, 'harness.config.json') ?? '{}') as Record<string, unknown>;
+      expect(config.adrPacks).toEqual([]);
+    });
+
     it('seeds docsGlobs with the markdown folders of the generated project, and not the ADR folder', async () => {
       // ARRANGE
       // ACT

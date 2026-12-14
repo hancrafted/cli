@@ -40,6 +40,7 @@ async function syncInto(argv: string[], target: AbsolutePath): Promise<{ code: E
 function scratchTarget(): AbsolutePath {
   const target = mkdtempSync(join(tmpdir(), 'adr-shipped-'));
   cleanups.push(() => rmSync(target, { recursive: true, force: true }));
+  mkdirSync(join(target, '.git'));
   return target as AbsolutePath;
 }
 
@@ -188,10 +189,11 @@ describe('edge cases', () => {
       expect(readFileSync(types, 'utf8')).toBe(seeded);
     });
 
-    it('removes an optional pack once it is no longer chosen, and --check then passes', async () => {
+    it('removes an optional pack, with its domain, once adrPacks no longer lists it, and --check then passes', async () => {
       // ARRANGE
       const target = scratchTarget();
       await syncInto(['sync', '--pack', 'hmod'], target);
+      writeFileSync(join(target, 'harness.config.json'), '{ "adrPacks": [] }\n');
       const adr = join(target, '.archgate', 'adrs', 'HMOD-001-source-layout.md');
       const link = join(target, '.claude', 'rules', 'hmod-001-source-layout.md');
       // ACT
@@ -201,6 +203,7 @@ describe('edge cases', () => {
       expect([dropped.code, checked.code]).toEqual([0, 0]);
       expect([adr, link].map((path) => lstatSync(path, { throwIfNoEntry: false }))).toEqual([undefined, undefined]);
       expect(lstatSync(join(target, '.archgate', 'adrs', 'HADR-001-adr-content.md')).isFile()).toBe(true);
+      expect(readFileSync(join(target, '.archgate', 'config.json'), 'utf8')).not.toContain('harness-module');
     });
 
     it('leaves the optional pack out unless it is chosen', async () => {

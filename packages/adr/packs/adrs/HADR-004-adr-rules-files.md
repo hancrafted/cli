@@ -6,7 +6,7 @@ domain: harness-adr
 rules: true
 files: ['.archgate/adrs/*.rules.ts', '.archgate/adrs/*.rules.test.ts']
 paths: ['.archgate/adrs/*.rules*.ts']
-description: 'What a companion rules file owes: a sibling test, a provenance tag in every message, the error tier, and no imports.'
+description: 'What a companion rules file owes: a sibling test on the shared stand-in, a provenance tag in every message, the error tier, and no imports.'
 ---
 
 # ADR Rules Files
@@ -20,7 +20,6 @@ A rule without a test can pass on every input and still look green. A finding th
 ### 1. Sibling test (📜 Rule: `adr-rules-test-sibling`)
 
 1. Every `<ID>-<slug>.rules.ts` MUST have a sibling `<ID>-<slug>.rules.test.ts` that runs each rule on a passing and a failing input.
-2. A rules test MUST build its `RuleContext` stand-in with `fakeRuleContext` from `../rule-context.testing`, the supporting file `adr sync` writes beside `rules.d.ts`, and MUST NOT carry a stand-in of its own.
 
 ### 2. Provenance (📜 Rule: `adr-message-provenance`)
 
@@ -35,6 +34,11 @@ A rule without a test can pass on every input and still look green. A finding th
 1. A rules file MUST NOT import another file of the project; it reads the project only through the `RuleContext` API.
 2. A rule that needs a project value MUST read it from `harness.config.json` through `ctx.readJSON`.
 
+### 5. Shared stand-in (📜 Rule: `adr-rules-test-stand-in`)
+
+1. A rules test MUST build its `RuleContext` stand-in with `fakeRuleContext` from `../rule-context.testing`, the supporting file `adr sync` writes beside `rules.d.ts`.
+2. A rules test MUST NOT carry a stand-in of its own: no `as RuleContext`, `as unknown as RuleContext` or `satisfies RuleContext`. A ctx member the shared stand-in does not simulate is added to `rule-context.testing.ts`, not to the test.
+
 ## Do's and Don'ts
 
 ### Do's
@@ -43,12 +47,14 @@ A rule without a test can pass on every input and still look green. A finding th
 2. **DO** end every message with `(<ID> [<rule-key>])`. (Decision 2, 📜 Rule: `adr-message-provenance`)
 3. **DO** leave `severity` at `error`, or omit it. (Decision 3, 📜 Rule: `adr-error-tier`)
 4. **DO** copy a small helper into each rules file that needs it. (Decision 4)
+5. **DO** build every `RuleContext` stand-in with `fakeRuleContext`. (Decision 5, 📜 Rule: `adr-rules-test-stand-in`)
 
 ### Don'ts
 
 1. **DON'T** ship a rules file without its test. (Decision 1)
 2. **DON'T** declare a `warning` or `info` severity. (Decision 3)
 3. **DON'T** import a shared helper module into a rules file; archgate blocks it. (Decision 4)
+4. **DON'T** cast an object literal to `RuleContext` in a rules test. (Decision 5)
 
 ## Consequences
 

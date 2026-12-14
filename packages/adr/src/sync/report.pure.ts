@@ -1,4 +1,4 @@
-import type { Change, Conflict } from './sync.types.ts';
+import type { Change, ChoiceRecord, Conflict } from './sync.types.ts';
 
 const LINK_PROBLEMS = {
   missing: 'is missing',
@@ -15,7 +15,7 @@ export function describeApplied(change: Change): string {
     case 'write':
       return `wrote ${change.path}`;
     case 'config':
-      return `registered the pack domains in ${change.path}`;
+      return `updated the pack domains in ${change.path}`;
     case 'delete':
       return `deleted ${change.path} (a pack ADR the selected packs do not ship)`;
     case 'unlink':
@@ -30,7 +30,7 @@ export function describeDrift(change: Change): string {
     case 'write':
       return change.why === 'missing' ? `${change.path} is missing` : `${change.path} differs from the pack`;
     case 'config':
-      return `${change.path} does not register the pack domains`;
+      return `${change.path} does not hold the pack domains`;
     case 'delete':
       return `${change.path} is retired and still present`;
     case 'unlink':
@@ -42,3 +42,9 @@ export function describeDrift(change: Change): string {
 
 export const describeConflict = (conflict: Conflict): string =>
   `${conflict.path} is a file or folder, not a link; adr sync replaces only links. Move it away and run adr sync again.`;
+
+export const describeRecorded = ({ path, packs }: ChoiceRecord): string =>
+  `recorded the pack choice (${packs.join(', ')}) in ${path}`;
+
+export const describeUnrecorded = ({ path, packs }: ChoiceRecord): string =>
+  `${path} does not record the pack choice (${packs.join(', ')})`;

@@ -7,10 +7,17 @@ import { desire } from '../sync/desire.pure.ts';
 import { applyChange } from '../sync/apply.impure.ts';
 import { observe } from '../sync/observe.impure.ts';
 import { planSync } from '../sync/plan.pure.ts';
-import { configuredPacks } from '../sync/project-packs.impure.ts';
-import { enclosingRoot } from '../sync/project-root.impure.ts';
-import { describeApplied, describeConflict, describeDrift } from '../sync/report.pure.ts';
-import type { Change, Conflict, Desired } from '../sync/sync.types.ts';
+import { choiceRecord } from '../sync/pack-choice.pure.ts';
+import { readProjectConfig } from '../sync/project-packs.impure.ts';
+import { placeOf, ROOT_MARKERS } from '../sync/project-root.impure.ts';
+import {
+  describeApplied,
+  describeConflict,
+  describeDrift,
+  describeRecorded,
+  describeUnrecorded,
+} from '../sync/report.pure.ts';
+import type { ChoiceRecord, Conflict, Desired } from '../sync/sync.types.ts';
 import type { AdrArgs } from './args.types.ts';
 import type { Session } from './session.types.ts';
 
@@ -22,13 +29,13 @@ function listPacks({ ports, io }: Session): ExitCode {
   return 0;
 }
 
-function reportDrift(changes: readonly Change[], selected: string, io: Io): ExitCode {
-  if (changes.length === 0) {
+function reportDrift(drift: readonly string[], selected: string, io: Io): ExitCode {
+  if (drift.length === 0) {
     io.out(`adr sync --check: .archgate matches the packs (${selected})\n`);
     return 0;
   }
-  for (const change of changes) io.err(`${describeDrift(change)}\n`);
-  io.err(`adr sync --check: ${changes.length} difference(s) from the packs (${selected}); run 'hancrafted adr sync'\n`);
+  for (const line of drift) io.err(`${line}\n`);
+  io.err(`adr sync --check: ${drift.length} difference(s) from the packs (${selected}); run 'hancrafted adr sync'\n`);
   return 1;
 }
 
@@ -38,21 +45,24 @@ function reportConflicts(conflicts: readonly Conflict[], command: string, io: Io
   return 1;
 }
 
-function reportSync(changes: readonly Change[], selected: string, io: Io): ExitCode {
-  for (const change of changes) io.out(`${describeApplied(change)}\n`);
+function reportSync(applied: readonly string[], selected: string, io: Io): ExitCode {
+  for (const line of applied) io.out(`${line}\n`);
   io.out(
-    changes.length === 0
+    applied.length === 0
       ? `adr sync: already in sync (${selected})\n`
-      : `adr sync: ${changes.length} change(s) (${selected})\n`,
+      : `adr sync: ${applied.length} change(s) (${selected})\n`,
   );
   return 0;
 }
 
-function refusesInsideProject({ ports, cwd, io }: Session): boolean {
-  const root = enclosingRoot(ports.fs, cwd);
-  if (root === undefined) return false;
+function refusesOutsideProject({ ports, cwd, io }: Session): boolean {
+  const place = placeOf(ports.fs, cwd);
+  if (place.kind === 'root') return false;
+  const [git, archgate, config] = ROOT_MARKERS;
   io.err(
-    `adr: ${cwd} is inside the project at ${root}; run it there, or create ${cwd}/.archgate to make this folder a project of its own\n`,
+    place.kind === 'inside'
+      ? `adr: ${cwd} is inside the project at ${place.root}; run it there, or create ${cwd}/.archgate to make this folder a project of its own\n`
+      : `adr: ${cwd} is not a project: it has no ${git}, ${archgate} or ${config}. Run adr sync from the root of a project checkout, or run 'hancrafted init' to set one up. Nothing was changed.\n`,
   );
   return true;
 }
@@ -60,27 +70,32 @@ function refusesInsideProject({ ports, cwd, io }: Session): boolean {
 interface Chosen {
   readonly desired: Desired;
   readonly selected: string;
+  readonly record: ChoiceRecord | undefined;
 }
 
-function applyChosen(args: SyncArgs, { desired, selected }: Chosen, { ports, cwd, io }: Session): ExitCode {
+function applyChosen(args: SyncArgs, { desired, selected, record }: Chosen, { ports, cwd, io }: Session): ExitCode {
   const { changes, conflicts } = planSync(desired, observe(ports.fs, cwd, desired));
   if (conflicts.length > 0) return reportConflicts(conflicts, args.check ? 'adr sync --check' : 'adr sync', io);
-  if (args.check) return reportDrift(changes, selected, io);
+  const records = record === undefined ? [] : [record];
+  if (args.check) return reportDrift([...changes.map(describeDrift), ...records.map(describeUnrecorded)], selected, io);
   for (const change of changes) applyChange(ports.fs, cwd, change);
-  return reportSync(changes, selected, io);
+  for (const { path, text } of records) applyChange(ports.fs, cwd, { kind: 'write', path, text, why: 'differs' });
+  return reportSync([...changes.map(describeApplied), ...records.map(describeRecorded)], selected, io);
 }
 
 function sync(args: SyncArgs, session: Session): ExitCode {
   const { ports, cwd, io } = session;
-  if (refusesInsideProject(session)) return 2;
+  if (refusesOutsideProject(session)) return 2;
   const catalog = readCatalog(ports.assets);
-  const selection = selectPacks(catalog.manifest, [...configuredPacks(ports.fs, cwd), ...args.packs]);
+  const config = readProjectConfig(ports.fs, cwd);
+  const selection = selectPacks(catalog.manifest, [...config.packs, ...args.packs]);
   if (selection.kind === 'unknown') {
     for (const message of badPackMessages(catalog.manifest, selection)) io.err(`adr: ${message}\n`);
     return 2;
   }
   const selected = selection.packs.map((pack) => pack.id).join(', ');
-  return applyChosen(args, { desired: desire(catalog, selection.packs), selected }, session);
+  const desired = desire(catalog, selection.packs);
+  return applyChosen(args, { desired, selected, record: choiceRecord(config, args.packs) }, session);
 }
 
 export async function runAdr(args: RunnableArgs, session: Session): Promise<ExitCode> {

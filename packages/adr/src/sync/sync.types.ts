@@ -17,6 +17,7 @@ export interface Desired {
   readonly links: readonly DesiredLink[];
   readonly retire: RetirePolicy;
   readonly unscopedLinks: readonly string[];
+  readonly droppedDomains: readonly string[];
 }
 
 export type LinkState = 'missing' | 'other' | 'wrong' | 'ok';
@@ -50,4 +51,20 @@ export interface PackPlan {
   readonly selected: readonly Pack[];
   readonly adrs: readonly CatalogAdr[];
   readonly desired: Desired;
+}
+
+export type ProjectPlace =
+  | { readonly kind: 'root' }
+  | { readonly kind: 'inside'; readonly root: string }
+  | { readonly kind: 'none' };
+
+export interface ProjectConfig {
+  readonly text: string | undefined;
+  readonly packs: readonly string[];
+}
+
+export interface ChoiceRecord {
+  readonly path: string;
+  readonly text: string;
+  readonly packs: readonly string[];
 }
