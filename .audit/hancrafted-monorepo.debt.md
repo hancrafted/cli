@@ -41,3 +41,4 @@ Each entry records an accepted shortcut: its cost, how to undo it, and the unit 
 - Cost: one harness file keeps an ambient read of the working directory.
 - Undo: delete the override once the provider hands `fixtureFolder` an absolute skill folder from a kernel port.
 - Removing unit: U5c2.
+- Acceptance: escalated to the operator in the U5c1 fix report and not yet accepted (HCODE-006 section 1.2); the fence keeps the behaviour the file had before the ban widened.
