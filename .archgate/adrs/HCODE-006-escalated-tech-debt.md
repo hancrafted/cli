@@ -46,7 +46,8 @@ Options:
 ### 4. Debt records name an open unit (📜 Rule: `debt-record-names-open-unit`)
 
 1. Every record in `.audit/hancrafted-monorepo.debt.md` MUST have a `- Removing unit:` line that names at least one unit id, and every unit it names MUST be open in the audit todo.
-2. A record whose unit is ticked MUST be removed with its fence, or its unit reopened; a record outlives its fence otherwise.
+2. The line MUST start with its unit ids, joined by `,` or `and`; the first word that is not a unit id ends the list, so prose after it may name any unit.
+3. A record whose unit is ticked MUST be removed with its fence, or its unit reopened; a record outlives its fence otherwise.
 
 ## Do's and Don'ts
 

@@ -200,8 +200,26 @@ describe('failure cases', () => {
       // ASSERT
       expect(violations.map((violation) => violation.message)).toEqual([
         `D4 names U9, which no line of ${TODO} starts with. ${DEBT_SUFFIX}`,
-        `D5 names no unit id such as U5e on its removing-unit line. ${DEBT_SUFFIX}`,
+        `D5 names no unit id such as U5e at the start of its removing-unit line. ${DEBT_SUFFIX}`,
         `D6 has no '- Removing unit:' line. ${DEBT_SUFFIX}`,
+      ]);
+    });
+
+    it('reads only the unit ids that open the line, so a ticked unit named later in prose passes and a leading ticked one fails', async () => {
+      // ARRANGE
+      const proseLater = record('D7', 'U5e and U4, the live run; U3e moved the spawn');
+      const leadingTicked = record('D8', 'U4, U3e, which moved the spawn');
+      const proseFirst = record('D9', 'the live run, U4');
+      const { ctx, violations } = debtRepo(
+        [proseLater, leadingTicked, proseFirst].join('\n'),
+        `${OPEN_TODO}\n- [ ] U5e live run\n`,
+      );
+      // ACT
+      await debtRule.check(ctx);
+      // ASSERT
+      expect(violations.map((violation) => violation.message)).toEqual([
+        `D8 names U3e, which is ticked while the record stays; remove the record with its fence or reopen the unit. ${DEBT_SUFFIX}`,
+        `D9 names no unit id such as U5e at the start of its removing-unit line. ${DEBT_SUFFIX}`,
       ]);
     });
   });
