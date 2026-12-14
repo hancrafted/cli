@@ -40,7 +40,7 @@ interface FileGrader {
 
 const graderPath = (skillFolder: string, assertion: Assertion): string | undefined =>
   typeof assertion.value === 'string' && assertion.value.startsWith(FILE_PREFIX)
-    ? path.resolve(skillFolder, assertion.value.slice(FILE_PREFIX.length))
+    ? path.join(skillFolder, assertion.value.slice(FILE_PREFIX.length))
     : undefined;
 
 export const fileGraders = (skillFolder: string, testCase: ProvableCase): FileGrader[] =>

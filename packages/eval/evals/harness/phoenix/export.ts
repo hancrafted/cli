@@ -4,7 +4,7 @@ import { parseExportArgs } from './export-args.pure.ts';
 import { PHOENIX_URL } from './loopback.pure.ts';
 import { replayToPhoenix } from './replay.ts';
 
-const repoRoot = path.resolve(import.meta.dirname, '../../..');
+const repoRoot = path.join(import.meta.dirname, '../../..');
 
 async function main(): Promise<void> {
   const { skill, run } = parseExportArgs(process.argv.slice(2));

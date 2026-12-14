@@ -33,3 +33,11 @@ Each entry records an accepted shortcut: its cost, how to undo it, and the unit 
 - Cost: three files can keep reading the source tree, which the compiled binary lacks; `hancrafted eval` cannot ship until they use the Assets port.
 - Undo: delete the three `EXEMPT` entries and take the files from the Assets port.
 - Removing unit: U5c2.
+
+## D5 fixture-folder.ts resolves against the working directory
+
+- Where: the `.oxlintrc.json` override that turns `hancrafted-imports/no-path-resolve` off for `packages/eval/evals/harness/fixture-folder.ts`.
+- What: `fixtureFolder` calls `path.resolve` so a relative `EVALS_SKILL_DIR` resolves against the working directory, which its edge test pins. The U5c1 fix widened the `path.resolve` ban from a named import to any member access, and this is the one call it found that reads the working directory on purpose.
+- Cost: one harness file keeps an ambient read of the working directory.
+- Undo: delete the override once the provider hands `fixtureFolder` an absolute skill folder from a kernel port.
+- Removing unit: U5c2.

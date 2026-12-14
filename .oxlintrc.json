@@ -110,7 +110,9 @@
         "message": "Write through Io"
       }
     ],
-    "hancrafted/no-verdict-assertion": "error"
+    "hancrafted/no-verdict-assertion": "error",
+    "hancrafted-imports/no-path-resolve": "error",
+    "hancrafted-imports/no-cross-skill-import": "error"
   },
   "overrides": [
     {
@@ -125,7 +127,8 @@
         "vitest.live.setup.ts"
       ],
       "rules": {
-        "no-restricted-imports": "off"
+        "no-restricted-imports": "off",
+        "hancrafted-imports/no-path-resolve": "off"
       }
     },
     {
@@ -346,7 +349,8 @@
         "packages/eval/skills/refine/scripts/test-helpers.ts"
       ],
       "rules": {
-        "no-restricted-imports": "off"
+        "no-restricted-imports": "off",
+        "hancrafted-imports/no-path-resolve": "off"
       }
     },
     {
@@ -369,7 +373,13 @@
       "rules": {
         "hancrafted/no-verdict-assertion": "off"
       }
+    },
+    {
+      "files": ["packages/eval/evals/harness/fixture-folder.ts"],
+      "rules": {
+        "hancrafted-imports/no-path-resolve": "off"
+      }
     }
   ],
-  "jsPlugins": ["./scripts/oxlint-no-verdict-assertion.ts"]
+  "jsPlugins": ["./scripts/oxlint-no-verdict-assertion.ts", "./scripts/oxlint-import-rules.ts"]
 }
