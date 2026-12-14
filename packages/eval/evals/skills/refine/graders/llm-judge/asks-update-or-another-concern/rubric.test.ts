@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import grade from '../../code/asks-concern-choice/grade.ts';
 
 const RUBRIC = 'file://graders/llm-judge/asks-update-or-another-concern/rubric.md';
 const EXAMPLES = [
@@ -47,6 +48,25 @@ describe('success cases', () => {
       // ASSERT
       expect(cases.length).toBeGreaterThan(0);
       expect(wrong).toEqual([]);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('asks-update-or-another-concern', () => {
+    it('fails the round that lists the concerns only as a saved answer by the code grader the case runs beside the rubric', () => {
+      // ARRANGE
+      const round = readFileSync(
+        path.join(import.meta.dirname, 'examples', 'lists-concerns-as-saved-answer.md'),
+        'utf8',
+      );
+      const expected = { pass: false, reason: 'no question asks the concern' };
+
+      // ACT
+      const { pass, reason } = grade(round, {});
+
+      // ASSERT
+      expect({ pass, reason }).toEqual(expected);
     });
   });
 });
