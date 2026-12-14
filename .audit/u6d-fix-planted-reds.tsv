@@ -1,0 +1,27 @@
+rule	plant	check	clean_exit	planted_exit	result
+1 a secret is scoped to the run step	ANTHROPIC_API_KEY in the eval job env	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+1 a secret is scoped to the run step	ANTHROPIC_API_KEY in the workflow env	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+1 a secret is scoped to the run step	COPILOT_GITHUB_TOKEN on the install step	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+2 permissions are exact	eval contents write	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+2 permissions are exact	ci contents write	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+2 permissions are exact	nightly issues write at the workflow level	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+3 the eval job runs under an environment	the environment is dropped	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+4 inputs are validated before hancrafted eval runs	skill=--trace-content is not refused	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+4 inputs are validated before hancrafted eval runs	skill=export is not refused	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+4 inputs are validated before hancrafted eval runs	providers=--trace-content is not refused	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+4 inputs are validated before hancrafted eval runs	the providers charset is any text	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+5 the report is uploaded and the traces are not	the whole results folder is uploaded	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+5 the report is uploaded and the traces are not	the upload is skipped after a failed run	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+5 the report is uploaded and the traces are not	no upload step	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+6 hancraftedVersion is validated as semver	a ../ version builds a url	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+7 the installed binary is executable	chmodSync is dropped	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+8 no step prints a secret	process.stdout.write of a secret	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+8 no step prints a secret	console.log of a secret	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+8 no step prints a secret	printenv from the run step	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+9 a missing workflow fails the test	nightly.yml is not written	npx vitest run --project init packages/init/src/integrations/github-ci.test.ts	0	1	RED
+9 a missing workflow fails the test	the check script reads another default asset	npx vitest run --project tooling scripts/linux-asset-check.test.ts	0	1	RED
+9 a missing workflow fails the test	the check script exits zero for a bad asset	npx vitest run --project tooling scripts/linux-asset-check.test.ts	0	1	RED
+10 actionlint comes from the repository	the gate needs a job that does not exist	npx vitest run --config vitest.slow.config.ts --project init packages/init/src/integrations/ci-actionlint.slow.test.ts	0	1	RED
+2 permissions are exact	eval write-all	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+2 permissions are exact	the nightly slow job claims write-all	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+10 actionlint comes from the repository	the eval workflow uses an unknown context	npx vitest run --config vitest.slow.config.ts --project init packages/init/src/integrations/ci-actionlint.slow.test.ts	0	1	RED

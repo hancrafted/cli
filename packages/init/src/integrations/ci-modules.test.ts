@@ -1,6 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import {
+  accessSync,
   chmodSync,
+  constants,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -36,18 +38,32 @@ interface Step {
   uses?: string;
   run?: string;
   shell?: string;
+  if?: string;
   env?: Record<string, string>;
+  with?: Record<string, string>;
 }
 
 interface Job {
   env?: Record<string, string>;
+  environment?: string;
+  permissions?: Record<string, string> | string;
   steps: Step[];
 }
 
 interface Workflow {
   on: Record<string, unknown>;
+  env?: Record<string, string>;
+  permissions?: Record<string, string> | string;
   jobs: Record<string, Job>;
 }
+
+const MODULE_WORKFLOWS = ['ci', 'nightly', 'security', 'eval'];
+const SECRET_NAMES = ['ANTHROPIC_API_KEY', 'COPILOT_GITHUB_TOKEN'];
+const SENTINELS: Record<string, string> = {
+  ANTHROPIC_API_KEY: 'sentinel-anthropic-value',
+  COPILOT_GITHUB_TOKEN: 'sentinel-copilot-value',
+};
+const REPORT_PATH = 'evals/skills/${{ inputs.skill }}/results/*/report.md';
 
 let cwd: AbsolutePath;
 
@@ -82,6 +98,24 @@ const inputsOf = (flow: Workflow): object =>
 
 const TRIGGERS_ON_CHANGE = ['push', 'pull_request', 'schedule', 'workflow_run', 'pull_request_target'];
 
+const mentionsSecret = (scope: Record<string, string> | undefined): boolean =>
+  Object.values(scope ?? {}).some((value) => /secrets\./.test(value));
+
+const SECRET_PRINT = new RegExp(
+  `secrets\\.|${SECRET_NAMES.join('|')}|printenv|JSON\\.stringify\\(\\s*(process\\.)?env\\b|console\\.(log|info|warn|debug)\\(\\s*(process\\.)?env\\s*\\)`,
+);
+
+function uploadsReportOnly(flow: Workflow, runStep: Step | undefined): boolean {
+  const steps = jobSteps(flow);
+  const upload = steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
+  return (
+    upload !== undefined &&
+    upload.with?.path === REPORT_PATH &&
+    upload.if === 'always()' &&
+    steps.indexOf(upload) > steps.indexOf(runStep!)
+  );
+}
+
 function evalProblems(flow: Workflow): string[] {
   const triggers = Object.keys(flow.on);
   const runStep = jobSteps(flow).find((step) => step.run?.includes("['eval'"));
@@ -95,15 +129,20 @@ function evalProblems(flow: Workflow): string[] {
     ['the job sets EVALS_LIVE=1', Object.values(flow.jobs).every((job) => job.env?.EVALS_LIVE === '1')],
     ['it runs hancrafted eval', runStep?.run?.includes("['eval'") === true],
     [
-      'the provider secrets come from repository secrets, on the run step alone',
-      jobSteps(flow).every((step) =>
-        Object.values(step.env ?? {}).some((value) => /secrets\./.test(value)) ? step === runStep : true,
-      ) &&
-        ['ANTHROPIC_API_KEY', 'COPILOT_GITHUB_TOKEN'].every(
-          (name) => runStep?.env?.[name] === `\${{ secrets.${name} }}`,
-        ),
+      'no secret sits in the workflow env or a job env',
+      ![flow.env, ...Object.values(flow.jobs).map((job) => job.env)].some(mentionsSecret),
     ],
-    ['nothing echoes a secret', !jobSteps(flow).some((step) => /echo|console\.log|secrets\./.test(step.run ?? ''))],
+    [
+      'a secret reaches the run step alone',
+      jobSteps(flow).every((step) => step === runStep || !(mentionsSecret(step.env) || mentionsSecret(step.with))),
+    ],
+    [
+      'the run step takes both provider secrets from repository secrets',
+      SECRET_NAMES.every((name) => runStep?.env?.[name] === `\${{ secrets.${name} }}`),
+    ],
+    ['no step prints, names or dumps a secret', !jobSteps(flow).some((step) => SECRET_PRINT.test(step.run ?? ''))],
+    ['the job runs under the evals environment', Object.values(flow.jobs).every((job) => job.environment === 'evals')],
+    ['it uploads the report and nothing else', uploadsReportOnly(flow, runStep)],
   ];
   return checks.filter(([, ok]) => !ok).map(([name]) => name);
 }
@@ -121,6 +160,7 @@ interface InstallRun {
   code: number | null;
   stderr: string;
   installed: string | undefined;
+  executable: boolean;
   path: string;
 }
 
@@ -132,6 +172,15 @@ globalThis.fetch = async (url) => {
   return new Response('not found', { status: 404 });
 };
 `;
+
+function isExecutable(path: string): boolean {
+  try {
+    accessSync(path, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function installRun(extraEnv: Record<string, string>): InstallRun {
   const flow = workflow('.github/workflows/ci.yml');
@@ -151,7 +200,45 @@ function installRun(extraEnv: Record<string, string>): InstallRun {
     code: result.status,
     stderr: result.stderr,
     installed: existsSync(binary) ? readFileSync(binary, 'utf8') : undefined,
+    executable: isExecutable(binary),
     path: readFileSync(join(cwd, 'github-path'), 'utf8'),
+  };
+}
+
+interface EvalRun {
+  code: number | null;
+  output: string;
+  calls: string[][];
+}
+
+function evalRun(variables: Record<string, string>, skillFolder?: string): EvalRun {
+  const step = jobSteps(workflow('.github/workflows/eval.yml')).find((candidate) => candidate.run?.includes("['eval'"));
+  const bin = join(cwd, 'bin');
+  const callsFile = join(cwd, 'calls.jsonl');
+  mkdirSync(bin);
+  writeFileSync(join(cwd, 'eval-step.cjs'), step!.run!);
+  writeFileSync(
+    join(bin, 'hancrafted'),
+    `#!/usr/bin/env node\nprocess.getBuiltinModule('node:fs').appendFileSync(process.env.CALLS, JSON.stringify(process.argv.slice(2)) + '\\n');\n`,
+  );
+  chmodSync(join(bin, 'hancrafted'), 0o755);
+  writeFileSync(callsFile, '');
+  if (skillFolder !== undefined) {
+    mkdirSync(join(cwd, 'evals/skills', skillFolder), { recursive: true });
+    writeFileSync(join(cwd, 'evals/skills', skillFolder, 'promptfooconfig.yaml'), '');
+  }
+  const result = spawnSync('node', [join(cwd, 'eval-step.cjs')], {
+    cwd,
+    encoding: 'utf8',
+    env: { PATH: `${bin}:${process.env.PATH ?? ''}`, CALLS: callsFile, PROVIDERS: '', ...SENTINELS, ...variables },
+  });
+  return {
+    code: result.status,
+    output: result.stdout + result.stderr,
+    calls: readFileSync(callsFile, 'utf8')
+      .split('\n')
+      .filter((line) => line !== '')
+      .map((line) => JSON.parse(line) as string[]),
   };
 }
 
@@ -218,6 +305,51 @@ describe('success cases', () => {
       expect(run?.run).not.toContain('${{');
     });
 
+    it.each(MODULE_WORKFLOWS)(
+      'grants the %s workflow read access to contents and nothing at the workflow level',
+      async (name) => {
+        // ARRANGE
+        await generate(fullPreset().integrations);
+        // ACT
+        const flow = workflow(`.github/workflows/${name}.yml`);
+        // ASSERT
+        expect(flow.permissions).toEqual({ contents: 'read' });
+      },
+    );
+
+    it('grants issues write to the nightly report job and to no other job of any module', async () => {
+      // ARRANGE
+      await generate(fullPreset().integrations);
+      // ACT
+      const granted = MODULE_WORKFLOWS.flatMap((name) =>
+        Object.entries(workflow(`.github/workflows/${name}.yml`).jobs)
+          .filter(([, job]) => job.permissions !== undefined)
+          .map(([id, job]) => [`${name}/${id}`, job.permissions]),
+      );
+      // ASSERT
+      expect(granted).toEqual([['nightly/report', { issues: 'write' }]]);
+    });
+
+    it('runs hancrafted eval with the skill and the provider filter, and prints no secret', async () => {
+      // ARRANGE
+      await generate(fullPreset().integrations);
+      // ACT
+      const run = evalRun({ SKILL: 'refine', PROVIDERS: 'claude-.*' }, 'refine');
+      // ASSERT
+      expect(run.code).toBe(0);
+      expect(run.calls).toEqual([['eval', 'refine', '--filter-providers', 'claude-.*']]);
+      expect(Object.values(SENTINELS).filter((value) => run.output.includes(value))).toEqual([]);
+    });
+
+    it('runs hancrafted eval over every provider when the filter is empty', async () => {
+      // ARRANGE
+      await generate(fullPreset().integrations);
+      // ACT
+      const run = evalRun({ SKILL: 'refine' }, 'refine');
+      // ASSERT
+      expect(run.calls).toEqual([['eval', 'refine']]);
+    });
+
     it('bumps the github-actions ecosystem weekly', async () => {
       // ARRANGE
       await generate([...SUPPORT, 'dependabot']);
@@ -245,6 +377,7 @@ describe('success cases', () => {
       // ASSERT
       expect(run.code).toBe(0);
       expect(run.installed).toBe('binary-bytes');
+      expect(run.executable).toBe(true);
       expect(run.path).toContain('runner');
       expect(run.stderr).toContain('releases/download/v0.2.0/hancrafted-linux-x64');
     });
@@ -252,12 +385,13 @@ describe('success cases', () => {
     it('installs the file HANCRAFTED_BINARY names without any download', () => {
       // ARRANGE
       writeFileSync(join(cwd, 'supplied'), 'supplied-bytes');
-      chmodSync(join(cwd, 'supplied'), 0o755);
+      chmodSync(join(cwd, 'supplied'), 0o644);
       // ACT
       const run = installRun({ FETCH_MODE: 'absent', HANCRAFTED_BINARY: join(cwd, 'supplied') });
       // ASSERT
       expect(run.code).toBe(0);
       expect(run.installed).toBe('supplied-bytes');
+      expect(run.executable).toBe(true);
       expect(run.stderr).not.toContain('fetch ');
     });
   });
@@ -291,7 +425,7 @@ describe('failure cases', () => {
       [
         'a secret printed',
         (flow: Workflow) => (jobSteps(flow).at(-1)!.run = 'console.log(process.env.ANTHROPIC_API_KEY)'),
-        'nothing echoes a secret',
+        'no step prints, names or dumps a secret',
       ],
     ])('reports an eval workflow with %s', async (_what, edit, problem) => {
       // ARRANGE
@@ -302,6 +436,95 @@ describe('failure cases', () => {
       const problems = evalProblems(flow);
       // ASSERT
       expect(problems).toContain(problem);
+    });
+
+    it.each([
+      [
+        'a workflow env secret',
+        (flow: Workflow) => (flow.env = { KEY: '${{ secrets.ANTHROPIC_API_KEY }}' }),
+        'no secret sits in the workflow env or a job env',
+      ],
+      [
+        'a job env secret',
+        (flow: Workflow) =>
+          (flow.jobs.eval.env = { ...flow.jobs.eval.env, ANTHROPIC_API_KEY: '${{ secrets.ANTHROPIC_API_KEY }}' }),
+        'no secret sits in the workflow env or a job env',
+      ],
+      [
+        'a secret on the install step',
+        (flow: Workflow) => (flow.jobs.eval.steps[0].env = { KEY: '${{ secrets.COPILOT_GITHUB_TOKEN }}' }),
+        'a secret reaches the run step alone',
+      ],
+      [
+        'no evals environment',
+        (flow: Workflow) => delete flow.jobs.eval.environment,
+        'the job runs under the evals environment',
+      ],
+      [
+        'a printed secret name',
+        (flow: Workflow) =>
+          (flow.jobs.eval.steps[0].run = "process.stdout.write(process.env.COPILOT_GITHUB_TOKEN ?? '')"),
+        'no step prints, names or dumps a secret',
+      ],
+      [
+        'an environment dump',
+        (flow: Workflow) => (flow.jobs.eval.steps[0].run = 'printenv'),
+        'no step prints, names or dumps a secret',
+      ],
+      [
+        'no report upload',
+        (flow: Workflow) => (flow.jobs.eval.steps = flow.jobs.eval.steps.filter((step) => step.uses === undefined)),
+        'it uploads the report and nothing else',
+      ],
+      [
+        'the whole results folder uploaded',
+        (flow: Workflow) =>
+          jobSteps(flow).forEach((step) => {
+            if (step.with?.path === REPORT_PATH) step.with.path = 'evals/skills/${{ inputs.skill }}/results';
+          }),
+        'it uploads the report and nothing else',
+      ],
+    ])('reports an eval workflow with %s', async (_what, edit, problem) => {
+      // ARRANGE
+      await generate(fullPreset().integrations);
+      const flow = workflow('.github/workflows/eval.yml');
+      edit(flow);
+      // ACT
+      const problems = evalProblems(flow);
+      // ASSERT
+      expect(problems).toContain(problem);
+    });
+
+    it.each([
+      ['an option', '--trace-content'],
+      ['a subcommand name with no skill folder', 'export'],
+      ['a path', '../refine'],
+      ['upper case', 'Refine'],
+      ['a space', 'refine --trace-content'],
+      ['nothing', ''],
+    ])('refuses the skill input %s without running hancrafted', async (_what, skill) => {
+      // ARRANGE
+      await generate(fullPreset().integrations);
+      // ACT
+      const run = evalRun({ SKILL: skill }, 'refine');
+      // ASSERT
+      expect(run.code).toBe(1);
+      expect(run.calls).toEqual([]);
+    });
+
+    it.each([
+      ['an option', '--trace-content'],
+      ['a command separator', 'claude;id'],
+      ['a substitution', '$(id)'],
+      ['a space', 'a b'],
+    ])('refuses the providers input %s without running hancrafted', async (_what, providers) => {
+      // ARRANGE
+      await generate(fullPreset().integrations);
+      // ACT
+      const run = evalRun({ SKILL: 'refine', PROVIDERS: providers }, 'refine');
+      // ASSERT
+      expect(run.code).toBe(1);
+      expect(run.calls).toEqual([]);
     });
 
     it('reports a gate job that does not call the binary', async () => {
@@ -347,6 +570,20 @@ describe('failure cases', () => {
       expect(run.stderr).toContain('U7');
       expect(run.stderr).toContain('HANCRAFTED_BINARY');
     });
+
+    it.each(['../../evil', '1.0', '1.0.0/../x', ''])(
+      'refuses the hancraftedVersion %j without a download',
+      (version) => {
+        // ARRANGE
+        writeFileSync(join(cwd, 'harness.config.json'), JSON.stringify({ hancraftedVersion: version }));
+        // ACT
+        const run = installRun({ FETCH_MODE: 'present' });
+        // ASSERT
+        expect(run.code).toBe(1);
+        expect(run.stderr).not.toContain('fetch ');
+        expect(run.installed).toBeUndefined();
+      },
+    );
 
     it('fails when HANCRAFTED_BINARY names a file that is not there', () => {
       // ARRANGE

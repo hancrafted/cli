@@ -14,7 +14,7 @@ revert() {
 INIT=packages/init/src/integrations
 MODULES="npx vitest run --project init $INIT/ci-modules.test.ts"
 LINT="npx vitest run --config vitest.slow.config.ts --project init $INIT/ci-actionlint.slow.test.ts"
-ASSET="npx vitest run scripts/linux-asset-check.test.ts"
+ASSET="rm -f dist/hancrafted-linux-x64; node packages/cli/src/main.ts verify build"
 
 R1="1 a module selected is written"
 plantswap "$R1" "nightly is selected and writes nothing" "$MODULES" "$INIT/nightly.pure.ts" "    return [
@@ -63,7 +63,9 @@ plantswap "$R4" "the downloaded asset is arm64" "$MODULES" "$INIT/github-ci-step
 plantswap "$R4" "the supplied binary is ignored" "$MODULES" "$INIT/github-ci-steps.pure.ts" "\`    if (env.\${BINARY_OVERRIDE}) {\`," "'    if (false) {',"
 plantswap "$R4" "the install no longer reaches the path" "$MODULES" "$INIT/github-ci-steps.pure.ts" "env.GITHUB_PATH, env.RUNNER_TEMP" "env.GITHUB_PATHS, env.RUNNER_TEMP"
 plantswap "$R4" "the pinned version is not read" "$MODULES" "$INIT/github-ci-steps.pure.ts" "+ hancraftedVersion + '/" "+ '0.0.0' + '/"
-plantswap "$R4" "the install exits zero after a failed download" "$MODULES" "$INIT/github-ci-steps.pure.ts" "'      exit(1);'," "'      exit(0);',"
+plantswap "$R4" "the install exits zero after a failed download" "$MODULES" "$INIT/github-ci-steps.pure.ts" "\"      console.error('::error::' + error.message);\",
+  '      exit(1);'," "\"      console.error('::error::' + error.message);\",
+  '      exit(0);',"
 
 R5="5 actionlint stays clean on every module"
 plantswap "$R5" "the gate needs a job that does not exist" "$LINT" "$INIT/github-ci-workflow.pure.ts" "'needs: [static, unit, build]'," "'needs: [static, unit, builds]',"

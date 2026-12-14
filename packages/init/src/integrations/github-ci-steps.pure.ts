@@ -10,6 +10,8 @@ export const yamlQuote = (text: string): string => `'${text.replaceAll("'", "''"
 export const indent = (lines: readonly string[], spaces: number): string[] =>
   lines.map((line) => (line === '' ? line : `${' '.repeat(spaces)}${line}`));
 
+const SEMVER_TEST = '/^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.]+)?$/.test(hancraftedVersion)';
+
 const BINARY_OVERRIDE = 'HANCRAFTED_BINARY';
 
 const MISSING_ASSET = `' has no release asset at ' + url + ' (HTTP ' + response.status + '). The hancrafted release pipeline (U7) publishes ${HANCRAFTED_LINUX_ASSET}; until a release exists, build it with bun build --compile --target=bun-linux-x64 and set ${BINARY_OVERRIDE} to the file.'`;
@@ -23,6 +25,10 @@ const INSTALL_HANCRAFTED = [
   "    const { env, exit } = require('node:process');",
   "    const { hancraftedVersion } = JSON.parse(fs.readFileSync('harness.config.json', 'utf8'));",
   "    const binary = path.join(env.RUNNER_TEMP, 'hancrafted');",
+  `    if (!${SEMVER_TEST}) {`,
+  "      console.error('::error::hancraftedVersion in harness.config.json is not a semantic version');",
+  '      exit(1);',
+  '    }',
   '    const finish = () => {',
   '      fs.chmodSync(binary, 0o755);',
   "      fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\\n');",

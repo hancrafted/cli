@@ -1,9 +1,9 @@
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath } from '@hancrafted/kernel';
+import { createLinter, type LintResult } from 'actionlint';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fullPreset } from '../plan/preset.pure.ts';
 import type { IntegrationId } from '../plan/plan.types.ts';
@@ -28,31 +28,26 @@ afterEach(() => {
   rmSync(cwd, { recursive: true, force: true });
 });
 
-async function lint(integrations: IntegrationId[], file: string) {
+async function lintText(text: string, file: string): Promise<LintResult[]> {
+  const lintWorkflow = await createLinter();
+  return lintWorkflow(text, file);
+}
+
+async function lint(integrations: IntegrationId[], file: string): Promise<LintResult[]> {
   const ports = recordingPorts(nodePorts(assets), [], () => SILENT);
   await runHarness(ports, { integrations }, { cwd, facts: GREENFIELD });
-  return spawnSync('actionlint', ['-no-color', join(cwd, '.github/workflows', file)], { encoding: 'utf8' });
+  return lintText(readFileSync(join(cwd, '.github/workflows', file), 'utf8'), file);
 }
 
 describe('success cases', () => {
   describe('actionlint', () => {
-    it('is installed', () => {
-      // ARRANGE
-      const args = ['-version'];
-      // ACT
-      const result = spawnSync('actionlint', args, { encoding: 'utf8' });
-      // ASSERT
-      expect(result.status).toBe(0);
-    });
-
     it.each(Object.entries(WORKFLOW_MODULES))('reports nothing for the %s module (%s)', async (id, file) => {
       // ARRANGE
       const integrations = [...fullPreset().integrations.filter((candidate) => candidate !== id), id as IntegrationId];
       // ACT
-      const result = await lint(integrations, file);
+      const problems = await lint(integrations, file);
       // ASSERT
-      expect(result.stdout).toBe('');
-      expect(result.status).toBe(0);
+      expect(problems).toEqual([]);
     });
   });
 });
@@ -63,13 +58,11 @@ describe('failure cases', () => {
       // ARRANGE
       const ports = recordingPorts(nodePorts(assets), [], () => SILENT);
       await runHarness(ports, { integrations: ['github-ci'] }, { cwd, facts: GREENFIELD });
-      const path = join(cwd, '.github/workflows/ci.yml');
-      writeFileSync(path, readFileSync(path, 'utf8').replace('needs: [static, unit, build]', 'needs: [static, nope]'));
+      const text = readFileSync(join(cwd, '.github/workflows/ci.yml'), 'utf8');
       // ACT
-      const result = spawnSync('actionlint', ['-no-color', path], { encoding: 'utf8' });
+      const problems = await lintText(text.replace('needs: [static, unit, build]', 'needs: [static, nope]'), 'ci.yml');
       // ASSERT
-      expect(result.status).toBe(1);
-      expect(result.stdout).toContain('nope');
+      expect(problems.map((problem) => problem.message).join('\n')).toContain('nope');
     });
   });
 });
@@ -80,9 +73,9 @@ describe('edge cases', () => {
       // ARRANGE
       const integrations: IntegrationId[] = ['eval-manual'];
       // ACT
-      const result = await lint(integrations, 'eval.yml');
+      const problems = await lint(integrations, 'eval.yml');
       // ASSERT
-      expect(result.stdout).toBe('');
+      expect(problems).toEqual([]);
     });
   });
 });
