@@ -34,7 +34,7 @@ plantswap "$R2" "--check runs the effects" "$(only 'lists the effect under --che
     if (counts.effects > 0) await writeAll(proposal, session);
     return drifted(counts) ? 1 : 0;
   }"
-plantswap "$R2" "--check ignores a due effect" "$(only 'lists the effect under --check')" "$UPDATE/update-command.impure.ts" "const drifted = ({ changes, effects, conflicts }: Counts): boolean => changes > 0 || effects > 0 || conflicts > 0;" "const drifted = ({ changes, conflicts }: Counts): boolean => changes > 0 || conflicts > 0;"
+plantswap "$R2" "--check ignores a due effect" "$(only 'exits 1 under --check when only an effect is due')" "$UPDATE/update-command.impure.ts" "const drifted = ({ changes, effects, conflicts }: Counts): boolean => changes > 0 || effects > 0 || conflicts > 0;" "const drifted = ({ changes, conflicts }: Counts): boolean => changes > 0 || conflicts > 0;"
 plantswap "$R2" "a failed effect leaves the files written" "$(only 'puts the project back and exits 3 when npm fails')" "$UPDATE/write-all.impure.ts" "      throw await undo(error, { signal: interruptedBy, command: 'update' }, restore);" "      throw error;"
 plantswap "$R3" "the skills install runs even when every tree matches" "$(only 'leaves an edited skill folder alone when no install is due')" "$UPDATE/reconcile.pure.ts" "  refreshedSkills(entries, trees).size > 0;" "  true;"
 plantswap "$R3" "a changed entry is reinstalled without --force" "$(only 'rewrites a changed entry')" "$UPDATE/effects.pure.ts" "force: skillsReplaced(entries)" "force: false"
@@ -45,8 +45,8 @@ plantswap "$R3" "a missing skill folder does not trigger the install" "$(only 'r
   );" "      REPLACING.has(decision.do),
   );"
 plantswap "$R3" "--keep cannot name the skill lock" "$(only 'keeps the edited entry under --keep')" "$UPDATE/reconcile.pure.ts" "  const kept = part.policy === 'tool' && keep.includes(pathOf(part.locator));" "  const kept = part.policy === 'tool' && !isSkill(part) && keep.includes(pathOf(part.locator));"
-plantswap "$R3" "the tree digest depends on the listing order" "$RUN $UPDATE/tree.test.ts" "$UPDATE/tree.pure.ts" "  digest([...files].sort(byCodeUnit)" "  digest([...files]"
-plantswap "$R3" "the tree digest keeps CRLF" "$RUN $UPDATE/tree.test.ts" "$UPDATE/tree.pure.ts" "text.replaceAll('\\r\\n', '\\n')" "text"
+plantswap "$R3" "the tree digest depends on the listing order" "$RUN $UPDATE/tree.test.ts" "$UPDATE/tree.pure.ts" "      .sort(byCodeUnit)" ""
+retired "$R3" "the tree digest keeps CRLF" "the tree digest folds CRLF through the shared digester, so the second fold in treeDigest was dead and is deleted; tree.test.ts still asserts CRLF is not an edit"
 plantswap "$R4" "a retired skill folder is not removed" "$(only 'removes a retired skill entry')" "$UPDATE/effects.impure.ts" "      for (const name of effect.names) prune(context, name);" "      for (const name of []) prune(context, name);"
 plantswap "$R4" "a retired skill record is not rebuilt from the manifest" "$RUN $UPDATE/retired.test.ts" "$UPDATE/retired.pure.ts" "  if (kind === 'skill') return { kind, name: unescaped(place) };" ""
 plantswap "$R4" "a retired dev dependency is uninstalled from package.json" "$(only 'reports a dev dependency the binary no longer ships')" "$UPDATE/reconcile.pure.ts" "  if (!isShipped(part) && isDevDependency(part)) return { part, decision: LEAVE, current, recorded: undefined };" ""
@@ -57,7 +57,7 @@ plantswap "$R5" "the labels digest is not written to the manifest" "$(only 'trac
 plantswap "$R5" "the manifest reader rejects the labels field" "$RUN $UPDATE/manifest.test.ts" "$UPDATE/manifest.pure.ts" "['schema', 'writer', 'parts', 'labels']" "['schema', 'writer', 'parts']"
 plantswap "$R6" "init does not record the skill trees" "$RECTEST" "$UPDATE/initial.pure.ts" "  return tree === undefined ? entry : { ...entry, tree };" "  return entry;"
 plantswap "$R6" "init does not record the labels digest" "$RECTEST" "$UPDATE/initial.pure.ts" "...(labels === undefined ? {} : { labels }) };" "};"
-plantswap "$R6" "dev dependencies are not parts" "$RECTEST" "$UPDATE/parts.pure.ts" "      ...devDependencyParts(actions)," ""
+plantswap "$R6" "dev dependencies are not parts" "$RECTEST" "$UPDATE/parts.pure.ts" "...devDependencyParts(actions), " ""
 plantswap "$R7" "the saved choices are not migrated" "$(only 'setup choices from before the nightly split')" "$UPDATE/migrate.pure.ts" "  if (!nightlyWritten) return { declared, lines: [] };" "  return { declared, lines: [] };"
 plantswap "$R7" "nightly is added though the tool never wrote nightly.yml" "$(only 'setup choices from before the nightly split')" "$UPDATE/migrate.pure.ts" "  if (!nightlyWritten) return { declared, lines: [] };" ""
 plantswap "$R7" "the migrated choice is not written back" "$(only 'setup choices from before the nightly split')" "$UPDATE/setup.impure.ts" "const rewrite = migration.lines.length > 0 ? [CHOICE_KEY] : [];" "const rewrite: PartKey[] = [];"

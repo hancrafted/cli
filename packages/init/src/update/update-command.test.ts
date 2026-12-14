@@ -1099,6 +1099,23 @@ describe('success cases', () => {
       expect(outcome.foreign).toEqual([]);
     });
 
+    it('exits 1 under --check when only an effect is due, and runs it nowhere', async () => {
+      // ARRANGE
+      rmSync(join(cwd, '.agents/skills/ask-matt'), { recursive: true });
+      rewriteManifest(cwd, (parts) => {
+        const key = 'skill:ask-matt';
+        const { policy, digest } = parts[key] as { policy: string; digest: string };
+        parts[key] = { policy, digest };
+      });
+      commitAll(cwd, 'a skill folder gone, no tree recorded');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain('update: 0 change(s), 1 effect(s), 0 conflict(s)');
+      expect(outcome.foreign).toEqual([]);
+    });
+
     it('reinstalls when a shipped skill folder is missing, and records nothing else', async () => {
       // ARRANGE
       rmSync(join(cwd, '.agents/skills/ask-matt'), { recursive: true });

@@ -8,7 +8,7 @@ export const treeDigest = (files: readonly TreeFile[], digest: Digester): Digest
   digest(
     [...files]
       .sort(byCodeUnit)
-      .map(([path, text]) => `${path}\0${text.replaceAll('\r\n', '\n')}\0`)
+      .map(([path, text]) => `${path}\0${text}\0`)
       .join(''),
   );
 
