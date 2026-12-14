@@ -832,6 +832,16 @@ describe('edge cases', () => {
       },
     );
 
+    it('warns when --force names a path update does not ship, and goes on', async () => {
+      // ARRANGE
+      const path = 'no/such/file.txt';
+      // ACT
+      const outcome = await runUpdate(cwd, [`--force=${path}`]);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.err).toBe(`update: warning: --force names ${path}, which update does not ship\n`);
+    });
+
     it('exits 2 when --keep names a path that is not a tool part', async () => {
       // ARRANGE
       const path = 'no/such/file.txt';

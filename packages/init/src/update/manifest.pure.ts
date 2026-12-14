@@ -19,6 +19,8 @@ export class ManifestAheadError extends Error {
   }
 }
 
+export const MANIFEST_PATH = '.hancrafted/manifest.json';
+
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const PART_KEY = /^(?:file|block|json|jsonItem|line|link|skill):./;
 

@@ -17,7 +17,7 @@ import { digester } from './digest.pure.ts';
 import { planEdits } from './edits.pure.ts';
 import { inferChoices } from './infer.impure.ts';
 import { pathOf } from './locator.pure.ts';
-import { parseManifest, serializeManifest } from './manifest.pure.ts';
+import { MANIFEST_PATH, parseManifest, serializeManifest } from './manifest.pure.ts';
 import type { Manifest } from './manifest.types.ts';
 import { nextManifest } from './next-manifest.pure.ts';
 import { observeParts } from './observe.impure.ts';
@@ -28,7 +28,7 @@ import { reconcile } from './reconcile.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import { report } from './report.pure.ts';
 import { retiredParts } from './retired.pure.ts';
-import { actionsOf, MANIFEST_PATH, writeEdits } from './write-edits.impure.ts';
+import { actionsOf, writeEdits } from './write-edits.impure.ts';
 
 type UpdateRun = Extract<UpdateArgs, { kind: 'update' }>;
 
@@ -70,7 +70,7 @@ async function setupOf(session: Session): Promise<Setup> {
 }
 
 function shippedParts({ answers }: Setup, facts: Facts, { ports, cwd, version }: Session): Part[] {
-  return partsOf(planHarness(ports, cwd, { answers, facts: { ...facts, existing: [] }, version }), version);
+  return partsOf(planHarness(ports, cwd, { answers, facts, version }), version);
 }
 
 interface Base {
@@ -102,6 +102,14 @@ async function baseOf(shipped: readonly Part[], session: Session): Promise<Base>
   };
 }
 
+function warnUnshipped(args: UpdateRun, parts: readonly Part[], session: Session): void {
+  if (args.force.kind !== 'named') return;
+  const shipped = new Set<string>(parts.map(({ locator }) => pathOf(locator)));
+  for (const path of args.force.paths.filter((named) => !shipped.has(named))) {
+    session.io.err(`update: warning: --force names ${path}, which update does not ship\n`);
+  }
+}
+
 function checkKept(keep: readonly string[], parts: readonly Part[]): void {
   const keepable = new Set<string>(
     parts.filter(({ policy }) => policy === 'tool').map(({ locator }) => pathOf(locator)),
@@ -129,6 +137,7 @@ async function propose(args: UpdateRun, session: Session): Promise<Proposal> {
     ({ locator }) => locator.kind !== 'skill',
   );
   checkKept(args.keep, parts);
+  warnUnshipped(args, parts, session);
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
   const digest = digester(ports.hash);
   const entries = reconcile({ parts, currents, manifest, force: args.force, keep: args.keep, digest });

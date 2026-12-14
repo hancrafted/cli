@@ -4,8 +4,7 @@ import { removeStep, symlinkStep, writeStep } from '../apply/apply-files.impure.
 import type { ApplyContext } from '../apply/session.types.ts';
 import type { Action } from '../plan/plan.types.ts';
 import type { Edits } from './edits.types.ts';
-
-export const MANIFEST_PATH = '.hancrafted/manifest.json';
+import { MANIFEST_PATH } from './manifest.pure.ts';
 
 export function actionsOf({ files, links }: Edits, manifestText: string): Action[] {
   const written = [...files, [MANIFEST_PATH, manifestText] as const];
