@@ -275,4 +275,45 @@ describe('edge cases', () => {
     // ASSERT
     expect(cliCalls()).toBe(before + scoredRuns);
   });
+
+  it('warns, naming the dirty files and that HEAD is graded, then still runs the eval without --ref', async () => {
+    // ARRANGE
+    const dirty = path.join(probeRepo, 'skills', skill, 'SKILL.md');
+    mkdirSync(path.dirname(dirty), { recursive: true });
+    writeFileSync(dirty, 'an edit that is not committed\n');
+
+    // ACT
+    const run = await runProbe([]);
+    rmSync(path.dirname(dirty), { recursive: true });
+
+    // ASSERT
+    expect(run.stdout).toContain('results in');
+    expect(run.stderr).toContain(`skills/${skill} has uncommitted changes: skills/${skill}/SKILL.md`);
+    expect(run.stderr).toContain('grades the committed HEAD');
+  });
+
+  it('stays quiet when the skill folder is clean', async () => {
+    // ARRANGE
+    const expected = 'uncommitted changes';
+
+    // ACT
+    const run = await runProbe([]);
+
+    // ASSERT
+    expect(run.stderr).not.toContain(expected);
+  });
+
+  it('stays quiet when --ref names the ref to grade', async () => {
+    // ARRANGE
+    const dirty = path.join(probeRepo, 'skills', skill, 'SKILL.md');
+    mkdirSync(path.dirname(dirty), { recursive: true });
+    writeFileSync(dirty, 'an edit that is not committed\n');
+
+    // ACT
+    const run = await runProbe(['--ref', 'HEAD~0']);
+    rmSync(path.dirname(dirty), { recursive: true });
+
+    // ASSERT
+    expect(run.stderr).not.toContain('uncommitted changes');
+  });
 });

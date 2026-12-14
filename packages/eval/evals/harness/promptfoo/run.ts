@@ -7,6 +7,7 @@ import type { RunRow } from '../run-rows.types.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import { binaryFor } from './agent-choice.ts';
 import type { Args } from './cli-args.pure.ts';
+import { dirtySkillWarning } from './dirty-skill.pure.ts';
 import { prepareConfig } from './run-config.pure.ts';
 import { readRun } from './results-reader.ts';
 import type { RunContext } from './shim-protocol.pure.ts';
@@ -63,6 +64,20 @@ async function commitOf(ports: RunPorts, repo: AbsolutePath, ref: string): Promi
   }
 }
 
+async function dirtySkillFiles(ports: RunPorts, repo: AbsolutePath, skill: string): Promise<string[]> {
+  const folder = `skills/${skill}`;
+  const changed = await git(ports, repo, ['diff', '--name-only', 'HEAD', '--', folder]);
+  const untracked = await git(ports, repo, ['ls-files', '--others', '--exclude-standard', '--', folder]);
+  return [...changed.split('\n'), ...untracked.split('\n')].filter((name) => name !== '');
+}
+
+async function warnWhenDirty(surroundings: Surroundings, target: Target, args: Args): Promise<void> {
+  if (args.ref !== 'HEAD') return;
+  const files = await dirtySkillFiles(surroundings.ports, target.repo, args.skill);
+  const warning = dirtySkillWarning(args.skill, files);
+  if (warning !== undefined) surroundings.io.err(warning);
+}
+
 function findPromptfoo(ports: RunPorts, repo: AbsolutePath): AbsolutePath {
   const found = ancestors(repo)
     .map((folder) => ports.proc.which('promptfoo', folder))
@@ -108,6 +123,7 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
   const results = resultsFolder(ports.fs, target.skillFolder);
   const regradeFrom = args.regrade ? results.latestRun() : undefined;
   const sha = await commitOf(ports, target.repo, args.ref);
+  await warnWhenDirty(surroundings, target, args);
   const runId = ports.machine.randomId().slice(0, 8);
   const receiverPort = await ports.machine.freeLoopbackPort();
   const run = results.createRun(new Date(ports.clock.now()), runId);
