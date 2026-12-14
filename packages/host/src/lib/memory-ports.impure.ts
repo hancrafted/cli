@@ -15,6 +15,7 @@ import type {
 import { idsUnder, unknownAsset } from './assets.pure.ts';
 import { baseEnvironmentOf } from './base-environment.pure.ts';
 import { continuousIntegrationOf } from './continuous-integration.pure.ts';
+import { nodeHash } from './node-hash.impure.ts';
 import { memoryFs, place, seedEntries } from './memory-fs.impure.ts';
 import type { Entry, MemoryTime } from './memory-fs.types.ts';
 
@@ -140,6 +141,7 @@ export function memoryPorts(seed: MemorySeed = {}): Ports & {
     clock,
     machine: memoryMachine(seed, interrupts),
     assets: memoryAssets(seed.assets ?? {}),
+    hash: nodeHash,
     ran: () => requests,
     interrupt: (signal = 'SIGINT') => interrupts.forEach((handler) => handler(signal)),
     modeOf: (path) => {

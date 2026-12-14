@@ -1,22 +1,19 @@
-import { createHash } from 'node:crypto';
+import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
-import { digest } from './digest.pure.ts';
+import { digester } from './digest.pure.ts';
 
-const reference = (text: string): string => `sha256:${createHash('sha256').update(text).digest('hex')}`;
+const digest = digester(memoryPorts().hash);
 
 describe('success cases', () => {
   describe('digest', () => {
-    it.each(['', 'abc', 'a\nb\n', 'é — 日本語', 'x'.repeat(55), 'x'.repeat(56), 'x'.repeat(64), 'x'.repeat(1000)])(
-      'matches the platform sha256 of %j',
-      (text) => {
-        // ARRANGE
-        const expected = reference(text);
-        // ACT
-        const actual = digest(text);
-        // ASSERT
-        expect(actual).toBe(expected);
-      },
-    );
+    it('prefixes the sha256 hex of the text', () => {
+      // ARRANGE
+      const text = 'abc';
+      // ACT
+      const actual = digest(text);
+      // ASSERT
+      expect(actual).toBe('sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+    });
 
     it('is the same for CRLF and LF text', () => {
       // ARRANGE

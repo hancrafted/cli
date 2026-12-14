@@ -1,10 +1,13 @@
+import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
 import type { Decision } from './decide.types.ts';
-import { digest } from './digest.pure.ts';
+import { digester } from './digest.pure.ts';
 import { partKey, relPath } from './locator.pure.ts';
 import type { Recorded } from './manifest.types.ts';
 import type { Locator, Part, Policy } from './part.types.ts';
 import { record } from './record.pure.ts';
+
+const digest = digester(memoryPorts().hash);
 
 const SHIPPED = 'shipped\n';
 const OLDER = 'older\n';
@@ -32,7 +35,7 @@ describe('success cases', () => {
         // ARRANGE
         const base = wrote('tool', OLDER);
         // ACT
-        const actual = record(part('tool'), decision, base);
+        const actual = record(part('tool'), decision, { base: base, digest });
         // ASSERT
         expect(actual).toEqual(wrote('tool', SHIPPED));
       },
@@ -42,7 +45,7 @@ describe('success cases', () => {
       // ARRANGE
       const decision: Decision = { do: 'create' };
       // ACT
-      const actual = record(part('seed'), decision, undefined);
+      const actual = record(part('seed'), decision, { base: undefined, digest });
       // ASSERT
       expect(actual).toEqual(wrote('seed', SHIPPED));
     });
@@ -51,7 +54,7 @@ describe('success cases', () => {
       // ARRANGE
       const decision: Decision = { do: 'none' };
       // ACT
-      const actual = record(part('tool'), decision, undefined);
+      const actual = record(part('tool'), decision, { base: undefined, digest });
       // ASSERT
       expect(actual).toEqual(wrote('tool', SHIPPED));
     });
@@ -60,7 +63,7 @@ describe('success cases', () => {
       // ARRANGE
       const decision: Decision = { do: 'replace' };
       // ACT
-      const actual = record(part('tool'), decision, kept);
+      const actual = record(part('tool'), decision, { base: kept, digest });
       // ASSERT
       expect(actual).toEqual(wrote('tool', SHIPPED));
     });
@@ -71,7 +74,7 @@ describe('success cases', () => {
         // ARRANGE
         const base = wrote('tool', OLDER);
         // ACT
-        const actual = record(part('tool', retired), decision, base);
+        const actual = record(part('tool', retired), decision, { base: base, digest });
         // ASSERT
         expect(actual).toBeUndefined();
       },
@@ -81,7 +84,7 @@ describe('success cases', () => {
       // ARRANGE
       const decision: Decision = { do: 'leave' };
       // ACT
-      const actual = record(part('seed', retired), decision, wrote('seed', OLDER));
+      const actual = record(part('seed', retired), decision, { base: wrote('seed', OLDER), digest });
       // ASSERT
       expect(actual).toBeUndefined();
     });
@@ -100,7 +103,7 @@ describe('failure cases', () => {
       // ARRANGE
       const base = wrote('tool', OLDER);
       // ACT
-      const actual = record(part('tool'), decision, base);
+      const actual = record(part('tool'), decision, { base: base, digest });
       // ASSERT
       expect(actual).toEqual(base);
     });
@@ -109,7 +112,7 @@ describe('failure cases', () => {
       // ARRANGE
       const decision: Decision = { do: 'conflict', why: 'unknown' };
       // ACT
-      const actual = record(part('tool'), decision, undefined);
+      const actual = record(part('tool'), decision, { base: undefined, digest });
       // ASSERT
       expect(actual).toBeUndefined();
     });
@@ -118,7 +121,7 @@ describe('failure cases', () => {
       // ARRANGE
       const base = wrote('seed', OLDER);
       // ACT
-      const actual = record(part('seed'), { do: 'offer' }, base);
+      const actual = record(part('seed'), { do: 'offer' }, { base: base, digest });
       // ASSERT
       expect(actual).toEqual(base);
     });
@@ -127,7 +130,7 @@ describe('failure cases', () => {
       // ARRANGE
       const base = wrote('seed', OLDER);
       // ACT
-      const actual = record(part('seed'), { do: 'leave' }, base);
+      const actual = record(part('seed'), { do: 'leave' }, { base: base, digest });
       // ASSERT
       expect(actual).toEqual(base);
     });
@@ -136,7 +139,7 @@ describe('failure cases', () => {
       // ARRANGE
       const decision: Decision = { do: 'leave' };
       // ACT
-      const actual = record(part('tool'), decision, kept);
+      const actual = record(part('tool'), decision, { base: kept, digest });
       // ASSERT
       expect(actual).toEqual(kept);
     });
@@ -146,7 +149,7 @@ describe('failure cases', () => {
       const base = wrote('tool', OLDER);
       const decision: Decision = { do: 'conflict', why: 'edited' };
       // ACT
-      const actual = record(part('tool', retired), decision, base);
+      const actual = record(part('tool', retired), decision, { base: base, digest });
       // ASSERT
       expect(actual).toEqual(base);
     });
@@ -159,7 +162,7 @@ describe('edge cases', () => {
       // ARRANGE
       const decision: Decision = { do: 'create' };
       // ACT
-      const actual = record(part('union'), decision, undefined);
+      const actual = record(part('union'), decision, { base: undefined, digest });
       // ASSERT
       expect(actual).toBeUndefined();
     });
@@ -168,7 +171,7 @@ describe('edge cases', () => {
       // ARRANGE
       const decision: Decision = { do: 'none' };
       // ACT
-      const actual = record(part('tool'), decision, kept);
+      const actual = record(part('tool'), decision, { base: kept, digest });
       // ASSERT
       expect(actual).toEqual(kept);
     });
@@ -177,7 +180,7 @@ describe('edge cases', () => {
       // ARRANGE
       const crlf = part('tool', { text: 'a\r\nb\r\n' });
       // ACT
-      const actual = record(crlf, { do: 'create' }, undefined);
+      const actual = record(crlf, { do: 'create' }, { base: undefined, digest });
       // ASSERT
       expect(actual).toEqual(wrote('tool', 'a\nb\n'));
     });

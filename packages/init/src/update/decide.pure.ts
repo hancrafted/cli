@@ -1,6 +1,4 @@
 import type { Decision, Observed, Provenance } from './decide.types.ts';
-import { digest } from './digest.pure.ts';
-import type { Recorded } from './manifest.types.ts';
 import type { Part, Policy } from './part.types.ts';
 
 const NONE: Decision = { do: 'none' };
@@ -10,7 +8,7 @@ const DELETE: Decision = { do: 'delete' };
 const LEAVE: Decision = { do: 'leave' };
 const OFFER: Decision = { do: 'offer' };
 
-function provenance(current: string | undefined, base: Recorded | undefined): Provenance {
+function provenance({ current, base, digest }: Observed): Provenance {
   if (current === undefined) return 'absent';
   if (base === undefined || base.policy === 'kept') return 'unknown';
   return base.digest === digest(current) ? 'ours' : 'theirs';
@@ -18,15 +16,17 @@ function provenance(current: string | undefined, base: Recorded | undefined): Pr
 
 const writing = (current: string | undefined): Decision => (current === undefined ? CREATE : REPLACE);
 
-function decideTool({ current, base, force }: Observed, write: Decision): Decision {
-  const origin = provenance(current, base);
+function decideTool(observed: Observed, write: Decision): Decision {
+  const { base, force } = observed;
+  const origin = provenance(observed);
   if (origin === 'ours' || force !== 'off') return write;
   if (origin === 'absent') return base === undefined ? write : { do: 'conflict', why: 'deleted' };
   return { do: 'conflict', why: origin === 'theirs' ? 'edited' : 'unknown' };
 }
 
-function decideSeed({ current, base, force }: Observed): Decision {
-  const origin = provenance(current, base);
+function decideSeed(observed: Observed): Decision {
+  const { base, force } = observed;
+  const origin = provenance(observed);
   if (origin === 'absent') return base === undefined ? CREATE : LEAVE;
   if (origin !== 'ours') return LEAVE;
   return force === 'off' ? OFFER : REPLACE;
@@ -48,12 +48,12 @@ function decideRetired(policy: Policy, observed: Observed): Decision {
   return decideTool(observed, DELETE);
 }
 
-const sameAsShipped = (shipped: string, current: string | undefined): boolean =>
+const sameAsShipped = (shipped: string, { current, digest }: Observed): boolean =>
   current !== undefined && digest(shipped) === digest(current);
 
 export function decide(part: Part, observed: Observed): Decision {
   if ('retired' in part.shipped) return decideRetired(part.policy, observed);
-  if (sameAsShipped(part.shipped.text, observed.current)) return NONE;
+  if (sameAsShipped(part.shipped.text, observed)) return NONE;
   if (observed.base?.policy === 'kept') return decideKept(observed);
   return SHIPPED_DECIDERS[part.policy](observed);
 }

@@ -1,11 +1,14 @@
+import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
 import type { Decision, Force } from './decide.types.ts';
 import { decide } from './decide.pure.ts';
-import { digest } from './digest.pure.ts';
+import { digester } from './digest.pure.ts';
 import type { Recorded } from './manifest.types.ts';
 import { relPath } from './locator.pure.ts';
 import type { Locator, Part, Policy } from './part.types.ts';
 import { partKey } from './locator.pure.ts';
+
+const digest = digester(memoryPorts().hash);
 
 const SHIPPED = 'shipped\n';
 const OLDER = 'older template\n';
@@ -236,7 +239,7 @@ describe('success cases', () => {
       // ARRANGE
       const force: Force = 'off';
       // ACT
-      const actual = decide(subject, { current: current, base: base, force: force });
+      const actual = decide(subject, { current: current, base: base, force: force, digest });
       // ASSERT
       expect(actual).toEqual(plain);
     });
@@ -247,7 +250,7 @@ describe('success cases', () => {
       // ARRANGE
       const force: Force = 'all';
       // ACT
-      const actual = decide(subject, { current: current, base: base, force: force });
+      const actual = decide(subject, { current: current, base: base, force: force, digest });
       // ASSERT
       expect(actual).toEqual(forced);
     });
@@ -258,7 +261,7 @@ describe('success cases', () => {
       // ARRANGE
       const force: Force = 'named';
       // ACT
-      const actual = decide(subject, { current: current, base: base, force: force });
+      const actual = decide(subject, { current: current, base: base, force: force, digest });
       // ASSERT
       expect(actual).toEqual(forced);
     });
@@ -271,7 +274,7 @@ describe('failure cases', () => {
       // ARRANGE
       const force: Force = 'all';
       // ACT
-      const actual = decide(part('tool'), { current: EDITED, base: kept, force: force });
+      const actual = decide(part('tool'), { current: EDITED, base: kept, force: force, digest });
       // ASSERT
       expect(actual).toEqual(LEAVE);
     });
@@ -280,7 +283,7 @@ describe('failure cases', () => {
       // ARRANGE
       const force: Force = 'named';
       // ACT
-      const actual = decide(part('tool'), { current: EDITED, base: kept, force: force });
+      const actual = decide(part('tool'), { current: EDITED, base: kept, force: force, digest });
       // ASSERT
       expect(actual).toEqual(REPLACE);
     });
@@ -289,7 +292,7 @@ describe('failure cases', () => {
       // ARRANGE
       const force: Force = 'named';
       // ACT
-      const actual = decide(part('tool'), { current: undefined, base: kept, force: force });
+      const actual = decide(part('tool'), { current: undefined, base: kept, force: force, digest });
       // ASSERT
       expect(actual).toEqual(CREATE);
     });
@@ -300,7 +303,7 @@ describe('failure cases', () => {
       // ARRANGE
       const base = wrote('seed', OLDER);
       // ACT
-      const actual = decide(part('seed'), { current: EDITED, base: base, force: force });
+      const actual = decide(part('seed'), { current: EDITED, base: base, force: force, digest });
       // ASSERT
       expect(actual).toEqual(LEAVE);
     });
@@ -311,7 +314,7 @@ describe('failure cases', () => {
       // ARRANGE
       const base = wrote('tool', OLDER);
       // ACT
-      const actual = decide(part('tool', retired), { current: EDITED, base: base, force: 'off' });
+      const actual = decide(part('tool', retired), { current: EDITED, base: base, force: 'off', digest });
       // ASSERT
       expect(actual).toEqual(conflict('edited'));
     });
@@ -325,7 +328,7 @@ describe('edge cases', () => {
       const subject = part('tool');
       const before = JSON.stringify(subject);
       // ACT
-      decide(subject, { current: EDITED, base: wrote('tool', OLDER), force: 'off' });
+      decide(subject, { current: EDITED, base: wrote('tool', OLDER), force: 'off', digest });
       // ASSERT
       expect(JSON.stringify(subject)).toBe(before);
     });
@@ -334,7 +337,7 @@ describe('edge cases', () => {
       // ARRANGE
       const base = wrote('tool', '');
       // ACT
-      const actual = decide(part('tool'), { current: '', base: base, force: 'off' });
+      const actual = decide(part('tool'), { current: '', base: base, force: 'off', digest });
       // ASSERT
       expect(actual).toEqual(REPLACE);
     });
@@ -343,7 +346,7 @@ describe('edge cases', () => {
       // ARRANGE
       const empty = part('tool', { text: '' });
       // ACT
-      const actual = decide(empty, { current: '', base: undefined, force: 'off' });
+      const actual = decide(empty, { current: '', base: undefined, force: 'off', digest });
       // ASSERT
       expect(actual).toEqual(NONE);
     });

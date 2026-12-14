@@ -80,10 +80,15 @@ export interface Assets {
   list(prefix: string): readonly AssetId[];
 }
 
+export interface Hash {
+  sha256(text: string): string;
+}
+
 export interface Ports {
   fs: Fs;
   proc: Proc;
   clock: Clock;
   machine: Machine;
   assets: Assets;
+  hash: Hash;
 }

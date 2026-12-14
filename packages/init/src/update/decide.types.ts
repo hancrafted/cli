@@ -1,3 +1,4 @@
+import type { Digester } from './digest.types.ts';
 import type { Recorded } from './manifest.types.ts';
 
 export type Force = 'off' | 'all' | 'named';
@@ -15,4 +16,5 @@ export interface Observed {
   readonly current: string | undefined;
   readonly base: Recorded | undefined;
   readonly force: Force;
+  readonly digest: Digester;
 }
