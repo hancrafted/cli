@@ -19,10 +19,10 @@ rule	plant	check	clean_exit	planted_exit	result
 4 the binary step works before a release exists	the supplied binary is ignored	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
 4 the binary step works before a release exists	the install no longer reaches the path	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
 4 the binary step works before a release exists	the pinned version is not read	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
-4 the binary step works before a release exists	the install exits zero after a failed download	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
 5 actionlint stays clean on every module	the gate needs a job that does not exist	npx vitest run --config vitest.slow.config.ts --project init packages/init/src/integrations/ci-actionlint.slow.test.ts	0	1	RED
 5 actionlint stays clean on every module	the eval workflow uses an unknown context	npx vitest run --config vitest.slow.config.ts --project init packages/init/src/integrations/ci-actionlint.slow.test.ts	0	1	RED
 5 actionlint stays clean on every module	the nightly report needs an unknown job	npx vitest run --config vitest.slow.config.ts --project init packages/init/src/integrations/ci-actionlint.slow.test.ts	0	1	RED
-6 the build produces the linux-x64 asset	the cross-compile target is dropped	npx vitest run scripts/linux-asset-check.test.ts	0	1	RED
-6 the build produces the linux-x64 asset	the asset is written under another name	npx vitest run scripts/linux-asset-check.test.ts	0	1	RED
-6 the build produces the linux-x64 asset	the verify build plan no longer builds it	npx vitest run scripts/linux-asset-check.test.ts	0	1	RED
+6 the build produces the linux-x64 asset	the cross-compile target is dropped	rm -f dist/hancrafted-linux-x64; node packages/cli/src/main.ts verify build	0	1	RED
+6 the build produces the linux-x64 asset	the asset is written under another name	rm -f dist/hancrafted-linux-x64; node packages/cli/src/main.ts verify build	0	1	RED
+6 the build produces the linux-x64 asset	the verify build plan no longer builds it	rm -f dist/hancrafted-linux-x64; node packages/cli/src/main.ts verify build	0	1	RED
+4 the binary step works before a release exists	the install exits zero after a failed download	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
