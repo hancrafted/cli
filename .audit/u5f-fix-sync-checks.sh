@@ -49,17 +49,17 @@ case "$case_name" in
     rm "$tmp/skills/LICENSE"
     upstream
     out=$(sync 038909e); code=$?
-    [ "$code" -eq 0 ] && printf '%s' "$out" | tail -n 3 | grep -q 'LICENSE' && printf '%s' "$out" | grep -q 'DROPPED KEPT FILES'
+    [ "$code" -eq 0 ] && printf '%s' "$out" | grep -q '^merged:' && printf '%s' "$out" | tail -n 3 | grep -q 'LICENSE' && printf '%s' "$out" | grep -q 'DROPPED KEPT FILES'
     ;;
   trailer-set|trailer-default)
     echo x >"$tmp/skills/evals/harness/zz-new.txt"
     upstream
     if [ "$case_name" = trailer-set ]; then
       out=$(SYNC_TRAILER='Co-Authored-By: Someone <a@b.c>' sync 038909e); code=$?
-      [ "$code" -eq 0 ] && [ "$(git -C "$tmp/repo" log -1 --format=%B | sed '/^$/d' | tail -n1)" = 'Co-Authored-By: Someone <a@b.c>' ]
+      [ "$code" -eq 0 ] && printf '%s' "$out" | grep -q '^merged:' && [ "$(git -C "$tmp/repo" log -1 --format=%B | sed '/^$/d' | tail -n1)" = 'Co-Authored-By: Someone <a@b.c>' ]
     else
       out=$(sync 038909e); code=$?
-      [ "$code" -eq 0 ] && ! git -C "$tmp/repo" log -1 --format=%B | grep -qi 'co-authored-by'
+      [ "$code" -eq 0 ] && printf '%s' "$out" | grep -q '^merged:' && ! git -C "$tmp/repo" log -1 --format=%B | grep -qi 'co-authored-by'
     fi
     ;;
   *) echo "unknown case $case_name" >&2; exit 9 ;;
