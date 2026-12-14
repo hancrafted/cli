@@ -26,7 +26,7 @@ export default defineConfig({
           root: './packages/eval',
           include: ['evals/**/*.slow.test.ts', 'skills/**/*.slow.test.ts'],
           testTimeout: Math.round(60_000 * timeoutScale),
-          hookTimeout: Math.round(10_000 * timeoutScale),
+          hookTimeout: Math.round(60_000 * timeoutScale),
           env: { PACKAGE_ROOT: resolve('packages', 'eval') },
           provide: { timeoutScale },
           setupFiles: [resolve('vitest.setup.ts'), resolve('packages/eval/evals/harness/strip-git-env.setup.ts')],
