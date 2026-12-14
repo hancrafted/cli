@@ -92,5 +92,37 @@ describe('edge cases', () => {
       // ASSERT
       expect(actual).not.toBe(partKey(second));
     });
+
+    it.each(
+      typed<[string, Locator, Locator]>([
+        [
+          'a # in the path and a # in the block name',
+          { kind: 'block', path: at('a#b'), name: 'c', comment: 'html' },
+          { kind: 'block', path: at('a'), name: 'b#c', comment: 'html' },
+        ],
+        [
+          'an = in the pointer and an = in the item',
+          { kind: 'jsonItem', path: at('s.json'), pointer: '/a=b', item: 'c' },
+          { kind: 'jsonItem', path: at('s.json'), pointer: '/a', item: 'b=c' },
+        ],
+        [
+          'a # in the path and a # in the line',
+          { kind: 'line', path: at('x#y'), line: 'z' },
+          { kind: 'line', path: at('x'), line: 'y#z' },
+        ],
+        [
+          'an escape in the path and the character it stands for',
+          { kind: 'file', path: at('a%23b') },
+          { kind: 'file', path: at('a#b') },
+        ],
+      ]),
+    )('keeps apart two locators that differ only by %s', (_name, first, second) => {
+      // ARRANGE
+      const other = partKey(second);
+      // ACT
+      const actual = partKey(first);
+      // ASSERT
+      expect(actual).not.toBe(other);
+    });
   });
 });

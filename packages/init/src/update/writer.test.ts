@@ -66,5 +66,19 @@ describe('edge cases', () => {
       // ASSERT
       expect(actual).toBe(true);
     });
+
+    it.each([
+      ['0.3.0+abc', '0.2.0', true],
+      ['0.2.0+abc', '0.2.0', false],
+      ['0.2.0', '0.2.0+build.7', false],
+      ['0.2.0-rc.1+sha.1', '0.2.0-rc.1', false],
+    ])('ignores build metadata comparing %s with binary %s', (writer, binary, ahead) => {
+      // ARRANGE
+      const expected = ahead;
+      // ACT
+      const actual = writerIsAhead(writer, binary);
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
   });
 });
