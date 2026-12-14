@@ -21,7 +21,7 @@ function seedConfig({ facts, answers, version }: PlanInput): string {
     jsdocGlobs: [],
     zoneGlobs: {},
     slots: 'off',
-    ...(packs.length > 0 ? { adrPacks: packs } : {}),
+    adrPacks: packs,
     hancraftedVersion: version,
   };
   return formatJson(config);

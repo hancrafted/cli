@@ -15,10 +15,12 @@ export function desire(catalog: Catalog, packs: readonly Pack[]): Desired {
   const chosen = new Set(packs.map((pack) => pack.id));
   const adrs = catalog.adrs.filter((adr) => chosen.has(adr.pack));
   const inArchgate = ({ path, text }: CatalogFile): DesiredFile => ({ path: `${ARCHGATE_FOLDER}/${path}`, text });
+  const domains = domainsOf(catalog.manifest, packs);
   return {
     files: [...adrs.flatMap((adr) => adr.files), ...catalog.supportingFiles].map(inArchgate),
     seeds: catalog.seededFiles.map(inArchgate),
-    domains: domainsOf(catalog.manifest, packs),
+    domains,
+    droppedDomains: Object.keys(catalog.manifest.domains).filter((name) => !Object.hasOwn(domains, name)),
     links: adrs
       .filter((adr) => adr.scoped)
       .map((adr) => ({ path: linkPathOf(adr.doc), target: linkTargetOf(adr.doc) })),
