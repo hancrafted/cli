@@ -1,13 +1,22 @@
-import type { Action } from './plan.types.ts';
+import type { Action, JsonValue } from './plan.types.ts';
 
 type Describe = { [K in Action['kind']]: (action: Extract<Action, { kind: K }>) => string };
 
 const names = (items: readonly string[]): string => [...new Set(items)].join(', ');
 
+const show = (value: JsonValue): string => JSON.stringify(value);
+
+function mergedKeys({ patch, replacing = {} }: Extract<Action, { kind: 'mergeJson' }>): string[] {
+  const was = (key: string): string => `${key} ${show(replacing[key])} -> `;
+  const set = Object.keys(patch).map((key) => (Object.hasOwn(replacing, key) ? `${was(key)}${show(patch[key])}` : key));
+  const removed = Object.keys(replacing).filter((key) => !Object.hasOwn(patch, key));
+  return [...set, ...removed.map((key) => `${was(key)}removed`)];
+}
+
 const DESCRIBE: Describe = {
   writeFile: (action) => `write  ${action.path}${action.overwrite ? '' : ' (unless it exists)'}`,
   mergePackageJson: (action) => `merge  package.json scripts: ${names(Object.keys(action.patch.scripts ?? {}))}`,
-  mergeJson: (action) => `merge  ${action.path} keys: ${names(Object.keys(action.patch))}`,
+  mergeJson: (action) => `merge  ${action.path} keys: ${names(mergedKeys(action))}`,
   appendLines: (action) => `append ${action.path} += ${names(action.lines)}`,
   managedBlock: (action) => `block  ${action.path} (harness:begin..harness:end)`,
   installDeps: (action) => `install ${action.dev.join(', ')}`,

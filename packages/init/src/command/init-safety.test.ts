@@ -98,6 +98,15 @@ const everyPath = (): string => git('status', '--porcelain', '--ignored', '--unt
 
 const PACKAGE_JSON = `${JSON.stringify({ name: 'app', version: '1.0.0', scripts: { build: 'tsc' } }, null, 2)}\n`;
 
+const NPM_INIT_MANIFEST = {
+  name: 'app',
+  version: '1.0.0',
+  main: 'index.js',
+  scripts: { test: 'echo "Error: no test specified" && exit 1' },
+  license: 'ISC',
+  type: 'commonjs',
+};
+
 beforeEach(() => {
   root = realpathSync(mkdtempSync(join(tmpdir(), 'init-safety-'))) as AbsolutePath;
   cwd = root;
@@ -122,16 +131,26 @@ describe('success cases', () => {
   });
 
   describe('init --yes on the package.json that npm init -y writes', () => {
-    it('replaces npm placeholders: type commonjs and the failing test script', async () => {
+    it('replaces npm placeholders: type commonjs, the failing test script and main index.js', async () => {
       // ARRANGE
-      const scripts = { test: 'echo "Error: no test specified" && exit 1' };
-      const manifest = { name: 'app', version: '1.0.0', main: 'index.js', scripts, license: 'ISC', type: 'commonjs' };
-      committedRepository({ 'package.json': `${JSON.stringify(manifest, null, 2)}\n` });
+      committedRepository({ 'package.json': `${JSON.stringify(NPM_INIT_MANIFEST, null, 2)}\n` });
       // ACT
       const { code, err } = await init(['--yes']);
       // ASSERT
       expect({ code, err }).toEqual({ code: 0, err: '' });
-      expect(JSON.parse(read('package.json'))).toMatchObject({ type: 'module', scripts: { test: 'vitest run' } });
+      const manifest = JSON.parse(read('package.json')) as Record<string, unknown>;
+      expect(manifest).toMatchObject({ type: 'module', scripts: { test: 'vitest run' } });
+      expect(manifest).not.toHaveProperty('main');
+    });
+
+    it('shows the old and new value of each npm placeholder it replaces in the plan', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': `${JSON.stringify(NPM_INIT_MANIFEST, null, 2)}\n` });
+      // ACT
+      const { out } = await init(['--yes', '--dry-run']);
+      // ASSERT
+      const line = out.split('\n').find((entry) => entry.startsWith('merge  package.json keys:'));
+      expect(line).toBe('merge  package.json keys: type "commonjs" -> "module", engines, main "index.js" -> removed');
     });
   });
 });
@@ -271,6 +290,19 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('init --yes on a project that holds its index.js', () => {
+    it('keeps main index.js, since it names a file the project has', async () => {
+      // ARRANGE
+      const manifest = { name: 'app', version: '1.0.0', main: 'index.js' };
+      committedRepository({ 'package.json': `${JSON.stringify(manifest, null, 2)}\n`, 'index.js': 'export {};\n' });
+      // ACT
+      const { code } = await init(['--yes']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(JSON.parse(read('package.json'))).toMatchObject({ main: 'index.js', type: 'module' });
+    });
+  });
+
   describe('init --yes', () => {
     it('removes what it wrote inside a folder that held only ignored files, so a re-run works', async () => {
       // ARRANGE

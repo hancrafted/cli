@@ -26,7 +26,7 @@ export function mergeJsonStep(actions: Action[], session: ApplyContext): void {
   const { fs } = session.ports;
   for (const action of ofKind(actions, 'mergeJson')) {
     const path = at(session, action.path);
-    const merged = mergeJsonText(readText(fs, path), action.patch, action.path);
+    const merged = mergeJsonText(readText(fs, path), action);
     ensureFolderOf(fs, path);
     fs.write(path, merged);
   }

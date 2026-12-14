@@ -18,21 +18,6 @@ function existingAt(fs: Fs, absolute: AbsolutePath, linkTarget: string | undefin
   return read?.kind === 'text' ? { kind: 'text', text: read.text } : { kind: 'other' };
 }
 
-const skipped = (name: string): boolean => name.startsWith('.') || name === 'node_modules';
-
-function holdsJavaScript(fs: Fs, folder: AbsolutePath): boolean {
-  return (fs.list(folder) ?? []).some((entry) => {
-    if (skipped(entry.name)) return false;
-    if (entry.kind === 'directory') return holdsJavaScript(fs, join(folder, entry.name) as AbsolutePath);
-    return entry.kind === 'file' && entry.name.endsWith('.js');
-  });
-}
-
 export function conflictsInProject(actions: readonly Action[], fs: Fs, cwd: AbsolutePath): string[] {
-  const signs = { javaScriptFiles: holdsJavaScript(fs, cwd) };
-  return planConflicts(
-    actions,
-    (path, linkTarget) => existingAt(fs, join(cwd, path) as AbsolutePath, linkTarget),
-    signs,
-  );
+  return planConflicts(actions, (path, linkTarget) => existingAt(fs, join(cwd, path) as AbsolutePath, linkTarget));
 }

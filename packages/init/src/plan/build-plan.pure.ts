@@ -51,11 +51,17 @@ function typescriptActions(facts: Facts): Action[] {
   return actions;
 }
 
+function packageJsonFields(npmPlaceholders: JsonObject): Action {
+  const patch = { type: 'module', engines: { node: NODE_RANGE } };
+  const replacing = Object.keys(npmPlaceholders).length > 0 ? { replacing: npmPlaceholders } : {};
+  return { kind: 'mergeJson', path: 'package.json', patch, ...replacing };
+}
+
 export function buildPlan(input: PlanInput): Action[] {
   const { facts } = input;
   const actions: Action[] = [
     { kind: 'managedBlock', path: '.npmrc', body: 'save-prefix=~', comment: 'hash' },
-    { kind: 'mergeJson', path: 'package.json', patch: { type: 'module', engines: { node: NODE_RANGE } } },
+    packageJsonFields(input.npmPlaceholders),
     { kind: 'writeFile', path: '.nvmrc', contents: '24\n', overwrite: false },
     { kind: 'writeFile', path: 'harness.config.json', contents: seedConfig(input), overwrite: false },
     ...typescriptActions(facts),

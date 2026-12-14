@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Action } from '../plan/plan.types.ts';
 import { planConflicts } from './conflicts.pure.ts';
-import type { Existing, ProjectSigns } from './conflicts.types.ts';
+import type { Existing } from './conflicts.types.ts';
 
 const NPM_TEST = 'echo "Error: no test specified" && exit 1';
 
-const noJavaScript: ProjectSigns = { javaScriptFiles: false };
-
-function conflictsIn(files: Readonly<Record<string, Existing>>, actions: Action[], signs = noJavaScript): string[] {
-  return planConflicts(actions, (path) => files[path] ?? { kind: 'missing' }, signs);
+function conflictsIn(files: Readonly<Record<string, Existing>>, actions: Action[]): string[] {
+  return planConflicts(actions, (path) => files[path] ?? { kind: 'missing' });
 }
 
 const text = (value: unknown): Existing => ({
@@ -19,6 +17,8 @@ const text = (value: unknown): Existing => ({
 const npmInit = text({ name: 'app', version: '1.0.0', scripts: { test: NPM_TEST }, type: 'commonjs' });
 
 const typeModule: Action = { kind: 'mergeJson', path: 'package.json', patch: { type: 'module' } };
+
+const replacingCommonjs: Action = { ...typeModule, replacing: { type: 'commonjs' } };
 
 const testScript: Action = { kind: 'mergePackageJson', patch: { scripts: { test: 'vitest run' } } };
 
@@ -58,11 +58,11 @@ describe('success cases', () => {
       expect(actual).toEqual([]);
     });
 
-    it('replaces the placeholders npm init writes: type commonjs and the failing test script', () => {
+    it('replaces the npm placeholders the plan names and the failing test script', () => {
       // ARRANGE
       const files = { 'package.json': npmInit };
       // ACT
-      const actual = conflictsIn(files, [typeModule, testScript]);
+      const actual = conflictsIn(files, [replacingCommonjs, testScript]);
       // ASSERT
       expect(actual).toEqual([]);
     });
@@ -140,13 +140,22 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('planConflicts', () => {
-    it('keeps type commonjs a conflict when the project holds JavaScript files', () => {
+    it('keeps type commonjs a conflict when the plan does not name it a placeholder', () => {
       // ARRANGE
       const files = { 'package.json': npmInit };
       // ACT
-      const actual = conflictsIn(files, [typeModule], { javaScriptFiles: true });
+      const actual = conflictsIn(files, [typeModule]);
       // ASSERT
       expect(actual).toEqual(['package.json: type is "commonjs", init would set "module"']);
+    });
+
+    it('keeps a value the plan meant to replace a conflict when the file now holds another', () => {
+      // ARRANGE
+      const files = { 'package.json': text({ type: 'commonjs ' }) };
+      // ACT
+      const actual = conflictsIn(files, [replacingCommonjs]);
+      // ASSERT
+      expect(actual).toEqual(['package.json: type is "commonjs ", init would set "module"']);
     });
 
     it('keeps a test script that differs from the npm placeholder a conflict', () => {
