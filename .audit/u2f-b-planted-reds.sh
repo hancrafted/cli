@@ -56,7 +56,6 @@ plant 2-mutex 'release marks the highest generation, not the one it holds' "$SL 
 }' '    release(seat, highest(seat) ?? holding);
   }
 }'"
-# TEST GAP: stays green. No test keeps a waiter's queue position past the record stale window; the plant is kept so the gap stays visible.
 plant 3-lifecycle 'a waiter never refreshes its ticket' "$SL" \
   "edit $S/pool/admission.impure.ts '  if (filed !== undefined && now - filed.heartbeatAt < HEARTBEAT_MILLISECONDS) return [...queue];' '  if (filed !== undefined) return [...queue];'"
 plant 3-lifecycle 'a held lease never heartbeats' "$SL src/pool/slot-pool.test.ts" \
