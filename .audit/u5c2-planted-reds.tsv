@@ -1,0 +1,1 @@
+U5c2 skill source from the named repo	the archive pathspec loses the skills folder	npx vitest run --config vitest.slow.config.ts --project eval workspace.slow	0	1	RED

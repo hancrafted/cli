@@ -29,7 +29,12 @@ const BASE_RULES = [
   'boundary-violation',
 ];
 
-const UNZONED_ROOT_FILES = ['*.config.{ts,mts,cts,js,mjs,cjs}', 'vitest.setup.ts', 'vitest.timeout-scale.ts'];
+const UNZONED_ROOT_FILES = [
+  '*.config.{ts,mts,cts,js,mjs,cjs}',
+  'vitest.setup.ts',
+  'vitest.timeout-scale.ts',
+  'vitest.live.setup.ts',
+];
 
 const PACKAGE_ENTRIES = 'src/packages/*/*.{ts,tsx,mts,cts}';
 
@@ -47,6 +52,8 @@ function fallowConfig(zoneGlobs: ZoneGlobs | undefined, hmod: boolean, ignores: 
       ...TEST_GLOBS,
       'vitest.slow.config.ts',
       'vitest.build.config.ts',
+      'vitest.live.config.ts',
+      'vitest.live.setup.ts',
       'vitest.mutation.config.ts',
     ],
     ignorePatterns: ignores,

@@ -10,7 +10,7 @@ export default defineConfig({
         test: {
           name: 'eval',
           root: './packages/eval',
-          include: ['evals/**/*.live.test.ts'],
+          include: ['evals/**/*.live.test.ts', 'skills/**/*.live.test.ts'],
           testTimeout: 300_000,
           env: { PACKAGE_ROOT: resolve('packages', 'eval') },
           setupFiles: [resolve('vitest.setup.ts'), resolve('packages/eval/evals/harness/strip-git-env.setup.ts')],

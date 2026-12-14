@@ -38,11 +38,12 @@ describe('success cases', () => {
     expect(violations).toEqual([]);
   });
 
-  it('lets a slow file and a live file of one stem share the three blocks', async () => {
+  it('lets a live file draw the blocks it lacks from its fast and slow siblings', async () => {
     // ARRANGE
-    const slow = `describe('failure cases', () => {\n${BODY}});\ndescribe('edge cases', () => {\n${BODY}});\n`;
+    const fast = `describe('success cases', () => {\n${BODY}});\ndescribe('failure cases', () => {\n${BODY}});\n`;
+    const slow = `describe('edge cases', () => {\n${BODY}});\n`;
     const live = `describe('success cases', () => {\n${BODY}});\n`;
-    const { ctx, violations } = ctxWith({ 'src/a.slow.test.ts': slow, 'src/a.live.test.ts': live });
+    const { ctx, violations } = ctxWith({ 'src/a.test.ts': fast, 'src/a.slow.test.ts': slow, 'src/a.live.test.ts': live });
     // ACT
     await blocks.check(ctx);
     // ASSERT
@@ -62,6 +63,39 @@ describe('failure cases', () => {
     expect(messagesOf(violations)).toMatch(/no top-level describe 'failure cases', 'edge cases'/);
   });
 
+  it('fails a fast file whose failure and edge cases sit only in its live sibling', async () => {
+    // ARRANGE
+    const fast = `describe('success cases', () => {\n${BODY}});\n`;
+    const live = `describe('failure cases', () => {\n${BODY}});\ndescribe('edge cases', () => {\n${BODY}});\n`;
+    const { ctx, violations } = ctxWith({ 'src/a.test.ts': fast, 'src/a.live.test.ts': live });
+    // ACT
+    await blocks.check(ctx);
+    // ASSERT
+    expect(violations.map((violation) => violation.file)).toEqual(['src/a.test.ts']);
+  });
+
+  it('fails a slow file that leans on its live sibling for a block', async () => {
+    // ARRANGE
+    const slow = `describe('failure cases', () => {\n${BODY}});\ndescribe('edge cases', () => {\n${BODY}});\n`;
+    const live = `describe('success cases', () => {\n${BODY}});\n`;
+    const { ctx, violations } = ctxWith({ 'src/a.slow.test.ts': slow, 'src/a.live.test.ts': live });
+    // ACT
+    await blocks.check(ctx);
+    // ASSERT
+    expect(violations.map((violation) => violation.file)).toEqual(['src/a.slow.test.ts']);
+  });
+
+  it('fails a fast file whose failure and edge cases sit only in its build sibling', async () => {
+    // ARRANGE
+    const fast = `describe('success cases', () => {\n${BODY}});\n`;
+    const build = `describe('failure cases', () => {\n${BODY}});\ndescribe('edge cases', () => {\n${BODY}});\n`;
+    const { ctx, violations } = ctxWith({ 'src/a.test.ts': fast, 'src/a.build.test.ts': build });
+    // ACT
+    await blocks.check(ctx);
+    // ASSERT
+    expect(violations.map((violation) => violation.file)).toEqual(['src/a.test.ts']);
+  });
+
   it('fails a body with missing or out-of-order markers', async () => {
     // ARRANGE
     const source = "describe('success cases', () => {\n  it('x', () => {\n    // ACT\n    // ARRANGE\n  });\n});\n";
@@ -74,6 +108,17 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('lets a build file draw the blocks it lacks from its fast sibling', async () => {
+    // ARRANGE
+    const fast = SUITE;
+    const build = `describe('failure cases', () => {\n${BODY}});\n`;
+    const { ctx, violations } = ctxWith({ 'src/a.test.ts': fast, 'src/a.build.test.ts': build });
+    // ACT
+    await blocks.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
   it('says a body with no markers has none, never an empty list', async () => {
     // ARRANGE
     const source = "describe('success cases', () => {\n  it('x', () => {\n    expect(1).toBe(1);\n  });\n});\n";

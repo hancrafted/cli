@@ -16,6 +16,7 @@ describe('success cases', () => {
       ['not-a-repository', { inRepository: false }],
       ['node-modules-symlink', { nodeModules: 'symlink' as const }],
       ['node-modules-missing', { nodeModules: 'missing' as const }],
+      ['node-modules-stale', { nodeModules: 'stale' as const }],
       ['hooks-not-installed', { hooksNotInstalled: true }],
       ['hook-missing', { missingHooks: ['pre-push'] }],
       ['core-bare', { coreBare: true }],
@@ -47,6 +48,15 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('findViolations', () => {
+    it('refuses node_modules that lag package-lock.json and says to run npm ci', () => {
+      // ARRANGE
+      const facts = { ...HEALTHY_CHECKOUT, nodeModules: 'stale' as const };
+      // ACT
+      const [violation] = findViolations(facts);
+      // ASSERT
+      expect(violation?.fix).toContain('npm ci');
+    });
+
     it('reports only the missing repository, since no other check means anything without one', () => {
       // ARRANGE
       const facts = { ...HEALTHY_CHECKOUT, inRepository: false, nodeModules: 'missing' as const, coreBare: true };

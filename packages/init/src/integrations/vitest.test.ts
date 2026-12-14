@@ -18,6 +18,24 @@ const vitestTimeoutScale = generated('vitest.timeout-scale.ts');
 const vitestConfig = generated('vitest.config.ts');
 const vitestSlowConfig = generated('vitest.slow.config.ts');
 const vitestBuildConfig = generated('vitest.build.config.ts');
+const vitestLiveConfig = generated('vitest.live.config.ts');
+const vitestLiveSetup = generated('vitest.live.setup.ts');
+
+const LIVE_VARIABLE = 'HANCRAFTED_LIVE';
+
+async function liveSetupWith(value: string | undefined): Promise<() => void> {
+  setEnvironment(LIVE_VARIABLE, value);
+  writeFileSync(path.join(folder, 'live-setup.ts'), vitestLiveSetup());
+  imports += 1;
+  const loaded = (await import(`${path.join(folder, 'live-setup.ts')}?import=${imports}`)) as { setup: () => void };
+  return loaded.setup;
+}
+
+function testScripts(): Record<string, string> {
+  const merged = vitest.plan({} as PlanInput).find((action) => action.kind === 'mergePackageJson');
+  if (merged?.kind !== 'mergePackageJson') throw new Error('the vitest integration merges no package.json');
+  return (merged.patch as { scripts: Record<string, string> }).scripts;
+}
 
 let folder: string;
 
@@ -66,6 +84,28 @@ describe('success cases', () => {
     });
   });
 
+  describe('vitestLiveSetup', () => {
+    it('lets the live lane start when HANCRAFTED_LIVE=1', async () => {
+      // ARRANGE
+      const setup = await liveSetupWith('1');
+      // ACT
+      const start = () => setup();
+      // ASSERT
+      expect(start).not.toThrow();
+    });
+  });
+
+  describe('vitest scripts', () => {
+    it('runs the live lane only from its own script and config', () => {
+      // ARRANGE
+      const expected = 'vitest run --config vitest.live.config.ts';
+      // ACT
+      const scripts = testScripts();
+      // ASSERT
+      expect(scripts['test:live']).toBe(expected);
+    });
+  });
+
   describe('vitestTimeoutScale', () => {
     it.each([
       ['2.5', 2.5],
@@ -82,6 +122,37 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('vitestLiveSetup', () => {
+    it.each([undefined, '', '0', 'true'])('refuses to start the live lane for HANCRAFTED_LIVE=%j', async (value) => {
+      // ARRANGE
+      const setup = await liveSetupWith(value);
+      // ACT
+      const start = () => setup();
+      // ASSERT
+      expect(start).toThrow(/HANCRAFTED_LIVE=1/);
+    });
+  });
+
+  describe('vitest configs', () => {
+    it('keeps live test files out of the fast lane', () => {
+      // ARRANGE
+      const live = "'**/*.live.test.ts'";
+      // ACT
+      const generated = vitestConfig();
+      // ASSERT
+      expect(generated).toContain(live);
+    });
+
+    it('runs only live test files, through the opt-in guard, in the live lane', () => {
+      // ARRANGE
+      const expected = ["include: ['**/*.live.test.ts']", "globalSetup: ['./vitest.live.setup.ts']"];
+      // ACT
+      const generated = vitestLiveConfig();
+      // ASSERT
+      for (const line of expected) expect(generated).toContain(line);
+    });
+  });
+
   describe('vitestSetup', () => {
     it('lists the variable that makes git act on another repository', () => {
       // ARRANGE
@@ -113,6 +184,7 @@ describe('edge cases', () => {
       ['unit', vitestConfig],
       ['slow', vitestSlowConfig],
       ['build', vitestBuildConfig],
+      ['live', vitestLiveConfig],
     ])('runs the %s lane through the setup file', (_lane, config) => {
       // ARRANGE
       const expected = "setupFiles: ['./vitest.setup.ts']";

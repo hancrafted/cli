@@ -24,7 +24,7 @@ export default defineConfig({
         test: {
           name: 'eval',
           root: './packages/eval',
-          include: ['evals/**/*.slow.test.ts'],
+          include: ['evals/**/*.slow.test.ts', 'skills/**/*.slow.test.ts'],
           testTimeout: Math.round(60_000 * timeoutScale),
           hookTimeout: Math.round(10_000 * timeoutScale),
           env: { PACKAGE_ROOT: resolve('packages', 'eval') },
