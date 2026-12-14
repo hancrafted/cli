@@ -1,6 +1,6 @@
 import type { BlockLocator, BlockSpan } from './block.types.ts';
 
-export const marker = (block: Pick<BlockLocator, 'comment' | 'name'>, edge: 'begin' | 'end'): string => {
+const marker = (block: Pick<BlockLocator, 'comment' | 'name'>, edge: 'begin' | 'end'): string => {
   const text = `harness:${edge}${block.name ? ` ${block.name}` : ''}`;
   return block.comment === 'html' ? `<!-- ${text} -->` : `# ${text}`;
 };
