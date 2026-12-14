@@ -60,6 +60,11 @@ function assetsWith(overrides: Readonly<Record<string, (text: string) => string>
 
 const CURRENT_ASSETS: Assets = assetsWith({});
 
+const assetsWithout = (dropped: string): Assets => ({
+  list: (prefix) => CURRENT.list(prefix).filter((id) => id !== dropped),
+  text: (id: AssetId) => CURRENT.text(id),
+});
+
 const cleanEnvironment = (): Record<string, string> =>
   Object.fromEntries(
     Object.entries(process.env).filter(
@@ -205,6 +210,7 @@ let root: string;
 let current: string;
 let olderBoth: string;
 let olderSeed: string;
+let withoutGrader: string;
 let cwd: string;
 let counter = 0;
 
@@ -213,6 +219,7 @@ beforeAll(async () => {
   current = await makeTemplate(root, 'current');
   olderBoth = await makeTemplate(root, 'older-both', { assets: OLDER_BOTH });
   olderSeed = await makeTemplate(root, 'older-seed', { assets: OLDER_SEED });
+  withoutGrader = await makeTemplate(root, 'without-grader', { assets: assetsWithout(GRADER_ASSET) });
 }, 240_000);
 
 afterAll(() => removeRoot(root));
@@ -529,16 +536,32 @@ describe('success cases', () => {
       expect(snapshot(cwd)).toEqual(before);
     });
 
-    it('takes the oldest commit as the base, not the newest', async () => {
+    it('takes the init commit as the base, not a later one', async () => {
       // ARRANGE
       legacy();
       write(cwd, GRADER_FILE, `${read(cwd, GRADER_FILE)}export const edited = 1;\n`);
+      write(cwd, 'harness.config.json', `${read(cwd, 'harness.config.json').replace('{', '{\n  "note": 1,')}`);
       commitAll(cwd, 'user edit');
       // ACT
       const outcome = await runUpdate(cwd, ['--check']);
       // ASSERT
       expect(outcome.code).toBe(1);
       expect(outcome.out).toContain(`conflict edited file:${GRADER_FILE}`);
+    });
+
+    it('does not trust the text of a file the user added by hand after init', async () => {
+      // ARRANGE
+      useCopyOf(withoutGrader);
+      rmSync(join(cwd, '.hancrafted'), { recursive: true });
+      write(cwd, GRADER_FILE, 'export const byHand = 1;\n');
+      commitAll(cwd, 'a hand fix');
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(`conflict unknown file:${GRADER_FILE}`);
+      expect(snapshot(cwd)).toEqual(before);
     });
 
     it('reads every differing tool file as unknown when there is no git history', async () => {

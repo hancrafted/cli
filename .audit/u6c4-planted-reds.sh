@@ -17,13 +17,13 @@ BOOT=$UPDATE/bootstrap.impure.ts
 INFER=$UPDATE/infer.impure.ts
 CMDTEST="npx vitest run --project init $UPDATE/update-command.test.ts"
 
-R6="6 the base is the oldest commit"
+R6="6 the base is the init commit"
 R17="17 setup choices come from the tree"
 R18="18 the bootstrap is recorded and reported"
 R19="19 a manifest wins over history"
 
-plantswap "$R6" "git log walks newest first" "$CMDTEST" "$BOOT" "'log', '--reverse', " "'log', "
-retired "$R6" "a later commit overwrites the first hit" "equivalent: the early exit once every part is found stops the walk before a later commit is read"
+plantswap "$R6" "the init commit is the newest touch of the config" "$CMDTEST" "$BOOT" "'log', '--reverse', " "'log', "
+plantswap "$R6" "the base is read at HEAD, not at the init commit" "$CMDTEST" "$BOOT" "\`\${commit}:\${path}\`" "\`HEAD:\${path}\`"
 plantswap "$R6" "a part with no history reads as an empty base" "$CMDTEST" "$BOOT" "if (text === undefined) unknown.push(part);
       else recorded.push" "if (text === undefined) recorded.push([part.key, { policy: 'tool', digest: digest('') }]);
       else recorded.push"

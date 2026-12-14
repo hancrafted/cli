@@ -20,26 +20,21 @@ function partIn(part: Part, text: string): string | undefined {
   }
 }
 
-function claim(parts: readonly Part[], text: string, found: Map<PartKey, string>): void {
-  for (const part of parts) {
-    const held = found.has(part.key) ? undefined : partIn(part, text);
-    if (held !== undefined) found.set(part.key, held);
-  }
+const CONFIG_FILE = 'harness.config.json';
+
+async function initCommit(ports: GitPorts, cwd: AbsolutePath): Promise<string | undefined> {
+  const commits = await git(ports, cwd, ['log', '--reverse', '--format=%H', '--', CONFIG_FILE]);
+  return commits?.split('\n').find((line) => line !== '');
 }
 
-async function oldestTexts(
+async function initialTexts(
   parts: readonly Part[],
   path: string,
-  { ports, cwd }: { ports: GitPorts; cwd: AbsolutePath },
+  { ports, cwd, commit }: { ports: GitPorts; cwd: AbsolutePath; commit: string | undefined },
 ): Promise<Map<PartKey, string>> {
-  const found = new Map<PartKey, string>();
-  const commits = (await git(ports, cwd, ['log', '--reverse', '--format=%H', '--', path])) ?? '';
-  for (const commit of commits.split('\n').filter((line) => line !== '')) {
-    if (found.size === parts.length) break;
-    const text = await git(ports, cwd, ['show', `${commit}:${path}`]);
-    if (text !== undefined) claim(parts, text, found);
-  }
-  return found;
+  const text = commit === undefined ? undefined : await git(ports, cwd, ['show', `${commit}:${path}`]);
+  const held = parts.map((part) => [part.key, text === undefined ? undefined : partIn(part, text)] as const);
+  return new Map(held.flatMap(([key, found]) => (found === undefined ? [] : [[key, found] as const])));
 }
 
 export async function bootstrapManifest(
@@ -48,6 +43,7 @@ export async function bootstrapManifest(
   context: { ports: GitPorts; cwd: AbsolutePath },
 ): Promise<Bootstrap> {
   const digest = digester(context.ports.hash);
+  const commit = await initCommit(context.ports, context.cwd);
   const byPath = new Map<string, Part[]>();
   for (const part of parts.filter(({ policy }) => policy !== 'union')) {
     const path = pathOf(part.locator);
@@ -56,7 +52,7 @@ export async function bootstrapManifest(
   const recorded: [PartKey, Recorded][] = [];
   const unknown: Part[] = [];
   for (const [path, group] of byPath) {
-    const texts = await oldestTexts(group, path, context);
+    const texts = await initialTexts(group, path, { ...context, commit });
     for (const part of group) {
       const text = texts.get(part.key);
       if (text === undefined) unknown.push(part);
