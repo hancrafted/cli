@@ -207,14 +207,14 @@ describe('success cases', () => {
       expect([actual.code, actual.out, actual.err]).toEqual([1, 'checked\n', 'violation\n']);
     });
 
-    it('runs archgate check with no base and exits 0 when archgate does', async () => {
+    it('checks every ADR over every file when no base is named, and exits 0 when archgate does', async () => {
       // ARRANGE
       const seed: MemorySeed = { files: { ...WITH_PROJECT, '/project/node_modules/.bin/archgate': '#!/bin/sh' } };
       // ACT
       const actual = await run(['check'], seed);
       // ASSERT
       expect(actual.ports.ran().map(({ command, args }) => [command, ...args])).toEqual([
-        ['/project/node_modules/.bin/archgate', 'check'],
+        ['/project/node_modules/.bin/archgate', 'check', '--base', 'refs/hancrafted/no-base'],
       ]);
       expect(actual.code).toBe(0);
     });

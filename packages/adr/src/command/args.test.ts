@@ -3,7 +3,7 @@ import { parseArgs, USAGE } from './args.pure.ts';
 
 describe('success cases', () => {
   describe('parseArgs', () => {
-    it('reads adr check with no base as the archgate auto-detect', () => {
+    it('reads adr check with no base as no base', () => {
       // ARRANGE
       const argv = ['check'];
       // ACT
