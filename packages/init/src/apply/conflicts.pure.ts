@@ -1,5 +1,5 @@
 import type { Action, JsonObject, JsonValue } from '../plan/plan.types.ts';
-import type { ExistingAt, ProjectSigns } from './conflicts.types.ts';
+import type { ExistingAt } from './conflicts.types.ts';
 
 const isObject = (value: JsonValue | undefined): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -22,12 +22,6 @@ const differs = (current: JsonValue, value: JsonValue): boolean =>
   !(Array.isArray(current) && Array.isArray(value)) && show(current) !== show(value);
 
 type Replaceable = (path: string, current: JsonValue) => boolean;
-
-const nothingReplaceable: Replaceable = () => false;
-
-function npmPlaceholders(signs: ProjectSigns): Replaceable {
-  return (path, current) => path === 'type' && current === 'commonjs' && !signs.javaScriptFiles;
-}
 
 interface Walk {
   replaceable: Replaceable;
@@ -55,7 +49,6 @@ type Judged = 'writeFile' | 'symlink' | 'remove' | 'mergePackageJson' | 'mergeJs
 
 interface Project {
   existingAt: ExistingAt;
-  signs: ProjectSigns;
 }
 
 type Judge<K extends Judged> = (action: Extract<Action, { kind: K }>, project: Project) => string[];
@@ -82,8 +75,10 @@ function replacedScripts(action: Extract<Action, { kind: 'mergePackageJson' }>, 
   });
 }
 
-function replacedJson(action: Extract<Action, { kind: 'mergeJson' }>, { existingAt, signs }: Project): string[] {
-  const replaceable = action.path === 'package.json' ? npmPlaceholders(signs) : nothingReplaceable;
+function replacedJson(action: Extract<Action, { kind: 'mergeJson' }>, { existingAt }: Project): string[] {
+  const replacing = action.replacing ?? {};
+  const replaceable: Replaceable = (path, current) =>
+    Object.hasOwn(replacing, path) && show(replacing[path]) === show(current);
   return replacedValues(parsedObject(textAt(existingAt, action.path)), action.patch, { replaceable, prefix: '' }).map(
     (line) => `${action.path}: ${line}`,
   );
@@ -108,7 +103,7 @@ function conflictsOf(action: Action, project: Project): string[] {
   return judge(action, project);
 }
 
-export function planConflicts(actions: readonly Action[], existingAt: ExistingAt, signs: ProjectSigns): string[] {
-  const project = { existingAt, signs };
+export function planConflicts(actions: readonly Action[], existingAt: ExistingAt): string[] {
+  const project = { existingAt };
   return [...new Set(actions.flatMap((action) => conflictsOf(action, project)))];
 }

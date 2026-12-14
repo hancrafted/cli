@@ -5,6 +5,7 @@ import type {
   Assets,
   Clock,
   EpochMilliseconds,
+  InterruptSignal,
   Machine,
   Ports,
   Proc,
@@ -72,7 +73,7 @@ function memoryClock(startedAt: number): Clock {
   };
 }
 
-function memoryMachine(seed: MemorySeed, interrupts: Set<() => void>): Machine {
+function memoryMachine(seed: MemorySeed, interrupts: Set<(signal: InterruptSignal) => void>): Machine {
   const variables = seed.variables ?? {};
   const history = seed.cpuTimes ?? [[]];
   let samples = 0;
@@ -106,12 +107,14 @@ function memoryAssets(table: Readonly<Record<string, string>>): Assets {
   };
 }
 
-export function memoryPorts(
-  seed: MemorySeed = {},
-): Ports & { ran(): readonly ProcessRequest[]; modeOf(path: string): number | undefined; interrupt(): void } {
+export function memoryPorts(seed: MemorySeed = {}): Ports & {
+  ran(): readonly ProcessRequest[];
+  modeOf(path: string): number | undefined;
+  interrupt(signal?: InterruptSignal): void;
+} {
   const entries = seedEntries(seed);
   const requests: ProcessRequest[] = [];
-  const interrupts = new Set<() => void>();
+  const interrupts = new Set<(signal: InterruptSignal) => void>();
   const clock = memoryClock(seed.startedAt ?? 0);
   const time: MemoryTime = { startedAt: clock.now(), now: () => clock.now() };
   return {
@@ -121,7 +124,7 @@ export function memoryPorts(
     machine: memoryMachine(seed, interrupts),
     assets: memoryAssets(seed.assets ?? {}),
     ran: () => requests,
-    interrupt: () => interrupts.forEach((handler) => handler()),
+    interrupt: (signal = 'SIGINT') => interrupts.forEach((handler) => handler(signal)),
     modeOf: (path) => {
       const entry = entries.get(path);
       return entry?.kind === 'file' ? entry.mode : undefined;

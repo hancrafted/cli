@@ -1,10 +1,28 @@
-import { mkdirSync, mkdtempSync, readlinkSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { linkTypeOf } from './link-type.pure.ts';
-import { nodeFs } from './node-fs.impure.ts';
+import { linkThrough, nodeFs } from './node-fs.impure.ts';
+
+function windowsRulesSymlink(target: string, path: string, type: 'file' | 'junction'): void {
+  const resolved = isAbsolute(target) ? target : join(dirname(path), target);
+  const directory = statSync(resolved, { throwIfNoEntry: false })?.isDirectory() === true;
+  if ((type === 'junction') !== directory) throw new Error(`Windows cannot make a ${type} link to this target`);
+  symlinkSync(target, path);
+}
+
+const windowsLink = linkThrough(windowsRulesSymlink);
 
 let root: string;
 
@@ -49,6 +67,30 @@ describe('success cases', () => {
       // ASSERT
       expect(readlinkSync(path)).toBe('../adrs/one.md');
       expect(nodeFs.read(path)).toEqual({ kind: 'text', text: 'one' });
+    });
+  });
+
+  describe('linkThrough a symlink call that follows Windows link rules', () => {
+    it('links a file target as a file link, never a junction', () => {
+      // ARRANGE
+      mkdirSync(join(root, 'adrs'));
+      mkdirSync(join(root, 'rules'));
+      writeFileSync(join(root, 'adrs', 'one.md'), 'one');
+      const path = join(root, 'rules', 'one.md') as AbsolutePath;
+      // ACT
+      windowsLink('../adrs/one.md', path);
+      // ASSERT
+      expect(nodeFs.read(path)).toEqual({ kind: 'text', text: 'one' });
+    });
+
+    it('links a directory target as a junction', () => {
+      // ARRANGE
+      mkdirSync(join(root, 'folder'));
+      const path = join(root, 'alias') as AbsolutePath;
+      // ACT
+      windowsLink('folder', path);
+      // ASSERT
+      expect(nodeFs.kindOf(path, true)).toBe('directory');
     });
   });
 });

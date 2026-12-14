@@ -1,4 +1,4 @@
-import type { ExitCode } from '@hancrafted/kernel';
+import type { ExitCode, InterruptSignal } from '@hancrafted/kernel';
 import { apply } from '../apply/apply.impure.ts';
 import { detect } from '../detect/detect.impure.ts';
 import { conflictsInProject } from '../apply/conflicts.impure.ts';
@@ -27,10 +27,12 @@ async function gatherAnswers(yes: boolean, session: Session): Promise<Answers | 
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-async function restoredOutcome(restore: () => Promise<void>): Promise<string> {
+const RESTORED = 'The project is back as it was before init.';
+
+async function restoreFailure(restore: () => Promise<void>): Promise<string | undefined> {
   try {
     await restore();
-    return 'The project is back as it was before init. Fix the cause and run init again.';
+    return undefined;
   } catch (restoreError) {
     return (
       `Putting the project back failed too: ${messageOf(restoreError)}\n` +
@@ -39,25 +41,44 @@ async function restoredOutcome(restore: () => Promise<void>): Promise<string> {
   }
 }
 
+const EXIT_ON_SIGNAL: Readonly<Record<InterruptSignal, ExitCode>> = { SIGINT: 130, SIGTERM: 143 };
+
+class Interrupted extends Error {
+  readonly signal: InterruptSignal;
+
+  constructor(signal: InterruptSignal, restoreFailed: string | undefined) {
+    super(
+      restoreFailed === undefined ? `stopped by ${signal}. ${RESTORED}` : `stopped by ${signal}.\n${restoreFailed}`,
+    );
+    this.signal = signal;
+  }
+}
+
+async function undo(error: unknown, signal: InterruptSignal | undefined, restore: () => Promise<void>): Promise<Error> {
+  const restoreFailed = await restoreFailure(restore);
+  if (signal !== undefined) return new Interrupted(signal, restoreFailed);
+  return new Error(`${messageOf(error)}\n${restoreFailed ?? `${RESTORED} Fix the cause and run init again.`}`);
+}
+
 async function applyOrRestore(actions: Action[], chosen: Chosen, session: Session): Promise<string[]> {
   const { ports, cwd, io } = session;
   const { tree, facts } = chosen;
   const restore = await checkpoint(ports, cwd, { tree, actions });
-  let interrupted = false;
-  const stop = ports.machine.onInterrupt(() => {
-    interrupted = true;
+  let interruptedBy: InterruptSignal | undefined;
+  const stop = ports.machine.onInterrupt((signal) => {
+    interruptedBy ??= signal;
   });
   try {
     const report = await apply(actions, {
       ports,
       cwd,
       defaultBranch: facts.defaultBranch,
-      interrupted: () => interrupted,
+      interrupted: () => interruptedBy !== undefined,
       log: (message) => io.out(`  ${message}\n`),
     });
     return report.notices;
   } catch (error) {
-    throw new Error(`${interrupted ? 'init was interrupted.' : messageOf(error)}\n${await restoredOutcome(restore)}`);
+    throw await undo(error, interruptedBy, restore);
   } finally {
     stop();
   }
@@ -112,7 +133,7 @@ export async function runInit(args: InitRun, session: Session): Promise<ExitCode
       session.io.err(`${error.message}\n`);
       return 1;
     }
-    session.io.err(`init: ${error instanceof Error ? error.message : String(error)}\n`);
-    return 3;
+    session.io.err(`init: ${messageOf(error)}\n`);
+    return error instanceof Interrupted ? EXIT_ON_SIGNAL[error.signal] : 3;
   }
 }

@@ -1,4 +1,4 @@
-import type { JsonObject, JsonValue } from './plan.types.ts';
+import type { Action, JsonObject, JsonValue } from './plan.types.ts';
 
 const isObject = (value: JsonValue | undefined): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -18,7 +18,12 @@ export function mergeObjects(existing: JsonObject, patch: JsonObject): JsonObjec
   return merged;
 }
 
-export function mergeJsonText(existing: string | undefined, patch: JsonObject, label: string): string {
+const without = (object: JsonObject, keys: readonly string[]): JsonObject =>
+  Object.fromEntries(Object.entries(object).filter(([key]) => !keys.includes(key)));
+
+export function mergeJsonText(existing: string | undefined, action: Extract<Action, { kind: 'mergeJson' }>): string {
+  const { patch, path: label, replacing = {} } = action;
+  const removed = Object.keys(replacing).filter((key) => !Object.hasOwn(patch, key));
   let base: JsonValue = {};
   if (existing?.trim()) {
     try {
@@ -28,5 +33,5 @@ export function mergeJsonText(existing: string | undefined, patch: JsonObject, l
     }
   }
   if (!isObject(base)) throw new Error(`${label}: existing JSON is not an object, refusing to merge into it`);
-  return `${JSON.stringify(mergeObjects(base, patch), null, 2)}\n`;
+  return `${JSON.stringify(without(mergeObjects(base, patch), removed), null, 2)}\n`;
 }

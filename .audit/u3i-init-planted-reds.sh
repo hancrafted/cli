@@ -92,7 +92,7 @@ plantswap 'SIGINT rolls back' 'U3i: the node host listens for no signal' "$INITH
   $H/node-machine.impure.ts '      for (const signal of signals) process.on(signal, handler);
 ' ''
 plantswap 'SIGINT rolls back' 'U3i: the memory host fires no handler' "$INITHOST" \
-  $H/memory-ports.impure.ts 'interrupt: () => interrupts.forEach((handler) => handler()),' 'interrupt: () => undefined,'
+  $H/memory-ports.impure.ts "interrupt: (signal = 'SIGINT') => interrupts.forEach((handler) => handler(signal))," 'interrupt: () => undefined,'
 plantswap 'IB5 file links' 'U3i: a link to a file is a junction again' "$INITHOST" \
   $H/link-type.pure.ts "targetIsDirectory ? 'junction' : 'file'" "'junction'"
 plantswap 'IB5 file links' 'U3i: a link to a directory is a file link' "$INITHOST" \

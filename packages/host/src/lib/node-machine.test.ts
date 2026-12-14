@@ -26,6 +26,19 @@ describe('success cases', () => {
       expect(after).toEqual(before);
     });
 
+    it('tells the handler which signal arrived', () => {
+      // ARRANGE
+      const machine = nodeMachine({});
+      const seen: string[] = [];
+      const stop = machine.onInterrupt((signal) => seen.push(signal));
+      // ACT
+      process.emit('SIGTERM');
+      process.emit('SIGINT');
+      stop();
+      // ASSERT
+      expect(seen).toEqual(['SIGTERM', 'SIGINT']);
+    });
+
     it('reports the platform it is given', () => {
       // ARRANGE
       const machine = nodeMachine({}, 'win32', 'C:\\Users\\han');

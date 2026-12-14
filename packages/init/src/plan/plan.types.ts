@@ -38,7 +38,7 @@ export type Action =
   | { kind: 'writeFile'; path: string; contents: string; overwrite: boolean }
   | { kind: 'mergePackageJson'; patch: PackageJsonPatch }
   | { kind: 'appendLines'; path: string; lines: string[] }
-  | { kind: 'mergeJson'; path: string; patch: JsonObject }
+  | { kind: 'mergeJson'; path: string; patch: JsonObject; replacing?: JsonObject }
   | { kind: 'managedBlock'; path: string; body: string; comment: 'html' | 'hash'; name?: string }
   | { kind: 'installDeps'; dev: string[] }
   | { kind: 'runCommand'; command: string; args: string[]; writes?: string[] }
@@ -71,6 +71,7 @@ export interface PlanInput {
   readonly facts: Facts;
   readonly bundle: Bundle;
   readonly version: string;
+  readonly npmPlaceholders: JsonObject;
 }
 
 export interface Integration {
