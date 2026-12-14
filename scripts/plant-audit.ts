@@ -49,7 +49,7 @@ function lineFaults(line: string): string[] {
   return faults;
 }
 
-export function isPlantScript(name: string, text: string): boolean {
+function isPlantScript(name: string, text: string): boolean {
   const lines = text.split('\n');
   return (
     name.endsWith('planted-reds.sh') ||
