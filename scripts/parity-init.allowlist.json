@@ -293,7 +293,7 @@
   },
   {
     "difference": "tree .archgate/adrs/HADR-004-adr-rules-files.md: content",
-    "reason": "U3i (AQ2) amended HADR-004 section 1.2: a rules test builds its RuleContext with fakeRuleContext from the shipped .archgate/rule-context.testing.ts instead of by hand"
+    "reason": "U3i (AQ2) amended HADR-004 section 1.2: a rules test builds its RuleContext with fakeRuleContext from the shipped .archgate/rule-context.testing.ts instead of by hand; U3i added section 6: a rules file fits the 250-line max-lines cap, with HCODE-003's 600-line override recorded as the one standing exception and its undo"
   },
   {
     "difference": "tree .archgate/adrs/HTEST-001-test-determinism.md: content",
