@@ -52,7 +52,16 @@ open(p, \"w\").write(s[:a] + s[b:])
 '"
 
 R1='HADR-006 declares adr-rule-mentions, which its prose marks'
-plant "$R1" 'adr-rule-mentions dropped from the HADR-006 rules file, synced' 'npx archgate check' "$DROP_RULE && $SYNC"
+plant "$R1" 'adr-rule-mentions dropped from the HADR-006 rules file, synced' 'npm run lint' "$DROP_RULE && $SYNC"
+DROP_H3="python3 -c '
+p = \"$H3\"
+s = open(p).read()
+a = s.index(\"    \x27adr-numbered-decision\x27: {\")
+b = s.index(\"    \x27adr-numbered-dos-donts\x27: {\")
+open(p, \"w\").write(s[:a] + s[b:])
+'"
+R1B='HADR-006 checks the markers HADR-003 keeps after the split'
+plant "$R1B" 'adr-numbered-decision dropped from the HADR-003 rules file, synced' 'npx archgate check' "$DROP_H3 && $SYNC"
 plant "$R1" 'adr-rule-mentions dropped from the HADR-006 rules file, synced' 'npx vitest run --project archgate adrs/HADR-006' "$DROP_RULE && $SYNC"
 
 R2='each HADR rules file fits the 250-line max-lines cap with no override'
