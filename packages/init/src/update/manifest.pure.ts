@@ -1,11 +1,21 @@
 import type { Manifest, Recorded } from './manifest.types.ts';
 import type { Digest, PartKey } from './part.types.ts';
-import { isVersion } from './writer.pure.ts';
+import { isVersion, writerIsAhead } from './writer.pure.ts';
 
 class ManifestError extends Error {
   constructor(message: string) {
     super(`manifest: ${message}`);
     this.name = 'ManifestError';
+  }
+}
+
+export class ManifestAheadError extends Error {
+  readonly writer: string;
+
+  constructor(writer: string, binary: string) {
+    super(`manifest: last updated by hancrafted ${writer}; this binary is ${binary}`);
+    this.name = 'ManifestAheadError';
+    this.writer = writer;
   }
 }
 
@@ -70,12 +80,20 @@ function parseJson(text: string): Raw {
     throw new ManifestError(`not valid JSON (${(cause as Error).message})`);
   }
   if (!isRaw(raw)) throw new ManifestError('not an object');
-  rejectUnknown(raw, ['schema', 'writer', 'parts'], '');
   return raw;
 }
 
-export function parseManifest(text: string): Manifest {
+function refuseAhead(raw: Raw, binary: string): void {
+  const { writer } = raw;
+  if (typeof writer === 'string' && isVersion(writer) && writerIsAhead(writer, binary)) {
+    throw new ManifestAheadError(writer, binary);
+  }
+}
+
+export function parseManifest(text: string, binary: string): Manifest {
   const raw = parseJson(text);
+  refuseAhead(raw, binary);
+  rejectUnknown(raw, ['schema', 'writer', 'parts'], '');
   const writer = checkHeader(raw);
   if (!isRaw(raw.parts)) throw new ManifestError('parts is not an object');
   const parts: Record<PartKey, Recorded> = {};

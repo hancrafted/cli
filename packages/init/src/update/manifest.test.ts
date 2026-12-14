@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Digest, PartKey } from './part.types.ts';
 import type { Manifest } from './manifest.types.ts';
-import { parseManifest, serializeManifest } from './manifest.pure.ts';
+import { ManifestAheadError, parseManifest, serializeManifest } from './manifest.pure.ts';
+
+const BINARY = '0.2.0';
 
 const key = (text: string): PartKey => text as PartKey;
 const hash = (digit: string): Digest => `sha256:${digit.repeat(64)}` as Digest;
@@ -73,7 +75,7 @@ describe('success cases', () => {
       // ARRANGE
       const text = serializeManifest(manifest);
       // ACT
-      const actual = parseManifest(text);
+      const actual = parseManifest(text, BINARY);
       // ASSERT
       expect(actual).toEqual(manifest);
     });
@@ -82,7 +84,7 @@ describe('success cases', () => {
       // ARRANGE
       const text = serializeManifest(manifest);
       // ACT
-      const actual = serializeManifest(parseManifest(text));
+      const actual = serializeManifest(parseManifest(text, BINARY));
       // ASSERT
       expect(actual).toBe(text);
     });
@@ -131,9 +133,36 @@ describe('failure cases', () => {
       // ARRANGE
       const message = /manifest/;
       // ACT
-      const attempt = () => parseManifest(text);
+      const attempt = () => parseManifest(text, BINARY);
       // ASSERT
       expect(attempt).toThrow(message);
+    });
+
+    it('rejects an unknown field on a part entry', () => {
+      // ARRANGE
+      const text = JSON.stringify({
+        schema: 1,
+        writer: '0.2.0',
+        parts: { 'file:a': { policy: 'tool', digest: hash('a'), label: 'x' } },
+      });
+      // ACT
+      const attempt = () => parseManifest(text, BINARY);
+      // ASSERT
+      expect(attempt).toThrow(/file:a: unknown field label/);
+    });
+
+    it.each([
+      ['an unknown top-level field', { schema: 1, writer: '0.9.0', parts: {}, labels: 'x' }],
+      ['a newer schema', { schema: 2, writer: '0.9.0', parts: {} }],
+      ['an unknown policy', { schema: 1, writer: '0.9.0', parts: { 'file:a': { policy: 'pinned' } } }],
+    ])('reports a repo ahead of the binary before it reads %s', (_name, raw) => {
+      // ARRANGE
+      const text = JSON.stringify(raw);
+      // ACT
+      const attempt = () => parseManifest(text, BINARY);
+      // ASSERT
+      expect(attempt).toThrow(ManifestAheadError);
+      expect(attempt).toThrow(/last updated by hancrafted 0\.9\.0; this binary is 0\.2\.0/);
     });
   });
 });

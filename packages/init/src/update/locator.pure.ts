@@ -15,20 +15,22 @@ export function pathOf(locator: Locator): RelPath {
   return locator.kind === 'skill' ? LOCK_FILE : locator.path;
 }
 
+const escaped = (text: string): string => text.replaceAll('%', '%25').replaceAll('#', '%23').replaceAll('=', '%3D');
+
 const selectorOf = (locator: Locator): string => {
   switch (locator.kind) {
     case 'block':
-      return `#${locator.name}`;
+      return `#${escaped(locator.name)}`;
     case 'json':
-      return `#${locator.pointer}`;
+      return `#${escaped(locator.pointer)}`;
     case 'jsonItem':
-      return `#${locator.pointer}=${locator.item}`;
+      return `#${escaped(locator.pointer)}=${escaped(locator.item)}`;
     case 'line':
-      return `#${locator.line}`;
+      return `#${escaped(locator.line)}`;
     default:
       return '';
   }
 };
 
 export const partKey = (locator: Locator): PartKey =>
-  `${locator.kind}:${locator.kind === 'skill' ? locator.name : locator.path}${selectorOf(locator)}` as PartKey;
+  `${locator.kind}:${escaped(locator.kind === 'skill' ? locator.name : locator.path)}${selectorOf(locator)}` as PartKey;
