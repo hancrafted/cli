@@ -1,0 +1,3 @@
+rule	plant	check	clean_exit	planted_exit	result
+1 D1 names an open removing unit	U5g is ticked while D1 names it	npx archgate check	0	1	RED
+1 D1 names an open removing unit	D1 names the ticked U5c2	npx archgate check	0	1	RED
