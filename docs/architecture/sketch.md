@@ -28,7 +28,7 @@ npm workspaces, `packages/<name>/`. A workspace package is the unit of dependenc
 | `slots` | Machine-wide CPU leases shared by every `hancrafted` process on the machine, across repos and worktrees. **Optional:** implements kernel's `SlotPool`; only `cli` imports it; off by default, switched on by one flag, and removable by deleting the package (§2, Slot pool isolation). | none |
 | `markdown` | `markdown check|query|audit|assess`: governs a markdown corpus against its config. | marked, yaml |
 | `adr` | The ADR pack product (`packages/adr/packs/`, versioned with the binary, embedded), `adr check` (drives the archgate binary), `adr sync [--check]`, `adr packs list`. | none |
-| `init` | Plans and applies the harness into a target project (`Action[]` → executor). | @clack/prompts |
+| `init` | Plans and applies the harness into a target project (`Action[]` → executor), and brings a repo it made up to date (`hancrafted update`, a second command factory). | @clack/prompts |
 | `verify` | Gate plans (lanes, change kind, preflight, budget) and mutation, executed under slot leases. | none |
 | `eval` | promptfoo eval harness: `eval <skill>`, plus the hidden `eval provider|judge` that the provider shim calls. | @opentelemetry/* |
 | `cli` | argv[0] dispatch, the COMMANDS table, the two entry files (`main.ts` for bun, `dev.ts` for node). | all of the above |
@@ -68,7 +68,7 @@ export interface Io {
   err(text: string): void;
   readStdin(): Promise<string>;          // verify push reads pre-push refs
 }
-export type CommandName = 'markdown' | 'init' | 'eval' | 'adr' | 'verify';
+export type CommandName = 'markdown' | 'init' | 'update' | 'eval' | 'adr' | 'verify';
 export interface Command {
   readonly name: CommandName;
   readonly summary: string;

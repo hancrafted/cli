@@ -4,6 +4,9 @@ import { HELP } from './command/help.pure.ts';
 import { runInit } from './command/init-command.impure.ts';
 import type { InitPorts, InitSetup } from './command/session.types.ts';
 import { renderCommand } from './render/render.impure.ts';
+import { parseUpdateArgs, UPDATE_USAGE } from './update/args.pure.ts';
+import { UPDATE_HELP } from './update/help.pure.ts';
+import { runUpdate } from './update/update-command.impure.ts';
 export type { InitPorts, InitSetup } from './command/session.types.ts';
 
 export function createInitCommand(ports: InitPorts, { version }: InitSetup): Command {
@@ -22,6 +25,25 @@ export function createInitCommand(ports: InitPorts, { version }: InitSetup): Com
         return 2;
       }
       return args.kind === 'render' ? renderCommand(args.rest, session) : runInit(args, session);
+    },
+  };
+}
+
+export function createUpdateCommand(ports: InitPorts, { version }: InitSetup): Command {
+  return {
+    name: 'update',
+    summary: 'Bring a harness made by init up to this binary',
+    run: async (argv, io, cwd) => {
+      const args = parseUpdateArgs(argv);
+      if (args.kind === 'help') {
+        io.out(UPDATE_HELP);
+        return 0;
+      }
+      if (args.kind === 'usage') {
+        io.err(`update: ${args.message}\n${UPDATE_USAGE}\n`);
+        return 2;
+      }
+      return runUpdate(args, { ports, cwd, io, version });
     },
   };
 }

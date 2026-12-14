@@ -1,6 +1,6 @@
 import { createAdrCommand } from '@hancrafted/adr';
 import { createEvalCommand } from '@hancrafted/eval';
-import { createInitCommand } from '@hancrafted/init';
+import { createInitCommand, createUpdateCommand } from '@hancrafted/init';
 import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';
 import { createMarkdownCommand } from '@hancrafted/markdown';
 import { slotPool } from '@hancrafted/slots';
@@ -23,6 +23,7 @@ type Factories = { readonly [Name in CommandName]: (context: Context) => Command
 const FACTORIES: Factories = {
   markdown: () => ({ ...createMarkdownCommand(), name: 'markdown' }),
   init: ({ ports }) => ({ ...createInitCommand(ports, { version: HANCRAFTED_VERSION }), name: 'init' }),
+  update: ({ ports }) => ({ ...createUpdateCommand(ports, { version: HANCRAFTED_VERSION }), name: 'update' }),
   eval: ({ ports, slots }) => ({
     ...createEvalCommand({ ...ports, slots }, evalSettingsOf(ports.machine.variables)),
     name: 'eval',

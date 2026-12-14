@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { parseUpdateArgs } from './args.pure.ts';
+
+describe('success cases', () => {
+  describe('parseUpdateArgs', () => {
+    it('reads no flags as a plain update', () => {
+      // ARRANGE
+      const argv: string[] = [];
+      // ACT
+      const args = parseUpdateArgs(argv);
+      // ASSERT
+      expect(args).toEqual({ kind: 'update', check: false, force: { kind: 'off' }, keep: [] });
+    });
+
+    it('reads --check, a bare --force and --keep lists', () => {
+      // ARRANGE
+      const argv = ['--force', '--keep=a.json,./b/c.md', '--keep=d/'];
+      // ACT
+      const args = parseUpdateArgs(argv);
+      // ASSERT
+      expect(args).toEqual({ kind: 'update', check: false, force: { kind: 'all' }, keep: ['a.json', 'b/c.md', 'd'] });
+    });
+
+    it('reads --force=<paths> as the named paths', () => {
+      // ARRANGE
+      const argv = ['--force=a.json,b.json'];
+      // ACT
+      const args = parseUpdateArgs(argv);
+      // ASSERT
+      expect(args).toMatchObject({ force: { kind: 'named', paths: ['a.json', 'b.json'] } });
+    });
+
+    it('reads --help anywhere', () => {
+      // ARRANGE
+      const argv = ['--check', '-h'];
+      // ACT
+      const args = parseUpdateArgs(argv);
+      // ASSERT
+      expect(args).toEqual({ kind: 'help' });
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('parseUpdateArgs', () => {
+    it.each([['--nope'], ['--keep'], ['--force='], ['--keep=../x'], ['--keep=/abs'], ['positional']])(
+      'refuses %s',
+      (arg) => {
+        // ARRANGE
+        const argv = [arg];
+        // ACT
+        const args = parseUpdateArgs(argv);
+        // ASSERT
+        expect(args.kind).toBe('usage');
+      },
+    );
+  });
+});
+
+describe('edge cases', () => {
+  describe('parseUpdateArgs', () => {
+    it('refuses --check beside --force or --keep because --check writes nothing', () => {
+      // ARRANGE
+      const forced = ['--check', '--force'];
+      const kept = ['--keep=a.json', '--check'];
+      // ACT
+      const results = [parseUpdateArgs(forced), parseUpdateArgs(kept)];
+      // ASSERT
+      expect(results.map(({ kind }) => kind)).toEqual(['usage', 'usage']);
+    });
+  });
+});

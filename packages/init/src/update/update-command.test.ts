@@ -1,0 +1,743 @@
+import { spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import type { AbsolutePath, AssetId, Assets, ExitCode, InterruptSignal, Io, ProcessRequest } from '@hancrafted/kernel';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createInitCommand, createUpdateCommand } from '../index.ts';
+import { canonical } from './canonical.pure.ts';
+import { digester } from './digest.pure.ts';
+import { partKey, relPath } from './locator.pure.ts';
+import { parseManifest, serializeManifest } from './manifest.pure.ts';
+import type { Locator } from './part.types.ts';
+
+interface Outcome {
+  code: ExitCode;
+  out: string;
+  err: string;
+  writes: string[];
+  foreign: ProcessRequest[];
+}
+
+interface Behaviour {
+  assets?: Assets;
+  version?: string;
+  onWrite?: (path: string, fire: (signal: InterruptSignal) => void) => void;
+  failWrite?: (path: string) => boolean;
+}
+
+const VERSION = '9.9.9';
+
+const CURRENT = treeAssets(sourceTreeRoot());
+
+const GRADER_ASSET = 'packages/init/assets/grader-kit/graders/verdict.pure.ts.asset';
+
+const GRADER_FILE = 'evals/harness/graders/verdict.pure.ts';
+
+const SEED_ASSET = 'packages/adr/packs/rules.d.ts';
+
+const SEED_FILE = '.archgate/rules.d.ts';
+
+function assetsWith(overrides: Readonly<Record<string, (text: string) => string>>): Assets {
+  return {
+    list: (prefix) => CURRENT.list(prefix),
+    text: (id: AssetId) => (overrides[id] ?? ((text: string) => text))(CURRENT.text(id)),
+  };
+}
+
+const CURRENT_ASSETS: Assets = assetsWith({});
+
+const cleanEnvironment = (): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(process.env).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined && !entry[0].startsWith('GIT_'),
+    ),
+  );
+
+function git(cwd: string, ...args: string[]): string {
+  const result = spawnSync('git', args, { cwd, encoding: 'utf8', env: cleanEnvironment() });
+  if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
+  return result.stdout;
+}
+
+function commitAll(cwd: string, message = 'commit'): void {
+  git(cwd, 'add', '-A');
+  git(
+    cwd,
+    '-c',
+    'user.email=t@example.com',
+    '-c',
+    'user.name=t',
+    '-c',
+    'commit.gpgsign=false',
+    'commit',
+    '--quiet',
+    '-m',
+    message,
+  );
+}
+
+const SILENT = { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+
+function portsFor(behaviour: Behaviour, writes: string[], foreign: ProcessRequest[]) {
+  const real = nodePorts(behaviour.assets ?? CURRENT_ASSETS);
+  const handlers: ((signal: InterruptSignal) => void)[] = [];
+  const fire = (signal: InterruptSignal): void => handlers.forEach((handler) => handler(signal));
+  const run = async (request: ProcessRequest) => {
+    if (request.command === 'git') return real.proc.run(request);
+    foreign.push(request);
+    return SILENT;
+  };
+  const write = (path: AbsolutePath, text: string, mode?: number): void => {
+    if (behaviour.failWrite?.(path) === true) throw new Error(`disk refused ${path}`);
+    writes.push(path);
+    real.fs.write(path, text, mode);
+    behaviour.onWrite?.(path, fire);
+  };
+  const onInterrupt = (handler: (signal: InterruptSignal) => void) => {
+    handlers.push(handler);
+    return () => undefined;
+  };
+  return {
+    ...real,
+    machine: { ...real.machine, onInterrupt },
+    proc: { ...real.proc, run },
+    fs: { ...real.fs, write },
+  };
+}
+
+type Factory = typeof createInitCommand | typeof createUpdateCommand;
+
+async function drive(
+  { command, cwd, argv }: { command: 'init' | 'update'; cwd: string; argv: string[] },
+  behaviour: Behaviour,
+): Promise<Outcome> {
+  const writes: string[] = [];
+  const foreign: ProcessRequest[] = [];
+  const ports = portsFor(behaviour, writes, foreign);
+  let out = '';
+  let err = '';
+  const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
+  const make: Factory = command === 'init' ? createInitCommand : createUpdateCommand;
+  const code = await make(ports, { version: behaviour.version ?? VERSION }).run(argv, io, cwd as AbsolutePath);
+  return { code, out, err, writes, foreign };
+}
+
+const runUpdate = (cwd: string, argv: string[] = [], behaviour: Behaviour = {}): Promise<Outcome> =>
+  drive({ command: 'update', cwd, argv }, behaviour);
+
+function makeTemplate(root: string, name: string, behaviour: Behaviour = {}): Promise<string> {
+  const cwd = join(root, name);
+  mkdirSync(cwd, { recursive: true });
+  git(cwd, 'init', '--quiet', '-b', 'main');
+  return drive({ command: 'init', cwd, argv: ['--yes'] }, behaviour).then(({ code, err }) => {
+    if (code !== 0) throw new Error(`init exited ${code}: ${err}`);
+    commitAll(cwd, 'init');
+    return cwd;
+  });
+}
+
+function makeRoot(): string {
+  return realpathSync(mkdtempSync(join(tmpdir(), 'update-')));
+}
+
+function copyOf(template: string, root: string, name: string): string {
+  const cwd = join(root, name);
+  cpSync(template, cwd, { recursive: true, verbatimSymlinks: true });
+  return cwd;
+}
+
+const removeRoot = (root: string): void => rmSync(root, { recursive: true, force: true });
+
+const read = (cwd: string, relative: string): string => readFileSync(join(cwd, relative), 'utf8');
+
+const write = (cwd: string, relative: string, text: string): void => {
+  mkdirSync(join(cwd, relative, '..'), { recursive: true });
+  writeFileSync(join(cwd, relative), text);
+};
+
+function snapshot(cwd: string, folder = ''): Record<string, string> {
+  const found: Record<string, string> = {};
+  for (const entry of readdirSync(join(cwd, folder), { withFileTypes: true })) {
+    const relative = folder === '' ? entry.name : `${folder}/${entry.name}`;
+    if (relative === '.git') continue;
+    if (lstatSync(join(cwd, relative)).isSymbolicLink()) found[relative] = `-> ${readlinkSync(join(cwd, relative))}`;
+    else if (entry.isDirectory()) Object.assign(found, snapshot(cwd, relative));
+    else found[relative] = read(cwd, relative);
+  }
+  return found;
+}
+
+function recordAs(cwd: string, locator: Locator, text: string | undefined): void {
+  const path = join(cwd, '.hancrafted/manifest.json');
+  const manifest = parseManifest(readFileSync(path, 'utf8'), VERSION);
+  const digest = digester(nodePorts(CURRENT_ASSETS).hash);
+  const key = partKey(locator);
+  const rest = Object.fromEntries(Object.entries(manifest.parts).filter(([name]) => name !== key));
+  const entry =
+    text === undefined ? {} : { [key]: { policy: 'tool' as const, digest: digest(canonical(locator, text)) } };
+  writeFileSync(path, serializeManifest({ ...manifest, parts: { ...rest, ...entry } }));
+}
+
+const NEXT = '9.9.10';
+
+const OLDER_SEED = assetsWith({ [SEED_ASSET]: (text) => `${text}declare const older: 1;\n` });
+
+const OLDER_BOTH = assetsWith({
+  [GRADER_ASSET]: (text) => `${text}export const older = 1;\n`,
+  [SEED_ASSET]: (text) => `${text}declare const older: 1;\n`,
+});
+
+let root: string;
+let current: string;
+let olderBoth: string;
+let olderSeed: string;
+let cwd: string;
+let counter = 0;
+
+beforeAll(async () => {
+  root = makeRoot();
+  current = await makeTemplate(root, 'current');
+  olderBoth = await makeTemplate(root, 'older-both', { assets: OLDER_BOTH });
+  olderSeed = await makeTemplate(root, 'older-seed', { assets: OLDER_SEED });
+}, 240_000);
+
+afterAll(() => removeRoot(root));
+
+beforeEach(() => {
+  counter += 1;
+  cwd = copyOf(current, root, `case-${counter}`);
+});
+
+const useCopyOf = (template: string): void => {
+  counter += 1;
+  cwd = copyOf(template, root, `case-${counter}`);
+};
+
+const status = (): string => git(cwd, 'status', '--porcelain');
+
+const OXLINT = '.oxlintrc.json';
+
+const VERIFY_SCRIPT = relPath('package.json');
+
+const GRADER_REPLACE = `replace file:${GRADER_FILE}`;
+
+const VERSION_REPLACE = 'replace json:harness.config.json#/hancraftedVersion';
+
+const SEED_OFFER = `offer file:${SEED_FILE}`;
+
+const OLDER_SEED_LINE = '-declare const older: 1;';
+
+const OLDER_GRADER_LINE = '-export const older = 1;';
+
+describe('success cases', () => {
+  describe('a repo made by this binary', () => {
+    it('writes nothing and runs no effect on a second run', async () => {
+      // ARRANGE
+      const inSync = /already at 9\.9\.9/;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toMatch(inSync);
+      expect(outcome.writes).toEqual([]);
+      expect(outcome.foreign).toEqual([]);
+    });
+
+    it('exits 0 from --check with nothing written', async () => {
+      // ARRANGE
+      const args = ['--check'];
+      // ACT
+      const outcome = await runUpdate(cwd, args);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.writes).toEqual([]);
+    });
+
+    it('reads a CRLF checkout of a tool file as the same text, not an edit', async () => {
+      // ARRANGE
+      write(cwd, OXLINT, read(cwd, OXLINT).replaceAll('\n', '\r\n'));
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.writes).toEqual([]);
+    });
+  });
+
+  describe('a repo made by an older binary', () => {
+    const makeOlder = (): void => {
+      useCopyOf(olderBoth);
+      write(cwd, 'legacy/old.txt', 'retired file\n');
+      recordAs(cwd, { kind: 'file', path: relPath('legacy/old.txt') }, 'retired file\n');
+      recordAs(cwd, { kind: 'file', path: relPath(OXLINT) }, undefined);
+      rmSync(join(cwd, OXLINT));
+      const manifest = JSON.parse(read(cwd, 'package.json')) as { scripts: Record<string, string> };
+      manifest.scripts.verify = 'old verify';
+      write(cwd, 'package.json', `${JSON.stringify(manifest, null, 2)}\n`);
+      recordAs(cwd, { kind: 'json', path: VERIFY_SCRIPT, pointer: '/scripts/verify' }, '"old verify"');
+      commitAll(cwd);
+    };
+
+    it('lists replace, create, delete and offer lines and writes none of the seed', async () => {
+      // ARRANGE
+      makeOlder();
+      const seedBefore = read(cwd, SEED_FILE);
+      const lines = [
+        GRADER_REPLACE,
+        VERSION_REPLACE,
+        'create file:.oxlintrc.json',
+        'delete file:legacy/old.txt',
+        'replace json:package.json#/scripts/verify',
+        SEED_OFFER,
+        OLDER_SEED_LINE,
+      ];
+      // ACT
+      const outcome = await runUpdate(cwd, [], { version: NEXT });
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      for (const line of lines) expect(outcome.out).toContain(line);
+      expect(read(cwd, SEED_FILE)).toBe(seedBefore);
+    });
+
+    it('converges on a fresh render with the same manifest, then writes nothing', async () => {
+      // ARRANGE
+      makeOlder();
+      const fresh = await makeTemplate(join(root, `fresh-${counter}`), 'older-both', { version: NEXT });
+      // ACT
+      const first = await runUpdate(cwd, ['--force'], { version: NEXT });
+      commitAll(cwd);
+      const second = await runUpdate(cwd, [], { version: NEXT });
+      // ASSERT
+      expect(first.code).toBe(0);
+      expect(snapshot(cwd)).toEqual(snapshot(fresh));
+      expect(readdirSync(cwd)).not.toContain('legacy');
+      expect(second.code).toBe(0);
+      expect(second.writes).toEqual([]);
+    });
+
+    it('exits 1 from --check on a clean tree with drift and writes nothing', async () => {
+      // ARRANGE
+      makeOlder();
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check'], { version: NEXT });
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.writes).toEqual([]);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('exits 1 from --check on a dirty tree and writes nothing', async () => {
+      // ARRANGE
+      makeOlder();
+      write(cwd, 'scratch.txt', 'uncommitted\n');
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check'], { version: NEXT });
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(GRADER_REPLACE);
+      expect(outcome.writes).toEqual([]);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+  });
+
+  describe('seeds', () => {
+    it('shows an unedited seed with a changed template as an offer with its diff, and exits 0 on update and --check', async () => {
+      // ARRANGE
+      useCopyOf(olderSeed);
+      const before = snapshot(cwd);
+      // ACT
+      const checked = await runUpdate(cwd, ['--check']);
+      const updated = await runUpdate(cwd);
+      // ASSERT
+      expect(checked.code).toBe(0);
+      expect(checked.out).toContain(SEED_OFFER);
+      expect(updated.code).toBe(0);
+      expect(updated.out).toContain(OLDER_SEED_LINE);
+      expect(updated.writes).toEqual([]);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('writes the offered seed only under --force', async () => {
+      // ARRANGE
+      useCopyOf(olderSeed);
+      const shipped = read(current, SEED_FILE);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(read(cwd, SEED_FILE)).toBe(shipped);
+    });
+
+    it('creates a seed that is missing and was never recorded', async () => {
+      // ARRANGE
+      rmSync(join(cwd, '.nvmrc'));
+      recordAs(cwd, { kind: 'file', path: relPath('.nvmrc') }, undefined);
+      commitAll(cwd);
+      const shipped = '24\n';
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(read(cwd, '.nvmrc')).toBe(shipped);
+    });
+  });
+
+  describe('--keep', () => {
+    it('keeps an edited tool file from then on, and --force=<path> takes it back', async () => {
+      // ARRANGE
+      const edited = '{}\n';
+      const keptLine = 'kept file:.oxlintrc.json';
+      write(cwd, OXLINT, edited);
+      commitAll(cwd);
+      // ACT
+      const keeping = await runUpdate(cwd, [`--keep=${OXLINT}`]);
+      commitAll(cwd);
+      const later = await runUpdate(cwd);
+      const forced = await runUpdate(cwd, [`--force=${OXLINT}`]);
+      // ASSERT
+      expect(keeping.code).toBe(0);
+      expect(later.code).toBe(0);
+      expect(later.out).toContain(keptLine);
+      expect(later.writes).toEqual([]);
+      expect(read(cwd, OXLINT)).toBe(read(current, OXLINT));
+      expect(forced.code).toBe(0);
+    });
+  });
+
+  describe('union and link parts', () => {
+    it('adds back a line of .gitignore the user removed', async () => {
+      // ARRANGE
+      const wanted = '.env';
+      write(cwd, '.gitignore', 'node_modules/\n');
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(read(cwd, '.gitignore').split('\n')).toContain(wanted);
+    });
+
+    it('creates a rules link the user deleted and committed only under --force', async () => {
+      // ARRANGE
+      const link = Object.keys(snapshot(cwd)).find((path) => path.startsWith('.claude/rules/')) ?? '';
+      const target = snapshot(cwd)[link];
+      rmSync(join(cwd, link));
+      commitAll(cwd);
+      // ACT
+      const refused = await runUpdate(cwd);
+      const forced = await runUpdate(cwd, [`--force=${link}`]);
+      // ASSERT
+      expect(refused.code).toBe(1);
+      expect(forced.code).toBe(0);
+      expect(snapshot(cwd)[link]).toBe(target);
+    });
+  });
+
+  describe('setup choices', () => {
+    it('retires the files of an integration the user dropped from harness.config.json', async () => {
+      // ARRANGE
+      const workflow = '.github/workflows/security.yml';
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
+      config.integrations = config.integrations.filter((id) => id !== 'trivy');
+      write(cwd, 'harness.config.json', `${JSON.stringify(config, null, 2)}\n`);
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(snapshot(cwd)[workflow]).toBeUndefined();
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('a tool file the user edited', () => {
+    it('refuses with every file untouched, prints the diff, and refuses the same way again', async () => {
+      // ARRANGE
+      write(cwd, OXLINT, '{}\n');
+      commitAll(cwd);
+      const before = snapshot(cwd);
+      const conflict = 'conflict edited file:.oxlintrc.json';
+      // ACT
+      const first = await runUpdate(cwd, [], { version: NEXT });
+      const second = await runUpdate(cwd, [], { version: NEXT });
+      // ASSERT
+      expect(first.code).toBe(1);
+      expect(first.out).toContain(conflict);
+      expect(first.out).toContain('+++');
+      expect(snapshot(cwd)).toEqual(before);
+      expect(second.code).toBe(1);
+      expect(second.out).toBe(first.out);
+      expect(first.writes).toEqual([]);
+    });
+
+    it('applies none of the safe changes beside the conflict', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      write(cwd, OXLINT, '{}\n');
+      commitAll(cwd);
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, [], { version: NEXT });
+      // ASSERT
+      expect(outcome.out).toContain(GRADER_REPLACE);
+      expect(outcome.code).toBe(1);
+      expect(snapshot(cwd)).toEqual(before);
+      expect(read(cwd, GRADER_FILE)).toContain(OLDER_GRADER_LINE.slice(1));
+    });
+
+    it('stays refused for a path --force=<path> does not name', async () => {
+      // ARRANGE
+      write(cwd, OXLINT, '{}\n');
+      write(cwd, GRADER_FILE, 'mine\n');
+      commitAll(cwd);
+      const unnamed = `conflict edited file:${GRADER_FILE}`;
+      // ACT
+      const outcome = await runUpdate(cwd, [`--force=${OXLINT}`]);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(unnamed);
+      expect(outcome.writes).toEqual([]);
+    });
+
+    it('replaces it under --force', async () => {
+      // ARRANGE
+      write(cwd, OXLINT, '{}\n');
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(read(cwd, OXLINT)).toBe(read(current, OXLINT));
+    });
+  });
+
+  describe('a seed the user edited', () => {
+    it('is never written, not even under --force', async () => {
+      // ARRANGE
+      useCopyOf(olderSeed);
+      const edited = `${read(cwd, SEED_FILE)}declare const mine: 2;\n`;
+      write(cwd, SEED_FILE, edited);
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(read(cwd, SEED_FILE)).toBe(edited);
+      expect(outcome.writes).toEqual([]);
+    });
+  });
+
+  describe('a tool file the user deleted', () => {
+    it('is a conflict until --force names it', async () => {
+      // ARRANGE
+      rmSync(join(cwd, OXLINT));
+      commitAll(cwd);
+      const conflict = 'conflict deleted file:.oxlintrc.json';
+      // ACT
+      const refused = await runUpdate(cwd);
+      const forced = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(refused.code).toBe(1);
+      expect(refused.out).toContain(conflict);
+      expect(forced.code).toBe(0);
+      expect(read(cwd, OXLINT)).toBe(read(current, OXLINT));
+    });
+  });
+
+  describe('a retired tool file the user edited', () => {
+    it('is a conflict, and --force deletes it', async () => {
+      // ARRANGE
+      write(cwd, 'legacy/old.txt', 'mine\n');
+      recordAs(cwd, { kind: 'file', path: relPath('legacy/old.txt') }, 'retired file\n');
+      commitAll(cwd);
+      const conflict = 'conflict edited file:legacy/old.txt';
+      // ACT
+      const refused = await runUpdate(cwd);
+      const forced = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(refused.code).toBe(1);
+      expect(refused.out).toContain(conflict);
+      expect(forced.code).toBe(0);
+      expect(snapshot(cwd)['legacy/old.txt']).toBeUndefined();
+    });
+  });
+
+  describe('a link the user replaced by a file', () => {
+    it('is a conflict and is left alone', async () => {
+      // ARRANGE
+      const link = Object.keys(snapshot(cwd)).find((path) => path.startsWith('.claude/rules/')) ?? '';
+      rmSync(join(cwd, link));
+      writeFileSync(join(cwd, link), 'a real file\n');
+      commitAll(cwd);
+      const conflict = `conflict edited link:${link}`;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(conflict);
+      expect(read(cwd, link)).toBe('a real file\n');
+    });
+  });
+
+  describe('a dirty tree', () => {
+    it('refuses to write and changes nothing', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      write(cwd, 'scratch.txt', 'uncommitted\n');
+      const before = snapshot(cwd);
+      const message = /uncommitted changes/;
+      // ACT
+      const outcome = await runUpdate(cwd, [], { version: NEXT });
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.err).toMatch(message);
+      expect(snapshot(cwd)).toEqual(before);
+      expect(outcome.writes).toEqual([]);
+    });
+  });
+
+  describe('a stopped run', () => {
+    it('is put back by an interrupt after the file writes, and the rerun converges', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const before = snapshot(cwd);
+      const stopOnFirstWrite = (_path: string, fire: (signal: 'SIGINT') => void): void => fire('SIGINT');
+      // ACT
+      const stopped = await runUpdate(cwd, ['--force'], { version: NEXT, onWrite: stopOnFirstWrite });
+      const restored = snapshot(cwd);
+      const rerun = await runUpdate(cwd, ['--force'], { version: NEXT });
+      commitAll(cwd);
+      const again = await runUpdate(cwd, [], { version: NEXT });
+      // ASSERT
+      expect(stopped.code).toBe(130);
+      expect(restored).toEqual(before);
+      expect(status()).toBe('');
+      expect(rerun.code).toBe(0);
+      expect(again.writes).toEqual([]);
+    });
+
+    it('is put back when the manifest cannot be written, with exit 3', async () => {
+      // ARRANGE
+      useCopyOf(olderBoth);
+      const before = snapshot(cwd);
+      let refused = false;
+      const refuseManifest = (path: string): boolean => {
+        const first = path.endsWith('.hancrafted/manifest.json') && !refused;
+        refused = refused || first;
+        return first;
+      };
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force'], { version: NEXT, failWrite: refuseManifest });
+      // ASSERT
+      expect(outcome.code).toBe(3);
+      expect(snapshot(cwd)).toEqual(before);
+      expect(status()).toBe('');
+    });
+  });
+
+  describe('a repo update cannot read', () => {
+    it('exits 2 when harness.config.json is missing and points to init', async () => {
+      // ARRANGE
+      rmSync(join(cwd, 'harness.config.json'));
+      const pointer = /hancrafted init/;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(2);
+      expect(outcome.err).toMatch(pointer);
+    });
+
+    it('exits 2 when there is no manifest and names the git-history fallback as coming', async () => {
+      // ARRANGE
+      rmSync(join(cwd, '.hancrafted'), { recursive: true });
+      const message = /git history/;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(2);
+      expect(outcome.err).toMatch(message);
+    });
+
+    it('exits 2 when the manifest was written by a newer hancrafted', async () => {
+      // ARRANGE
+      const manifest = read(cwd, '.hancrafted/manifest.json').replace('"writer": "9.9.9"', '"writer": "99.0.0"');
+      write(cwd, '.hancrafted/manifest.json', manifest);
+      const message = /last updated by hancrafted 99\.0\.0/;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(2);
+      expect(outcome.err).toMatch(message);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('the command line', () => {
+    it('prints help and exits 0', async () => {
+      // ARRANGE
+      const usage = 'usage: hancrafted update';
+      // ACT
+      const outcome = await runUpdate(cwd, ['--help']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(usage);
+    });
+
+    it.each([['--nope'], ['--check', '--keep=.oxlintrc.json'], ['--check', '--force'], ['--keep'], ['--force=']])(
+      'exits 2 on %s',
+      async (...argv) => {
+        // ARRANGE
+        const before = snapshot(cwd);
+        // ACT
+        const outcome = await runUpdate(cwd, argv);
+        // ASSERT
+        expect(outcome.code).toBe(2);
+        expect(snapshot(cwd)).toEqual(before);
+      },
+    );
+
+    it('exits 2 when --keep names a path that is not a tool part', async () => {
+      // ARRANGE
+      const path = 'no/such/file.txt';
+      // ACT
+      const outcome = await runUpdate(cwd, [`--keep=${path}`]);
+      // ASSERT
+      expect(outcome.code).toBe(2);
+      expect(outcome.err).toContain(path);
+    });
+  });
+
+  describe('a link the user pointed elsewhere', () => {
+    it('is a conflict, not a replace', async () => {
+      // ARRANGE
+      const link = Object.keys(snapshot(cwd)).find((path) => path.startsWith('.claude/rules/')) ?? '';
+      rmSync(join(cwd, link));
+      symlinkSync('../../README-elsewhere.md', join(cwd, link));
+      writeFileSync(join(cwd, 'README-elsewhere.md'), 'x\n');
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(readFileSync(join(cwd, 'README-elsewhere.md'), 'utf8')).toBe('x\n');
+    });
+  });
+});
