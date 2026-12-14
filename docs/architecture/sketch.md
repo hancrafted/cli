@@ -290,11 +290,11 @@ Abstractions I deliberately did not add:
 
 Each planted line goes in a throwaway commit during U1 and must turn its check red before the rule counts as enforced (the parity check proved this pattern in U0).
 
-## 5. ADR set (47 → 30: 22 synced pack ADRs + 8 repo-only): packs are a product, this repo syncs them
+## 5. ADR set (47 → 31: 23 synced pack ADRs + 8 repo-only): packs are a product, this repo syncs them
 
 Direction **reversed in U-1** (subtraction audit). Source of truth for shipped ADRs: `packages/adr/packs/` (the ADR `.md` + `.rules.ts` files and `packs.json`, today `harness-bundle.json`), versioned with the binary and embedded in it. This repo installs them with `hancrafted adr sync` exactly as any target does; the synced copies under root `.archgate/adrs/` are committed and `adr sync --check` (rule 23) fails any hand edit. Repo-only ADRs live only in root `.archgate/adrs/` and are never packed. Deleted: `packages/init/scripts/capture.ts`, `scripts/self-apply.ts`, `packages/init/assets/core-bundle/`, the CI bundle-freshness job, and the three package `.archgate/` folders. Domains in `config.json`: HADR, HCODE, HDEP, HMOD, HTEST (synced; HCODE-006 is the one repo-only HCODE), ARCH, MD (repo-only).
 
-Shipped pack (22; synced here and installed into targets; HCODE-006 is repo-only per decision A). Rule-mechanism candidates from the audit, decided when `adr` is built: HADR-002's frontmatter checks duplicate markdown-harness's archgate-adr rule; HMOD-004's purity checks move to fallow `calls.forbidden`; HMOD-001 overlaps fallow `requireAllFiles`.
+Shipped pack (23; synced here and installed into targets; HCODE-006 is repo-only per decision A). Rule-mechanism candidates from the audit, decided when `adr` is built: HADR-002's frontmatter checks duplicate markdown-harness's archgate-adr rule; HMOD-004's purity checks move to fallow `calls.forbidden`; HMOD-001 overlaps fallow `requireAllFiles`.
 
 | id | title | fate | absorbs |
 |---|---|---|---|
@@ -303,6 +303,7 @@ Shipped pack (22; synced here and installed into targets; HCODE-006 is repo-only
 | HADR-003 | ADR body shape | keep | md/eval GEN-001 (sections) |
 | HADR-004 | ADR rules files | keep | md GEN-001 (companion duties) |
 | HADR-005 | ADR symlink into .claude/rules | keep | md GEN-002, eval GEN-002 |
+| HADR-006 | ADR rule markers | new in U3i: split from HADR-003 to fit the 250-line cap | md/eval GEN-001 (rule mentions) |
 | HCODE-001 | Lint and format toolchain | keep | |
 | HCODE-002 | No suppression directives | keep | md GEN-003 (suppression clause) |
 | HCODE-003 | Comments | keep | eval GEN-006 |
@@ -335,8 +336,8 @@ Repo-only (8):
 | HCODE-006 | Escalated tech debt (repo-only, decision A) | `harness.config.json`, `.audit/hancrafted-monorepo.todo.md` | eval GEN-004, rewritten so `debt:` points to an in-repo record, not an external URL (HCODE-004 forbids URLs); its one rule keys every `adrExemptions` entry to an open unit (U3d) |
 
 Fate of all 47:
-- **markdown (15).** ARCH-001→HDEP-001/002. ARCH-002→MD-001. ARCH-003→HTEST-001/002 ("two import homes" dropped, HMOD-002 covers it). ARCH-004→HMOD-001/002. ARCH-005→HMOD-003. ARCH-006→HMOD-004. ARCH-007→HMOD-005. ARCH-008→HMOD-006 + fallow zones (Modules never import each other). ARCH-009→MD-001. ARCH-010→MD-001. ARCH-011→MD-001. ARCH-012→fallow zones (contract packages import no Module). GEN-001→HADR-001..004. GEN-002→HADR-005. GEN-003→HCODE-002 (the "what belongs" clause is dropped because fallow `unused-files` and knip hold it mechanically).
-- **eval (10).** ARCH-001→HDEP-001/002. ARCH-003→HTEST-001/002 (browser-grader clause dropped, it is skill content). GEN-001→HADR-001..004. GEN-002→HADR-005. GEN-004→HCODE-006. GEN-006→HCODE-003. GEN-007→HCODE-005. SKL-001, SKL-002 and SKL-003 are dropped here and move to hancrafted/skills, the repo that owns skill content.
+- **markdown (15).** ARCH-001→HDEP-001/002. ARCH-002→MD-001. ARCH-003→HTEST-001/002 ("two import homes" dropped, HMOD-002 covers it). ARCH-004→HMOD-001/002. ARCH-005→HMOD-003. ARCH-006→HMOD-004. ARCH-007→HMOD-005. ARCH-008→HMOD-006 + fallow zones (Modules never import each other). ARCH-009→MD-001. ARCH-010→MD-001. ARCH-011→MD-001. ARCH-012→fallow zones (contract packages import no Module). GEN-001→HADR-001..004 and HADR-006 (split from HADR-003 in U3i). GEN-002→HADR-005. GEN-003→HCODE-002 (the "what belongs" clause is dropped because fallow `unused-files` and knip hold it mechanically).
+- **eval (10).** ARCH-001→HDEP-001/002. ARCH-003→HTEST-001/002 (browser-grader clause dropped, it is skill content). GEN-001→HADR-001..004 and HADR-006 (split from HADR-003 in U3i). GEN-002→HADR-005. GEN-004→HCODE-006. GEN-006→HCODE-003. GEN-007→HCODE-005. SKL-001, SKL-002 and SKL-003 are dropped here and move to hancrafted/skills, the repo that owns skill content.
 - **init (22).** All kept as the pack. HCODE-004, HMOD-001, HMOD-002, HMOD-004, HMOD-006 and HTEST-003 are rewritten as listed.
 
 Package-scoped by glob: MD-001 (markdown), ARCH-005 (slots, verify, eval). HMOD-* are repo-wide by glob but narrowed by `harness.config.json` `sourceGlobs: ["packages/*/src/**/*.ts", "scripts/**/*.ts"]`. No comment exemption: markdown's 6.2k comment lines go through a codemod in U1 (decision B, resolved by the audit). EVAL-001 is gone with the `Agent` port it governed.

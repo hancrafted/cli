@@ -1,0 +1,1 @@
+../../.archgate/adrs/HADR-006-adr-rule-markers.md

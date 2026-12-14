@@ -293,7 +293,7 @@
   },
   {
     "difference": "tree .archgate/adrs/HADR-004-adr-rules-files.md: content",
-    "reason": "U3i (AQ2) amended HADR-004 section 1.2: a rules test builds its RuleContext with fakeRuleContext from the shipped .archgate/rule-context.testing.ts instead of by hand"
+    "reason": "U3i (AQ2) amended HADR-004 section 1.2: a rules test builds its RuleContext with fakeRuleContext from the shipped .archgate/rule-context.testing.ts instead of by hand; U3i added section 6: a rules file fits the 250-line max-lines cap, with HCODE-003's 600-line override recorded as the one standing exception and its undo"
   },
   {
     "difference": "tree .archgate/adrs/HTEST-001-test-determinism.md: content",
@@ -310,5 +310,45 @@
   {
     "difference": "report files[.archgate/rule-context.testing.ts]: added",
     "reason": "U3i (AQ2) adr sync ships one typed RuleContext stand-in for the rules tests beside rules.d.ts, replacing the 16 hand-built copies in two glob dialects"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-003-adr-body-shape.md: content",
+    "reason": "U3i split HADR-003 so each rules file fits the 250-line max-lines cap: adr-rule-mentions and its rule-marker prose moved to the new HADR-006 ADR Rule Markers, rule id unchanged"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-006-adr-rule-markers.md: added",
+    "reason": "U3i split HADR-003 so each rules file fits the 250-line max-lines cap: adr-rule-mentions and its rule-marker prose moved to the new HADR-006 ADR Rule Markers, rule id unchanged"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-006-adr-rule-markers.rules.ts: added",
+    "reason": "U3i split HADR-003 so each rules file fits the 250-line max-lines cap: adr-rule-mentions and its rule-marker prose moved to the new HADR-006 ADR Rule Markers, rule id unchanged"
+  },
+  {
+    "difference": "tree .archgate/adrs/HADR-006-adr-rule-markers.rules.test.ts: added",
+    "reason": "U3i split HADR-003 so each rules file fits the 250-line max-lines cap: adr-rule-mentions and its rule-marker prose moved to the new HADR-006 ADR Rule Markers, rule id unchanged"
+  },
+  {
+    "difference": "tree .claude/rules/hadr-006-adr-rule-markers.md: added",
+    "reason": "U3i split HADR-003 so each rules file fits the 250-line max-lines cap: adr-rule-mentions and its rule-marker prose moved to the new HADR-006 ADR Rule Markers, rule id unchanged; HADR-005 links every ADR with paths into .claude/rules"
+  },
+  {
+    "difference": "tree CODING_STANDARDS.md: content",
+    "reason": "U3i split HADR-003 so each rules file fits the 250-line max-lines cap: adr-rule-mentions and its rule-marker prose moved to the new HADR-006 ADR Rule Markers, rule id unchanged; the ADR index lists HADR-006"
+  },
+  {
+    "difference": "report files[.archgate/adrs/HADR-006-adr-rule-markers.md]: added",
+    "reason": "U3i split HADR-003 so each rules file fits the 250-line max-lines cap: adr-rule-mentions and its rule-marker prose moved to the new HADR-006 ADR Rule Markers, rule id unchanged"
+  },
+  {
+    "difference": "report files[.archgate/adrs/HADR-006-adr-rule-markers.rules.ts]: added",
+    "reason": "U3i split HADR-003 so each rules file fits the 250-line max-lines cap: adr-rule-mentions and its rule-marker prose moved to the new HADR-006 ADR Rule Markers, rule id unchanged"
+  },
+  {
+    "difference": "report files[.archgate/adrs/HADR-006-adr-rule-markers.rules.test.ts]: added",
+    "reason": "U3i split HADR-003 so each rules file fits the 250-line max-lines cap: adr-rule-mentions and its rule-marker prose moved to the new HADR-006 ADR Rule Markers, rule id unchanged"
+  },
+  {
+    "difference": "report files[.claude/rules/hadr-006-adr-rule-markers.md]: added",
+    "reason": "U3i split HADR-003 so each rules file fits the 250-line max-lines cap: adr-rule-mentions and its rule-marker prose moved to the new HADR-006 ADR Rule Markers, rule id unchanged; HADR-005 links every ADR with paths into .claude/rules"
   }
 ]

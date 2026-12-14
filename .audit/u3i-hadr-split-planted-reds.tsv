@@ -1,0 +1,8 @@
+rule	plant	check	clean_exit	planted_exit	result
+HADR-006 declares adr-rule-mentions, which its prose marks	adr-rule-mentions dropped from the HADR-006 rules file, synced	npm run lint	0	1	RED
+HADR-006 checks the markers HADR-003 keeps after the split	adr-numbered-decision dropped from the HADR-003 rules file, synced	npx archgate check	0	1	RED
+HADR-006 declares adr-rule-mentions, which its prose marks	adr-rule-mentions dropped from the HADR-006 rules file, synced	npx vitest run --project archgate adrs/HADR-006	0	1	RED
+each HADR rules file fits the 250-line max-lines cap with no override	HADR-003 rules file padded to 251 lines	npx oxlint --type-aware packages/adr/packs/adrs/HADR-003-adr-body-shape.rules.ts	0	1	RED
+each HADR rules file fits the 250-line max-lines cap with no override	HADR-006 rules file padded to 251 lines	npx oxlint --type-aware packages/adr/packs/adrs/HADR-006-adr-rule-markers.rules.ts	0	1	RED
+each HADR rules file fits the 250-line max-lines cap with no override	HADR-003 rules file padded to 251 lines (whole lint step)	npm run lint	0	1	RED
+HADR-006 ships in the core pack	HADR-006 dropped from the core pack in packs.json	npx vitest run --project adr src/catalog/shipped-packs.test.ts	0	1	RED

@@ -16,7 +16,7 @@ import { treeDifferences } from './parity-init-diff.ts';
 import { snapshotTree } from './tree-snapshot.ts';
 
 const PACKS = 'packages/adr/packs';
-const SHIPPED_ADRS = 22;
+const SHIPPED_ADRS = 23;
 const repository = process.cwd();
 const source = resolve(process.argv[2] ?? 'dist/hancrafted');
 const problems: string[] = [];

@@ -15,53 +15,56 @@ import asset11 from '../../adr/packs/adrs/HADR-004-adr-rules-files.rules.ts' wit
 import asset12 from '../../adr/packs/adrs/HADR-005-adr-symlink-claude-rules.md' with { type: 'file' };
 import asset13 from '../../adr/packs/adrs/HADR-005-adr-symlink-claude-rules.rules.test.ts' with { type: 'file' };
 import asset14 from '../../adr/packs/adrs/HADR-005-adr-symlink-claude-rules.rules.ts' with { type: 'file' };
-import asset15 from '../../adr/packs/adrs/HCODE-001-lint-and-format-toolchain.md' with { type: 'file' };
-import asset16 from '../../adr/packs/adrs/HCODE-002-no-suppression-directives.md' with { type: 'file' };
-import asset17 from '../../adr/packs/adrs/HCODE-002-no-suppression-directives.rules.test.ts' with { type: 'file' };
-import asset18 from '../../adr/packs/adrs/HCODE-002-no-suppression-directives.rules.ts' with { type: 'file' };
-import asset19 from '../../adr/packs/adrs/HCODE-003-comments.md' with { type: 'file' };
-import asset20 from '../../adr/packs/adrs/HCODE-003-comments.rules.test.ts' with { type: 'file' };
-import asset21 from '../../adr/packs/adrs/HCODE-003-comments.rules.ts' with { type: 'file' };
-import asset22 from '../../adr/packs/adrs/HCODE-004-pointer-markers.md' with { type: 'file' };
-import asset23 from '../../adr/packs/adrs/HCODE-004-pointer-markers.rules.test.ts' with { type: 'file' };
-import asset24 from '../../adr/packs/adrs/HCODE-004-pointer-markers.rules.ts' with { type: 'file' };
-import asset25 from '../../adr/packs/adrs/HCODE-005-naming.md' with { type: 'file' };
-import asset26 from '../../adr/packs/adrs/HCODE-005-naming.rules.test.ts' with { type: 'file' };
-import asset27 from '../../adr/packs/adrs/HCODE-005-naming.rules.ts' with { type: 'file' };
-import asset28 from '../../adr/packs/adrs/HDEP-001-dependency-admission-bar.md' with { type: 'file' };
-import asset29 from '../../adr/packs/adrs/HDEP-002-version-ranges.md' with { type: 'file' };
-import asset30 from '../../adr/packs/adrs/HDEP-002-version-ranges.rules.test.ts' with { type: 'file' };
-import asset31 from '../../adr/packs/adrs/HDEP-002-version-ranges.rules.ts' with { type: 'file' };
-import asset32 from '../../adr/packs/adrs/HDEP-003-dependency-graph-base.md' with { type: 'file' };
-import asset33 from '../../adr/packs/adrs/HMOD-001-source-layout.md' with { type: 'file' };
-import asset34 from '../../adr/packs/adrs/HMOD-001-source-layout.rules.test.ts' with { type: 'file' };
-import asset35 from '../../adr/packs/adrs/HMOD-001-source-layout.rules.ts' with { type: 'file' };
-import asset36 from '../../adr/packs/adrs/HMOD-002-file-classifiers-and-names.md' with { type: 'file' };
-import asset37 from '../../adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts' with { type: 'file' };
-import asset38 from '../../adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.ts' with { type: 'file' };
-import asset39 from '../../adr/packs/adrs/HMOD-003-types-classifier.md' with { type: 'file' };
-import asset40 from '../../adr/packs/adrs/HMOD-003-types-classifier.rules.test.ts' with { type: 'file' };
-import asset41 from '../../adr/packs/adrs/HMOD-003-types-classifier.rules.ts' with { type: 'file' };
-import asset42 from '../../adr/packs/adrs/HMOD-004-pure-classifier.md' with { type: 'file' };
-import asset43 from '../../adr/packs/adrs/HMOD-004-pure-classifier.rules.test.ts' with { type: 'file' };
-import asset44 from '../../adr/packs/adrs/HMOD-004-pure-classifier.rules.ts' with { type: 'file' };
-import asset45 from '../../adr/packs/adrs/HMOD-005-impure-classifier.md' with { type: 'file' };
-import asset46 from '../../adr/packs/adrs/HMOD-006-package-boundaries.md' with { type: 'file' };
-import asset47 from '../../adr/packs/adrs/HTEST-001-test-determinism.md' with { type: 'file' };
-import asset48 from '../../adr/packs/adrs/HTEST-001-test-determinism.rules.test.ts' with { type: 'file' };
-import asset49 from '../../adr/packs/adrs/HTEST-001-test-determinism.rules.ts' with { type: 'file' };
-import asset50 from '../../adr/packs/adrs/HTEST-002-test-shape.md' with { type: 'file' };
-import asset51 from '../../adr/packs/adrs/HTEST-002-test-shape.rules.test.ts' with { type: 'file' };
-import asset52 from '../../adr/packs/adrs/HTEST-002-test-shape.rules.ts' with { type: 'file' };
-import asset53 from '../../adr/packs/adrs/HTEST-003-test-lanes.md' with { type: 'file' };
-import asset54 from '../../adr/packs/packs.json' with { type: 'file' };
-import asset55 from '../../adr/packs/rule-context.testing.ts' with { type: 'file' };
-import asset56 from '../../adr/packs/rules.d.ts' with { type: 'file' };
-import asset57 from '../../init/assets/agent-docs/domain.md' with { type: 'file' };
-import asset58 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
-import asset59 from '../../init/assets/agent-docs/issue-tracker.md' with { type: 'file' };
-import asset60 from '../../init/assets/agent-docs/triage-labels.md' with { type: 'file' };
-import asset61 from '../../init/assets/skills-lock.json' with { type: 'file' };
+import asset15 from '../../adr/packs/adrs/HADR-006-adr-rule-markers.md' with { type: 'file' };
+import asset16 from '../../adr/packs/adrs/HADR-006-adr-rule-markers.rules.test.ts' with { type: 'file' };
+import asset17 from '../../adr/packs/adrs/HADR-006-adr-rule-markers.rules.ts' with { type: 'file' };
+import asset18 from '../../adr/packs/adrs/HCODE-001-lint-and-format-toolchain.md' with { type: 'file' };
+import asset19 from '../../adr/packs/adrs/HCODE-002-no-suppression-directives.md' with { type: 'file' };
+import asset20 from '../../adr/packs/adrs/HCODE-002-no-suppression-directives.rules.test.ts' with { type: 'file' };
+import asset21 from '../../adr/packs/adrs/HCODE-002-no-suppression-directives.rules.ts' with { type: 'file' };
+import asset22 from '../../adr/packs/adrs/HCODE-003-comments.md' with { type: 'file' };
+import asset23 from '../../adr/packs/adrs/HCODE-003-comments.rules.test.ts' with { type: 'file' };
+import asset24 from '../../adr/packs/adrs/HCODE-003-comments.rules.ts' with { type: 'file' };
+import asset25 from '../../adr/packs/adrs/HCODE-004-pointer-markers.md' with { type: 'file' };
+import asset26 from '../../adr/packs/adrs/HCODE-004-pointer-markers.rules.test.ts' with { type: 'file' };
+import asset27 from '../../adr/packs/adrs/HCODE-004-pointer-markers.rules.ts' with { type: 'file' };
+import asset28 from '../../adr/packs/adrs/HCODE-005-naming.md' with { type: 'file' };
+import asset29 from '../../adr/packs/adrs/HCODE-005-naming.rules.test.ts' with { type: 'file' };
+import asset30 from '../../adr/packs/adrs/HCODE-005-naming.rules.ts' with { type: 'file' };
+import asset31 from '../../adr/packs/adrs/HDEP-001-dependency-admission-bar.md' with { type: 'file' };
+import asset32 from '../../adr/packs/adrs/HDEP-002-version-ranges.md' with { type: 'file' };
+import asset33 from '../../adr/packs/adrs/HDEP-002-version-ranges.rules.test.ts' with { type: 'file' };
+import asset34 from '../../adr/packs/adrs/HDEP-002-version-ranges.rules.ts' with { type: 'file' };
+import asset35 from '../../adr/packs/adrs/HDEP-003-dependency-graph-base.md' with { type: 'file' };
+import asset36 from '../../adr/packs/adrs/HMOD-001-source-layout.md' with { type: 'file' };
+import asset37 from '../../adr/packs/adrs/HMOD-001-source-layout.rules.test.ts' with { type: 'file' };
+import asset38 from '../../adr/packs/adrs/HMOD-001-source-layout.rules.ts' with { type: 'file' };
+import asset39 from '../../adr/packs/adrs/HMOD-002-file-classifiers-and-names.md' with { type: 'file' };
+import asset40 from '../../adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts' with { type: 'file' };
+import asset41 from '../../adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.ts' with { type: 'file' };
+import asset42 from '../../adr/packs/adrs/HMOD-003-types-classifier.md' with { type: 'file' };
+import asset43 from '../../adr/packs/adrs/HMOD-003-types-classifier.rules.test.ts' with { type: 'file' };
+import asset44 from '../../adr/packs/adrs/HMOD-003-types-classifier.rules.ts' with { type: 'file' };
+import asset45 from '../../adr/packs/adrs/HMOD-004-pure-classifier.md' with { type: 'file' };
+import asset46 from '../../adr/packs/adrs/HMOD-004-pure-classifier.rules.test.ts' with { type: 'file' };
+import asset47 from '../../adr/packs/adrs/HMOD-004-pure-classifier.rules.ts' with { type: 'file' };
+import asset48 from '../../adr/packs/adrs/HMOD-005-impure-classifier.md' with { type: 'file' };
+import asset49 from '../../adr/packs/adrs/HMOD-006-package-boundaries.md' with { type: 'file' };
+import asset50 from '../../adr/packs/adrs/HTEST-001-test-determinism.md' with { type: 'file' };
+import asset51 from '../../adr/packs/adrs/HTEST-001-test-determinism.rules.test.ts' with { type: 'file' };
+import asset52 from '../../adr/packs/adrs/HTEST-001-test-determinism.rules.ts' with { type: 'file' };
+import asset53 from '../../adr/packs/adrs/HTEST-002-test-shape.md' with { type: 'file' };
+import asset54 from '../../adr/packs/adrs/HTEST-002-test-shape.rules.test.ts' with { type: 'file' };
+import asset55 from '../../adr/packs/adrs/HTEST-002-test-shape.rules.ts' with { type: 'file' };
+import asset56 from '../../adr/packs/adrs/HTEST-003-test-lanes.md' with { type: 'file' };
+import asset57 from '../../adr/packs/packs.json' with { type: 'file' };
+import asset58 from '../../adr/packs/rule-context.testing.ts' with { type: 'file' };
+import asset59 from '../../adr/packs/rules.d.ts' with { type: 'file' };
+import asset60 from '../../init/assets/agent-docs/domain.md' with { type: 'file' };
+import asset61 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
+import asset62 from '../../init/assets/agent-docs/issue-tracker.md' with { type: 'file' };
+import asset63 from '../../init/assets/agent-docs/triage-labels.md' with { type: 'file' };
+import asset64 from '../../init/assets/skills-lock.json' with { type: 'file' };
 
 export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/HADR-001-adr-content.md': asset0,
@@ -79,51 +82,54 @@ export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/HADR-005-adr-symlink-claude-rules.md': asset12,
   'packages/adr/packs/adrs/HADR-005-adr-symlink-claude-rules.rules.test.ts': asset13,
   'packages/adr/packs/adrs/HADR-005-adr-symlink-claude-rules.rules.ts': asset14,
-  'packages/adr/packs/adrs/HCODE-001-lint-and-format-toolchain.md': asset15,
-  'packages/adr/packs/adrs/HCODE-002-no-suppression-directives.md': asset16,
-  'packages/adr/packs/adrs/HCODE-002-no-suppression-directives.rules.test.ts': asset17,
-  'packages/adr/packs/adrs/HCODE-002-no-suppression-directives.rules.ts': asset18,
-  'packages/adr/packs/adrs/HCODE-003-comments.md': asset19,
-  'packages/adr/packs/adrs/HCODE-003-comments.rules.test.ts': asset20,
-  'packages/adr/packs/adrs/HCODE-003-comments.rules.ts': asset21,
-  'packages/adr/packs/adrs/HCODE-004-pointer-markers.md': asset22,
-  'packages/adr/packs/adrs/HCODE-004-pointer-markers.rules.test.ts': asset23,
-  'packages/adr/packs/adrs/HCODE-004-pointer-markers.rules.ts': asset24,
-  'packages/adr/packs/adrs/HCODE-005-naming.md': asset25,
-  'packages/adr/packs/adrs/HCODE-005-naming.rules.test.ts': asset26,
-  'packages/adr/packs/adrs/HCODE-005-naming.rules.ts': asset27,
-  'packages/adr/packs/adrs/HDEP-001-dependency-admission-bar.md': asset28,
-  'packages/adr/packs/adrs/HDEP-002-version-ranges.md': asset29,
-  'packages/adr/packs/adrs/HDEP-002-version-ranges.rules.test.ts': asset30,
-  'packages/adr/packs/adrs/HDEP-002-version-ranges.rules.ts': asset31,
-  'packages/adr/packs/adrs/HDEP-003-dependency-graph-base.md': asset32,
-  'packages/adr/packs/adrs/HMOD-001-source-layout.md': asset33,
-  'packages/adr/packs/adrs/HMOD-001-source-layout.rules.test.ts': asset34,
-  'packages/adr/packs/adrs/HMOD-001-source-layout.rules.ts': asset35,
-  'packages/adr/packs/adrs/HMOD-002-file-classifiers-and-names.md': asset36,
-  'packages/adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts': asset37,
-  'packages/adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.ts': asset38,
-  'packages/adr/packs/adrs/HMOD-003-types-classifier.md': asset39,
-  'packages/adr/packs/adrs/HMOD-003-types-classifier.rules.test.ts': asset40,
-  'packages/adr/packs/adrs/HMOD-003-types-classifier.rules.ts': asset41,
-  'packages/adr/packs/adrs/HMOD-004-pure-classifier.md': asset42,
-  'packages/adr/packs/adrs/HMOD-004-pure-classifier.rules.test.ts': asset43,
-  'packages/adr/packs/adrs/HMOD-004-pure-classifier.rules.ts': asset44,
-  'packages/adr/packs/adrs/HMOD-005-impure-classifier.md': asset45,
-  'packages/adr/packs/adrs/HMOD-006-package-boundaries.md': asset46,
-  'packages/adr/packs/adrs/HTEST-001-test-determinism.md': asset47,
-  'packages/adr/packs/adrs/HTEST-001-test-determinism.rules.test.ts': asset48,
-  'packages/adr/packs/adrs/HTEST-001-test-determinism.rules.ts': asset49,
-  'packages/adr/packs/adrs/HTEST-002-test-shape.md': asset50,
-  'packages/adr/packs/adrs/HTEST-002-test-shape.rules.test.ts': asset51,
-  'packages/adr/packs/adrs/HTEST-002-test-shape.rules.ts': asset52,
-  'packages/adr/packs/adrs/HTEST-003-test-lanes.md': asset53,
-  'packages/adr/packs/packs.json': asset54,
-  'packages/adr/packs/rule-context.testing.ts': asset55,
-  'packages/adr/packs/rules.d.ts': asset56,
-  'packages/init/assets/agent-docs/domain.md': asset57,
-  'packages/init/assets/agent-docs/grilling-voice.md': asset58,
-  'packages/init/assets/agent-docs/issue-tracker.md': asset59,
-  'packages/init/assets/agent-docs/triage-labels.md': asset60,
-  'packages/init/assets/skills-lock.json': asset61,
+  'packages/adr/packs/adrs/HADR-006-adr-rule-markers.md': asset15,
+  'packages/adr/packs/adrs/HADR-006-adr-rule-markers.rules.test.ts': asset16,
+  'packages/adr/packs/adrs/HADR-006-adr-rule-markers.rules.ts': asset17,
+  'packages/adr/packs/adrs/HCODE-001-lint-and-format-toolchain.md': asset18,
+  'packages/adr/packs/adrs/HCODE-002-no-suppression-directives.md': asset19,
+  'packages/adr/packs/adrs/HCODE-002-no-suppression-directives.rules.test.ts': asset20,
+  'packages/adr/packs/adrs/HCODE-002-no-suppression-directives.rules.ts': asset21,
+  'packages/adr/packs/adrs/HCODE-003-comments.md': asset22,
+  'packages/adr/packs/adrs/HCODE-003-comments.rules.test.ts': asset23,
+  'packages/adr/packs/adrs/HCODE-003-comments.rules.ts': asset24,
+  'packages/adr/packs/adrs/HCODE-004-pointer-markers.md': asset25,
+  'packages/adr/packs/adrs/HCODE-004-pointer-markers.rules.test.ts': asset26,
+  'packages/adr/packs/adrs/HCODE-004-pointer-markers.rules.ts': asset27,
+  'packages/adr/packs/adrs/HCODE-005-naming.md': asset28,
+  'packages/adr/packs/adrs/HCODE-005-naming.rules.test.ts': asset29,
+  'packages/adr/packs/adrs/HCODE-005-naming.rules.ts': asset30,
+  'packages/adr/packs/adrs/HDEP-001-dependency-admission-bar.md': asset31,
+  'packages/adr/packs/adrs/HDEP-002-version-ranges.md': asset32,
+  'packages/adr/packs/adrs/HDEP-002-version-ranges.rules.test.ts': asset33,
+  'packages/adr/packs/adrs/HDEP-002-version-ranges.rules.ts': asset34,
+  'packages/adr/packs/adrs/HDEP-003-dependency-graph-base.md': asset35,
+  'packages/adr/packs/adrs/HMOD-001-source-layout.md': asset36,
+  'packages/adr/packs/adrs/HMOD-001-source-layout.rules.test.ts': asset37,
+  'packages/adr/packs/adrs/HMOD-001-source-layout.rules.ts': asset38,
+  'packages/adr/packs/adrs/HMOD-002-file-classifiers-and-names.md': asset39,
+  'packages/adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts': asset40,
+  'packages/adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.ts': asset41,
+  'packages/adr/packs/adrs/HMOD-003-types-classifier.md': asset42,
+  'packages/adr/packs/adrs/HMOD-003-types-classifier.rules.test.ts': asset43,
+  'packages/adr/packs/adrs/HMOD-003-types-classifier.rules.ts': asset44,
+  'packages/adr/packs/adrs/HMOD-004-pure-classifier.md': asset45,
+  'packages/adr/packs/adrs/HMOD-004-pure-classifier.rules.test.ts': asset46,
+  'packages/adr/packs/adrs/HMOD-004-pure-classifier.rules.ts': asset47,
+  'packages/adr/packs/adrs/HMOD-005-impure-classifier.md': asset48,
+  'packages/adr/packs/adrs/HMOD-006-package-boundaries.md': asset49,
+  'packages/adr/packs/adrs/HTEST-001-test-determinism.md': asset50,
+  'packages/adr/packs/adrs/HTEST-001-test-determinism.rules.test.ts': asset51,
+  'packages/adr/packs/adrs/HTEST-001-test-determinism.rules.ts': asset52,
+  'packages/adr/packs/adrs/HTEST-002-test-shape.md': asset53,
+  'packages/adr/packs/adrs/HTEST-002-test-shape.rules.test.ts': asset54,
+  'packages/adr/packs/adrs/HTEST-002-test-shape.rules.ts': asset55,
+  'packages/adr/packs/adrs/HTEST-003-test-lanes.md': asset56,
+  'packages/adr/packs/packs.json': asset57,
+  'packages/adr/packs/rule-context.testing.ts': asset58,
+  'packages/adr/packs/rules.d.ts': asset59,
+  'packages/init/assets/agent-docs/domain.md': asset60,
+  'packages/init/assets/agent-docs/grilling-voice.md': asset61,
+  'packages/init/assets/agent-docs/issue-tracker.md': asset62,
+  'packages/init/assets/agent-docs/triage-labels.md': asset63,
+  'packages/init/assets/skills-lock.json': asset64,
 };

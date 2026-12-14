@@ -245,12 +245,6 @@
       "rules": {
         "max-lines": ["error", { "max": 600 }]
       }
-    },
-    {
-      "files": ["packages/adr/packs/adrs/HADR-003-adr-body-shape.rules.ts"],
-      "rules": {
-        "max-lines": ["error", { "max": 400 }]
-      }
     }
   ]
 }
