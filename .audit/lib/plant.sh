@@ -1,0 +1,102 @@
+PLANT_BASELINES="${PLANT_BASELINES:-$(mktemp -d)}"
+PLANT_FORMAT="${PLANT_FORMAT:-failed}"
+
+[ -z "$(git status --porcelain -- . ':!.audit/*.tsv')" ] || { echo "commit or stash before planting: a plant ends in git checkout" >&2; exit 8; }
+
+swap() {
+  python3 -c '
+import sys
+path, old, new = sys.argv[1:4]
+text = open(path).read()
+hits = text.count(old)
+if hits == 0:
+    sys.exit("plant target missing in " + path + ": " + old)
+if hits > 1:
+    sys.exit("plant target matched " + str(hits) + " times in " + path + ": " + old)
+open(path, "w").write(text.replace(old, new, 1))
+' "$1" "$2" "$3"
+}
+export -f swap
+
+plant_fingerprint() {
+  {
+    git status --porcelain=v1
+    git diff HEAD 2>/dev/null
+    git ls-files -o --exclude-standard | while IFS= read -r file; do
+      printf '%s ' "$file"
+      shasum < "$file" 2>/dev/null
+    done
+  } | shasum
+}
+
+plant_applied() {
+  local before after
+  before=$(plant_fingerprint)
+  bash -ec "$1" || return 1
+  after=$(plant_fingerprint)
+  [ "$before" != "$after" ]
+}
+
+plant_baseline() {
+  local key; key=$(printf '%s' "$1" | shasum | cut -d' ' -f1)
+  [ -f "$PLANT_BASELINES/$key" ] || { bash -c "$1" >/dev/null 2>&1; echo $? > "$PLANT_BASELINES/$key"; }
+  cat "$PLANT_BASELINES/$key"
+}
+
+plant_verdict() {
+  local clean="$1" planted="$2" verdict=RED
+  [ "$clean" -ne 0 ] && verdict=DIRTY-BASELINE
+  [ "$planted" -eq 0 ] && verdict=STAYED-GREEN
+  printf '%s' "$verdict"
+}
+
+plant_row() {
+  local rule="$1" what="$2" check="$3" clean="$4" planted="$5" verdict="$6" log="${7:-}" failed first count assertion
+  case "$PLANT_FORMAT" in
+    failed)
+      failed=$(printf '%s' "$log" | grep -o 'FAIL in [a-z, -]*' | head -1)
+      printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "$check" "$clean" "$planted" "$verdict${failed:+ ($failed)}" ;;
+    plain)
+      printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "$check" "$clean" "$planted" "$verdict" ;;
+    bare)
+      printf '%s\t%s\t%s\t%s\t%s\n' "$rule" "$check" "$clean" "$planted" "$verdict" ;;
+    vitest)
+      first=$(printf '%s' "$log" | grep -m1 '×' | sed 's/^[[:space:]]*//' | cut -c1-110)
+      count=$(printf '%s' "$log" | grep -c '^ *×')
+      assertion=$(printf '%s' "$log" | grep -m1 -E 'AssertionError|AbortError' | cut -c1-110)
+      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$rule" "$what" "$check" "$clean" "$planted" "$verdict" "$count" "$first" "$assertion" ;;
+    *) echo "unknown PLANT_FORMAT: $PLANT_FORMAT" >&2; exit 9 ;;
+  esac | tee -a "$OUT"
+}
+
+plant_missing() {
+  echo "MISSING-TARGET: $2 (the plant did not apply; the check did not run)" >&2
+  plant_row "$1" "$2" "$3" "$4" "-" "MISSING-TARGET" ""
+}
+
+plant() {
+  local rule="$1" what="$2" check="$3" doit="$4" clean planted log
+  [ -z "${ONLY_PLANT:-}" ] || [[ "$what" == *"$ONLY_PLANT"* ]] || return 0
+  declare -F revert >/dev/null || { echo "plant.sh: the script must define revert" >&2; exit 9; }
+  clean=$(plant_baseline "$check")
+  if ! plant_applied "$doit"; then
+    revert
+    plant_missing "$rule" "$what" "$check" "$clean"
+    return 0
+  fi
+  log=$(bash -c "$check" 2>&1); planted=$?
+  revert
+  plant_row "$rule" "$what" "$check" "$clean" "$planted" "$(plant_verdict "$clean" "$planted")" "$log"
+}
+
+plantswap() {
+  export PLANT_FILE="$4" PLANT_OLD="$5" PLANT_NEW="$6"
+  plant "$1" "$2" "$3" 'swap "$PLANT_FILE" "$PLANT_OLD" "$PLANT_NEW"'
+}
+
+retired() {
+  [ -z "${ONLY_PLANT:-}" ] || [[ "$2" == *"$ONLY_PLANT"* ]] || return 0
+  local tail=''
+  [ "$PLANT_FORMAT" = vitest ] && tail=$'\t\t\t'
+  printf '%s\t%s\t-\t-\t-\tRETIRED: %s%s\n' "$1" "$2" "$3" "$tail" | tee -a "$OUT"
+}
