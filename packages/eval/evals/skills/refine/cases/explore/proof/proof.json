@@ -1,0 +1,10 @@
+{
+  "EXP01": {
+    "good": "EXP01.good.json",
+    "bad": "EXP01.bad.json"
+  },
+  "EXP02": {
+    "good": "EXP02.good.json",
+    "bad": "EXP02.bad.json"
+  }
+}

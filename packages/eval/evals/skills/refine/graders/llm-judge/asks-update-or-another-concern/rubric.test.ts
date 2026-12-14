@@ -21,7 +21,7 @@ interface Case {
 
 const rubric = readFileSync(path.join(import.meta.dirname, 'rubric.md'), 'utf8');
 const casesUsingRubric = (
-  JSON.parse(readFileSync(path.join(skill, 'cases/calibration.json'), 'utf8')) as Case[]
+  JSON.parse(readFileSync(path.join(skill, 'cases/calibration/calibration.json'), 'utf8')) as Case[]
 ).filter(({ vars }) => vars?.rubric === RUBRIC);
 
 describe('success cases', () => {

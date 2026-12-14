@@ -4,7 +4,7 @@ import { bashRunner, makeDir, writeTree } from './test-helpers.ts';
 
 const runBash = bashRunner(import.meta.dirname);
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const HOME = 'docs/agents/skill-home/refine';
 const OLD_HOME = 'docs/refine';
 

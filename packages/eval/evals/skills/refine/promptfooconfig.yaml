@@ -79,4 +79,4 @@ tracing:
       host: 127.0.0.1
 evaluateOptions:
   repeat: 3
-tests: file://cases/*.json
+tests: file://cases/*/*.json

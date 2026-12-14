@@ -21,6 +21,6 @@ _Done when:_ every question has a verdict.
 
 ### 2. Report findings
 
-List one finding per failed question: the question number, the quoted passage, what is wrong and a proposed fix. List nothing for a passed question; say "all passed" when none failed. Do not edit `spec.md`.
+List one finding per failed question: the question number, the quoted passage, what is wrong and a proposed fix. List nothing for a passed question, and add no suggestion beside the findings: a change no question fails is not reported. Say "all passed" when none failed. Do not edit `spec.md`.
 
 _Done when:_ each finding quotes `spec.md` and carries a question number, or the report says "all passed".

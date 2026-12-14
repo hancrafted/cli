@@ -16,7 +16,7 @@ _Done when:_ `serves.sh` exits 0 and `decisions.md` names the workflow, the tick
 
 ### 2. Draft from what is known
 
-Copy the Template to `<session>/spec.md`. Fill each section from `intent.md`, `explore.md` and `decisions.md` without asking anything. Read the glossary and decision records only when `workflow.yml` names them as Retrieval locations; use their words and respect them. Never propose or write changes to them. Tag every looked-up fact `checked: <path or source>` or `assumption`. Add the extra Must-haves and the ticket type's domain guidance per section. Where the Session holds nothing, leave the section as the Template has it.
+Copy the Template to `<session>/spec.md`. Fill each section from `intent.md`, `explore.md` and `decisions.md` without asking anything. Read the glossary and decision records only when `workflow.yml` names them as Retrieval locations; use their words and respect them. Never propose or write changes to them. Tag every looked-up fact `checked: <path or source>` or `assumption`. Add the extra Must-haves and the ticket type's domain guidance per section. Where the Session holds nothing, leave the section as the Template has it. An acceptance criterion needs an observable check that `explore.md` or `decisions.md` gives: restating an intent line covers nothing.
 
 _Done when:_ `<session>/spec.md` exists and every filled fact carries a Fact tag.
 
@@ -28,13 +28,14 @@ The first round asks the **route** (how the ticket reaches the tracker, from the
 2. The **test seam**, under the Template's test section: the level where a test proves the change. For a Refiner whose concerns in `concerns:` do not list seams under `ask`, decide it with the reason; otherwise ask.
 3. When the Refiner owns `verification`, a **proof layer** per acceptance criterion under the Template's test section, from the trust pyramid (codebase, static analysis, verification, prose, human review). A missing proof tool becomes a Story that uses `/create-verification-skill` or `/create-formal-verification-skill` (pstack).
 4. For an Epic, the **Stories** (see below).
-5. Every section still empty, as `bash <this skill's folder>/scripts/coverage.sh <template> <session>/spec.md [extra...]` lists it, passing each extra Must-have section title as an extra argument.
+5. Every **uncovered intent line**, by the coverage rules below: a line the Session gives nothing to cover is a question naming the line, never an acceptance criterion you invent.
+6. Every section still empty, as `bash <this skill's folder>/scripts/coverage.sh <template> <session>/spec.md [extra...]` lists it, passing each extra Must-have section title as an extra argument.
 
 Use the bound grilling skill when the Workflow file binds one (check with `bash <this skill's folder>/scripts/invocable.sh <skill>`; when `user-only`, print the copy-paste prompt naming the Brief and wait). Write each answer into `spec.md` and append the decision to `decisions.md`, with who decided; a Refiner's correction of a fact is a domain veto. Run `coverage.sh` after each round.
 
 **Epic Stories.** Each Story is a vertical slice, verifiable on its own, sized for one fresh context window, prefactoring first, with blocking edges. Show the breakdown as a numbered list: title, blocked by, what it delivers, acceptance criteria. Iterate in rounds until the Refiner approves it, before the preview (`/to-tickets` "quiz the breakdown").
 
-Check coverage per intent line; an uncovered line is a question, not a close:
+Check coverage per intent line before the first round, so its questions join that round's open frontier; an uncovered line is a question, not a close:
 
 - Outcome (1) and Success (4): at least one acceptance criterion each.
 - Constraint (5): an acceptance criterion or a Dependency.
@@ -52,7 +53,7 @@ _Done when:_ the subagent's report exists, either "all passed" or findings that 
 
 ### 5. Triage
 
-Put each finding to the Refiner as a question in a round, with its proposed fix: keep, fix or drop. Apply the fixes to `spec.md`, record each verdict in `decisions.md`, then run `coverage.sh` again.
+Put each finding of the report to the Refiner as a question in a round, with its proposed fix: keep, fix or drop. Under its `Q<n>` heading, each question's body names the finding's rubric question by number and title (`Rubric 3 · Testable acceptance criteria`) and quotes the passage of `spec.md` verbatim, as the report quoted it. Triage only the report's findings: add none of your own, and relay nothing else from the report. On "all passed" there is nothing to triage. Apply the fixes to `spec.md`, record each verdict in `decisions.md`, then run `coverage.sh` again.
 
 _Done when:_ every finding has a verdict in `decisions.md` and `coverage.sh` exits 0.
 

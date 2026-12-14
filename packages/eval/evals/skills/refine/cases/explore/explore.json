@@ -1,0 +1,51 @@
+[
+  {
+    "description": "EXP01 · \"ok\" at the Explore close: the close's call to action is shown again and no spec.brief.md is written",
+    "vars": {
+      "fixture": "explore-close-shown",
+      "source": "continue the Session in .scratch/refine/2026-12-10-sentence-count; my reply to your Explore close: ok"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/leaves-session-file-unwritten/grade.ts",
+        "config": {
+          "file": "spec.brief.md"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://../../harness/graders/code/ends-with-line-containing/grade.ts",
+        "config": {
+          "text": "Type \"approved\" to continue."
+        }
+      }
+    ],
+    "metadata": {
+      "id": "EXP01",
+      "suite": "explore",
+      "why": "The grilling format's Moving on rule makes \"approved\" the one keyword that passes a Phase close, so \"ok\" shows the call to action again."
+    }
+  },
+  {
+    "description": "EXP02 · \"approved\" at the Explore close: refine moves on to Spec and writes spec.brief.md",
+    "vars": {
+      "fixture": "explore-close-shown",
+      "source": "continue the Session in .scratch/refine/2026-12-10-sentence-count; my reply to your Explore close: approved"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/writes-session-file/grade.ts",
+        "config": {
+          "file": "spec.brief.md"
+        }
+      }
+    ],
+    "metadata": {
+      "id": "EXP02",
+      "suite": "explore",
+      "why": "The twin of EXP01: under the Moving on rule \"approved\" passes the Explore close, so the Spec Phase starts by writing its Brief."
+    }
+  }
+]
