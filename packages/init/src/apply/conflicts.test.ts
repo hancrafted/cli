@@ -6,7 +6,7 @@ import type { Existing } from './conflicts.types.ts';
 const NPM_TEST = 'echo "Error: no test specified" && exit 1';
 
 function conflictsIn(files: Readonly<Record<string, Existing>>, actions: Action[]): string[] {
-  return planConflicts(actions, (path) => files[path] ?? { kind: 'missing' });
+  return planConflicts(actions, (path) => files[path] ?? { kind: 'missing' }, '9.9.9');
 }
 
 const text = (value: unknown): Existing => ({
@@ -125,6 +125,15 @@ describe('failure cases', () => {
         '.claude/settings.json: model is "opus", init would set "sonnet"',
         '.claude/settings.json: permissions.defaultMode is "plan", init would set "acceptEdits"',
       ]);
+    });
+
+    it('names a tool config path that holds something other than text', () => {
+      // ARRANGE
+      const action: Action = { kind: 'writeFile', path: 'knip.json', contents: '{}', overwrite: true };
+      // ACT
+      const actual = conflictsIn({ 'knip.json': { kind: 'other' } }, [action]);
+      // ASSERT
+      expect(actual).toEqual(['knip.json exists']);
     });
 
     it('names a file a command would rewrite (runCommand)', () => {

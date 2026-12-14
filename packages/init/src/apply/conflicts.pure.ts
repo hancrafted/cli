@@ -1,109 +1,120 @@
-import type { Action, JsonObject, JsonValue } from '../plan/plan.types.ts';
+import { decide } from '../update/decide.pure.ts';
+import { isDevDependency } from '../update/devdeps.pure.ts';
+import { extract } from '../update/extract.pure.ts';
+import { partKey, pathOf, relPath } from '../update/locator.pure.ts';
+import type { Recorded } from '../update/manifest.types.ts';
+import type { Digest, Locator, Part, PartKey } from '../update/part.types.ts';
+import { partsOf } from '../update/parts.pure.ts';
+import type { Action, JsonValue } from '../plan/plan.types.ts';
 import type { ExistingAt } from './conflicts.types.ts';
-
-const isObject = (value: JsonValue | undefined): value is JsonObject =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const show = (value: JsonValue): string => JSON.stringify(value);
-
-function parsedObject(existingText: string | undefined): JsonObject {
-  if (existingText === undefined) return {};
-  try {
-    const parsed = JSON.parse(existingText) as JsonValue;
-    return isObject(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
 
 const NPM_TEST_PLACEHOLDER = 'echo "Error: no test specified" && exit 1';
 
-const differs = (current: JsonValue, value: JsonValue): boolean =>
-  !(Array.isArray(current) && Array.isArray(value)) && show(current) !== show(value);
+const NOT_TEXT = '(not text)';
 
-type Replaceable = (path: string, current: JsonValue) => boolean;
+const NOT_OUR_LINK = '(not our link)';
 
-interface Walk {
-  replaceable: Replaceable;
-  prefix: string;
+const show = (value: JsonValue): string => JSON.stringify(value);
+
+const digest = (text: string): Digest => text.replaceAll('\r\n', '\n') as Digest;
+
+const pointerOf = (dotted: string): string =>
+  `/${dotted
+    .split('.')
+    .map((segment) => segment.replaceAll('~', '~0').replaceAll('/', '~1'))
+    .join('/')}`;
+
+const unescaped = (segment: string): string => segment.replaceAll('~1', '/').replaceAll('~0', '~');
+
+interface Candidate {
+  readonly part: Part;
+  readonly say: (current: string) => string;
 }
 
-function replacedValues(existing: JsonObject, patch: JsonObject, walk: Walk): string[] {
-  const { replaceable, prefix } = walk;
-  return Object.entries(patch).flatMap(([key, value]) => {
-    const path = `${prefix}${key}`;
-    const current = existing[key];
-    if (current === undefined || replaceable(path, current)) return [];
-    if (isObject(current) && isObject(value))
-      return replacedValues(current, value, { replaceable, prefix: `${path}.` });
-    return differs(current, value) ? [`${path} is ${show(current)}, init would set ${show(value)}`] : [];
-  });
+type JsonLocator = Extract<Locator, { kind: 'json' }>;
+
+function jsonLine(locator: JsonLocator, shipped: string, current: string): string {
+  const segments = locator.pointer.slice(1).split('/').map(unescaped);
+  if (locator.path === 'package.json' && segments[0] === 'scripts' && segments.length === 2) {
+    return `package.json: script "${segments[1]}" is ${current}, init would set ${shipped}`;
+  }
+  return `${locator.path}: ${segments.join('.')} is ${current}, init would set ${shipped}`;
 }
 
-function textAt(existingAt: ExistingAt, path: string): string | undefined {
-  const existing = existingAt(path);
-  return existing.kind === 'text' ? existing.text : undefined;
+function sayOf(part: Part): (current: string) => string {
+  const { locator } = part;
+  if (locator.kind === 'json') {
+    const shipped = 'text' in part.shipped ? part.shipped.text : '';
+    return (current) => jsonLine(locator, shipped, current);
+  }
+  return () => `${locator.kind === 'skill' ? locator.name : locator.path} exists`;
 }
 
-type Judged = 'writeFile' | 'symlink' | 'remove' | 'mergePackageJson' | 'mergeJson' | 'runCommand';
-
-interface Project {
-  existingAt: ExistingAt;
+function fileLocator(path: string): Locator {
+  return { kind: 'file', path: relPath(path) };
 }
 
-type Judge<K extends Judged> = (action: Extract<Action, { kind: K }>, project: Project) => string[];
-
-function replacedFile(action: Extract<Action, { kind: 'writeFile' }>, { existingAt }: Project): string[] {
-  const existing = existingAt(action.path);
-  if (!action.overwrite || existing.kind === 'missing') return [];
-  return existing.kind === 'text' && existing.text === action.contents ? [] : [`${action.path} exists`];
+function filePart(path: string, shipped: Part['shipped']): Part {
+  const locator = fileLocator(path);
+  return { key: partKey(locator), locator, policy: 'tool', shipped };
 }
 
-function replacedLink(action: Extract<Action, { kind: 'symlink' }>, { existingAt }: Project): string[] {
-  const existing = existingAt(action.path, action.target);
-  return existing.kind === 'missing' || (existing.kind === 'link' && existing.ours) ? [] : [`${action.path} exists`];
-}
-
-function replacedScripts(action: Extract<Action, { kind: 'mergePackageJson' }>, { existingAt }: Project): string[] {
-  const scripts = parsedObject(textAt(existingAt, 'package.json')).scripts;
-  const current = isObject(scripts) ? scripts : {};
-  return Object.entries(action.patch.scripts ?? {}).flatMap(([name, command]) => {
-    const existing = current[name];
-    if (existing === undefined || existing === command) return [];
-    if (name === 'test' && existing === NPM_TEST_PLACEHOLDER) return [];
-    return [`package.json: script "${name}" is ${show(existing)}, init would set ${show(command)}`];
-  });
-}
-
-function replacedJson(action: Extract<Action, { kind: 'mergeJson' }>, { existingAt }: Project): string[] {
-  const replacing = action.replacing ?? {};
-  const replaceable: Replaceable = (path, current) =>
-    Object.hasOwn(replacing, path) && show(replacing[path]) === show(current);
-  return replacedValues(parsedObject(textAt(existingAt, action.path)), action.patch, { replaceable, prefix: '' }).map(
-    (line) => `${action.path}: ${line}`,
+function candidatesOf(actions: readonly Action[], version: string): Candidate[] {
+  const planned = partsOf(actions, version)
+    .filter((part) => !isDevDependency(part) && part.locator.kind !== 'skill')
+    .map((part): Candidate => ({ part, say: sayOf(part) }));
+  const removed = actions.flatMap((action) =>
+    action.kind === 'remove'
+      ? [{ part: filePart(action.path, { retired: true }), say: () => `${action.path} exists and would be deleted` }]
+      : [],
   );
+  const rewritten = actions.flatMap((action) =>
+    action.kind === 'runCommand'
+      ? (action.writes ?? []).map((path) => ({
+          part: filePart(path, { text: [action.command, ...action.args].join(' ') }),
+          say: () => `${path} exists and \`${action.command}\` would rewrite it`,
+        }))
+      : [],
+  );
+  return [...planned, ...removed, ...rewritten];
 }
 
-const JUDGES: { [K in Judged]: Judge<K> } = {
-  writeFile: replacedFile,
-  symlink: replacedLink,
-  remove: (action, { existingAt }) =>
-    existingAt(action.path).kind === 'missing' ? [] : [`${action.path} exists and would be deleted`],
-  mergePackageJson: replacedScripts,
-  mergeJson: replacedJson,
-  runCommand: (action, { existingAt }) =>
-    (action.writes ?? []).flatMap((path) =>
-      existingAt(path).kind === 'missing' ? [] : [`${path} exists and \`${action.command}\` would rewrite it`],
-    ),
-};
-
-function conflictsOf(action: Action, project: Project): string[] {
-  if (!(action.kind in JUDGES)) return [];
-  const judge = JUDGES[action.kind as Judged] as (action: Action, project: Project) => string[];
-  return judge(action, project);
+function placeholderBases(actions: readonly Action[]): Map<PartKey, Recorded> {
+  const known = new Map<PartKey, Recorded>();
+  const know = (locator: Locator, value: JsonValue): void => {
+    known.set(partKey(locator), { policy: 'tool', digest: digest(show(value)) });
+  };
+  know({ kind: 'json', path: relPath('package.json'), pointer: '/scripts/test' }, NPM_TEST_PLACEHOLDER);
+  for (const action of actions) {
+    if (action.kind !== 'mergeJson') continue;
+    for (const [dotted, value] of Object.entries(action.replacing ?? {})) {
+      know({ kind: 'json', path: relPath(action.path), pointer: pointerOf(dotted) }, value);
+    }
+  }
+  return known;
 }
 
-export function planConflicts(actions: readonly Action[], existingAt: ExistingAt): string[] {
-  const project = { existingAt };
-  return [...new Set(actions.flatMap((action) => conflictsOf(action, project)))];
+function linkCurrent({ part }: Candidate, existingAt: ExistingAt): string | undefined {
+  const target = 'text' in part.shipped ? part.shipped.text : undefined;
+  const found = existingAt(pathOf(part.locator), target);
+  if (found.kind === 'missing') return undefined;
+  return found.kind === 'link' && found.ours ? target : NOT_OUR_LINK;
+}
+
+function currentOf(candidate: Candidate, existingAt: ExistingAt): string | undefined {
+  const { locator } = candidate.part;
+  if (locator.kind === 'link') return linkCurrent(candidate, existingAt);
+  const found = existingAt(pathOf(locator));
+  if (found.kind === 'missing') return undefined;
+  return found.kind === 'text' ? extract(locator, found.text) : NOT_TEXT;
+}
+
+export function planConflicts(actions: readonly Action[], existingAt: ExistingAt, version: string): string[] {
+  const bases = placeholderBases(actions);
+  const lines = candidatesOf(actions, version).flatMap((candidate) => {
+    const current = currentOf(candidate, existingAt);
+    const decision = decide(candidate.part, { current, base: bases.get(candidate.part.key), force: 'off', digest });
+    return decision.do === 'conflict' && current !== undefined ? [candidate.say(current)] : [];
+  });
+  return [...new Set(lines)];
 }

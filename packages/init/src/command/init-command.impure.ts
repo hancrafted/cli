@@ -70,7 +70,7 @@ interface Chosen {
 async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise<ExitCode> {
   const { ports, cwd, io, version } = session;
   const actions = planHarness(ports, cwd, { answers: chosen.answers, facts: chosen.facts, version });
-  assertNoConflicts(conflictsInProject(actions, ports.fs, cwd));
+  assertNoConflicts(conflictsInProject(actions, { fs: ports.fs, cwd, version }));
   io.out(`Planned changes${args.dryRun ? ' (dry run)' : ''}:\n${summarize(actions).join('\n')}\n`);
   if (args.dryRun) {
     io.out('Dry run — nothing was changed.\n');
