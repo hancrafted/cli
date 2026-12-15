@@ -95,7 +95,7 @@ describe('success cases', () => {
     it('reads a folder under a version 1 lock by the legacy hash skills@1.9.1 migrates it with', () => {
       // ARRANGE
       const hashes = new Map([['x', LEGACY_HASH]]);
-      const ports = memoryPorts({ files: SEEDED });
+      const ports = memoryPorts({ files: { ...SEEDED, [`${FOLDER}/node_modules/dep/index.js`]: 'x' } });
       // ACT
       const states = folderStates({ fs: ports.fs, cwd: CWD, sha256 }, lockOf(hashes, true));
       // ASSERT

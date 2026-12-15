@@ -1709,6 +1709,30 @@ describe('success cases', () => {
         },
       );
 
+      it('leaves a user skill folder that matches its legacy hash alone while it restores a missing one', async () => {
+        // ARRANGE
+        useCopyOf(olderLock);
+        const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, object> };
+        write(cwd, '.agents/skills/mine/SKILL.md', MY_EDIT);
+        write(cwd, '.agents/skills/mine/notes.md', 'notes\n');
+        lock.skills.mine = {
+          source: 'me/my-skills',
+          ref: 'main',
+          sourceType: 'github',
+          computedHash: legacyHash(join(cwd, '.agents/skills/mine')),
+        };
+        write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+        commitAll(cwd, 'the user installs a skill of their own under the version 1 lock');
+        missingFolder('ask-matt');
+        // ACT
+        const outcome = await runUpdate(cwd);
+        // ASSERT
+        expect(outcome.code).toBe(0);
+        expect(skillsInstalls(outcome)).toBe(1);
+        expect(read(cwd, '.agents/skills/mine/SKILL.md')).toBe(MY_EDIT);
+        expect(read(cwd, '.agents/skills/mine/notes.md')).toBe('notes\n');
+      });
+
       it('takes the edited folder under --force=<folder>, migrates the lock and converges', async () => {
         // ARRANGE
         editedUnderVersion1();
