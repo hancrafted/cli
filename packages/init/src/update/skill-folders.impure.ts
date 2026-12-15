@@ -1,4 +1,4 @@
-import { join, sep } from 'node:path';
+import { dirname, isAbsolute, join, sep } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 import { agentPath, folderPath, folderState } from './skill-folder.pure.ts';
 import type { FolderState, Sha256, SkillFile } from './skill-folder.types.ts';
@@ -65,9 +65,16 @@ function canonicalState(
   return folderState(files, locked.hash, sha256);
 }
 
-function agentCopy({ fs, cwd }: Observing, name: string): boolean {
-  const kind = fs.kindOf(at(cwd, agentPath(name)), false);
-  return kind !== undefined && kind !== 'symlink';
+function agentEdited({ fs, cwd }: Observing, name: string): boolean {
+  const agent = at(cwd, agentPath(name));
+  const kind = fs.kindOf(agent, false);
+  if (kind === undefined) return false;
+  const target = kind === 'symlink' ? fs.readLink(agent) : undefined;
+  if (target === undefined) return true;
+  const canonical = at(cwd, folderPath(name));
+  if ((isAbsolute(target) ? target : join(dirname(agent), target)) === canonical) return false;
+  const real = fs.realPath(agent);
+  return real === undefined || real !== fs.realPath(canonical);
 }
 
 export const folderStates = (observing: Observing, { version1, skills }: LockedSkills): Map<string, InstalledSkill> =>
@@ -77,7 +84,7 @@ export const folderStates = (observing: Observing, { version1, skills }: LockedS
       {
         state: canonicalState(observing, name, { ...locked, version1 }),
         synced: locked.synced,
-        agentCopy: agentCopy(observing, name),
+        agentEdited: agentEdited(observing, name),
       },
     ]),
   );

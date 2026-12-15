@@ -13,7 +13,7 @@ export interface LockedSkills {
 export interface InstalledSkill {
   readonly state: FolderState;
   readonly synced: boolean;
-  readonly agentCopy: boolean;
+  readonly agentEdited: boolean;
 }
 
 export type FolderStates = ReadonlyMap<string, InstalledSkill>;

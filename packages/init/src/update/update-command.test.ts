@@ -1512,6 +1512,43 @@ describe('success cases', () => {
         expect(lstatSync(join(cwd, MY_COPY)).isSymbolicLink()).toBe(true);
       });
 
+      describe('a link the user pointed at a folder of their own', () => {
+        const ownLink = (): string => {
+          const own = join(cwd, 'mine/ask-matt');
+          write(cwd, 'mine/ask-matt/SKILL.md', MY_EDIT);
+          rmSync(join(cwd, MY_COPY), { recursive: true, force: true });
+          symlinkSync('../../mine/ask-matt', join(cwd, MY_COPY));
+          commitAll(cwd, 'the user points ask-matt at a folder of their own');
+          missingFolder('ask-matt');
+          return own;
+        };
+
+        it('refuses it when the install restores that skill, and keeps the link', async () => {
+          // ARRANGE
+          ownLink();
+          const before = snapshot(cwd);
+          // ACT
+          const outcome = await runUpdate(cwd);
+          // ASSERT
+          expect(outcome.code).toBe(1);
+          expect(outcome.out).toContain(`conflict edited folder:${MY_COPY}`);
+          expect(outcome.out).toContain(`--force=${MY_COPY}`);
+          expect(snapshot(cwd)).toEqual(before);
+          expect(outcome.foreign).toEqual([]);
+        });
+
+        it('takes it under --force=<link>, and leaves the folder it pointed at', async () => {
+          // ARRANGE
+          const own = ownLink();
+          // ACT
+          const outcome = await runUpdate(cwd, [`--force=${MY_COPY}`]);
+          // ASSERT
+          expect(outcome.code).toBe(0);
+          expect(readlinkSync(join(cwd, MY_COPY))).toBe('../../.agents/skills/ask-matt');
+          expect(readFileSync(join(own, 'SKILL.md'), 'utf8')).toBe(MY_EDIT);
+        });
+      });
+
       it('leaves it alone when the install does not restore that skill', async () => {
         // ARRANGE
         rmSync(join(cwd, '.claude/skills/cleanup'));

@@ -92,7 +92,7 @@ export function skillInstall(entries: readonly Entry[], states: FolderStates, fo
   const emptied = [...states].filter(([name]) => pruned.includes(name));
   const found = [
     ...[...restored, ...emptied].flatMap(([name, skill]) => canonicalConflict(name, skill)),
-    ...restored.filter(([, { agentCopy }]) => agentCopy).map(([name]) => agentConflict(name)),
+    ...restored.filter(([, { agentEdited }]) => agentEdited).map(([name]) => agentConflict(name)),
   ];
   const unique = [...new Map(found.map((conflict) => [conflict.path, conflict])).values()];
   return { install, pruned, conflicts: unique.filter((conflict) => !forcedAway(force, conflict)) };

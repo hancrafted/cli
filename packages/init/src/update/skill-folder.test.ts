@@ -119,25 +119,38 @@ describe('success cases', () => {
       expect(states.get('x')?.state).toBe(expected);
     });
 
-    it('marks a real folder at .claude/skills as a copy and a link there as none, and reads a synced link as tracked', () => {
+    it('marks a real folder and a link elsewhere at .claude/skills as edited, and a link to the skill folder as not', () => {
       // ARRANGE
       const root = realpathSync(mkdtempSync(join(tmpdir(), 'skill-folder-')));
       mkdirSync(join(root, '.claude/skills/copy'), { recursive: true });
       mkdirSync(join(root, 'node_modules/pkg'), { recursive: true });
-      mkdirSync(join(root, '.agents/skills'), { recursive: true });
+      mkdirSync(join(root, 'mine/own'), { recursive: true });
+      mkdirSync(join(root, '.agents/skills/linked'), { recursive: true });
       symlinkSync('../../node_modules/pkg', join(root, '.agents/skills/synced'));
       symlinkSync('../../.agents/skills/synced', join(root, '.claude/skills/synced'));
+      symlinkSync('../../mine/own', join(root, '.claude/skills/elsewhere'));
+      symlinkSync(join(root, '.agents/skills/linked'), join(root, '.claude/skills/linked'));
+      symlinkSync('../../.agents/skills/gone', join(root, '.claude/skills/gone'));
       const ports = nodePorts(treeAssets(sourceTreeRoot()));
       const skills = new Map([
         ['copy', { hash: 'c', synced: false }],
         ['synced', { hash: 's', synced: true }],
+        ['elsewhere', { hash: 'e', synced: false }],
+        ['linked', { hash: 'l', synced: false }],
+        ['gone', { hash: 'g', synced: false }],
       ]);
       // ACT
       const states = folderStates({ fs: ports.fs, cwd: root as AbsolutePath, sha256 }, { version1: false, skills });
       rmSync(root, { recursive: true, force: true });
       // ASSERT
-      expect(states.get('copy')).toEqual({ state: 'missing', synced: false, agentCopy: true });
-      expect(states.get('synced')).toEqual({ state: 'tracked', synced: true, agentCopy: false });
+      expect(Object.fromEntries([...states].map(([name, { agentEdited }]) => [name, agentEdited]))).toEqual({
+        copy: true,
+        synced: false,
+        elsewhere: true,
+        linked: false,
+        gone: false,
+      });
+      expect(states.get('synced')).toEqual({ state: 'tracked', synced: true, agentEdited: false });
     });
   });
 });
@@ -263,44 +276,6 @@ describe('edge cases', () => {
       rmSync(root, { recursive: true, force: true });
       // ASSERT
       expect(states.get('x')?.state).toBe('tracked');
-    });
-
-    it.each([
-      ['a link out of the folder as present, so the folder is modified', '../../../outside.md', 'modified'],
-      ['a dangling link as absent, so the folder is missing', 'nowhere.md', 'missing'],
-    ])('reads a SKILL.md that is %s', (_name, target, expected) => {
-      // ARRANGE
-      const root = realpathSync(mkdtempSync(join(tmpdir(), 'skill-folder-')));
-      mkdirSync(join(root, '.agents/skills/x'), { recursive: true });
-      writeFileSync(join(root, 'outside.md'), 'outside\n');
-      symlinkSync(target, join(root, '.agents/skills/x/SKILL.md'));
-      const ports = nodePorts(treeAssets(sourceTreeRoot()));
-      // ACT
-      const states = folderStates({ fs: ports.fs, cwd: root as AbsolutePath, sha256 }, lockOf(new Map([['x', 'h']])));
-      rmSync(root, { recursive: true, force: true });
-      // ASSERT
-      expect(states.get('x')?.state).toBe(expected);
-    });
-
-    it('marks a real folder at .claude/skills as a copy and a link there as none, and reads a synced link as tracked', () => {
-      // ARRANGE
-      const root = realpathSync(mkdtempSync(join(tmpdir(), 'skill-folder-')));
-      mkdirSync(join(root, '.claude/skills/copy'), { recursive: true });
-      mkdirSync(join(root, 'node_modules/pkg'), { recursive: true });
-      mkdirSync(join(root, '.agents/skills'), { recursive: true });
-      symlinkSync('../../node_modules/pkg', join(root, '.agents/skills/synced'));
-      symlinkSync('../../.agents/skills/synced', join(root, '.claude/skills/synced'));
-      const ports = nodePorts(treeAssets(sourceTreeRoot()));
-      const skills = new Map([
-        ['copy', { hash: 'c', synced: false }],
-        ['synced', { hash: 's', synced: true }],
-      ]);
-      // ACT
-      const states = folderStates({ fs: ports.fs, cwd: root as AbsolutePath, sha256 }, { version1: false, skills });
-      rmSync(root, { recursive: true, force: true });
-      // ASSERT
-      expect(states.get('copy')).toEqual({ state: 'missing', synced: false, agentCopy: true });
-      expect(states.get('synced')).toEqual({ state: 'tracked', synced: true, agentCopy: false });
     });
   });
 });

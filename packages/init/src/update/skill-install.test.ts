@@ -43,7 +43,7 @@ const retired = (name: string): Entry => ({
 const installed = (state: FolderState, more: Partial<InstalledSkill> = {}): InstalledSkill => ({
   state,
   synced: false,
-  agentCopy: false,
+  agentEdited: false,
   ...more,
 });
 
@@ -75,7 +75,7 @@ describe('success cases', () => {
   describe('skillInstall', () => {
     it('reaches no folder when no install is due', () => {
       // ARRANGE
-      const states = new Map([['mine', installed('modified', { agentCopy: true })]]);
+      const states = new Map([['mine', installed('modified', { agentEdited: true })]]);
       // ACT
       const plan = skillInstall([], states, { kind: 'off' });
       // ASSERT
@@ -85,7 +85,7 @@ describe('success cases', () => {
     it('takes a folder named by --force=<folder>', () => {
       // ARRANGE
       const states = new Map([
-        ['ask-matt', installed('tracked', { agentCopy: true })],
+        ['ask-matt', installed('tracked', { agentEdited: true })],
         ['mine', installed('modified')],
       ]);
       const force = { kind: 'named', paths: ['.agents/skills/mine', '.claude/skills/ask-matt'] } as const;
@@ -99,7 +99,7 @@ describe('success cases', () => {
       // ARRANGE
       const states = new Map([
         ['ask-matt', installed('tracked')],
-        ['mine', installed('tracked', { agentCopy: true })],
+        ['mine', installed('tracked', { agentEdited: true })],
       ]);
       // ACT
       const plan = skillInstall([replaced('ask-matt')], states, { kind: 'off' });
@@ -109,7 +109,7 @@ describe('success cases', () => {
 
     it('leaves a real .claude/skills folder alone when a replaced entry pins the same hash', () => {
       // ARRANGE
-      const states = new Map([['ask-matt', installed('tracked', { agentCopy: true })]]);
+      const states = new Map([['ask-matt', installed('tracked', { agentEdited: true })]]);
       // ACT
       const plan = skillInstall([sameHash('ask-matt')], states, { kind: 'off' });
       // ASSERT
@@ -145,7 +145,7 @@ describe('failure cases', () => {
     it('names every modified folder and every real .claude/skills folder the install reaches', () => {
       // ARRANGE
       const states = new Map([
-        ['ask-matt', installed('tracked', { agentCopy: true })],
+        ['ask-matt', installed('tracked', { agentEdited: true })],
         ['mine', installed('modified')],
         ['vendored', installed('modified', { synced: true })],
       ]);
