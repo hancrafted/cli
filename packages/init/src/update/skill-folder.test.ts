@@ -97,7 +97,7 @@ const lockOf = (hashes: Map<string, string | undefined>, version1 = false) => ({
 
 const statesOf = (seed: Parameters<typeof memoryPorts>[0], hashes: Map<string, string | undefined>) => {
   const ports = memoryPorts(seed);
-  return folderStates({ fs: ports.fs, cwd: CWD, sha256, collation: ROOT_ORDER }, lockOf(hashes));
+  return folderStates({ fs: ports.fs, cwd: CWD, sha256, collation: ROOT_ORDER }, lockOf(hashes), lockOf(hashes));
 };
 
 describe('success cases', () => {
@@ -139,7 +139,11 @@ describe('success cases', () => {
       const hashes = new Map([['x', LEGACY_HASH]]);
       const ports = memoryPorts({ files: { ...SEEDED, [`${FOLDER}/node_modules/dep/index.js`]: 'x' } });
       // ACT
-      const states = folderStates({ fs: ports.fs, cwd: CWD, sha256, collation: ROOT_ORDER }, lockOf(hashes, true));
+      const states = folderStates(
+        { fs: ports.fs, cwd: CWD, sha256, collation: ROOT_ORDER },
+        lockOf(hashes, true),
+        lockOf(hashes, true),
+      );
       // ASSERT
       expect(states.get('x')?.state).toBe('tracked');
     });
@@ -153,6 +157,7 @@ describe('success cases', () => {
       // ACT
       const states = folderStates(
         { fs: ports.fs, cwd: CWD, sha256, collation: ROOT_ORDER },
+        lockOf(new Map([[key, PLAIN_HASH]])),
         lockOf(new Map([[key, PLAIN_HASH]])),
       );
       // ASSERT
@@ -172,6 +177,7 @@ describe('success cases', () => {
       // ACT
       const states = folderStates(
         { fs: ports.fs, cwd: root as AbsolutePath, sha256, collation: ROOT_ORDER },
+        lockOf(new Map([['x', 'h']])),
         lockOf(new Map([['x', 'h']])),
       );
       rmSync(root, { recursive: true, force: true });
@@ -202,6 +208,7 @@ describe('success cases', () => {
       // ACT
       const states = folderStates(
         { fs: ports.fs, cwd: root as AbsolutePath, sha256, collation: ROOT_ORDER },
+        { version1: false, skills },
         { version1: false, skills },
       );
       rmSync(root, { recursive: true, force: true });
@@ -271,6 +278,7 @@ describe('failure cases', () => {
       // ACT
       const states = folderStates(
         { fs: ports.fs, cwd: CWD, sha256, collation: ROOT_ORDER },
+        lockOf(new Map([['x', LEGACY_HASH]]), true),
         lockOf(new Map([['x', LEGACY_HASH]]), true),
       );
       // ASSERT
@@ -411,6 +419,7 @@ describe('edge cases', () => {
       // ACT
       const states = folderStates(
         { fs: ports.fs, cwd: root as AbsolutePath, sha256, collation: ROOT_ORDER },
+        lockOf(new Map([['x', LINKED_HASH]])),
         lockOf(new Map([['x', LINKED_HASH]])),
       );
       rmSync(root, { recursive: true, force: true });
