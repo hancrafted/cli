@@ -35,6 +35,7 @@
     "smoke:bin": "node scripts/binary-smoke.ts",
     "smoke:adopter": "node scripts/adopter-eval.ts",
     "smoke:update": "node scripts/update-e2e.ts",
+    "freeze:init-fixture": "node scripts/freeze-init-fixture.ts",
     "check:templates": "node scripts/template-fixed-point.ts",
     "adr:sync-check": "node packages/cli/src/main.ts adr sync --check",
     "test:live": "vitest run --config vitest.live.config.ts"

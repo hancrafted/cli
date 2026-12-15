@@ -43,7 +43,7 @@ Options:
 
 ### Do's
 
-1. **DO** freeze a real init with `node scripts/freeze-init-fixture.ts <commit|current> <name>` for every pinned version. (Decision 1, 📜 Rule: `manifest-shape-pinned`)
+1. **DO** freeze a real init with `npm run freeze:init-fixture -- <commit|current> <name>` for every pinned version. (Decision 1, 📜 Rule: `manifest-shape-pinned`)
 2. **DO** raise `HANCRAFTED_VERSION` and append `{ version, signature }` to `MANIFEST_SHAPES` when `manifest-shape.test.ts` fails. (Decision 1)
 3. **DO** read the manifest before any other file of the repo. (Decision 2)
 
