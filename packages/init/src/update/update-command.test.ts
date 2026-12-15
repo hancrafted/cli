@@ -2597,7 +2597,7 @@ describe('failure cases', () => {
       const before = snapshot(cwd);
       const shown =
         '.claude/settings.json: /permissions/allow holds "Bash(make *)", not a list; update adds items only to a list';
-      const refusal = /no --force takes a value of another type/;
+      const refusal = /no --force takes a value of another type or a file that is not JSON\. Edit it back first;/;
       // ACT
       const outcome = await runUpdate(cwd, ['--force=.claude/settings.json']);
       // ASSERT
@@ -2605,6 +2605,44 @@ describe('failure cases', () => {
       expect(outcome.out).toMatch(/^conflict reshaped jsonItem:\.claude\/settings\.json#\/permissions\/allow=/m);
       expect(outcome.out).toContain(shown);
       expect(outcome.err).toMatch(refusal);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it.each([
+      ['[]\n', 'package.json: the root holds [], not an object; update writes below it only into an object'],
+      ['"mine"\n', 'package.json: the root holds "mine", not an object; update writes below it only into an object'],
+      ['{ "name": \n', 'package.json is not valid JSON; update writes into it only once it parses'],
+    ])('refuses a package.json of %j as conflict reshaped in every mode', async (text, shown) => {
+      // ARRANGE
+      write(cwd, 'package.json', text);
+      commitAll(cwd, 'the user rewrites package.json');
+      const before = snapshot(cwd);
+      const modes = [[], ['--force'], ['--force=package.json'], ['--check']];
+      // ACT
+      const outcomes = [];
+      for (const argv of modes) outcomes.push(await runUpdate(cwd, argv));
+      // ASSERT
+      for (const outcome of outcomes) {
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toMatch(/^conflict reshaped json:package\.json#\/engines\/node$/m);
+        expect(outcome.out).not.toMatch(/^conflict (?!reshaped)/m);
+        expect(outcome.out).toContain(shown);
+        expect(outcome.foreign).toEqual([]);
+      }
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('refuses a skills-lock.json that is not valid JSON as conflict reshaped under --force', async () => {
+      // ARRANGE
+      write(cwd, 'skills-lock.json', '{ "skills": \n');
+      commitAll(cwd, 'the user breaks skills-lock.json');
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toMatch(/^conflict reshaped skill:cleanup$/m);
+      expect(outcome.out).toContain('skills-lock.json is not valid JSON; update writes into it only once it parses');
       expect(snapshot(cwd)).toEqual(before);
     });
 
