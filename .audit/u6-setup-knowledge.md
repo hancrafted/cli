@@ -388,3 +388,8 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** yes
 - **What to do:** fix the `--filter-*` value. A run with rows still needs its row count read against the suite (cases × repeats × providers), since a filter that selects some but not all rows still exits 0 when they pass.
 - **Why:** a run that checks nothing is not a pass; 1 is the code eval returns for a run that did not pass.
+
+## refine Project setup and the anchored .scratch line (U6k review)
+
+- Situation: init now writes `/.scratch/` (anchored), so eval fixtures that hold a `.scratch/` folder stay tracked. refine's Project setup once appended an unanchored `.scratch/` when `grep -x` did not find that exact line, which undid the anchor.
+- What to do: refine setup now writes `/.scratch/`. In a repo that already holds the old unanchored `.scratch/` line, delete it by hand after `update` has added `/.scratch/`; update never removes a `.gitignore` line (union cannot shrink). A `!` line added as a hand fix (refine-dogfood F19) can go once the old line is gone.

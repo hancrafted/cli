@@ -28,7 +28,7 @@ _Done when:_ the home holds `AGENTS.md`, `workflow.yml` and `TEMPLATE-MAP.md`, `
 
 Append each line that is missing, never duplicating:
 
-- `.gitignore`: `.scratch/`, `.worktrees/` (Preflight checks out there) and `docs/agents/skill-home/refine/local/`
+- `.gitignore`: `/.scratch/`, `.worktrees/` (Preflight checks out there) and `docs/agents/skill-home/refine/local/`
 - `.gitattributes`: `*.sh text eol=lf` (CRLF checkouts break bash scripts)
 
 _Done when:_ `grep -x` finds each of the four lines in its file.

@@ -148,7 +148,7 @@ describe('success cases', () => {
       // ASSERT
       expect(parseSkillsLock(read('skills-lock.json')).skills.drive?.commit).toMatch(/^[0-9a-f]{40}$/);
       expect(read('.gitignore')).toContain('.worktrees/');
-      expect(read('.gitignore')).toContain('.scratch/');
+      expect(read('.gitignore').split('\n')).toContain('/.scratch/');
       expect(calls.find((call) => call.startsWith('npm install'))).toContain(' yaml');
     });
 
