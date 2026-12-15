@@ -207,6 +207,22 @@ describe('failure cases', () => {
       expect(git('status', '--porcelain')).toBe('');
     });
 
+    it.each(['null\n', '[]\n', '"mine"\n', '5\n'])(
+      'refuses a package.json of %j as not an object and puts the tree back',
+      async (manifest) => {
+        // ARRANGE
+        committedRepository({ 'package.json': manifest });
+        const named = 'package.json: existing JSON is not an object, refusing to merge into it';
+        // ACT
+        const { code, err } = await init(['--yes']);
+        // ASSERT
+        expect(code).toBe(3);
+        expect(err).toContain(named);
+        expect(read('package.json')).toBe(manifest);
+        expect(git('status', '--porcelain')).toBe('');
+      },
+    );
+
     it('refuses to overwrite an existing tool config, and names it', async () => {
       // ARRANGE
       const knip = '{ "ignore": ["mine/**"] }\n';
