@@ -150,6 +150,24 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
   return { target, run, regradeFrom, sha, transient, ...tooling };
 }
 
+const NO_ROWS =
+  'no row ran: the filters passed to promptfoo selected no case, so this run checks nothing; check the --filter-* values\n';
+
+function storeRun(surroundings: Surroundings, args: Args, prepared: Prepared): number | undefined {
+  const { ports, io, cwd } = surroundings;
+  const { run } = prepared;
+  if (ports.fs.kindOf(run.promptfoo, true) !== 'file') return undefined;
+  const record = readRun(ports.fs, run.promptfoo);
+  storeReport(surroundings, run, {
+    rows: record.rows,
+    traceContent: args.traceContent,
+    copilotCapture: prepared.copilotCapture,
+  });
+  run.writeTraces(args.traceContent ? record.spans : withoutGraderExplanations(record.spans));
+  io.out(`${record.spans.length} spans in ${relativeTo(cwd, run.traces)}\n`);
+  return record.rows.length;
+}
+
 async function execute(surroundings: Surroundings, args: Args, prepared: Prepared) {
   const { ports, io } = surroundings;
   const { target, run, regradeFrom, transient } = prepared;
@@ -165,15 +183,9 @@ async function execute(surroundings: Surroundings, args: Args, prepared: Prepare
     environment: runEnvironment(ports, target.repo),
     output: 'inherit',
   });
-  if (ports.fs.kindOf(run.promptfoo, true) === 'file') {
-    const record = readRun(ports.fs, run.promptfoo);
-    storeReport(surroundings, run, {
-      rows: record.rows,
-      traceContent: args.traceContent,
-      copilotCapture: prepared.copilotCapture,
-    });
-    run.writeTraces(args.traceContent ? record.spans : withoutGraderExplanations(record.spans));
-    io.out(`${record.spans.length} spans in ${relativeTo(surroundings.cwd, run.traces)}\n`);
+  if (storeRun(surroundings, args, prepared) === 0) {
+    io.err(NO_ROWS);
+    return 1;
   }
   return promptfoo.code ?? 1;
 }
