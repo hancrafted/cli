@@ -218,7 +218,7 @@ describe('failure cases', () => {
       await run(SKILLS);
       // ASSERT
       expect(read('.husky/pre-commit')).toBe(
-        '# harness:begin drive\ns=$?; case $- in *e*) ;; *) [ "$s" -eq 0 ] || exit "$s" ;; esac\nnode .agents/skills/drive/scripts/drive.ts guard || exit $?\n# harness:end drive\n\n# harness:begin checks\ns=$?; case $- in *e*) ;; *) [ "$s" -eq 0 ] || exit "$s" ;; esac\nif [ -x node_modules/.bin/lint-staged ]; then\n  node_modules/.bin/lint-staged || exit $?\nelse\n  echo "lint-staged is not installed, so this hook skips: node_modules/.bin/lint-staged" >&2\nfi\n# harness:end checks\n',
+        '# harness:begin drive\nhancrafted_status=$?; case $- in *e*) ;; *) [ "$hancrafted_status" -eq 0 ] || exit "$hancrafted_status" ;; esac\nnode .agents/skills/drive/scripts/drive.ts guard || exit $?\n# harness:end drive\n\n# harness:begin checks\nhancrafted_status=$?; case $- in *e*) ;; *) [ "$hancrafted_status" -eq 0 ] || exit "$hancrafted_status" ;; esac\nif [ -x node_modules/.bin/lint-staged ]; then\n  node_modules/.bin/lint-staged || exit $?\nelse\n  echo "lint-staged is not installed, so this hook skips: node_modules/.bin/lint-staged" >&2\nfi\n# harness:end checks\n',
       );
       expect(() => read('.claude/settings.json')).toThrow();
     });

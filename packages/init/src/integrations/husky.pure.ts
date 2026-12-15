@@ -43,7 +43,8 @@ function lintStagedConfig(input: PlanInput): string {
   return `{\n${entries.map((entry) => `  ${entry}`).join(',\n')}\n}\n`;
 }
 
-const STOP_ON_EARLIER_FAILURE_UNLESS_SH_E = 's=$?; case $- in *e*) ;; *) [ "$s" -eq 0 ] || exit "$s" ;; esac';
+const STOP_ON_EARLIER_FAILURE_UNLESS_SH_E =
+  'hancrafted_status=$?; case $- in *e*) ;; *) [ "$hancrafted_status" -eq 0 ] || exit "$hancrafted_status" ;; esac';
 
 const exitOnFailure = (command: string): string => `${command} || exit $?`;
 
