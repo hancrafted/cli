@@ -1,0 +1,193 @@
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import type { AbsolutePath, ExitCode, Io, ProcessRequest } from '@hancrafted/kernel';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createUpdateCommand } from '../index.ts';
+import { SILENT } from '../testing.ts';
+import { canonical } from './canonical.pure.ts';
+import { digester } from './digest.pure.ts';
+import { partKey, relPath } from './locator.pure.ts';
+import type { Locator } from './part.types.ts';
+
+const VERSION = '9.9.9';
+const REAL = nodePorts(treeAssets(sourceTreeRoot()));
+const PACKAGE_JSON = {
+  name: 'adopter',
+  private: true,
+  type: 'module',
+  devDependencies: { husky: '^9.1.7', 'lint-staged': '^16.0.0', typescript: '^5.9.0' },
+  scripts: { prepare: 'husky' },
+};
+const OLD_VERIFY_PRE_COMMIT = 'hancrafted verify commit --from-hook\n';
+const OLD_VERIFY_PRE_PUSH = 'hancrafted verify push --from-hook\n';
+const OLD_TYPECHECK_PRE_PUSH = 'npx tsc --noEmit\n';
+
+interface Outcome {
+  code: ExitCode;
+  out: string;
+}
+
+const checks = (hook: string): Locator => ({
+  kind: 'block',
+  path: relPath(`.husky/${hook}`),
+  name: 'checks',
+  comment: 'hash',
+});
+
+let root: string;
+let withVerify: string;
+let huskyOnly: string;
+let counter = 0;
+
+function git(cwd: string, ...args: string[]): void {
+  const result = spawnSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', ...args], {
+    cwd,
+    encoding: 'utf8',
+    env: Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))),
+  });
+  if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
+}
+
+function commitAll(cwd: string, message: string): void {
+  git(cwd, 'add', '-A');
+  git(cwd, 'commit', '--quiet', '-m', message);
+}
+
+async function update(cwd: string, argv: string[] = []): Promise<Outcome> {
+  const run = async (request: ProcessRequest) => (request.command === 'git' ? REAL.proc.run(request) : SILENT);
+  let out = '';
+  const io: Io = { out: (text) => void (out += text), err: (text) => void (out += text), readStdin: async () => '' };
+  const ports = { ...REAL, proc: { ...REAL.proc, run } };
+  const code = await createUpdateCommand(ports, { version: VERSION }).run(argv, io, cwd as AbsolutePath);
+  return { code, out };
+}
+
+async function adopter(name: string, integrations: string[]): Promise<string> {
+  const cwd = join(root, name);
+  mkdirSync(cwd, { recursive: true });
+  git(cwd, 'init', '--quiet', '-b', 'main');
+  const config = { baseBranch: 'main', adrPacks: [], integrations, huskyHooks: ['pre-commit', 'pre-push'] };
+  writeFileSync(join(cwd, 'package.json'), `${JSON.stringify(PACKAGE_JSON, null, 2)}\n`);
+  writeFileSync(join(cwd, 'harness.config.json'), `${JSON.stringify({ ...config, oxlintRules: [] }, null, 2)}\n`);
+  commitAll(cwd, 'base');
+  const adopted = await update(cwd, ['--adopt', '--force']);
+  if (adopted.code !== 0) throw new Error(`adopt exited ${adopted.code}: ${adopted.out}`);
+  commitAll(cwd, 'adopt');
+  return cwd;
+}
+
+function copyOf(template: string): string {
+  counter += 1;
+  const cwd = join(root, `case-${counter}`);
+  cpSync(template, cwd, { recursive: true });
+  return cwd;
+}
+
+const hook = (cwd: string, name: string): string =>
+  existsSync(join(cwd, '.husky', name)) ? readFileSync(join(cwd, '.husky', name), 'utf8') : '';
+
+interface OldBlock {
+  recorded: string;
+  onDisk?: string;
+}
+
+function seedOldBlock(cwd: string, name: string, { recorded, onDisk = recorded }: OldBlock): void {
+  const locator = checks(name);
+  const block = `# harness:begin checks\n${onDisk}# harness:end checks\n`;
+  const path = join(cwd, '.husky', name);
+  const current = hook(cwd, name);
+  const start = current.indexOf('# harness:begin checks\n');
+  writeFileSync(path, start === -1 ? `${current}${block}` : `${current.slice(0, start)}${block}`);
+  const manifestPath = join(cwd, '.hancrafted/manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { parts: Record<string, unknown> };
+  const digest = digester(REAL.hash)(canonical(locator, recorded));
+  manifest.parts[partKey(locator)] = { comment: 'hash', digest, policy: 'tool' };
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
+beforeAll(async () => {
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'husky-blocks-')));
+  withVerify = await adopter('with-verify', ['husky', 'verify']);
+  huskyOnly = await adopter('husky-only', ['husky']);
+}, 60_000);
+
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+describe('success cases', () => {
+  describe('a repo whose husky blocks an older binary wrote', () => {
+    it('replaces the old pre-commit and pre-push blocks with what this binary writes', async () => {
+      // ARRANGE
+      const cwd = copyOf(withVerify);
+      const shipped = { preCommit: hook(withVerify, 'pre-commit'), prePush: hook(withVerify, 'pre-push') };
+      seedOldBlock(cwd, 'pre-commit', { recorded: OLD_VERIFY_PRE_COMMIT });
+      seedOldBlock(cwd, 'pre-push', { recorded: OLD_VERIFY_PRE_PUSH });
+      commitAll(cwd, 'blocks an older binary wrote');
+      // ACT
+      const outcome = await update(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('replace block:.husky/pre-commit#checks');
+      expect(outcome.out).toContain('replace block:.husky/pre-push#checks');
+      expect(hook(cwd, 'pre-commit')).toBe(shipped.preCommit);
+      expect(hook(cwd, 'pre-push')).toBe(shipped.prePush);
+    });
+
+    it('deletes the old typecheck block from pre-push when verify is not chosen', async () => {
+      // ARRANGE
+      const cwd = copyOf(huskyOnly);
+      seedOldBlock(cwd, 'pre-push', { recorded: OLD_TYPECHECK_PRE_PUSH });
+      commitAll(cwd, 'the typecheck block an older binary wrote');
+      // ACT
+      const outcome = await update(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('delete block:.husky/pre-push#checks');
+      expect(hook(cwd, 'pre-push')).not.toContain(OLD_TYPECHECK_PRE_PUSH);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('an old husky block the user edited', () => {
+    it('is a conflict, and update writes nothing', async () => {
+      // ARRANGE
+      const cwd = copyOf(withVerify);
+      seedOldBlock(cwd, 'pre-commit', {
+        recorded: OLD_VERIFY_PRE_COMMIT,
+        onDisk: 'hancrafted verify commit --from-hook --verbose\n',
+      });
+      const edited = hook(cwd, 'pre-commit');
+      commitAll(cwd, 'the user edits the old block');
+      // ACT
+      const outcome = await update(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toMatch(/^conflict .*block:\.husky\/pre-commit#checks/m);
+      expect(hook(cwd, 'pre-commit')).toBe(edited);
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('the old typecheck block the user edited, with verify not chosen', () => {
+    it('is a conflict, not a delete', async () => {
+      // ARRANGE
+      const cwd = copyOf(huskyOnly);
+      seedOldBlock(cwd, 'pre-push', {
+        recorded: OLD_TYPECHECK_PRE_PUSH,
+        onDisk: 'npx tsc --noEmit -p tsconfig.app.json\n',
+      });
+      commitAll(cwd, 'the user edits the old typecheck block');
+      const before = hook(cwd, 'pre-push');
+      // ACT
+      const outcome = await update(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toMatch(/^conflict .*block:\.husky\/pre-push#checks/m);
+      expect(hook(cwd, 'pre-push')).toBe(before);
+    });
+  });
+});
