@@ -316,3 +316,51 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** yes
 - **What to do:** nothing; the file holds what it held before the plant. If the line repeats for a file you are editing, finish the edit before running plants.
 - **Why:** plant.sh copies every untracked file before a plant and puts back any that the plant or its check changed or removed, since the revert itself only touches tracked files and files the plant added.
+
+### Two conflicts need two paths in one flag
+
+- **Seen in:** refine-dogfood scratch clone, U6e rehearsal
+- **Signal:** `update --force=.fallowrc.json --force=evals/harness/metadata.pure.ts` prints `replace file:evals/harness/metadata.pure.ts`, `conflict edited file:.fallowrc.json` and `nothing was changed`: only the last `--force=` counts.
+- **Mechanical:** no
+- **What to do:** name every path in one flag, comma-separated: `hancrafted update --force=.fallowrc.json,evals/harness/metadata.pure.ts`. The same holds for `--keep=`.
+- **Why:** the usage line takes `--force[=<path>[,<path>...]]`; a repeated flag replaces the earlier value without a warning (defect F21 of the U6e rehearsal).
+
+### A hand-vendored kit file whose shipped version drops functions
+
+- **Seen in:** refine-dogfood scratch clone, U6e rehearsal
+- **Signal:** `conflict unknown file:evals/harness/metadata.pure.ts` with a diff that removes `runMetadata`, `changedFiles` and `runFailure` and imports `./tool-call.types.ts` instead of `./ports.ts`.
+- **Mechanical:** no
+- **What to do:** `grep -rnE "runMetadata|changedFiles|runFailure" evals skills`. When only the file itself names them, take it with `--force=<path>`, then delete the vendored `evals/harness/ports.ts` once nothing imports it.
+- **Why:** the binary has no base for a file it never wrote, so it cannot tell whether user code calls what the shipped file leaves out.
+
+### The skills .gitignore line hides a suite's fixture sessions
+
+- **Seen in:** refine-dogfood scratch clone, U6e rehearsal
+- **Signal:** a commit that adds evals/skills/refine fails in the hook's snapshot with 24 `fixtures.test.ts` failures (`phase.sh reads its Session at Phase ...`); `git check-ignore -v` on a fixture file prints `.gitignore:6:.scratch/`.
+- **Mechanical:** no
+- **What to do:** add `!evals/skills/*/fixtures/*/.scratch/` to .gitignore and commit it before the suite. Update keeps the line; a third update changes nothing.
+- **Why:** init's skills integration writes `.scratch/` with no leading slash for the refine work area at the root, so git also ignores every fixture folder of that name (defect F19 of the U6e rehearsal).
+
+### Rubric live tests copied from packages/eval
+
+- **Seen in:** refine-dogfood scratch clone, U6e rehearsal
+- **Signal:** `verify push` fails in knip and boundaries with 4 unresolved imports of `../../../../../harness/testing/rubric-judge.ts` from `graders/llm-judge/*/rubric.live.test.ts`.
+- **Mechanical:** no
+- **What to do:** `git rm evals/skills/refine/graders/llm-judge/*/rubric.live.test.ts`; keep rubric.md and examples/, which the eval reads.
+- **Why:** the helper stages a judge shim against the cli checkout through workspace packages, and no kit ships it; the tests run only under EVALS_LIVE.
+
+### Run refine offline before a paid run
+
+- **Seen in:** refine-dogfood scratch clone, U6e rehearsal
+- **Signal:** `hancrafted eval refine` exits 1 with `set EVALS_LIVE=1 to opt in`.
+- **Mechanical:** yes once a stand-in exists
+- **What to do:** copy `.audit/u6e-claude-stub.mjs` from the cli repo to `.scratch/claude-stub.mjs`, make it executable, and per case run `echo <id> > .scratch/case-id; EVALS_CLAUDE_BIN=$PWD/.scratch/claude-stub.mjs hancrafted eval refine -- --filter-providers '^claude$' --filter-metadata id=<id>`. Each case should pass pass^3 on its known-good round; `STUB_ROUND=bad` should fail it. Read the report rows, not the exit alone.
+- **Why:** a stand-in proves the provider paths, fixtures and graders without spending runs. `hancrafted eval` exits 0 when the filters select no row (defect F22), so a typo in a filter looks green.
+
+### The example skill update writes is ungoverned
+
+- **Seen in:** refine-dogfood scratch clone, U6e rehearsal
+- **Signal:** `hancrafted markdown check --each skills` exits 0 and lists `"ungoverned": ["skills/example"]`.
+- **Mechanical:** no
+- **What to do:** nothing for the gate. To govern it, give skills/example its own markdown-harness.config.yaml. Removing the example was not tried in U6e; update reports a deleted tool file as a conflict, so expect to settle it with `--keep=<path>`.
+- **Why:** update never writes a per-skill markdown config (design-ADR 0012), and the example ships without one.
