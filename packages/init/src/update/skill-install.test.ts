@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Part, PartKey } from './part.types.ts';
 import type { Entry } from './reconcile.types.ts';
-import { lockHashes, skillInstall } from './skill-install.pure.ts';
 import type { FolderState } from './skill-folder.types.ts';
+import { lockedSkills, skillInstall } from './skill-install.pure.ts';
+import type { InstalledSkill } from './skill-install.types.ts';
 
 const skillPart = (name: string, entry: object | undefined): Part => ({
   key: `skill:${name}` as PartKey,
@@ -18,25 +19,41 @@ const replaced = (name: string): Entry => ({
   recorded: undefined,
 });
 
+const keptRemoval = (name: string): Entry => ({
+  part: skillPart(name, { computedHash: 'shipped' }),
+  decision: { do: 'leave' },
+  current: undefined,
+  recorded: undefined,
+});
+
+const installed = (state: FolderState, more: Partial<InstalledSkill> = {}): InstalledSkill => ({
+  state,
+  synced: false,
+  agentCopy: false,
+  ...more,
+});
+
 const LOCK = JSON.stringify({
   version: 2,
   skills: {
     mine: { sourceType: 'github', computedHash: 'm' },
-    vendored: { sourceType: 'node_modules' },
+    vendored: { sourceType: 'node_modules', computedHash: 'v' },
   },
 });
 
 describe('success cases', () => {
-  describe('lockHashes', () => {
-    it('reads the hash of every entry the installer restores, and the shipped hash of an entry the lock lacks', () => {
+  describe('lockedSkills', () => {
+    it('reads the hash of every lock entry, and the shipped hash of an entry the lock lacks', () => {
       // ARRANGE
       const parts = [skillPart('ask-matt', { computedHash: 'shipped' })];
       // ACT
-      const hashes = lockHashes(LOCK, parts);
+      const locked = lockedSkills(LOCK, parts);
       // ASSERT
-      expect([...hashes]).toEqual([
-        ['ask-matt', 'shipped'],
-        ['mine', 'm'],
+      expect(locked.version1).toBe(false);
+      expect([...locked.skills]).toEqual([
+        ['ask-matt', { hash: 'shipped', synced: false }],
+        ['mine', { hash: 'm', synced: false }],
+        ['vendored', { hash: 'v', synced: true }],
       ]);
     });
   });
@@ -44,7 +61,7 @@ describe('success cases', () => {
   describe('skillInstall', () => {
     it('reaches no folder when no install is due', () => {
       // ARRANGE
-      const states = new Map<string, FolderState>([['mine', 'modified']]);
+      const states = new Map([['mine', installed('modified', { agentCopy: true })]]);
       // ACT
       const plan = skillInstall([], states, { kind: 'off' });
       // ASSERT
@@ -53,42 +70,95 @@ describe('success cases', () => {
 
     it('takes a folder named by --force=<folder>', () => {
       // ARRANGE
-      const states = new Map<string, FolderState>([
-        ['ask-matt', 'tracked'],
-        ['mine', 'modified'],
+      const states = new Map([
+        ['ask-matt', installed('tracked', { agentCopy: true })],
+        ['mine', installed('modified')],
       ]);
+      const force = { kind: 'named', paths: ['.agents/skills/mine', '.claude/skills/ask-matt'] } as const;
       // ACT
-      const plan = skillInstall([replaced('ask-matt')], states, { kind: 'named', paths: ['.agents/skills/mine'] });
+      const plan = skillInstall([replaced('ask-matt')], states, force);
       // ASSERT
       expect(plan.conflicts).toEqual([]);
+    });
+
+    it('leaves a real folder at .claude/skills alone for a skill the install does not restore', () => {
+      // ARRANGE
+      const states = new Map([
+        ['ask-matt', installed('tracked')],
+        ['mine', installed('tracked', { agentCopy: true })],
+      ]);
+      // ACT
+      const plan = skillInstall([replaced('ask-matt')], states, { kind: 'off' });
+      // ASSERT
+      expect(plan.conflicts).toEqual([]);
+    });
+
+    it('runs no install for a shipped skill whose removal from the lock is kept', () => {
+      // ARRANGE
+      const states = new Map([['cleanup', installed('missing')]]);
+      // ACT
+      const plan = skillInstall([keptRemoval('cleanup')], states, { kind: 'off' });
+      // ASSERT
+      expect(plan).toEqual({ install: false, pruned: [], conflicts: [] });
     });
   });
 });
 
 describe('failure cases', () => {
   describe('skillInstall', () => {
-    it('names every modified folder the install reaches', () => {
+    it('names every modified folder and every real .claude/skills folder the install reaches', () => {
       // ARRANGE
-      const states = new Map<string, FolderState>([
-        ['ask-matt', 'tracked'],
-        ['mine', 'modified'],
+      const states = new Map([
+        ['ask-matt', installed('tracked', { agentCopy: true })],
+        ['mine', installed('modified')],
+        ['vendored', installed('modified', { synced: true })],
       ]);
       // ACT
       const plan = skillInstall([replaced('ask-matt')], states, { kind: 'all' });
       // ASSERT
-      expect(plan).toEqual({ install: true, pruned: [], conflicts: ['.agents/skills/mine'] });
+      expect(plan).toEqual({
+        install: true,
+        pruned: [],
+        conflicts: [
+          { path: '.agents/skills/mine', replacedBy: 'pinned' },
+          { path: '.agents/skills/vendored', replacedBy: 'link' },
+          { path: '.claude/skills/ask-matt', replacedBy: 'link' },
+        ],
+      });
+    });
+
+    it('names a version 1 lock once, and no --force takes it', () => {
+      // ARRANGE
+      const states = new Map([
+        ['ask-matt', installed('missing')],
+        ['cleanup', installed('unmigrated')],
+        ['mine', installed('unmigrated')],
+      ]);
+      const force = { kind: 'named', paths: ['skills-lock.json'] } as const;
+      // ACT
+      const plan = skillInstall([replaced('ask-matt')], states, force);
+      // ASSERT
+      expect(plan.conflicts).toEqual([{ path: 'skills-lock.json', replacedBy: 'migration' }]);
     });
   });
 });
 
 describe('edge cases', () => {
-  describe('lockHashes', () => {
+  describe('lockedSkills', () => {
     it('reads a lock that is not JSON as holding no entry', () => {
       // ARRANGE
       // ACT
-      const hashes = lockHashes('{', []);
+      const locked = lockedSkills('{', []);
       // ASSERT
-      expect(hashes.size).toBe(0);
+      expect(locked.skills.size).toBe(0);
+    });
+
+    it('reads a version 1 lock as unmigrated', () => {
+      // ARRANGE
+      // ACT
+      const locked = lockedSkills(JSON.stringify({ version: 1, skills: {} }), []);
+      // ASSERT
+      expect(locked.version1).toBe(true);
     });
   });
 });

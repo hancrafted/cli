@@ -4,6 +4,10 @@ export const SKILLS_FOLDER = '.agents/skills';
 
 export const folderPath = (name: string): string => `${SKILLS_FOLDER}/${name}`;
 
+export const AGENT_FOLDER = '.claude/skills';
+
+export const agentPath = (name: string): string => `${AGENT_FOLDER}/${name}`;
+
 const ENCODER = new TextEncoder();
 
 const CR = 13;
@@ -46,7 +50,7 @@ export function folderState(
   computedHash: string | undefined,
   sha256: Sha256,
 ): FolderState {
-  if (files === undefined || !files.some(([path]) => path === 'SKILL.md')) return 'missing';
+  if (files === undefined) return 'missing';
   if (computedHash === undefined || computedHash === '') return 'modified';
   return skillFolderHash(files, sha256) === computedHash ? 'tracked' : 'modified';
 }

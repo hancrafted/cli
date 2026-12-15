@@ -15,10 +15,12 @@ import type { Manifest } from './manifest.types.ts';
 import type { Part } from './part.types.ts';
 import type { Proposal } from './proposal.types.ts';
 import { reconcile } from './reconcile.pure.ts';
+import type { Entry } from './reconcile.types.ts';
+import type { SkillInstall } from './skill-install.types.ts';
 import { baseOf, retiredOf, setupOf, shippedOf } from './setup.impure.ts';
-import { folderPath } from './skill-folder.pure.ts';
+import { agentPath, folderPath } from './skill-folder.pure.ts';
 import { folderStates } from './skill-folders.impure.ts';
-import { lockHashes, skillInstall } from './skill-install.pure.ts';
+import { lockedSkills, skillInstall } from './skill-install.pure.ts';
 import { UpdateStop } from './update-stop.pure.ts';
 
 type UpdateRun = Extract<UpdateArgs, { kind: 'update' }>;
@@ -30,6 +32,8 @@ function warnUnshipped(args: UpdateRun, paths: readonly string[], session: Sessi
     session.io.err(`update: warning: --force names ${path}, which update does not ship\n`);
   }
 }
+
+const skillPaths = (names: readonly string[]): string[] => [...names.map(folderPath), ...names.map(agentPath)];
 
 function checkKept(keep: readonly string[], parts: readonly Part[]): void {
   const keepable = new Set<string>(
@@ -47,6 +51,21 @@ function trackerLabels(labels: readonly Label[], manifest: Manifest, digest: Dig
   return { labelsWanted: wanted, labelsStatus: status, record: labelsRecord(wanted, status !== 'retry') };
 }
 
+interface Planned {
+  readonly parts: readonly Part[];
+  readonly entries: readonly Entry[];
+  readonly lockText: string | undefined;
+}
+
+function skillPlan(args: UpdateRun, session: Session, { parts, entries, lockText }: Planned): SkillInstall {
+  const { ports, cwd } = session;
+  const locked = lockedSkills(lockText, parts);
+  const shippedPaths = parts.map(({ locator }) => pathOf(locator));
+  warnUnshipped(args, [...shippedPaths, ...skillPaths([...locked.skills.keys()])], session);
+  const states = folderStates({ fs: ports.fs, cwd, sha256: (data) => ports.hash.sha256(data) }, locked);
+  return skillInstall(entries, states, args.force);
+}
+
 export async function propose(args: UpdateRun, session: Session): Promise<Proposal> {
   const { ports, cwd, version } = session;
   const setup = await setupOf(session);
@@ -54,14 +73,11 @@ export async function propose(args: UpdateRun, session: Session): Promise<Propos
   const { manifest, lines } = await baseOf(shipped, session);
   const parts = nestParts([...shipped, ...retiredOf(manifest, shipped)]);
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
-  const hashes = lockHashes(textOf(LOCK_FILE), parts);
   checkKept(args.keep, parts);
-  warnUnshipped(args, [...parts.map(({ locator }) => pathOf(locator)), ...[...hashes.keys()].map(folderPath)], session);
   const digest = digester(ports.hash);
   const { force, keep } = args;
   const entries = reconcile({ parts, currents, manifest, force, keep, digest, rewrite: setup.rewrite });
-  const states = folderStates({ fs: ports.fs, cwd, sha256: (data) => ports.hash.sha256(data) }, hashes);
-  const skills = skillInstall(entries, states, force);
+  const skills = skillPlan(args, session, { parts, entries, lockText: textOf(LOCK_FILE) });
   const { record, ...tracker } = trackerLabels(labels, manifest, digest);
   const next = nextManifest(entries, manifest, { writer: version, labels: record });
   return {

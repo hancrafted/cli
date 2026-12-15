@@ -1,7 +1,6 @@
 import { ofKind } from '../plan/of-kind.pure.ts';
 import type { Action } from '../plan/plan.types.ts';
 import { describeAction } from '../plan/summary.pure.ts';
-import { at } from './file-access.impure.ts';
 import { normalizeLineEndings } from './line-endings.impure.ts';
 import { Stopped } from './stopped.pure.ts';
 import type { ApplyContext } from './session.types.ts';
@@ -56,7 +55,7 @@ export async function commandStep(actions: Action[], session: ApplyContext): Pro
       await execute(session, { line: describeAction(action), command: action.command, args: action.args });
     } else if (action.kind === 'normalizeLineEndings') {
       session.log(describeAction(action));
-      normalizeLineEndings(session.ports.fs, at(session, action.dir));
+      normalizeLineEndings(session.ports.fs, session.cwd, action.dir);
     }
   }
 }

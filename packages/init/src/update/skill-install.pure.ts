@@ -1,8 +1,16 @@
 import type { ForceSpec } from './args.types.ts';
+import { LOCK_FILE } from './locator.pure.ts';
 import type { Part } from './part.types.ts';
 import type { Entry } from './reconcile.types.ts';
-import { folderPath } from './skill-folder.pure.ts';
-import type { FolderStates, SkillInstall } from './skill-install.types.ts';
+import { agentPath, folderPath } from './skill-folder.pure.ts';
+import type {
+  FolderConflict,
+  FolderStates,
+  InstalledSkill,
+  LockedSkill,
+  LockedSkills,
+  SkillInstall,
+} from './skill-install.types.ts';
 
 const REPLACING: ReadonlySet<string> = new Set(['create', 'replace']);
 
@@ -10,50 +18,65 @@ interface Skill {
   readonly name: string;
   readonly shipped: boolean;
   readonly decision: Entry['decision']['do'];
+  readonly inLock: boolean;
 }
 
+const inWrittenLock = ({ decision, current }: Entry): boolean =>
+  REPLACING.has(decision.do) || (current !== undefined && decision.do !== 'delete');
+
 const skillsOf = (entries: readonly Entry[]): Skill[] =>
-  entries.flatMap(({ part, decision }) =>
-    part.locator.kind === 'skill'
-      ? [{ name: part.locator.name, shipped: 'text' in part.shipped, decision: decision.do }]
+  entries.flatMap((entry) =>
+    entry.part.locator.kind === 'skill'
+      ? [
+          {
+            name: entry.part.locator.name,
+            shipped: 'text' in entry.part.shipped,
+            decision: entry.decision.do,
+            inLock: inWrittenLock(entry),
+          },
+        ]
       : [],
   );
 
 function installDue(skills: readonly Skill[], states: FolderStates): boolean {
   return skills.some(
-    ({ name, shipped, decision }) =>
-      shipped && (REPLACING.has(decision) || (decision !== 'conflict' && states.get(name) === 'missing')),
+    ({ name, shipped, decision, inLock }) =>
+      shipped &&
+      (REPLACING.has(decision) || (decision !== 'conflict' && inLock && states.get(name)?.state === 'missing')),
   );
 }
 
-const forced = (force: ForceSpec): readonly string[] => (force.kind === 'named' ? force.paths : []);
+function restoredBy(skills: readonly Skill[], states: FolderStates): [string, InstalledSkill][] {
+  const outOfLock = new Set(skills.filter(({ inLock }) => !inLock).map(({ name }) => name));
+  const replaced = new Set(skills.filter(({ decision }) => REPLACING.has(decision)).map(({ name }) => name));
+  return [...states].filter(
+    ([name, { state, synced }]) => !outOfLock.has(name) && (synced || replaced.has(name) || state !== 'tracked'),
+  );
+}
+
+function canonicalConflict(name: string, { state, synced }: InstalledSkill): FolderConflict[] {
+  if (state === 'unmigrated') return [{ path: LOCK_FILE, replacedBy: 'migration' }];
+  if (state !== 'modified') return [];
+  return [{ path: folderPath(name), replacedBy: synced ? 'link' : 'pinned' }];
+}
+
+const agentConflict = (name: string): FolderConflict => ({ path: agentPath(name), replacedBy: 'link' });
+
+const forcedAway = (force: ForceSpec, { path, replacedBy }: FolderConflict): boolean =>
+  replacedBy !== 'migration' && force.kind === 'named' && force.paths.includes(path);
 
 export function skillInstall(entries: readonly Entry[], states: FolderStates, force: ForceSpec): SkillInstall {
   const skills = skillsOf(entries);
   const install = installDue(skills, states);
   const pruned = skills.filter(({ shipped, decision }) => !shipped && decision === 'delete').map(({ name }) => name);
-  const reached = install ? [...states.keys()] : pruned;
-  const conflicts = [...new Set(reached)]
-    .filter((name) => states.get(name) === 'modified')
-    .map(folderPath)
-    .filter((path) => !forced(force).includes(path));
-  return { install, pruned, conflicts };
-}
-
-const hashOf = (entry: LockEntry): [string, string | undefined][] =>
-  entry.sourceType === 'node_modules' ? [] : [[entry.name, entry.computedHash]];
-
-function shippedEntries(parts: readonly Part[]): LockEntry[] {
-  return parts.flatMap(({ locator, shipped }) => {
-    if (locator.kind !== 'skill') return [];
-    const entry = 'text' in shipped ? (JSON.parse(shipped.text) as Stored) : {};
-    return [{ ...entry, name: locator.name }];
-  });
-}
-
-export function lockHashes(text: string | undefined, parts: readonly Part[]): Map<string, string | undefined> {
-  const current = Object.entries(parsedSkills(text)).map(([name, entry]) => ({ ...entry, name }));
-  return new Map([...shippedEntries(parts).flatMap(hashOf), ...current.flatMap(hashOf)]);
+  const restored = install ? restoredBy(skills, states) : [];
+  const emptied = [...states].filter(([name]) => pruned.includes(name));
+  const found = [
+    ...[...restored, ...emptied].flatMap(([name, skill]) => canonicalConflict(name, skill)),
+    ...restored.filter(([, { agentCopy }]) => agentCopy).map(([name]) => agentConflict(name)),
+  ];
+  const unique = [...new Map(found.map((conflict) => [conflict.path, conflict])).values()];
+  return { install, pruned, conflicts: unique.filter((conflict) => !forcedAway(force, conflict)) };
 }
 
 interface LockEntry {
@@ -64,11 +87,37 @@ interface LockEntry {
 
 type Stored = Omit<LockEntry, 'name'>;
 
-function parsedSkills(text: string | undefined): Readonly<Record<string, Stored>> {
+const lockedOf = (entry: LockEntry): [string, LockedSkill] => [
+  entry.name,
+  { hash: entry.computedHash, synced: entry.sourceType === 'node_modules' },
+];
+
+function shippedEntries(parts: readonly Part[]): LockEntry[] {
+  return parts.flatMap(({ locator, shipped }) => {
+    if (locator.kind !== 'skill') return [];
+    const entry = 'text' in shipped ? (JSON.parse(shipped.text) as Stored) : {};
+    return [{ ...entry, name: locator.name }];
+  });
+}
+
+interface StoredLock {
+  readonly version?: unknown;
+  readonly skills?: Record<string, Stored>;
+}
+
+function parsedLock(text: string | undefined): StoredLock {
   try {
-    const lock = JSON.parse(text ?? '{}') as { skills?: Record<string, Stored> };
-    return typeof lock.skills === 'object' && lock.skills !== null ? lock.skills : {};
+    const lock = JSON.parse(text ?? '{}') as StoredLock | null;
+    return typeof lock === 'object' && lock !== null ? lock : {};
   } catch {
     return {};
   }
+}
+
+export function lockedSkills(text: string | undefined, parts: readonly Part[]): LockedSkills {
+  const lock = parsedLock(text);
+  const stored = typeof lock.skills === 'object' && lock.skills !== null ? lock.skills : {};
+  const current = Object.entries(stored).map(([name, entry]) => ({ ...entry, name }));
+  const shipped = shippedEntries(parts).filter(({ sourceType }) => sourceType !== 'node_modules');
+  return { version1: lock.version === 1, skills: new Map([...shipped, ...current].map(lockedOf)) };
 }
