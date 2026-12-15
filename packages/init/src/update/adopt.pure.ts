@@ -17,7 +17,7 @@ export function fitOf(part: Part, current: string | undefined, digest: Digester)
 
 type TextOf = (path: string) => string | undefined;
 
-const folderNote = ({ path }: FolderConflict): string => `conflict edited folder:${path}, answer with --force=${path}`;
+const folderNote = ({ path }: FolderConflict): string => `conflict edited folder:${path}; answer with --force=${path}`;
 
 function foldersOf({ locator }: Part, folders: readonly FolderConflict[]): FolderConflict[] {
   if (locator.kind !== 'skill') return [];
@@ -32,21 +32,24 @@ function answerOf({ part, decision }: Entry): string[] {
   return [`answer with --keep=${path} or --force=${path}`];
 }
 
-function restOf({ entry, fit }: Fitted): string[] {
-  const path = pathOf(entry.part.locator);
+function restOf({ entry, fit }: Fitted, textOf: TextOf): string[] {
+  const { locator, policy } = entry.part;
+  const path = pathOf(locator);
   if (fit === 'differs') return ['a seed, left as yours and not recorded'];
   if (fit !== 'missing') return [];
-  return [entry.part.policy === 'tool' ? `created, unless --keep=${path} holds its file` : 'created'];
+  const within = locator.kind === 'block' && textOf(path) !== undefined ? [`a block in ${path}`] : [];
+  const unless = policy === 'tool' ? [`unless --keep=${path} holds its file`] : [];
+  return [['created', ...within, ...unless].join(', ')];
 }
 
-function notesOf(one: Fitted, folders: readonly FolderConflict[]): string[] {
+function notesOf(one: Fitted, { textOf, folders }: Seen): string[] {
   const asked = [...foldersOf(one.entry.part, folders).map(folderNote), ...answerOf(one.entry)];
-  return asked.length > 0 ? asked : restOf(one);
+  return asked.length > 0 ? asked : restOf(one, textOf);
 }
 
-function linesOf(one: Fitted, entries: readonly Entry[], { textOf, folders }: Seen): string[] {
-  const head = [`${one.fit} ${one.entry.part.key}`, ...notesOf(one, folders)].join('; ');
-  return one.fit === 'differs' ? [head, ...diffOf(one.entry, entries, textOf)] : [head];
+function linesOf(one: Fitted, entries: readonly Entry[], seen: Seen): string[] {
+  const head = [`${one.fit} ${one.entry.part.key}`, ...notesOf(one, seen)].join('; ');
+  return one.fit === 'differs' ? [head, ...diffOf(one.entry, entries, seen.textOf)] : [head];
 }
 
 interface Seen {
@@ -71,9 +74,7 @@ export function adoptReport({ entries, folders, textOf }: Observed, digest: Dige
     return fit === undefined ? [] : [{ entry, fit }];
   });
   const count = (wanted: Fit): number => fitted.filter(({ fit }) => fit === wanted).length;
-  const loose = unheld(folders, fitted).map(
-    ({ path }) => `conflict edited folder:${path}; answer with --force=${path}`,
-  );
+  const loose = unheld(folders, fitted).map(folderNote);
   return {
     lines: [...fitted.flatMap((one) => linesOf(one, entries, { textOf, folders })), ...loose],
     match: count('match'),

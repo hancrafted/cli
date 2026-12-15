@@ -164,7 +164,7 @@ describe('edge cases', () => {
       const report = adoptReport({ entries, folders, textOf: () => undefined }, digest);
       // ASSERT
       expect(report.lines).toEqual([
-        'missing skill:ask; conflict edited folder:.agents/skills/ask, answer with --force=.agents/skills/ask',
+        'missing skill:ask; conflict edited folder:.agents/skills/ask; answer with --force=.agents/skills/ask',
       ]);
       expect(report.answer).toBe(1);
     });
@@ -179,6 +179,23 @@ describe('edge cases', () => {
         'conflict edited folder:.claude/skills/ask; answer with --force=.claude/skills/ask',
       ]);
       expect(report.answer).toBe(1);
+    });
+
+    it('says a missing block goes into a file that is there, and not into a file that is absent', () => {
+      // ARRANGE
+      const blockAt = (path: string): Locator => ({ kind: 'block', path: relPath(path), name: '', comment: 'html' });
+      const entries = [
+        entryOf(partAt(blockAt('AGENTS.md'), 'tool'), undefined, CREATE),
+        entryOf(partAt(blockAt('NEW.md'), 'tool'), undefined, CREATE),
+      ];
+      const texts: Record<string, string> = { 'AGENTS.md': '# mine\n' };
+      // ACT
+      const report = adoptReport({ entries, folders: NO_FOLDERS, textOf: (path) => texts[path] }, digest);
+      // ASSERT
+      expect(report.lines).toEqual([
+        'missing block:AGENTS.md#; created, a block in AGENTS.md, unless --keep=AGENTS.md holds its file',
+        'missing block:NEW.md#; created, unless --keep=NEW.md holds its file',
+      ]);
     });
 
     it('tells a reshaped part to be kept, since no --force takes it', () => {

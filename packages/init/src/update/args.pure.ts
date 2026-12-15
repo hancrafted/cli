@@ -52,7 +52,8 @@ function collect(collected: Collected, arg: string): Collected {
 
 function checkProblem({ check, adopt, force, keep }: Collected): string | undefined {
   if (!check) return undefined;
-  if (adopt) return '--adopt without --keep or --force already writes nothing, so it takes no --check';
+  if (adopt)
+    return '--adopt takes no --check: a bare --adopt already writes nothing, and --keep or --force make it a write run';
   return force.kind !== 'off' || keep.length > 0
     ? '--check writes nothing, so it takes neither --force nor --keep'
     : undefined;
