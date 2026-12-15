@@ -14,11 +14,11 @@ N1="N1 the shipped pre-push checks the pushed commit, never the working tree"
 T1="T1 a missing tool is skipped with a message, never failed on or downloaded"
 
 plantswap "$M1" "the block no longer opens with the status guard" "$FAST" "$HUSKY" \
-  '`${STOP_ON_EARLIER_FAILURE}\n${command}\n`' '`${command}\n`'
+  '`${STOP_ON_EARLIER_FAILURE_UNLESS_SH_E}\n${command}\n`' '`${command}\n`'
 plantswap "$M1" "the block's command no longer exits on failure" "$FAST" "$HUSKY" \
-  '  ${command} || exit 1\n' '  ${command}\n'
+  '`${command} || exit $?`' 'command'
 plantswap "$M1" "the block no longer opens with the status guard, through the real verify" "$SLOW" "$HUSKY" \
-  '`${STOP_ON_EARLIER_FAILURE}\n${command}\n`' '`${command}\n`'
+  '`${STOP_ON_EARLIER_FAILURE_UNLESS_SH_E}\n${command}\n`' '`${command}\n`'
 plantswap "$N1" "pre-push without verify runs npx tsc --noEmit again" "$FAST" "$HUSKY" \
   "'pre-push': { withVerify: hancrafted('push') }," "'pre-push': { withVerify: hancrafted('push'), without: 'npx tsc --noEmit' },"
 plantswap "$T1" "hancrafted is called without the PATH probe" "$FAST" "$HUSKY" \
@@ -27,6 +27,33 @@ plant "$T1" "lint-staged runs through bare npx with no probe" "$FAST" \
   "swap $HUSKY \"'[ -x node_modules/.bin/lint-staged ]',\" \"'true',\" && swap $HUSKY \"'node_modules/.bin/lint-staged',\" \"'npx lint-staged',\""
 plant "$M1" "the husky integration is the one before U6m and U6n (357d8a2a)" "$FAST" \
   "git show 357d8a2a:$HUSKY > $HUSKY"
+
+UPDATE="npx vitest run packages/init/src/update/husky-blocks.test.ts"
+DECIDE=packages/init/src/update/decide.pure.ts
+R1="R1 a setup line that returns 1 above the block does not refuse a commit under husky's sh -e runner (U6mn review H1)"
+R2="R2 the hook exits with the failing check's own code (U6mn review L4)"
+R3="R3 update replaces old blocks, deletes the old pre-push-only block, and refuses an edited one (U6mn review M2)"
+R4="R4 every hook case also runs through husky's runner, sh -e (U6mn review L1)"
+R5="R5 a failing lint-staged refuses the commit (U6mn review L2)"
+R6="R6 hooks stay LF in a checkout that converts line endings (U6mn review L5)"
+R7="R7 the pre-push choice without verify promises no check (U6mn review L3)"
+
+plantswap "$R1" "the guard is back to [ \$? -eq 0 ] || exit 1" "$FAST" "$HUSKY" \
+  "'s=\$?; case \$- in *e*) ;; *) [ \"\$s\" -eq 0 ] || exit \"\$s\" ;; esac'" "'[ \$? -eq 0 ] || exit 1'"
+plantswap "$R2" "block commands end in || exit 1 again" "$FAST" "$HUSKY" \
+  '`${command} || exit $?`' '`${command} || exit 1`'
+plant "$R3" "the husky integration is the one before U6m and U6n (357d8a2a), so the old blocks read as shipped" "$UPDATE" \
+  "git show 357d8a2a:$HUSKY > $HUSKY"
+plantswap "$R3" "an edited tool part is replaced instead of refused" "$UPDATE" "$DECIDE" \
+  "  return { do: 'conflict', why: origin === 'theirs' ? 'edited' : 'unknown' };" "  return write;"
+plantswap "$R4" "the tool probe is a bare statement, which stops a sh -e hook when the tool is absent" "$FAST" "$HUSKY" \
+  '`if ${probe}; then\n' '`${probe}; present=$?\nif [ $present -eq 0 ]; then\n'
+plantswap "$R5" "lint-staged failures are swallowed" "$FAST" "$HUSKY" \
+  "  'node_modules/.bin/lint-staged'," "  'node_modules/.bin/lint-staged || true',"
+plantswap "$R6" "the husky integration no longer writes .husky/* text eol=lf" "$FAST" "$HUSKY" \
+  "{ kind: 'appendLines', path: '.gitattributes', lines: ['.husky/* text eol=lf'] }," ""
+plantswap "$R7" "the pre-push hint without verify promises verify push again" "$FAST" "$HUSKY" \
+  "without: 'no check: pre-push runs verify push only with verify selected'" "without: 'verify push — full checks, slow lane for the branch'"
 
 U1="U1 update carries the new blocks to an adopter that holds the old ones"
 row() { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$@" | tee -a "$OUT"; }
