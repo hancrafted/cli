@@ -33,7 +33,7 @@ plantswap "$R3" "a present union entry with other text reads as differs" "$PURE"
 plantswap "$R3" "a differing part reads as a match" "$COMMAND" "$UPDATE/adopt.pure.ts" "=== digest(current) ? 'match' : 'differs'" "=== digest(current) ? 'match' : 'match'"
 plantswap "$R4" "a repo with a manifest is adopted again" "$COMMAND" "$UPDATE/propose.impure.ts" "  if (recorded !== undefined) throw new UpdateStop(2, ALREADY_ADOPTED);
 " ""
-plantswap "$R4" "--adopt is accepted beside --check" "$ARGS" "$UPDATE/args.pure.ts" "  if (adopt) return '--adopt without" "  if (adopt && force.kind === 'named') return '--adopt without"
+plantswap "$R4" "--adopt is accepted beside --check" "$ARGS" "$UPDATE/args.pure.ts" "  if (adopt) return '--adopt takes" "  if (adopt && force.kind === 'named') return '--adopt takes"
 plantswap "$R5" "a part with no base reads as ours, so a hand-written tool file is replaced" "$COMMAND" "$UPDATE/decide.pure.ts" "if (base === undefined || base.policy === 'kept') return 'unknown';" "if (base === undefined) return 'ours';
   if (base.policy === 'kept') return 'unknown';"
 plantswap "$R5" "the same plant seen from the scratch clone proof" "$PROOF" "$UPDATE/decide.pure.ts" "if (base === undefined || base.policy === 'kept') return 'unknown';" "if (base === undefined) return 'ours';
@@ -45,5 +45,5 @@ plantswap "$R6" "the same plant seen from an adopt and a later removal" "$COMMAN
 plantswap "$R7" "a refused tool part reads like a seed" "$COMMAND" "$UPDATE/adopt.pure.ts" "  if (decision.do !== 'conflict') return [];" "  if (decision.do === decision.do) return [];"
 plantswap "$R7" "the count leaves out the skill folders" "$PURE" "$UPDATE/adopt.pure.ts" "=== 'conflict').length + folders.length," "=== 'conflict').length,"
 plantswap "$R7" "a skill line hides its folder conflict" "$COMMAND" "$UPDATE/adopt.pure.ts" "  if (locator.kind !== 'skill') return [];" "  if (locator.kind === locator.kind) return [];"
-plantswap "$R7" "a missing tool part hides the --keep exception" "$COMMAND" "$UPDATE/adopt.pure.ts" "entry.part.policy === 'tool' ? " "entry.part.policy === 'none' ? "
+plantswap "$R7" "a missing tool part hides the --keep exception" "$COMMAND" "$UPDATE/adopt.pure.ts" "  const unless = policy === 'tool' ? " "  const unless = policy === 'none' ? "
 plantswap "$R7" "a report with nothing to answer asks for an answer" "$COMMAND" "$UPDATE/update-command.impure.ts" "io.err(answer > 0 ? ADOPT_UNANSWERED" "io.err(answer >= 0 ? ADOPT_UNANSWERED"
