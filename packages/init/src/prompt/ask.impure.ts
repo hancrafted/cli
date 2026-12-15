@@ -1,5 +1,5 @@
 import { cancel, confirm, isCancel, multiselect, select } from '@clack/prompts';
-import { DEFAULT_HOOKS } from '../integrations/husky.pure.ts';
+import { DEFAULT_HOOKS, hookOptions } from '../integrations/husky.pure.ts';
 import { deselect } from '../plan/preset.pure.ts';
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
 import { registry } from '../plan/registry.pure.ts';
@@ -13,11 +13,6 @@ interface PackChoice {
 const ABORTED = 'Aborted — nothing was changed.';
 const FULL = 'full';
 const CUSTOM = 'custom';
-
-const HOOK_OPTIONS: { value: HuskyHook; label: string; hint: string }[] = [
-  { value: 'pre-commit', label: 'pre-commit', hint: 'verify commit — autofix staged + checks' },
-  { value: 'pre-push', label: 'pre-push', hint: 'verify push — full checks, slow lane for the branch' },
-];
 
 class Cancelled extends Error {}
 
@@ -69,11 +64,11 @@ async function askRules(): Promise<CleanCodeRuleId[]> {
   );
 }
 
-async function askHooks(): Promise<HuskyHook[]> {
+async function askHooks(withVerify: boolean): Promise<HuskyHook[]> {
   return orCancel(
     await multiselect({
       message: 'husky: which git hooks?',
-      options: HOOK_OPTIONS,
+      options: hookOptions(withVerify),
       initialValues: DEFAULT_HOOKS,
       required: false,
     }),
@@ -95,7 +90,7 @@ async function chooseIntegrations(preset: Answers, optional: readonly PackChoice
   );
   if (chosen.includes('archgate')) answers.archgate = { packs: await askPacks(optional) };
   if (chosen.includes('oxlint')) answers.oxlint = { rules: await askRules() };
-  if (chosen.includes('husky')) answers.husky = { hooks: await askHooks() };
+  if (chosen.includes('husky')) answers.husky = { hooks: await askHooks(chosen.includes('verify')) };
   return answers;
 }
 

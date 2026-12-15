@@ -110,10 +110,10 @@ describe('success cases', () => {
 
       expect(read('vitest.config.ts')).toContain("provider: 'v8'");
       expect(read('.husky/pre-commit')).toBe(
-        '# harness:begin checks\n[ $? -eq 0 ] || exit 1\nif command -v hancrafted >/dev/null 2>&1; then\n  hancrafted verify commit --from-hook || exit 1\nelse\n  echo "hancrafted is not installed, so this hook skips: hancrafted verify commit --from-hook" >&2\nfi\n# harness:end checks\n',
+        '# harness:begin checks\ns=$?; case $- in *e*) ;; *) [ "$s" -eq 0 ] || exit "$s" ;; esac\nif command -v hancrafted >/dev/null 2>&1; then\n  hancrafted verify commit --from-hook || exit $?\nelse\n  echo "hancrafted is not installed, so this hook skips: hancrafted verify commit --from-hook" >&2\nfi\n# harness:end checks\n',
       );
       expect(read('.husky/pre-push')).toBe(
-        '# harness:begin checks\n[ $? -eq 0 ] || exit 1\nif command -v hancrafted >/dev/null 2>&1; then\n  hancrafted verify push --from-hook || exit 1\nelse\n  echo "hancrafted is not installed, so this hook skips: hancrafted verify push --from-hook" >&2\nfi\n# harness:end checks\n',
+        '# harness:begin checks\ns=$?; case $- in *e*) ;; *) [ "$s" -eq 0 ] || exit "$s" ;; esac\nif command -v hancrafted >/dev/null 2>&1; then\n  hancrafted verify push --from-hook || exit $?\nelse\n  echo "hancrafted is not installed, so this hook skips: hancrafted verify push --from-hook" >&2\nfi\n# harness:end checks\n',
       );
       expect(has('.husky/commit-msg')).toBe(false);
       expect(has('tsconfig.json')).toBe(true);
@@ -157,7 +157,7 @@ describe('success cases', () => {
       // ASSERT
       const actual = read('.husky/pre-commit');
       expect(actual).toBe(
-        '# harness:begin checks\n[ $? -eq 0 ] || exit 1\nif [ -x node_modules/.bin/lint-staged ]; then\n  node_modules/.bin/lint-staged || exit 1\nelse\n  echo "lint-staged is not installed, so this hook skips: node_modules/.bin/lint-staged" >&2\nfi\n# harness:end checks\n',
+        '# harness:begin checks\ns=$?; case $- in *e*) ;; *) [ "$s" -eq 0 ] || exit "$s" ;; esac\nif [ -x node_modules/.bin/lint-staged ]; then\n  node_modules/.bin/lint-staged || exit $?\nelse\n  echo "lint-staged is not installed, so this hook skips: node_modules/.bin/lint-staged" >&2\nfi\n# harness:end checks\n',
       );
       expect(has('.husky/pre-push')).toBe(false);
       expect(readPkg().scripts.verify).toBeUndefined();

@@ -5,6 +5,24 @@ import { DRIVE_GUARD } from './skills.pure.ts';
 
 export const DEFAULT_HOOKS: HuskyHook[] = ['pre-commit', 'pre-push'];
 
+const HOOK_HINTS: Record<HuskyHook, { withVerify: string; without: string }> = {
+  'pre-commit': {
+    withVerify: 'verify commit — autofix staged + checks',
+    without: 'lint-staged — autofix staged files',
+  },
+  'pre-push': {
+    withVerify: 'verify push — full checks, slow lane for the branch',
+    without: 'no check: pre-push runs verify push only with verify selected',
+  },
+};
+
+export const hookOptions = (withVerify: boolean): { value: HuskyHook; label: string; hint: string }[] =>
+  DEFAULT_HOOKS.map((hook) => ({
+    value: hook,
+    label: hook,
+    hint: withVerify ? HOOK_HINTS[hook].withVerify : HOOK_HINTS[hook].without,
+  }));
+
 interface HookBlock {
   name: string;
   body: string;
@@ -25,10 +43,12 @@ function lintStagedConfig(input: PlanInput): string {
   return `{\n${entries.map((entry) => `  ${entry}`).join(',\n')}\n}\n`;
 }
 
-const STOP_ON_EARLIER_FAILURE = '[ $? -eq 0 ] || exit 1';
+const STOP_ON_EARLIER_FAILURE_UNLESS_SH_E = 's=$?; case $- in *e*) ;; *) [ "$s" -eq 0 ] || exit "$s" ;; esac';
+
+const exitOnFailure = (command: string): string => `${command} || exit $?`;
 
 const whenInstalled = (probe: string, command: string, tool: string): string =>
-  `if ${probe}; then\n  ${command} || exit 1\nelse\n  echo "${tool} is not installed, so this hook skips: ${command}" >&2\nfi`;
+  `if ${probe}; then\n  ${exitOnFailure(command)}\nelse\n  echo "${tool} is not installed, so this hook skips: ${command}" >&2\nfi`;
 
 const hancrafted = (plan: 'commit' | 'push'): string =>
   whenInstalled('command -v hancrafted >/dev/null 2>&1', verifyCommand(plan, '--from-hook'), 'hancrafted');
@@ -44,7 +64,7 @@ const COMMANDS: Record<HuskyHook, { withVerify: string; without?: string }> = {
   'pre-push': { withVerify: hancrafted('push') },
 };
 
-const guarded = (command: string): string => `${STOP_ON_EARLIER_FAILURE}\n${command}\n`;
+const guarded = (command: string): string => `${STOP_ON_EARLIER_FAILURE_UNLESS_SH_E}\n${command}\n`;
 
 function hookBlocks(hook: HuskyHook, input: PlanInput): HookBlock[] {
   const { withVerify, without } = COMMANDS[hook];
@@ -52,7 +72,7 @@ function hookBlocks(hook: HuskyHook, input: PlanInput): HookBlock[] {
   if (command === undefined) return [];
   const checks = { name: 'checks', body: guarded(command) };
   if (hook === 'pre-commit' && has(input, 'skills')) {
-    return [{ name: 'drive', body: guarded(`${DRIVE_GUARD} || exit 1`) }, checks];
+    return [{ name: 'drive', body: guarded(exitOnFailure(DRIVE_GUARD)) }, checks];
   }
   return [checks];
 }
@@ -67,6 +87,7 @@ export const husky: Integration = {
       { kind: 'installDeps', dev: ['husky', 'lint-staged'] },
       { kind: 'mergePackageJson', patch: { scripts: { prepare: 'husky' } } },
       { kind: 'writeFile', path: '.lintstagedrc.json', contents: lintStagedConfig(input), overwrite: true },
+      { kind: 'appendLines', path: '.gitattributes', lines: ['.husky/* text eol=lf'] },
     ];
     for (const hook of hooks) {
       for (const block of hookBlocks(hook, input)) {
