@@ -19,6 +19,14 @@ const REFUSED = 'update: nothing was changed. Resolve each conflict, or run upda
 const REFUSED_FOLDERS =
   'update: nothing was changed. Resolve each conflict as its line says; a bare --force takes only file conflicts, a skill folder needs the --force=<folder> its line names.\n';
 
+const REFUSED_RESHAPED =
+  'update: nothing was changed. Resolve each conflict as its line says; no --force takes a value of another type, so change it back or hold the file with --keep=<path>.\n';
+
+function refusalOf({ entries, folders }: Proposal): string {
+  if (entries.some(({ reshaped }) => reshaped !== undefined)) return REFUSED_RESHAPED;
+  return folders.length > 0 ? REFUSED_FOLDERS : REFUSED;
+}
+
 interface Counts {
   readonly changes: number;
   readonly effects: number;
@@ -68,7 +76,7 @@ async function update(args: UpdateRun, session: Session): Promise<ExitCode> {
   const counts = show(session, proposal, args.check);
   if (args.check) return drifted(counts) ? 1 : 0;
   if (counts.conflicts > 0) {
-    session.io.err(proposal.folders.length > 0 ? REFUSED_FOLDERS : REFUSED);
+    session.io.err(refusalOf(proposal));
     return 1;
   }
   if (drifted(counts)) await writeAll(proposal, session);

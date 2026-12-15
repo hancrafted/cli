@@ -2266,8 +2266,62 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force']);
       // ASSERT
-      expect(outcome.code).not.toBe(0);
+      expect(outcome.code).toBe(1);
       expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it.each([
+      [[], 'plain'],
+      [['--force'], 'bare force'],
+      [['--force=package.json'], 'named force'],
+      [['--check'], 'check'],
+    ])(
+      'refuses package.json engines as a string as conflict reshaped, naming the file and the value (%j, %s)',
+      async (argv) => {
+        // ARRANGE
+        reshape('package.json', (document) => void (document.engines = 'node >= 18'));
+        const before = snapshot(cwd);
+        const conflict = 'conflict reshaped json:package.json#/engines/node';
+        const shown =
+          'package.json: /engines holds "node >= 18", not an object; update writes below it only into an object';
+        // ACT
+        const outcome = await runUpdate(cwd, argv);
+        // ASSERT
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toContain(conflict);
+        expect(outcome.out).toContain(shown);
+        expect(snapshot(cwd)).toEqual(before);
+      },
+    );
+
+    it('refuses a permissions allow-list turned into a string under --force=<path>, naming the value', async () => {
+      // ARRANGE
+      reshape('.claude/settings.json', (document) => {
+        (document.permissions as Record<string, unknown>).allow = 'Bash(make *)';
+      });
+      const before = snapshot(cwd);
+      const shown =
+        '.claude/settings.json: /permissions/allow holds "Bash(make *)", not a list; update adds items only to a list';
+      const refusal = /no --force takes a value of another type/;
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force=.claude/settings.json']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toMatch(/^conflict reshaped jsonItem:\.claude\/settings\.json#\/permissions\/allow=/m);
+      expect(outcome.out).toContain(shown);
+      expect(outcome.err).toMatch(refusal);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('takes no reshaped value once --keep holds the file', async () => {
+      // ARRANGE
+      reshape('package.json', (document) => void (document.engines = 'node >= 18'));
+      // ACT
+      const outcome = await runUpdate(cwd, ['--keep=package.json']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toMatch(/^conflict /m);
+      expect(JSON.parse(read(cwd, 'package.json')).engines).toBe('node >= 18');
     });
   });
 });

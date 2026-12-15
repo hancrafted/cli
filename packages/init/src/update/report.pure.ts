@@ -4,6 +4,7 @@ import { unifiedDiff } from './diff.pure.ts';
 import { forcedFileText } from './edits.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { Report } from './report.types.ts';
+import { reshapedLine } from './reshaped.pure.ts';
 
 const WRITES: ReadonlySet<string> = new Set(['create', 'replace', 'delete']);
 
@@ -38,7 +39,9 @@ function leftLines(entry: Entry): string[] {
 function linesOf(entry: Entry, entries: readonly Entry[], textOf: TextOf): string[] {
   const { decision, part } = entry;
   if (decision.do === 'conflict') {
-    return [`conflict ${decision.why} ${part.key}`, ...diffOf(entry, entries, textOf)];
+    const shown =
+      entry.reshaped === undefined ? diffOf(entry, entries, textOf) : [`    ${reshapedLine(entry.reshaped)}`];
+    return [`conflict ${decision.why} ${part.key}`, ...shown];
   }
   if (decision.do === 'offer') return [`offer ${part.key}`, ...diffOf(entry, entries, textOf)];
   if (decision.do === 'leave') return leftLines(entry);

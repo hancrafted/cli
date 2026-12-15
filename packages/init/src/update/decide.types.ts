@@ -8,7 +8,7 @@ export type Provenance = 'absent' | 'ours' | 'theirs' | 'unknown';
 export type Decision =
   | { readonly do: 'none' }
   | { readonly do: 'create' | 'replace' | 'delete' }
-  | { readonly do: 'conflict'; readonly why: 'edited' | 'deleted' | 'unknown' }
+  | { readonly do: 'conflict'; readonly why: 'edited' | 'deleted' | 'unknown' | 'reshaped' }
   | { readonly do: 'offer' }
   | { readonly do: 'leave' };
 

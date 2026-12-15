@@ -15,6 +15,7 @@ import type { Manifest } from './manifest.types.ts';
 import type { Part } from './part.types.ts';
 import type { Proposal } from './proposal.types.ts';
 import { reconcile } from './reconcile.pure.ts';
+import { reshapedParts } from './reshaped.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { SkillInstall } from './skill-install.types.ts';
 import { baseOf, recordedManifest, retiredOf, setupOf, shippedOf } from './setup.impure.ts';
@@ -77,7 +78,8 @@ export async function propose(args: UpdateRun, session: Session): Promise<Propos
   checkKept(args.keep, parts);
   const digest = digester(ports.hash);
   const { force, keep } = args;
-  const entries = reconcile({ parts, currents, manifest, force, keep, digest, rewrite: setup.rewrite });
+  const reshaped = reshapedParts(parts, textOf);
+  const entries = reconcile({ parts, currents, manifest, force, keep, digest, rewrite: setup.rewrite, reshaped });
   const skills = skillPlan(args, session, { parts, entries, lockText: textOf(LOCK_FILE) });
   const { record, ...tracker } = trackerLabels(labels, manifest, digest);
   const next = nextManifest(entries, manifest, { writer: version, labels: record });
