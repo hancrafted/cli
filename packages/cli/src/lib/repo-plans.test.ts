@@ -133,9 +133,9 @@ function bunCompileSteps(): Set<string> {
     extraVerifySteps: { name: string; command: string; args: string[] }[];
   };
   const runsCompile = (step: { command: string; args: string[] }): boolean =>
-    step.command === 'npm' &&
-    step.args[0] === 'run' &&
-    (scripts[step.args.at(-1) ?? ''] ?? '').includes('bun build --compile');
+    /\bbun build\b.*--compile\b/.test(
+      [step.command, ...step.args, ...step.args.map((arg) => scripts[arg] ?? '')].join(' '),
+    );
   return new Set(extraVerifySteps.filter(runsCompile).map((step) => step.name));
 }
 
