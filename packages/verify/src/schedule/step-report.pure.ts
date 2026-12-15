@@ -13,6 +13,9 @@ function failureHint({ failureHint: hint }: Step, { output }: StepRun): string {
 
 export function stepReport(step: Step, run: StepRun): string {
   const took = `(${(run.milliseconds / 1000).toFixed(1)}s)`;
-  if (run.code !== 0) return `✖ ${step.name} ${took}\n${run.output}${failureHint(step, run)}`;
-  return step.showOutput ? `✔ ${step.name} ${took}\n${run.output}`.trimEnd() : `✔ ${step.name} ${took}`;
+  const warning = run.warning === undefined ? '' : `\n${run.warning}`;
+  if (run.code !== 0) return `✖ ${step.name} ${took}${warning}\n${run.output}${failureHint(step, run)}`;
+  return step.showOutput
+    ? `✔ ${step.name} ${took}${warning}\n${run.output}`.trimEnd()
+    : `✔ ${step.name} ${took}${warning}`;
 }

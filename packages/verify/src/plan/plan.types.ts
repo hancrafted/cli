@@ -46,6 +46,7 @@ export interface StepRun {
   milliseconds: number;
   timeoutScale: number;
   report?: VitestJsonReport;
+  warning?: string;
 }
 
 export interface ExtraStep {

@@ -150,12 +150,32 @@ describe('success cases', () => {
         files.write('/project/dist/app', 'binary');
         return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
       };
-      const { printed, run } = setup({ respond });
+      const { ports, printed, run } = setup({ respond });
       // ACT
       const passed = await run(plan([step('bin', { outputs: ['dist/app'] })]));
       // ASSERT
       expect(passed).toBe(true);
       expect(printed).toContain('✔ bin (0.0s)\n');
+      expect(ranCommands(ports.ran())).toEqual(['bin']);
+      expect(printed.join('')).not.toContain('⚠');
+    });
+
+    it('runs a step once more with a warning when it exits 0 without a declared file, and passes when the rerun writes it', async () => {
+      // ARRANGE
+      let runs = 0;
+      const respond: NonNullable<MemorySeed['respond']> = (_request, files) => {
+        runs += 1;
+        if (runs === 2) files.write('/project/dist/app', 'binary');
+        return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+      };
+      const { ports, printed, run } = setup({ respond });
+      // ACT
+      const passed = await run(plan([step('bin', { outputs: ['dist/app'] })], [step('smoke')]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(ranCommands(ports.ran())).toEqual(['bin', 'bin', 'smoke']);
+      expect(printed).toContain('✔ bin (0.0s)\n⚠ outputs retry: bin exited 0 but left no dist/app; ran it once more\n');
+      expect(printed.at(-1)).toBe('✔ verify: PASS\n');
     });
 
     it('prints the output of a passing step that asks for it', async () => {
@@ -261,16 +281,17 @@ describe('failure cases', () => {
       expect(printed.join('')).toContain('✖ b (0.0s)\nboom');
     });
 
-    it('fails a step that exits 0 without a file it declares it writes, and runs no later phase', async () => {
+    it('fails a step that exits 0 twice without a file it declares it writes, and runs no later phase', async () => {
       // ARRANGE
       const { ports, printed, run } = setup();
       // ACT
       const passed = await run(plan([step('bin', { outputs: ['dist/app'] })], [step('smoke')]));
       // ASSERT
       expect(passed).toBe(false);
-      expect(ranCommands(ports.ran())).toEqual(['bin']);
+      expect(ranCommands(ports.ran())).toEqual(['bin', 'bin']);
       expect(printed.join('')).toContain(
-        '✖ bin (0.0s)\nbin exited 0 but left no dist/app, a file it declares in outputs\n',
+        '✖ bin (0.0s)\n⚠ outputs retry: bin exited 0 but left no dist/app; ran it once more\n' +
+          'bin exited 0 but left no dist/app, a file it declares in outputs\n',
       );
       expect(printed.at(-1)).toBe('✖ verify: FAIL in bin\n');
     });

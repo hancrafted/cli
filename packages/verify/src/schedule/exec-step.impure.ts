@@ -9,6 +9,7 @@ import type { RunContext } from './schedule.types.ts';
 type ExecContext = Pick<RunContext, 'ports' | 'root'>;
 
 const TIMEOUT_SCALE_VARIABLE = 'HANCRAFTED_TIMEOUT_SCALE';
+const OUTPUTS_RETRY_PREFIX = '⚠ outputs retry:';
 
 function readReport({ ports }: ExecContext, file: AbsolutePath): VitestJsonReport | undefined {
   const text = ports.fs.read(file);
@@ -36,17 +37,19 @@ function stepEnvironment(step: Step, lease: Lease, context: ExecContext) {
   });
 }
 
-function withOutputsChecked(step: Step, run: StepRun, { ports, root }: ExecContext): StepRun {
+function missingOutputs(step: Step, { ports, root }: ExecContext): string[] {
+  return (step.outputs ?? []).filter((output) => ports.fs.kindOf(join(root, output) as AbsolutePath, true) !== 'file');
+}
+
+function withOutputsChecked(step: Step, run: StepRun, context: ExecContext): StepRun {
   if (run.code !== 0) return run;
-  const missing = (step.outputs ?? []).filter(
-    (output) => ports.fs.kindOf(join(root, output) as AbsolutePath, true) !== 'file',
-  );
+  const missing = missingOutputs(step, context);
   if (missing.length === 0) return run;
   const lines = missing.map((output) => `${step.name} exited 0 but left no ${output}, a file it declares in outputs\n`);
   return { ...run, code: 1, output: `${run.output}${lines.join('')}` };
 }
 
-export async function execStep(step: Step, lease: Lease, context: ExecContext): Promise<StepRun> {
+async function runOnce(step: Step, lease: Lease, context: ExecContext): Promise<StepRun> {
   const { fs, proc, clock } = context.ports;
   const slot = reportSlot(context, step);
   const reportFile = slot?.file;
@@ -67,8 +70,17 @@ export async function execStep(step: Step, lease: Lease, context: ExecContext): 
       timeoutScale: lease.timeoutScale,
     };
     if (reportFile !== undefined) run.report = readReport(context, reportFile);
-    return withOutputsChecked(step, run, context);
+    return run;
   } finally {
     if (slot !== undefined) fs.remove(slot.directory);
   }
+}
+
+export async function execStep(step: Step, lease: Lease, context: ExecContext): Promise<StepRun> {
+  const first = await runOnce(step, lease, context);
+  const missing = first.code === 0 ? missingOutputs(step, context) : [];
+  if (missing.length === 0) return first;
+  const warning = `${OUTPUTS_RETRY_PREFIX} ${step.name} exited 0 but left no ${missing.join(', ')}; ran it once more`;
+  const second = withOutputsChecked(step, await runOnce(step, lease, context), context);
+  return { ...second, milliseconds: first.milliseconds + second.milliseconds, warning };
 }
