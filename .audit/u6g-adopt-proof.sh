@@ -45,8 +45,8 @@ run() {
 run '1. update --adopt (the report: nothing recorded)' 1 update --adopt
 record '1b. files changed by the report' "$(changed)" 0
 cp "$SCRATCH/last.log" "$SCRATCH/report.log"
-ANSWERS="$(grep -cE '; answer with ' "$SCRATCH/report.log")"
-record '1c. report count of parts to answer equals its answer lines' "$(grep -oE '; [0-9]+ to answer$' "$SCRATCH/report.log" | grep -oE '[0-9]+')" "$ANSWERS"
+ANSWERS="$(grep -oE '; answer with --' "$SCRATCH/report.log" | wc -l | tr -d ' ')"
+record '1c. report count of parts to answer equals its answer notes' "$(grep -oE '; [0-9]+ to answer$' "$SCRATCH/report.log" | grep -oE '[0-9]+')" "$ANSWERS"
 
 KEEP="$(grep -oE '; answer with --keep=[^ ,]+' "$SCRATCH/report.log" | sed -E 's/^; answer with --keep=//' | LC_ALL=C sort -u | paste -sd, -)"
 printf '\nkeep list derived from the report lines that say answer with: %s\n' "$KEEP" >> "$OUT"

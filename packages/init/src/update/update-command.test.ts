@@ -2283,7 +2283,7 @@ describe('success cases', () => {
       const folder = /^conflict edited folder:(\S+)$/m.exec(refused.out)?.[1] ?? '';
       expect(refused.code).toBe(1);
       expect(folder).not.toBe('');
-      expect(report.out).toContain(`skill:${name}; conflict edited folder:${folder}, answer with --force=${folder}`);
+      expect(report.out).toContain(`skill:${name}; conflict edited folder:${folder}; answer with --force=${folder}`);
     });
   });
 

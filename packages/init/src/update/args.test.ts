@@ -99,14 +99,21 @@ describe('edge cases', () => {
       expect(results.map(({ kind }) => kind)).toEqual(['usage', 'usage']);
     });
 
-    it('refuses --adopt beside --check because a bare --adopt already writes nothing', () => {
-      // ARRANGE
-      const argv = ['--adopt', '--check'];
-      // ACT
-      const args = parseUpdateArgs(argv);
-      // ASSERT
-      expect(args.kind).toBe('usage');
-    });
+    it.each([[['--adopt', '--check']], [['--adopt', '--check', '--force']], [['--adopt', '--check', '--keep=a.json']]])(
+      'refuses %j, naming --check beside --adopt as the problem',
+      (argv) => {
+        // ARRANGE
+        const refusal = {
+          kind: 'usage',
+          message:
+            '--adopt takes no --check: a bare --adopt already writes nothing, and --keep or --force make it a write run',
+        };
+        // ACT
+        const args = parseUpdateArgs(argv);
+        // ASSERT
+        expect(args).toEqual(refusal);
+      },
+    );
 
     it('refuses a path named by both --keep and --force, since one keeps it and the other takes it back', () => {
       // ARRANGE
