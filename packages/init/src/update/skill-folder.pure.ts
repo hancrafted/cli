@@ -40,7 +40,7 @@ function joined(chunks: readonly Uint8Array[]): Uint8Array {
 const NUL = new Uint8Array([0]);
 
 export function skillFolderHash(files: readonly SkillFile[], sha256: Sha256): string {
-  const encoded = files.map(([path, bytes]) => [ENCODER.encode(path), folded(bytes)] as const);
+  const encoded = files.map(([path, bytes]) => [ENCODER.encode(path.split('\\').join('/')), folded(bytes)] as const);
   const sorted = encoded.toSorted(([left], [right]) => compareBytes(left, right));
   return sha256(joined(sorted.flatMap(([path, body]) => [path, NUL, ENCODER.encode(String(body.length)), NUL, body])));
 }

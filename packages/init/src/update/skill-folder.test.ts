@@ -189,7 +189,28 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('skillFolderHash', () => {
+    it('hashes a backslash in a file name as a slash, as skills@1.9.1 does', () => {
+      // ARRANGE
+      const body = bytes('bs');
+      // ACT
+      const backslashed = skillFolderHash([['a\\b.md', body]], sha256);
+      // ASSERT
+      expect(backslashed).toBe(skillFolderHash([['a/b.md', body]], sha256));
+    });
+  });
+
   describe('folderStates', () => {
+    it('skips a folder named metadata.json, as skills@1.9.1 does', () => {
+      // ARRANGE
+      const { [`${FOLDER}/metadata.json`]: _file, ...files } = SEEDED;
+      const hashes = new Map([['x', PLAIN_HASH]]);
+      // ACT
+      const states = statesOf({ files: { ...files, [`${FOLDER}/metadata.json/inner.md`]: 'x' } }, hashes);
+      // ASSERT
+      expect(states.get('x')?.state).toBe('tracked');
+    });
+
     it('follows links inside the folder and skips links that leave it, as skills@1.9.1 does', () => {
       // ARRANGE
       const root = realpathSync(mkdtempSync(join(tmpdir(), 'skill-folder-')));

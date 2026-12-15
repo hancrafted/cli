@@ -35,7 +35,7 @@ const foldCrlf = (bytes: Buffer): Buffer =>
 
 function folderHash(files: readonly HashedFile[], hash: Hash): string {
   const sorted = files
-    .map(([path, bytes]) => [Buffer.from(path), foldCrlf(bytes)] as const)
+    .map(([path, bytes]) => [Buffer.from(path.split('\\').join('/')), foldCrlf(bytes)] as const)
     .sort(([left], [right]) => Buffer.compare(left, right));
   const nul = Buffer.from([0]);
   return hash.sha256(

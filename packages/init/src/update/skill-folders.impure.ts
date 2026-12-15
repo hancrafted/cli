@@ -28,9 +28,9 @@ function walk(context: Walk, folder: AbsolutePath, prefix: string): SkillFile[] 
   const inner = { ...context, seen: new Set([...context.seen, real]) };
   return (context.fs.list(folder) ?? []).flatMap(({ name, kind: listed }) => {
     const path = join(folder, name) as AbsolutePath;
-    const kind = kindOf(context, path, listed);
+    const kind = EXCLUDED_FILES.has(name) ? undefined : kindOf(context, path, listed);
     if (kind === 'directory') return EXCLUDED_FOLDERS.has(name) ? [] : walk(inner, path, `${prefix}${name}/`);
-    if (kind !== 'file' || EXCLUDED_FILES.has(name)) return [];
+    if (kind !== 'file') return [];
     const bytes = context.fs.readBytes(path);
     return bytes === undefined ? [] : [[`${prefix}${name}`, bytes] as const];
   });
