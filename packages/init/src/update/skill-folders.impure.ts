@@ -8,7 +8,7 @@ import {
   folderState,
   legacyFolderHash,
 } from './skill-folder.pure.ts';
-import type { FolderState, Sha256, SkillFile } from './skill-folder.types.ts';
+import type { Collation, FolderState, Sha256, SkillFile } from './skill-folder.types.ts';
 import type { InstalledSkill, LockedSkill, LockedSkills } from './skill-install.types.ts';
 
 interface Walk {
@@ -67,36 +67,34 @@ function legacyFiles(fs: Fs, folder: AbsolutePath): SkillFile[] | undefined {
   return found === undefined || found.includes(undefined) ? undefined : found.flatMap((files) => files ?? []);
 }
 
+interface Observing {
+  readonly fs: Fs;
+  readonly cwd: AbsolutePath;
+  readonly sha256: Sha256;
+  readonly collation: Collation;
+}
+
 function legacyState(
-  { fs, sha256 }: Pick<Observing, 'fs' | 'sha256'>,
+  { fs, sha256, collation }: Observing,
   folder: AbsolutePath,
   hash: string | undefined,
 ): FolderState {
   const files = legacyFiles(fs, folder);
   if (hash === undefined || hash === '' || files === undefined) return 'modified';
-  return legacyFolderHash(files, sha256) === hash ? 'tracked' : 'modified';
-}
-
-interface Observing {
-  readonly fs: Fs;
-  readonly cwd: AbsolutePath;
-  readonly sha256: Sha256;
+  return legacyFolderHash(files, sha256, collation) === hash ? 'tracked' : 'modified';
 }
 
 const at = (cwd: AbsolutePath, path: string): AbsolutePath => join(cwd, path) as AbsolutePath;
 
-function canonicalState(
-  { fs, cwd, sha256 }: Observing,
-  name: string,
-  locked: LockedSkill & { version1: boolean },
-): FolderState {
+function canonicalState(observing: Observing, name: string, locked: LockedSkill & { version1: boolean }): FolderState {
+  const { fs, cwd, sha256 } = observing;
   const folder = at(cwd, folderPath(name));
   if (locked.synced && fs.kindOf(folder, false) === 'symlink') return 'tracked';
   const files = skillFiles(fs, folder);
   if (fs.kindOf(join(folder, 'SKILL.md') as AbsolutePath, true) === undefined) {
     return files === undefined || files.length === 0 ? 'missing' : 'modified';
   }
-  if (locked.version1) return legacyState({ fs, sha256 }, folder, locked.hash);
+  if (locked.version1) return legacyState(observing, folder, locked.hash);
   return folderState(files, locked.hash, sha256);
 }
 
@@ -112,14 +110,27 @@ function agentEdited({ fs, cwd }: Observing, name: string): boolean {
   return real === undefined || real !== fs.realPath(canonical);
 }
 
-export const folderStates = (observing: Observing, { version1, skills }: LockedSkills): Map<string, InstalledSkill> =>
+function writtenState(observing: Observing, name: string, written: LockedSkills): FolderState | undefined {
+  const locked = written.skills.get(name);
+  return locked && canonicalState(observing, name, { ...locked, version1: written.version1 });
+}
+
+export const folderStates = (
+  observing: Observing,
+  current: LockedSkills,
+  written: LockedSkills = current,
+): Map<string, InstalledSkill> =>
   new Map(
-    [...skills].map(([name, locked]) => [
-      name,
-      {
-        state: canonicalState(observing, name, { ...locked, version1 }),
-        synced: locked.synced,
-        agentEdited: agentEdited(observing, name),
-      },
-    ]),
+    [...current.skills].map(([name, locked]) => {
+      const state = canonicalState(observing, name, { ...locked, version1: current.version1 });
+      return [
+        name,
+        {
+          state,
+          written: writtenState(observing, name, written) ?? state,
+          synced: locked.synced,
+          agentEdited: agentEdited(observing, name),
+        },
+      ];
+    }),
   );

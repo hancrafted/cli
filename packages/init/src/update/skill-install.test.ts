@@ -42,6 +42,7 @@ const retired = (name: string): Entry => ({
 
 const installed = (state: FolderState, more: Partial<InstalledSkill> = {}): InstalledSkill => ({
   state,
+  written: state,
   synced: false,
   agentEdited: false,
   ...more,
@@ -116,6 +117,18 @@ describe('success cases', () => {
       expect(plan).toEqual({ install: true, restored: [], pruned: [], conflicts: [] });
     });
 
+    it('restores no folder whose hash matches the lock update writes, though every entry is repinned', () => {
+      // ARRANGE
+      const states = new Map([
+        ['ask-matt', installed('tracked', { agentEdited: true })],
+        ['cleanup', installed('missing')],
+      ]);
+      // ACT
+      const plan = skillInstall([replaced('ask-matt'), replaced('cleanup')], states, { kind: 'off' });
+      // ASSERT
+      expect(plan).toEqual({ install: true, restored: ['cleanup'], pruned: [], conflicts: [] });
+    });
+
     it('removes no folder that a lock key differing only in case still installs', () => {
       // ARRANGE
       const states = new Map([
@@ -142,10 +155,27 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('skillInstall', () => {
+    it('restores a folder unedited by the current lock that the written lock no longer reads as tracked', () => {
+      // ARRANGE
+      const states = new Map([
+        ['ask-matt', installed('missing')],
+        ['cleanup', installed('tracked', { written: 'modified', agentEdited: true })],
+      ]);
+      // ACT
+      const plan = skillInstall([replaced('ask-matt')], states, { kind: 'all' });
+      // ASSERT
+      expect(plan).toEqual({
+        install: true,
+        restored: ['ask-matt', 'cleanup'],
+        pruned: [],
+        conflicts: [{ path: '.claude/skills/cleanup', replacedBy: 'link' }],
+      });
+    });
+
     it('names every modified folder and every real .claude/skills folder the install reaches', () => {
       // ARRANGE
       const states = new Map([
-        ['ask-matt', installed('tracked', { agentEdited: true })],
+        ['ask-matt', installed('tracked', { written: 'modified', agentEdited: true })],
         ['mine', installed('modified')],
         ['vendored', installed('modified', { synced: true })],
       ]);

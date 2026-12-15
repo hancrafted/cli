@@ -1805,6 +1805,78 @@ describe('success cases', () => {
         expect(read(cwd, '.agents/skills/mine/notes.md')).toBe('notes\n');
       });
 
+      describe('a real folder the user keeps at .claude/skills', () => {
+        const AGENT_COPY = '.claude/skills/cleanup';
+
+        const agentCopyUnderVersion1 = (): void => {
+          useCopyOf(olderLock);
+          rmSync(join(cwd, AGENT_COPY), { recursive: true, force: true });
+          cpSync(join(cwd, '.agents/skills/cleanup'), join(cwd, AGENT_COPY), { recursive: true });
+          write(cwd, `${AGENT_COPY}/SKILL.md`, MY_EDIT);
+          commitAll(cwd, 'the user keeps an edited copy of cleanup at .claude/skills');
+          missingFolder('ask-matt');
+        };
+
+        const refusing = [
+          [[]],
+          [['--check']],
+          [['--force=.agents/skills/cleanup']],
+          [['--force', '--keep=skills-lock.json']],
+        ];
+
+        it.each(refusing)(
+          'refuses it as an edited folder under %j, since the install puts a link there',
+          async (argv) => {
+            // ARRANGE
+            agentCopyUnderVersion1();
+            const before = snapshot(cwd);
+            // ACT
+            const outcome = await runUpdate(cwd, argv);
+            // ASSERT
+            expect(outcome.code).toBe(1);
+            expect(outcome.out.match(/^conflict .*$/gm)).toEqual([`conflict edited folder:${AGENT_COPY}`]);
+            expect(snapshot(cwd)).toEqual(before);
+            expect(outcome.foreign).toEqual([]);
+          },
+        );
+
+        it.each([[['--force']], [['--keep=skills-lock.json']]])(
+          'leaves it as it was under %j, since the install does not restore cleanup',
+          async (argv) => {
+            // ARRANGE
+            agentCopyUnderVersion1();
+            // ACT
+            const outcome = await runUpdate(cwd, argv);
+            // ASSERT
+            expect(outcome.code).toBe(0);
+            expect(skillsInstalls(outcome)).toBe(1);
+            expect(lstatSync(join(cwd, AGENT_COPY)).isDirectory()).toBe(true);
+            expect(read(cwd, `${AGENT_COPY}/SKILL.md`)).toBe(MY_EDIT);
+          },
+        );
+      });
+
+      it('leaves a CRLF file in a folder a bare --force does not restore, though its entry is rewritten', async () => {
+        // ARRANGE
+        useCopyOf(olderLock);
+        const crlf = read(cwd, '.agents/skills/cleanup/SKILL.md').replaceAll('\n', '\r\n');
+        write(cwd, '.agents/skills/cleanup/SKILL.md', crlf);
+        const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, object> };
+        lock.skills.cleanup = { ...lock.skills.cleanup, computedHash: legacyHash(join(cwd, '.agents/skills/cleanup')) };
+        write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+        rewriteManifest(cwd, (parts) => {
+          parts['skill:cleanup'] = { policy: 'tool', digest: digestOf(JSON.stringify(lock.skills.cleanup)) };
+        });
+        commitAll(cwd, 'cleanup checked out with CRLF under the version 1 lock');
+        missingFolder('ask-matt');
+        // ACT
+        const outcome = await runUpdate(cwd, ['--force']);
+        // ASSERT
+        expect(outcome.code).toBe(0);
+        expect(outcome.out).toContain('replace skill:cleanup');
+        expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).toBe(crlf);
+      });
+
       it('takes the edited folder under --force=<folder>, migrates the lock and converges', async () => {
         // ARRANGE
         editedUnderVersion1();

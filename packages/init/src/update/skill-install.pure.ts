@@ -18,22 +18,10 @@ interface Skill {
   readonly shipped: boolean;
   readonly decision: Entry['decision']['do'];
   readonly inLock: boolean;
-  readonly repinned: boolean;
 }
 
 const inWrittenLock = ({ decision, current }: Entry): boolean =>
   REPLACING.has(decision.do) || (current !== undefined && decision.do !== 'delete');
-
-function pinnedHash(text: string | undefined): unknown {
-  try {
-    return (JSON.parse(text ?? 'null') as { computedHash?: unknown } | null)?.computedHash;
-  } catch {
-    return undefined;
-  }
-}
-
-const repinned = ({ part, decision, current }: Entry): boolean =>
-  REPLACING.has(decision.do) && 'text' in part.shipped && pinnedHash(part.shipped.text) !== pinnedHash(current);
 
 const skillsOf = (entries: readonly Entry[]): Skill[] =>
   entries.flatMap((entry) =>
@@ -44,7 +32,6 @@ const skillsOf = (entries: readonly Entry[]): Skill[] =>
             shipped: 'text' in entry.part.shipped,
             decision: entry.decision.do,
             inLock: inWrittenLock(entry),
-            repinned: repinned(entry),
           },
         ]
       : [],
@@ -60,10 +47,7 @@ function installDue(skills: readonly Skill[], states: FolderStates): boolean {
 
 function restoredBy(skills: readonly Skill[], states: FolderStates): [string, InstalledSkill][] {
   const outOfLock = new Set(skills.filter(({ inLock }) => !inLock).map(({ name }) => name));
-  const replaced = new Set(skills.filter(({ repinned }) => repinned).map(({ name }) => name));
-  return [...states].filter(
-    ([name, { state, synced }]) => !outOfLock.has(name) && (synced || replaced.has(name) || state !== 'tracked'),
-  );
+  return [...states].filter(([name, { written, synced }]) => !outOfLock.has(name) && (synced || written !== 'tracked'));
 }
 
 function canonicalConflict(name: string, { state, synced }: InstalledSkill): FolderConflict[] {

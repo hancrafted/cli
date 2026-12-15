@@ -12,6 +12,7 @@ export interface LockedSkills {
 
 export interface InstalledSkill {
   readonly state: FolderState;
+  readonly written: FolderState;
   readonly synced: boolean;
   readonly agentEdited: boolean;
 }
