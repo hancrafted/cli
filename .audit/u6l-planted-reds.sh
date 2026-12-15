@@ -12,7 +12,7 @@ EXEC_CHECK='if (run.code !== 0) return run;'
 EXEC_OFF='if (run.code !== 0 || run.code === 0) return run;'
 LOST_BINARY='swap package.json "--outfile dist/hancrafted\"," "--outfile dist/hancrafted && rm dist/hancrafted\","'
 UNDECLARE="python3 -c 'p=\"harness.config.json\";t=open(p).read();n=t.replace(\",\\n      \\\"outputs\\\": [\\\"dist/hancrafted\\\"]\",\"\");assert n!=t;open(p,\"w\").write(n)'"
-BUILD='rm -f dist/hancrafted; o=$(node packages/cli/src/main.ts verify build 2>&1); c=$?; [ $c = 0 ] || printf "%s" "$o" | grep -q "build-bin exited 0 but left no dist/hancrafted"'
+BUILD='rm -f dist/hancrafted; o=$(node packages/cli/src/main.ts verify build 2>&1); c=$?; [ $c = 0 ] || printf "%s" "$o" | grep -q "build-bin exited 0 but left no dist/hancrafted, a file it declares in outputs"'
 RETRY_CHECK='if (missing.length === 0) return first;'
 RETRY_OFF='if (missing.length >= 0) return withOutputsChecked(step, first, context);'
 WARNING_ON='milliseconds: first.milliseconds + second.milliseconds, warning };'
@@ -45,6 +45,6 @@ echo "control: build:bin exits 0 and its binary is gone every time, fix in place
 bash -ec "$LOST_BINARY"
 rm -f dist/hancrafted
 node packages/cli/src/main.ts verify build > "${PLANT_CONTROL_LOG:-/dev/stderr}" 2>&1
-printf 'control\tbuild:bin exits 0 and its binary is gone every time, fix in place\tverify build\t-\t%s\t%s\n' "$?" "$(grep -c 'build-bin exited 0 but left no dist/hancrafted' "${PLANT_CONTROL_LOG:-/dev/null}")" | tee -a "$OUT"
+printf 'control\tbuild:bin exits 0 and its binary is gone every time, fix in place\tverify build\t-\t%s\t%s\n' "$?" "$(grep -c 'build-bin exited 0 but left no dist/hancrafted, a file it declares in outputs' "${PLANT_CONTROL_LOG:-/dev/null}")" | tee -a "$OUT"
 git checkout -q HEAD -- package.json
 bash -c "$PLANT_REBUILD"
