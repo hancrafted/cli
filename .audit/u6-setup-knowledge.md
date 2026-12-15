@@ -449,3 +449,51 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** yes
 - **What to do:** drop `--check`. Run a bare `update --adopt` to see the report, then the run with your answers.
 - **Why:** a bare adopt is already a dry run, and an adopt with answers records the manifest, so no adopt has a check mode.
+
+### Adopting a repo with a hand-written harness.config.json: declare the whole integration list
+
+- **Seen in:** U6f rehearsal on a scratch clone of this repo
+- **Signal:** `update --adopt --keep=<paths>` exits 2 with `--keep names <paths>` for files the keep list was derived from, after you added `"integrations": ["github-ci"]` alone.
+- **Mechanical:** no
+- **What to do:** a declared `integrations` list replaces the inference from the tree. Run a bare `update --adopt` first and read `inferred integrations: ...`. Then judge each inferred integration by what it would write (see the entries below on husky, agent-docs and fallow), and write the list you keep plus the one you add into `harness.config.json` before the keep run.
+- **Why:** with only `github-ci` declared, no oxlint, vitest or knip part exists, so every keep path for them names nothing. Inferred is not the same as wanted: an integration can be detected from a tool the repo uses in its own way.
+
+### A clone of the repo reads origin/HEAD as the base branch
+
+- **Seen in:** U6f rehearsal
+- **Signal:** the shipped `.github/workflows/ci.yml` triggers on a feature branch name, and the bare adopt report shows `baseBranch` differing in the shipped `harness.config.json` seed.
+- **Mechanical:** yes
+- **What to do:** detection takes the base branch from `refs/remotes/origin/HEAD`, else `init.defaultBranch`, else `main`; it never reads the declared `baseBranch`. In a scratch clone run `git remote set-head origin -d` (or set it to the real default branch) before the adopt, and check `on.push.branches` in the written workflow.
+- **Why:** `git clone` of a local worktree points origin/HEAD at the worktree's branch. A todo unit tracks reading the declared `baseBranch` first.
+
+### Declaring husky on a repo whose hooks already run a check
+
+- **Seen in:** U6f, first attempt, found in independent review
+- **Signal:** after the adopt, `.husky/pre-commit` ends in a `# harness:begin checks` block placed after the repo's own check line, and a commit that fails that check is no longer refused.
+- **Mechanical:** no
+- **What to do:** leave `husky` out of `integrations` while the hook files hold a line that must block, and set `"huskyHooks": []`. Prove it in a scratch clone: a commit that stages a type error must exit non-zero, and so must a push of a failing commit to a bare remote.
+- **Why:** git runs a husky hook with `/bin/sh` and no `set -e`, so the exit code is the last command's. The managed block is appended after the existing lines, so its exit code replaces theirs.
+
+### agent-docs is inferred on a repo that writes its own agent docs
+
+- **Seen in:** U6f, first attempt
+- **Signal:** `inferred integrations: ... agent-docs ...`; the adopt writes `docs/agents/*`, `CODING_STANDARDS.md` and a `labels` record, and warns `the tracker labels are not created yet`.
+- **Mechanical:** no
+- **What to do:** read the written docs against `AGENTS.md`. When they contradict it, leave `agent-docs` out of `integrations`. With it declared, the next `update` run with an authenticated `gh` creates the tracker labels on the repo's GitHub remote, a public write for a public repo.
+- **Why:** the binary cannot tell whether the repo's own agent guide already covers what agent-docs ships.
+
+### fallow with the hmod pack writes files a hand-written fallow config never reads
+
+- **Seen in:** U6f
+- **Signal:** the bare adopt reports `missing file:harness-hmod.rulepack.json` and `missing file:.fallowrc.classifiers.json` while `.fallowrc.json` is kept.
+- **Mechanical:** no
+- **What to do:** check whether the kept `.fallowrc.json` names `./harness-hmod.rulepack.json` in `rulePacks` and whether the `boundaries` script runs `--config .fallowrc.classifiers.json`. When neither does, leave `fallow` out of `integrations`.
+- **Why:** both files are read only by the shipped `.fallowrc.json` and `boundaries` script, so with those kept they are dead files.
+
+### An integration ships a dev dependency with no version
+
+- **Seen in:** U6f
+- **Signal:** `missing json:package.json#/devDependencies/vite; created` in the bare report, and the keep run's effects line runs `npm install --save-dev ... vite`.
+- **Mechanical:** no
+- **What to do:** when the lockfile already resolves the package, add it to `devDependencies` at `~<the locked version>` and run `npm install --package-lock-only` before the adopt. The part then matches and the adopt runs no npm. Check `git diff package-lock.json` changes no `version` field.
+- **Why:** a spec with no version is a union part installed at the version npm picks, which is the newest release, and that moves the lockfile.
