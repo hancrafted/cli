@@ -283,3 +283,18 @@ The binary under test is `dist/hancrafted` built at `8970ec9d`. The "before" col
 | F2 `npm_config_save_exact=true`, older fallow range | `~3.51.0`; update 0, second 0, --check 0 | the same |
 
 Dogfood proof rerun (`.audit/u6c5-dogfood-proof.sh`, `dist/hancrafted` at `8970ec9d`): steps 1 to 9 exit 1, 1, 0, 0, 0, 1, 0, 0, 0; files changed after the refused run 0 and after each second run 0; package.json fallow `~3.51.0`, installed 3.51.0; ask-matt older line 0; gh calls 4. The same as the U6c-5 fix round.
+
+## U6c-5 third review fix (N1 to N3 new; S1 to S4, F1, F2 and the proof rerun)
+
+Before: the reviewer's binary at the second fix round's tip (`2aec43da`). After: `dist/hancrafted` built at `62125828`. N1 to N3 run from `.audit/u6c5-fix3-repros.sh <scratch> [binary]` (the reviewer's new2.sh, with N2 editing the folder skills@1.9.1 actually made and each case followed by its named `--force`); S1 to S4 from `.audit/u6c5-fix2-repros.sh`, F1 and F2 from `.audit/u6c5-fix-repros.sh`.
+
+| Repro | Before | After |
+| --- | --- | --- |
+| N1 `.claude/skills/ask-matt` a link to the user's own folder outside the repo, `.agents/skills/ask-matt` missing | update exit 0, link silently repointed to `../../.agents/skills/ask-matt` | update exit 1, `conflict edited folder:.claude/skills/ask-matt`, link kept; `--force=.claude/skills/ask-matt` exit 0, link repointed, the user's folder untouched |
+| N2 user skill `Deploy Helper` (`npx skills add`, lands as a real folder `.claude/skills/deploy-helper`), edited, an install due | update exit 0, edit LOST; `--force=.claude/skills/deploy-helper` warned "update does not ship" | update exit 1, `conflict edited folder:.claude/skills/deploy-helper`, edit kept; `--force=.claude/skills/deploy-helper` exit 0, no warning, restored |
+| N3 version 1 lock, cleanup edited, ask-matt missing: update, `--force`, `--keep=skills-lock.json` | each exit 1 with `conflict unmigrated file:skills-lock.json` that nothing takes; the advised `npx skills@1.9.1 experimental_install` LOST the edit | each exit 1 with only `conflict edited folder:.agents/skills/cleanup`, edit kept; `--force=.agents/skills/cleanup` exit 0, lock migrated to version 2; second update and `--check` exit 0 (`already at 0.2.0`) |
+| S1, S1b, S1c, S2, S3, S4 | as in the second fix round's after column | the same, line for line |
+| F1 (a), (b), (c), (c) with `--force=.agents/skills/cleanup` | exit 1, 1, 1, 0 | the same |
+| F2 `npm_config_save_exact=true`, older fallow range | the drift step threw (private `skillFiles` import), so update read a converged clone: `already at 0.2.0`; F2 tested nothing | drift applied: `replace json:package.json#/devDependencies/fallow`, `effect npm install --save-dev fallow@~3.51.0`, update exit 0, package.json fallow `~3.51.0`, second update and `--check` exit 0 |
+
+Dogfood proof rerun (repaired drift step): steps 1 to 9 exit 1, 1, 0, 0, 0, 1, 0, 0, 0; files changed after the refused run 0 and after each second run 0; package.json fallow `~3.51.0`, installed 3.51.0; ask-matt ref back at the shipped commit, older line 0; gh calls 4. Steps 6 to 9 now run against the drifted clone, which the second fix round's rerun did not (its drift step threw after the proof had printed nothing about it).

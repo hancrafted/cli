@@ -252,3 +252,35 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** yes
 - **What to do:** nothing. A user who wants an exact pin writes it in package.json after the install; update keeps a range the user changed (`kept`).
 - **Why:** HDEP-002 holds every dependency to `~x.y.z` or exact and makes the project `.npmrc` set `save-prefix=~`, which the binary writes before the first install. The flags make the user's own npm config (`save-exact=true`, or `save-prefix=^` in `~/.npmrc`) unable to turn npm's pick into a caret the project's own rule rejects, for the specs without a version (husky, typescript@7) as for the pinned ones.
+
+### skills-lock.json is still version 1 when an install is due (revised)
+
+- **Seen in:** U6c-5 third review fix (reviewer repro N3); replaces the entry of the same name above
+- **Signal:** `conflict edited folder:.agents/skills/<name>` for the folders the user edited, and no other folder line, while the lock says `"version": 1`
+- **Mechanical:** no
+- **What to do:** treat it like an edited folder under version 2: keep the edit as a skill of its own and commit, or take the folder with `update --force=.agents/skills/<name>`. The install then migrates the lock to version 2. Do not run `npx skills@1.9.1 experimental_install` by hand first: it restores every edited folder without asking.
+- **Why:** update now reads each folder under a version 1 lock by the legacy hash skills@1.9.1 migrates it with, so it finds exactly the folders the migration would restore.
+
+### A skill whose lock key is not its folder name
+
+- **Seen in:** U6c-5 third review fix (reviewer repro N2: `npx skills add` of a skill named `Deploy Helper`)
+- **Signal:** a lock key with capitals, spaces or other characters, and its folder at `.agents/skills/<lowercase-hyphen name>` or `.claude/skills/<lowercase-hyphen name>`; a conflict line names that folder, not the key
+- **Mechanical:** no
+- **What to do:** use the path the conflict line prints in `--force=`; the lock key is never a path.
+- **Why:** skills@1.9.1 installs a key in `sanitizeName(key)`: lowercase, every run of characters other than a-z, 0-9, `.` and `_` as one `-`, no leading or trailing `.` or `-`. Keys that differ only in case share a folder, so update does not prune a folder another key still installs.
+
+### A .claude/skills/<name> link that points at a folder of the user's own
+
+- **Seen in:** U6c-5 third review fix (reviewer repro N1)
+- **Signal:** `conflict edited folder:.claude/skills/<name>` where `.claude/skills/<name>` is a link, not a folder
+- **Mechanical:** no
+- **What to do:** to keep pointing the agent at your own folder, uninstall the skill from the lock (`--keep=skills-lock.json` keeps the removal) or keep the folder under another name. To let the install link it back, run `update --force=.claude/skills/<name>`; the folder the link pointed at is left as it is.
+- **Why:** the install replaces anything at `.claude/skills/<name>` that does not resolve to `.agents/skills/<name>`. Only the link is lost, but the user set it up on purpose, so update asks first.
+
+### npm writes ~ for the dev dependencies the binary installs, whatever the user config says (revised)
+
+- **Seen in:** U6c-5 third review fix (finding 7); corrects the Why of the entry of the same name above
+- **Signal:** none; `npm install --save-dev --save-exact=false --save-prefix=~ ...` in the install line
+- **Mechanical:** yes
+- **What to do:** nothing, as before.
+- **Why:** two reasons, one per flag. `--save-prefix=~` makes a spec without a version (husky, typescript@7) land as `~x.y.z`, which HDEP-002 asks for, not the user's `^`. `--save-exact=false` keeps a pinned range spec as the range: with `save-exact=true` npm writes the resolved version over `~x.y.z`, every later update reads that as changed and installs again, and update never converges.
