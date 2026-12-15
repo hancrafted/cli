@@ -31,7 +31,7 @@ commit 'update to the current binary'
 run '4. second update' update
 printf 'files changed after the second run: %s\n' "$(git status --porcelain | wc -l | tr -d ' ')"
 run '5. --check after the second run' update --check
-node "$HERE/.audit/u6c5-dogfood-drift.mjs" "$CLONE"
+node "$HERE/.audit/u6c5-dogfood-drift.mjs" "$CLONE" || { printf 'the drift step failed, so steps 6 to 9 would test nothing\n'; exit 1; }
 commit 'simulate an older binary: older fallow range and older ask-matt entry'
 printf '\n(drift applied: devDependencies.fallow ~3.50.0 and skill ask-matt at ref older-ref, the ask-matt folder and its computedHash as that older version installed them, all recorded as what the older binary wrote)\n'
 run '6. --check with an older dev dependency and skill' update --check
