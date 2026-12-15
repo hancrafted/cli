@@ -76,6 +76,16 @@ function reportOf(durations: readonly (readonly [string, number])[]): NonNullabl
   };
 }
 
+const ok = { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+const seeded = { '/project/package.json': '{"scripts":{}}' };
+const later = (effect: () => void): Promise<typeof ok> =>
+  new Promise((resolve) =>
+    setTimeout(() => {
+      effect();
+      resolve(ok);
+    }, 1),
+  );
+
 const ranCommands = (requests: readonly ProcessRequest[]): string[] => requests.map((request) => request.command);
 
 describe('success cases', () => {
@@ -142,6 +152,93 @@ describe('success cases', () => {
       // ASSERT
       expect(passed).toBe(true);
       expect(ranCommands(ports.ran())).toEqual(['knip']);
+    });
+
+    it('passes a step that writes every file it declares in outputs', async () => {
+      // ARRANGE
+      const respond: NonNullable<MemorySeed['respond']> = (_request, files) => {
+        files.write('/project/dist/app', 'binary');
+        return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+      };
+      const { ports, printed, run } = setup({ respond });
+      // ACT
+      const passed = await run(plan([step('bin', { outputs: ['dist/app'] })]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(printed).toContain('✔ bin (0.0s)\n');
+      expect(ranCommands(ports.ran())).toEqual(['bin']);
+      expect(printed.join('')).not.toContain('⚠');
+    });
+
+    it('runs a step once more with a warning when it exits 0 without a declared file, and passes when the rerun writes it', async () => {
+      // ARRANGE
+      let runs = 0;
+      const respond: NonNullable<MemorySeed['respond']> = (_request, files) => {
+        runs += 1;
+        if (runs === 2) files.write('/project/dist/app', 'binary');
+        return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+      };
+      const { ports, printed, run } = setup({ respond });
+      // ACT
+      const passed = await run(plan([step('bin', { outputs: ['dist/app'] })], [step('smoke')]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(ranCommands(ports.ran())).toEqual(['bin', 'bin', 'smoke']);
+      expect(printed).toContain('✔ bin (0.0s)\n⚠ outputs retry: bin exited 0 but left no dist/app; ran it once more\n');
+      expect(printed.at(-1)).toBe('✔ verify: PASS (1 warning)\n');
+      expect(printed.join('')).not.toContain('::warning::');
+    });
+
+    it('runs a step once more before the next phase when a sibling in its phase removes its file after it exits', async () => {
+      // ARRANGE
+      const respond: NonNullable<MemorySeed['respond']> = (request, files) => {
+        if (request.command === 'bin') files.write('/project/dist/app', 'binary');
+        if (request.command === 'sibling') return later(() => files.remove('/project/dist/app'));
+        return ok;
+      };
+      const { ports, printed, run } = setup({ respond });
+      // ACT
+      const passed = await run(plan([step('bin', { outputs: ['dist/app'] }), step('sibling')], [step('smoke')]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(ranCommands(ports.ran())).toEqual(['bin', 'sibling', 'bin', 'smoke']);
+      expect(printed).toContain('✔ bin (0.0s)\n⚠ outputs retry: bin exited 0 but left no dist/app; ran it once more\n');
+      expect(printed.at(-1)).toBe('✔ verify: PASS (1 warning)\n');
+    });
+
+    it('runs a step once more when its declared file is older than its start, and passes when the rerun writes it', async () => {
+      // ARRANGE
+      let runs = 0;
+      const respond: NonNullable<MemorySeed['respond']> = (_request, files) => {
+        runs += 1;
+        if (runs === 2) files.write('/project/dist/app', 'new binary');
+        return ok;
+      };
+      const { ports, printed, run } = setup({ files: { ...seeded, '/project/dist/app': 'old binary' }, respond });
+      await ports.clock.sleep(60_000);
+      // ACT
+      const passed = await run(plan([step('bin', { outputs: ['dist/app'] })]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(ranCommands(ports.ran())).toEqual(['bin', 'bin']);
+      expect(printed).toContain(
+        '✔ bin (0.0s)\n⚠ outputs retry: bin exited 0 but left dist/app from before it started; ran it once more\n',
+      );
+    });
+
+    it('prints a GitHub Actions warning annotation for each rerun when it runs in GitHub Actions', async () => {
+      // ARRANGE
+      let runs = 0;
+      const respond: NonNullable<MemorySeed['respond']> = (_request, files) => {
+        runs += 1;
+        if (runs === 2) files.write('/project/dist/app', 'binary');
+        return ok;
+      };
+      const { printed, run } = setup({ variables: { GITHUB_ACTIONS: 'true' }, respond });
+      // ACT
+      await run(plan([step('bin', { outputs: ['dist/app'] })]));
+      // ASSERT
+      expect(printed).toContain('::warning::⚠ outputs retry: bin exited 0 but left no dist/app; ran it once more\n');
     });
 
     it('prints the output of a passing step that asks for it', async () => {
@@ -247,6 +344,112 @@ describe('failure cases', () => {
       expect(printed.join('')).toContain('✖ b (0.0s)\nboom');
     });
 
+    it('fails a step whose file a sibling removes after it exits when its rerun leaves no file, and runs no later phase', async () => {
+      // ARRANGE
+      let builds = 0;
+      const respond: NonNullable<MemorySeed['respond']> = (request, files) => {
+        if (request.command === 'bin' && (builds += 1) === 1) files.write('/project/dist/app', 'binary');
+        if (request.command === 'sibling') return later(() => files.remove('/project/dist/app'));
+        return ok;
+      };
+      const { ports, printed, run } = setup({ respond });
+      // ACT
+      const passed = await run(plan([step('bin', { outputs: ['dist/app'] }), step('sibling')], [step('smoke')]));
+      // ASSERT
+      expect(passed).toBe(false);
+      expect(ranCommands(ports.ran())).toEqual(['bin', 'sibling', 'bin']);
+      expect(printed.join('')).toContain('bin exited 0 but left no dist/app, a file it declares in outputs\n');
+      expect(printed.at(-1)).toBe('✖ verify: FAIL in bin\n');
+    });
+
+    it('fails without a third run a step that was already rerun when a sibling removes its file', async () => {
+      // ARRANGE
+      let builds = 0;
+      const respond: NonNullable<MemorySeed['respond']> = (request, files) => {
+        if (request.command === 'bin' && (builds += 1) === 2) files.write('/project/dist/app', 'binary');
+        if (request.command === 'sibling') return later(() => files.remove('/project/dist/app'));
+        return ok;
+      };
+      const { ports, printed, run } = setup({ respond });
+      // ACT
+      const passed = await run(plan([step('bin', { outputs: ['dist/app'] }), step('sibling')], [step('smoke')]));
+      // ASSERT
+      expect(passed).toBe(false);
+      expect(ranCommands(ports.ran())).toEqual(['bin', 'sibling', 'bin']);
+      expect(printed.join('')).toContain(
+        '✖ bin (0.0s)\nbin exited 0 but left no dist/app, a file it declares in outputs\n',
+      );
+      expect(printed.at(-1)).toBe('✖ verify: FAIL in bin\n');
+    });
+
+    it('prints the retry warning of a step rerun before a sibling removes its file once, not twice', async () => {
+      // ARRANGE
+      let builds = 0;
+      const respond: NonNullable<MemorySeed['respond']> = (request, files) => {
+        if (request.command === 'bin' && (builds += 1) === 2) files.write('/project/dist/app', 'binary');
+        if (request.command === 'sibling') return later(() => files.remove('/project/dist/app'));
+        return ok;
+      };
+      const { printed, run } = setup({ variables: { GITHUB_ACTIONS: 'true' }, respond });
+      const retryLine = '⚠ outputs retry: bin exited 0 but left no dist/app; ran it once more';
+      const once = 1;
+      // ACT
+      await run(plan([step('bin', { outputs: ['dist/app'] }), step('sibling')], [step('smoke')]));
+      // ASSERT
+      expect(printed.join('').split(`::warning::${retryLine}`).length - 1).toBe(once);
+      expect(printed.join('').split(`\n${retryLine}`).length - 1).toBe(once);
+    });
+
+    it('fails a step that exits 0 twice over a declared file older than its start, naming the file', async () => {
+      // ARRANGE
+      const { ports, printed, run } = setup({ files: { ...seeded, '/project/dist/app': 'old binary' } });
+      await ports.clock.sleep(60_000);
+      // ACT
+      const passed = await run(plan([step('bin', { outputs: ['dist/app'] })], [step('smoke')]));
+      // ASSERT
+      expect(passed).toBe(false);
+      expect(ranCommands(ports.ran())).toEqual(['bin', 'bin']);
+      expect(printed.join('')).toContain(
+        'bin exited 0 but left dist/app from before it started, a file it declares in outputs\n',
+      );
+    });
+
+    it('fails a step whose declared output is a directory, saying it is not a file', async () => {
+      // ARRANGE
+      const { printed, run } = setup({ directories: ['/project/dist/app'] });
+      // ACT
+      const passed = await run(plan([step('bin', { outputs: ['dist/app'] })]));
+      // ASSERT
+      expect(passed).toBe(false);
+      expect(printed.join('')).toContain('dist/app is a directory, not a file\n');
+    });
+
+    it('fails a step that exits non-zero with declared outputs once, without a rerun or an outputs warning', async () => {
+      // ARRANGE
+      const { ports, printed, run } = setup({ respond: () => ({ ...ok, code: 2 }) });
+      // ACT
+      const passed = await run(plan([step('bin', { outputs: ['dist/app'] })]));
+      // ASSERT
+      expect(passed).toBe(false);
+      expect(ranCommands(ports.ran())).toEqual(['bin']);
+      expect(printed.join('')).not.toContain('outputs');
+    });
+
+    it('fails a step that exits 0 twice without a file it declares it writes, and runs no later phase', async () => {
+      // ARRANGE
+      const { ports, printed, run } = setup();
+      // ACT
+      const passed = await run(plan([step('bin', { outputs: ['dist/app'] })], [step('smoke')]));
+      // ASSERT
+      expect(passed).toBe(false);
+      expect(ranCommands(ports.ran())).toEqual(['bin', 'bin']);
+      expect(printed.join('')).toContain(
+        '✖ bin (0.0s)\n⚠ outputs retry: bin exited 0 but left no dist/app; ran it once more\n' +
+          'bin exited 0 but left no dist/app, a file it declares in outputs\n',
+      );
+      expect(printed.at(-1)).toBe('✖ verify: FAIL in bin\n');
+    });
+
     it('turns a spawn error into a failed step and still releases the lease', async () => {
       // ARRANGE
       const respond = () => {
@@ -286,6 +489,22 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('runPlan', () => {
+    it('escapes a percent sign in a GitHub Actions warning annotation', async () => {
+      // ARRANGE
+      let runs = 0;
+      const respond: NonNullable<MemorySeed['respond']> = (_request, files) => {
+        runs += 1;
+        if (runs === 2) files.write('/project/dist/100%app', 'binary');
+        return ok;
+      };
+      const { printed, run } = setup({ variables: { GITHUB_ACTIONS: 'true' }, respond });
+      const escaped = '::warning::⚠ outputs retry: bin exited 0 but left no dist/100%25app; ran it once more\n';
+      // ACT
+      await run(plan([step('bin', { outputs: ['dist/100%app'] })]));
+      // ASSERT
+      expect(printed).toContain(escaped);
+    });
+
     it('warns and never fails a developer plan on a budget breach, whatever CI says', async () => {
       // ARRANGE
       const respond = reportOf([['slow one', 9_000]]);

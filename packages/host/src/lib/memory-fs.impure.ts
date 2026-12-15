@@ -10,7 +10,7 @@ function parentsOf(path: string): string[] {
   return parts.slice(0, -1).map((_, index) => `/${parts.slice(0, index + 1).join('/')}`);
 }
 
-export function place(entries: Map<string, Entry>, path: string, entry: Entry): void {
+function place(entries: Map<string, Entry>, path: string, entry: Entry): void {
   for (const parent of parentsOf(path)) entries.set(parent, { kind: 'directory' });
   entries.set(path, entry);
 }

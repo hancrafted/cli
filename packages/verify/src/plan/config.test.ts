@@ -16,6 +16,18 @@ describe('success cases', () => {
       expect(extraSteps.map((step) => step.phase)).toEqual([3, undefined]);
     });
 
+    it('reads the files an extra step declares it writes and leaves them off when none are named', () => {
+      // ARRANGE
+      const steps = [
+        { name: 'a', command: 'a', outputs: ['dist/app'] },
+        { name: 'b', command: 'b' },
+      ];
+      // ACT
+      const { extraSteps } = parseVerifyConfig({ extraVerifySteps: steps }, 'main');
+      // ASSERT
+      expect(extraSteps.map((step) => step.outputs)).toEqual([['dist/app'], undefined]);
+    });
+
     it('reads the git hooks the repository must have', () => {
       // ARRANGE
       // ACT
@@ -127,6 +139,25 @@ describe('failure cases', () => {
         parseVerifyConfig({ extraVerifySteps: [{ name: 'x', command: 'y', lane: 'slow' }] }, 'main'),
       ).toThrow(/lane/);
       expect(() => parseVerifyConfig({ extraVerifySteps: 'x' }, 'main')).toThrow(/list/);
+      expect(() =>
+        parseVerifyConfig({ extraVerifySteps: [{ name: 'x', command: 'y', outputs: 'dist/app' }] }, 'main'),
+      ).toThrow(/outputs/);
+    });
+
+    it.each([
+      ['an empty list', [], /extraVerifySteps\[0\]\.outputs must name at least one file, or be left out/],
+      ['an empty path', [''], /outputs must not name an empty path/],
+      ['an absolute path', ['/tmp/app'], /outputs must name paths under the root, not \/tmp\/app/],
+      ['a Windows absolute path', ['C:\\app'], /outputs must name paths under the root/],
+      ['a path that climbs out through ..', ['dist/../../app'], /outputs must not leave the root through "\.\."/],
+      ['a directory', ['dist/'], /outputs must name files, and dist\/ is a directory, not a file/],
+    ])('rejects outputs that hold %s', (_label, outputs, message) => {
+      // ARRANGE
+      const steps = [{ name: 'x', command: 'y', outputs }];
+      // ACT
+      const actual = () => parseVerifyConfig({ extraVerifySteps: steps }, 'main');
+      // ASSERT
+      expect(actual).toThrow(message);
     });
   });
 });

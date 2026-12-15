@@ -214,7 +214,8 @@
       "args": ["run", "-s", "build:bin"],
       "plans": ["all"],
       "lane": "code",
-      "phase": 3
+      "phase": 3,
+      "outputs": ["dist/hancrafted"]
     },
     {
       "name": "build-bin",
@@ -222,7 +223,8 @@
       "args": ["run", "-s", "build:bin"],
       "plans": ["push"],
       "lane": "code",
-      "phase": 5
+      "phase": 5,
+      "outputs": ["dist/hancrafted"]
     },
     {
       "name": "parity-markdown",
@@ -318,7 +320,8 @@
       "args": ["run", "-s", "build:bin"],
       "plans": ["build"],
       "lane": "code",
-      "phase": 1
+      "phase": 1,
+      "outputs": ["dist/hancrafted"]
     },
     {
       "name": "build-bin-linux-x64",
@@ -326,7 +329,8 @@
       "args": ["run", "-s", "build:bin:linux-x64"],
       "plans": ["build"],
       "lane": "code",
-      "phase": 1
+      "phase": 1,
+      "outputs": ["dist/hancrafted-linux-x64"]
     },
     {
       "name": "linux-asset",

@@ -1,3 +1,4 @@
+import { posix, win32 } from 'node:path';
 import { isRecord } from '../lib/json.pure.ts';
 import { PLAN_NAMES } from './plan-names.pure.ts';
 import type { ExtraStep, LaneId, MutationSettings, PlanName, VerifyConfig } from './plan.types.ts';
@@ -32,6 +33,25 @@ function phaseOf(value: unknown, where: string): { phase?: number } {
   return { phase: value };
 }
 
+function outputProblem(output: string): string | undefined {
+  if (output === '') return 'must not name an empty path';
+  if (posix.isAbsolute(output) || win32.isAbsolute(output)) return `must name paths under the root, not ${output}`;
+  if (output.split(/[\\/]/).includes('..')) return `must not leave the root through "..": ${output}`;
+  if (/[\\/]$/.test(output)) return `must name files, and ${output} is a directory, not a file`;
+  return undefined;
+}
+
+function outputsOf(value: unknown, where: string): { outputs?: string[] } {
+  if (value === undefined) return {};
+  const outputs = listOf<string>(value, null, where);
+  if (outputs.length === 0) fail(where, 'must name at least one file, or be left out');
+  for (const output of outputs) {
+    const problem = outputProblem(output);
+    if (problem !== undefined) fail(where, problem);
+  }
+  return { outputs };
+}
+
 function extraStep(value: unknown, index: number): ExtraStep {
   const where = `extraVerifySteps[${index}]`;
   if (!isRecord(value) || typeof value.name !== 'string' || typeof value.command !== 'string')
@@ -43,6 +63,7 @@ function extraStep(value: unknown, index: number): ExtraStep {
     plans: listOf<PlanName>(value.plans ?? ['all', 'push'], PLAN_NAMES, `${where}.plans`),
     lane: laneOf(value.lane ?? 'code', `${where}.lane`),
     ...phaseOf(value.phase, `${where}.phase`),
+    ...outputsOf(value.outputs, `${where}.outputs`),
   };
 }
 

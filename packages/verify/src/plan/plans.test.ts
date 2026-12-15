@@ -242,6 +242,17 @@ describe('success cases', () => {
       expect(names(planFor('quick', extra).plan).flat()).not.toContain('spell');
     });
 
+    it('carries the files an extra step declares it writes onto its plan step', () => {
+      // ARRANGE
+      const built = { ...config, extraSteps: [{ ...extra.extraSteps[0], outputs: ['dist/app'] }] };
+      // ACT
+      const actual = planFor('all', built)
+        .plan.phases.flat()
+        .find((step) => step.name === 'spell');
+      // ASSERT
+      expect(actual?.outputs).toEqual(['dist/app']);
+    });
+
     it('runs in the phase it names, appending phases when it names a later one', () => {
       // ARRANGE
       const later = {

@@ -1,9 +1,11 @@
-import type { MemorySeed } from './memory-ports.types.ts';
+import { dirname } from 'node:path';
+import type { MemoryFiles, MemorySeed } from './memory-ports.types.ts';
 import type {
   AbsolutePath,
   AssetId,
   Assets,
   Clock,
+  Fs,
   EpochMilliseconds,
   InterruptSignal,
   Machine,
@@ -16,8 +18,8 @@ import { idsUnder, unknownAsset } from './assets.pure.ts';
 import { baseEnvironmentOf } from './base-environment.pure.ts';
 import { continuousIntegrationOf } from './continuous-integration.pure.ts';
 import { nodeHash } from './node-hash.impure.ts';
-import { memoryFs, place, seedEntries } from './memory-fs.impure.ts';
-import type { Entry, MemoryTime } from './memory-fs.types.ts';
+import { memoryFs, seedEntries } from './memory-fs.impure.ts';
+import type { MemoryTime } from './memory-fs.types.ts';
 
 const SILENT: ProcessResult = { code: 0, stdout: '', stderr: '', milliseconds: 0 };
 
@@ -25,7 +27,7 @@ const DEFAULT_PID = 1_000;
 
 const FIRST_FREE_PORT = 40_000;
 
-function memoryProc(seed: MemorySeed, entries: Map<string, Entry>, requests: ProcessRequest[]): Proc {
+function memoryProc(seed: MemorySeed, fs: Fs, requests: ProcessRequest[]): Proc {
   const pid = seed.pid ?? DEFAULT_PID;
   return {
     pid,
@@ -34,12 +36,20 @@ function memoryProc(seed: MemorySeed, entries: Map<string, Entry>, requests: Pro
     startTime: (candidate) => seed.starts?.[candidate] ?? (candidate === pid ? `memory-start-${pid}` : undefined),
     async run(request) {
       requests.push(request);
-      const files = { write: (path: string, text: string) => place(entries, path, { kind: 'file', text }) };
+      const files: MemoryFiles = {
+        write(path, text) {
+          fs.makeDirectory(dirname(path) as AbsolutePath, false);
+          fs.write(path as AbsolutePath, text);
+        },
+        remove: (path) => fs.remove(path as AbsolutePath),
+      };
       return (await seed.respond?.(request, files)) ?? SILENT;
     },
     which(tool, cwd) {
       const local = `${cwd}/node_modules/.bin/${tool}`;
-      return (entries.get(local)?.kind === 'file' ? local : seed.tools?.[tool]) as AbsolutePath | undefined;
+      return (fs.kindOf(local as AbsolutePath, false) === 'file' ? local : seed.tools?.[tool]) as
+        | AbsolutePath
+        | undefined;
     },
   };
 }
@@ -135,9 +145,10 @@ export function memoryPorts(seed: MemorySeed = {}): Ports & {
   const interrupts = new Set<(signal: InterruptSignal) => void>();
   const clock = memoryClock(seed.startedAt ?? 0);
   const time: MemoryTime = { startedAt: clock.now(), now: () => clock.now() };
+  const fs = memoryFs(entries, time);
   return {
-    fs: memoryFs(entries, time),
-    proc: memoryProc(seed, entries, requests),
+    fs,
+    proc: memoryProc(seed, fs, requests),
     clock,
     machine: memoryMachine(seed, interrupts),
     assets: memoryAssets(seed.assets ?? {}),
