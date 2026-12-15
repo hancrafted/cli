@@ -75,6 +75,17 @@ describe('success cases', () => {
       },
     );
 
+    it('build checks the linux asset after it builds the linux binary', async () => {
+      // ARRANGE
+      const steps = ['build-bin-linux-x64', 'linux-asset'];
+      // ACT
+      const phases = await phasesOf('build');
+      // ASSERT
+      const [built, checked] = steps.map((step) => phaseOfStep(phases, step));
+      expect(built).toBeGreaterThanOrEqual(0);
+      expect(checked).toBeGreaterThan(built);
+    });
+
     it('build compares the init render with typescript-ai-harness after it builds the binary', async () => {
       // ARRANGE
       const steps = ['build-bin', 'parity-init'];
@@ -108,7 +119,7 @@ describe('failure cases', () => {
       expect(new Set(names).size).toBe(names.length);
     });
 
-    it.each(['all', 'push', 'build'])(
+    it.each(['quick', 'commit', 'all', 'push', 'static', 'unit', 'nightly', 'build', 'mutation'])(
       '%s runs no two bun compiles in one phase, since concurrent compiles in one folder can share a temp file',
       async (plan) => {
         // ARRANGE
@@ -132,10 +143,13 @@ function bunCompileSteps(): Set<string> {
   const { extraVerifySteps } = readJson('harness.config.json') as {
     extraVerifySteps: { name: string; command: string; args: string[] }[];
   };
+  const expand = (text: string, seen: ReadonlySet<string>): string =>
+    [...text.matchAll(/\bnpm run (?:-s )?([\w:.-]+)/g)]
+      .map((match) => match[1] ?? '')
+      .filter((name) => !seen.has(name))
+      .reduce((all, name) => `${all} ${expand(scripts[name] ?? '', new Set([...seen, name]))}`, text);
   const runsCompile = (step: { command: string; args: string[] }): boolean =>
-    /\bbun build\b.*--compile\b/.test(
-      [step.command, ...step.args, ...step.args.map((arg) => scripts[arg] ?? '')].join(' '),
-    );
+    /\bbun build\b.*--compile\b/.test(expand([step.command, ...step.args].join(' '), new Set()));
   return new Set(extraVerifySteps.filter(runsCompile).map((step) => step.name));
 }
 
