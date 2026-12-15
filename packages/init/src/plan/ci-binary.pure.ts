@@ -3,17 +3,32 @@ import type { CiBinary } from './plan.types.ts';
 
 const KEYS = ['command', 'path'];
 
-function pathProblem(path: string): string | undefined {
+function locationProblem(path: string): string | undefined {
   if (path === '') return 'path must not be empty';
   if (posix.isAbsolute(path) || win32.isAbsolute(path)) return `path must be relative to the repo root, not ${path}`;
   if (path.split(/[\\/]/).includes('..')) return `path must not leave the repo root through "..": ${path}`;
-  if (/[\\/]$/.test(path)) return `path must name a file, and ${path} is a directory`;
   return undefined;
 }
+
+function filenameProblem(path: string): string | undefined {
+  if (/[\\/]$/.test(path)) return `path must name a file, and ${path} is a directory`;
+  if (path.split(/[\\/]/).at(-1) === '.') return `path must name a file, and ${path} is a directory`;
+  return undefined;
+}
+
+function patternProblem(path: string): string | undefined {
+  if (path.includes('${{')) return `path must not hold a "\${{" expression: ${path}`;
+  if (/[*?[\]{}]/.test(path)) return `path must name one file, with none of * ? [ ] { } in it: ${path}`;
+  return undefined;
+}
+
+const pathProblem = (path: string): string | undefined =>
+  locationProblem(path) ?? filenameProblem(path) ?? patternProblem(path);
 
 function commandProblem(command: string): string | undefined {
   if (command.trim() === '') return 'command must not be empty';
   if (/[\r\n]/.test(command)) return 'command must be one line';
+  if (command.includes('${{')) return 'command must not hold a "${{" expression';
   return undefined;
 }
 

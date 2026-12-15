@@ -24,6 +24,8 @@ const BINARY: CiBinary = { command: 'npm run -s build:bin:linux-x64', path: 'dis
 
 const MODULES: IntegrationId[] = ['archgate', 'vitest', 'verify', 'mutation', 'github-ci', 'nightly', 'eval-manual'];
 
+const RUNNER_TEMP = '${{ runner.temp }}';
+
 const SETUP_BUN_PIN = /^oven-sh\/setup-bun@[0-9a-f]{40}$/;
 
 interface Step {
@@ -147,9 +149,28 @@ describe('success cases', () => {
         name: 'hancrafted-binary',
         path: BINARY.path,
         'if-no-files-found': 'error',
+        overwrite: true,
       });
       expect(steps.indexOf(upload!)).toBeGreaterThan(steps.findIndex((step) => step.run === BINARY.command));
     });
+
+    it.each(Object.keys(CONSUMERS))(
+      'downloads the artifact into the directory the HANCRAFTED_BINARY file sits in (%s)',
+      async (file) => {
+        // ARRANGE
+        await generate(BINARY);
+        const workflow = flow(file);
+        // ACT
+        const pairs = (CONSUMERS[file] ?? []).map((id) => {
+          const steps = workflow.jobs[id].steps;
+          const download = steps.find((step) => step.uses?.startsWith('actions/download-artifact@'));
+          return [download?.with?.path, overrideOf(steps).replace(/\/[^/]*$/, '')];
+        });
+        // ASSERT
+        expect(pairs.length).toBeGreaterThan(0);
+        for (const [downloadPath, overrideDirectory] of pairs) expect(downloadPath).toBe(overrideDirectory);
+      },
+    );
 
     it.each(Object.keys(CONSUMERS))('feeds %s from the artifact and downloads no release', async (file) => {
       // ARRANGE
@@ -233,6 +254,25 @@ describe('edge cases', () => {
       expect(workflow.jobs.binary.steps.some((step) => step.run === binary.command)).toBe(true);
       const install = workflow.jobs.static.steps.find((step) => step.name === 'Install hancrafted');
       expect(install?.env?.HANCRAFTED_BINARY).toBe('${{ runner.temp }}/hancrafted-binary/tool');
+    });
+
+    it.each([
+      ['a colon and a space', 'dist/a: b'],
+      ['a space and a hash', 'dist/a #b'],
+      ['a quote', "dist/it's"],
+    ])('renders valid YAML in every workflow for a path with %s', async (_what, path) => {
+      // ARRANGE
+      const binary: CiBinary = { command: 'npm run b', path };
+      // ACT
+      await generate(binary);
+      // ASSERT
+      for (const file of Object.keys(CONSUMERS)) {
+        const workflow = flow(file);
+        const id = CONSUMERS[file][0];
+        expect(overrideOf(workflow.jobs[id].steps)).toBe(`${RUNNER_TEMP}/hancrafted-binary/${path.split('/').at(-1)}`);
+      }
+      const upload = flow('ci.yml').jobs.binary.steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
+      expect(upload?.with?.path).toBe(path);
     });
 
     it('renders no binary job in a workflow whose module is not selected', async () => {

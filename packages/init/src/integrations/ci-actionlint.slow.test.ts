@@ -55,14 +55,14 @@ describe('success cases', () => {
     });
 
     it.each(Object.entries(WORKFLOW_MODULES).filter(([id]) => id !== 'trivy'))(
-      'reports nothing for the %s module (%s) built from source with ciBinary',
+      'reports nothing for the %s module (%s) built from source with ciBinary, its path holding a colon and a hash',
       async (id, file) => {
         // ARRANGE
         const integrations = [
           ...fullPreset().integrations.filter((candidate) => candidate !== id),
           id as IntegrationId,
         ];
-        const ciBinary: CiBinary = { command: 'npm run -s build:bin:linux-x64', path: 'dist/hancrafted-linux-x64' };
+        const ciBinary: CiBinary = { command: 'npm run -s build:bin:linux-x64', path: 'dist/a: b #c' };
         // ACT
         const problems = await lint(integrations, file, ciBinary);
         // ASSERT

@@ -2410,10 +2410,15 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('an invalid ciBinary', () => {
-    it('stops with exit 2 naming the key and writes nothing', async () => {
+    it.each([
+      ['a path through ..', { command: 'npm run b', path: '../outside' }],
+      ['a path holding an expression', { command: 'npm run b', path: 'dist/${{ env.X }}' }],
+      ['a path with a glob character', { command: 'npm run b', path: 'dist/*' }],
+      ['a path ending in a dot', { command: 'npm run b', path: 'dist/.' }],
+      ['a command holding an expression', { command: 'echo ${{ github.head_ref }}', path: 'dist/tool' }],
+    ])('stops with exit 2 naming the key and writes nothing for %s', async (_what, escaping) => {
       // ARRANGE
       const config = JSON.parse(read(cwd, 'harness.config.json')) as Record<string, unknown>;
-      const escaping = { command: 'npm run b', path: '../outside' };
       write(cwd, 'harness.config.json', `${JSON.stringify({ ...config, ciBinary: escaping }, null, 2)}\n`);
       commitAll(cwd);
       // ACT

@@ -15,7 +15,7 @@ function header(ctx: Facing): string[] {
     'name: CI',
     '',
     `# Pushes to ${branch} and every pull request. A branch with an open pull request runs once, on the pull request.`,
-    `# A pull request that changes only Markdown runs the docs lane only. A push to ${branch} always runs every lane.`,
+    '# Every pull request and every push runs the static, unit and build jobs.',
     '# The gate job is the one check to require in branch protection.',
     'on:',
     '  push:',
@@ -76,7 +76,7 @@ const CHECKS = [
 ] as const;
 
 const NOTES: Record<string, string> = {
-  build: '  # Skips with a note when the project has no build script and no build-plan steps.',
+  build: '  # With no build script and no build-plan step, this job passes and prints only the verify:build line.',
 };
 
 export function ciWorkflow(ctx: Facing): string {
