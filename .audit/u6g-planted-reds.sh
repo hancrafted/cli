@@ -19,7 +19,11 @@ R2="2 a bare adopt records nothing"
 R3="3 the report names each part by what is on disk"
 R4="4 adopt refuses a repo that has a manifest, and --check"
 R5="5 a hand-written file is never read as shipped text"
+R6="6 a present union part with no base is recorded"
+R7="7 the report says which parts need an answer"
+RECORD="$RUN $UPDATE/record.test.ts"
 
+if [ -z "${FIX_ONLY:-}" ]; then
 plantswap "$R1" "adopt reads the base from the init commit like a plain update" "$COMMAND" "$UPDATE/propose.impure.ts" "  return adoptedBase(session);" "  return baseOf(shipped, recorded, session);"
 plantswap "$R1" "the same plant seen from the scratch clone proof" "$PROOF" "$UPDATE/propose.impure.ts" "  return adoptedBase(session);" "  return baseOf(shipped, recorded, session);"
 plantswap "$R2" "a bare adopt runs as a write run" "$COMMAND" "$UPDATE/update-command.impure.ts" "if (reportsOnly(args)) {" "if (reportsOnly(args) && args.keep.length < 0) {"
@@ -34,3 +38,12 @@ plantswap "$R5" "a part with no base reads as ours, so a hand-written tool file 
   if (base.policy === 'kept') return 'unknown';"
 plantswap "$R5" "the same plant seen from the scratch clone proof" "$PROOF" "$UPDATE/decide.pure.ts" "if (base === undefined || base.policy === 'kept') return 'unknown';" "if (base === undefined) return 'ours';
   if (base.policy === 'kept') return 'unknown';"
+fi
+
+plantswap "$R6" "a present union part with no base is left unrecorded again" "$RECORD" "$UPDATE/record.pure.ts" "  WRITES.has(decision.do) || (policy === 'union' && base === undefined);" "  WRITES.has(decision.do);"
+plantswap "$R6" "the same plant seen from an adopt and a later removal" "$COMMAND" "$UPDATE/record.pure.ts" "  WRITES.has(decision.do) || (policy === 'union' && base === undefined);" "  WRITES.has(decision.do);"
+plantswap "$R7" "a refused tool part reads like a seed" "$COMMAND" "$UPDATE/adopt.pure.ts" "  if (decision.do !== 'conflict') return [];" "  if (decision.do === decision.do) return [];"
+plantswap "$R7" "the count leaves out the skill folders" "$PURE" "$UPDATE/adopt.pure.ts" "=== 'conflict').length + folders.length," "=== 'conflict').length,"
+plantswap "$R7" "a skill line hides its folder conflict" "$COMMAND" "$UPDATE/adopt.pure.ts" "  if (locator.kind !== 'skill') return [];" "  if (locator.kind === locator.kind) return [];"
+plantswap "$R7" "a missing tool part hides the --keep exception" "$COMMAND" "$UPDATE/adopt.pure.ts" "entry.part.policy === 'tool' ? " "entry.part.policy === 'none' ? "
+plantswap "$R7" "a report with nothing to answer asks for an answer" "$COMMAND" "$UPDATE/update-command.impure.ts" "io.err(answer > 0 ? ADOPT_UNANSWERED" "io.err(answer >= 0 ? ADOPT_UNANSWERED"

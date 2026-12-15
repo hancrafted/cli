@@ -2,7 +2,8 @@
 # Usage: u6g-adopt-proof.sh <scratch dir>
 # Clones this repo's HEAD into <scratch dir>/clone (a repo with a hand-written harness.config.json and no manifest), runs
 # `hancrafted update --adopt` there with dist/hancrafted, and checks the U6g gate: after the adopt, `update --check` exits 0 and a
-# second `update` changes nothing, and no hand-written tool file was replaced. Real npm runs inside the scratch clone only.
+# second `update` changes nothing, and no hand-written tool file was replaced. The keep list comes from the report's `answer with` lines.
+# Real npm runs inside the scratch clone only.
 # Writes <scratch dir>/transcript.md and <scratch dir>/exits.tsv; exits 1 when any step's exit differs from the expected one.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -43,13 +44,16 @@ run() {
 
 run '1. update --adopt (the report: nothing recorded)' 1 update --adopt
 record '1b. files changed by the report' "$(changed)" 0
+cp "$SCRATCH/last.log" "$SCRATCH/report.log"
+ANSWERS="$(grep -cE '; answer with ' "$SCRATCH/report.log")"
+record '1c. report count of parts to answer equals its answer lines' "$(grep -oE '; [0-9]+ to answer$' "$SCRATCH/report.log" | grep -oE '[0-9]+')" "$ANSWERS"
 
-run '2. update --adopt --force=.none (every differing tool part refused as conflict unknown)' 1 update --adopt --force=.none
+KEEP="$(grep -oE '; answer with --keep=[^ ,]+' "$SCRATCH/report.log" | sed -E 's/^; answer with --keep=//' | LC_ALL=C sort -u | paste -sd, -)"
+printf '\nkeep list derived from the report lines that say answer with: %s\n' "$KEEP" >> "$OUT"
+case "$KEEP" in *,*) ;; *) printf 'fewer than two answer lines, so the proof would test nothing\n' >> "$OUT"; exit 1 ;; esac
+
+run '2. update --adopt --keep=<all but one> (the one left out is refused as conflict unknown)' 1 update --adopt "--keep=$(printf '%s' "$KEEP" | cut -d, -f2-)"
 record '2b. files changed by the refused run' "$(changed)" 0
-
-KEEP="$(grep -E '^conflict unknown ' "$SCRATCH/last.log" | sed -E 's/^conflict unknown [a-zA-Z]+://; s/#.*$//' | LC_ALL=C sort -u | paste -sd, -)"
-printf '\nkeep list derived from the conflict lines: %s\n' "$KEEP" >> "$OUT"
-[ -n "$KEEP" ] || { printf 'no conflict lines, so the keep list is empty and the proof would test nothing\n' >> "$OUT"; exit 1; }
 
 HAND_FILES="$(printf '%s' "$KEEP" | tr ',' '\n' | grep -vE '^package\.json$' | paste -sd' ' -)"
 BEFORE="$(cat $HAND_FILES | shasum)"
