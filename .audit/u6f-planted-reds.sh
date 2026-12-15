@@ -32,7 +32,7 @@ H2="H2 a correct push passes whatever the working tree holds"
 TYPE_ERROR="export const u6fPlantedTypeError: number = 'not a number';"
 UNTRACKED=scripts/u6f-planted-type-error.ts
 TRACKED=scripts/gen-fallowrc.ts
-plant_type_error() { swap "$TRACKED" 'process.exitCode = main();' 'process.exitCode = main() satisfies string;' && git add "$TRACKED"; }
+stage_type_error() { swap "$TRACKED" 'process.exitCode = main();' 'process.exitCode = main() satisfies string;' && git add "$TRACKED"; }
 
 hook_row() { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$@" | tee -a "$OUT"; }
 
@@ -54,7 +54,7 @@ hook_verdict() {
   git commit -qm 'docs: u6f clean commit' >"$LOGS/clean-commit.log" 2>&1; clean_commit=$?
   git reset -q --hard "$start"
 
-  plant_type_error
+  stage_type_error
   git commit -qm 'feat: u6f planted type error' >"$LOGS/planted-commit.log" 2>&1; planted_commit=$?
   git reset -q --hard "$start"
   hook_row "$H1" "a commit that stages a type error" "git commit (pre-commit hook)" "$clean_commit" "$planted_commit" "$(hook_verdict red "$clean_commit" "$planted_commit")"
@@ -64,7 +64,7 @@ hook_verdict() {
   git push -q scratch +HEAD:refs/heads/u6f-clean >"$LOGS/clean-push.log" 2>&1; clean_push=$?
   git reset -q --hard "$start"
 
-  plant_type_error
+  stage_type_error
   bad=$(git commit-tree "$(git write-tree)" -p "$start" -m 'feat: u6f planted type error, built with commit-tree so no hook runs')
   git reset -q --hard "$start"
   git push -q scratch "+$bad:refs/heads/u6f-bad" >"$LOGS/planted-push.log" 2>&1; planted_push=$?
