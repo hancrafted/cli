@@ -223,9 +223,9 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('ciBinary', () => {
-    it('keeps a command with a quote intact and names the artifact file by its basename in a subfolder', async () => {
+    it('keeps a command with quotes, a colon and a hash intact and names the artifact file by its basename in a subfolder', async () => {
       // ARRANGE
-      const binary: CiBinary = { command: "echo 'built' && npm run b", path: 'out/bin/tool' };
+      const binary: CiBinary = { command: "echo 'it''s: done' # && npm run b", path: 'out/bin/tool' };
       // ACT
       await generate(binary);
       // ASSERT
