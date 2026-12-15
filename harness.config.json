@@ -36,6 +36,8 @@
   "adrExemptionUnits": {},
   "slots": "off",
   "adrPacks": ["hmod"],
+  "integrations": ["archgate", "oxlint", "oxfmt", "vitest", "knip", "mutation", "github-ci"],
+  "huskyHooks": [],
   "testBudgetMilliseconds": 10000,
   "hooks": ["pre-commit", "pre-push"],
   "docsGlobs": ["*.md", "docs/**/*.md", ".audit/**/*.md"],
