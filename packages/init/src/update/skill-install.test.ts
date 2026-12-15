@@ -162,20 +162,6 @@ describe('failure cases', () => {
         ],
       });
     });
-
-    it('names a version 1 lock once, and no --force takes it', () => {
-      // ARRANGE
-      const states = new Map([
-        ['ask-matt', installed('missing')],
-        ['cleanup', installed('unmigrated')],
-        ['mine', installed('unmigrated')],
-      ]);
-      const force = { kind: 'named', paths: ['skills-lock.json'] } as const;
-      // ACT
-      const plan = skillInstall([replaced('ask-matt')], states, force);
-      // ASSERT
-      expect(plan.conflicts).toEqual([{ path: 'skills-lock.json', replacedBy: 'migration' }]);
-    });
   });
 });
 
@@ -189,7 +175,7 @@ describe('edge cases', () => {
       expect(locked.skills.size).toBe(0);
     });
 
-    it('reads a version 1 lock as unmigrated', () => {
+    it('reads a version 1 lock as one, so its folders are read by the legacy hash', () => {
       // ARRANGE
       // ACT
       const locked = lockedSkills(JSON.stringify({ version: 1, skills: {} }), []);

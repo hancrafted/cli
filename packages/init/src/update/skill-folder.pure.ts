@@ -52,6 +52,12 @@ export function skillFolderHash(files: readonly SkillFile[], sha256: Sha256): st
   return sha256(joined(sorted.flatMap(([path, body]) => [path, NUL, ENCODER.encode(String(body.length)), NUL, body])));
 }
 
+export function legacyFolderHash(files: readonly SkillFile[], sha256: Sha256): string {
+  const named = files.map(([path, bytes]) => [path.split('\\').join('/'), bytes] as const);
+  const sorted = named.toSorted(([left], [right]) => left.localeCompare(right));
+  return sha256(joined(sorted.flatMap(([path, bytes]) => [ENCODER.encode(path), bytes])));
+}
+
 export function folderState(
   files: readonly SkillFile[] | undefined,
   computedHash: string | undefined,

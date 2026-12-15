@@ -20,7 +20,7 @@ export type FolderStates = ReadonlyMap<string, InstalledSkill>;
 
 export interface FolderConflict {
   readonly path: string;
-  readonly replacedBy: 'pinned' | 'link' | 'migration';
+  readonly replacedBy: 'pinned' | 'link';
 }
 
 export interface SkillInstall {

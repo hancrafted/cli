@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   chmodSync,
   cpSync,
@@ -266,13 +267,38 @@ const OLDER_BOTH = assetsWith({
   [SEED_ASSET]: (text) => `${text}declare const older: 1;\n`,
 });
 
+function legacyHash(folder: string): string {
+  const files = (dir: string, prefix: string): [string, Buffer][] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry): [string, Buffer][] => {
+      if (entry.isDirectory()) {
+        return ['.git', 'node_modules'].includes(entry.name)
+          ? []
+          : files(join(dir, entry.name), `${prefix}${entry.name}/`);
+      }
+      return entry.isFile() ? [[`${prefix}${entry.name}`, readFileSync(join(dir, entry.name))]] : [];
+    });
+  const hash = createHash('sha256');
+  for (const [path, body] of files(folder, '').sort(([left], [right]) => left.localeCompare(right))) {
+    hash.update(path);
+    hash.update(body);
+  }
+  return hash.digest('hex');
+}
+
 async function olderLockTemplate(): Promise<string> {
   const cwd = await makeTemplate(root, 'older-lock');
-  const text = read(cwd, 'skills-lock.json').replace('"version": 2', '"version": 1');
-  const names = Object.keys((JSON.parse(text) as { skills: object }).skills);
+  const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, { computedHash: string }> };
+  for (const [name, entry] of Object.entries(lock.skills)) {
+    entry.computedHash = legacyHash(join(cwd, '.agents/skills', name));
+  }
+  const text = `${JSON.stringify({ ...lock, version: 1 }, null, 2)}\n`;
+  const names = Object.keys(lock.skills);
   const nested = names.map((name) => ({ kind: 'skill' as const, name }));
   write(cwd, 'skills-lock.json', text);
   rewriteManifest(cwd, (parts) => {
+    for (const name of names) {
+      parts[`skill:${name}`] = { policy: 'tool', digest: digestOf(JSON.stringify(lock.skills[name])) };
+    }
     parts['file:skills-lock.json'] = {
       policy: 'seed',
       digest: digestOf(canonical({ kind: 'file', path: relPath('skills-lock.json'), nested }, text)),
@@ -648,14 +674,18 @@ describe('success cases', () => {
       expect(Object.keys(lock.skills)).toContain(removed);
     });
 
-    it('refuses the reinstall a bare --force would start while the lock is version 1', async () => {
+    it('refuses an edited folder the reinstall a bare --force starts would put back, while the lock is version 1', async () => {
       // ARRANGE
       editEntry();
+      write(cwd, '.agents/skills/cleanup/SKILL.md', 'my own words\n');
+      commitAll(cwd, 'the user edits cleanup');
       // ACT
       const outcome = await runUpdate(cwd, ['--force']);
       // ASSERT
       expect(outcome.code).toBe(1);
-      expect(outcome.out).toContain('conflict unmigrated file:skills-lock.json');
+      expect(outcome.out.match(/^conflict edited folder:.*$/gm)).toEqual([
+        'conflict edited folder:.agents/skills/cleanup',
+      ]);
       expect(status()).toBe('');
     });
   });
@@ -1629,20 +1659,42 @@ describe('success cases', () => {
     });
 
     describe('a version 1 skills-lock.json', () => {
-      it('refuses an install with one conflict that asks for the migration, not one per folder', async () => {
-        // ARRANGE
+      const editedUnderVersion1 = (): void => {
         useCopyOf(olderLock);
+        editFolder('cleanup');
         missingFolder('ask-matt');
-        const before = snapshot(cwd);
+      };
+
+      it.each([[[]], [['--keep=skills-lock.json']], [['--force']]])(
+        'refuses only the folder the user edited, read by the legacy hash, under %j',
+        async (argv) => {
+          // ARRANGE
+          editedUnderVersion1();
+          const before = snapshot(cwd);
+          // ACT
+          const outcome = await runUpdate(cwd, argv);
+          // ASSERT
+          expect(outcome.code).toBe(1);
+          expect(outcome.out.match(/^conflict .*$/gm)).toEqual(['conflict edited folder:.agents/skills/cleanup']);
+          expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).toBe(MY_EDIT);
+          expect(snapshot(cwd)).toEqual(before);
+          expect(outcome.foreign).toEqual([]);
+        },
+      );
+
+      it('takes the edited folder under --force=<folder>, migrates the lock and converges', async () => {
+        // ARRANGE
+        editedUnderVersion1();
         // ACT
-        const outcome = await runUpdate(cwd);
+        const outcome = await runUpdate(cwd, ['--force=.agents/skills/cleanup']);
+        commitAll(cwd);
+        const again = await runUpdate(cwd);
         // ASSERT
-        expect(outcome.code).toBe(1);
-        expect(outcome.out).toContain('conflict unmigrated file:skills-lock.json');
-        expect(outcome.out).toContain('npx skills@1.9.1 experimental_install');
-        expect(outcome.out).not.toContain('conflict edited folder:');
-        expect(snapshot(cwd)).toEqual(before);
-        expect(outcome.foreign).toEqual([]);
+        expect(outcome.code).toBe(0);
+        expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).toBe(fakeSkillText('cleanup', lockOf().skills.cleanup));
+        expect((JSON.parse(read(cwd, 'skills-lock.json')) as { version: number }).version).toBe(2);
+        expect(again.code).toBe(0);
+        expect(again.foreign).toEqual([]);
       });
     });
   });

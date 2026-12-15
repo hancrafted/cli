@@ -16,6 +16,8 @@ const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 
 const PLAIN_HASH = '47d8fdf5c7e1f6af3ac3a8a9f25b62a4f8ba44578249cebb6f14eacddd5dd26e';
 
+const LEGACY_HASH = '97dfaf743feac24d7a43fe0c52752b0ec7dd2be064f8987f46db0d5502e53578';
+
 const BINARY_HASH = '9c20f1399f82fddc74f5ff0666a1101e073b1af9c84a1bb6dc5a182b4fb06236';
 
 const LINKED_HASH = '4e24b8d6c6920460b16604730c18591ea256ddf4f9699428863eb0df43491156';
@@ -86,6 +88,16 @@ describe('success cases', () => {
       const hashes = new Map([['x', PLAIN_HASH]]);
       // ACT
       const states = statesOf({ files: SEEDED }, hashes);
+      // ASSERT
+      expect(states.get('x')?.state).toBe('tracked');
+    });
+
+    it('reads a folder under a version 1 lock by the legacy hash skills@1.9.1 migrates it with', () => {
+      // ARRANGE
+      const hashes = new Map([['x', LEGACY_HASH]]);
+      const ports = memoryPorts({ files: SEEDED });
+      // ACT
+      const states = folderStates({ fs: ports.fs, cwd: CWD, sha256 }, lockOf(hashes, true));
       // ASSERT
       expect(states.get('x')?.state).toBe('tracked');
     });
@@ -202,13 +214,13 @@ describe('failure cases', () => {
       expect(states.get('x')?.state).toBe('modified');
     });
 
-    it('reads a present folder under a version 1 lock as unmigrated', () => {
+    it('reads a folder under a version 1 lock as modified when the legacy hash differs, as the skills@1.9.1 migration does', () => {
       // ARRANGE
-      const ports = memoryPorts({ files: SEEDED });
+      const ports = memoryPorts({ files: { ...SEEDED, [`${FOLDER}/sub/Z.md`]: 'my own words' } });
       // ACT
-      const states = folderStates({ fs: ports.fs, cwd: CWD, sha256 }, lockOf(new Map([['x', PLAIN_HASH]]), true));
+      const states = folderStates({ fs: ports.fs, cwd: CWD, sha256 }, lockOf(new Map([['x', LEGACY_HASH]]), true));
       // ASSERT
-      expect(states.get('x')?.state).toBe('unmigrated');
+      expect(states.get('x')?.state).toBe('modified');
     });
   });
 });

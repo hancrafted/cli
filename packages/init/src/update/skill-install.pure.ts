@@ -1,5 +1,4 @@
 import type { ForceSpec } from './args.types.ts';
-import { LOCK_FILE } from './locator.pure.ts';
 import type { Part } from './part.types.ts';
 import type { Entry } from './reconcile.types.ts';
 import { agentPath, folderPath } from './skill-folder.pure.ts';
@@ -68,15 +67,14 @@ function restoredBy(skills: readonly Skill[], states: FolderStates): [string, In
 }
 
 function canonicalConflict(name: string, { state, synced }: InstalledSkill): FolderConflict[] {
-  if (state === 'unmigrated') return [{ path: LOCK_FILE, replacedBy: 'migration' }];
   if (state !== 'modified') return [];
   return [{ path: folderPath(name), replacedBy: synced ? 'link' : 'pinned' }];
 }
 
 const agentConflict = (name: string): FolderConflict => ({ path: agentPath(name), replacedBy: 'link' });
 
-const forcedAway = (force: ForceSpec, { path, replacedBy }: FolderConflict): boolean =>
-  replacedBy !== 'migration' && force.kind === 'named' && force.paths.includes(path);
+const forcedAway = (force: ForceSpec, { path }: FolderConflict): boolean =>
+  force.kind === 'named' && force.paths.includes(path);
 
 function prunedOf(skills: readonly Skill[], states: FolderStates): string[] {
   const deleted = skills.filter(({ shipped, decision }) => !shipped && decision === 'delete').map(({ name }) => name);
