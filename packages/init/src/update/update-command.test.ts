@@ -1102,6 +1102,32 @@ describe('success cases', () => {
       expect(outcome.foreign).toEqual([]);
     });
 
+    it('keeps the TypeScript init installed as shipped once node_modules holds it, so --check stays at 0', async () => {
+      // ARRANGE
+      write(cwd, 'node_modules/typescript/package.json', '{ "version": "7.0.2" }\n');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toContain('no longer shipped');
+    });
+
+    it('leaves a newer TypeScript the user picked and installs nothing', async () => {
+      // ARRANGE
+      const newer = '~8.1.0';
+      editPackage(cwd, ({ devDependencies }) => {
+        devDependencies.typescript = newer;
+      });
+      commitAll(cwd, 'the user moves to TypeScript 8');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.foreign).toEqual([]);
+      expect(outcome.out).not.toContain('no longer shipped');
+      expect(JSON.parse(read(cwd, 'package.json')).devDependencies.typescript).toBe(newer);
+    });
+
     it('reports a dev dependency the binary no longer ships and does not uninstall it', async () => {
       // ARRANGE
       editPackage(cwd, ({ devDependencies }) => {

@@ -47,8 +47,10 @@ export async function setupOf(session: Session): Promise<Setup> {
   return { answers: answersOf(settled), lines: [...migration.lines, ...lines], rewrite };
 }
 
+const withoutInstalledTypescript = (facts: Facts): Facts => ({ ...facts, typescriptMajor: undefined });
+
 export function shippedOf({ answers }: Setup, facts: Facts, { ports, cwd, version }: Session): ShippedPlan {
-  const actions = planHarness(ports, cwd, { answers, facts, version });
+  const actions = planHarness(ports, cwd, { answers, facts: withoutInstalledTypescript(facts), version });
   return {
     parts: partsOf(actions, version),
     labels: actions.flatMap((action) => (action.kind === 'ensureLabels' ? action.labels : [])),

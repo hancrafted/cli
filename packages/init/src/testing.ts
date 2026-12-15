@@ -64,6 +64,8 @@ const EXACT_VERSION = /^\d+\.\d+\.\d+/;
 
 const RANGE = /^[~^]/;
 
+const MAJOR_ONLY = /^\d+$/;
+
 function configLines(text: string | undefined): NpmConfig {
   const pairs = (text ?? '').split(/\r?\n/).flatMap((line) => {
     const match = /^\s*([a-z-]+)\s*=\s*(\S*)\s*$/.exec(line);
@@ -85,8 +87,13 @@ function flagsOf(args: readonly string[]): NpmConfig {
   );
 }
 
+function resolvedVersion(bare: string): string {
+  if (MAJOR_ONLY.test(bare)) return `${bare}.0.0`;
+  return EXACT_VERSION.exec(bare)?.[0] ?? '1.0.0';
+}
+
 function savedSpec(range: string, { saveExact = false, savePrefix = '^' }: NpmConfig): string {
-  const resolved = EXACT_VERSION.exec(range.replace(RANGE, ''))?.[0] ?? '1.0.0';
+  const resolved = resolvedVersion(range.replace(RANGE, ''));
   if (saveExact) return resolved;
   return RANGE.test(range) ? range : `${savePrefix}${resolved}`;
 }
