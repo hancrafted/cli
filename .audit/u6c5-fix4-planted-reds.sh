@@ -14,7 +14,7 @@ FOLDERTEST="$RUN $UPDATE/skill-folder.test.ts"
 INSTALLTEST="$RUN $UPDATE/skill-install.test.ts"
 SHAPETEST="$RUN $UPDATE/manifest-shape.test.ts"
 SELFTEST='scratch=$(mktemp -d) && git clone -q . "$scratch" && cp .audit/lib/plant.sh "$scratch/.audit/lib/plant.sh" && cd "$scratch" && git -c user.name=p -c user.email=p@p commit -qam plant --allow-empty && bash .audit/lib/plant-selftest.sh >/dev/null 2>&1; code=$?; rm -rf "$scratch"; exit $code'
-FREEZECHECK='node scripts/freeze-init-fixture.ts current plant-probe 2>&1 | grep -q "commit or stash the tracked changes first"; code=$?; rm -f packages/init/fixtures/inits/plant-probe.json; exit $code'
+FREEZECHECK='printf "\\n" >> .audit/u6c6-adr-summary.md; node scripts/freeze-init-fixture.ts current plant-probe 2>&1 | grep -q "commit or stash the tracked changes first"; code=$?; git checkout -q -- .audit/u6c6-adr-summary.md; rm -f packages/init/fixtures/inits/plant-probe.json; exit $code'
 BRIEFING='npx archgate check 2>/dev/null | tail -1 | grep -q "\"briefingWarnings\":\[\]"'
 PURE="$UPDATE/skill-folder.pure.ts"
 INSTALL="$UPDATE/skill-install.pure.ts"
