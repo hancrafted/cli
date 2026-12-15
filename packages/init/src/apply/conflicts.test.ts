@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Action } from '../plan/plan.types.ts';
+import type { Action, JsonObject } from '../plan/plan.types.ts';
 import { planConflicts } from './conflicts.pure.ts';
 import type { Existing } from './conflicts.types.ts';
 
@@ -21,6 +21,46 @@ const typeModule: Action = { kind: 'mergeJson', path: 'package.json', patch: { t
 const replacingCommonjs: Action = { ...typeModule, replacing: { type: 'commonjs' } };
 
 const testScript: Action = { kind: 'mergePackageJson', patch: { scripts: { test: 'vitest run' } } };
+
+interface Misfit {
+  name: string;
+  existing: JsonObject;
+  patch: JsonObject;
+  line: string;
+}
+
+const MISFITS: Misfit[] = [
+  {
+    name: 'a string where the plan nests an object',
+    existing: { engines: 'node >= 18' },
+    patch: { engines: { node: '>=24' } },
+    line: 'package.json: engines is "node >= 18", init would set {"node":">=24"}',
+  },
+  {
+    name: 'a string where the plan unions a list',
+    existing: { permissions: { allow: 'Bash(make *)' } },
+    patch: { permissions: { allow: ['Bash(npm *)'] } },
+    line: 'package.json: permissions.allow is "Bash(make *)", init would set ["Bash(npm *)"]',
+  },
+  {
+    name: 'an object where the plan unions a list',
+    existing: { permissions: { allow: { x: 1 } } },
+    patch: { permissions: { allow: ['Bash(npm *)'] } },
+    line: 'package.json: permissions.allow is {"x":1}, init would set ["Bash(npm *)"]',
+  },
+  {
+    name: 'a string above the list the plan unions',
+    existing: { permissions: 'ask' },
+    patch: { permissions: { allow: ['Bash(npm *)'] } },
+    line: 'package.json: permissions is "ask", init would set {"allow":["Bash(npm *)"]}',
+  },
+  {
+    name: 'a list where the plan nests an object',
+    existing: { engines: ['node'] },
+    patch: { engines: { node: '>=24' } },
+    line: 'package.json: engines is ["node"], init would set {"node":">=24"}',
+  },
+];
 
 describe('success cases', () => {
   describe('planConflicts', () => {
@@ -54,6 +94,35 @@ describe('success cases', () => {
       ];
       // ACT
       const actual = conflictsIn(files as Record<string, Existing>, actions);
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+
+    it('finds nothing inside a seeded file that exists, since init keeps it whole', () => {
+      // ARRANGE
+      const files = { 'harness.config.json': text({ hancraftedVersion: '0.0.1', integrations: ['x'] }) };
+      const action: Action = {
+        kind: 'writeFile',
+        path: 'harness.config.json',
+        contents: '{"hancraftedVersion":"9.9.9","integrations":["y"]}',
+        overwrite: false,
+      };
+      // ACT
+      const actual = conflictsIn(files, [action]);
+      // ASSERT
+      expect(actual).toEqual([]);
+    });
+
+    it('finds nothing for keys whose types match the plan, nested or listed', () => {
+      // ARRANGE
+      const files = { 'package.json': text({ engines: { npm: '10' }, permissions: { allow: ['Bash(make *)'] } }) };
+      const action: Action = {
+        kind: 'mergeJson',
+        path: 'package.json',
+        patch: { engines: { node: '>=24' }, permissions: { allow: ['Bash(npm *)'] } },
+      };
+      // ACT
+      const actual = conflictsIn(files, [action]);
       // ASSERT
       expect(actual).toEqual([]);
     });
@@ -134,6 +203,63 @@ describe('failure cases', () => {
       const actual = conflictsIn({ 'knip.json': { kind: 'other' } }, [action]);
       // ASSERT
       expect(actual).toEqual(['knip.json exists']);
+    });
+
+    it.each(MISFITS)(
+      'names $name at the shallowest key whose type differs (mergeJson)',
+      ({ existing, patch, line }) => {
+        // ARRANGE
+        const action: Action = { kind: 'mergeJson', path: 'package.json', patch };
+        // ACT
+        const actual = conflictsIn({ 'package.json': text(existing) }, [action]);
+        // ASSERT
+        expect(actual).toEqual([line]);
+      },
+    );
+
+    it('names a scripts value that is not an object (mergePackageJson)', () => {
+      // ARRANGE
+      const files = { 'package.json': text({ scripts: 'make' }) };
+      // ACT
+      const actual = conflictsIn(files, [testScript]);
+      // ASSERT
+      expect(actual).toEqual(['package.json: scripts is "make", init would set {"test":"vitest run"}']);
+    });
+
+    it.each([
+      [undefined, 'harness:begin..harness:end'],
+      ['checks', 'harness:begin checks..harness:end checks'],
+    ])('names the block whose body differs (managedBlock named %s)', (name, label) => {
+      // ARRANGE
+      const marker = name === undefined ? '' : ` ${name}`;
+      const npmrc = text(`# harness:begin${marker}\nsave-prefix=^\n# harness:end${marker}\n`);
+      const action: Action = { kind: 'managedBlock', path: '.npmrc', body: 'save-prefix=~', comment: 'hash', name };
+      // ACT
+      const actual = conflictsIn({ '.npmrc': npmrc }, [action]);
+      // ASSERT
+      expect(actual).toEqual([`.npmrc: the ${label} block holds other text, init would replace it`]);
+    });
+
+    it('names a file a command would rewrite even when it holds the command line (runCommand)', () => {
+      // ARRANGE
+      const action: Action = { kind: 'runCommand', command: 'node', args: ['setup'], writes: ['docs/x.md'] };
+      // ACT
+      const actual = conflictsIn({ 'docs/x.md': text('node setup') }, [action]);
+      // ASSERT
+      expect(actual).toEqual(['docs/x.md exists and `node` would rewrite it']);
+    });
+
+    it('judges a value another action merges into a seeded file', () => {
+      // ARRANGE
+      const files = { 'harness.config.json': text({ baseBranch: 'trunk' }) };
+      const actions: Action[] = [
+        { kind: 'writeFile', path: 'harness.config.json', contents: '{}', overwrite: false },
+        { kind: 'mergeJson', path: 'harness.config.json', patch: { baseBranch: 'main' } },
+      ];
+      // ACT
+      const actual = conflictsIn(files, actions);
+      // ASSERT
+      expect(actual).toEqual(['harness.config.json: baseBranch is "trunk", init would set "main"']);
     });
 
     it('names a file a command would rewrite (runCommand)', () => {

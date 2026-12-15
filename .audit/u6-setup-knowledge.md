@@ -173,3 +173,35 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** after init, read `package.json` devDependencies and `skills-lock.json` against `hancrafted init render`. Resolve a range the project pinned differently (npm keeps the project's pin only when the spec is satisfied) and remove a duplicate tool such as eslint on purpose, not by init.
 - **Why:** dev dependencies and skill entries are not judged as conflicts (`install` and the skills installer decide), so a differing pin is silent. A future init-on-existing flow (U6h) must list them.
+
+### Correction: the signal for a marker init half matches
+
+- **Seen in:** U6c-7 fix round, for U6h
+- **Signal:** `init: .npmrc: unpaired "# harness:begin" / "# harness:end" markers` with exit 3, or `init: .npmrc: duplicate "# harness:begin" block markers, refusing to guess which block is ours` with exit 3. Both print under `--dry-run` too. The earlier entry "init on an existing repo has a path that is not plain text, or a marker it half matches" gave the signal as `managed block: ...` and named only `.husky/*`, `AGENTS.md` and `CLAUDE.md`; the line starts with `init: <path>:` and `.npmrc` gets it as well.
+- **Mechanical:** no
+- **What to do:** as in that entry: fix the pair by hand so each marker stands alone on its line exactly once, or remove both, commit, and rerun init.
+- **Why:** exit 3 is init's error exit, not its conflict exit 1, so a wrapper that reads only exit 1 as "conflicts to resolve" treats this as a crash.
+
+### init on an existing repo has a JSON value of another type where the plan nests or lists
+
+- **Seen in:** U6c-7 fix round, for U6h
+- **Signal:** `package.json: engines is "node >= 18", init would set {"node":">=24 <25 || >=26"}`, or `.claude/settings.json: permissions.allow is "Bash(make *)", init would set [...]`, or `.claude/settings.json: permissions is "ask", init would set {"allow":[...],"deny":[...]}`; exit 1, nothing written
+- **Mechanical:** no
+- **What to do:** turn the project's value into the shape the plan uses and keep its meaning: `"engines": "node >= 18"` becomes `"engines": { "node": ">= 18" }` (then judge the node range against the harness one, which init names next run as a differing value); a string `allow` becomes a one-item list; `"permissions": "ask"` becomes `"permissions": { "defaultMode": "default" }` or whatever mode the project meant. Commit and rerun init.
+- **Why:** the line names the shallowest key whose type differs; merging under it would drop the project's value, and the binary cannot know what a free-form string meant in the other shape.
+
+### init on an existing repo has a managed block of its own with other text
+
+- **Seen in:** U6c-7 fix round, for U6h
+- **Signal:** `.npmrc: the harness:begin..harness:end block holds other text, init would replace it`; exit 1
+- **Mechanical:** no
+- **What to do:** the project already carries an unnamed harness block, most likely from an earlier init or a copied file. Compare its body with `hancrafted init render` for that file. When the project's lines matter, move them out of the block (above or below the markers), delete the block, commit, and rerun init; init then writes its block beside them.
+- **Why:** the binary has no base for a block in a repo it never recorded, so it cannot tell its own older body from the project's edit. The old init (before U6c-7) replaced such a block silently.
+
+### init on an existing repo has a harness.config.json already
+
+- **Seen in:** U6c-7 fix round, for U6h
+- **Signal:** none; init exits 0 and leaves the file byte for byte, an older `hancraftedVersion` included
+- **Mechanical:** no
+- **What to do:** after init, read harness.config.json against `hancrafted init render`: add the keys the new binary expects (`adrPacks`, the setup choices) and set `hancraftedVersion`, or run `hancrafted update` and resolve what it reports.
+- **Why:** harness.config.json is a seed: init writes it only when it is missing and judges nothing inside an existing one, since the project owns it.
