@@ -93,6 +93,13 @@ export async function baseOf(
   };
 }
 
+export function adoptedBase({ version }: Session): Base {
+  return {
+    manifest: { schema: 1, writer: version, parts: {} },
+    lines: [`adopt: no base from git history; each part is judged against what ${version} writes`],
+  };
+}
+
 export function retiredOf(manifest: Manifest, shipped: readonly Part[]): Part[] {
   try {
     return retiredParts(manifest, shipped);

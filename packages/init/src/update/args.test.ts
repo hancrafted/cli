@@ -9,7 +9,7 @@ describe('success cases', () => {
       // ACT
       const args = parseUpdateArgs(argv);
       // ASSERT
-      expect(args).toEqual({ kind: 'update', check: false, force: { kind: 'off' }, keep: [] });
+      expect(args).toEqual({ kind: 'update', check: false, adopt: false, force: { kind: 'off' }, keep: [] });
     });
 
     it('reads --check, a bare --force and --keep lists', () => {
@@ -18,7 +18,13 @@ describe('success cases', () => {
       // ACT
       const args = parseUpdateArgs(argv);
       // ASSERT
-      expect(args).toEqual({ kind: 'update', check: false, force: { kind: 'all' }, keep: ['a.json', 'b/c.md', 'd'] });
+      expect(args).toEqual({
+        kind: 'update',
+        check: false,
+        adopt: false,
+        force: { kind: 'all' },
+        keep: ['a.json', 'b/c.md', 'd'],
+      });
     });
 
     it('reads --force=<paths> as the named paths', () => {
@@ -37,6 +43,21 @@ describe('success cases', () => {
       const args = parseUpdateArgs(argv);
       // ASSERT
       expect(args).toMatchObject({ force: { kind: 'named', paths: ['a.json', 'b/c.ts', 'd.json'] } });
+    });
+
+    it('reads --adopt beside --keep and --force', () => {
+      // ARRANGE
+      const argv = ['--adopt', '--keep=a.json', '--force=b.json'];
+      // ACT
+      const args = parseUpdateArgs(argv);
+      // ASSERT
+      expect(args).toEqual({
+        kind: 'update',
+        check: false,
+        adopt: true,
+        force: { kind: 'named', paths: ['b.json'] },
+        keep: ['a.json'],
+      });
     });
 
     it('reads --help anywhere', () => {
@@ -76,6 +97,15 @@ describe('edge cases', () => {
       const results = [parseUpdateArgs(forced), parseUpdateArgs(kept)];
       // ASSERT
       expect(results.map(({ kind }) => kind)).toEqual(['usage', 'usage']);
+    });
+
+    it('refuses --adopt beside --check because a bare --adopt already writes nothing', () => {
+      // ARRANGE
+      const argv = ['--adopt', '--check'];
+      // ACT
+      const args = parseUpdateArgs(argv);
+      // ASSERT
+      expect(args.kind).toBe('usage');
     });
 
     it('refuses a path named by both --keep and --force, since one keeps it and the other takes it back', () => {

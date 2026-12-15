@@ -393,3 +393,35 @@ Each entry is a level-3 heading naming the situation, then these fields:
 
 - Situation: init now writes `/.scratch/` (anchored), so eval fixtures that hold a `.scratch/` folder stay tracked. refine's Project setup once appended an unanchored `.scratch/` when `grep -x` did not find that exact line, which undid the anchor.
 - What to do: refine setup now writes `/.scratch/`. In a repo that already holds the old unanchored `.scratch/` line, delete it by hand after `update` has added `/.scratch/`; update never removes a `.gitignore` line (union cannot shrink). A `!` line added as a hand fix (refine-dogfood F19) can go once the old line is gone.
+### A repo with a hand-written harness.config.json and no manifest
+
+- **Seen in:** U6g, scratch clone of the cli repo
+- **Signal:** `hancrafted update` on a repo with no `.hancrafted/manifest.json` and a config nobody generated would read the first commit that holds `harness.config.json` as init's output (ARCH-011), so hand-written files read as shipped text and are replaced silently.
+- **Mechanical:** no
+- **What to do:** run `hancrafted update --adopt` on a clean tree. It reads no git history and writes nothing; it prints `match`, `differs` or `missing` per part with the diff under each `differs`, and after each `differs` or `missing` key what the recording run does: `answer with --keep=<path> or --force=<path>` for a part that needs an answer, `a seed, left as yours and not recorded`, `created`, or `conflict edited folder:<path>, answer with --force=<path>` for a hand-written skill folder. The last line ends `; A to answer`. Answer each `answer with` line: `update --adopt --keep=<path>,...` for each part you own, `--force=<path>` for each one to replace with the shipped text. With `0 to answer`, `update --adopt --force` records the manifest. Commit the result; the next `update` is plain.
+- **Don't:** use `update --adopt --force=.none` to list the parts to answer. It refuses only when some tool part differs; with nothing to answer it is an ordinary write run, so it creates the missing parts, runs npm and gh, and records the manifest (U6g fix round, probe P6: exit 0, 3 files written). Read the `answer with` lines of the bare report instead.
+- **Why:** a differing seed is left as yours and never recorded; a missing part is created by the recording run, except a tool part on a path `--keep` names, which is recorded `kept` and not created; a `--keep` on `package.json` holds every tool part of that file (ARCH-009), so scripts and dev dependencies the binary would add there are not added. A dev dependency present at a range of your own is recorded as present, so removing it later reads as yours and update does not install it again.
+
+### Real npm runs during an adopt
+
+- **Seen in:** U6g scratch proof
+- **Signal:** the recording run prints `effect npm install --save-dev vite@latest husky@latest lint-staged@latest` and installs them.
+- **Mechanical:** yes
+- **What to do:** run the adopt on a clean tree you can discard, review `git diff package.json package-lock.json`, and keep the dev dependencies the shipped hooks and lint-staged config need.
+- **Why:** a dev dependency the repo lacks is a missing union part, and the effect follows state (ARCH-012 §1.4).
+
+### A manifest an adopt recorded before the U6g fix round
+
+- **Seen in:** U6g fix round, review probe P1 on a scratch clone of the cli repo
+- **Signal:** the manifest holds fewer `union` records than the parts the binary ships (10 of 17 in the cli repo); after the user removes a dev dependency the adopt found at their own range, `update --check` exits 1 with `create json:package.json#/devDependencies/<name>` and `effect npm install --save-dev <name>@...`.
+- **Mechanical:** yes
+- **What to do:** run a plain `hancrafted update` with a binary from the fix round on, on a clean tree, before removing anything. It prints `record .hancrafted/manifest.json`, records every present union part by its shipped digest, and exits 0; commit the manifest. If a dev dependency was already removed and is about to be installed again, put it back first, run the update, then remove it; the next `update --check` reads `kept removed`.
+- **Why:** an adopt has no base, and before the fix a present union part with no base was left unrecorded, so a later removal read as never added. ARCH-013 §4.2 records it as init does, in every update.
+
+### The bare adopt report says which parts need an answer
+
+- **Seen in:** U6g fix round, review probes P2 and P6
+- **Signal:** the last report line ends `; A to answer`; each line that needs one says `answer with --keep=<path> or --force=<path>`, or `answer with --force=<folder>` for a hand-written skill folder (`conflict edited folder:<folder>`).
+- **Mechanical:** yes
+- **What to do:** collect the paths from the `answer with` lines and decide each: keep it as yours or take the shipped text. A hand-written skill folder takes only `--force=<folder>`, which replaces it, so move a skill of your own to another name first. With `0 to answer`, run `update --adopt --force`.
+- **Why:** `differs` alone mixes seeds, which update leaves, with tool parts, which it refuses; the note reads the decision a write run with no flags would make.

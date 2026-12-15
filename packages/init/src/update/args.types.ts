@@ -3,4 +3,4 @@ export type ForceSpec = { kind: 'off' } | { kind: 'all' } | { kind: 'named'; pat
 export type UpdateArgs =
   | { kind: 'help' }
   | { kind: 'usage'; message: string }
-  | { kind: 'update'; check: boolean; force: ForceSpec; keep: readonly string[] };
+  | { kind: 'update'; check: boolean; adopt: boolean; force: ForceSpec; keep: readonly string[] };

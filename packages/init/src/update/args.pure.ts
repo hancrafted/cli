@@ -2,7 +2,7 @@ import type { ForceSpec, UpdateArgs } from './args.types.ts';
 import { relPath } from './locator.pure.ts';
 
 export const UPDATE_USAGE =
-  'usage: hancrafted update [--check] [--force[=<path>[,<path>...]]] [--keep=<path>[,<path>...]]';
+  'usage: hancrafted update [--check] [--adopt] [--force[=<path>[,<path>...]]] [--keep=<path>[,<path>...]]';
 
 const usage = (message: string): UpdateArgs => ({ kind: 'usage', message });
 
@@ -17,12 +17,18 @@ function pathsOf(list: string): string[] | undefined {
 
 interface Collected {
   check: boolean;
+  adopt: boolean;
   force: ForceSpec;
   keep: string[];
   problem?: string;
 }
 
 const MIXED_FORCE = 'a bare --force and --force=<path> cannot be given together';
+
+const SWITCHES: Readonly<Record<string, Partial<Collected>>> = {
+  '--check': { check: true },
+  '--adopt': { adopt: true },
+};
 
 function forced(collected: Collected, next: ForceSpec): Collected {
   const before = collected.force;
@@ -34,7 +40,7 @@ function forced(collected: Collected, next: ForceSpec): Collected {
 }
 
 function collect(collected: Collected, arg: string): Collected {
-  if (arg === '--check') return { ...collected, check: true };
+  if (Object.hasOwn(SWITCHES, arg)) return { ...collected, ...SWITCHES[arg] };
   if (arg === '--force') return forced(collected, { kind: 'all' });
   const [flag, list] = [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)];
   const paths = arg.includes('=') ? pathsOf(list) : undefined;
@@ -44,17 +50,24 @@ function collect(collected: Collected, arg: string): Collected {
   return { ...collected, problem: `${arg} is not a flag update takes` };
 }
 
-function validated({ check, force, keep, problem }: Collected): UpdateArgs {
-  if (problem !== undefined) return usage(problem);
-  if (check && (force.kind !== 'off' || keep.length > 0)) {
-    return usage('--check writes nothing, so it takes neither --force nor --keep');
-  }
+function checkProblem({ check, adopt, force, keep }: Collected): string | undefined {
+  if (!check) return undefined;
+  if (adopt) return '--adopt without --keep or --force already writes nothing, so it takes no --check';
+  return force.kind !== 'off' || keep.length > 0
+    ? '--check writes nothing, so it takes neither --force nor --keep'
+    : undefined;
+}
+
+function validated(collected: Collected): UpdateArgs {
+  const { check, adopt, force, keep, problem } = collected;
+  const refused = problem ?? checkProblem(collected);
+  if (refused !== undefined) return usage(refused);
   const both = force.kind === 'named' ? keep.filter((path) => force.paths.includes(path)) : [];
   if (both.length > 0) return usage(`--keep and --force both name ${both.join(', ')}`);
-  return { kind: 'update', check, force, keep };
+  return { kind: 'update', check, adopt, force, keep };
 }
 
 export function parseUpdateArgs(argv: readonly string[]): UpdateArgs {
   if (argv.some((arg) => arg === '--help' || arg === '-h')) return { kind: 'help' };
-  return validated(argv.reduce(collect, { check: false, force: { kind: 'off' }, keep: [] } as Collected));
+  return validated(argv.reduce(collect, { check: false, adopt: false, force: { kind: 'off' }, keep: [] } as Collected));
 }

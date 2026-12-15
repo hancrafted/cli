@@ -6,7 +6,7 @@ import { planEdits } from './edits.pure.ts';
 import { effectsOf } from './effects.pure.ts';
 import { labelsDigest, labelsRecord, labelsStatus } from './labels.pure.ts';
 import { LOCK_FILE, pathOf } from './locator.pure.ts';
-import { serializeManifest } from './manifest.pure.ts';
+import { MANIFEST_PATH, serializeManifest } from './manifest.pure.ts';
 import { nextManifest } from './next-manifest.pure.ts';
 import { observeParts } from './observe.impure.ts';
 import { adoptDriveAppend } from './migrate.pure.ts';
@@ -19,14 +19,17 @@ import type { Proposal } from './proposal.types.ts';
 import { reconcile } from './reconcile.pure.ts';
 import { reshapedParts } from './reshaped.pure.ts';
 import type { Entry } from './reconcile.types.ts';
+import type { Base } from './setup.types.ts';
 import type { SkillInstall } from './skill-install.types.ts';
-import { baseOf, recordedManifest, retiredOf, setupOf, shippedOf } from './setup.impure.ts';
+import { adoptedBase, baseOf, recordedManifest, retiredOf, setupOf, shippedOf } from './setup.impure.ts';
 import { agentPath, collationOf, folderPath } from './skill-folder.pure.ts';
 import { folderStates } from './skill-folders.impure.ts';
 import { lockedSkills, skillInstall } from './skill-install.pure.ts';
 import { UpdateStop } from './update-stop.pure.ts';
 
 type UpdateRun = Extract<UpdateArgs, { kind: 'update' }>;
+
+const ALREADY_ADOPTED = `update: --adopt is for a repo with no ${MANIFEST_PATH}, and this one already has it. Run update without --adopt.`;
 
 function warnUnshipped(args: UpdateRun, paths: readonly string[], session: Session): void {
   if (args.force.kind !== 'named') return;
@@ -82,12 +85,22 @@ function skillPlan(args: UpdateRun, session: Session, planned: Planned): SkillIn
   return skillInstall(entries, states, args.force);
 }
 
+async function baseFor(
+  args: UpdateRun,
+  { shipped, recorded }: { shipped: readonly Part[]; recorded: Manifest | undefined },
+  session: Session,
+): Promise<Base> {
+  if (!args.adopt) return baseOf(shipped, recorded, session);
+  if (recorded !== undefined) throw new UpdateStop(2, ALREADY_ADOPTED);
+  return adoptedBase(session);
+}
+
 export async function propose(args: UpdateRun, session: Session): Promise<Proposal> {
   const { ports, cwd, version } = session;
   const recorded = recordedManifest(session);
   const setup = await setupOf(session, recorded);
   const { parts: shipped, labels } = shippedOf(setup, await detect(ports, cwd), session);
-  const based = await baseOf(shipped, recorded, session);
+  const based = await baseFor(args, { shipped, recorded }, session);
   const parts = nestParts([...shipped, ...retiredOf(based.manifest, shipped)]);
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
   checkKept(args.keep, parts);
