@@ -1,12 +1,15 @@
 import { dirname, isAbsolute, join, sep } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
-import { agentPath, folderPath, folderState, legacyFolderHash } from './skill-folder.pure.ts';
+import {
+  agentPath,
+  EXCLUDED_FILES,
+  EXCLUDED_FOLDERS,
+  folderPath,
+  folderState,
+  legacyFolderHash,
+} from './skill-folder.pure.ts';
 import type { FolderState, Sha256, SkillFile } from './skill-folder.types.ts';
 import type { InstalledSkill, LockedSkill, LockedSkills } from './skill-install.types.ts';
-
-const EXCLUDED_FILES: ReadonlySet<string> = new Set(['metadata.json']);
-
-const EXCLUDED_FOLDERS: ReadonlySet<string> = new Set(['.git', '__pycache__', '__pypackages__']);
 
 interface Walk {
   readonly fs: Fs;

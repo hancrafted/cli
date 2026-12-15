@@ -2,11 +2,12 @@ import { join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { commandStep, installStep } from '../apply/apply-commands.impure.ts';
 import { ensureLabels } from '../apply/labels.impure.ts';
+import { normalizeFolders } from '../apply/line-endings.impure.ts';
 import type { ApplyContext } from '../apply/session.types.ts';
 import { INSTALL_COMMAND } from '../integrations/skills.pure.ts';
 import type { Label } from '../plan/plan.types.ts';
 import type { Effect, Ran } from './effects.types.ts';
-import { agentPath, folderPath, SKILLS_FOLDER } from './skill-folder.pure.ts';
+import { agentPath, folderPath } from './skill-folder.pure.ts';
 
 function prune({ ports, cwd }: ApplyContext, name: string): void {
   ports.fs.remove(join(cwd, folderPath(name)) as AbsolutePath);
@@ -20,13 +21,9 @@ async function runEffect(effect: Effect, context: ApplyContext, labels: readonly
   } else if (effect.kind === 'npm') {
     await installStep([{ kind: 'installDeps', dev: [...effect.specs] }], context);
   } else if (effect.kind === 'skills') {
-    await commandStep(
-      [
-        { kind: 'runCommand', ...INSTALL_COMMAND },
-        { kind: 'normalizeLineEndings', dir: SKILLS_FOLDER },
-      ],
-      context,
-    );
+    await commandStep([{ kind: 'runCommand', ...INSTALL_COMMAND }], context);
+    const folders = effect.restored.map((name) => join(context.cwd, folderPath(name)) as AbsolutePath);
+    normalizeFolders(context.ports.fs, folders);
   } else {
     const notices = await ensureLabels(labels, context);
     return { notices, labelsCreated: notices.length === 0 };

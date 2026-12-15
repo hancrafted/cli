@@ -79,7 +79,7 @@ describe('success cases', () => {
       // ACT
       const plan = skillInstall([], states, { kind: 'off' });
       // ASSERT
-      expect(plan).toEqual({ install: false, pruned: [], conflicts: [] });
+      expect(plan).toEqual({ install: false, restored: [], pruned: [], conflicts: [] });
     });
 
     it('takes a folder named by --force=<folder>', () => {
@@ -113,7 +113,7 @@ describe('success cases', () => {
       // ACT
       const plan = skillInstall([sameHash('ask-matt')], states, { kind: 'off' });
       // ASSERT
-      expect(plan).toEqual({ install: true, pruned: [], conflicts: [] });
+      expect(plan).toEqual({ install: true, restored: [], pruned: [], conflicts: [] });
     });
 
     it('removes no folder that a lock key differing only in case still installs', () => {
@@ -135,7 +135,7 @@ describe('success cases', () => {
       // ACT
       const plan = skillInstall([keptRemoval('cleanup')], states, { kind: 'off' });
       // ASSERT
-      expect(plan).toEqual({ install: false, pruned: [], conflicts: [] });
+      expect(plan).toEqual({ install: false, restored: [], pruned: [], conflicts: [] });
     });
   });
 });
@@ -154,6 +154,7 @@ describe('failure cases', () => {
       // ASSERT
       expect(plan).toEqual({
         install: true,
+        restored: ['ask-matt', 'mine'],
         pruned: [],
         conflicts: [
           { path: '.agents/skills/mine', replacedBy: 'pinned' },

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { chmodSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
@@ -58,6 +58,18 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('nodeFs.write', () => {
+    it('keeps the mode of the file it replaces when none is given', () => {
+      // ARRANGE
+      const path = join(folder, 'script') as AbsolutePath;
+      nodeFs.write(path, 'exit 0\r\n', 0o755);
+      chmodSync(path, 0o750);
+      // ACT
+      nodeFs.write(path, 'exit 0\n');
+      // ASSERT
+      expect(modeOnDisk('script')).toBe(0o750);
+      expect(nodeFs.read(path)).toEqual({ kind: 'text', text: 'exit 0\n' });
+    });
+
     it('keeps the default mode when none is given', () => {
       // ARRANGE
       const path = join(folder, 'plain') as AbsolutePath;
@@ -69,6 +81,16 @@ describe('edge cases', () => {
   });
 
   describe('memory fs write', () => {
+    it('keeps the mode of the file it replaces when none is given', () => {
+      // ARRANGE
+      const ports = memoryPorts({ directories: ['/project'] });
+      ports.fs.write('/project/hook' as AbsolutePath, 'exit 0\r\n', 0o755);
+      // ACT
+      ports.fs.write('/project/hook' as AbsolutePath, 'exit 0\n');
+      // ASSERT
+      expect(ports.modeOf('/project/hook')).toBe(0o755);
+    });
+
     it('reports no mode for a file written without one and for a path that is no file', () => {
       // ARRANGE
       const ports = memoryPorts({ directories: ['/project'] });

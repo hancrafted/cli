@@ -1,8 +1,12 @@
 import type { FolderState, Sha256, SkillFile } from './skill-folder.types.ts';
 
-export const SKILLS_FOLDER = '.agents/skills';
+const SKILLS_FOLDER = '.agents/skills';
 
-const folderName = (name: string): string =>
+export const EXCLUDED_FILES: ReadonlySet<string> = new Set(['metadata.json']);
+
+export const EXCLUDED_FOLDERS: ReadonlySet<string> = new Set(['.git', '__pycache__', '__pypackages__']);
+
+export const folderName = (name: string): string =>
   name
     .toLowerCase()
     .replace(/[^a-z0-9._]+/g, '-')

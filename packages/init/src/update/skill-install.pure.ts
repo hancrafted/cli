@@ -93,7 +93,12 @@ export function skillInstall(entries: readonly Entry[], states: FolderStates, fo
     ...restored.filter(([, { agentEdited }]) => agentEdited).map(([name]) => agentConflict(name)),
   ];
   const unique = [...new Map(found.map((conflict) => [conflict.path, conflict])).values()];
-  return { install, pruned, conflicts: unique.filter((conflict) => !forcedAway(force, conflict)) };
+  return {
+    install,
+    restored: restored.filter(([, { synced }]) => !synced).map(([name]) => name),
+    pruned,
+    conflicts: unique.filter((conflict) => !forcedAway(force, conflict)),
+  };
 }
 
 interface LockEntry {

@@ -17,7 +17,7 @@ export function effectsOf({ entries, skills, labelsDue }: Due): Effect[] {
   return [
     ...(skills.pruned.length > 0 ? [{ kind: 'prune', names: skills.pruned } as const] : []),
     ...(specs.length > 0 ? [{ kind: 'npm', specs } as const] : []),
-    ...(skills.install ? [{ kind: 'skills' } as const] : []),
+    ...(skills.install ? [{ kind: 'skills', restored: skills.restored } as const] : []),
     ...(labelsDue ? [{ kind: 'labels' } as const] : []),
   ];
 }

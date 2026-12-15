@@ -25,6 +25,7 @@ export interface FolderConflict {
 
 export interface SkillInstall {
   readonly install: boolean;
+  readonly restored: readonly string[];
   readonly pruned: readonly string[];
   readonly conflicts: readonly FolderConflict[];
 }

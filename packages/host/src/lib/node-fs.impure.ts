@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -18,6 +19,15 @@ import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import type { AbsolutePath, EntryKind, EpochMilliseconds, Fs } from '@hancrafted/kernel';
 import { linkTypeOf } from './link-type.pure.ts';
+
+function fileMode(path: string): number | undefined {
+  try {
+    const stats = statSync(path, { throwIfNoEntry: false });
+    return stats?.isFile() === true ? stats.mode & 0o7777 : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 function kindOfStats(stats: Pick<Stats, 'isFile' | 'isDirectory' | 'isSymbolicLink'>): EntryKind {
   if (stats.isSymbolicLink()) return 'symlink';
@@ -97,8 +107,10 @@ export const nodeFs = {
   },
   write(path, text, mode?: number) {
     const staging = `${path}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
+    const kept = mode === undefined ? fileMode(path) : undefined;
     try {
       writeFileSync(staging, text, mode === undefined ? undefined : { mode });
+      if (kept !== undefined) chmodSync(staging, kept);
       renameSync(staging, path);
     } catch (error) {
       rmSync(staging, { force: true });

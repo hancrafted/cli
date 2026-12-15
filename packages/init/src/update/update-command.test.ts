@@ -27,6 +27,7 @@ import { digester } from './digest.pure.ts';
 import { inject } from './inject.pure.ts';
 import { partKey, relPath } from './locator.pure.ts';
 import { parseManifest, serializeManifest } from './manifest.pure.ts';
+import { skillFolderHash } from './skill-folder.pure.ts';
 import type { Locator } from './part.types.ts';
 
 interface Outcome {
@@ -1323,6 +1324,32 @@ describe('success cases', () => {
       expect(readdirSync(join(cwd, '.agents/skills'))).not.toContain('gone');
       expect(readdirSync(join(cwd, '.claude/skills'))).not.toContain('gone');
       expect(again.out).toContain('already at 9.9.9');
+    });
+
+    it('leaves a skill folder the install does not restore as it was, its CRLF and its mode kept', async () => {
+      // ARRANGE
+      const script = 'echo one\r\necho two\r\n';
+      const lock = lockOf();
+      const entry = { source: 'me/my-skills', ref: 'main', sourceType: 'github' };
+      const skill = fakeSkillText('mine', entry);
+      const files = [
+        ['SKILL.md', Buffer.from(skill)],
+        ['run.sh', Buffer.from(script)],
+      ] as const;
+      lock.skills.mine = { ...entry, computedHash: skillFolderHash(files, (data) => HASH.sha256(data)) };
+      write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+      write(cwd, '.agents/skills/mine/SKILL.md', skill);
+      write(cwd, '.agents/skills/mine/run.sh', script);
+      chmodSync(join(cwd, '.agents/skills/mine/run.sh'), 0o755);
+      commitAll(cwd, 'the user installs a skill with a CRLF script');
+      missingFolder('ask-matt');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(skillsInstalls(outcome)).toBe(1);
+      expect(read(cwd, '.agents/skills/mine/run.sh')).toBe(script);
+      expect(lstatSync(join(cwd, '.agents/skills/mine/run.sh')).mode & 0o777).toBe(0o755);
     });
 
     describe('a skill folder the user edited, when an install is due', () => {
