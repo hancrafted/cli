@@ -7,7 +7,7 @@ U6p ciBinary builds the binary from the commit in every workflow and downloads n
 U6p ciBinary builds the binary from the commit in every workflow and downloads no release	the consumer jobs stop needing the binary job	npx vitest run packages/init/src/integrations/ci-binary.test.ts	0	1	RED
 U6p ciBinary builds the binary from the commit in every workflow and downloads no release	the nightly report stops waiting for the binary job	npx vitest run packages/init/src/integrations/ci-binary.test.ts	0	1	RED
 U6p ciBinary builds the binary from the commit in every workflow and downloads no release	the eval workflow ignores ciBinary	npx vitest run packages/init/src/integrations/ci-binary.test.ts	0	1	RED
-U6p ciBinary builds the binary from the commit in every workflow and downloads no release	the build command is not quoted for YAML	npx vitest run packages/init/src/integrations/ci-binary.test.ts	0	0	STAYED-GREEN
+U6p ciBinary builds the binary from the commit in every workflow and downloads no release	the build command is not quoted for YAML	npx vitest run packages/init/src/integrations/ci-binary.test.ts	0	1	RED
 U6p ciBinary builds the binary from the commit in every workflow and downloads no release	the artifact is looked up by its full path, not its file name	npx vitest run packages/init/src/integrations/ci-binary.test.ts	0	1	RED
 U6p ciBinary builds the binary from the commit in every workflow and downloads no release	the upload no longer fails when the file is missing	npx vitest run packages/init/src/integrations/ci-binary.test.ts	0	1	RED
 U6p ciBinary is validated where config is read	an absolute path is accepted	npx vitest run packages/init/src/update/choices.test.ts	0	1	RED
