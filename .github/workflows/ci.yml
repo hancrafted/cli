@@ -17,12 +17,46 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  static:
-    name: static
+  binary:
+    name: build hancrafted
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    outputs:
-      build: ${{ steps.scripts.outputs.build }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Restore node_modules
+        id: modules
+        uses: actions/cache@v6
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
+      - name: Install dependencies
+        if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Set up bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.3.14
+      - name: Build the hancrafted binary from this commit
+        run: 'npm run -s build:bin:linux-x64'
+      - name: Upload the binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: hancrafted-binary
+          path: 'dist/hancrafted-linux-x64'
+          if-no-files-found: error
+          retention-days: 1
+
+  static:
+    name: static
+    needs: binary
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,50 +79,29 @@ jobs:
         with:
           path: ~/.archgate/bin
           key: archgate-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Download the hancrafted binary built from this commit
+        uses: actions/download-artifact@v8
+        with:
+          name: hancrafted-binary
+          path: ${{ runner.temp }}/hancrafted-binary
       - name: Install hancrafted
         shell: node {0}
+        env:
+          HANCRAFTED_BINARY: ${{ runner.temp }}/hancrafted-binary/hancrafted-linux-x64
         run: |
           const fs = require('node:fs');
           const path = require('node:path');
-          const { env, exit } = require('node:process');
-          const { hancraftedVersion } = JSON.parse(fs.readFileSync('harness.config.json', 'utf8'));
-          const binary = path.join(env.RUNNER_TEMP, 'hancrafted');
-          if (!/^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$/.test(hancraftedVersion)) {
-            console.error('::error::hancraftedVersion in harness.config.json is not a semantic version');
-            exit(1);
-          }
-          const finish = () => {
-            fs.chmodSync(binary, 0o755);
-            fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\n');
-          };
-          if (env.HANCRAFTED_BINARY) {
-            fs.copyFileSync(env.HANCRAFTED_BINARY, binary);
-            finish();
-            return;
-          }
-          const url = 'https://github.com/hancrafted/cli/releases/download/v' + hancraftedVersion + '/hancrafted-linux-x64';
-          (async () => {
-            const response = await fetch(url);
-            if (!response.ok) throw new Error('hancrafted v' + hancraftedVersion + ' has no release asset at ' + url + ' (HTTP ' + response.status + '). The hancrafted release pipeline (U7) publishes hancrafted-linux-x64; until a release exists, build it with bun build --compile --target=bun-linux-x64 and set HANCRAFTED_BINARY to the file.');
-            fs.writeFileSync(binary, Buffer.from(await response.arrayBuffer()));
-            finish();
-          })().catch((error) => {
-            console.error('::error::' + error.message);
-            exit(1);
-          });
-      - name: Detect the build script
-        id: scripts
-        shell: node {0}
-        run: |
-          const fs = require('node:fs');
-          const scripts = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts ?? {};
           const { env } = require('node:process');
-          fs.appendFileSync(env.GITHUB_OUTPUT, `build=${Object.hasOwn(scripts, 'build')}\n`);
+          const binary = path.join(env.RUNNER_TEMP, 'hancrafted');
+          fs.copyFileSync(env.HANCRAFTED_BINARY, binary);
+          fs.chmodSync(binary, 0o755);
+          fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\n');
       - name: Static checks
         run: hancrafted verify static
 
   unit:
     name: unit
+    needs: binary
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -113,45 +126,30 @@ jobs:
         with:
           path: ~/.archgate/bin
           key: archgate-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Download the hancrafted binary built from this commit
+        uses: actions/download-artifact@v8
+        with:
+          name: hancrafted-binary
+          path: ${{ runner.temp }}/hancrafted-binary
       - name: Install hancrafted
         shell: node {0}
+        env:
+          HANCRAFTED_BINARY: ${{ runner.temp }}/hancrafted-binary/hancrafted-linux-x64
         run: |
           const fs = require('node:fs');
           const path = require('node:path');
-          const { env, exit } = require('node:process');
-          const { hancraftedVersion } = JSON.parse(fs.readFileSync('harness.config.json', 'utf8'));
+          const { env } = require('node:process');
           const binary = path.join(env.RUNNER_TEMP, 'hancrafted');
-          if (!/^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$/.test(hancraftedVersion)) {
-            console.error('::error::hancraftedVersion in harness.config.json is not a semantic version');
-            exit(1);
-          }
-          const finish = () => {
-            fs.chmodSync(binary, 0o755);
-            fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\n');
-          };
-          if (env.HANCRAFTED_BINARY) {
-            fs.copyFileSync(env.HANCRAFTED_BINARY, binary);
-            finish();
-            return;
-          }
-          const url = 'https://github.com/hancrafted/cli/releases/download/v' + hancraftedVersion + '/hancrafted-linux-x64';
-          (async () => {
-            const response = await fetch(url);
-            if (!response.ok) throw new Error('hancrafted v' + hancraftedVersion + ' has no release asset at ' + url + ' (HTTP ' + response.status + '). The hancrafted release pipeline (U7) publishes hancrafted-linux-x64; until a release exists, build it with bun build --compile --target=bun-linux-x64 and set HANCRAFTED_BINARY to the file.');
-            fs.writeFileSync(binary, Buffer.from(await response.arrayBuffer()));
-            finish();
-          })().catch((error) => {
-            console.error('::error::' + error.message);
-            exit(1);
-          });
+          fs.copyFileSync(env.HANCRAFTED_BINARY, binary);
+          fs.chmodSync(binary, 0o755);
+          fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\n');
       - name: Fast test suite
         run: hancrafted verify unit
 
-  # Skipped when the project has no build script (decided by the static job).
+  # Skips with a note when the project has no build script and no build-plan steps.
   build:
     name: build
-    needs: static
-    if: needs.static.outputs.build == 'true'
+    needs: binary
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -176,41 +174,27 @@ jobs:
         with:
           path: ~/.archgate/bin
           key: archgate-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Download the hancrafted binary built from this commit
+        uses: actions/download-artifact@v8
+        with:
+          name: hancrafted-binary
+          path: ${{ runner.temp }}/hancrafted-binary
       - name: Install hancrafted
         shell: node {0}
+        env:
+          HANCRAFTED_BINARY: ${{ runner.temp }}/hancrafted-binary/hancrafted-linux-x64
         run: |
           const fs = require('node:fs');
           const path = require('node:path');
-          const { env, exit } = require('node:process');
-          const { hancraftedVersion } = JSON.parse(fs.readFileSync('harness.config.json', 'utf8'));
+          const { env } = require('node:process');
           const binary = path.join(env.RUNNER_TEMP, 'hancrafted');
-          if (!/^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$/.test(hancraftedVersion)) {
-            console.error('::error::hancraftedVersion in harness.config.json is not a semantic version');
-            exit(1);
-          }
-          const finish = () => {
-            fs.chmodSync(binary, 0o755);
-            fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\n');
-          };
-          if (env.HANCRAFTED_BINARY) {
-            fs.copyFileSync(env.HANCRAFTED_BINARY, binary);
-            finish();
-            return;
-          }
-          const url = 'https://github.com/hancrafted/cli/releases/download/v' + hancraftedVersion + '/hancrafted-linux-x64';
-          (async () => {
-            const response = await fetch(url);
-            if (!response.ok) throw new Error('hancrafted v' + hancraftedVersion + ' has no release asset at ' + url + ' (HTTP ' + response.status + '). The hancrafted release pipeline (U7) publishes hancrafted-linux-x64; until a release exists, build it with bun build --compile --target=bun-linux-x64 and set HANCRAFTED_BINARY to the file.');
-            fs.writeFileSync(binary, Buffer.from(await response.arrayBuffer()));
-            finish();
-          })().catch((error) => {
-            console.error('::error::' + error.message);
-            exit(1);
-          });
+          fs.copyFileSync(env.HANCRAFTED_BINARY, binary);
+          fs.chmodSync(binary, 0o755);
+          fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\n');
       - name: Build and build tests
         run: hancrafted verify build
 
-  # Fails unless static and unit passed and build passed or was skipped, so a skipped job never stands in for a pass.
+  # Fails unless static, unit and build all passed, so a skipped job never stands in for a pass.
   gate:
     name: gate
     needs: [static, unit, build]
@@ -218,7 +202,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Require every check to have passed
-        if: needs.static.result != 'success' || needs.unit.result != 'success' || (needs.build.result != 'success' && needs.build.result != 'skipped')
+        if: needs.static.result != 'success' || needs.unit.result != 'success' || needs.build.result != 'success'
         shell: node {0}
         run: require('node:process').exit(1)
       - name: All checks passed
