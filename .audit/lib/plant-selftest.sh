@@ -89,6 +89,28 @@ if [ "$(cat "$OWN" 2>/dev/null)" = 'operator notes' ]; then echo "ok   an untrac
 if [ "$(cat "$GONE" 2>/dev/null)" = 'operator draft' ]; then echo "ok   an untracked file the plant deleted is put back"; else echo "FAIL an untracked file the plant deleted is gone"; EXPECT=1; fi
 rm -f "$OWN" "$GONE"
 
+ACCENT='scripts/plant-selftest-notizen-ä.txt'
+printf 'operator notes\n' > "$ACCENT"
+plant r 'a plant that overwrites an untracked file with a non-ASCII name' "! grep -q planted '$ACCENT'" "echo planted > '$ACCENT'" 2>/dev/null
+expect RED 'a plant that overwrites an untracked file with a non-ASCII name'
+if [ "$(cat "$ACCENT" 2>/dev/null)" = 'operator notes' ]; then echo "ok   an untracked file with a non-ASCII name is put back"; else echo "FAIL an untracked file with a non-ASCII name holds: $(cat "$ACCENT" 2>/dev/null)"; EXPECT=1; fi
+rm -f "$ACCENT"
+
+TABBED="$(printf 'scripts/plant-selftest-tab\tname.txt')"
+printf 'operator notes\n' > "$TABBED"
+export TABBED
+plant r 'a plant that overwrites an untracked file with a tab in its name' '! grep -q planted "$TABBED"' 'echo planted > "$TABBED"' 2>/dev/null
+expect RED 'a plant that overwrites an untracked file with a tab in its name'
+if [ "$(cat "$TABBED" 2>/dev/null)" = 'operator notes' ]; then echo "ok   an untracked file with a tab in its name is put back"; else echo "FAIL an untracked file with a tab in its name holds: $(cat "$TABBED" 2>/dev/null)"; EXPECT=1; fi
+rm -f "$TABBED"
+
+BECAME=scripts/plant-selftest-became-dir.txt
+printf 'operator notes\n' > "$BECAME"
+plant r 'a plant that turns an untracked file into a folder' "test -f $BECAME" "rm $BECAME && mkdir $BECAME" 2>/dev/null
+expect RED 'a plant that turns an untracked file into a folder'
+if [ -f "$BECAME" ] && [ "$(cat "$BECAME")" = 'operator notes' ]; then echo "ok   an untracked file a plant turned into a folder is put back"; else echo "FAIL an untracked file a plant turned into a folder is not put back"; EXPECT=1; fi
+rm -rf "$BECAME"
+
 MOVED=packages/kernel/package.moved.json
 plant r 'a plant that renames with git mv' "test -f $TARGET" "git mv $TARGET $MOVED" 2>/dev/null
 expect RED 'a plant that renames with git mv'

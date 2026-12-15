@@ -5,7 +5,11 @@ export function minimalPackageJson(name: string): string {
 }
 
 export function mergedPackageJson(text: string, patches: readonly PackageJsonPatch[]): string {
-  const pkg = JSON.parse(text) as Record<string, unknown>;
+  const parsed: unknown = JSON.parse(text);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('package.json: existing JSON is not an object, refusing to merge into it');
+  }
+  const pkg = parsed as Record<string, unknown>;
   const scripts: Record<string, string> = { ...((pkg.scripts as Record<string, string>) ?? {}) };
   for (const patch of patches) Object.assign(scripts, patch.scripts ?? {});
   pkg.scripts = scripts;

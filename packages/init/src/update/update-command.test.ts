@@ -2656,6 +2656,8 @@ describe('failure cases', () => {
     it.each([
       ['[]\n', 'package.json: the root holds [], not an object; update writes below it only into an object'],
       ['"mine"\n', 'package.json: the root holds "mine", not an object; update writes below it only into an object'],
+      ['null\n', 'package.json: the root holds null, not an object; update writes below it only into an object'],
+      ['5\n', 'package.json: the root holds 5, not an object; update writes below it only into an object'],
       ['{ "name": \n', 'package.json is not valid JSON; update writes into it only once it parses'],
     ])('refuses a package.json of %j as conflict reshaped in every mode', async (text, shown) => {
       // ARRANGE
@@ -2689,6 +2691,41 @@ describe('failure cases', () => {
       expect(outcome.out).toMatch(/^conflict reshaped skill:cleanup$/m);
       expect(outcome.out).toContain('skills-lock.json is not valid JSON; update writes into it only once it parses');
       expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it.each([
+      ['.claude/settings.json', /^conflict reshaped json(Item)?:\.claude\/settings\.json#/m],
+      ['skills-lock.json', /^conflict reshaped skill:cleanup$/m],
+    ])('refuses a %s of null as conflict reshaped in every mode', async (path, conflict) => {
+      // ARRANGE
+      write(cwd, path, 'null\n');
+      commitAll(cwd, `the user empties ${path}`);
+      const before = snapshot(cwd);
+      const shown = `${path}: the root holds null, not an object; update writes below it only into an object`;
+      const modes = [[], ['--force'], [`--force=${path}`], ['--check']];
+      // ACT
+      const outcomes = [];
+      for (const argv of modes) outcomes.push(await runUpdate(cwd, argv));
+      // ASSERT
+      for (const outcome of outcomes) {
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toMatch(conflict);
+        expect(outcome.out).toContain(shown);
+      }
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('holds a package.json of null under --keep=package.json and exits 0', async () => {
+      // ARRANGE
+      const held = 'null\n';
+      write(cwd, 'package.json', held);
+      commitAll(cwd, 'the user empties package.json');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--keep=package.json']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toMatch(/^conflict /m);
+      expect(read(cwd, 'package.json')).toBe(held);
     });
 
     it('takes no reshaped value once --keep holds the file', async () => {

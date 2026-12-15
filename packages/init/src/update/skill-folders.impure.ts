@@ -118,7 +118,7 @@ function writtenState(observing: Observing, name: string, written: LockedSkills)
 export const folderStates = (
   observing: Observing,
   current: LockedSkills,
-  written: LockedSkills = current,
+  written: LockedSkills,
 ): Map<string, InstalledSkill> =>
   new Map(
     [...current.skills].map(([name, locked]) => {

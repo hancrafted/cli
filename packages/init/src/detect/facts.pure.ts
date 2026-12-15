@@ -48,7 +48,8 @@ export function packageManagerOf(files: readonly string[]): PackageManager {
 
 export function parseJsonObject(text: string | undefined): Record<string, unknown> {
   try {
-    return JSON.parse(text ?? '') as Record<string, unknown>;
+    const parsed: unknown = JSON.parse(text ?? '');
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
   } catch {
     return {};
   }

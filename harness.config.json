@@ -335,6 +335,14 @@
       "phase": 2
     },
     {
+      "name": "locale-parity",
+      "command": "npm",
+      "args": ["run", "-s", "check:locale-parity"],
+      "plans": ["build"],
+      "lane": "code",
+      "phase": 2
+    },
+    {
       "name": "binary-smoke",
       "command": "npm",
       "args": ["run", "-s", "smoke:bin"],

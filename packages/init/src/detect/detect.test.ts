@@ -266,5 +266,14 @@ describe('edge cases', () => {
       // ASSERT
       expect(actual).toEqual([]);
     });
+
+    it.each(['null', '[]', '"mine"', '5'])('treats a package.json of %s as having no dependencies', async (text) => {
+      // ARRANGE
+      const files = { 'package.json': text, 'harness.config.json': text };
+      // ACT
+      const actual = await factsOf(files);
+      // ASSERT
+      expect([actual.apiDependentTools, actual.typescriptMajor]).toEqual([[], undefined]);
+    });
   });
 });

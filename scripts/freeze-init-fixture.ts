@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { STALE_PREFIX } from './adopter-eval-environment.ts';
 import { warmMirror } from './adopter-eval-mirror.ts';
+import { ASSET_ROOTS } from './embedded-table.ts';
 import { invoke, note } from './adopter-eval-process.ts';
 import { buildPrevious, npmEnvironment, WARM_STEP } from './update-e2e-previous.ts';
 
@@ -47,6 +48,12 @@ async function builtFromHead(): Promise<string> {
   const changed = await step('git status', 'git', ['status', '--porcelain', '--untracked-files=no']);
   if (changed.trim() !== '') {
     throw new Error('freeze stamps the fixture with HEAD, so commit or stash the tracked changes first');
+  }
+  const stray = await step('git ls-files', 'git', ['ls-files', '--others', '--', ...ASSET_ROOTS]);
+  if (stray.trim() !== '') {
+    throw new Error(
+      `freeze builds every file under the asset roots into the binary, so commit or remove these first:\n${stray}`,
+    );
   }
   await step('gen:embedded', 'npm', ['run', '-s', 'gen:embedded']);
   await step('build:bin', 'npm', ['run', '-s', 'build:bin']);
