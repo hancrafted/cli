@@ -50,6 +50,7 @@ interface Behaviour {
   npmrc?: { saveExact?: boolean };
   assets?: Assets;
   version?: string;
+  variables?: Readonly<Record<string, string | undefined>>;
   onWrite?: (path: string, fire: (signal: InterruptSignal) => void) => void;
   failWrite?: (path: string) => boolean;
   failRemove?: (path: string) => boolean;
@@ -149,7 +150,7 @@ function portsFor(behaviour: Behaviour, { writes, foreign, order }: Sinks) {
   };
   return {
     ...real,
-    machine: { ...real.machine, onInterrupt },
+    machine: { ...real.machine, onInterrupt, variables: behaviour.variables ?? real.machine.variables },
     proc: { ...real.proc, run },
     fs: { ...real.fs, write, remove },
   };
@@ -268,7 +269,7 @@ const OLDER_BOTH = assetsWith({
   [SEED_ASSET]: (text) => `${text}declare const older: 1;\n`,
 });
 
-function legacyHash(folder: string): string {
+function legacyHash(folder: string, locale?: string): string {
   const files = (dir: string, prefix: string): [string, Buffer][] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((entry): [string, Buffer][] => {
       if (entry.isDirectory()) {
@@ -279,7 +280,7 @@ function legacyHash(folder: string): string {
       return entry.isFile() ? [[`${prefix}${entry.name}`, readFileSync(join(dir, entry.name))]] : [];
     });
   const hash = createHash('sha256');
-  for (const [path, body] of files(folder, '').sort(([left], [right]) => left.localeCompare(right))) {
+  for (const [path, body] of files(folder, '').sort(([left], [right]) => left.localeCompare(right, locale))) {
     hash.update(path);
     hash.update(body);
   }
@@ -1875,6 +1876,50 @@ describe('success cases', () => {
         expect(outcome.code).toBe(0);
         expect(outcome.out).toContain('replace skill:cleanup');
         expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).toBe(crlf);
+      });
+
+      describe('a user skill whose legacy hash was sorted in Swedish', () => {
+        const swedishSkill = (): void => {
+          useCopyOf(olderLock);
+          const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, object> };
+          for (const [name, text] of [
+            ['SKILL.md', MY_EDIT],
+            ['å.md', 'one\n'],
+            ['aa.md', 'two\n'],
+            ['z.md', 'three\n'],
+          ]) {
+            write(cwd, `.agents/skills/mine/${name}`, text);
+          }
+          lock.skills.mine = {
+            source: 'me/my-skills',
+            ref: 'main',
+            sourceType: 'github',
+            computedHash: legacyHash(join(cwd, '.agents/skills/mine'), 'sv-SE'),
+          };
+          write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+          commitAll(cwd, 'the user installs a skill under LANG=sv_SE');
+          missingFolder('ask-matt');
+        };
+
+        it('reads the folder as installed when update runs in the same locale', async () => {
+          // ARRANGE
+          swedishSkill();
+          const variables = { ...process.env, LC_ALL: undefined, LC_MESSAGES: undefined, LANG: 'sv_SE.UTF-8' };
+          // ACT
+          const outcome = await runUpdate(cwd, ['--check'], { variables });
+          // ASSERT
+          expect(outcome.out).not.toMatch(/^conflict /m);
+        });
+
+        it('refuses the folder as edited when update runs in another locale', async () => {
+          // ARRANGE
+          swedishSkill();
+          const variables = { ...process.env, LC_ALL: 'C', LANG: 'sv_SE.UTF-8' };
+          // ACT
+          const outcome = await runUpdate(cwd, ['--check'], { variables });
+          // ASSERT
+          expect(outcome.out.match(/^conflict .*$/gm)).toEqual(['conflict edited folder:.agents/skills/mine']);
+        });
       });
 
       it('takes the edited folder under --force=<folder>, migrates the lock and converges', async () => {
