@@ -3,6 +3,8 @@ import { EXIT_ON_SIGNAL, Interrupted, messageOf } from '../command/failure.impur
 import type { Session } from '../command/session.types.ts';
 import { HarnessStop } from '../detect/guard.pure.ts';
 import type { UpdateArgs } from './args.types.ts';
+import { adoptReport } from './adopt.pure.ts';
+import { digester } from './digest.pure.ts';
 import { effectLine } from './effects.pure.ts';
 import { MANIFEST_PATH } from './manifest.pure.ts';
 import { propose } from './propose.impure.ts';
@@ -67,8 +69,26 @@ function show(session: Session, proposal: Proposal, check: boolean): Counts {
 
 const drifted = ({ changes, effects, conflicts }: Counts): boolean => changes > 0 || effects > 0 || conflicts > 0;
 
+const ADOPT_UNRECORDED =
+  'adopt: nothing was recorded. Run update --adopt with --keep=<path> for each differing part you own, --force=<path> for each you want replaced by the shipped text, or --force for every differing tool part.\n';
+
+const reportsOnly = ({ adopt, keep, force }: UpdateRun): boolean => adopt && keep.length === 0 && force.kind === 'off';
+
+function showAdopt(session: Session, proposal: Proposal): void {
+  const { io, ports } = session;
+  const { lines, match, differs, missing } = adoptReport(proposal.entries, proposal.textOf, digester(ports.hash));
+  for (const note of proposal.notes) io.out(`${note}\n`);
+  for (const line of lines) io.out(`${line}\n`);
+  io.out(`adopt: ${match} match, ${differs} differs, ${missing} missing\n`);
+  io.err(ADOPT_UNRECORDED);
+}
+
 async function update(args: UpdateRun, session: Session): Promise<ExitCode> {
   const proposal = await propose(args, session);
+  if (reportsOnly(args)) {
+    showAdopt(session, proposal);
+    return 1;
+  }
   const counts = show(session, proposal, args.check);
   if (args.check) return drifted(counts) ? 1 : 0;
   if (counts.conflicts > 0) {

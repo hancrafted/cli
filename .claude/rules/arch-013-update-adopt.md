@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-013-update-adopt.md

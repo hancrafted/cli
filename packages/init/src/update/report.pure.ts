@@ -18,7 +18,7 @@ function sides(entry: Entry, entries: readonly Entry[], textOf: TextOf): readonl
   return [before ?? '', forcedFileText(entry, entries, before) ?? ''];
 }
 
-function diffOf(entry: Entry, entries: readonly Entry[], textOf: TextOf): string[] {
+export function diffOf(entry: Entry, entries: readonly Entry[], textOf: TextOf): string[] {
   const [from, to] = sides(entry, entries, textOf);
   return ['    --- current', '    +++ shipped', ...unifiedDiff(from, to).map((line) => `    ${line}`)];
 }

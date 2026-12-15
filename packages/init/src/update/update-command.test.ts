@@ -382,6 +382,23 @@ const npmInstalls = (outcome: Outcome): string[][] =>
 const skillsInstalls = (outcome: Outcome): number =>
   outcome.foreign.filter(({ args }) => args.includes('experimental_install')).length;
 
+const BY_HAND = 'export const byHand = 1;\n';
+const SEED_BY_HAND = 'declare const byHand: 1;\n';
+const IGNORED = 'coverage/';
+
+const handWritten = (): void => {
+  useCopyOf(current);
+  rmSync(join(cwd, '.hancrafted'), { recursive: true });
+  write(cwd, GRADER_FILE, BY_HAND);
+  write(cwd, SEED_FILE, SEED_BY_HAND);
+  rmSync(join(cwd, OXLINT));
+  write(cwd, '.gitignore', read(cwd, '.gitignore').replace(`${IGNORED}\n`, ''));
+  git(cwd, 'add', '-A');
+  git(cwd, '-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '--quiet', '--amend', '--no-edit');
+};
+
+const manifestOf = (folder: string) => parseManifest(read(folder, '.hancrafted/manifest.json'), VERSION);
+
 describe('success cases', () => {
   describe('a repo made by this binary', () => {
     it('writes nothing and runs no effect on a second run', async () => {
@@ -2097,6 +2114,104 @@ describe('success cases', () => {
       );
     });
   });
+
+  describe('--adopt, a bare run', () => {
+    it('reports every part as match, differs or missing, and records nothing', async () => {
+      // ARRANGE
+      handWritten();
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--adopt']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toMatch(/^match file:/m);
+      expect(outcome.out).toContain(`differs file:${GRADER_FILE}`);
+      expect(outcome.out).toContain(`differs file:${SEED_FILE}`);
+      expect(outcome.out).toContain(`missing file:${OXLINT}`);
+      expect(outcome.out).toContain(`missing line:.gitignore#${IGNORED}`);
+      expect(outcome.out).toContain('-export const byHand = 1;');
+      expect(outcome.out).toMatch(/adopt: \d+ match, 2 differs, 2 missing/);
+      expect(outcome.err).toContain('nothing was recorded');
+      expect(snapshot(cwd)).toEqual(before);
+      expect(outcome.writes).toEqual([]);
+      expect(outcome.foreign).toEqual([]);
+    });
+  });
+
+  describe('--adopt with --keep', () => {
+    it('keeps the hand-written file, creates what is missing, records the manifest and converges', async () => {
+      // ARRANGE
+      handWritten();
+      // ACT
+      const first = await runUpdate(cwd, ['--adopt', `--keep=${GRADER_FILE}`]);
+      commitAll(cwd, 'adopt');
+      const check = await runUpdate(cwd, ['--check']);
+      const second = await runUpdate(cwd);
+      // ASSERT
+      expect(first.code).toBe(0);
+      expect(read(cwd, GRADER_FILE)).toBe(BY_HAND);
+      expect(read(cwd, SEED_FILE)).toBe(SEED_BY_HAND);
+      expect(read(cwd, OXLINT)).toBe(read(current, OXLINT));
+      expect(read(cwd, '.gitignore').split('\n')).toContain(IGNORED);
+      const parts: Record<string, unknown> = manifestOf(cwd).parts;
+      expect(parts[`file:${GRADER_FILE}`]).toEqual({ policy: 'kept' });
+      expect(parts[`file:${OXLINT}`]).toMatchObject({ policy: 'tool' });
+      expect(parts[`file:${SEED_FILE}`]).toBeUndefined();
+      expect(check.code).toBe(0);
+      expect(check.out).toContain('update: already at 9.9.9');
+      expect(second.code).toBe(0);
+      expect(second.writes).toEqual([]);
+    });
+  });
+
+  describe('--adopt with --force', () => {
+    it('takes the shipped text of every differing tool file, never a seed, and converges', async () => {
+      // ARRANGE
+      handWritten();
+      // ACT
+      const first = await runUpdate(cwd, ['--adopt', '--force']);
+      commitAll(cwd, 'adopt');
+      const check = await runUpdate(cwd, ['--check']);
+      const second = await runUpdate(cwd);
+      // ASSERT
+      expect(first.code).toBe(0);
+      expect(read(cwd, GRADER_FILE)).toBe(read(current, GRADER_FILE));
+      expect(read(cwd, SEED_FILE)).toBe(SEED_BY_HAND);
+      const parts: Record<string, unknown> = manifestOf(cwd).parts;
+      expect(parts[`file:${GRADER_FILE}`]).toMatchObject({ policy: 'tool' });
+      expect(check.code).toBe(0);
+      expect(second.writes).toEqual([]);
+    });
+  });
+
+  describe('the update after an adopt', () => {
+    it('reads a union line the user removes as kept removed, from the manifest and not from git', async () => {
+      // ARRANGE
+      handWritten();
+      await runUpdate(cwd, ['--adopt', `--keep=${GRADER_FILE}`]);
+      commitAll(cwd, 'adopt');
+      write(cwd, '.gitignore', read(cwd, '.gitignore').replace(`${IGNORED}\n`, ''));
+      commitAll(cwd, 'drop a line');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(`kept removed line:.gitignore#${IGNORED}`);
+    });
+
+    it('replaces an older tool file the adopt recorded, as any update does', async () => {
+      // ARRANGE
+      handWritten();
+      await runUpdate(cwd, ['--adopt', '--force'], { assets: OLDER_BOTH });
+      commitAll(cwd, 'adopt');
+      // ACT
+      const outcome = await runUpdate(cwd, [], { version: NEXT });
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(GRADER_REPLACE);
+      expect(read(cwd, GRADER_FILE)).toBe(read(current, GRADER_FILE));
+    });
+  });
 });
 
 describe('failure cases', () => {
@@ -2739,6 +2854,85 @@ describe('failure cases', () => {
       expect(JSON.parse(read(cwd, 'package.json')).engines).toBe('node >= 18');
     });
   });
+
+  describe('--adopt, a differing tool file nothing takes', () => {
+    it('refuses a differing tool file it does not name, and changes nothing', async () => {
+      // ARRANGE
+      handWritten();
+      write(cwd, OXLINT, '{}\n');
+      commitAll(cwd, 'a second hand-written file');
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--adopt', `--keep=${GRADER_FILE}`]);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(`conflict unknown file:${OXLINT}`);
+      expect(snapshot(cwd)).toEqual(before);
+      expect(outcome.writes).toEqual([]);
+    });
+
+    it('refuses a differing tool file the named --force does not take', async () => {
+      // ARRANGE
+      handWritten();
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--adopt', `--force=${OXLINT}`]);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(`conflict unknown file:${GRADER_FILE}`);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+  });
+
+  describe('--adopt, a write run on a dirty tree', () => {
+    it('refuses to write on a dirty tree', async () => {
+      // ARRANGE
+      handWritten();
+      write(cwd, 'scratch.txt', 'uncommitted\n');
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--adopt', '--force']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.err).toMatch(/uncommitted changes/);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+  });
+
+  describe('a refused --adopt', () => {
+    it('exits 2 when the repo already has a manifest, and points to update', async () => {
+      // ARRANGE
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--adopt', '--force']);
+      // ASSERT
+      expect(outcome.code).toBe(2);
+      expect(outcome.err).toContain('already has');
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('exits 2 beside --check, a usage error', async () => {
+      // ARRANGE
+      const argv = ['--adopt', '--check'];
+      // ACT
+      const outcome = await runUpdate(cwd, argv);
+      // ASSERT
+      expect(outcome.code).toBe(2);
+      expect(outcome.err).toContain('usage: hancrafted update');
+    });
+
+    it('exits 2 in a folder with no harness.config.json', async () => {
+      // ARRANGE
+      rmSync(join(cwd, 'harness.config.json'));
+      rmSync(join(cwd, '.hancrafted'), { recursive: true });
+      commitAll(cwd, 'no config');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--adopt']);
+      // ASSERT
+      expect(outcome.code).toBe(2);
+      expect(outcome.err).toContain('harness.config.json is missing');
+    });
+  });
 });
 
 describe('edge cases', () => {
@@ -2832,6 +3026,31 @@ describe('edge cases', () => {
       // ASSERT
       expect(outcome.code).toBe(1);
       expect(readFileSync(join(cwd, 'README-elsewhere.md'), 'utf8')).toBe('x\n');
+    });
+  });
+
+  describe('--adopt, a bare run on unusual trees', () => {
+    it('runs on a dirty tree, as --check does', async () => {
+      // ARRANGE
+      handWritten();
+      write(cwd, 'scratch.txt', 'uncommitted\n');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--adopt']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(`differs file:${GRADER_FILE}`);
+      expect(outcome.err).not.toMatch(/uncommitted changes/);
+    });
+
+    it('never reads the hand-written init commit as shipped text', async () => {
+      // ARRANGE
+      handWritten();
+      // ACT
+      const outcome = await runUpdate(cwd, ['--adopt']);
+      // ASSERT
+      expect(outcome.out).not.toContain('bootstrap:');
+      expect(outcome.out).not.toContain(`replace file:${GRADER_FILE}`);
+      expect(read(cwd, GRADER_FILE)).toBe(BY_HAND);
     });
   });
 });

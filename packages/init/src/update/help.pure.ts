@@ -9,6 +9,9 @@ update re-plans the harness init made, with this binary and the setup choices sa
   offer    a seed you never edited whose template changed; shown with its diff, written only with --force
   conflict a part you edited or deleted; shown with its diff, refused without --force
 
+--adopt is for a repo with a hand-written harness.config.json and no .hancrafted/manifest.json. It takes no base from git. A bare --adopt
+reports each part as match, differs or missing and writes nothing; --adopt with --keep=<path> or --force records the manifest, and
+every later update is a plain update.
 Nothing is written while any conflict stands. A seed you edited is never written, not even with --force.
 --check reports and writes nothing, on any tree; it exits 1 when update would write something.
 --force takes every refused change, or only the paths named. --keep=<path> records a tool file as yours, so update skips it;
