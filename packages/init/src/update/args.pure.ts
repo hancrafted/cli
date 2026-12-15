@@ -22,13 +22,24 @@ interface Collected {
   problem?: string;
 }
 
+const MIXED_FORCE = 'a bare --force and --force=<path> cannot be given together';
+
+function forced(collected: Collected, next: ForceSpec): Collected {
+  const before = collected.force;
+  if (before.kind !== 'off' && before.kind !== next.kind) return { ...collected, problem: MIXED_FORCE };
+  if (before.kind === 'named' && next.kind === 'named') {
+    return { ...collected, force: { kind: 'named', paths: [...before.paths, ...next.paths] } };
+  }
+  return { ...collected, force: next };
+}
+
 function collect(collected: Collected, arg: string): Collected {
   if (arg === '--check') return { ...collected, check: true };
-  if (arg === '--force') return { ...collected, force: { kind: 'all' } };
+  if (arg === '--force') return forced(collected, { kind: 'all' });
   const [flag, list] = [arg.slice(0, arg.indexOf('=')), arg.slice(arg.indexOf('=') + 1)];
   const paths = arg.includes('=') ? pathsOf(list) : undefined;
   if (paths === undefined) return { ...collected, problem: `${arg} is not a flag update takes` };
-  if (flag === '--force') return { ...collected, force: { kind: 'named', paths } };
+  if (flag === '--force') return forced(collected, { kind: 'named', paths });
   if (flag === '--keep') return { ...collected, keep: [...collected.keep, ...paths] };
   return { ...collected, problem: `${arg} is not a flag update takes` };
 }
