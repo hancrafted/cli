@@ -12,6 +12,7 @@ CI_TESTS="$RUN $SRC/integrations/github-ci.test.ts"
 BIN_TESTS="$RUN $SRC/integrations/ci-binary.test.ts"
 CHOICES_TESTS="$RUN $SRC/update/choices.test.ts"
 UPDATE_TESTS="$RUN $SRC/update/update-command.test.ts -t ciBinary"
+INVALID_TESTS="$RUN $SRC/update/update-command.test.ts -t 'an invalid ciBinary'"
 CHECK_REPO='dist/hancrafted update --check >/dev/null 2>&1'
 
 V1="U6p the build job always runs and the gate never counts a skipped job as a pass"
@@ -32,11 +33,21 @@ plantswap "$V2" "the build command is not quoted for YAML" "$BIN_TESTS" "$SRC/in
 plantswap "$V2" "the artifact is looked up by its full path, not its file name" "$BIN_TESTS" "$SRC/integrations/github-ci-steps.pure.ts" "posix.basename(binary.path.replaceAll('\\\\', '/'))" "binary.path"
 plantswap "$V2" "the upload no longer fails when the file is missing" "$BIN_TESTS" "$SRC/integrations/github-ci-steps.pure.ts" "'    if-no-files-found: error'," "'    if-no-files-found: ignore',"
 
+plantswap "$V2" "the HANCRAFTED_BINARY value is not quoted for YAML" "$BIN_TESTS" "$SRC/integrations/github-ci-steps.pure.ts" "\`    \${BINARY_OVERRIDE}: \${yamlQuote(\`\${binaryDirectory}/\${posix.basename(binary.path.replaceAll('\\\\', '/'))}\`)}\`," "\`    \${BINARY_OVERRIDE}: \${binaryDirectory}/\${posix.basename(binary.path.replaceAll('\\\\', '/'))}\`,"
+plantswap "$V2" "a re-run is not allowed to overwrite the artifact" "$BIN_TESTS" "$SRC/integrations/github-ci-steps.pure.ts" "'    overwrite: true'," "'    overwrite: false',"
+plantswap "$V2" "the artifact downloads into another directory than the one HANCRAFTED_BINARY names" "$BIN_TESTS" "$SRC/integrations/github-ci-steps.pure.ts" "\`    path: \${binaryDirectory}\`," "\`    path: \${binaryDirectory}-x\`,"
+
 plantswap "$V3" "an absolute path is accepted" "$CHOICES_TESTS" "$SRC/plan/ci-binary.pure.ts" "if (posix.isAbsolute(path) || win32.isAbsolute(path))" "if (false)"
 plantswap "$V3" "a path through .. is accepted" "$CHOICES_TESTS" "$SRC/plan/ci-binary.pure.ts" "if (path.split(/[\\\\/]/).includes('..'))" "if (false)"
 plantswap "$V3" "an empty command is accepted" "$CHOICES_TESTS" "$SRC/plan/ci-binary.pure.ts" "if (command.trim() === '')" "if (false)"
 plantswap "$V3" "an unknown key is accepted" "$CHOICES_TESTS" "$SRC/plan/ci-binary.pure.ts" "if (unknown.length > 0)" "if (false)"
 plantswap "$V3" "choicesOf never reads the problem" "$CHOICES_TESTS" "$SRC/update/choices.pure.ts" "problemOf(binary)]" "undefined]"
+
+plantswap "$V3" "a path holding an expression is accepted" "$CHOICES_TESTS" "$SRC/plan/ci-binary.pure.ts" "if (path.includes('\${{'))" "if (false)"
+plantswap "$V3" "a path with a glob character is accepted" "$CHOICES_TESTS" "$SRC/plan/ci-binary.pure.ts" "if (/[*?[\\]{}]/.test(path))" "if (false)"
+plantswap "$V3" "a path ending in a dot is accepted" "$CHOICES_TESTS" "$SRC/plan/ci-binary.pure.ts" "if (path.split(/[\\\\/]/).at(-1) === '.')" "if (false)"
+plantswap "$V3" "a command holding an expression is accepted" "$CHOICES_TESTS" "$SRC/plan/ci-binary.pure.ts" "if (command.includes('\${{'))" "if (false)"
+plantswap "$V3" "update runs with a glob path in ciBinary" "$INVALID_TESTS" "$SRC/plan/ci-binary.pure.ts" "if (/[*?[\\]{}]/.test(path))" "if (false)"
 
 plantswap "$V4" "answersOf drops ciBinary" "$UPDATE_TESTS" "$SRC/update/choices.pure.ts" "  ...(ciBinary === undefined ? {} : { ciBinary })," ""
 plantswap "$V4" "inference drops ciBinary" "$UPDATE_TESTS" "$SRC/update/infer.impure.ts" "    ...(declared.ciBinary === undefined ? {} : { ciBinary: declared.ciBinary })," ""
