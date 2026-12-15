@@ -25,6 +25,7 @@
     "packages/adr/packs/**",
     "**/*.generated.ts",
     "packages/markdown/fixtures/**",
+    "packages/init/fixtures/**",
     "packages/markdown/docs/**",
     "packages/markdown/skills/**",
     "**/*.md",
