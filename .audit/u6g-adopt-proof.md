@@ -1,7 +1,7 @@
 # U6g adopt proof transcript
 
-binary: ~/Developer/cli/.claude/worktrees/agent-af7598015be4fae8d/dist/hancrafted (`hancrafted version` 0.2.0)
-clone of: ~/Developer/cli/.claude/worktrees/agent-af7598015be4fae8d at da4a0c39
+binary: ~/Developer/cli/.claude/worktrees/agent-a77e11940543a0a8a/dist/hancrafted (`hancrafted version` 0.2.0)
+clone of: ~/Developer/cli/.claude/worktrees/agent-a77e11940543a0a8a at 9a6020ee
 manifest before: absent
 
 ### 1. update --adopt (the report: nothing recorded)
@@ -12,66 +12,68 @@ inferred integrations: archgate, oxlint, oxfmt, vitest, knip, fallow, mutation, 
 inferred oxlintRules: complexity, max-lines-per-function, max-params, max-depth, max-lines
 inferred huskyHooks: pre-commit, pre-push
 adopt: no base from git history; each part is judged against what 0.2.0 writes
-missing block:.npmrc#
-differs file:.nvmrc
-differs file:harness.config.json
-missing json:harness.config.json#/integrations
-missing json:harness.config.json#/oxlintRules
-missing json:harness.config.json#/huskyHooks
-missing line:.gitignore#.env
-differs file:tsconfig.json
-differs file:.oxlintrc.json
-differs file:.oxfmtrc.json
-differs file:vitest.setup.ts
-missing file:vitest.timeout-scale.ts
-differs file:vitest.config.ts
-differs file:vitest.slow.config.ts
-missing file:vitest.build.config.ts
-differs file:vitest.live.config.ts
-differs file:vitest.live.setup.ts
-missing line:.gitignore#coverage/
-differs file:knip.json
-differs file:.fallowrc.json
-missing file:harness-hmod.rulepack.json
-missing file:.fallowrc.classifiers.json
-missing line:.gitignore#.fallow/
-missing file:vitest.mutation.config.ts
-missing file:docs/agents/issue-tracker.md
-missing file:docs/agents/triage-labels.md
-missing file:docs/agents/domain.md
-missing file:docs/agents/grilling-voice.md
-missing block:AGENTS.md#
-differs file:CLAUDE.md
-missing block:CODING_STANDARDS.md#
-missing file:.lintstagedrc.json
-missing block:.husky/pre-commit#checks
-missing block:.husky/pre-push#checks
-differs json:package.json#/scripts/lint
-missing json:package.json#/scripts/format
-differs json:package.json#/scripts/format:check
-missing json:package.json#/scripts/test
-missing json:package.json#/scripts/test:watch
-differs json:package.json#/scripts/boundaries
-missing json:package.json#/scripts/test:mutation
-differs json:package.json#/scripts/prepare
-differs json:.archgate/config.json#/baseBranch
-missing json:package.json#/devDependencies/vite
-missing json:package.json#/devDependencies/husky
-missing json:package.json#/devDependencies/lint-staged
-missing json:harness.config.json#/hancraftedVersion
-adopt: 102 match, 18 differs, 29 missing
-adopt: nothing was recorded. Run update --adopt with --keep=<path> for each differing part you own, --force=<path> for each you want replaced by the shipped text, or --force for every differing tool p
+missing block:.npmrc#; created, unless --keep=.npmrc holds its file
+differs file:.nvmrc; a seed, left as yours and not recorded
+differs file:harness.config.json; a seed, left as yours and not recorded
+missing json:harness.config.json#/integrations; created
+missing json:harness.config.json#/oxlintRules; created
+missing json:harness.config.json#/huskyHooks; created
+missing line:.gitignore#.env; created
+differs file:tsconfig.json; a seed, left as yours and not recorded
+differs file:.oxlintrc.json; answer with --keep=.oxlintrc.json or --force=.oxlintrc.json
+differs file:.oxfmtrc.json; answer with --keep=.oxfmtrc.json or --force=.oxfmtrc.json
+differs file:vitest.setup.ts; answer with --keep=vitest.setup.ts or --force=vitest.setup.ts
+missing file:vitest.timeout-scale.ts; created, unless --keep=vitest.timeout-scale.ts holds its file
+differs file:vitest.config.ts; answer with --keep=vitest.config.ts or --force=vitest.config.ts
+differs file:vitest.slow.config.ts; answer with --keep=vitest.slow.config.ts or --force=vitest.slow.config.ts
+missing file:vitest.build.config.ts; created, unless --keep=vitest.build.config.ts holds its file
+differs file:vitest.live.config.ts; answer with --keep=vitest.live.config.ts or --force=vitest.live.config.ts
+differs file:vitest.live.setup.ts; answer with --keep=vitest.live.setup.ts or --force=vitest.live.setup.ts
+missing line:.gitignore#coverage/; created
+differs file:knip.json; answer with --keep=knip.json or --force=knip.json
+differs file:.fallowrc.json; answer with --keep=.fallowrc.json or --force=.fallowrc.json
+missing file:harness-hmod.rulepack.json; created, unless --keep=harness-hmod.rulepack.json holds its file
+missing file:.fallowrc.classifiers.json; created, unless --keep=.fallowrc.classifiers.json holds its file
+missing line:.gitignore#.fallow/; created
+missing file:vitest.mutation.config.ts; created, unless --keep=vitest.mutation.config.ts holds its file
+missing file:docs/agents/issue-tracker.md; created, unless --keep=docs/agents/issue-tracker.md holds its file
+missing file:docs/agents/triage-labels.md; created, unless --keep=docs/agents/triage-labels.md holds its file
+missing file:docs/agents/domain.md; created, unless --keep=docs/agents/domain.md holds its file
+missing file:docs/agents/grilling-voice.md; created, unless --keep=docs/agents/grilling-voice.md holds its file
+missing block:AGENTS.md#; created, unless --keep=AGENTS.md holds its file
+differs file:CLAUDE.md; a seed, left as yours and not recorded
+missing block:CODING_STANDARDS.md#; created, unless --keep=CODING_STANDARDS.md holds its file
+missing file:.lintstagedrc.json; created, unless --keep=.lintstagedrc.json holds its file
+missing block:.husky/pre-commit#checks; created, unless --keep=.husky/pre-commit holds its file
+missing block:.husky/pre-push#checks; created, unless --keep=.husky/pre-push holds its file
+differs json:package.json#/scripts/lint; answer with --keep=package.json or --force=package.json
+missing json:package.json#/scripts/format; created, unless --keep=package.json holds its file
+differs json:package.json#/scripts/format:check; answer with --keep=package.json or --force=package.json
+missing json:package.json#/scripts/test; created, unless --keep=package.json holds its file
+missing json:package.json#/scripts/test:watch; created, unless --keep=package.json holds its file
+differs json:package.json#/scripts/boundaries; answer with --keep=package.json or --force=package.json
+missing json:package.json#/scripts/test:mutation; created, unless --keep=package.json holds its file
+differs json:package.json#/scripts/prepare; answer with --keep=package.json or --force=package.json
+differs json:.archgate/config.json#/baseBranch; answer with --keep=.archgate/config.json or --force=.archgate/config.json
+missing json:package.json#/devDependencies/vite; created
+missing json:package.json#/devDependencies/husky; created
+missing json:package.json#/devDependencies/lint-staged; created
+missing json:harness.config.json#/hancraftedVersion; created, unless --keep=harness.config.json holds its file
+adopt: 102 match, 18 differs, 29 missing; 14 to answer
+adopt: nothing was recorded. Answer each line that says "answer with": --keep=<path> for a part you own, --force=<path> to take the shipped text. The run with those answers records the manifest.
 exit 1
 files changed in the tree: 0
 ```
 - 1. update --adopt (the report: nothing recorded): 1 (expected 1) ok
 - 1b. files changed by the report: 0 (expected 0) ok
+- 1c. report count of parts to answer equals its answer lines: 14 (expected 14) ok
 
-### 2. update --adopt --force=.none (every differing tool part refused as conflict unknown)
+keep list derived from the report lines that say answer with: .archgate/config.json,.fallowrc.json,.oxfmtrc.json,.oxlintrc.json,knip.json,package.json,vitest.config.ts,vitest.live.config.ts,vitest.live.setup.ts,vitest.setup.ts,vitest.slow.config.ts
+
+### 2. update --adopt --keep=<all but one> (the one left out is refused as conflict unknown)
 
 ```
-$ hancrafted update --adopt --force=.none
-update: warning: --force names .none, which update does not ship
+$ hancrafted update --adopt --keep=.fallowrc.json,.oxfmtrc.json,.oxlintrc.json,knip.json,package.json,vitest.config.ts,vitest.live.config.ts,vitest.live.setup.ts,vitest.setup.ts,vitest.slow.config.ts
 inferred integrations: archgate, oxlint, oxfmt, vitest, knip, fallow, mutation, agent-docs, husky
 inferred oxlintRules: complexity, max-lines-per-function, max-params, max-depth, max-lines
 inferred huskyHooks: pre-commit, pre-push
@@ -81,18 +83,18 @@ create json:harness.config.json#/integrations
 create json:harness.config.json#/oxlintRules
 create json:harness.config.json#/huskyHooks
 create line:.gitignore#.env
-conflict unknown file:.oxlintrc.json
-conflict unknown file:.oxfmtrc.json
-conflict unknown file:vitest.setup.ts
+kept file:.oxlintrc.json
+kept file:.oxfmtrc.json
+kept file:vitest.setup.ts
 create file:vitest.timeout-scale.ts
-conflict unknown file:vitest.config.ts
-conflict unknown file:vitest.slow.config.ts
+kept file:vitest.config.ts
+kept file:vitest.slow.config.ts
 create file:vitest.build.config.ts
-conflict unknown file:vitest.live.config.ts
-conflict unknown file:vitest.live.setup.ts
+kept file:vitest.live.config.ts
+kept file:vitest.live.setup.ts
 create line:.gitignore#coverage/
-conflict unknown file:knip.json
-conflict unknown file:.fallowrc.json
+kept file:knip.json
+kept file:.fallowrc.json
 create file:harness-hmod.rulepack.json
 create file:.fallowrc.classifiers.json
 create line:.gitignore#.fallow/
@@ -106,14 +108,14 @@ create block:CODING_STANDARDS.md#
 create file:.lintstagedrc.json
 create block:.husky/pre-commit#checks
 create block:.husky/pre-push#checks
-conflict unknown json:package.json#/scripts/lint
-create json:package.json#/scripts/format
-conflict unknown json:package.json#/scripts/format:check
-create json:package.json#/scripts/test
-create json:package.json#/scripts/test:watch
-conflict unknown json:package.json#/scripts/boundaries
-create json:package.json#/scripts/test:mutation
-conflict unknown json:package.json#/scripts/prepare
+kept json:package.json#/scripts/lint
+kept json:package.json#/scripts/format
+kept json:package.json#/scripts/format:check
+kept json:package.json#/scripts/test
+kept json:package.json#/scripts/test:watch
+kept json:package.json#/scripts/boundaries
+kept json:package.json#/scripts/test:mutation
+kept json:package.json#/scripts/prepare
 conflict unknown json:.archgate/config.json#/baseBranch
 create json:package.json#/devDependencies/vite
 create json:package.json#/devDependencies/husky
@@ -122,15 +124,13 @@ create json:harness.config.json#/hancraftedVersion
 effect npm install --save-dev vite@latest husky@latest lint-staged@latest
 effect labels ensure (gh)
 record .hancrafted/manifest.json
-update: 30 change(s), 2 effect(s), 14 conflict(s)
+update: 26 change(s), 2 effect(s), 1 conflict(s)
 update: nothing was changed. Resolve each conflict, or run update --force to take them.
 exit 1
 files changed in the tree: 0
 ```
-- 2. update --adopt --force=.none (every differing tool part refused as conflict unknown): 1 (expected 1) ok
+- 2. update --adopt --keep=<all but one> (the one left out is refused as conflict unknown): 1 (expected 1) ok
 - 2b. files changed by the refused run: 0 (expected 0) ok
-
-keep list derived from the conflict lines: .archgate/config.json,.fallowrc.json,.oxfmtrc.json,.oxlintrc.json,knip.json,package.json,vitest.config.ts,vitest.live.config.ts,vitest.live.setup.ts,vitest.setup.ts,vitest.slow.config.ts
 
 ### 3. update --adopt --keep=<the conflicting paths> (records the manifest)
 

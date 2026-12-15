@@ -381,3 +381,19 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** yes
 - **What to do:** run the adopt on a clean tree you can discard, review `git diff package.json package-lock.json`, and keep the dev dependencies the shipped hooks and lint-staged config need.
 - **Why:** a dev dependency the repo lacks is a missing union part, and the effect follows state (ARCH-012 §1.4).
+
+### A manifest an adopt recorded before the U6g fix round
+
+- **Seen in:** U6g fix round, review probe P1 on a scratch clone of the cli repo
+- **Signal:** the manifest holds fewer `union` records than the parts the binary ships (10 of 17 in the cli repo); after the user removes a dev dependency the adopt found at their own range, `update --check` exits 1 with `create json:package.json#/devDependencies/<name>` and `effect npm install --save-dev <name>@...`.
+- **Mechanical:** yes
+- **What to do:** run a plain `hancrafted update` with a binary from the fix round on, on a clean tree, before removing anything. It prints `record .hancrafted/manifest.json`, records every present union part by its shipped digest, and exits 0; commit the manifest. If a dev dependency was already removed and is about to be installed again, put it back first, run the update, then remove it; the next `update --check` reads `kept removed`.
+- **Why:** an adopt has no base, and before the fix a present union part with no base was left unrecorded, so a later removal read as never added. ARCH-013 §4.2 records it as init does, in every update.
+
+### The bare adopt report says which parts need an answer
+
+- **Seen in:** U6g fix round, review probes P2 and P6
+- **Signal:** the last report line ends `; A to answer`; each line that needs one says `answer with --keep=<path> or --force=<path>`, or `answer with --force=<folder>` for a hand-written skill folder (`conflict edited folder:<folder>`).
+- **Mechanical:** yes
+- **What to do:** collect the paths from the `answer with` lines and decide each: keep it as yours or take the shipped text. A hand-written skill folder takes only `--force=<folder>`, which replaces it, so move a skill of your own to another name first. With `0 to answer`, run `update --adopt --force`.
+- **Why:** `differs` alone mixes seeds, which update leaves, with tool parts, which it refuses; the note reads the decision a write run with no flags would make.
