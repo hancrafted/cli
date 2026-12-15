@@ -68,7 +68,10 @@ export async function inferChoices(declared: Declared, session: Session): Promis
     integrations: declared.integrations ?? (await integrationsIn(declared, session)),
     oxlintRules: declared.oxlintRules ?? rulesIn(textOf(ports.fs, cwd, '.oxlintrc.json')),
     huskyHooks: declared.huskyHooks ?? hooksIn(ports.fs, cwd),
+    ...(declared.ciBinary === undefined ? {} : { ciBinary: declared.ciBinary }),
   };
-  const lines = missingKeys(declared).map((key) => `inferred ${key}: ${settled[key as keyof Settled].join(', ')}`);
+  const lines = missingKeys(declared).map(
+    (key) => `inferred ${key}: ${settled[key as 'integrations' | 'oxlintRules' | 'huskyHooks'].join(', ')}`,
+  );
   return { settled, lines };
 }

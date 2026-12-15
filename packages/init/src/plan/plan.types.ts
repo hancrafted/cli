@@ -56,8 +56,14 @@ export type CleanCodeRuleId = 'complexity' | 'max-lines-per-function' | 'max-par
 
 export type HuskyHook = 'pre-commit' | 'pre-push';
 
+export interface CiBinary {
+  command: string;
+  path: string;
+}
+
 export interface Answers {
   integrations: IntegrationId[];
+  ciBinary?: CiBinary;
   archgate?: { packs: string[] };
   oxlint?: { rules: CleanCodeRuleId[] };
   husky?: { hooks: HuskyHook[] };

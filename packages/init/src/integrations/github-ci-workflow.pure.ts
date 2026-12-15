@@ -1,21 +1,10 @@
-import type { PlanInput } from '../plan/plan.types.ts';
+import type { CiBinary, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
 import { verifyCommand } from '../plan/verify-command.pure.ts';
-import { indent, job, setupSteps, yamlQuote } from './github-ci-steps.pure.ts';
-
-const DETECT_BUILD = [
-  '- name: Detect the build script',
-  '  id: scripts',
-  '  shell: node {0}',
-  '  run: |',
-  "    const fs = require('node:fs');",
-  "    const scripts = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts ?? {};",
-  "    const { env } = require('node:process');",
-  "    fs.appendFileSync(env.GITHUB_OUTPUT, `build=${Object.hasOwn(scripts, 'build')}\\n`);",
-];
+import { binaryJob, indent, job, needsBinary, setupSteps, yamlQuote } from './github-ci-steps.pure.ts';
 
 const GATE_FAILS =
-  "needs.static.result != 'success' || needs.unit.result != 'success' || (needs.build.result != 'success' && needs.build.result != 'skipped')";
+  "needs.static.result != 'success' || needs.unit.result != 'success' || needs.build.result != 'success'";
 
 type Facing = Pick<PlanInput, 'answers' | 'facts'>;
 
@@ -49,19 +38,17 @@ interface CheckJob {
   id: string;
   archgate: boolean;
   steps: string[];
-  head?: string[];
-  outputs?: string[];
+  binary?: CiBinary;
 }
 
-function checkJob({ id, archgate, steps, head = [], outputs = [] }: CheckJob): string[] {
+function checkJob({ id, archgate, steps, binary }: CheckJob): string[] {
   return job(id, [
     `name: ${id}`,
-    ...head,
+    ...needsBinary(binary),
     'runs-on: ubuntu-latest',
     'timeout-minutes: 15',
-    ...outputs,
     'steps:',
-    ...indent([...setupSteps(archgate), ...steps], 2),
+    ...indent([...setupSteps(archgate, binary), ...steps], 2),
   ]);
 }
 
@@ -82,32 +69,29 @@ function gateJob(): string[] {
   ]);
 }
 
+const CHECKS = [
+  { id: 'static', name: 'Static checks', plan: 'static' },
+  { id: 'unit', name: 'Fast test suite', plan: 'unit' },
+  { id: 'build', name: 'Build and build tests', plan: 'build' },
+] as const;
+
+const NOTES: Record<string, string> = {
+  build: '  # Skips with a note when the project has no build script and no build-plan steps.',
+};
+
 export function ciWorkflow(ctx: Facing): string {
   const archgate = has(ctx, 'archgate');
+  const { ciBinary: binary } = ctx.answers;
+  const checks = CHECKS.flatMap(({ id, name, plan }) => [
+    ...(NOTES[id] === undefined ? [] : [NOTES[id]]),
+    ...checkJob({ id, archgate, binary, steps: [`- name: ${name}`, `  run: ${verifyCommand(plan)}`] }),
+    '',
+  ]);
   const lines = [
     ...header(ctx),
-    ...checkJob({
-      id: 'static',
-      archgate,
-      steps: [...DETECT_BUILD, '- name: Static checks', `  run: ${verifyCommand('static')}`],
-      outputs: ['outputs:', '  build: ${{ steps.scripts.outputs.build }}'],
-    }),
-    '',
-    ...checkJob({
-      id: 'unit',
-      archgate,
-      steps: ['- name: Fast test suite', `  run: ${verifyCommand('unit')}`],
-    }),
-    '',
-    '  # Skipped when the project has no build script (decided by the static job).',
-    ...checkJob({
-      id: 'build',
-      archgate,
-      steps: ['- name: Build and build tests', `  run: ${verifyCommand('build')}`],
-      head: ['needs: static', "if: needs.static.outputs.build == 'true'"],
-    }),
-    '',
-    '  # Fails unless static and unit passed and build passed or was skipped, so a skipped job never stands in for a pass.',
+    ...(binary === undefined ? [] : [...binaryJob(binary), '']),
+    ...checks,
+    '  # Fails unless static, unit and build all passed, so a skipped job never stands in for a pass.',
     ...gateJob(),
   ];
   return `${lines.join('\n')}\n`;

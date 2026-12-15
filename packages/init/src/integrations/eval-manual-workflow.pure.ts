@@ -1,6 +1,6 @@
 import type { PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
-import { indent, job, setupSteps } from './github-ci-steps.pure.ts';
+import { binaryJob, indent, job, needsBinary, setupSteps } from './github-ci-steps.pure.ts';
 
 const EVAL_SECRETS = ['ANTHROPIC_API_KEY', 'COPILOT_GITHUB_TOKEN'] as const;
 
@@ -81,15 +81,18 @@ const INSTALL_AGENTS = [
 ];
 
 export function evalWorkflow(input: Pick<PlanInput, 'answers' | 'facts'>): string {
+  const { ciBinary: binary } = input.answers;
   const evalJob = job('eval', [
     'name: live evals',
+    ...needsBinary(binary),
     'environment: evals',
     'runs-on: ubuntu-latest',
     'timeout-minutes: 120',
     'env:',
     "  EVALS_LIVE: '1'",
     'steps:',
-    ...indent([...setupSteps(has(input, 'archgate')), ...INSTALL_AGENTS, ...RUN_EVAL, ...UPLOAD_REPORT], 2),
+    ...indent([...setupSteps(has(input, 'archgate'), binary), ...INSTALL_AGENTS, ...RUN_EVAL, ...UPLOAD_REPORT], 2),
   ]);
-  return `${[...HEADER, ...evalJob].join('\n')}\n`;
+  const binaryLines = binary === undefined ? [] : [...binaryJob(binary), ''];
+  return `${[...HEADER, ...binaryLines, ...evalJob].join('\n')}\n`;
 }

@@ -53,7 +53,14 @@ function ciProblems(workflow: Workflow): string[] {
     ['the four jobs static, unit, build, gate', ['static', 'unit', 'build', 'gate'].every((id) => id in jobs)],
     ['static runs the static plan', runs(jobs.static, 'hancrafted verify static')],
     ['unit runs the unit plan', runs(jobs.unit, 'hancrafted verify unit')],
-    ['build runs only when a build script exists', String(jobs.build?.if).includes('outputs.build')],
+    ['build always runs', jobs.build !== undefined && !('if' in jobs.build) && !('outputs' in (jobs.static ?? {}))],
+    [
+      'gate fails on any job that did not succeed, a skipped one included',
+      ['static', 'unit', 'build'].every((id) => {
+        const guard = String(jobs.gate?.steps[0]?.if);
+        return guard.includes(`needs.${id}.result != 'success'`) && !guard.includes('skipped');
+      }),
+    ],
     ['build leaves the build script to the build plan', !runs(jobs.build, 'npm run build')],
     [
       'every check job has the full history for the merge-base',
@@ -194,16 +201,28 @@ describe('success cases', () => {
       expect([...shellProblems(ci), ...shellProblems(nightly)]).toEqual([]);
     });
 
-    it('decides the build job from the build script at run time, with Node and no shell', async () => {
+    it('runs the build job on every run, with no build-script detection and no condition', async () => {
       // ARRANGE
+      const forbidden = 'Detect the build script';
       // ACT
       const { ci } = await generate(FULL);
       // ASSERT
-      const detect = ci.jobs.static?.steps.find((step) => step.run?.includes('scripts'));
-      expect(detect?.shell).toBe('node {0}');
-      expect(detect?.run).toContain("hasOwn(scripts, 'build')");
-      expect(ci.jobs.build?.if).toBe("needs.static.outputs.build == 'true'");
-      expect(ci.jobs.static?.outputs).toEqual({ build: '${{ steps.scripts.outputs.build }}' });
+      expect(ci.jobs.build).not.toHaveProperty('if');
+      expect(ci.jobs.build?.needs).toBeUndefined();
+      expect(ci.jobs.static).not.toHaveProperty('outputs');
+      expect(stepsOf(ci).map((step) => step.name)).not.toContain(forbidden);
+      expect(runs(ci.jobs.build, 'hancrafted verify build')).toBe(true);
+    });
+
+    it('has no binary job and downloads the release when ciBinary is not set', async () => {
+      // ARRANGE
+      const forbidden = 'hancrafted-binary';
+      // ACT
+      const { ci } = await generate(FULL);
+      // ASSERT
+      expect(Object.keys(ci.jobs)).not.toContain('binary');
+      expect(JSON.stringify(ci)).not.toContain(forbidden);
+      expect(JSON.stringify(ci)).toContain('releases/download');
     });
   });
 });
@@ -234,7 +253,20 @@ describe('failure cases', () => {
         (ci: Workflow) => delete ci.jobs.unit.steps[0]?.with,
         'every check job has the full history for the merge-base',
       ],
-      ['the build condition', (ci: Workflow) => delete ci.jobs.build.if, 'build runs only when a build script exists'],
+      [
+        'a build condition added',
+        (ci: Workflow) => (ci.jobs.build.if = "needs.static.outputs.build == 'true'"),
+        'build always runs',
+      ],
+      [
+        'the rule that a skipped build fails the gate',
+        (ci: Workflow) =>
+          (ci.jobs.gate.steps[0].if = String(ci.jobs.gate.steps[0].if).replace(
+            "needs.build.result != 'success'",
+            "(needs.build.result != 'success' && needs.build.result != 'skipped')",
+          )),
+        'gate fails on any job that did not succeed, a skipped one included',
+      ],
       [
         'the node_modules cache',
         (ci: Workflow) => (ci.jobs.unit.steps = ci.jobs.unit.steps.filter((s) => s.with?.path !== 'node_modules')),
