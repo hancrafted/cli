@@ -152,6 +152,16 @@ describe('success cases', () => {
       expect(calls.find((call) => call.startsWith('npm install'))).toContain(' yaml');
     });
 
+    it('ignores only the root .scratch folder, so a .scratch folder an eval fixture holds stays tracked', async () => {
+      // ARRANGE
+      const rootOnly = '/.scratch/';
+      // ACT
+      await run(SKILLS);
+      // ASSERT
+      expect(read('.gitignore').split('\n')).toContain(rootOnly);
+      expect(read('.gitignore').split('\n')).not.toContain('.scratch/');
+    });
+
     it('writes the commit-msg hook the commit skill defines, executable', async () => {
       // ARRANGE
       const lines = [
