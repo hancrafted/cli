@@ -495,6 +495,52 @@ describe('success cases', () => {
       expect(scripts['check:docs'].endsWith(` && ${learnings}`)).toBe(true);
       expect(outcome.code).toBe(0);
     });
+
+    it('reads a script an older init recorded before the drive setup appended to it as ours, and replaces it', async () => {
+      // ARRANGE
+      const learnings =
+        'hancrafted markdown check --root docs/agents/skill-home/learnings/drive ' +
+        '--config .agents/skills/learnings/markdown-harness.config.yaml && ' +
+        'node .agents/skills/learnings/scripts/learnings.ts check';
+      const older = 'hancrafted markdown check';
+      const manifest = JSON.parse(read(cwd, 'package.json')) as { scripts: Record<string, string> };
+      write(
+        cwd,
+        'package.json',
+        `${JSON.stringify({ ...manifest, scripts: { ...manifest.scripts, 'check:docs': `${older} && ${learnings}` } }, null, 2)}\n`,
+      );
+      rewriteManifest(cwd, (parts) => {
+        parts['json:package.json#/scripts/check:docs'] = { policy: 'tool', digest: digestOf(JSON.stringify(older)) };
+      });
+      commitAll(cwd, 'an init from before check:docs shipped the learnings check');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      const again = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('replace json:package.json#/scripts/check:docs');
+      expect(again.code).toBe(0);
+    });
+
+    it('still refuses a script the user changed after the drive setup appended to it', async () => {
+      // ARRANGE
+      const older = 'hancrafted markdown check';
+      const manifest = JSON.parse(read(cwd, 'package.json')) as { scripts: Record<string, string> };
+      write(
+        cwd,
+        'package.json',
+        `${JSON.stringify({ ...manifest, scripts: { ...manifest.scripts, 'check:docs': `${older} && my-check` } }, null, 2)}\n`,
+      );
+      rewriteManifest(cwd, (parts) => {
+        parts['json:package.json#/scripts/check:docs'] = { policy: 'tool', digest: digestOf(JSON.stringify(older)) };
+      });
+      commitAll(cwd, 'the user adds a check');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain('conflict edited json:package.json#/scripts/check:docs');
+    });
   });
 
   describe('seeds', () => {

@@ -8,6 +8,7 @@ import { LOCK_FILE, pathOf } from './locator.pure.ts';
 import { serializeManifest } from './manifest.pure.ts';
 import { nextManifest } from './next-manifest.pure.ts';
 import { observeParts } from './observe.impure.ts';
+import { adoptDriveAppend } from './migrate.pure.ts';
 import { nestParts } from './overlap.pure.ts';
 import type { Label } from '../plan/plan.types.ts';
 import type { Digester } from './digest.types.ts';
@@ -72,11 +73,13 @@ export async function propose(args: UpdateRun, session: Session): Promise<Propos
   const recorded = recordedManifest(session);
   const setup = await setupOf(session, recorded);
   const { parts: shipped, labels } = shippedOf(setup, await detect(ports, cwd), session);
-  const { manifest, lines } = await baseOf(shipped, recorded, session);
-  const parts = nestParts([...shipped, ...retiredOf(manifest, shipped)]);
+  const based = await baseOf(shipped, recorded, session);
+  const parts = nestParts([...shipped, ...retiredOf(based.manifest, shipped)]);
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
   checkKept(args.keep, parts);
   const digest = digester(ports.hash);
+  const manifest = adoptDriveAppend(based.manifest, currents, digest);
+  const { lines } = based;
   const { force, keep } = args;
   const reshaped = reshapedParts(parts, textOf);
   const entries = reconcile({ parts, currents, manifest, force, keep, digest, rewrite: setup.rewrite, reshaped });
@@ -90,7 +93,7 @@ export async function propose(args: UpdateRun, session: Session): Promise<Propos
     labels,
     ...tracker,
     manifest: next,
-    manifestChanged: serializeManifest(next) !== serializeManifest(manifest) || lines.length > 0,
+    manifestChanged: serializeManifest(next) !== serializeManifest(based.manifest) || lines.length > 0,
     notes: [...setup.lines, ...lines],
     textOf,
   };

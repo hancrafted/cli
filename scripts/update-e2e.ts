@@ -4,11 +4,20 @@ import { delimiter, join, resolve } from 'node:path';
 import { excerpt, GIT_IDENTITY, STALE_PREFIX } from './adopter-eval-environment.ts';
 import { warmMirror } from './adopter-eval-mirror.ts';
 import { invoke, note, type Result } from './adopter-eval-process.ts';
-import { buildPrevious, PREVIOUS_COMMIT } from './update-e2e-previous.ts';
+import {
+  BEFORE_THE_MANIFEST,
+  buildPrevious,
+  FIRST_MANIFEST,
+  type Network,
+  npmEnvironment,
+  WARM_STEP,
+} from './update-e2e-previous.ts';
 
 const MANIFEST = '.hancrafted/manifest.json';
 const NETWORK_TIMEOUT_MILLISECONDS = 600_000;
-const current = resolve(process.argv[2] ?? 'dist/hancrafted');
+const options = process.argv.slice(2);
+const current = resolve(options.find((option) => !option.startsWith('--')) ?? 'dist/hancrafted');
+const network: Network = options.includes('--warm') ? 'warm' : 'offline';
 
 class Failure extends Error {}
 
@@ -46,16 +55,22 @@ function run(project: Project, binary: string, args: readonly string[]): Promise
   });
 }
 
-async function newProject(parent: string, lock: string): Promise<Project> {
+async function routedMirror(lock: string): Promise<Record<string, string>> {
+  const mirror = await warmMirror(lock, { fetch: network === 'warm' });
+  console.log(`update e2e: ${mirror.report}`);
+  if (Object.keys(mirror.environment).length === 0) throw new Failure(`${mirror.report}; run ${WARM_STEP} once`);
+  return mirror.environment;
+}
+
+async function newProject(parent: string, locks: readonly string[]): Promise<Project> {
   const tools = join(parent, 'tools');
-  mkdirSync(tools);
+  mkdirSync(tools, { recursive: true });
   writeFileSync(join(tools, 'gh'), '#!/bin/sh\nexit 1\n');
   chmodSync(join(tools, 'gh'), 0o755);
-  const folder = join(parent, 'project');
-  mkdirSync(folder);
-  const mirror = await warmMirror(lock);
-  console.log(`update e2e: ${mirror.report}`);
-  const environment = { npm_config_prefer_offline: 'true', ...mirror.environment };
+  const folder = mkdtempSync(join(parent, 'project-'));
+  let mirror: Record<string, string> = {};
+  for (const lock of locks) mirror = await routedMirror(lock);
+  const environment = { ...npmEnvironment(network), ...mirror };
   const project = { folder, path: `${tools}${delimiter}${process.env.PATH ?? ''}`, environment };
   expectCode('git init', await git(project, ['init', '-q']), 0);
   return project;
@@ -79,6 +94,13 @@ async function updateOnce(project: Project): Promise<void> {
   await commit(project, 'update');
 }
 
+async function formatted(project: Project, label: string): Promise<void> {
+  const oxfmt = join(project.folder, 'node_modules/oxfmt/bin/oxfmt');
+  const ran = await run(project, process.execPath, [oxfmt, '--check', '.']);
+  if (ran.code !== 0)
+    throw new Failure(`oxfmt --check after ${label} names files update or init wrote:\n  ${note('oxfmt', ran)}`);
+}
+
 async function converged(project: Project): Promise<void> {
   const again = await run(project, current, ['update']);
   expectCode('second update', again, 0);
@@ -87,23 +109,44 @@ async function converged(project: Project): Promise<void> {
   expectCode('update --check after update', await run(project, current, ['update', '--check']), 0);
 }
 
-async function scenario(parent: string): Promise<void> {
-  const previous = await buildPrevious(parent);
-  const project = await newProject(parent, resolve('packages/init/assets/skills-lock.json'));
-  await warmMirror(join(parent, 'previous', 'packages/init/assets/skills-lock.json'));
-  expectCode('previous binary init --yes', await run(project, previous, ['init', '--yes']), 0);
+const COLD_CACHE = /ENOTCACHED|offline mode/;
+
+function expectInit(ran: Result): void {
+  if (ran.code !== 0 && COLD_CACHE.test(`${ran.stdout}${ran.stderr}`))
+    throw new Failure(
+      `the npm cache lacks a package the previous init installs; run ${WARM_STEP} once\n  ${note('init', ran)}`,
+    );
+  expectCode('previous binary init --yes', ran, 0);
+}
+
+async function scenario(parent: string, previousCommit: string): Promise<void> {
+  const previous = await buildPrevious(parent, previousCommit, network);
+  const locks = [
+    resolve('packages/init/assets/skills-lock.json'),
+    join(parent, `previous-${previousCommit.slice(0, 8)}`, 'packages/init/assets/skills-lock.json'),
+  ];
+  const project = await newProject(parent, locks);
+  expectInit(await run(project, previous, ['init', '--yes']));
   await commit(project, 'the project');
+  await formatted(project, 'the previous init');
   await updateOnce(project);
+  await formatted(project, 'update');
   await converged(project);
 }
+
+const SCENARIOS = [BEFORE_THE_MANIFEST, FIRST_MANIFEST];
 
 const started = Date.now();
 const parent = mkdtempSync(join(tmpdir(), `${STALE_PREFIX}update-`));
 try {
-  await scenario(parent);
-  console.log(
-    `update e2e: ${current} updated a project made at ${PREVIOUS_COMMIT.slice(0, 8)} in ${Math.round((Date.now() - started) / 1000)} s`,
-  );
+  for (const commit of SCENARIOS) {
+    const began = Date.now();
+    await scenario(parent, commit);
+    console.log(
+      `update e2e: ${current} updated a project made at ${commit.slice(0, 8)} in ${Math.round((Date.now() - began) / 1000)} s (${network})`,
+    );
+  }
+  console.log(`update e2e: ${SCENARIOS.length} scenarios in ${Math.round((Date.now() - started) / 1000)} s`);
 } catch (error) {
   console.error(`update e2e: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;

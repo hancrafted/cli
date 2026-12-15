@@ -30,9 +30,14 @@ async function holds(repository: string, commit: string): Promise<boolean> {
   return ran.code === 0;
 }
 
-async function fetchInto(mirror: string, { source, commit }: LockedSource): Promise<string | undefined> {
+async function fetchInto(
+  mirror: string,
+  { source, commit }: LockedSource,
+  fetch: boolean,
+): Promise<string | undefined> {
   const repository = repositoryOf(mirror, source);
   if (await holds(repository, commit)) return undefined;
+  if (!fetch) return `the mirror holds no ${source}@${commit}`;
   const args = existsSync(repository)
     ? ['remote', 'update', '--prune']
     : ['clone', '--mirror', '-q', `${GITHUB}${source}.git`, repository];
@@ -42,11 +47,14 @@ async function fetchInto(mirror: string, { source, commit }: LockedSource): Prom
   return (await holds(repository, commit)) ? undefined : `${GITHUB}${source}.git has no commit ${commit}`;
 }
 
-export async function warmMirror(lockPath: string): Promise<{ environment: Record<string, string>; report: string }> {
+export async function warmMirror(
+  lockPath: string,
+  { fetch = true }: { fetch?: boolean } = {},
+): Promise<{ environment: Record<string, string>; report: string }> {
   mkdirSync(MIRROR_FOLDER, { recursive: true });
   const failures: string[] = [];
   for (const locked of lockedSources(readFileSync(lockPath, 'utf8'))) {
-    const failure = await fetchInto(MIRROR_FOLDER, locked);
+    const failure = await fetchInto(MIRROR_FOLDER, locked, fetch);
     if (failure !== undefined) failures.push(failure);
   }
   if (failures.length > 0)
