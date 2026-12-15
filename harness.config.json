@@ -416,5 +416,7 @@
       "lane": "code",
       "phase": 3
     }
-  ]
+  ],
+  "oxlintRules": ["complexity", "max-lines-per-function", "max-params", "max-depth", "max-lines"],
+  "hancraftedVersion": "0.2.0"
 }

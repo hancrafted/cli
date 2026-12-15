@@ -2,3 +2,6 @@ node_modules/
 dist/
 .cache/
 .claude/worktrees/
+.env
+coverage/
+.fallow/
