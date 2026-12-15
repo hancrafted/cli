@@ -19,6 +19,13 @@ const replaced = (name: string): Entry => ({
   recorded: undefined,
 });
 
+const sameHash = (name: string): Entry => ({
+  part: skillPart(name, { ref: 'new', computedHash: 'same' }),
+  decision: { do: 'replace' },
+  current: JSON.stringify({ ref: 'old', computedHash: 'same' }),
+  recorded: undefined,
+});
+
 const keptRemoval = (name: string): Entry => ({
   part: skillPart(name, { computedHash: 'shipped' }),
   decision: { do: 'leave' },
@@ -91,6 +98,15 @@ describe('success cases', () => {
       const plan = skillInstall([replaced('ask-matt')], states, { kind: 'off' });
       // ASSERT
       expect(plan.conflicts).toEqual([]);
+    });
+
+    it('leaves a real .claude/skills folder alone when a replaced entry pins the same hash', () => {
+      // ARRANGE
+      const states = new Map([['ask-matt', installed('tracked', { agentCopy: true })]]);
+      // ACT
+      const plan = skillInstall([sameHash('ask-matt')], states, { kind: 'off' });
+      // ASSERT
+      expect(plan).toEqual({ install: true, pruned: [], conflicts: [] });
     });
 
     it('runs no install for a shipped skill whose removal from the lock is kept', () => {
