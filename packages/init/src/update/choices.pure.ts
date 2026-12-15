@@ -1,5 +1,6 @@
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
 import type { CleanCodeRuleId, HuskyHook, IntegrationId } from '../plan/plan.types.ts';
+import { ciBinaryOf } from '../plan/ci-binary.pure.ts';
 import { registry } from '../plan/registry.pure.ts';
 import type { Answers, Choices, Declared, Settled } from './choices.types.ts';
 
@@ -33,30 +34,43 @@ function parsed(text: string): Record<string, unknown> | undefined {
   }
 }
 
-export function choicesOf(configText: string): Choices {
-  const config = parsed(configText);
-  if (config === undefined) return { problem: 'harness.config.json is not a JSON object' };
-  const integrations = listOf<IntegrationId>(
+const problemOf = (binary: ReturnType<typeof ciBinaryOf>): string | undefined =>
+  'problem' in binary ? binary.problem : undefined;
+
+const stepOf = (config: Record<string, unknown>) => ({
+  integrations: listOf<IntegrationId>(
     config,
     'integrations',
     registry.map(({ id }) => id),
-  );
-  const packs = listOf<string>(config, 'adrPacks', undefined);
-  const rules = listOf<CleanCodeRuleId>(config, 'oxlintRules', ALL_CLEAN_CODE_RULES);
-  const hooks = listOf<HuskyHook>(config, 'huskyHooks', HOOKS);
-  if (packs === undefined) {
+  ),
+  packs: listOf<string>(config, 'adrPacks', undefined),
+  rules: listOf<CleanCodeRuleId>(config, 'oxlintRules', ALL_CLEAN_CODE_RULES),
+  hooks: listOf<HuskyHook>(config, 'huskyHooks', HOOKS),
+  binary: ciBinaryOf(config.ciBinary),
+});
+
+type Read = ReturnType<typeof stepOf>;
+
+function declaredOf({ integrations, packs, rules, hooks, binary }: Read): Declared {
+  return {
+    adrPacks: packs as string[],
+    ...(integrations === undefined ? {} : { integrations: integrations as IntegrationId[] }),
+    ...(rules === undefined ? {} : { oxlintRules: rules as CleanCodeRuleId[] }),
+    ...(hooks === undefined ? {} : { huskyHooks: hooks as HuskyHook[] }),
+    ...('ciBinary' in binary ? { ciBinary: binary.ciBinary } : {}),
+  };
+}
+
+export function choicesOf(configText: string): Choices {
+  const config = parsed(configText);
+  if (config === undefined) return { problem: 'harness.config.json is not a JSON object' };
+  const read = stepOf(config);
+  if (read.packs === undefined) {
     return { problem: 'harness.config.json has no "adrPacks" list; update reads the setup choices from it' };
   }
-  const problem = [integrations, packs, rules, hooks].find((value) => typeof value === 'string');
-  if (typeof problem === 'string') return { problem };
-  return {
-    declared: {
-      adrPacks: packs as string[],
-      ...(integrations === undefined ? {} : { integrations: integrations as IntegrationId[] }),
-      ...(rules === undefined ? {} : { oxlintRules: rules as CleanCodeRuleId[] }),
-      ...(hooks === undefined ? {} : { huskyHooks: hooks as HuskyHook[] }),
-    },
-  };
+  const { integrations, packs, rules, hooks, binary } = read;
+  const problem = [integrations, packs, rules, hooks, problemOf(binary)].find((value) => typeof value === 'string');
+  return typeof problem === 'string' ? { problem } : { declared: declaredOf(read) };
 }
 
 export const missingKeys = ({ integrations, oxlintRules, huskyHooks }: Declared): string[] =>
@@ -64,8 +78,9 @@ export const missingKeys = ({ integrations, oxlintRules, huskyHooks }: Declared)
     value === undefined ? [key] : [],
   );
 
-export const answersOf = ({ integrations, adrPacks, oxlintRules, huskyHooks }: Settled): Answers => ({
+export const answersOf = ({ integrations, adrPacks, oxlintRules, huskyHooks, ciBinary }: Settled): Answers => ({
   integrations,
+  ...(ciBinary === undefined ? {} : { ciBinary }),
   archgate: { packs: adrPacks },
   oxlint: { rules: oxlintRules },
   husky: { hooks: huskyHooks },

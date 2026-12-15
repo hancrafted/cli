@@ -240,7 +240,7 @@
       "policy": "seed"
     },
     "file:.github/workflows/ci.yml": {
-      "digest": "sha256:f54bc3e05c1faeb17d8d152dae94f3a2662c3147fccc91add846f2b58a47a862",
+      "digest": "sha256:3929074970350f0f149957af036b54713856bb779b6dc81e2d5d603adb7c81e9",
       "policy": "tool"
     },
     "file:.oxfmtrc.json": {

@@ -38,6 +38,7 @@
   "adrPacks": ["hmod"],
   "integrations": ["archgate", "oxlint", "oxfmt", "vitest", "knip", "mutation", "github-ci"],
   "huskyHooks": [],
+  "ciBinary": { "command": "npm run -s build:bin:linux-x64", "path": "dist/hancrafted-linux-x64" },
   "testBudgetMilliseconds": 10000,
   "hooks": ["pre-commit", "pre-push"],
   "docsGlobs": ["*.md", "docs/**/*.md", ".audit/**/*.md"],

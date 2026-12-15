@@ -1,15 +1,16 @@
-import type { PlanInput } from '../plan/plan.types.ts';
+import type { CiBinary, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
 import { verifyCommand } from '../plan/verify-command.pure.ts';
-import { CACHE, GITHUB_SCRIPT, indent, job, setupSteps } from './github-ci-steps.pure.ts';
+import { binaryJob, CACHE, GITHUB_SCRIPT, indent, job, needsBinary, setupSteps } from './github-ci-steps.pure.ts';
 
-function mutationJob(archgate: boolean): string[] {
+function mutationJob(archgate: boolean, binary?: CiBinary): string[] {
   return job('mutation', [
     'name: mutation gate',
+    ...needsBinary(binary),
     'runs-on: ubuntu-latest',
     'timeout-minutes: 120',
     'steps:',
-    ...indent(setupSteps(archgate), 2),
+    ...indent(setupSteps(archgate, binary), 2),
     '  - name: Restore the mutation cache',
     `    uses: ${CACHE}`,
     '    with:',
@@ -30,10 +31,10 @@ const ISSUE_SCRIPT = [
   "await github.rest.issues.create({ ...context.repo, title, body, labels: ['needs-triage'] });",
 ];
 
-function reportJob(mutation: boolean): string[] {
+function reportJob(mutation: boolean, binary?: CiBinary): string[] {
   return job('report', [
     'name: file an issue',
-    `needs: [${mutation ? 'slow, mutation' : 'slow'}]`,
+    `needs: [${[...(binary === undefined ? [] : ['binary']), 'slow', ...(mutation ? ['mutation'] : [])].join(', ')}]`,
     "if: always() && contains(needs.*.result, 'failure')",
     'runs-on: ubuntu-latest',
     'permissions:',
@@ -47,13 +48,14 @@ function reportJob(mutation: boolean): string[] {
   ]);
 }
 
-function slowJob(archgate: boolean): string[] {
+function slowJob(archgate: boolean, binary?: CiBinary): string[] {
   return job('slow', [
     'name: slow lane and test budget',
+    ...needsBinary(binary),
     'runs-on: ubuntu-latest',
     'timeout-minutes: 60',
     'steps:',
-    ...indent(setupSteps(archgate), 2),
+    ...indent(setupSteps(archgate, binary), 2),
     '  - name: Slow lane and test budget',
     `    run: ${verifyCommand('nightly')}`,
   ]);
@@ -81,12 +83,14 @@ const HEADER = [
 export function nightlyWorkflow(input: Pick<PlanInput, 'answers' | 'facts'>): string {
   const archgate = has(input, 'archgate');
   const mutation = has(input, 'mutation');
+  const { ciBinary: binary } = input.answers;
   const lines = [
     ...HEADER,
-    ...slowJob(archgate),
-    ...(mutation ? ['', ...mutationJob(archgate)] : []),
+    ...(binary === undefined ? [] : [...binaryJob(binary), '']),
+    ...slowJob(archgate, binary),
+    ...(mutation ? ['', ...mutationJob(archgate, binary)] : []),
     '',
-    ...reportJob(mutation),
+    ...reportJob(mutation, binary),
   ];
   return `${lines.join('\n')}\n`;
 }

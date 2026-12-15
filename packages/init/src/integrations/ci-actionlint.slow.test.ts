@@ -6,7 +6,7 @@ import type { AbsolutePath } from '@hancrafted/kernel';
 import { createLinter, type LintResult } from 'actionlint';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fullPreset } from '../plan/preset.pure.ts';
-import type { IntegrationId } from '../plan/plan.types.ts';
+import type { CiBinary, IntegrationId } from '../plan/plan.types.ts';
 import { GREENFIELD, SILENT, recordingPorts, runHarness } from '../testing.ts';
 
 const assets = treeAssets(sourceTreeRoot());
@@ -33,9 +33,13 @@ async function lintText(text: string, file: string): Promise<LintResult[]> {
   return lintWorkflow(text, file);
 }
 
-async function lint(integrations: IntegrationId[], file: string): Promise<LintResult[]> {
+async function lint(integrations: IntegrationId[], file: string, ciBinary?: CiBinary): Promise<LintResult[]> {
   const ports = recordingPorts(nodePorts(assets), [], () => SILENT);
-  await runHarness(ports, { integrations }, { cwd, facts: GREENFIELD });
+  await runHarness(
+    ports,
+    { integrations, ...(ciBinary === undefined ? {} : { ciBinary }) },
+    { cwd, facts: GREENFIELD },
+  );
   return lintText(readFileSync(join(cwd, '.github/workflows', file), 'utf8'), file);
 }
 
@@ -49,6 +53,22 @@ describe('success cases', () => {
       // ASSERT
       expect(problems).toEqual([]);
     });
+
+    it.each(Object.entries(WORKFLOW_MODULES).filter(([id]) => id !== 'trivy'))(
+      'reports nothing for the %s module (%s) built from source with ciBinary, its path holding a colon and a hash',
+      async (id, file) => {
+        // ARRANGE
+        const integrations = [
+          ...fullPreset().integrations.filter((candidate) => candidate !== id),
+          id as IntegrationId,
+        ];
+        const ciBinary: CiBinary = { command: 'npm run -s build:bin:linux-x64', path: 'dist/a: b #c' };
+        // ACT
+        const problems = await lint(integrations, file, ciBinary);
+        // ASSERT
+        expect(problems).toEqual([]);
+      },
+    );
   });
 });
 

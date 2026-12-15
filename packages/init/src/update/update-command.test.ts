@@ -1100,6 +1100,51 @@ describe('success cases', () => {
     });
   });
 
+  describe('ciBinary', () => {
+    const CI = '.github/workflows/ci.yml';
+
+    const declare = (ciBinary: unknown): void => {
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as Record<string, unknown>;
+      write(cwd, 'harness.config.json', `${JSON.stringify({ ...config, ciBinary }, null, 2)}\n`);
+      commitAll(cwd);
+    };
+
+    it('replaces the tool-owned ci.yml with the build-from-source workflow, then converges', async () => {
+      // ARRANGE
+      const before = read(cwd, CI);
+      declare({ command: 'npm run -s build:bin:linux-x64', path: 'dist/hancrafted-linux-x64' });
+      // ACT
+      const check = await runUpdate(cwd, ['--check']);
+      const first = await runUpdate(cwd);
+      commitAll(cwd);
+      const second = await runUpdate(cwd);
+      const checkAfter = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(before).toContain('releases/download');
+      expect(check.code).toBe(1);
+      expect(first.code).toBe(0);
+      expect(read(cwd, CI)).toContain('oven-sh/setup-bun@');
+      expect(read(cwd, CI)).not.toContain('releases/download');
+      expect(second.code).toBe(0);
+      expect(second.writes).toEqual([]);
+      expect(checkAfter.code).toBe(0);
+    });
+
+    it('goes back to the release download when ciBinary is removed', async () => {
+      // ARRANGE
+      declare({ command: 'npm run b', path: 'dist/tool' });
+      await runUpdate(cwd);
+      commitAll(cwd);
+      declare(undefined);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(read(cwd, CI)).toContain('releases/download');
+      expect(read(cwd, CI)).not.toContain('setup-bun');
+    });
+  });
+
   describe('dev dependencies', () => {
     const olderFallow = (): void => {
       editPackage(cwd, ({ devDependencies }) => {
@@ -2364,6 +2409,27 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('an invalid ciBinary', () => {
+    it.each([
+      ['a path through ..', { command: 'npm run b', path: '../outside' }],
+      ['a path holding an expression', { command: 'npm run b', path: 'dist/${{ env.X }}' }],
+      ['a path with a glob character', { command: 'npm run b', path: 'dist/*' }],
+      ['a path ending in a dot', { command: 'npm run b', path: 'dist/.' }],
+      ['a command holding an expression', { command: 'echo ${{ github.head_ref }}', path: 'dist/tool' }],
+    ])('stops with exit 2 naming the key and writes nothing for %s', async (_what, escaping) => {
+      // ARRANGE
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as Record<string, unknown>;
+      write(cwd, 'harness.config.json', `${JSON.stringify({ ...config, ciBinary: escaping }, null, 2)}\n`);
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(2);
+      expect(outcome.err).toContain('"ciBinary"');
+      expect(outcome.writes).toEqual([]);
+    });
+  });
+
   describe('an ADR a pack shipped that the user edited', () => {
     it('refuses it as edited and leaves every file untouched', async () => {
       // ARRANGE

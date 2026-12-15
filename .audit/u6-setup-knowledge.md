@@ -505,3 +505,11 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** when the lockfile already resolves the package, add it to `devDependencies` at `~<the locked version>` and run `npm install --package-lock-only` before the adopt. The part then matches and the adopt runs no npm. Check `git diff package-lock.json` changes no `version` field.
 - **Why:** a spec with no version is a union part installed at the version npm picks, which is the newest release, and that moves the lockfile.
+
+### CI should run the binary built from the commit, not the pinned release
+
+- **Seen in:** U6p, the cli repo (no release asset exists, and the release is last version's `verify`)
+- **Signal:** the generated workflows install `hancrafted` from `releases/download/v<hancraftedVersion>/hancrafted-linux-x64`, so CI checks the repo with an older binary, or fails with HTTP 404 while no release exists.
+- **Mechanical:** no
+- **What to do:** add `"ciBinary": { "command": "<one-line shell command>", "path": "<repo-relative file>" }` to `harness.config.json`, where the command builds a linux-x64 hancrafted at the path (this repo: `npm run -s build:bin:linux-x64`, `dist/hancrafted-linux-x64`), then run `hancrafted update`. ci.yml, nightly.yml and eval.yml gain a `binary` job (node, bun 1.3.14 through a SHA-pinned `oven-sh/setup-bun`, the command, an artifact upload) and every other job downloads the artifact and installs it through `HANCRAFTED_BINARY`. Remove the key and run `update` to go back to the release download. The path must be relative with no `..`, the command one line; a bad key stops `update` with exit 2 naming `"ciBinary"`. The command must run on the runner after `npm ci` and produce an ELF x86-64 file.
+- **Why:** the binary cannot know how a repo builds itself, so the operator declares it; the key is a user choice kept in `harness.config.json`, while the workflow files stay tool parts that `update` replaces. Also since U6p the build job always runs (with no `buildScript` and no build-plan step it passes and prints only `✔ verify:build: PASS`), so an adopter with a `build:bin`-style script and no `build` script now gets its build lane in CI.

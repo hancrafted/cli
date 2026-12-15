@@ -1,6 +1,15 @@
+import { posix } from 'node:path';
+import type { CiBinary } from '../plan/plan.types.ts';
+
 const CHECKOUT = 'actions/checkout@v7';
 const SETUP_NODE = 'actions/setup-node@v7';
 export const CACHE = 'actions/cache@v6';
+const UPLOAD_ARTIFACT = 'actions/upload-artifact@v7';
+const DOWNLOAD_ARTIFACT = 'actions/download-artifact@v8';
+const SETUP_BUN = 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6';
+const BUN_VERSION = '1.3.14';
+const BINARY_ARTIFACT = 'hancrafted-binary';
+const BINARY_JOB = 'binary';
 export const GITHUB_SCRIPT = 'actions/github-script@v8';
 const HANCRAFTED_RELEASE_URL = 'https://github.com/hancrafted/cli/releases/download';
 const HANCRAFTED_LINUX_ASSET = 'hancrafted-linux-x64';
@@ -58,27 +67,88 @@ const ARCHGATE_CACHE = [
   "    key: archgate-${{ runner.os }}-${{ hashFiles('package-lock.json') }}",
 ];
 
-export function setupSteps(archgate: boolean): string[] {
+const binaryDirectory = '${{ runner.temp }}/hancrafted-binary';
+
+const installBuilt = (binary: CiBinary): string[] => [
+  '- name: Download the hancrafted binary built from this commit',
+  `  uses: ${DOWNLOAD_ARTIFACT}`,
+  '  with:',
+  `    name: ${BINARY_ARTIFACT}`,
+  `    path: ${binaryDirectory}`,
+  '- name: Install hancrafted',
+  '  shell: node {0}',
+  '  env:',
+  `    ${BINARY_OVERRIDE}: ${yamlQuote(`${binaryDirectory}/${posix.basename(binary.path.replaceAll('\\', '/'))}`)}`,
+  '  run: |',
+  "    const fs = require('node:fs');",
+  "    const path = require('node:path');",
+  "    const { env } = require('node:process');",
+  "    const binary = path.join(env.RUNNER_TEMP, 'hancrafted');",
+  `    fs.copyFileSync(env.${BINARY_OVERRIDE}, binary);`,
+  '    fs.chmodSync(binary, 0o755);',
+  "    fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\\n');",
+];
+
+export const needsBinary = (binary: CiBinary | undefined, others: readonly string[] = []): string[] => {
+  const ids = [...(binary === undefined ? [] : [BINARY_JOB]), ...others];
+  if (ids.length === 0) return [];
+  return [ids.length === 1 ? `needs: ${ids[0]}` : `needs: [${ids.join(', ')}]`];
+};
+
+const nodeSteps = (): string[] => [
+  `- uses: ${CHECKOUT}`,
+  '  with:',
+  '    fetch-depth: 0',
+  `- uses: ${SETUP_NODE}`,
+  '  with:',
+  '    node-version-file: .nvmrc',
+  '    cache: npm',
+  '- name: Restore node_modules',
+  '  id: modules',
+  `  uses: ${CACHE}`,
+  '  with:',
+  '    path: node_modules',
+  "    key: node-modules-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}",
+  '- name: Install dependencies',
+  "  if: steps.modules.outputs.cache-hit != 'true'",
+  '  run: npm ci',
+];
+
+export function setupSteps(archgate: boolean, binary?: CiBinary): string[] {
   return [
-    `- uses: ${CHECKOUT}`,
-    '  with:',
-    '    fetch-depth: 0',
-    `- uses: ${SETUP_NODE}`,
-    '  with:',
-    '    node-version-file: .nvmrc',
-    '    cache: npm',
-    '- name: Restore node_modules',
-    '  id: modules',
-    `  uses: ${CACHE}`,
-    '  with:',
-    '    path: node_modules',
-    "    key: node-modules-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}",
-    '- name: Install dependencies',
-    "  if: steps.modules.outputs.cache-hit != 'true'",
-    '  run: npm ci',
+    ...nodeSteps(),
     ...(archgate ? ARCHGATE_CACHE : []),
-    ...INSTALL_HANCRAFTED,
+    ...(binary === undefined ? INSTALL_HANCRAFTED : installBuilt(binary)),
   ];
+}
+
+export function binaryJob(binary: CiBinary): string[] {
+  return job(BINARY_JOB, [
+    'name: build hancrafted',
+    'runs-on: ubuntu-latest',
+    'timeout-minutes: 15',
+    'steps:',
+    ...indent(
+      [
+        ...nodeSteps(),
+        '- name: Set up bun',
+        `  uses: ${SETUP_BUN}`,
+        '  with:',
+        `    bun-version: ${BUN_VERSION}`,
+        '- name: Build the hancrafted binary from this commit',
+        `  run: ${yamlQuote(binary.command)}`,
+        '- name: Upload the binary',
+        `  uses: ${UPLOAD_ARTIFACT}`,
+        '  with:',
+        `    name: ${BINARY_ARTIFACT}`,
+        `    path: ${yamlQuote(binary.path)}`,
+        '    if-no-files-found: error',
+        '    overwrite: true',
+        '    retention-days: 1',
+      ],
+      2,
+    ),
+  ]);
 }
 
 export function job(id: string, body: readonly string[]): string[] {
