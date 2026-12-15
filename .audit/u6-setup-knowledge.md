@@ -141,3 +141,35 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** run `npx skills experimental_install` once by hand, or run `update --force=.agents/skills/<name>`, so the folder and its lock hash agree. Then report the folder, since update hashes bytes the way skills@1.9.1 does and should not raise this.
 - **Why:** update compares the folder with the lock entry's `computedHash` byte for byte. A lock written by an older skills CLI, or a folder it cannot read, reads as modified, which is the safe direction: update refuses instead of letting the installer overwrite it.
+
+### init on an existing repo meets a file the harness would write that already differs
+
+- **Seen in:** U6c-7 (init-safety and conflicts tests), for U6h
+- **Signal:** `init never replaces what a project already has, and these would be replaced:` then `  - knip.json exists`, `  - .claude/rules/<adr>.md exists`, or `  - docs/drive/binding.yml exists and \`node\` would rewrite it`; exit 1, nothing changed
+- **Mechanical:** no
+- **What to do:** read the existing file against the shipped one (`hancrafted init render` prints it). When the shipped file covers what the project has, move the project's file aside and rerun init. When the project's file must stay, rename it, run init, then `hancrafted update --keep=<path>`. A tool config that holds settings (knip, oxlint, tsconfig) goes to its supported home first (for `.fallowrc.json`, the zones in harness.config.json).
+- **Why:** init judges with `decide` and no base, so every differing existing tool file is `conflict unknown`. It has no record of who wrote the file, so it cannot tell a fix from an edit.
+
+### init on an existing repo meets a package.json script or value that differs
+
+- **Seen in:** U6c-7, for U6h
+- **Signal:** `package.json: script "test" is "jest", init would set "vitest run"` or `package.json: type is "commonjs", init would set "module"`; the same shape for `.claude/settings.json` keys
+- **Mechanical:** no
+- **What to do:** decide which side wins. To take the harness script, delete the project's script and rerun init. To keep it, rename the project's script (the harness verbs `verify`, `test`, `lint`, `build` are named by the plan) and make the new name call the old one. `type: commonjs` with JavaScript files in the project means the project is CommonJS on purpose: convert it first or stop.
+- **Why:** the only known bases are npm's own placeholders (`type: commonjs` and `main: index.js` when no JavaScript file exists, and the failing `test` script). Anything else is the project's choice and init never replaces it.
+
+### init on an existing repo has a path that is not plain text, or a marker it half matches
+
+- **Seen in:** U6c-7, for U6h
+- **Signal:** `<path> exists` for a directory, a binary file or a link elsewhere at a harness path; `managed block: ... unpaired "# harness:begin" / "# harness:end" markers`, or `duplicate ... block markers`, in `.husky/*`, `AGENTS.md` or `CLAUDE.md`
+- **Mechanical:** no
+- **What to do:** move the directory or file aside. For markers, fix the file by hand so `# harness:begin` and `# harness:end` (or the html pair) each stand alone on a line exactly once, or remove both. A named block (`# harness:begin <name>`) is another block and is left alone.
+- **Why:** init matches a marker only as a whole line, so a longer marker line is not ours. A half-written pair of ours means a past run was cut short, and the binary will not guess which text is the block.
+
+### init on an existing repo has devDependencies or skills-lock entries of its own
+
+- **Seen in:** U6c-7, for U6h
+- **Signal:** none; init prints no conflict and `npm install` runs
+- **Mechanical:** no
+- **What to do:** after init, read `package.json` devDependencies and `skills-lock.json` against `hancrafted init render`. Resolve a range the project pinned differently (npm keeps the project's pin only when the spec is satisfied) and remove a duplicate tool such as eslint on purpose, not by init.
+- **Why:** dev dependencies and skill entries are not judged as conflicts (`install` and the skills installer decide), so a differing pin is silent. A future init-on-existing flow (U6h) must list them.

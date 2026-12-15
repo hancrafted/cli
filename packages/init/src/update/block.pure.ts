@@ -1,5 +1,9 @@
-import { marker } from '../apply/managed-block.pure.ts';
 import type { BlockLocator, BlockSpan } from './block.types.ts';
+
+const marker = (block: Pick<BlockLocator, 'comment' | 'name'>, edge: 'begin' | 'end'): string => {
+  const text = `harness:${edge}${block.name ? ` ${block.name}` : ''}`;
+  return block.comment === 'html' ? `<!-- ${text} -->` : `# ${text}`;
+};
 
 const EDGE_NEWLINES = /^\n+|\n+$/g;
 
