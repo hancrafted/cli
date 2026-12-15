@@ -1318,6 +1318,43 @@ describe('success cases', () => {
         expect(outcome.out).toContain('--force=.agents/skills/mine');
       });
 
+      describe('a user skill whose lock key is not its folder name', () => {
+        const KEY = 'Deploy Helper';
+
+        const FOLDER = '.agents/skills/deploy-helper';
+
+        const deployHelper = (): void => {
+          const lock = lockOf();
+          lock.skills[KEY] = { source: 'me/my-skills', ref: 'main', sourceType: 'github', computedHash: 'pinned' };
+          write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+          write(cwd, `${FOLDER}/SKILL.md`, MY_EDIT);
+          symlinkSync('../../.agents/skills/deploy-helper', join(cwd, '.claude/skills/deploy-helper'));
+          commitAll(cwd, 'the user installs Deploy Helper and edits it');
+          missingFolder('ask-matt');
+        };
+
+        it('refuses it at the folder skills@1.9.1 installs it in', async () => {
+          // ARRANGE
+          deployHelper();
+          // ACT
+          const outcome = await refusedKeeping('deploy-helper');
+          // ASSERT
+          expect(outcome.out).toContain(`--force=${FOLDER}`);
+        });
+
+        it('takes it under --force=<that folder>, and the install restores it there', async () => {
+          // ARRANGE
+          deployHelper();
+          // ACT
+          const outcome = await runUpdate(cwd, [`--force=${FOLDER}`]);
+          // ASSERT
+          expect(outcome.code).toBe(0);
+          expect(outcome.err).not.toContain('which update does not ship');
+          expect(read(cwd, `${FOLDER}/SKILL.md`)).toBe(fakeSkillText(KEY, lockOf().skills[KEY]));
+          expect(readdirSync(join(cwd, '.agents/skills'))).not.toContain(KEY);
+        });
+      });
+
       it('refuses a curated skill the install would put back while it restores another, missing one', async () => {
         // ARRANGE
         editFolder('cleanup');

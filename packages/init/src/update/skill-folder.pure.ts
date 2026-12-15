@@ -2,11 +2,18 @@ import type { FolderState, Sha256, SkillFile } from './skill-folder.types.ts';
 
 export const SKILLS_FOLDER = '.agents/skills';
 
-export const folderPath = (name: string): string => `${SKILLS_FOLDER}/${name}`;
+const folderName = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9._]+/g, '-')
+    .replace(/^[.-]+|[.-]+$/g, '')
+    .slice(0, 255) || 'unnamed-skill';
+
+export const folderPath = (name: string): string => `${SKILLS_FOLDER}/${folderName(name)}`;
 
 const AGENT_FOLDER = '.claude/skills';
 
-export const agentPath = (name: string): string => `${AGENT_FOLDER}/${name}`;
+export const agentPath = (name: string): string => `${AGENT_FOLDER}/${folderName(name)}`;
 
 const ENCODER = new TextEncoder();
 

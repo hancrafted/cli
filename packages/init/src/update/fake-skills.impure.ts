@@ -86,10 +86,18 @@ export function withFakeHashes(lockText: string, hash: Hash): string {
   return `${JSON.stringify({ ...lock, skills }, null, 2)}\n`;
 }
 
-const canonicalOf = ({ cwd }: Installer, name: string): AbsolutePath =>
-  join(cwd, CANONICAL_FOLDER, name) as AbsolutePath;
+const sanitizeName = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9._]+/g, '-')
+    .replace(/^[.-]+|[.-]+$/g, '')
+    .substring(0, 255) || 'unnamed-skill';
 
-const agentOf = ({ cwd }: Installer, name: string): AbsolutePath => join(cwd, AGENT_FOLDER, name) as AbsolutePath;
+const canonicalOf = ({ cwd }: Installer, name: string): AbsolutePath =>
+  join(cwd, CANONICAL_FOLDER, sanitizeName(name)) as AbsolutePath;
+
+const agentOf = ({ cwd }: Installer, name: string): AbsolutePath =>
+  join(cwd, AGENT_FOLDER, sanitizeName(name)) as AbsolutePath;
 
 function tracked({ fs, hash }: Installer, folder: AbsolutePath, entry: LockEntry): boolean {
   if (fs.kindOf(join(folder, 'SKILL.md') as AbsolutePath, true) === undefined || !entry.computedHash) return false;

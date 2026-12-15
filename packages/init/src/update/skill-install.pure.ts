@@ -78,10 +78,16 @@ const agentConflict = (name: string): FolderConflict => ({ path: agentPath(name)
 const forcedAway = (force: ForceSpec, { path, replacedBy }: FolderConflict): boolean =>
   replacedBy !== 'migration' && force.kind === 'named' && force.paths.includes(path);
 
+function prunedOf(skills: readonly Skill[], states: FolderStates): string[] {
+  const deleted = skills.filter(({ shipped, decision }) => !shipped && decision === 'delete').map(({ name }) => name);
+  const staying = new Set([...states.keys()].filter((name) => !deleted.includes(name)).map(folderPath));
+  return deleted.filter((name) => !staying.has(folderPath(name)));
+}
+
 export function skillInstall(entries: readonly Entry[], states: FolderStates, force: ForceSpec): SkillInstall {
   const skills = skillsOf(entries);
   const install = installDue(skills, states);
-  const pruned = skills.filter(({ shipped, decision }) => !shipped && decision === 'delete').map(({ name }) => name);
+  const pruned = prunedOf(skills, states);
   const restored = install ? restoredBy(skills, states) : [];
   const emptied = [...states].filter(([name]) => pruned.includes(name));
   const found = [

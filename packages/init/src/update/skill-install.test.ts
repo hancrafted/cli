@@ -33,6 +33,13 @@ const keptRemoval = (name: string): Entry => ({
   recorded: undefined,
 });
 
+const retired = (name: string): Entry => ({
+  part: skillPart(name, undefined),
+  decision: { do: 'delete' },
+  current: JSON.stringify({ computedHash: 'old' }),
+  recorded: undefined,
+});
+
 const installed = (state: FolderState, more: Partial<InstalledSkill> = {}): InstalledSkill => ({
   state,
   synced: false,
@@ -107,6 +114,19 @@ describe('success cases', () => {
       const plan = skillInstall([sameHash('ask-matt')], states, { kind: 'off' });
       // ASSERT
       expect(plan).toEqual({ install: true, pruned: [], conflicts: [] });
+    });
+
+    it('removes no folder that a lock key differing only in case still installs', () => {
+      // ARRANGE
+      const states = new Map([
+        ['cleanup', installed('tracked')],
+        ['Cleanup', installed('tracked')],
+        ['gone', installed('tracked')],
+      ]);
+      // ACT
+      const plan = skillInstall([retired('cleanup'), retired('gone')], states, { kind: 'off' });
+      // ASSERT
+      expect(plan.pruned).toEqual(['gone']);
     });
 
     it('runs no install for a shipped skill whose removal from the lock is kept', () => {

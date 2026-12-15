@@ -5,7 +5,7 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { folderState, skillFolderHash } from './skill-folder.pure.ts';
+import { agentPath, folderPath, folderState, skillFolderHash } from './skill-folder.pure.ts';
 import { folderStates } from './skill-folders.impure.ts';
 
 const { hash } = memoryPorts();
@@ -88,6 +88,18 @@ describe('success cases', () => {
       const states = statesOf({ files: SEEDED }, hashes);
       // ASSERT
       expect(states.get('x')?.state).toBe('tracked');
+    });
+
+    it.each([
+      ['a name with a space and capitals', 'Deploy Helper', 'deploy-helper'],
+      ['a name that differs from its folder only in case', 'Mine', 'mine'],
+    ])('reads %s at the folder skills@1.9.1 installs it in', (_name, key, folder) => {
+      // ARRANGE
+      const ports = memoryPorts({ files: { [`${CWD}/.agents/skills/${folder}/SKILL.md`]: 'my own words\n' } });
+      // ACT
+      const states = folderStates({ fs: ports.fs, cwd: CWD, sha256 }, lockOf(new Map([[key, PLAIN_HASH]])));
+      // ASSERT
+      expect(states.get(key)?.state).toBe('modified');
     });
 
     it.each([
@@ -189,6 +201,28 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('folderPath and agentPath', () => {
+    it.each([
+      ['Deploy Helper', 'deploy-helper'],
+      ['Ask-Matt', 'ask-matt'],
+      ['..', 'unnamed-skill'],
+      ['a/b', 'a-b'],
+      ['_x.', '_x'],
+      ['  ', 'unnamed-skill'],
+      ['Ünïcode Skill', 'n-code-skill'],
+      ['.hidden', 'hidden'],
+      ['my_skill.v2', 'my_skill.v2'],
+      ['--a--', 'a'],
+      [`${'x'.repeat(250)}YYYYYYYYYY`, `${'x'.repeat(250)}yyyyy`],
+    ])('names the folder of lock key %j as skills@1.9.1 sanitizeName does', (key, folder) => {
+      // ARRANGE
+      // ACT
+      const paths = [folderPath(key), agentPath(key)];
+      // ASSERT
+      expect(paths).toEqual([`.agents/skills/${folder}`, `.claude/skills/${folder}`]);
+    });
+  });
+
   describe('skillFolderHash', () => {
     it('hashes a backslash in a file name as a slash, as skills@1.9.1 does', () => {
       // ARRANGE
