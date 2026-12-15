@@ -1,48 +1,41 @@
 import { describe, expect, it } from 'vitest';
-import { layeredLinks } from './update-e2e-previous.ts';
-
-const roots = { installed: '/repo', previous: '/old' };
+import { npmEnvironment } from './update-e2e-previous.ts';
 
 describe('success cases', () => {
-  describe('layeredLinks', () => {
-    it('links each installed package and points every workspace at the previous tree', () => {
+  describe('npmEnvironment', () => {
+    it('lets npm reach the network only when the run warms the cache', () => {
       // ARRANGE
-      const installed = ['yaml', '@hancrafted'];
-      const workspaces = ['kernel', 'init'];
+      const warm = { npm_config_prefer_offline: 'true' };
       // ACT
-      const links = layeredLinks(installed, workspaces, roots);
+      const environment = npmEnvironment('warm');
       // ASSERT
-      expect([...links]).toEqual([
-        ['yaml', '/repo/node_modules/yaml'],
-        ['@hancrafted/kernel', '/old/packages/kernel'],
-        ['@hancrafted/init', '/old/packages/init'],
-      ]);
+      expect(environment).toEqual(warm);
     });
   });
 });
 
 describe('failure cases', () => {
-  describe('layeredLinks', () => {
-    it('never links the current checkout workspaces', () => {
+  describe('npmEnvironment', () => {
+    it('makes npm fail on a package its cache lacks instead of fetching it', () => {
       // ARRANGE
-      const installed = ['@hancrafted'];
+      const offline = { npm_config_offline: 'true' };
       // ACT
-      const links = layeredLinks(installed, [], roots);
+      const environment = npmEnvironment('offline');
       // ASSERT
-      expect(links.size).toBe(0);
+      expect(environment).toEqual(offline);
     });
   });
 });
 
 describe('edge cases', () => {
-  describe('layeredLinks', () => {
-    it('links nothing when nothing is installed', () => {
+  describe('npmEnvironment', () => {
+    it('never sets both modes at once', () => {
       // ARRANGE
-      const none: string[] = [];
+      const both = ['npm_config_offline', 'npm_config_prefer_offline'];
       // ACT
-      const links = layeredLinks(none, none, roots);
+      const keys = Object.keys(npmEnvironment('offline'));
       // ASSERT
-      expect(links.size).toBe(0);
+      expect(both.filter((key) => keys.includes(key))).toHaveLength(1);
     });
   });
 });

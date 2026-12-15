@@ -1,46 +1,39 @@
-import { mkdirSync, readdirSync, symlinkSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { invoke, note } from './adopter-eval-process.ts';
 
-export const PREVIOUS_COMMIT = '6ee864a6ba4b49221257de48490be0125d74b876';
+export const BEFORE_THE_MANIFEST = '6ee864a6ba4b49221257de48490be0125d74b876';
 
-const WORKSPACE_SCOPE = '@hancrafted';
+export const FIRST_MANIFEST = '6eaf91be30a3f059959ee0ec12a6713742547f39';
+
 const ARCHIVE = 'git archive "$1" | tar -x -C "$2"';
 const ENTRY = 'packages/cli/src/main.ts';
+const INSTALL_TIMEOUT_MILLISECONDS = 600_000;
 
-export function layeredLinks(
-  installed: readonly string[],
-  workspaces: readonly string[],
-  roots: { installed: string; previous: string },
-): ReadonlyMap<string, string> {
-  const links = new Map<string, string>();
-  for (const name of installed) {
-    if (name !== WORKSPACE_SCOPE) links.set(name, join(roots.installed, 'node_modules', name));
-  }
-  for (const name of workspaces) {
-    links.set(`${WORKSPACE_SCOPE}/${name}`, join(roots.previous, 'packages', name));
-  }
-  return links;
+export type Network = 'offline' | 'warm';
+
+export function npmEnvironment(network: Network): Record<string, string> {
+  return network === 'offline' ? { npm_config_offline: 'true' } : { npm_config_prefer_offline: 'true' };
 }
 
-function layerModules(previous: string): void {
-  const installed = resolve('node_modules');
-  const links = layeredLinks(readdirSync(installed), readdirSync(join(previous, 'packages')), {
-    installed: resolve('.'),
-    previous,
-  });
-  mkdirSync(join(previous, 'node_modules', WORKSPACE_SCOPE), { recursive: true });
-  for (const [name, target] of links) symlinkSync(target, join(previous, 'node_modules', name));
-}
+export const WARM_STEP = 'npm run smoke:update -- --warm';
 
-export async function buildPrevious(parent: string, commit = PREVIOUS_COMMIT): Promise<string> {
-  const previous = join(parent, 'previous');
+export async function buildPrevious(parent: string, commit: string, network: Network): Promise<string> {
+  const previous = join(parent, `previous-${commit.slice(0, 8)}`);
   mkdirSync(previous);
   const archived = await invoke({ command: 'sh', args: ['-c', ARCHIVE, 'sh', commit, previous], cwd: resolve('.') });
   if (archived.code !== 0)
     throw new Error(note(`git archive ${commit} (a shallow clone lacks it: git fetch --unshallow)`, archived));
-  layerModules(previous);
-  const binary = join(parent, 'previous-hancrafted');
+  const installed = await invoke({
+    command: 'npm',
+    args: ['ci', '--ignore-scripts', '--no-audit', '--no-fund'],
+    cwd: previous,
+    environment: npmEnvironment(network),
+    timeoutMilliseconds: INSTALL_TIMEOUT_MILLISECONDS,
+  });
+  if (installed.code !== 0)
+    throw new Error(note(`npm ci from the lockfile of ${commit} (a cold npm cache needs ${WARM_STEP})`, installed));
+  const binary = join(parent, `hancrafted-${commit.slice(0, 8)}`);
   const built = await invoke({
     command: 'bun',
     args: ['build', '--compile', ENTRY, '--outfile', binary],

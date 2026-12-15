@@ -1,0 +1,81 @@
+---
+type: adr
+id: ARCH-011
+title: 'Update on Older Repos'
+domain: architecture
+rules: false
+files: ['packages/init/src/update/**/*.ts']
+paths: ['packages/init/src/update/bootstrap*', 'packages/init/src/update/migrate*', 'packages/init/src/update/infer*', 'packages/init/src/update/retired*', 'packages/init/src/update/setup.impure.ts']
+description: 'Where update takes a base when the manifest lacks one: the init commit in git, inferred setup choices, and the migrations of records older binaries wrote.'
+---
+
+# Update on Older Repos
+
+Status: proposed; the operator accepts it before the manifest reaches an adopter.
+
+## Context
+
+Repos exist that an init made before it wrote a manifest, and manifests exist that an older binary wrote with less in them. Update still has to tell the tool's text from the user's in both. Git holds the text init committed, but only the init commit is trustworthy: a later commit can hold a file the user added by hand.
+
+Options:
+
+1. **Refuse a repo without a manifest.** Every early adopter re-inits by hand.
+2. **Take the oldest commit that holds each part.** A file added by hand after init reads as the tool's and is replaced.
+3. **Take the init commit, the first that holds `harness.config.json`, and migrate known gaps in older records.** Chosen.
+
+## Decision
+
+### 1. The bootstrap
+
+1. A repo with no manifest MUST take each part's base from the init commit, never from the oldest commit that holds the part.
+2. A part absent from the init commit has no base, so a differing tool part is `conflict unknown`. A repo outside git, or with no such commit, has no base for any part.
+3. A manifest with no union record MUST take its union bases from the init commit too, so an entry there and gone now is a removal.
+4. Setup choices missing from `harness.config.json` MUST be inferred from the tree and written back add-only. The first write run records the manifest.
+
+### 2. Migrations of older records
+
+1. Choices with `github-ci` and without `nightly` MUST gain `nightly` when `.github/workflows/nightly.yml` exists and, if a manifest exists, it records that file as a tool file. A deleted `nightly.yml` stays deleted.
+2. A retired block MUST be rebuilt with its recorded comment style, else `html` for a `.md` file and `hash` elsewhere.
+3. A recorded `check:docs` script MUST read as the tool's when the current script is that text plus exactly the learnings check the drive setup appends.
+
+## Do's and Don'ts
+
+### Do's
+
+1. **DO** read the base from the init commit for a repo with no manifest. (Decision 1)
+2. **DO** add a migration with a test that starts from the older record, and freeze the init that wrote it (ARCH-007). (Decision 2)
+
+### Don'ts
+
+1. **DON'T** trust a commit after the init commit as the tool's text. (Decision 1)
+2. **DON'T** widen a migration beyond the exact older text it adopts. (Decision 2)
+
+## Consequences
+
+**Positive:**
+
+1. **Old repos adopt:** a repo made before the manifest updates with no manual step.
+2. **Old records keep working:** a gap an older binary left does not become a conflict.
+
+**Negative:**
+
+1. **The bootstrap trusts the init commit:** a user edit made before the first commit reads as the tool's once.
+2. **Migrations accumulate:** each known gap is code that stays while adopters may hold the older record.
+
+**Risks:**
+
+1. **A user edit before the first commit is replaced.** **Mitigation:** a write run needs a clean tree and prints every replaced path, so `git diff` reverts it.
+
+## Compliance and Enforcement
+
+1. **Tests:** the "a repo made before the manifest", nightly and `check:docs` cases in `update-command.test.ts`; `frozen-inits.test.ts`; the T9 scenarios.
+2. **Review:** no rule reads this ADR.
+
+**Exceptions:** raise a separate ADR; human approval required.
+
+## References
+
+- [ARCH-006 The Update Manifest](./ARCH-006-update-manifest.md)
+- [ARCH-007 The Update Manifest Compatibility Promise](./ARCH-007-update-manifest-compatibility-promise.md)
+- [ARCH-008 Update Ownership Policies and the Decision Table](./ARCH-008-update-ownership-policies-and-decision-table.md)
+- [git rev-list](https://git-scm.com/docs/git-rev-list)

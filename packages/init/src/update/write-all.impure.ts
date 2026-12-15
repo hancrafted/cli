@@ -53,20 +53,18 @@ async function writeThenEffects(
   for (const message of ran.notices) session.io.out(`warning: ${message}\n`);
 }
 
-export async function retryLabels(proposal: Proposal, session: Session): Promise<void> {
-  const context = contextOf(session, () => false);
-  const ran = await runEffects(RETRY, { context, labels: proposal.labels });
-  const text = manifestAfter(proposal, ran);
-  if (text !== serializeManifest(proposal.manifest)) writeManifestFile(text, context);
-  for (const message of ran.notices) session.io.out(`warning: ${message}\n`);
-}
-
 function contextOf(session: Session, interrupted: () => boolean): ApplyContext {
   const { ports, cwd } = session;
   return { ports, cwd, defaultBranch: '', interrupted, log: (message) => session.io.out(`  ${message}\n`) };
 }
 
-export async function writeAll(proposal: Proposal, session: Session): Promise<void> {
+const LABELS_NOT_RETRIED =
+  'update: the tracker labels were not retried: the working tree has uncommitted changes, or is not a git repository. Commit, then run update again.';
+
+async function underCheckpoint(
+  { session, tree, actions }: { session: Session; tree: TreeState; actions: readonly Action[] },
+  body: (context: ApplyContext) => Promise<void>,
+): Promise<void> {
   const { ports, cwd } = session;
   let interruptedBy: InterruptSignal | undefined;
   const stop = ports.machine.onInterrupt((signal) => {
@@ -76,13 +74,10 @@ export async function writeAll(proposal: Proposal, session: Session): Promise<vo
     if (interruptedBy !== undefined) throw new Stopped();
   };
   try {
-    const tree = await cleanTree(session);
-    const actions = actionsOf(planEdits(proposal.entries, proposal.textOf), serializeManifest(proposal.manifest));
     const restore = await checkpoint(ports, cwd, { tree, actions });
     try {
       stopIfInterrupted();
-      const context = contextOf(session, () => interruptedBy !== undefined);
-      await writeThenEffects({ proposal, actions }, context, session);
+      await body(contextOf(session, () => interruptedBy !== undefined));
       await ports.clock.sleep(SIGNAL_LANDING_MILLISECONDS);
       stopIfInterrupted();
     } catch (error) {
@@ -91,4 +86,28 @@ export async function writeAll(proposal: Proposal, session: Session): Promise<vo
   } finally {
     stop();
   }
+}
+
+export async function writeAll(proposal: Proposal, session: Session): Promise<void> {
+  const tree = await cleanTree(session);
+  const actions = actionsOf(planEdits(proposal.entries, proposal.textOf), serializeManifest(proposal.manifest));
+  await underCheckpoint({ session, tree, actions }, (context) =>
+    writeThenEffects({ proposal, actions }, context, session),
+  );
+}
+
+export async function retryLabels(proposal: Proposal, session: Session): Promise<void> {
+  const tree = await treeState(session.ports, session.cwd);
+  if (tree.kind === 'folder' || !tree.clean) {
+    session.io.out(`${LABELS_NOT_RETRIED}\n`);
+    return;
+  }
+  const before = serializeManifest(proposal.manifest);
+  const actions = actionsOf({ files: new Map(), links: new Map() }, before);
+  await underCheckpoint({ session, tree, actions }, async (context) => {
+    const ran = await runEffects(RETRY, { context, labels: proposal.labels });
+    const text = manifestAfter(proposal, ran);
+    if (text !== before) writeManifestFile(text, context);
+    for (const message of ran.notices) session.io.out(`warning: ${message}\n`);
+  });
 }

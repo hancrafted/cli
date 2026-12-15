@@ -8,6 +8,7 @@ import { LOCK_FILE, pathOf } from './locator.pure.ts';
 import { serializeManifest } from './manifest.pure.ts';
 import { nextManifest } from './next-manifest.pure.ts';
 import { observeParts } from './observe.impure.ts';
+import { adoptDriveAppend } from './migrate.pure.ts';
 import { nestParts } from './overlap.pure.ts';
 import type { Label } from '../plan/plan.types.ts';
 import type { Digester } from './digest.types.ts';
@@ -15,9 +16,10 @@ import type { Manifest } from './manifest.types.ts';
 import type { Part } from './part.types.ts';
 import type { Proposal } from './proposal.types.ts';
 import { reconcile } from './reconcile.pure.ts';
+import { reshapedParts } from './reshaped.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { SkillInstall } from './skill-install.types.ts';
-import { baseOf, retiredOf, setupOf, shippedOf } from './setup.impure.ts';
+import { baseOf, recordedManifest, retiredOf, setupOf, shippedOf } from './setup.impure.ts';
 import { agentPath, folderPath } from './skill-folder.pure.ts';
 import { folderStates } from './skill-folders.impure.ts';
 import { lockedSkills, skillInstall } from './skill-install.pure.ts';
@@ -68,15 +70,19 @@ function skillPlan(args: UpdateRun, session: Session, { parts, entries, lockText
 
 export async function propose(args: UpdateRun, session: Session): Promise<Proposal> {
   const { ports, cwd, version } = session;
-  const setup = await setupOf(session);
+  const recorded = recordedManifest(session);
+  const setup = await setupOf(session, recorded);
   const { parts: shipped, labels } = shippedOf(setup, await detect(ports, cwd), session);
-  const { manifest, lines } = await baseOf(shipped, session);
-  const parts = nestParts([...shipped, ...retiredOf(manifest, shipped)]);
+  const based = await baseOf(shipped, recorded, session);
+  const parts = nestParts([...shipped, ...retiredOf(based.manifest, shipped)]);
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
   checkKept(args.keep, parts);
   const digest = digester(ports.hash);
+  const manifest = adoptDriveAppend(based.manifest, currents, digest);
+  const { lines } = based;
   const { force, keep } = args;
-  const entries = reconcile({ parts, currents, manifest, force, keep, digest, rewrite: setup.rewrite });
+  const reshaped = reshapedParts(parts, textOf);
+  const entries = reconcile({ parts, currents, manifest, force, keep, digest, rewrite: setup.rewrite, reshaped });
   const skills = skillPlan(args, session, { parts, entries, lockText: textOf(LOCK_FILE) });
   const { record, ...tracker } = trackerLabels(labels, manifest, digest);
   const next = nextManifest(entries, manifest, { writer: version, labels: record });
@@ -87,7 +93,7 @@ export async function propose(args: UpdateRun, session: Session): Promise<Propos
     labels,
     ...tracker,
     manifest: next,
-    manifestChanged: serializeManifest(next) !== serializeManifest(manifest) || lines.length > 0,
+    manifestChanged: serializeManifest(next) !== serializeManifest(based.manifest) || lines.length > 0,
     notes: [...setup.lines, ...lines],
     textOf,
   };

@@ -14,6 +14,10 @@ const LEAVE: Decision = { do: 'leave' };
 
 const REPLACE: Decision = { do: 'replace' };
 
+const RESHAPED: Decision = { do: 'conflict', why: 'reshaped' };
+
+const WRITES_BELOW: ReadonlySet<Decision['do']> = new Set(['create', 'replace', 'conflict']);
+
 function forceOf(spec: ForceSpec, part: Part): Force {
   if (spec.kind === 'all') return 'all';
   return spec.kind === 'named' && spec.paths.includes(pathOf(part.locator)) ? 'named' : 'off';
@@ -32,6 +36,10 @@ function decided(part: Part, inputs: Reconciling): Entry {
   const base = baseOf(part, inputs);
   if (!isShipped(part) && isDevDependency(part)) return { part, decision: LEAVE, current, recorded: undefined };
   const asked = decide(part, { current, base, force: forceOf(force, part), digest });
+  const reshaped = inputs.reshaped.get(part.key);
+  if (reshaped !== undefined && WRITES_BELOW.has(asked.do)) {
+    return { part, decision: RESHAPED, current, recorded: base, reshaped };
+  }
   const decision = asked.do === 'leave' && inputs.rewrite.includes(part.key) ? REPLACE : asked;
   return { part, decision, current, recorded: record(part, decision, { base, digest }) };
 }

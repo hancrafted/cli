@@ -522,6 +522,52 @@ describe('success cases', () => {
       expect(scripts['check:docs'].endsWith(` && ${learnings}`)).toBe(true);
       expect(outcome.code).toBe(0);
     });
+
+    it('reads a script an older init recorded before the drive setup appended to it as ours, and replaces it', async () => {
+      // ARRANGE
+      const learnings =
+        'hancrafted markdown check --root docs/agents/skill-home/learnings/drive ' +
+        '--config .agents/skills/learnings/markdown-harness.config.yaml && ' +
+        'node .agents/skills/learnings/scripts/learnings.ts check';
+      const older = 'hancrafted markdown check';
+      const manifest = JSON.parse(read(cwd, 'package.json')) as { scripts: Record<string, string> };
+      write(
+        cwd,
+        'package.json',
+        `${JSON.stringify({ ...manifest, scripts: { ...manifest.scripts, 'check:docs': `${older} && ${learnings}` } }, null, 2)}\n`,
+      );
+      rewriteManifest(cwd, (parts) => {
+        parts['json:package.json#/scripts/check:docs'] = { policy: 'tool', digest: digestOf(JSON.stringify(older)) };
+      });
+      commitAll(cwd, 'an init from before check:docs shipped the learnings check');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      const again = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('replace json:package.json#/scripts/check:docs');
+      expect(again.code).toBe(0);
+    });
+
+    it('still refuses a script the user changed after the drive setup appended to it', async () => {
+      // ARRANGE
+      const older = 'hancrafted markdown check';
+      const manifest = JSON.parse(read(cwd, 'package.json')) as { scripts: Record<string, string> };
+      write(
+        cwd,
+        'package.json',
+        `${JSON.stringify({ ...manifest, scripts: { ...manifest.scripts, 'check:docs': `${older} && my-check` } }, null, 2)}\n`,
+      );
+      rewriteManifest(cwd, (parts) => {
+        parts['json:package.json#/scripts/check:docs'] = { policy: 'tool', digest: digestOf(JSON.stringify(older)) };
+      });
+      commitAll(cwd, 'the user adds a check');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain('conflict edited json:package.json#/scripts/check:docs');
+    });
   });
 
   describe('seeds', () => {
@@ -1131,6 +1177,32 @@ describe('success cases', () => {
       expect(outcome.code).toBe(0);
       expect(outcome.out).toContain('kept removed json:package.json#/devDependencies/husky');
       expect(outcome.foreign).toEqual([]);
+    });
+
+    it('keeps the TypeScript init installed as shipped once node_modules holds it, so --check stays at 0', async () => {
+      // ARRANGE
+      write(cwd, 'node_modules/typescript/package.json', '{ "version": "7.0.2" }\n');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toContain('no longer shipped');
+    });
+
+    it('leaves a newer TypeScript the user picked and installs nothing', async () => {
+      // ARRANGE
+      const newer = '~8.1.0';
+      editPackage(cwd, ({ devDependencies }) => {
+        devDependencies.typescript = newer;
+      });
+      commitAll(cwd, 'the user moves to TypeScript 8');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.foreign).toEqual([]);
+      expect(outcome.out).not.toContain('no longer shipped');
+      expect(JSON.parse(read(cwd, 'package.json')).devDependencies.typescript).toBe(newer);
     });
 
     it('reports a dev dependency the binary no longer ships and does not uninstall it', async () => {
@@ -1795,6 +1867,43 @@ describe('success cases', () => {
       expect(status()).toBe('');
     });
 
+    const pendingLabels = async (): Promise<void> => {
+      rewriteManifest(cwd, () => undefined, true);
+      commitAll(cwd, 'a manifest from before the label digest');
+      await runUpdate(cwd, [], { failing: 'gh' });
+      commitAll(cwd);
+    };
+
+    it('does not retry the labels on a dirty tree, writes nothing and says why', async () => {
+      // ARRANGE
+      await pendingLabels();
+      write(cwd, 'notes.txt', 'work in progress\n');
+      const before = read(cwd, '.hancrafted/manifest.json');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(ghCalls(outcome)).toBe(0);
+      expect(outcome.writes).toEqual([]);
+      expect(outcome.out).toContain('the tracker labels were not retried: the working tree has uncommitted changes');
+      expect(read(cwd, '.hancrafted/manifest.json')).toBe(before);
+    });
+
+    it('puts the manifest back when a signal lands while the retried labels are recorded', async () => {
+      // ARRANGE
+      await pendingLabels();
+      const before = read(cwd, '.hancrafted/manifest.json');
+      const signalAtManifest = (path: string, fire: (signal: InterruptSignal) => void): void => {
+        if (path.endsWith('.hancrafted/manifest.json')) fire('SIGINT');
+      };
+      // ACT
+      const outcome = await runUpdate(cwd, [], { onWrite: signalAtManifest });
+      // ASSERT
+      expect(outcome.code).toBe(130);
+      expect(read(cwd, '.hancrafted/manifest.json')).toBe(before);
+      expect(status()).toBe('');
+    });
+
     it('ensures the labels when the manifest records none, once', async () => {
       // ARRANGE
       rewriteManifest(cwd, () => undefined, true);
@@ -2231,6 +2340,42 @@ describe('failure cases', () => {
     });
   });
 
+  describe('a manifest written by a newer hancrafted', () => {
+    const newerManifest = (): void => {
+      const manifest = read(cwd, '.hancrafted/manifest.json').replace('"writer": "9.9.9"', '"writer": "99.0.0"');
+      write(cwd, '.hancrafted/manifest.json', manifest);
+    };
+
+    it('is named before an integration in harness.config.json this binary does not know', async () => {
+      // ARRANGE
+      newerManifest();
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
+      write(
+        cwd,
+        'harness.config.json',
+        `${JSON.stringify({ ...config, integrations: [...config.integrations, 'from-the-future'] }, null, 2)}\n`,
+      );
+      const message = /last updated by hancrafted 99\.0\.0/;
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(2);
+      expect(outcome.err).toMatch(message);
+    });
+
+    it('is named before a missing harness.config.json', async () => {
+      // ARRANGE
+      newerManifest();
+      rmSync(join(cwd, 'harness.config.json'));
+      const message = /last updated by hancrafted 99\.0\.0/;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(2);
+      expect(outcome.err).toMatch(message);
+    });
+  });
+
   describe('an effect that fails', () => {
     it('puts the project back and exits 3 when npm fails', async () => {
       // ARRANGE
@@ -2344,8 +2489,62 @@ describe('failure cases', () => {
       // ACT
       const outcome = await runUpdate(cwd, ['--force']);
       // ASSERT
-      expect(outcome.code).not.toBe(0);
+      expect(outcome.code).toBe(1);
       expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it.each([
+      [[], 'plain'],
+      [['--force'], 'bare force'],
+      [['--force=package.json'], 'named force'],
+      [['--check'], 'check'],
+    ])(
+      'refuses package.json engines as a string as conflict reshaped, naming the file and the value (%j, %s)',
+      async (argv) => {
+        // ARRANGE
+        reshape('package.json', (document) => void (document.engines = 'node >= 18'));
+        const before = snapshot(cwd);
+        const conflict = 'conflict reshaped json:package.json#/engines/node';
+        const shown =
+          'package.json: /engines holds "node >= 18", not an object; update writes below it only into an object';
+        // ACT
+        const outcome = await runUpdate(cwd, argv);
+        // ASSERT
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toContain(conflict);
+        expect(outcome.out).toContain(shown);
+        expect(snapshot(cwd)).toEqual(before);
+      },
+    );
+
+    it('refuses a permissions allow-list turned into a string under --force=<path>, naming the value', async () => {
+      // ARRANGE
+      reshape('.claude/settings.json', (document) => {
+        (document.permissions as Record<string, unknown>).allow = 'Bash(make *)';
+      });
+      const before = snapshot(cwd);
+      const shown =
+        '.claude/settings.json: /permissions/allow holds "Bash(make *)", not a list; update adds items only to a list';
+      const refusal = /no --force takes a value of another type/;
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force=.claude/settings.json']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toMatch(/^conflict reshaped jsonItem:\.claude\/settings\.json#\/permissions\/allow=/m);
+      expect(outcome.out).toContain(shown);
+      expect(outcome.err).toMatch(refusal);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('takes no reshaped value once --keep holds the file', async () => {
+      // ARRANGE
+      reshape('package.json', (document) => void (document.engines = 'node >= 18'));
+      // ACT
+      const outcome = await runUpdate(cwd, ['--keep=package.json']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toMatch(/^conflict /m);
+      expect(JSON.parse(read(cwd, 'package.json')).engines).toBe('node >= 18');
     });
   });
 });

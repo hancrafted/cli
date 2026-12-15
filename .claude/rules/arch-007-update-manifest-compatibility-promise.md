@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-007-update-manifest-compatibility-promise.md
