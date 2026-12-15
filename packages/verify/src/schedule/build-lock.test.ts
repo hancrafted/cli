@@ -9,6 +9,7 @@ import { runPlan } from './run-plan.impure.ts';
 const root = '/project' as AbsolutePath;
 const OWN_PID = 1_000;
 const HOLDER_PID = 4_242;
+const OTHER_PID = 2_000;
 const HOLDER_START = 'Mon Dec 14 09:00:00 2026';
 const HOLDER = JSON.stringify({ pid: HOLDER_PID, startUtc: HOLDER_START, label: 'verify:all', steps: ['build-bin'] });
 const WAITING = `○ verify:build: waiting for pid ${HOLDER_PID} (verify:all build-bin) to finish writing build outputs in /project\n`;
@@ -71,6 +72,8 @@ function setup(seed: MemorySeed = {}, options: SetupOptions = {}) {
     testBudgetMilliseconds: 3_000,
   };
   const run = (phases: Plan) => runPlan(phases, context, io);
+  const runAsAnotherProcess = (phases: Plan) =>
+    runPlan(phases, { ...context, ports: { ...context.ports, proc: { ...ports.proc, pid: OTHER_PID } } }, io);
   const holderFile = (where: AbsolutePath, generation = 1) =>
     join(buildLockFolder(ports, where), String(generation), 'holder.json') as AbsolutePath;
   const seedHolder = (where: AbsolutePath = root, generation = 1) => {
@@ -84,7 +87,7 @@ function setup(seed: MemorySeed = {}, options: SetupOptions = {}) {
       stop();
     });
   };
-  return { ports, printed, run, seedHolder, holderFile, releaseAfter };
+  return { ports, printed, run, runAsAnotherProcess, seedHolder, holderFile, releaseAfter };
 }
 
 const alive = (pid: number) => pid === OWN_PID || pid === HOLDER_PID;
@@ -126,10 +129,10 @@ describe('success cases', () => {
 
     it('releases the build lock when its phase ends, so the next run goes straight in', async () => {
       // ARRANGE
-      const { printed, run } = setup();
+      const { printed, run, runAsAnotherProcess } = setup({ isAlive: alive });
       await run(plan([bin]));
       // ACT
-      const passed = await run(plan([bin]));
+      const passed = await runAsAnotherProcess(plan([bin]));
       // ASSERT
       expect(passed).toBe(true);
       expect(printed.join('')).not.toContain('waiting for pid');
@@ -162,10 +165,10 @@ describe('failure cases', () => {
         runs += 1;
         return runs === 1 ? { ...ok, code: 1 } : writesBinary(request, files);
       };
-      const { printed, run } = setup({ respond });
+      const { printed, run, runAsAnotherProcess } = setup({ respond, isAlive: alive });
       const failed = await run(plan([bin]));
       // ACT
-      const passed = await run(plan([bin]));
+      const passed = await runAsAnotherProcess(plan([bin]));
       // ASSERT
       expect(failed).toBe(false);
       expect(passed).toBe(true);
