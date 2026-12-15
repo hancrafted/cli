@@ -11,7 +11,7 @@ description: 'update --adopt gives a repo with a hand-written harness.config.jso
 
 # Update Adopt
 
-Status: proposed.
+Status: accepted.
 
 ## Context
 
@@ -47,7 +47,7 @@ Options:
 ### 4. After the adopt
 
 1. Every later `update` MUST be a plain update reading the recorded manifest.
-2. The union records an adopt writes follow ARCH-006 §2.1 as Proposed Amendment 4 states it; this ADR adds no rule of its own for them.
+2. The union records an adopt writes follow ARCH-006 §2.1; this ADR adds no rule of its own for them.
 
 ## Do's and Don'ts
 
@@ -84,8 +84,8 @@ Options:
 **Risks:**
 
 1. **Adopt is used on a repo init made.** **Mitigation:** the plain update bootstraps from the init commit, and a manifest present refuses `--adopt`; the report shows what differs before any record.
-2. **ARCH-011 §1, ARCH-012 §2.1 and ARCH-006 §2.1 read as unconditional.** **Mitigation:** Decision 2.3 scopes ARCH-011 §1, and Proposed Amendments gives the exact lines for the three ADRs, accepted with this one.
-3. **A union record whose digest is not the text on disk.** **Mitigation:** Proposed Amendment 4 names it a presence marker in ARCH-006 §2.1; ARCH-008 never compares a union digest, and init writes the same record.
+2. **ARCH-011 §1 bootstraps from git.** **Mitigation:** Decision 2.3 scopes it, and ARCH-011 §1.5 says so; ARCH-012 §2.1 names the bare `--adopt` under exit 1.
+3. **A union record whose digest is not the text on disk.** **Mitigation:** ARCH-006 §2.1 names it a presence marker; ARCH-008 never compares a union digest, and init writes the same record.
 
 ## Compliance and Enforcement
 
@@ -94,34 +94,10 @@ Options:
 
 **Exceptions:** raise a separate ADR; human approval required.
 
-## Proposed Amendments
-
-Accepting this ADR accepts these lines into the accepted ADRs. Until then ARCH-006, ARCH-011 and ARCH-012 read as written, and this section names where they differ.
-
-1. ARCH-012 §2.1, the exit 1 row becomes:
-
-   | exit | meaning |
-   | --- | --- |
-   | 1 | `--check` found drift, a conflict or a due effect; a write run refused a conflict, a dirty tree or a folder outside git; a bare `--adopt` reported and recorded nothing |
-
-2. ARCH-011 §1 gains a last item:
-
-   > 5. This bootstrap applies to a run without `--adopt`. A run with `--adopt` takes no base from git history (ARCH-013 §2).
-
-3. ARCH-011 §1.3 gains a sentence:
-
-   > A manifest an adopt recorded holds a record of every union part present or created (ARCH-006 §2.1), so this rule does not read the first commit for it.
-
-4. ARCH-006 §2.1 gains a sentence, and ARCH-006 Do 2 becomes the line after it:
-
-   > A union part is the exception: any update MUST record a present union part that has no record by the digest of its shipped text, as init does. That digest marks presence, not the text on disk, and ARCH-008 reads only whether a union record exists, so a later removal reads as kept removed.
-
-   > 2. **DO** record a digest only for text the tool wrote or text equal to the shipped text, or a union part's presence marker. (Decision 2)
-
 ## Notes on the Report and the Union Record
 
 1. **The note per line.** A tool part ARCH-008 refuses reads `answer with --keep=<path> or --force=<path>`, or `answer with --keep=<path>` when reshaped (ARCH-009 §2.2). A differing seed reads `a seed, left as yours and not recorded`. A missing part reads `created`; a missing block in a file that exists adds `a block in <path>`, and a missing tool part adds `unless --keep=<path> holds its file`. A skill whose folder the skills install would replace reads `conflict edited folder:<path>; answer with --force=<path>`, the refusal a write run prints. `A` counts these refusals. With `A` at 0 the report names `update --adopt --force`; a named `--force` that takes no part records the manifest too, so only the report tells the operator nothing needed an answer.
-2. **The presence marker.** ARCH-006 §2.1 as written allows a digest of text the tool wrote or of current text equal to the shipped text. A union record for a part present at another text is neither, so Proposed Amendment 4 adds it there. Init already writes this record for a dev dependency npm saved at another range. Since the amendment holds in every update, the next plain update records a present union part that a manifest from before it left out.
+2. **The presence marker.** ARCH-006 §2.1 allows a digest of text the tool wrote or of current text equal to the shipped text. A union record for a part present at another text is neither, so ARCH-006 §2.1 names it as the exception. Init already writes this record for a dev dependency npm saved at another range. Since the exception holds in every update, the next plain update records a present union part that a manifest from before it left out.
 
 ## References
 

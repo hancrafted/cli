@@ -29,7 +29,7 @@ Options:
 
 1. A bare `--force` MUST take only tool conflicts. It MUST NOT re-add a removed union entry, re-attach a kept part or take a skill folder.
 2. `--force=<path>[,<path>...]` MUST take every refusal on the named paths that a flag can take, including a union entry, a kept part and a skill folder.
-3. `--keep=<path>[,<path>...]` MUST turn every tool part of the named paths into a `kept` record, per path, until `--force=<path>` takes it back. A path that holds no tool part is exit 2. A path both kept and forced, or a flag with `--check`, is a usage error.
+3. `--keep=<path>[,<path>...]` MUST turn every tool part of the named paths into a `kept` record, per path, until `--force=<path>` takes it back. A path that holds no tool part is exit 2. A path both kept and forced, a bare `--force` beside `--force=<path>`, or a flag with `--check`, is a usage error.
 4. `--force` naming a path update does not ship prints a warning and goes on.
 
 ### 2. Refusals no flag takes

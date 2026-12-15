@@ -40,7 +40,7 @@ Options:
    | exit | meaning |
    | --- | --- |
    | 0 | in sync or applied; offers, kept parts and pending labels may print |
-   | 1 | `--check` found drift, a conflict or a due effect; a write run refused a conflict, a dirty tree or a folder outside git |
+   | 1 | `--check` found drift, a conflict or a due effect; a write run refused a conflict, a dirty tree or a folder outside git; a bare `--adopt` reported and recorded nothing |
    | 2 | usage error; `--keep` names no tool part; `harness.config.json` missing or its choices unreadable; the manifest unreadable or written by a newer binary; a record no part can be rebuilt from |
    | 3 | npm, the skills installer, git or the disk failed; put back |
    | 130, 143 | stopped by SIGINT or SIGTERM; put back |

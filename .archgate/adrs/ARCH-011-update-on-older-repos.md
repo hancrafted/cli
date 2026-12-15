@@ -29,8 +29,9 @@ Options:
 
 1. A repo with no manifest MUST take each part's base from the init commit, never from the oldest commit that holds the part.
 2. A part absent from the init commit has no base, so a differing tool part is `conflict unknown`. A repo outside git, or with no such commit, has no base for any part.
-3. A manifest with no union record MUST take its union bases from the init commit too, so an entry there and gone now is a removal.
+3. A manifest with no union record MUST take its union bases from the init commit too, so an entry there and gone now is a removal. A manifest an adopt recorded holds a record of every union part present or created (ARCH-006 §2.1), so this rule does not read the first commit for it.
 4. Setup choices missing from `harness.config.json` MUST be inferred from the tree and written back add-only. The first write run records the manifest.
+5. This bootstrap applies to a run without `--adopt`. A run with `--adopt` takes no base from git history (ARCH-013 §2).
 
 ### 2. Migrations of older records
 
