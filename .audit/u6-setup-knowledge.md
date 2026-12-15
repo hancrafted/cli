@@ -468,11 +468,19 @@ Each entry is a level-3 heading naming the situation, then these fields:
 
 ### Declaring husky on a repo whose hooks already run a check
 
-- **Seen in:** U6f, first attempt, found in independent review
-- **Signal:** after the adopt, `.husky/pre-commit` ends in a `# harness:begin checks` block placed after the repo's own check line, and a commit that fails that check is no longer refused.
+- **Seen in:** U6f, first attempt, found in independent review; fixed in U6m and U6n
+- **Signal:** `.husky/pre-commit` ends in a `# harness:begin checks` block whose first line is not `[ $? -eq 0 ] || exit 1`, placed after the repo's own check line, and a commit that fails that check is no longer refused. Or `.husky/pre-push` holds `npx tsc --noEmit`, and a clean push fails on an unrelated untracked file.
+- **Mechanical:** yes
+- **What to do:** run `hancrafted update` with a binary that has U6m and U6n. It replaces an unedited block (`replace block:.husky/pre-commit#checks`) and, when `verify` is not declared, deletes the old pre-push block (`delete block:.husky/pre-push#checks`). A block you edited is a conflict; take the shipped text with `--force=.husky/<hook>`. Then prove it in a scratch clone: a commit that stages a type error exits non-zero, and so does a push of a failing commit to a bare remote.
+- **Why:** when git runs the hook file itself (core.hooksPath set to `.husky`), it runs it with `/bin/sh` and no `-e`, so the exit code is the last command's. The block now opens with a guard that exits when the line before it failed, and each of its commands ends in `|| exit 1`. `set -e` inside the block would not help, since the earlier line has already run.
+
+### Declaring husky on a repo that runs verify from its own hook lines
+
+- **Seen in:** U6m and U6n dogfood on a scratch clone of the cli repo
+- **Signal:** with `husky` declared and `verify` not, `update` creates `.lintstagedrc.json` and a pre-commit block that runs lint-staged, and one commit log shows lint-staged twice: `✔ lint-staged` inside `verify:commit`, then `Running tasks for staged files` from the block. With `knip.json` and `package.json` kept, a push then fails `knip` with `Unused devDependencies` naming `husky`.
 - **Mechanical:** no
-- **What to do:** leave `husky` out of `integrations` while the hook files hold a line that must block, and set `"huskyHooks": []`. Prove it in a scratch clone: a commit that stages a type error must exit non-zero, and so must a push of a failing commit to a bare remote.
-- **Why:** git runs a husky hook with `/bin/sh` and no `set -e`, so the exit code is the last command's. The managed block is appended after the existing lines, so its exit code replaces theirs.
+- **What to do:** leave `husky` out of `integrations`, and keep `"huskyHooks": []`, while the hook lines run verify themselves. Declare `verify` and `husky` together only when the hooks may call `hancrafted` from PATH.
+- **Why:** `verify commit` runs lint-staged itself once `.lintstagedrc.json` exists, and without `verify` the shipped pre-commit block is lint-staged.
 
 ### agent-docs is inferred on a repo that writes its own agent docs
 
