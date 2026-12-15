@@ -68,7 +68,7 @@ Options:
 
 ## Compliance and Enforcement
 
-1. **Tests:** the "a repo made before the manifest", nightly and `check:docs` cases in `update-command.test.ts`; `frozen-inits.test.ts`; the T9 scenarios.
+1. **Tests:** the "a repo made before the manifest", nightly and `check:docs` cases in `update-command.test.ts`; `frozen-inits.test.ts`; the `update-previous-binary` build step.
 2. **Review:** no rule reads this ADR.
 
 **Exceptions:** raise a separate ADR; human approval required.

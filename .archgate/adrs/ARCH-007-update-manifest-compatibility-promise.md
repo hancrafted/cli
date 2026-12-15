@@ -21,7 +21,7 @@ Options:
 
 1. **Parse-only fixtures written by hand.** Cheap, but they prove the parser accepts a shape, not that update decides correctly on a real repo, and nothing ties them to what an init wrote.
 2. **A digest of the parser's source pinned to the version.** A reformat or a rename trips it, so the pin is bumped by habit.
-3. **Frozen real inits plus a shape signature computed by running the code, pinned to the version.** Chosen: the fixtures prove the meaning, the signature catches any change to what is written or refused.
+3. **Frozen real inits plus a shape signature computed by running the code, pinned to the version.** Chosen: the fixtures prove no conflict on a real tree, for the parts that drifted; the signature catches any change to what is written, digested or refused.
 
 ## Decision
 
@@ -29,7 +29,7 @@ Options:
 
 1. Every binary MUST read, and `update --check` with no conflict of its own making, every manifest a released binary wrote. Before the first release the promise covers the first init that wrote a manifest and the current one.
 2. `packages/init/fixtures/inits/` MUST hold a frozen real init per promised shape: the tree init wrote, less `.git`, `node_modules`, `package-lock.json` and installed skill folders. Each pinned version MUST have one whose manifest that version wrote.
-3. `manifestShape` digests what is written and refused: the bytes `serializeManifest` writes for every record form, the key of every kind, the canonical text of every kind, and twelve probe manifests the parser refuses or reads. `MANIFEST_SHAPES` pins each digest to the first version that writes it.
+3. `manifestShape` digests what is written and refused: the bytes `serializeManifest` writes for every record form, the key of every kind, the canonical text of every kind and its digest, CRLF included, and twelve probe manifests the parser refuses or reads. `MANIFEST_SHAPES` pins each digest to the first version that writes it.
 4. A shape change MUST raise `HANCRAFTED_VERSION` and append a pin for that version.
 
 ### 2. Refusing what it cannot read
@@ -49,7 +49,7 @@ Options:
 
 ### Don'ts
 
-1. **DON'T** edit a pin's signature in place to make the test pass. (Decision 1)
+1. **DON'T** edit a pin's signature in place to make the test pass. A probe widened while every output stays byte-identical re-pins the latest pin, and only before its version is released. (Decision 1)
 2. **DON'T** regenerate a frozen init to make a compatibility failure go away; fix the reader. (Decision 1)
 3. **DON'T** remove or rename a manifest field inside a schema. (Decision 2)
 
@@ -57,7 +57,7 @@ Options:
 
 **Positive:**
 
-1. **Meaning, not parsing:** a frozen init fails when update would refuse a file its own older binary wrote, as the first manifest-writing init did on `check:docs`.
+1. **No conflict on a real tree:** a frozen init fails when update would refuse a file its own older binary wrote, for the parts that drifted since; a change that keeps the same conflict-free outcome passes there and is caught by the signature.
 2. **No silent shape change:** a change to what is written, keyed, canonicalised or refused fails the unit lane until the version moves.
 
 **Negative:**
@@ -68,7 +68,7 @@ Options:
 **Risks:**
 
 1. **A pin edited in place hides a shape change inside one version.** The test sees only the last pin. **Mitigation:** review reads every change to `MANIFEST_SHAPES`; a released version's pin never changes.
-2. **Frozen inits lack skill folders.** **Mitigation:** the T9 scenarios run real previous binaries with real folders.
+2. **Frozen inits lack skill folders.** **Mitigation:** the `update-previous-binary` build step runs real previous binaries with real folders.
 3. **The rule cannot tell a released version from an unreleased one.** **Mitigation:** release review checks that the released version has a pin and a frozen init.
 
 ## Compliance and Enforcement

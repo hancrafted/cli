@@ -35,7 +35,7 @@ Options:
 ### 2. Refusals no flag takes
 
 1. A seed the user edited MUST never be written, not under any `--force`. The three setup-choice keys of `harness.config.json` (`integrations`, `oxlintRules`, `huskyHooks`) are the one add-only exception.
-2. A JSON value of another type above a part, not an object where update writes below it or not a list where it adds an item, MUST be `conflict reshaped`, naming the file, the pointer and the user's value. Only an edit, or `--keep` on that path, resolves it.
+2. A JSON value of another type above a part, the root included, not an object where update writes below it or not a list where it adds an item, MUST be `conflict reshaped`, naming the file, the pointer and the user's value; a file that is not valid JSON is `conflict reshaped` on every part it holds. Only an edit, or `--keep` on that path, resolves it, and the refusal names the edit first.
 3. A per-skill markdown config (`skills/<name>/markdown-harness.config.yaml`) is never a part.
 
 ## Do's and Don'ts
@@ -49,7 +49,7 @@ Options:
 
 1. **DON'T** let a bare `--force` reach a union entry, a kept part or a skill folder. (Decision 1)
 2. **DON'T** write a seed the user edited. (Decision 2)
-3. **DON'T** write below a JSON value of another type. (Decision 2)
+3. **DON'T** write below a JSON value of another type, or into a file that is not valid JSON. (Decision 2)
 
 ## Consequences
 
@@ -62,6 +62,7 @@ Options:
 
 1. **More flags:** a user learns three forms.
 2. **Reshaped values block:** a type change to a key the tool writes below stops every update until resolved.
+3. **`--keep` on a reshaped file holds all of it:** every tool part of the file becomes `kept`, 22 records for `package.json`, and stays kept until `--force=<path>` takes it back, so a later template change to any of them never arrives. Editing the value back costs one line.
 
 **Risks:**
 
