@@ -321,3 +321,20 @@ Before is the binary at `00216960` (the reviewer ran N4 at `8c57d97b`, the third
 `00216960` already refused the real-tree N4g, through a path not traced in this round; the loss stayed reachable there in process: the new version 1 tests in `update-command.test.ts` failed there (3 red: `--force --keep` exit 0 with the folder deleted, `--force` exit 1, CRLF lost). In N4e to N4g, `.claude/skills/mine: real edit LOST` is the report line of a skill those cases never install.
 
 Dogfood proof rerun: steps 1 to 9 exit 1, 1, 0, 0, 0, 1, 0, 0, 0; files changed after the refused run 0 and after each second run 0; package.json fallow `~3.51.0`, installed 3.51.0; ask-matt ref back at the shipped commit, older line 0; gh calls 4. The same as the third fix round.
+
+## U6c-5 fifth review fix (null roots, plant.sh names, locale)
+
+Before is the checkout at `52c8d792`, the fourth fix round's merge; after is this round's tip. The reviewer's scripts ran unchanged: `plant-edge.sh` and `plant-edge2.sh` on a scratch clone, `locale-fuzz.sh` and `lp-yue.sh` with `REPO` set to the checkout under test.
+
+| Repro | Before | After |
+| --- | --- | --- |
+| plant-edge: untracked `notes dir/my file.txt` overwritten | put back, `a` | the same |
+| plant-edge: untracked `scripts/own2.txt` turned into a folder | "put back" printed, the path stays a folder holding a copy | put back as the file, `b` |
+| plant-edge: untracked `scripts/tab<TAB>name.txt` overwritten | not put back, holds `y` | put back, `c` |
+| plant-edge2: untracked `scripts/notizen-ä.txt` overwritten | plant judged MISSING-TARGET, file holds `x` | plant applied and judged, file put back, `mine` |
+| locale-fuzz: 102 locale settings, bun with `collationOf` against node's default order | same=97 diff=5: `yue_HK`, `de-u-co-phonebk`, `da-u-kf-lower`, `en-u-kf-upper`, `en_US-u-kn-true` | same=102 diff=0 |
+| lp-yue: 10 settings, bun writes the legacy hashes and skills@1.9.1 on node reads them | ALL SAME | ALL SAME |
+| `null` package.json, `.claude/settings.json` or `skills-lock.json`, update in plain, `--force`, `--force=<path>`, `--check` | exit 3, `Cannot read properties of null` from detect | exit 1, `conflict reshaped`, "the root holds null"; `--keep=package.json` exit 0 |
+| `null`, `"mine"` or `5` package.json, `init --yes` | exit 3 with a TypeError | exit 3, "package.json: existing JSON is not an object, refusing to merge into it", tree put back, as `[]` already was |
+
+lp-yue's folders hold no Chinese names, so yue order cannot show there; locale-fuzz holds them and showed the yue difference. The new `locale-parity` build step runs the same comparison against the compiled binary itself (`BUN_BE_BUN=1 dist/hancrafted`), 71 settings, SAME.
