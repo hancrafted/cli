@@ -1389,6 +1389,22 @@ describe('success cases', () => {
       });
     });
 
+    describe('a skill folder that lost its SKILL.md', () => {
+      it('refuses it when it still holds a file of the user, which the restore would delete', async () => {
+        // ARRANGE
+        rmSync(join(cwd, '.agents/skills/cleanup/SKILL.md'));
+        write(cwd, '.agents/skills/cleanup/NOTES.md', MY_EDIT);
+        commitAll(cwd, 'the user keeps notes where cleanup was');
+        missingFolder('ask-matt');
+        // ACT
+        const outcome = await runUpdate(cwd);
+        // ASSERT
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toContain('conflict edited folder:.agents/skills/cleanup');
+        expect(read(cwd, '.agents/skills/cleanup/NOTES.md')).toBe(MY_EDIT);
+      });
+    });
+
     describe('a folder the user made where the installer puts a link', () => {
       const MY_COPY = '.claude/skills/ask-matt';
 

@@ -159,13 +159,22 @@ describe('failure cases', () => {
   });
 
   describe('folderStates', () => {
-    it('reads a folder without SKILL.md as missing', () => {
+    it('reads a folder without SKILL.md as missing when it holds no hashed file', () => {
       // ARRANGE
       const hashes = new Map([['x', PLAIN_HASH]]);
       // ACT
-      const states = statesOf({ files: { [`${FOLDER}/README.md`]: 'x' } }, hashes);
+      const states = statesOf({ files: { [`${FOLDER}/metadata.json`]: '{}' } }, hashes);
       // ASSERT
       expect(states.get('x')?.state).toBe('missing');
+    });
+
+    it('reads a folder without SKILL.md that still holds a file as modified, since a restore deletes it', () => {
+      // ARRANGE
+      const hashes = new Map([['x', PLAIN_HASH]]);
+      // ACT
+      const states = statesOf({ files: { [`${FOLDER}/NOTES.md`]: 'mine' } }, hashes);
+      // ASSERT
+      expect(states.get('x')?.state).toBe('modified');
     });
 
     it('reads a present folder under a version 1 lock as unmigrated', () => {

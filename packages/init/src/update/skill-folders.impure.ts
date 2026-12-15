@@ -57,9 +57,11 @@ function canonicalState(
 ): FolderState {
   const folder = at(cwd, folderPath(name));
   if (locked.synced && fs.kindOf(folder, false) === 'symlink') return 'tracked';
-  const files =
-    fs.kindOf(join(folder, 'SKILL.md') as AbsolutePath, true) === undefined ? undefined : skillFiles(fs, folder);
-  if (locked.version1 && files !== undefined) return 'unmigrated';
+  const files = skillFiles(fs, folder);
+  if (fs.kindOf(join(folder, 'SKILL.md') as AbsolutePath, true) === undefined) {
+    return files === undefined || files.length === 0 ? 'missing' : 'modified';
+  }
+  if (locked.version1) return 'unmigrated';
   return folderState(files, locked.hash, sha256);
 }
 
