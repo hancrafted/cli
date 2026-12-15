@@ -1,0 +1,7 @@
+rule	plant	check	clean_exit	planted_exit	result
+U6l a step that exits 0 without a file it declares fails	the outputs check is skipped	npx vitest run --project verify packages/verify/src/schedule/run-plan.test.ts	0	1	RED
+U6l a step that exits 0 without a file it declares fails	the config drops outputs	npx vitest run --project verify packages/verify/src/plan/config.test.ts	0	1	RED
+U6l a step that exits 0 without a file it declares fails	the plan step drops outputs	npx vitest run --project verify packages/verify/src/plan/plans.test.ts	0	1	RED
+U6l verify build passes only with dist/hancrafted, or fails at build-bin naming it	build:bin exits 0 and its binary is gone, with the outputs check skipped	rm -f dist/hancrafted; o=$(node packages/cli/src/main.ts verify build 2>&1); c=$?; [ $c = 0 ] || printf "%s" "$o" | grep -q "build-bin exited 0 but left no dist/hancrafted"	0	1	RED
+U6l verify build passes only with dist/hancrafted, or fails at build-bin naming it	build:bin exits 0 and its binary is gone, with dist/hancrafted undeclared	rm -f dist/hancrafted; o=$(node packages/cli/src/main.ts verify build 2>&1); c=$?; [ $c = 0 ] || printf "%s" "$o" | grep -q "build-bin exited 0 but left no dist/hancrafted"	0	1	RED
+control	build:bin exits 0 and its binary is gone, fix in place	verify build	-	1	1
