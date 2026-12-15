@@ -36,6 +36,16 @@ function stepEnvironment(step: Step, lease: Lease, context: ExecContext) {
   });
 }
 
+function withOutputsChecked(step: Step, run: StepRun, { ports, root }: ExecContext): StepRun {
+  if (run.code !== 0) return run;
+  const missing = (step.outputs ?? []).filter(
+    (output) => ports.fs.kindOf(join(root, output) as AbsolutePath, true) !== 'file',
+  );
+  if (missing.length === 0) return run;
+  const lines = missing.map((output) => `${step.name} exited 0 but left no ${output}, a file it declares in outputs\n`);
+  return { ...run, code: 1, output: `${run.output}${lines.join('')}` };
+}
+
 export async function execStep(step: Step, lease: Lease, context: ExecContext): Promise<StepRun> {
   const { fs, proc, clock } = context.ports;
   const slot = reportSlot(context, step);
@@ -57,7 +67,7 @@ export async function execStep(step: Step, lease: Lease, context: ExecContext): 
       timeoutScale: lease.timeoutScale,
     };
     if (reportFile !== undefined) run.report = readReport(context, reportFile);
-    return run;
+    return withOutputsChecked(step, run, context);
   } finally {
     if (slot !== undefined) fs.remove(slot.directory);
   }

@@ -172,9 +172,10 @@ function withExtraSteps(plan: Plan, config: VerifyConfig): Plan {
   const extra = config.extraSteps.filter((step) => step.plans.includes(plan.name));
   if (extra.length === 0) return plan;
   const phases = plan.phases.map((phase) => [...phase]);
-  for (const { phase, name: stepName, command, args, lane } of extra) {
+  for (const { phase, name: stepName, command, args, lane, outputs } of extra) {
     const index = (phase ?? Math.max(phases.length, 1)) - 1;
-    phases[index] = [...(phases[index] ?? []), { name: stepName, command, args, lane }];
+    const step = { name: stepName, command, args, lane, ...(outputs === undefined ? {} : { outputs }) };
+    phases[index] = [...(phases[index] ?? []), step];
   }
   return { ...plan, phases: phases.filter((phase) => phase.length > 0) };
 }

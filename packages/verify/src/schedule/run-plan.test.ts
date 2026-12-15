@@ -144,6 +144,20 @@ describe('success cases', () => {
       expect(ranCommands(ports.ran())).toEqual(['knip']);
     });
 
+    it('passes a step that writes every file it declares in outputs', async () => {
+      // ARRANGE
+      const respond: NonNullable<MemorySeed['respond']> = (_request, files) => {
+        files.write('/project/dist/app', 'binary');
+        return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+      };
+      const { printed, run } = setup({ respond });
+      // ACT
+      const passed = await run(plan([step('bin', { outputs: ['dist/app'] })]));
+      // ASSERT
+      expect(passed).toBe(true);
+      expect(printed).toContain('✔ bin (0.0s)\n');
+    });
+
     it('prints the output of a passing step that asks for it', async () => {
       // ARRANGE
       const { printed, run } = setup({
@@ -245,6 +259,20 @@ describe('failure cases', () => {
       expect(ranCommands(ports.ran())).not.toContain('c');
       expect(printed.at(-1)).toBe('✖ verify: FAIL in b\n');
       expect(printed.join('')).toContain('✖ b (0.0s)\nboom');
+    });
+
+    it('fails a step that exits 0 without a file it declares it writes, and runs no later phase', async () => {
+      // ARRANGE
+      const { ports, printed, run } = setup();
+      // ACT
+      const passed = await run(plan([step('bin', { outputs: ['dist/app'] })], [step('smoke')]));
+      // ASSERT
+      expect(passed).toBe(false);
+      expect(ranCommands(ports.ran())).toEqual(['bin']);
+      expect(printed.join('')).toContain(
+        '✖ bin (0.0s)\nbin exited 0 but left no dist/app, a file it declares in outputs\n',
+      );
+      expect(printed.at(-1)).toBe('✖ verify: FAIL in bin\n');
     });
 
     it('turns a spawn error into a failed step and still releases the lease', async () => {

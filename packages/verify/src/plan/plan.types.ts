@@ -20,6 +20,7 @@ export interface Step {
   test?: TestRun;
   beforeSnapshot?: true;
   failureHint?: string;
+  outputs?: string[];
 }
 
 export type PlanAudience = 'ci' | 'developer';
@@ -54,6 +55,7 @@ export interface ExtraStep {
   plans: PlanName[];
   lane: LaneId;
   phase?: number;
+  outputs?: string[];
 }
 
 export interface MutationSettings {

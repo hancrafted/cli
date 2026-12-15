@@ -16,6 +16,18 @@ describe('success cases', () => {
       expect(extraSteps.map((step) => step.phase)).toEqual([3, undefined]);
     });
 
+    it('reads the files an extra step declares it writes and leaves them off when none are named', () => {
+      // ARRANGE
+      const steps = [
+        { name: 'a', command: 'a', outputs: ['dist/app'] },
+        { name: 'b', command: 'b' },
+      ];
+      // ACT
+      const { extraSteps } = parseVerifyConfig({ extraVerifySteps: steps }, 'main');
+      // ASSERT
+      expect(extraSteps.map((step) => step.outputs)).toEqual([['dist/app'], undefined]);
+    });
+
     it('reads the git hooks the repository must have', () => {
       // ARRANGE
       // ACT
@@ -127,6 +139,9 @@ describe('failure cases', () => {
         parseVerifyConfig({ extraVerifySteps: [{ name: 'x', command: 'y', lane: 'slow' }] }, 'main'),
       ).toThrow(/lane/);
       expect(() => parseVerifyConfig({ extraVerifySteps: 'x' }, 'main')).toThrow(/list/);
+      expect(() =>
+        parseVerifyConfig({ extraVerifySteps: [{ name: 'x', command: 'y', outputs: 'dist/app' }] }, 'main'),
+      ).toThrow(/outputs/);
     });
   });
 });

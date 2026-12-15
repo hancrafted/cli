@@ -32,6 +32,10 @@ function phaseOf(value: unknown, where: string): { phase?: number } {
   return { phase: value };
 }
 
+function outputsOf(value: unknown, where: string): { outputs?: string[] } {
+  return value === undefined ? {} : { outputs: listOf<string>(value, null, where) };
+}
+
 function extraStep(value: unknown, index: number): ExtraStep {
   const where = `extraVerifySteps[${index}]`;
   if (!isRecord(value) || typeof value.name !== 'string' || typeof value.command !== 'string')
@@ -43,6 +47,7 @@ function extraStep(value: unknown, index: number): ExtraStep {
     plans: listOf<PlanName>(value.plans ?? ['all', 'push'], PLAN_NAMES, `${where}.plans`),
     lane: laneOf(value.lane ?? 'code', `${where}.lane`),
     ...phaseOf(value.phase, `${where}.phase`),
+    ...outputsOf(value.outputs, `${where}.outputs`),
   };
 }
 
