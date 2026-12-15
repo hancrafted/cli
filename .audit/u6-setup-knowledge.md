@@ -364,3 +364,27 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** nothing for the gate. To govern it, give skills/example its own markdown-harness.config.yaml. Removing the example was not tried in U6e; update reports a deleted tool file as a conflict, so expect to settle it with `--keep=<path>`.
 - **Why:** update never writes a per-skill markdown config (design-ADR 0012), and the example ships without one.
+
+### An older init's unanchored .scratch/ line in .gitignore
+
+- **Seen in:** a frozen init (current-92d8c980) updated by the U6k binary, scratch dir; refine-dogfood carries the same line with its F19 `!` line
+- **Signal:** `hancrafted update --check` exits 1 with `create line:.gitignore#/.scratch/`; after `update`, `.gitignore` holds both `.scratch/` and `/.scratch/`, and `git check-ignore -v evals/skills/<skill>/fixtures/<case>/.scratch/...` still prints `.gitignore:<n>:.scratch/`.
+- **Mechanical:** no
+- **What to do:** run `hancrafted update` and commit, then delete the old `.scratch/` line by hand and commit. `update --check` stays 0 and prints nothing about the old line. A repo that added `!evals/skills/*/fixtures/*/.scratch/` (F19) can drop that line once the old one is gone. Check with `git check-ignore -v` on a fixture file (exit 1) and on `.scratch/<file>` at the root (exit 0).
+- **Why:** a `.gitignore` line is a union part, which update adds and never removes (ARCH-008, "union cannot shrink"); the old line may be one the user relies on, so the binary cannot tell it may go.
+
+### A repeated --force=<path>, or a bare --force beside one
+
+- **Seen in:** refine-dogfood scratch clone (U6e F21); fixed in U6k
+- **Signal:** with the U6k binary, `update --force=a --force=b` takes both paths, as `--force=a,b` does. `update --force --force=a` exits 2 with `update: a bare --force and --force=<path> cannot be given together`.
+- **Mechanical:** yes
+- **What to do:** repeat `--force=<path>` or use the comma form. To take tool conflicts and also a union entry, kept part or skill folder on some path, name every conflicting path in `--force=`: a named path takes its tool conflicts too, and update writes nothing while any conflict stands, so `--force=<path>` alone first does not work.
+- **Why:** a bare `--force` and `--force=<path>` reach different refusals (ARCH-009 §1), and before U6k the last one silently dropped the other.
+
+### hancrafted eval exits 1 when the filters select no row
+
+- **Seen in:** fake-cli suite, U6k (U6e F22)
+- **Signal:** `hancrafted eval <skill> -- --filter-metadata id=NO-SUCH-CASE` prints `no results in this run.` in the report, then `no row ran: the filters passed to promptfoo selected no case, so this run checks nothing; check the --filter-* values` on stderr, exit 1.
+- **Mechanical:** yes
+- **What to do:** fix the `--filter-*` value. A run with rows still needs its row count read against the suite (cases × repeats × providers), since a filter that selects some but not all rows still exits 0 when they pass.
+- **Why:** a run that checks nothing is not a pass; 1 is the code eval returns for a run that did not pass.
