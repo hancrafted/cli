@@ -1,12 +1,15 @@
-import { join, sep } from 'node:path';
+import { dirname, isAbsolute, join, sep } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
-import { agentPath, folderPath, folderState } from './skill-folder.pure.ts';
+import {
+  agentPath,
+  EXCLUDED_FILES,
+  EXCLUDED_FOLDERS,
+  folderPath,
+  folderState,
+  legacyFolderHash,
+} from './skill-folder.pure.ts';
 import type { FolderState, Sha256, SkillFile } from './skill-folder.types.ts';
 import type { InstalledSkill, LockedSkill, LockedSkills } from './skill-install.types.ts';
-
-const EXCLUDED_FILES: ReadonlySet<string> = new Set(['metadata.json']);
-
-const EXCLUDED_FOLDERS: ReadonlySet<string> = new Set(['.git', '__pycache__', '__pypackages__']);
 
 interface Walk {
   readonly fs: Fs;
@@ -42,6 +45,38 @@ function skillFiles(fs: Fs, folder: AbsolutePath): SkillFile[] | undefined {
   return walk({ fs, root, seen: new Set() }, folder, '');
 }
 
+const LEGACY_SKIPPED: ReadonlySet<string> = new Set(['.git', 'node_modules']);
+
+interface Listed {
+  readonly name: string;
+  readonly kind: string;
+}
+
+function legacyEntry(fs: Fs, folder: AbsolutePath, { name, kind }: Listed): SkillFile[] | undefined {
+  const path = join(folder, name) as AbsolutePath;
+  if (kind === 'directory' && !LEGACY_SKIPPED.has(name)) {
+    return legacyFiles(fs, path)?.map(([inner, bytes]) => [`${name}/${inner}`, bytes] as const);
+  }
+  if (kind !== 'file') return [];
+  const bytes = fs.readBytes(path);
+  return bytes === undefined ? undefined : [[name, bytes]];
+}
+
+function legacyFiles(fs: Fs, folder: AbsolutePath): SkillFile[] | undefined {
+  const found = fs.list(folder)?.map((listed) => legacyEntry(fs, folder, listed));
+  return found === undefined || found.includes(undefined) ? undefined : found.flatMap((files) => files ?? []);
+}
+
+function legacyState(
+  { fs, sha256 }: Pick<Observing, 'fs' | 'sha256'>,
+  folder: AbsolutePath,
+  hash: string | undefined,
+): FolderState {
+  const files = legacyFiles(fs, folder);
+  if (hash === undefined || hash === '' || files === undefined) return 'modified';
+  return legacyFolderHash(files, sha256) === hash ? 'tracked' : 'modified';
+}
+
 interface Observing {
   readonly fs: Fs;
   readonly cwd: AbsolutePath;
@@ -61,13 +96,20 @@ function canonicalState(
   if (fs.kindOf(join(folder, 'SKILL.md') as AbsolutePath, true) === undefined) {
     return files === undefined || files.length === 0 ? 'missing' : 'modified';
   }
-  if (locked.version1) return 'unmigrated';
+  if (locked.version1) return legacyState({ fs, sha256 }, folder, locked.hash);
   return folderState(files, locked.hash, sha256);
 }
 
-function agentCopy({ fs, cwd }: Observing, name: string): boolean {
-  const kind = fs.kindOf(at(cwd, agentPath(name)), false);
-  return kind !== undefined && kind !== 'symlink';
+function agentEdited({ fs, cwd }: Observing, name: string): boolean {
+  const agent = at(cwd, agentPath(name));
+  const kind = fs.kindOf(agent, false);
+  if (kind === undefined) return false;
+  const target = kind === 'symlink' ? fs.readLink(agent) : undefined;
+  if (target === undefined) return true;
+  const canonical = at(cwd, folderPath(name));
+  if ((isAbsolute(target) ? target : join(dirname(agent), target)) === canonical) return false;
+  const real = fs.realPath(agent);
+  return real === undefined || real !== fs.realPath(canonical);
 }
 
 export const folderStates = (observing: Observing, { version1, skills }: LockedSkills): Map<string, InstalledSkill> =>
@@ -77,7 +119,7 @@ export const folderStates = (observing: Observing, { version1, skills }: LockedS
       {
         state: canonicalState(observing, name, { ...locked, version1 }),
         synced: locked.synced,
-        agentCopy: agentCopy(observing, name),
+        agentEdited: agentEdited(observing, name),
       },
     ]),
   );

@@ -69,6 +69,16 @@ plant r 'a plant that stages a new file' "test ! -f $STAGED" "echo planted > $ST
 expect RED 'a plant that stages a new file'
 if [ -e "$STAGED" ]; then echo "FAIL the file the plant staged was left behind"; EXPECT=1; rm -f "$STAGED"; else echo "ok   the file the plant staged is removed"; fi
 
+MINE=scripts/plant-selftest-mine.txt
+SWEPT=scripts/plant-selftest-swept.txt
+echo mine > "$MINE"
+plant r 'a plant that stages a folder holding an untracked file' "test ! -f $SWEPT" "echo planted > $SWEPT && git add -A scripts" 2>/dev/null
+expect RED 'a plant that stages a folder holding an untracked file'
+if [ -e "$SWEPT" ]; then echo "FAIL the file the plant swept in was left behind"; EXPECT=1; else echo "ok   the file the plant swept in is removed"; fi
+if [ -f "$MINE" ]; then echo "ok   an untracked file the plant staged with git add -A survives it"; else echo "FAIL an untracked file the plant staged with git add -A was deleted"; EXPECT=1; fi
+if [ -z "$(git diff --cached --name-only)" ]; then echo "ok   nothing is left staged"; else echo "FAIL a file was left staged"; EXPECT=1; fi
+rm -f "$SWEPT" "$MINE"
+
 MOVED=packages/kernel/package.moved.json
 plant r 'a plant that renames with git mv' "test -f $TARGET" "git mv $TARGET $MOVED" 2>/dev/null
 expect RED 'a plant that renames with git mv'

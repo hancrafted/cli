@@ -30,11 +30,7 @@ function summaryOf({ changes, effects, conflicts }: Counts, version: string): st
   return `update: ${changes} change(s), ${effects} effect(s), ${conflicts} conflict(s)`;
 }
 
-const MIGRATION =
-  '    skills-lock.json is version 1, so update cannot tell an edited skill folder from an installed one; run npx skills@1.9.1 experimental_install once to migrate it (it restores each folder that does not match the lock), commit, and run update again';
-
 function folderLines({ path, replacedBy }: FolderConflict): string[] {
-  if (replacedBy === 'migration') return [`conflict unmigrated file:${path}`, MIGRATION];
   const effect =
     replacedBy === 'pinned' ? 'put back the version skills-lock.json pins' : 'delete it to put a link there';
   return [`conflict edited folder:${path}`, `    the skills install would ${effect}; --force=${path} takes it`];

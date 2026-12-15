@@ -1,9 +1,8 @@
 import { join } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+import { EXCLUDED_FILES, EXCLUDED_FOLDERS, folderName } from '../update/skill-folder.pure.ts';
 
 const LOCK_FILE = 'skills-lock.json';
-
-const FOLDER_NAME = /^(?!\.\.?$)[^/\\]+$/;
 
 const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
@@ -17,7 +16,7 @@ function restoredNames(fs: Fs, cwd: AbsolutePath): string[] {
   try {
     const { skills } = JSON.parse(read.text) as StoredLock;
     return Object.entries(skills ?? {})
-      .filter(([name, entry]) => FOLDER_NAME.test(name) && entry?.sourceType !== 'node_modules')
+      .filter(([, entry]) => entry?.sourceType !== 'node_modules')
       .map(([name]) => name);
   } catch {
     return [];
@@ -40,16 +39,22 @@ function convert(fs: Fs, path: AbsolutePath): void {
 }
 
 function normalizeBelow(fs: Fs, directory: AbsolutePath): void {
-  for (const entry of fs.list(directory) ?? []) {
-    const path = join(directory, entry.name) as AbsolutePath;
-    if (entry.kind === 'directory') normalizeBelow(fs, path);
-    else if (entry.kind === 'file') convert(fs, path);
+  for (const { name, kind } of fs.list(directory) ?? []) {
+    const path = join(directory, name) as AbsolutePath;
+    if (kind === 'directory' && !EXCLUDED_FOLDERS.has(name)) normalizeBelow(fs, path);
+    else if (kind === 'file' && !EXCLUDED_FILES.has(name)) convert(fs, path);
+  }
+}
+
+export function normalizeFolders(fs: Fs, folders: readonly AbsolutePath[]): void {
+  for (const folder of folders) {
+    if (fs.kindOf(folder, false) === 'directory') normalizeBelow(fs, folder);
   }
 }
 
 export function normalizeLineEndings(fs: Fs, cwd: AbsolutePath, skillsFolder: string): void {
-  for (const name of restoredNames(fs, cwd)) {
-    const folder = join(cwd, skillsFolder, name) as AbsolutePath;
-    if (fs.kindOf(folder, false) === 'directory') normalizeBelow(fs, folder);
-  }
+  normalizeFolders(
+    fs,
+    restoredNames(fs, cwd).map((name) => join(cwd, skillsFolder, folderName(name)) as AbsolutePath),
+  );
 }

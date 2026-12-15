@@ -1,12 +1,23 @@
 import type { FolderState, Sha256, SkillFile } from './skill-folder.types.ts';
 
-export const SKILLS_FOLDER = '.agents/skills';
+const SKILLS_FOLDER = '.agents/skills';
 
-export const folderPath = (name: string): string => `${SKILLS_FOLDER}/${name}`;
+export const EXCLUDED_FILES: ReadonlySet<string> = new Set(['metadata.json']);
+
+export const EXCLUDED_FOLDERS: ReadonlySet<string> = new Set(['.git', '__pycache__', '__pypackages__']);
+
+export const folderName = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9._]+/g, '-')
+    .replace(/^[.-]+|[.-]+$/g, '')
+    .slice(0, 255) || 'unnamed-skill';
+
+export const folderPath = (name: string): string => `${SKILLS_FOLDER}/${folderName(name)}`;
 
 const AGENT_FOLDER = '.claude/skills';
 
-export const agentPath = (name: string): string => `${AGENT_FOLDER}/${name}`;
+export const agentPath = (name: string): string => `${AGENT_FOLDER}/${folderName(name)}`;
 
 const ENCODER = new TextEncoder();
 
@@ -43,6 +54,12 @@ export function skillFolderHash(files: readonly SkillFile[], sha256: Sha256): st
   const encoded = files.map(([path, bytes]) => [ENCODER.encode(path.split('\\').join('/')), folded(bytes)] as const);
   const sorted = encoded.toSorted(([left], [right]) => compareBytes(left, right));
   return sha256(joined(sorted.flatMap(([path, body]) => [path, NUL, ENCODER.encode(String(body.length)), NUL, body])));
+}
+
+export function legacyFolderHash(files: readonly SkillFile[], sha256: Sha256): string {
+  const named = files.map(([path, bytes]) => [path.split('\\').join('/'), bytes] as const);
+  const sorted = named.toSorted(([left], [right]) => left.localeCompare(right));
+  return sha256(joined(sorted.flatMap(([path, bytes]) => [ENCODER.encode(path), bytes])));
 }
 
 export function folderState(

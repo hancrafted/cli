@@ -5,7 +5,7 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { folderState, skillFolderHash } from './skill-folder.pure.ts';
+import { agentPath, folderPath, folderState, skillFolderHash } from './skill-folder.pure.ts';
 import { folderStates } from './skill-folders.impure.ts';
 
 const { hash } = memoryPorts();
@@ -15,6 +15,8 @@ const sha256 = (data: Uint8Array): string => hash.sha256(data);
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 
 const PLAIN_HASH = '47d8fdf5c7e1f6af3ac3a8a9f25b62a4f8ba44578249cebb6f14eacddd5dd26e';
+
+const LEGACY_HASH = '97dfaf743feac24d7a43fe0c52752b0ec7dd2be064f8987f46db0d5502e53578';
 
 const BINARY_HASH = '9c20f1399f82fddc74f5ff0666a1101e073b1af9c84a1bb6dc5a182b4fb06236';
 
@@ -90,6 +92,28 @@ describe('success cases', () => {
       expect(states.get('x')?.state).toBe('tracked');
     });
 
+    it('reads a folder under a version 1 lock by the legacy hash skills@1.9.1 migrates it with', () => {
+      // ARRANGE
+      const hashes = new Map([['x', LEGACY_HASH]]);
+      const ports = memoryPorts({ files: { ...SEEDED, [`${FOLDER}/node_modules/dep/index.js`]: 'x' } });
+      // ACT
+      const states = folderStates({ fs: ports.fs, cwd: CWD, sha256 }, lockOf(hashes, true));
+      // ASSERT
+      expect(states.get('x')?.state).toBe('tracked');
+    });
+
+    it.each([
+      ['a name with a space and capitals', 'Deploy Helper', 'deploy-helper'],
+      ['a name that differs from its folder only in case', 'Mine', 'mine'],
+    ])('reads %s at the folder skills@1.9.1 installs it in', (_name, key, folder) => {
+      // ARRANGE
+      const ports = memoryPorts({ files: { [`${CWD}/.agents/skills/${folder}/SKILL.md`]: 'my own words\n' } });
+      // ACT
+      const states = folderStates({ fs: ports.fs, cwd: CWD, sha256 }, lockOf(new Map([[key, PLAIN_HASH]])));
+      // ASSERT
+      expect(states.get(key)?.state).toBe('modified');
+    });
+
     it.each([
       ['a link out of the folder as present, so the folder is modified', '../../../outside.md', 'modified'],
       ['a dangling link as absent, so the folder is missing', 'nowhere.md', 'missing'],
@@ -107,25 +131,38 @@ describe('success cases', () => {
       expect(states.get('x')?.state).toBe(expected);
     });
 
-    it('marks a real folder at .claude/skills as a copy and a link there as none, and reads a synced link as tracked', () => {
+    it('marks a real folder and a link elsewhere at .claude/skills as edited, and a link to the skill folder as not', () => {
       // ARRANGE
       const root = realpathSync(mkdtempSync(join(tmpdir(), 'skill-folder-')));
       mkdirSync(join(root, '.claude/skills/copy'), { recursive: true });
       mkdirSync(join(root, 'node_modules/pkg'), { recursive: true });
-      mkdirSync(join(root, '.agents/skills'), { recursive: true });
+      mkdirSync(join(root, 'mine/own'), { recursive: true });
+      mkdirSync(join(root, '.agents/skills/linked'), { recursive: true });
       symlinkSync('../../node_modules/pkg', join(root, '.agents/skills/synced'));
       symlinkSync('../../.agents/skills/synced', join(root, '.claude/skills/synced'));
+      symlinkSync('../../mine/own', join(root, '.claude/skills/elsewhere'));
+      symlinkSync(join(root, '.agents/skills/linked'), join(root, '.claude/skills/linked'));
+      symlinkSync('../../.agents/skills/gone', join(root, '.claude/skills/gone'));
       const ports = nodePorts(treeAssets(sourceTreeRoot()));
       const skills = new Map([
         ['copy', { hash: 'c', synced: false }],
         ['synced', { hash: 's', synced: true }],
+        ['elsewhere', { hash: 'e', synced: false }],
+        ['linked', { hash: 'l', synced: false }],
+        ['gone', { hash: 'g', synced: false }],
       ]);
       // ACT
       const states = folderStates({ fs: ports.fs, cwd: root as AbsolutePath, sha256 }, { version1: false, skills });
       rmSync(root, { recursive: true, force: true });
       // ASSERT
-      expect(states.get('copy')).toEqual({ state: 'missing', synced: false, agentCopy: true });
-      expect(states.get('synced')).toEqual({ state: 'tracked', synced: true, agentCopy: false });
+      expect(Object.fromEntries([...states].map(([name, { agentEdited }]) => [name, agentEdited]))).toEqual({
+        copy: true,
+        synced: false,
+        elsewhere: true,
+        linked: false,
+        gone: false,
+      });
+      expect(states.get('synced')).toEqual({ state: 'tracked', synced: true, agentEdited: false });
     });
   });
 });
@@ -177,18 +214,40 @@ describe('failure cases', () => {
       expect(states.get('x')?.state).toBe('modified');
     });
 
-    it('reads a present folder under a version 1 lock as unmigrated', () => {
+    it('reads a folder under a version 1 lock as modified when the legacy hash differs, as the skills@1.9.1 migration does', () => {
       // ARRANGE
-      const ports = memoryPorts({ files: SEEDED });
+      const ports = memoryPorts({ files: { ...SEEDED, [`${FOLDER}/sub/Z.md`]: 'my own words' } });
       // ACT
-      const states = folderStates({ fs: ports.fs, cwd: CWD, sha256 }, lockOf(new Map([['x', PLAIN_HASH]]), true));
+      const states = folderStates({ fs: ports.fs, cwd: CWD, sha256 }, lockOf(new Map([['x', LEGACY_HASH]]), true));
       // ASSERT
-      expect(states.get('x')?.state).toBe('unmigrated');
+      expect(states.get('x')?.state).toBe('modified');
     });
   });
 });
 
 describe('edge cases', () => {
+  describe('folderPath and agentPath', () => {
+    it.each([
+      ['Deploy Helper', 'deploy-helper'],
+      ['Ask-Matt', 'ask-matt'],
+      ['..', 'unnamed-skill'],
+      ['a/b', 'a-b'],
+      ['_x.', '_x'],
+      ['  ', 'unnamed-skill'],
+      ['Ünïcode Skill', 'n-code-skill'],
+      ['.hidden', 'hidden'],
+      ['my_skill.v2', 'my_skill.v2'],
+      ['--a--', 'a'],
+      [`${'x'.repeat(250)}YYYYYYYYYY`, `${'x'.repeat(250)}yyyyy`],
+    ])('names the folder of lock key %j as skills@1.9.1 sanitizeName does', (key, folder) => {
+      // ARRANGE
+      // ACT
+      const paths = [folderPath(key), agentPath(key)];
+      // ASSERT
+      expect(paths).toEqual([`.agents/skills/${folder}`, `.claude/skills/${folder}`]);
+    });
+  });
+
   describe('skillFolderHash', () => {
     it('hashes a backslash in a file name as a slash, as skills@1.9.1 does', () => {
       // ARRANGE
@@ -229,44 +288,6 @@ describe('edge cases', () => {
       rmSync(root, { recursive: true, force: true });
       // ASSERT
       expect(states.get('x')?.state).toBe('tracked');
-    });
-
-    it.each([
-      ['a link out of the folder as present, so the folder is modified', '../../../outside.md', 'modified'],
-      ['a dangling link as absent, so the folder is missing', 'nowhere.md', 'missing'],
-    ])('reads a SKILL.md that is %s', (_name, target, expected) => {
-      // ARRANGE
-      const root = realpathSync(mkdtempSync(join(tmpdir(), 'skill-folder-')));
-      mkdirSync(join(root, '.agents/skills/x'), { recursive: true });
-      writeFileSync(join(root, 'outside.md'), 'outside\n');
-      symlinkSync(target, join(root, '.agents/skills/x/SKILL.md'));
-      const ports = nodePorts(treeAssets(sourceTreeRoot()));
-      // ACT
-      const states = folderStates({ fs: ports.fs, cwd: root as AbsolutePath, sha256 }, lockOf(new Map([['x', 'h']])));
-      rmSync(root, { recursive: true, force: true });
-      // ASSERT
-      expect(states.get('x')?.state).toBe(expected);
-    });
-
-    it('marks a real folder at .claude/skills as a copy and a link there as none, and reads a synced link as tracked', () => {
-      // ARRANGE
-      const root = realpathSync(mkdtempSync(join(tmpdir(), 'skill-folder-')));
-      mkdirSync(join(root, '.claude/skills/copy'), { recursive: true });
-      mkdirSync(join(root, 'node_modules/pkg'), { recursive: true });
-      mkdirSync(join(root, '.agents/skills'), { recursive: true });
-      symlinkSync('../../node_modules/pkg', join(root, '.agents/skills/synced'));
-      symlinkSync('../../.agents/skills/synced', join(root, '.claude/skills/synced'));
-      const ports = nodePorts(treeAssets(sourceTreeRoot()));
-      const skills = new Map([
-        ['copy', { hash: 'c', synced: false }],
-        ['synced', { hash: 's', synced: true }],
-      ]);
-      // ACT
-      const states = folderStates({ fs: ports.fs, cwd: root as AbsolutePath, sha256 }, { version1: false, skills });
-      rmSync(root, { recursive: true, force: true });
-      // ASSERT
-      expect(states.get('copy')).toEqual({ state: 'missing', synced: false, agentCopy: true });
-      expect(states.get('synced')).toEqual({ state: 'tracked', synced: true, agentCopy: false });
     });
   });
 });

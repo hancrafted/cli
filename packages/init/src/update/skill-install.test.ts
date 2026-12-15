@@ -33,10 +33,17 @@ const keptRemoval = (name: string): Entry => ({
   recorded: undefined,
 });
 
+const retired = (name: string): Entry => ({
+  part: skillPart(name, undefined),
+  decision: { do: 'delete' },
+  current: JSON.stringify({ computedHash: 'old' }),
+  recorded: undefined,
+});
+
 const installed = (state: FolderState, more: Partial<InstalledSkill> = {}): InstalledSkill => ({
   state,
   synced: false,
-  agentCopy: false,
+  agentEdited: false,
   ...more,
 });
 
@@ -68,17 +75,17 @@ describe('success cases', () => {
   describe('skillInstall', () => {
     it('reaches no folder when no install is due', () => {
       // ARRANGE
-      const states = new Map([['mine', installed('modified', { agentCopy: true })]]);
+      const states = new Map([['mine', installed('modified', { agentEdited: true })]]);
       // ACT
       const plan = skillInstall([], states, { kind: 'off' });
       // ASSERT
-      expect(plan).toEqual({ install: false, pruned: [], conflicts: [] });
+      expect(plan).toEqual({ install: false, restored: [], pruned: [], conflicts: [] });
     });
 
     it('takes a folder named by --force=<folder>', () => {
       // ARRANGE
       const states = new Map([
-        ['ask-matt', installed('tracked', { agentCopy: true })],
+        ['ask-matt', installed('tracked', { agentEdited: true })],
         ['mine', installed('modified')],
       ]);
       const force = { kind: 'named', paths: ['.agents/skills/mine', '.claude/skills/ask-matt'] } as const;
@@ -92,7 +99,7 @@ describe('success cases', () => {
       // ARRANGE
       const states = new Map([
         ['ask-matt', installed('tracked')],
-        ['mine', installed('tracked', { agentCopy: true })],
+        ['mine', installed('tracked', { agentEdited: true })],
       ]);
       // ACT
       const plan = skillInstall([replaced('ask-matt')], states, { kind: 'off' });
@@ -102,11 +109,24 @@ describe('success cases', () => {
 
     it('leaves a real .claude/skills folder alone when a replaced entry pins the same hash', () => {
       // ARRANGE
-      const states = new Map([['ask-matt', installed('tracked', { agentCopy: true })]]);
+      const states = new Map([['ask-matt', installed('tracked', { agentEdited: true })]]);
       // ACT
       const plan = skillInstall([sameHash('ask-matt')], states, { kind: 'off' });
       // ASSERT
-      expect(plan).toEqual({ install: true, pruned: [], conflicts: [] });
+      expect(plan).toEqual({ install: true, restored: [], pruned: [], conflicts: [] });
+    });
+
+    it('removes no folder that a lock key differing only in case still installs', () => {
+      // ARRANGE
+      const states = new Map([
+        ['cleanup', installed('tracked')],
+        ['Cleanup', installed('tracked')],
+        ['gone', installed('tracked')],
+      ]);
+      // ACT
+      const plan = skillInstall([retired('cleanup'), retired('gone')], states, { kind: 'off' });
+      // ASSERT
+      expect(plan.pruned).toEqual(['gone']);
     });
 
     it('runs no install for a shipped skill whose removal from the lock is kept', () => {
@@ -115,7 +135,7 @@ describe('success cases', () => {
       // ACT
       const plan = skillInstall([keptRemoval('cleanup')], states, { kind: 'off' });
       // ASSERT
-      expect(plan).toEqual({ install: false, pruned: [], conflicts: [] });
+      expect(plan).toEqual({ install: false, restored: [], pruned: [], conflicts: [] });
     });
   });
 });
@@ -125,7 +145,7 @@ describe('failure cases', () => {
     it('names every modified folder and every real .claude/skills folder the install reaches', () => {
       // ARRANGE
       const states = new Map([
-        ['ask-matt', installed('tracked', { agentCopy: true })],
+        ['ask-matt', installed('tracked', { agentEdited: true })],
         ['mine', installed('modified')],
         ['vendored', installed('modified', { synced: true })],
       ]);
@@ -134,6 +154,7 @@ describe('failure cases', () => {
       // ASSERT
       expect(plan).toEqual({
         install: true,
+        restored: ['ask-matt', 'mine'],
         pruned: [],
         conflicts: [
           { path: '.agents/skills/mine', replacedBy: 'pinned' },
@@ -141,20 +162,6 @@ describe('failure cases', () => {
           { path: '.claude/skills/ask-matt', replacedBy: 'link' },
         ],
       });
-    });
-
-    it('names a version 1 lock once, and no --force takes it', () => {
-      // ARRANGE
-      const states = new Map([
-        ['ask-matt', installed('missing')],
-        ['cleanup', installed('unmigrated')],
-        ['mine', installed('unmigrated')],
-      ]);
-      const force = { kind: 'named', paths: ['skills-lock.json'] } as const;
-      // ACT
-      const plan = skillInstall([replaced('ask-matt')], states, force);
-      // ASSERT
-      expect(plan.conflicts).toEqual([{ path: 'skills-lock.json', replacedBy: 'migration' }]);
     });
   });
 });
@@ -169,7 +176,7 @@ describe('edge cases', () => {
       expect(locked.skills.size).toBe(0);
     });
 
-    it('reads a version 1 lock as unmigrated', () => {
+    it('reads a version 1 lock as one, so its folders are read by the legacy hash', () => {
       // ARRANGE
       // ACT
       const locked = lockedSkills(JSON.stringify({ version: 1, skills: {} }), []);

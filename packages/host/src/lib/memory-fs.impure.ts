@@ -127,6 +127,11 @@ function readOperations(
   };
 }
 
+function fileEntry(text: string, mode: number | undefined, before: Entry | undefined): Entry {
+  const kept = mode ?? (before?.kind === 'file' ? before.mode : undefined);
+  return kept === undefined ? { kind: 'file', text } : { kind: 'file', text, mode: kept };
+}
+
 function writeOperations(
   entries: Map<string, Entry>,
   time: MemoryTime,
@@ -137,7 +142,7 @@ function writeOperations(
     modifiedAt: (path) => (entries.has(path) ? (stamps.get(path) ?? time.startedAt) : undefined),
     write(path, text, mode) {
       requireParent(entries, path);
-      entries.set(path, mode === undefined ? { kind: 'file', text } : { kind: 'file', text, mode });
+      entries.set(path, fileEntry(text, mode, entries.get(path)));
       stamps.set(path, time.now());
     },
     makeDirectory(path, exclusive) {

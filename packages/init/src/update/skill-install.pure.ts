@@ -1,5 +1,4 @@
 import type { ForceSpec } from './args.types.ts';
-import { LOCK_FILE } from './locator.pure.ts';
 import type { Part } from './part.types.ts';
 import type { Entry } from './reconcile.types.ts';
 import { agentPath, folderPath } from './skill-folder.pure.ts';
@@ -68,28 +67,38 @@ function restoredBy(skills: readonly Skill[], states: FolderStates): [string, In
 }
 
 function canonicalConflict(name: string, { state, synced }: InstalledSkill): FolderConflict[] {
-  if (state === 'unmigrated') return [{ path: LOCK_FILE, replacedBy: 'migration' }];
   if (state !== 'modified') return [];
   return [{ path: folderPath(name), replacedBy: synced ? 'link' : 'pinned' }];
 }
 
 const agentConflict = (name: string): FolderConflict => ({ path: agentPath(name), replacedBy: 'link' });
 
-const forcedAway = (force: ForceSpec, { path, replacedBy }: FolderConflict): boolean =>
-  replacedBy !== 'migration' && force.kind === 'named' && force.paths.includes(path);
+const forcedAway = (force: ForceSpec, { path }: FolderConflict): boolean =>
+  force.kind === 'named' && force.paths.includes(path);
+
+function prunedOf(skills: readonly Skill[], states: FolderStates): string[] {
+  const deleted = skills.filter(({ shipped, decision }) => !shipped && decision === 'delete').map(({ name }) => name);
+  const staying = new Set([...states.keys()].filter((name) => !deleted.includes(name)).map(folderPath));
+  return deleted.filter((name) => !staying.has(folderPath(name)));
+}
 
 export function skillInstall(entries: readonly Entry[], states: FolderStates, force: ForceSpec): SkillInstall {
   const skills = skillsOf(entries);
   const install = installDue(skills, states);
-  const pruned = skills.filter(({ shipped, decision }) => !shipped && decision === 'delete').map(({ name }) => name);
+  const pruned = prunedOf(skills, states);
   const restored = install ? restoredBy(skills, states) : [];
   const emptied = [...states].filter(([name]) => pruned.includes(name));
   const found = [
     ...[...restored, ...emptied].flatMap(([name, skill]) => canonicalConflict(name, skill)),
-    ...restored.filter(([, { agentCopy }]) => agentCopy).map(([name]) => agentConflict(name)),
+    ...restored.filter(([, { agentEdited }]) => agentEdited).map(([name]) => agentConflict(name)),
   ];
   const unique = [...new Map(found.map((conflict) => [conflict.path, conflict])).values()];
-  return { install, pruned, conflicts: unique.filter((conflict) => !forcedAway(force, conflict)) };
+  return {
+    install,
+    restored: restored.filter(([, { synced }]) => !synced).map(([name]) => name),
+    pruned,
+    conflicts: unique.filter((conflict) => !forcedAway(force, conflict)),
+  };
 }
 
 interface LockEntry {

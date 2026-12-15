@@ -13,18 +13,19 @@ export interface LockedSkills {
 export interface InstalledSkill {
   readonly state: FolderState;
   readonly synced: boolean;
-  readonly agentCopy: boolean;
+  readonly agentEdited: boolean;
 }
 
 export type FolderStates = ReadonlyMap<string, InstalledSkill>;
 
 export interface FolderConflict {
   readonly path: string;
-  readonly replacedBy: 'pinned' | 'link' | 'migration';
+  readonly replacedBy: 'pinned' | 'link';
 }
 
 export interface SkillInstall {
   readonly install: boolean;
+  readonly restored: readonly string[];
   readonly pruned: readonly string[];
   readonly conflicts: readonly FolderConflict[];
 }

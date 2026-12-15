@@ -90,7 +90,7 @@ export interface Fs {                                   // synchronous, answers 
   list(directory: AbsolutePath): readonly { name: string; kind: EntryKind }[] | undefined;
   kindOf(path: AbsolutePath, follow: boolean): EntryKind | undefined;
   realpath(path: AbsolutePath): AbsolutePath | undefined;
-  write(path: AbsolutePath, text: string, mode?: number): void;   // atomic: temp file + rename; mode for hooks (apply.ts:101,176)
+  write(path: AbsolutePath, text: string, mode?: number): void;   // atomic: temp file + rename; mode for hooks (apply.ts:101,176); no mode keeps the replaced file's (U6c-5)
   makeDirectory(path: AbsolutePath, exclusive: boolean): 'made' | 'exists';   // exclusive = lock primitive
   makeTemporaryDirectory(prefix: string): AbsolutePath;            // eval workspaces, init render
   remove(path: AbsolutePath): void;

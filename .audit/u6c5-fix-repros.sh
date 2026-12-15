@@ -89,7 +89,7 @@ quiet update --force=.agents/skills/cleanup; printf 'update exit %s\ncleanup edi
 
 printf '## F2 save-exact=true in the user npm config, an older fallow range\n\n```\n'
 converged f2
-node "$HERE/.audit/u6c5-dogfood-drift.mjs" "$PWD" >/dev/null
+node "$HERE/.audit/u6c5-dogfood-drift.mjs" "$PWD" >/dev/null || { printf 'the drift step failed, so F2 would test nothing\n'; exit 1; }
 git checkout -q -- skills-lock.json
 node -e '
 const fs = require("fs");
