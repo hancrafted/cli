@@ -60,4 +60,4 @@ plantswap "$AD" "the decision type gains a decision the ADR does not list" "$DEC
   | { readonly do: 'skip' };"
 plantswap "$AD" "the policy type gains a policy the ADR does not list" "$DECIDERULE" $UPDATE/part.types.ts "export type Policy = 'tool' | 'seed' | 'union';" "export type Policy = 'tool' | 'seed' | 'union' | 'pin';"
 plantswap "$AD" "the schema number moves and the ADR stays" "$ADRRULES" $UPDATE/manifest.types.ts "  readonly schema: 1;" "  readonly schema: 2;"
-plantswap "$AD" "the ADR drops a policy the parser reads" "$ADRRULES" .archgate/adrs/ARCH-006-update-manifest-and-ownership-policies.md 'The recorded policies MUST be exactly: `tool`, `seed`, `union`, `kept`.' 'The recorded policies MUST be exactly: `tool`, `seed`, `kept`.'
+plantswap "$AD" "the ADR drops a policy the parser reads" "$ADRRULES" .archgate/adrs/ARCH-006-update-manifest.md 'The recorded policies MUST be exactly: `tool`, `seed`, `union`, `kept`.' 'The recorded policies MUST be exactly: `tool`, `seed`, `kept`.'
