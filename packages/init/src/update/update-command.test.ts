@@ -255,12 +255,26 @@ function updateSignalledAtFirstWrite(cwd: string, signal: InterruptSignal): { co
 
 const OLDER_SEED = assetsWith({ [SEED_ASSET]: (text) => `${text}declare const older: 1;\n` });
 
-const OLDER_LOCK = assetsWith({ [LOCK_ASSET]: (text) => text.replace('"version": 2', '"version": 1') });
-
 const OLDER_BOTH = assetsWith({
   [GRADER_ASSET]: (text) => `${text}export const older = 1;\n`,
   [SEED_ASSET]: (text) => `${text}declare const older: 1;\n`,
 });
+
+async function olderLockTemplate(): Promise<string> {
+  const cwd = await makeTemplate(root, 'older-lock');
+  const text = read(cwd, 'skills-lock.json').replace('"version": 2', '"version": 1');
+  const names = Object.keys((JSON.parse(text) as { skills: object }).skills);
+  const nested = names.map((name) => ({ kind: 'skill' as const, name }));
+  write(cwd, 'skills-lock.json', text);
+  rewriteManifest(cwd, (parts) => {
+    parts['file:skills-lock.json'] = {
+      policy: 'seed',
+      digest: digestOf(canonical({ kind: 'file', path: relPath('skills-lock.json'), nested }, text)),
+    };
+  });
+  commitAll(cwd, 'a version 1 lock an older binary seeded');
+  return cwd;
+}
 
 let root: string;
 let current: string;
@@ -277,7 +291,7 @@ beforeAll(async () => {
   olderBoth = await makeTemplate(root, 'older-both', { assets: OLDER_BOTH });
   olderSeed = await makeTemplate(root, 'older-seed', { assets: OLDER_SEED });
   withoutGrader = await makeTemplate(root, 'without-grader', { assets: assetsWithout(GRADER_ASSET) });
-  olderLock = await makeTemplate(root, 'older-lock', { assets: OLDER_LOCK });
+  olderLock = await olderLockTemplate();
 }, 240_000);
 
 afterAll(() => removeRoot(root), 120_000);

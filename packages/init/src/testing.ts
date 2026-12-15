@@ -4,8 +4,9 @@ import { apply } from './apply/apply.impure.ts';
 import { planHarness } from './plan/plan-harness.impure.ts';
 import type { Facts } from './detect/facts.types.ts';
 import type { Action, Answers } from './plan/plan.types.ts';
-import { folderState, SKILLS_FOLDER, skillFolderHash } from './update/skill-folder.pure.ts';
-import { skillFiles } from './update/skill-folders.impure.ts';
+import { installSkills } from './update/fake-skills.impure.ts';
+
+export { fakeSkillHash, fakeSkillText, withFakeHashes } from './update/fake-skills.impure.ts';
 
 export const GREENFIELD: Facts = {
   defaultBranch: 'main',
@@ -116,45 +117,6 @@ function installDependencies({ fs }: FakeTools, { cwd, args }: ProcessRequest, u
   }
   const sorted = Object.fromEntries(Object.entries(dev).sort(([a], [b]) => (a < b ? -1 : 1)));
   fs.write(path as AbsolutePath, `${JSON.stringify({ ...manifest, devDependencies: sorted }, null, 2)}\n`);
-}
-
-interface LockEntry {
-  readonly source?: string;
-  readonly ref?: string;
-  readonly commit?: string;
-  readonly sourceType?: string;
-  readonly computedHash?: string;
-}
-
-export const fakeSkillText = (name: string, entry: LockEntry): string =>
-  `# ${name}\n\nInstalled from ${entry.source ?? 'nowhere'} at ${entry.commit ?? entry.ref ?? 'no ref'}.\n`;
-
-export const fakeSkillHash = (name: string, entry: LockEntry, hash: Hash): string =>
-  skillFolderHash([['SKILL.md', new TextEncoder().encode(fakeSkillText(name, entry))]], (data) => hash.sha256(data));
-
-export function withFakeHashes(lockText: string, hash: Hash): string {
-  const lock = JSON.parse(lockText) as { skills: Record<string, LockEntry> };
-  const skills = Object.fromEntries(
-    Object.entries(lock.skills).map(([name, entry]) => [
-      name,
-      { ...entry, computedHash: fakeSkillHash(name, entry, hash) },
-    ]),
-  );
-  return `${JSON.stringify({ ...lock, skills }, null, 2)}\n`;
-}
-
-function installSkills({ fs, hash }: FakeTools, { cwd, args }: ProcessRequest): void {
-  const force = args.includes('--force');
-  const skills = (readJson(fs, join(cwd, 'skills-lock.json')).skills ?? {}) as Record<string, LockEntry>;
-  for (const [name, entry] of Object.entries(skills)) {
-    if (entry.sourceType === 'node_modules') continue;
-    const folder = join(cwd, SKILLS_FOLDER, name) as AbsolutePath;
-    const state = folderState(skillFiles(fs, folder), entry.computedHash, (data) => hash.sha256(data));
-    if (!force && state === 'tracked') continue;
-    fs.remove(folder);
-    fs.makeDirectory(folder, false);
-    fs.write(join(folder, 'SKILL.md') as AbsolutePath, fakeSkillText(name, entry));
-  }
 }
 
 export function fakeInstalls(
