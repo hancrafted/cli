@@ -12,4 +12,5 @@ export interface AdoptReport {
   readonly match: number;
   readonly differs: number;
   readonly missing: number;
+  readonly answer: number;
 }

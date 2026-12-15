@@ -167,6 +167,15 @@ describe('edge cases', () => {
       expect(actual).toEqual({ policy: 'union', digest: digest(SHIPPED) });
     });
 
+    it('records a union entry present with other text and no record, as init records one it adds', () => {
+      // ARRANGE
+      const decision: Decision = { do: 'leave' };
+      // ACT
+      const actual = record(part('union'), decision, { base: undefined, digest });
+      // ASSERT
+      expect(actual).toEqual({ policy: 'union', digest: digest(SHIPPED) });
+    });
+
     it('keeps the record of a union entry the user removed', () => {
       // ARRANGE
       const base: Recorded = { policy: 'union', digest: digest('shipped') };

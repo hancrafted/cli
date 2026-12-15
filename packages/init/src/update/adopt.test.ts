@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { adoptReport, fitOf } from './adopt.pure.ts';
 import { digester } from './digest.pure.ts';
 import { partKey, relPath } from './locator.pure.ts';
+import type { Decision } from './decide.types.ts';
 import type { Locator, Part, Policy } from './part.types.ts';
 import type { Entry } from './reconcile.types.ts';
+import type { FolderConflict } from './skill-install.types.ts';
 
 const digest = digester(memoryPorts().hash);
 
@@ -19,12 +21,20 @@ const partAt = (locator: Locator, policy: Policy, shipped: Part['shipped'] = { t
   shipped,
 });
 
-const entryOf = (part: Part, current: string | undefined): Entry => ({
+const entryOf = (part: Part, current: string | undefined, decision: Decision = { do: 'leave' }): Entry => ({
   part,
-  decision: { do: 'leave' },
+  decision,
   current,
   recorded: undefined,
 });
+
+const NO_FOLDERS: readonly FolderConflict[] = [];
+
+const CONFLICT: Decision = { do: 'conflict', why: 'unknown' };
+
+const CREATE: Decision = { do: 'create' };
+
+const skillLocator = (name: string): Locator => ({ kind: 'skill', name });
 
 describe('success cases', () => {
   describe('fitOf', () => {
@@ -46,26 +56,46 @@ describe('success cases', () => {
   });
 
   describe('adoptReport', () => {
-    it('names every part, shows the diff of a differing one, and counts each kind', () => {
+    it('names every part, says what the recording run does with each, shows each diff and counts each kind', () => {
       // ARRANGE
       const entries = [
-        entryOf(partAt(fileLocator('same.txt'), 'tool'), SHIPPED),
-        entryOf(partAt(fileLocator('other.txt'), 'tool'), 'by hand\n'),
-        entryOf(partAt(fileLocator('gone.txt'), 'seed'), undefined),
+        entryOf(partAt(fileLocator('same.txt'), 'tool'), SHIPPED, { do: 'none' }),
+        entryOf(partAt(fileLocator('other.txt'), 'tool'), 'by hand\n', CONFLICT),
+        entryOf(partAt(fileLocator('mine.txt'), 'seed'), 'by hand\n'),
+        entryOf(partAt(fileLocator('gone.txt'), 'seed'), undefined, CREATE),
+        entryOf(partAt(fileLocator('lost.txt'), 'tool'), undefined, CREATE),
       ];
       // ACT
-      const report = adoptReport(entries, () => 'by hand\n', digest);
+      const report = adoptReport({ entries, folders: NO_FOLDERS, textOf: () => 'by hand\n' }, digest);
       // ASSERT
       expect(report.lines).toEqual([
         'match file:same.txt',
-        'differs file:other.txt',
+        'differs file:other.txt; answer with --keep=other.txt or --force=other.txt',
         '    --- current',
         '    +++ shipped',
         '    -by hand',
         '    +shipped',
-        'missing file:gone.txt',
+        'differs file:mine.txt; a seed, left as yours and not recorded',
+        '    --- current',
+        '    +++ shipped',
+        '    -by hand',
+        '    +shipped',
+        'missing file:gone.txt; created',
+        'missing file:lost.txt; created, unless --keep=lost.txt holds its file',
       ]);
-      expect([report.match, report.differs, report.missing]).toEqual([1, 1, 1]);
+      expect([report.match, report.differs, report.missing, report.answer]).toEqual([1, 2, 2, 1]);
+    });
+
+    it('counts no part to answer when every differing part is a seed', () => {
+      // ARRANGE
+      const entries = [
+        entryOf(partAt(fileLocator('mine.txt'), 'seed'), 'by hand\n'),
+        entryOf(partAt(fileLocator('lost.txt'), 'tool'), undefined, CREATE),
+      ];
+      // ACT
+      const report = adoptReport({ entries, folders: NO_FOLDERS, textOf: () => 'by hand\n' }, digest);
+      // ASSERT
+      expect(report.answer).toBe(0);
     });
   });
 });
@@ -121,9 +151,46 @@ describe('edge cases', () => {
       // ARRANGE
       const entries = [entryOf(partAt(fileLocator('old.txt'), 'tool', { retired: true }), 'x\n')];
       // ACT
-      const report = adoptReport(entries, () => 'x\n', digest);
+      const report = adoptReport({ entries, folders: NO_FOLDERS, textOf: () => 'x\n' }, digest);
       // ASSERT
-      expect(report).toEqual({ lines: [], match: 0, differs: 0, missing: 0 });
+      expect(report).toEqual({ lines: [], match: 0, differs: 0, missing: 0, answer: 0 });
+    });
+
+    it('says the folder conflict a write run refuses on the line of its skill', () => {
+      // ARRANGE
+      const entries = [entryOf(partAt(skillLocator('ask'), 'tool', { text: '{}' }), undefined, CREATE)];
+      const folders: FolderConflict[] = [{ path: '.agents/skills/ask', replacedBy: 'pinned' }];
+      // ACT
+      const report = adoptReport({ entries, folders, textOf: () => undefined }, digest);
+      // ASSERT
+      expect(report.lines).toEqual([
+        'missing skill:ask; conflict edited folder:.agents/skills/ask, answer with --force=.agents/skills/ask',
+      ]);
+      expect(report.answer).toBe(1);
+    });
+
+    it('lists a folder conflict no skill line names on a line of its own', () => {
+      // ARRANGE
+      const folders: FolderConflict[] = [{ path: '.claude/skills/ask', replacedBy: 'link' }];
+      // ACT
+      const report = adoptReport({ entries: [], folders, textOf: () => undefined }, digest);
+      // ASSERT
+      expect(report.lines).toEqual([
+        'conflict edited folder:.claude/skills/ask; answer with --force=.claude/skills/ask',
+      ]);
+      expect(report.answer).toBe(1);
+    });
+
+    it('tells a reshaped part to be kept, since no --force takes it', () => {
+      // ARRANGE
+      const reshaped: Decision = { do: 'conflict', why: 'reshaped' };
+      const entries = [entryOf(partAt(fileLocator('a.json'), 'tool'), '[]\n', reshaped)];
+      // ACT
+      const report = adoptReport({ entries, folders: NO_FOLDERS, textOf: () => '[]\n' }, digest);
+      // ASSERT
+      expect(report.lines[0]).toBe(
+        'differs file:a.json; answer with --keep=a.json, since no --force takes another shape',
+      );
     });
   });
 });

@@ -13,11 +13,14 @@ export function written(locator: Locator, policy: Policy, digest: Digest): Recor
   return locator.kind === 'block' ? { policy, digest, comment: locator.comment } : { policy, digest };
 }
 
+const recordsShipped = ({ policy }: Part, decision: Decision, base: Recorded | undefined): boolean =>
+  WRITES.has(decision.do) || (policy === 'union' && base === undefined);
+
 export function record(part: Part, decision: Decision, { base, digest }: Basis): Recorded | undefined {
   const { locator, policy, shipped } = part;
   if ('retired' in shipped) return recordRetired(decision, base);
   const wrote = written(locator, policy, digest(canonical(locator, shipped.text)));
-  if (WRITES.has(decision.do)) return wrote;
+  if (recordsShipped(part, decision, base)) return wrote;
   if (decision.do === 'none') return base?.policy === 'kept' ? base : wrote;
   return base;
 }
