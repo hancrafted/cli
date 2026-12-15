@@ -1,4 +1,4 @@
-import type { BuildLockHolder, BuildLockVerdict, HolderNow } from './build-lock.types.ts';
+import type { Announcement, BuildLockHolder, BuildLockVerdict, HolderNow, Observed } from './build-lock.types.ts';
 import type { EpochMilliseconds } from '@hancrafted/kernel';
 import { isRecord, parseJson } from '../lib/json.pure.ts';
 import type { Step } from '../plan/plan.types.ts';
@@ -8,6 +8,7 @@ const GENERATION_NAME = /^\d+$/;
 const STAGING_PREFIX = 'staging.';
 const STAGING_LITTER_MILLISECONDS = 60_000;
 const FOLDER_NAME_LENGTH = 32;
+const REANNOUNCE_MILLISECONDS = 300_000;
 
 export const HOLDER_FILE = 'holder.json';
 export const RELEASED_FILE = 'released';
@@ -52,9 +53,35 @@ export function parseHolder(text: string): BuildLockHolder | undefined {
   return { pid, startUtc: isText(startUtc) ? startUtc : undefined, label, steps };
 }
 
-export function buildLockVerdict(holder: BuildLockHolder | undefined, now: HolderNow): BuildLockVerdict {
-  if (holder === undefined) return 'free';
+export function buildLockVerdict(
+  holder: BuildLockHolder | undefined,
+  now: HolderNow,
+  ownPid: number,
+): BuildLockVerdict {
+  if (holder === undefined || holder.pid === ownPid) return 'free';
   return ownerGone({ pid: holder.pid, start: undefined, startUtc: holder.startUtc }, now) ? 'take-over' : 'wait';
+}
+
+export const laterGenerationExists = (names: readonly string[], holding: number): boolean =>
+  (topGeneration(names) ?? holding) > holding;
+
+function announcementDue(previous: Announcement | undefined, observed: Observed, now: EpochMilliseconds): boolean {
+  if (previous === undefined || observed.verdict === 'take-over' || previous.top !== observed.top) return true;
+  return observed.verdict === 'wait' && now - previous.at >= REANNOUNCE_MILLISECONDS;
+}
+
+export function nextAnnouncement(
+  previous: Announcement | undefined,
+  observed: Observed,
+  now: EpochMilliseconds,
+): { readonly due: boolean; readonly announcement: Announcement } {
+  const due = announcementDue(previous, observed, now);
+  return { due, announcement: { top: observed.top, at: due || previous === undefined ? now : previous.at } };
+}
+
+export function systemErrorCode(error: unknown): string | undefined {
+  if (!isRecord(error)) return undefined;
+  return isText(error.code) ? error.code : undefined;
 }
 
 const describeHolder = (holder: BuildLockHolder): string =>
@@ -65,3 +92,12 @@ export const waitLine = (label: string, holder: BuildLockHolder, root: string): 
 
 export const takeoverLine = (label: string, holder: BuildLockHolder, root: string): string =>
   `⚠ ${label}: ${describeHolder(holder)} held the build lock of ${root} and is gone; taking it over`;
+
+export const unavailableLine = (label: string, code: string): string =>
+  `⚠ ${label}: build lock unavailable (${code}); running without it`;
+
+export const unreleasedLine = (label: string, code: string): string =>
+  `⚠ ${label}: could not release the build lock (${code})`;
+
+export const uncleanLine = (label: string, code: string): string =>
+  `⚠ ${label}: could not clear old build lock folders (${code})`;

@@ -1,4 +1,4 @@
-import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, EpochMilliseconds, Io, Ports } from '@hancrafted/kernel';
 
 export type BuildLockPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'hash'>;
 
@@ -23,3 +23,14 @@ export interface BuildLockRequest {
 }
 
 export type BuildLockVerdict = 'free' | 'wait' | 'take-over';
+
+export interface Announcement {
+  readonly top: number | undefined;
+  readonly at: EpochMilliseconds;
+}
+
+export interface Observed {
+  readonly top: number | undefined;
+  readonly holder: BuildLockHolder | undefined;
+  readonly verdict: BuildLockVerdict;
+}

@@ -19,7 +19,8 @@ const POLL_MILLISECONDS = 50;
 const WRITER = [
   '#!/bin/sh',
   'echo "start" >> "$1"',
-  'sleep "$2"',
+  'tries=0',
+  'while [ ! -e "$2" ] && [ "$tries" -lt 1200 ]; do sleep 0.1; tries=$((tries + 1)); done',
   'mkdir -p dist',
   'echo "$$" > dist/app',
   'echo "end" >> "$1"',
@@ -42,11 +43,14 @@ interface Repository {
   root: string;
   log: string;
   state: string;
+  go: () => void;
 }
 
-function makeRepository(seconds: string, exitCodes: readonly string[]): Repository {
+function makeRepository(exitCodes: readonly string[]): Repository {
   const root = temporaryDirectory('build-lock-repo-');
   const log = join(root, 'steps.log');
+  const sentinel = join(root, 'go');
+  const go = () => writeFileSync(sentinel, '');
   mkdirSync(join(root, 'node_modules', '.bin'), { recursive: true });
   const writer = join(root, 'node_modules', '.bin', 'writer');
   writeFileSync(writer, WRITER);
@@ -55,13 +59,16 @@ function makeRepository(seconds: string, exitCodes: readonly string[]): Reposito
   const extraVerifySteps = exitCodes.map((code, index) => ({
     name: `bin-${index + 1}`,
     command: 'writer',
-    args: [log, seconds, code],
+    args: [log, sentinel, code],
     plans: [index === 0 ? 'unit' : 'nightly'],
     phase: 1,
     outputs: ['dist/app'],
   }));
   writeFileSync(join(root, 'harness.config.json'), JSON.stringify({ extraVerifySteps }));
-  return { root, log, state: temporaryDirectory('build-lock-state-') };
+  cleanups.push(() => {
+    if (existsSync(root)) go();
+  });
+  return { root, log, state: temporaryDirectory('build-lock-state-'), go };
 }
 
 interface Running {
@@ -110,12 +117,14 @@ describe('success cases', () => {
   describe('two verify runs in one checkout', () => {
     it('makes the second run wait for the build step of the first, then both pass', async () => {
       // ARRANGE
-      const repository = makeRepository('2', ['0']);
+      const repository = makeRepository(['0']);
       const serial = ['start', 'end', 'start', 'end'];
       const first = startVerify(repository, 'unit');
       await until(() => logLines(repository).includes('start'), 'the first build step to start');
       // ACT
       const second = startVerify(repository, 'unit');
+      await until(() => second.output().includes(waitingFor(first.pid)), 'the second run to wait');
+      repository.go();
       const codes = await Promise.all([first.exited, second.exited]);
       // ASSERT
       expect(codes).toEqual([0, 0]);
@@ -130,11 +139,13 @@ describe('failure cases', () => {
   describe('two verify runs in one checkout', () => {
     it('lets the second run in when the build step of the first fails', async () => {
       // ARRANGE
-      const repository = makeRepository('2', ['3', '0']);
+      const repository = makeRepository(['3', '0']);
       const first = startVerify(repository, 'unit');
       await until(() => logLines(repository).includes('start'), 'the first build step to start');
       // ACT
       const second = startVerify(repository, 'nightly');
+      await until(() => second.output().includes(waitingFor(first.pid)), 'the second run to wait');
+      repository.go();
       const codes = await Promise.all([first.exited, second.exited]);
       // ASSERT
       expect(codes).toEqual([1, 0]);
@@ -148,13 +159,14 @@ describe('edge cases', () => {
   describe('two verify runs in one checkout', () => {
     it('takes the build lock over when the run holding it is killed with SIGKILL', async () => {
       // ARRANGE
-      const repository = makeRepository('3', ['0']);
+      const repository = makeRepository(['0']);
       const first = startVerify(repository, 'unit');
       await until(() => logLines(repository).includes('start'), 'the first build step to start');
       const second = startVerify(repository, 'unit');
       await until(() => second.output().includes(waitingFor(first.pid)), 'the second run to wait');
       // ACT
       first.kill();
+      repository.go();
       const code = await second.exited;
       // ASSERT
       expect(await first.exited).toBeNull();
@@ -165,17 +177,33 @@ describe('edge cases', () => {
 
     it('prints a dry run at once while another run holds the build lock', async () => {
       // ARRANGE
-      const repository = makeRepository('3', ['0']);
+      const repository = makeRepository(['0']);
       const first = startVerify(repository, 'unit');
       await until(() => logLines(repository).includes('start'), 'the first build step to start');
       // ACT
       const dry = startVerify(repository, 'unit', ['--dry-run']);
       const code = await dry.exited;
+      repository.go();
       // ASSERT
       expect(code).toBe(0);
       expect(logLines(repository)).toEqual(['start']);
       expect(dry.output()).not.toContain('waiting for pid');
       expect(await first.exited).toBe(0);
+    });
+
+    it('runs without the build lock and says so when the state folder cannot be written', async () => {
+      // ARRANGE
+      const repository = makeRepository(['0']);
+      repository.go();
+      chmodSync(repository.state, 0o500);
+      cleanups.unshift(() => chmodSync(repository.state, 0o700));
+      // ACT
+      const run = startVerify(repository, 'unit');
+      const code = await run.exited;
+      // ASSERT
+      expect(code).toBe(0);
+      expect(run.output()).toContain('⚠ verify:unit: build lock unavailable (EACCES); running without it');
+      expect(logLines(repository)).toEqual(['start', 'end']);
     });
   });
 });

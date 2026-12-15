@@ -1,9 +1,10 @@
 import type {
+  Announcement,
   BuildLockHolder,
   BuildLockPorts,
   BuildLockRequest,
-  BuildLockVerdict,
   HolderNow,
+  Observed,
 } from './build-lock.types.ts';
 import { join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
@@ -12,12 +13,18 @@ import {
   buildLockVerdict,
   encodeHolder,
   HOLDER_FILE,
+  laterGenerationExists,
+  nextAnnouncement,
   lockFolderName,
   parseHolder,
   RELEASED_FILE,
   stagingName,
+  systemErrorCode,
   takeoverLine,
   topGeneration,
+  uncleanLine,
+  unavailableLine,
+  unreleasedLine,
   waitLine,
 } from './build-lock.pure.ts';
 
@@ -49,17 +56,22 @@ function holderNow({ proc }: BuildLockPorts, holder: BuildLockHolder | undefined
   return { alive, startUtc: alive ? proc.startTime(holder.pid, 'UTC') : undefined };
 }
 
-interface Observed {
-  readonly top: number | undefined;
-  readonly holder: BuildLockHolder | undefined;
-  readonly verdict: BuildLockVerdict;
+function generationNames(seat: Seat): string[] {
+  const entries = seat.request.ports.fs.list(seat.folder);
+  if (entries === undefined) throw Object.assign(new Error(`cannot list ${seat.folder}`), { code: 'unreadable' });
+  return entries.map(({ name }) => name);
 }
 
 function observe(seat: Seat): Observed {
   const { ports } = seat.request;
-  const top = topGeneration((ports.fs.list(seat.folder) ?? []).map(({ name }) => name));
+  const top = topGeneration(generationNames(seat));
   const holder = top === undefined ? undefined : holderAt(seat, top);
-  return { top, holder, verdict: buildLockVerdict(holder, holderNow(ports, holder)) };
+  return { top, holder, verdict: buildLockVerdict(holder, holderNow(ports, holder), seat.holder.pid) };
+}
+
+function release(seat: Seat, holding: number): void {
+  const path = generationPath(seat, holding);
+  seat.request.ports.fs.rename(join(path, HOLDER_FILE) as AbsolutePath, join(path, RELEASED_FILE) as AbsolutePath);
 }
 
 function claim(seat: Seat, generation: number): boolean {
@@ -68,8 +80,12 @@ function claim(seat: Seat, generation: number): boolean {
   const staging = generationPath(seat, stagingName(`${proc.pid}-${clock.now()}-${stagingsMade}`));
   fs.makeDirectory(staging, false);
   fs.write(join(staging, HOLDER_FILE) as AbsolutePath, encodeHolder(seat.holder));
-  if (fs.rename(staging, generationPath(seat, generation)) === 'renamed') return true;
-  fs.remove(staging);
+  if (fs.rename(staging, generationPath(seat, generation)) !== 'renamed') {
+    fs.remove(staging);
+    return false;
+  }
+  if (!laterGenerationExists(generationNames(seat), generation)) return true;
+  release(seat, generation);
   return false;
 }
 
@@ -83,44 +99,58 @@ function announce(seat: Seat, { verdict, holder }: Observed): void {
 async function enter(seat: Seat): Promise<number> {
   const { ports } = seat.request;
   ports.fs.makeDirectory(seat.folder, false);
-  let announced: number | undefined;
+  let announced: Announcement | undefined;
   for (;;) {
     const observed = observe(seat);
-    if (announced !== observed.top || observed.verdict === 'take-over') announce(seat, observed);
-    announced = observed.top;
-    if (observed.verdict === 'wait') {
-      await ports.clock.sleep(POLL_MILLISECONDS);
-      continue;
+    const next = nextAnnouncement(announced, observed, ports.clock.now());
+    if (next.due) announce(seat, observed);
+    announced = next.announcement;
+    if (observed.verdict !== 'wait') {
+      const generation = (observed.top ?? 0) + 1;
+      if (claim(seat, generation)) return generation;
     }
-    const next = (observed.top ?? 0) + 1;
-    if (claim(seat, next)) return next;
+    await ports.clock.sleep(POLL_MILLISECONDS);
   }
 }
 
 function sweep(seat: Seat, holding: number): void {
   const { fs, clock } = seat.request.ports;
   const now = clock.now();
-  for (const { name } of fs.list(seat.folder) ?? []) {
+  for (const name of generationNames(seat)) {
     const path = generationPath(seat, name);
     if (buildLockLitter({ name, modifiedAt: fs.modifiedAt(path) }, holding, now)) fs.remove(path);
   }
 }
 
-function release(seat: Seat, holding: number): void {
-  const path = generationPath(seat, holding);
-  seat.request.ports.fs.rename(join(path, HOLDER_FILE) as AbsolutePath, join(path, RELEASED_FILE) as AbsolutePath);
+async function failingOpen<T>(
+  request: BuildLockRequest,
+  line: (label: string, code: string) => string,
+  action: () => T | Promise<T>,
+): Promise<T | undefined> {
+  try {
+    return await action();
+  } catch (error) {
+    const code = systemErrorCode(error);
+    if (code === undefined) throw error;
+    request.io.out(`${line(request.label, code)}\n`);
+    return undefined;
+  }
 }
 
-export async function underBuildLock<T>(request: BuildLockRequest, body: () => Promise<T>): Promise<T> {
+async function takeSeat(request: BuildLockRequest): Promise<{ seat: Seat; holding: number }> {
   const { ports, label, steps, root } = request;
   const { pid } = ports.proc;
   const holder: BuildLockHolder = { pid, startUtc: ports.proc.startTime(pid, 'UTC'), label, steps };
   const seat: Seat = { request, folder: buildLockFolder(ports, root), holder };
-  const holding = await enter(seat);
+  return { seat, holding: await enter(seat) };
+}
+
+export async function underBuildLock<T>(request: BuildLockRequest, body: () => Promise<T>): Promise<T> {
+  const taken = await failingOpen(request, unavailableLine, () => takeSeat(request));
+  if (taken !== undefined) await failingOpen(request, uncleanLine, () => sweep(taken.seat, taken.holding));
   try {
-    sweep(seat, holding);
     return await body();
   } finally {
-    release(seat, holding);
+    if (taken !== undefined) await failingOpen(request, unreleasedLine, () => release(taken.seat, taken.holding));
   }
 }
