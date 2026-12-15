@@ -15,6 +15,7 @@ FIXEDPOINT='node scripts/template-fixed-point.ts packages/cli/src/main.ts'
 FIXEDTEST='npx vitest run --project tooling scripts/template-fixed-point.test.ts'
 PREVTEST='npx vitest run --project tooling scripts/update-e2e-previous.test.ts'
 ADRRULES='npx archgate check --adr ARCH-006'
+DECIDERULE='npx archgate check --adr ARCH-008'
 E2E='npm run -s build:bin && node scripts/update-e2e.ts dist/hancrafted'
 PLAN='node packages/cli/src/main.ts verify build --dry-run'
 
@@ -43,7 +44,7 @@ plantswap "$T9" "the step is dropped from the build plan" "$PLAN | grep -q updat
 plantswap "$T9" "update never writes the manifest" "$E2E" $UPDATE/write-all.impure.ts "  writeManifestFile(manifestAfter(proposal, ran), context);" "  void manifestAfter(proposal, ran);"
 plantswap "$T9" "the bootstrap finds no init commit, so every differing tool file is unknown" "$E2E" $UPDATE/bootstrap.impure.ts "  return commits?.split('\n').find((line) => line !== '');" "  return commits === undefined ? undefined : undefined;"
 plantswap "$T9" "the previous commit is one that does not exist" "$E2E" scripts/update-e2e-previous.ts "6ee864a6ba4b49221257de48490be0125d74b876" "0000000000000000000000000000000000000000"
-plantswap "$T9" "the previous tree resolves the current workspaces" "$PREVTEST" scripts/update-e2e-previous.ts "    links.set(\`\${WORKSPACE_SCOPE}/\${name}\`, join(roots.previous, 'packages', name));" "    links.set(\`\${WORKSPACE_SCOPE}/\${name}\`, join(roots.installed, 'packages', name));"
+retired "$T9" "the previous tree resolves the current workspaces" "the U6c-6 fix round builds the previous binary from its own lockfile with npm ci, so no workspace links are layered; u6c6-fix plant 'the previous binary is built without its own lockfile install' covers the build"
 
 plantswap "$CM" "the parser rejects schema 1" "$COMPAT" $UPDATE/manifest.pure.ts "  if (raw.schema !== 1) throw" "  if (raw.schema !== 2) throw"
 plantswap "$CM" "the parser forgets the labels field" "$COMPAT" $UPDATE/manifest.pure.ts "rejectUnknown(raw, ['schema', 'writer', 'parts', 'labels'], '');" "rejectUnknown(raw, ['schema', 'writer', 'parts'], '');"
@@ -51,12 +52,12 @@ plantswap "$CM" "the parser forgets the union policy" "$COMPAT" $UPDATE/manifest
 plantswap "$CM" "the parser forgets the block comment field" "$COMPAT" $UPDATE/manifest.pure.ts "rejectUnknown(raw, ['policy', 'digest', 'comment'], \`\${key}: \`);" "rejectUnknown(raw, ['policy', 'digest'], \`\${key}: \`);"
 plantswap "$CM" "the parser forgets pending labels" "$COMPAT" $UPDATE/manifest.pure.ts "  rejectUnknown(raw.labels, ['pending'], 'labels: ');" "  rejectUnknown(raw.labels, [], 'labels: ');"
 plantswap "$CM" "an older writer is refused" "$COMPAT" $UPDATE/writer.pure.ts "  compareVersions(parseVersion(writer), parseVersion(binary)) > 0;" "  compareVersions(parseVersion(writer), parseVersion(binary)) !== 0;"
-plant "$CM" "every fixture of the current schema is moved to another number" "$ADRRULES" "sed -i '' 's/schema: 1,/schema: 0,/' $UPDATE/manifest-compat.test.ts"
+retired "$CM" "every fixture of the current schema is moved to another number" "the manifest-compat-fixtures rule is gone; ARCH-007 manifest-shape-pinned reads frozen real inits, and u6c6-fix plants 'a pinned version has no frozen init' and 'the first manifest frozen init is deleted' cover it"
 
 plantswap "$AD" "the parser gains a manifest field the ADR does not list" "$ADRRULES" $UPDATE/manifest.pure.ts "rejectUnknown(raw, ['schema', 'writer', 'parts', 'labels'], '');" "rejectUnknown(raw, ['schema', 'writer', 'parts', 'labels', 'writtenAt'], '');"
 plantswap "$AD" "the parser gains a recorded policy the ADR does not list" "$ADRRULES" $UPDATE/manifest.pure.ts "['tool', 'seed', 'union'];" "['tool', 'seed', 'union', 'pinned'];"
-plantswap "$AD" "the decision type gains a decision the ADR does not list" "$ADRRULES" $UPDATE/decide.types.ts "  | { readonly do: 'leave' };" "  | { readonly do: 'leave' }
+plantswap "$AD" "the decision type gains a decision the ADR does not list" "$DECIDERULE" $UPDATE/decide.types.ts "  | { readonly do: 'leave' };" "  | { readonly do: 'leave' }
   | { readonly do: 'skip' };"
-plantswap "$AD" "the policy type gains a policy the ADR does not list" "$ADRRULES" $UPDATE/part.types.ts "export type Policy = 'tool' | 'seed' | 'union';" "export type Policy = 'tool' | 'seed' | 'union' | 'pin';"
+plantswap "$AD" "the policy type gains a policy the ADR does not list" "$DECIDERULE" $UPDATE/part.types.ts "export type Policy = 'tool' | 'seed' | 'union';" "export type Policy = 'tool' | 'seed' | 'union' | 'pin';"
 plantswap "$AD" "the schema number moves and the ADR stays" "$ADRRULES" $UPDATE/manifest.types.ts "  readonly schema: 1;" "  readonly schema: 2;"
 plantswap "$AD" "the ADR drops a policy the parser reads" "$ADRRULES" .archgate/adrs/ARCH-006-update-manifest-and-ownership-policies.md 'The recorded policies MUST be exactly: `tool`, `seed`, `union`, `kept`.' 'The recorded policies MUST be exactly: `tool`, `seed`, `kept`.'
