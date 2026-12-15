@@ -318,6 +318,6 @@ Before is the binary at `00216960` (the reviewer ran N4 at `8c57d97b`, the third
 | F1 (a), (b), (c), (c) with `--force=.agents/skills/cleanup` | exit 1, 1, 1, 0 | the same |
 | F2 `npm_config_save_exact=true`, older fallow range | `~3.51.0`; update 0, second 0, `--check` 0 | the same |
 
-`00216960` already refused the real-tree N4g; the case that lost the copy at that commit is the in-process one with a written lock that repins no entry text, and the new version 1 tests in `update-command.test.ts` failed there (3 red: `--force --keep` exit 0 with the folder deleted, `--force` exit 1, CRLF lost). In N4e to N4g, `.claude/skills/mine: real edit LOST` is the report line of a skill those cases never install.
+`00216960` already refused the real-tree N4g, through a path not traced in this round; the loss stayed reachable there in process: the new version 1 tests in `update-command.test.ts` failed there (3 red: `--force --keep` exit 0 with the folder deleted, `--force` exit 1, CRLF lost). In N4e to N4g, `.claude/skills/mine: real edit LOST` is the report line of a skill those cases never install.
 
 Dogfood proof rerun: steps 1 to 9 exit 1, 1, 0, 0, 0, 1, 0, 0, 0; files changed after the refused run 0 and after each second run 0; package.json fallow `~3.51.0`, installed 3.51.0; ask-matt ref back at the shipped commit, older line 0; gh calls 4. The same as the third fix round.
