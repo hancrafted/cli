@@ -5,6 +5,24 @@ import { DRIVE_GUARD } from './skills.pure.ts';
 
 export const DEFAULT_HOOKS: HuskyHook[] = ['pre-commit', 'pre-push'];
 
+const HOOK_HINTS: Record<HuskyHook, { withVerify: string; without: string }> = {
+  'pre-commit': {
+    withVerify: 'verify commit — autofix staged + checks',
+    without: 'lint-staged — autofix staged files',
+  },
+  'pre-push': {
+    withVerify: 'verify push — full checks, slow lane for the branch',
+    without: 'no check: pre-push runs verify push only with verify selected',
+  },
+};
+
+export const hookOptions = (withVerify: boolean): { value: HuskyHook; label: string; hint: string }[] =>
+  DEFAULT_HOOKS.map((hook) => ({
+    value: hook,
+    label: hook,
+    hint: withVerify ? HOOK_HINTS[hook].withVerify : HOOK_HINTS[hook].without,
+  }));
+
 interface HookBlock {
   name: string;
   body: string;
@@ -25,19 +43,38 @@ function lintStagedConfig(input: PlanInput): string {
   return `{\n${entries.map((entry) => `  ${entry}`).join(',\n')}\n}\n`;
 }
 
-const COMMANDS: Record<HuskyHook, { withVerify: string; without: string }> = {
-  'pre-commit': { withVerify: `${verifyCommand('commit', '--from-hook')}\n`, without: 'npx lint-staged\n' },
-  'pre-push': { withVerify: `${verifyCommand('push', '--from-hook')}\n`, without: 'npx tsc --noEmit\n' },
+const STOP_ON_EARLIER_FAILURE_UNLESS_SH_E =
+  'hancrafted_status=$?; case $- in *e*) ;; *) [ "$hancrafted_status" -eq 0 ] || exit "$hancrafted_status" ;; esac';
+
+const exitOnFailure = (command: string): string => `${command} || exit $?`;
+
+const whenInstalled = (probe: string, command: string, tool: string): string =>
+  `if ${probe}; then\n  ${exitOnFailure(command)}\nelse\n  echo "${tool} is not installed, so this hook skips: ${command}" >&2\nfi`;
+
+const hancrafted = (plan: 'commit' | 'push'): string =>
+  whenInstalled('command -v hancrafted >/dev/null 2>&1', verifyCommand(plan, '--from-hook'), 'hancrafted');
+
+const LINT_STAGED = whenInstalled(
+  '[ -x node_modules/.bin/lint-staged ]',
+  'node_modules/.bin/lint-staged',
+  'lint-staged',
+);
+
+const COMMANDS: Record<HuskyHook, { withVerify: string; without?: string }> = {
+  'pre-commit': { withVerify: hancrafted('commit'), without: LINT_STAGED },
+  'pre-push': { withVerify: hancrafted('push') },
 };
 
-function hookCommand(hook: HuskyHook, input: PlanInput): string {
-  const { withVerify, without } = COMMANDS[hook];
-  return has(input, 'verify') ? withVerify : without;
-}
+const guarded = (command: string): string => `${STOP_ON_EARLIER_FAILURE_UNLESS_SH_E}\n${command}\n`;
 
 function hookBlocks(hook: HuskyHook, input: PlanInput): HookBlock[] {
-  const checks = { name: 'checks', body: hookCommand(hook, input) };
-  if (hook === 'pre-commit' && has(input, 'skills')) return [{ name: 'drive', body: DRIVE_GUARD }, checks];
+  const { withVerify, without } = COMMANDS[hook];
+  const command = has(input, 'verify') ? withVerify : without;
+  if (command === undefined) return [];
+  const checks = { name: 'checks', body: guarded(command) };
+  if (hook === 'pre-commit' && has(input, 'skills')) {
+    return [{ name: 'drive', body: guarded(exitOnFailure(DRIVE_GUARD)) }, checks];
+  }
   return [checks];
 }
 
@@ -51,6 +88,7 @@ export const husky: Integration = {
       { kind: 'installDeps', dev: ['husky', 'lint-staged'] },
       { kind: 'mergePackageJson', patch: { scripts: { prepare: 'husky' } } },
       { kind: 'writeFile', path: '.lintstagedrc.json', contents: lintStagedConfig(input), overwrite: true },
+      { kind: 'appendLines', path: '.gitattributes', lines: ['.husky/* text eol=lf'] },
     ];
     for (const hook of hooks) {
       for (const block of hookBlocks(hook, input)) {

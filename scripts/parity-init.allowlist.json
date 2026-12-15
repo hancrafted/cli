@@ -60,6 +60,10 @@
     "reason": "setup-husky is a planned write of .husky/commit-msg (audit cut 5), no longer a script fetched and run at apply time"
   },
   {
+    "difference": "tree .gitattributes: content",
+    "reason": "U6m/U6n review L5: the husky integration adds .husky/* text eol=lf, so a checkout that converts line endings keeps the hooks runnable under sh"
+  },
+  {
     "difference": "tree .husky/pre-commit: content",
     "reason": "the hooks run hancrafted verify commit|push --from-hook (U2 carry-over) in place of npm run -s verify:commit|push"
   },

@@ -1,0 +1,24 @@
+rule	plant	check	clean_exit	planted_exit	result
+M1 a managed hook block never lets an earlier or its own failure through	the block no longer opens with the status guard	npx vitest run packages/init/src/integrations/husky.test.ts	0	1	RED
+M1 a managed hook block never lets an earlier or its own failure through	the block's command no longer exits on failure	npx vitest run packages/init/src/integrations/husky.test.ts	0	1	RED
+M1 a managed hook block never lets an earlier or its own failure through	the block no longer opens with the status guard, through the real verify	npx vitest run -c vitest.slow.config.ts packages/init/src/integrations/husky.slow.test.ts	0	1	RED
+N1 the shipped pre-push checks the pushed commit, never the working tree	pre-push without verify runs npx tsc --noEmit again	npx vitest run packages/init/src/integrations/husky.test.ts	0	1	RED
+T1 a missing tool is skipped with a message, never failed on or downloaded	hancrafted is called without the PATH probe	npx vitest run packages/init/src/integrations/husky.test.ts	0	1	RED
+T1 a missing tool is skipped with a message, never failed on or downloaded	lint-staged runs through bare npx with no probe	npx vitest run packages/init/src/integrations/husky.test.ts	0	1	RED
+M1 a managed hook block never lets an earlier or its own failure through	the husky integration is the one before U6m and U6n (357d8a2a)	npx vitest run packages/init/src/integrations/husky.test.ts	0	1	RED
+R1 a setup line that returns 1 above the block does not refuse a commit under husky's sh -e runner (U6mn review H1)	the guard is back to [ $? -eq 0 ] || exit 1	npx vitest run packages/init/src/integrations/husky.test.ts	0	1	RED
+R2 the hook exits with the failing check's own code (U6mn review L4)	block commands end in || exit 1 again	npx vitest run packages/init/src/integrations/husky.test.ts	0	1	RED
+R3 update replaces old blocks, deletes the old pre-push-only block, and refuses an edited one (U6mn review M2)	the husky integration is the one before U6m and U6n (357d8a2a), so the old blocks read as shipped	npx vitest run packages/init/src/update/husky-blocks.test.ts	0	1	RED
+R3 update replaces old blocks, deletes the old pre-push-only block, and refuses an edited one (U6mn review M2)	an edited tool part is replaced instead of refused	npx vitest run packages/init/src/update/husky-blocks.test.ts	0	1	RED
+R4 every hook case also runs through husky's runner, sh -e (U6mn review L1)	the tool probe is a bare statement, which stops a sh -e hook when the tool is absent	npx vitest run packages/init/src/integrations/husky.test.ts	0	1	RED
+R5 a failing lint-staged refuses the commit (U6mn review L2)	lint-staged failures are swallowed	npx vitest run packages/init/src/integrations/husky.test.ts	0	1	RED
+R6 hooks stay LF in a checkout that converts line endings (U6mn review L5)	the husky integration no longer writes .husky/* text eol=lf	npx vitest run packages/init/src/integrations/husky.test.ts	0	1	RED
+R7 the pre-push choice without verify promises no check (U6mn review L3)	the pre-push hint without verify promises verify push again	npx vitest run packages/init/src/integrations/husky.test.ts	0	1	RED
+U1 update carries the new blocks to an adopter that holds the old ones	the adopter's hook blocks were written by the previous binary, integrations ["husky","verify"]	hancrafted update --check	0	1	RED
+U1 update carries the new blocks to an adopter that holds the old ones	update, then a second update, on that adopter, integrations ["husky","verify"]	hancrafted update --check after	0	0	CONVERGED
+U1 update carries the new blocks to an adopter that holds the old ones	the adopter's hook blocks were written by the previous binary, integrations ["husky"]	hancrafted update --check	0	1	RED
+U1 update carries the new blocks to an adopter that holds the old ones	update, then a second update, on that adopter, integrations ["husky"]	hancrafted update --check after	0	0	CONVERGED
+D1 one commit runs lint-staged once	a clean commit	count of lint-staged runs in the commit log	1	2	DUPLICATE
+H1 a failing verify line before the managed block blocks the commit and the push	a commit that stages a type error	git commit (pre-commit hook)	0	1	RED
+H1 a failing verify line before the managed block blocks the commit and the push	a push of a commit holding a type error	git push scratch (pre-push hook)	0	1	RED
+H2 a correct push passes whatever the working tree holds	a clean commit pushed beside an untracked file holding a type error	git push scratch (pre-push hook)	0	0	GREEN
