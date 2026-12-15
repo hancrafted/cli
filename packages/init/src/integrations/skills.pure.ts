@@ -60,7 +60,7 @@ const COMMIT_MSG_HOOK = [
   .join('\n')
   .concat('\n');
 
-const GITIGNORE_LINES = ['.worktrees/', '.scratch/'];
+const GITIGNORE_LINES = ['.worktrees/', '/.scratch/'];
 
 export const DRIVE_GUARD = 'node .agents/skills/drive/scripts/drive.ts guard';
 

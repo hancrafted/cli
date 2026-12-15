@@ -156,6 +156,19 @@ describe('failure cases', () => {
     expect(stored.spans.map((span: StoredSpan) => span.traceId)).toContain(failed[0]?.traceId);
   });
 
+  it('fails a run whose filters select no row, so a typo in a filter cannot read as a pass', async () => {
+    // ARRANGE
+    const filter = ['--', '--filter-metadata', 'id=NO-SUCH-CASE'];
+    const refusal = 'no row ran';
+
+    // ACT
+    const run = await hancrafted(['eval', 'fake-cli', ...filter], { cwd: repoRoot, variables: childEnvironment });
+
+    // ASSERT
+    expect(run.code, run.stdout + run.stderr).toBe(ROWS_FAILED);
+    expect(run.stderr).toContain(refusal);
+  });
+
   it('errors the row of a run whose CLI exits non-zero, so a negative grader cannot pass on nothing', async () => {
     // ARRANGE
     const expectedStats = { successes: 0, errors: 2 };

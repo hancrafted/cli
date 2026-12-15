@@ -30,6 +30,15 @@ describe('success cases', () => {
       expect(args).toMatchObject({ force: { kind: 'named', paths: ['a.json', 'b.json'] } });
     });
 
+    it('adds the paths of every repeated --force=<paths> flag, as the comma form does', () => {
+      // ARRANGE
+      const argv = ['--force=a.json', '--force=b/c.ts,d.json'];
+      // ACT
+      const args = parseUpdateArgs(argv);
+      // ASSERT
+      expect(args).toMatchObject({ force: { kind: 'named', paths: ['a.json', 'b/c.ts', 'd.json'] } });
+    });
+
     it('reads --help anywhere', () => {
       // ARRANGE
       const argv = ['--check', '-h'];
@@ -77,6 +86,18 @@ describe('edge cases', () => {
       // ASSERT
       expect(args).toEqual({ kind: 'usage', message: '--keep and --force both name b.json' });
     });
+
+    it.each([[['--force', '--force=a.json']], [['--force=a.json', '--force']]])(
+      'refuses %j, since a bare --force and --force=<path> reach different refusals and neither may drop the other',
+      (argv) => {
+        // ARRANGE
+        const refusal = { kind: 'usage', message: 'a bare --force and --force=<path> cannot be given together' };
+        // ACT
+        const args = parseUpdateArgs(argv);
+        // ASSERT
+        expect(args).toEqual(refusal);
+      },
+    );
 
     it('takes --keep beside a bare --force, which never takes a kept path back', () => {
       // ARRANGE
