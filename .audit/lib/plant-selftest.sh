@@ -64,6 +64,21 @@ if [ -f "$BEFORE" ]; then echo "ok   an untracked file made before the run survi
 if [ -f "$DURING" ]; then echo "ok   an untracked file made while the check ran survives it"; else echo "FAIL an untracked file made while the check ran was deleted"; EXPECT=1; fi
 rm -f "$ADDED" "$BEFORE" "$DURING"
 
+STAGED=scripts/plant-selftest-staged.txt
+plant r 'a plant that stages a new file' "test ! -f $STAGED" "echo planted > $STAGED && git add $STAGED" 2>/dev/null
+expect RED 'a plant that stages a new file'
+if [ -e "$STAGED" ]; then echo "FAIL the file the plant staged was left behind"; EXPECT=1; rm -f "$STAGED"; else echo "ok   the file the plant staged is removed"; fi
+
+MOVED=packages/kernel/package.moved.json
+plant r 'a plant that renames with git mv' "test -f $TARGET" "git mv $TARGET $MOVED" 2>/dev/null
+expect RED 'a plant that renames with git mv'
+if [ -e "$MOVED" ] || [ ! -f "$TARGET" ]; then echo "FAIL the rename was left behind"; EXPECT=1; else echo "ok   the rename is undone"; fi
+
+NESTED=scripts/plant-selftest-nested/a/b
+plant r 'a plant that moves a file into a new nested folder' "test -f $TARGET" "mkdir -p $NESTED && mv $TARGET $NESTED/package.json" 2>/dev/null
+expect RED 'a plant that moves a file into a new nested folder'
+if [ -e scripts/plant-selftest-nested ] || [ ! -f "$TARGET" ]; then echo "FAIL the move was left behind"; EXPECT=1; else echo "ok   the move and its folders are undone"; fi
+
 DIST_DIR="$(mktemp -d)"
 DIST="$DIST_DIR/hancrafted"
 echo built-from-head > "$DIST"
