@@ -110,10 +110,10 @@ describe('success cases', () => {
 
       expect(read('vitest.config.ts')).toContain("provider: 'v8'");
       expect(read('.husky/pre-commit')).toBe(
-        '# harness:begin checks\nhancrafted verify commit --from-hook\n# harness:end checks\n',
+        '# harness:begin checks\n[ $? -eq 0 ] || exit 1\nif command -v hancrafted >/dev/null 2>&1; then\n  hancrafted verify commit --from-hook || exit 1\nelse\n  echo "hancrafted is not installed, so this hook skips: hancrafted verify commit --from-hook" >&2\nfi\n# harness:end checks\n',
       );
       expect(read('.husky/pre-push')).toBe(
-        '# harness:begin checks\nhancrafted verify push --from-hook\n# harness:end checks\n',
+        '# harness:begin checks\n[ $? -eq 0 ] || exit 1\nif command -v hancrafted >/dev/null 2>&1; then\n  hancrafted verify push --from-hook || exit 1\nelse\n  echo "hancrafted is not installed, so this hook skips: hancrafted verify push --from-hook" >&2\nfi\n# harness:end checks\n',
       );
       expect(has('.husky/commit-msg')).toBe(false);
       expect(has('tsconfig.json')).toBe(true);
@@ -150,14 +150,16 @@ describe('success cases', () => {
       expect(read('.husky/pre-commit')).toBe(`echo mine\n${first}echo also mine\n`);
     });
 
-    it('falls back to lint-staged and tsc in the hooks when verify is not selected', async () => {
+    it('falls back to lint-staged at pre-commit and writes no pre-push block when verify is not selected', async () => {
       // ARRANGE
       // ACT
       await run({ integrations: ['husky'], husky: { hooks: ['pre-commit', 'pre-push'] } }, {});
       // ASSERT
       const actual = read('.husky/pre-commit');
-      expect(actual).toBe('# harness:begin checks\nnpx lint-staged\n# harness:end checks\n');
-      expect(read('.husky/pre-push')).toBe('# harness:begin checks\nnpx tsc --noEmit\n# harness:end checks\n');
+      expect(actual).toBe(
+        '# harness:begin checks\n[ $? -eq 0 ] || exit 1\nif [ -x node_modules/.bin/lint-staged ]; then\n  node_modules/.bin/lint-staged || exit 1\nelse\n  echo "lint-staged is not installed, so this hook skips: node_modules/.bin/lint-staged" >&2\nfi\n# harness:end checks\n',
+      );
+      expect(has('.husky/pre-push')).toBe(false);
       expect(readPkg().scripts.verify).toBeUndefined();
     });
 

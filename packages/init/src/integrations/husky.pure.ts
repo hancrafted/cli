@@ -25,19 +25,35 @@ function lintStagedConfig(input: PlanInput): string {
   return `{\n${entries.map((entry) => `  ${entry}`).join(',\n')}\n}\n`;
 }
 
-const COMMANDS: Record<HuskyHook, { withVerify: string; without: string }> = {
-  'pre-commit': { withVerify: `${verifyCommand('commit', '--from-hook')}\n`, without: 'npx lint-staged\n' },
-  'pre-push': { withVerify: `${verifyCommand('push', '--from-hook')}\n`, without: 'npx tsc --noEmit\n' },
+const STOP_ON_EARLIER_FAILURE = '[ $? -eq 0 ] || exit 1';
+
+const whenInstalled = (probe: string, command: string, tool: string): string =>
+  `if ${probe}; then\n  ${command} || exit 1\nelse\n  echo "${tool} is not installed, so this hook skips: ${command}" >&2\nfi`;
+
+const hancrafted = (plan: 'commit' | 'push'): string =>
+  whenInstalled('command -v hancrafted >/dev/null 2>&1', verifyCommand(plan, '--from-hook'), 'hancrafted');
+
+const LINT_STAGED = whenInstalled(
+  '[ -x node_modules/.bin/lint-staged ]',
+  'node_modules/.bin/lint-staged',
+  'lint-staged',
+);
+
+const COMMANDS: Record<HuskyHook, { withVerify: string; without?: string }> = {
+  'pre-commit': { withVerify: hancrafted('commit'), without: LINT_STAGED },
+  'pre-push': { withVerify: hancrafted('push') },
 };
 
-function hookCommand(hook: HuskyHook, input: PlanInput): string {
-  const { withVerify, without } = COMMANDS[hook];
-  return has(input, 'verify') ? withVerify : without;
-}
+const guarded = (command: string): string => `${STOP_ON_EARLIER_FAILURE}\n${command}\n`;
 
 function hookBlocks(hook: HuskyHook, input: PlanInput): HookBlock[] {
-  const checks = { name: 'checks', body: hookCommand(hook, input) };
-  if (hook === 'pre-commit' && has(input, 'skills')) return [{ name: 'drive', body: DRIVE_GUARD }, checks];
+  const { withVerify, without } = COMMANDS[hook];
+  const command = has(input, 'verify') ? withVerify : without;
+  if (command === undefined) return [];
+  const checks = { name: 'checks', body: guarded(command) };
+  if (hook === 'pre-commit' && has(input, 'skills')) {
+    return [{ name: 'drive', body: guarded(`${DRIVE_GUARD} || exit 1`) }, checks];
+  }
   return [checks];
 }
 

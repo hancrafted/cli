@@ -74,7 +74,7 @@ Selected integrations then prompt you, one after another:
 - **archgate** — which optional ADR packs to add. The core pack (`HADR`, `HCODE`, `HDEP`, `HTEST`) is always installed; the module-structure pack `HMOD` is off by default.
 - **oxlint** — a pre-checked multiselect of five clean-code rules — `complexity`, `max-lines-per-function`, `max-params`, `max-depth`, `max-lines`. <kbd>Enter</kbd> accepts all; deselect any you don't want. Type-aware rules run through `oxlint --type-aware` (once, in `verify`); lint-staged runs oxlint without them.
 - **oxfmt** — no sub-options. Import sorting is always on.
-- **husky** — which hooks to install: **pre-commit** and **pre-push** are on by default. The `commit-msg` hook belongs to the `commit` skill (see **skills**).
+- **husky** — which hooks to install: **pre-commit** and **pre-push** are on by default. The `commit-msg` hook belongs to the `commit` skill (see **skills**). Each hook's managed block first exits when the line before it failed, and exits when its own check fails, so lines around the block cannot hide a failure. With **verify**, pre-commit runs `hancrafted verify commit --from-hook` and pre-push `hancrafted verify push --from-hook`, which checks the pushed commit, not the working tree. Without it, pre-commit runs lint-staged and pre-push gets no block. A hook whose tool is not installed skips it with a message and never downloads it.
 
 ### 4. Review the plan and confirm
 
