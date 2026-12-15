@@ -257,6 +257,12 @@ const OLDER_SEED = assetsWith({ [SEED_ASSET]: (text) => `${text}declare const ol
 
 const OLDER_LOCK = assetsWith({ [LOCK_ASSET]: (text) => text.replace('"version": 2', '"version": 1') });
 
+const PACK_ADR_ASSET = 'packages/adr/packs/adrs/HCODE-005-naming.md' as AssetId;
+
+const PACK_ADR_FILE = '.archgate/adrs/HCODE-005-naming.md';
+
+const OLDER_PACK = assetsWith({ [PACK_ADR_ASSET]: (text) => `${text}An older sentence.\n` });
+
 const OLDER_BOTH = assetsWith({
   [GRADER_ASSET]: (text) => `${text}export const older = 1;\n`,
   [SEED_ASSET]: (text) => `${text}declare const older: 1;\n`,
@@ -266,6 +272,7 @@ let root: string;
 let current: string;
 let olderBoth: string;
 let olderSeed: string;
+let olderPack: string;
 let withoutGrader: string;
 let olderLock: string;
 let cwd: string;
@@ -276,6 +283,7 @@ beforeAll(async () => {
   current = await makeTemplate(root, 'current');
   olderBoth = await makeTemplate(root, 'older-both', { assets: OLDER_BOTH });
   olderSeed = await makeTemplate(root, 'older-seed', { assets: OLDER_SEED });
+  olderPack = await makeTemplate(root, 'older-pack', { assets: OLDER_PACK });
   withoutGrader = await makeTemplate(root, 'without-grader', { assets: assetsWithout(GRADER_ASSET) });
   olderLock = await makeTemplate(root, 'older-lock', { assets: OLDER_LOCK });
 }, 240_000);
@@ -442,6 +450,20 @@ describe('success cases', () => {
       expect(outcome.out).toContain(GRADER_REPLACE);
       expect(outcome.writes).toEqual([]);
       expect(snapshot(cwd)).toEqual(before);
+    });
+  });
+
+  describe('an ADR a pack shipped in an older binary', () => {
+    it('is replaced with the ADR this binary ships', async () => {
+      // ARRANGE
+      useCopyOf(olderPack);
+      const shipped = CURRENT.text(PACK_ADR_ASSET);
+      // ACT
+      const outcome = await runUpdate(cwd, [], { version: NEXT });
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(`replace file:${PACK_ADR_FILE}`);
+      expect(read(cwd, PACK_ADR_FILE)).toBe(shipped);
     });
   });
 
@@ -1473,6 +1495,21 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('an ADR a pack shipped that the user edited', () => {
+    it('refuses it as edited and leaves every file untouched', async () => {
+      // ARRANGE
+      write(cwd, PACK_ADR_FILE, `${read(cwd, PACK_ADR_FILE)}A project rule.\n`);
+      commitAll(cwd);
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, [], { version: NEXT });
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(`conflict edited file:${PACK_ADR_FILE}`);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+  });
+
   describe('a tool file the user edited', () => {
     it('refuses with every file untouched, prints the diff, and refuses the same way again', async () => {
       // ARRANGE

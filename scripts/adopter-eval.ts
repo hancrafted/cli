@@ -12,7 +12,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
-import { excerpt, linkNode, scrubbedPath, STALE_PREFIX, sweepStale } from './adopter-eval-environment.ts';
+import { excerpt, GIT_IDENTITY, linkNode, scrubbedPath, STALE_PREFIX, sweepStale } from './adopter-eval-environment.ts';
 import { warmMirror } from './adopter-eval-mirror.ts';
 import { checkCopiedSkillIsGoverned } from './adopter-eval-governance.ts';
 import { invoke, note, type Result, stopRunning } from './adopter-eval-process.ts';
@@ -23,14 +23,6 @@ const TEMPLATE_SKILL = 'example';
 
 const source = resolve(process.argv[2] ?? 'dist/hancrafted');
 const problems: string[] = [];
-const GIT_IDENTITY = [
-  '-c',
-  'user.name=adopter',
-  '-c',
-  'user.email=adopter@localhost',
-  '-c',
-  'core.hooksPath=/dev/null',
-];
 const STUBBED_TOOLS = ['gh'];
 const INIT_TIMEOUT_MILLISECONDS = 600_000;
 const WARM_CACHE = { npm_config_prefer_offline: 'true' };

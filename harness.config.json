@@ -351,6 +351,22 @@
       "phase": 3
     },
     {
+      "name": "template-fixed-point",
+      "command": "npm",
+      "args": ["run", "-s", "check:templates"],
+      "plans": ["build"],
+      "lane": "code",
+      "phase": 2
+    },
+    {
+      "name": "update-previous-binary",
+      "command": "npm",
+      "args": ["run", "-s", "smoke:update"],
+      "plans": ["build"],
+      "lane": "code",
+      "phase": 4
+    },
+    {
       "name": "parity-init",
       "command": "npm",
       "args": ["run", "-s", "parity:init"],
