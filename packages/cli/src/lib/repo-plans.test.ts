@@ -107,8 +107,37 @@ describe('failure cases', () => {
       expect(names.length).toBeGreaterThan(0);
       expect(new Set(names).size).toBe(names.length);
     });
+
+    it.each(['all', 'push', 'build'])(
+      '%s runs no two bun compiles in one phase, since concurrent compiles in one folder can share a temp file',
+      async (plan) => {
+        // ARRANGE
+        const compiles = bunCompileSteps();
+        // ACT
+        const crowded = (await phasesOf(plan)).filter((names) => names.filter((name) => compiles.has(name)).length > 1);
+        // ASSERT
+        expect(compiles.size).toBeGreaterThan(0);
+        expect(crowded).toEqual([]);
+      },
+    );
   });
 });
+
+function bunCompileSteps(): Set<string> {
+  const readJson = (file: string): unknown => {
+    const read = nodePorts().fs.read(`${repository}/${file}` as AbsolutePath);
+    return JSON.parse(read.kind === 'text' ? read.text : '{}');
+  };
+  const { scripts } = readJson('package.json') as { scripts: Record<string, string> };
+  const { extraVerifySteps } = readJson('harness.config.json') as {
+    extraVerifySteps: { name: string; command: string; args: string[] }[];
+  };
+  const runsCompile = (step: { command: string; args: string[] }): boolean =>
+    /\bbun build\b.*--compile\b/.test(
+      [step.command, ...step.args, ...step.args.map((arg) => scripts[arg] ?? '')].join(' '),
+    );
+  return new Set(extraVerifySteps.filter(runsCompile).map((step) => step.name));
+}
 
 describe('edge cases', () => {
   describe('the plans of this repository', () => {

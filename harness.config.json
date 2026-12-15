@@ -330,7 +330,7 @@
       "args": ["run", "-s", "build:bin:linux-x64"],
       "plans": ["build"],
       "lane": "code",
-      "phase": 1,
+      "phase": 2,
       "outputs": ["dist/hancrafted-linux-x64"]
     },
     {
@@ -339,7 +339,7 @@
       "args": ["run", "-s", "check:linux-asset"],
       "plans": ["build"],
       "lane": "code",
-      "phase": 2
+      "phase": 3
     },
     {
       "name": "locale-parity",
