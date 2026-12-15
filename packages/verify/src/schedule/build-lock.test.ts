@@ -13,6 +13,7 @@ const HOLDER_START = 'Mon Dec 14 09:00:00 2026';
 const HOLDER = JSON.stringify({ pid: HOLDER_PID, startUtc: HOLDER_START, label: 'verify:all', steps: ['build-bin'] });
 const WAITING = `○ verify:build: waiting for pid ${HOLDER_PID} (verify:all build-bin) to finish writing build outputs in /project\n`;
 const TAKEOVER = `⚠ verify:build: pid ${HOLDER_PID} (verify:all build-bin) held the build lock of /project and is gone; taking it over\n`;
+const LOCK_WAIT_LIMIT_MILLISECONDS = 60_000;
 const ok = { code: 0, stdout: '', stderr: '', milliseconds: 0 };
 
 const pool: SlotPool = {
@@ -45,6 +46,9 @@ function setup(seed: MemorySeed = {}) {
     directories: ['/other'],
     respond: writesBinary,
     ...seed,
+  });
+  ports.clock.repeat(LOCK_WAIT_LIMIT_MILLISECONDS, () => {
+    throw new Error('waited a whole virtual minute for the build lock');
   });
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => '' };
