@@ -425,3 +425,27 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** yes
 - **What to do:** collect the paths from the `answer with` lines and decide each: keep it as yours or take the shipped text. A hand-written skill folder takes only `--force=<folder>`, which replaces it, so move a skill of your own to another name first. With `0 to answer`, run `update --adopt --force`.
 - **Why:** `differs` alone mixes seeds, which update leaves, with tool parts, which it refuses; the note reads the decision a write run with no flags would make.
+
+### Where the union presence record is decided
+
+- **Seen in:** U6g closing review
+- **Signal:** an older entry or note points at ARCH-013 §4.2 for the rule that any update records a present union part by its shipped digest.
+- **Mechanical:** no
+- **What to do:** read the rule as Proposed Amendment 4 in ARCH-013, which adds it to ARCH-006 §2.1 when the operator accepts ARCH-013. ARCH-013 §4.2 now only points there. The behavior is unchanged.
+- **Why:** an every-update rule is not an adopt decision, and ARCH-006 §2.1 as accepted allows no digest of text other than the shipped text, so the presence marker belongs in ARCH-006.
+
+### Reading answer notes and block notes in an adopt report
+
+- **Seen in:** U6g closing review, probe P2 and the adopt proof
+- **Signal:** a skill line reads `missing skill:<name>; conflict edited folder:<folder>; answer with --force=<folder>`; a block line reads `missing block:<file>#...; created, a block in <file>, unless --keep=<file> holds its file`.
+- **Mechanical:** yes
+- **What to do:** count `; answer with --` notes, not lines: one skill line can hold two folder notes, and the `A to answer` count matches the notes. A `created, a block in <file>` part is written into a file that is already there and is yours around the block; `--keep=<file>` stops it.
+- **Why:** before the closing round a skill line used `, answer with`, so a count of `; answer with` lines missed it, and a block report did not say that the file already exists.
+
+### `update --adopt --check` is a usage error, with or without --keep or --force
+
+- **Seen in:** U6g closing review
+- **Signal:** `update: --adopt takes no --check: a bare --adopt already writes nothing, and --keep or --force make it a write run`, exit 2.
+- **Mechanical:** yes
+- **What to do:** drop `--check`. Run a bare `update --adopt` to see the report, then the run with your answers.
+- **Why:** a bare adopt is already a dry run, and an adopt with answers records the manifest, so no adopt has a check mode.

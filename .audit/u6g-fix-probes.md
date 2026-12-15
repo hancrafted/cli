@@ -56,3 +56,19 @@ P6 bare adopt: exit 1
 P6 adopt --force=.none: exit 0
 P6 files changed: 1; manifest: recorded; gh calls: 1
 ```
+
+## closing round
+
+dist/hancrafted built from faf460a3, probes run on scratch clones of faf460a3 in /private/tmp/claude-501/s/505101373360/scratchpad/u6g-close-fix-20261215112003. P1, P4 and P6 read as in after above; P2 now uses the one answer separator.
+
+```
+P2 bare adopt: exit 1
+    missing skill:ask-matt; conflict edited folder:.agents/skills/ask-matt; answer with --force=.agents/skills/ask-matt
+```
+
+L3, `update --adopt --check`, with `--force` and with `--keep=package.json`, each:
+
+```
+update: --adopt takes no --check: a bare --adopt already writes nothing, and --keep or --force make it a write run
+exit=2
+```
