@@ -11,7 +11,7 @@ description: 'Which refusals a bare --force, a --force=<path> and a --keep=<path
 
 # What Force and Keep Take
 
-Status: proposed; the operator accepts it before the manifest reaches an adopter.
+Status: accepted.
 
 ## Context
 

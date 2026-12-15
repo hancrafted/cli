@@ -11,7 +11,7 @@ description: 'hancrafted update reads one committed record of hashes, .hancrafte
 
 # The Update Manifest
 
-Status: proposed; the operator accepts it before the manifest reaches an adopter.
+Status: accepted.
 
 ## Context
 

@@ -11,7 +11,7 @@ description: 'Every binary reads and updates, with no conflict of its own making
 
 # The Update Manifest Compatibility Promise
 
-Status: proposed; the operator accepts it before the manifest reaches an adopter.
+Status: accepted.
 
 ## Context
 

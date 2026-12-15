@@ -11,7 +11,7 @@ description: 'How update owns what it installs rather than writes: dev dependenc
 
 # Update Installed State
 
-Status: proposed; the operator accepts it before the manifest reaches an adopter.
+Status: accepted.
 
 ## Context
 

@@ -11,7 +11,7 @@ description: 'Update applies all or nothing on a clean git tree, in a fixed orde
 
 # Update Apply Order and Exit Codes
 
-Status: proposed; the operator accepts it before the manifest reaches an adopter.
+Status: accepted.
 
 ## Context
 

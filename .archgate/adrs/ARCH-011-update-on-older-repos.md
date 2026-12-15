@@ -11,7 +11,7 @@ description: 'Where update takes a base when the manifest lacks one: the init co
 
 # Update on Older Repos
 
-Status: proposed; the operator accepts it before the manifest reaches an adopter.
+Status: accepted.
 
 ## Context
 

@@ -11,7 +11,7 @@ description: 'Every part update ships has one of three ownership policies, and o
 
 # Update Ownership Policies and the Decision Table
 
-Status: proposed; the operator accepts it before the manifest reaches an adopter.
+Status: accepted.
 
 ## Context
 
