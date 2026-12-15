@@ -11,7 +11,7 @@ The repository has two kinds of decision record. Check the frontmatter `type` va
 - An ADR has `type: adr` and lives in [`.archgate/adrs/`](.archgate/adrs/). An ADR constrains how the code is built. `npx archgate check` enforces the ADRs that have a `.rules.ts` file.
 - A design-ADR has `type: design-adr` and lives in [`packages/markdown/docs/design-adr/`](packages/markdown/docs/design-adr/). A design-ADR records a product decision about the markdown command and constrains nothing.
 
-The `HADR`, `HCODE`, `HDEP`, `HMOD` and `HTEST` ADRs in `.archgate/adrs/` are synced copies of `packages/adr/packs/`. Do not edit them there: edit the pack, run `node packages/cli/src/main.ts adr sync`, and `adr sync --check` in the gate fails a hand edit. Repository decisions use the `ARCH` and `MD` domains. Create or edit an ADR with the `archgate:adr-author` skill.
+The `HADR`, `HCODE`, `HDEP`, `HMOD` and `HTEST` ADRs in `.archgate/adrs/` are synced copies of `packages/adr/packs/`. Do not edit them there: edit the pack, run `node packages/cli/src/main.ts adr sync`, and `adr sync --check` in the gate fails a hand edit. `hancrafted update` also records these files in `.hancrafted/manifest.json`, so after the sync commit the change, run `npm run gen:embedded && npm run build:bin`, run `dist/hancrafted update`, and commit the manifest; `update --check` then exits 0. Repository decisions use the `ARCH` and `MD` domains. Create or edit an ADR with the `archgate:adr-author` skill.
 
 Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads the ADR when you read a file it governs.
 
