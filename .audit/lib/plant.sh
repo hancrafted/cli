@@ -80,7 +80,7 @@ plant_applied() {
   before=$(plant_fingerprint)
   untracked=$(plant_untracked)
   bash -ec "$1"; local applied=$?
-  PLANT_ADDED=$( { LC_ALL=C comm -13 <(printf '%s\n' "$untracked") <(plant_untracked); plant_staged_new; } | LC_ALL=C sort -u)
+  PLANT_ADDED=$( { plant_untracked; plant_staged_new; } | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(printf '%s\n' "$untracked"))
   [ "$applied" -eq 0 ] || return 1
   after=$(plant_fingerprint)
   [ "$before" != "$after" ]
