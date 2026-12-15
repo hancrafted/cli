@@ -40,11 +40,15 @@ async function underLease(step: Step, { plan, context }: Scope, exec: Exec): Pro
   }
 }
 
+function annotationText(warning: string): string {
+  return warning.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+}
+
 function printStep(outcome: Outcome, { context, io }: Scope): Outcome {
   const { step, run } = outcome;
   io.out(`${stepReport(step, run)}\n`);
   if (run.warning !== undefined && context.ports.machine.variables.GITHUB_ACTIONS === 'true')
-    io.out(`::warning::${run.warning}\n`);
+    io.out(`::warning::${annotationText(run.warning)}\n`);
   return outcome;
 }
 
@@ -63,7 +67,11 @@ async function rerunLost(outcome: Outcome, since: number, scope: Scope): Promise
 function failLost(outcome: Outcome, since: number, scope: Scope): Outcome {
   const { step, run } = outcome;
   const problems = outputProblems(outcome, since, scope.context);
-  return problems.length === 0 ? outcome : printStep({ step, run: failedOnOutputs(step, run, problems) }, scope);
+  if (problems.length === 0) return outcome;
+  const failed = failedOnOutputs(step, run, problems);
+  const { code, output, milliseconds, timeoutScale } = failed;
+  printStep({ step, run: { code, output, milliseconds, timeoutScale } }, scope);
+  return { step, run: failed };
 }
 
 async function runPhase(phase: readonly Step[], scope: Scope): Promise<Outcome[]> {

@@ -377,10 +377,27 @@ describe('failure cases', () => {
       expect(passed).toBe(false);
       expect(ranCommands(ports.ran())).toEqual(['bin', 'sibling', 'bin']);
       expect(printed.join('')).toContain(
-        '✖ bin (0.0s)\n⚠ outputs retry: bin exited 0 but left no dist/app; ran it once more\n' +
-          'bin exited 0 but left no dist/app, a file it declares in outputs\n',
+        '✖ bin (0.0s)\nbin exited 0 but left no dist/app, a file it declares in outputs\n',
       );
       expect(printed.at(-1)).toBe('✖ verify: FAIL in bin\n');
+    });
+
+    it('prints the retry warning of a step rerun before a sibling removes its file once, not twice', async () => {
+      // ARRANGE
+      let builds = 0;
+      const respond: NonNullable<MemorySeed['respond']> = (request, files) => {
+        if (request.command === 'bin' && (builds += 1) === 2) files.write('/project/dist/app', 'binary');
+        if (request.command === 'sibling') return later(() => files.remove('/project/dist/app'));
+        return ok;
+      };
+      const { printed, run } = setup({ variables: { GITHUB_ACTIONS: 'true' }, respond });
+      const retryLine = '⚠ outputs retry: bin exited 0 but left no dist/app; ran it once more';
+      const once = 1;
+      // ACT
+      await run(plan([step('bin', { outputs: ['dist/app'] }), step('sibling')], [step('smoke')]));
+      // ASSERT
+      expect(printed.join('').split(`::warning::${retryLine}`).length - 1).toBe(once);
+      expect(printed.join('').split(`\n${retryLine}`).length - 1).toBe(once);
     });
 
     it('fails a step that exits 0 twice over a declared file older than its start, naming the file', async () => {
@@ -472,6 +489,22 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('runPlan', () => {
+    it('escapes a percent sign in a GitHub Actions warning annotation', async () => {
+      // ARRANGE
+      let runs = 0;
+      const respond: NonNullable<MemorySeed['respond']> = (_request, files) => {
+        runs += 1;
+        if (runs === 2) files.write('/project/dist/100%app', 'binary');
+        return ok;
+      };
+      const { printed, run } = setup({ variables: { GITHUB_ACTIONS: 'true' }, respond });
+      const escaped = '::warning::⚠ outputs retry: bin exited 0 but left no dist/100%25app; ran it once more\n';
+      // ACT
+      await run(plan([step('bin', { outputs: ['dist/100%app'] })]));
+      // ASSERT
+      expect(printed).toContain(escaped);
+    });
+
     it('warns and never fails a developer plan on a budget breach, whatever CI says', async () => {
       // ARRANGE
       const respond = reportOf([['slow one', 9_000]]);
