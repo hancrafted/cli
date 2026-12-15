@@ -2,6 +2,7 @@ import type { CpuTimes, ProcessRequest, ProcessResult } from '@hancrafted/kernel
 
 export interface MemoryFiles {
   write(path: string, text: string): void;
+  remove(path: string): void;
 }
 
 export interface MemorySeed {

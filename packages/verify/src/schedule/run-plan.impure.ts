@@ -5,14 +5,11 @@ import type { Capabilities } from '../facts/capabilities.types.ts';
 import { errorText } from '../lib/error-text.pure.ts';
 import type { Plan, Step, StepRun } from '../plan/plan.types.ts';
 import { cpuRequestFor } from './cpu-request.pure.ts';
-import { execStep } from './exec-step.impure.ts';
-import type { RunContext } from './schedule.types.ts';
+import { execStep, failedOnOutputs, outputProblems, rerunStep } from './exec-step.impure.ts';
+import type { RunContext, StepResult } from './schedule.types.ts';
 import { describeRequirement, stepReport } from './step-report.pure.ts';
 
-interface Outcome {
-  step: Step;
-  run: StepRun;
-}
+type Outcome = StepResult;
 
 function failureRun(error: unknown): StepRun {
   return {
@@ -29,22 +26,63 @@ interface Scope {
   io: Io;
 }
 
-async function underLease(step: Step, { plan, context }: Scope): Promise<StepRun> {
+type Exec = (lease: Lease) => Promise<StepRun>;
+
+async function underLease(step: Step, { plan, context }: Scope, exec: Exec): Promise<StepRun> {
   const request: SlotRequest = cpuRequestFor(step, context.ports.machine.cores, plan.name);
   const owner = { ...context.owner, label: `${plan.label}:${step.name}` };
   const lease: Lease = await context.pool.acquire(request, owner);
   const pinned = plan.audience === 'ci' && context.ports.machine.continuousIntegration;
   try {
-    return await execStep(step, pinned ? { ...lease, timeoutScale: 1 } : lease, context);
+    return await exec(pinned ? { ...lease, timeoutScale: 1 } : lease);
   } finally {
     lease.release();
   }
 }
 
-async function runStep(step: Step, scope: Scope): Promise<Outcome> {
-  const run = await underLease(step, scope).catch(failureRun);
-  scope.io.out(`${stepReport(step, run)}\n`);
-  return { step, run };
+function printStep(outcome: Outcome, { context, io }: Scope): Outcome {
+  const { step, run } = outcome;
+  io.out(`${stepReport(step, run)}\n`);
+  if (run.warning !== undefined && context.ports.machine.variables.GITHUB_ACTIONS === 'true')
+    io.out(`::warning::${run.warning}\n`);
+  return outcome;
+}
+
+async function runStep(step: Step, scope: Scope, exec: Exec): Promise<Outcome> {
+  const run = await underLease(step, scope, exec).catch(failureRun);
+  return printStep({ step, run }, scope);
+}
+
+async function rerunLost(outcome: Outcome, since: number, scope: Scope): Promise<Outcome> {
+  const { step, run } = outcome;
+  const problems = outputProblems(outcome, since, scope.context);
+  if (problems.length === 0 || run.warning !== undefined) return outcome;
+  return runStep(step, scope, (lease) => rerunStep({ step, problems }, lease, scope.context));
+}
+
+function failLost(outcome: Outcome, since: number, scope: Scope): Outcome {
+  const { step, run } = outcome;
+  const problems = outputProblems(outcome, since, scope.context);
+  return problems.length === 0 ? outcome : printStep({ step, run: failedOnOutputs(step, run, problems) }, scope);
+}
+
+async function runPhase(phase: readonly Step[], scope: Scope): Promise<Outcome[]> {
+  const since = scope.context.ports.clock.now();
+  const ran = await Promise.all(
+    phase.map((step) => runStep(step, scope, (lease) => execStep(step, lease, scope.context))),
+  );
+  const rerun = await Promise.all(ran.map((outcome) => rerunLost(outcome, since, scope)));
+  return rerun.map((outcome) => failLost(outcome, since, scope));
+}
+
+function passLine(label: string, notes: readonly string[]): string {
+  return notes.length === 0 ? `✔ ${label}: PASS\n` : `✔ ${label}: PASS (${notes.join('; ')})\n`;
+}
+
+function warningNote(outcomes: readonly Outcome[]): string[] {
+  const count = outcomes.filter(({ run }) => run.warning !== undefined).length;
+  if (count === 0) return [];
+  return [`${count} ${count === 1 ? 'warning' : 'warnings'}`];
 }
 
 function printBudget(outcomes: readonly Outcome[], context: RunContext, io: Io): boolean {
@@ -100,7 +138,7 @@ export async function runPlan(plan: Plan, context: RunContext, io: Io): Promise<
   const { phases } = runnable(plan, readCapabilities(context.ports, context.root), io);
   const all: Outcome[] = [];
   for (const phase of phases) {
-    const outcomes = await Promise.all(phase.map((step) => runStep(step, { plan, context, io })));
+    const outcomes = await runPhase(phase, { plan, context, io });
     all.push(...outcomes);
     const failed = outcomes.filter(({ run }) => run.code !== 0).map(({ step }) => step.name);
     if (failed.length > 0) {
@@ -114,9 +152,9 @@ export async function runPlan(plan: Plan, context: RunContext, io: Io): Promise<
       io.out(`✖ ${plan.label}: FAIL in the test budget\n`);
       return false;
     }
-    io.out(`✔ ${plan.label}: PASS (test budget exceeded: a warning in this plan)\n`);
+    io.out(passLine(plan.label, [...warningNote(all), 'test budget exceeded: a warning in this plan']));
     return true;
   }
-  io.out(`✔ ${plan.label}: PASS\n`);
+  io.out(passLine(plan.label, warningNote(all)));
   return true;
 }
