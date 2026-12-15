@@ -37,8 +37,24 @@ function walk(root: string, folder: string, frozen: Frozen): void {
   }
 }
 
+async function step(label: string, command: string, args: readonly string[]): Promise<string> {
+  const result = await invoke({ command, args: [...args], cwd: resolve('.') });
+  if (result.code !== 0) throw new Error(note(label, result));
+  return result.stdout;
+}
+
+async function builtFromHead(): Promise<string> {
+  const changed = await step('git status', 'git', ['status', '--porcelain', '--untracked-files=no']);
+  if (changed.trim() !== '') {
+    throw new Error('freeze stamps the fixture with HEAD, so commit or stash the tracked changes first');
+  }
+  await step('gen:embedded', 'npm', ['run', '-s', 'gen:embedded']);
+  await step('build:bin', 'npm', ['run', '-s', 'build:bin']);
+  return resolve('dist/hancrafted');
+}
+
 async function binaryFor(parent: string, made: string): Promise<string> {
-  if (made === 'current') return resolve('dist/hancrafted');
+  if (made === 'current') return builtFromHead();
   return buildPrevious(parent, made, 'offline');
 }
 

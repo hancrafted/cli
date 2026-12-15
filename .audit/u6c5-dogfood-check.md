@@ -298,3 +298,26 @@ Before: the reviewer's binary at the second fix round's tip (`2aec43da`). After:
 | F2 `npm_config_save_exact=true`, older fallow range | the drift step threw (private `skillFiles` import), so update read a converged clone: `already at 0.2.0`; F2 tested nothing | drift applied: `replace json:package.json#/devDependencies/fallow`, `effect npm install --save-dev fallow@~3.51.0`, update exit 0, package.json fallow `~3.51.0`, second update and `--check` exit 0 |
 
 Dogfood proof rerun (repaired drift step): steps 1 to 9 exit 1, 1, 0, 0, 0, 1, 0, 0, 0; files changed after the refused run 0 and after each second run 0; package.json fallow `~3.51.0`, installed 3.51.0; ask-matt ref back at the shipped commit, older line 0; gh calls 4. Steps 6 to 9 now run against the drifted clone, which the second fix round's rerun did not (its drift step threw after the proof had printed nothing about it).
+
+## U6c-5 fourth review fix (N4 and the locale; N1 to N3, S1 to S4, F1, F2 and the proof rerun)
+
+Before is the binary at `00216960` (the reviewer ran N4 at `8c57d97b`, the third fix round's merge); after is the binary at `6c3af36a`. Every repro ran in a scratch clone with `gh` shimmed to fail.
+
+| Repro | Before | After |
+| --- | --- | --- |
+| N4a version 1 lock, real edited copies at `.claude/skills/cleanup` and `.claude/skills/mine`, ask-matt missing: plain update | not rerun | update exit 1, `conflict edited folder:.claude/skills/cleanup`, both copies kept |
+| N4b same, `--keep=skills-lock.json` | not rerun | update exit 0, only ask-matt restored, both copies kept |
+| N4c same, `--force --keep=skills-lock.json` | not rerun | update exit 0, only ask-matt restored, both copies kept |
+| N4d same, `--force=.claude/skills/cleanup` | not rerun | update exit 0, every entry restored, the cleanup copy taken as named, the mine copy kept |
+| N4e version 1 lock as an older binary recorded it, cleanup entry edited, real cleanup copy | `8c57d97b`: `--keep=skills-lock.json` exit 0, cleanup copy kept | the same |
+| N4f as N4e, `--force --keep=skills-lock.json` | `8c57d97b`: exit 1, `conflict edited folder:.claude/skills/cleanup` | the same, lock stays version 1 |
+| N4g version 1 lock, real edited cleanup copy, ask-matt missing, `--force --keep=skills-lock.json` | `8c57d97b`: exit 0, all 32 entries restored, the cleanup copy LOST; `00216960` on the same clone: exit 1, `conflict edited folder:.claude/skills/cleanup` | exit 1, `conflict edited folder:.claude/skills/cleanup`, copy kept, lock stays version 1 |
+| Legacy hash per locale (`.audit/u6c5-fix4-locale-parity.sh`: bun writes the hashes, node's `readLocalLock` reads them, 8 settings) | 5 settings DIFF: sv, da, tr, cs, LC_MESSAGES over LANG | ALL SAME |
+| N1, N2, N3 | as in the third fix round's after column | the same, line for line |
+| S1, S1b, S1c, S2, S3, S4 | as in the second fix round's after column | the same |
+| F1 (a), (b), (c), (c) with `--force=.agents/skills/cleanup` | exit 1, 1, 1, 0 | the same |
+| F2 `npm_config_save_exact=true`, older fallow range | `~3.51.0`; update 0, second 0, `--check` 0 | the same |
+
+`00216960` already refused the real-tree N4g, through a path not traced in this round; the loss stayed reachable there in process: the new version 1 tests in `update-command.test.ts` failed there (3 red: `--force --keep` exit 0 with the folder deleted, `--force` exit 1, CRLF lost). In N4e to N4g, `.claude/skills/mine: real edit LOST` is the report line of a skill those cases never install.
+
+Dogfood proof rerun: steps 1 to 9 exit 1, 1, 0, 0, 0, 1, 0, 0, 0; files changed after the refused run 0 and after each second run 0; package.json fallow `~3.51.0`, installed 3.51.0; ask-matt ref back at the shipped commit, older line 0; gh calls 4. The same as the third fix round.

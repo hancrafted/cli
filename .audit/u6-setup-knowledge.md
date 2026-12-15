@@ -284,3 +284,35 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** yes
 - **What to do:** nothing, as before.
 - **Why:** two reasons, one per flag. `--save-prefix=~` makes a spec without a version (husky, typescript@7) land as `~x.y.z`, which HDEP-002 asks for, not the user's `^`. `--save-exact=false` keeps a pinned range spec as the range: with `save-exact=true` npm writes the resolved version over `~x.y.z`, every later update reads that as changed and installs again, and update never converges.
+
+### update --force --keep=skills-lock.json under a version 1 lock refuses a .claude/skills copy
+
+- **Seen in:** U6c-5 fourth review fix (reviewer repro N4g)
+- **Signal:** `conflict edited folder:.claude/skills/<name>` from `update --force --keep=skills-lock.json` while `skills-lock.json` says `"version": 1`, for a skill whose `.agents/skills/<name>` you never edited
+- **Mechanical:** no
+- **What to do:** run `update --keep=skills-lock.json` without the bare `--force`: the lock stays version 1 and the install restores only missing folders. Or move your copy into a skill of its own, or take it with `--force=.claude/skills/<name>`.
+- **Why:** the bare `--force` takes the seed to version 2 while `--keep` holds every entry with its version 1 (legacy) hash. skills@1.9.1 reads a legacy hash in a version 2 lock as a mismatch and restores the folder, which replaces whatever stands at `.claude/skills/<name>`. Update judges each folder against the lock it is about to write, so it names the copy first.
+
+### A version 1 skill folder reads as edited in one shell and not in another
+
+- **Seen in:** U6c-5 fourth review fix (finding 2)
+- **Signal:** `conflict edited folder:.agents/skills/<name>` under a version 1 lock for a folder you never touched, whose file names hold letters outside a to z (å, ä, ö, ı, ch), and the conflict comes and goes with `LC_ALL`, `LC_MESSAGES` or `LANG`
+- **Mechanical:** no
+- **What to do:** run update with the locale the skill was installed under, for example `LANG=sv_SE.UTF-8 hancrafted update`; once the lock is version 2 the locale no longer matters.
+- **Why:** the version 1 hash sorts file paths with node's `localeCompare`, and node takes its locale from the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set. The skills installer and update both read the folder that way, so the same folder hashes differently in two locales. A malformed `LANG` (one with spaces, for example) can crash node itself (exit 139), and then the install fails and update puts the tree back.
+
+### A JSON file that is not an object, or does not parse
+
+- **Seen in:** U6c-6 review (fix round 4, added scope 2)
+- **Signal:** `conflict reshaped` on every part of one file, each with `<file>: the root holds <value>, not an object` or `<file> is not valid JSON; update writes into it only once it parses`
+- **Mechanical:** no
+- **What to do:** edit the file back to a JSON object, then run update. `--keep=<file>` also clears it, but holds every tool part of the file (22 records for package.json) until `--force=<file>` takes them back.
+- **Why:** update writes below a JSON root only into an object. No `--force` can write into an array, a string or text that does not parse, so every mode exits 1 instead of crashing with exit 3.
+
+### A plant run prints put back: <file>
+
+- **Seen in:** U6c-5 fourth review fix (finding 3)
+- **Signal:** `put back: <file>, an untracked file the plant or its check changed` on stderr during a planted-reds run
+- **Mechanical:** yes
+- **What to do:** nothing; the file holds what it held before the plant. If the line repeats for a file you are editing, finish the edit before running plants.
+- **Why:** plant.sh copies every untracked file before a plant and puts back any that the plant or its check changed or removed, since the revert itself only touches tracked files and files the plant added.

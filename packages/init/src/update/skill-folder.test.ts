@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -5,12 +6,21 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { agentPath, folderPath, folderState, skillFolderHash } from './skill-folder.pure.ts';
+import {
+  agentPath,
+  collationOf,
+  folderPath,
+  folderState,
+  legacyFolderHash,
+  skillFolderHash,
+} from './skill-folder.pure.ts';
 import { folderStates } from './skill-folders.impure.ts';
 
 const { hash } = memoryPorts();
 
 const sha256 = (data: Uint8Array): string => hash.sha256(data);
+
+const ROOT_ORDER = collationOf({});
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 
@@ -27,6 +37,38 @@ const FILES = [
   ['SKILL.md', bytes('line one\r\nline two\n')],
   ['sub/Z.md', bytes('Z')],
 ] as const;
+
+const LOCALE_FILES = [
+  ['å.md', bytes('1')],
+  ['ä.md', bytes('2')],
+  ['aa.md', bytes('3')],
+  ['ö.md', bytes('4')],
+  ['o.md', bytes('5')],
+  ['z.md', bytes('6')],
+  ['SKILL.md', bytes('s')],
+  ['skill2.md', bytes('t')],
+  ['readme.md', bytes('r')],
+  ['Readme.md', bytes('R')],
+] as const;
+
+const SWEDISH_LEGACY_HASH = 'b1879e92b434d8270f49908c8da4ad055d22a57f321f21191567e6f1d7900697';
+
+const ROOT_LEGACY_HASH = '88085a506fa4f4d8768e9e0632ec146e63fd80a62c5d5713ea6a4efce13143ef';
+
+const DANISH_LEGACY_HASH = '6422a8d49a7c7d7c067f419157ec4ca9c9a1d2968acd39e834e78c2c161a1325';
+
+const NODE_DEFAULT_ORDER = `
+const names = JSON.parse(process.argv[1]);
+process.stdout.write(JSON.stringify(names.sort((left, right) => left.localeCompare(right))));
+`;
+
+const nodeDefaultOrder = (variables: Record<string, string>, names: readonly string[]): string[] =>
+  JSON.parse(
+    spawnSync(process.execPath, ['-e', NODE_DEFAULT_ORDER, JSON.stringify(names)], {
+      env: { PATH: process.env.PATH ?? '', ...variables },
+      encoding: 'utf8',
+    }).stdout,
+  ) as string[];
 
 const CWD = '/project' as AbsolutePath;
 
@@ -55,7 +97,7 @@ const lockOf = (hashes: Map<string, string | undefined>, version1 = false) => ({
 
 const statesOf = (seed: Parameters<typeof memoryPorts>[0], hashes: Map<string, string | undefined>) => {
   const ports = memoryPorts(seed);
-  return folderStates({ fs: ports.fs, cwd: CWD, sha256 }, lockOf(hashes));
+  return folderStates({ fs: ports.fs, cwd: CWD, sha256, collation: ROOT_ORDER }, lockOf(hashes));
 };
 
 describe('success cases', () => {
@@ -97,7 +139,7 @@ describe('success cases', () => {
       const hashes = new Map([['x', LEGACY_HASH]]);
       const ports = memoryPorts({ files: { ...SEEDED, [`${FOLDER}/node_modules/dep/index.js`]: 'x' } });
       // ACT
-      const states = folderStates({ fs: ports.fs, cwd: CWD, sha256 }, lockOf(hashes, true));
+      const states = folderStates({ fs: ports.fs, cwd: CWD, sha256, collation: ROOT_ORDER }, lockOf(hashes, true));
       // ASSERT
       expect(states.get('x')?.state).toBe('tracked');
     });
@@ -109,7 +151,10 @@ describe('success cases', () => {
       // ARRANGE
       const ports = memoryPorts({ files: { [`${CWD}/.agents/skills/${folder}/SKILL.md`]: 'my own words\n' } });
       // ACT
-      const states = folderStates({ fs: ports.fs, cwd: CWD, sha256 }, lockOf(new Map([[key, PLAIN_HASH]])));
+      const states = folderStates(
+        { fs: ports.fs, cwd: CWD, sha256, collation: ROOT_ORDER },
+        lockOf(new Map([[key, PLAIN_HASH]])),
+      );
       // ASSERT
       expect(states.get(key)?.state).toBe('modified');
     });
@@ -125,7 +170,10 @@ describe('success cases', () => {
       symlinkSync(target, join(root, '.agents/skills/x/SKILL.md'));
       const ports = nodePorts(treeAssets(sourceTreeRoot()));
       // ACT
-      const states = folderStates({ fs: ports.fs, cwd: root as AbsolutePath, sha256 }, lockOf(new Map([['x', 'h']])));
+      const states = folderStates(
+        { fs: ports.fs, cwd: root as AbsolutePath, sha256, collation: ROOT_ORDER },
+        lockOf(new Map([['x', 'h']])),
+      );
       rmSync(root, { recursive: true, force: true });
       // ASSERT
       expect(states.get('x')?.state).toBe(expected);
@@ -152,7 +200,10 @@ describe('success cases', () => {
         ['gone', { hash: 'g', synced: false }],
       ]);
       // ACT
-      const states = folderStates({ fs: ports.fs, cwd: root as AbsolutePath, sha256 }, { version1: false, skills });
+      const states = folderStates(
+        { fs: ports.fs, cwd: root as AbsolutePath, sha256, collation: ROOT_ORDER },
+        { version1: false, skills },
+      );
       rmSync(root, { recursive: true, force: true });
       // ASSERT
       expect(Object.fromEntries([...states].map(([name, { agentEdited }]) => [name, agentEdited]))).toEqual({
@@ -162,7 +213,7 @@ describe('success cases', () => {
         linked: false,
         gone: false,
       });
-      expect(states.get('synced')).toEqual({ state: 'tracked', synced: true, agentEdited: false });
+      expect(states.get('synced')).toEqual({ state: 'tracked', written: 'tracked', synced: true, agentEdited: false });
     });
   });
 });
@@ -218,7 +269,10 @@ describe('failure cases', () => {
       // ARRANGE
       const ports = memoryPorts({ files: { ...SEEDED, [`${FOLDER}/sub/Z.md`]: 'my own words' } });
       // ACT
-      const states = folderStates({ fs: ports.fs, cwd: CWD, sha256 }, lockOf(new Map([['x', LEGACY_HASH]]), true));
+      const states = folderStates(
+        { fs: ports.fs, cwd: CWD, sha256, collation: ROOT_ORDER },
+        lockOf(new Map([['x', LEGACY_HASH]]), true),
+      );
       // ASSERT
       expect(states.get('x')?.state).toBe('modified');
     });
@@ -245,6 +299,56 @@ describe('edge cases', () => {
       const paths = [folderPath(key), agentPath(key)];
       // ASSERT
       expect(paths).toEqual([`.agents/skills/${folder}`, `.claude/skills/${folder}`]);
+    });
+  });
+
+  describe('legacyFolderHash', () => {
+    it.each([
+      [{ LANG: 'sv_SE.UTF-8' }, SWEDISH_LEGACY_HASH],
+      [{ LANG: 'C' }, ROOT_LEGACY_HASH],
+      [{ LC_ALL: 'C', LANG: 'sv_SE.UTF-8' }, ROOT_LEGACY_HASH],
+      [{}, ROOT_LEGACY_HASH],
+      [{ LC_ALL: 'da_DK.UTF-8', LANG: 'sv_SE.UTF-8' }, DANISH_LEGACY_HASH],
+    ])('sorts by the locale node gives skills@1.9.1 under %j', (variables, expected) => {
+      // ARRANGE
+      const collation = collationOf(variables);
+      // ACT
+      const legacy = legacyFolderHash(LOCALE_FILES, sha256, collation);
+      // ASSERT
+      expect(legacy).toBe(expected);
+    });
+  });
+
+  describe('collationOf', () => {
+    it.each([
+      [{ LANG: 'sv_SE.UTF-8' }],
+      [{ LC_MESSAGES: 'sv_SE.UTF-8', LANG: 'en_US.UTF-8' }],
+      [{ LC_ALL: 'en_US.UTF-8', LANG: 'sv_SE.UTF-8' }],
+      [{ LC_ALL: '', LANG: 'sv_SE.UTF-8' }],
+      [{ LC_COLLATE: 'sv_SE.UTF-8' }],
+      [{ LANG: 'da_DK.UTF-8' }],
+      [{ LANG: 'mt_MT' }],
+      [{ LANG: 'tr_TR.UTF-8' }],
+      [{ LANG: 'cs_CZ.ISO8859-2' }],
+      [{ LANG: 'de_DE@euro' }],
+      [{ LANG: 'C.UTF-8' }],
+      [{ LANG: 'POSIX' }],
+      [{ LANG: 'xx' }],
+      [{ LANG: 'foo bar' }],
+      [{ LANG: 'sv_SE_traditional' }],
+      [{ LANG: 'sv__SE' }],
+      [{ LANG: 'zh_Hans_CN' }],
+      [{ LANG: 'en_US_POSIX' }],
+      [{ LANG: 'a1' }],
+    ])('orders file names as node does by default under %j', (variables) => {
+      // ARRANGE
+      const names = [...LOCALE_FILES.map(([name]) => name), 'ch.md', 'cz.md', 'h.md', 'ı.md', 'i.md', 'İ.md', 'ß.md'];
+      const expected = nodeDefaultOrder(variables, names);
+      const { locale, caseFirst } = collationOf(variables);
+      // ACT
+      const sorted = names.toSorted((left, right) => left.localeCompare(right, locale, { caseFirst }));
+      // ASSERT
+      expect(sorted).toEqual(expected);
     });
   });
 
@@ -282,7 +386,7 @@ describe('edge cases', () => {
       const ports = nodePorts(treeAssets(sourceTreeRoot()));
       // ACT
       const states = folderStates(
-        { fs: ports.fs, cwd: root as AbsolutePath, sha256 },
+        { fs: ports.fs, cwd: root as AbsolutePath, sha256, collation: ROOT_ORDER },
         lockOf(new Map([['x', LINKED_HASH]])),
       );
       rmSync(root, { recursive: true, force: true });

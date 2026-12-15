@@ -1,4 +1,4 @@
-import type { FolderState, Sha256, SkillFile } from './skill-folder.types.ts';
+import type { Collation, FolderState, Sha256, SkillFile } from './skill-folder.types.ts';
 
 const SKILLS_FOLDER = '.agents/skills';
 
@@ -56,9 +56,24 @@ export function skillFolderHash(files: readonly SkillFile[], sha256: Sha256): st
   return sha256(joined(sorted.flatMap(([path, body]) => [path, NUL, ENCODER.encode(String(body.length)), NUL, body])));
 }
 
-export function legacyFolderHash(files: readonly SkillFile[], sha256: Sha256): string {
+const LOCALE_VARIABLES = ['LC_ALL', 'LC_MESSAGES', 'LANG'];
+
+const LOCALE_TAG = /^([a-z]{2,3})(?:[_-]([a-z]{4}))?(?:[_-]([a-z]{2}|\d{3}))?(?![a-z\d])/i;
+
+const UPPER_FIRST_LANGUAGES: ReadonlySet<string> = new Set(['da', 'mt']);
+
+export function collationOf(variables: Readonly<Record<string, string | undefined>>): Collation {
+  const posix = LOCALE_VARIABLES.map((name) => variables[name]).find((value) => value !== undefined) ?? '';
+  const subtags = LOCALE_TAG.exec(posix.replace(/[.@].*$/s, ''))?.slice(1) ?? ['und'];
+  const locale = subtags.filter((subtag) => subtag !== undefined).join('-');
+  const language = subtags[0].toLowerCase();
+  return { locale, caseFirst: UPPER_FIRST_LANGUAGES.has(language) ? 'upper' : 'false' };
+}
+
+export function legacyFolderHash(files: readonly SkillFile[], sha256: Sha256, collation: Collation): string {
   const named = files.map(([path, bytes]) => [path.split('\\').join('/'), bytes] as const);
-  const sorted = named.toSorted(([left], [right]) => left.localeCompare(right));
+  const order = { caseFirst: collation.caseFirst };
+  const sorted = named.toSorted(([left], [right]) => left.localeCompare(right, collation.locale, order));
   return sha256(joined(sorted.flatMap(([path, bytes]) => [ENCODER.encode(path), bytes])));
 }
 

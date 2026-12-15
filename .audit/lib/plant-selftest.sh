@@ -79,6 +79,16 @@ if [ -f "$MINE" ]; then echo "ok   an untracked file the plant staged with git a
 if [ -z "$(git diff --cached --name-only)" ]; then echo "ok   nothing is left staged"; else echo "FAIL a file was left staged"; EXPECT=1; fi
 rm -f "$SWEPT" "$MINE"
 
+OWN=scripts/plant-selftest-own.txt
+GONE=scripts/plant-selftest-gone.txt
+printf 'operator notes\n' > "$OWN"
+printf 'operator draft\n' > "$GONE"
+plant r 'a plant that overwrites and deletes untracked files of the operator' "! grep -q planted $OWN" "echo planted > $OWN && rm $GONE" 2>/dev/null
+expect RED 'a plant that overwrites and deletes untracked files of the operator'
+if [ "$(cat "$OWN" 2>/dev/null)" = 'operator notes' ]; then echo "ok   an untracked file the plant overwrote is put back"; else echo "FAIL an untracked file the plant overwrote holds: $(cat "$OWN" 2>/dev/null)"; EXPECT=1; fi
+if [ "$(cat "$GONE" 2>/dev/null)" = 'operator draft' ]; then echo "ok   an untracked file the plant deleted is put back"; else echo "FAIL an untracked file the plant deleted is gone"; EXPECT=1; fi
+rm -f "$OWN" "$GONE"
+
 MOVED=packages/kernel/package.moved.json
 plant r 'a plant that renames with git mv' "test -f $TARGET" "git mv $TARGET $MOVED" 2>/dev/null
 expect RED 'a plant that renames with git mv'

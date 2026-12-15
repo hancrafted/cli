@@ -11,6 +11,33 @@ plant_staged_new() { git diff --cached --name-only --relative --no-renames --dif
 
 PLANT_ADDED=''
 
+PLANT_KEPT=''
+
+plant_keep_untracked() {
+  local file
+  PLANT_KEPT=$(mktemp -d)
+  while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    mkdir -p -- "$PLANT_KEPT/$(dirname -- "$file")"
+    cp -P -p -- "$file" "$PLANT_KEPT/$file"
+  done <<< "$1"
+}
+
+plant_put_back_untracked() {
+  local file
+  [ -n "$PLANT_KEPT" ] || return 0
+  while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    [ -e "$file" ] && cmp -s -- "$PLANT_KEPT/$file" "$file" && continue
+    mkdir -p -- "$(dirname -- "$file")"
+    rm -f -- "$file"
+    cp -P -p -- "$PLANT_KEPT/$file" "$file"
+    echo "put back: $file, an untracked file the plant or its check changed" >&2
+  done < <(cd "$PLANT_KEPT" && find . -type f -o -type l | sed 's|^\./||')
+  rm -rf -- "$PLANT_KEPT"
+  PLANT_KEPT=''
+}
+
 plant_remove_added() {
   local file
   while IFS= read -r file; do
@@ -79,6 +106,7 @@ plant_applied() {
   local before after untracked
   before=$(plant_fingerprint)
   untracked=$(plant_untracked)
+  plant_keep_untracked "$untracked"
   bash -ec "$1"; local applied=$?
   PLANT_ADDED=$( { plant_untracked; plant_staged_new; } | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(printf '%s\n' "$untracked"))
   [ "$applied" -eq 0 ] || return 1
@@ -130,6 +158,7 @@ plant_dist_print() {
 plant_restore() {
   local rule="$1" what="$2" check="$3" clean="$4" planted="$5" dist_before="$6" left
   plant_revert
+  plant_put_back_untracked
   if [ "$(plant_dist_print)" != "$dist_before" ]; then
     if [ "$dist_before" = absent ]; then rm -f "$PLANT_DIST"; else bash -c "$PLANT_REBUILD" || left="$PLANT_DIST could not be rebuilt"; fi
   fi

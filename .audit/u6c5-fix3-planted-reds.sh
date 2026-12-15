@@ -54,9 +54,9 @@ plantswap "$E" "init's pass walks the raw lock key" "$EOLTEST" "$EOL" "join(cwd,
 plantswap "$E" "node Fs.write drops the mode of the file it replaces" "$MODETEST" packages/host/src/lib/node-fs.impure.ts "      if (kept !== undefined) chmodSync(staging, kept);" ""
 plantswap "$E" "memory Fs.write drops the mode of the file it replaces" "$MODETEST" packages/host/src/lib/memory-fs.impure.ts "  const kept = mode ?? (before?.kind === 'file' ? before.mode : undefined);" "  const kept = mode;"
 
-plantswap "$V" "a version 1 folder always reads as tracked" "$(only 'version 1')" "$FOLDERS" "  return legacyFolderHash(files, sha256) === hash ? 'tracked' : 'modified';" "  return 'tracked';"
+plantswap "$V" "a version 1 folder always reads as tracked" "$(only 'version 1')" "$FOLDERS" "  return legacyFolderHash(files, sha256, collation) === hash ? 'tracked' : 'modified';" "  return 'tracked';"
 plantswap "$V" "a version 1 lock is read as version 2" "$(only 'version 1')" "$INSTALL" "version1: lock.version === 1" "version1: false"
-plantswap "$V" "the legacy hash sorts by bytes" "$FOLDERTEST -t 'legacy'" "$PURE" "left.localeCompare(right)" "(left < right ? -1 : 1)"
+plantswap "$V" "the legacy hash sorts by bytes" "$FOLDERTEST -t 'legacy'" "$PURE" "left.localeCompare(right, collation.locale, order)" "(left < right ? -1 : 1)"
 plantswap "$V" "the legacy hash walks node_modules" "$FOLDERTEST -t 'legacy'" "$FOLDERS" "new Set(['.git', 'node_modules'])" "new Set(['.git'])"
 plantswap "$V" "the legacy hash skips what the new hash skips" "$FOLDERTEST -t 'legacy'" "$FOLDERS" "kind === 'directory' && !LEGACY_SKIPPED.has(name)" "kind === 'directory' && !LEGACY_SKIPPED.has(name) && !EXCLUDED_FOLDERS.has(name)"
 plantswap "$V" "the fake reads a version 1 lock unmigrated" "$(only 'matches its legacy hash alone')" "$FAKE" "  if (lock.version === 2) return skills;" "  if (lock.version === 2 || lock.version === 1) return skills;"

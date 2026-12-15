@@ -20,7 +20,7 @@ const REFUSED_FOLDERS =
   'update: nothing was changed. Resolve each conflict as its line says; a bare --force takes only file conflicts, a skill folder needs the --force=<folder> its line names.\n';
 
 const REFUSED_RESHAPED =
-  'update: nothing was changed. Resolve each conflict as its line says; no --force takes a value of another type, so change it back or hold the file with --keep=<path>.\n';
+  'update: nothing was changed. Resolve each conflict as its line says; no --force takes a value of another type or a file that is not JSON. Edit it back first; --keep=<path> holds every tool part of the whole file from then on.\n';
 
 function refusalOf({ entries, folders }: Proposal): string {
   if (entries.some(({ reshaped }) => reshaped !== undefined)) return REFUSED_RESHAPED;

@@ -2,6 +2,7 @@ import type { Session } from '../command/session.types.ts';
 import { detect } from '../detect/detect.impure.ts';
 import type { UpdateArgs } from './args.types.ts';
 import { digester } from './digest.pure.ts';
+import { planEdits } from './edits.pure.ts';
 import { effectsOf } from './effects.pure.ts';
 import { labelsDigest, labelsRecord, labelsStatus } from './labels.pure.ts';
 import { LOCK_FILE, pathOf } from './locator.pure.ts';
@@ -20,7 +21,7 @@ import { reshapedParts } from './reshaped.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { SkillInstall } from './skill-install.types.ts';
 import { baseOf, recordedManifest, retiredOf, setupOf, shippedOf } from './setup.impure.ts';
-import { agentPath, folderPath } from './skill-folder.pure.ts';
+import { agentPath, collationOf, folderPath } from './skill-folder.pure.ts';
 import { folderStates } from './skill-folders.impure.ts';
 import { lockedSkills, skillInstall } from './skill-install.pure.ts';
 import { UpdateStop } from './update-stop.pure.ts';
@@ -57,14 +58,27 @@ interface Planned {
   readonly parts: readonly Part[];
   readonly entries: readonly Entry[];
   readonly lockText: string | undefined;
+  readonly textOf: (path: string) => string | undefined;
 }
 
-function skillPlan(args: UpdateRun, session: Session, { parts, entries, lockText }: Planned): SkillInstall {
+function writtenLock({ entries, lockText, textOf }: Planned): string | undefined {
+  const { files } = planEdits(entries, textOf);
+  return files.has(LOCK_FILE) ? files.get(LOCK_FILE) : lockText;
+}
+
+function skillPlan(args: UpdateRun, session: Session, planned: Planned): SkillInstall {
   const { ports, cwd } = session;
+  const { parts, entries, lockText } = planned;
   const locked = lockedSkills(lockText, parts);
   const shippedPaths = parts.map(({ locator }) => pathOf(locator));
   warnUnshipped(args, [...shippedPaths, ...skillPaths([...locked.skills.keys()])], session);
-  const states = folderStates({ fs: ports.fs, cwd, sha256: (data) => ports.hash.sha256(data) }, locked);
+  const observing = {
+    fs: ports.fs,
+    cwd,
+    sha256: (data: Uint8Array) => ports.hash.sha256(data),
+    collation: collationOf(ports.machine.variables),
+  };
+  const states = folderStates(observing, locked, lockedSkills(writtenLock(planned), parts));
   return skillInstall(entries, states, args.force);
 }
 
@@ -83,7 +97,7 @@ export async function propose(args: UpdateRun, session: Session): Promise<Propos
   const { force, keep } = args;
   const reshaped = reshapedParts(parts, textOf);
   const entries = reconcile({ parts, currents, manifest, force, keep, digest, rewrite: setup.rewrite, reshaped });
-  const skills = skillPlan(args, session, { parts, entries, lockText: textOf(LOCK_FILE) });
+  const skills = skillPlan(args, session, { parts, entries, lockText: textOf(LOCK_FILE), textOf });
   const { record, ...tracker } = trackerLabels(labels, manifest, digest);
   const next = nextManifest(entries, manifest, { writer: version, labels: record });
   return {

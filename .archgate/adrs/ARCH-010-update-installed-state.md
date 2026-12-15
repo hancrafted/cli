@@ -35,8 +35,8 @@ Options:
 ### 2. Skill folders
 
 1. Each `skills-lock.json` entry is a tool part inside a seed file. The install is due when an entry update writes changes its pin, or a shipped entry's folder is missing; a kept removal never makes it due.
-2. Before an install or prune, every folder it would replace MUST be judged against the entry's `computedHash`, hashed as `skills@1.9.1` hashes. A modified folder, or a real folder at `.claude/skills/<name>` where the install puts a link, is `conflict edited folder:<path>`, taken only by `--force=<folder>`.
-3. A version 1 lock MUST be one `conflict unmigrated file:skills-lock.json` that no force takes.
+2. Before an install or prune, each folder MUST be judged twice, at the `<folder>` that `skills@1.9.1` `sanitizeName` gives the lock key: against the lock update writes, for whether the install restores it, and against the current lock, for whether the user edited it. A restored `.agents/skills/<folder>` the current lock reads as modified, or a real folder or a link elsewhere at `.claude/skills/<folder>` where the install puts a link, is `conflict edited folder:<path>`, taken only by `--force=<path>`.
+3. A version 2 lock MUST be read by the `skills@1.9.1` hash, and a version 1 lock as `skills@1.9.1` migrates it: a folder whose legacy hash equals the pin is tracked, any other modified. The legacy hash sorts paths in the locale node gives the installer, from the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set.
 4. A retired entry leaves the lock, and its folder and link are pruned.
 
 ## Do's and Don'ts
@@ -50,7 +50,7 @@ Options:
 
 1. **DON'T** uninstall a dev dependency the binary stopped shipping. (Decision 1)
 2. **DON'T** let the installer replace a folder the user edited without `--force=<folder>`. (Decision 2)
-3. **DON'T** migrate a version 1 lock inside update. (Decision 2)
+3. **DON'T** decide which folders the install restores from the current lock when update writes another. (Decision 2)
 
 ## Consequences
 
@@ -67,6 +67,7 @@ Options:
 **Risks:**
 
 1. **An unreadable file inside a skill folder.** The installer's hash throws where update's skips the file, so the folder may read as synced. **Mitigation:** review of the hash against the pinned installer when the pin moves.
+2. **bun and node collate differently.** The binary runs on bun, whose ICU applies no locale's default case order, so a legacy hash sorted by bun's default differs from the installer's. **Mitigation:** update passes the locale and Danish and Maltese upper-case-first explicitly, and `skill-folder.test.ts` compares the order with node's default under each locale variable.
 
 ## Compliance and Enforcement
 

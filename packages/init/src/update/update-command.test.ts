@@ -50,6 +50,7 @@ interface Behaviour {
   npmrc?: { saveExact?: boolean };
   assets?: Assets;
   version?: string;
+  variables?: Readonly<Record<string, string | undefined>>;
   onWrite?: (path: string, fire: (signal: InterruptSignal) => void) => void;
   failWrite?: (path: string) => boolean;
   failRemove?: (path: string) => boolean;
@@ -149,7 +150,7 @@ function portsFor(behaviour: Behaviour, { writes, foreign, order }: Sinks) {
   };
   return {
     ...real,
-    machine: { ...real.machine, onInterrupt },
+    machine: { ...real.machine, onInterrupt, variables: behaviour.variables ?? real.machine.variables },
     proc: { ...real.proc, run },
     fs: { ...real.fs, write, remove },
   };
@@ -268,7 +269,7 @@ const OLDER_BOTH = assetsWith({
   [SEED_ASSET]: (text) => `${text}declare const older: 1;\n`,
 });
 
-function legacyHash(folder: string): string {
+function legacyHash(folder: string, locale?: string): string {
   const files = (dir: string, prefix: string): [string, Buffer][] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((entry): [string, Buffer][] => {
       if (entry.isDirectory()) {
@@ -279,7 +280,7 @@ function legacyHash(folder: string): string {
       return entry.isFile() ? [[`${prefix}${entry.name}`, readFileSync(join(dir, entry.name))]] : [];
     });
   const hash = createHash('sha256');
-  for (const [path, body] of files(folder, '').sort(([left], [right]) => left.localeCompare(right))) {
+  for (const [path, body] of files(folder, '').sort(([left], [right]) => left.localeCompare(right, locale))) {
     hash.update(path);
     hash.update(body);
   }
@@ -1805,6 +1806,122 @@ describe('success cases', () => {
         expect(read(cwd, '.agents/skills/mine/notes.md')).toBe('notes\n');
       });
 
+      describe('a real folder the user keeps at .claude/skills', () => {
+        const AGENT_COPY = '.claude/skills/cleanup';
+
+        const agentCopyUnderVersion1 = (): void => {
+          useCopyOf(olderLock);
+          rmSync(join(cwd, AGENT_COPY), { recursive: true, force: true });
+          cpSync(join(cwd, '.agents/skills/cleanup'), join(cwd, AGENT_COPY), { recursive: true });
+          write(cwd, `${AGENT_COPY}/SKILL.md`, MY_EDIT);
+          commitAll(cwd, 'the user keeps an edited copy of cleanup at .claude/skills');
+          missingFolder('ask-matt');
+        };
+
+        const refusing = [
+          [[]],
+          [['--check']],
+          [['--force=.agents/skills/cleanup']],
+          [['--force', '--keep=skills-lock.json']],
+        ];
+
+        it.each(refusing)(
+          'refuses it as an edited folder under %j, since the install puts a link there',
+          async (argv) => {
+            // ARRANGE
+            agentCopyUnderVersion1();
+            const before = snapshot(cwd);
+            // ACT
+            const outcome = await runUpdate(cwd, argv);
+            // ASSERT
+            expect(outcome.code).toBe(1);
+            expect(outcome.out.match(/^conflict .*$/gm)).toEqual([`conflict edited folder:${AGENT_COPY}`]);
+            expect(snapshot(cwd)).toEqual(before);
+            expect(outcome.foreign).toEqual([]);
+          },
+        );
+
+        it.each([[['--force']], [['--keep=skills-lock.json']]])(
+          'leaves it as it was under %j, since the install does not restore cleanup',
+          async (argv) => {
+            // ARRANGE
+            agentCopyUnderVersion1();
+            // ACT
+            const outcome = await runUpdate(cwd, argv);
+            // ASSERT
+            expect(outcome.code).toBe(0);
+            expect(skillsInstalls(outcome)).toBe(1);
+            expect(lstatSync(join(cwd, AGENT_COPY)).isDirectory()).toBe(true);
+            expect(read(cwd, `${AGENT_COPY}/SKILL.md`)).toBe(MY_EDIT);
+          },
+        );
+      });
+
+      it('leaves a CRLF file in a folder a bare --force does not restore, though its entry is rewritten', async () => {
+        // ARRANGE
+        useCopyOf(olderLock);
+        const crlf = read(cwd, '.agents/skills/cleanup/SKILL.md').replaceAll('\n', '\r\n');
+        write(cwd, '.agents/skills/cleanup/SKILL.md', crlf);
+        const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, object> };
+        lock.skills.cleanup = { ...lock.skills.cleanup, computedHash: legacyHash(join(cwd, '.agents/skills/cleanup')) };
+        write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+        rewriteManifest(cwd, (parts) => {
+          parts['skill:cleanup'] = { policy: 'tool', digest: digestOf(JSON.stringify(lock.skills.cleanup)) };
+        });
+        commitAll(cwd, 'cleanup checked out with CRLF under the version 1 lock');
+        missingFolder('ask-matt');
+        // ACT
+        const outcome = await runUpdate(cwd, ['--force']);
+        // ASSERT
+        expect(outcome.code).toBe(0);
+        expect(outcome.out).toContain('replace skill:cleanup');
+        expect(read(cwd, '.agents/skills/cleanup/SKILL.md')).toBe(crlf);
+      });
+
+      describe('a user skill whose legacy hash was sorted in Swedish', () => {
+        const swedishSkill = (): void => {
+          useCopyOf(olderLock);
+          const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, object> };
+          for (const [name, text] of [
+            ['SKILL.md', MY_EDIT],
+            ['å.md', 'one\n'],
+            ['aa.md', 'two\n'],
+            ['z.md', 'three\n'],
+          ]) {
+            write(cwd, `.agents/skills/mine/${name}`, text);
+          }
+          lock.skills.mine = {
+            source: 'me/my-skills',
+            ref: 'main',
+            sourceType: 'github',
+            computedHash: legacyHash(join(cwd, '.agents/skills/mine'), 'sv-SE'),
+          };
+          write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+          commitAll(cwd, 'the user installs a skill under LANG=sv_SE');
+          missingFolder('ask-matt');
+        };
+
+        it('reads the folder as installed when update runs in the same locale', async () => {
+          // ARRANGE
+          swedishSkill();
+          const variables = { ...process.env, LC_ALL: undefined, LC_MESSAGES: undefined, LANG: 'sv_SE.UTF-8' };
+          // ACT
+          const outcome = await runUpdate(cwd, ['--check'], { variables });
+          // ASSERT
+          expect(outcome.out).not.toMatch(/^conflict /m);
+        });
+
+        it('refuses the folder as edited when update runs in another locale', async () => {
+          // ARRANGE
+          swedishSkill();
+          const variables = { ...process.env, LC_ALL: 'C', LANG: 'sv_SE.UTF-8' };
+          // ACT
+          const outcome = await runUpdate(cwd, ['--check'], { variables });
+          // ASSERT
+          expect(outcome.out.match(/^conflict .*$/gm)).toEqual(['conflict edited folder:.agents/skills/mine']);
+        });
+      });
+
       it('takes the edited folder under --force=<folder>, migrates the lock and converges', async () => {
         // ARRANGE
         editedUnderVersion1();
@@ -2525,7 +2642,7 @@ describe('failure cases', () => {
       const before = snapshot(cwd);
       const shown =
         '.claude/settings.json: /permissions/allow holds "Bash(make *)", not a list; update adds items only to a list';
-      const refusal = /no --force takes a value of another type/;
+      const refusal = /no --force takes a value of another type or a file that is not JSON\. Edit it back first;/;
       // ACT
       const outcome = await runUpdate(cwd, ['--force=.claude/settings.json']);
       // ASSERT
@@ -2533,6 +2650,44 @@ describe('failure cases', () => {
       expect(outcome.out).toMatch(/^conflict reshaped jsonItem:\.claude\/settings\.json#\/permissions\/allow=/m);
       expect(outcome.out).toContain(shown);
       expect(outcome.err).toMatch(refusal);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it.each([
+      ['[]\n', 'package.json: the root holds [], not an object; update writes below it only into an object'],
+      ['"mine"\n', 'package.json: the root holds "mine", not an object; update writes below it only into an object'],
+      ['{ "name": \n', 'package.json is not valid JSON; update writes into it only once it parses'],
+    ])('refuses a package.json of %j as conflict reshaped in every mode', async (text, shown) => {
+      // ARRANGE
+      write(cwd, 'package.json', text);
+      commitAll(cwd, 'the user rewrites package.json');
+      const before = snapshot(cwd);
+      const modes = [[], ['--force'], ['--force=package.json'], ['--check']];
+      // ACT
+      const outcomes = [];
+      for (const argv of modes) outcomes.push(await runUpdate(cwd, argv));
+      // ASSERT
+      for (const outcome of outcomes) {
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toMatch(/^conflict reshaped json:package\.json#\/engines\/node$/m);
+        expect(outcome.out).not.toMatch(/^conflict (?!reshaped)/m);
+        expect(outcome.out).toContain(shown);
+        expect(outcome.foreign).toEqual([]);
+      }
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('refuses a skills-lock.json that is not valid JSON as conflict reshaped under --force', async () => {
+      // ARRANGE
+      write(cwd, 'skills-lock.json', '{ "skills": \n');
+      commitAll(cwd, 'the user breaks skills-lock.json');
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toMatch(/^conflict reshaped skill:cleanup$/m);
+      expect(outcome.out).toContain('skills-lock.json is not valid JSON; update writes into it only once it parses');
       expect(snapshot(cwd)).toEqual(before);
     });
 
