@@ -183,10 +183,11 @@ describe('edge cases', () => {
       // ACT
       const dry = startVerify(repository, 'unit', ['--dry-run']);
       const code = await dry.exited;
+      const linesWhileHeld = logLines(repository);
       repository.go();
       // ASSERT
       expect(code).toBe(0);
-      expect(logLines(repository)).toEqual(['start']);
+      expect(linesWhileHeld).toEqual(['start']);
       expect(dry.output()).not.toContain('waiting for pid');
       expect(await first.exited).toBe(0);
     });

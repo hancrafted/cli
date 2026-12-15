@@ -140,13 +140,13 @@ describe('success cases', () => {
 
     it('says again who it waits for every five minutes while the holder keeps the build lock', async () => {
       // ARRANGE
-      const elevenMinutes = 660_000;
+      const elevenMinutesMilliseconds = 660_000;
       const { printed, run, seedHolder, releaseAfter } = setup(
         { isAlive: alive, starts: started },
         { waitLimitMilliseconds: 1_200_000 },
       );
       seedHolder();
-      releaseAfter(elevenMinutes);
+      releaseAfter(elevenMinutesMilliseconds);
       // ACT
       const passed = await run(plan([bin]));
       // ASSERT
@@ -311,7 +311,7 @@ describe('edge cases', () => {
     it('backs off between claims that lose instead of retrying at once', async () => {
       // ARRANGE
       const losingMilliseconds = 1_500;
-      const spinLimit = 50;
+      const spinLimitCount = 50;
       let claims = 0;
       const setupResult = setup(
         {},
@@ -321,7 +321,7 @@ describe('edge cases', () => {
             rename: (from, to) => {
               if (!from.includes('staging.')) return fs.rename(from, to);
               claims += 1;
-              if (claims > spinLimit) throw new Error('retried a lost claim without waiting');
+              if (claims > spinLimitCount) throw new Error('retried a lost claim without waiting');
               return setupResult.ports.clock.now() - startedAt < losingMilliseconds ? 'exists' : fs.rename(from, to);
             },
           }),
