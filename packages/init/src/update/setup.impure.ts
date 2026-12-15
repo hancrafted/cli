@@ -24,24 +24,29 @@ const at = (cwd: AbsolutePath, path: string): AbsolutePath => join(cwd, path) as
 
 const CHOICE_KEY = 'json:harness.config.json#/integrations' as PartKey;
 
-function nightlyWritten({ ports, cwd, version }: Session): boolean {
+function nightlyWritten({ ports, cwd }: Session, recorded: Manifest | undefined): boolean {
   if (readText(ports.fs, at(cwd, NIGHTLY_FILE)) === undefined) return false;
+  if (recorded === undefined) return true;
+  return recorded.parts[`file:${NIGHTLY_FILE}` as PartKey]?.policy === 'tool';
+}
+
+export function recordedManifest({ ports, cwd, version }: Session): Manifest | undefined {
   const text = readText(ports.fs, at(cwd, MANIFEST_PATH));
-  if (text === undefined) return true;
+  if (text === undefined) return undefined;
   try {
-    return parseManifest(text, version).parts[`file:${NIGHTLY_FILE}` as PartKey]?.policy === 'tool';
-  } catch {
-    return false;
+    return parseManifest(text, version);
+  } catch (error) {
+    throw new UpdateStop(2, `update: ${messageOf(error)}`);
   }
 }
 
-export async function setupOf(session: Session): Promise<Setup> {
+export async function setupOf(session: Session, recorded: Manifest | undefined): Promise<Setup> {
   const { ports, cwd } = session;
   const config = readText(ports.fs, at(cwd, 'harness.config.json'));
   if (config === undefined) throw new UpdateStop(2, NOT_INITIALISED);
   const choices = choicesOf(config);
   if ('problem' in choices) throw new UpdateStop(2, `update: ${choices.problem}`);
-  const migration = migrateChoices(choices.declared, { nightlyWritten: nightlyWritten(session) });
+  const migration = migrateChoices(choices.declared, { nightlyWritten: nightlyWritten(session, recorded) });
   const { settled, lines } = await inferChoices(migration.declared, session);
   const rewrite = migration.lines.length > 0 ? [CHOICE_KEY] : [];
   return { answers: answersOf(settled), lines: [...migration.lines, ...lines], rewrite };
@@ -67,17 +72,13 @@ async function withUnionBase(manifest: Manifest, shipped: readonly Part[], sessi
   return { ...manifest, parts: { ...initial.parts, ...manifest.parts } };
 }
 
-export async function baseOf(shipped: readonly Part[], session: Session): Promise<Base> {
+export async function baseOf(
+  shipped: readonly Part[],
+  recorded: Manifest | undefined,
+  session: Session,
+): Promise<Base> {
   const { ports, cwd, version } = session;
-  const text = readText(ports.fs, at(cwd, MANIFEST_PATH));
-  if (text !== undefined) {
-    try {
-      const manifest = parseManifest(text, version);
-      return { manifest: await withUnionBase(manifest, shipped, session), lines: [] };
-    } catch (error) {
-      throw new UpdateStop(2, `update: ${messageOf(error)}`);
-    }
-  }
+  if (recorded !== undefined) return { manifest: await withUnionBase(recorded, shipped, session), lines: [] };
   const { manifest, unknown } = await bootstrapManifest(
     shipped.filter(({ locator }) => locator.kind !== 'skill'),
     version,

@@ -1644,6 +1644,43 @@ describe('success cases', () => {
       expect(status()).toBe('');
     });
 
+    const pendingLabels = async (): Promise<void> => {
+      rewriteManifest(cwd, () => undefined, true);
+      commitAll(cwd, 'a manifest from before the label digest');
+      await runUpdate(cwd, [], { failing: 'gh' });
+      commitAll(cwd);
+    };
+
+    it('does not retry the labels on a dirty tree, writes nothing and says why', async () => {
+      // ARRANGE
+      await pendingLabels();
+      write(cwd, 'notes.txt', 'work in progress\n');
+      const before = read(cwd, '.hancrafted/manifest.json');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(ghCalls(outcome)).toBe(0);
+      expect(outcome.writes).toEqual([]);
+      expect(outcome.out).toContain('the tracker labels were not retried: the working tree has uncommitted changes');
+      expect(read(cwd, '.hancrafted/manifest.json')).toBe(before);
+    });
+
+    it('puts the manifest back when a signal lands while the retried labels are recorded', async () => {
+      // ARRANGE
+      await pendingLabels();
+      const before = read(cwd, '.hancrafted/manifest.json');
+      const signalAtManifest = (path: string, fire: (signal: InterruptSignal) => void): void => {
+        if (path.endsWith('.hancrafted/manifest.json')) fire('SIGINT');
+      };
+      // ACT
+      const outcome = await runUpdate(cwd, [], { onWrite: signalAtManifest });
+      // ASSERT
+      expect(outcome.code).toBe(130);
+      expect(read(cwd, '.hancrafted/manifest.json')).toBe(before);
+      expect(status()).toBe('');
+    });
+
     it('ensures the labels when the manifest records none, once', async () => {
       // ARRANGE
       rewriteManifest(cwd, () => undefined, true);
@@ -2071,6 +2108,42 @@ describe('failure cases', () => {
       // ARRANGE
       const manifest = read(cwd, '.hancrafted/manifest.json').replace('"writer": "9.9.9"', '"writer": "99.0.0"');
       write(cwd, '.hancrafted/manifest.json', manifest);
+      const message = /last updated by hancrafted 99\.0\.0/;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(2);
+      expect(outcome.err).toMatch(message);
+    });
+  });
+
+  describe('a manifest written by a newer hancrafted', () => {
+    const newerManifest = (): void => {
+      const manifest = read(cwd, '.hancrafted/manifest.json').replace('"writer": "9.9.9"', '"writer": "99.0.0"');
+      write(cwd, '.hancrafted/manifest.json', manifest);
+    };
+
+    it('is named before an integration in harness.config.json this binary does not know', async () => {
+      // ARRANGE
+      newerManifest();
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
+      write(
+        cwd,
+        'harness.config.json',
+        `${JSON.stringify({ ...config, integrations: [...config.integrations, 'from-the-future'] }, null, 2)}\n`,
+      );
+      const message = /last updated by hancrafted 99\.0\.0/;
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(2);
+      expect(outcome.err).toMatch(message);
+    });
+
+    it('is named before a missing harness.config.json', async () => {
+      // ARRANGE
+      newerManifest();
+      rmSync(join(cwd, 'harness.config.json'));
       const message = /last updated by hancrafted 99\.0\.0/;
       // ACT
       const outcome = await runUpdate(cwd);

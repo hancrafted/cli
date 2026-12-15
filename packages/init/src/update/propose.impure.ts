@@ -17,7 +17,7 @@ import type { Proposal } from './proposal.types.ts';
 import { reconcile } from './reconcile.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { SkillInstall } from './skill-install.types.ts';
-import { baseOf, retiredOf, setupOf, shippedOf } from './setup.impure.ts';
+import { baseOf, recordedManifest, retiredOf, setupOf, shippedOf } from './setup.impure.ts';
 import { agentPath, folderPath } from './skill-folder.pure.ts';
 import { folderStates } from './skill-folders.impure.ts';
 import { lockedSkills, skillInstall } from './skill-install.pure.ts';
@@ -68,9 +68,10 @@ function skillPlan(args: UpdateRun, session: Session, { parts, entries, lockText
 
 export async function propose(args: UpdateRun, session: Session): Promise<Proposal> {
   const { ports, cwd, version } = session;
-  const setup = await setupOf(session);
+  const recorded = recordedManifest(session);
+  const setup = await setupOf(session, recorded);
   const { parts: shipped, labels } = shippedOf(setup, await detect(ports, cwd), session);
-  const { manifest, lines } = await baseOf(shipped, session);
+  const { manifest, lines } = await baseOf(shipped, recorded, session);
   const parts = nestParts([...shipped, ...retiredOf(manifest, shipped)]);
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
   checkKept(args.keep, parts);
