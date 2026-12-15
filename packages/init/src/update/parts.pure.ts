@@ -36,7 +36,7 @@ function leavesOf(path: string, value: JsonValue, pointer: string): Part[] {
   return [partOf({ kind: 'json', path: at, pointer }, 'tool', JSON.stringify(value))];
 }
 
-function mergedPatches(actions: readonly Action[]): Map<string, JsonObject> {
+export function mergedPatches(actions: readonly Action[]): Map<string, JsonObject> {
   const patches = new Map<string, JsonObject>();
   for (const action of actions) {
     if (action.kind === 'mergeJson')

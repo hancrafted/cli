@@ -220,6 +220,53 @@ describe('failure cases', () => {
       expect(git('status', '--porcelain')).toBe('');
     });
 
+    it.each([
+      [
+        'package.json',
+        { name: 'app', engines: 'node >= 18' },
+        'package.json: engines is "node >= 18", init would set {"node":',
+      ],
+      [
+        '.claude/settings.json',
+        { permissions: { allow: 'Bash(make *)' } },
+        '.claude/settings.json: permissions.allow is "Bash(make *)", init would set ["',
+      ],
+      [
+        '.claude/settings.json',
+        { permissions: { allow: { mine: 1 } } },
+        '.claude/settings.json: permissions.allow is {"mine":1}, init would set ["',
+      ],
+      [
+        '.claude/settings.json',
+        { permissions: 'ask' },
+        '.claude/settings.json: permissions is "ask", init would set {"allow":',
+      ],
+    ])('refuses to replace a value in %s whose type differs from the plan, and names it', async (path, value, line) => {
+      // ARRANGE
+      const contents = `${JSON.stringify(value, null, 2)}\n`;
+      mkdirSync(join(cwd, '.claude'));
+      committedRepository({ 'package.json': PACKAGE_JSON, [path]: contents });
+      // ACT
+      const { code, err } = await init(['--yes']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain(line);
+      expect(read(path)).toBe(contents);
+      expect(git('status', '--porcelain')).toBe('');
+    });
+
+    it('refuses to replace the .npmrc block the project changed, and names the block', async () => {
+      // ARRANGE
+      const npmrc = '# harness:begin\nsave-prefix=^\n# harness:end\n';
+      committedRepository({ 'package.json': PACKAGE_JSON, '.npmrc': npmrc });
+      // ACT
+      const { code, err } = await init(['--yes']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('.npmrc: the harness:begin..harness:end block holds other text, init would replace it');
+      expect(read('.npmrc')).toBe(npmrc);
+    });
+
     it('refuses a regular file where the harness puts a rules link, and names it', async () => {
       // ARRANGE
       const rules = join(cwd, '.claude', 'rules');
@@ -300,6 +347,19 @@ describe('edge cases', () => {
       // ASSERT
       expect(code).toBe(0);
       expect(JSON.parse(read('package.json'))).toMatchObject({ main: 'index.js', type: 'module' });
+    });
+  });
+
+  describe('init --yes on a project that already has a harness.config.json', () => {
+    it('keeps the file as it is, recorded version included, and goes on', async () => {
+      // ARRANGE
+      const config = `${JSON.stringify({ hancraftedVersion: '0.0.1', baseBranch: 'trunk' }, null, 2)}\n`;
+      committedRepository({ 'package.json': PACKAGE_JSON, 'harness.config.json': config });
+      // ACT
+      const { code, err } = await init(['--yes']);
+      // ASSERT
+      expect({ code, err }).toEqual({ code: 0, err: '' });
+      expect(read('harness.config.json')).toBe(config);
     });
   });
 

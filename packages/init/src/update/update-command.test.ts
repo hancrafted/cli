@@ -1866,6 +1866,72 @@ describe('failure cases', () => {
       expect(JSON.parse(read(cwd, 'package.json')).devDependencies.fallow).toBe('^3.60.0');
     });
   });
+
+  describe('a JSON value the user changed to another type', () => {
+    const reshape = (path: string, change: (document: Record<string, unknown>) => void): void => {
+      const document = JSON.parse(read(cwd, path)) as Record<string, unknown>;
+      change(document);
+      write(cwd, path, `${JSON.stringify(document, null, 2)}\n`);
+      commitAll(cwd, 'the user reshapes a value');
+    };
+
+    it.each([
+      ['package.json', 'engines', (document: Record<string, unknown>) => void (document.engines = 'node >= 18')],
+      [
+        '.claude/settings.json',
+        'permissions',
+        (document: Record<string, unknown>) => void (document.permissions = 'ask'),
+      ],
+      [
+        '.claude/settings.json',
+        'permissions.allow',
+        (document: Record<string, unknown>) =>
+          void ((document.permissions as Record<string, unknown>).allow = 'Bash(make *)'),
+      ],
+      [
+        '.claude/settings.json',
+        'permissions.allow',
+        (document: Record<string, unknown>) =>
+          void ((document.permissions as Record<string, unknown>).allow = { mine: 1 }),
+      ],
+    ])('keeps %s %s as the user wrote it, with and without --force', async (path, _, change) => {
+      // ARRANGE
+      reshape(path, change);
+      const before = snapshot(cwd);
+      // ACT
+      await runUpdate(cwd);
+      const plain = snapshot(cwd);
+      await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect({ plain, forced: snapshot(cwd) }).toEqual({ plain: before, forced: before });
+    });
+
+    it.each([
+      [
+        'package.json',
+        'json:package.json#/engines/',
+        (document: Record<string, unknown>) => void (document.engines = 'node >= 18'),
+      ],
+      [
+        '.claude/settings.json',
+        'jsonItem:.claude/settings.json#/permissions/allow=',
+        (document: Record<string, unknown>) =>
+          void ((document.permissions as Record<string, unknown>).allow = 'Bash(make *)'),
+      ],
+    ])('keeps a value in %s whose parts the manifest never recorded, under --force', async (path, recorded, change) => {
+      // ARRANGE
+      rewriteManifest(cwd, (parts) => {
+        for (const key of Object.keys(parts)) if (key.startsWith(recorded)) delete parts[key];
+      });
+      reshape(path, change);
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(outcome.code).not.toBe(0);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+  });
 });
 
 describe('edge cases', () => {
