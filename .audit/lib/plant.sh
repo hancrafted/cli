@@ -5,46 +5,60 @@ PLANT_REBUILD="${PLANT_REBUILD:-npm run -s gen:embedded >/dev/null && npm run -s
 
 plant_tree_changes() { git status --porcelain --untracked-files=no -- . ':!.audit/*.tsv'; }
 
-plant_untracked() { git ls-files -o --exclude-standard -- . ':!.audit/*.tsv' | LC_ALL=C sort; }
+plant_git() { git -c core.quotePath=false "$@"; }
 
-plant_staged_new() { git diff --cached --name-only --relative --no-renames --diff-filter=A -- . ':!.audit/*.tsv'; }
+plant_untracked() { plant_git ls-files -z -o --exclude-standard -- . ':!.audit/*.tsv' | LC_ALL=C sort -z; }
 
-PLANT_ADDED=''
+plant_staged_new() { plant_git diff -z --cached --name-only --relative --no-renames --diff-filter=A -- . ':!.audit/*.tsv'; }
+
+plant_only_in_first() {
+  python3 -c '
+import sys
+first = open(sys.argv[1], "rb").read().split(b"\0")
+second = set(open(sys.argv[2], "rb").read().split(b"\0"))
+sys.stdout.buffer.write(b"".join(name + b"\0" for name in sorted(set(first) - second) if name))
+' "$1" "$2"
+}
+
+PLANT_LISTS=$(mktemp -d)
+PLANT_ADDED="$PLANT_LISTS/added"
+: > "$PLANT_ADDED"
 
 PLANT_KEPT=''
 
 plant_keep_untracked() {
   local file
   PLANT_KEPT=$(mktemp -d)
-  while IFS= read -r file; do
+  while IFS= read -r -d '' file; do
     [ -n "$file" ] || continue
     mkdir -p -- "$PLANT_KEPT/$(dirname -- "$file")"
     cp -P -p -- "$file" "$PLANT_KEPT/$file"
-  done <<< "$1"
+  done < "$1"
 }
 
 plant_put_back_untracked() {
   local file
   [ -n "$PLANT_KEPT" ] || return 0
-  while IFS= read -r file; do
-    [ -n "$file" ] || continue
-    [ -e "$file" ] && cmp -s -- "$PLANT_KEPT/$file" "$file" && continue
+  while IFS= read -r -d '' file; do
+    file="${file#./}"
+    [ -f "$file" ] && [ ! -L "$PLANT_KEPT/$file" ] && cmp -s -- "$PLANT_KEPT/$file" "$file" && continue
+    [ -L "$file" ] && [ -L "$PLANT_KEPT/$file" ] && [ "$(readlink -- "$file")" = "$(readlink -- "$PLANT_KEPT/$file")" ] && continue
     mkdir -p -- "$(dirname -- "$file")"
-    rm -f -- "$file"
+    rm -rf -- "$file"
     cp -P -p -- "$PLANT_KEPT/$file" "$file"
     echo "put back: $file, an untracked file the plant or its check changed" >&2
-  done < <(cd "$PLANT_KEPT" && find . -type f -o -type l | sed 's|^\./||')
+  done < <(cd "$PLANT_KEPT" && find . \( -type f -o -type l \) -print0)
   rm -rf -- "$PLANT_KEPT"
   PLANT_KEPT=''
 }
 
 plant_remove_added() {
   local file
-  while IFS= read -r file; do
+  while IFS= read -r -d '' file; do
     [ -n "$file" ] || continue
     rm -f -- "$file"
     rmdir -p -- "$(dirname -- "$file")" 2>/dev/null || true
-  done <<< "$PLANT_ADDED"
+  done < "$PLANT_ADDED"
 }
 
 plant_revert() {
@@ -55,9 +69,9 @@ plant_revert() {
 
 plant_added_left() {
   local file
-  while IFS= read -r file; do
+  while IFS= read -r -d '' file; do
     [ -n "$file" ] && [ -e "$file" ] && printf '%s ' "$file"
-  done <<< "$PLANT_ADDED"
+  done < "$PLANT_ADDED"
 }
 
 [ -z "$(plant_tree_changes)" ] || { echo "commit or stash before planting: a plant ends in git checkout" >&2; exit 8; }
@@ -93,22 +107,23 @@ node_edit() { printf "node -e \"const fs=require('fs');const f='%s';const p=JSON
 
 plant_fingerprint() {
   {
-    git status --porcelain=v1
-    git diff HEAD 2>/dev/null
-    git ls-files -o --exclude-standard | while IFS= read -r file; do
-      printf '%s ' "$file"
+    plant_git status --porcelain=v1 -z
+    plant_git diff HEAD 2>/dev/null
+    plant_git ls-files -z -o --exclude-standard | while IFS= read -r -d '' file; do
+      printf '%s\0' "$file"
       shasum < "$file" 2>/dev/null
     done
   } | shasum
 }
 
 plant_applied() {
-  local before after untracked
+  local before after
   before=$(plant_fingerprint)
-  untracked=$(plant_untracked)
-  plant_keep_untracked "$untracked"
+  plant_untracked > "$PLANT_LISTS/untracked"
+  plant_keep_untracked "$PLANT_LISTS/untracked"
   bash -ec "$1"; local applied=$?
-  PLANT_ADDED=$( { plant_untracked; plant_staged_new; } | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(printf '%s\n' "$untracked"))
+  { plant_untracked; plant_staged_new; } > "$PLANT_LISTS/now"
+  plant_only_in_first "$PLANT_LISTS/now" "$PLANT_LISTS/untracked" > "$PLANT_ADDED"
   [ "$applied" -eq 0 ] || return 1
   after=$(plant_fingerprint)
   [ "$before" != "$after" ]
@@ -163,7 +178,7 @@ plant_restore() {
     if [ "$dist_before" = absent ]; then rm -f "$PLANT_DIST"; else bash -c "$PLANT_REBUILD" || left="$PLANT_DIST could not be rebuilt"; fi
   fi
   left="${left:-$(plant_tree_changes | tr '\n' ' ')$(plant_added_left)}"
-  PLANT_ADDED=''
+  : > "$PLANT_ADDED"
   [ -z "$left" ] && return 0
   echo "LEAKED: $what (revert left: $left); every later plant would read this tree, so the run stops" >&2
   plant_row "$rule" "$what" "$check" "$clean" "$planted" "LEAKED" ""
