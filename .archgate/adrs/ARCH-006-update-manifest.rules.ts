@@ -1,23 +1,19 @@
 /// <reference path="../rules.d.ts" />
 
-const ADR = '.archgate/adrs/ARCH-006-update-manifest-and-ownership-policies.md';
+const ADR = '.archgate/adrs/ARCH-006-update-manifest.md';
 const UPDATE = 'packages/init/src/update';
 const MANIFEST_PARSER = `${UPDATE}/manifest.pure.ts`;
 const MANIFEST_TYPES = `${UPDATE}/manifest.types.ts`;
 const PART_TYPES = `${UPDATE}/part.types.ts`;
-const DECIDE_TYPES = `${UPDATE}/decide.types.ts`;
-const COMPAT_TEST = `${UPDATE}/manifest-compat.test.ts`;
 
-const SCHEMA_TAG = '(ARCH-006 [manifest-schema-matches-adr])';
-const DECIDE_TAG = '(ARCH-006 [decide-vocabulary-matches-adr])';
-const COMPAT_TAG = '(ARCH-006 [manifest-compat-fixtures])';
+const TAG = '(ARCH-006 [manifest-schema-matches-adr])';
 
 const TOP_FIELDS = /rejectUnknown\(raw, \[([^\]]*)\], ''\)/;
 const PART_FIELDS = /rejectUnknown\(raw, \[([^\]]*)\], `\$\{key\}: `\)/;
 const WRITTEN_POLICIES = /WRITTEN_POLICIES: readonly unknown\[\] = \[([^\]]*)\]/;
+const PART_KEY = /const PART_KEY = \/\^\(\?:([A-Za-z|]+)\):/;
+const LOCATOR_KIND = /kind: '([A-Za-z]+)'/g;
 const SCHEMA_TYPE = /readonly schema: (\d+);/;
-const POLICY_TYPE = /export type Policy = ([^;]+);/;
-const DECISION_TYPE = /do: ((?:'[a-z]+'(?: \| )?)+)/g;
 const QUOTED = /'([A-Za-z]+)'/g;
 const TICKED = /`([^`]+)`/g;
 
@@ -43,7 +39,6 @@ function sourceList(source: string, pattern: RegExp): string[] | undefined {
 
 interface Pairing {
   readonly name: string;
-  readonly tag: string;
   readonly file: string;
   readonly lead: string;
   readonly code: (source: string) => string[] | undefined;
@@ -55,36 +50,35 @@ async function compare(ctx: RuleContext, adr: string, pairing: Pairing): Promise
   const coded = source === undefined ? undefined : pairing.code(source);
   if (documented === undefined || coded === undefined) {
     ctx.report.violation({
-      message: `Cannot read the ${pairing.name}: '${pairing.file}' or the line "${pairing.lead}" in ${ADR} is missing ${pairing.tag}.`,
+      message: `Cannot read the ${pairing.name}: '${pairing.file}' or the line "${pairing.lead}" in ${ADR} is missing ${TAG}.`,
       file: pairing.file,
     });
     return;
   }
   if (sorted(documented).join() === sorted(coded).join()) return;
   ctx.report.violation({
-    message: `The ${pairing.name} in '${pairing.file}' are [${sorted(coded).join(', ')}] and ${ADR} lists [${sorted(documented).join(', ')}]. Change both in one commit ${pairing.tag}.`,
+    message: `The ${pairing.name} in '${pairing.file}' are [${sorted(coded).join(', ')}] and ${ADR} lists [${sorted(documented).join(', ')}]. Change both in one commit ${TAG}.`,
     file: pairing.file,
   });
 }
 
-const manifestPairings: readonly Pairing[] = [
+const KEY_KINDS = 'The part key kinds MUST be exactly';
+
+const pairings: readonly Pairing[] = [
   {
     name: 'top-level manifest fields',
-    tag: SCHEMA_TAG,
     file: MANIFEST_PARSER,
     lead: 'The top-level fields MUST be exactly',
     code: (source) => sourceList(source, TOP_FIELDS),
   },
   {
     name: 'part record fields',
-    tag: SCHEMA_TAG,
     file: MANIFEST_PARSER,
     lead: "A part record's fields MUST be exactly",
     code: (source) => sourceList(source, PART_FIELDS),
   },
   {
     name: 'recorded policies',
-    tag: SCHEMA_TAG,
     file: MANIFEST_PARSER,
     lead: 'The recorded policies MUST be exactly',
     code: (source) => {
@@ -92,26 +86,18 @@ const manifestPairings: readonly Pairing[] = [
       return written === undefined ? undefined : [...written, 'kept'];
     },
   },
-];
-
-const decideVocabulary: readonly Pairing[] = [
   {
-    name: 'ownership policies',
-    tag: DECIDE_TAG,
-    file: PART_TYPES,
-    lead: 'The policies MUST be exactly',
-    code: (source) => {
-      const found = POLICY_TYPE.exec(source)?.[1];
-      return found === undefined ? undefined : quoted(found);
-    },
+    name: 'part key kinds the parser accepts',
+    file: MANIFEST_PARSER,
+    lead: KEY_KINDS,
+    code: (source) => PART_KEY.exec(source)?.[1].split('|'),
   },
   {
-    name: 'decisions',
-    tag: DECIDE_TAG,
-    file: DECIDE_TYPES,
-    lead: 'The decisions MUST be exactly',
+    name: 'locator kinds',
+    file: PART_TYPES,
+    lead: KEY_KINDS,
     code: (source) => {
-      const found = [...source.matchAll(DECISION_TYPE)].flatMap((match) => quoted(match[1]));
+      const found = [...source.matchAll(LOCATOR_KIND)].map((match) => match[1]);
       return found.length === 0 ? undefined : found;
     },
   },
@@ -119,7 +105,7 @@ const decideVocabulary: readonly Pairing[] = [
 
 function schemaProblem(coded: string | undefined, documented: string | undefined): string | undefined {
   if (coded !== undefined && coded === documented) return undefined;
-  return `The schema number in '${MANIFEST_TYPES}' is ${coded ?? 'unreadable'} and ${ADR} says ${documented ?? 'nothing'}. Raise the schema and the ADR together, with a migration and a fixture for the old shape ${SCHEMA_TAG}.`;
+  return `The schema number in '${MANIFEST_TYPES}' is ${coded ?? 'unreadable'} and ${ADR} says ${documented ?? 'nothing'}. Raise the schema and the ADR together, with a migration and a frozen init for the old shape ${TAG}.`;
 }
 
 async function checkSchemaNumber(ctx: RuleContext, adr: string): Promise<void> {
@@ -129,48 +115,20 @@ async function checkSchemaNumber(ctx: RuleContext, adr: string): Promise<void> {
   if (message !== undefined) ctx.report.violation({ message, file: MANIFEST_TYPES });
 }
 
-async function readAdr(ctx: RuleContext, tag: string): Promise<string | undefined> {
-  const adr = await read(ctx, ADR);
-  if (adr === undefined) ctx.report.violation({ message: `${ADR} is missing ${tag}.`, file: ADR });
-  return adr;
-}
-
 export default {
   rules: {
     'manifest-schema-matches-adr': {
       description:
-        'The schema number, the top-level fields, the part record fields and the recorded policies of the manifest parser are exactly the lists in ARCH-006 Decision 1.',
+        'The schema number, the top-level fields, the part record fields, the recorded policies and the part key kinds of the manifest parser and the Locator type are exactly the lists in ARCH-006 Decision 1.',
       severity: 'error',
       async check(ctx) {
-        const adr = await readAdr(ctx, SCHEMA_TAG);
-        if (adr === undefined) return;
+        const adr = await read(ctx, ADR);
+        if (adr === undefined) {
+          ctx.report.violation({ message: `${ADR} is missing ${TAG}.`, file: ADR });
+          return;
+        }
         await checkSchemaNumber(ctx, adr);
-        for (const pairing of manifestPairings) await compare(ctx, adr, pairing);
-      },
-    },
-    'decide-vocabulary-matches-adr': {
-      description:
-        'The ownership policies and the decisions of the update core are exactly the lists in ARCH-006 Decision 2.',
-      severity: 'error',
-      async check(ctx) {
-        const adr = await readAdr(ctx, DECIDE_TAG);
-        if (adr === undefined) return;
-        for (const pairing of decideVocabulary) await compare(ctx, adr, pairing);
-      },
-    },
-    'manifest-compat-fixtures': {
-      description:
-        'The manifest compatibility test exists and holds a fixture for the schema number the parser reads, so a schema change cannot land without the old shape.',
-      severity: 'error',
-      async check(ctx) {
-        const types = await read(ctx, MANIFEST_TYPES);
-        const schema = types === undefined ? undefined : SCHEMA_TYPE.exec(types)?.[1];
-        const test = await read(ctx, COMPAT_TEST);
-        if (test !== undefined && schema !== undefined && test.includes(`schema: ${schema}`)) return;
-        ctx.report.violation({
-          message: `'${COMPAT_TEST}' is missing or holds no fixture with schema ${schema ?? '(unreadable)'}. Every manifest shape a release wrote MUST keep parsing ${COMPAT_TAG}.`,
-          file: COMPAT_TEST,
-        });
+        for (const pairing of pairings) await compare(ctx, adr, pairing);
       },
     },
   },

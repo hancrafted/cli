@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-010-update-installed-state.md
