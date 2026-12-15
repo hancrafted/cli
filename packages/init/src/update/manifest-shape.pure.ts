@@ -1,11 +1,13 @@
+import type { Hash } from '@hancrafted/kernel';
 import { canonical } from './canonical.pure.ts';
+import { digester } from './digest.pure.ts';
 import { partKey, relPath } from './locator.pure.ts';
 import { parseManifest, serializeManifest } from './manifest.pure.ts';
 import type { Manifest } from './manifest.types.ts';
 import type { Digest, Locator, PartKey } from './part.types.ts';
 
 export const MANIFEST_SHAPES = [
-  { version: '0.2.0', signature: 'sha256:6a2765a906867c2df49d5929e9b8819915c4f29ec85d7c8b4320d9c2d7111b5a' },
+  { version: '0.2.0', signature: 'sha256:2263e75ec6fb292d7f2aca851d0c5fe379b189dcdc2a8fc4780417cf79e42097' },
 ] as const;
 
 const PROBE_BINARY = '99.0.0';
@@ -71,13 +73,15 @@ function refused(text: string): boolean {
   }
 }
 
-export function manifestShape(): string {
+export function manifestShape(hash: Hash): string {
   const written = serializeManifest(probeManifest());
+  const digest = digester(hash);
   return JSON.stringify({
     written,
     readBack: serializeManifest(parseManifest(written, PROBE_BINARY)),
     keys: PROBE_LOCATORS.map(partKey),
     canonical: PROBE_LOCATORS.map((locator) => canonical(locator, PROBE_TEXTS[locator.kind])),
     refused: REFUSALS.map(refused),
+    digests: PROBE_LOCATORS.map((locator) => digest(canonical(locator, PROBE_TEXTS[locator.kind]))),
   });
 }

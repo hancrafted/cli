@@ -11,7 +11,9 @@ const BINARY_VERSION =
     readFileSync(join(sourceTreeRoot(), 'packages/cli/src/lib/version.pure.ts'), 'utf8'),
   )?.[1] ?? '';
 
-const signatureOf = (shape: string): string => `sha256:${createHash('sha256').update(shape).digest('hex')}`;
+const sha256 = (data: string | Uint8Array): string => createHash('sha256').update(data).digest('hex');
+
+const signatureOf = (shape: string): string => `sha256:${sha256(shape)}`;
 
 const latest = MANIFEST_SHAPES.at(-1);
 
@@ -22,7 +24,7 @@ describe('success cases', () => {
   describe('the manifest this binary writes and reads', () => {
     it('has the shape the latest pin names, or HANCRAFTED_VERSION was raised with a new pin', () => {
       // ARRANGE
-      const shape = manifestShape();
+      const shape = manifestShape({ sha256 });
       // ACT
       const signature = signatureOf(shape);
       // ASSERT
