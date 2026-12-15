@@ -364,3 +364,19 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** nothing for the gate. To govern it, give skills/example its own markdown-harness.config.yaml. Removing the example was not tried in U6e; update reports a deleted tool file as a conflict, so expect to settle it with `--keep=<path>`.
 - **Why:** update never writes a per-skill markdown config (design-ADR 0012), and the example ships without one.
+
+### A repo with a hand-written harness.config.json and no manifest
+
+- **Seen in:** U6g, scratch clone of the cli repo
+- **Signal:** `hancrafted update` on a repo with no `.hancrafted/manifest.json` and a config nobody generated would read the first commit that holds `harness.config.json` as init's output (ARCH-011), so hand-written files read as shipped text and are replaced silently.
+- **Mechanical:** no
+- **What to do:** run `hancrafted update --adopt`. It reads no git history and writes nothing; it prints `match`, `differs` or `missing` per part with the diff under each `differs`. To list the tool parts that need an answer, run `update --adopt --force=.none`: it refuses with one `conflict unknown <key>` line per differing tool part and writes nothing. Then run `update --adopt --keep=<path>,...` for each part you own, or `--force=<path>` for each one to replace with the shipped text. Commit the result; the next `update` is plain.
+- **Why:** a differing seed is left as yours and never recorded; a missing part is created by the recording run; a `--keep` on `package.json` holds every tool part of that file (ARCH-009), so scripts and dev dependencies the binary would add there are not added.
+
+### Real npm runs during an adopt
+
+- **Seen in:** U6g scratch proof
+- **Signal:** the recording run prints `effect npm install --save-dev vite@latest husky@latest lint-staged@latest` and installs them.
+- **Mechanical:** yes
+- **What to do:** run the adopt on a clean tree you can discard, review `git diff package.json package-lock.json`, and keep the dev dependencies the shipped hooks and lint-staged config need.
+- **Why:** a dev dependency the repo lacks is a missing union part, and the effect follows state (ARCH-012 §1.4).
