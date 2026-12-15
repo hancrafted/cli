@@ -340,9 +340,33 @@ describe('edge cases', () => {
       [{ LANG: 'zh_Hans_CN' }],
       [{ LANG: 'en_US_POSIX' }],
       [{ LANG: 'a1' }],
+      [{ LANG: 'de-u-co-phonebk' }],
+      [{ LANG: 'de_DE-u-co-phonebk' }],
+      [{ LANG: 'da-u-kf-lower' }],
+      [{ LANG: 'en-u-kf-upper' }],
+      [{ LANG: 'en_US-u-kn-true' }],
+      [{ LANG: 'sv-u-co-reformed-kf-upper' }],
+      [{ LANG: 'de-u-co' }],
+      [{ LANG: 'yue_HK.UTF-8' }],
+      [{ LANG: 'yue_CN' }],
+      [{ LANG: 'yue_Hans_HK' }],
     ])('orders file names as node does by default under %j', (variables) => {
       // ARRANGE
-      const names = [...LOCALE_FILES.map(([name]) => name), 'ch.md', 'cz.md', 'h.md', 'ı.md', 'i.md', 'İ.md', 'ß.md'];
+      const extra = [
+        'ch.md',
+        'cz.md',
+        'h.md',
+        'ı.md',
+        'i.md',
+        'İ.md',
+        'ß.md',
+        'ae.md',
+        '10.md',
+        '9.md',
+        '中.md',
+        '文.md',
+      ];
+      const names = [...LOCALE_FILES.map(([name]) => name), ...extra];
       const expected = nodeDefaultOrder(variables, names);
       const { locale, caseFirst } = collationOf(variables);
       // ACT

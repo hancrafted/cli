@@ -60,14 +60,48 @@ const LOCALE_VARIABLES = ['LC_ALL', 'LC_MESSAGES', 'LANG'];
 
 const LOCALE_TAG = /^([a-z]{2,3})(?:[_-]([a-z]{4}))?(?:[_-]([a-z]{2}|\d{3}))?(?![a-z\d])/i;
 
+const UNICODE_EXTENSION = /^-u(?:-[a-z\d]{3,8})*(?:-[a-z\d][a-z](?:-[a-z\d]{3,8})*)+$/i;
+
+const CASE_FIRST_KEYWORD = /-kf-(upper|lower|false)(?![a-z\d])/;
+
+const COLLATION_KEYWORD = /-co(?![a-z\d])/;
+
 const UPPER_FIRST_LANGUAGES: ReadonlySet<string> = new Set(['da', 'mt']);
+
+type Subtags = readonly [language: string, script: string | undefined, region: string | undefined];
+
+function cantoneseAsChinese([, script, region]: Subtags, extension: string): string {
+  const simplified = script === undefined ? region?.toUpperCase() === 'CN' : script.toLowerCase() === 'hans';
+  const keyword = simplified ? '-co-pinyin' : '-co-stroke';
+  const withKeyword = COLLATION_KEYWORD.test(extension) ? extension : `${extension || '-u'}${keyword}`;
+  return `zh-${simplified ? 'Hans' : 'Hant'}${withKeyword}`;
+}
+
+interface PosixLocale {
+  readonly subtags: Subtags;
+  readonly extension: string;
+}
+
+function posixLocaleOf(posix: string): PosixLocale {
+  const stripped = posix.replace(/[.@].*$/s, '');
+  const match = LOCALE_TAG.exec(stripped);
+  if (match === null) return { subtags: ['und', undefined, undefined], extension: '' };
+  const rest = stripped.slice(match[0].length);
+  return { subtags: [match[1], match[2], match[3]], extension: UNICODE_EXTENSION.test(rest) ? rest.toLowerCase() : '' };
+}
+
+function caseFirstOf(language: string, extension: string): Collation['caseFirst'] {
+  const keyword = CASE_FIRST_KEYWORD.exec(extension)?.[1] as Collation['caseFirst'] | undefined;
+  return keyword ?? (UPPER_FIRST_LANGUAGES.has(language) ? 'upper' : 'false');
+}
 
 export function collationOf(variables: Readonly<Record<string, string | undefined>>): Collation {
   const posix = LOCALE_VARIABLES.map((name) => variables[name]).find((value) => value !== undefined) ?? '';
-  const subtags = LOCALE_TAG.exec(posix.replace(/[.@].*$/s, ''))?.slice(1) ?? ['und'];
-  const locale = subtags.filter((subtag) => subtag !== undefined).join('-');
+  const { subtags, extension } = posixLocaleOf(posix);
   const language = subtags[0].toLowerCase();
-  return { locale, caseFirst: UPPER_FIRST_LANGUAGES.has(language) ? 'upper' : 'false' };
+  const tag = subtags.filter((subtag) => subtag !== undefined).join('-');
+  const locale = language === 'yue' ? cantoneseAsChinese(subtags, extension) : `${tag}${extension}`;
+  return { locale, caseFirst: caseFirstOf(language, extension) };
 }
 
 export function legacyFolderHash(files: readonly SkillFile[], sha256: Sha256, collation: Collation): string {
