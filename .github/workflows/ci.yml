@@ -1,7 +1,7 @@
 name: CI
 
 # Pushes to main and every pull request. A branch with an open pull request runs once, on the pull request.
-# A pull request that changes only Markdown runs the docs lane only. A push to main always runs every lane.
+# Every pull request and every push runs the static, unit and build jobs.
 # The gate job is the one check to require in branch protection.
 on:
   push:
@@ -50,6 +50,7 @@ jobs:
           name: hancrafted-binary
           path: 'dist/hancrafted-linux-x64'
           if-no-files-found: error
+          overwrite: true
           retention-days: 1
 
   static:
@@ -87,7 +88,7 @@ jobs:
       - name: Install hancrafted
         shell: node {0}
         env:
-          HANCRAFTED_BINARY: ${{ runner.temp }}/hancrafted-binary/hancrafted-linux-x64
+          HANCRAFTED_BINARY: '${{ runner.temp }}/hancrafted-binary/hancrafted-linux-x64'
         run: |
           const fs = require('node:fs');
           const path = require('node:path');
@@ -134,7 +135,7 @@ jobs:
       - name: Install hancrafted
         shell: node {0}
         env:
-          HANCRAFTED_BINARY: ${{ runner.temp }}/hancrafted-binary/hancrafted-linux-x64
+          HANCRAFTED_BINARY: '${{ runner.temp }}/hancrafted-binary/hancrafted-linux-x64'
         run: |
           const fs = require('node:fs');
           const path = require('node:path');
@@ -146,7 +147,7 @@ jobs:
       - name: Fast test suite
         run: hancrafted verify unit
 
-  # Skips with a note when the project has no build script and no build-plan steps.
+  # With no build script and no build-plan step, this job passes and prints only the verify:build line.
   build:
     name: build
     needs: binary
@@ -182,7 +183,7 @@ jobs:
       - name: Install hancrafted
         shell: node {0}
         env:
-          HANCRAFTED_BINARY: ${{ runner.temp }}/hancrafted-binary/hancrafted-linux-x64
+          HANCRAFTED_BINARY: '${{ runner.temp }}/hancrafted-binary/hancrafted-linux-x64'
         run: |
           const fs = require('node:fs');
           const path = require('node:path');
