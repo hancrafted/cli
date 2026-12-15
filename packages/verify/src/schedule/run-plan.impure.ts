@@ -4,6 +4,8 @@ import { readCapabilities } from '../facts/capabilities.impure.ts';
 import type { Capabilities } from '../facts/capabilities.types.ts';
 import { errorText } from '../lib/error-text.pure.ts';
 import type { Plan, Step, StepRun } from '../plan/plan.types.ts';
+import { underBuildLock } from './build-lock.impure.ts';
+import { outputSteps, writesOutputs } from './build-lock.pure.ts';
 import { cpuRequestFor } from './cpu-request.pure.ts';
 import { execStep, failedOnOutputs, outputProblems, rerunStep } from './exec-step.impure.ts';
 import type { RunContext, StepResult } from './schedule.types.ts';
@@ -83,6 +85,13 @@ async function runPhase(phase: readonly Step[], scope: Scope): Promise<Outcome[]
   return rerun.map((outcome) => failLost(outcome, since, scope));
 }
 
+function runPhaseHoldingOutputs(phase: readonly Step[], scope: Scope): Promise<Outcome[]> {
+  if (!writesOutputs(phase)) return runPhase(phase, scope);
+  const { ports, root } = scope.context;
+  const request = { ports, root, io: scope.io, label: scope.plan.label, steps: outputSteps(phase) };
+  return underBuildLock(request, () => runPhase(phase, scope));
+}
+
 function passLine(label: string, notes: readonly string[]): string {
   return notes.length === 0 ? `✔ ${label}: PASS\n` : `✔ ${label}: PASS (${notes.join('; ')})\n`;
 }
@@ -146,7 +155,7 @@ export async function runPlan(plan: Plan, context: RunContext, io: Io): Promise<
   const { phases } = runnable(plan, readCapabilities(context.ports, context.root), io);
   const all: Outcome[] = [];
   for (const phase of phases) {
-    const outcomes = await runPhase(phase, { plan, context, io });
+    const outcomes = await runPhaseHoldingOutputs(phase, { plan, context, io });
     all.push(...outcomes);
     const failed = outcomes.filter(({ run }) => run.code !== 0).map(({ step }) => step.name);
     if (failed.length > 0) {
