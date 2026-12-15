@@ -4,6 +4,10 @@ export const SKILLS_FOLDER = '.agents/skills';
 
 export const folderPath = (name: string): string => `${SKILLS_FOLDER}/${name}`;
 
+const AGENT_FOLDER = '.claude/skills';
+
+export const agentPath = (name: string): string => `${AGENT_FOLDER}/${name}`;
+
 const ENCODER = new TextEncoder();
 
 const CR = 13;
@@ -36,7 +40,7 @@ function joined(chunks: readonly Uint8Array[]): Uint8Array {
 const NUL = new Uint8Array([0]);
 
 export function skillFolderHash(files: readonly SkillFile[], sha256: Sha256): string {
-  const encoded = files.map(([path, bytes]) => [ENCODER.encode(path), folded(bytes)] as const);
+  const encoded = files.map(([path, bytes]) => [ENCODER.encode(path.split('\\').join('/')), folded(bytes)] as const);
   const sorted = encoded.toSorted(([left], [right]) => compareBytes(left, right));
   return sha256(joined(sorted.flatMap(([path, body]) => [path, NUL, ENCODER.encode(String(body.length)), NUL, body])));
 }
@@ -46,7 +50,7 @@ export function folderState(
   computedHash: string | undefined,
   sha256: Sha256,
 ): FolderState {
-  if (files === undefined || !files.some(([path]) => path === 'SKILL.md')) return 'missing';
+  if (files === undefined) return 'missing';
   if (computedHash === undefined || computedHash === '') return 'modified';
   return skillFolderHash(files, sha256) === computedHash ? 'tracked' : 'modified';
 }

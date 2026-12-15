@@ -1,7 +1,8 @@
 import { join, sep } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
-import { folderPath, folderState } from './skill-folder.pure.ts';
+import { agentPath, folderPath, folderState } from './skill-folder.pure.ts';
 import type { FolderState, Sha256, SkillFile } from './skill-folder.types.ts';
+import type { InstalledSkill, LockedSkill, LockedSkills } from './skill-install.types.ts';
 
 const EXCLUDED_FILES: ReadonlySet<string> = new Set(['metadata.json']);
 
@@ -27,27 +28,56 @@ function walk(context: Walk, folder: AbsolutePath, prefix: string): SkillFile[] 
   const inner = { ...context, seen: new Set([...context.seen, real]) };
   return (context.fs.list(folder) ?? []).flatMap(({ name, kind: listed }) => {
     const path = join(folder, name) as AbsolutePath;
-    const kind = kindOf(context, path, listed);
+    const kind = EXCLUDED_FILES.has(name) ? undefined : kindOf(context, path, listed);
     if (kind === 'directory') return EXCLUDED_FOLDERS.has(name) ? [] : walk(inner, path, `${prefix}${name}/`);
-    if (kind !== 'file' || EXCLUDED_FILES.has(name)) return [];
+    if (kind !== 'file') return [];
     const bytes = context.fs.readBytes(path);
     return bytes === undefined ? [] : [[`${prefix}${name}`, bytes] as const];
   });
 }
 
-export function skillFiles(fs: Fs, folder: AbsolutePath): SkillFile[] | undefined {
+function skillFiles(fs: Fs, folder: AbsolutePath): SkillFile[] | undefined {
   if (fs.kindOf(folder, true) !== 'directory') return undefined;
   const root = fs.realPath(folder) ?? folder;
   return walk({ fs, root, seen: new Set() }, folder, '');
 }
 
-export const folderStates = (
-  { fs, cwd, sha256 }: { fs: Fs; cwd: AbsolutePath; sha256: Sha256 },
-  hashes: ReadonlyMap<string, string | undefined>,
-): Map<string, FolderState> =>
+interface Observing {
+  readonly fs: Fs;
+  readonly cwd: AbsolutePath;
+  readonly sha256: Sha256;
+}
+
+const at = (cwd: AbsolutePath, path: string): AbsolutePath => join(cwd, path) as AbsolutePath;
+
+function canonicalState(
+  { fs, cwd, sha256 }: Observing,
+  name: string,
+  locked: LockedSkill & { version1: boolean },
+): FolderState {
+  const folder = at(cwd, folderPath(name));
+  if (locked.synced && fs.kindOf(folder, false) === 'symlink') return 'tracked';
+  const files = skillFiles(fs, folder);
+  if (fs.kindOf(join(folder, 'SKILL.md') as AbsolutePath, true) === undefined) {
+    return files === undefined || files.length === 0 ? 'missing' : 'modified';
+  }
+  if (locked.version1) return 'unmigrated';
+  return folderState(files, locked.hash, sha256);
+}
+
+function agentCopy({ fs, cwd }: Observing, name: string): boolean {
+  const kind = fs.kindOf(at(cwd, agentPath(name)), false);
+  return kind !== undefined && kind !== 'symlink';
+}
+
+export const folderStates = (observing: Observing, { version1, skills }: LockedSkills): Map<string, InstalledSkill> =>
   new Map(
-    [...hashes].map(([name, hash]) => [
+    [...skills].map(([name, locked]) => [
       name,
-      folderState(skillFiles(fs, join(cwd, folderPath(name)) as AbsolutePath), hash, sha256),
+      {
+        state: canonicalState(observing, name, { ...locked, version1 }),
+        synced: locked.synced,
+        agentCopy: agentCopy(observing, name),
+      },
     ]),
   );

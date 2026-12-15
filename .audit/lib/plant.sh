@@ -7,6 +7,8 @@ plant_tree_changes() { git status --porcelain --untracked-files=no -- . ':!.audi
 
 plant_untracked() { git ls-files -o --exclude-standard -- . ':!.audit/*.tsv' | LC_ALL=C sort; }
 
+plant_staged_new() { git diff --cached --name-only --relative --no-renames --diff-filter=A -- . ':!.audit/*.tsv'; }
+
 PLANT_ADDED=''
 
 plant_remove_added() {
@@ -78,7 +80,7 @@ plant_applied() {
   before=$(plant_fingerprint)
   untracked=$(plant_untracked)
   bash -ec "$1"; local applied=$?
-  PLANT_ADDED=$(LC_ALL=C comm -13 <(printf '%s\n' "$untracked") <(plant_untracked))
+  PLANT_ADDED=$( { LC_ALL=C comm -13 <(printf '%s\n' "$untracked") <(plant_untracked); plant_staged_new; } | LC_ALL=C sort -u)
   [ "$applied" -eq 0 ] || return 1
   after=$(plant_fingerprint)
   [ "$before" != "$after" ]

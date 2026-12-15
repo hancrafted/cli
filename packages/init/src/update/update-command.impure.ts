@@ -7,6 +7,7 @@ import { effectLine } from './effects.pure.ts';
 import { MANIFEST_PATH } from './manifest.pure.ts';
 import { propose } from './propose.impure.ts';
 import type { Proposal } from './proposal.types.ts';
+import type { FolderConflict } from './skill-install.types.ts';
 import { report } from './report.pure.ts';
 import { UpdateStop } from './update-stop.pure.ts';
 import { retryLabels, writeAll } from './write-all.impure.ts';
@@ -14,6 +15,9 @@ import { retryLabels, writeAll } from './write-all.impure.ts';
 type UpdateRun = Extract<UpdateArgs, { kind: 'update' }>;
 
 const REFUSED = 'update: nothing was changed. Resolve each conflict, or run update --force to take them.\n';
+
+const REFUSED_FOLDERS =
+  'update: nothing was changed. Resolve each conflict as its line says; a bare --force takes only file conflicts, a skill folder needs the --force=<folder> its line names.\n';
 
 interface Counts {
   readonly changes: number;
@@ -26,10 +30,15 @@ function summaryOf({ changes, effects, conflicts }: Counts, version: string): st
   return `update: ${changes} change(s), ${effects} effect(s), ${conflicts} conflict(s)`;
 }
 
-const folderLines = (path: string): string[] => [
-  `conflict edited folder:${path}`,
-  `    the skills install would put back the version skills-lock.json pins; --force=${path} takes it`,
-];
+const MIGRATION =
+  '    skills-lock.json is version 1, so update cannot tell an edited skill folder from an installed one; run npx skills@1.9.1 experimental_install once to migrate it (it restores each folder that does not match the lock), commit, and run update again';
+
+function folderLines({ path, replacedBy }: FolderConflict): string[] {
+  if (replacedBy === 'migration') return [`conflict unmigrated file:${path}`, MIGRATION];
+  const effect =
+    replacedBy === 'pinned' ? 'put back the version skills-lock.json pins' : 'delete it to put a link there';
+  return [`conflict edited folder:${path}`, `    the skills install would ${effect}; --force=${path} takes it`];
+}
 
 const LABELS_PENDING =
   'warning: the tracker labels are not created yet (gh could not create them); update retries them with gh';
@@ -59,7 +68,7 @@ async function update(args: UpdateRun, session: Session): Promise<ExitCode> {
   const counts = show(session, proposal, args.check);
   if (args.check) return drifted(counts) ? 1 : 0;
   if (counts.conflicts > 0) {
-    session.io.err(REFUSED);
+    session.io.err(proposal.folders.length > 0 ? REFUSED_FOLDERS : REFUSED);
     return 1;
   }
   if (drifted(counts)) await writeAll(proposal, session);

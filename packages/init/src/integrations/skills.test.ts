@@ -216,6 +216,27 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('line endings of restored skills', () => {
+    it('leaves a folder no lock entry names, and a file that is not UTF-8, byte for byte', async () => {
+      // ARRANGE
+      const mine = join(cwd, '.agents/skills/mine/SKILL.md');
+      const latin = join(cwd, '.agents/skills/drive/latin1.txt');
+      const latinBytes = Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0d, 0x0a]);
+      onRun = (request) => {
+        if (!request.args.includes('experimental_install')) return;
+        mkdirSync(join(cwd, '.agents/skills/mine'), { recursive: true });
+        mkdirSync(join(cwd, '.agents/skills/drive'), { recursive: true });
+        writeFileSync(mine, 'mine\r\n');
+        writeFileSync(latin, latinBytes);
+      };
+      // ACT
+      await run(SKILLS);
+      // ASSERT
+      expect(readFileSync(mine, 'utf8')).toBe('mine\r\n');
+      expect(readFileSync(latin)).toEqual(latinBytes);
+    });
+  });
+
   describe('skills Integration', () => {
     it('leaves the archgate agent type out of the drive setup when archgate is not selected', async () => {
       // ARRANGE

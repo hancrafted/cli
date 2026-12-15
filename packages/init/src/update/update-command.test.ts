@@ -255,8 +255,6 @@ function updateSignalledAtFirstWrite(cwd: string, signal: InterruptSignal): { co
 
 const OLDER_SEED = assetsWith({ [SEED_ASSET]: (text) => `${text}declare const older: 1;\n` });
 
-const OLDER_LOCK = assetsWith({ [LOCK_ASSET]: (text) => text.replace('"version": 2', '"version": 1') });
-
 const PACK_ADR_ASSET = 'packages/adr/packs/adrs/HCODE-005-naming.md' as AssetId;
 
 const PACK_ADR_FILE = '.archgate/adrs/HCODE-005-naming.md';
@@ -267,6 +265,22 @@ const OLDER_BOTH = assetsWith({
   [GRADER_ASSET]: (text) => `${text}export const older = 1;\n`,
   [SEED_ASSET]: (text) => `${text}declare const older: 1;\n`,
 });
+
+async function olderLockTemplate(): Promise<string> {
+  const cwd = await makeTemplate(root, 'older-lock');
+  const text = read(cwd, 'skills-lock.json').replace('"version": 2', '"version": 1');
+  const names = Object.keys((JSON.parse(text) as { skills: object }).skills);
+  const nested = names.map((name) => ({ kind: 'skill' as const, name }));
+  write(cwd, 'skills-lock.json', text);
+  rewriteManifest(cwd, (parts) => {
+    parts['file:skills-lock.json'] = {
+      policy: 'seed',
+      digest: digestOf(canonical({ kind: 'file', path: relPath('skills-lock.json'), nested }, text)),
+    };
+  });
+  commitAll(cwd, 'a version 1 lock an older binary seeded');
+  return cwd;
+}
 
 let root: string;
 let current: string;
@@ -285,7 +299,7 @@ beforeAll(async () => {
   olderSeed = await makeTemplate(root, 'older-seed', { assets: OLDER_SEED });
   olderPack = await makeTemplate(root, 'older-pack', { assets: OLDER_PACK });
   withoutGrader = await makeTemplate(root, 'without-grader', { assets: assetsWithout(GRADER_ASSET) });
-  olderLock = await makeTemplate(root, 'older-lock', { assets: OLDER_LOCK });
+  olderLock = await olderLockTemplate();
 }, 240_000);
 
 afterAll(() => removeRoot(root), 120_000);
@@ -602,26 +616,23 @@ describe('success cases', () => {
 
     it('puts the shipped entry back under --force and reinstalls the skills', async () => {
       // ARRANGE
-      editEntry();
-      const shipped = (JSON.parse(read(current, 'skills-lock.json')) as { skills: Record<string, { ref: string }> })
-        .skills['ask-matt'].ref;
+      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, { ref: string }> };
+      const shipped = lock.skills['ask-matt'].ref;
+      lock.skills['ask-matt'].ref = 'mine';
+      write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+      commitAll(cwd);
       // ACT
       const outcome = await runUpdate(cwd, ['--force']);
       // ASSERT
-      const lock = JSON.parse(read(cwd, 'skills-lock.json')) as {
-        version: number;
-        skills: Record<string, { ref: string }>;
-      };
+      const after = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, { ref: string }> };
       expect(outcome.code).toBe(0);
-      expect(lock.version).toBe(2);
-      expect(lock.skills['ask-matt'].ref).toBe(shipped);
+      expect(after.skills['ask-matt'].ref).toBe(shipped);
       expect(outcome.foreign.some(({ args }) => args.includes('experimental_install'))).toBe(true);
     });
 
     it('refuses a curated entry the user deleted as conflict deleted, and --force brings it back', async () => {
       // ARRANGE
       const removed = 'ask-matt';
-      useCopyOf(olderLock);
       const before = JSON.parse(read(cwd, 'skills-lock.json')) as { skills: Record<string, unknown> };
       delete before.skills[removed];
       write(cwd, 'skills-lock.json', `${JSON.stringify(before, null, 2)}\n`);
@@ -635,6 +646,17 @@ describe('success cases', () => {
       expect(refused.out).toContain('conflict deleted skill:ask-matt');
       expect(forced.code).toBe(0);
       expect(Object.keys(lock.skills)).toContain(removed);
+    });
+
+    it('refuses the reinstall a bare --force would start while the lock is version 1', async () => {
+      // ARRANGE
+      editEntry();
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain('conflict unmigrated file:skills-lock.json');
+      expect(status()).toBe('');
     });
   });
 
@@ -1324,6 +1346,8 @@ describe('success cases', () => {
         const outcome = await refusedKeeping('cleanup', ['--force']);
         // ASSERT
         expect(outcome.out).toContain('--force=.agents/skills/cleanup');
+        expect(outcome.err).toContain('a skill folder needs the --force=<folder> its line names');
+        expect(outcome.err).not.toContain('run update --force to take them');
       });
 
       it('refuses a retired skill whose folder the user edited', async () => {
@@ -1367,6 +1391,184 @@ describe('success cases', () => {
         // ASSERT
         expect(outcome.code).toBe(1);
         expect(outcome.out).toContain('conflict edited folder:.agents/skills/cleanup');
+      });
+
+      it('refuses a folder whose SKILL.md is a link out of it, which the installer reads as present', async () => {
+        // ARRANGE
+        write(cwd, 'docs/mine/cleanup.md', MY_EDIT);
+        rmSync(join(cwd, '.agents/skills/cleanup/SKILL.md'));
+        symlinkSync('../../../docs/mine/cleanup.md', join(cwd, '.agents/skills/cleanup/SKILL.md'));
+        write(cwd, '.agents/skills/cleanup/NOTES.md', 'my notes\n');
+        commitAll(cwd, 'the user keeps cleanup elsewhere');
+        olderEntry('ask-matt');
+        const before = snapshot(cwd);
+        // ACT
+        const outcome = await runUpdate(cwd);
+        // ASSERT
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toContain('conflict edited folder:.agents/skills/cleanup');
+        expect(snapshot(cwd)).toEqual(before);
+      });
+    });
+
+    describe('a skill folder that lost its SKILL.md', () => {
+      it('refuses it when it still holds a file of the user, which the restore would delete', async () => {
+        // ARRANGE
+        rmSync(join(cwd, '.agents/skills/cleanup/SKILL.md'));
+        write(cwd, '.agents/skills/cleanup/NOTES.md', MY_EDIT);
+        commitAll(cwd, 'the user keeps notes where cleanup was');
+        missingFolder('ask-matt');
+        // ACT
+        const outcome = await runUpdate(cwd);
+        // ASSERT
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toContain('conflict edited folder:.agents/skills/cleanup');
+        expect(read(cwd, '.agents/skills/cleanup/NOTES.md')).toBe(MY_EDIT);
+      });
+    });
+
+    describe('a folder the user made where the installer puts a link', () => {
+      const MY_COPY = '.claude/skills/ask-matt';
+
+      const ownCopy = (): void => {
+        rmSync(join(cwd, MY_COPY), { recursive: true, force: true });
+        write(cwd, `${MY_COPY}/SKILL.md`, MY_EDIT);
+        commitAll(cwd, 'the user keeps a copy of ask-matt of their own');
+      };
+
+      it('refuses it when the install restores that skill, and names --force=<folder>', async () => {
+        // ARRANGE
+        ownCopy();
+        missingFolder('ask-matt');
+        const before = snapshot(cwd);
+        // ACT
+        const outcome = await runUpdate(cwd);
+        // ASSERT
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toContain(`conflict edited folder:${MY_COPY}`);
+        expect(outcome.out).toContain(`--force=${MY_COPY}`);
+        expect(snapshot(cwd)).toEqual(before);
+        expect(outcome.foreign).toEqual([]);
+      });
+
+      it('refuses it when a changed entry reinstalls that skill', async () => {
+        // ARRANGE
+        ownCopy();
+        olderEntry('ask-matt');
+        // ACT
+        const outcome = await runUpdate(cwd);
+        // ASSERT
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toContain(`conflict edited folder:${MY_COPY}`);
+        expect(read(cwd, `${MY_COPY}/SKILL.md`)).toBe(MY_EDIT);
+      });
+
+      it('takes it under --force=<folder>', async () => {
+        // ARRANGE
+        ownCopy();
+        missingFolder('ask-matt');
+        // ACT
+        const outcome = await runUpdate(cwd, [`--force=${MY_COPY}`]);
+        // ASSERT
+        expect(outcome.code).toBe(0);
+        expect(outcome.err).not.toContain('which update does not ship');
+        expect(lstatSync(join(cwd, MY_COPY)).isSymbolicLink()).toBe(true);
+      });
+
+      it('leaves it alone when the install does not restore that skill', async () => {
+        // ARRANGE
+        rmSync(join(cwd, '.claude/skills/cleanup'));
+        write(cwd, '.claude/skills/cleanup/SKILL.md', MY_EDIT);
+        commitAll(cwd, 'the user keeps a copy of cleanup of their own');
+        missingFolder('ask-matt');
+        // ACT
+        const outcome = await runUpdate(cwd);
+        // ASSERT
+        expect(outcome.code).toBe(0);
+        expect(skillsInstalls(outcome)).toBe(1);
+        expect(read(cwd, '.claude/skills/cleanup/SKILL.md')).toBe(MY_EDIT);
+      });
+    });
+
+    describe('a curated skill the user removed', () => {
+      const uninstall = (name: string): void => {
+        const lock = lockOf();
+        delete lock.skills[name];
+        write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+        rmSync(join(cwd, `.agents/skills/${name}`), { recursive: true });
+        rmSync(join(cwd, `.claude/skills/${name}`));
+        commitAll(cwd, `the user uninstalls ${name}`);
+      };
+
+      it('runs no install once the removal is kept, and stays converged', async () => {
+        // ARRANGE
+        uninstall('cleanup');
+        // ACT
+        const kept = await runUpdate(cwd, ['--keep=skills-lock.json']);
+        commitAll(cwd);
+        const check = await runUpdate(cwd, ['--check']);
+        const again = await runUpdate(cwd);
+        // ASSERT
+        expect(kept.code).toBe(0);
+        expect(kept.out).not.toContain('effect skills');
+        expect(check.code).toBe(0);
+        expect(again.code).toBe(0);
+        expect(again.foreign).toEqual([]);
+        expect(readdirSync(join(cwd, '.agents/skills'))).not.toContain('cleanup');
+      });
+    });
+
+    describe('a skill the lock installs from node_modules', () => {
+      const synced = (name: string, folder: (path: string) => void): void => {
+        const lock = lockOf();
+        const entry = { source: `pkg-${name}`, sourceType: 'node_modules', skillPath: 'SKILL.md' };
+        lock.skills[name] = { ...entry, computedHash: fakeSkillHash(name, entry, HASH) };
+        write(cwd, 'skills-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+        folder(join(cwd, `.agents/skills/${name}`));
+        commitAll(cwd, `the user syncs ${name} from node_modules`);
+      };
+
+      it('refuses an edited real folder the sync would replace', async () => {
+        // ARRANGE
+        synced('vendored', (path) => write(path, 'SKILL.md', MY_EDIT));
+        missingFolder('ask-matt');
+        // ACT
+        const outcome = await runUpdate(cwd);
+        // ASSERT
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toContain('conflict edited folder:.agents/skills/vendored');
+        expect(read(cwd, '.agents/skills/vendored/SKILL.md')).toBe(MY_EDIT);
+      });
+
+      it('runs the install when the folder is a link into node_modules', async () => {
+        // ARRANGE
+        write(cwd, 'node_modules/pkg-vendored/SKILL.md', 'vendored\n');
+        synced('vendored', (path) => symlinkSync('../../node_modules/pkg-vendored', path));
+        missingFolder('ask-matt');
+        // ACT
+        const outcome = await runUpdate(cwd);
+        // ASSERT
+        expect(outcome.code).toBe(0);
+        expect(skillsInstalls(outcome)).toBe(1);
+        expect(read(cwd, '.agents/skills/vendored/SKILL.md')).toBe('vendored\n');
+      });
+    });
+
+    describe('a version 1 skills-lock.json', () => {
+      it('refuses an install with one conflict that asks for the migration, not one per folder', async () => {
+        // ARRANGE
+        useCopyOf(olderLock);
+        missingFolder('ask-matt');
+        const before = snapshot(cwd);
+        // ACT
+        const outcome = await runUpdate(cwd);
+        // ASSERT
+        expect(outcome.code).toBe(1);
+        expect(outcome.out).toContain('conflict unmigrated file:skills-lock.json');
+        expect(outcome.out).toContain('npx skills@1.9.1 experimental_install');
+        expect(outcome.out).not.toContain('conflict edited folder:');
+        expect(snapshot(cwd)).toEqual(before);
+        expect(outcome.foreign).toEqual([]);
       });
     });
   });

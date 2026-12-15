@@ -263,3 +263,23 @@ gh calls: 4
 ```
 
 Every update and the three --check runs that follow a failed gh call print the label warning. On a --check that warning alone exits 0 (F4).
+
+## U6c-5 second review fix (S1 to S4, F1 and F2 rerun)
+
+The binary under test is `dist/hancrafted` built at `8970ec9d`. The "before" column is the binary the second review ran (`2fdfdfbf`, the U6c-5 fix round). Each run used a fresh scratch clone of refine-dogfood with gh shimmed to fail and the real `skills@1.9.1` and npm. Scripts: `.audit/u6c5-fix2-repros.sh <scratch> [binary]` (S1 to S4) and `.audit/u6c5-fix-repros.sh <scratch> [binary]` (F1, F2).
+
+| Repro | Before | After |
+| --- | --- | --- |
+| S1 own edited copy at `.claude/skills/cleanup`, ask-matt entry changed | update exit 0, copy kept | update exit 0, copy kept (cleanup is tracked, the installer leaves it) |
+| S1b own edited copy at `.claude/skills/ask-matt`, ask-matt ref changed, same computedHash | update exit 0, copy kept | update exit 0, copy kept (same hash, nothing restored) |
+| S1c own edited copy at `.claude/skills/ask-matt`, `.agents/skills/ask-matt` missing | update exit 0, copy LOST | update exit 1, `conflict edited folder:.claude/skills/ask-matt`, copy kept; `--force=.claude/skills/ask-matt` exit 0, link back |
+| S2 bare `--force`, edited cleanup, missing ask-matt | exit 1, refusal names bare `--force` | exit 1, refusal names `--force=<folder>` |
+| S3 cleanup uninstalled, removal kept | `--keep` exit 0 with an install effect; `--check` exit 1; every update ran the install | `--keep` exit 0, no effect; `--check` exit 0; second update `already at 0.2.0` |
+| S4 SKILL.md a link out of the folder, NOTES.md beside it, install due | update exit 0, NOTES.md LOST | update exit 1, `conflict edited folder:.agents/skills/cleanup`, NOTES.md kept |
+| F1 (a) user-owned skill edited, curated folder missing | exit 1, edit kept | exit 1, edit kept |
+| F1 (b) curated skill edited, another folder missing | exit 1, edit kept | exit 1, edit kept |
+| F1 (c) curated skill edited, changed entry | exit 1, edit kept | exit 1, edit kept |
+| F1 (c) with `--force=.agents/skills/cleanup` | exit 0, replaced | exit 0, replaced |
+| F2 `npm_config_save_exact=true`, older fallow range | `~3.51.0`; update 0, second 0, --check 0 | the same |
+
+Dogfood proof rerun (`.audit/u6c5-dogfood-proof.sh`, `dist/hancrafted` at `8970ec9d`): steps 1 to 9 exit 1, 1, 0, 0, 0, 1, 0, 0, 0; files changed after the refused run 0 and after each second run 0; package.json fallow `~3.51.0`, installed 3.51.0; ask-matt older line 0; gh calls 4. The same as the U6c-5 fix round.

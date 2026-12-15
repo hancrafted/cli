@@ -6,13 +6,11 @@ import type { ApplyContext } from '../apply/session.types.ts';
 import { INSTALL_COMMAND } from '../integrations/skills.pure.ts';
 import type { Label } from '../plan/plan.types.ts';
 import type { Effect, Ran } from './effects.types.ts';
-import { folderPath, SKILLS_FOLDER } from './skill-folder.pure.ts';
-
-const AGENT_LINKS = '.claude/skills';
+import { agentPath, folderPath, SKILLS_FOLDER } from './skill-folder.pure.ts';
 
 function prune({ ports, cwd }: ApplyContext, name: string): void {
   ports.fs.remove(join(cwd, folderPath(name)) as AbsolutePath);
-  const link = join(cwd, AGENT_LINKS, name) as AbsolutePath;
+  const link = join(cwd, agentPath(name)) as AbsolutePath;
   if (ports.fs.kindOf(link, false) === 'symlink') ports.fs.remove(link);
 }
 

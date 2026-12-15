@@ -205,3 +205,50 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** after init, read harness.config.json against `hancrafted init render`: add the keys the new binary expects (`adrPacks`, the setup choices) and set `hancraftedVersion`, or run `hancrafted update` and resolve what it reports.
 - **Why:** harness.config.json is a seed: init writes it only when it is missing and judges nothing inside an existing one, since the project owns it.
+### A real folder at .claude/skills/<name> of a skill the install restores
+
+- **Seen in:** refine-dogfood repro S1c, U6c-5 second review fix
+- **Signal:** `conflict edited folder:.claude/skills/<name>` then `    the skills install would delete it to put a link there; --force=.claude/skills/<name> takes it`
+- **Mechanical:** no
+- **What to do:** decide whether the copy is the user's own skill. To keep it, move it to a new name (`.claude/skills/<name>-mine`) and commit, then run update. To let the install replace it with the link to `.agents/skills/<name>`, run `update --force=.claude/skills/<name>`. A bare `--force` does not take it.
+- **Why:** skills@1.9.1 `createSymlink` removes whatever stands at `.claude/skills/<name>` when it restores that skill. A real folder there was made by hand, since the installer only makes links, and update cannot tell whether it holds work.
+
+### A real folder of a node_modules skill entry the sync would replace
+
+- **Seen in:** U6c-5 second review fix (unit tests; refine-dogfood has no node_modules entry)
+- **Signal:** `conflict edited folder:.agents/skills/<name>` with `the skills install would delete it to put a link there`, for an entry whose `sourceType` is `node_modules`
+- **Mechanical:** no
+- **What to do:** the folder differs from the hash the lock recorded at sync time. Move the edits out (a new skill name), or take it with `update --force=.agents/skills/<name>`. If the package that provided the skill is gone from node_modules, the install also drops the entry from `skills-lock.json`; run `npm install` first when that is not wanted.
+- **Why:** every `skills experimental_install` with a node_modules entry runs `experimental_sync`, which links `.agents/skills/<name>` into node_modules and deletes a real folder there, and prunes an entry whose package is gone.
+
+### skills-lock.json is still version 1 when an install is due
+
+- **Seen in:** U6c-5 second review fix (base issue: a v1 lock read every folder as modified)
+- **Signal:** `conflict unmigrated file:skills-lock.json` then `    skills-lock.json is version 1, so update cannot tell an edited skill folder from an installed one; run npx skills@1.9.1 experimental_install once ...`
+- **Mechanical:** no
+- **What to do:** first look for hand edits under `.agents/skills`: `git log --oneline -- .agents/skills` against the commit that installed them. Move any edited folder aside, then run `npx --yes skills@1.9.1 experimental_install --agent claude-code`, commit the migrated lock and the restored folders, put the edits back as a skill of their own, and run update. No `--force` takes this conflict.
+- **Why:** a version 1 `computedHash` is the legacy hash. skills@1.9.1 migrates it on its own first install: a folder matching the legacy hash gets the new hash, any other gets an empty hash and is restored. update does not reimplement the legacy hash, so it cannot tell which folders the migration would restore.
+
+### A curated skill the user uninstalled
+
+- **Seen in:** refine-dogfood repro S3, U6c-5 second review fix
+- **Signal:** `conflict deleted skill:<name>` on the first update after the user removed the lock entry and the folder
+- **Mechanical:** no
+- **What to do:** to keep it uninstalled, run `update --keep=skills-lock.json` once and commit; later updates list `kept skill:<name>` and start no install for it. To get it back, run `update --force`.
+- **Why:** the removal is the user's choice, recorded per entry; the folder is due only while its entry is in the lock update writes.
+
+### A skill folder that lost its SKILL.md but still holds files
+
+- **Seen in:** U6c-5 second review fix (reviewer repro S4 variant)
+- **Signal:** `conflict edited folder:.agents/skills/<name>` for a folder with no `SKILL.md` (or one that is a dangling link)
+- **Mechanical:** no
+- **What to do:** move the files that are the user's out of the folder and commit, then run update; or take the folder with `--force=.agents/skills/<name>`.
+- **Why:** skills@1.9.1 reads the folder as missing and its restore deletes it whole. update calls it modified, so the files are never deleted silently. A `SKILL.md` that is a link out of the folder counts as present, as the real tool reads it, and the folder is then modified.
+
+### npm writes ~ for the dev dependencies the binary installs, whatever the user config says
+
+- **Seen in:** U6c-5 second review fix (finding 7)
+- **Signal:** none; `npm install --save-dev --save-exact=false --save-prefix=~ ...` in the install line
+- **Mechanical:** yes
+- **What to do:** nothing. A user who wants an exact pin writes it in package.json after the install; update keeps a range the user changed (`kept`).
+- **Why:** HDEP-002 holds every dependency to `~x.y.z` or exact and makes the project `.npmrc` set `save-prefix=~`, which the binary writes before the first install. The flags make the user's own npm config (`save-exact=true`, or `save-prefix=^` in `~/.npmrc`) unable to turn npm's pick into a caret the project's own rule rejects, for the specs without a version (husky, typescript@7) as for the pinned ones.
