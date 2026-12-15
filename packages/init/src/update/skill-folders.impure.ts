@@ -36,7 +36,7 @@ function walk(context: Walk, folder: AbsolutePath, prefix: string): SkillFile[] 
   });
 }
 
-export function skillFiles(fs: Fs, folder: AbsolutePath): SkillFile[] | undefined {
+function skillFiles(fs: Fs, folder: AbsolutePath): SkillFile[] | undefined {
   if (fs.kindOf(folder, true) !== 'directory') return undefined;
   const root = fs.realPath(folder) ?? folder;
   return walk({ fs, root, seen: new Set() }, folder, '');

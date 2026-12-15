@@ -35,13 +35,17 @@ fs.writeFileSync("skills-lock.json", JSON.stringify(lock, null, 2) + "\n");'
   cp -R .agents/skills/grill-me .agents/skills/my-grill
   sed -i '' 's/^name: grill-me$/name: my-grill/' .agents/skills/my-grill/SKILL.md
   local hash
-  hash=$(node --input-type=module -e "
-import { createHash } from 'node:crypto';
-import { skillFolderHash } from '$HERE/packages/init/src/update/skill-folder.pure.ts';
-import { skillFiles } from '$HERE/packages/init/src/update/skill-folders.impure.ts';
-import { nodePorts, sourceTreeRoot, treeAssets } from '$HERE/packages/host/src/index.ts';
-const fs = nodePorts(treeAssets(sourceTreeRoot())).fs;
-console.log(skillFolderHash(skillFiles(fs, process.cwd() + '/.agents/skills/my-grill'), (t) => createHash('sha256').update(t).digest('hex')));")
+  hash=$(node -e '
+const fs = require("fs");
+const { createHash } = require("crypto");
+const files = (dir, prefix) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+  entry.isDirectory() ? files(dir + "/" + entry.name, prefix + entry.name + "/") : entry.isFile() && entry.name !== "metadata.json" ? [[prefix + entry.name, fs.readFileSync(dir + "/" + entry.name)]] : []);
+const fold = (bytes) => bytes.includes(0) ? bytes : Buffer.from(bytes.toString("latin1").replaceAll("\r\n", "\n"), "latin1");
+const hash = createHash("sha256");
+for (const [path, body] of files(".agents/skills/my-grill", "").map(([path, body]) => [Buffer.from(path), fold(body)]).sort(([a], [b]) => Buffer.compare(a, b))) {
+  hash.update(path); hash.update("\0"); hash.update(String(body.length)); hash.update("\0"); hash.update(body);
+}
+console.log(hash.digest("hex"));')
   node -e '
 const fs = require("fs");
 const lock = JSON.parse(fs.readFileSync("skills-lock.json", "utf8"));

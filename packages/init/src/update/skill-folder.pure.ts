@@ -4,7 +4,7 @@ export const SKILLS_FOLDER = '.agents/skills';
 
 export const folderPath = (name: string): string => `${SKILLS_FOLDER}/${name}`;
 
-export const AGENT_FOLDER = '.claude/skills';
+const AGENT_FOLDER = '.claude/skills';
 
 export const agentPath = (name: string): string => `${AGENT_FOLDER}/${name}`;
 
