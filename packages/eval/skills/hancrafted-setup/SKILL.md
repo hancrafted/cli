@@ -21,6 +21,7 @@ The binary decides every part it can and refuses the rest with a line and a diff
 ## Human gates
 
 - Replacing a file, script, workflow or hook the project wrote, when its content has no supported home: the operator decides; keep it until then.
+- Moving a project file aside or forcing the shipped one when the diff drops any line the project wrote: the operator decides, or a note the operator wrote settles it, even when the shipped file looks like it covers it.
 - Dropping an edit inside an installed skill folder (`--force=.agents/skills/<name>`): the edit is lost.
 - `agent-docs` on a repo with a GitHub remote, or a printed `gh label create`: labels are a public write.
 - `"type": "commonjs"` with JavaScript files in the repo: converting the project is the operator's call.
@@ -51,7 +52,7 @@ _Done when:_ you hold an `--integrations=<ids>` list and one reason per id left 
 
 ### 3. Preview until nothing stands
 
-Run `hancrafted init --check --integrations=<ids>`. Decide every `conflict` block, `note:` line and refusal with [references/conflicts.md](references/conflicts.md#on-init). A kept path goes into one `--keep=<path>,<path>` list; a file the shipped one covers is moved aside and committed. Rerun the check with the list after each change.
+Run `hancrafted init --check --integrations=<ids>`. Decide every `conflict` block, `note:` line and refusal with [references/conflicts.md](references/conflicts.md#on-init). A kept path goes into one `--keep=<path>,<path>` list; a file whose every line the shipped one holds is moved aside with `git mv` and committed, and one whose diff drops a project line waits for the operator. Rerun the check with the list after each change.
 
 _Done when:_ `hancrafted init --check --integrations=<ids> [--keep=<paths>]` exits 0 and every kept path has a reason.
 

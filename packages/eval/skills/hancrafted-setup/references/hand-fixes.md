@@ -6,9 +6,9 @@ Lines a successful run prints, and the hand fixes a run leaves. None stops the r
 
 | Signal | Do | Sources |
 | ------ | -- | ------- |
-| `skipped:` after `init --keep=...` (`npx husky`, `drive setup`, `git config core.commentChar ';'`, `npm install --save-dev <pinned tool>`) | Run each line the repo wants, or note why not. `npm install` runs husky through the project's own `prepare` script. | K66, C17 |
-| `warning: Could not create the issue-tracker labels with gh ...` or `warning: the tracker labels are not created yet` | Run the printed `gh label create` commands in a repo with a GitHub remote, or authenticate `gh` and rerun update, which retries. A public repo's labels are a human gate. `--check` exits 0 on this warning alone. | K15, K11 |
-| `no longer shipped: <name>` with its `npm uninstall <name>` hint | `grep -rn "<name>"` the code; run `npm uninstall <name>` when nothing imports it. The line prints once. | K09 |
+| `skipped: a run with --keep writes with update's writer, which runs none of the plan's commands. Run each you want in the project:` and the command lines under it, such as npx husky, drive setup, git config core.commentChar ';' and `npm install --save-dev ...` | Run each line the repo wants, or note why not. `npm install` runs husky through the project's own `prepare` script. | K66, C17 |
+| `warning: Could not create the issue-tracker labels with gh ...` or `warning: the tracker labels are not created yet (gh could not create them); update retries them with gh` | Run the printed `gh label create` commands in a repo with a GitHub remote, or authenticate `gh` and rerun update, which retries. A public repo's labels are a human gate. `--check` exits 0 on this warning alone. | K15, K11 |
+| `no longer shipped: <name>; remove with ...` | `grep -rn "<name>"` the code; run `npm uninstall <name>` when nothing imports it. The line prints once. | K09 |
 | `migrated integrations: added nightly, ...` | Commit the `harness.config.json` change with the update. | K10 |
 | `delete skill:<name>` with `effect remove .agents/skills/<name>` | Commit the deletions; remove a link to that skill in an agent folder other than `.claude/skills` by hand. | K13 |
 | `effect npm install --save-dev <name>@latest ...` during an adopt | Expected: run the adopt on a clean tree you can discard, then read `git diff package.json package-lock.json` and keep what the shipped hooks and lint-staged need. | K50 |
@@ -34,6 +34,6 @@ Lines a successful run prints, and the hand fixes a run leaves. None stops the r
 
 | Situation | Fix | Sources |
 | --------- | --- | ------- |
-| A commit in the clone runs the repo's own long `verify:commit` | In the clone only: `git config core.hooksPath /dev/null`. The rehearsal proves `hancrafted verify push`, not the hooks. | K67 |
+| A commit in the clone runs the repo's own long `verify:commit` | Let it run: the rehearsal proves the clone's hooks pass. Never set `core.hooksPath` in the clone, not even to `/dev/null`: a repo-local value makes a later init with `husky` stop on `conflict hooks core.hooksPath`. Where one is set, run `git config --local --unset core.hooksPath` before init. | K71, C15 |
 | `verify push` refuses a stale `node_modules` after a `git reset` | `npm ci`. | K70 |
 | A clone of a local worktree reads the worktree's branch as `origin/HEAD` | `git remote set-head origin -d`, or set it to the real default branch, before init or adopt. | K57 |

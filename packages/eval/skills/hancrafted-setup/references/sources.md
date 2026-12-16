@@ -74,10 +74,11 @@ Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a l
 | K64 | Two `bun build --compile` steps in one verify phase can write each other's binary | compiled |
 | K65 | init on an existing repo: judge first, keep what the project owns, then write | compiled |
 | K66 | init --keep runs none of the plan's commands | compiled |
-| K67 | Scratch clones keep the repo's own hooks | compiled |
+| K67 | Scratch clones keep the repo's own hooks | superseded by K71 |
 | K68 | `markdown check --each skills` fails in the skills repo before and after init | compiled |
 | K69 | A skills-lock.json that pins other commits conflicts per skill | compiled |
 | K70 | init on a repo that already has its own CI, scripts and pinned skills needs an explicit --integrations and --keep | compiled |
+| K71 | A local core.hooksPath set to /dev/null in a scratch clone stops a later init with husky | compiled |
 
 ## Code and documents
 
@@ -104,3 +105,8 @@ Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a l
 | C19 | `packages/eval/evals/README.md` | `hancrafted eval`, stand-in CLIs and the live-run guard |
 | C20 | `packages/init/skills/harness-update/SKILL.md` | the hand migration off ESLint, Prettier and a 0.1.x harness |
 | C21 | `.archgate/adrs/HCODE-006-escalated-tech-debt.md` | an `adrExemptions` glob is an escalated shortcut |
+| C22 | `packages/verify/src/plan/config.pure.ts` | the `harness.config.json` keys verify reads, `hooks` among them |
+| C23 | `packages/init/src/integrations/markdown-harness.pure.ts` | the commands of the `check:docs` script per integration |
+| C24 | `packages/init/src/integrations/vitest.pure.ts` | the vitest configs, the timeout scale and the `test` scripts |
+| C25 | `packages/init/src/command/judge.impure.ts` | the `conflict obstructed`, `conflict linked` and `conflict command` refusals of init |
+| C26 | `packages/init/src/plan/npm-placeholders.pure.ts` | an npm-init `type` and `main` read as placeholders only in a repo with no JavaScript files |

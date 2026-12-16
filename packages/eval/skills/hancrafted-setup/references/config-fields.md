@@ -1,6 +1,6 @@
 # harness.config.json fields
 
-`harness.config.json` is a seed: init writes it once, and the project owns it after (K24, C12). Update reads the setup choices from it and rewrites only `hancraftedVersion` (C09, C13). It never adds a key to it, so each key a newer binary reads arrives by hand (K03).
+`harness.config.json` is a seed: init writes it once, and the project owns it after (K24, C12). Update reads the setup choices from it and writes three things into it: `hancraftedVersion` on every run (C13), `nightly` into `integrations` when it migrates a `github-ci` repo (K10), and under `--force` an absent setup-choice key, `integrations`, `oxlintRules` or `huskyHooks` (C03, K03). It adds no other key, so each key a newer binary reads arrives by hand (K03).
 
 ## Settle the keys
 
@@ -16,6 +16,7 @@
 | `integrations` | init; you, on an adopt or to add or retire one | the ids of [integrations.md](integrations.md). An unknown id is exit 2. A declared list replaces the adopt's inference. Add-only under `--force` | C09, K56, C03 |
 | `oxlintRules` | init | any of `complexity`, `max-lines-per-function`, `max-params`, `max-depth`, `max-lines` | C18, C09 |
 | `huskyHooks` | init | `pre-commit`, `pre-push`; `[]` when the repo's own hook lines run verify | C09, K59 |
+| `hooks` | you | the git hooks `verify`'s preflight requires to be installed, such as `["pre-commit"]`; each a lower-case hook name. Absent means `[]`, and the preflight then checks hooks only when `package.json` declares husky | C22 |
 | `ciBinary` | you | `{ "command": "<one line>", "path": "<repo-relative file>" }` when the repo builds hancrafted itself, so CI checks the code under test instead of downloading the release at `hancraftedVersion`. The command runs on the ubuntu runner after `npm ci` and leaves a linux-x64 ELF binary at the path; the path is relative, with no `..`, no glob character and no `${{`. A bad key is exit 2 naming `"ciBinary"`. Remove the key to go back to the release download | K63, C10, C01 |
 | `hancraftedVersion` | update | the binary's version; CI downloads that release when `ciBinary` is absent | C13, C01 |
 | `baseBranch` | init, from `origin/HEAD`, else `init.defaultBranch`, else `main` | the default branch; check it in a scratch clone, whose `origin/HEAD` may name a feature branch | C12, K57 |

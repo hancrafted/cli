@@ -1,5 +1,5 @@
 $ hancrafted init --check
-note: ESLint config at eslint.config.mjs stays as it is
+note: ESLint config at eslint.config.mjs stays as it is; init does not touch it
 init never replaces what a project already has, and these conflicts stand:
 conflict unknown file:.github/workflows/ci.yml
     --- current

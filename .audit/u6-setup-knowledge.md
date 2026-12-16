@@ -569,3 +569,11 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** choose the integrations the repo lacks (`--integrations=markdown-harness,verify,skills,github-ci,nightly,trivy`), run `init --check` with the same list, and name each conflicting file in `--keep`. The run ends with 12 changes, 0 effects, 0 conflicts. Run `npm ci` after any `git reset` in the clone: `verify push` refuses a stale node_modules.
 - **Why:** init has no `--force`; replacing an adopter's own workflow or script is the operator's call, and keep is the only way through.
+
+### A local core.hooksPath set to /dev/null in a scratch clone stops a later init with husky
+
+- **Seen in:** U6i review
+- **Signal:** after `git config core.hooksPath /dev/null` in a clone, as "Scratch clones keep the repo's own hooks" advised, `init` with `husky` prints `conflict hooks core.hooksPath`, since the value is repo-local and is not `.husky/_`.
+- **Mechanical:** no
+- **What to do:** never set `core.hooksPath` in the clone, and let the repo's own hooks run on each commit; the rehearsal then proves they pass. Where a value is already set, run `git config --local --unset core.hooksPath` before init. This replaces the hooks advice of "Scratch clones keep the repo's own hooks".
+- **Why:** the hooksPath refusal (`packages/init/src/command/hooks-path.pure.ts`) reads any repo-local value other than husky's own as the project's hooks.
