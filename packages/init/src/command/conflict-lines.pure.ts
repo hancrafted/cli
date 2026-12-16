@@ -22,7 +22,7 @@ export function conflictLines(entries: readonly Entry[], textOf: (path: string) 
     entries.filter((entry) => entry.reshaped !== undefined).map(({ part }) => part.key as string),
   );
   const shown = new Set<string>();
-  return blocksOf(report(entries, textOf).lines).flatMap(({ key, lines }) => {
+  return blocksOf(report(entries, textOf, 'init').lines).flatMap(({ key, lines }) => {
     const reason = lines.slice(1).join('\n');
     if (reshaped.has(key) && shown.has(reason)) return [];
     shown.add(reason);

@@ -52,6 +52,7 @@ export function assertNoConflicts(conflicts: readonly string[]): void {
       `${conflicts.join('\n')}\n` +
       'Move or rename each file named, or edit the value back, and run init again. To keep a file as it is and let ' +
       'init write the rest, run `init --keep=<path>[,<path>...]`; a keep holds every tool part of that path, and init ' +
-      "then writes with update's writer and runs none of its commands. Nothing was changed.",
+      "then writes with update's writer and runs none of its commands. --keep takes no symbolic link, folder or git setting. " +
+      'Nothing was changed.',
   );
 }

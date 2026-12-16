@@ -1,4 +1,5 @@
 import type { JsonObject, JsonValue } from '../plan/plan.types.ts';
+import type { CommandName } from './report.types.ts';
 import { skillPointer } from './json-pointer.pure.ts';
 import { pathOf } from './locator.pure.ts';
 import type { Locator, Part, PartKey } from './part.types.ts';
@@ -92,10 +93,10 @@ export function reshapedParts(
   return found;
 }
 
-export function reshapedLine({ path, pointer, value, wanted }: Reshaped): string {
+export function reshapedLine({ path, pointer, value, wanted }: Reshaped, command: CommandName): string {
   const where = pointer === '' ? 'the root' : pointer;
-  if (wanted === 'json') return `${path} is not valid JSON; update writes into it only once it parses`;
+  if (wanted === 'json') return `${path} is not valid JSON; ${command} writes into it only once it parses`;
   return wanted === 'object'
-    ? `${path}: ${where} holds ${value}, not an object; update writes below it only into an object`
-    : `${path}: ${where} holds ${value}, not a list; update adds items only to a list`;
+    ? `${path}: ${where} holds ${value}, not an object; ${command} writes below it only into an object`
+    : `${path}: ${where} holds ${value}, not a list; ${command} adds items only to a list`;
 }

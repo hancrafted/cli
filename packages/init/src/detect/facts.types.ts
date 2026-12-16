@@ -25,6 +25,7 @@ export interface Facts {
   typescriptMajor?: number;
   zoneGlobs?: ZoneGlobs;
   commentString: string;
+  hooksPath?: string;
   existing: Finding[];
 }
 

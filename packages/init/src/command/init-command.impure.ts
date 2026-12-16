@@ -25,9 +25,12 @@ import { EXIT_ON_SIGNAL, Interrupted, messageOf, undo } from './failure.impure.t
 import { closingNotes } from './closing.pure.ts';
 import { UpdateStop } from '../update/update-stop.pure.ts';
 import { MANIFEST_PATH } from '../update/manifest.pure.ts';
-import { show } from '../update/update-command.impure.ts';
+import { show } from '../update/print-report.impure.ts';
 import { writeAll } from '../update/write-all.impure.ts';
+import { hooksPathConflicts } from './hooks-path.pure.ts';
 import { judge } from './judge.impure.ts';
+import { judgedInstalls } from './judged-installs.pure.ts';
+import { skippedCommands } from './skipped-commands.pure.ts';
 import { writeManifest } from './manifest.impure.ts';
 import type { Session } from './session.types.ts';
 
@@ -48,23 +51,23 @@ async function gatherAnswers(args: InitRun, session: Session): Promise<Answers |
   return askAnswers(preset, optionalPacks(session.ports.assets));
 }
 
-async function applyOrRestore(actions: Action[], chosen: Chosen, session: Session): Promise<string[]> {
+async function applyOrRestore({ plan, actions }: Planned, chosen: Chosen, session: Session): Promise<string[]> {
   const { ports, cwd, io } = session;
   const { tree, facts } = chosen;
-  const restore = await checkpoint(ports, cwd, { tree, actions });
+  const restore = await checkpoint(ports, cwd, { tree, actions: [...actions] });
   let interruptedBy: InterruptSignal | undefined;
   const stop = ports.machine.onInterrupt((signal) => {
     interruptedBy ??= signal;
   });
   try {
-    const report = await apply(actions, {
+    const report = await apply([...actions], {
       ports,
       cwd,
       defaultBranch: facts.defaultBranch,
       interrupted: () => interruptedBy !== undefined,
       log: (message) => io.out(`  ${message}\n`),
     });
-    writeManifest(actions, session, { labelsCreated: report.notices.length === 0 });
+    writeManifest(plan, session, { labelsCreated: report.notices.length === 0 });
     return report.notices;
   } catch (error) {
     throw await undo(error, { signal: interruptedBy, command: 'init' }, restore);
@@ -73,10 +76,10 @@ async function applyOrRestore(actions: Action[], chosen: Chosen, session: Sessio
   }
 }
 
-async function applyPlan(chosen: Chosen, actions: Action[], session: Session): Promise<void> {
+async function applyPlan(chosen: Chosen, planned: Planned, session: Session): Promise<void> {
   const { answers } = chosen;
   const { io } = session;
-  const notices = await applyOrRestore(actions, chosen, session);
+  const notices = await applyOrRestore(planned, chosen, session);
   for (const message of notices) io.out(`warning: ${message}\n`);
   for (const note of closingNotes(answers)) io.out(`${note}\n`);
   io.out('Done. Review the changes and commit when ready.\n');
@@ -92,18 +95,29 @@ function toolchainNotes({ existing }: Facts): string[] {
   return existing.map(({ where, what }) => `note: ${what} at ${where} stays as it is; init does not touch it`);
 }
 
-async function writeKept(chosen: Chosen, proposal: Proposal, session: Session): Promise<void> {
+const SKIPPED =
+  "skipped: a run with --keep writes with update's writer, which runs none of the plan's commands. Run each you want in the project:";
+
+function showSkipped({ actions, proposal }: Planned, session: Session): void {
+  const skipped = skippedCommands(actions, proposal.entries);
+  if (skipped.length === 0) return;
+  session.io.out(`${SKIPPED}\n${skipped.map((line) => `  ${line}\n`).join('')}`);
+}
+
+async function writeKept(chosen: Chosen, planned: Planned, session: Session): Promise<void> {
   const { io } = session;
-  show(session, proposal, { check: false, command: 'init' });
-  await writeAll(proposal, session, 'init');
+  show(session, planned.proposal, { check: false, command: 'init' });
+  await writeAll(planned.proposal, session, 'init');
+  showSkipped(planned, session);
   for (const note of closingNotes(chosen.answers)) io.out(`${note}\n`);
   io.out('Done. Review the changes and commit when ready.\n');
 }
 
 const confirmed = async (args: InitRun): Promise<boolean> => isHeadless(args) || (await askToApply()) === true;
 
-function previewKept(proposal: Proposal, session: Session): ExitCode {
-  show(session, proposal, { check: true, command: 'init' });
+function previewKept(planned: Planned, session: Session): ExitCode {
+  show(session, planned.proposal, { check: true, command: 'init' });
+  showSkipped(planned, session);
   session.io.out('Preview — nothing was changed.\n');
   return 0;
 }
@@ -116,6 +130,7 @@ function previewPlan(args: InitRun, actions: readonly Action[], session: Session
 }
 
 interface Planned {
+  readonly plan: readonly Action[];
   readonly actions: readonly Action[];
   readonly proposal: Proposal;
 }
@@ -125,18 +140,20 @@ async function writeOut(args: InitRun, planned: Planned & { chosen: Chosen }, se
   const kept = args.keep.length > 0;
   if (!kept) session.io.out(`Planned changes:\n${summarize(planned.actions).join('\n')}\n`);
   if (!(await confirmed(args))) return 0;
-  await (kept ? writeKept(chosen, planned.proposal, session) : applyPlan(chosen, [...planned.actions], session));
+  await (kept ? writeKept(chosen, planned, session) : applyPlan(chosen, planned, session));
   return 0;
 }
 
 async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise<ExitCode> {
   const { ports, cwd, io, version } = session;
   for (const note of toolchainNotes(chosen.facts)) io.out(`${note}\n`);
-  const actions = planHarness(ports, cwd, { answers: chosen.answers, facts: chosen.facts, version });
-  const { proposal, conflicts } = await judge(session, { answers: chosen.answers, keep: args.keep });
-  assertNoConflicts(conflicts);
-  if (!args.dryRun && !args.check) return writeOut(args, { actions, proposal, chosen }, session);
-  return args.keep.length > 0 ? previewKept(proposal, session) : previewPlan(args, actions, session);
+  const { answers, facts } = chosen;
+  const plan = planHarness(ports, cwd, { answers, facts, version });
+  const { proposal, conflicts } = await judge(session, { answers, keep: args.keep });
+  assertNoConflicts([...hooksPathConflicts(answers, facts.hooksPath), ...conflicts]);
+  const actions = judgedInstalls(plan, proposal.entries);
+  if (!args.dryRun && !args.check) return writeOut(args, { plan, actions, proposal, chosen }, session);
+  return args.keep.length > 0 ? previewKept({ plan, actions, proposal }, session) : previewPlan(args, actions, session);
 }
 
 const NO_TERMINAL =

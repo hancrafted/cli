@@ -202,7 +202,7 @@ describe('failure cases', () => {
       const { code, err } = await init(['--yes']);
       // ASSERT
       expect(code).toBe(1);
-      expect(err).toContain('conflict edited json:package.json#/scripts/test');
+      expect(err).toContain('conflict unknown json:package.json#/scripts/test');
       expect(read('package.json')).toBe(manifest);
       expect(git('status', '--porcelain')).toBe('');
     });

@@ -13,6 +13,7 @@ import type { Manifest, Recorded } from './manifest.types.ts';
 import { migrateChoices, NIGHTLY_FILE } from './migrate.pure.ts';
 import type { Part, PartKey } from './part.types.ts';
 import { partsOf } from './parts.pure.ts';
+import type { CommandName } from './report.types.ts';
 import { retiredParts } from './retired.pure.ts';
 import type { Base, Setup, ShippedPlan } from './setup.types.ts';
 import { UpdateStop } from './update-stop.pure.ts';
@@ -94,10 +95,14 @@ export async function baseOf(
   };
 }
 
-export function adoptedBase({ version }: Session): Base {
+export function adoptedBase({ version }: Session, command: CommandName): Base {
   return {
     manifest: { schema: 1, writer: version, parts: {} },
-    lines: [`adopt: no base from git history; each part is judged against what ${version} writes`],
+    lines: [
+      command === 'init'
+        ? `init: no tool has written this project yet; each part is judged against what ${version} writes`
+        : `adopt: no base from git history; each part is judged against what ${version} writes`,
+    ],
   };
 }
 

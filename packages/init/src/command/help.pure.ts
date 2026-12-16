@@ -21,7 +21,8 @@ conflict). Each conflict prints with its diff, nothing is written, and the exit 
   --check               previews with no prompt, on any tree, writes nothing; exits 1 on a conflict
   --integrations=<ids>  installs only these integrations, with no prompt (the sub-options take their defaults)
   --keep=<path>,...     keeps what the project has at these tool-owned paths and records it as kept; init then writes through
-                        update's writer, which runs no command (no npx husky, no drive setup)
-A .hancrafted/manifest.json stops init: run hancrafted update.
+                        update's writer, which runs no command (no npx husky, no drive setup,
+                        no git config core.commentChar) and lists each one it skipped
+With husky, a core.hooksPath other than .husky/_ is a conflict. A .hancrafted/manifest.json stops init: run hancrafted update.
 
 `;

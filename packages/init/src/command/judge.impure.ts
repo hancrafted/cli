@@ -1,9 +1,9 @@
 import { join } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
-import { folderLines } from '../update/update-command.impure.ts';
 import { pathOf } from '../update/locator.pure.ts';
 import type { Part } from '../update/part.types.ts';
 import { propose } from '../update/propose.impure.ts';
+import { folderLines } from '../update/report.pure.ts';
 import type { Proposal } from '../update/proposal.types.ts';
 import { digester } from '../update/digest.pure.ts';
 import { placeholderBases } from '../plan/placeholder-bases.pure.ts';
@@ -62,7 +62,7 @@ function conflictsOf(proposal: Proposal, found: Obstacles, project: { fs: Fs; cw
     ...proposal.folders.flatMap(folderLines),
     ...linkedPaths(proposal, fs, cwd).flatMap((path) => [
       `conflict linked ${path}`,
-      `    ${path} is a symbolic link, and init does not write through a link`,
+      `    ${path} is a symbolic link, and init does not write through a link; replace the link with the file it points to`,
     ]),
   ];
 }

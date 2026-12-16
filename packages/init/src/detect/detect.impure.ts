@@ -63,6 +63,7 @@ export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Fac
     typescriptMajor: typescriptMajorOf(installed, deps),
     zoneGlobs: zoneGlobsOf(readJson(ports, join(cwd, 'harness.config.json'))),
     commentString: await commentString(ports, cwd),
+    hooksPath: await git(ports, cwd, ['config', '--get', 'core.hooksPath']),
     existing: existingHarness({
       files,
       hasArchgateFolder: exists('.archgate'),
