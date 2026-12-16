@@ -1,0 +1,39 @@
+# After a run
+
+Lines a successful run prints, and the hand fixes a run leaves. None stops the run; each needs a decision.
+
+## Lines a run prints
+
+| Signal | Do | Sources |
+| ------ | -- | ------- |
+| `skipped:` after `init --keep=...` (`npx husky`, `drive setup`, `git config core.commentChar ';'`, `npm install --save-dev <pinned tool>`) | Run each line the repo wants, or note why not. `npm install` runs husky through the project's own `prepare` script. | K66, C17 |
+| `warning: Could not create the issue-tracker labels with gh ...` or `warning: the tracker labels are not created yet` | Run the printed `gh label create` commands in a repo with a GitHub remote, or authenticate `gh` and rerun update, which retries. A public repo's labels are a human gate. `--check` exits 0 on this warning alone. | K15, K11 |
+| `no longer shipped: <name>` with its `npm uninstall <name>` hint | `grep -rn "<name>"` the code; run `npm uninstall <name>` when nothing imports it. The line prints once. | K09 |
+| `migrated integrations: added nightly, ...` | Commit the `harness.config.json` change with the update. | K10 |
+| `delete skill:<name>` with `effect remove .agents/skills/<name>` | Commit the deletions; remove a link to that skill in an agent folder other than `.claude/skills` by hand. | K13 |
+| `effect npm install --save-dev <name>@latest ...` during an adopt | Expected: run the adopt on a clean tree you can discard, then read `git diff package.json package-lock.json` and keep what the shipped hooks and lint-staged need. | K50 |
+| `effect npm install --save-dev --save-exact=false --save-prefix=~ ...` | Nothing: the flags keep `~` ranges whatever the user's npm config says. Pin exactly by hand afterwards if wanted; update keeps a range the user changed. | K34, K30 |
+| `record .hancrafted/manifest.json` on a plain update | Commit the manifest. | K51 |
+
+## Hand fixes
+
+| Situation | Fix | Sources |
+| --------- | --- | ------- |
+| You edited `skills-lock.json` by hand | `npx --yes skills@1.9.1 experimental_install --agent claude-code --force`, then `hancrafted update --check`. A plain install skips folders already there. | K06 |
+| `.gitignore` holds both `.scratch/` and `/.scratch/` | Delete the unanchored `.scratch/` line and commit. Then a `!evals/skills/*/fixtures/*/.scratch/` line added as a fix can go too. Check: `git check-ignore -v evals/skills/<skill>/fixtures/<case>/.scratch/<file>` exits 1 and `git check-ignore -v .scratch/<file>` exits 0. | K45, K41, K48 |
+| `.gitignore` holds only `.scratch/` and a suite's fixture holds a `.scratch/` folder | Run update to add `/.scratch/`, then delete the old line as above; on a binary that does not add it, add `!evals/skills/*/fixtures/*/.scratch/` before committing the suite. | K41, K45 |
+| `evals/skills/example/cases/example.json` and `tests: file://cases/*.json` (flat layout) | `mkdir -p evals/skills/example/cases/example && git mv evals/skills/example/cases/example.json evals/skills/example/cases/example/example.json`; take the config with `--force=evals/skills/example/promptfooconfig.yaml`, or set `tests: file://cases/*/*.json` and `--keep` it. Move other flat case files to `cases/<suite>/<suite>.json` by their `metadata.suite`. | K05 |
+| `rubric.live.test.ts` files copied from the hancrafted cli repo fail knip and boundaries | `git rm evals/skills/<skill>/graders/llm-judge/*/rubric.live.test.ts`; keep `rubric.md` and `examples/`. | K42 |
+| `hancrafted markdown check --each skills` lists `"ungoverned": ["skills/example"]` | Nothing for the gate; give the skill its own `markdown-harness.config.yaml` to govern it. Removing the example is a `conflict deleted` to settle with `--keep`. | K44 |
+| `markdown check --each skills` exits 1 on a skill config that governs nothing | Compare with the commit before setup; when it failed there too, it is the repo's, not the setup's. The fix is to move a store config out of `skills/<name>/markdown-harness.config.yaml`. | K68 |
+| A suite to run before a paid run | `EVALS_CLAUDE_BIN=<stand-in> hancrafted eval <skill> -- --filter-providers '^claude$' --filter-metadata id=<id>`; read the report rows against cases × repeats × providers. The cli repo's stand-in is `.audit/u6e-claude-stub.mjs`. | K43, K47, C19 |
+| `no row ran: the filters passed to promptfoo selected no case`, exit 1 | Fix the `--filter-*` value. | K47 |
+| Hooks of an older binary: a pre-commit block after the repo's own check, or a pre-push `npx tsc --noEmit` | Run update with a binary that carries U6m and U6n; take an edited block with `--force=.husky/<hook>`. Prove it in a scratch clone: a commit staging a type error and a push of a failing commit both exit non-zero. Write a check above the block as `cmd` or `cmd \|\| exit $?`, never `cmd && x`. On an old Windows checkout run `git add --renormalize .husky`. | K58 |
+
+## Rehearsing in a scratch clone
+
+| Situation | Fix | Sources |
+| --------- | --- | ------- |
+| A commit in the clone runs the repo's own long `verify:commit` | In the clone only: `git config core.hooksPath /dev/null`. The rehearsal proves `hancrafted verify push`, not the hooks. | K67 |
+| `verify push` refuses a stale `node_modules` after a `git reset` | `npm ci`. | K70 |
+| A clone of a local worktree reads the worktree's branch as `origin/HEAD` | `git remote set-head origin -d`, or set it to the real default branch, before init or adopt. | K57 |
