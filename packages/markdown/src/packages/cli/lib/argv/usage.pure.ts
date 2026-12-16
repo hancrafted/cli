@@ -45,7 +45,8 @@ export const HELP = `${USAGE}
                    is copied. Dot-folders are skipped and nothing is entered below
                    one level. A subfolder without the file is listed in
                    \`ungoverned\` and does not fail. A folder whose config governs
-                   no file fails (\`governsNothing\`). The answer is one JSON
+                   no file fails (\`governsNothing\`) and prints one stderr line
+                   naming the folder and the config. The answer is one JSON
                    document, \`command: "each"\`: \`each\`, \`runs\` (root, config,
                    exit and the response of each folder, as that folder would print
                    it alone) and \`ungoverned\`. A <dir> that does not exist is a

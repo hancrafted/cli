@@ -47,6 +47,8 @@ wrong.
 5. **A governed folder whose `check` governs no file fails.** Its run carries `governsNothing: true` and
    exit 1. This covers a folder with a config and no `SKILL.md`, and a skill written as `skill.md`, which no
    case-sensitive `fileNames` selector matches. `audit` does not apply it.
+   Its stderr carries one line, `<root>: <config> governs no file (design-ADR 0012 §5); move or scope the
+   config`, so the failure is not silent; the exit code and the envelope are unchanged.
 6. **Each run's stderr is attributed to its folder**: every line starts with `<root>: `.
 7. **Discovery is one level.** A subfolder holding no config is listed in `ungoverned` and never entered,
    so `skills/group/inner/` is not run and `skills/group` appears in `ungoverned`. Nesting is not

@@ -140,6 +140,21 @@ describe('failure cases', () => {
       expect(empty.map((run: { root: string }) => run.root)).toEqual(['shape/bare', 'shape/lower']);
     });
 
+    it('prints one stderr line for each folder whose config governs no file', () => {
+      // ARRANGE
+      const args = ['check', '--each', 'shape'];
+      // ACT
+      const answer = mh(args);
+      // ASSERT
+      expect(answer.stderr).toBe(
+        [
+          `shape/bare: shape/bare/${config} governs no file (design-ADR 0012 §5); move or scope the config`,
+          `shape/lower: shape/lower/${config} governs no file (design-ADR 0012 §5); move or scope the config`,
+          '',
+        ].join('\n'),
+      );
+    });
+
     it('exits 2 for a folder that does not exist', () => {
       // ARRANGE
       const args = ['check', '--each', 'nowhere'];

@@ -33,11 +33,22 @@ function attributed(run: EachRun): string {
     .join('');
 }
 
+function governsNothingLine(answer: EachRunResponse): string {
+  return answer.governsNothing === true
+    ? `${answer.root}: ${answer.config} governs no file (design-ADR 0012 §5); move or scope the config\n`
+    : '';
+}
+
 export function eachTermination(folder: string, { runs, ungoverned }: EachAnswer): EachTermination {
-  const body: EachResponse = eachResponse({ each: folder }, runs.map(answered), ungoverned);
+  const pairs = runs.map((run) => ({ run, answer: answered(run) }));
+  const body: EachResponse = eachResponse(
+    { each: folder },
+    pairs.map(({ answer }) => answer),
+    ungoverned,
+  );
   return {
     stdout: serializeResponse(body),
-    stderr: runs.map(attributed).join(''),
+    stderr: pairs.map(({ run, answer }) => attributed(run) + governsNothingLine(answer)).join(''),
     code: worstCode(body.runs),
   };
 }
