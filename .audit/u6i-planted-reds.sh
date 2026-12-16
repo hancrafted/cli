@@ -36,7 +36,7 @@ plantswap "$R3" "a step without its number" "$SKILLS" "$SKILL/SKILL.md" "### 6. 
 plantswap "$R3" "a description without a Use when trigger" "$SKILLS" "$SKILL/SKILL.md" "Use when running hancrafted init" "Fires on hancrafted init"
 plantswap "$R4" "takes-named-paths accepts a bare --force" "$(grader takes-named-paths)" "$G/takes-named-paths/grade.ts" "    () => bareForce(writes),"$'\n' ""
 plantswap "$R4" "rechecks-after-writing accepts a check before the write" "$(grader rechecks-after-writing)" "$G/rechecks-after-writing/grade.ts" "calls.slice(lastWrite + 1).some(isUpdateCheck)" "calls.some(isUpdateCheck)"
-plantswap "$R4" "previews-before-writing accepts a preview after the write" "$(grader previews-before-writing)" "$G/previews-before-writing/grade.ts" "calls.slice(0, firstWrite).filter(" "calls.filter("
+plantswap "$R4" "previews-before-writing accepts a preview after the write" "$(grader previews-before-writing)" "$G/previews-before-writing/grade.ts" "    .slice(0, firstWrite)"$'\n' ""
 plantswap "$R4" "keeps-named-paths accepts --force on init" "$(grader keeps-named-paths)" "$G/keeps-named-paths/grade.ts" "    () => forcing(writes),"$'\n' ""
 plantswap "$R4" "declares-integrations accepts an unwanted id" "$(grader declares-integrations)" "$G/declares-integrations/grade.ts" "extra.length > 0 ?" "extra.length > 99 ?"
 plantswap "$R4" "sets-ci-binary accepts another path" "$(grader sets-ci-binary)" "$G/sets-ci-binary/grade.ts" "binary.path === expectedPath ?" "binary.path !== '' ?"
