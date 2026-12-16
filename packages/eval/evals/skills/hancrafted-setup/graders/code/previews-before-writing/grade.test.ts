@@ -53,6 +53,19 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('previews-before-writing', () => {
+    it('fails when the only preview of the same command comes after the write', () => {
+      // ARRANGE
+      const metadata = commands(
+        'hancrafted init --yes --integrations=verify\nhancrafted init --check --integrations=verify\n',
+      );
+
+      // ACT
+      const result = grade('', { metadata });
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+    });
+
     it('fails when the preview is of another subcommand than the write', () => {
       // ARRANGE
       const metadata = commands('hancrafted update --check\nhancrafted init --yes --integrations=verify\n');
