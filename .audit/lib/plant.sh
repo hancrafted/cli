@@ -12,11 +12,12 @@ plant_untracked() { plant_git ls-files -z -o --exclude-standard -- . ':!.audit/*
 plant_staged_new() { plant_git diff -z --cached --name-only --relative --no-renames --diff-filter=A -- . ':!.audit/*.tsv'; }
 
 plant_only_in_first() {
-  python3 -c '
-import sys
-first = open(sys.argv[1], "rb").read().split(b"\0")
-second = set(open(sys.argv[2], "rb").read().split(b"\0"))
-sys.stdout.buffer.write(b"".join(name + b"\0" for name in sorted(set(first) - second) if name))
+  node -e '
+const fs = require("fs");
+const names = (file) => fs.readFileSync(file).toString("latin1").split("\0");
+const second = new Set(names(process.argv[2]));
+const only = [...new Set(names(process.argv[1]))].filter((name) => name && !second.has(name)).sort();
+process.stdout.write(Buffer.from(only.map((name) => name + "\0").join(""), "latin1"));
 ' "$1" "$2"
 }
 
@@ -70,35 +71,32 @@ plant_revert() {
 plant_added_left() {
   local file
   while IFS= read -r -d '' file; do
-    [ -n "$file" ] && [ -e "$file" ] && printf '%s ' "$file"
+    [ -n "$file" ] && { [ -f "$file" ] || [ -L "$file" ]; } && printf '%s ' "$file"
   done < "$PLANT_ADDED"
 }
 
 [ -z "$(plant_tree_changes)" ] || { echo "commit or stash before planting: a plant ends in git checkout" >&2; exit 8; }
 
 swap() {
-  python3 -c '
-import sys
-path, old, new = sys.argv[1:4]
-text = open(path).read()
-hits = text.count(old)
-if hits == 0:
-    sys.exit("plant target missing in " + path + ": " + old)
-if hits > 1:
-    sys.exit("plant target matched " + str(hits) + " times in " + path + ": " + old)
-open(path, "w").write(text.replace(old, new, 1))
+  node -e '
+const fs = require("fs");
+const [path, old, replacement] = process.argv.slice(1);
+const text = fs.readFileSync(path, "utf8");
+const hits = text.split(old).length - 1;
+if (hits === 0) { console.error("plant target missing in " + path + ": " + old); process.exit(1); }
+if (hits > 1) { console.error("plant target matched " + hits + " times in " + path + ": " + old); process.exit(1); }
+fs.writeFileSync(path, text.replace(old, () => replacement));
 ' "$1" "$2" "$3"
 }
 export -f swap
 
 pad() {
-  python3 -c '
-import sys
-path, total = sys.argv[1], int(sys.argv[2])
-lines = open(path).read().split("\n")
-while len(lines) - 1 < total:
-    lines.insert(-1, "")
-open(path, "w").write("\n".join(lines))
+  node -e '
+const fs = require("fs");
+const [path, total] = [process.argv[1], Number(process.argv[2])];
+const lines = fs.readFileSync(path, "utf8").split("\n");
+while (lines.length - 1 < total) lines.splice(lines.length - 1, 0, "");
+fs.writeFileSync(path, lines.join("\n"));
 ' "$1" "$2"
 }
 export -f pad
