@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
-import type { Facts } from './facts.types.ts';
+import type { Facts, GitSetting, HooksPath } from './facts.types.ts';
 import {
   apiDependentTools,
   declaredDeps,
@@ -35,6 +35,22 @@ async function commentString(ports: DetectPorts, cwd: AbsolutePath): Promise<str
   return named ?? (await git(ports, cwd, ['config', '--get', 'core.commentChar'])) ?? '#';
 }
 
+async function hooksPathOf(ports: DetectPorts, cwd: AbsolutePath): Promise<HooksPath | undefined> {
+  const local = await git(ports, cwd, ['config', '--local', '--get', 'core.hooksPath']);
+  if (local !== undefined) return { scope: 'local', value: local };
+  const inherited = await git(ports, cwd, ['config', '--get', 'core.hooksPath']);
+  return inherited === undefined ? undefined : { scope: 'inherited', value: inherited };
+}
+
+const COMMENT_KEYS = ['core.commentChar', 'core.commentString'];
+
+async function localCommentSettings(ports: DetectPorts, cwd: AbsolutePath): Promise<GitSetting[]> {
+  const settings = await Promise.all(
+    COMMENT_KEYS.map(async (key) => ({ key, value: await git(ports, cwd, ['config', '--local', '--get', key]) })),
+  );
+  return settings.flatMap(({ key, value }) => (value === undefined ? [] : [{ key, value }]));
+}
+
 function readJson(ports: DetectPorts, path: string): Record<string, unknown> {
   const read = ports.fs.read(path as AbsolutePath);
   return parseJsonObject(read.kind === 'text' ? read.text : undefined);
@@ -63,7 +79,8 @@ export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Fac
     typescriptMajor: typescriptMajorOf(installed, deps),
     zoneGlobs: zoneGlobsOf(readJson(ports, join(cwd, 'harness.config.json'))),
     commentString: await commentString(ports, cwd),
-    hooksPath: await git(ports, cwd, ['config', '--get', 'core.hooksPath']),
+    localCommentSettings: await localCommentSettings(ports, cwd),
+    hooksPath: await hooksPathOf(ports, cwd),
     existing: existingHarness({
       files,
       hasArchgateFolder: exists('.archgate'),

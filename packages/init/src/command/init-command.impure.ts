@@ -27,7 +27,8 @@ import { UpdateStop } from '../update/update-stop.pure.ts';
 import { MANIFEST_PATH } from '../update/manifest.pure.ts';
 import { show } from '../update/print-report.impure.ts';
 import { writeAll } from '../update/write-all.impure.ts';
-import { hooksPathConflicts } from './hooks-path.pure.ts';
+import { commentCharConflicts } from './comment-char.pure.ts';
+import { hooksPathConflicts, hooksPathNotes } from './hooks-path.pure.ts';
 import { judge } from './judge.impure.ts';
 import { judgedInstalls } from './judged-installs.pure.ts';
 import { skippedCommands } from './skipped-commands.pure.ts';
@@ -95,6 +96,13 @@ function toolchainNotes({ existing }: Facts): string[] {
   return existing.map(({ where, what }) => `note: ${what} at ${where} stays as it is; init does not touch it`);
 }
 
+function gitSettingConflicts({ answers, facts }: Chosen, root: AbsolutePath): string[] {
+  return [
+    ...hooksPathConflicts(answers, facts.hooksPath, root),
+    ...commentCharConflicts(answers, facts.localCommentSettings),
+  ];
+}
+
 const SKIPPED =
   "skipped: a run with --keep writes with update's writer, which runs none of the plan's commands. Run each you want in the project:";
 
@@ -146,11 +154,11 @@ async function writeOut(args: InitRun, planned: Planned & { chosen: Chosen }, se
 
 async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise<ExitCode> {
   const { ports, cwd, io, version } = session;
-  for (const note of toolchainNotes(chosen.facts)) io.out(`${note}\n`);
   const { answers, facts } = chosen;
+  for (const note of [...toolchainNotes(facts), ...hooksPathNotes(answers, facts.hooksPath, cwd)]) io.out(`${note}\n`);
   const plan = planHarness(ports, cwd, { answers, facts, version });
   const { proposal, conflicts } = await judge(session, { answers, keep: args.keep });
-  assertNoConflicts([...hooksPathConflicts(answers, facts.hooksPath), ...conflicts]);
+  assertNoConflicts([...gitSettingConflicts(chosen, cwd), ...conflicts]);
   const actions = judgedInstalls(plan, proposal.entries);
   if (!args.dryRun && !args.check) return writeOut(args, { plan, actions, proposal, chosen }, session);
   return args.keep.length > 0 ? previewKept({ plan, actions, proposal }, session) : previewPlan(args, actions, session);

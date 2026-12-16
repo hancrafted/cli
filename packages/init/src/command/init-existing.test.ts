@@ -131,7 +131,15 @@ beforeEach(() => {
 
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
+  rmSync(`${root}.gitconfig`, { force: true });
 });
+
+function globalGitConfig(core: Readonly<Record<string, string>>): string {
+  const path = `${root}.gitconfig`;
+  const lines = Object.entries(core).map(([key, value]) => `\t${key} = ${value}\n`);
+  writeFileSync(path, `[core]\n${lines.join('')}`);
+  return path;
+}
 
 describe('success cases', () => {
   describe('init --check', () => {
@@ -337,6 +345,33 @@ describe('success cases', () => {
       expect(out).toContain('init: no tool has written this project yet');
     });
   });
+
+  describe('init beside git settings of the machine', () => {
+    it('notes a global core.hooksPath and goes on, since husky sets its own in the repository', async () => {
+      // ARRANGE
+      const globalConfig = globalGitConfig({ hooksPath: '/somewhere/.githooks' });
+      // ACT
+      const { code, out, err } = await init(['--dry-run', '--yes'], { globalConfig });
+      // ASSERT
+      expect(err).toBe('');
+      expect(code).toBe(0);
+      expect(out).toContain(
+        'note: core.hooksPath is /somewhere/.githooks in your global or system git config; once husky sets .husky/_ in this repository, git will not run the hooks in /somewhere/.githooks here',
+      );
+    });
+
+    it('plans core.commentChar ; over a global # and raises no conflict', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      const globalConfig = globalGitConfig({ commentChar: '#' });
+      // ACT
+      const { code, out, err } = await init(['--check', '--integrations=skills'], { globalConfig });
+      // ASSERT
+      expect(err).toBe('');
+      expect(code).toBe(0);
+      expect(out).toContain('run    git config core.commentChar ;');
+    });
+  });
 });
 
 describe('failure cases', () => {
@@ -468,7 +503,21 @@ describe('failure cases', () => {
       // ASSERT
       expect(code).toBe(1);
       expect(err).toContain('conflict hooks core.hooksPath');
-      expect(err).toContain('core.hooksPath is .githooks');
+      expect(err).toContain('core.hooksPath is .githooks in this repository');
+      expect(err).toContain('run `git config --local --unset core.hooksPath`');
+    });
+
+    it('refuses the .husky folder of husky 8 and says to upgrade husky first', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, '.husky/pre-commit': 'npm test\n' });
+      git('config', 'core.hooksPath', '.husky');
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('conflict hooks core.hooksPath');
+      expect(err).toContain('core.hooksPath is .husky, where husky 8 runs its hooks');
+      expect(err).toContain('upgrade husky to 9, then run init again');
     });
 
     it('leaves core.hooksPath as it is and runs no command', async () => {
@@ -482,6 +531,25 @@ describe('failure cases', () => {
       expect(code).toBe(1);
       expect(ran).toEqual([]);
       expect(git('config', '--get', 'core.hooksPath')).toBe(hooksPath);
+    });
+  });
+
+  describe('init beside the comment char of the project', () => {
+    it.each([
+      ['core.commentChar', '#'],
+      ['core.commentString', '#>'],
+    ])('refuses a repo-local %s of %s, leaves it and runs no command', async (key, value) => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      git('config', key, value);
+      // ACT
+      const { code, err, ran } = await init(['--yes', '--integrations=skills']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain(`conflict comment ${key}`);
+      expect(err).toContain(`run \`git config --local --unset ${key}\` or \`git config --local ${key} ';'\``);
+      expect(ran).toEqual([]);
+      expect(git('config', '--local', '--get', key)).toBe(`${value}\n`);
     });
   });
 
@@ -537,6 +605,20 @@ describe('edge cases', () => {
       // ASSERT
       expect(code).toBe(0);
     });
+
+    it.each(['./.husky/_', '.husky/_/', '<root>/.husky/_'])(
+      "takes core.hooksPath %s as husky's own folder",
+      async (hooksPath) => {
+        // ARRANGE
+        committedRepository({ 'package.json': PACKAGE_JSON });
+        git('config', 'core.hooksPath', hooksPath.replace('<root>', root));
+        // ACT
+        const { code, err } = await init(['--check', '--integrations=husky']);
+        // ASSERT
+        expect(err).toBe('');
+        expect(code).toBe(0);
+      },
+    );
 
     it('ignores core.hooksPath when husky is not chosen', async () => {
       // ARRANGE
