@@ -111,6 +111,20 @@ expect RED 'a plant that turns an untracked file into a folder'
 if [ -f "$BECAME" ] && [ "$(cat "$BECAME")" = 'operator notes' ]; then echo "ok   an untracked file a plant turned into a folder is put back"; else echo "FAIL an untracked file a plant turned into a folder is not put back"; EXPECT=1; fi
 rm -rf "$BECAME"
 
+FOLDER=scripts/plant-selftest-became-file
+mkdir -p "$FOLDER" && printf 'operator notes\n' > "$FOLDER/notes.txt"
+plant r 'a plant that turns an untracked folder into a file' "test -d $FOLDER" "rm -r $FOLDER && echo planted > $FOLDER" 2>/dev/null
+expect RED 'a plant that turns an untracked folder into a file'
+if [ -d "$FOLDER" ] && [ "$(cat "$FOLDER/notes.txt")" = 'operator notes' ]; then echo "ok   an untracked folder a plant turned into a file is put back"; else echo "FAIL an untracked folder a plant turned into a file is not put back"; EXPECT=1; fi
+rm -rf "$FOLDER"
+
+NO_PYTHON="$(mktemp -d)"
+printf '#!/bin/sh\necho python3 is not installed >&2\nexit 127\n' > "$NO_PYTHON/python3"
+chmod +x "$NO_PYTHON/python3"
+( PATH="$NO_PYTHON:$PATH"; plantswap r 'a plant on a machine with no python3' "$CHECK" $TARGET '"name"' '"name "' ) 2>/dev/null
+expect RED 'a plant on a machine with no python3'
+rm -rf "$NO_PYTHON"
+
 MOVED=packages/kernel/package.moved.json
 plant r 'a plant that renames with git mv' "test -f $TARGET" "git mv $TARGET $MOVED" 2>/dev/null
 expect RED 'a plant that renames with git mv'
