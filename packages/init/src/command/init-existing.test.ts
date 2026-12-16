@@ -105,6 +105,16 @@ describe('success cases', () => {
       expect(git('status', '--porcelain')).toBe('');
     });
 
+    it('needs no terminal and no integrations list, and asks nothing', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      // ACT
+      const { code, out } = await init(['--check']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(out).toContain('Preview — nothing was changed.');
+    });
+
     it("previews a keep with update's report and writes nothing", async () => {
       // ARRANGE
       committedRepository({ 'package.json': PACKAGE_JSON, 'knip.json': MINE });
