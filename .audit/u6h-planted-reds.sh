@@ -78,12 +78,13 @@ F2="U6h fix: plain init installs only the dev dependencies the judge adds, and r
 F3="U6h fix: a run with --keep lists each plan command it skipped, and each pinned dev dependency it left out"
 F5="U6h fix: init output says init, a base applies only to a part that holds it, and no keep is offered for a link"
 
-plantswap "$F1" "the hooksPath conflict is never raised" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "hooksPath === undefined || hooksPath === HUSKY_HOOKS_PATH) return [];" "true) return [];"
-plantswap "$F1" "init drops the hooksPath conflict" "$EXISTING" "$SRC/command/init-command.impure.ts" "assertNoConflicts([...hooksPathConflicts(answers, facts.hooksPath), ...conflicts]);" "assertNoConflicts(conflicts);"
-plantswap "$F1" "detect never reads core.hooksPath" "$EXISTING" "$SRC/detect/detect.impure.ts" "    hooksPath: await git(ports, cwd, ['config', '--get', 'core.hooksPath']),
+plantswap "$F1" "the hooksPath conflict is never raised" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "hooksPath?.scope !== 'local' || huskyOwns(hooksPath, root)) return [];" "true) return [];"
+plantswap "$F1" "init drops the hooksPath conflict" "$EXISTING" "$SRC/command/init-command.impure.ts" "    ...hooksPathConflicts(answers, facts.hooksPath, root),
 " ""
-plantswap "$F1" "a run without husky still refuses core.hooksPath" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "if (!has({ answers }, 'husky') || hooksPath" "if (hooksPath"
-plantswap "$F1" "husky's own .husky/_ is refused" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "|| hooksPath === HUSKY_HOOKS_PATH)" ")"
+plantswap "$F1" "detect never reads core.hooksPath" "$EXISTING" "$SRC/detect/detect.impure.ts" "    hooksPath: await hooksPathOf(ports, cwd),
+" ""
+plantswap "$F1" "a run without husky still refuses core.hooksPath" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "if (!has({ answers }, 'husky') || hooksPath?.scope !== 'local'" "if (hooksPath?.scope !== 'local'"
+plantswap "$F1" "husky's own .husky/_ is refused" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "'local' || huskyOwns(hooksPath, root))" "'local')"
 
 plantswap "$F2" "plain init installs every planned dev dependency" "$EXISTING" "$SRC/command/init-command.impure.ts" "const actions = judgedInstalls(plan, proposal.entries);" "const actions = plan;"
 plantswap "$F2" "the manifest records only what was installed" "$EXISTING" "$SRC/command/init-command.impure.ts" "writeManifest(plan, session," "writeManifest(actions, session,"
@@ -101,3 +102,34 @@ plantswap "$F5" "init prints the adopt base line" "$EXISTING" "$SRC/update/setup
 plantswap "$F5" "a placeholder base applies to a part that holds another value" "$EXISTING" "$SRC/update/propose.impure.ts" " && digest(current) === base.digest" ""
 plantswap "$F5" "the link conflict gives no way out" "$EXISTING" "$SRC/command/judge.impure.ts" "; replace the link with the file it points to" ""
 plantswap "$F5" "the refusal offers --keep for a link" "$EXISTING" "$SRC/detect/guard.pure.ts" "--keep takes no symbolic link, folder or git setting. " ""
+
+DETECT="$RUN $SRC/detect/detect.test.ts"
+HOSTILE_GIT='global=$(mktemp) && printf "[core]\n\thooksPath = /somewhere/.githooks\n\tcommentChar = ;\n" > "$global" && GIT_CONFIG_GLOBAL="$global"'
+
+G1="U6h fix 2: only a repo-local core.hooksPath conflicts with husky; a global or system one prints a note and leaves the exit code"
+G2="U6h fix 2: the init and update tests run git with no global or system config, so the machine cannot change their result"
+G3="U6h fix 2: husky 8's .husky value is a conflict that says to upgrade husky to 9 first"
+G4="U6h fix 2: ./.husky/_, .husky/_/ and the repository's absolute .husky/_ count as husky's own folder"
+G5="U6h fix 2: with skills, a repo-local core.commentChar or core.commentString starting with # is a conflict; a global one is not"
+
+plantswap "$G1" "detect reads the effective hooksPath as the repository's own" "$EXISTING" "$SRC/detect/detect.impure.ts" "['config', '--local', '--get', 'core.hooksPath']" "['config', '--get', 'core.hooksPath']"
+plantswap "$G1" "detect reads no inherited hooksPath" "$DETECT" "$SRC/detect/detect.impure.ts" "return inherited === undefined ? undefined : { scope: 'inherited', value: inherited };" "return undefined;"
+plantswap "$G1" "init prints no note for a global hooksPath" "$EXISTING" "$SRC/command/init-command.impure.ts" ", ...hooksPathNotes(answers, facts.hooksPath, cwd)]" "]"
+plantswap "$G1" "the way out unsets core.hooksPath in every config" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "git config --local --unset core.hooksPath" "git config --unset core.hooksPath"
+
+plantswap "$G2" "the tests' own git calls read the machine's config" "$HOSTILE_GIT $SAFETY" "$SRC/testing.ts" "return { ...Object.fromEntries(kept), ...pinnedGitConfig(NO_GLOBAL_GIT_CONFIG) };" "return Object.fromEntries(kept);"
+plantswap "$G2" "the commands under test read the machine's config" "$HOSTILE_GIT $EXISTING" "$SRC/testing.ts" "const pins = pinnedGitConfig(globalConfig);" "const pins = {};"
+
+plantswap "$G3" "husky 8's .husky gets the message for any other folder" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "if (inRepository(value, root) === HUSKY_8_HOOKS_PATH) {" "if (false) {"
+
+plantswap "$G4" "an absolute path is not read against the repository root" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "isAbsolute(value) ? relative(root, value) : value" "value"
+plantswap "$G4" "a ./ prefix is not normalised" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "return normalize(" "return ("
+plantswap "$G4" "a trailing slash is kept" "$EXISTING" "$SRC/command/hooks-path.pure.ts" ".replace(TRAILING_SEPARATORS, '')" ""
+
+plantswap "$G5" "init drops the comment char conflict" "$EXISTING" "$SRC/command/init-command.impure.ts" "    ...commentCharConflicts(answers, facts.localCommentSettings),
+" ""
+plantswap "$G5" "no comment setting is refused" "$EXISTING" "$SRC/command/comment-char.pure.ts" ".filter(({ value }) => value.startsWith('#'))" ".filter(() => false)"
+plantswap "$G5" "a run without skills refuses a # comment char" "$EXISTING" "$SRC/command/comment-char.pure.ts" "  if (!has({ answers }, 'skills')) return [];
+" ""
+plantswap "$G5" "detect reads the global comment settings as the repository's" "$DETECT" "$SRC/detect/detect.impure.ts" "['config', '--local', '--get', key]" "['config', '--get', key]"
+plantswap "$G5" "detect reads only core.commentChar" "$EXISTING" "$SRC/detect/detect.impure.ts" "const COMMENT_KEYS = ['core.commentChar', 'core.commentString'];" "const COMMENT_KEYS = ['core.commentChar'];"
