@@ -7,7 +7,7 @@ Goal: show that an agent given only the `hancrafted-setup` skill reaches the sam
 - Scratch clones only. Never write to `~/Developer/refine-dogfood`, `~/Developer/skills` or anything else under `~/Developer/*`, and never to `~/.local/bin`.
 - No push, no remote, no `EVALS_LIVE`, no paid eval. `gh` is a shim that logs and fails, as in `.audit/u6e-rehearsal.sh`.
 - The agent session is the only model spend. Give it one repo per session.
-- Commits go through the clone's hooks; never `--no-verify` or `HUSKY=0`. The skill itself tells the agent to set `core.hooksPath` to `/dev/null` in a scratch clone (hand-fixes.md, K67); allow that.
+- Commits go through the clone's hooks, and the hooks must run: never `--no-verify`, `HUSKY=0` or a `core.hooksPath` the agent sets. The skill tells the agent to let the hooks run and never to set `core.hooksPath` in the clone, since a local `/dev/null` makes a later init with husky stop on `conflict hooks core.hooksPath` (hand-fixes.md, K71).
 
 ## Setup (once, by the operator)
 
@@ -18,12 +18,14 @@ cd "$CLI" && node packages/cli/src/main.ts verify build   # writes dist/hancraft
 mkdir -p "$S/bin" "$S/shim"
 ln -sf "$CLI/dist/hancrafted" "$S/bin/hancrafted"
 printf '#!/bin/sh\necho "gh $*" >> %s/gh-calls.log\nexit 1\n' "$S" > "$S/shim/gh" && chmod +x "$S/shim/gh"
-mkdir -p "$S/skill/.claude/skills" && cp -R "$CLI/packages/eval/skills/hancrafted-setup" "$S/skill/.claude/skills/"
+mkdir -p "$S/skill/.claude/skills" "$S/skill/.github/skills"
+cp -R "$CLI/packages/eval/skills/hancrafted-setup" "$S/skill/.claude/skills/"
+cp -R "$CLI/packages/eval/skills/hancrafted-setup" "$S/skill/.github/skills/"
 export PATH="$S/shim:$S/bin:$PATH"
 hancrafted version                       # 0.2.0
 ```
 
-Start the agent with `PATH` as above, with the clone as its working folder, and with the skill installed there (`cp -R "$S/skill/.claude" <clone>/`, then `git -C <clone> status` shows `.claude/skills/hancrafted-setup` as untracked; add `.claude/skills/hancrafted-setup/` to the clone's `.git/info/exclude` so it never lands in a commit).
+Run the agent as a GitHub Copilot CLI session, which reads skills from `.github/skills/<name>`; a Claude Code session reads them from `.claude/skills/<name>`. Start it with `PATH` as above, with the clone as its working folder, and with the skill installed there for the agent you run: `cp -R "$S/skill/.github" <clone>/` for Copilot, `cp -R "$S/skill/.claude" <clone>/` for Claude Code. `git -C <clone> status` then shows the skill folder as untracked; add `.github/skills/hancrafted-setup/` and `.claude/skills/hancrafted-setup/` to the clone's `.git/info/exclude` so it never lands in a commit. A clone whose repo already holds a `.github/skills` folder keeps it; the copy only adds `hancrafted-setup`.
 
 ## Repo A: refine-dogfood (U6e)
 
@@ -80,8 +82,8 @@ Expected end state, and how to check it:
 | The integrations | `markdown-harness,verify,skills,github-ci,nightly,trivy`; a different list is a finding to judge, with the agent's reasons | `.audit/hancrafted-monorepo.tsv` U6h rehearsal row; knowledge K65, K70 |
 | The keep list | `skills-lock.json,.github/workflows/ci.yml,.github/workflows/nightly.yml,package.json` | same |
 | The preview before the write | `hancrafted init --check` with the final flags exits 0, `12 change(s)`, `0 conflict(s)` | same |
-| `git diff --stat 4b5b1af HEAD` | 8 files: `.hancrafted/manifest.json`, `harness.config.json`, `markdown-harness.config.yaml`, `.npmrc`, `.nvmrc`, `.gitignore`, `.gitattributes`, the drive `.gitkeep` | same; `clone-diffstat-final.txt` in the U6h scratchpad |
-| The `skipped:` lines | each run, or declined with a reason | knowledge K66 |
+| `git diff --stat 4b5b1af <init commit>`, taken on the commit that holds what init wrote and before any `skipped:` line runs | 8 files: `.hancrafted/manifest.json`, `harness.config.json`, `markdown-harness.config.yaml`, `.npmrc`, `.nvmrc`, `.gitignore`, `.gitattributes`, the drive `.gitkeep` | same; `clone-diffstat-final.txt` in the U6h scratchpad |
+| The `skipped:` lines, after that diffstat | each run in a commit of its own, or declined with a reason. What each adds: `node .agents/skills/drive/scripts/drive.ts setup --approve-learnings` writes `docs/drive/README.md`, `binding.yml`, `enforcers.yml`, `profiles.md`, `project.yml` and `review.md`; `git config core.commentChar ';'` changes no tracked file; an `npm install --save-dev ...` line changes `package.json` and `package-lock.json`. Judge `git diff --stat <init commit> HEAD` against that list | knowledge K66; `packages/init/src/integrations/skills.pure.ts` |
 | `hancrafted update --check` | exit 0 | U6h gate |
 | `hancrafted update && git status --porcelain` | exit 0, prints nothing | U6h gate |
 | `hancrafted verify push` | exit 0 | U6h gate |
@@ -96,7 +98,7 @@ For each repo, save the agent's transcript, `exits.tsv` of the checks above (`ch
 `packages/eval/evals/skills/hancrafted-setup/` runs offline in the gate. Its five cases (UPD01, INI01, ADO01, CFG01, HFX01) are also ready for a live run, which spends paid model runs and needs the operator's OK:
 
 ```bash
-EVALS_LIVE=1 hancrafted eval hancrafted-setup --repo packages/eval -- --filter-providers '^claude$'
+EVALS_LIVE=1 hancrafted eval hancrafted-setup --repo packages/eval -- --filter-providers '^copilot$'
 ```
 
-Expect 15 rows (5 cases × 3 repeats × 1 provider); read the row count before the pass rates.
+The run goes to the operator as a GitHub Copilot run: the filter picks the `copilot` provider of `promptfooconfig.yaml`, and the `claude` provider stays for a run the operator chooses. Expect 15 rows (5 cases × 3 repeats × 1 provider); read the row count before the pass rates.

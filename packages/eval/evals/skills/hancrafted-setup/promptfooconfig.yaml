@@ -5,6 +5,11 @@ providers:
     config:
       agent: claude
       skill: hancrafted-setup
+  - id: hancrafted:provider
+    label: copilot
+    config:
+      agent: copilot
+      skill: hancrafted-setup
 prompts:
   - '{{message}}'
 # promptfoo's OTLP receiver collects the spans of every run; the harness picks a free port per run (harness/promptfoo/run-config.pure.ts).
