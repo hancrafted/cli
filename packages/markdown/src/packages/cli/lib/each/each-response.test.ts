@@ -48,6 +48,17 @@ describe('failure cases', () => {
       expect(first.governsNothing).toBe(true);
     });
 
+    it('prints one stderr line naming the folder and the config of a run that governs no file', () => {
+      // ARRANGE
+      const runs = [run({ root: 'skills/a', stdout: checkOutput(0) }), run({ root: 'skills/b' })];
+      // ACT
+      const { stderr } = eachTermination('skills', { runs, ungoverned: [] });
+      // ASSERT
+      expect(stderr).toBe(
+        'skills/a: skills/a/markdown-harness.config.yaml governs no file (design-ADR 0012 §5); move or scope the config\n',
+      );
+    });
+
     it('attributes each run stderr to its folder', () => {
       // ARRANGE
       const runs = [run({ root: 'skills/a', stderr: 'one\ntwo\n' }), run({ root: 'skills/b', stderr: 'three\n' })];
@@ -61,6 +72,19 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('eachTermination', () => {
+    it('keeps the run stderr before the governs-nothing line of the same folder', () => {
+      // ARRANGE
+      const runs = [run({ stdout: checkOutput(0), stderr: 'warn\n' })];
+      // ACT
+      const { stderr } = eachTermination('skills', { runs, ungoverned: [] });
+      // ASSERT
+      expect(stderr.split('\n')).toEqual([
+        'skills/a: warn',
+        'skills/a: skills/a/markdown-harness.config.yaml governs no file (design-ADR 0012 §5); move or scope the config',
+        '',
+      ]);
+    });
+
     it('keeps exit 2 over the governs-nothing exit 1', () => {
       // ARRANGE
       const runs = [run({ stdout: checkOutput(0) }), run({ code: 2, stdout: '' })];
