@@ -105,6 +105,20 @@ describe('success cases', () => {
       expect(git('status', '--porcelain')).toBe('');
     });
 
+    it("previews a keep with update's report and writes nothing", async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'knip.json': MINE });
+      // ACT
+      const { code, out, ran } = await init(['--check', '--integrations=knip', '--keep=knip.json']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(out).toContain('kept file:knip.json');
+      expect(out).toContain('init: ');
+      expect(out).toContain('Preview — nothing was changed.');
+      expect(ran).toEqual([]);
+      expect(git('status', '--porcelain')).toBe('');
+    });
+
     it('previews a dirty tree too, since it writes nothing', async () => {
       // ARRANGE
       committedRepository({ 'package.json': PACKAGE_JSON });
@@ -251,6 +265,17 @@ describe('failure cases', () => {
       expect(code).toBe(1);
       expect(err).toContain('package.json is a symbolic link');
       expect(read('real-package.json')).toBe(PACKAGE_JSON);
+    });
+
+    it('names a list of another type once, not once per item the plan would add', async () => {
+      // ARRANGE
+      const settings = `${JSON.stringify({ permissions: { allow: 'Bash(make *)' } }, null, 2)}\n`;
+      committedRepository({ 'package.json': PACKAGE_JSON, '.claude/settings.json': settings });
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=claude-settings']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err.match(/not a list/g)).toHaveLength(1);
     });
 
     it('refuses a folder where the harness writes a file', async () => {
