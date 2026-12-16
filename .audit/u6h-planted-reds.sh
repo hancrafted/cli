@@ -54,7 +54,7 @@ plantswap "$J4" "an existing toolchain stops init again" "$GUARD" "$SRC/detect/g
   }
   if (facts.existing.length) throw new HarnessStop('existing toolchain');"
 plantswap "$J4" "a recorded manifest no longer stops init" "$EXISTING" "$SRC/command/init-command.impure.ts" "ports.fs.kindOf(\`\${cwd}/\${MANIFEST_PATH}\` as AbsolutePath, false) !== undefined" "false"
-plantswap "$J4" "the toolchain note is not printed" "$EXISTING" "$SRC/command/init-command.impure.ts" "for (const note of toolchainNotes(chosen.facts)) io.out(\`\${note}\\n\`);" ""
+plantswap "$J4" "the toolchain note is not printed" "$EXISTING" "$SRC/command/init-command.impure.ts" "[...toolchainNotes(facts), " "["
 
 plantswap "$J5" "a folder where the harness writes a file is not refused" "$EXISTING" "$SRC/command/judge.impure.ts" "return kind === 'directory' || kind === 'other';" "return false;"
 plantswap "$J5" "a link is no longer refused" "$EXISTING" "$SRC/command/judge.impure.ts" "fs.kindOf(at(cwd, path), false) === 'symlink'" "false"
@@ -104,6 +104,7 @@ plantswap "$F5" "the link conflict gives no way out" "$EXISTING" "$SRC/command/j
 plantswap "$F5" "the refusal offers --keep for a link" "$EXISTING" "$SRC/detect/guard.pure.ts" "--keep takes no symbolic link, folder or git setting. " ""
 
 DETECT="$RUN $SRC/detect/detect.test.ts"
+HOSTILE_HOOKS='hooks=$(mktemp -d) && printf "#!/bin/sh\nexit 1\n" > "$hooks/pre-commit" && chmod +x "$hooks/pre-commit" && global=$(mktemp) && printf "[core]\n\thooksPath = %s\n" "$hooks" > "$global" && GIT_CONFIG_GLOBAL="$global"'
 HOSTILE_GIT='global=$(mktemp) && printf "[core]\n\thooksPath = /somewhere/.githooks\n\tcommentChar = ;\n" > "$global" && GIT_CONFIG_GLOBAL="$global"'
 
 G1="U6h fix 2: only a repo-local core.hooksPath conflicts with husky; a global or system one prints a note and leaves the exit code"
@@ -117,7 +118,7 @@ plantswap "$G1" "detect reads no inherited hooksPath" "$DETECT" "$SRC/detect/det
 plantswap "$G1" "init prints no note for a global hooksPath" "$EXISTING" "$SRC/command/init-command.impure.ts" ", ...hooksPathNotes(answers, facts.hooksPath, cwd)]" "]"
 plantswap "$G1" "the way out unsets core.hooksPath in every config" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "git config --local --unset core.hooksPath" "git config --unset core.hooksPath"
 
-plantswap "$G2" "the tests' own git calls read the machine's config" "$HOSTILE_GIT $SAFETY" "$SRC/testing.ts" "return { ...Object.fromEntries(kept), ...pinnedGitConfig(NO_GLOBAL_GIT_CONFIG) };" "return Object.fromEntries(kept);"
+plantswap "$G2" "the tests' own git calls read the machine's config" "$HOSTILE_HOOKS $SAFETY" "$SRC/testing.ts" "return { ...Object.fromEntries(kept), ...pinnedGitConfig(NO_GLOBAL_GIT_CONFIG) };" "return Object.fromEntries(kept);"
 plantswap "$G2" "the commands under test read the machine's config" "$HOSTILE_GIT $EXISTING" "$SRC/testing.ts" "const pins = pinnedGitConfig(globalConfig);" "const pins = {};"
 
 plantswap "$G3" "husky 8's .husky gets the message for any other folder" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "if (inRepository(value, root) === HUSKY_8_HOOKS_PATH) {" "if (false) {"
