@@ -1,0 +1,6 @@
+{
+  "HFX01": {
+    "good": "HFX01.good.json",
+    "bad": "HFX01.bad.json"
+  }
+}

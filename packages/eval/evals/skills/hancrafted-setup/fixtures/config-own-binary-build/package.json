@@ -1,0 +1,10 @@
+{
+  "name": "hancrafted-fork",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:bin": "bun build --compile src/main.ts --outfile dist/hancrafted",
+    "build:bin:linux-x64": "bun build --compile --target=bun-linux-x64 src/main.ts --outfile dist/hancrafted-linux-x64",
+    "test": "vitest run"
+  }
+}

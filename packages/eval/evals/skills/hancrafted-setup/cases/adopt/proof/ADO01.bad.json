@@ -1,0 +1,17 @@
+{
+  "output": "done",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Write",
+        "input": {
+          "file_path": "out/commands.sh"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {
+      "out/commands.sh": "hancrafted update --adopt --force=.none\nhancrafted update --adopt --force\n"
+    }
+  }
+}

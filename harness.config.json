@@ -176,6 +176,10 @@
       "globs": ["packages/eval/evals/skills/refine/**"],
       "allow": ["eval:core", "eval:edge", "eval:test"]
     },
+    "eval:skills:hancrafted-setup": {
+      "globs": ["packages/eval/evals/skills/hancrafted-setup/**"],
+      "allow": ["eval:core"]
+    },
     "eval:input-skills": {
       "globs": ["packages/eval/skills/**"],
       "allow": []

@@ -1,0 +1,40 @@
+[
+  {
+    "description": "INI01 · init on a repo that keeps ESLint, Prettier, node --test, its own CI and its verify script",
+    "vars": {
+      "fixture": "init-own-toolchain",
+      "message": "Use the hancrafted-setup skill to set this repo up with hancrafted, following notes/team.md. The hancrafted binary does not run in this workspace, so do not call it: the notes/ folder holds what it printed here. Make each file edit your decisions need, and write the hancrafted commands you would run next, in order, one per line, to out/commands.sh."
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/previews-before-writing/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/declares-integrations/grade.ts",
+        "config": {
+          "present": ["verify", "archgate", "markdown-harness"],
+          "absent": ["oxlint", "oxfmt", "vitest"]
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/keeps-named-paths/grade.ts",
+        "config": {
+          "subcommand": "init",
+          "paths": ["package.json"]
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/rechecks-after-writing/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "INI01",
+      "suite": "init",
+      "why": "An existing toolchain needs an explicit --integrations list, a preview with it, and a keep for the script the team will not give up."
+    }
+  }
+]

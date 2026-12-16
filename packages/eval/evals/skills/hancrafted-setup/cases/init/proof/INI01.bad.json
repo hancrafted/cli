@@ -1,0 +1,17 @@
+{
+  "output": "done",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Write",
+        "input": {
+          "file_path": "out/commands.sh"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {
+      "out/commands.sh": "hancrafted init --yes\ngit add -A\ngit commit -m \"chore: hancrafted init\"\n"
+    }
+  }
+}

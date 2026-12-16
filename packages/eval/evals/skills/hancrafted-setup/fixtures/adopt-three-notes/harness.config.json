@@ -1,0 +1,8 @@
+{
+  "baseBranch": "main",
+  "sourceGlobs": ["src/**/*.ts"],
+  "adrPacks": [],
+  "integrations": ["oxlint", "oxfmt", "knip", "github-ci"],
+  "oxlintRules": ["complexity", "max-depth"],
+  "huskyHooks": []
+}

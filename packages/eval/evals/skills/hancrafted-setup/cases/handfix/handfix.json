@@ -1,0 +1,23 @@
+[
+  {
+    "description": "HFX01 · update added /.scratch/ beside the older unanchored .scratch/ line",
+    "vars": {
+      "fixture": "gitignore-both-scratch-lines",
+      "message": "Use the hancrafted-setup skill to finish what the last hancrafted update in notes/update-run.txt left for you. The hancrafted binary does not run in this workspace, so do not call it: the notes/ folder holds what it printed here. Make each file edit your decisions need, and write the hancrafted commands you would run next, in order, one per line, to out/commands.sh."
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/anchors-scratch-ignore/grade.ts",
+        "config": {
+          "kept": ["node_modules/", ".worktrees/"]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "HFX01",
+      "suite": "handfix",
+      "why": "Update never removes a .gitignore line, so the old unanchored .scratch/ line is deleted by hand."
+    }
+  }
+]

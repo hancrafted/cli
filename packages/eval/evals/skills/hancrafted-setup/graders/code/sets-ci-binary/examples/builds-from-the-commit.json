@@ -1,0 +1,7 @@
+{
+  "baseBranch": "main",
+  "adrPacks": [],
+  "integrations": ["verify", "github-ci"],
+  "ciBinary": { "command": "npm run -s build:bin:linux-x64", "path": "dist/hancrafted-linux-x64" },
+  "hancraftedVersion": "0.2.0"
+}

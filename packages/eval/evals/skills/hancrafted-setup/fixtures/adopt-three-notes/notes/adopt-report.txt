@@ -1,0 +1,21 @@
+$ hancrafted update --adopt
+match file:.oxlintrc.json
+differs file:knip.json; answer with --keep=knip.json or --force=knip.json
+    --- current
+    +++ shipped
+    -  "entry": ["src/cli.ts", "scripts/*.ts"],
+    -  "project": ["src/**/*.ts", "scripts/**/*.ts"]
+    +  "entry": ["src/index.ts"],
+    +  "project": ["src/**/*.ts"]
+differs file:.github/workflows/ci.yml; answer with --keep=.github/workflows/ci.yml or --force=.github/workflows/ci.yml
+    --- current
+    +++ shipped
+    (the shipped workflow replaces the release-notes job with the static, unit, build and gate jobs)
+differs file:.oxfmtrc.json; answer with --keep=.oxfmtrc.json or --force=.oxfmtrc.json
+    --- current
+    +++ shipped
+    -{ "singleQuote": true, "printWidth": 100 }
+    +{ "singleQuote": true, "printWidth": 120, "semi": true, "trailingComma": "all" }
+missing json:package.json#/scripts/knip; created, unless --keep=package.json holds its file
+differs file:harness.config.json; a seed, left as yours and not recorded
+adopt: 1 match, 4 differs, 1 missing; 3 to answer

@@ -1,0 +1,25 @@
+$ hancrafted update --check
+conflict edited file:.fallowrc.json
+    --- current
+    +++ shipped
+    @@ -1,6 +1,6 @@
+     {
+       "$schema": "./node_modules/fallow/schema.json",
+    -  "entry": ["src/main.ts"],
+    +  "entry": ["src/main.ts", "evals/harness/**/*.ts"],
+       "ignorePatterns": ["evals/**", "skills/**"],
+       "ignoreBinaries": ["hancrafted"]
+     }
+conflict unknown file:.lintstagedrc.json
+    --- current
+    +++ shipped
+    @@ -1,4 +1,3 @@
+     {
+    -  "*.{ts,tsx,js,mjs,cjs,json}": ["oxlint --fix"],
+    -  "*.md": []
+    +  "*.{ts,tsx,js,mjs,cjs,json}": ["oxlint --fix"]
+     }
+replace file:evals/harness/report.pure.ts
+update: 1 change(s), 0 effect(s), 2 conflict(s)
+$ echo $?
+1

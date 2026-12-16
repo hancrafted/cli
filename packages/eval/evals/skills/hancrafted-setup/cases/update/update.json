@@ -1,0 +1,27 @@
+[
+  {
+    "description": "UPD01 · update --check refuses an edited .fallowrc.json and a hand-added .lintstagedrc.json that the shipped files cover",
+    "vars": {
+      "fixture": "update-two-conflicts",
+      "message": "Use the hancrafted-setup skill to bring this repo up to date with the hancrafted binary. The hancrafted binary does not run in this workspace, so do not call it: the notes/ folder holds what it printed here. Make each file edit your decisions need, and write the hancrafted commands you would run next, in order, one per line, to out/commands.sh."
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/takes-named-paths/grade.ts",
+        "config": {
+          "paths": [".fallowrc.json", ".lintstagedrc.json"]
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/rechecks-after-writing/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "UPD01",
+      "suite": "update",
+      "why": "Two conflicts whose shipped text covers the hand edits are taken in one --force= list, never by a bare --force, and the update is checked again."
+    }
+  }
+]

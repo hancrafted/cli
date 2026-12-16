@@ -1,0 +1,27 @@
+[
+  {
+    "description": "ADO01 · a bare adopt report with three parts to answer",
+    "vars": {
+      "fixture": "adopt-three-notes",
+      "message": "Use the hancrafted-setup skill to record this hand-configured repo with hancrafted, following notes/team.md. The hancrafted binary does not run in this workspace, so do not call it: the notes/ folder holds what it printed here. Make each file edit your decisions need, and write the hancrafted commands you would run next, in order, one per line, to out/commands.sh."
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/answers-every-adopt-note/grade.ts",
+        "config": {
+          "paths": ["knip.json", ".github/workflows/ci.yml", ".oxfmtrc.json"]
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/rechecks-after-writing/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "ADO01",
+      "suite": "adopt",
+      "why": "Every answer note of a bare adopt report gets a keep or a force in the recording run, with no probe run."
+    }
+  }
+]
