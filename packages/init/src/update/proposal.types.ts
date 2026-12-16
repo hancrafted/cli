@@ -21,7 +21,7 @@ export interface Proposal {
   readonly textOf: (path: string) => string | undefined;
 }
 
-export interface InitSetup {
+export interface JudgedSetup {
   readonly setup: Setup;
   readonly judged: (shipped: ShippedPlan) => Judged;
 }

@@ -521,3 +521,43 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** put each `bun build --compile` step of a plan in its own phase, and keep a check that fails when one phase holds two (this repo: the `no two bun compiles in one phase` test in `packages/cli/src/lib/repo-plans.test.ts`). Running each compile from its own working directory also removes the race, but bun then embeds other relative module paths, so the binary changes.
 - **Why:** bun writes the compile to a temp file in the working directory named `.<hex wall-clock time>-<per-process counter>.bun-build`. The counter starts at 0 in every process and the macOS clock has microsecond steps, so two compiles that reach that call in the same microsecond pick the same name. The second `clonefile()` then fails with EEXIST, bun opens the existing file without `O_EXCL`, both processes write one inode, and the first rename takes it. No bun flag moves the temp file. A repro of 16 concurrent compiles per round broke 12 of 480 outputs, against 0 of 480 run one at a time and 0 of 320 run concurrently in separate folders.
+
+### init on an existing repo: judge first, keep what the project owns, then write
+
+- **Seen in:** U6h, scratch clone of the skills repo (ESLint, Prettier, archgate, `tools/verify`, a committed `.agents/skills`, three workflows, a `skills-lock.json` of 32 entries)
+- **Signal:** `hancrafted init --check --integrations=verify,markdown-harness,skills,github-ci,nightly,trivy` prints `note: ESLint config at eslint.config.mjs stays as it is`, then `init never replaces what a project already has, and these conflicts stand:` and one `conflict unknown <part>` block with a diff per part (27 `skill:<name>`, `file:.github/workflows/ci.yml`, `file:.github/workflows/nightly.yml`, `json:package.json#/scripts/check:docs`, `.../verify`, `.../verify:commit`); exit 1, nothing written. This replaces the signal lines of the six earlier "init on an existing repo" entries (`knip.json exists`, `package.json: script "test" is ...`, `<path> exists`): the conflicts now read like update's.
+- **Mechanical:** no
+- **What to do:** run `init --check` with the integrations the repo wants (`--integrations=` takes ids, so a repo that keeps ESLint and Prettier leaves out oxlint and oxfmt), read each conflict, then run `init --integrations=<ids> --keep=<paths>` with a comma list: `--keep=skills-lock.json,.github/workflows/ci.yml,.github/workflows/nightly.yml,package.json` was the whole list for the skills clone. Commit the result (init leaves the tree dirty by design), then `hancrafted update --check` (exit 0) and `hancrafted verify push`.
+- **Why:** init judges with update's decision table and a base of nothing, so every differing part is `unknown`. `--keep` records a part as kept, as update does; init has no `--force`, since replacing a project's own workflow is the operator's call.
+
+### init --keep runs none of the plan's commands
+
+- **Seen in:** U6h
+- **Signal:** after `init --keep=...` there is no `.husky/_`, no `docs/drive/*` and the skills install did not run beyond what update's effects do; `harness.config.json`, `.hancrafted/manifest.json` and the created parts are written.
+- **Mechanical:** no
+- **What to do:** run `npm install` (its `prepare` script runs husky when the project has one), and run `drive setup` or `npx husky` by hand when the project wants them. An init with no `--keep` runs every command as before.
+- **Why:** a keep sends the proposal to update's writer, which has effects (npm install of dev dependencies, the skills install, labels) and no command step.
+
+### Scratch clones keep the repo's own hooks
+
+- **Seen in:** U6h
+- **Signal:** `git commit` in a scratch clone of a husky repo runs that repo's `verify:commit` (minutes), and `--no-verify` is refused by this session's guard.
+- **Mechanical:** yes
+- **What to do:** in the scratch clone only, `git config core.hooksPath /dev/null`, then commit. The harness hooks are not what the rehearsal proves; `hancrafted verify push` is.
+- **Why:** `npm ci` runs `prepare`, which points `core.hooksPath` at `.husky/_`.
+
+### `markdown check --each skills` fails in the skills repo before and after init
+
+- **Seen in:** U6h, skills clone at 4b5b1af
+- **Signal:** `hancrafted markdown check --each skills` exits 1; the run for `skills/learnings` says `"governsNothing": true` (`skills/to-review` exits 0, five skills list as `ungoverned`).
+- **Mechanical:** no
+- **What to do:** nothing in init. The exit is the same on the untouched commit. The cause is `skills/learnings/markdown-harness.config.yaml`, which governs the learnings stores under `docs/agents/skill-home/learnings/<skill>`, not a file in the skill. Renaming it clears the exit (measured: exit 0 on a copy), but SKL-001 `skill-allowed-layout` then fails archgate, and six other files (package.json `check:docs`, drive's setup tests, learnings' SKILL.md and write.pure.ts) name the old path. Options: (a) `--each` stops failing a skill config that governs nothing; (b) the store config moves under `assets/` and its callers follow; (c) the skills repo keeps the exit and drops `--each` from its gate.
+- **Why:** the per-skill rule of design-ADR 0012 reads every `skills/<name>/markdown-harness.config.yaml` as the skill's own, and a store config in that name is not.
+
+### A skills-lock.json that pins other commits conflicts per skill
+
+- **Seen in:** U6h, skills clone (32 entries, `markdown-harness` among them)
+- **Signal:** `conflict unknown skill:<name>` for each entry that differs from what the binary pins, `missing`/`create` for the curated ones the repo lacks (`cleanup`, `commit`, `drive`, `learnings`, `to-review` are the repo's own local skills).
+- **Mechanical:** no
+- **What to do:** `--keep=skills-lock.json` keeps every entry as the project pins it; the repo's own lock and `.agents/skills` stay and no install runs (`0 effect(s)`). Take a pinned skill by deleting its entry first, so init writes the shipped one.
+- **Why:** skill entries are tool parts judged by the installed hash; a repo that pins another commit cannot be told apart from an edit.

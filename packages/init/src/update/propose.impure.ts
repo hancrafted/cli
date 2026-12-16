@@ -15,7 +15,7 @@ import type { Label } from '../plan/plan.types.ts';
 import type { Digester } from './digest.types.ts';
 import type { Manifest, Recorded } from './manifest.types.ts';
 import type { Part, PartKey } from './part.types.ts';
-import type { InitSetup, Proposal } from './proposal.types.ts';
+import type { JudgedSetup, Proposal } from './proposal.types.ts';
 import { reconcile } from './reconcile.pure.ts';
 import { reshapedParts } from './reshaped.pure.ts';
 import type { Entry } from './reconcile.types.ts';
@@ -104,7 +104,7 @@ async function baseFor(
   return adoptedBase(session);
 }
 
-async function plannedBy(session: Session, recorded: Manifest | undefined, given?: InitSetup) {
+async function plannedBy(session: Session, recorded: Manifest | undefined, given?: JudgedSetup) {
   const setup = given?.setup ?? (await setupOf(session, recorded));
   const plan = shippedOf(setup, await detect(session.ports, session.cwd), session);
   const judged = given?.judged(plan);
@@ -116,7 +116,7 @@ async function plannedBy(session: Session, recorded: Manifest | undefined, given
   };
 }
 
-export async function propose(args: UpdateRun, session: Session, given?: InitSetup): Promise<Proposal> {
+export async function propose(args: UpdateRun, session: Session, given?: JudgedSetup): Promise<Proposal> {
   const { ports, cwd, version } = session;
   const recorded = recordedManifest(session);
   const { setup, labels, shipped, bases = {} } = await plannedBy(session, recorded, given);

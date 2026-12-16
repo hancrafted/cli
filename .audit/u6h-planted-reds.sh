@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+AUDIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$AUDIT_DIR/.." || exit 9
+. "$AUDIT_DIR/lib/plant.sh"
+PLANT_FORMAT=plain
+OUT=.audit/u6h-planted-reds.tsv
+printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
+
+SRC=packages/init/src
+RUN="npx vitest run"
+EXISTING="$RUN $SRC/command/init-existing.test.ts"
+SAFETY="$RUN $SRC/command/init-safety.test.ts"
+COMMAND="$RUN $SRC/command/init-command.test.ts"
+ARGS="$RUN $SRC/command/args.test.ts"
+GUARD="$RUN $SRC/detect/guard.test.ts"
+FILES="$RUN $SRC/apply/existing-files.test.ts"
+LINES="$RUN $SRC/apply/line-endings.test.ts"
+RULES="$RUN $SRC/update/oxlint-rules.test.ts"
+
+J1="U6h init judges the project through update's decision table and refuses what it would replace"
+J2="U6h init keeps what the project names with --keep and records it like update"
+J3="U6h init --check previews with no prompt, no clean tree and no write"
+J4="U6h an existing toolchain does not stop init, a recorded manifest does"
+J5="U6h init refuses a path it cannot write through: a folder, a link or a file a command rewrites"
+C1="U6h carry-over: project files keep their line endings, BOM and indent"
+C2="U6h carry-over: a path that exists, a dangling link included, is never replaced by a seed"
+C3="U6h carry-over: the line-ending pass touches only skill folders the run installed"
+C4="U6h carry-over: an oxlintrc that tells nothing infers every rule"
+
+plantswap "$J1" "the judge reads the shipped parts of no integration as conflicts: command writes ignored" "$EXISTING" "$SRC/command/judge.impure.ts" "...(keep ? [] : found.commandWrites.map((line) => \`conflict command \${line}\`))," ""
+plantswap "$J1" "conflicts leave out skill folders and lock entries: the entries list is dropped" "$EXISTING" "$SRC/command/judge.impure.ts" "...conflictLines(proposal.entries, proposal.textOf)," ""
+plantswap "$J1" "a reshaped list is named once per item" "$EXISTING" "$SRC/command/conflict-lines.pure.ts" "if (reshaped.has(key) && shown.has(reason)) return [];" ""
+plantswap "$J1" "the npm placeholders are no known base" "$SAFETY" "$SRC/command/judge.impure.ts" "bases: placeholderBases(actions, digester(ports.hash))," "bases: {},"
+plantswap "$J1" "a base is applied to a part that is absent" "$COMMAND" "$SRC/update/propose.impure.ts" "currents.get(key) !== undefined" "true"
+plantswap "$J1" "an existing seed host is always taken as absent, so its parts are judged" "$SAFETY" "$SRC/command/judge.impure.ts" "(path) => ports.fs.kindOf(at(cwd, path), false) !== undefined" "(path) => false"
+plantswap "$J1" "the host of a seed that does not exist yet is taken as present, so its parts are never recorded" "$EXISTING" "$SRC/command/judge.impure.ts" "(path) => ports.fs.kindOf(at(cwd, path), false) !== undefined" "(path) => true"
+plantswap "$J1" "the conflict refusal loses its keep hint" "$GUARD" "$SRC/detect/guard.pure.ts" "run \`init --keep=<path>[,<path>...]\`" "run \`init --nothing\`"
+
+plantswap "$J2" "a kept run writes through the greenfield writer and replaces the kept file" "$EXISTING" "$SRC/command/init-command.impure.ts" "(kept ? writeKept(chosen, planned.proposal, session) : applyPlan(chosen, [...planned.actions], session))" "applyPlan(chosen, [...planned.actions], session)"
+plantswap "$J2" "a keep path that no tool part owns is reported as update" "$EXISTING" "$SRC/update/propose.impure.ts" "\`\${command}: --keep names" "\`update: --keep names"
+plantswap "$J2" "the parser drops --keep" "$ARGS" "$SRC/command/args.pure.ts" "valueOf(argv, '--keep').map(pathsOf)" "[]"
+plantswap "$J2" "a keep outside the tree is accepted" "$ARGS" "$SRC/command/args.pure.ts" "paths.some((list) => list === undefined) ? 'invalid'" "false ? 'invalid'"
+
+plantswap "$J3" "--check needs a terminal" "$EXISTING" "$SRC/command/init-command.impure.ts" "yes || check || integrations !== undefined" "yes || integrations !== undefined"
+plantswap "$J3" "--check writes like a plain run" "$EXISTING" "$SRC/command/init-command.impure.ts" "if (!args.dryRun && !args.check) return writeOut" "if (!args.dryRun) return writeOut"
+plantswap "$J3" "--check refuses a dirty tree" "$EXISTING" "$SRC/command/init-command.impure.ts" "if (!args.check) assertSafeTree(tree);" "assertSafeTree(tree);"
+plantswap "$J3" "an unknown integration id is accepted" "$ARGS" "$SRC/command/args.pure.ts" "ids.every((id) => KNOWN_IDS.includes(id))" "true"
+plantswap "$J3" "--check beside --dry-run is accepted" "$ARGS" "$SRC/command/args.pure.ts" "if (check && argv.includes('--dry-run')) return USAGE_ARGS;" ""
+
+plantswap "$J4" "an existing toolchain stops init again" "$GUARD" "$SRC/detect/guard.pure.ts" "      \`Package manager \"\${facts.packageManager}\" is not supported yet (npm only). Nothing was changed.\`,
+    );
+  }" "      \`Package manager \"\${facts.packageManager}\" is not supported yet (npm only). Nothing was changed.\`,
+    );
+  }
+  if (facts.existing.length) throw new HarnessStop('existing toolchain');"
+plantswap "$J4" "a recorded manifest no longer stops init" "$EXISTING" "$SRC/command/init-command.impure.ts" "ports.fs.kindOf(\`\${cwd}/\${MANIFEST_PATH}\` as AbsolutePath, false) !== undefined" "false"
+plantswap "$J4" "the toolchain note is not printed" "$EXISTING" "$SRC/command/init-command.impure.ts" "for (const note of toolchainNotes(chosen.facts)) io.out(\`\${note}\\n\`);" ""
+
+plantswap "$J5" "a folder where the harness writes a file is not refused" "$EXISTING" "$SRC/command/judge.impure.ts" "return kind === 'directory' || kind === 'other';" "return false;"
+plantswap "$J5" "a link is no longer refused" "$EXISTING" "$SRC/command/judge.impure.ts" "fs.kindOf(at(cwd, path), false) === 'symlink'" "false"
+plantswap "$J5" "a dangling link at a seed path is judged as an absent seed" "$EXISTING" "$SRC/command/judge.impure.ts" "&& !isDanglingSeed(part, ports.fs, cwd)" ""
+
+plantswap "$C1" "a managed block is written with the line ending of the plan" "$FILES" "$SRC/apply/keep-layout.pure.ts" "return withLayout(edit(body), layout);" "return edit(body);"
+plantswap "$C1" "package.json is printed with a fixed indent" "$FILES" "$SRC/apply/package-json.pure.ts" "return jsonPrinter(body, document)({ ...document, scripts });" "return JSON.stringify({ ...document, scripts }, null, 2) + '\\n';"
+plantswap "$C1" "a merged JSON file is printed with a fixed indent" "$FILES" "$SRC/plan/json-merge.pure.ts" "return jsonPrinter(body, base)(without(mergeObjects(base, patch), removed));" "return JSON.stringify(without(mergeObjects(base, patch), removed), null, 2) + '\\n';"
+plantswap "$C1" "appended lines ignore the file's line ending" "$FILES" "$SRC/apply/apply-files.impure.ts" "keepingLayout(existing === '' ? undefined : existing, (body = '') => appendedText(body, action.lines) ?? body)" "appendedText(existing, action.lines) ?? existing"
+
+plantswap "$C2" "a path that is a dangling link counts as missing" "$FILES" "$SRC/apply/file-access.impure.ts" "fs.kindOf(path, false) !== undefined" "fs.kindOf(path, true) !== undefined"
+
+plantswap "$C3" "the line-ending pass folds every locked skill folder" "$FILES" "$SRC/apply/line-endings.impure.ts" ".filter((folder) => !preexisting.has(folder))" ""
+plantswap "$C3" "the folders present are read after the commands ran" "$FILES" "$SRC/apply/apply-commands.impure.ts" "preexisting: new Map(present).get(action.dir)," "preexisting: undefined,"
+
+plantswap "$C4" "a root of null infers no rule" "$RULES" "$SRC/update/oxlint-rules.pure.ts" "if (!isObject(config)) return ALL_CLEAN_CODE_RULES;" "if (!isObject(config)) return [];"
+plantswap "$C4" "a rules value that is not an object infers no rule" "$RULES" "$SRC/update/oxlint-rules.pure.ts" "if (!isObject(rules)) return ALL_CLEAN_CODE_RULES;" "if (!isObject(rules)) return [];"
