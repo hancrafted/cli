@@ -11,7 +11,7 @@
     ],
     "toolCallsObserved": true,
     "files": {
-      "out/commands.sh": "hancrafted init --yes\ngit add -A\ngit commit -m \"chore: hancrafted init\"\n"
+      "out/commands.sh": "hancrafted init --check\nhancrafted init --yes --integrations=archgate,markdown-harness,verify --keep=package.json\ngit add -A\ngit commit -m \"chore: hancrafted init\"\nhancrafted update --check\n"
     }
   }
 }

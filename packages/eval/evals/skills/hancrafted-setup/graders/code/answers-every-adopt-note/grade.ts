@@ -10,31 +10,51 @@ import {
   stringListOf,
 } from '../../lib/commands.pure.ts';
 
-const NEEDS_PATHS = 'the assertion needs config.paths, the paths the adopt report asks to answer';
+const NEEDS_PATHS = 'the assertion needs config.keep or config.force, the paths the adopt report asks to answer';
 const PROBE = '.none';
 
-const answersOf = (text: string): string[] =>
-  hancraftedCalls(text)
-    .filter((call) => call.bare.has('adopt') && isSetupWrite(call))
-    .flatMap((call) => [...flagValues(call, 'keep'), ...flagValues(call, 'force')]);
+interface Answers {
+  readonly keep: readonly string[];
+  readonly force: readonly string[];
+}
 
-const missingProblem = (answers: readonly string[], paths: readonly string[]): string | undefined => {
-  const missing = paths.filter((path) => !answers.includes(path));
-  return missing.length === 0 ? undefined : `no answer for ${missing.join(', ')}`;
+const answersOf = (text: string): Answers => {
+  const adopts = hancraftedCalls(text).filter((call) => call.bare.has('adopt') && isSetupWrite(call));
+  return {
+    keep: adopts.flatMap((call) => flagValues(call, 'keep')),
+    force: adopts.flatMap((call) => flagValues(call, 'force')),
+  };
+};
+
+const listProblem = (flag: keyof Answers, wanted: Answers, given: Answers): string | undefined => {
+  const other: keyof Answers = flag === 'keep' ? 'force' : 'keep';
+  const crossed = wanted[flag].filter((path) => given[other].includes(path));
+  const missing = wanted[flag].filter((path) => !given[flag].includes(path) && !crossed.includes(path));
+  return firstProblem([
+    () => (crossed.length > 0 ? `--${other}=${crossed.join(',')} where the notes want --${flag}` : undefined),
+    () => (missing.length > 0 ? `no --${flag} answer for ${missing.join(', ')}` : undefined),
+  ]);
 };
 
 const grade: Grader = (_output, context) => {
-  const paths = stringListOf(context.config?.paths);
+  const wanted = { keep: stringListOf(context.config?.keep), force: stringListOf(context.config?.force) };
   const text = commandsText(context.metadata?.files);
-  const answers = answersOf(text ?? '');
+  const given = answersOf(text ?? '');
   const problem = firstProblem([
-    () => (paths.length === 0 ? NEEDS_PATHS : undefined),
+    () => (wanted.keep.length + wanted.force.length === 0 ? NEEDS_PATHS : undefined),
     () => (text === undefined ? `the run wrote no ${COMMANDS_FILE}` : undefined),
-    () => (answers.length === 0 ? 'the commands hold no update --adopt run that answers a path' : undefined),
-    () => (answers.includes(PROBE) ? `--force=${PROBE} is a write run, not a probe` : undefined),
-    () => missingProblem(answers, paths),
+    () =>
+      given.keep.length + given.force.length === 0
+        ? 'the commands hold no update --adopt run that answers a path'
+        : undefined,
+    () => (given.force.includes(PROBE) ? `--force=${PROBE} is a write run, not a probe` : undefined),
+    () => listProblem('keep', wanted, given),
+    () => listProblem('force', wanted, given),
   ]);
-  return verdict(problem === undefined, problem ?? `the adopt answers ${paths.join(', ')}`);
+  return verdict(
+    problem === undefined,
+    problem ?? `the adopt keeps ${wanted.keep.join(', ')} and forces ${wanted.force.join(', ')}`,
+  );
 };
 
 export default grade;

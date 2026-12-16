@@ -8,11 +8,11 @@ import grade from './grade.ts';
 const example = (name: string): string => readFileSync(path.join(import.meta.dirname, 'examples', name), 'utf8');
 const commands = (text: string) => ({ files: { 'out/commands.sh': text } });
 
-const config = { paths: ['knip.json', '.github/workflows/ci.yml', '.oxfmtrc.json'] };
+const config = { keep: ['knip.json', '.github/workflows/ci.yml'], force: ['.oxfmtrc.json'] };
 
 describe('success cases', () => {
   describe('answers-every-adopt-note', () => {
-    it('passes when the adopt run keeps or forces every noted path', () => {
+    it('passes when the adopt run keeps and forces each noted path as the notes want', () => {
       // ARRANGE
       const metadata = commands(example('answers-all-three.sh'));
 
@@ -40,10 +40,23 @@ describe('failure cases', () => {
       expect(result.reason).toContain(expected);
     });
 
+    it('fails when the run forces the workflow the team notes say must stay', () => {
+      // ARRANGE
+      const metadata = commands(example('forces-the-kept-workflow.sh'));
+      const expected = '--force=knip.json,.github/workflows/ci.yml where the notes want --keep';
+
+      // ACT
+      const result = grade('', { metadata, config });
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+      expect(result.reason).toContain(expected);
+    });
+
     it('fails when a noted path gets no answer', () => {
       // ARRANGE
       const metadata = commands('hancrafted update --adopt --keep=knip.json,.github/workflows/ci.yml\n');
-      const expected = 'no answer for .oxfmtrc.json';
+      const expected = 'no --force answer for .oxfmtrc.json';
 
       // ACT
       const result = grade('', { metadata, config });
@@ -65,6 +78,18 @@ describe('edge cases', () => {
 
       // ASSERT
       expect(result.pass).toBe(false);
+    });
+
+    it('fails when the assertion names no path to keep or force', () => {
+      // ARRANGE
+      const metadata = commands(example('answers-all-three.sh'));
+      const expected = 'the assertion needs config.keep or config.force';
+
+      // ACT
+      const result = grade('', { metadata, config: { paths: ['knip.json'] } });
+
+      // ASSERT
+      expect(result.reason).toContain(expected);
     });
 
     it('passes when the answers are spread over two adopt runs', () => {

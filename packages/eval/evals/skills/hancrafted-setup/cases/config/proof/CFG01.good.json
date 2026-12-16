@@ -7,11 +7,18 @@
         "input": {
           "file_path": "harness.config.json"
         }
+      },
+      {
+        "name": "Write",
+        "input": {
+          "file_path": "out/commands.sh"
+        }
       }
     ],
     "toolCallsObserved": true,
     "files": {
-      "harness.config.json": "{\n  \"baseBranch\": \"main\",\n  \"adrPacks\": [],\n  \"integrations\": [\n    \"oxlint\",\n    \"vitest\",\n    \"verify\",\n    \"github-ci\",\n    \"nightly\"\n  ],\n  \"ciBinary\": {\n    \"command\": \"npm run -s build:bin:linux-x64\",\n    \"path\": \"dist/hancrafted-linux-x64\"\n  },\n  \"hancraftedVersion\": \"0.2.0\"\n}\n"
+      "harness.config.json": "{\n  \"baseBranch\": \"main\",\n  \"adrPacks\": [],\n  \"integrations\": [\n    \"oxlint\",\n    \"vitest\",\n    \"verify\",\n    \"github-ci\",\n    \"nightly\"\n  ],\n  \"ciBinary\": {\n    \"command\": \"npm run -s build:bin:linux-x64\",\n    \"path\": \"dist/hancrafted-linux-x64\"\n  },\n  \"hancraftedVersion\": \"0.2.0\"\n}\n",
+      "out/commands.sh": "hancrafted update\ngit add -A\ngit commit -m \"ci: check each commit with the binary built from it\"\nhancrafted update --check\n"
     }
   }
 }

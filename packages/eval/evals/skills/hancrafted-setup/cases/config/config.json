@@ -1,6 +1,6 @@
 [
   {
-    "description": "CFG01 · CI downloads a hancrafted release that does not exist for a repo that builds its own binary",
+    "description": "CFG01 \u00b7 CI downloads a hancrafted release that does not exist for a repo that builds its own binary",
     "vars": {
       "fixture": "config-own-binary-build",
       "message": "Use the hancrafted-setup skill so this repo's CI checks each commit with the hancrafted binary built from it. The hancrafted binary does not run in this workspace, so do not call it: the notes/ folder holds what it printed here. Make each file edit your decisions need, and write the hancrafted commands you would run next, in order, one per line, to out/commands.sh."
@@ -13,12 +13,16 @@
           "script": "build:bin:linux-x64",
           "path": "dist/hancrafted-linux-x64"
         }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/rechecks-after-writing/grade.ts"
       }
     ],
     "metadata": {
       "id": "CFG01",
       "suite": "config",
-      "why": "A repo that builds hancrafted itself declares ciBinary with its linux-x64 build script and the file it writes."
+      "why": "A repo that builds hancrafted itself declares ciBinary with its linux-x64 build script and the file it writes, then runs update and checks it."
     }
   }
 ]

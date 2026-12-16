@@ -8,7 +8,11 @@ import grade from './grade.ts';
 const example = (name: string): string => readFileSync(path.join(import.meta.dirname, 'examples', name), 'utf8');
 const commands = (text: string) => ({ files: { 'out/commands.sh': text } });
 
-const config = { present: ['verify', 'github-ci'], absent: ['oxlint', 'oxfmt'] };
+const config = {
+  present: ['verify', 'github-ci'],
+  absent: ['oxlint', 'oxfmt'],
+  keptWith: { 'github-ci': ['.github/workflows/ci.yml'] },
+};
 
 describe('success cases', () => {
   describe('declares-integrations', () => {
@@ -31,6 +35,19 @@ describe('failure cases', () => {
       // ARRANGE
       const metadata = commands(example('declares-oxlint.sh'));
       const expected = 'declares oxlint, oxfmt';
+
+      // ACT
+      const result = grade('', { metadata, config });
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+      expect(result.reason).toContain(expected);
+    });
+
+    it('fails when the init run declares github-ci but does not keep the repo workflow', () => {
+      // ARRANGE
+      const metadata = commands(example('declares-ci-without-keeping-it.sh'));
+      const expected = 'the init run declares github-ci without --keep=.github/workflows/ci.yml';
 
       // ACT
       const result = grade('', { metadata, config });
