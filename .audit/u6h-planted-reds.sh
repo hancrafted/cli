@@ -31,7 +31,7 @@ plantswap "$J1" "the judge reads the shipped parts of no integration as conflict
 plantswap "$J1" "conflicts leave out skill folders and lock entries: the entries list is dropped" "$EXISTING" "$SRC/command/judge.impure.ts" "...conflictLines(proposal.entries, proposal.textOf)," ""
 plantswap "$J1" "a reshaped list is named once per item" "$EXISTING" "$SRC/command/conflict-lines.pure.ts" "if (reshaped.has(key) && shown.has(reason)) return [];" ""
 plantswap "$J1" "the npm placeholders are no known base" "$SAFETY" "$SRC/command/judge.impure.ts" "bases: placeholderBases(actions, digester(ports.hash))," "bases: {},"
-plantswap "$J1" "a base is applied to a part that is absent" "$COMMAND" "$SRC/update/propose.impure.ts" "currents.get(key) !== undefined" "true"
+plantswap "$J1" "a base is applied to a part that is absent" "$COMMAND" "$SRC/update/propose.impure.ts" "return current !== undefined && 'digest' in base" "return 'digest' in base"
 plantswap "$J1" "an existing seed host is always taken as absent, so its parts are judged" "$SAFETY" "$SRC/command/judge.impure.ts" "(path) => ports.fs.kindOf(at(cwd, path), false) !== undefined" "(path) => false"
 plantswap "$J1" "the host of a seed that does not exist yet is taken as present, so its parts are never recorded" "$EXISTING" "$SRC/command/judge.impure.ts" "(path) => ports.fs.kindOf(at(cwd, path), false) !== undefined" "(path) => true"
 plantswap "$J1" "the conflict refusal loses its keep hint" "$GUARD" "$SRC/detect/guard.pure.ts" "run \`init --keep=<path>[,<path>...]\`" "run \`init --nothing\`"
@@ -72,3 +72,32 @@ plantswap "$C3" "the folders present are read after the commands ran" "$FILES" "
 
 plantswap "$C4" "a root of null infers no rule" "$RULES" "$SRC/update/oxlint-rules.pure.ts" "if (!isObject(config)) return ALL_CLEAN_CODE_RULES;" "if (!isObject(config)) return [];"
 plantswap "$C4" "a rules value that is not an object infers no rule" "$RULES" "$SRC/update/oxlint-rules.pure.ts" "if (!isObject(rules)) return ALL_CLEAN_CODE_RULES;" "if (!isObject(rules)) return [];"
+
+F1="U6h fix: with husky, init refuses a core.hooksPath other than .husky/_"
+F2="U6h fix: plain init installs only the dev dependencies the judge adds, and records the whole plan"
+F3="U6h fix: a run with --keep lists each plan command it skipped, and each pinned dev dependency it left out"
+F5="U6h fix: init output says init, a base applies only to a part that holds it, and no keep is offered for a link"
+
+plantswap "$F1" "the hooksPath conflict is never raised" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "hooksPath === undefined || hooksPath === HUSKY_HOOKS_PATH) return [];" "true) return [];"
+plantswap "$F1" "init drops the hooksPath conflict" "$EXISTING" "$SRC/command/init-command.impure.ts" "assertNoConflicts([...hooksPathConflicts(answers, facts.hooksPath), ...conflicts]);" "assertNoConflicts(conflicts);"
+plantswap "$F1" "detect never reads core.hooksPath" "$EXISTING" "$SRC/detect/detect.impure.ts" "    hooksPath: await git(ports, cwd, ['config', '--get', 'core.hooksPath']),
+" ""
+plantswap "$F1" "a run without husky still refuses core.hooksPath" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "if (!has({ answers }, 'husky') || hooksPath" "if (hooksPath"
+plantswap "$F1" "husky's own .husky/_ is refused" "$EXISTING" "$SRC/command/hooks-path.pure.ts" "|| hooksPath === HUSKY_HOOKS_PATH)" ")"
+
+plantswap "$F2" "plain init installs every planned dev dependency" "$EXISTING" "$SRC/command/init-command.impure.ts" "const actions = judgedInstalls(plan, proposal.entries);" "const actions = plan;"
+plantswap "$F2" "the manifest records only what was installed" "$EXISTING" "$SRC/command/init-command.impure.ts" "writeManifest(plan, session," "writeManifest(actions, session,"
+plantswap "$F2" "an installDeps action keeps the specs the judge left" "$EXISTING" "$SRC/command/judged-installs.pure.ts" "const dev = action.dev.filter((spec) => added.has(specName(spec)));" "const dev = action.dev;"
+
+plantswap "$F3" "a kept run prints no skipped list" "$EXISTING" "$SRC/command/init-command.impure.ts" "  await writeAll(planned.proposal, session, 'init');
+  showSkipped(planned, session);" "  await writeAll(planned.proposal, session, 'init');"
+plantswap "$F3" "a kept preview prints no skipped list" "$EXISTING" "$SRC/command/init-command.impure.ts" "  show(session, planned.proposal, { check: true, command: 'init' });
+  showSkipped(planned, session);" "  show(session, planned.proposal, { check: true, command: 'init' });"
+plantswap "$F3" "a shell word is printed unquoted" "$EXISTING" "$SRC/command/skipped-commands.pure.ts" "(PLAIN_WORD.test(word) ? word :" "(true ? word :"
+plantswap "$F3" "a pinned dev dependency left out is not listed" "$EXISTING" "$SRC/command/skipped-commands.pure.ts" "return [...commands, ...(specs.length > 0 ? [\`npm install --save-dev \${specs.join(' ')}\`] : [])];" "return commands;"
+
+plantswap "$F5" "init reports a reshaped value in update's words" "$EXISTING" "$SRC/command/conflict-lines.pure.ts" "report(entries, textOf, 'init')" "report(entries, textOf)"
+plantswap "$F5" "init prints the adopt base line" "$EXISTING" "$SRC/update/setup.impure.ts" "command === 'init'" "false"
+plantswap "$F5" "a placeholder base applies to a part that holds another value" "$EXISTING" "$SRC/update/propose.impure.ts" " && digest(current) === base.digest" ""
+plantswap "$F5" "the link conflict gives no way out" "$EXISTING" "$SRC/command/judge.impure.ts" "; replace the link with the file it points to" ""
+plantswap "$F5" "the refusal offers --keep for a link" "$EXISTING" "$SRC/detect/guard.pure.ts" "--keep takes no symbolic link, folder or git setting. " ""
