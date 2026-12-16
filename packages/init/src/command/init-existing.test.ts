@@ -620,6 +620,17 @@ describe('edge cases', () => {
       },
     );
 
+    it('ignores a repo-local # comment char when skills is not chosen', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      git('config', 'core.commentChar', '#');
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=knip']);
+      // ASSERT
+      expect(err).toBe('');
+      expect(code).toBe(0);
+    });
+
     it('ignores core.hooksPath when husky is not chosen', async () => {
       // ARRANGE
       committedRepository({ 'package.json': PACKAGE_JSON });
