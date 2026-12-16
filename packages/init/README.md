@@ -15,7 +15,7 @@ hooks, and applies everything in a single pass.
 
 - **One binary** — `hancrafted init` is a subcommand of the `hancrafted` binary; nothing is installed from npm to run it.
 - **Pick what you want** — a multiselect of nine integrations, each with its own sub-options.
-- **Never overwrites** — init refuses a working tree with uncommitted changes, and refuses a plan that would replace a file, a script or a JSON value the project already has. Your `package.json` only gains the scripts it lacks.
+- **Never overwrites** — init refuses a working tree with uncommitted changes, and refuses a plan that would replace a file, a script, a JSON value, a workflow or a skills-lock entry the project already has. Your `package.json` only gains the scripts it lacks. `--keep=<path>` keeps what the project has instead.
 - **All or nothing** — when a step fails, init puts the project back as it was, so you fix the cause and run it again.
 - **Preview first** — `--dry-run` prints the full plan and touches nothing.
 - **Scriptable** — `--yes` skips every prompt and applies the full harness with defaults.
@@ -89,7 +89,7 @@ hancrafted init --dry-run
 ```
 
 `--dry-run` runs the prompts and prints the full plan, then exits **without touching the
-project**.
+project**. `hancrafted init --check [--integrations=<ids>] [--keep=<paths>]` previews the same plan with no prompt, on any tree; it prints conflicts in update's format and exits 1 when one stands.
 
 ### Non-interactive mode
 
@@ -106,24 +106,26 @@ terminal to ask in: with no terminal it exits 2 and asks for `--yes`, `--dry-run
 
 ### On an existing repository
 
-init never damages what is already there:
+init never damages what is already there. It judges the plan with the rules `hancrafted update` uses (one decision table, `update/decide.pure.ts`), with a base of nothing, since no run of the tool has written the project before:
 
 - **A clean tree first.** With uncommitted changes, init stops before any change. Commit or
   stash them, then run it again. A folder git does not hold, such as one a parent repository
-  ignores, counts as a plain folder: init runs there only when it is empty.
-- **Nothing is replaced.** Before any change, init checks the plan against the project. A
-  tool config it would write that already exists with other content, a `package.json` script
-  the project defines differently, a JSON value it would change, or a file it would delete stops
-  the run, and init names each one. Seed files (`tsconfig.json`, `.nvmrc`,
-  `harness.config.json`, `skills-lock.json`) that already exist are kept as they are. The two
-  placeholders `npm init` writes count as absent: the test script
-  `echo "Error: no test specified" && exit 1`, and `"type": "commonjs"` when the project holds
-  no `.js` file.
+  ignores, counts as a plain folder: init runs there only when it is empty. `init --check` writes nothing, so it runs on any tree.
+- **Every differing part is a conflict.** A tool config, workflow (`.github/workflows/*.yml`), `package.json` script, JSON value, managed block, `skills-lock.json` entry (`conflict unknown skill:<name>`) or installed skill folder that exists with other content is listed in update's format (`conflict unknown file:knip.json`, then its diff) and init exits 1 with nothing changed. A JSON value of another type where the plan nests an object or lists items is `conflict reshaped`, named once with the file and pointer. Move the file aside, edit the value back, or keep it (below). Seed files (`tsconfig.json`, `.nvmrc`, `harness.config.json`, `skills-lock.json`) that already exist are kept as they are. The two placeholders `npm init` writes count as absent: the test script `echo "Error: no test specified" && exit 1`, and `"type": "commonjs"` when the project holds no `.js` file.
+- **Paths init will not write through.** A folder or other non-file at a path the plan writes, a symbolic link at a path the plan edits (`package.json is a symbolic link`), and a file a command would rewrite (`docs/drive/binding.yml exists and \`node\` would rewrite it`) stop init and are named. A dangling symbolic link at a seed path counts as the seed being there.
+- **`--keep=<path>[,<path>...]`.** Keeps what the project has at a tool-owned path: every tool part of that path is recorded `kept` in the manifest, and a later `update` leaves it as yours until `update --force=<path>`. `--keep=package.json` keeps all its tool parts at once (scripts, dev dependency ranges), so a pinned tool such as `archgate`, `fallow` or `promptfoo` is not added though its config is written. A path no tool part owns is exit 2, and no keep takes a symbolic link, a folder or a git setting. With a keep, init writes through update's writer: `update`'s files, `npm install`, the skills install and the labels, and **none of the plan's commands** (`npx husky`, `drive setup`, `git config core.commentChar ;`; the line-ending pass runs only over the skill folders the install restores), so a repo that keeps parts gets its hooks from the project's own `prepare` script. The run ends with a `skipped:` list: each command it did not run, and an `npm install --save-dev` line for each pinned dev dependency a kept `package.json` left out, ready to run by hand. `--check` with a keep prints the same list. Without a keep, init writes as before and runs them. init has no `--force`: overwriting a project's own file is an operator decision, taken by moving the file aside first.
+- **Git hooks the project has.** With husky, `npx husky` (and npm's `prepare` script) sets `core.hooksPath` to `.husky/_` in the repository's own git config. When the repository's own `core.hooksPath` already names another folder, init stops with `conflict hooks core.hooksPath`, since git would stop running the hooks there. Move those hooks into `.husky/` and run `git config --local --unset core.hooksPath`, or leave husky out with `--integrations`. `./.husky/_`, `.husky/_/` and the absolute path of the repository's `.husky/_` count as husky's own folder. A `.husky` value is husky 8's: upgrade husky to 9, then run init again. A `core.hooksPath` from the global or system git config is not the project's, so it is no conflict: init prints a note that git will not run the hooks there in this repository once husky sets its own, and the exit code is unchanged.
+- **Git's comment character.** With skills, init runs `git config core.commentChar ;` when git's comment string starts with `#`, since git would strip the commit skill's Markdown headings from a commit message. When the repository's own `core.commentChar` or `core.commentString` starts with `#`, init stops with `conflict comment <key>`: unset it or set it to `;`, then run init again. A `#` from the global or system git config is no conflict; init sets `;` in the repository.
+- **Dev dependencies the project has.** init installs only the dev dependencies the judge adds: a range the project already has for an unpinned tool, such as `"typescript": "^5.4.0"`, stays, with or without a keep.
+- **`--integrations=<id>[,<id>...]`.** Installs only these integrations, with no prompt (sub-options take the `--yes` defaults), so an existing repo with ESLint and Prettier can take, say, `verify` and `markdown-harness` without the oxlint and oxfmt configs.
+- **An existing toolchain stays.** An ESLint config, `typescript-eslint` or a `.archgate/` folder no longer stops init; init prints a `note:` that it leaves each as it is. Removing a retired toolchain stays a hand step (the harness-update skill, step 3).
+- **Line endings, BOM and indent stay.** An in-file edit of `package.json`, a JSON file, `.gitignore`, `.npmrc` or `AGENTS.md` keeps the file's BOM, its line ending and its indent. The line-ending pass after the skills install folds CRLF only in skill folders the run installed.
 - **A failure is undone.** When an install or a command fails, init removes the files it
-  created, restores the files it changed, and puts back `.git/config`, so the tree is as it
-  was and a re-run works.
+  created, restores the files it changed, and puts back `.git/config`, so the tree is as
+  it was and a re-run works.
 - **A manifest of what init wrote.** `.hancrafted/manifest.json` holds one digest per part init wrote, never content. It lets `hancrafted update` tell an older template from an edit. `harness.config.json` also keeps the setup choices: `integrations`, `oxlintRules` and `huskyHooks`.
-- **An existing harness stops init.** The message points to `hancrafted update`.
+- **A recorded manifest stops init.** The message points to `hancrafted update`. A repo whose `harness.config.json` was written by hand has no manifest; `hancrafted update --adopt` records it.
+- **A package.json that is not a JSON object** (invalid JSON, an array, `null`) is `conflict reshaped` with exit 1, before any plan prints.
 
 ---
 
@@ -132,10 +134,10 @@ init never damages what is already there:
 | Path                                                                                                 | When the path already exists                                                                                                                                            |
 | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`, `knip.json`, `.lintstagedrc.json`, `.husky/commit-msg` | init **stops** unless the content is already the same                                                                                                           |
-| `package.json`                                                                                       | **Merged**: missing scripts are added, `type` and `engines` set when absent; a different existing value stops init                                                     |
+| `package.json`                                                                                       | **Merged**: missing scripts are added, `type` and `engines` set when absent; a different existing value stops init unless `--keep=package.json`                       |
 | `.gitignore`                                                                                         | **Appended** (missing entries only); never overwritten                                                                                                                  |
 | `tsconfig.json`                                                                                      | Written **only if absent**; never overwritten                                                                                                                           |
-| `.archgate/*`                                                                                        | init **stops**: an existing `.archgate/` counts as an existing harness                                                                                                  |
+| `.archgate/*`                                                                                        | judged like every other tool file: a file that exists with other content stops init; the project's own ADRs stay                                                       |
 
 ### Scripts added to `package.json`
 
@@ -202,8 +204,7 @@ repo (so a staged change can never commit a red tree).
 ## Known limits
 
 - **Distribution.** The `hancrafted` binary, built with `bun build --compile` from the monorepo. The harness it installs pins the binary version in `harness.config.json` (`hancraftedVersion`), and the generated CI installs the linux-x64 binary at that version. The release URL is a placeholder until the first release. A repo that builds the binary itself sets `ciBinary` in `harness.config.json`: `{ "command": "<one-line shell command>", "path": "<repo-relative file the command writes>" }` (no absolute path, no `..`). Every rendered workflow (ci, nightly, eval) then gets a `binary` job that sets up node, installs dependencies, sets up bun (`oven-sh/setup-bun` pinned by commit SHA, bun 1.3.14), runs the command and uploads the file as the `hancrafted-binary` artifact; the other jobs need it, download it and install it through `HANCRAFTED_BINARY`, and no job downloads a release. The command must leave a linux-x64 binary, as the runner is ubuntu-latest. Without the key the jobs download the release at `hancraftedVersion`. A bad `ciBinary` stops `update` with exit 2. `ci.yml` stays a tool file, so adding or removing the key makes `update` replace it.
-- **Greenfield only.** On a project that already has a harness or toolchain, the CLI stops before
-  any write; the message points to `hancrafted update`.
+- **Existing projects.** A recorded manifest stops init and points to `hancrafted update`. Another toolchain is left in place; the project's own files are judged as above. Bringing ADRs of the project into the HADR shape, removing ESLint or Prettier, and settling what the new gates flag remain hand steps (`skills/harness-update`).
 - **Known limits.** 0.2.0 supports GitHub (or no remote), npm, husky and Node `>=24 <25 || >=26`,
   on Windows, Linux and macOS. pnpm, yarn, bun, GitLab and Bitbucket stop with a message. The
   skills setup needs network access and `sh` (Git Bash on Windows). TypeScript 7 is the default;
@@ -224,9 +225,7 @@ repo (so a staged change can never commit a red tree).
 
 ## Update an existing project
 
-Not supported yet. init sets up new projects only: on an existing harness or toolchain (a 0.1.x
-harness, an ESLint config, `typescript-eslint`, `.archgate/`) it stops before any write.
-`hancrafted init render <dir>` still renders the greenfield harness for a project into
+`hancrafted update` brings a repo init made up to date; `hancrafted update --adopt` records a repo whose `harness.config.json` was written by hand. `hancrafted init render <dir>` renders the greenfield harness for a project into
 `<dir>/target/`, with an ownership report in `<dir>/report.json`, for a manual comparison.
 
 ---

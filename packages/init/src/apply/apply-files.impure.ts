@@ -3,6 +3,7 @@ import { ofKind } from '../plan/of-kind.pure.ts';
 import type { Action } from '../plan/plan.types.ts';
 import { appendedText } from './append-lines.pure.ts';
 import { ensureFolderOf, at, exists, fileMode, readText } from './file-access.impure.ts';
+import { keepingLayout } from './keep-layout.pure.ts';
 import { mergeJsonText } from '../plan/json-merge.pure.ts';
 import { applyManagedBlock } from './managed-block.pure.ts';
 import { mergedPackageJson, minimalPackageJson } from './package-json.pure.ts';
@@ -47,8 +48,11 @@ export function appendStep(actions: Action[], session: ApplyContext): void {
   for (const action of ofKind(actions, 'appendLines')) {
     const path = at(session, action.path);
     const existing = readText(fs, path) ?? '';
-    const text = appendedText(existing, action.lines);
-    if (text !== undefined) fs.write(path, text);
+    if (appendedText(existing.replaceAll('\r\n', '\n'), action.lines) === undefined) continue;
+    fs.write(
+      path,
+      keepingLayout(existing === '' ? undefined : existing, (body = '') => appendedText(body, action.lines) ?? body),
+    );
   }
 }
 

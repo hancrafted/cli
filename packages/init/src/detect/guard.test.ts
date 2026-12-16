@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GREENFIELD } from '../testing.ts';
 import type { Facts } from './facts.types.ts';
-import { assertCanApply, assertNoConflicts, HarnessStop } from './guard.pure.ts';
+import { assertCanApply, assertNoConflicts, assertNotInitialised, HarnessStop } from './guard.pure.ts';
 
 const stopOf = (facts: Facts): HarnessStop | undefined => {
   try {
@@ -58,26 +58,36 @@ describe('failure cases', () => {
       expect(actual?.message).toContain('Nothing was changed.');
     });
 
-    it('stops on an existing toolchain, names it and points to hancrafted update', () => {
+    it('lets a project with an existing toolchain through, since init judges its files itself', () => {
       // ARRANGE
       const facts: Facts = { ...GREENFIELD, existing: [{ where: 'eslint.config.mjs', what: 'ESLint config' }] };
       // ACT
       const actual = stopOf(facts);
       // ASSERT
-      expect(actual?.message).toContain('eslint.config.mjs');
-      expect(actual?.message).toContain('hancrafted update');
+      expect(actual).toBeUndefined();
     });
   });
+
+  describe('assertNotInitialised', () => {
+    it('stops on a recorded manifest and points to hancrafted update', () => {
+      // ARRANGE
+      const stopOf = (): void => assertNotInitialised('.hancrafted/manifest.json', true);
+      // ACT
+      // ASSERT
+      expect(stopOf).toThrow(/\.hancrafted\/manifest\.json exists.*hancrafted update/s);
+    });
+  });
+
   describe('assertNoConflicts', () => {
     it('names each conflict and says how to go on, without blaming a harness that is not there', () => {
       // ARRANGE
-      const conflicts = ['package.json: script "test" is "jest", init would set "vitest run"', 'knip.json exists'];
+      const conflicts = ['conflict edited json:package.json#/scripts/test', '    -"jest"'];
       // ACT
       const actual = conflictStopOf(conflicts);
       // ASSERT
-      expect(actual?.message).toContain('  - package.json: script "test" is "jest"');
-      expect(actual?.message).toContain('  - knip.json exists');
-      expect(actual?.message).toContain('commit, and run init again');
+      expect(actual?.message).toContain('conflict edited json:package.json#/scripts/test');
+      expect(actual?.message).toContain('init --keep=<path>');
+      expect(actual?.message).toContain('Nothing was changed.');
       expect(actual?.message).not.toContain('harness');
     });
   });
@@ -85,7 +95,7 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('assertCanApply', () => {
-    it('names the package manager before it reports an existing toolchain', () => {
+    it('names an unsupported package manager even when the project has a toolchain', () => {
       // ARRANGE
       const facts: Facts = {
         ...GREENFIELD,
@@ -96,7 +106,6 @@ describe('edge cases', () => {
       const actual = stopOf(facts);
       // ASSERT
       expect(actual?.message).toContain('Package manager "yarn"');
-      expect(actual?.message).not.toContain('existing harness');
     });
   });
 });

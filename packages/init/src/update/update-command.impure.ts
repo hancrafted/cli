@@ -5,12 +5,10 @@ import { HarnessStop } from '../detect/guard.pure.ts';
 import type { UpdateArgs } from './args.types.ts';
 import { adoptReport } from './adopt.pure.ts';
 import { digester } from './digest.pure.ts';
-import { effectLine } from './effects.pure.ts';
-import { MANIFEST_PATH } from './manifest.pure.ts';
 import { propose } from './propose.impure.ts';
 import type { Proposal } from './proposal.types.ts';
-import type { FolderConflict } from './skill-install.types.ts';
-import { report } from './report.pure.ts';
+import { show } from './print-report.impure.ts';
+import type { Counts } from './report.types.ts';
 import { UpdateStop } from './update-stop.pure.ts';
 import { retryLabels, writeAll } from './write-all.impure.ts';
 
@@ -27,44 +25,6 @@ const REFUSED_RESHAPED =
 function refusalOf({ entries, folders }: Proposal): string {
   if (entries.some(({ reshaped }) => reshaped !== undefined)) return REFUSED_RESHAPED;
   return folders.length > 0 ? REFUSED_FOLDERS : REFUSED;
-}
-
-interface Counts {
-  readonly changes: number;
-  readonly effects: number;
-  readonly conflicts: number;
-}
-
-function summaryOf({ changes, effects, conflicts }: Counts, version: string): string {
-  if (changes === 0 && conflicts === 0 && effects === 0) return `update: already at ${version}`;
-  return `update: ${changes} change(s), ${effects} effect(s), ${conflicts} conflict(s)`;
-}
-
-function folderLines({ path, replacedBy }: FolderConflict): string[] {
-  const effect =
-    replacedBy === 'pinned' ? 'put back the version skills-lock.json pins' : 'delete it to put a link there';
-  return [`conflict edited folder:${path}`, `    the skills install would ${effect}; --force=${path} takes it`];
-}
-
-const LABELS_PENDING =
-  'warning: the tracker labels are not created yet (gh could not create them); update retries them with gh';
-
-function show(session: Session, proposal: Proposal, check: boolean): Counts {
-  const { entries, effects, folders, manifestChanged, notes, textOf } = proposal;
-  const { io, version } = session;
-  const { lines, changes, conflicts } = report(entries, textOf);
-  for (const note of notes) io.out(`${note}\n`);
-  for (const line of [...lines, ...folders.flatMap(folderLines)]) io.out(`${line}\n`);
-  for (const effect of effects) io.out(`${effectLine(effect)}\n`);
-  if (manifestChanged) io.out(`record ${MANIFEST_PATH}\n`);
-  if (check && proposal.labelsStatus === 'retry') io.out(`${LABELS_PENDING}\n`);
-  const counts = {
-    changes: changes + Number(manifestChanged),
-    effects: effects.length,
-    conflicts: conflicts + folders.length,
-  };
-  io.out(`${summaryOf(counts, version)}\n`);
-  return counts;
 }
 
 const drifted = ({ changes, effects, conflicts }: Counts): boolean => changes > 0 || effects > 0 || conflicts > 0;
@@ -92,7 +52,7 @@ async function update(args: UpdateRun, session: Session): Promise<ExitCode> {
     showAdopt(session, proposal);
     return 1;
   }
-  const counts = show(session, proposal, args.check);
+  const counts = show(session, proposal, { check: args.check, command: 'update' });
   if (args.check) return drifted(counts) ? 1 : 0;
   if (counts.conflicts > 0) {
     session.io.err(refusalOf(proposal));

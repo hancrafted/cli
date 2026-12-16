@@ -1,49 +1,74 @@
-import type { ExitCode, InterruptSignal } from '@hancrafted/kernel';
+import type { AbsolutePath, ExitCode, InterruptSignal } from '@hancrafted/kernel';
 import { apply } from '../apply/apply.impure.ts';
 import { detect } from '../detect/detect.impure.ts';
-import { conflictsInProject } from '../apply/conflicts.impure.ts';
 import { checkpoint } from '../apply/rollback.impure.ts';
-import { assertCanApply, assertNoConflicts, assertSafeTree, HarnessStop } from '../detect/guard.pure.ts';
+import {
+  assertCanApply,
+  assertNoConflicts,
+  assertNotInitialised,
+  assertSafeTree,
+  HarnessStop,
+} from '../detect/guard.pure.ts';
 import { treeState } from '../detect/tree.impure.ts';
 import type { TreeState } from '../detect/tree.types.ts';
 import { optionalPacks } from '../plan/bundle.impure.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
-import { fullPreset } from '../plan/preset.pure.ts';
+import { deselect, fullPreset } from '../plan/preset.pure.ts';
+import { registry } from '../plan/registry.pure.ts';
 import { askAnswers, askToApply } from '../prompt/ask.impure.ts';
 import { summarize } from '../plan/summary.pure.ts';
 import type { Facts } from '../detect/facts.types.ts';
 import type { Action, Answers } from '../plan/plan.types.ts';
+import type { Proposal } from '../update/proposal.types.ts';
 import type { InitArgs } from './args.types.ts';
 import { EXIT_ON_SIGNAL, Interrupted, messageOf, undo } from './failure.impure.ts';
 import { closingNotes } from './closing.pure.ts';
+import { UpdateStop } from '../update/update-stop.pure.ts';
+import { MANIFEST_PATH } from '../update/manifest.pure.ts';
+import { show } from '../update/print-report.impure.ts';
+import { writeAll } from '../update/write-all.impure.ts';
+import { commentCharConflicts } from './comment-char.pure.ts';
+import { hooksPathConflicts, hooksPathNotes } from './hooks-path.pure.ts';
+import { judge } from './judge.impure.ts';
+import { judgedInstalls } from './judged-installs.pure.ts';
+import { skippedCommands } from './skipped-commands.pure.ts';
 import { writeManifest } from './manifest.impure.ts';
 import type { Session } from './session.types.ts';
 
 type InitRun = Extract<InitArgs, { kind: 'init' }>;
 
-async function gatherAnswers(yes: boolean, session: Session): Promise<Answers | undefined> {
+const isHeadless = ({ yes, check, integrations }: InitRun): boolean => yes || check || integrations !== undefined;
+
+function presetOf({ integrations }: InitRun): Answers {
   const preset = fullPreset();
-  if (yes) return preset;
+  if (integrations === undefined) return preset;
+  const unwanted = registry.map(({ id }) => id).filter((id) => !integrations.includes(id));
+  return deselect(preset, unwanted);
+}
+
+async function gatherAnswers(args: InitRun, session: Session): Promise<Answers | undefined> {
+  const preset = presetOf(args);
+  if (isHeadless(args)) return preset;
   return askAnswers(preset, optionalPacks(session.ports.assets));
 }
 
-async function applyOrRestore(actions: Action[], chosen: Chosen, session: Session): Promise<string[]> {
+async function applyOrRestore({ plan, actions }: Planned, chosen: Chosen, session: Session): Promise<string[]> {
   const { ports, cwd, io } = session;
   const { tree, facts } = chosen;
-  const restore = await checkpoint(ports, cwd, { tree, actions });
+  const restore = await checkpoint(ports, cwd, { tree, actions: [...actions] });
   let interruptedBy: InterruptSignal | undefined;
   const stop = ports.machine.onInterrupt((signal) => {
     interruptedBy ??= signal;
   });
   try {
-    const report = await apply(actions, {
+    const report = await apply([...actions], {
       ports,
       cwd,
       defaultBranch: facts.defaultBranch,
       interrupted: () => interruptedBy !== undefined,
       log: (message) => io.out(`  ${message}\n`),
     });
-    writeManifest(actions, session, { labelsCreated: report.notices.length === 0 });
+    writeManifest(plan, session, { labelsCreated: report.notices.length === 0 });
     return report.notices;
   } catch (error) {
     throw await undo(error, { signal: interruptedBy, command: 'init' }, restore);
@@ -52,10 +77,10 @@ async function applyOrRestore(actions: Action[], chosen: Chosen, session: Sessio
   }
 }
 
-async function applyPlan(chosen: Chosen, actions: Action[], session: Session): Promise<void> {
+async function applyPlan(chosen: Chosen, planned: Planned, session: Session): Promise<void> {
   const { answers } = chosen;
   const { io } = session;
-  const notices = await applyOrRestore(actions, chosen, session);
+  const notices = await applyOrRestore(planned, chosen, session);
   for (const message of notices) io.out(`warning: ${message}\n`);
   for (const note of closingNotes(answers)) io.out(`${note}\n`);
   io.out('Done. Review the changes and commit when ready.\n');
@@ -67,41 +92,110 @@ interface Chosen {
   tree: TreeState;
 }
 
+function toolchainNotes({ existing }: Facts): string[] {
+  return existing.map(({ where, what }) => `note: ${what} at ${where} stays as it is; init does not touch it`);
+}
+
+function gitSettingConflicts({ answers, facts }: Chosen, root: AbsolutePath): string[] {
+  return [
+    ...hooksPathConflicts(answers, facts.hooksPath, root),
+    ...commentCharConflicts(answers, facts.localCommentSettings),
+  ];
+}
+
+const SKIPPED =
+  "skipped: a run with --keep writes with update's writer, which runs none of the plan's commands. Run each you want in the project:";
+
+function showSkipped({ actions, proposal }: Planned, session: Session): void {
+  const skipped = skippedCommands(actions, proposal.entries);
+  if (skipped.length === 0) return;
+  session.io.out(`${SKIPPED}\n${skipped.map((line) => `  ${line}\n`).join('')}`);
+}
+
+async function writeKept(chosen: Chosen, planned: Planned, session: Session): Promise<void> {
+  const { io } = session;
+  show(session, planned.proposal, { check: false, command: 'init' });
+  await writeAll(planned.proposal, session, 'init');
+  showSkipped(planned, session);
+  for (const note of closingNotes(chosen.answers)) io.out(`${note}\n`);
+  io.out('Done. Review the changes and commit when ready.\n');
+}
+
+const confirmed = async (args: InitRun): Promise<boolean> => isHeadless(args) || (await askToApply()) === true;
+
+function previewKept(planned: Planned, session: Session): ExitCode {
+  show(session, planned.proposal, { check: true, command: 'init' });
+  showSkipped(planned, session);
+  session.io.out('Preview — nothing was changed.\n');
+  return 0;
+}
+
+function previewPlan(args: InitRun, actions: readonly Action[], session: Session): ExitCode {
+  const word = args.check ? 'Preview' : 'Dry run';
+  session.io.out(`Planned changes (${word.toLowerCase()}):\n${summarize(actions).join('\n')}\n`);
+  session.io.out(`${word} — nothing was changed.\n`);
+  return 0;
+}
+
+interface Planned {
+  readonly plan: readonly Action[];
+  readonly actions: readonly Action[];
+  readonly proposal: Proposal;
+}
+
+async function writeOut(args: InitRun, planned: Planned & { chosen: Chosen }, session: Session): Promise<ExitCode> {
+  const { chosen } = planned;
+  const kept = args.keep.length > 0;
+  if (!kept) session.io.out(`Planned changes:\n${summarize(planned.actions).join('\n')}\n`);
+  if (!(await confirmed(args))) return 0;
+  await (kept ? writeKept(chosen, planned, session) : applyPlan(chosen, planned, session));
+  return 0;
+}
+
 async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise<ExitCode> {
   const { ports, cwd, io, version } = session;
-  const actions = planHarness(ports, cwd, { answers: chosen.answers, facts: chosen.facts, version });
-  assertNoConflicts(conflictsInProject(actions, { fs: ports.fs, cwd, version }));
-  io.out(`Planned changes${args.dryRun ? ' (dry run)' : ''}:\n${summarize(actions).join('\n')}\n`);
-  if (args.dryRun) {
-    io.out('Dry run — nothing was changed.\n');
-    return 0;
-  }
-  if (!args.yes && !(await askToApply())) return 0;
-  await applyPlan(chosen, actions, session);
-  return 0;
+  const { answers, facts } = chosen;
+  for (const note of [...toolchainNotes(facts), ...hooksPathNotes(answers, facts.hooksPath, cwd)]) io.out(`${note}\n`);
+  const plan = planHarness(ports, cwd, { answers, facts, version });
+  const { proposal, conflicts } = await judge(session, { answers, keep: args.keep });
+  assertNoConflicts([...gitSettingConflicts(chosen, cwd), ...conflicts]);
+  const actions = judgedInstalls(plan, proposal.entries);
+  if (!args.dryRun && !args.check) return writeOut(args, { plan, actions, proposal, chosen }, session);
+  return args.keep.length > 0 ? previewKept({ plan, actions, proposal }, session) : previewPlan(args, actions, session);
 }
 
 const NO_TERMINAL =
   'init: there is no terminal to ask the setup questions in; pass --yes to apply the full harness without questions\n';
 
+async function ready(args: InitRun, session: Session): Promise<{ facts: Facts; tree: TreeState }> {
+  const { ports, cwd } = session;
+  const facts = await detect(ports, cwd);
+  assertCanApply(facts);
+  assertNotInitialised(MANIFEST_PATH, ports.fs.kindOf(`${cwd}/${MANIFEST_PATH}` as AbsolutePath, false) !== undefined);
+  const tree = await treeState(ports, cwd);
+  if (!args.check) assertSafeTree(tree);
+  return { facts, tree };
+}
+
+function exitCodeOf(error: unknown, session: Session): ExitCode {
+  if (error instanceof UpdateStop || error instanceof HarnessStop) {
+    session.io.err(`${error.message}\n`);
+    return error instanceof UpdateStop ? error.code : 1;
+  }
+  session.io.err(`init: ${messageOf(error)}\n`);
+  return error instanceof Interrupted ? EXIT_ON_SIGNAL[error.signal] : 3;
+}
+
 export async function runInit(args: InitRun, session: Session): Promise<ExitCode> {
-  if (!args.yes && !session.ports.machine.interactive) {
+  if (!isHeadless(args) && !session.ports.machine.interactive) {
     session.io.err(NO_TERMINAL);
     return 2;
   }
   try {
-    const facts = await detect(session.ports, session.cwd);
-    assertCanApply(facts);
-    const tree = await treeState(session.ports, session.cwd);
-    assertSafeTree(tree);
-    const answers = await gatherAnswers(args.yes, session);
+    const { facts, tree } = await ready(args, session);
+    const answers = await gatherAnswers(args, session);
     return answers === undefined ? 0 : await proceed(args, { answers, facts, tree }, session);
   } catch (error) {
-    if (error instanceof HarnessStop) {
-      session.io.err(`${error.message}\n`);
-      return 1;
-    }
-    session.io.err(`init: ${messageOf(error)}\n`);
-    return error instanceof Interrupted ? EXIT_ON_SIGNAL[error.signal] : 3;
+    return exitCodeOf(error, session);
   }
 }

@@ -15,4 +15,16 @@ ADR packs
   hancrafted adr packs list shows every pack and its ADRs.
 
 --dry-run prints the plan and writes nothing. init render <out-dir> renders the harness into a folder.
+
+On a project that already has files, init judges the plan with the rules update uses (a base of nothing: every differing file is a
+conflict). Each conflict prints with its diff, nothing is written, and the exit code is 1.
+  --check               previews with no prompt, on any tree, writes nothing; exits 1 on a conflict
+  --integrations=<ids>  installs only these integrations, with no prompt (the sub-options take their defaults)
+  --keep=<path>,...     keeps what the project has at these tool-owned paths and records it as kept; init then writes through
+                        update's writer, which runs no command (no npx husky, no drive setup,
+                        no git config core.commentChar) and lists each one it skipped
+With husky, a core.hooksPath this repository sets to other than .husky/_ is a conflict; one from the global or system git
+config gets a note. With skills, a core.commentChar or core.commentString this repository sets to a value starting with # is
+a conflict. A .hancrafted/manifest.json stops init: run hancrafted update.
+
 `;

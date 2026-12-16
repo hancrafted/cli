@@ -5,10 +5,11 @@ import type { Session } from '../command/session.types.ts';
 import { DEFAULT_HOOKS } from '../integrations/husky.pure.ts';
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
-import type { Answers, CleanCodeRuleId, HuskyHook, IntegrationId } from '../plan/plan.types.ts';
+import type { Answers, HuskyHook, IntegrationId } from '../plan/plan.types.ts';
 import { registry } from '../plan/registry.pure.ts';
 import { missingKeys } from './choices.pure.ts';
 import type { Declared, Inference, Settled } from './choices.types.ts';
+import { rulesIn } from './oxlint-rules.pure.ts';
 import { observeParts } from './observe.impure.ts';
 import type { Part } from './part.types.ts';
 import { partsOf } from './parts.pure.ts';
@@ -20,16 +21,6 @@ const at = (cwd: AbsolutePath, path: string): AbsolutePath => join(cwd, path) as
 function textOf(fs: Fs, cwd: AbsolutePath, path: string): string | undefined {
   const read = fs.read(at(cwd, path));
   return read.kind === 'text' ? read.text : undefined;
-}
-
-function rulesIn(text: string | undefined): CleanCodeRuleId[] {
-  if (text === undefined) return ALL_CLEAN_CODE_RULES;
-  try {
-    const { rules } = JSON.parse(text) as { rules?: Record<string, unknown> };
-    return ALL_CLEAN_CODE_RULES.filter((rule) => rules !== undefined && Object.hasOwn(rules, rule));
-  } catch {
-    return ALL_CLEAN_CODE_RULES;
-  }
 }
 
 function hooksIn(fs: Fs, cwd: AbsolutePath): HuskyHook[] {

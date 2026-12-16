@@ -25,6 +25,8 @@ function specOf(text: string): Spec {
   return { name, version: range === '' ? 'latest' : range, owned: false };
 }
 
+export const specName = (text: string): string => specOf(text).name;
+
 const pointerOf = (name: string): string => `${PREFIX}${name.replaceAll('~', '~0').replaceAll('/', '~1')}`;
 
 function partOf({ name, version, owned }: Spec): Part {

@@ -1,7 +1,7 @@
 import { ofKind } from '../plan/of-kind.pure.ts';
 import type { Action } from '../plan/plan.types.ts';
 import { describeAction } from '../plan/summary.pure.ts';
-import { normalizeLineEndings } from './line-endings.impure.ts';
+import { foldersPresent, normalizeLineEndings } from './line-endings.impure.ts';
 import { Stopped } from './stopped.pure.ts';
 import type { ApplyContext } from './session.types.ts';
 
@@ -50,12 +50,19 @@ export async function installStep(actions: Action[], session: ApplyContext): Pro
 }
 
 export async function commandStep(actions: Action[], session: ApplyContext): Promise<void> {
+  const { fs } = session.ports;
+  const present = ofKind(actions, 'normalizeLineEndings').map(
+    (action) => [action.dir, foldersPresent(fs, session.cwd, action.dir)] as const,
+  );
   for (const action of actions) {
     if (action.kind === 'runCommand') {
       await execute(session, { line: describeAction(action), command: action.command, args: action.args });
     } else if (action.kind === 'normalizeLineEndings') {
       session.log(describeAction(action));
-      normalizeLineEndings(session.ports.fs, session.cwd, action.dir);
+      normalizeLineEndings(fs, session.cwd, {
+        skillsFolder: action.dir,
+        preexisting: new Map(present).get(action.dir),
+      });
     }
   }
 }

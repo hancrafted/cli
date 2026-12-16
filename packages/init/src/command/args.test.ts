@@ -4,10 +4,19 @@ import { parseArgs } from './args.pure.ts';
 describe('success cases', () => {
   describe('parseArgs', () => {
     it.each([
-      [[], { kind: 'init', yes: false, dryRun: false }],
-      [['--yes'], { kind: 'init', yes: true, dryRun: false }],
-      [['--dry-run'], { kind: 'init', yes: false, dryRun: true }],
-      [['--yes', '--dry-run'], { kind: 'init', yes: true, dryRun: true }],
+      [[], { kind: 'init', yes: false, dryRun: false, check: false, keep: [] }],
+      [['--yes'], { kind: 'init', yes: true, dryRun: false, check: false, keep: [] }],
+      [['--dry-run'], { kind: 'init', yes: false, dryRun: true, check: false, keep: [] }],
+      [['--yes', '--dry-run'], { kind: 'init', yes: true, dryRun: true, check: false, keep: [] }],
+      [['--check'], { kind: 'init', yes: false, dryRun: false, check: true, keep: [] }],
+      [
+        ['--yes', '--keep=knip.json,./.oxlintrc.json', '--keep=docs/'],
+        { kind: 'init', yes: true, dryRun: false, check: false, keep: ['knip.json', '.oxlintrc.json', 'docs'] },
+      ],
+      [
+        ['--integrations=knip,oxlint', '--check'],
+        { kind: 'init', yes: false, dryRun: false, check: true, keep: [], integrations: ['knip', 'oxlint'] },
+      ],
     ])('reads %j as the interactive or headless install', (argv, expected) => {
       // ARRANGE
       // ACT
@@ -40,7 +49,14 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('parseArgs', () => {
-    it.each([['--nope'], ['somewhere'], ['--yes', 'extra']])('answers usage for %j', (...argv) => {
+    it.each([
+      ['--nope'],
+      ['somewhere'],
+      ['--yes', 'extra'],
+      ['--integrations=nope'],
+      ['--keep=../outside'],
+      ['--check', '--dry-run'],
+    ])('answers usage for %j', (...argv) => {
       // ARRANGE
       // ACT
       const actual = parseArgs(argv);

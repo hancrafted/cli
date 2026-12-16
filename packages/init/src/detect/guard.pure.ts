@@ -21,14 +21,6 @@ export function assertCanApply(facts: Facts): void {
         'remove the origin remote, and run init again. Nothing was changed.',
     );
   }
-  if (facts.existing.length) {
-    const found = facts.existing.map((finding) => `  - ${finding.where}: ${finding.what}`).join('\n');
-    throw new HarnessStop(
-      `Found an existing harness or toolchain. This CLI only sets up new projects.\n${found}\n` +
-        'To bring a harness that hancrafted init made up to date, run `hancrafted update`; to move another toolchain ' +
-        'onto the harness, follow the harness-update skill. Nothing was changed.',
-    );
-  }
 }
 
 const DIRTY =
@@ -45,12 +37,22 @@ export function assertSafeTree(tree: TreeState): void {
   if (tree.kind === 'folder' && !tree.empty) throw new HarnessStop(NOT_A_REPOSITORY);
 }
 
+export function assertNotInitialised(manifestPath: string, present: boolean): void {
+  if (!present) return;
+  throw new HarnessStop(
+    `${manifestPath} exists, so a hancrafted run already set this project up. To bring it up to date, run ` +
+      '`hancrafted update`. Nothing was changed.',
+  );
+}
+
 export function assertNoConflicts(conflicts: readonly string[]): void {
   if (conflicts.length === 0) return;
   throw new HarnessStop(
-    `init never replaces what a project already has, and these would be replaced:\n` +
-      `${conflicts.map((conflict) => `  - ${conflict}`).join('\n')}\n` +
-      'Move or rename each file named, and remove or rename each script or value named; then commit, and run init ' +
-      'again. Nothing was changed.',
+    `init never replaces what a project already has, and these conflicts stand:\n` +
+      `${conflicts.join('\n')}\n` +
+      'Move or rename each file named, or edit the value back, and run init again. To keep a file as it is and let ' +
+      'init write the rest, run `init --keep=<path>[,<path>...]`; a keep holds every tool part of that path, and init ' +
+      "then writes with update's writer and runs none of its commands. --keep takes no symbolic link, folder or git setting. " +
+      'Nothing was changed.',
   );
 }

@@ -16,6 +16,16 @@ export interface ZoneSpec {
 
 export type ZoneGlobs = Record<string, ZoneSpec>;
 
+export interface HooksPath {
+  readonly scope: 'local' | 'inherited';
+  readonly value: string;
+}
+
+export interface GitSetting {
+  readonly key: string;
+  readonly value: string;
+}
+
 export interface Facts {
   defaultBranch: string;
   packageManager: PackageManager;
@@ -25,6 +35,8 @@ export interface Facts {
   typescriptMajor?: number;
   zoneGlobs?: ZoneGlobs;
   commentString: string;
+  localCommentSettings: readonly GitSetting[];
+  hooksPath?: HooksPath;
   existing: Finding[];
 }
 

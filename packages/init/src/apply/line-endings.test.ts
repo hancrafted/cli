@@ -25,7 +25,7 @@ describe('success cases', () => {
         },
       });
       // ACT
-      normalizeLineEndings(ports.fs, CWD, '.agents/skills');
+      normalizeLineEndings(ports.fs, CWD, { skillsFolder: '.agents/skills' });
       // ASSERT
       expect(textAt(ports, '.agents/skills/deploy-helper/SKILL.md')).toEqual({ kind: 'text', text: 'one\ntwo\n' });
       expect(textAt(ports, '.agents/skills/deploy-helper/sub/notes.md')).toEqual({ kind: 'text', text: 'one\ntwo\n' });
@@ -41,7 +41,7 @@ describe('failure cases', () => {
         files: { [`${CWD}/skills-lock.json`]: '{', [`${CWD}/.agents/skills/x/SKILL.md`]: CRLF },
       });
       // ACT
-      normalizeLineEndings(ports.fs, CWD, '.agents/skills');
+      normalizeLineEndings(ports.fs, CWD, { skillsFolder: '.agents/skills' });
       // ASSERT
       expect(textAt(ports, '.agents/skills/x/SKILL.md')).toEqual({ kind: 'text', text: CRLF });
     });
@@ -60,7 +60,7 @@ describe('edge cases', () => {
         },
       });
       // ACT
-      normalizeLineEndings(ports.fs, CWD, '.agents/skills');
+      normalizeLineEndings(ports.fs, CWD, { skillsFolder: '.agents/skills' });
       // ASSERT
       for (const path of excluded)
         expect(textAt(ports, `.agents/skills/x/${path}`)).toEqual({ kind: 'text', text: CRLF });

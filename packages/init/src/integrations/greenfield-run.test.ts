@@ -16,7 +16,6 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { apply } from '../apply/apply.impure.ts';
-import { detect as realDetect } from '../detect/detect.impure.ts';
 import { assertCanApply } from '../detect/guard.pure.ts';
 import type { Facts } from '../detect/facts.types.ts';
 import type { Action, Answers } from '../plan/plan.types.ts';
@@ -481,18 +480,6 @@ describe('failure cases', () => {
       // ASSERT
       expect(read('.npmrc')).toContain('registry=https://example.test/');
       expect(read('.npmrc')).toContain('save-prefix=~');
-    });
-
-    it('stops a brownfield Target before writing anything, even with a full selection', async () => {
-      // ARRANGE
-      mkdirSync(join(cwd, '.archgate'));
-      // ACT
-      // ASSERT
-      await expect(run(FULL, { detect: (dir) => realDetect(ports(), dir as AbsolutePath) })).rejects.toThrow(
-        /hancrafted update/,
-      );
-      expect(has('package.json')).toBe(false);
-      expect(calls.filter((call) => call.command !== 'git')).toEqual([]);
     });
   });
 });

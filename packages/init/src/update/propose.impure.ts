@@ -13,13 +13,14 @@ import { adoptDriveAppend } from './migrate.pure.ts';
 import { nestParts } from './overlap.pure.ts';
 import type { Label } from '../plan/plan.types.ts';
 import type { Digester } from './digest.types.ts';
-import type { Manifest } from './manifest.types.ts';
-import type { Part } from './part.types.ts';
-import type { Proposal } from './proposal.types.ts';
+import type { Manifest, Recorded } from './manifest.types.ts';
+import type { Part, PartKey } from './part.types.ts';
+import type { JudgedSetup, Proposal } from './proposal.types.ts';
 import { reconcile } from './reconcile.pure.ts';
 import { reshapedParts } from './reshaped.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { Base } from './setup.types.ts';
+import type { CommandName } from './report.types.ts';
 import type { SkillInstall } from './skill-install.types.ts';
 import { adoptedBase, baseOf, recordedManifest, retiredOf, setupOf, shippedOf } from './setup.impure.ts';
 import { agentPath, collationOf, folderPath } from './skill-folder.pure.ts';
@@ -41,14 +42,32 @@ function warnUnshipped(args: UpdateRun, paths: readonly string[], session: Sessi
 
 const skillPaths = (names: readonly string[]): string[] => [...names.map(folderPath), ...names.map(agentPath)];
 
-function checkKept(keep: readonly string[], parts: readonly Part[]): void {
+function checkKept(keep: readonly string[], parts: readonly Part[], command: string): void {
   const keepable = new Set<string>(
     parts.filter(({ policy }) => policy === 'tool').map(({ locator }) => pathOf(locator)),
   );
   const unknown = keep.filter((path) => !keepable.has(path));
   if (unknown.length > 0) {
-    throw new UpdateStop(2, `update: --keep names ${unknown.join(', ')}, which is not a tool-owned path`);
+    throw new UpdateStop(2, `${command}: --keep names ${unknown.join(', ')}, which is not a tool-owned path`);
   }
+}
+
+interface Holding {
+  readonly currents: ReadonlyMap<string, string | undefined>;
+  readonly digest: Digester;
+}
+
+function withBases(
+  manifest: Manifest,
+  bases: Readonly<Record<PartKey, Recorded>>,
+  { currents, digest }: Holding,
+): Manifest {
+  const held = (key: string, base: Recorded): boolean => {
+    const current = currents.get(key);
+    return current !== undefined && 'digest' in base && digest(current) === base.digest;
+  };
+  const present = Object.entries(bases).filter(([key, base]) => held(key, base));
+  return { ...manifest, parts: { ...Object.fromEntries(present), ...manifest.parts } };
 }
 
 function trackerLabels(labels: readonly Label[], manifest: Manifest, digest: Digester) {
@@ -87,25 +106,37 @@ function skillPlan(args: UpdateRun, session: Session, planned: Planned): SkillIn
 
 async function baseFor(
   args: UpdateRun,
-  { shipped, recorded }: { shipped: readonly Part[]; recorded: Manifest | undefined },
+  { shipped, recorded, command }: { shipped: readonly Part[]; recorded: Manifest | undefined; command: CommandName },
   session: Session,
 ): Promise<Base> {
   if (!args.adopt) return baseOf(shipped, recorded, session);
   if (recorded !== undefined) throw new UpdateStop(2, ALREADY_ADOPTED);
-  return adoptedBase(session);
+  return adoptedBase(session, command);
 }
 
-export async function propose(args: UpdateRun, session: Session): Promise<Proposal> {
+async function plannedBy(session: Session, recorded: Manifest | undefined, given?: JudgedSetup) {
+  const setup = given?.setup ?? (await setupOf(session, recorded));
+  const plan = shippedOf(setup, await detect(session.ports, session.cwd), session);
+  const judged = given?.judged(plan);
+  return {
+    setup,
+    labels: plan.labels,
+    shipped: judged === undefined ? plan.parts : judged.parts,
+    bases: judged?.bases,
+  };
+}
+
+export async function propose(args: UpdateRun, session: Session, given?: JudgedSetup): Promise<Proposal> {
   const { ports, cwd, version } = session;
   const recorded = recordedManifest(session);
-  const setup = await setupOf(session, recorded);
-  const { parts: shipped, labels } = shippedOf(setup, await detect(ports, cwd), session);
-  const based = await baseFor(args, { shipped, recorded }, session);
+  const { setup, labels, shipped, bases = {} } = await plannedBy(session, recorded, given);
+  const command = given === undefined ? 'update' : 'init';
+  const based = await baseFor(args, { shipped, recorded, command }, session);
   const parts = nestParts([...shipped, ...retiredOf(based.manifest, shipped)]);
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
-  checkKept(args.keep, parts);
+  checkKept(args.keep, parts, command);
   const digest = digester(ports.hash);
-  const manifest = adoptDriveAppend(based.manifest, currents, digest);
+  const manifest = adoptDriveAppend(withBases(based.manifest, bases, { currents, digest }), currents, digest);
   const { lines } = based;
   const { force, keep } = args;
   const reshaped = reshapedParts(parts, textOf);

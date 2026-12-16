@@ -11,6 +11,10 @@ interface Repository {
   initBranch?: string;
   commentString?: string;
   commentChar?: string;
+  localCommentString?: string;
+  localCommentChar?: string;
+  localHooksPath?: string;
+  globalHooksPath?: string;
 }
 
 const answered = (stdout: string | undefined): ProcessResult => ({
@@ -29,6 +33,10 @@ function gitAnswers(repository: Repository, request: ProcessRequest): string | u
     'remote get-url origin': repository.remote,
     'config --get core.commentString': repository.commentString,
     'config --get core.commentChar': repository.commentChar,
+    'config --local --get core.commentString': repository.localCommentString,
+    'config --local --get core.commentChar': repository.localCommentChar,
+    'config --local --get core.hooksPath': repository.localHooksPath,
+    'config --get core.hooksPath': repository.localHooksPath ?? repository.globalHooksPath,
   };
   return table[key];
 }
@@ -45,6 +53,42 @@ const factsOf = (files: Record<string, string> = {}, repository: Repository = {}
 const pkg = (value: object): Record<string, string> => ({ 'package.json': JSON.stringify(value) });
 
 describe('success cases', () => {
+  describe('detect — git settings', () => {
+    it('reads a core.hooksPath the repository sets as its own', async () => {
+      // ARRANGE
+      const repository = { localHooksPath: '.githooks', globalHooksPath: '/somewhere/.githooks' };
+      // ACT
+      const actual = (await factsOf({}, repository)).hooksPath;
+      // ASSERT
+      expect(actual).toEqual({ scope: 'local', value: '.githooks' });
+    });
+
+    it('reads a core.hooksPath only the global or system config sets as inherited', async () => {
+      // ARRANGE
+      const repository = { globalHooksPath: '/somewhere/.githooks' };
+      // ACT
+      const actual = (await factsOf({}, repository)).hooksPath;
+      // ASSERT
+      expect(actual).toEqual({ scope: 'inherited', value: '/somewhere/.githooks' });
+    });
+
+    it('reads the comment settings the repository sets, and none the global config sets', async () => {
+      // ARRANGE
+      const local = { commentChar: '#', localCommentChar: '#', localCommentString: '//' };
+      const global = { commentChar: '#' };
+      // ACT
+      const facts = [await factsOf({}, local), await factsOf({}, global)];
+      // ASSERT
+      expect(facts.map((fact) => fact.localCommentSettings)).toEqual([
+        [
+          { key: 'core.commentChar', value: '#' },
+          { key: 'core.commentString', value: '//' },
+        ],
+        [],
+      ]);
+    });
+  });
+
   describe('detect', () => {
     it('reads default branch from origin/HEAD, host from the remote, npm from the lockfile', async () => {
       // ARRANGE

@@ -1,4 +1,4 @@
-import type { Answers, Label } from '../plan/plan.types.ts';
+import type { Action, Answers, Label } from '../plan/plan.types.ts';
 import type { Manifest } from './manifest.types.ts';
 import type { Part, PartKey } from './part.types.ts';
 
@@ -10,6 +10,7 @@ export interface Setup {
 
 export interface ShippedPlan {
   readonly parts: Part[];
+  readonly actions: readonly Action[];
   readonly labels: readonly Label[];
 }
 

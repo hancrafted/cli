@@ -14,8 +14,34 @@ export const GREENFIELD: Facts = {
   host: 'github',
   apiDependentTools: [],
   commentString: '#',
+  localCommentSettings: [],
   existing: [],
 };
+
+const NO_GLOBAL_GIT_CONFIG = '/dev/null';
+
+const pinnedGitConfig = (globalConfig: string): Record<string, string> => ({
+  GIT_CONFIG_GLOBAL: globalConfig,
+  GIT_CONFIG_NOSYSTEM: '1',
+});
+
+export function gitTestEnvironment(variables: Readonly<Record<string, string | undefined>>): Record<string, string> {
+  const kept = Object.entries(variables).filter(
+    (entry): entry is [string, string] => entry[1] !== undefined && !entry[0].startsWith('GIT_'),
+  );
+  return { ...Object.fromEntries(kept), ...pinnedGitConfig(NO_GLOBAL_GIT_CONFIG) };
+}
+
+export function withPinnedGitConfig<P extends Pick<Ports, 'machine'>>(
+  ports: P,
+  globalConfig: string = NO_GLOBAL_GIT_CONFIG,
+): P {
+  const { machine } = ports;
+  const pins = pinnedGitConfig(globalConfig);
+  const baseEnvironment: typeof machine.baseEnvironment = (extra = {}, omit) =>
+    machine.baseEnvironment({ ...pins, ...extra }, omit);
+  return { ...ports, machine: { ...machine, baseEnvironment } };
+}
 
 export const SILENT: ProcessResult = { code: 0, stdout: '', stderr: '', milliseconds: 0 };
 

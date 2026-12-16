@@ -11,7 +11,7 @@ export function readText(fs: Fs, path: AbsolutePath): string | undefined {
   return read.kind === 'text' ? read.text : undefined;
 }
 
-export const exists = (fs: Fs, path: AbsolutePath): boolean => fs.kindOf(path, true) !== undefined;
+export const exists = (fs: Fs, path: AbsolutePath): boolean => fs.kindOf(path, false) !== undefined;
 
 export const fileMode = (path: string): number => (path.startsWith('.husky/') ? 0o755 : 0o644);
 

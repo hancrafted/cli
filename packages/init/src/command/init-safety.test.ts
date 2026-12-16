@@ -6,18 +6,14 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ExitCode, InterruptSignal, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createInitCommand } from '../index.ts';
+import { gitTestEnvironment, withPinnedGitConfig } from '../testing.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
 let root: AbsolutePath;
 let cwd: AbsolutePath;
 
-const cleanEnvironment = (): Record<string, string> =>
-  Object.fromEntries(
-    Object.entries(process.env).filter(
-      (entry): entry is [string, string] => entry[1] !== undefined && !entry[0].startsWith('GIT_'),
-    ),
-  );
+const cleanEnvironment = (): Record<string, string> => gitTestEnvironment(process.env);
 
 function git(...args: string[]): string {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8', env: cleanEnvironment() });
@@ -73,7 +69,11 @@ async function init(argv: string[], scenario: Scenario = {}): Promise<Outcome> {
     if (request.command === interruptOn) for (const handler of handlers) handler(signal);
     return { code: request.command === failing ? 1 : 0, stdout: '', stderr: '', milliseconds: 0 };
   };
-  const ports = { ...real, machine: { ...real.machine, onInterrupt }, proc: { ...real.proc, run } };
+  const ports = withPinnedGitConfig({
+    ...real,
+    machine: { ...real.machine, onInterrupt },
+    proc: { ...real.proc, run },
+  });
   let out = '';
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
@@ -202,7 +202,7 @@ describe('failure cases', () => {
       const { code, err } = await init(['--yes']);
       // ASSERT
       expect(code).toBe(1);
-      expect(err).toContain('package.json: script "test" is "jest"');
+      expect(err).toContain('conflict unknown json:package.json#/scripts/test');
       expect(read('package.json')).toBe(manifest);
       expect(git('status', '--porcelain')).toBe('');
     });
@@ -212,12 +212,13 @@ describe('failure cases', () => {
       async (manifest) => {
         // ARRANGE
         committedRepository({ 'package.json': manifest });
-        const named = 'package.json: existing JSON is not an object, refusing to merge into it';
+        const named = 'package.json: the root holds';
         // ACT
-        const { code, err } = await init(['--yes']);
+        const { code, err, out } = await init(['--yes']);
         // ASSERT
-        expect(code).toBe(3);
+        expect(code).toBe(1);
         expect(err).toContain(named);
+        expect(out).not.toContain('Planned changes');
         expect(read('package.json')).toBe(manifest);
         expect(git('status', '--porcelain')).toBe('');
       },
@@ -240,22 +241,22 @@ describe('failure cases', () => {
       [
         'package.json',
         { name: 'app', engines: 'node >= 18' },
-        'package.json: engines is "node >= 18", init would set {"node":',
+        'package.json: /engines holds "node >= 18", not an object',
       ],
       [
         '.claude/settings.json',
         { permissions: { allow: 'Bash(make *)' } },
-        '.claude/settings.json: permissions.allow is "Bash(make *)", init would set ["',
+        '.claude/settings.json: /permissions/allow holds "Bash(make *)", not a list',
       ],
       [
         '.claude/settings.json',
         { permissions: { allow: { mine: 1 } } },
-        '.claude/settings.json: permissions.allow is {"mine":1}, init would set ["',
+        '.claude/settings.json: /permissions/allow holds {"mine":1}, not a list',
       ],
       [
         '.claude/settings.json',
         { permissions: 'ask' },
-        '.claude/settings.json: permissions is "ask", init would set {"allow":',
+        '.claude/settings.json: /permissions holds "ask", not an object',
       ],
     ])('refuses to replace a value in %s whose type differs from the plan, and names it', async (path, value, line) => {
       // ARRANGE
@@ -279,7 +280,7 @@ describe('failure cases', () => {
       const { code, err } = await init(['--yes']);
       // ASSERT
       expect(code).toBe(1);
-      expect(err).toContain('.npmrc: the harness:begin..harness:end block holds other text, init would replace it');
+      expect(err).toContain('conflict unknown block:.npmrc#');
       expect(read('.npmrc')).toBe(npmrc);
     });
 

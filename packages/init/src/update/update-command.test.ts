@@ -21,7 +21,14 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, AssetId, Assets, ExitCode, InterruptSignal, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createInitCommand, createUpdateCommand } from '../index.ts';
-import { fakeInstalls, fakeSkillHash, fakeSkillText, withFakeHashes } from '../testing.ts';
+import {
+  fakeInstalls,
+  fakeSkillHash,
+  fakeSkillText,
+  gitTestEnvironment,
+  withFakeHashes,
+  withPinnedGitConfig,
+} from '../testing.ts';
 import { canonical } from './canonical.pure.ts';
 import { digester } from './digest.pure.ts';
 import { inject } from './inject.pure.ts';
@@ -89,12 +96,7 @@ const assetsWithout = (dropped: string): Assets => ({
   text: installable,
 });
 
-const cleanEnvironment = (): Record<string, string> =>
-  Object.fromEntries(
-    Object.entries(process.env).filter(
-      (entry): entry is [string, string] => entry[1] !== undefined && !entry[0].startsWith('GIT_'),
-    ),
-  );
+const cleanEnvironment = (): Record<string, string> => gitTestEnvironment(process.env);
 
 function git(cwd: string, ...args: string[]): string {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8', env: cleanEnvironment() });
@@ -148,12 +150,12 @@ function portsFor(behaviour: Behaviour, { writes, foreign, order }: Sinks) {
     if (behaviour.failRemove?.(path) === true) throw new Error(`disk refused to remove ${path}`);
     real.fs.remove(path);
   };
-  return {
+  return withPinnedGitConfig({
     ...real,
     machine: { ...real.machine, onInterrupt, variables: behaviour.variables ?? real.machine.variables },
     proc: { ...real.proc, run },
     fs: { ...real.fs, write, remove },
-  };
+  });
 }
 
 type Factory = typeof createInitCommand | typeof createUpdateCommand;

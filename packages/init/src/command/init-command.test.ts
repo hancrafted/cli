@@ -200,9 +200,9 @@ describe('failure cases', () => {
       expect(ports.ran().every((request) => request.command === 'git')).toBe(true);
     });
 
-    it('stops on an existing toolchain and points to hancrafted update', async () => {
+    it('stops on a project a hancrafted run already set up and points to hancrafted update', async () => {
       // ARRANGE
-      const seed: MemorySeed = { files: { [`${CWD}/eslint.config.mjs`]: 'export default [];\n' } };
+      const seed: MemorySeed = { files: { [`${CWD}/.hancrafted/manifest.json`]: '{}\n' } };
       // ACT
       const { code, err, ports } = await run(['--yes'], seed);
       // ASSERT
