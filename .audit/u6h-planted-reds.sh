@@ -36,7 +36,7 @@ plantswap "$J1" "an existing seed host is always taken as absent, so its parts a
 plantswap "$J1" "the host of a seed that does not exist yet is taken as present, so its parts are never recorded" "$EXISTING" "$SRC/command/judge.impure.ts" "(path) => ports.fs.kindOf(at(cwd, path), false) !== undefined" "(path) => true"
 plantswap "$J1" "the conflict refusal loses its keep hint" "$GUARD" "$SRC/detect/guard.pure.ts" "run \`init --keep=<path>[,<path>...]\`" "run \`init --nothing\`"
 
-plantswap "$J2" "a kept run writes through the greenfield writer and replaces the kept file" "$EXISTING" "$SRC/command/init-command.impure.ts" "(kept ? writeKept(chosen, planned.proposal, session) : applyPlan(chosen, [...planned.actions], session))" "applyPlan(chosen, [...planned.actions], session)"
+plantswap "$J2" "a kept run writes through the greenfield writer and replaces the kept file" "$EXISTING" "$SRC/command/init-command.impure.ts" "(kept ? writeKept(chosen, planned, session) : applyPlan(chosen, planned, session))" "applyPlan(chosen, planned, session)"
 plantswap "$J2" "a keep path that no tool part owns is reported as update" "$EXISTING" "$SRC/update/propose.impure.ts" "\`\${command}: --keep names" "\`update: --keep names"
 plantswap "$J2" "the parser drops --keep" "$ARGS" "$SRC/command/args.pure.ts" "valueOf(argv, '--keep').map(pathsOf)" "[]"
 plantswap "$J2" "a keep outside the tree is accepted" "$ARGS" "$SRC/command/args.pure.ts" "paths.some((list) => list === undefined) ? 'invalid'" "false ? 'invalid'"
