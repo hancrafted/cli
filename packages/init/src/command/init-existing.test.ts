@@ -136,7 +136,7 @@ afterEach(() => {
 
 function globalGitConfig(core: Readonly<Record<string, string>>): string {
   const path = `${root}.gitconfig`;
-  const lines = Object.entries(core).map(([key, value]) => `\t${key} = ${value}\n`);
+  const lines = Object.entries(core).map(([key, value]) => `\t${key} = "${value}"\n`);
   writeFileSync(path, `[core]\n${lines.join('')}`);
   return path;
 }
