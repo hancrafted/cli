@@ -6,17 +6,13 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ExitCode, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createInitCommand, createUpdateCommand } from '../index.ts';
+import { gitTestEnvironment, withPinnedGitConfig } from '../testing.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
 let root: AbsolutePath;
 
-const cleanEnvironment = (): Record<string, string> =>
-  Object.fromEntries(
-    Object.entries(process.env).filter(
-      (entry): entry is [string, string] => entry[1] !== undefined && !entry[0].startsWith('GIT_'),
-    ),
-  );
+const cleanEnvironment = (): Record<string, string> => gitTestEnvironment(process.env);
 
 function git(...args: string[]): string {
   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8', env: cleanEnvironment() });
@@ -68,9 +64,10 @@ function saveDevDependencies(args: readonly string[]): void {
 
 interface Faking {
   readonly npmSaves?: boolean;
+  readonly globalConfig?: string;
 }
 
-function fakePorts(ran: string[], { npmSaves = false }: Faking) {
+function fakePorts(ran: string[], { npmSaves = false, globalConfig }: Faking) {
   const real = nodePorts(assets);
   const run = async (request: ProcessRequest) => {
     if (request.command === 'git') return real.proc.run(request);
@@ -78,7 +75,7 @@ function fakePorts(ran: string[], { npmSaves = false }: Faking) {
     if (npmSaves && request.command === 'npm' && request.args[0] === 'install') saveDevDependencies(request.args);
     return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
   };
-  return { ...real, proc: { ...real.proc, run } };
+  return withPinnedGitConfig({ ...real, proc: { ...real.proc, run } }, globalConfig);
 }
 
 async function runCommand(command: 'init' | 'update', argv: string[], faking: Faking): Promise<Outcome> {

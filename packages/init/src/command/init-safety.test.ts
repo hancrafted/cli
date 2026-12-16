@@ -6,18 +6,14 @@ import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ExitCode, InterruptSignal, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createInitCommand } from '../index.ts';
+import { gitTestEnvironment, withPinnedGitConfig } from '../testing.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
 let root: AbsolutePath;
 let cwd: AbsolutePath;
 
-const cleanEnvironment = (): Record<string, string> =>
-  Object.fromEntries(
-    Object.entries(process.env).filter(
-      (entry): entry is [string, string] => entry[1] !== undefined && !entry[0].startsWith('GIT_'),
-    ),
-  );
+const cleanEnvironment = (): Record<string, string> => gitTestEnvironment(process.env);
 
 function git(...args: string[]): string {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8', env: cleanEnvironment() });
@@ -73,7 +69,11 @@ async function init(argv: string[], scenario: Scenario = {}): Promise<Outcome> {
     if (request.command === interruptOn) for (const handler of handlers) handler(signal);
     return { code: request.command === failing ? 1 : 0, stdout: '', stderr: '', milliseconds: 0 };
   };
-  const ports = { ...real, machine: { ...real.machine, onInterrupt }, proc: { ...real.proc, run } };
+  const ports = withPinnedGitConfig({
+    ...real,
+    machine: { ...real.machine, onInterrupt },
+    proc: { ...real.proc, run },
+  });
   let out = '';
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
