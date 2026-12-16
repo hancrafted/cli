@@ -90,13 +90,13 @@ describe('success cases', () => {
       );
     });
 
-    it('keeps CRLF and the BOM when a JSON patch is merged into the file', async () => {
+    it('keeps CRLF, the BOM and the indent when a JSON patch is merged into the file', async () => {
       // ARRANGE
-      seed('.claude/settings.json', `${BOM}{\r\n  "a": 1\r\n}\r\n`);
+      seed('.claude/settings.json', `${BOM}{\r\n    "a": 1\r\n}\r\n`);
       // ACT
       await go([{ kind: 'mergeJson', path: '.claude/settings.json', patch: { b: 2 } }]);
       // ASSERT
-      expect(read('.claude/settings.json')).toBe(`${BOM}{\r\n  "a": 1,\r\n  "b": 2\r\n}\r\n`);
+      expect(read('.claude/settings.json')).toBe(`${BOM}{\r\n    "a": 1,\r\n    "b": 2\r\n}\r\n`);
     });
   });
 });
