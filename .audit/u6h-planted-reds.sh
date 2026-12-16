@@ -104,7 +104,7 @@ plantswap "$F5" "the link conflict gives no way out" "$EXISTING" "$SRC/command/j
 plantswap "$F5" "the refusal offers --keep for a link" "$EXISTING" "$SRC/detect/guard.pure.ts" "--keep takes no symbolic link, folder or git setting. " ""
 
 DETECT="$RUN $SRC/detect/detect.test.ts"
-HOSTILE_HOOKS='hooks=$(mktemp -d) && printf "#!/bin/sh\nexit 1\n" > "$hooks/pre-commit" && chmod +x "$hooks/pre-commit" && global=$(mktemp) && printf "[core]\n\thooksPath = %s\n" "$hooks" > "$global" && GIT_CONFIG_GLOBAL="$global"'
+HOSTILE_HOOKS='hooks=$(mktemp -d) && printf "#!/bin/sh\nexit 1\n" > "$hooks/pre-commit" && chmod +x "$hooks/pre-commit" && home=$(mktemp -d) && printf "[core]\n\thooksPath = %s\n" "$hooks" > "$home/.gitconfig" && HOME="$home"'
 HOSTILE_GIT='global=$(mktemp) && printf "[core]\n\thooksPath = /somewhere/.githooks\n\tcommentChar = ;\n" > "$global" && GIT_CONFIG_GLOBAL="$global"'
 
 G1="U6h fix 2: only a repo-local core.hooksPath conflicts with husky; a global or system one prints a note and leaves the exit code"
