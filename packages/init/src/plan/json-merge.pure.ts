@@ -1,3 +1,5 @@
+import { keepingLayout } from '../apply/keep-layout.pure.ts';
+import { jsonPrinter } from '../update/json-pointer.pure.ts';
 import type { Action, JsonObject, JsonValue } from './plan.types.ts';
 
 const isObject = (value: JsonValue | undefined): value is JsonObject =>
@@ -24,14 +26,17 @@ const without = (object: JsonObject, keys: readonly string[]): JsonObject =>
 export function mergeJsonText(existing: string | undefined, action: Extract<Action, { kind: 'mergeJson' }>): string {
   const { patch, path: label, replacing = {} } = action;
   const removed = Object.keys(replacing).filter((key) => !Object.hasOwn(patch, key));
-  let base: JsonValue = {};
-  if (existing?.trim()) {
-    try {
-      base = JSON.parse(existing) as JsonValue;
-    } catch (cause) {
-      throw new Error(`${label}: existing file is not valid JSON, refusing to merge into it`, { cause });
+  const merge = (body: string | undefined): string => {
+    let base: JsonValue = {};
+    if (body?.trim()) {
+      try {
+        base = JSON.parse(body) as JsonValue;
+      } catch (cause) {
+        throw new Error(`${label}: existing file is not valid JSON, refusing to merge into it`, { cause });
+      }
     }
-  }
-  if (!isObject(base)) throw new Error(`${label}: existing JSON is not an object, refusing to merge into it`);
-  return `${JSON.stringify(without(mergeObjects(base, patch), removed), null, 2)}\n`;
+    if (!isObject(base)) throw new Error(`${label}: existing JSON is not an object, refusing to merge into it`);
+    return jsonPrinter(body, base)(without(mergeObjects(base, patch), removed));
+  };
+  return existing?.trim() ? keepingLayout(existing, merge) : merge(undefined);
 }

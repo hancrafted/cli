@@ -1,0 +1,313 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import type { AbsolutePath, ExitCode, Io, ProcessRequest } from '@hancrafted/kernel';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createInitCommand } from '../index.ts';
+
+const assets = treeAssets(sourceTreeRoot());
+
+let root: AbsolutePath;
+
+const cleanEnvironment = (): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(process.env).filter(
+      (entry): entry is [string, string] => entry[1] !== undefined && !entry[0].startsWith('GIT_'),
+    ),
+  );
+
+function git(...args: string[]): string {
+  const result = spawnSync('git', args, { cwd: root, encoding: 'utf8', env: cleanEnvironment() });
+  if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
+  return result.stdout;
+}
+
+const write = (relative: string, text: string): void => {
+  mkdirSync(join(root, relative, '..'), { recursive: true });
+  writeFileSync(join(root, relative), text);
+};
+
+const read = (relative: string): string => readFileSync(join(root, relative), 'utf8');
+
+function committedRepository(files: Readonly<Record<string, string>>): void {
+  git('init', '--quiet', '-b', 'main');
+  for (const [relative, text] of Object.entries(files)) write(relative, text);
+  git('add', '-A');
+  git('-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '--quiet', '-m', 'start');
+}
+
+interface Outcome {
+  code: ExitCode;
+  out: string;
+  err: string;
+  ran: string[];
+}
+
+async function init(argv: string[]): Promise<Outcome> {
+  const real = nodePorts(assets);
+  const ran: string[] = [];
+  const run = async (request: ProcessRequest) => {
+    if (request.command === 'git') return real.proc.run(request);
+    ran.push(`${request.command} ${request.args.join(' ')}`);
+    return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
+  };
+  const ports = { ...real, proc: { ...real.proc, run } };
+  let out = '';
+  let err = '';
+  const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
+  const code = await createInitCommand(ports, { version: '9.9.9' }).run(argv, io, root);
+  return { code, out, err, ran };
+}
+
+const PACKAGE_JSON = `${JSON.stringify({ name: 'app', version: '1.0.0', scripts: { build: 'tsc' } }, null, 2)}\n`;
+
+const MINE = '{ "ignore": ["mine/**"] }\n';
+
+const BYTE_ORDER_MARK = '﻿';
+
+const WORKFLOW = 'name: mine\non: push\njobs: {}\n';
+
+const SKILLS_LOCK = `${JSON.stringify(
+  {
+    version: 2,
+    skills: {
+      commit: { source: 'mine/skills', sourceType: 'github', skillPath: 'x/SKILL.md', computedHash: 'a'.repeat(64) },
+    },
+  },
+  null,
+  2,
+)}\n`;
+
+beforeEach(() => {
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'init-existing-'))) as AbsolutePath;
+});
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe('success cases', () => {
+  describe('init --check', () => {
+    it('prints the plan of the chosen integrations, asks nothing and changes nothing', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      // ACT
+      const { code, out, ran } = await init(['--check', '--integrations=knip']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(out).toContain('Planned changes');
+      expect(out).toContain('knip.json');
+      expect(out).not.toContain('oxlintrc');
+      expect(out).toContain('Preview — nothing was changed.');
+      expect(ran).toEqual([]);
+      expect(git('status', '--porcelain')).toBe('');
+    });
+
+    it('previews a dirty tree too, since it writes nothing', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      write('notes.txt', 'unsaved\n');
+      // ACT
+      const { code } = await init(['--check', '--integrations=knip']);
+      // ASSERT
+      expect(code).toBe(0);
+    });
+  });
+
+  describe('init --integrations with --keep', () => {
+    it('keeps the file the project has, writes the rest and records the kept part in the manifest', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'knip.json': MINE });
+      // ACT
+      const { code, ran } = await init(['--integrations=knip', '--keep=knip.json']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(read('knip.json')).toBe(MINE);
+      const manifest = JSON.parse(read('.hancrafted/manifest.json')) as { parts: Record<string, { policy: string }> };
+      expect(manifest.parts['file:knip.json']?.policy).toBe('kept');
+      expect(JSON.parse(read('harness.config.json'))).toMatchObject({ integrations: ['knip'] });
+      expect(ran.join('\n')).toContain('npm install');
+      expect(ran.join('\n')).not.toContain('husky');
+    });
+
+    it('records the harness.config.json parts it created, so the next update has nothing to record', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'knip.json': MINE });
+      // ACT
+      await init(['--integrations=knip', '--keep=knip.json']);
+      // ASSERT
+      const manifest = JSON.parse(read('.hancrafted/manifest.json')) as { parts: Record<string, unknown> };
+      expect(Object.keys(manifest.parts)).toEqual(
+        expect.arrayContaining([
+          'json:harness.config.json#/hancraftedVersion',
+          'json:harness.config.json#/integrations',
+          'json:harness.config.json#/huskyHooks',
+        ]),
+      );
+    });
+
+    it('goes on beside an ESLint config and says it leaves it alone', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'eslint.config.mjs': 'export default [];\n' });
+      // ACT
+      const { code, out } = await init(['--yes', '--integrations=knip']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(out).toContain('note: ESLint config at eslint.config.mjs stays as it is');
+      expect(read('eslint.config.mjs')).toBe('export default [];\n');
+    });
+
+    it('keeps a workflow the project already has, written for its own CI', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, '.github/workflows/ci.yml': WORKFLOW });
+      // ACT
+      const { code } = await init(['--integrations=github-ci,nightly', '--keep=.github/workflows/ci.yml']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(read('.github/workflows/ci.yml')).toBe(WORKFLOW);
+      expect(read('.github/workflows/nightly.yml')).toContain('nightly');
+    });
+  });
+
+  describe('init on a package.json with a BOM', () => {
+    it('adds the scripts and keeps the BOM and the CRLF', async () => {
+      // ARRANGE
+      const body = `${BYTE_ORDER_MARK}{\r\n  "name": "app",\r\n  "scripts": { "build": "tsc" }\r\n}\r\n`;
+      committedRepository({ 'package.json': body });
+      // ACT
+      const { code } = await init(['--yes', '--integrations=knip']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(read('package.json').startsWith(`${BYTE_ORDER_MARK}{\r\n`)).toBe(true);
+      expect(read('package.json')).toContain('"knip": "knip"');
+      expect(read('package.json')).not.toMatch(/[^\r]\n/);
+    });
+  });
+});
+
+describe('failure cases', () => {
+  describe('init --check', () => {
+    it('exits 1 and names each conflict with its diff, and writes nothing', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'knip.json': MINE });
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=knip']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('conflict unknown file:knip.json');
+      expect(err).toContain('--keep=<path>');
+      expect(git('status', '--porcelain')).toBe('');
+    });
+  });
+
+  describe('init', () => {
+    it('refuses a workflow the project already has and names the path', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, '.github/workflows/ci.yml': WORKFLOW });
+      // ACT
+      const { code, err } = await init(['--yes', '--integrations=github-ci']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('conflict unknown file:.github/workflows/ci.yml');
+      expect(read('.github/workflows/ci.yml')).toBe(WORKFLOW);
+      expect(git('status', '--porcelain')).toBe('');
+    });
+
+    it('refuses a skills-lock.json whose entry pins another commit and names the skill', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'skills-lock.json': SKILLS_LOCK });
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=skills']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('conflict unknown skill:commit');
+    });
+
+    it.each([
+      ['invalid JSON', '{ nope'],
+      ['a JSON array', '[]\n'],
+    ])('exits 1 on a package.json that is %s, before it prints a plan', async (_name, body) => {
+      // ARRANGE
+      committedRepository({ 'package.json': body });
+      // ACT
+      const { code, out, err } = await init(['--yes']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('package.json');
+      expect(out).not.toContain('Planned changes');
+      expect(read('package.json')).toBe(body);
+    });
+
+    it('names the link when package.json is a symbolic link, not a key inside it', async () => {
+      // ARRANGE
+      write('real-package.json', PACKAGE_JSON);
+      symlinkSync('real-package.json', join(root, 'package.json'));
+      committedRepository({});
+      // ACT
+      const { code, err } = await init(['--yes', '--integrations=knip']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('package.json is a symbolic link');
+      expect(read('real-package.json')).toBe(PACKAGE_JSON);
+    });
+
+    it('refuses a folder where the harness writes a file', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'knip.json/inner.txt': 'x\n' });
+      // ACT
+      const { code, err } = await init(['--yes', '--integrations=knip']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('knip.json exists and is not a file');
+    });
+
+    it('refuses a file a command would rewrite, and names the command', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'docs/drive/binding.yml': 'mine: 1\n' });
+      // ACT
+      const { code, err } = await init(['--yes', '--integrations=skills']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('docs/drive/binding.yml exists and `node` would rewrite it');
+    });
+
+    it('stops on a project that already holds a manifest', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, '.hancrafted/manifest.json': '{}\n' });
+      // ACT
+      const { code, err } = await init(['--yes']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('hancrafted update');
+    });
+
+    it('refuses a --keep path no tool part owns, with exit 2', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      // ACT
+      const { code, err } = await init(['--yes', '--integrations=knip', '--keep=nothing.json']);
+      // ASSERT
+      expect(code).toBe(2);
+      expect(err).toContain('init: --keep names nothing.json');
+    });
+  });
+});
+
+describe('edge cases', () => {
+  describe('init', () => {
+    it('keeps a dangling symlink at a seed path and writes nothing through it', async () => {
+      // ARRANGE
+      symlinkSync('missing.json', join(root, 'tsconfig.json'));
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      // ACT
+      const { code, err } = await init(['--yes', '--integrations=knip']);
+      // ASSERT
+      expect(err).toBe('');
+      expect(code).toBe(0);
+      expect(read('package.json')).toContain('"knip": "knip"');
+      expect(spawnSync('test', ['-L', join(root, 'tsconfig.json')]).status).toBe(0);
+    });
+  });
+});

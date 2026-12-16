@@ -6,7 +6,7 @@ export const UPDATE_USAGE =
 
 const usage = (message: string): UpdateArgs => ({ kind: 'usage', message });
 
-function pathsOf(list: string): string[] | undefined {
+export function pathsOf(list: string): string[] | undefined {
   const paths = list.split(',').map((path) => path.replace(/^\.\//, '').replace(/\/$/, ''));
   try {
     return paths.map((path) => relPath(path));

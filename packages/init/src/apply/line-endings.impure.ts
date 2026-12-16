@@ -52,9 +52,20 @@ export function normalizeFolders(fs: Fs, folders: readonly AbsolutePath[]): void
   }
 }
 
-export function normalizeLineEndings(fs: Fs, cwd: AbsolutePath, skillsFolder: string): void {
+export function foldersPresent(fs: Fs, cwd: AbsolutePath, skillsFolder: string): ReadonlySet<string> {
+  return new Set((fs.list(join(cwd, skillsFolder) as AbsolutePath) ?? []).map(({ name }) => name));
+}
+
+export function normalizeLineEndings(
+  fs: Fs,
+  cwd: AbsolutePath,
+  { skillsFolder, preexisting = new Set() }: { skillsFolder: string; preexisting?: ReadonlySet<string> },
+): void {
+  const installed = restoredNames(fs, cwd)
+    .map(folderName)
+    .filter((folder) => !preexisting.has(folder));
   normalizeFolders(
     fs,
-    restoredNames(fs, cwd).map((name) => join(cwd, skillsFolder, folderName(name)) as AbsolutePath),
+    installed.map((folder) => join(cwd, skillsFolder, folder) as AbsolutePath),
   );
 }

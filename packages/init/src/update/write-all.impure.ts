@@ -61,8 +61,15 @@ function contextOf(session: Session, interrupted: () => boolean): ApplyContext {
 const LABELS_NOT_RETRIED =
   'update: the tracker labels were not retried: the working tree has uncommitted changes, or is not a git repository. Commit, then run update again.';
 
+interface Checkpointing {
+  readonly session: Session;
+  readonly tree: TreeState;
+  readonly actions: readonly Action[];
+  readonly command: 'init' | 'update';
+}
+
 async function underCheckpoint(
-  { session, tree, actions }: { session: Session; tree: TreeState; actions: readonly Action[] },
+  { session, tree, actions, command }: Checkpointing,
   body: (context: ApplyContext) => Promise<void>,
 ): Promise<void> {
   const { ports, cwd } = session;
@@ -81,17 +88,21 @@ async function underCheckpoint(
       await ports.clock.sleep(SIGNAL_LANDING_MILLISECONDS);
       stopIfInterrupted();
     } catch (error) {
-      throw await undo(error, { signal: interruptedBy, command: 'update' }, restore);
+      throw await undo(error, { signal: interruptedBy, command }, restore);
     }
   } finally {
     stop();
   }
 }
 
-export async function writeAll(proposal: Proposal, session: Session): Promise<void> {
+export async function writeAll(
+  proposal: Proposal,
+  session: Session,
+  command: 'init' | 'update' = 'update',
+): Promise<void> {
   const tree = await cleanTree(session);
   const actions = actionsOf(planEdits(proposal.entries, proposal.textOf), serializeManifest(proposal.manifest));
-  await underCheckpoint({ session, tree, actions }, (context) =>
+  await underCheckpoint({ session, tree, actions, command }, (context) =>
     writeThenEffects({ proposal, actions }, context, session),
   );
 }
@@ -104,7 +115,7 @@ export async function retryLabels(proposal: Proposal, session: Session): Promise
   }
   const before = serializeManifest(proposal.manifest);
   const actions = actionsOf({ files: new Map(), links: new Map() }, before);
-  await underCheckpoint({ session, tree, actions }, async (context) => {
+  await underCheckpoint({ session, tree, actions, command: 'update' }, async (context) => {
     const ran = await runEffects(RETRY, { context, labels: proposal.labels });
     const text = manifestAfter(proposal, ran);
     if (text !== before) writeManifestFile(text, context);

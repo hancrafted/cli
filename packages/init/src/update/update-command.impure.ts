@@ -35,12 +35,12 @@ interface Counts {
   readonly conflicts: number;
 }
 
-function summaryOf({ changes, effects, conflicts }: Counts, version: string): string {
-  if (changes === 0 && conflicts === 0 && effects === 0) return `update: already at ${version}`;
-  return `update: ${changes} change(s), ${effects} effect(s), ${conflicts} conflict(s)`;
+function summaryOf({ changes, effects, conflicts }: Counts, { command, version }: Shown): string {
+  if (changes === 0 && conflicts === 0 && effects === 0) return `${command}: already at ${version}`;
+  return `${command}: ${changes} change(s), ${effects} effect(s), ${conflicts} conflict(s)`;
 }
 
-function folderLines({ path, replacedBy }: FolderConflict): string[] {
+export function folderLines({ path, replacedBy }: FolderConflict): string[] {
   const effect =
     replacedBy === 'pinned' ? 'put back the version skills-lock.json pins' : 'delete it to put a link there';
   return [`conflict edited folder:${path}`, `    the skills install would ${effect}; --force=${path} takes it`];
@@ -49,7 +49,17 @@ function folderLines({ path, replacedBy }: FolderConflict): string[] {
 const LABELS_PENDING =
   'warning: the tracker labels are not created yet (gh could not create them); update retries them with gh';
 
-function show(session: Session, proposal: Proposal, check: boolean): Counts {
+interface Shows {
+  readonly check: boolean;
+  readonly command: string;
+}
+
+interface Shown {
+  readonly command: string;
+  readonly version: string;
+}
+
+export function show(session: Session, proposal: Proposal, { check, command }: Shows): Counts {
   const { entries, effects, folders, manifestChanged, notes, textOf } = proposal;
   const { io, version } = session;
   const { lines, changes, conflicts } = report(entries, textOf);
@@ -63,7 +73,7 @@ function show(session: Session, proposal: Proposal, check: boolean): Counts {
     effects: effects.length,
     conflicts: conflicts + folders.length,
   };
-  io.out(`${summaryOf(counts, version)}\n`);
+  io.out(`${summaryOf(counts, { command, version })}\n`);
   return counts;
 }
 
@@ -92,7 +102,7 @@ async function update(args: UpdateRun, session: Session): Promise<ExitCode> {
     showAdopt(session, proposal);
     return 1;
   }
-  const counts = show(session, proposal, args.check);
+  const counts = show(session, proposal, { check: args.check, command: 'update' });
   if (args.check) return drifted(counts) ? 1 : 0;
   if (counts.conflicts > 0) {
     session.io.err(refusalOf(proposal));

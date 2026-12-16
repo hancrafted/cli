@@ -58,6 +58,7 @@ export function shippedOf({ answers }: Setup, facts: Facts, { ports, cwd, versio
   const actions = planHarness(ports, cwd, { answers, facts: withoutInstalledTypescript(facts), version });
   return {
     parts: partsOf(actions, version),
+    actions,
     labels: actions.flatMap((action) => (action.kind === 'ensureLabels' ? action.labels : [])),
   };
 }
