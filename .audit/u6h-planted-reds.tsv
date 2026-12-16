@@ -1,0 +1,33 @@
+rule	plant	check	clean_exit	planted_exit	result
+U6h init judges the project through update's decision table and refuses what it would replace	the judge reads the shipped parts of no integration as conflicts: command writes ignored	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h init judges the project through update's decision table and refuses what it would replace	conflicts leave out skill folders and lock entries: the entries list is dropped	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h init judges the project through update's decision table and refuses what it would replace	a reshaped list is named once per item	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h init judges the project through update's decision table and refuses what it would replace	the npm placeholders are no known base	npx vitest run packages/init/src/command/init-safety.test.ts	0	1	RED
+U6h init judges the project through update's decision table and refuses what it would replace	a base is applied to a part that is absent	npx vitest run packages/init/src/command/init-command.test.ts	0	1	RED
+U6h init judges the project through update's decision table and refuses what it would replace	an existing seed host is always taken as absent, so its parts are judged	npx vitest run packages/init/src/command/init-safety.test.ts	0	1	RED
+U6h init judges the project through update's decision table and refuses what it would replace	the host of a seed that does not exist yet is taken as present, so its parts are never recorded	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h init judges the project through update's decision table and refuses what it would replace	the conflict refusal loses its keep hint	npx vitest run packages/init/src/detect/guard.test.ts	0	1	RED
+U6h init keeps what the project names with --keep and records it like update	a kept run writes through the greenfield writer and replaces the kept file	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h init keeps what the project names with --keep and records it like update	a keep path that no tool part owns is reported as update	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h init keeps what the project names with --keep and records it like update	the parser drops --keep	npx vitest run packages/init/src/command/args.test.ts	0	1	RED
+U6h init keeps what the project names with --keep and records it like update	a keep outside the tree is accepted	npx vitest run packages/init/src/command/args.test.ts	0	1	RED
+U6h init --check previews with no prompt, no clean tree and no write	--check needs a terminal	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h init --check previews with no prompt, no clean tree and no write	--check writes like a plain run	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h init --check previews with no prompt, no clean tree and no write	--check refuses a dirty tree	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h init --check previews with no prompt, no clean tree and no write	an unknown integration id is accepted	npx vitest run packages/init/src/command/args.test.ts	0	1	RED
+U6h init --check previews with no prompt, no clean tree and no write	--check beside --dry-run is accepted	npx vitest run packages/init/src/command/args.test.ts	0	1	RED
+U6h an existing toolchain does not stop init, a recorded manifest does	an existing toolchain stops init again	npx vitest run packages/init/src/detect/guard.test.ts	0	1	RED
+U6h an existing toolchain does not stop init, a recorded manifest does	a recorded manifest no longer stops init	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h an existing toolchain does not stop init, a recorded manifest does	the toolchain note is not printed	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h init refuses a path it cannot write through: a folder, a link or a file a command rewrites	a folder where the harness writes a file is not refused	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h init refuses a path it cannot write through: a folder, a link or a file a command rewrites	a link is no longer refused	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h init refuses a path it cannot write through: a folder, a link or a file a command rewrites	a dangling link at a seed path is judged as an absent seed	npx vitest run packages/init/src/command/init-existing.test.ts	0	1	RED
+U6h carry-over: project files keep their line endings, BOM and indent	a managed block is written with the line ending of the plan	npx vitest run packages/init/src/apply/existing-files.test.ts	0	1	RED
+U6h carry-over: project files keep their line endings, BOM and indent	package.json is printed with a fixed indent	npx vitest run packages/init/src/apply/existing-files.test.ts	0	1	RED
+U6h carry-over: project files keep their line endings, BOM and indent	a merged JSON file is printed with a fixed indent	npx vitest run packages/init/src/apply/existing-files.test.ts	0	1	RED
+U6h carry-over: project files keep their line endings, BOM and indent	appended lines ignore the file's line ending	npx vitest run packages/init/src/apply/existing-files.test.ts	0	1	RED
+U6h carry-over: a path that exists, a dangling link included, is never replaced by a seed	a path that is a dangling link counts as missing	npx vitest run packages/init/src/apply/existing-files.test.ts	0	1	RED
+U6h carry-over: the line-ending pass touches only skill folders the run installed	the line-ending pass folds every locked skill folder	npx vitest run packages/init/src/apply/existing-files.test.ts	0	1	RED
+U6h carry-over: the line-ending pass touches only skill folders the run installed	the folders present are read after the commands ran	npx vitest run packages/init/src/apply/existing-files.test.ts	0	1	RED
+U6h carry-over: an oxlintrc that tells nothing infers every rule	a root of null infers no rule	npx vitest run packages/init/src/update/oxlint-rules.test.ts	0	1	RED
+U6h carry-over: an oxlintrc that tells nothing infers every rule	a rules value that is not an object infers no rule	npx vitest run packages/init/src/update/oxlint-rules.test.ts	0	1	RED

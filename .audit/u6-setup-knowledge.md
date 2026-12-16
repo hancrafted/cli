@@ -561,3 +561,11 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** `--keep=skills-lock.json` keeps every entry as the project pins it; the repo's own lock and `.agents/skills` stay and no install runs (`0 effect(s)`). Take a pinned skill by deleting its entry first, so init writes the shipped one.
 - **Why:** skill entries are tool parts judged by the installed hash; a repo that pins another commit cannot be told apart from an edit.
+
+### init on a repo that already has its own CI, scripts and pinned skills needs an explicit --integrations and --keep
+
+- **Seen in:** U6h, skills clone at 4b5b1af
+- **Signal:** `init --check` exits 1 listing `conflict unknown` for every skill the lock pins differently, `.github/workflows/ci.yml`, `.github/workflows/nightly.yml` and the `check:docs`, `verify` and `verify:commit` scripts. With `--integrations` unset, `init --yes` also wants every integration (vitest, knip, oxlint config and more) and conflicts on their files.
+- **Mechanical:** no
+- **What to do:** choose the integrations the repo lacks (`--integrations=markdown-harness,verify,skills,github-ci,nightly,trivy`), run `init --check` with the same list, and name each conflicting file in `--keep`. The run ends with 12 changes, 0 effects, 0 conflicts. Run `npm ci` after any `git reset` in the clone: `verify push` refuses a stale node_modules.
+- **Why:** init has no `--force`; replacing an adopter's own workflow or script is the operator's call, and keep is the only way through.
