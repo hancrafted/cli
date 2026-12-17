@@ -44,7 +44,7 @@ plantswap "$R4" "a major-only version" "$TABLE" "$T" "version: 'v7.0.1'" "versio
 plantswap "$R5" "the pinned checkout version moves, this repository's ci.yml does not" "$UPDATE_CHECK" "$T" "version: 'v7.0.1'" "version: 'v7.0.2'"
 plantswap "$R6" "the security.yml parity entry removed" "$PARITY" scripts/parity-init.allowlist.json '  {
     "difference": "tree .github/workflows/security.yml: content",
-    "reason": "U6t pins every third-party action by full commit SHA with the version as a trailing comment"
+    "reason": "U6t pins every third-party action by full commit SHA with the version as a trailing comment; the entry is whole-file, so it admits any later security.yml change too"
   },
 ' ''
 DEPENDABOT_TEST="npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts"
