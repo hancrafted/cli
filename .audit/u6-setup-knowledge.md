@@ -625,3 +625,11 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** yes
 - **What to do:** nothing on a binary with U6ad. On an older binary, take archgate off `PATH` for the commit or create the project with `archgate init`. Before `npm uninstall` of a retired dependency, check that no code, kept config or conflicting config still uses it.
 - **Why:** verify chose each tool step by its binary alone, and archgate walks up from its folder to the first `.archgate/adrs` folder and fails when there is none. The archgate steps now also need that folder, found the way archgate finds it. A kept or conflicting config can still need a dependency update stopped shipping, so the report no longer tells the user to remove it unconditionally.
+
+### update rewrites the generated workflows to actions pinned by commit SHA
+
+- **Seen in:** U6t
+- **Signal:** on a repo set up by binary 0.2.0 before U6t, `hancrafted update` prints `replace file:.github/workflows/ci.yml` (and `nightly.yml`, `security.yml`, `eval.yml` for the integrations it has), and each `uses:` line changes from a tag such as `actions/checkout@v7` to `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`; nothing else in the files changes. A workflow edited by hand is `conflict edited file:.github/workflows/<file>` with the pins in its diff, and `update --check` exits 1.
+- **Mechanical:** yes for a workflow the tool last wrote; no for an edited one
+- **What to do:** commit the replaced workflows with the manifest; `update --check` then exits 0. For an edited workflow, take the shipped text with `--force=.github/workflows/<file>` and redo the edit, or keep yours with `--keep=.github/workflows/<file>` and pin its actions by hand. With `dependabot`, a merged pull request that bumps a pin edits a tool-owned workflow, so the next update reports it the same way.
+- **Why:** a tag can be moved, so a compromised action repository reached every adopter's CI; a full commit SHA cannot be moved. The workflows are tool-owned parts, so update carries the new text like any other shipped change.
