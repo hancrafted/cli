@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const REPO_ROOT = path.join(import.meta.dirname, '../../../../..');
-const REFERENCES = path.join(REPO_ROOT, 'packages/eval/skills/hancrafted-setup/references');
+const REFERENCES = path.join(import.meta.dirname, '../references');
 const SOURCE_FOLDERS = ['packages/init/src', 'packages/verify/src', 'packages/cli/src'];
 const SIGNAL_HEADER = /^\| Signal \|/;
 const TABLE_ROW = /^\|/;

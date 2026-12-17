@@ -1,0 +1,1 @@
+../../.archgate/adrs/EVL-004-grader-contracts.md

@@ -1,5 +1,6 @@
 import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
-import { inside, under } from '../absolute.pure.ts';
+import { inside } from '../absolute.pure.ts';
+import { suiteFolderIn } from '../promptfoo/suite-folder.ts';
 import { resultsFolder } from '../results-folder.ts';
 import type { ExportArgs } from './export-args.pure.ts';
 import { PHOENIX_URL } from './loopback.pure.ts';
@@ -10,7 +11,7 @@ export async function exportRun(
   args: ExportArgs,
 ): Promise<void> {
   const repo = inside(surroundings.cwd, args.repo ?? '.');
-  const results = resultsFolder(surroundings.fs, under(repo, 'evals/skills', args.skill));
+  const results = resultsFolder(surroundings.fs, suiteFolderIn(surroundings.fs, repo, args.skill));
   const stored = args.run === undefined ? results.latestRun() : results.run(args.run);
   const sent = await replayToPhoenix({ spans: stored.readTraces(), project: args.skill });
   surroundings.io.out(

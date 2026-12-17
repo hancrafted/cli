@@ -1,0 +1,1 @@
+../../.archgate/adrs/EVL-002-case-identity-and-scoring.md

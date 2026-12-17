@@ -154,11 +154,15 @@
         "patterns": ["packages/eval/skills/*/scripts/**"]
       },
       {
+        "name": "eval:smoke",
+        "patterns": ["packages/eval/evals/harness/smoke/**"]
+      },
+      {
         "name": "eval:test",
         "patterns": [
           "packages/eval/evals/harness/**/*.test.ts",
           "packages/eval/evals/harness/testing/**",
-          "packages/eval/evals/skills/layout.test.ts",
+          "packages/eval/skills/hancrafted-setup/**/*.test.ts",
           "packages/eval/skills/refine/scripts/**/*.test.ts"
         ]
       },
@@ -181,10 +185,6 @@
       {
         "name": "eval:core",
         "patterns": ["packages/eval/evals/harness/**"]
-      },
-      {
-        "name": "eval:skills:fake-cli",
-        "patterns": ["packages/eval/evals/skills/fake-cli/**"]
       },
       {
         "name": "eval:skills:refine",
@@ -394,6 +394,10 @@
         "allow": []
       },
       {
+        "from": "eval:smoke",
+        "allow": ["eval:core", "eval:edge"]
+      },
+      {
         "from": "eval:test",
         "allow": ["kernel", "host", "host:pure", "eval:core", "eval:edge", "eval:skill-helpers"]
       },
@@ -412,10 +416,6 @@
       {
         "from": "eval:core",
         "allow": ["kernel"]
-      },
-      {
-        "from": "eval:skills:fake-cli",
-        "allow": ["eval:core", "eval:edge"]
       },
       {
         "from": "eval:skills:refine",

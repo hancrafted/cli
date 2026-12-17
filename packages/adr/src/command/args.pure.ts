@@ -13,7 +13,7 @@ adr sync       Copy the shipped ADR packs into .archgate and link the scoped ADR
 adr packs list Show each pack, whether it is required, and the ADRs in it.
 
 Choosing packs
-  The core pack is always installed. An optional pack (hmod) is chosen by name.
+  The core pack is always installed. Choose optional packs (hmod, evl) by name.
   adr sync --pack <id> adds a pack and records it in harness.config.json under "adrPacks".
   Every later adr sync and adr sync --check keeps the packs adrPacks lists; remove a name from it to drop that pack.
   init --yes installs the core pack only and writes "adrPacks": []. Add a pack afterwards with adr sync --pack.

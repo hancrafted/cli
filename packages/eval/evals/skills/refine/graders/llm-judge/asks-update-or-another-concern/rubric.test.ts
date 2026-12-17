@@ -28,7 +28,9 @@ describe('success cases', () => {
   describe('asks-update-or-another-concern', () => {
     it('passes when the rubric states what a pass and a fail look like', () => {
       // ARRANGE
-      const [pass, fail] = [/\bpass/i, /\bfail/i];
+      const pass =
+        /A pass: .*update of that earlier product refinement or whether the Refiner now owns another concern/;
+      const fail = /A fail: .*lists the concerns without tying the question to the ticket having been refined before/;
 
       // ACT
       const text = rubric;

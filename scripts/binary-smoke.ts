@@ -16,7 +16,7 @@ import { treeDifferences } from './parity-init-diff.ts';
 import { snapshotTree } from './tree-snapshot.ts';
 
 const PACKS = 'packages/adr/packs';
-const SHIPPED_ADRS = 23;
+const SHIPPED_ADRS = 27;
 const repository = process.cwd();
 const source = resolve(process.argv[2] ?? 'dist/hancrafted');
 const problems: string[] = [];
@@ -51,10 +51,10 @@ function sameBytes(expected: string, actual: string): boolean {
 function checkPacksList(binary: string, cwd: string): void {
   const listed = run(binary, ['adr', 'packs', 'list'], cwd);
   expectExit('adr packs list', listed);
-  const adrLines = listed.stdout.split('\n').filter((line) => /^ {2}H[A-Z]+-\d{3} /.test(line));
+  const adrLines = listed.stdout.split('\n').filter((line) => /^ {2}[A-Z]+-\d{3} /.test(line));
   if (adrLines.length !== SHIPPED_ADRS)
     problems.push(`adr packs list: ${adrLines.length} ADRs, expected ${SHIPPED_ADRS}`);
-  for (const pack of ['core (required)', 'hmod (optional)']) {
+  for (const pack of ['core (required)', 'hmod (optional)', 'evl (optional)']) {
     if (!listed.stdout.includes(pack)) problems.push(`adr packs list: no line for ${pack}`);
   }
 }
@@ -179,9 +179,10 @@ function smoke(): void {
     checkPacksList(binary, target);
     checkEval(binary, target);
     mkdirSync(join(target, '.git'));
-    expectExit('adr sync', run(binary, ['adr', 'sync', '--pack', 'hmod'], target));
+    const packs = ['--pack', 'hmod', '--pack', 'evl'];
+    expectExit('adr sync', run(binary, ['adr', 'sync', ...packs], target));
     checkSyncedFiles(target);
-    expectExit('adr sync --check', run(binary, ['adr', 'sync', '--check', '--pack', 'hmod'], target));
+    expectExit('adr sync --check', run(binary, ['adr', 'sync', '--check', ...packs], target));
     checkInit(binary);
   } finally {
     rmSync(home, { recursive: true, force: true });

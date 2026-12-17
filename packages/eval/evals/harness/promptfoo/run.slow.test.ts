@@ -8,7 +8,8 @@ import { cliRunner } from '../testing/host-ports.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
 const hancrafted = cliRunner({ node: process.execPath, main: path.resolve(repoRoot, '../cli/src/main.ts') });
-const results = path.join(repoRoot, 'evals/skills/fake-cli/results');
+const smoke = path.join(repoRoot, 'evals/harness/smoke');
+const results = path.join(smoke, 'results');
 mkdirSync(results, { recursive: true });
 const before = new Set(readdirSync(results));
 const childEnvironment = {
@@ -62,7 +63,7 @@ const probeSaved = (folder: string) =>
   JSON.parse(readFileSync(path.join(probeResults, folder, 'promptfoo.json'), 'utf8'));
 
 const copyFakeCli = (folder: string): void => {
-  cpSync(path.join(repoRoot, 'evals/skills/fake-cli'), folder, {
+  cpSync(smoke, folder, {
     recursive: true,
     filter: (source) => !source.includes(`${path.sep}results`),
   });

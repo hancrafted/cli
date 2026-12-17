@@ -35,7 +35,7 @@
   "adrExemptions": {},
   "adrExemptionUnits": {},
   "slots": "off",
-  "adrPacks": ["hmod"],
+  "adrPacks": ["hmod", "evl"],
   "integrations": ["archgate", "oxlint", "oxfmt", "vitest", "knip", "mutation", "github-ci"],
   "huskyHooks": [],
   "ciBinary": { "command": "npm run -s build:bin:linux-x64", "path": "dist/hancrafted-linux-x64" },
@@ -143,11 +143,15 @@
       "gate": true,
       "pure": true
     },
+    "eval:smoke": {
+      "globs": ["packages/eval/evals/harness/smoke/**"],
+      "allow": ["eval:core", "eval:edge"]
+    },
     "eval:test": {
       "globs": [
         "packages/eval/evals/harness/**/*.test.ts",
         "packages/eval/evals/harness/testing/**",
-        "packages/eval/evals/skills/layout.test.ts",
+        "packages/eval/skills/hancrafted-setup/**/*.test.ts",
         "packages/eval/skills/refine/scripts/**/*.test.ts"
       ],
       "allow": ["kernel", "host", "eval:core", "eval:edge", "eval:skill-helpers"]
@@ -167,10 +171,6 @@
     "eval:core": {
       "globs": ["packages/eval/evals/harness/**"],
       "allow": ["kernel"]
-    },
-    "eval:skills:fake-cli": {
-      "globs": ["packages/eval/evals/skills/fake-cli/**"],
-      "allow": ["eval:core", "eval:edge"]
     },
     "eval:skills:refine": {
       "globs": ["packages/eval/evals/skills/refine/**"],

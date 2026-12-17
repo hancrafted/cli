@@ -16,7 +16,7 @@ import {
 const FILE_PREFIX = 'file://';
 const CODE_ASSERTION = 'javascript';
 
-export interface Assertion {
+interface Assertion {
   readonly type?: string;
   readonly value?: unknown;
   readonly config?: unknown;
@@ -51,14 +51,13 @@ const graderPath = (skillFolder: AbsolutePath, assertion: Assertion): AbsolutePa
     ? under(skillFolder, assertion.value.slice(FILE_PREFIX.length))
     : undefined;
 
-export const fileGraders = (skillFolder: AbsolutePath, testCase: ProvableCase): FileGrader[] =>
-  (testCase.assert ?? []).flatMap((assertion) => {
-    const file = graderPath(skillFolder, assertion);
-    return file === undefined ? [] : [{ assertion, file }];
-  });
-
 const codeGraders = (skillFolder: AbsolutePath, testCase: ProvableCase): FileGrader[] =>
-  fileGraders(skillFolder, testCase).filter(({ assertion }) => assertion.type === CODE_ASSERTION);
+  (testCase.assert ?? [])
+    .filter(({ type }) => type === CODE_ASSERTION)
+    .flatMap((assertion) => {
+      const file = graderPath(skillFolder, assertion);
+      return file === undefined ? [] : [{ assertion, file }];
+    });
 
 export function proofStore(fs: Fs, skillFolder: AbsolutePath, suite: string): ProofStore {
   const folder = under(skillFolder, 'cases', suite, PROOF_FOLDER);

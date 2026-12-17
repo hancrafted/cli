@@ -1100,6 +1100,24 @@ describe('success cases', () => {
       expect(outcome.code).toBe(0);
       expect(snapshot(cwd)[workflow]).toBeUndefined();
     });
+
+    it('delivers the EVL pack ADRs, links and domain when the user adds evl to adrPacks', async () => {
+      // ARRANGE
+      const adr = 'EVL-004-grader-contracts';
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as { adrPacks: string[] };
+      config.adrPacks = [...config.adrPacks, 'evl'];
+      write(cwd, 'harness.config.json', `${JSON.stringify(config, null, 2)}\n`);
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(read(cwd, `.archgate/adrs/${adr}.md`)).toBe(CURRENT.text(`packages/adr/packs/adrs/${adr}.md` as AssetId));
+      expect(readlinkSync(join(cwd, `.claude/rules/${adr.toLowerCase()}.md`))).toContain(`${adr}.md`);
+      const domains = (JSON.parse(read(cwd, '.archgate/config.json')) as { domains: Record<string, string> }).domains;
+      expect(domains['harness-eval']).toBe('EVL');
+      expect((await runUpdate(cwd, ['--check'])).code).toBe(0);
+    });
   });
 
   describe('ciBinary', () => {

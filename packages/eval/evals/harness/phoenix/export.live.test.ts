@@ -9,7 +9,7 @@ import { PHOENIX_URL } from './loopback.pure.ts';
 
 const PROJECT = 'fake-cli';
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
-const results = path.join(repoRoot, 'evals/skills', PROJECT, 'results');
+const results = path.join(repoRoot, 'evals/harness/smoke/results');
 const hancrafted = cliRunner({ node: process.execPath, main: path.resolve(repoRoot, '../cli/src/main.ts') });
 const { fs } = hostPorts({});
 const childEnvironment = {

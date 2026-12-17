@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -41,10 +42,35 @@ const installs = (): string[] => calls.filter((call) => call.args.includes('--sa
 const kitSource = (relative: string): string =>
   readFileSync(join(treeRoot, 'packages/eval/evals/harness', relative), 'utf8');
 
+const EXAMPLE_EVAL = 'evals/skills/example';
+
+const EXAMPLE_GRADER = `${EXAMPLE_EVAL}/graders/code/echoes-the-message`;
+
+interface ExampleCase {
+  description: string;
+  vars: Record<string, string>;
+  assert: { type: string; value: string; weight?: number; config: { text: string } }[];
+  metadata: { id: string; suite: string; why: string };
+}
+
+type ExampleGrader = (
+  output: string,
+  context: { config?: { text: string }; metadata?: unknown },
+) => { pass: boolean; reason: string };
+
+const exampleGrader = async (): Promise<ExampleGrader> =>
+  ((await import(pathToFileURL(join(cwd, EXAMPLE_GRADER, 'grade.ts')).href)) as { default: ExampleGrader }).default;
+
+const exampleCases = (): ExampleCase[] =>
+  JSON.parse(read(`${EXAMPLE_EVAL}/cases/example/example.json`)) as ExampleCase[];
+
 const KIT_FILES = [
   'graders/grader.types.ts',
   'graders/verdict.pure.ts',
   'graders/code/ends-with-line-containing/grade.ts',
+  'graders/code/ends-with-line-containing/grade.test.ts',
+  'graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md',
+  'graders/code/ends-with-line-containing/examples/marks-the-last-line.md',
   'guards.pure.ts',
   'metadata.pure.ts',
   'tool-call.types.ts',
@@ -116,6 +142,109 @@ describe('success cases', () => {
       expect(scaffold.filter((file) => !existsSync(join(cwd, file)))).toEqual([]);
       expect(read(scaffold[3] ?? '')).toContain("'../../../../../harness/graders/verdict.pure.ts'");
       expect(read(scaffold[1] ?? '')).toContain('id: hancrafted:provider');
+    });
+
+    it('gives the example grader examples its test names in full, each graded as a reader expects', async () => {
+      // ARRANGE
+      const expected = {
+        'says-the-message.md': true,
+        'says-something-else.md': false,
+        'says-the-message-in-capitals.md': false,
+      };
+      const config = { text: 'say hello' };
+
+      // ACT
+      await run();
+      const grade = await exampleGrader();
+      const examples = readdirSync(join(cwd, EXAMPLE_GRADER, 'examples')).sort();
+      const verdicts = Object.fromEntries(
+        examples.map((name) => [name, grade(read(`${EXAMPLE_GRADER}/examples/${name}`), { config }).pass]),
+      );
+
+      // ASSERT
+      expect(verdicts).toEqual(expected);
+      const test = read(`${EXAMPLE_GRADER}/grade.test.ts`);
+      expect(examples.filter((name) => !test.includes(`'${name}'`))).toEqual([]);
+    });
+
+    it('proves the example case on a known-good round it passes and a known-bad round it fails', async () => {
+      // ARRANGE
+      const proofFolder = `${EXAMPLE_EVAL}/cases/example/proof`;
+      const rounds = { good: 'EX01.good.md', bad: 'EX01.bad.md' };
+
+      // ACT
+      await run();
+      const grade = await exampleGrader();
+      const proof = JSON.parse(read(`${proofFolder}/proof.json`)) as Record<string, { good: string; bad: string }>;
+      const [assertion] = exampleCases()[0]?.assert ?? [];
+      const verdictOn = (round: string) => grade(read(`${proofFolder}/${round}`), { config: assertion?.config }).pass;
+
+      // ASSERT
+      expect(proof).toEqual({ EX01: rounds });
+      expect(verdictOn(rounds.good)).toBe(true);
+      expect(verdictOn(rounds.bad)).toBe(false);
+    });
+
+    it('lays out the example eval with only eval parts, a case file named for its suite and proof one level down', async () => {
+      // ARRANGE
+      const parts = ['cases', 'graders', 'promptfooconfig.yaml'];
+      const suite = ['example.json', 'proof'];
+      const graderFiles = ['examples', 'grade.test.ts', 'grade.ts'];
+      const suites = ['example'];
+      const graders = ['echoes-the-message'];
+
+      // ACT
+      await run();
+      const listing = (relative: string) => readdirSync(join(cwd, relative)).sort();
+
+      // ASSERT
+      expect(listing(EXAMPLE_EVAL)).toEqual(parts);
+      expect(listing(`${EXAMPLE_EVAL}/cases`)).toEqual(suites);
+      expect(listing(`${EXAMPLE_EVAL}/cases/example`)).toEqual(suite);
+      expect(listing(`${EXAMPLE_EVAL}/graders/code`)).toEqual(graders);
+      expect(listing(EXAMPLE_GRADER)).toEqual(graderFiles);
+    });
+
+    it('gives the example case a stable ID, a one-sentence reason and an assertion that can fail', async () => {
+      // ARRANGE
+      const idPattern = /^[A-Z]{2,4}[0-9]{2}$/;
+      const secondSentence = /[.!?]\s+\S/;
+      const proofWords = ['"proof"', 'labeled-outputs', 'examples/', '/proof/'];
+      const reasonLimit = 200;
+      const suite = 'example';
+
+      // ACT
+      await run();
+      const cases = exampleCases();
+      const text = read(`${EXAMPLE_EVAL}/cases/example/example.json`);
+
+      // ASSERT
+      expect(cases).not.toEqual([]);
+      for (const { description, metadata, assert } of cases) {
+        expect(metadata.id).toMatch(idPattern);
+        expect(description.startsWith(`${metadata.id} · `)).toBe(true);
+        expect(metadata.suite).toBe(suite);
+        expect(metadata.why.trim()).not.toBe('');
+        expect(metadata.why.length).toBeLessThanOrEqual(reasonLimit);
+        expect(metadata.why).not.toMatch(secondSentence);
+        expect(metadata.why.split('\n')).toHaveLength(1);
+        expect(assert.filter(({ weight }) => weight === 0)).toEqual([]);
+      }
+      expect(proofWords.filter((word) => text.includes(word))).toEqual([]);
+    });
+
+    it('titles every example grader test as a pass or a fail, and shows both', async () => {
+      // ARRANGE
+      const title = /\bit\('([^']*)'/g;
+      const openings = ['passes when ', 'fails when '];
+
+      // ACT
+      await run();
+      const titles = [...read(`${EXAMPLE_GRADER}/grade.test.ts`).matchAll(title)].map((match) => match[1] ?? '');
+
+      // ASSERT
+      expect(titles.filter((name) => !openings.some((opening) => name.startsWith(opening)))).toEqual([]);
+      expect(openings.filter((opening) => !titles.some((name) => name.startsWith(opening)))).toEqual([]);
     });
 
     it('puts the example case where the suite config globs its tests, in cases/<suite>/<suite>.json', async () => {
@@ -221,26 +350,27 @@ describe('edge cases', () => {
       const seeded = writes(actions).filter((action) => !owned(action.path) && action.path.includes('example'));
       expect(kit.length).toBe(KIT_FILES.length + 1);
       expect(kit.every((action) => action.overwrite)).toBe(true);
-      expect(seeded.length).toBe(6);
+      expect(seeded.length).toBe(12);
       expect(seeded.every((action) => !action.overwrite)).toBe(true);
     });
 
-    it('imports nothing outside the kit from a kit file, so an adopter has everything it needs', () => {
+    it('keeps kit imports local except for file reads, paths and Vitest in grader tests', () => {
       // ARRANGE
-      const specifier = /from\s+'([^']+)'/g;
+      const specifier = /(?:from\s+|import\s*[(]?\s*)['"]([^'"]+)['"]/g;
+      const graderTestImports = new Set(['node:fs', 'node:path', 'vitest']);
 
       // ACT
       const imports = KIT_FILES.filter((file) => file.endsWith('.ts')).flatMap((file) =>
         [...kitSource(file).matchAll(specifier)].map((match) => ({ file, from: match[1] ?? '' })),
       );
 
-      // ASSERT
-      expect(imports.filter(({ from }) => !from.startsWith('.'))).toEqual([]);
-      const dangling = imports.filter(({ file, from }) => {
-        const target = join('packages/eval/evals/harness', file, '..', from);
-        return !KIT_FILES.includes(target.slice('packages/eval/evals/harness/'.length));
+      const unsupported = imports.filter(({ file, from }) => {
+        if (from.startsWith('.')) return !KIT_FILES.includes(posix.join(file, '..', from));
+        return !file.endsWith('/grade.test.ts') || !graderTestImports.has(from);
       });
-      expect(dangling).toEqual([]);
+
+      // ASSERT
+      expect(unsupported).toEqual([]);
     });
   });
 });

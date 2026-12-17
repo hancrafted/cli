@@ -31,7 +31,7 @@ const git = (cwd: string, ...args: string[]): string =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' });
 
 const copySuite = (project: string, suite: string, transform: (config: string) => string): void => {
-  cpSync(path.join(repoRoot, 'evals/skills/fake-cli'), suiteIn(project, suite), {
+  cpSync(path.join(repoRoot, 'evals/harness/smoke'), suiteIn(project, suite), {
     recursive: true,
     filter: (source) => !source.includes(`${path.sep}results`),
   });
