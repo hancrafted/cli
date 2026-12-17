@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import type { Answers, CiBinary, IntegrationId } from '../plan/plan.types.ts';
 import { GREENFIELD, SILENT, recordingPorts, runHarness } from '../testing.ts';
-import { ACTION_PINS, actionUses } from './action-pins.pure.ts';
+import { ACTION_PINS } from './action-pins.pure.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
@@ -50,7 +50,10 @@ interface Workflow {
 }
 
 const parsedUses = (text: string): string[] =>
-  Object.values((parse(text) as Workflow).jobs).flatMap((job) => (job.steps ?? []).flatMap((step) => step.uses ?? []));
+  Object.values((parse(text) as Workflow).jobs).flatMap((job) => [
+    ...(job.uses === undefined ? [] : [job.uses]),
+    ...(job.steps ?? []).flatMap((step) => step.uses ?? []),
+  ]);
 
 const WORKFLOWS: [string, string, IntegrationId[]][] = [
   ['ci', 'ci.yml', ['github-ci']],
@@ -81,17 +84,6 @@ describe('success cases', () => {
 
     // ASSERT
     expect(bad).toEqual([]);
-  });
-
-  it('renders the uses value as repository, commit and version comment', () => {
-    // ARRANGE
-    const { repository, commit, version } = ACTION_PINS.checkout;
-
-    // ACT
-    const value = actionUses('checkout');
-
-    // ASSERT
-    expect(value).toBe(`${repository}@${commit} # ${version}`);
   });
 
   it.each(WORKFLOWS)(
@@ -127,15 +119,18 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('allows no tag-pinned uses line', () => {
+  it('reports a rendered uses line that is tag-pinned instead of table-pinned', async () => {
     // ARRANGE
-    const tagPinned = 'uses: actions/checkout@v7';
+    const { repository, commit, version } = ACTION_PINS.checkout;
+    const tagged = 'uses: actions/checkout@v7';
+    const expectedOffending = [tagged];
+    const text = (await render('ci.yml', ['github-ci'])).replace(`uses: ${repository}@${commit} # ${version}`, tagged);
 
     // ACT
-    const allowed = ALLOWED_USES.includes(tagPinned);
+    const offending = usesLines(text).filter((line) => !ALLOWED_USES.includes(line));
 
     // ASSERT
-    expect(allowed).toBe(false);
+    expect(offending).toEqual(expectedOffending);
   });
 });
 
