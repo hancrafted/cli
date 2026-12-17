@@ -24,6 +24,7 @@ export interface HuskyFolders {
   readonly ownHooks: string;
   readonly husky8Hooks: string;
   readonly rootHooks: string;
+  readonly rootHusky8Hooks: string;
   readonly folder: string;
 }
 
@@ -48,6 +49,7 @@ export interface Facts {
   zoneGlobs?: ZoneGlobs;
   commentString: string;
   localCommentSettings: readonly GitSetting[];
+  gitFolder: string;
   hooksPath?: HooksPath;
   existing: Finding[];
 }

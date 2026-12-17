@@ -15,6 +15,7 @@ export const GREENFIELD: Facts = {
   apiDependentTools: [],
   commentString: '#',
   localCommentSettings: [],
+  gitFolder: '',
   existing: [],
 };
 

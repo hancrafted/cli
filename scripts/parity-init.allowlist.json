@@ -140,6 +140,10 @@
     "reason": "new fact: a core.commentChar or core.commentString the repository itself sets to # is a conflict for init on an existing repo (U6h)"
   },
   {
+    "difference": "report facts[gitFolder]: added",
+    "reason": "new fact: the folder below the git root decides whether husky gets prepare as cd up and husky <folder>/.husky, and render plans for a folder of its own, so the value is always empty (U6y)"
+  },
+  {
     "difference": "report files[docs/drive/README.md]: added",
     "reason": "drive setup declares the files it writes, so render reports what the script writes (audit cut 5); owner script"
   },

@@ -20,7 +20,7 @@ export async function configAt(
   cwd: AbsolutePath,
   treeish: string,
 ): Promise<VerifyConfig> {
-  const shown = await runGit(ports, cwd, ['show', `${treeish}:${CONFIG_FILE}`]);
+  const shown = await runGit(ports, cwd, ['show', `${treeish}:./${CONFIG_FILE}`]);
   return configFrom(shown.status === 0 ? shown.stdout : undefined, await detectBaseBranch(ports, cwd));
 }
 

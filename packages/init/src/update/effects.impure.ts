@@ -20,6 +20,8 @@ async function runEffect(effect: Effect, context: ApplyContext, labels: readonly
     for (const name of effect.names) prune(context, name);
   } else if (effect.kind === 'npm') {
     await installStep([{ kind: 'installDeps', dev: [...effect.specs] }], context);
+  } else if (effect.kind === 'prepare') {
+    await commandStep([{ kind: 'runCommand', command: 'npm', args: ['run', 'prepare'] }], context);
   } else if (effect.kind === 'skills') {
     await commandStep([{ kind: 'runCommand', ...INSTALL_COMMAND }], context);
     const folders = effect.restored.map((name) => join(context.cwd, folderPath(name)) as AbsolutePath);

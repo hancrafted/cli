@@ -113,6 +113,28 @@ describe('success cases', () => {
       expect(actual).toEqual({ kind: 'rootHusky', hooks: '/.husky/_', folder: 'project' });
     });
 
+    it("reads the root's husky 8 folder from a subfolder as the root's, naming the subfolder", async () => {
+      // ARRANGE
+      const repository = { localHooksPath: '.husky', workingTreeRoot: '/' };
+      // ACT
+      const actual = (await factsOf({}, repository)).hooksPath?.target;
+      // ASSERT
+      expect(actual).toEqual({ kind: 'rootHusky', hooks: '/.husky', folder: 'project' });
+    });
+
+    it.each([
+      ['a subfolder of the working tree', '/', 'project'],
+      ['the root of the working tree', CWD, ''],
+      ['a folder outside any repository', undefined, ''],
+    ])('reads the folder init runs in, relative to the root, for %s', async (_name, workingTreeRoot, expected) => {
+      // ARRANGE
+      const repository = { workingTreeRoot };
+      // ACT
+      const actual = (await factsOf({}, repository)).gitFolder;
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
+
     it('reads the comment settings the repository sets, and none the global config sets', async () => {
       // ARRANGE
       const local = {

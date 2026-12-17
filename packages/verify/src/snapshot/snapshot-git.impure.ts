@@ -28,7 +28,7 @@ export async function snapshotBase(ports: SnapshotPorts, cwd: AbsolutePath): Pro
 }
 
 export async function pathsBetween(ports: SnapshotPorts, cwd: AbsolutePath, range: SnapshotTree): Promise<string[]> {
-  return splitLines((await mustGit(ports, cwd, ['diff', '--name-only', range.base, range.tree])).stdout);
+  return splitLines((await mustGit(ports, cwd, ['diff', '--name-only', '--relative', range.base, range.tree])).stdout);
 }
 
 async function snapshotBlobs(ports: SnapshotPorts, cwd: AbsolutePath, tree: string): Promise<Blobs> {
