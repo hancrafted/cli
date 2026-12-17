@@ -3,6 +3,7 @@ import type { BinNeed, Requirement, Step, StepRun } from '../plan/plan.types.ts'
 const UNMET_NEED: Record<BinNeed, string> = {
   'lint-staged-config': 'has no configuration',
   'typescript-input': 'found no TypeScript input to check',
+  'archgate-project': 'has no .archgate/adrs folder here or above',
 };
 
 export function describeRequirement(requirement: Requirement): string {

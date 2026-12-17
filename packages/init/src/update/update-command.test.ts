@@ -1421,7 +1421,9 @@ describe('success cases', () => {
       const again = await runUpdate(cwd);
       // ASSERT
       expect(outcome.code).toBe(0);
-      expect(outcome.out).toContain('no longer shipped: leftover-tool; remove with `npm uninstall leftover-tool`');
+      expect(outcome.out).toContain(
+        'no longer shipped: leftover-tool; if nothing else uses it, remove with `npm uninstall leftover-tool`',
+      );
       expect(outcome.foreign).toEqual([]);
       expect(JSON.parse(read(cwd, 'package.json')).devDependencies['leftover-tool']).toBe('~1.0.0');
       expect(again.out).toContain('already at 9.9.9');

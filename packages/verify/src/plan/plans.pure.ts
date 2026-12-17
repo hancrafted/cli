@@ -1,6 +1,6 @@
 import type { PlanBuilt, PlanResult, PlanSpec, SnapshotSplit } from './plans.types.ts';
 import { changeKind, touches } from './change-kind.pure.ts';
-import type { Changes, LaneId, Plan, PlanName, SinceBase, Step, VerifyConfig } from './plan.types.ts';
+import type { BinNeed, Changes, LaneId, Plan, PlanName, SinceBase, Step, VerifyConfig } from './plan.types.ts';
 
 const npmScript = (name: string, scriptName: string, lane: LaneId): Step => ({
   name,
@@ -14,17 +14,18 @@ interface Tool {
   name: string;
   failureHint?: string;
   bin: string;
+  needs?: BinNeed;
   args: string[];
   lane: LaneId;
 }
 
-const tool = ({ name, bin, args, lane, failureHint }: Tool): Step => ({
+const tool = ({ name, bin, args, lane, failureHint, needs }: Tool): Step => ({
   name,
   ...(failureHint === undefined ? {} : { failureHint }),
   command: bin,
   args,
   lane,
-  requires: { bin },
+  requires: needs === undefined ? { bin } : { bin, needs },
 });
 
 const BASE_THAT_NEVER_RESOLVES = 'refs/hancrafted/no-base';
@@ -33,6 +34,7 @@ const ARCHGATE_HINT = 'each rule above names its ADR, which you can read in .arc
 const ARCHGATE_CHANGED_ADRS = tool({
   name: 'archgate',
   bin: 'archgate',
+  needs: 'archgate-project',
   args: ['check', ...CONSOLE_REPORT],
   lane: 'docs',
   failureHint: ARCHGATE_HINT,
@@ -40,6 +42,7 @@ const ARCHGATE_CHANGED_ADRS = tool({
 const ARCHGATE_EVERY_ADR = tool({
   name: 'archgate',
   bin: 'archgate',
+  needs: 'archgate-project',
   args: ['check', '--base', BASE_THAT_NEVER_RESOLVES, ...CONSOLE_REPORT],
   lane: 'docs',
   failureHint: ARCHGATE_HINT,
@@ -48,15 +51,11 @@ const DOCS = npmScript('docs', 'check:docs', 'docs');
 const FORMAT = npmScript('format', 'format:check', 'docs');
 const LINT = npmScript('lint', 'lint', 'code');
 const LINT_FAST = tool({ name: 'lint', bin: 'oxlint', args: ['.'], lane: 'code' });
-const TYPECHECK: Step = {
-  ...tool({ name: 'typecheck', bin: 'tsc', args: ['--noEmit'], lane: 'code' }),
-  requires: { bin: 'tsc', needs: 'typescript-input' },
-};
+const TYPECHECK = tool({ name: 'typecheck', bin: 'tsc', needs: 'typescript-input', args: ['--noEmit'], lane: 'code' });
 const KNIP = npmScript('knip', 'knip', 'code');
 const BOUNDARIES = npmScript('boundaries', 'boundaries', 'code');
 const LINT_STAGED: Step = {
-  ...tool({ name: 'lint-staged', bin: 'lint-staged', args: [], lane: 'always' }),
-  requires: { bin: 'lint-staged', needs: 'lint-staged-config' },
+  ...tool({ name: 'lint-staged', bin: 'lint-staged', needs: 'lint-staged-config', args: [], lane: 'always' }),
   beforeSnapshot: true,
 };
 

@@ -29,7 +29,8 @@ const OLD_LINT_STAGED_PRE_COMMIT =
 const LINT_STAGED_CONFIG = '.lintstagedrc.json';
 const OLD_EMPTY_CONFIG = '{}\n';
 const LINT_STAGED_DEPENDENCY = 'json:package.json#/devDependencies/lint-staged';
-const NO_LONGER_SHIPPED = 'no longer shipped: lint-staged; remove with `npm uninstall lint-staged`';
+const NO_LONGER_SHIPPED =
+  'no longer shipped: lint-staged; if nothing else uses it, remove with `npm uninstall lint-staged`';
 
 interface Outcome {
   code: ExitCode;

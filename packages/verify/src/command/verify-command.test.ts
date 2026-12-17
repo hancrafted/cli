@@ -14,7 +14,12 @@ const healthy = {
 };
 
 function setup(seed: MemorySeed = {}) {
-  const ports = memoryPorts({ files: healthy, directories: ['/project/node_modules'], cores: 4, ...seed });
+  const ports = memoryPorts({
+    files: healthy,
+    directories: ['/project/node_modules', '/project/.archgate/adrs'],
+    cores: 4,
+    ...seed,
+  });
   const out: string[] = [];
   const err: string[] = [];
   const io: Io = { out: (text) => out.push(text), err: (text) => err.push(text), readStdin: async () => '' };
