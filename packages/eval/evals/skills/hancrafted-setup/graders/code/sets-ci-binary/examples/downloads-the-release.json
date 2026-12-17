@@ -1,0 +1,6 @@
+{
+  "baseBranch": "main",
+  "adrPacks": [],
+  "integrations": ["verify", "github-ci"],
+  "hancraftedVersion": "0.2.0"
+}

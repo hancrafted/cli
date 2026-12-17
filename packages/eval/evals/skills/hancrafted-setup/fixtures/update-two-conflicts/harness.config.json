@@ -1,0 +1,16 @@
+{
+  "baseBranch": "main",
+  "sourceGlobs": ["src/**/*.ts"],
+  "docsGlobs": ["*.md", "docs/**/*.md"],
+  "buildScript": null,
+  "extraVerifySteps": [],
+  "adrExemptions": {},
+  "jsdocGlobs": [],
+  "zoneGlobs": {},
+  "slots": "off",
+  "adrPacks": [],
+  "integrations": ["oxlint", "vitest", "fallow", "verify", "husky", "eval"],
+  "oxlintRules": ["complexity", "max-lines-per-function", "max-params", "max-depth", "max-lines"],
+  "huskyHooks": ["pre-commit", "pre-push"],
+  "hancraftedVersion": "0.2.0"
+}

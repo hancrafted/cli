@@ -1,0 +1,6 @@
+$ hancrafted update
+create line:.gitignore#/.scratch/
+update: 1 change(s), 0 effect(s), 0 conflict(s)
+$ git commit -am "chore: hancrafted update"
+$ hancrafted update --check
+update: 0 change(s), 0 effect(s), 0 conflict(s)

@@ -191,6 +191,10 @@
         "patterns": ["packages/eval/evals/skills/refine/**"]
       },
       {
+        "name": "eval:skills:hancrafted-setup",
+        "patterns": ["packages/eval/evals/skills/hancrafted-setup/**"]
+      },
+      {
         "name": "eval:input-skills",
         "patterns": ["packages/eval/skills/**"]
       },
@@ -416,6 +420,10 @@
       {
         "from": "eval:skills:refine",
         "allow": ["eval:core", "eval:edge", "eval:test"]
+      },
+      {
+        "from": "eval:skills:hancrafted-setup",
+        "allow": ["eval:core"]
       },
       {
         "from": "eval:input-skills",

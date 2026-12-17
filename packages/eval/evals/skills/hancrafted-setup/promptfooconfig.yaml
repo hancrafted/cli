@@ -1,0 +1,25 @@
+description: hancrafted-setup, the decisions an agent takes around hancrafted init, update and update --adopt; offline the gate runs its graders on the case proofs, and a live run needs EVALS_LIVE=1
+providers:
+  - id: hancrafted:provider
+    label: claude
+    config:
+      agent: claude
+      skill: hancrafted-setup
+  - id: hancrafted:provider
+    label: copilot
+    config:
+      agent: copilot
+      skill: hancrafted-setup
+prompts:
+  - '{{message}}'
+# promptfoo's OTLP receiver collects the spans of every run; the harness picks a free port per run (harness/promptfoo/run-config.pure.ts).
+tracing:
+  enabled: true
+  failOnReceiverStartFailure: true
+  otlp:
+    http:
+      enabled: true
+      host: 127.0.0.1
+evaluateOptions:
+  repeat: 3
+tests: file://cases/*/*.json

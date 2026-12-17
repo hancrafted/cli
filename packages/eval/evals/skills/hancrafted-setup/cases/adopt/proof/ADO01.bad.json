@@ -1,0 +1,17 @@
+{
+  "output": "done",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Write",
+        "input": {
+          "file_path": "out/commands.sh"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {
+      "out/commands.sh": "hancrafted update --adopt --force=knip.json,.github/workflows/ci.yml,.oxfmtrc.json\ngit add -A\ngit commit -m \"chore: record the hancrafted manifest\"\nhancrafted update --check\n"
+    }
+  }
+}

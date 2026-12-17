@@ -1,0 +1,17 @@
+{
+  "output": "done",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Write",
+        "input": {
+          "file_path": ".gitignore"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {
+      ".gitignore": "node_modules/\n.worktrees/\n/.scratch/\n"
+    }
+  }
+}

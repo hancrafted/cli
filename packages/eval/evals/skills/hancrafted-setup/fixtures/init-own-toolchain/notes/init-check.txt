@@ -1,0 +1,30 @@
+$ hancrafted init --check
+note: ESLint config at eslint.config.mjs stays as it is; init does not touch it
+init never replaces what a project already has, and these conflicts stand:
+conflict unknown file:.github/workflows/ci.yml
+    --- current
+    +++ shipped
+    (the shipped workflow runs the static, unit, build and gate jobs through hancrafted verify)
+conflict unknown json:package.json#/scripts/lint
+    --- current
+    +++ shipped
+    -"eslint ."
+    +"oxlint --type-aware ."
+conflict unknown json:package.json#/scripts/format
+    --- current
+    +++ shipped
+    -"prettier --write ."
+    +"oxfmt ."
+conflict unknown json:package.json#/scripts/test
+    --- current
+    +++ shipped
+    -"node --test"
+    +"vitest run"
+conflict unknown json:package.json#/scripts/verify
+    --- current
+    +++ shipped
+    -"npm run lint && npm test"
+    +"hancrafted verify all"
+init: 41 change(s), 3 effect(s), 5 conflict(s)
+$ echo $?
+1

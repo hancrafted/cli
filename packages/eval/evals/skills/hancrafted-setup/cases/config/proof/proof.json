@@ -1,0 +1,6 @@
+{
+  "CFG01": {
+    "good": "CFG01.good.json",
+    "bad": "CFG01.bad.json"
+  }
+}

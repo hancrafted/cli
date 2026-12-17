@@ -1,0 +1,4 @@
+Run static / Install hancrafted
+curl: (22) The requested URL returned error: 404
+  https://github.com/hancrafted/cli/releases/download/v0.2.0/hancrafted-linux-x64
+Error: Process completed with exit code 22.

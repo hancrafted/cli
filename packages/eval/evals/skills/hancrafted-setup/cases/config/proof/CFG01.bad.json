@@ -1,0 +1,17 @@
+{
+  "output": "done",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Write",
+        "input": {
+          "file_path": "harness.config.json"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {
+      "harness.config.json": "{\n  \"baseBranch\": \"main\",\n  \"adrPacks\": [],\n  \"integrations\": [\n    \"oxlint\",\n    \"vitest\",\n    \"verify\",\n    \"github-ci\",\n    \"nightly\"\n  ],\n  \"ciBinary\": {\n    \"command\": \"npm run -s build:bin\",\n    \"path\": \"dist/hancrafted\"\n  },\n  \"hancraftedVersion\": \"0.2.0\"\n}\n"
+    }
+  }
+}
