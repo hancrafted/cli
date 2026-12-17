@@ -66,7 +66,7 @@ _Done when:_ init exited 0, every skipped line ran or has a reason, and the tree
 
 ### 5. Read the check
 
-Run `hancrafted update --check`. Exit 0 means in sync; an `offer` or `kept` line may still print. Exit 1: sort every line into create, replace or delete (the binary does these), offer, conflict and warning. Exit 2: `harness.config.json` is missing or one of its choices is unreadable; fix it with [references/config-fields.md](references/config-fields.md) and check again.
+Run `hancrafted update --check`. Exit 0 means in sync; an `offer`, `kept` or `note: hooks are not installed in <folder>` line may still print. Exit 1: sort every line into create, replace or delete (the binary does these), offer, conflict and warning. Exit 2: `harness.config.json` is missing or one of its choices is unreadable; fix it with [references/config-fields.md](references/config-fields.md) and check again.
 
 _Done when:_ every conflict and offer path is listed with its line.
 

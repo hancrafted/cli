@@ -51,6 +51,7 @@ async function writeThenEffects(
   const ran = await runEffects(effectsToRun(proposal), { context, labels: proposal.labels });
   writeManifestFile(manifestAfter(proposal, ran), context);
   for (const message of ran.notices) session.io.out(`warning: ${message}\n`);
+  for (const note of ran.notes ?? []) session.io.out(`${note}\n`);
 }
 
 function contextOf(session: Session, interrupted: () => boolean): ApplyContext {

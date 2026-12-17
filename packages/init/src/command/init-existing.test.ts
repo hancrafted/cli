@@ -376,6 +376,20 @@ describe('success cases', () => {
       expect(out).not.toContain('\n  npm run prepare\n');
     });
 
+    it('leaves npm run prepare off the list when a kept package.json below the root has no prepare script', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'app/package.json': PACKAGE_JSON, 'app/knip.json': MINE });
+      // ACT
+      const { code, out } = await init(['--integrations=husky,knip', '--keep=package.json,knip.json'], {
+        folder: 'app',
+        npmSaves: true,
+      });
+      // ASSERT
+      expect(code).toBe(0);
+      expect(out).not.toContain('\n  npm run prepare\n');
+      expect(out).toContain('note: package.json has no prepare script');
+    });
+
     it('lists a pinned dev dependency a kept package.json leaves out', async () => {
       // ARRANGE
       committedRepository({ 'package.json': PACKAGE_JSON });

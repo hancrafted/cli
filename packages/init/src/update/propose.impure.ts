@@ -1,5 +1,6 @@
 import type { Session } from '../command/session.types.ts';
 import { detect } from '../detect/detect.impure.ts';
+import type { Facts } from '../detect/facts.types.ts';
 import type { UpdateArgs } from './args.types.ts';
 import { digester } from './digest.pure.ts';
 import { planEdits } from './edits.pure.ts';
@@ -9,7 +10,8 @@ import { LOCK_FILE, pathOf } from './locator.pure.ts';
 import { MANIFEST_PATH, serializeManifest } from './manifest.pure.ts';
 import { nextManifest } from './next-manifest.pure.ts';
 import { observeParts } from './observe.impure.ts';
-import { prepareNotes } from './prepare.pure.ts';
+import { preparePlan } from './prepare.pure.ts';
+import type { PrepareState } from './prepare.types.ts';
 import { adoptDriveAppend } from './migrate.pure.ts';
 import { nestParts } from './overlap.pure.ts';
 import type { Label } from '../plan/plan.types.ts';
@@ -115,6 +117,10 @@ async function baseFor(
   return adoptedBase(session, command);
 }
 
+function hooksStateOf({ check }: UpdateRun, { ports }: Session, { hooksPath, gitFolder }: Facts): PrepareState {
+  return { hooksPath, folder: gitFolder, huskyOff: ports.machine.variables.HUSKY === '0', check };
+}
+
 async function plannedBy(session: Session, recorded: Manifest | undefined, given?: JudgedSetup) {
   const setup = given?.setup ?? (await setupOf(session, recorded));
   const facts = await detect(session.ports, session.cwd);
@@ -122,7 +128,7 @@ async function plannedBy(session: Session, recorded: Manifest | undefined, given
   const judged = given?.judged(plan);
   return {
     setup,
-    hooksPath: facts.hooksPath,
+    facts,
     labels: plan.labels,
     shipped: judged === undefined ? plan.parts : judged.parts,
     bases: judged?.bases,
@@ -132,7 +138,7 @@ async function plannedBy(session: Session, recorded: Manifest | undefined, given
 export async function propose(args: UpdateRun, session: Session, given?: JudgedSetup): Promise<Proposal> {
   const { ports, cwd, version } = session;
   const recorded = recordedManifest(session);
-  const { setup, hooksPath, labels, shipped, bases = {} } = await plannedBy(session, recorded, given);
+  const { setup, facts, labels, shipped, bases = {} } = await plannedBy(session, recorded, given);
   const command = given === undefined ? 'update' : 'init';
   const based = await baseFor(args, { shipped, recorded, command }, session);
   const parts = nestParts([...shipped, ...retiredOf(based.manifest, shipped)]);
@@ -140,22 +146,22 @@ export async function propose(args: UpdateRun, session: Session, given?: JudgedS
   checkKept(args.keep, parts, command);
   const digest = digester(ports.hash);
   const manifest = adoptDriveAppend(withBases(based.manifest, bases, { currents, digest }), currents, digest);
-  const { lines } = based;
   const { force, keep } = args;
   const reshaped = reshapedParts(parts, textOf);
   const entries = reconcile({ parts, currents, manifest, force, keep, digest, rewrite: setup.rewrite, reshaped });
+  const hooks = preparePlan(entries, hooksStateOf(args, session, facts));
   const skills = skillPlan(args, session, { parts, entries, lockText: textOf(LOCK_FILE), textOf });
   const { record, ...tracker } = trackerLabels(labels, manifest, digest);
   const next = nextManifest(entries, manifest, { writer: version, labels: record });
   return {
     entries,
-    effects: effectsOf({ entries, skills, labelsDue: tracker.labelsStatus === 'due', hooksPath }),
+    effects: effectsOf({ entries, prepare: hooks.effects, skills, labelsDue: tracker.labelsStatus === 'due' }),
     folders: skills.conflicts,
     labels,
     ...tracker,
     manifest: next,
-    manifestChanged: serializeManifest(next) !== serializeManifest(based.manifest) || lines.length > 0,
-    notes: [...setup.lines, ...lines, ...prepareNotes(entries, hooksPath)],
+    manifestChanged: serializeManifest(next) !== serializeManifest(based.manifest) || based.lines.length > 0,
+    notes: [...setup.lines, ...based.lines, ...hooks.notes],
     textOf,
   };
 }

@@ -53,7 +53,8 @@ U=packages/init/src/update
 R8="U6y update below the root plans and runs npm run prepare when it writes the folder pattern, and never at the root"
 R9="U6y init render reports gitFolder (empty), allowlisted in parity-init as an intended difference"
 R10="U6y manual verify commit reads the staged paths relative to its folder"
-plantswap "$R8" "update never plans the prepare effect" "$PREPARE" "$U/effects.pure.ts" "(prepareDue(entries, hooksPath) ? [{ kind: 'prepare' } as const] : [])" "[]"
+plantswap "$R8" "update never plans the prepare effect" "$PREPARE" "$U/effects.pure.ts" "    ...prepare,
+" ""
 plantswap "$R8" "update plans the prepare effect at the root too" "$PREPARE" "$P" "if (shipped === undefined || !isFolderPrepare(shipped)) return undefined;" "if (shipped === undefined) return undefined;"
 plantswap "$R8" "update runs npx husky in place of npm run prepare" "$PREPARE" "$U/effects.impure.ts" "{ kind: 'runCommand', command: 'npm', args: ['run', 'prepare'] }" "{ kind: 'runCommand', command: 'npx', args: ['husky'] }"
 plantswap "$R9" "the render report drops gitFolder" "$RENDER" "packages/init/src/render/report.pure.ts" "const { existing, ...facts } = input.facts;" "const { existing, gitFolder: _gitFolder, ...facts } = input.facts;"
@@ -68,16 +69,32 @@ R12="U6y update runs npm install before npm run prepare when husky arrives in th
 R13="U6y update says the hooks will not run when a kept prepare script cannot set the folder's hooks"
 R14="U6y init --keep leaves npm run prepare off the skipped list when its effect ran"
 R15="U6y a failed npm run prepare puts back the files, the manifest, core.hooksPath and .husky/_"
-plantswap "$R11" "the effect ignores core.hooksPath" "$PREPARE" "$P" "if (prepare === undefined || hooksOf(hooksPath) !== 'unset') return false;" "if (prepare === undefined) return false;"
-plantswap "$R11" "a deleted core.hooksPath is not planned on a folder prepare script already in place" "$PREPARE" "$P" "return prepare.written || (prepare.current !== undefined && isFolderPrepare(prepare.current));" "return prepare.written;"
-plantswap "$R11" "a local core.hooksPath that is not husky's counts as unset" "$PREPARE" "$P" "return hooksPath.scope === 'inherited' ? 'unset' : 'owned';" "return 'unset';"
+plantswap "$R11" "the effect ignores core.hooksPath" "$PREPARE" "$P" "if (prepare === undefined || !hooksFree(state.hooksPath)) return NONE;" "if (prepare === undefined) return NONE;"
+plantswap "$R11" "a deleted core.hooksPath is not planned on a folder prepare script already in place" "$PREPARE" "$P" "  prepare.written || (prepare.current !== undefined && isFolderPrepare(prepare.current));" "  prepare.written;"
+plantswap "$R11" "a local core.hooksPath that is not husky's counts as unset" "$PREPARE" "$P" "return hooksPath.target.kind !== 'husky' && hooksPath.scope === 'inherited';" "return hooksPath.target.kind !== 'husky';"
 plantswap "$R12" "the prepare effect runs before the npm install" "$PREPARE" "$U/effects.pure.ts" "    ...(specs.length > 0 ? [{ kind: 'npm', specs } as const] : []),
-    ...(prepareDue(entries, hooksPath) ? [{ kind: 'prepare' } as const] : []),
-" "    ...(prepareDue(entries, hooksPath) ? [{ kind: 'prepare' } as const] : []),
+    ...prepare,
+" "    ...prepare,
     ...(specs.length > 0 ? [{ kind: 'npm', specs } as const] : []),
 "
-plantswap "$R13" "a kept old prepare script prints no note" "$PREPARE" "$P" "if (prepare?.current === undefined || hooksOf(hooksPath) !== 'unset' || prepareDue(entries, hooksPath)) return [];" "return [];"
-plantswap "$R13" "the note prints with the hooks already set" "$PREPARE" "$P" "if (prepare?.current === undefined || hooksOf(hooksPath) !== 'unset' || prepareDue(entries, hooksPath)) return [];" "if (prepare?.current === undefined || prepareDue(entries, hooksPath)) return [];"
-plantswap "$R14" "init --keep lists npm run prepare though its effect ran" "$SKIPPED" "$C/skipped-commands.pure.ts" "!(prepareRan && isPrepare(action))" "true"
+plantswap "$R13" "a kept old prepare script prints no note" "$PREPARE" "$P" "if (!isDue(prepare)) return { effects: [], notes: [keptNote(prepare)] };" "if (!isDue(prepare)) return NONE;"
+plantswap "$R13" "the note prints with the hooks already set" "$PREPARE" "$P" "if (prepare === undefined || !hooksFree(state.hooksPath)) return NONE;" "if (prepare === undefined) return NONE;"
+plantswap "$R14" "init --keep lists npm run prepare though its effect ran" "$SKIPPED" "$C/skipped-commands.pure.ts" "!(prepareOff && isPrepare(action))" "true"
 plantswap "$R15" "the rollback leaves git's config as the failed prepare left it" "$PREPARE" "$RB" "    restoreConfig();
 " ""
+
+R16="U6y update --check exits 0 when only the hooks-install state is due, with a note, and exits 1 when the files change"
+R17="U6y update plans no npm run prepare under HUSKY=0 and says why"
+R18="U6y update says so when npm run prepare leaves core.hooksPath unset"
+R19="U6y a kept package.json with no prepare script says the hooks will not run and leaves npm run prepare off init's skipped list"
+R20="U6y a global core.hooksPath that is the folder's husky folder plans nothing"
+plantswap "$R16" "--check lists the state-only effect and exits 1 again" "$PREPARE" "$P" "if (check && !prepare.written) return" "if (false) return"
+plantswap "$R16" "--check hides the effect even when the files change" "$PREPARE" "$P" "if (check && !prepare.written) return" "if (check) return"
+plantswap "$R16" "--check prints no note for the state-only effect" "$PREPARE" "$P" "return \`note: hooks are not installed in \${folder}; run" "return \`note: hooks are not installed; run"
+plantswap "$R17" "HUSKY=0 still plans the effect" "$PREPARE" "$P" "  if (huskyOff) {" "  if (false) {"
+plantswap "$R17" "HUSKY=0 is never read from the environment" "$PREPARE" "$U/propose.impure.ts" "ports.machine.variables.HUSKY === '0'" "false"
+plantswap "$R18" "a prepare that leaves hooks unset says nothing" "$PREPARE" "$U/effects.impure.ts" "hooksPath?.target.kind === 'husky' ? [] : [prepareStillOffNote(folder)]" "[]"
+plantswap "$R18" "the note prints even when the hooks are set" "$PREPARE" "$U/effects.impure.ts" "hooksPath?.target.kind === 'husky' ? [] : [prepareStillOffNote(folder)]" "[prepareStillOffNote(folder)]"
+plantswap "$R19" "a missing prepare script prints the kept-script note" "$PREPARE" "$P" "if (prepare.current === undefined) {" "if (false) {"
+plantswap "$R19" "init lists npm run prepare though the script is missing" "$INIT" "$C/skipped-commands.pure.ts" " || prepareScriptMissing(entries)" ""
+plantswap "$R20" "a global husky folder of the project counts as unset" "$PREPARE" "$P" "return hooksPath.target.kind !== 'husky' && hooksPath.scope === 'inherited';" "return hooksPath.scope === 'inherited';"

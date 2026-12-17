@@ -85,6 +85,10 @@ async function hooksPathOf(
   return { ...scoped, target: hooksTargetOf(real(inWorkingTree(root, scoped.value)), husky) };
 }
 
+export async function hooksPathAt(ports: DetectPorts, cwd: AbsolutePath): Promise<HooksPath | undefined> {
+  return hooksPathOf(ports, cwd, await workingTreeOf(ports, cwd));
+}
+
 const COMMENT_KEY_PATTERN = '^core\\.comment(char|string)$';
 
 const COMMENT_KEY_NAMES: Readonly<Record<string, string>> = {

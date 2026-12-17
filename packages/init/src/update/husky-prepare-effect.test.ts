@@ -58,19 +58,34 @@ function setHooksPath(cwd: string): void {
   git(repo, 'config', '--local', 'core.hooksPath', `${folder}/.husky/_`);
 }
 
-async function update(cwd: string, argv: string[] = [], npmCode = 0): Promise<Outcome> {
+interface Running {
+  readonly npmCode?: number;
+  readonly huskyOff?: boolean;
+  readonly hooksStaySet?: boolean;
+  readonly globalConfig?: string;
+}
+
+async function update(cwd: string, argv: string[] = [], running: Running = {}): Promise<Outcome> {
+  const { npmCode = 0, huskyOff = false, hooksStaySet = true, globalConfig } = running;
   const npm: ProcessRequest[] = [];
   const run = async (request: ProcessRequest) => {
     if (request.command === 'git') return REAL.proc.run(request);
     if (request.command === 'npm') {
       npm.push(request);
-      if (request.args.join(' ') === 'run prepare') setHooksPath(request.cwd);
+      if (request.args.join(' ') === 'run prepare' && hooksStaySet) setHooksPath(request.cwd);
     }
     return request.command === 'npm' ? { ...SILENT, code: npmCode } : SILENT;
   };
   let out = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (out += text), readStdin: async () => '' };
-  const ports = { ...REAL, proc: { ...REAL.proc, run } };
+  const { machine } = REAL;
+  const baseEnvironment: typeof machine.baseEnvironment = (extra = {}, omit) =>
+    machine.baseEnvironment(
+      { ...(globalConfig === undefined ? {} : { GIT_CONFIG_GLOBAL: globalConfig }), ...extra },
+      omit,
+    );
+  const variables = { ...machine.variables, HUSKY: huskyOff ? '0' : undefined };
+  const ports = { ...REAL, machine: { ...machine, variables, baseEnvironment }, proc: { ...REAL.proc, run } };
   const code = await createUpdateCommand(ports, { version: '9.9.9' }).run(argv, io, cwd as AbsolutePath);
   return { code, out, npm };
 }
@@ -179,15 +194,17 @@ describe('success cases', () => {
   });
 
   describe('an adopter below the root whose core.hooksPath was deleted after a migration', () => {
-    it('reports the missing hooks folder in --check and runs nothing', async () => {
+    it('exits 0 in --check with a note, since hooks state alone is no drift, and runs nothing', async () => {
       // ARRANGE
       const cwd = await adopter('app');
       git(repo, 'config', '--local', '--unset', 'core.hooksPath');
       // ACT
       const outcome = await update(cwd, ['--check']);
       // ASSERT
-      expect(outcome.code).toBe(1);
-      expect(outcome.out).toContain('effect npm run prepare');
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('note: hooks are not installed in app; run npm run prepare there');
+      expect(outcome.out).not.toContain('effect npm run prepare');
+      expect(outcome.out).toContain('update: already at 9.9.9');
       expect(outcome.npm).toEqual([]);
     });
 
@@ -203,6 +220,60 @@ describe('success cases', () => {
       expect(hooksPathOf(cwd)).toBe('app/.husky/_');
       expect(second.code).toBe(0);
       expect(second.npm).toEqual([]);
+    });
+
+    it('exits 0 in --check without the note once update repaired it', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      git(repo, 'config', '--local', '--unset', 'core.hooksPath');
+      await update(cwd);
+      // ACT
+      const outcome = await update(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toContain('hooks are not installed');
+    });
+  });
+
+  describe('an adopter below the root run with HUSKY=0 in the environment', () => {
+    it('plans and runs no npm run prepare in update, says why, and exits 0', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      git(repo, 'config', '--local', '--unset', 'core.hooksPath');
+      // ACT
+      const outcome = await update(cwd, [], { huskyOff: true });
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(
+        'note: hooks are not installed in app because HUSKY=0 is set; run npm run prepare there',
+      );
+      expect(outcome.out).not.toContain('effect npm run prepare');
+      expect(outcome.npm).toEqual([]);
+    });
+
+    it('exits 0 in --check with the note', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      git(repo, 'config', '--local', '--unset', 'core.hooksPath');
+      // ACT
+      const outcome = await update(cwd, ['--check'], { huskyOff: true });
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('because HUSKY=0 is set');
+    });
+
+    it('still writes the folder pattern into package.json, and runs no npm run prepare', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      seedBeforeFolderPattern(cwd);
+      commitAll('an older binary wrote prepare as husky');
+      // ACT
+      const outcome = await update(cwd, [], { huskyOff: true });
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toContain('cd .. && husky app/.husky');
+      expect(outcome.out).not.toContain('effect npm run prepare');
+      expect(outcome.npm).toEqual([]);
     });
   });
 
@@ -230,7 +301,7 @@ describe('failure cases', () => {
       const tracked = ['package.json', '.husky/pre-commit', '.husky/pre-push', '.hancrafted/manifest.json'];
       const before = tracked.map((path) => readFileSync(join(cwd, path), 'utf8'));
       // ACT
-      const outcome = await update(cwd, [], 1);
+      const outcome = await update(cwd, [], { npmCode: 1 });
       // ASSERT
       expect(outcome.code).toBe(3);
       expect(tracked.map((path) => readFileSync(join(cwd, path), 'utf8'))).toEqual(before);
@@ -241,6 +312,80 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('an adopter below the root whose npm run prepare leaves core.hooksPath unset', () => {
+    it('says the hooks are still not installed, and exits 0', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      git(repo, 'config', '--local', '--unset', 'core.hooksPath');
+      // ACT
+      const outcome = await update(cwd, [], { hooksStaySet: false });
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.npm.map(({ args }) => args.join(' '))).toEqual(['run prepare']);
+      expect(outcome.out).toContain('note: npm run prepare ran, but core.hooksPath is still not app/.husky/_');
+    });
+
+    it('stays quiet when core.hooksPath is set afterwards', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      git(repo, 'config', '--local', '--unset', 'core.hooksPath');
+      // ACT
+      const outcome = await update(cwd);
+      // ASSERT
+      expect(outcome.out).not.toContain('is still not');
+    });
+  });
+
+  describe('an adopter below the root whose global git config sets core.hooksPath', () => {
+    it('plans nothing and prints no note when the global value is the folder own husky folder', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      git(repo, 'config', '--local', '--unset', 'core.hooksPath');
+      const globalConfig = join(root, 'global-config');
+      writeFileSync(globalConfig, `[core]\n\thooksPath = ${join(cwd, '.husky', '_')}\n`);
+      // ACT
+      const outcome = await update(cwd, ['--check'], { globalConfig });
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toContain('hooks are not installed');
+      expect(outcome.out).not.toContain('effect npm run prepare');
+    });
+
+    it('counts a global folder of another kind as not installed, and says so in --check', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      git(repo, 'config', '--local', '--unset', 'core.hooksPath');
+      const globalConfig = join(root, 'global-config');
+      writeFileSync(globalConfig, `[core]\n\thooksPath = ${join(root, 'elsewhere')}\n`);
+      // ACT
+      const outcome = await update(cwd, ['--check'], { globalConfig });
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('note: hooks are not installed in app; run npm run prepare there');
+    });
+  });
+
+  describe('an adopter below the root, kept on a package.json with no prepare script', () => {
+    it('says the hooks will not run, names the script to add, and runs no npm run prepare', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      const package_ = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as typeof PACKAGE_JSON;
+      const scripts = Object.fromEntries(Object.entries(package_.scripts).filter(([name]) => name !== 'prepare'));
+      writeFileSync(join(cwd, 'package.json'), `${JSON.stringify({ ...package_, scripts }, null, 2)}\n`);
+      git(repo, 'config', '--local', '--unset', 'core.hooksPath');
+      commitAll('the project dropped its prepare script');
+      // ACT
+      const outcome = await update(cwd, ['--keep=package.json']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(
+        'note: package.json has no prepare script, so the hooks in this folder will not run',
+      );
+      expect(outcome.out).toContain('set it to "cd .. && husky app/.husky" and run npm run prepare');
+      expect(outcome.npm).toEqual([]);
+    });
+  });
+
   describe('an adopter below the root, kept on the prepare script an older binary wrote as husky', () => {
     it('says the hooks will not run, and runs no npm run prepare', async () => {
       // ARRANGE
@@ -280,6 +425,7 @@ describe('edge cases', () => {
       const outcome = await update(cwd, ['--check']);
       // ASSERT
       expect(outcome.out).not.toContain('effect npm run prepare');
+      expect(outcome.out).not.toContain('hooks are not installed');
     });
   });
 
