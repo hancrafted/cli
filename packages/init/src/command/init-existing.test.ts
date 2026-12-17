@@ -143,6 +143,17 @@ const SKILLS_LOCK = `${JSON.stringify(
   2,
 )}\n`;
 
+const packageWithVite = (range: string): string =>
+  `${JSON.stringify({ name: 'app', version: '1.0.0', devDependencies: { vite: range } }, null, 2)}\n`;
+
+function lockWithVite(version: string): string {
+  const packages = { '': { name: 'app' }, 'node_modules/vite': { version, dev: true, peer: true } };
+  return `${JSON.stringify({ name: 'app', lockfileVersion: 3, packages }, null, 2)}\n`;
+}
+
+const VITE_KEPT =
+  'keep   vite 5.4.0 (package-lock.json) is outside ^6.4.0 || ^7.0.0 || ^8.0.0, the range hancrafted ships; it is left as is. Run npm install -D "vite@^6.4.0 || ^7.0.0 || ^8.0.0" to move it.';
+
 beforeEach(() => {
   root = realpathSync(mkdtempSync(join(tmpdir(), 'init-existing-'))) as AbsolutePath;
 });
@@ -362,6 +373,19 @@ describe('success cases', () => {
       // ASSERT
       expect(code).toBe(0);
       expect(out).toContain('update: already at 9.9.9');
+    });
+  });
+
+  describe('init on a project that locks vite', () => {
+    it('installs vite at the version package-lock.json locks for vitest', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'package-lock.json': lockWithVite('8.0.0') });
+      // ACT
+      const { code, ran } = await init(['--yes', '--integrations=vitest,mutation']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(ran.join('\n')).toContain('vite@8.0.0');
+      expect(ran.join('\n')).not.toContain('vite@^');
     });
   });
 
@@ -672,6 +696,34 @@ describe('failure cases', () => {
       // ASSERT
       expect(code).toBe(2);
       expect(err).toContain('init: --keep names nothing.json');
+    });
+  });
+
+  describe('init on a project that declares vite outside the shipped range', () => {
+    const declared = (): void =>
+      committedRepository({ 'package.json': packageWithVite('^5.4.0'), 'package-lock.json': lockWithVite('5.4.0') });
+
+    it('keeps the vite, installs none and says how to move it', async () => {
+      // ARRANGE
+      declared();
+      // ACT
+      const { code, out, ran } = await init(['--yes', '--integrations=vitest,mutation']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(out).toContain(VITE_KEPT);
+      expect(ran.join('\n')).not.toContain('vite@');
+      expect(devDependencies().vite).toBe('^5.4.0');
+    });
+
+    it('says the same under --check and --dry-run', async () => {
+      // ARRANGE
+      declared();
+      // ACT
+      const checked = await init(['--check', '--integrations=vitest,mutation']);
+      const dry = await init(['--dry-run', '--yes', '--integrations=vitest,mutation']);
+      // ASSERT
+      expect(checked.out).toContain(VITE_KEPT);
+      expect(dry.out).toContain(VITE_KEPT);
     });
   });
 

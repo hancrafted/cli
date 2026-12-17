@@ -2,6 +2,12 @@ import { PRINT_WIDTH } from '../plan/json-format.pure.ts';
 import type { Integration } from '../plan/plan.types.ts';
 import { HARNESS_IGNORES } from './ignores.pure.ts';
 
+export const VITEST_RANGE = '>=5.1.2 <5.2.0';
+
+export const VITE_RANGE = '^6.4.0 || ^7.0.0 || ^8.0.0';
+
+export const VITE_DEPENDENCY = `vite@${VITE_RANGE}`;
+
 const REPOSITORY_VARIABLES = [
   'GIT_ALTERNATE_OBJECT_DIRECTORIES',
   'GIT_CONFIG',
@@ -130,7 +136,7 @@ export const vitest: Integration = {
 
   plan() {
     return [
-      { kind: 'installDeps', dev: ['vitest', '@vitest/coverage-v8', 'vite'] },
+      { kind: 'installDeps', dev: [`vitest@${VITEST_RANGE}`, `@vitest/coverage-v8@${VITEST_RANGE}`, VITE_DEPENDENCY] },
       { kind: 'writeFile', path: 'vitest.setup.ts', contents: SETUP, overwrite: true },
       { kind: 'writeFile', path: 'vitest.timeout-scale.ts', contents: TIMEOUT_SCALE, overwrite: true },
       { kind: 'writeFile', path: 'vitest.config.ts', contents: CONFIG, overwrite: true },

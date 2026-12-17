@@ -27,10 +27,11 @@ Options:
 
 ### 1. Dev dependencies
 
-1. Each dev dependency init installs MUST be a part of `package.json` `devDependencies`: an exact spec is a tool part at `~x.y.z`, a `~` or `^` range a tool part at that range, any other spec an add-only union part installed at the version npm picks.
-2. Update MUST write them only through `npm install --save-dev --save-exact=false --save-prefix=~`; a conflict on one runs no npm.
-3. A dev dependency the binary no longer ships MUST be reported as `no longer shipped` with the `npm uninstall` command, never uninstalled; its record is dropped.
-4. TypeScript MUST be planned as if none were installed, so it stays shipped as add-only and a present TypeScript, the tool's or the user's, is left.
+1. Each dev dependency init installs MUST be a part of `package.json` `devDependencies`: an exact spec is a tool part at `~x.y.z`, a single `~` or `^` comparator on a full version (`^2.1.0`) a tool part at that range, and any other spec an add-only union part: a bare name, a tag, or a range such as `^6.4.0 || ^7.0.0 || ^8.0.0` or `>=5.1.2 <5.2.0`.
+2. A union part with a range MUST be installed against `package-lock.json`. A version the lock holds inside the range is installed at that version. A version outside the range that the root `package.json` declares in `devDependencies`, `dependencies`, `optionalDependencies` or `peerDependencies` is the adopter's choice: it is not installed, and `init` and `update` print a `keep` note at plan time that names the version, the range and the `npm install -D` command that moves it. A version outside the range that the root does not declare is transitive, so the range is installed and npm nests the old version under its dependent. A union part with no lock entry is installed at its range, and a tool part or a bare name always at its spec, so a tool replace still moves.
+3. Update MUST write them only through `npm install --save-dev --save-exact=false --save-prefix=~`; a conflict on one runs no npm.
+4. A dev dependency the binary no longer ships MUST be reported as `no longer shipped` with the `npm uninstall` command, never uninstalled; its record is dropped.
+5. TypeScript MUST be planned as if none were installed, so it stays shipped as add-only and a present TypeScript, the tool's or the user's, is left.
 
 ### 2. Skill folders
 
@@ -51,6 +52,7 @@ Options:
 1. **DON'T** uninstall a dev dependency the binary stopped shipping. (Decision 1)
 2. **DON'T** let the installer replace a folder the user edited without `--force=<folder>`. (Decision 2)
 3. **DON'T** decide which folders the install restores from the current lock when update writes another. (Decision 2)
+4. **DON'T** let a ranged union install move a version `package-lock.json` holds inside the range, or one outside it the root `package.json` declares. (Decision 1)
 
 ## Consequences
 
@@ -58,6 +60,7 @@ Options:
 
 1. **npm and the installer stay the writers:** update never forks their output format.
 2. **Edited skills survive:** a folder the user changed blocks the install that would revert it.
+3. **Locked versions hold:** adopting a repo that locks `vite` only as the peer of `vitest` adds it at the locked version, not the newest one, and a declared `vite` outside the range stays with a note.
 
 **Negative:**
 
@@ -72,7 +75,7 @@ Options:
 
 ## Compliance and Enforcement
 
-1. **Tests:** `devdeps.test.ts`, `skill-install.test.ts`, `skill-folder.test.ts`, and the dev dependency and skills cases in `update-command.test.ts`.
+1. **Tests:** `devdeps.test.ts`, `semver-range.test.ts`, the install cases in `apply.test.ts`, `vitest-versions.test.ts`, the vite cases in `init-existing.test.ts`, `skill-install.test.ts`, `skill-folder.test.ts`, and the dev dependency and skills cases in `update-command.test.ts`.
 2. **Build plan:** `locale-parity` runs `scripts/locale-parity.ts` against the compiled binary.
 3. **Review:** no rule reads this ADR.
 

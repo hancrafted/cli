@@ -1,8 +1,11 @@
 import type { Session } from '../command/session.types.ts';
 import { detect } from '../detect/detect.impure.ts';
+import { keepNotes } from '../apply/locked-specs.pure.ts';
+import { lockedState } from '../apply/locked-state.impure.ts';
 import type { Facts } from '../detect/facts.types.ts';
 import type { UpdateArgs } from './args.types.ts';
 import { digester } from './digest.pure.ts';
+import { installSpec, isDevDependency } from './devdeps.pure.ts';
 import { planEdits } from './edits.pure.ts';
 import { effectsOf } from './effects.pure.ts';
 import { labelsDigest, labelsRecord, labelsStatus } from './labels.pure.ts';
@@ -33,6 +36,11 @@ import { lockedSkills, skillInstall } from './skill-install.pure.ts';
 import { UpdateStop } from './update-stop.pure.ts';
 
 type UpdateRun = Extract<UpdateArgs, { kind: 'update' }>;
+
+function lockNotes(command: CommandName, shipped: readonly Part[], { ports, cwd }: Session): string[] {
+  if (command !== 'update') return [];
+  return keepNotes(shipped.filter(isDevDependency).map(installSpec), lockedState(ports.fs, cwd));
+}
 
 const ALREADY_ADOPTED = `update: --adopt is for a repo with no ${MANIFEST_PATH}, and this one already has it. Run update without --adopt.`;
 
@@ -178,7 +186,7 @@ export async function propose(args: UpdateRun, session: Session, given?: JudgedS
     ...tracker,
     manifest: next,
     manifestChanged: serializeManifest(next) !== serializeManifest(based.manifest) || based.lines.length > 0,
-    notes: [...setup.lines, ...based.lines, ...notes, ...hooks.notes],
+    notes: [...setup.lines, ...based.lines, ...notes, ...hooks.notes, ...lockNotes(command, shipped, session)],
     textOf,
   };
 }

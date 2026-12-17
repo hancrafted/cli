@@ -22,6 +22,7 @@ import type { Action, Answers } from '../plan/plan.types.ts';
 import { summarize } from '../plan/summary.pure.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
 import { GREENFIELD, recordingPorts } from '../testing.ts';
+import { VITEST_RANGE } from './vitest.pure.ts';
 
 type Detector = (cwd: string) => Promise<Facts>;
 
@@ -699,7 +700,7 @@ describe('edge cases', () => {
       // ASSERT
       const install = npmInstall();
       expect(install?.args).toEqual(expect.arrayContaining(['install', '--save-dev']));
-      for (const dep of ['typescript@7', 'oxlint', 'oxfmt', 'vitest', 'husky', 'lint-staged']) {
+      for (const dep of ['typescript@7', 'oxlint', 'oxfmt', `vitest@${VITEST_RANGE}`, 'husky', 'lint-staged']) {
         expect(install?.args).toContain(dep);
       }
       expect(install?.args.some((a) => a.startsWith('archgate@'))).toBe(true);

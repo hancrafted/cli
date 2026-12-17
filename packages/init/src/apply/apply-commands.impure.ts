@@ -2,6 +2,8 @@ import { ofKind } from '../plan/of-kind.pure.ts';
 import type { Action } from '../plan/plan.types.ts';
 import { describeAction } from '../plan/summary.pure.ts';
 import { foldersPresent, normalizeLineEndings } from './line-endings.impure.ts';
+import { lockedSpecs } from './locked-specs.pure.ts';
+import { lockedState } from './locked-state.impure.ts';
 import { Stopped } from './stopped.pure.ts';
 import type { ApplyContext } from './session.types.ts';
 
@@ -40,7 +42,9 @@ export async function ensureGitRepoStep(session: ApplyContext): Promise<void> {
 const SAVE_RANGES = ['--save-exact=false', '--save-prefix=~'];
 
 export async function installStep(actions: Action[], session: ApplyContext): Promise<void> {
-  const dev = [...new Set(ofKind(actions, 'installDeps').flatMap((action) => action.dev))];
+  const planned = [...new Set(ofKind(actions, 'installDeps').flatMap((action) => action.dev))];
+  if (planned.length === 0) return;
+  const dev = lockedSpecs(planned, lockedState(session.ports.fs, session.cwd));
   if (dev.length === 0) return;
   await execute(session, {
     line: `install npm i -D ${dev.join(' ')}`,

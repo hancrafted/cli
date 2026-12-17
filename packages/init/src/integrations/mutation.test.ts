@@ -6,6 +6,7 @@ import type { AbsolutePath } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { IntegrationId } from '../plan/plan.types.ts';
 import { recordingPorts, runHarness } from '../testing.ts';
+import { VITE_DEPENDENCY } from './vitest.pure.ts';
 
 const assets = treeAssets(sourceTreeRoot());
 
@@ -54,7 +55,7 @@ describe('success cases', () => {
       const fallow = specs.find((spec) => spec.startsWith('fallow@'));
       expect(fallow).toBeDefined();
       expect(specs).toContain(`fallow-type-aware@${(fallow ?? '').split('@')[1]}`);
-      expect(specs).toContain('vite');
+      expect(specs).toContain(VITE_DEPENDENCY);
     });
 
     it('writes the mutation runner config on top of the fast config', async () => {
