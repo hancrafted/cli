@@ -143,13 +143,20 @@ const SKILLS_LOCK = `${JSON.stringify(
   2,
 )}\n`;
 
-const packageWithVite = (range: string): string =>
-  `${JSON.stringify({ name: 'app', version: '1.0.0', devDependencies: { vite: range } }, null, 2)}\n`;
+const packageDeclaring = (field: string, versions: Readonly<Record<string, string>>): string =>
+  `${JSON.stringify({ name: 'app', version: '1.0.0', [field]: versions }, null, 2)}\n`;
 
-function lockWithVite(version: string): string {
-  const packages = { '': { name: 'app' }, 'node_modules/vite': { version, dev: true, peer: true } };
+const packageWithVite = (range: string): string => packageDeclaring('devDependencies', { vite: range });
+
+function lockHolding(versions: Readonly<Record<string, string>>): string {
+  const locked = Object.entries(versions).map(([name, version]) => [`node_modules/${name}`, { version, dev: true }]);
+  const packages = { '': { name: 'app' }, ...Object.fromEntries(locked) };
   return `${JSON.stringify({ name: 'app', lockfileVersion: 3, packages }, null, 2)}\n`;
 }
+
+const lockWithVite = (version: string): string => lockHolding({ vite: version });
+
+const VITE_RANGE_PLANNED = 'vite@^6.4.0';
 
 const VITE_KEPT =
   'keep   vite 5.4.0 (package-lock.json) is outside ^6.4.0 || ^7.0.0 || ^8.0.0, the range hancrafted ships; it is left as is. Run npm install -D "vite@^6.4.0 || ^7.0.0 || ^8.0.0" to move it.';
@@ -386,6 +393,31 @@ describe('success cases', () => {
       expect(code).toBe(0);
       expect(ran.join('\n')).toContain('vite@8.0.0');
       expect(ran.join('\n')).not.toContain('vite@^');
+    });
+  });
+
+  describe('init plans on a project that locks vite', () => {
+    it('prints the locked vite, never the range, under --dry-run and --check', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'package-lock.json': lockWithVite('8.0.0') });
+      // ACT
+      const dry = await init(['--dry-run', '--yes', '--integrations=vitest,mutation']);
+      const checked = await init(['--check', '--integrations=vitest,mutation']);
+      // ASSERT
+      expect(dry.out).toContain('vite@8.0.0');
+      expect(dry.out).not.toContain(VITE_RANGE_PLANNED);
+      expect(checked.out).toContain('vite@8.0.0');
+      expect(checked.out).not.toContain(VITE_RANGE_PLANNED);
+    });
+
+    it('prints the same locked vite in the plan it applies', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'package-lock.json': lockWithVite('8.0.0') });
+      // ACT
+      const { out } = await init(['--yes', '--integrations=vitest,mutation']);
+      // ASSERT
+      expect(out).toContain('vite@8.0.0');
+      expect(out).not.toContain(VITE_RANGE_PLANNED);
     });
   });
 
@@ -724,6 +756,38 @@ describe('failure cases', () => {
       // ASSERT
       expect(checked.out).toContain(VITE_KEPT);
       expect(dry.out).toContain(VITE_KEPT);
+    });
+  });
+
+  describe('init on a project that declares vite in another field', () => {
+    it('installs no vite that dependencies declare inside the range, so npm never moves it to devDependencies', async () => {
+      // ARRANGE
+      committedRepository({
+        'package.json': packageDeclaring('dependencies', { vite: '^8.0.0' }),
+        'package-lock.json': lockWithVite('8.0.0'),
+      });
+      // ACT
+      const { code, out, ran } = await init(['--yes', '--integrations=vitest,mutation']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(ran.join('\n')).not.toContain('vite@');
+      expect(out).not.toContain('keep   vite');
+    });
+  });
+
+  describe('init on a project that declares vitest outside the shipped range', () => {
+    it('installs @vitest/coverage-v8 at the declared vitest version and leaves vitest', async () => {
+      // ARRANGE
+      committedRepository({
+        'package.json': packageDeclaring('devDependencies', { vitest: '5.1.1' }),
+        'package-lock.json': lockHolding({ vitest: '5.1.1' }),
+      });
+      // ACT
+      const { code, ran } = await init(['--yes', '--integrations=vitest']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(ran.join('\n')).toContain('@vitest/coverage-v8@5.1.1');
+      expect(ran.join('\n')).not.toContain('vitest@>=');
     });
   });
 

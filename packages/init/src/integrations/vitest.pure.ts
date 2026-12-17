@@ -4,6 +4,8 @@ import { HARNESS_IGNORES } from './ignores.pure.ts';
 
 export const VITEST_RANGE = '>=5.1.2 <5.2.0';
 
+export const PUBLISHED_IN_LOCKSTEP_WITH: Readonly<Record<string, string>> = { '@vitest/coverage-v8': 'vitest' };
+
 export const VITE_RANGE = '^6.4.0 || ^7.0.0 || ^8.0.0';
 
 export const VITE_DEPENDENCY = `vite@${VITE_RANGE}`;

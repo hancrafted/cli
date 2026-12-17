@@ -1,3 +1,5 @@
+import { lockedSpecs } from '../apply/locked-specs.pure.ts';
+import type { LockedState } from '../apply/locked-specs.types.ts';
 import { installSpec, isDevDependency } from './devdeps.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { Effect } from './effects.types.ts';
@@ -9,12 +11,14 @@ interface Due {
   readonly prepare: readonly Effect[];
   readonly skills: SkillInstall;
   readonly labelsDue: boolean;
+  readonly locked: LockedState;
 }
 
-export function effectsOf({ entries, prepare, skills, labelsDue }: Due): Effect[] {
-  const specs = entries
+export function effectsOf({ entries, prepare, skills, labelsDue, locked }: Due): Effect[] {
+  const shipped = entries
     .filter(({ part, decision }) => isDevDependency(part) && (decision.do === 'create' || decision.do === 'replace'))
     .map(({ part }) => installSpec(part));
+  const specs = lockedSpecs(shipped, locked);
   return [
     ...(skills.pruned.length > 0 ? [{ kind: 'prune', names: skills.pruned } as const] : []),
     ...(specs.length > 0 ? [{ kind: 'npm', specs } as const] : []),

@@ -1,6 +1,6 @@
 import type { AbsolutePath, ExitCode, InterruptSignal } from '@hancrafted/kernel';
 import { apply } from '../apply/apply.impure.ts';
-import { keepNotes } from '../apply/locked-specs.pure.ts';
+import { keepNotes, lockedInstalls } from '../apply/locked-specs.pure.ts';
 import { lockedState } from '../apply/locked-state.impure.ts';
 import { detect } from '../detect/detect.impure.ts';
 import { checkpoint } from '../apply/rollback.impure.ts';
@@ -160,16 +160,17 @@ async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise
   const { ports, cwd, io, version } = session;
   const { answers, facts } = chosen;
   const plan = planHarness(ports, cwd, { answers, facts, version });
+  const locked = lockedState(ports.fs, cwd);
   const installs = ofKind(plan, 'installDeps').flatMap(({ dev }) => dev);
   for (const note of [
     ...toolchainNotes(facts),
     ...hooksPathNotes(answers, facts.hooksPath, facts.gitFolder),
-    ...keepNotes(installs, lockedState(ports.fs, cwd)),
+    ...keepNotes(installs, locked),
   ])
     io.out(`${note}\n`);
   const { proposal, conflicts } = await judge(session, { answers, keep: args.keep });
   assertNoConflicts([...gitSettingConflicts(chosen), ...conflicts]);
-  const actions = judgedInstalls(plan, proposal.entries);
+  const actions = lockedInstalls(judgedInstalls(plan, proposal.entries), locked);
   if (!args.dryRun && !args.check) return writeOut(args, { plan, actions, proposal, chosen }, session);
   return args.keep.length > 0 ? previewKept({ plan, actions, proposal }, session) : previewPlan(args, actions, session);
 }

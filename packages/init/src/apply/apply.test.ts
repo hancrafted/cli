@@ -50,10 +50,12 @@ const ports = () => {
   };
 };
 
-const run = async (actions: Action[]): Promise<void> => {
+const runIn = async (folder: AbsolutePath, actions: Action[]): Promise<void> => {
   const log = (message: string): void => void logged.push(message);
-  await apply(actions, { ports: ports(), cwd, defaultBranch: 'trunk', interrupted: () => false, log });
+  await apply(actions, { ports: ports(), cwd: folder, defaultBranch: 'trunk', interrupted: () => false, log });
 };
+
+const run = (actions: Action[]): Promise<void> => runIn(cwd, actions);
 
 const NPM_INSTALL = ['install', '--save-dev', '--save-exact=false', '--save-prefix=~'];
 
@@ -63,13 +65,27 @@ const installs = (...dev: string[]): Action[] => [{ kind: 'installDeps', dev }];
 
 const npmCalls = (): string[][] => calls.filter((call) => call.command === 'npm').map(({ args }) => [...args]);
 
-const lockWith = (versions: Readonly<Record<string, string>>): void => {
+const lockAt = (versions: Readonly<Record<string, string>>): void => {
   const packages = Object.fromEntries(
-    Object.entries(versions).map(([name, version]) => [`node_modules/${name}`, { version, dev: true }]),
+    Object.entries(versions).map(([path, version]) => [path, { version, dev: true }]),
   );
   const lock = { name: 'adopter', lockfileVersion: 3, packages: { '': { name: 'adopter' }, ...packages } };
   writeFileSync(abs('package-lock.json'), `${JSON.stringify(lock, null, 2)}\n`);
 };
+
+const lockWith = (versions: Readonly<Record<string, string>>): void =>
+  lockAt(Object.fromEntries(Object.entries(versions).map(([name, version]) => [`node_modules/${name}`, version])));
+
+const COVERAGE_RANGE_SPEC = '@vitest/coverage-v8@>=5.1.2 <5.2.0';
+
+const VITEST_RANGE_SPEC = 'vitest@>=5.1.2 <5.2.0';
+
+function workspace(patterns: readonly string[], memberPath: string): AbsolutePath {
+  writeFileSync(abs('package.json'), `${JSON.stringify({ name: 'root', private: true, workspaces: patterns })}\n`);
+  mkdirSync(abs(memberPath), { recursive: true });
+  writeFileSync(abs(`${memberPath}/package.json`), `${JSON.stringify({ name: 'member', version: '1.0.0' })}\n`);
+  return abs(memberPath) as AbsolutePath;
+}
 
 const declaring = (field: string, versions: Readonly<Record<string, string>>): void => {
   const document = { name: 'adopter', version: '1.0.0', [field]: versions };
@@ -183,6 +199,49 @@ describe('success cases', () => {
       expect(npmCalls()).toEqual(expected);
     });
 
+    it('installs vite in a workspace member at the version the workspace root package-lock.json holds', async () => {
+      // ARRANGE
+      const member = workspace(['packages/*'], 'packages/a');
+      lockWith({ vite: '8.0.0' });
+      const expected = [[...NPM_INSTALL, 'vite@8.0.0']];
+      // ACT
+      await runIn(member, installs(VITE_RANGE_SPEC));
+      // ASSERT
+      expect(npmCalls()).toEqual(expected);
+    });
+
+    it('reads the version nested under the workspace member before the hoisted one, as npm does', async () => {
+      // ARRANGE
+      const member = workspace(['packages/**'], 'packages/a');
+      lockAt({ 'node_modules/vite': '7.0.0', 'packages/a/node_modules/vite': '8.0.0' });
+      const expected = [[...NPM_INSTALL, 'vite@8.0.0']];
+      // ACT
+      await runIn(member, installs(VITE_RANGE_SPEC));
+      // ASSERT
+      expect(npmCalls()).toEqual(expected);
+    });
+
+    it('installs @vitest/coverage-v8 at the vitest version package-lock.json holds, outside its own range', async () => {
+      // ARRANGE
+      lockWith({ vitest: '5.1.1' });
+      declaring('devDependencies', { vitest: '5.1.1' });
+      const expected = [[...NPM_INSTALL, '@vitest/coverage-v8@5.1.1', VITE_RANGE_SPEC]];
+      // ACT
+      await run(installs(VITEST_RANGE_SPEC, COVERAGE_RANGE_SPEC, VITE_RANGE_SPEC));
+      // ASSERT
+      expect(npmCalls()).toEqual(expected);
+    });
+
+    it('installs @vitest/coverage-v8 at the vitest version it pins inside the range', async () => {
+      // ARRANGE
+      lockWith({ vitest: '5.1.3', '@vitest/coverage-v8': '5.1.2' });
+      const expected = [[...NPM_INSTALL, 'vitest@5.1.3', '@vitest/coverage-v8@5.1.3']];
+      // ACT
+      await run(installs(VITEST_RANGE_SPEC, COVERAGE_RANGE_SPEC));
+      // ASSERT
+      expect(npmCalls()).toEqual(expected);
+    });
+
     it('installs the range over a vite outside it that package-lock.json holds only for another package', async () => {
       // ARRANGE
       lockWith({ vite: '5.4.0' });
@@ -246,6 +305,25 @@ describe('failure cases', () => {
       // ASSERT
       expect(npmCalls()).toEqual([]);
       expect(logged.filter((line) => line.startsWith('keep'))).toEqual([]);
+    });
+
+    it('installs no vite that package.json declares in dependencies inside the range, so npm never moves it', async () => {
+      // ARRANGE
+      lockWith({ vite: '8.0.0' });
+      declaring('dependencies', { vite: '^8.0.0' });
+      // ACT
+      await run(installs(VITE_RANGE_SPEC));
+      // ASSERT
+      expect(npmCalls()).toEqual([]);
+    });
+
+    it('installs no vite that package.json declares but package-lock.json lacks', async () => {
+      // ARRANGE
+      declaring('peerDependencies', { vite: '^8.0.0' });
+      // ACT
+      await run(installs(VITE_RANGE_SPEC));
+      // ASSERT
+      expect(npmCalls()).toEqual([]);
     });
 
     it('installs the rest when one declared locked version is outside its range', async () => {
@@ -328,6 +406,63 @@ describe('edge cases', () => {
       const expected = [[...NPM_INSTALL, 'husky']];
       // ACT
       await run(installs('husky'));
+      // ASSERT
+      expect(npmCalls()).toEqual(expected);
+    });
+
+    it('reads its own package-lock.json in a folder the root workspaces do not cover', async () => {
+      // ARRANGE
+      const outside = workspace(['packages/*'], 'tools/x');
+      lockWith({ vite: '8.0.0' });
+      const expected = [[...NPM_INSTALL, VITE_RANGE_SPEC]];
+      // ACT
+      await runIn(outside, installs(VITE_RANGE_SPEC));
+      // ASSERT
+      expect(npmCalls()).toEqual(expected);
+    });
+
+    it('reads the workspace root package-lock.json over a stray one in the member', async () => {
+      // ARRANGE
+      const member = workspace(['./packages/*/'], 'packages/a');
+      lockWith({ vite: '8.0.0' });
+      writeFileSync(
+        join(member, 'package-lock.json'),
+        '{ "packages": { "node_modules/vite": { "version": "7.0.0" } } }',
+      );
+      const expected = [[...NPM_INSTALL, 'vite@8.0.0']];
+      // ACT
+      await runIn(member, installs(VITE_RANGE_SPEC));
+      // ASSERT
+      expect(npmCalls()).toEqual(expected);
+    });
+
+    it('leaves out a member a negated workspaces pattern excludes', async () => {
+      // ARRANGE
+      const member = workspace(['packages/*', '!packages/a'], 'packages/a');
+      lockWith({ vite: '8.0.0' });
+      const expected = [[...NPM_INSTALL, VITE_RANGE_SPEC]];
+      // ACT
+      await runIn(member, installs(VITE_RANGE_SPEC));
+      // ASSERT
+      expect(npmCalls()).toEqual(expected);
+    });
+
+    it('passes a spec already pinned to an exact version through unchanged', async () => {
+      // ARRANGE
+      lockWith({ vite: '7.0.0', vitest: '5.1.3' });
+      const expected = [[...NPM_INSTALL, 'vite@8.0.0', '@vitest/coverage-v8@5.1.1']];
+      // ACT
+      await run(installs('vite@8.0.0', '@vitest/coverage-v8@5.1.1'));
+      // ASSERT
+      expect(npmCalls()).toEqual(expected);
+    });
+
+    it('installs vitest and @vitest/coverage-v8 at the range over a vitest outside it locked only for another package', async () => {
+      // ARRANGE
+      lockWith({ vitest: '4.1.5', '@vitest/coverage-v8': '5.1.2' });
+      const expected = [[...NPM_INSTALL, VITEST_RANGE_SPEC, COVERAGE_RANGE_SPEC]];
+      // ACT
+      await run(installs(VITEST_RANGE_SPEC, COVERAGE_RANGE_SPEC));
       // ASSERT
       expect(npmCalls()).toEqual(expected);
     });

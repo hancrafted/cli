@@ -478,6 +478,37 @@ function viteDeclared(cwd: string, range: string, version: string): void {
   commitAll(cwd, `the adopter declares vite ${range}`);
 }
 
+function viteDeclaredIn(cwd: string, field: string, version: string): void {
+  editPackage(cwd, (manifest) => {
+    delete manifest.devDependencies.vite;
+    Object.assign(manifest, { [field]: { vite: `^${version}` } });
+  });
+  const lock = {
+    name: 'adopter',
+    lockfileVersion: 3,
+    packages: { '': { name: 'adopter' }, 'node_modules/vite': { version } },
+  };
+  write(cwd, 'package-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+  commitAll(cwd, `the adopter declares vite ${version} in ${field}`);
+}
+
+function typescriptDeclared(cwd: string, version: string): void {
+  editPackage(cwd, ({ devDependencies }) => {
+    devDependencies.typescript = `^${version}`;
+  });
+  const lock = {
+    name: 'adopter',
+    lockfileVersion: 3,
+    packages: { '': { name: 'adopter' }, 'node_modules/typescript': { version, dev: true } },
+  };
+  write(cwd, 'package-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
+  commitAll(cwd, `the adopter declares typescript ${version}`);
+}
+
+const VITE_RANGE_PLANNED = 'vite@^6.4.0';
+
+const VITE_EFFECT = /effect npm install[^\n]* vite@/;
+
 const VITE_KEPT =
   'keep   vite 5.4.0 (package-lock.json) is outside ^6.4.0 || ^7.0.0 || ^8.0.0, the range hancrafted ships; it is left as is. Run npm install -D "vite@^6.4.0 || ^7.0.0 || ^8.0.0" to move it.';
 
@@ -1741,6 +1772,18 @@ describe('success cases', () => {
       expect(npmInstalls(outcome)).toEqual(expected);
       expect(JSON.parse(read(cwd, 'package.json')).devDependencies.vite).toBe('~8.0.0');
       expect(read(cwd, 'package-lock.json')).toBe(lockBefore);
+    });
+
+    it('prints the locked vite in the effect line under --check, never the range', async () => {
+      // ARRANGE
+      forgetVite(cwd);
+      viteLockedOnlyAsPeer(cwd, '8.0.0');
+      const expected = 'effect npm install --save-dev vite@8.0.0';
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.out).toContain(expected);
+      expect(outcome.out).not.toContain(VITE_RANGE_PLANNED);
     });
 
     it('installs vite at the locked version when --adopt takes a hand-made tree', async () => {
@@ -3490,6 +3533,44 @@ describe('failure cases', () => {
       expect(outcome.code).toBe(0);
       expect(outcome.out).toContain(VITE_KEPT);
       expect(outcome.out).toContain('update: already at');
+    });
+  });
+
+  describe('a dev dependency the root declares in another field', () => {
+    it('installs no vite that dependencies declare inside the range, and plans no effect for it', async () => {
+      // ARRANGE
+      forgetVite(cwd);
+      viteDeclaredIn(cwd, 'dependencies', '8.0.0');
+      // ACT
+      const checked = await runUpdate(cwd, ['--check']);
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(checked.out).not.toMatch(VITE_EFFECT);
+      expect(outcome.code).toBe(0);
+      expect(npmInstalls(outcome)).toEqual([]);
+      expect(JSON.parse(read(cwd, 'package.json')).devDependencies.vite).toBeUndefined();
+    });
+  });
+
+  describe('a declared typescript outside the shipped one', () => {
+    it('prints no keep note for a typescript 8 the root declares, since a present typescript is left', async () => {
+      // ARRANGE
+      typescriptDeclared(cwd, '8.0.1');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toContain('keep   typescript');
+      expect(npmInstalls(outcome)).toEqual([]);
+    });
+
+    it('prints no keep note for a typescript 5 the root declares', async () => {
+      // ARRANGE
+      typescriptDeclared(cwd, '5.9.3');
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.out).not.toContain('keep   typescript');
     });
   });
 
