@@ -181,6 +181,39 @@ describe('success cases', () => {
     });
   });
 
+  describe('an adopter below the root whose prepare script is already the folder pattern while other parts are stale', () => {
+    function seedFolderPrepareWithStaleHooks(cwd: string): void {
+      seedBeforeFolderPattern(cwd);
+      const manifestPath = join(cwd, '.hancrafted/manifest.json');
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { parts: Record<string, unknown> };
+      const package_ = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as typeof PACKAGE_JSON;
+      const folderPrepare = 'cd .. && husky app/.husky';
+      writeFileSync(
+        join(cwd, 'package.json'),
+        `${JSON.stringify({ ...package_, scripts: { ...package_.scripts, prepare: folderPrepare } }, null, 2)}\n`,
+      );
+      manifest.parts[partKey(PREPARE)] = {
+        digest: digester(REAL.hash)(canonical(PREPARE, JSON.stringify(folderPrepare))),
+        policy: 'tool',
+      };
+      writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    }
+
+    it('lists the effect and exits 1 in --check, as the plain update counts it', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      seedFolderPrepareWithStaleHooks(cwd);
+      commitAll('prepare set by hand while the hook blocks are old');
+      // ACT
+      const outcome = await update(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain('effect npm run prepare');
+      expect(outcome.out).not.toContain('note: hooks are not installed');
+      expect(outcome.npm).toEqual([]);
+    });
+  });
+
   describe('an adopter below the root that gets husky and the folder prepare script in the same update', () => {
     it('installs the dependencies before it runs npm run prepare', async () => {
       // ARRANGE
