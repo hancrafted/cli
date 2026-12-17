@@ -30,6 +30,28 @@ interface HookBlock {
 
 const q = (command: string): string => `"${command}"`;
 
+export const UNSAFE_FOLDER_CHARACTERS = /["$`\\'\n]/;
+
+const PLAIN_WORD = /^[\w@%+=:,./~-]+$/;
+
+const shellWord = (word: string): string => (PLAIN_WORD.test(word) ? word : `"${word}"`);
+
+export const huskyFolder = (folder: string): string => (folder === '' ? '.husky' : `${folder}/.husky`);
+
+const prepareScript = (folder: string): string => {
+  if (folder === '') return 'husky';
+  const up = folder.split('/').map(() => '..');
+  return `cd ${up.join('/')} && husky ${shellWord(huskyFolder(folder))}`;
+};
+
+const moveIntoFolder = (folder: string): string =>
+  folder === '' ? '' : `cd "$(git rev-parse --show-toplevel)"/${shellWord(folder)} || exit 1\n`;
+
+const huskyRun = (folder: string): Action =>
+  folder === ''
+    ? { kind: 'runCommand', command: 'npx', args: ['husky'] }
+    : { kind: 'runCommand', command: 'npm', args: ['run', 'prepare'] };
+
 function lintStagedConfig(input: PlanInput): string {
   const tsFixers: string[] = [];
   if (has(input, 'oxlint')) tsFixers.push('oxlint --fix --no-error-on-unmatched-pattern');
@@ -65,15 +87,17 @@ const COMMANDS: Record<HuskyHook, { withVerify: string; without?: string }> = {
   'pre-push': { withVerify: hancrafted('push') },
 };
 
-const guarded = (command: string): string => `${STOP_ON_EARLIER_FAILURE_UNLESS_SH_E}\n${command}\n`;
+const guarded = (command: string, folder: string): string =>
+  `${STOP_ON_EARLIER_FAILURE_UNLESS_SH_E}\n${moveIntoFolder(folder)}${command}\n`;
 
 function hookBlocks(hook: HuskyHook, input: PlanInput): HookBlock[] {
+  const { gitFolder } = input.facts;
   const { withVerify, without } = COMMANDS[hook];
   const command = has(input, 'verify') ? withVerify : without;
   if (command === undefined) return [];
-  const checks = { name: 'checks', body: guarded(command) };
+  const checks = { name: 'checks', body: guarded(command, gitFolder) };
   if (hook === 'pre-commit' && has(input, 'skills')) {
-    return [{ name: 'drive', body: guarded(exitOnFailure(DRIVE_GUARD)) }, checks];
+    return [{ name: 'drive', body: guarded(exitOnFailure(DRIVE_GUARD), gitFolder) }, checks];
   }
   return [checks];
 }
@@ -86,7 +110,7 @@ export const husky: Integration = {
     const hooks = input.answers.husky?.hooks ?? DEFAULT_HOOKS;
     const actions: Action[] = [
       { kind: 'installDeps', dev: ['husky', 'lint-staged'] },
-      { kind: 'mergePackageJson', patch: { scripts: { prepare: 'husky' } } },
+      { kind: 'mergePackageJson', patch: { scripts: { prepare: prepareScript(input.facts.gitFolder) } } },
       { kind: 'writeFile', path: '.lintstagedrc.json', contents: lintStagedConfig(input), overwrite: true },
       { kind: 'appendLines', path: '.gitattributes', lines: ['.husky/* text eol=lf'] },
     ];
@@ -95,7 +119,7 @@ export const husky: Integration = {
         actions.push({ kind: 'managedBlock', path: `.husky/${hook}`, comment: 'hash', ...block });
       }
     }
-    actions.push({ kind: 'runCommand', command: 'npx', args: ['husky'] });
+    actions.push(huskyRun(input.facts.gitFolder));
     return actions;
   },
 };

@@ -28,7 +28,7 @@ import { MANIFEST_PATH } from '../update/manifest.pure.ts';
 import { show } from '../update/print-report.impure.ts';
 import { writeAll } from '../update/write-all.impure.ts';
 import { commentCharConflicts } from './comment-char.pure.ts';
-import { hooksPathConflicts, hooksPathNotes } from './hooks-path.pure.ts';
+import { hooksPathConflicts, hooksPathNotes, huskyFolderConflicts } from './hooks-path.pure.ts';
 import { judge } from './judge.impure.ts';
 import { judgedInstalls } from './judged-installs.pure.ts';
 import { skippedCommands } from './skipped-commands.pure.ts';
@@ -98,7 +98,8 @@ function toolchainNotes({ existing }: Facts): string[] {
 
 function gitSettingConflicts({ answers, facts }: Chosen): string[] {
   return [
-    ...hooksPathConflicts(answers, facts.hooksPath),
+    ...hooksPathConflicts(answers, facts.hooksPath, facts.gitFolder),
+    ...huskyFolderConflicts(answers, facts.gitFolder),
     ...commentCharConflicts(answers, facts.localCommentSettings),
   ];
 }
@@ -155,7 +156,8 @@ async function writeOut(args: InitRun, planned: Planned & { chosen: Chosen }, se
 async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise<ExitCode> {
   const { ports, cwd, io, version } = session;
   const { answers, facts } = chosen;
-  for (const note of [...toolchainNotes(facts), ...hooksPathNotes(answers, facts.hooksPath)]) io.out(`${note}\n`);
+  for (const note of [...toolchainNotes(facts), ...hooksPathNotes(answers, facts.hooksPath, facts.gitFolder)])
+    io.out(`${note}\n`);
   const plan = planHarness(ports, cwd, { answers, facts, version });
   const { proposal, conflicts } = await judge(session, { answers, keep: args.keep });
   assertNoConflicts([...gitSettingConflicts(chosen), ...conflicts]);

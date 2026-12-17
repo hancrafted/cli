@@ -80,7 +80,8 @@ Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a l
 | K70 | init on a repo that already has its own CI, scripts and pinned skills needs an explicit --integrations and --keep | compiled |
 | K71 | A local core.hooksPath set to /dev/null in a scratch clone stops a later init with husky | compiled |
 | K72 | Correction: init reports a half or doubled marker pair as a conflict with exit 1 | compiled |
-| K73 | init in a subfolder of a repository whose root runs husky conflicts on core.hooksPath | compiled |
+| K73 | init in a subfolder of a repository whose root runs husky conflicts on core.hooksPath | superseded by K74 |
+| K74 | init with husky in a subfolder writes husky's subfolder pattern, and a root that runs husky still conflicts | compiled |
 
 ## Code and documents
 
@@ -112,3 +113,5 @@ Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a l
 | C24 | `packages/init/src/integrations/vitest.pure.ts` | the vitest configs, the timeout scale and the `test` scripts |
 | C25 | `packages/init/src/command/judge.impure.ts` | the `conflict obstructed`, `conflict linked` and `conflict command` refusals of init |
 | C26 | `packages/init/src/plan/npm-placeholders.pure.ts` | an npm-init `type` and `main` read as placeholders only in a repo with no JavaScript files |
+| C27 | `packages/init/src/integrations/husky.pure.ts` | the husky prepare script and hook blocks, the subfolder pattern included |
+| C28 | `packages/verify/src/snapshot/hook.impure.ts` | where `verify commit\|push --from-hook` runs its steps in a temporary worktree, in the folder below the root when it runs there |

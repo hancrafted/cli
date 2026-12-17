@@ -392,6 +392,51 @@ describe('success cases', () => {
       );
     });
 
+    it('notes a global core.hooksPath with the folder husky sets when init runs in a subfolder', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'app/package.json': PACKAGE_JSON });
+      const globalConfig = globalGitConfig({ hooksPath: '/somewhere/.githooks' });
+      // ACT
+      const { code, out } = await init(['--dry-run', '--integrations=husky'], { globalConfig, folder: 'app' });
+      // ASSERT
+      expect(code).toBe(0);
+      expect(out).toContain('once husky sets app/.husky/_ in this repository');
+    });
+
+    it('runs the prepare script, not npx husky, and writes it with the move to the root when init runs in a subfolder', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'app/package.json': PACKAGE_JSON });
+      // ACT
+      const { code, ran } = await init(['--yes', '--integrations=husky'], { folder: 'app', npmSaves: true });
+      // ASSERT
+      expect(code).toBe(0);
+      expect(ran).toContain('npm run prepare');
+      expect(ran).not.toContain('npx husky');
+      expect(read('app/package.json')).toContain('"prepare": "cd .. && husky app/.husky"');
+    });
+
+    it('leaves update --check at 0 in the subfolder it set husky up in', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'app/package.json': PACKAGE_JSON });
+      await init(['--yes', '--integrations=husky'], { folder: 'app', npmSaves: true });
+      commitAll();
+      // ACT
+      const { code, out } = await runCommand('update', ['--check'], { folder: 'app', npmSaves: true });
+      // ASSERT
+      expect(out).toContain('update: already at 9.9.9');
+      expect(code).toBe(0);
+    });
+
+    it('lists npm run prepare as the skipped command with --keep in a subfolder', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'app/package.json': PACKAGE_JSON, 'app/knip.json': MINE });
+      // ACT
+      const { code, out } = await init(['--check', '--integrations=husky,knip', '--keep=knip.json'], { folder: 'app' });
+      // ASSERT
+      expect(code).toBe(0);
+      expect(out).toContain('\n  npm run prepare\n');
+    });
+
     it('plans core.commentChar ; over a global # and raises no conflict', async () => {
       // ARRANGE
       committedRepository({ 'package.json': PACKAGE_JSON });
@@ -578,7 +623,7 @@ describe('failure cases', () => {
       // ARRANGE
       committedRepository({ 'package.json': PACKAGE_JSON, 'app/package.json': PACKAGE_JSON });
       git('config', 'core.hooksPath', '.husky/_');
-      const reason = `    core.hooksPath is .husky/_ in this repository, the husky folder of its root; your hooks run from ${root}/.husky/_, and init in app would write hooks git never runs\n    leave husky out with --integrations\n`;
+      const reason = `    core.hooksPath is .husky/_ in this repository, the husky folder of its root; your hooks run from ${root}/.husky/_, and husky in app would point git at app/.husky/_ and stop them\n    leave husky out with --integrations\n`;
       // ACT
       const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
       // ASSERT
@@ -586,6 +631,37 @@ describe('failure cases', () => {
       expect(err).toContain(`conflict hooks core.hooksPath\n${reason}`);
       expect(err).not.toContain('--unset core.hooksPath');
     });
+
+    it("refuses the root's husky 8 folder from a subfolder with the root's reason, not the advice to unset it", async () => {
+      // ARRANGE
+      committedRepository({
+        'package.json': PACKAGE_JSON,
+        'app/package.json': PACKAGE_JSON,
+        '.husky/pre-commit': 'npm test\n',
+      });
+      git('config', 'core.hooksPath', '.husky');
+      const reason = `    core.hooksPath is .husky in this repository, the husky folder of its root; your hooks run from ${root}/.husky, and husky in app would point git at app/.husky/_ and stop them\n    leave husky out with --integrations\n`;
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain(`conflict hooks core.hooksPath\n${reason}`);
+      expect(err).not.toContain('--unset core.hooksPath');
+    });
+
+    it.each(['my$app', "bob's", 'a"b'])(
+      'refuses husky in the folder %s, whose name the shell would change',
+      async (folder) => {
+        // ARRANGE
+        committedRepository({ 'package.json': PACKAGE_JSON, [`${folder}/package.json`]: PACKAGE_JSON });
+        // ACT
+        const { code, err } = await init(['--check', '--integrations=husky'], { folder });
+        // ASSERT
+        expect(code).toBe(1);
+        expect(err).toContain('conflict hooks folder');
+        expect(err).toContain('leave husky out with --integrations');
+      },
+    );
 
     it('refuses core.hooksPath .githooks beside a .husky that is a symbolic link to another folder', async () => {
       // ARRANGE

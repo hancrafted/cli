@@ -1,4 +1,4 @@
-import { basename, dirname, isAbsolute, join, normalize, relative } from 'node:path';
+import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 import type { Facts, GitSetting, HooksPath } from './facts.types.ts';
 import {
@@ -56,18 +56,33 @@ const HUSKY_8_HOOKS_FOLDER = '.husky';
 const inWorkingTree = (workingTreeRoot: string, path: string): string =>
   isAbsolute(path) ? normalize(path) : join(workingTreeRoot, path);
 
-async function hooksPathOf(ports: DetectPorts, cwd: AbsolutePath): Promise<HooksPath | undefined> {
+interface WorkingTree {
+  readonly root: string;
+  readonly folder: string;
+}
+
+async function workingTreeOf(ports: DetectPorts, cwd: AbsolutePath): Promise<WorkingTree> {
+  const root = (await git(ports, cwd, ['rev-parse', '--show-toplevel'])) ?? cwd;
+  const folder = relative(realPathOf(ports.fs, root), realPathOf(ports.fs, cwd)).split(sep).join('/');
+  return { root, folder };
+}
+
+async function hooksPathOf(
+  ports: DetectPorts,
+  cwd: AbsolutePath,
+  { root, folder }: WorkingTree,
+): Promise<HooksPath | undefined> {
   const scoped = await scopedHooksPath(ports, cwd);
   if (scoped === undefined) return undefined;
-  const workingTreeRoot = (await git(ports, cwd, ['rev-parse', '--show-toplevel'])) ?? cwd;
   const real = (path: string): string => realPathOf(ports.fs, path);
   const husky = {
     ownHooks: real(join(cwd, HUSKY_HOOKS_FOLDER)),
     husky8Hooks: real(join(cwd, HUSKY_8_HOOKS_FOLDER)),
-    rootHooks: real(join(workingTreeRoot, HUSKY_HOOKS_FOLDER)),
-    folder: relative(real(workingTreeRoot), real(cwd)),
+    rootHooks: real(join(root, HUSKY_HOOKS_FOLDER)),
+    rootHusky8Hooks: real(join(root, HUSKY_8_HOOKS_FOLDER)),
+    folder,
   };
-  return { ...scoped, target: hooksTargetOf(real(inWorkingTree(workingTreeRoot, scoped.value)), husky) };
+  return { ...scoped, target: hooksTargetOf(real(inWorkingTree(root, scoped.value)), husky) };
 }
 
 const COMMENT_KEY_PATTERN = '^core\\.comment(char|string)$';
@@ -106,6 +121,7 @@ export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Fac
   const deps = declaredDeps(pkg);
   const installed = readJson(ports, join(cwd, 'node_modules', 'typescript', 'package.json')).version;
   const remote = await git(ports, cwd, ['remote', 'get-url', 'origin']);
+  const workingTree = await workingTreeOf(ports, cwd);
   const exists = (name: string): boolean => ports.fs.kindOf(join(cwd, name) as AbsolutePath, true) !== undefined;
   return {
     defaultBranch: await defaultBranch(ports, cwd),
@@ -117,7 +133,8 @@ export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Fac
     zoneGlobs: zoneGlobsOf(readJson(ports, join(cwd, 'harness.config.json'))),
     commentString: effectiveComment(await commentSettings(ports, cwd, [])),
     localCommentSettings: await commentSettings(ports, cwd, ['--local', '--includes']),
-    hooksPath: await hooksPathOf(ports, cwd),
+    gitFolder: workingTree.folder,
+    hooksPath: await hooksPathOf(ports, cwd, workingTree),
     existing: existingHarness({
       files,
       hasArchgateFolder: exists('.archgate'),

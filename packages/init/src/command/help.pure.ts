@@ -24,8 +24,10 @@ conflict). Each conflict prints with its diff, nothing is written, and the exit 
                         update's writer, which runs no command (no npx husky, no drive setup,
                         no git config core.commentChar) and lists each one it skipped
 With husky, a core.hooksPath this repository sets to a folder other than .husky/_ in the folder init runs in is a conflict;
-one from the global or system git config gets a note. With skills, a core.commentChar or core.commentString this repository
-sets is a conflict when git reads it last and its value starts with #. A .hancrafted/manifest.json stops init: run
+one from the global or system git config gets a note. In a folder below the repository root, husky runs from the root
+(prepare is "cd .. && husky <folder>/.husky"), and a root that already runs husky is a conflict. With skills, a
+core.commentChar or core.commentString this repository sets is a conflict when git reads it last and its value starts
+with #. A .hancrafted/manifest.json stops init: run
 hancrafted update.
 
 `;

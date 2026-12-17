@@ -20,6 +20,8 @@ export function hooksTargetOf(realPath: string, husky: HuskyFolders): HooksTarge
   if (realPath === husky.ownHooks) return { kind: 'husky' };
   if (realPath === husky.husky8Hooks) return { kind: 'husky8' };
   if (realPath === husky.rootHooks) return { kind: 'rootHusky', hooks: husky.rootHooks, folder: husky.folder };
+  if (realPath === husky.rootHusky8Hooks)
+    return { kind: 'rootHusky', hooks: husky.rootHusky8Hooks, folder: husky.folder };
   return { kind: 'other' };
 }
 
