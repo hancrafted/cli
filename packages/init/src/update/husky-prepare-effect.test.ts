@@ -271,6 +271,18 @@ describe('edge cases', () => {
     });
   });
 
+  describe('an adopter below the root whose repository sets core.hooksPath to a folder of its own', () => {
+    it('plans nothing, since husky would take the hooks folder away', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      git(repo, 'config', '--local', 'core.hooksPath', '.githooks');
+      // ACT
+      const outcome = await update(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.out).not.toContain('effect npm run prepare');
+    });
+  });
+
   describe('an adopter at the root whose prepare script an older binary wrote as husky install', () => {
     it('replaces it and never plans npm run prepare', async () => {
       // ARRANGE
