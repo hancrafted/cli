@@ -119,7 +119,7 @@ describe('success cases', () => {
     // ASSERT
     expect(report().scripts.prepare).toBe('husky');
     expect(report().commands).toContain('npx husky');
-    expect('gitFolder' in report().facts).toBe(false);
+    expect(report().facts.gitFolder).toBe('');
   });
 
   it('lists what the project must install and run, and the package.json scripts the harness sets', async () => {

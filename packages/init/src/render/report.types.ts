@@ -20,7 +20,7 @@ export interface RenderedFile {
 export interface RenderReport {
   harnessVersion: string;
   packs: string[];
-  facts: Omit<Facts, 'existing' | 'gitFolder'>;
+  facts: Omit<Facts, 'existing'>;
   existing: Finding[];
   files: RenderedFile[];
   scripts: Record<string, string>;

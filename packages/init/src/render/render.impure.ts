@@ -33,11 +33,11 @@ function summary(report: RenderReport, out: string): string {
 
 async function render(out: AbsolutePath, packs: string[], session: Session): Promise<RenderReport> {
   const { ports, cwd, version } = session;
-  const facts = await detect(ports, cwd);
+  const facts = { ...(await detect(ports, cwd)), gitFolder: '' };
   const target = join(out, 'target') as AbsolutePath;
   ports.fs.makeDirectory(target, false);
   const answers: Answers = { integrations: registry.map((integration) => integration.id), archgate: { packs } };
-  const actions = planHarness(ports, target, { answers, facts: { ...facts, existing: [], gitFolder: '' }, version });
+  const actions = planHarness(ports, target, { answers, facts: { ...facts, existing: [] }, version });
   await apply(actions, {
     ports: { ...ports, proc: recordOnly(ports.proc) },
     cwd: target,

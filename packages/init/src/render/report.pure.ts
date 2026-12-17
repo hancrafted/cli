@@ -57,7 +57,7 @@ function commandsOf(actions: Action[]): string[] {
 
 export function renderReport(input: ReportInput): RenderReport {
   const { actions } = input;
-  const { existing, gitFolder: _gitFolder, ...facts } = input.facts;
+  const { existing, ...facts } = input.facts;
   return {
     harnessVersion: input.harnessVersion,
     packs: input.packs,
