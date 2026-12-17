@@ -175,13 +175,27 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  describe('an adopter at the root whose prepare script is husky', () => {
-    it('never plans npm run prepare', async () => {
+  describe('an adopter at the root whose prepare script an older binary wrote as husky install', () => {
+    it('replaces it and never plans npm run prepare', async () => {
       // ARRANGE
       const cwd = await adopter('');
+      const manifestPath = join(cwd, '.hancrafted/manifest.json');
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { parts: Record<string, unknown> };
+      manifest.parts[partKey(PREPARE)] = {
+        digest: digester(REAL.hash)(canonical(PREPARE, '"husky install"')),
+        policy: 'tool',
+      };
+      writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+      const package_ = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as typeof PACKAGE_JSON;
+      writeFileSync(
+        join(cwd, 'package.json'),
+        `${JSON.stringify({ ...package_, scripts: { prepare: 'husky install' } }, null, 2)}\n`,
+      );
+      commitAll('an older binary wrote prepare as husky install');
       // ACT
       const outcome = await update(cwd);
       // ASSERT
+      expect(outcome.out).toContain('replace json:package.json#/scripts/prepare');
       expect(outcome.out).not.toContain('effect npm run prepare');
       expect(outcome.npm).toEqual([]);
     });
