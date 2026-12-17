@@ -31,8 +31,7 @@ export function lockedVersions(lockText: string | undefined): ReadonlyMap<string
   return new Map(
     Object.entries(packages).flatMap(([path, entry]) => {
       const name = path.startsWith(PREFIX) ? path.slice(PREFIX.length) : '';
-      const nested = name === '' || name.includes(`/${PREFIX}`);
-      return nested || typeof entry?.version !== 'string' ? [] : [[name, entry.version] as const];
+      return name === '' || typeof entry?.version !== 'string' ? [] : [[name, entry.version] as const];
     }),
   );
 }

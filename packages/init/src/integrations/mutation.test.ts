@@ -58,6 +58,18 @@ describe('success cases', () => {
       expect(specs).toContain(VITE_DEPENDENCY);
     });
 
+    it('installs vite at the shipped range when mutation is chosen without vitest', async () => {
+      // ARRANGE
+      const integrations: IntegrationId[] = ['mutation'];
+      const bareVite = 'vite';
+      // ACT
+      await generate(integrations);
+      // ASSERT
+      const specs = installs.flat();
+      expect(specs).toContain(VITE_DEPENDENCY);
+      expect(specs).not.toContain(bareVite);
+    });
+
     it('writes the mutation runner config on top of the fast config', async () => {
       // ARRANGE
       const integrations: IntegrationId[] = ['vitest', 'mutation'];

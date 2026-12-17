@@ -39,7 +39,7 @@ plantswap "$R4" "the install step ignores the lock (init)" "$INIT" "$I/apply/app
 plantswap "$R4" "the install step ignores the lock (update)" "$UPDATE" "$I/apply/apply-commands.impure.ts" "const dev = lockedSpecs(planned, lockedState(session.ports.fs, session.cwd));" "const dev = planned;"
 plantswap "$R4" "an in-range lock installs the range, and npm takes the newest" "$APPLY" "$L" "if (satisfies(version, range)) return { kind: 'locked', name, version };" "if (satisfies(version, range)) return { kind: 'asShipped' };"
 plantswap "$R4" "an in-range lock installs the range (update)" "$UPDATE" "$L" "if (satisfies(version, range)) return { kind: 'locked', name, version };" "if (satisfies(version, range)) return { kind: 'asShipped' };"
-plantswap "$R4" "a nested lock entry counts as the root's" "$APPLY" "$L" "const nested = name === '' || name.includes(\`/\${PREFIX}\`);" "const nested = name === '';"
+retired "$R4" "a nested lock entry counts as the root's" "equivalent mutant: a nested key such as foo/node_modules/vite never equals a package name, so the filter was dead and is deleted"
 plantswap "$R4" "a caret on 0.x allows the next minor" "$SEMVER" "$I/apply/semver-range.pure.ts" "if (major > 0 || minor === undefined) return between(lowest, at(major + 1));" "if (true) return between(lowest, at(major + 1));"
 plantswap "$R5" "a declared version outside the range is installed over" "$APPLY" "$L" "return declared.has(name) ? { kind: 'declaredOutside', name, version, range } : { kind: 'asShipped' };" "return { kind: 'asShipped' };"
 plantswap "$R5" "init prints no keep note" "$INIT" "$I/command/init-command.impure.ts" "    ...keepNotes(installs, lockedState(ports.fs, cwd)),
