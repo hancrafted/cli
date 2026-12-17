@@ -119,11 +119,7 @@ function rootHuskyOf(ports: DetectPorts, { root, folder }: WorkingTree): RootHus
   if (folder === '') return undefined;
   const husky = join(root, HUSKY_FOLDER);
   const hasHusky = ports.fs.kindOf(husky as AbsolutePath, true) === 'directory';
-  return rootHuskyDeclarationOf(
-    hasHusky ? husky : undefined,
-    readJson(ports, join(root, 'package.json')).scripts,
-    folder,
-  );
+  return rootHuskyDeclarationOf(hasHusky, readJson(ports, join(root, 'package.json')).scripts, folder);
 }
 
 function sourcesOf(ports: DetectPorts, cwd: AbsolutePath, names: readonly string[]): string[] {

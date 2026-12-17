@@ -1,4 +1,4 @@
-import type { Facts, HooksPath, RootHuskyDeclaration } from '../detect/facts.types.ts';
+import type { Facts, HooksPath, HuskyRun, RootHuskyDeclaration } from '../detect/facts.types.ts';
 import { huskyFolder, UNSAFE_FOLDER_CHARACTERS } from '../integrations/husky.pure.ts';
 import type { Answers } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
@@ -28,14 +28,27 @@ function localConflict({ value, target }: HooksPath, folder: string): string[] {
   ];
 }
 
-function declaredRootConflict({ huskyFolder: rootFolder, prepare }: RootHuskyDeclaration, folder: string): string[] {
+function rootPointsGit(run: HuskyRun | undefined): string {
+  if (run === undefined) {
+    return 'once husky runs at the root it points core.hooksPath at .husky/_ under husky 9 or .husky under husky 8';
+  }
+  if (run.install) {
+    return `once npm install runs husky install at the root it points core.hooksPath at ${run.target} under husky 8 or .husky/_ under husky 9`;
+  }
+  return `once npm install runs husky at the root it points core.hooksPath at ${run.target}/_`;
+}
+
+function declaredRootConflict({ huskyFolder: hasHuskyFolder, run }: RootHuskyDeclaration, folder: string): string[] {
   const own = huskyFolder(folder);
-  const declares = [rootFolder, prepare === undefined ? undefined : `the prepare script ${JSON.stringify(prepare)}`]
+  const declares = [
+    hasHuskyFolder ? 'the folder .husky' : undefined,
+    run === undefined ? undefined : `the prepare script ${JSON.stringify(run.prepare)}`,
+  ]
     .filter((part) => part !== undefined)
     .join(' and ');
   return [
     'conflict hooks core.hooksPath',
-    `    the root of this repository declares husky with ${declares}; git runs the hooks of one husky folder per repository, so once npm install runs husky at the root it points core.hooksPath at .husky/_ and stops the hooks in ${own}, and npm install in ${folder} points it back at ${own}/_ and stops the root's`,
+    `    the root of this repository declares husky with ${declares}; git runs the hooks of one husky folder per repository, so ${rootPointsGit(run)} and stops the hooks in ${own}, and npm install in ${folder} points it back at ${own}/_ and stops the root's`,
     '    leave husky out with --integrations',
   ];
 }
@@ -45,7 +58,7 @@ export function hooksPathConflicts(
   { hooksPath, rootHusky, gitFolder }: Pick<Facts, 'hooksPath' | 'rootHusky' | 'gitFolder'>,
 ): string[] {
   if (!has({ answers }, 'husky')) return [];
-  if (hooksPath?.scope === 'local') return huskyOwns(hooksPath) ? [] : localConflict(hooksPath, gitFolder);
+  if (hooksPath?.scope === 'local' && !huskyOwns(hooksPath)) return localConflict(hooksPath, gitFolder);
   return rootHusky === undefined ? [] : declaredRootConflict(rootHusky, gitFolder);
 }
 

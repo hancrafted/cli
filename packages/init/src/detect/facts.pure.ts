@@ -6,6 +6,7 @@ import type {
   HooksTarget,
   Host,
   HuskyFolders,
+  HuskyRun,
   PackageManager,
   RootHuskyDeclaration,
   TsupFacts,
@@ -26,33 +27,39 @@ export function hooksTargetOf(realPath: string, husky: HuskyFolders): HooksTarge
   return { kind: 'other' };
 }
 
-const HUSKY_RUN = /(?:^|[\s;&|(])husky(?:\s+install)?(?=$|[\s;&|)])(?:\s+([^\s;&|)]+))?/;
+const HUSKY_COMMAND =
+  /(?:^|[;&|(])\s*(?:npx\s+(?:--no\s+)?)?(?:[^\s;&|()]*\/)?husky(?=$|[\s;&|)])(\s+install(?=$|[\s;&|)]))?(?:\s+([^\s;&|)]+))?/;
 
 const DEFAULT_HUSKY_FOLDER = '.husky';
 
-function huskyRunTarget(script: string): string | undefined {
-  const run = HUSKY_RUN.exec(script);
-  if (run === null) return undefined;
-  const target = (run[1] ?? DEFAULT_HUSKY_FOLDER).replace(/^(["'])(.*)\1$/, '$2');
-  return target.replace(/^\.\//, '').replace(/\/+$/, '');
+const unquoted = (word: string): string => word.replace(/^(["'])(.*)\1$/, '$2');
+
+const repositoryRelative = (path: string): string => path.replace(/^\.\//, '').replace(/\/+$/, '');
+
+function huskyRunOf(prepare: string): HuskyRun | undefined {
+  const command = HUSKY_COMMAND.exec(prepare);
+  if (command === null) return undefined;
+  const [, install, target = DEFAULT_HUSKY_FOLDER] = command;
+  return { prepare, target: repositoryRelative(unquoted(target)), install: install !== undefined };
 }
 
-function huskyPrepare(scripts: unknown): { prepare: string; target: string } | undefined {
+function huskyPrepare(scripts: unknown): HuskyRun | undefined {
   const prepare = scripts && typeof scripts === 'object' ? (scripts as Record<string, unknown>).prepare : undefined;
-  if (typeof prepare !== 'string') return undefined;
-  const target = huskyRunTarget(prepare);
-  return target === undefined ? undefined : { prepare, target };
+  return typeof prepare === 'string' ? huskyRunOf(prepare) : undefined;
 }
+
+const runsHuskyFor = (run: HuskyRun, folder: string): boolean =>
+  !run.install && run.target === `${folder}/${DEFAULT_HUSKY_FOLDER}`;
 
 export function rootHuskyDeclarationOf(
-  huskyFolder: string | undefined,
+  hasHuskyFolder: boolean,
   scripts: unknown,
   folder: string,
 ): RootHuskyDeclaration | undefined {
   const run = huskyPrepare(scripts);
-  if (run?.target === `${folder}/${DEFAULT_HUSKY_FOLDER}`) return undefined;
-  if (huskyFolder === undefined && run === undefined) return undefined;
-  return { huskyFolder, prepare: run?.prepare };
+  if (run !== undefined && runsHuskyFor(run, folder)) return undefined;
+  if (hasHuskyFolder) return { huskyFolder: true, run };
+  return run === undefined ? undefined : { huskyFolder: false, run };
 }
 
 const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [

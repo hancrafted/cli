@@ -34,10 +34,15 @@ export interface HooksPath {
   readonly target: HooksTarget;
 }
 
-export interface RootHuskyDeclaration {
-  readonly huskyFolder?: string;
-  readonly prepare?: string;
+export interface HuskyRun {
+  readonly prepare: string;
+  readonly target: string;
+  readonly install: boolean;
 }
+
+export type RootHuskyDeclaration =
+  | { readonly huskyFolder: true; readonly run?: HuskyRun }
+  | { readonly huskyFolder: false; readonly run: HuskyRun };
 
 export interface GitSetting {
   readonly key: string;
