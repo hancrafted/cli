@@ -114,14 +114,16 @@ function printBudget(outcomes: readonly Outcome[], context: RunContext, io: Io):
   return exceeded;
 }
 
-function runnable(plan: Plan, capabilities: Capabilities, io: Io): Plan {
-  const phases = plan.phases.map((phase) =>
-    phase.filter((step) => {
-      if (step.requires === undefined || capabilities.has(step.requires)) return true;
-      io.out(`○ ${step.name} skipped (${describeRequirement(step.requires)})\n`);
-      return false;
-    }),
-  );
+async function runnable(plan: Plan, capabilities: Capabilities, io: Io): Promise<Plan> {
+  const phases: Step[][] = [];
+  for (const phase of plan.phases) {
+    const kept: Step[] = [];
+    for (const step of phase) {
+      if (step.requires === undefined || (await capabilities.has(step.requires))) kept.push(step);
+      else io.out(`○ ${step.name} skipped (${describeRequirement(step.requires)})\n`);
+    }
+    phases.push(kept);
+  }
   return { ...plan, phases };
 }
 
@@ -130,17 +132,21 @@ interface LostBin {
   line: string;
 }
 
-function lostBins(plan: Plan, { ports, root, checkout }: RunContext): LostBin[] {
+async function lostBins(plan: Plan, { ports, root, checkout }: RunContext): Promise<LostBin[]> {
   const here = readCapabilities(ports, root);
   const there = readCapabilities(ports, checkout);
-  return plan.phases.flat().flatMap(({ name, requires }) => {
-    if (requires === undefined || !('bin' in requires)) return [];
+  const lost: LostBin[] = [];
+  for (const { name, requires } of plan.phases.flat()) {
+    if (requires === undefined || !('bin' in requires)) continue;
     const bin = { bin: requires.bin };
-    const lost = !here.has(bin) && there.has(bin);
-    return lost
-      ? [{ step: name, line: `✖ ${name}: ${requires.bin} is installed in ${checkout} but not found in ${root}` }]
-      : [];
-  });
+    if (!(await here.has(bin)) && (await there.has(bin))) {
+      lost.push({
+        step: name,
+        line: `✖ ${name}: ${requires.bin} is installed in ${checkout} but not found in ${root}`,
+      });
+    }
+  }
+  return lost;
 }
 
 function printLost(lost: readonly LostBin[], plan: Plan, io: Io): void {
@@ -149,12 +155,12 @@ function printLost(lost: readonly LostBin[], plan: Plan, io: Io): void {
 }
 
 export async function runPlan(plan: Plan, context: RunContext, io: Io): Promise<boolean> {
-  const lost = lostBins(plan, context);
+  const lost = await lostBins(plan, context);
   if (lost.length > 0) {
     printLost(lost, plan, io);
     return false;
   }
-  const { phases } = runnable(plan, readCapabilities(context.ports, context.root), io);
+  const { phases } = await runnable(plan, readCapabilities(context.ports, context.root), io);
   const all: Outcome[] = [];
   for (const phase of phases) {
     const outcomes = await runPhaseHoldingOutputs(phase, { plan, context, io });

@@ -6,6 +6,7 @@ import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { planFor } from '../plan/plans.pure.ts';
 import type { Plan, VerifyConfig } from '../plan/plan.types.ts';
+import { gitRunner } from '../testing/git-repository.impure.ts';
 import { grantingPool } from '../testing/granting-pool.impure.ts';
 import { runPlan } from './run-plan.impure.ts';
 
@@ -24,6 +25,8 @@ const SKIPPED = '○ lint-staged skipped (lint-staged is not installed or has no
 
 let root: string;
 let project: AbsolutePath;
+
+const git = gitRunner(nodePorts());
 
 function lintStagedPhase(): Plan {
   const { plan } = planFor('commit', CONFIG, { kind: 'staged', paths: ['a.ts'] });
@@ -87,6 +90,38 @@ describe('success cases', () => {
       expect(outcome.passed).toBe(true);
       expect(existsSync(join(project, RAN_MARKER))).toBe(true);
     });
+
+    it('runs lint-staged when only a nested folder of the repository configures it', async () => {
+      // ARRANGE
+      await git(project, 'init', '--quiet');
+      write(project, 'packages/app/.lintstagedrc.json', '{ "*.ts": "true" }\n');
+      // ACT
+      const outcome = await verifyIn({ root: project, checkout: project });
+      // ASSERT
+      expect(outcome.passed).toBe(true);
+      expect(existsSync(join(project, RAN_MARKER))).toBe(true);
+    });
+
+    it('runs lint-staged when a nested package.json configures it under the lint-staged key', async () => {
+      // ARRANGE
+      await git(project, 'init', '--quiet');
+      write(project, 'packages/app/package.json', '{ "lint-staged": { "*.ts": "true" } }\n');
+      // ACT
+      const outcome = await verifyIn({ root: project, checkout: project });
+      // ASSERT
+      expect(outcome.passed).toBe(true);
+      expect(existsSync(join(project, RAN_MARKER))).toBe(true);
+    });
+
+    it('runs lint-staged when package.yaml configures it under the lint-staged key', async () => {
+      // ARRANGE
+      write(project, 'package.yaml', 'name: project\nlint-staged:\n  "*.ts": "true"\n');
+      // ACT
+      const outcome = await verifyIn({ root: project, checkout: project });
+      // ASSERT
+      expect(outcome.passed).toBe(true);
+      expect(existsSync(join(project, RAN_MARKER))).toBe(true);
+    });
   });
 });
 
@@ -94,6 +129,20 @@ describe('failure cases', () => {
   describe('the lint-staged step of verify commit', () => {
     it('skips lint-staged, naming why, when it is installed with no configuration, since lint-staged would exit 1', async () => {
       // ARRANGE
+      // ACT
+      const outcome = await verifyIn({ root: project, checkout: project });
+      // ASSERT
+      expect(outcome.passed).toBe(true);
+      expect(outcome.out).toContain(SKIPPED);
+      expect(existsSync(join(project, RAN_MARKER))).toBe(false);
+    });
+
+    it('skips lint-staged in a repository whose package manifests only list it as a dependency', async () => {
+      // ARRANGE
+      await git(project, 'init', '--quiet');
+      write(project, 'package.json', '{ "devDependencies": { "lint-staged": "17.7.0" } }\n');
+      write(project, 'packages/app/package.json', '{ "devDependencies": { "lint-staged": "17.7.0" } }\n');
+      write(project, 'package.yml', 'devDependencies:\n  lint-staged: 17.7.0\n');
       // ACT
       const outcome = await verifyIn({ root: project, checkout: project });
       // ASSERT
@@ -129,6 +178,19 @@ describe('edge cases', () => {
       expect(outcome.passed).toBe(true);
       expect(outcome.out).toContain(SKIPPED);
       expect(outcome.out).not.toContain(lostToolLine);
+    });
+
+    it('skips when the only nested configuration is one git ignores, since lint-staged ignores it too', async () => {
+      // ARRANGE
+      await git(project, 'init', '--quiet');
+      write(project, '.gitignore', 'vendor/\n');
+      write(project, 'vendor/tool/.lintstagedrc.json', '{ "*.ts": "true" }\n');
+      // ACT
+      const outcome = await verifyIn({ root: project, checkout: project });
+      // ASSERT
+      expect(outcome.passed).toBe(true);
+      expect(outcome.out).toContain(SKIPPED);
+      expect(existsSync(join(project, RAN_MARKER))).toBe(false);
     });
   });
 });

@@ -4,12 +4,7 @@ export type PlanName = (typeof PLAN_NAMES)[number];
 
 export type LaneId = 'always' | 'docs' | 'code' | 'slow' | 'build' | 'mutation';
 
-export interface ToolConfig {
-  files: readonly string[];
-  packageKey: string;
-}
-
-export type Requirement = { script: string } | { bin: string; config?: ToolConfig } | { file: string };
+export type Requirement = { script: string } | { bin: string; config?: 'lint-staged' } | { file: string };
 
 export interface TestRun {
   suite: 'fast' | 'slow' | 'build';
