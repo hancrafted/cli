@@ -49,7 +49,8 @@ export function listedConfigPaths(lsFilesOutput: string): string[] {
 
 const YAML_TOP_LEVEL_LINT_STAGED_KEY = /^(?:lint-staged|'lint-staged'|"lint-staged")\s*:/m;
 
-function configures({ path, text = '' }: CandidateConfig): boolean {
+function configures({ path, text }: CandidateConfig): boolean {
+  if (text === undefined) return false;
   const name = basename(path);
   if (name === PACKAGE_JSON) {
     const manifest = parseJson(text);

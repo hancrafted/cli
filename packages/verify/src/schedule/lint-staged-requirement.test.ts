@@ -150,6 +150,21 @@ describe('failure cases', () => {
       expect(outcome.out).toContain(SKIPPED);
       expect(existsSync(join(project, RAN_MARKER))).toBe(false);
     });
+
+    it('skips when the only configuration is tracked but deleted from the working tree, since lint-staged cannot read it', async () => {
+      // ARRANGE
+      await git(project, 'init', '--quiet');
+      write(project, '.lintstagedrc.json', '{}\n');
+      await git(project, 'add', '.lintstagedrc.json');
+      await git(project, 'commit', '--quiet', '-m', 'ship the empty config');
+      rmSync(join(project, '.lintstagedrc.json'));
+      // ACT
+      const outcome = await verifyIn({ root: project, checkout: project });
+      // ASSERT
+      expect(outcome.passed).toBe(true);
+      expect(outcome.out).toContain(SKIPPED);
+      expect(existsSync(join(project, RAN_MARKER))).toBe(false);
+    });
   });
 });
 
@@ -178,6 +193,18 @@ describe('edge cases', () => {
       expect(outcome.passed).toBe(true);
       expect(outcome.out).toContain(SKIPPED);
       expect(outcome.out).not.toContain(lostToolLine);
+    });
+
+    it('runs lint-staged when git ignores a configuration at the project root, since lint-staged also reads the folders above it', async () => {
+      // ARRANGE
+      await git(project, 'init', '--quiet');
+      write(project, '.gitignore', '.lintstagedrc.json\n');
+      write(project, '.lintstagedrc.json', '{ "*.ts": "true" }\n');
+      // ACT
+      const outcome = await verifyIn({ root: project, checkout: project });
+      // ASSERT
+      expect(outcome.passed).toBe(true);
+      expect(existsSync(join(project, RAN_MARKER))).toBe(true);
     });
 
     it('skips when the only nested configuration is one git ignores, since lint-staged ignores it too', async () => {
