@@ -49,11 +49,14 @@ function keptNote(prepare: Prepare): string {
 const isDue = (prepare: Prepare): boolean =>
   prepare.written || (prepare.current !== undefined && isFolderPrepare(prepare.current));
 
-function heldBack(prepare: Prepare, { folder, huskyOff, check }: PrepareState): string | undefined {
+const writes = (entries: readonly Entry[]): boolean =>
+  entries.some(({ decision }) => decision.do === 'create' || decision.do === 'replace' || decision.do === 'delete');
+
+function heldBack(entries: readonly Entry[], { folder, huskyOff, check }: PrepareState): string | undefined {
   if (huskyOff) {
     return `note: hooks are not installed in ${folder} because HUSKY=0 is set; run npm run prepare there`;
   }
-  if (check && !prepare.written) return `note: hooks are not installed in ${folder}; run npm run prepare there`;
+  if (check && !writes(entries)) return `note: hooks are not installed in ${folder}; run npm run prepare there`;
   return undefined;
 }
 
@@ -61,7 +64,7 @@ export function preparePlan(entries: readonly Entry[], state: PrepareState): Pre
   const prepare = prepareOf(entries);
   if (prepare === undefined || !hooksFree(state.hooksPath)) return NONE;
   if (!isDue(prepare)) return { effects: [], notes: [keptNote(prepare)] };
-  const note = heldBack(prepare, state);
+  const note = heldBack(entries, state);
   if (note !== undefined) return { effects: [], notes: [note] };
   return { effects: [{ kind: 'prepare', folder: state.folder }], notes: [] };
 }
