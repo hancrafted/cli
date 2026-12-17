@@ -56,3 +56,9 @@ plantswap "$R7" "the ignore block removed" "$DEPENDABOT_TEST" "$I/dependabot.pur
 " ""
 plantswap "$R7" "the minor update type dropped" "$DEPENDABOT_TEST" "$I/dependabot.pure.ts" "          - 'version-update:semver-minor'
 " ""
+plantswap "$R2" "a second pin table holds a bare commit with no uses: and no owner/repo@" "$GUARD" "$I/github-ci-steps.pure.ts" "const BUN_VERSION = '1.3.14';" "const BUN_VERSION = '1.3.14';
+export const CHECKOUT_COMMIT = '3d3c42e5aac5ba805825da76410c181273ba90b1';"
+plantswap "$R7" "an extra key silences dependabot" "$DEPENDABOT_TEST" "$I/dependabot.pure.ts" "      interval: weekly
+" "      interval: weekly
+    open-pull-requests-limit: 0
+"
