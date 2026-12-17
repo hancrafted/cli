@@ -3,6 +3,54 @@
     "block:.npmrc#": {
       "policy": "kept"
     },
+    "file:.archgate/adrs/EVL-001-skill-eval-layout.md": {
+      "digest": "sha256:29ad89a94ab8cccee1844217b17fc5fec93aa23ff951cc2047d816858dc1b61d",
+      "policy": "tool"
+    },
+    "file:.archgate/adrs/EVL-001-skill-eval-layout.rules.test.ts": {
+      "digest": "sha256:9277cc045afcea6c85cbf095ab8ddccc5f6ad901a97cbca2fc319083d3e264b4",
+      "policy": "tool"
+    },
+    "file:.archgate/adrs/EVL-001-skill-eval-layout.rules.ts": {
+      "digest": "sha256:45ee1b7d1d95e6d0312c0c28c95ff3718ac68b0d50ab3aeda5ac3960d755642f",
+      "policy": "tool"
+    },
+    "file:.archgate/adrs/EVL-002-case-identity-and-scoring.md": {
+      "digest": "sha256:132bf00371a3170b0bbb316d29b9212ec3287505c2f11592aa9ece643ef546d4",
+      "policy": "tool"
+    },
+    "file:.archgate/adrs/EVL-002-case-identity-and-scoring.rules.test.ts": {
+      "digest": "sha256:fe16c5288ca093dd854d295b8cbffae0b2e623d470db6cbb7c8aa59971a05534",
+      "policy": "tool"
+    },
+    "file:.archgate/adrs/EVL-002-case-identity-and-scoring.rules.ts": {
+      "digest": "sha256:4deec7512530d9d2d1943620908a62bb396e389e6fc55e520f1739f77a859f6f",
+      "policy": "tool"
+    },
+    "file:.archgate/adrs/EVL-003-fixture-claims.md": {
+      "digest": "sha256:a4076ce1f39e26638f978f324237dcfd30fc73906a571c25dba28d260a1e7c8a",
+      "policy": "tool"
+    },
+    "file:.archgate/adrs/EVL-003-fixture-claims.rules.test.ts": {
+      "digest": "sha256:54108766c25201330373f9e0ec60d7be2d7229ae60e88407848248953da7e7b9",
+      "policy": "tool"
+    },
+    "file:.archgate/adrs/EVL-003-fixture-claims.rules.ts": {
+      "digest": "sha256:1ba7d202b3760d2baf3aa06bfcfa828d8ce21488b1f39df5c8c3a6e49356ec03",
+      "policy": "tool"
+    },
+    "file:.archgate/adrs/EVL-004-grader-contracts.md": {
+      "digest": "sha256:3e5213465b94999421571d1d12c5cb681e4c45db401a6c4c288e68e11d883805",
+      "policy": "tool"
+    },
+    "file:.archgate/adrs/EVL-004-grader-contracts.rules.test.ts": {
+      "digest": "sha256:90e535de11f6739c2732789da7dbc84e7d09b5bb3381ea67ce82a75d804bda63",
+      "policy": "tool"
+    },
+    "file:.archgate/adrs/EVL-004-grader-contracts.rules.ts": {
+      "digest": "sha256:3d798ffebd604fba3ef511eae4c145d3c0830de0d2398f8556ad5678f5715d3d",
+      "policy": "tool"
+    },
     "file:.archgate/adrs/HADR-001-adr-content.md": {
       "digest": "sha256:f38f76dc40f40952c79463f82699cf744bfb69937b3d94470422a3c859887b2b",
       "policy": "tool"
@@ -292,6 +340,10 @@
       "digest": "sha256:044c73fe145ac18ee4206162f299a95bfbd4dd2a7f078463772ef0459c1d8008",
       "policy": "tool"
     },
+    "json:.archgate/config.json#/domains/harness-eval": {
+      "digest": "sha256:ed5b1de140ac9ecd695d56fe9a0ec93cc220498c4d281c74b1693257405cef24",
+      "policy": "tool"
+    },
     "json:.archgate/config.json#/domains/harness-module": {
       "digest": "sha256:866afb2d4880b34f2b6c831ca432f21b7916423fcd048e9fe06b5fd01223fecf",
       "policy": "tool"
@@ -402,6 +454,22 @@
     "line:.gitignore#node_modules/": {
       "digest": "sha256:f1a9a09b226cf8e98a4286200c5d9ebd5c28924707ac3317947f8ecf06ab167b",
       "policy": "union"
+    },
+    "link:.claude/rules/evl-001-skill-eval-layout.md": {
+      "digest": "sha256:3a000ea6a2c41054a7ae4cd11299791edf732ad9a6d9fcdd260df087133e2659",
+      "policy": "tool"
+    },
+    "link:.claude/rules/evl-002-case-identity-and-scoring.md": {
+      "digest": "sha256:1a395ae4030f74537be387951bc8906519982f4dad02bc10fb5c633ed8faae5d",
+      "policy": "tool"
+    },
+    "link:.claude/rules/evl-003-fixture-claims.md": {
+      "digest": "sha256:79d04a74d7fd35cd4b032e3635344d593e85710b54db94a001969caf7982c960",
+      "policy": "tool"
+    },
+    "link:.claude/rules/evl-004-grader-contracts.md": {
+      "digest": "sha256:d479df32247d8a373d68b61eda4aa2b908de63c4cf0295ba18d2fa73ddbaa4df",
+      "policy": "tool"
     },
     "link:.claude/rules/hadr-001-adr-content.md": {
       "digest": "sha256:ad5b5569dd6aa039ed6b15feb044456f6fb136cb97ee66e5c8401b19bdebce43",
