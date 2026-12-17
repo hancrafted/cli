@@ -577,3 +577,11 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** never set `core.hooksPath` in the clone, and let the repo's own hooks run on each commit; the rehearsal then proves they pass. Where a value is already set, run `git config --local --unset core.hooksPath` before init. This replaces the hooks advice of "Scratch clones keep the repo's own hooks".
 - **Why:** the hooksPath refusal (`packages/init/src/command/hooks-path.pure.ts`) reads any repo-local value other than husky's own as the project's hooks.
+
+### Correction: init reports a half or doubled marker pair as a conflict with exit 1
+
+- **Seen in:** U6i second fix round (measured on a scratch repo with the U6h binary)
+- **Signal:** `conflict unknown block:.npmrc#`, whose diff's current side is `(cannot be read: .npmrc: unpaired "# harness:begin" / "# harness:end" markers)` or `(cannot be read: .npmrc: duplicate "# harness:begin" block markers, refusing to guess which block is ours)`, exit 1, under `--check` as well. Since U6h judges init through update's decision table, the line is no longer `init: <path>: ...` with exit 3, as "Correction: the signal for a marker init half matches" said.
+- **Mechanical:** no
+- **What to do:** as before: fix the pair by hand so each marker stands alone on its line exactly once, or remove both, commit, and rerun init.
+- **Why:** a wrapper that read exit 3 as this case now sees an ordinary conflict exit; the fix by hand is unchanged.

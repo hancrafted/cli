@@ -28,7 +28,7 @@ Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a l
 | K18 | init on an existing repo meets a package.json script or value that differs | compiled |
 | K19 | init on an existing repo has a path that is not plain text, or a marker it half matches | compiled |
 | K20 | init on an existing repo has devDependencies or skills-lock entries of its own | compiled |
-| K21 | Correction: the signal for a marker init half matches | compiled |
+| K21 | Correction: the signal for a marker init half matches | superseded by K72 |
 | K22 | init on an existing repo has a JSON value of another type where the plan nests or lists | compiled |
 | K23 | init on an existing repo has a managed block of its own with other text | compiled |
 | K24 | init on an existing repo has a harness.config.json already | compiled |
@@ -79,6 +79,7 @@ Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a l
 | K69 | A skills-lock.json that pins other commits conflicts per skill | compiled |
 | K70 | init on a repo that already has its own CI, scripts and pinned skills needs an explicit --integrations and --keep | compiled |
 | K71 | A local core.hooksPath set to /dev/null in a scratch clone stops a later init with husky | compiled |
+| K72 | Correction: init reports a half or doubled marker pair as a conflict with exit 1 | compiled |
 
 ## Code and documents
 
