@@ -7,6 +7,7 @@ import type {
   Host,
   HuskyFolders,
   PackageManager,
+  RootHuskyDeclaration,
   TsupFacts,
   ZoneGlobs,
 } from './facts.types.ts';
@@ -23,6 +24,35 @@ export function hooksTargetOf(realPath: string, husky: HuskyFolders): HooksTarge
   if (realPath === husky.rootHusky8Hooks)
     return { kind: 'rootHusky', hooks: husky.rootHusky8Hooks, folder: husky.folder };
   return { kind: 'other' };
+}
+
+const HUSKY_RUN = /(?:^|[\s;&|(])husky(?:\s+install)?(?=$|[\s;&|)])(?:\s+([^\s;&|)]+))?/;
+
+const DEFAULT_HUSKY_FOLDER = '.husky';
+
+function huskyRunTarget(script: string): string | undefined {
+  const run = HUSKY_RUN.exec(script);
+  if (run === null) return undefined;
+  const target = (run[1] ?? DEFAULT_HUSKY_FOLDER).replace(/^(["'])(.*)\1$/, '$2');
+  return target.replace(/^\.\//, '').replace(/\/+$/, '');
+}
+
+function huskyPrepare(scripts: unknown): { prepare: string; target: string } | undefined {
+  const prepare = scripts && typeof scripts === 'object' ? (scripts as Record<string, unknown>).prepare : undefined;
+  if (typeof prepare !== 'string') return undefined;
+  const target = huskyRunTarget(prepare);
+  return target === undefined ? undefined : { prepare, target };
+}
+
+export function rootHuskyDeclarationOf(
+  huskyFolder: string | undefined,
+  scripts: unknown,
+  folder: string,
+): RootHuskyDeclaration | undefined {
+  const run = huskyPrepare(scripts);
+  if (run?.target === `${folder}/${DEFAULT_HUSKY_FOLDER}`) return undefined;
+  if (huskyFolder === undefined && run === undefined) return undefined;
+  return { huskyFolder, prepare: run?.prepare };
 }
 
 const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [

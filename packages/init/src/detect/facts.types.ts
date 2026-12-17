@@ -34,6 +34,11 @@ export interface HooksPath {
   readonly target: HooksTarget;
 }
 
+export interface RootHuskyDeclaration {
+  readonly huskyFolder?: string;
+  readonly prepare?: string;
+}
+
 export interface GitSetting {
   readonly key: string;
   readonly value: string;
@@ -51,6 +56,7 @@ export interface Facts {
   localCommentSettings: readonly GitSetting[];
   gitFolder: string;
   hooksPath?: HooksPath;
+  rootHusky?: RootHuskyDeclaration;
   existing: Finding[];
 }
 

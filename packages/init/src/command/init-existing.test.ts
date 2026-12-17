@@ -173,6 +173,14 @@ function linkedRoot(): string {
   return link;
 }
 
+const rootPackage = (prepare: string): string =>
+  `${JSON.stringify({ name: 'root', version: '1.0.0', scripts: { prepare }, devDependencies: { husky: '~9.1.7' } }, null, 2)}\n`;
+
+const ROOT_HOOK = 'npm test\n';
+
+const rootHuskyReason = (declares: string): string =>
+  `    the root of this repository declares husky with ${declares}; git runs the hooks of one husky folder per repository, so once npm install runs husky at the root it points core.hooksPath at .husky/_ and stops the hooks in app/.husky, and npm install in app points it back at app/.husky/_ and stops the root's\n    leave husky out with --integrations\n`;
+
 function globalGitConfig(core: Readonly<Record<string, string>>): string {
   const path = `${root}.gitconfig`;
   const lines = Object.entries(core).map(([key, value]) => `\t${key} = "${value}"\n`);
@@ -485,6 +493,54 @@ describe('success cases', () => {
       expect(out).toContain('run    git config core.commentChar ;');
     });
   });
+
+  describe('init below a root that may declare husky', () => {
+    it('raises no conflict when the root prepare script runs husky for this folder', async () => {
+      // ARRANGE
+      committedRepository({
+        'package.json': rootPackage('husky app/.husky'),
+        'app/package.json': PACKAGE_JSON,
+      });
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
+      // ASSERT
+      expect(err).not.toContain('conflict hooks');
+      expect(code).toBe(0);
+    });
+
+    it('raises no conflict when the root declares no husky', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'app/package.json': PACKAGE_JSON });
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
+      // ASSERT
+      expect(err).not.toContain('conflict hooks');
+      expect(code).toBe(0);
+    });
+
+    it('raises no conflict when init runs at the root that declares husky', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': rootPackage('husky'), '.husky/pre-commit': ROOT_HOOK });
+      // ACT
+      const { err } = await init(['--check', '--integrations=husky'], {});
+      // ASSERT
+      expect(err).not.toContain('conflict hooks core.hooksPath');
+    });
+
+    it('raises no conflict when husky is left out', async () => {
+      // ARRANGE
+      committedRepository({
+        'package.json': rootPackage('husky'),
+        '.husky/pre-commit': ROOT_HOOK,
+        'app/package.json': PACKAGE_JSON,
+      });
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=knip'], { folder: 'app' });
+      // ASSERT
+      expect(err).not.toContain('conflict hooks');
+      expect(code).toBe(0);
+    });
+  });
 });
 
 describe('failure cases', () => {
@@ -745,6 +801,77 @@ describe('failure cases', () => {
       expect(code).toBe(1);
       expect(ran).toEqual([]);
       expect(git('config', '--get', 'core.hooksPath')).toBe(hooksPath);
+    });
+  });
+
+  describe('init below a root that declares husky but has not installed it', () => {
+    it("refuses husky when the root has a .husky folder, and names the root's reason", async () => {
+      // ARRANGE
+      committedRepository({
+        'package.json': PACKAGE_JSON,
+        '.husky/pre-commit': ROOT_HOOK,
+        'app/package.json': PACKAGE_JSON,
+      });
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain(`conflict hooks core.hooksPath\n${rootHuskyReason(`${root}/.husky`)}`);
+    });
+
+    it("refuses husky when the root prepare script runs husky, and names the root's reason", async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': rootPackage('husky'), 'app/package.json': PACKAGE_JSON });
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain(`conflict hooks core.hooksPath\n${rootHuskyReason('the prepare script "husky"')}`);
+    });
+
+    it.each(['husky install', 'npx husky', 'is-ci || husky', 'husky .husky'])(
+      'refuses husky when the root prepare script is %s',
+      async (prepare) => {
+        // ARRANGE
+        committedRepository({ 'package.json': rootPackage(prepare), 'app/package.json': PACKAGE_JSON });
+        // ACT
+        const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
+        // ASSERT
+        expect(code).toBe(1);
+        expect(err).toContain(rootHuskyReason(`the prepare script ${JSON.stringify(prepare)}`));
+      },
+    );
+
+    it("refuses husky when the root has both, and names both in the root's reason", async () => {
+      // ARRANGE
+      committedRepository({
+        'package.json': rootPackage('husky'),
+        '.husky/pre-commit': ROOT_HOOK,
+        'app/package.json': PACKAGE_JSON,
+      });
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky,verify'], { folder: 'app' });
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain(
+        `conflict hooks core.hooksPath\n${rootHuskyReason(`${root}/.husky and the prepare script "husky"`)}`,
+      );
+    });
+
+    it("refuses an installed root with the installed root's reason alone", async () => {
+      // ARRANGE
+      committedRepository({
+        'package.json': rootPackage('husky'),
+        '.husky/pre-commit': ROOT_HOOK,
+        'app/package.json': PACKAGE_JSON,
+      });
+      git('config', 'core.hooksPath', '.husky/_');
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('core.hooksPath is .husky/_ in this repository, the husky folder of its root');
+      expect(err).not.toContain('declares husky');
     });
   });
 

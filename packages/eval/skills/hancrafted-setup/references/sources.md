@@ -83,6 +83,7 @@ Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a l
 | K73 | init in a subfolder of a repository whose root runs husky conflicts on core.hooksPath | superseded by K74 |
 | K74 | init with husky in a subfolder writes husky's subfolder pattern, and a root that runs husky still conflicts | compiled |
 | K75 | init with husky and neither oxlint nor oxfmt wrote an empty .lintstagedrc.json that fails every commit | compiled |
+| K76 | init in a subfolder of a clone whose root declares husky but has not installed it conflicts on core.hooksPath | compiled |
 
 ## Code and documents
 
