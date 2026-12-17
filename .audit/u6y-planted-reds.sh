@@ -59,3 +59,25 @@ plantswap "$R9" "the render report drops gitFolder" "$RENDER" "packages/init/src
 plantswap "$R9" "the render report keeps the folder it ran from" "$RENDER" "packages/init/src/render/render.impure.ts" "{ ...(await detect(ports, cwd)), gitFolder: '' }" "await detect(ports, cwd)"
 plantswap "$R9" "the gitFolder difference is not allowlisted" "$PARITY" "scripts/parity-init.allowlist.json" "report facts[gitFolder]: added" "report facts[gitFolderX]: added"
 plantswap "$R10" "the staged paths are read from the root" "$STAGED" "$V/facts/git-facts.impure.ts" "args: ['diff', '--cached', '--name-only', '--relative']" "args: ['diff', '--cached', '--name-only']"
+
+P=packages/init/src/update/prepare.pure.ts
+SKIPPED="npx vitest run --project init packages/init/src/command/init-existing.test.ts"
+RB=packages/init/src/apply/rollback.impure.ts
+R11="U6y update plans npm run prepare from git state: the folder prepare script and a core.hooksPath that is not the folder's husky hooks"
+R12="U6y update runs npm install before npm run prepare when husky arrives in the same update"
+R13="U6y update says the hooks will not run when a kept prepare script cannot set the folder's hooks"
+R14="U6y init --keep leaves npm run prepare off the skipped list when its effect ran"
+R15="U6y a failed npm run prepare puts back the files, the manifest, core.hooksPath and .husky/_"
+plantswap "$R11" "the effect ignores core.hooksPath" "$PREPARE" "$P" "if (prepare === undefined || hooksOf(hooksPath) !== 'unset') return false;" "if (prepare === undefined) return false;"
+plantswap "$R11" "a deleted core.hooksPath is not planned on a folder prepare script already in place" "$PREPARE" "$P" "return prepare.written || (prepare.current !== undefined && isFolderPrepare(prepare.current));" "return prepare.written;"
+plantswap "$R11" "a local core.hooksPath that is not husky's counts as unset" "$PREPARE" "$P" "return hooksPath.scope === 'inherited' ? 'unset' : 'owned';" "return 'unset';"
+plantswap "$R12" "the prepare effect runs before the npm install" "$PREPARE" "$U/effects.pure.ts" "    ...(specs.length > 0 ? [{ kind: 'npm', specs } as const] : []),
+    ...(prepareDue(entries, hooksPath) ? [{ kind: 'prepare' } as const] : []),
+" "    ...(prepareDue(entries, hooksPath) ? [{ kind: 'prepare' } as const] : []),
+    ...(specs.length > 0 ? [{ kind: 'npm', specs } as const] : []),
+"
+plantswap "$R13" "a kept old prepare script prints no note" "$PREPARE" "$P" "if (prepare?.current === undefined || hooksOf(hooksPath) !== 'unset' || prepareDue(entries, hooksPath)) return [];" "return [];"
+plantswap "$R13" "the note prints with the hooks already set" "$PREPARE" "$P" "if (prepare?.current === undefined || hooksOf(hooksPath) !== 'unset' || prepareDue(entries, hooksPath)) return [];" "if (prepare?.current === undefined || prepareDue(entries, hooksPath)) return [];"
+plantswap "$R14" "init --keep lists npm run prepare though its effect ran" "$SKIPPED" "$C/skipped-commands.pure.ts" "!(prepareRan && isPrepare(action))" "true"
+plantswap "$R15" "the rollback leaves git's config as the failed prepare left it" "$PREPARE" "$RB" "    restoreConfig();
+" ""
