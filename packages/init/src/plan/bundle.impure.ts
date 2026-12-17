@@ -1,6 +1,7 @@
-import { planPacks } from '@hancrafted/adr/contract';
-import type { AssetId, Assets } from '@hancrafted/kernel';
-import type { Bundle } from './plan.types.ts';
+import { observe, planPacks, planSync } from '@hancrafted/adr/contract';
+import type { AbsolutePath, AssetId, Assets, Fs } from '@hancrafted/kernel';
+import type { PackSource } from '../detect/facts.types.ts';
+import type { AdrSyncRecords, Bundle } from './plan.types.ts';
 
 const ASSETS = 'packages/init/assets';
 const GRADER_KIT_ASSETS = `${ASSETS}/grader-kit/`;
@@ -9,7 +10,36 @@ const AGENT_DOCS = ['issue-tracker', 'triage-labels', 'domain', 'grilling-voice'
 
 const assetOf = (relative: string): AssetId => `${ASSETS}/${relative}` as AssetId;
 
-export function loadBundle(assets: Assets, chosen: readonly string[]): Bundle {
+function everyRecordAdrSyncMayTouch(assets: Assets, fs: Fs, cwd: AbsolutePath): AdrSyncRecords {
+  const every = planPacks(
+    assets,
+    optionalPacks(assets).map(({ id }) => id),
+  ).desired;
+  const removed = planSync(every, observe(fs, cwd, every)).changes.flatMap((change) =>
+    change.kind === 'delete' || change.kind === 'unlink' ? [change.path] : [],
+  );
+  return {
+    paths: [
+      ...new Set([
+        ...[...every.files, ...every.seeds, ...every.links].map(({ path }) => path),
+        ...every.unscopedLinks,
+        ...removed,
+      ]),
+    ],
+    domains: [...Object.keys(every.domains), ...every.droppedDomains],
+  };
+}
+
+const ADR_SYNC_RECORDS: Readonly<Record<PackSource, (assets: Assets, fs: Fs, cwd: AbsolutePath) => AdrSyncRecords>> = {
+  binary: () => ({ paths: [], domains: [] }),
+  repository: everyRecordAdrSyncMayTouch,
+};
+
+export function loadBundle(
+  { assets, fs }: { assets: Assets; fs: Fs },
+  cwd: AbsolutePath,
+  { chosenPacks, packSource }: { chosenPacks: readonly string[]; packSource: PackSource },
+): Bundle {
   const agentDocs = Object.fromEntries(
     AGENT_DOCS.map((name) => [`docs/agents/${name}.md`, assets.text(assetOf(`agent-docs/${name}.md`))]),
   );
@@ -18,9 +48,9 @@ export function loadBundle(assets: Assets, chosen: readonly string[]): Bundle {
       .list(GRADER_KIT_ASSETS)
       .map((id) => [id.slice(GRADER_KIT_ASSETS.length, -KIT_SUFFIX.length), assets.text(id)]),
   );
-  const packs = planPacks(assets, chosen);
   return {
-    packs,
+    packs: planPacks(assets, chosenPacks),
+    adrSyncRecords: ADR_SYNC_RECORDS[packSource](assets, fs, cwd),
     agentDocs,
     graderKit,
     skillsLock: assets.text(assetOf('skills-lock.json')),

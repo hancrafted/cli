@@ -29,8 +29,13 @@ async function git(ports: DetectPorts, cwd: AbsolutePath, args: string[]): Promi
 }
 
 async function trackedPaths(ports: DetectPorts, cwd: AbsolutePath): Promise<string[]> {
-  const listed = await git(ports, cwd, ['ls-files', '-z']);
-  return listed?.split('\0') ?? [];
+  const environment = ports.machine.baseEnvironment();
+  const listed = await ports.proc
+    .run({ command: 'git', args: ['ls-files', '-z'], cwd, environment, output: 'capture' })
+    .catch(() => undefined);
+  if (listed?.code === 0) return listed.stdout.split('\0').filter((path) => path !== '');
+  if ((await git(ports, cwd, ['rev-parse', '--is-inside-work-tree'])) !== 'true') return [];
+  throw new Error(`git ls-files exited ${listed?.code} in a git working tree: ${listed?.stderr.trim()}`);
 }
 
 async function defaultBranch(ports: DetectPorts, cwd: AbsolutePath): Promise<string> {

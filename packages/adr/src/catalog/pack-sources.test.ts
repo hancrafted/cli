@@ -3,7 +3,7 @@ import { holdsPackSources } from './pack-sources.pure.ts';
 
 describe('success cases', () => {
   describe('holdsPackSources', () => {
-    it('answers yes for a repo that tracks the pack catalog', () => {
+    it('answers yes for a repo that tracks the reserved path packages/adr/packs/packs.json', () => {
       // ARRANGE
       const tracked = [
         'package.json',
@@ -49,6 +49,19 @@ describe('edge cases', () => {
       const holds = holdsPackSources(tracked);
       // ASSERT
       expect(holds).toBe(expected);
+    });
+
+    it('answers yes for any repo that tracks the reserved path, whatever the file holds', () => {
+      // ARRANGE
+      const trackedByAnAdopter = [
+        'package.json',
+        'packages/adr/packs/packs.json',
+        '.archgate/adrs/HADR-001-adr-content.md',
+      ];
+      // ACT
+      const holds = holdsPackSources(trackedByAnAdopter);
+      // ASSERT
+      expect(holds).toBe(true);
     });
   });
 });

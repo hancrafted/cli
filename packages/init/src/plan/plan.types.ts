@@ -70,8 +70,14 @@ export interface Answers {
   husky?: { hooks: HuskyHook[] };
 }
 
+export interface AdrSyncRecords {
+  readonly paths: readonly string[];
+  readonly domains: readonly string[];
+}
+
 export interface Bundle {
   readonly packs: PackPlan;
+  readonly adrSyncRecords: AdrSyncRecords;
   readonly agentDocs: Readonly<Record<string, string>>;
   readonly skillsLock: string;
   readonly graderKit: Readonly<Record<string, string>>;

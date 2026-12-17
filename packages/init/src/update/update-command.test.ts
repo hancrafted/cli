@@ -61,6 +61,7 @@ interface Behaviour {
   onWrite?: (path: string, fire: (signal: InterruptSignal) => void) => void;
   failWrite?: (path: string) => boolean;
   failRemove?: (path: string) => boolean;
+  firstOnPath?: string;
 }
 
 const VERSION = '9.9.9';
@@ -150,9 +151,18 @@ function portsFor(behaviour: Behaviour, { writes, foreign, order }: Sinks) {
     if (behaviour.failRemove?.(path) === true) throw new Error(`disk refused to remove ${path}`);
     real.fs.remove(path);
   };
+  const pathFirst: Record<string, string> =
+    behaviour.firstOnPath === undefined ? {} : { PATH: `${behaviour.firstOnPath}:${process.env.PATH}` };
+  const baseEnvironment: typeof real.machine.baseEnvironment = (extra = {}, omit) =>
+    real.machine.baseEnvironment({ ...pathFirst, ...extra }, omit);
   return withPinnedGitConfig({
     ...real,
-    machine: { ...real.machine, onInterrupt, variables: behaviour.variables ?? real.machine.variables },
+    machine: {
+      ...real.machine,
+      baseEnvironment,
+      onInterrupt,
+      variables: behaviour.variables ?? real.machine.variables,
+    },
     proc: { ...real.proc, run },
     fs: { ...real.fs, write, remove },
   });
@@ -500,6 +510,40 @@ function renameDomainPrefix(folder: string): void {
   write(folder, CONFIG_JSON, `${JSON.stringify(config, null, 2)}\n`);
 }
 
+function choosePacks(folder: string, packs: (chosen: string[]) => string[]): void {
+  const config = JSON.parse(read(folder, 'harness.config.json')) as { adrPacks: string[] };
+  write(folder, 'harness.config.json', `${JSON.stringify({ ...config, adrPacks: packs(config.adrPacks) }, null, 2)}\n`);
+  commitAll(folder, 'choose the ADR packs');
+}
+
+const EVL_ADR_FILE = '.archgate/adrs/EVL-004-grader-contracts.md';
+
+const EVL_LINK = '.claude/rules/evl-004-grader-contracts.md';
+
+async function deliveredEvlThenDropped(folder: string): Promise<void> {
+  choosePacks(folder, (chosen) => [...chosen, 'evl']);
+  await runUpdate(folder);
+  commitAll(folder, 'deliver the EVL pack');
+  choosePacks(folder, (chosen) => chosen.filter((pack) => pack !== 'evl'));
+}
+
+const domainsIn = (folder: string): Record<string, string> =>
+  (JSON.parse(read(folder, CONFIG_JSON)) as { domains: Record<string, string> }).domains;
+
+const RETIRED_ADR_FILE = '.archgate/adrs/GEN-001-adr.md';
+
+const RETIRED_LINK = '.claude/rules/gen-001-adr.md';
+
+function stubGitFailingLsFiles(): string {
+  const real = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+  const bin = join(root, `git-stub-${counter}`);
+  mkdirSync(bin, { recursive: true });
+  const script = `#!/bin/sh\nif [ "$1" = ls-files ]; then echo 'fatal: index file corrupt' >&2; exit 128; fi\nexec '${real}' "$@"\n`;
+  writeFileSync(join(bin, 'git'), script);
+  chmodSync(join(bin, 'git'), 0o755);
+  return bin;
+}
+
 describe('success cases', () => {
   describe('a repo made by this binary', () => {
     it('writes nothing and runs no effect on a second run', async () => {
@@ -694,6 +738,63 @@ describe('success cases', () => {
       expect(checked.code).toBe(0);
       expect(updated.code).toBe(0);
       expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('drops the records of a pack the selection no longer holds, with no delete and no conflict', async () => {
+      // ARRANGE
+      await deliveredEvlThenDropped(cwd);
+      holdPackSources();
+      const before = snapshot(cwd);
+      const noConflict = /0 conflict\(s\)/;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toMatch(noConflict);
+      expect(handedOffKeys(cwd)).toEqual([]);
+      expect(snapshot(cwd)[EVL_ADR_FILE]).toBe(before[EVL_ADR_FILE]);
+      expect(snapshot(cwd)[EVL_LINK]).toBe(before[EVL_LINK]);
+      expect(snapshot(cwd)[CONFIG_JSON]).toBe(before[CONFIG_JSON]);
+    });
+
+    it('keeps a domain adr sync carries for a project ADR after its pack was dropped', async () => {
+      // ARRANGE
+      await deliveredEvlThenDropped(cwd);
+      for (const path of Object.keys(snapshot(cwd)).filter((name) => /\/(EVL|evl)-00\d-/.test(name)))
+        rmSync(join(cwd, path));
+      write(cwd, '.archgate/adrs/EVL-099-own-eval-rule.md', '# Own eval rule\n');
+      commitAll(cwd, 'adr sync dropped the pack, the project keeps an EVL ADR');
+      holdPackSources();
+      const carried = { 'harness-eval': 'EVL' };
+      // ACT
+      const checked = await runUpdate(cwd, ['--check']);
+      const updated = await runUpdate(cwd);
+      // ASSERT
+      expect(checked.out).not.toContain(`json:${CONFIG_JSON}#/domains/harness-eval`);
+      expect(updated.code).toBe(0);
+      expect(domainsIn(cwd)).toMatchObject(carried);
+      expect(handedOffKeys(cwd)).toEqual([]);
+    });
+
+    it('drops the records of a retired pack ADR and its link and leaves both to adr sync', async () => {
+      // ARRANGE
+      const text = '# A retired pack ADR\n';
+      const target = '../../.archgate/adrs/GEN-001-adr.md';
+      write(cwd, RETIRED_ADR_FILE, text);
+      symlinkSync(target, join(cwd, RETIRED_LINK));
+      recordAs(cwd, { kind: 'file', path: relPath(RETIRED_ADR_FILE) }, text);
+      recordAs(cwd, { kind: 'link', path: relPath(RETIRED_LINK) }, target);
+      commitAll(cwd, 'a pack ADR the packs have since retired');
+      holdPackSources();
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(recordIn(cwd, `file:${RETIRED_ADR_FILE}`)).toBeUndefined();
+      expect(recordIn(cwd, `link:${RETIRED_LINK}`)).toBeUndefined();
+      expect(snapshot(cwd)[RETIRED_ADR_FILE]).toBe(before[RETIRED_ADR_FILE]);
+      expect(snapshot(cwd)[RETIRED_LINK]).toBe(before[RETIRED_LINK]);
     });
 
     it('leaves a domain prefix adr sync changed', async () => {
@@ -3171,6 +3272,22 @@ describe('failure cases', () => {
     });
   });
 
+  describe('a git index update cannot read', () => {
+    it('exits 3 and writes nothing when git ls-files fails in the working tree', async () => {
+      // ARRANGE
+      const firstOnPath = stubGitFailingLsFiles();
+      const before = snapshot(cwd);
+      const named = 'git ls-files';
+      // ACT
+      const outcome = await runUpdate(cwd, ['--force'], { firstOnPath });
+      // ASSERT
+      expect(outcome.code).toBe(3);
+      expect(outcome.err).toContain(named);
+      expect(outcome.writes).toEqual([]);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+  });
+
   describe('a manifest written by a newer hancrafted', () => {
     const newerManifest = (): void => {
       const manifest = read(cwd, '.hancrafted/manifest.json').replace('"writer": "9.9.9"', '"writer": "99.0.0"');
@@ -3583,6 +3700,24 @@ describe('edge cases', () => {
       expect(outcome.code).toBe(0);
       expect(snapshot(cwd)[PACK_ADR_FILE]).toBeUndefined();
       expect(firstRulesLink(cwd)).toBe('');
+    });
+  });
+
+  describe('init where git cannot read the index', () => {
+    it('exits 3 and writes nothing', async () => {
+      // ARRANGE
+      counter += 1;
+      cwd = join(root, `case-${counter}`);
+      mkdirSync(cwd, { recursive: true });
+      git(cwd, 'init', '--quiet', '-b', 'main');
+      const firstOnPath = stubGitFailingLsFiles();
+      const named = 'git ls-files';
+      // ACT
+      const outcome = await drive({ command: 'init', cwd, argv: ['--yes'] }, { firstOnPath });
+      // ASSERT
+      expect(outcome.code).toBe(3);
+      expect(outcome.err).toContain(named);
+      expect(snapshot(cwd)).toEqual({});
     });
   });
 

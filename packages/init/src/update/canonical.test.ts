@@ -21,6 +21,7 @@ const input: PlanInput = {
   version: '0.2.0',
   npmPlaceholders: {},
   bundle: {
+    adrSyncRecords: { paths: [], domains: [] },
     packs: {
       optional: [],
       selected: [],
