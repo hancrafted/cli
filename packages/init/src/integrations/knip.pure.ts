@@ -2,11 +2,12 @@ import { formatJson } from '../plan/json-format.pure.ts';
 import type { Integration, JsonObject, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
 import { ARCHGATE_TS, binariesOutsideTheProject } from './ignores.pure.ts';
+import { lintStagedConfig } from './lint-staged.pure.ts';
 
 function toolsRunByScriptsOfOthers(input: PlanInput): string[] {
   return [
     ...(has(input, 'archgate') ? ['archgate'] : []),
-    ...(has(input, 'husky') ? ['lint-staged'] : []),
+    ...(has(input, 'husky') && lintStagedConfig(input) !== undefined ? ['lint-staged'] : []),
     ...(has(input, 'mutation') ? ['fallow-type-aware'] : []),
     ...(has(input, 'eval') ? ['promptfoo'] : []),
   ];

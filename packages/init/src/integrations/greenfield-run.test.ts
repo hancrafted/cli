@@ -139,7 +139,7 @@ describe('success cases', () => {
 
     it('keeps user lines in a hook and refreshes only the managed block on a second run', async () => {
       // ARRANGE
-      const answers = { integrations: ['husky'], husky: { hooks: ['pre-commit'] } } satisfies Answers;
+      const answers = { integrations: ['husky', 'oxlint'], husky: { hooks: ['pre-commit'] } } satisfies Answers;
       await run(answers, {});
       const first = read('.husky/pre-commit');
       writeFileSync(join(cwd, '.husky/pre-commit'), `echo mine\n${first}echo also mine\n`);
@@ -152,7 +152,7 @@ describe('success cases', () => {
     it('falls back to lint-staged at pre-commit and writes no pre-push block when verify is not selected', async () => {
       // ARRANGE
       // ACT
-      await run({ integrations: ['husky'], husky: { hooks: ['pre-commit', 'pre-push'] } }, {});
+      await run({ integrations: ['husky', 'oxlint'], husky: { hooks: ['pre-commit', 'pre-push'] } }, {});
       // ASSERT
       const actual = read('.husky/pre-commit');
       expect(actual).toBe(
@@ -160,6 +160,18 @@ describe('success cases', () => {
       );
       expect(has('.husky/pre-push')).toBe(false);
       expect(readPkg().scripts.verify).toBeUndefined();
+    });
+
+    it('ships lint-staged, its config and its pre-commit fallback when oxlint or oxfmt gives it a task', async () => {
+      // ARRANGE
+      const config =
+        '{\n  "*.ts": ["oxlint --fix --no-error-on-unmatched-pattern", "oxfmt --write --no-error-on-unmatched-pattern"],\n  "*.{js,mjs,cjs,json,md,yml,yaml}": ["oxfmt --write --no-error-on-unmatched-pattern"]\n}\n';
+      // ACT
+      await run({ integrations: ['husky', 'oxlint', 'oxfmt'], husky: { hooks: ['pre-commit'] } }, {});
+      // ASSERT
+      expect(read('.lintstagedrc.json')).toBe(config);
+      expect(npmInstall()?.args).toContain('lint-staged');
+      expect(read('.husky/pre-commit')).toContain('node_modules/.bin/lint-staged');
     });
 
     it('lint-staged runs oxfmt and non-type-aware oxlint only', async () => {
@@ -194,6 +206,15 @@ describe('success cases', () => {
   });
 
   describe('run — knip integration', () => {
+    it('expects lint-staged as a dependency only when husky ships it', async () => {
+      // ARRANGE
+      const hooks = { hooks: ['pre-commit'] } satisfies Answers['husky'];
+      // ACT
+      await run({ integrations: ['knip', 'husky', 'oxlint'], husky: hooks }, {});
+      // ASSERT
+      expect(JSON.parse(read('knip.json')).ignoreDependencies).toContain('lint-staged');
+    });
+
     it('installs knip, writes knip.json, adds the script, ', async () => {
       // ARRANGE
       // ACT
@@ -504,6 +525,39 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('run — husky with neither oxlint nor oxfmt', () => {
+    it('ships no lint-staged and no .lintstagedrc.json beside verify, since lint-staged would have nothing to run', async () => {
+      // ARRANGE
+      const answers = { integrations: ['husky', 'verify'], husky: { hooks: ['pre-commit'] } } satisfies Answers;
+      // ACT
+      await run(answers, {});
+      // ASSERT
+      expect(has('.lintstagedrc.json')).toBe(false);
+      expect(npmInstall()?.args).not.toContain('lint-staged');
+      expect(read('.husky/pre-commit')).toContain('hancrafted verify commit --from-hook');
+    });
+
+    it('writes no lint-staged block into pre-commit without verify', async () => {
+      // ARRANGE
+      const answers = { integrations: ['husky'], husky: { hooks: ['pre-commit'] } } satisfies Answers;
+      // ACT
+      await run(answers, {});
+      // ASSERT
+      expect(has('.husky/pre-commit')).toBe(false);
+      expect(has('.lintstagedrc.json')).toBe(false);
+      expect(npmInstall()?.args).not.toContain('lint-staged');
+    });
+
+    it('leaves lint-staged out of the dependencies knip expects', async () => {
+      // ARRANGE
+      const answers = { integrations: ['knip', 'husky', 'verify'], husky: { hooks: ['pre-commit'] } } satisfies Answers;
+      // ACT
+      await run(answers, {});
+      // ASSERT
+      expect(JSON.parse(read('knip.json')).ignoreDependencies).not.toContain('lint-staged');
+    });
+  });
+
   describe('run — package.json surgical merge', () => {
     it('sets the tool scripts and preserves everything else', async () => {
       // ARRANGE

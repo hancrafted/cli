@@ -72,6 +72,7 @@ function fixingLintStaged(): void {
   mkdirSync(dirname(fixer));
   writeFileSync(fixer, '#!/bin/sh\necho "export const fixed = true;" >> code.ts && git add code.ts\n');
   chmodSync(fixer, 0o755);
+  write('.lintstagedrc.json', '{ "*.ts": "true" }\n');
   const steps = [{ name: 'fixed', command: 'grep', args: ['-q', 'fixed', 'code.ts'], plans: ['commit'], phase: 2 }];
   write('harness.config.json', `${JSON.stringify({ extraVerifySteps: steps })}\n`);
 }

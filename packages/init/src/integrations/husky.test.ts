@@ -23,6 +23,10 @@ const NODE_FOLDER = dirname(process.execPath);
 const IDENTITY = ['-c', 'user.name=husky-test', '-c', 'user.email=husky-test@example.com'];
 const WITH_VERIFY = (hooks: HuskyHook[]): Answers => ({ integrations: ['husky', 'verify'], husky: { hooks } });
 const WITHOUT_VERIFY = (hooks: HuskyHook[]): Answers => ({ integrations: ['husky'], husky: { hooks } });
+const LINT_STAGED_WITHOUT_VERIFY = (hooks: HuskyHook[]): Answers => ({
+  integrations: ['husky', 'oxlint'],
+  husky: { hooks },
+});
 const EARLIER_LINE = 'test -e earlier-check-passes\n';
 const PASSING_USER_LINE = 'true\n';
 const SETUP_IDIOMS = [
@@ -208,7 +212,7 @@ describe('failure cases', () => {
     it('refuses the commit when lint-staged fails, without verify', async () => {
       // ARRANGE
       installed('lint-staged');
-      await init(WITHOUT_VERIFY(['pre-commit']));
+      await init(LINT_STAGED_WITHOUT_VERIFY(['pre-commit']));
       useHooks(runner);
       write('broken.ts', "export const broken: number = 'not a number';\n");
       // ACT
@@ -252,7 +256,7 @@ describe('edge cases', () => {
     it('commits and names the skipped tool when lint-staged is not installed, with no download', async () => {
       // ARRANGE
       const skipped = 'lint-staged';
-      await init(WITHOUT_VERIFY(['pre-commit']));
+      await init(LINT_STAGED_WITHOUT_VERIFY(['pre-commit']));
       useHooks(runner);
       // ACT
       const commit = commitAll('first');

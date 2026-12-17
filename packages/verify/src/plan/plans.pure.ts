@@ -53,6 +53,7 @@ const KNIP = npmScript('knip', 'knip', 'code');
 const BOUNDARIES = npmScript('boundaries', 'boundaries', 'code');
 const LINT_STAGED: Step = {
   ...tool({ name: 'lint-staged', bin: 'lint-staged', args: [], lane: 'always' }),
+  requires: { bin: 'lint-staged', config: 'lint-staged' },
   beforeSnapshot: true,
 };
 
