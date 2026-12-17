@@ -618,5 +618,29 @@
   {
     "difference": "report files[evals/harness/graders/code/ends-with-line-containing/grade.test.ts]: added",
     "reason": "U6j: EVL-004 requires the shared grader to ship its test and both examples with its entry."
+  },
+  {
+    "difference": "report devDependencies: -vitest",
+    "reason": "U6r: vitest and mutation ship vite, vitest and @vitest/coverage-v8 at ranges, vitest 5.1.2 and its vite peer range, where the frozen init installed them bare at the newest release; the install step pins a range to the version package-lock.json holds inside it"
+  },
+  {
+    "difference": "report devDependencies: -@vitest/coverage-v8",
+    "reason": "U6r: vitest and mutation ship vite, vitest and @vitest/coverage-v8 at ranges, vitest 5.1.2 and its vite peer range, where the frozen init installed them bare at the newest release; the install step pins a range to the version package-lock.json holds inside it"
+  },
+  {
+    "difference": "report devDependencies: -vite",
+    "reason": "U6r: vitest and mutation ship vite, vitest and @vitest/coverage-v8 at ranges, vitest 5.1.2 and its vite peer range, where the frozen init installed them bare at the newest release; the install step pins a range to the version package-lock.json holds inside it"
+  },
+  {
+    "difference": "report devDependencies: +vitest@>=5.1.2 <5.2.0",
+    "reason": "U6r: vitest and mutation ship vite, vitest and @vitest/coverage-v8 at ranges, vitest 5.1.2 and its vite peer range, where the frozen init installed them bare at the newest release; the install step pins a range to the version package-lock.json holds inside it"
+  },
+  {
+    "difference": "report devDependencies: +@vitest/coverage-v8@>=5.1.2 <5.2.0",
+    "reason": "U6r: vitest and mutation ship vite, vitest and @vitest/coverage-v8 at ranges, vitest 5.1.2 and its vite peer range, where the frozen init installed them bare at the newest release; the install step pins a range to the version package-lock.json holds inside it"
+  },
+  {
+    "difference": "report devDependencies: +vite@^6.4.0 || ^7.0.0 || ^8.0.0",
+    "reason": "U6r: vitest and mutation ship vite, vitest and @vitest/coverage-v8 at ranges, vitest 5.1.2 and its vite peer range, where the frozen init installed them bare at the newest release; the install step pins a range to the version package-lock.json holds inside it"
   }
 ]
