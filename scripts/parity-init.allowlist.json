@@ -542,5 +542,77 @@
   {
     "difference": "report files[.github/workflows/eval.yml]: added",
     "reason": "U6d: the new dependabot and eval-manual integrations add .github/dependabot.yml and the manual eval workflow; the old harness has neither"
+  },
+  {
+    "difference": "tree evals/skills/example/cases/example/proof/EX01.bad.md: added",
+    "reason": "U6j: EVL-002 requires the seeded case to ship its proof index and distinct good and bad rounds."
+  },
+  {
+    "difference": "tree evals/skills/example/cases/example/proof/EX01.good.md: added",
+    "reason": "U6j: EVL-002 requires the seeded case to ship its proof index and distinct good and bad rounds."
+  },
+  {
+    "difference": "tree evals/skills/example/cases/example/proof/proof.json: added",
+    "reason": "U6j: EVL-002 requires the seeded case to ship its proof index and distinct good and bad rounds."
+  },
+  {
+    "difference": "tree evals/skills/example/graders/code/echoes-the-message/examples/says-something-else.md: added",
+    "reason": "U6j: EVL-004 requires the seeded grader to exercise passing, failing and boundary examples."
+  },
+  {
+    "difference": "tree evals/skills/example/graders/code/echoes-the-message/examples/says-the-message-in-capitals.md: added",
+    "reason": "U6j: EVL-004 requires the seeded grader to exercise passing, failing and boundary examples."
+  },
+  {
+    "difference": "tree evals/skills/example/graders/code/echoes-the-message/examples/says-the-message.md: added",
+    "reason": "U6j: EVL-004 requires the seeded grader to exercise passing, failing and boundary examples."
+  },
+  {
+    "difference": "report files[evals/skills/example/cases/example/proof/EX01.bad.md]: added",
+    "reason": "U6j: EVL-002 requires the seeded case to ship its proof index and distinct good and bad rounds."
+  },
+  {
+    "difference": "report files[evals/skills/example/cases/example/proof/EX01.good.md]: added",
+    "reason": "U6j: EVL-002 requires the seeded case to ship its proof index and distinct good and bad rounds."
+  },
+  {
+    "difference": "report files[evals/skills/example/cases/example/proof/proof.json]: added",
+    "reason": "U6j: EVL-002 requires the seeded case to ship its proof index and distinct good and bad rounds."
+  },
+  {
+    "difference": "report files[evals/skills/example/graders/code/echoes-the-message/examples/says-something-else.md]: added",
+    "reason": "U6j: EVL-004 requires the seeded grader to exercise passing, failing and boundary examples."
+  },
+  {
+    "difference": "report files[evals/skills/example/graders/code/echoes-the-message/examples/says-the-message-in-capitals.md]: added",
+    "reason": "U6j: EVL-004 requires the seeded grader to exercise passing, failing and boundary examples."
+  },
+  {
+    "difference": "report files[evals/skills/example/graders/code/echoes-the-message/examples/says-the-message.md]: added",
+    "reason": "U6j: EVL-004 requires the seeded grader to exercise passing, failing and boundary examples."
+  },
+  {
+    "difference": "tree evals/harness/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md: added",
+    "reason": "U6j: EVL-004 requires the shared grader to ship its test and both examples with its entry."
+  },
+  {
+    "difference": "tree evals/harness/graders/code/ends-with-line-containing/examples/marks-the-last-line.md: added",
+    "reason": "U6j: EVL-004 requires the shared grader to ship its test and both examples with its entry."
+  },
+  {
+    "difference": "tree evals/harness/graders/code/ends-with-line-containing/grade.test.ts: added",
+    "reason": "U6j: EVL-004 requires the shared grader to ship its test and both examples with its entry."
+  },
+  {
+    "difference": "report files[evals/harness/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md]: added",
+    "reason": "U6j: EVL-004 requires the shared grader to ship its test and both examples with its entry."
+  },
+  {
+    "difference": "report files[evals/harness/graders/code/ends-with-line-containing/examples/marks-the-last-line.md]: added",
+    "reason": "U6j: EVL-004 requires the shared grader to ship its test and both examples with its entry."
+  },
+  {
+    "difference": "report files[evals/harness/graders/code/ends-with-line-containing/grade.test.ts]: added",
+    "reason": "U6j: EVL-004 requires the shared grader to ship its test and both examples with its entry."
   }
 ]

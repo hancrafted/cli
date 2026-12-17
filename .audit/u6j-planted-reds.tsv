@@ -1,0 +1,116 @@
+rule	plant	check	clean_exit	planted_exit	result
+keeps the cases	loose	packages/eval/evals/skills/layout.test.ts	0	1	RED
+suite-files	loose	EVL-001	0	1	RED
+keeps the cases	missing-suite	packages/eval/evals/skills/layout.test.ts	0	1	RED
+suite-files	missing-suite	EVL-001	0	1	RED
+keeps the cases	wrong-stem	packages/eval/evals/skills/layout.test.ts	0	1	RED
+suite-files	wrong-stem	EVL-001	0	1	RED
+gives every case	id	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-identity	id	EVL-002	0	1	RED
+gives every case	description	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-identity	description	EVL-002	0	1	RED
+gives every case	suite	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-identity	suite	EVL-002	0	1	RED
+gives every case	reason	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-identity	reason	EVL-002	0	1	RED
+gives every case	sentence	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-identity	sentence	EVL-002	0	1	RED
+gives every case	length	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-identity	length	EVL-002	0	1	RED
+gives every case	multiline	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-identity	multiline	EVL-002	0	1	RED
+gives every case	duplicate	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-identity	duplicate	EVL-002	0	1	RED
+gives every case	mixed	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-identity	mixed	EVL-002	0	1	RED
+gives every case	shared-code	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-identity	shared-code	EVL-002	0	1	RED
+gives no assertion	zero	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-scoring	zero	EVL-002	0	1	RED
+holds no metadata.proof	leak-proof	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-scoring	leak-proof	EVL-002	0	1	RED
+holds no metadata.proof	leak-labeled-outputs	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-scoring	leak-labeled-outputs	EVL-002	0	1	RED
+holds no metadata.proof	leak-examplespath	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-scoring	leak-examplespath	EVL-002	0	1	RED
+holds no metadata.proof	leak-pathproofpath	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-scoring	leak-pathproofpath	EVL-002	0	1	RED
+resolves each case	missing-fixture	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-fixture	missing-fixture	EVL-003	0	1	RED
+names every fixture	one-word	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-fixture	one-word	EVL-003	0	1	RED
+names every fixture	deny	packages/eval/evals/skills/layout.test.ts	0	1	RED
+case-fixture	deny	EVL-003	0	1	RED
+resolves each case	grader	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-references	grader	EVL-004	0	1	RED
+resolves each case	rubric	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-references	rubric	EVL-004	0	1	RED
+keeps every grader	kind	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-folders	kind	EVL-004	0	1	RED
+holds every grader	loose-grader	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-folders	loose-grader	EVL-004	0	1	RED
+holds every grader	entry	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-folders	entry	EVL-004	0	1	RED
+holds every grader	extra	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-folders	extra	EVL-004	0	1	RED
+holds every grader	no-live	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-folders	no-live	EVL-004	0	1	RED
+holds every grader	human	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-folders	human	EVL-004	0	1	RED
+holds every grader	judge-entry	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-folders	judge-entry	EVL-004	0	1	RED
+holds every grader	negative	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-folders	negative	EVL-004	0	1	RED
+keeps every grader	extension	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-folders	extension	EVL-004	0	1	RED
+holds every grader	shared	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-folders	shared	EVL-004	0	1	RED
+opens every case	title	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-examples	title	EVL-004	0	1	RED
+opens every case	no-fail	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-examples	no-fail	EVL-004	0	1	RED
+opens every case	parameterized	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-examples	parameterized	EVL-004	0	1	RED
+opens every case	describe	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-examples	describe	EVL-004	0	1	RED
+opens every case	unused	packages/eval/evals/skills/layout.test.ts	0	1	RED
+grader-examples	unused	EVL-004	0	1	RED
+known-good round	good	packages/eval/evals/skills/layout.test.ts	0	1	RED
+known-bad round	bad	packages/eval/evals/skills/layout.test.ts	0	1	RED
+no proof entry	no-proof	packages/eval/evals/skills/layout.test.ts	0	1	RED
+explore-close-shown	absence	packages/eval/evals/skills/refine/fixtures.test.ts	0	1	RED
+intent-bug-source	twin	packages/eval/evals/skills/refine/fixtures.test.ts	0	1	RED
+phase.sh	session-phase	packages/eval/evals/skills/refine/fixtures.test.ts	0	1	RED
+coverage.sh	missing-spec	packages/eval/evals/skills/refine/fixtures.test.ts	0	1	RED
+eval-parts	extra-test	EVL-001	0	1	RED
+eval-parts	no-config	EVL-001	0	1	RED
+eval-parts	smoke-extra	EVL-001	0	1	RED
+case-fixture	swapped	EVL-003	0	1	RED
+fixture-coverage	hidden	EVL-003	0	1	RED
+flags-scope-creep	scope	rubric.test.ts	0	1	RED
+flags-untestable-criterion	criterion	rubric.test.ts	0	1	RED
+reports-clean-review	clean	rubric.test.ts	0	1	RED
+asks-update-or-another-concern	concern	rubric.test.ts	0	1	RED
+known-good round	good	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+known-bad round	bad	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+no proof entry	no-proof	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+ECHO01	smoke-proof	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+explore-close-shown	intent	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+saved-profile-expired	expired	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+saved-profile-in-date	valid	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+saved-profile-with-local-rule	local	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+explore-close-shown	absence	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+intent-bug-source	twin	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+explore-close-shown	session-phase	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+review-extra-story	missing-spec	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+Phase:	phase	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+coverage.sh	coverage	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+intent-bug-source	holder	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+did not grade the known-good round	unobservable	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+ECHO01: graders/code/wrote-result/grade.ts fails	grouped	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+fixture-coverage	alias	EVL-003	0	1	RED
+not canonical	alias-runtime	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+expects only the phase marker	unrelated	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+fixture-coverage	phase-only	EVL-003	0	1	RED
+fixture-coverage	nested-root	EVL-003	0	1	RED
+is not recreated	deleted-seed	update-command.test.ts	0	1	RED

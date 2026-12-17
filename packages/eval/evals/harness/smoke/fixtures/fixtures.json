@@ -1,0 +1,12 @@
+{
+  "note-present": {
+    "cases": ["ECHO01", "ECHO02"],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": ["NOTE.md"],
+        "text": "a saved note"
+      }
+    ]
+  }
+}

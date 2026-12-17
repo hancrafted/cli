@@ -1,4 +1,3 @@
-import { graderName as fileGraderName } from '../grader-shape.pure.ts';
 import { NOT_GRADED_OUTCOME } from '../graders/verdict.pure.ts';
 import { isRecord } from '../guards.pure.ts';
 import type { GraderResult, Outcome, RunRecord, RunRow, Span } from '../run-rows.types.ts';
@@ -8,6 +7,10 @@ type Vars = Readonly<Record<string, unknown>>;
 
 const FILE_PREFIX = 'file://';
 const VAR_REFERENCE = /^\{\{\s*(\w+)\s*\}\}$/;
+const IN_GRADER_FOLDER = /(?:^|\/)graders\/[^/]+\/([^/]+)\/./;
+
+const fileGraderName = (file: string): string =>
+  IN_GRADER_FOLDER.exec(file)?.[1] ?? (file.split('/').at(-1) ?? file).replace(/\.[^.]+$/, '');
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
 

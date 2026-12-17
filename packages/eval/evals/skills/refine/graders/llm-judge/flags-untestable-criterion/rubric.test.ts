@@ -22,12 +22,15 @@ describe('success cases', () => {
   describe('flags-untestable-criterion', () => {
     it('passes when the rubric states what a pass and a fail look like', () => {
       // ARRANGE
-      const [pass, fail] = [/\bpass/i, /\bfail/i];
+      const target = '**AC-4** (US-1): Given a CSV export, the export works well and is fast.';
+      const pass = /A pass: .*question 3 \(testable acceptance criteria\).*proposes a replacement criterion/;
+      const fail = /A fail: .*finding proposes no fix/;
 
       // ACT
       const text = rubric;
 
       // ASSERT
+      expect(text).toContain(target);
       expect(text).toMatch(pass);
       expect(text).toMatch(fail);
     });

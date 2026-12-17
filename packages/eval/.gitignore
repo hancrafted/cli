@@ -3,4 +3,6 @@ coverage/
 evals/.promptfoo/
 evals/skills/*/results/
 evals/skills/*/promptfooconfig.run-*.yaml
+evals/harness/smoke/results/
+evals/harness/smoke/promptfooconfig.run-*.yaml
 .regrade-probe-*/

@@ -66,12 +66,14 @@ describe('success cases', () => {
         componentResults: [
           { pass: true, assertion: { type: 'llm-rubric', value: '{{ rubric }}' } },
           { pass: true, assertion: { type: 'javascript', value: 'file://graders/code/asks-workflow/grade.ts' } },
+          { pass: true, assertion: { type: 'javascript', value: 'file://graders/lib/round.pure.ts' } },
+          { pass: true, assertion: { type: 'javascript', value: 'file://../../harness/graders/code/shared.ts' } },
           { pass: true, assertion: { type: 'contains', value: 'x' } },
           { pass: true },
         ],
       },
     });
-    const expected = ['asks-update', 'asks-workflow', 'contains', 'assertion'];
+    const expected = ['asks-update', 'asks-workflow', 'round.pure', 'shared', 'contains', 'assertion'];
 
     // ACT
     const [row] = rowsFromOutput(output(stored));

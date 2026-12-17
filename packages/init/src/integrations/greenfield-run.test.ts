@@ -397,6 +397,25 @@ describe('success cases', () => {
       expect(lstatSync(join(cwd, '.claude/rules/hmod-004-pure-classifier.md')).isSymbolicLink()).toBe(true);
       expect(JSON.parse(read('.archgate/config.json')).domains['harness-module']).toBe('HMOD');
     });
+
+    it('installs the EVL pack, its rule links and its domain when chosen, without the HMOD pack', async () => {
+      // ARRANGE
+      const adrs = [
+        'EVL-001-skill-eval-layout',
+        'EVL-002-case-identity-and-scoring',
+        'EVL-003-fixture-claims',
+        'EVL-004-grader-contracts',
+      ];
+      const hmod = '.archgate/adrs/HMOD-001-source-layout.md';
+      // ACT
+      await run({ ...FULL, archgate: { packs: ['evl'] } });
+      // ASSERT
+      expect(adrs.filter((adr) => !has(`.archgate/adrs/${adr}.md`))).toEqual([]);
+      const links = adrs.map((adr) => join(cwd, `.claude/rules/${adr.toLowerCase()}.md`));
+      expect(links.filter((link) => !lstatSync(link).isSymbolicLink())).toEqual([]);
+      expect(JSON.parse(read('.archgate/config.json')).domains['harness-eval']).toBe('EVL');
+      expect(has(hmod)).toBe(false);
+    });
   });
 
   describe('run — archgate not selected', () => {

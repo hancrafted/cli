@@ -14,7 +14,7 @@ const exportRun = (...args: string[]) =>
   hancrafted(['eval', 'export', ...args], { cwd: evalFolder, variables: { PATH: '/usr/bin:/bin' } });
 
 const storedRunId = '0e0e0e0e';
-const storedRun = path.join(evalFolder, 'evals/skills', PROJECT, 'results', `2026-01-01T00-00-00Z-${storedRunId}`);
+const storedRun = path.join(evalFolder, 'evals/harness/smoke/results', `2026-01-01T00-00-00Z-${storedRunId}`);
 afterAll(() => rmSync(storedRun, { recursive: true, force: true }));
 
 describe('success cases', () => {

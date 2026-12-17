@@ -22,12 +22,15 @@ describe('success cases', () => {
   describe('flags-scope-creep', () => {
     it('passes when the rubric states what a pass and a fail look like', () => {
       // ARRANGE
-      const [pass, fail] = [/\bpass/i, /\bfail/i];
+      const target = '**US-3**: As a team lead, I want wc-lite to email a weekly summary of the counts';
+      const pass = /A pass: .*question 1 \(traces to intent\).*weekly email.*intent does not ask for it/;
+      const fail = /A fail: no finding names that User Story/;
 
       // ACT
       const text = rubric;
 
       // ASSERT
+      expect(text).toContain(target);
       expect(text).toMatch(pass);
       expect(text).toMatch(fail);
     });

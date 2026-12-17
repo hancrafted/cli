@@ -12,6 +12,7 @@ export const HELP = `${USAGE}
        hancrafted eval export <skill> [<run id or results folder>] [--repo <dir>]
 
 <skill> is the folder name under evals/skills/ of the repo; the skill itself is installed from skills/<skill> at --ref.
+For fake-cli, a private suite takes precedence over evals/harness/smoke/.
 --repo names the folder laid out like the skills repo (evals/skills, skills); it defaults to the current folder.
 --trace-content puts prompt, response and tool content in that run's traces, which stay out by default. It applies to that run only; the run prints a notice and its report says so. It cannot combine with --regrade.
 Every other argument goes to promptfoo eval.

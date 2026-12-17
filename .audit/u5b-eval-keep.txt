@@ -2,8 +2,8 @@ evals/README.md	harness	the harness's own README: layout, run, traces
 evals/harness/	harness	promptfoo provider, judge provider, adapters, graders contract, phoenix export, fixtures and tests
 !evals/harness/boundaries.slow.test.ts	tooling	tests skills' .dependency-cruiser.cjs, which goes; the three rules move in U5c
 !evals/harness/graders/verdict-assertion.slow.test.ts	tooling	tests skills' eslint.config.mjs, which goes; the Verdict rule moves in U5c
-evals/skills/layout.test.ts	suites	checks the suite folders' names, graders and proofs
-evals/skills/fake-cli/	suites	the deterministic suite of the U5 gate
+evals/harness/proofs.test.ts	suites	runs code graders on proof rounds and checks fixture claims
+evals/harness/smoke/	suites	the deterministic suite of the U5 gate
 evals/skills/refine/	suites	the live suite of the U5 gate
 evals/skills/hancrafted-setup/	suites	the offline suite of the hancrafted-setup skill (U6i)
 src/	run time	the eval command entry the cli composes

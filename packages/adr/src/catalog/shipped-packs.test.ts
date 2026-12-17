@@ -20,7 +20,7 @@ import { readCatalog } from './catalog.impure.ts';
 import { stemOf } from './adr-files.pure.ts';
 
 const assets = treeAssets(sourceTreeRoot());
-const SHIPPED_ADRS = 23;
+const SHIPPED_ADRS = 27;
 const CORE_ADRS = 17;
 const REPO_ONLY_ADR = 'HCODE-006';
 const SHARED_STAND_IN_IMPORT = "from '../rule-context.testing'";
@@ -46,7 +46,7 @@ function scratchTarget(): AbsolutePath {
 
 describe('success cases', () => {
   describe('the shipped catalog', () => {
-    it('holds 23 ADRs, 17 in the required core pack and 6 in the optional hmod pack', () => {
+    it('ships core by default and offers module and eval rules independently', () => {
       // ARRANGE
       const catalog = readCatalog(assets);
       // ACT
@@ -55,7 +55,8 @@ describe('success cases', () => {
       expect(catalog.adrs).toHaveLength(SHIPPED_ADRS);
       expect(actual).toEqual([
         ['core', false, CORE_ADRS],
-        ['hmod', true, SHIPPED_ADRS - CORE_ADRS],
+        ['hmod', true, 6],
+        ['evl', true, 4],
       ]);
     });
 
@@ -95,13 +96,16 @@ describe('success cases', () => {
       const target = scratchTarget();
       const catalog = readCatalog(assets);
       // ACT
-      const synced = await syncInto(['sync', '--pack', 'hmod'], target);
-      const checked = await syncInto(['sync', '--check', '--pack', 'hmod'], target);
+      const packs = ['--pack', 'hmod', '--pack', 'evl'];
+      const synced = await syncInto(['sync', ...packs], target);
+      const checked = await syncInto(['sync', '--check', ...packs], target);
       // ASSERT
       expect([synced.code, checked.code]).toEqual([0, 0]);
       for (const adr of catalog.adrs) {
         const link = join(target, '.claude', 'rules', adr.doc.toLowerCase());
-        expect(readFileSync(join(target, '.archgate', 'adrs', adr.doc), 'utf8')).toBe(adr.files[0].text);
+        for (const file of adr.files) {
+          expect(readFileSync(join(target, '.archgate', file.path), 'utf8')).toBe(file.text);
+        }
         expect(adr.scoped ? readlinkSync(link) : lstatSync(link, { throwIfNoEntry: false })).toEqual(
           adr.scoped ? `../../.archgate/adrs/${adr.doc}` : undefined,
         );

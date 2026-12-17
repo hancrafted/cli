@@ -360,6 +360,35 @@ const OLDER_SEED_LINE = '-declare const older: 1;';
 
 const OLDER_GRADER_LINE = '-export const older = 1;';
 
+const SUITE = 'evals/skills/example';
+
+const SUITE_TEST = `${SUITE}/graders/code/echoes-the-message/grade.test.ts`;
+
+const NEW_SUITE_FILES = [
+  `${SUITE}/cases/example/proof/proof.json`,
+  `${SUITE}/cases/example/proof/EX01.good.md`,
+  `${SUITE}/cases/example/proof/EX01.bad.md`,
+  `${SUITE}/graders/code/echoes-the-message/examples/says-the-message.md`,
+  `${SUITE}/graders/code/echoes-the-message/examples/says-something-else.md`,
+  `${SUITE}/graders/code/echoes-the-message/examples/says-the-message-in-capitals.md`,
+];
+
+const createdSuiteLines = (out: string): string[] =>
+  out.split('\n').filter((line) => line.startsWith(`create file:${SUITE}/`) || line.startsWith('create file:skills/'));
+
+function seedOlderSuite(cwd: string, test = `${read(cwd, SUITE_TEST)}export const older = 1;\n`): void {
+  for (const path of NEW_SUITE_FILES) rmSync(join(cwd, path));
+  write(cwd, SUITE_TEST, test);
+  rewriteManifest(cwd, (parts) => {
+    for (const path of NEW_SUITE_FILES) delete parts[`file:${path}`];
+    parts[`file:${SUITE_TEST}`] = {
+      policy: 'seed',
+      digest: digestOf(canonical({ kind: 'file', path: relPath(SUITE_TEST) }, test)),
+    };
+  });
+  commitAll(cwd, 'the example suite an older binary seeded');
+}
+
 function editPackage(cwd: string, change: (manifest: { devDependencies: Record<string, string> }) => void): void {
   const manifest = JSON.parse(read(cwd, 'package.json')) as { devDependencies: Record<string, string> };
   change(manifest);
@@ -653,6 +682,68 @@ describe('success cases', () => {
       // ASSERT
       expect(outcome.code).toBe(0);
       expect(read(cwd, '.nvmrc')).toBe(shipped);
+    });
+  });
+
+  describe('an example eval suite an older binary seeded', () => {
+    it('offers the changed grader test and creates none of the suite files the older binary did not seed', async () => {
+      // ARRANGE
+      seedOlderSuite(cwd);
+      const before = snapshot(cwd);
+      const none: string[] = [];
+      const upgrade = `Run hancrafted update --force=${SUITE_TEST} to upgrade the suite.`;
+      // ACT
+      const checked = await runUpdate(cwd, ['--check']);
+      const updated = await runUpdate(cwd);
+      // ASSERT
+      expect(checked.code).toBe(0);
+      expect(checked.out).toContain(`offer file:${SUITE_TEST}`);
+      expect(checked.out).toContain(upgrade);
+      expect(createdSuiteLines(checked.out)).toEqual(none);
+      expect(updated.code).toBe(0);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('upgrades the whole suite to what this binary seeds under --force, then --check finds nothing', async () => {
+      // ARRANGE
+      seedOlderSuite(cwd);
+      const shipped = Object.fromEntries([SUITE_TEST, ...NEW_SUITE_FILES].map((path) => [path, read(current, path)]));
+      // ACT
+      const forced = await runUpdate(cwd, ['--force']);
+      commitAll(cwd);
+      const again = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(forced.code).toBe(0);
+      expect(Object.fromEntries(Object.keys(shipped).map((path) => [path, read(cwd, path)]))).toEqual(shipped);
+      expect(again.code).toBe(0);
+      expect(again.writes).toEqual([]);
+    });
+
+    it('upgrades the suite when --force names the offered grader test', async () => {
+      // ARRANGE
+      seedOlderSuite(cwd);
+      const shipped = NEW_SUITE_FILES.map((path) => read(current, path));
+      // ACT
+      const forced = await runUpdate(cwd, [`--force=${SUITE_TEST}`]);
+      // ASSERT
+      expect(forced.code).toBe(0);
+      expect(NEW_SUITE_FILES.map((path) => read(cwd, path))).toEqual(shipped);
+    });
+
+    it('upgrades the suite under --force when only the example skill markdown was edited', async () => {
+      // ARRANGE
+      seedOlderSuite(cwd);
+      const skill = 'skills/example/SKILL.md';
+      const edited = `${read(cwd, skill)}Mine.\n`;
+      write(cwd, skill, edited);
+      commitAll(cwd, 'the adopter edits the example skill');
+      const shipped = [SUITE_TEST, ...NEW_SUITE_FILES].map((path) => read(current, path));
+      // ACT
+      const forced = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(forced.code).toBe(0);
+      expect(read(cwd, skill)).toBe(edited);
+      expect([SUITE_TEST, ...NEW_SUITE_FILES].map((path) => read(cwd, path))).toEqual(shipped);
     });
   });
 
@@ -1099,6 +1190,24 @@ describe('success cases', () => {
       // ASSERT
       expect(outcome.code).toBe(0);
       expect(snapshot(cwd)[workflow]).toBeUndefined();
+    });
+
+    it('delivers the EVL pack ADRs, links and domain when the user adds evl to adrPacks', async () => {
+      // ARRANGE
+      const adr = 'EVL-004-grader-contracts';
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as { adrPacks: string[] };
+      config.adrPacks = [...config.adrPacks, 'evl'];
+      write(cwd, 'harness.config.json', `${JSON.stringify(config, null, 2)}\n`);
+      commitAll(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(read(cwd, `.archgate/adrs/${adr}.md`)).toBe(CURRENT.text(`packages/adr/packs/adrs/${adr}.md` as AssetId));
+      expect(readlinkSync(join(cwd, `.claude/rules/${adr.toLowerCase()}.md`))).toContain(`${adr}.md`);
+      const domains = (JSON.parse(read(cwd, '.archgate/config.json')) as { domains: Record<string, string> }).domains;
+      expect(domains['harness-eval']).toBe('EVL');
+      expect((await runUpdate(cwd, ['--check'])).code).toBe(0);
     });
   });
 
@@ -2521,6 +2630,130 @@ describe('failure cases', () => {
       expect(outcome.code).toBe(0);
       expect(read(cwd, SEED_FILE)).toBe(edited);
       expect(outcome.writes).toEqual([]);
+    });
+  });
+
+  describe('an incomplete example suite upgrade', () => {
+    it('keeps both offers when only one of two replacements is requested', async () => {
+      // ARRANGE
+      seedOlderSuite(cwd);
+      const config = `${SUITE}/promptfooconfig.yaml`;
+      const oldConfig = 'description: older example\n';
+      write(cwd, config, oldConfig);
+      rewriteManifest(cwd, (parts) => {
+        parts[`file:${config}`] = {
+          policy: 'seed',
+          digest: digestOf(canonical({ kind: 'file', path: relPath(config) }, oldConfig)),
+        };
+      });
+      commitAll(cwd, 'the older suite also has an older promptfoo config');
+      const before = snapshot(cwd);
+
+      // ACT
+      const partial = await runUpdate(cwd, [`--force=${SUITE_TEST}`]);
+
+      // ASSERT
+      expect(partial.code).toBe(0);
+      expect(partial.out).toContain(`offer file:${SUITE_TEST}`);
+      expect(partial.out).toContain(`offer file:${config}`);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('does not add examples to an existing unrecorded grader test', async () => {
+      // ARRANGE
+      seedOlderSuite(cwd);
+      rewriteManifest(cwd, (parts) => {
+        for (const key of Object.keys(parts)) if (key.startsWith(`file:${SUITE}/`)) delete parts[key];
+      });
+      commitAll(cwd, 'the example suite predates its records');
+      const previous = read(cwd, SUITE_TEST);
+      const missing: string[] = [];
+
+      // ACT
+      const forced = await runUpdate(cwd, ['--force']);
+      const after = snapshot(cwd);
+
+      // ASSERT
+      expect(forced.code).toBe(0);
+      expect(read(cwd, SUITE_TEST)).toBe(previous);
+      expect(NEW_SUITE_FILES.filter((file) => Object.hasOwn(after, file))).toEqual(missing);
+    });
+  });
+
+  describe('an older example eval suite the user deleted', () => {
+    it('is not recreated, not even under --force, and a second --check finds nothing', async () => {
+      // ARRANGE
+      seedOlderSuite(cwd);
+      rmSync(join(cwd, 'skills/example'), { recursive: true });
+      rmSync(join(cwd, SUITE), { recursive: true });
+      commitAll(cwd, 'the adopter deletes the example');
+      const none: string[] = [];
+      // ACT
+      const checked = await runUpdate(cwd, ['--check']);
+      const forced = await runUpdate(cwd, ['--force']);
+      const again = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(createdSuiteLines(checked.out)).toEqual(none);
+      expect(checked.code).toBe(0);
+      expect(forced.code).toBe(0);
+      expect(readdirSync(join(cwd, 'evals/skills'))).toEqual(none);
+      expect(readdirSync(join(cwd, 'skills'))).toEqual(none);
+      expect(again.code).toBe(0);
+    });
+  });
+
+  describe('an older example eval suite whose grader test the user edited', () => {
+    it('keeps the edit and seeds no half of the newer suite, not even under --force', async () => {
+      // ARRANGE
+      const edited = 'export const mine = 2;\n';
+      seedOlderSuite(cwd);
+      write(cwd, SUITE_TEST, edited);
+      commitAll(cwd, 'the adopter edits the grader test');
+      const before = snapshot(cwd);
+      // ACT
+      const forced = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(forced.code).toBe(0);
+      expect(read(cwd, SUITE_TEST)).toBe(edited);
+      expect(snapshot(cwd)).toEqual(before);
+      expect(forced.out).toContain('Update the suite manually.');
+    });
+  });
+
+  describe('an older example eval suite whose case the user edited', () => {
+    it('replaces no grader test whose examples it holds back, not even under --force', async () => {
+      // ARRANGE
+      seedOlderSuite(cwd);
+      const olderTest = read(cwd, SUITE_TEST);
+      const casePath = `${SUITE}/cases/example/example.json`;
+      write(cwd, casePath, '[]\n');
+      commitAll(cwd, 'the adopter edits the case');
+      const before = snapshot(cwd);
+      // ACT
+      const forced = await runUpdate(cwd, ['--force']);
+      // ASSERT
+      expect(forced.code).toBe(0);
+      expect(read(cwd, SUITE_TEST)).toBe(olderTest);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+  });
+
+  describe('an older example eval suite in a repo that opts into the EVL pack', () => {
+    it('warns that EVL-004 fails on the suite until it is upgraded, and says how', async () => {
+      // ARRANGE
+      seedOlderSuite(cwd);
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as { adrPacks: string[] };
+      write(
+        cwd,
+        'harness.config.json',
+        `${JSON.stringify({ ...config, adrPacks: [...config.adrPacks, 'evl'] }, null, 2)}\n`,
+      );
+      commitAll(cwd, 'the adopter opts into EVL');
+      const warning = `warning: Kept ${SUITE} unchanged and deferred 6 new files. Run hancrafted update --force=${SUITE_TEST} to upgrade the suite. Check the grader examples against EVL-004.`;
+      // ACT
+      const checked = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(checked.out).toContain(warning);
     });
   });
 

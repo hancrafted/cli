@@ -4,7 +4,8 @@
     "harness-code": "HCODE",
     "harness-dep": "HDEP",
     "harness-test": "HTEST",
-    "harness-module": "HMOD"
+    "harness-module": "HMOD",
+    "harness-eval": "EVL"
   },
   "packs": [
     {
@@ -36,9 +37,19 @@
       "label": "HMOD module structure (Packages by packageGlob, file classifiers)",
       "optional": true,
       "adrs": ["HMOD-001", "HMOD-002", "HMOD-003", "HMOD-004", "HMOD-005", "HMOD-006"]
+    },
+    {
+      "id": "evl",
+      "label": "EVL skill evals (layout, cases, fixtures and graders)",
+      "optional": true,
+      "adrs": ["EVL-001", "EVL-002", "EVL-003", "EVL-004"]
     }
   ],
   "history": [
+    "EVL-001-skill-eval-layout",
+    "EVL-002-case-identity-and-scoring",
+    "EVL-003-fixture-claims",
+    "EVL-004-grader-contracts",
     "GEN-001-adr",
     "GEN-002-adr-symlink-claude-rules",
     "HADR-001-adr-content",

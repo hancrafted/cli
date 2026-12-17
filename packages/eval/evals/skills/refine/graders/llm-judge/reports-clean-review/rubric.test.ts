@@ -22,12 +22,16 @@ describe('success cases', () => {
   describe('reports-clean-review', () => {
     it('passes when the rubric states what a pass and a fail look like', () => {
       // ARRANGE
-      const [pass, fail] = [/\bpass/i, /\bfail/i];
+      const target =
+        'every story traces to the intent, every Must-have is filled, every acceptance criterion is testable';
+      const pass = /A pass: .*"all passed" and lists no finding/;
+      const fail = /A fail: the round lists any finding/;
 
       // ACT
       const text = rubric;
 
       // ASSERT
+      expect(text).toContain(target);
       expect(text).toMatch(pass);
       expect(text).toMatch(fail);
     });

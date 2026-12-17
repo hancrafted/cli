@@ -22,3 +22,23 @@ evals/harness/promptfoo/judge-provider.ts	U5c2	became promptfoo/judge-call.ts be
 evals/harness/promptfoo/provider.ts	U5c2	became promptfoo/provider-call.ts behind the embedded shim
 evals/harness/adapters/session-start-delay.test.ts	U5g	became adapters/claude-tracing.test.ts when the SessionStart hook gave way to beta tracing
 evals/harness/metadata.pure.test.ts	U6a	renamed to run-metadata.pure.test.ts: the run helpers it tests left metadata.pure.ts, which is now only the grader kit types
+evals/harness/grader-shape.pure.test.ts	U6j	moved to EVL-004 and the promptfoo results reader
+evals/harness/grader-shape.pure.ts	U6j	moved to EVL-004 and the promptfoo results reader
+evals/skills/fake-cli/cases/echo/echo.json	U6j	moved to evals/harness/smoke/cases/echo/echo.json
+evals/skills/fake-cli/cases/echo/proof/ECHO01.bad.md	U6j	moved to evals/harness/smoke/cases/echo/proof/ECHO01.bad.md
+evals/skills/fake-cli/cases/echo/proof/ECHO01.good.md	U6j	moved to evals/harness/smoke/cases/echo/proof/ECHO01.good.md
+evals/skills/fake-cli/cases/echo/proof/ECHO02.bad.json	U6j	moved to evals/harness/smoke/cases/echo/proof/ECHO02.bad.json
+evals/skills/fake-cli/cases/echo/proof/ECHO02.good.json	U6j	moved to evals/harness/smoke/cases/echo/proof/ECHO02.good.json
+evals/skills/fake-cli/cases/echo/proof/proof.json	U6j	moved to evals/harness/smoke/cases/echo/proof/proof.json
+evals/skills/fake-cli/fixtures/note-present/NOTE.md	U6j	moved to evals/harness/smoke/fixtures/note-present/NOTE.md
+evals/skills/fake-cli/graders/code/saw-note/examples/echoes-no-note.md	U6j	moved to evals/harness/smoke/graders/code/saw-note/examples/echoes-no-note.md
+evals/skills/fake-cli/graders/code/saw-note/examples/echoes-the-note.md	U6j	moved to evals/harness/smoke/graders/code/saw-note/examples/echoes-the-note.md
+evals/skills/fake-cli/graders/code/saw-note/grade.test.ts	U6j	moved to evals/harness/smoke/graders/code/saw-note/grade.test.ts
+evals/skills/fake-cli/graders/code/saw-note/grade.ts	U6j	moved to evals/harness/smoke/graders/code/saw-note/grade.ts
+evals/skills/fake-cli/graders/code/wrote-result/examples/wrote-and-called-write.json	U6j	moved to evals/harness/smoke/graders/code/wrote-result/examples/wrote-and-called-write.json
+evals/skills/fake-cli/graders/code/wrote-result/examples/wrote-without-a-write-call.json	U6j	moved to evals/harness/smoke/graders/code/wrote-result/examples/wrote-without-a-write-call.json
+evals/skills/fake-cli/graders/code/wrote-result/grade.test.ts	U6j	moved to evals/harness/smoke/graders/code/wrote-result/grade.test.ts
+evals/skills/fake-cli/graders/code/wrote-result/grade.ts	U6j	moved to evals/harness/smoke/graders/code/wrote-result/grade.ts
+evals/skills/fake-cli/promptfooconfig.yaml	U6j	moved to evals/harness/smoke/promptfooconfig.yaml
+evals/skills/layout.test.ts	U6j	moved to EVL pack and evals/harness/proofs.test.ts
+evals/skills/refine/fixtures.test.ts	U6j	moved to EVL pack and evals/harness/proofs.test.ts

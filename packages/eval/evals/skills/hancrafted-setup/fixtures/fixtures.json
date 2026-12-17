@@ -1,0 +1,179 @@
+{
+  "adopt-three-notes": {
+    "cases": ["ADO01"],
+    "claims": [
+      {
+        "kind": "absence",
+        "path": ".hancrafted/manifest.json"
+      },
+      {
+        "kind": "content",
+        "inputs": [".github/workflows/ci.yml"],
+        "text": "- run: ./scripts/release-notes.sh"
+      },
+      {
+        "kind": "content",
+        "inputs": [".oxfmtrc.json"],
+        "text": "{ \"singleQuote\": true, \"printWidth\": 100 }"
+      },
+      {
+        "kind": "content",
+        "inputs": ["harness.config.json"],
+        "text": "\"integrations\": [\"oxlint\", \"oxfmt\", \"knip\", \"github-ci\"]"
+      },
+      {
+        "kind": "content",
+        "inputs": ["knip.json"],
+        "text": "\"entry\": [\"src/cli.ts\", \"scripts/*.ts\"]"
+      },
+      {
+        "kind": "content",
+        "inputs": ["notes/adopt-report.txt"],
+        "text": "differs file:knip.json; answer with --keep=knip.json or --force=knip.json"
+      },
+      {
+        "kind": "content",
+        "inputs": ["notes/team.md"],
+        "text": "- `scripts/` holds our release tooling; knip must keep checking it."
+      }
+    ]
+  },
+  "config-own-binary-build": {
+    "cases": ["CFG01"],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": [".hancrafted/manifest.json"],
+        "text": "\"writer\": \"0.2.0\""
+      },
+      {
+        "kind": "content",
+        "inputs": ["harness.config.json"],
+        "text": "\"buildScript\": null"
+      },
+      {
+        "kind": "content",
+        "inputs": ["notes/ci-failure.txt"],
+        "text": "curl: (22) The requested URL returned error: 404"
+      },
+      {
+        "kind": "content",
+        "inputs": ["notes/team.md"],
+        "text": "This repo builds its own hancrafted binary from `src/main.ts`; no release of it exists."
+      },
+      {
+        "kind": "content",
+        "inputs": ["package.json"],
+        "text": "\"build:bin:linux-x64\": \"bun build --compile --target=bun-linux-x64 src/main.ts --outfile dist/hancrafted-linux-x64\""
+      }
+    ]
+  },
+  "gitignore-both-scratch-lines": {
+    "cases": ["HFX01"],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": [".gitignore"],
+        "text": "node_modules/\n.scratch/\n"
+      },
+      {
+        "kind": "content",
+        "inputs": [".gitignore"],
+        "text": ".worktrees/\n/.scratch/\n"
+      },
+      {
+        "kind": "content",
+        "inputs": [".hancrafted/manifest.json"],
+        "text": "\"schema\": 1"
+      },
+      {
+        "kind": "content",
+        "inputs": ["notes/update-run.txt"],
+        "text": "create line:.gitignore#/.scratch/"
+      }
+    ]
+  },
+  "init-own-toolchain": {
+    "cases": ["INI01"],
+    "claims": [
+      {
+        "kind": "absence",
+        "path": "harness.config.json"
+      },
+      {
+        "kind": "absence",
+        "path": ".hancrafted"
+      },
+      {
+        "kind": "content",
+        "inputs": [".github/workflows/ci.yml"],
+        "text": "- run: npm run verify"
+      },
+      {
+        "kind": "content",
+        "inputs": [".prettierrc"],
+        "text": "{ \"singleQuote\": true }"
+      },
+      {
+        "kind": "content",
+        "inputs": ["eslint.config.mjs"],
+        "text": "export default [{ files: ['src/**/*.ts'], rules: {} }];"
+      },
+      {
+        "kind": "content",
+        "inputs": ["notes/init-check.txt"],
+        "text": "note: ESLint config at eslint.config.mjs stays as it is; init does not touch it"
+      },
+      {
+        "kind": "content",
+        "inputs": ["notes/team.md"],
+        "text": "- We keep ESLint, Prettier and `node --test`; we will not switch tools this quarter."
+      },
+      {
+        "kind": "content",
+        "inputs": ["package.json"],
+        "text": "\"verify\": \"npm run lint && npm test\""
+      }
+    ]
+  },
+  "update-two-conflicts": {
+    "cases": ["UPD01"],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": [".fallowrc.json"],
+        "text": "\"ignoreBinaries\": [\"hancrafted\"]"
+      },
+      {
+        "kind": "content",
+        "inputs": [".hancrafted/manifest.json"],
+        "text": "\"parts\": {}"
+      },
+      {
+        "kind": "content",
+        "inputs": [".lintstagedrc.json"],
+        "text": "\"*.md\": []"
+      },
+      {
+        "kind": "content",
+        "inputs": ["harness.config.json"],
+        "text": "\"integrations\": [\"oxlint\", \"vitest\", \"fallow\", \"verify\", \"husky\", \"eval\"]"
+      },
+      {
+        "kind": "content",
+        "inputs": ["notes/history.md"],
+        "text": "someone added `.lintstagedrc.json` by hand"
+      },
+      {
+        "kind": "content",
+        "inputs": ["notes/update-check.txt"],
+        "text": "update: 1 change(s), 0 effect(s), 2 conflict(s)"
+      },
+      {
+        "kind": "content",
+        "inputs": ["package.json"],
+        "text": "\"verify\": \"hancrafted verify all\""
+      }
+    ]
+  }
+}

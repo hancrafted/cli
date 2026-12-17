@@ -12,6 +12,7 @@ import { prepareConfig } from './run-config.pure.ts';
 import { readRun } from './results-reader.ts';
 import type { RunContext } from './shim-protocol.pure.ts';
 import { withoutGraderExplanations } from './spans.pure.ts';
+import { CONFIG_FILE, suiteFolderIn } from './suite-folder.ts';
 
 export type RunPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'assets'>;
 
@@ -39,8 +40,8 @@ interface Target {
 
 function targetOf(ports: RunPorts, cwd: AbsolutePath, args: Args): Target {
   const repo = inside(cwd, args.repo ?? '.');
-  const skillFolder = under(repo, 'evals/skills', args.skill);
-  const config = under(skillFolder, 'promptfooconfig.yaml');
+  const skillFolder = suiteFolderIn(ports.fs, repo, args.skill);
+  const config = under(skillFolder, CONFIG_FILE);
   if (ports.fs.kindOf(config, true) !== 'file') throw new Error(`no ${relativeTo(repo, config)} in ${repo}`);
   return { repo, skillFolder, config };
 }
