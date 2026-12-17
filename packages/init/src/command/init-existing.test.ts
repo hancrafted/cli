@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ExitCode, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -77,12 +77,19 @@ function withHome<P extends ReturnType<typeof nodePorts>>(ports: P, home: string
   return { ...ports, machine: { ...machine, baseEnvironment } };
 }
 
+function setHooksPathWhenPreparing({ command, args, cwd }: ProcessRequest): void {
+  if (command === 'npm' && args.join(' ') === 'run prepare') {
+    git('config', '--local', 'core.hooksPath', `${relative(root, cwd)}/.husky/_`);
+  }
+}
+
 function fakePorts(ran: string[], { npmSaves = false, globalConfig, home }: Faking) {
   const real = nodePorts(assets);
   const run = async (request: ProcessRequest) => {
     if (request.command === 'git') return real.proc.run(request);
     ran.push(`${request.command} ${request.args.join(' ')}`);
     if (npmSaves && request.command === 'npm' && request.args[0] === 'install') saveDevDependencies(request.args);
+    if (npmSaves) setHooksPathWhenPreparing(request);
     return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
   };
   return withHome(withPinnedGitConfig({ ...real, proc: { ...real.proc, run } }, globalConfig), home);
@@ -355,6 +362,20 @@ describe('success cases', () => {
       expect(ran.join('\n')).not.toContain('npx husky');
     });
 
+    it('leaves npm run prepare off the list when the update effect ran it below the root', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'app/package.json': PACKAGE_JSON, 'app/knip.json': MINE });
+      // ACT
+      const { code, out, ran } = await init(['--integrations=husky,knip', '--keep=knip.json'], {
+        folder: 'app',
+        npmSaves: true,
+      });
+      // ASSERT
+      expect(code).toBe(0);
+      expect(ran).toContain('npm run prepare');
+      expect(out).not.toContain('\n  npm run prepare\n');
+    });
+
     it('lists a pinned dev dependency a kept package.json leaves out', async () => {
       // ARRANGE
       committedRepository({ 'package.json': PACKAGE_JSON });
@@ -427,14 +448,15 @@ describe('success cases', () => {
       expect(code).toBe(0);
     });
 
-    it('lists npm run prepare as the skipped command with --keep in a subfolder', async () => {
+    it('plans npm run prepare as an effect, not a skipped command, with --keep in a subfolder', async () => {
       // ARRANGE
       committedRepository({ 'package.json': PACKAGE_JSON, 'app/package.json': PACKAGE_JSON, 'app/knip.json': MINE });
       // ACT
       const { code, out } = await init(['--check', '--integrations=husky,knip', '--keep=knip.json'], { folder: 'app' });
       // ASSERT
       expect(code).toBe(0);
-      expect(out).toContain('\n  npm run prepare\n');
+      expect(out).toContain('effect npm run prepare');
+      expect(out).not.toContain('\n  npm run prepare\n');
     });
 
     it('plans core.commentChar ; over a global # and raises no conflict', async () => {

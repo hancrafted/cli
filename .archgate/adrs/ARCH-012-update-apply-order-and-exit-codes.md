@@ -29,9 +29,10 @@ Options:
 
 1. Update MUST apply all or nothing: with any conflict it writes nothing and runs nothing.
 2. A write run MUST need a clean git tree. `--check`, and a run with nothing to write, take any tree.
-3. The order MUST be files, then effects (prune retired skill folders, `npm install`, the skills install, labels), then the manifest, inside init's checkpoint; a failure or a signal puts the tree back.
+3. The order MUST be files, then effects (prune retired skill folders, `npm install`, `npm run prepare` below the repository root, the skills install, labels), then the manifest, inside init's checkpoint; a failure or a signal puts the tree back.
 4. Effects MUST follow state, not "this run wrote something", so a crash converges on the next run.
 5. A run with nothing else to do retries pending labels only on a clean git tree, inside the checkpoint, and records the manifest only when the record changes. Elsewhere it calls no `gh`, says why and exits 0.
+6. The `npm run prepare` effect MUST follow git's state: update plans it when the folder's `prepare` script, as written or as kept, is husky's folder pattern and `core.hooksPath` is not that folder's `.husky/_`, and never at the repository root. A deleted `core.hooksPath`, or a kill between the write and the effect, then converges on the next run, and `--check` reports it with exit 1. With a kept `prepare` script that is not the folder pattern, update MUST run nothing and MUST print a note that the hooks will not run.
 
 ### 2. Exit codes
 

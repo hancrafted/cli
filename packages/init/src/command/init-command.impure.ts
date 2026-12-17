@@ -108,7 +108,7 @@ const SKIPPED =
   "skipped: a run with --keep writes with update's writer, which runs none of the plan's commands. Run each you want in the project:";
 
 function showSkipped({ actions, proposal }: Planned, session: Session): void {
-  const skipped = skippedCommands(actions, proposal.entries);
+  const skipped = skippedCommands(actions, proposal);
   if (skipped.length === 0) return;
   session.io.out(`${SKIPPED}\n${skipped.map((line) => `  ${line}\n`).join('')}`);
 }

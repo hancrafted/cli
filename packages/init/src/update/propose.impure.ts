@@ -9,6 +9,7 @@ import { LOCK_FILE, pathOf } from './locator.pure.ts';
 import { MANIFEST_PATH, serializeManifest } from './manifest.pure.ts';
 import { nextManifest } from './next-manifest.pure.ts';
 import { observeParts } from './observe.impure.ts';
+import { prepareNotes } from './prepare.pure.ts';
 import { adoptDriveAppend } from './migrate.pure.ts';
 import { nestParts } from './overlap.pure.ts';
 import type { Label } from '../plan/plan.types.ts';
@@ -116,10 +117,12 @@ async function baseFor(
 
 async function plannedBy(session: Session, recorded: Manifest | undefined, given?: JudgedSetup) {
   const setup = given?.setup ?? (await setupOf(session, recorded));
-  const plan = shippedOf(setup, await detect(session.ports, session.cwd), session);
+  const facts = await detect(session.ports, session.cwd);
+  const plan = shippedOf(setup, facts, session);
   const judged = given?.judged(plan);
   return {
     setup,
+    hooksPath: facts.hooksPath,
     labels: plan.labels,
     shipped: judged === undefined ? plan.parts : judged.parts,
     bases: judged?.bases,
@@ -129,7 +132,7 @@ async function plannedBy(session: Session, recorded: Manifest | undefined, given
 export async function propose(args: UpdateRun, session: Session, given?: JudgedSetup): Promise<Proposal> {
   const { ports, cwd, version } = session;
   const recorded = recordedManifest(session);
-  const { setup, labels, shipped, bases = {} } = await plannedBy(session, recorded, given);
+  const { setup, hooksPath, labels, shipped, bases = {} } = await plannedBy(session, recorded, given);
   const command = given === undefined ? 'update' : 'init';
   const based = await baseFor(args, { shipped, recorded, command }, session);
   const parts = nestParts([...shipped, ...retiredOf(based.manifest, shipped)]);
@@ -146,13 +149,13 @@ export async function propose(args: UpdateRun, session: Session, given?: JudgedS
   const next = nextManifest(entries, manifest, { writer: version, labels: record });
   return {
     entries,
-    effects: effectsOf({ entries, skills, labelsDue: tracker.labelsStatus === 'due' }),
+    effects: effectsOf({ entries, skills, labelsDue: tracker.labelsStatus === 'due', hooksPath }),
     folders: skills.conflicts,
     labels,
     ...tracker,
     manifest: next,
     manifestChanged: serializeManifest(next) !== serializeManifest(based.manifest) || lines.length > 0,
-    notes: [...setup.lines, ...lines],
+    notes: [...setup.lines, ...lines, ...prepareNotes(entries, hooksPath)],
     textOf,
   };
 }
