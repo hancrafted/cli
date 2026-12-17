@@ -96,9 +96,9 @@ function toolchainNotes({ existing }: Facts): string[] {
   return existing.map(({ where, what }) => `note: ${what} at ${where} stays as it is; init does not touch it`);
 }
 
-function gitSettingConflicts({ answers, facts }: Chosen, root: AbsolutePath): string[] {
+function gitSettingConflicts({ answers, facts }: Chosen): string[] {
   return [
-    ...hooksPathConflicts(answers, facts.hooksPath, root),
+    ...hooksPathConflicts(answers, facts.hooksPath),
     ...commentCharConflicts(answers, facts.localCommentSettings),
   ];
 }
@@ -155,10 +155,10 @@ async function writeOut(args: InitRun, planned: Planned & { chosen: Chosen }, se
 async function proceed(args: InitRun, chosen: Chosen, session: Session): Promise<ExitCode> {
   const { ports, cwd, io, version } = session;
   const { answers, facts } = chosen;
-  for (const note of [...toolchainNotes(facts), ...hooksPathNotes(answers, facts.hooksPath, cwd)]) io.out(`${note}\n`);
+  for (const note of [...toolchainNotes(facts), ...hooksPathNotes(answers, facts.hooksPath)]) io.out(`${note}\n`);
   const plan = planHarness(ports, cwd, { answers, facts, version });
   const { proposal, conflicts } = await judge(session, { answers, keep: args.keep });
-  assertNoConflicts([...gitSettingConflicts(chosen, cwd), ...conflicts]);
+  assertNoConflicts([...gitSettingConflicts(chosen), ...conflicts]);
   const actions = judgedInstalls(plan, proposal.entries);
   if (!args.dryRun && !args.check) return writeOut(args, { plan, actions, proposal, chosen }, session);
   return args.keep.length > 0 ? previewKept({ plan, actions, proposal }, session) : previewPlan(args, actions, session);

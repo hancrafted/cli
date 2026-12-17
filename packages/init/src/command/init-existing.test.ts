@@ -65,9 +65,19 @@ function saveDevDependencies(args: readonly string[]): void {
 interface Faking {
   readonly npmSaves?: boolean;
   readonly globalConfig?: string;
+  readonly folder?: string;
+  readonly home?: string;
 }
 
-function fakePorts(ran: string[], { npmSaves = false, globalConfig }: Faking) {
+function withHome<P extends ReturnType<typeof nodePorts>>(ports: P, home: string | undefined): P {
+  if (home === undefined) return ports;
+  const { machine } = ports;
+  const baseEnvironment: typeof machine.baseEnvironment = (extra = {}, omit) =>
+    machine.baseEnvironment({ HOME: home, ...extra }, omit);
+  return { ...ports, machine: { ...machine, baseEnvironment } };
+}
+
+function fakePorts(ran: string[], { npmSaves = false, globalConfig, home }: Faking) {
   const real = nodePorts(assets);
   const run = async (request: ProcessRequest) => {
     if (request.command === 'git') return real.proc.run(request);
@@ -75,7 +85,7 @@ function fakePorts(ran: string[], { npmSaves = false, globalConfig }: Faking) {
     if (npmSaves && request.command === 'npm' && request.args[0] === 'install') saveDevDependencies(request.args);
     return { code: 0, stdout: '', stderr: '', milliseconds: 0 };
   };
-  return withPinnedGitConfig({ ...real, proc: { ...real.proc, run } }, globalConfig);
+  return withHome(withPinnedGitConfig({ ...real, proc: { ...real.proc, run } }, globalConfig), home);
 }
 
 async function runCommand(command: 'init' | 'update', argv: string[], faking: Faking): Promise<Outcome> {
@@ -85,7 +95,8 @@ async function runCommand(command: 'init' | 'update', argv: string[], faking: Fa
   let out = '';
   let err = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (err += text), readStdin: async () => '' };
-  const code = await create(ports, { version: '9.9.9' }).run(argv, io, root);
+  const cwd = (faking.folder === undefined ? root : join(root, faking.folder)) as AbsolutePath;
+  const code = await create(ports, { version: '9.9.9' }).run(argv, io, cwd);
   return { code, out, err, ran };
 }
 
@@ -132,7 +143,28 @@ beforeEach(() => {
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
   rmSync(`${root}.gitconfig`, { force: true });
+  rmSync(`${root}.link`, { force: true });
+  rmSync(`${root}.elsewhere`, { recursive: true, force: true });
+  rmSync(`${root}.include`, { force: true });
 });
+
+function linkedHusky(): void {
+  mkdirSync(`${root}.elsewhere/_`, { recursive: true });
+  symlinkSync(`${root}.elsewhere`, join(root, '.husky'));
+}
+
+function includeConfig(core: Readonly<Record<string, string>>): void {
+  const path = `${root}.include`;
+  const lines = Object.entries(core).map(([key, value]) => `\t${key} = "${value}"\n`);
+  writeFileSync(path, `[core]\n${lines.join('')}`);
+  git('config', 'include.path', path);
+}
+
+function linkedRoot(): string {
+  const link = `${root}.link`;
+  symlinkSync(root, link);
+  return link;
+}
 
 function globalGitConfig(core: Readonly<Record<string, string>>): string {
   const path = `${root}.gitconfig`;
@@ -520,6 +552,76 @@ describe('failure cases', () => {
       expect(err).toContain('upgrade husky to 9, then run init again');
     });
 
+    it('refuses an absolute core.hooksPath to another folder through a symbolic link to the root', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, '.githooks/pre-commit': 'exit 0\n' });
+      git('config', 'core.hooksPath', `${linkedRoot()}/.githooks`);
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('conflict hooks core.hooksPath');
+    });
+
+    it('refuses core.hooksPath .githooks from a subfolder', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'app/package.json': PACKAGE_JSON });
+      git('config', 'core.hooksPath', '.githooks');
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('conflict hooks core.hooksPath');
+    });
+
+    it("refuses the root's husky folder from a subfolder, and says to leave husky out, not to unset it", async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'app/package.json': PACKAGE_JSON });
+      git('config', 'core.hooksPath', '.husky/_');
+      const reason = `    core.hooksPath is .husky/_ in this repository, the husky folder of its root; your hooks run from ${root}/.husky/_, and init in app would write hooks git never runs\n    leave husky out with --integrations\n`;
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain(`conflict hooks core.hooksPath\n${reason}`);
+      expect(err).not.toContain('--unset core.hooksPath');
+    });
+
+    it('refuses core.hooksPath .githooks beside a .husky that is a symbolic link to another folder', async () => {
+      // ARRANGE
+      linkedHusky();
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      git('config', 'core.hooksPath', '.githooks');
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('core.hooksPath is .githooks in this repository');
+    });
+
+    it('names husky 8 for core.hooksPath .husky when .husky is a symbolic link to another folder', async () => {
+      // ARRANGE
+      linkedHusky();
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      git('config', 'core.hooksPath', '.husky');
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('core.hooksPath is .husky, where husky 8 runs its hooks');
+    });
+
+    it('refuses core.hooksPath ~/.githooks, read with ~ as the home folder', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      git('config', 'core.hooksPath', '~/.githooks');
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky'], { home: root });
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain(`core.hooksPath is ${root}/.githooks in this repository`);
+    });
+
     it('leaves core.hooksPath as it is and runs no command', async () => {
       // ARRANGE
       committedRepository({ 'package.json': PACKAGE_JSON, '.githooks/pre-commit': 'exit 0\n' });
@@ -550,6 +652,38 @@ describe('failure cases', () => {
       expect(err).toContain(`run \`git config --local --unset ${key}\` or \`git config --local ${key} ';'\``);
       expect(ran).toEqual([]);
       expect(git('config', '--local', '--get', key)).toBe(`${value}\n`);
+    });
+  });
+
+  describe('init beside the comment settings git takes last', () => {
+    it.each([
+      { firstKey: 'core.commentChar', firstValue: ';', lastKey: 'core.commentString', lastValue: '#' },
+      { firstKey: 'core.commentString', firstValue: ';', lastKey: 'core.commentChar', lastValue: '#' },
+    ])('refuses $firstKey $firstValue followed by $lastKey $lastValue, since git takes the last', async (order) => {
+      // ARRANGE
+      const { firstKey, firstValue, lastKey, lastValue } = order;
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      git('config', firstKey, firstValue);
+      git('config', lastKey, lastValue);
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=skills']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain(`conflict comment ${lastKey}`);
+    });
+  });
+
+  describe('init beside comment settings an included config sets', () => {
+    it("refuses a repo-local ; that an included config's # follows, since git takes the #", async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      git('config', 'core.commentChar', ';');
+      includeConfig({ commentChar: '#' });
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=skills']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain('conflict comment core.commentChar');
     });
   });
 
@@ -619,6 +753,81 @@ describe('edge cases', () => {
         expect(code).toBe(0);
       },
     );
+
+    it("takes an absolute core.hooksPath to husky's own folder through a symbolic link to the root", async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      git('config', 'core.hooksPath', `${linkedRoot()}/.husky/_`);
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky']);
+      // ASSERT
+      expect(err).toBe('');
+      expect(code).toBe(0);
+    });
+
+    it("takes core.hooksPath from the root to the subfolder's husky folder when init runs in that subfolder", async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON, 'app/package.json': PACKAGE_JSON });
+      git('config', 'core.hooksPath', 'app/.husky/_');
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky'], { folder: 'app' });
+      // ASSERT
+      expect(err).toBe('');
+      expect(code).toBe(0);
+    });
+
+    it('takes core.hooksPath .husky/_ when .husky is a symbolic link to another folder', async () => {
+      // ARRANGE
+      linkedHusky();
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      git('config', 'core.hooksPath', '.husky/_');
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky']);
+      // ASSERT
+      expect(err).toBe('');
+      expect(code).toBe(0);
+    });
+
+    it("takes core.hooksPath ~/.husky/_ as husky's own folder when the home folder is the root", async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      git('config', 'core.hooksPath', '~/.husky/_');
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=husky'], { home: root });
+      // ASSERT
+      expect(err).toBe('');
+      expect(code).toBe(0);
+    });
+
+    it("takes a repo-local # that an included config's ; follows as the comment string ;", async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      git('config', 'core.commentChar', '#');
+      includeConfig({ commentChar: ';' });
+      // ACT
+      const { code, err } = await init(['--check', '--integrations=skills']);
+      // ASSERT
+      expect(err).toBe('');
+      expect(code).toBe(0);
+    });
+
+    it.each([
+      { firstKey: 'core.commentString', firstValue: '#', lastKey: 'core.commentChar', lastValue: ';' },
+      { firstKey: 'core.commentChar', firstValue: '#', lastKey: 'core.commentString', lastValue: ';' },
+    ])('takes $firstKey $firstValue followed by $lastKey $lastValue as the comment string ;', async (order) => {
+      // ARRANGE
+      const { firstKey, firstValue, lastKey, lastValue } = order;
+      committedRepository({ 'package.json': PACKAGE_JSON });
+      git('config', firstKey, firstValue);
+      git('config', lastKey, lastValue);
+      const planned = 'git config core.commentChar';
+      // ACT
+      const { code, err, out } = await init(['--check', '--integrations=skills']);
+      // ASSERT
+      expect(err).toBe('');
+      expect(code).toBe(0);
+      expect(out).not.toContain(planned);
+    });
 
     it('ignores a repo-local # comment char when skills is not chosen', async () => {
       // ARRANGE

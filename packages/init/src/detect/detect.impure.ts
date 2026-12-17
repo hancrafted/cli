@@ -1,10 +1,12 @@
-import { join } from 'node:path';
-import type { AbsolutePath } from '@hancrafted/kernel';
+import { basename, dirname, isAbsolute, join, normalize, relative } from 'node:path';
+import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 import type { Facts, GitSetting, HooksPath } from './facts.types.ts';
 import {
   apiDependentTools,
   declaredDeps,
+  effectiveComment,
   existingHarness,
+  hooksTargetOf,
   hostnameOf,
   hostOf,
   isTsupConfig,
@@ -30,25 +32,60 @@ async function defaultBranch(ports: DetectPorts, cwd: AbsolutePath): Promise<str
   return (await git(ports, cwd, ['config', 'init.defaultBranch'])) ?? 'main';
 }
 
-async function commentString(ports: DetectPorts, cwd: AbsolutePath): Promise<string> {
-  const named = await git(ports, cwd, ['config', '--get', 'core.commentString']);
-  return named ?? (await git(ports, cwd, ['config', '--get', 'core.commentChar'])) ?? '#';
+function realPathOf(fs: Pick<Fs, 'realPath'>, path: string): string {
+  const real = fs.realPath(path as AbsolutePath);
+  if (real !== undefined) return real;
+  const parent = dirname(path);
+  return parent === path ? path : join(realPathOf(fs, parent), basename(path));
 }
 
-async function hooksPathOf(ports: DetectPorts, cwd: AbsolutePath): Promise<HooksPath | undefined> {
-  const local = await git(ports, cwd, ['config', '--local', '--get', 'core.hooksPath']);
+async function scopedHooksPath(
+  ports: DetectPorts,
+  cwd: AbsolutePath,
+): Promise<Pick<HooksPath, 'scope' | 'value'> | undefined> {
+  const local = await git(ports, cwd, ['config', '--local', '--type=path', '--get', 'core.hooksPath']);
   if (local !== undefined) return { scope: 'local', value: local };
-  const inherited = await git(ports, cwd, ['config', '--get', 'core.hooksPath']);
+  const inherited = await git(ports, cwd, ['config', '--type=path', '--get', 'core.hooksPath']);
   return inherited === undefined ? undefined : { scope: 'inherited', value: inherited };
 }
 
-const COMMENT_KEYS = ['core.commentChar', 'core.commentString'];
+const HUSKY_HOOKS_FOLDER = '.husky/_';
 
-async function localCommentSettings(ports: DetectPorts, cwd: AbsolutePath): Promise<GitSetting[]> {
-  const settings = await Promise.all(
-    COMMENT_KEYS.map(async (key) => ({ key, value: await git(ports, cwd, ['config', '--local', '--get', key]) })),
-  );
-  return settings.flatMap(({ key, value }) => (value === undefined ? [] : [{ key, value }]));
+const HUSKY_8_HOOKS_FOLDER = '.husky';
+
+const inWorkingTree = (workingTreeRoot: string, path: string): string =>
+  isAbsolute(path) ? normalize(path) : join(workingTreeRoot, path);
+
+async function hooksPathOf(ports: DetectPorts, cwd: AbsolutePath): Promise<HooksPath | undefined> {
+  const scoped = await scopedHooksPath(ports, cwd);
+  if (scoped === undefined) return undefined;
+  const workingTreeRoot = (await git(ports, cwd, ['rev-parse', '--show-toplevel'])) ?? cwd;
+  const real = (path: string): string => realPathOf(ports.fs, path);
+  const husky = {
+    ownHooks: real(join(cwd, HUSKY_HOOKS_FOLDER)),
+    husky8Hooks: real(join(cwd, HUSKY_8_HOOKS_FOLDER)),
+    rootHooks: real(join(workingTreeRoot, HUSKY_HOOKS_FOLDER)),
+    folder: relative(real(workingTreeRoot), real(cwd)),
+  };
+  return { ...scoped, target: hooksTargetOf(real(inWorkingTree(workingTreeRoot, scoped.value)), husky) };
+}
+
+const COMMENT_KEY_PATTERN = '^core\\.comment(char|string)$';
+
+const COMMENT_KEY_NAMES: Readonly<Record<string, string>> = {
+  'core.commentchar': 'core.commentChar',
+  'core.commentstring': 'core.commentString',
+};
+
+async function commentSettings(ports: DetectPorts, cwd: AbsolutePath, scope: readonly string[]): Promise<GitSetting[]> {
+  const listed = await git(ports, cwd, ['config', ...scope, '--null', '--get-regexp', COMMENT_KEY_PATTERN]);
+  return (listed ?? '')
+    .split('\0')
+    .filter((entry) => entry !== '')
+    .map((entry) => {
+      const [key = '', ...value] = entry.split('\n');
+      return { key: COMMENT_KEY_NAMES[key] ?? key, value: value.join('\n') };
+    });
 }
 
 function readJson(ports: DetectPorts, path: string): Record<string, unknown> {
@@ -78,8 +115,8 @@ export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Fac
     apiDependentTools: apiDependentTools(deps, { configSources: sourcesOf(ports, cwd, files), scripts: pkg.scripts }),
     typescriptMajor: typescriptMajorOf(installed, deps),
     zoneGlobs: zoneGlobsOf(readJson(ports, join(cwd, 'harness.config.json'))),
-    commentString: await commentString(ports, cwd),
-    localCommentSettings: await localCommentSettings(ports, cwd),
+    commentString: effectiveComment(await commentSettings(ports, cwd, [])),
+    localCommentSettings: await commentSettings(ports, cwd, ['--local', '--includes']),
     hooksPath: await hooksPathOf(ports, cwd),
     existing: existingHarness({
       files,

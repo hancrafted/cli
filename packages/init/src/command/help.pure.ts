@@ -23,8 +23,9 @@ conflict). Each conflict prints with its diff, nothing is written, and the exit 
   --keep=<path>,...     keeps what the project has at these tool-owned paths and records it as kept; init then writes through
                         update's writer, which runs no command (no npx husky, no drive setup,
                         no git config core.commentChar) and lists each one it skipped
-With husky, a core.hooksPath this repository sets to other than .husky/_ is a conflict; one from the global or system git
-config gets a note. With skills, a core.commentChar or core.commentString this repository sets to a value starting with # is
-a conflict. A .hancrafted/manifest.json stops init: run hancrafted update.
+With husky, a core.hooksPath this repository sets to a folder other than .husky/_ in the folder init runs in is a conflict;
+one from the global or system git config gets a note. With skills, a core.commentChar or core.commentString this repository
+sets is a conflict when git reads it last and its value starts with #. A .hancrafted/manifest.json stops init: run
+hancrafted update.
 
 `;

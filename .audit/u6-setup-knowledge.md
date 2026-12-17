@@ -585,3 +585,11 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** as before: fix the pair by hand so each marker stands alone on its line exactly once, or remove both, commit, and rerun init.
 - **Why:** a wrapper that read exit 3 as this case now sees an ordinary conflict exit; the fix by hand is unchanged.
+
+### init in a subfolder of a repository whose root runs husky conflicts on core.hooksPath
+
+- **Seen in:** U6w review
+- **Signal:** init with `husky`, run in `<folder>` below the repository root whose `core.hooksPath` is the root's `.husky/_`, prints `conflict hooks core.hooksPath` with `core.hooksPath is .husky/_ in this repository, the husky folder of its root; your hooks run from <root>/.husky/_, and init in <folder> would write hooks git never runs`, exit 1.
+- **Mechanical:** no
+- **What to do:** leave `husky` out of `--integrations=` and keep the root's hooks. Do not unset `core.hooksPath`: git runs every hook of the repository from it, so unsetting it stops the root's hooks.
+- **Why:** git runs hooks from the root of the working tree. Init below the root would write `prepare: husky` and hook blocks into `<folder>/.husky`, which git never runs, and husky 9.1.7 run there exits with ".git can't be found". U6y tracks writing husky's subfolder pattern or refusing husky below the root.

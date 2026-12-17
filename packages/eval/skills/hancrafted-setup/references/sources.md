@@ -80,6 +80,7 @@ Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a l
 | K70 | init on a repo that already has its own CI, scripts and pinned skills needs an explicit --integrations and --keep | compiled |
 | K71 | A local core.hooksPath set to /dev/null in a scratch clone stops a later init with husky | compiled |
 | K72 | Correction: init reports a half or doubled marker pair as a conflict with exit 1 | compiled |
+| K73 | init in a subfolder of a repository whose root runs husky conflicts on core.hooksPath | compiled |
 
 ## Code and documents
 
