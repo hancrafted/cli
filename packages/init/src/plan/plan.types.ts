@@ -48,6 +48,7 @@ export type Action =
   | { kind: 'runCommand'; command: string; args: string[]; writes?: string[] }
   | { kind: 'normalizeLineEndings'; dir: string }
   | { kind: 'symlink'; path: string; target: string }
+  | { kind: 'handOff'; path: string; pointer?: string }
   | { kind: 'remove'; path: string }
   | { kind: 'ensureLabels'; labels: Label[] }
   | { kind: 'notice'; message: string };

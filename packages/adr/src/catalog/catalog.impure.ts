@@ -2,8 +2,7 @@ import type { AssetId, Assets } from '@hancrafted/kernel';
 import { ADRS_FOLDER, adrMembers, describeAdr, unlistedFiles, unrecordedStems } from './adr-files.pure.ts';
 import type { Catalog, CatalogAdr, CatalogFile, PackManifest } from './catalog.types.ts';
 import { MANIFEST_FILE, parseManifest } from './manifest.pure.ts';
-
-const PACKS_ROOT = 'packages/adr/packs';
+import { PACKS_ROOT } from './pack-sources.pure.ts';
 
 const packFile = (relative: string): AssetId => `${PACKS_ROOT}/${relative}` as AssetId;
 

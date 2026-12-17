@@ -24,6 +24,7 @@ const FILE_OF: FileOf = {
   remove: none,
   ensureLabels: none,
   notice: none,
+  handOff: none,
 };
 
 const fileOf = (action: Action): RenderedFile | undefined =>

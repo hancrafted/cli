@@ -9,6 +9,7 @@ import {
   hooksTargetOf,
   hostnameOf,
   hostOf,
+  packSourceOf,
   isTsupConfig,
   packageManagerOf,
   parseJsonObject,
@@ -25,6 +26,11 @@ async function git(ports: DetectPorts, cwd: AbsolutePath, args: string[]): Promi
     .catch(() => undefined);
   const out = result?.stdout.trim() ?? '';
   return result?.code === 0 && out !== '' ? out : undefined;
+}
+
+async function trackedPaths(ports: DetectPorts, cwd: AbsolutePath): Promise<string[]> {
+  const listed = await git(ports, cwd, ['ls-files', '-z']);
+  return listed?.split('\0') ?? [];
 }
 
 async function defaultBranch(ports: DetectPorts, cwd: AbsolutePath): Promise<string> {
@@ -150,6 +156,7 @@ export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Fac
     gitFolder: workingTree.folder,
     hooksPath: await hooksPathOf(ports, cwd, workingTree),
     rootHusky: rootHuskyOf(ports, workingTree),
+    packSource: packSourceOf(await trackedPaths(ports, cwd)),
     existing: existingHarness({
       files,
       hasArchgateFolder: exists('.archgate'),

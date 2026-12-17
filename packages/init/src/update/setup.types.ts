@@ -12,6 +12,7 @@ export interface ShippedPlan {
   readonly parts: Part[];
   readonly actions: readonly Action[];
   readonly labels: readonly Label[];
+  readonly handedOff: ReadonlySet<PartKey>;
 }
 
 export interface Base {

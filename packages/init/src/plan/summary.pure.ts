@@ -29,6 +29,7 @@ const DESCRIBE: Describe = {
   remove: (action) => `delete ${action.path}`,
   ensureLabels: (action) => `labels ensure ${names(action.labels.map((label) => label.name))} (gh)`,
   notice: (action) => `warning: ${action.message}`,
+  handOff: (action) => `leave  ${action.path}${action.pointer ?? ''} to adr sync`,
 };
 
 export const describeAction = (action: Action): string => (DESCRIBE[action.kind] as (action: Action) => string)(action);

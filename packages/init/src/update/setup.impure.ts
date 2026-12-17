@@ -12,7 +12,7 @@ import { MANIFEST_PATH, parseManifest } from './manifest.pure.ts';
 import type { Manifest, Recorded } from './manifest.types.ts';
 import { migrateChoices, NIGHTLY_FILE } from './migrate.pure.ts';
 import type { Part, PartKey } from './part.types.ts';
-import { partsOf } from './parts.pure.ts';
+import { handedOffKeys, partsOf } from './parts.pure.ts';
 import type { CommandName } from './report.types.ts';
 import { retiredParts } from './retired.pure.ts';
 import type { Base, Setup, ShippedPlan } from './setup.types.ts';
@@ -61,6 +61,7 @@ export function shippedOf({ answers }: Setup, facts: Facts, { ports, cwd, versio
     parts: partsOf(actions, version),
     actions,
     labels: actions.flatMap((action) => (action.kind === 'ensureLabels' ? action.labels : [])),
+    handedOff: handedOffKeys(actions),
   };
 }
 

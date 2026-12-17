@@ -1,3 +1,4 @@
+import { holdsPackSources } from '@hancrafted/adr/contract';
 import type {
   DepMap,
   Finding,
@@ -8,6 +9,7 @@ import type {
   HuskyFolders,
   HuskyRun,
   PackageManager,
+  PackSource,
   RootHuskyDeclaration,
   TsupFacts,
   ZoneGlobs,
@@ -102,6 +104,9 @@ export function hostOf(url: string | undefined): Host {
   if (!url) return 'none';
   return KNOWN_HOSTS[hostnameOf(url) ?? ''] ?? 'other';
 }
+
+export const packSourceOf = (trackedPaths: readonly string[]): PackSource =>
+  holdsPackSources(trackedPaths) ? 'repository' : 'binary';
 
 export function packageManagerOf(files: readonly string[]): PackageManager {
   const found = UNSUPPORTED_LOCKFILES.find(([file]) => files.includes(file));

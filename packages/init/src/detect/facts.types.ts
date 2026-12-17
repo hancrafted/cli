@@ -1,5 +1,7 @@
 export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
 
+export type PackSource = 'binary' | 'repository';
+
 export type Host = 'github' | 'gitlab' | 'bitbucket' | 'other' | 'none';
 
 export interface Finding {
@@ -62,6 +64,7 @@ export interface Facts {
   gitFolder: string;
   hooksPath?: HooksPath;
   rootHusky?: RootHuskyDeclaration;
+  packSource: PackSource;
   existing: Finding[];
 }
 

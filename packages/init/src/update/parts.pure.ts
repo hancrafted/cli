@@ -2,9 +2,10 @@ import { SKILL_MARKDOWN_CONFIG_PATH } from '../integrations/skill-markdown-confi
 import { mergeObjects } from '../plan/json-merge.pure.ts';
 import type { Action, JsonObject, JsonValue } from '../plan/plan.types.ts';
 import { devDependencyParts } from './devdeps.pure.ts';
+import { pointerSegment } from './json-pointer.pure.ts';
 import { LOCK_FILE, partKey, relPath } from './locator.pure.ts';
 import { nestParts } from './overlap.pure.ts';
-import type { Locator, Part, Policy } from './part.types.ts';
+import type { Locator, Part, PartKey, Policy } from './part.types.ts';
 
 const CONFIG_FILE = relPath('harness.config.json');
 
@@ -13,8 +14,6 @@ const isPerSkillConfig = (path: string): boolean =>
 
 const isObject = (value: JsonValue): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const pointerSegment = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
 const partOf = (locator: Locator, policy: Policy, text: string): Part => ({
   key: partKey(locator),
@@ -115,3 +114,12 @@ export function partsOf(actions: readonly Action[], version: string): Part[] {
   }
   return nestParts([...unique.values()]);
 }
+
+function handedOffKeysOf(action: Extract<Action, { kind: 'handOff' }>): PartKey[] {
+  const path = relPath(action.path);
+  if (action.pointer !== undefined) return [partKey({ kind: 'json', path, pointer: action.pointer })];
+  return [partKey({ kind: 'file', path }), partKey({ kind: 'link', path })];
+}
+
+export const handedOffKeys = (actions: readonly Action[]): ReadonlySet<PartKey> =>
+  new Set(actions.flatMap((action) => (action.kind === 'handOff' ? handedOffKeysOf(action) : [])));

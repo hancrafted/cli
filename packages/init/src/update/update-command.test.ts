@@ -454,6 +454,52 @@ function recordIn(folder: string, key: string): unknown {
   return parts[key];
 }
 
+const PACK_CATALOG = 'packages/adr/packs/packs.json';
+
+const SYNCED_SENTENCE = 'A sentence adr sync brought from the edited pack.\n';
+
+const CONFIG_JSON = '.archgate/config.json';
+
+const HANDED_OFF_PREFIXES = [
+  'file:.archgate/adrs/',
+  'file:.archgate/rules.d.ts',
+  'file:.archgate/rule-context.testing.ts',
+  `json:${CONFIG_JSON}#/domains/`,
+  'link:.claude/rules/',
+];
+
+const handedOffKeys = (folder: string): string[] =>
+  Object.keys(manifestOf(folder).parts).filter((key) => HANDED_OFF_PREFIXES.some((prefix) => key.startsWith(prefix)));
+
+const firstRulesLink = (folder: string): string =>
+  Object.keys(snapshot(folder)).find((path) => path.startsWith('.claude/rules/')) ?? '';
+
+function commitIfChanged(folder: string, message: string): void {
+  if (git(folder, 'status', '--porcelain') !== '') commitAll(folder, message);
+}
+
+function holdPackSources(): void {
+  write(cwd, PACK_CATALOG, '{}\n');
+  commitAll(cwd, 'track the pack sources');
+}
+
+async function handedToAdrSync(): Promise<void> {
+  holdPackSources();
+  await runUpdate(cwd);
+  commitIfChanged(cwd, 'hand the pack paths to adr sync');
+}
+
+function syncEditedPack(): void {
+  write(cwd, PACK_ADR_FILE, `${read(cwd, PACK_ADR_FILE)}${SYNCED_SENTENCE}`);
+  commitAll(cwd, 'adr sync after a pack edit');
+}
+
+function renameDomainPrefix(folder: string): void {
+  const config = JSON.parse(read(folder, CONFIG_JSON)) as { domains: Record<string, string> };
+  config.domains['harness-adr'] = 'HADX';
+  write(folder, CONFIG_JSON, `${JSON.stringify(config, null, 2)}\n`);
+}
+
 describe('success cases', () => {
   describe('a repo made by this binary', () => {
     it('writes nothing and runs no effect on a second run', async () => {
@@ -578,6 +624,91 @@ describe('success cases', () => {
       expect(outcome.code).toBe(0);
       expect(outcome.out).toContain(`replace file:${PACK_ADR_FILE}`);
       expect(read(cwd, PACK_ADR_FILE)).toBe(shipped);
+    });
+  });
+
+  describe('a repo that holds the pack sources', () => {
+    it('exits 0 from --check after adr sync rewrote a pack ADR, and update leaves the ADR', async () => {
+      // ARRANGE
+      await handedToAdrSync();
+      syncEditedPack();
+      const synced = read(cwd, PACK_ADR_FILE);
+      // ACT
+      const checked = await runUpdate(cwd, ['--check']);
+      const updated = await runUpdate(cwd, [], { version: NEXT });
+      // ASSERT
+      expect(checked.code).toBe(0);
+      expect(updated.code).toBe(0);
+      expect(updated.writes).not.toContain(join(cwd, PACK_ADR_FILE));
+      expect(read(cwd, PACK_ADR_FILE)).toBe(synced);
+    });
+
+    it('drops the records of the pack files, links and domains and writes nothing to them', async () => {
+      // ARRANGE
+      holdPackSources();
+      const before = snapshot(cwd);
+      const manifestPath = '.hancrafted/manifest.json';
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.writes).toEqual([join(cwd, manifestPath)]);
+      expect(handedOffKeys(cwd)).toEqual([]);
+      expect({ ...snapshot(cwd), [manifestPath]: '' }).toEqual({ ...before, [manifestPath]: '' });
+    });
+
+    it('drops the record of a pack ADR, a rules link and a domain that changed, with no conflict', async () => {
+      // ARRANGE
+      holdPackSources();
+      write(cwd, PACK_ADR_FILE, `${read(cwd, PACK_ADR_FILE)}${SYNCED_SENTENCE}`);
+      const link = firstRulesLink(cwd);
+      rmSync(join(cwd, link));
+      symlinkSync('../../.archgate/adrs/HCODE-005-naming.md', join(cwd, link));
+      renameDomainPrefix(cwd);
+      commitAll(cwd, 'adr sync after a pack edit');
+      const before = snapshot(cwd);
+      const noConflict = /0 conflict\(s\)/;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toMatch(noConflict);
+      expect(handedOffKeys(cwd)).toEqual([]);
+      expect(snapshot(cwd)[PACK_ADR_FILE]).toBe(before[PACK_ADR_FILE]);
+      expect(snapshot(cwd)[link]).toBe(before[link]);
+      expect(snapshot(cwd)[CONFIG_JSON]).toBe(before[CONFIG_JSON]);
+    });
+
+    it('leaves a rules link adr sync repointed', async () => {
+      // ARRANGE
+      await handedToAdrSync();
+      const link = firstRulesLink(cwd);
+      rmSync(join(cwd, link));
+      symlinkSync('../../.archgate/adrs/HCODE-005-naming.md', join(cwd, link));
+      commitAll(cwd, 'adr sync repointed a link');
+      const before = snapshot(cwd);
+      // ACT
+      const checked = await runUpdate(cwd, ['--check']);
+      const updated = await runUpdate(cwd);
+      // ASSERT
+      expect(checked.code).toBe(0);
+      expect(updated.code).toBe(0);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('leaves a domain prefix adr sync changed', async () => {
+      // ARRANGE
+      await handedToAdrSync();
+      renameDomainPrefix(cwd);
+      commitAll(cwd, 'adr sync changed a domain');
+      const before = snapshot(cwd);
+      // ACT
+      const checked = await runUpdate(cwd, ['--check']);
+      const updated = await runUpdate(cwd);
+      // ASSERT
+      expect(checked.code).toBe(0);
+      expect(updated.code).toBe(0);
+      expect(snapshot(cwd)).toEqual(before);
     });
   });
 
@@ -2558,6 +2689,22 @@ describe('failure cases', () => {
     });
   });
 
+  describe('a domain prefix the user changed in a repo without the pack sources', () => {
+    it('is a conflict and is left alone', async () => {
+      // ARRANGE
+      renameDomainPrefix(cwd);
+      commitAll(cwd);
+      const conflict = `conflict edited json:${CONFIG_JSON}#/domains/harness-adr`;
+      const before = snapshot(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(conflict);
+      expect(snapshot(cwd)).toEqual(before);
+    });
+  });
+
   describe('a tool file the user edited', () => {
     it('refuses with every file untouched, prints the diff, and refuses the same way again', async () => {
       // ARRANGE
@@ -3408,6 +3555,37 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('a pack catalog that is not committed', () => {
+    it('does not make the repo hold the pack sources, so an edited pack ADR is still a conflict', async () => {
+      // ARRANGE
+      syncEditedPack();
+      write(cwd, PACK_CATALOG, '{}\n');
+      const conflict = `conflict edited file:${PACK_ADR_FILE}`;
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(conflict);
+    });
+  });
+
+  describe('init in a repo that holds the pack sources', () => {
+    it('leaves the pack ADRs and rules links to adr sync', async () => {
+      // ARRANGE
+      counter += 1;
+      cwd = join(root, `case-${counter}`);
+      mkdirSync(cwd, { recursive: true });
+      git(cwd, 'init', '--quiet', '-b', 'main');
+      holdPackSources();
+      // ACT
+      const outcome = await drive({ command: 'init', cwd, argv: ['--yes'] }, {});
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(snapshot(cwd)[PACK_ADR_FILE]).toBeUndefined();
+      expect(firstRulesLink(cwd)).toBe('');
+    });
+  });
+
   describe('the command line', () => {
     it('prints help and exits 0', async () => {
       // ARRANGE

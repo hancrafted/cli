@@ -20,6 +20,7 @@ import type { Manifest, Recorded } from './manifest.types.ts';
 import type { Part, PartKey } from './part.types.ts';
 import type { JudgedSetup, Proposal } from './proposal.types.ts';
 import { reshapedParts } from './reshaped.pure.ts';
+import { withoutHandedOff } from './retired.pure.ts';
 import { reconcileSuites } from './seed-suite.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { Base } from './setup.types.ts';
@@ -107,14 +108,29 @@ function skillPlan(args: UpdateRun, session: Session, planned: Planned): SkillIn
   return skillInstall(entries, states, args.force);
 }
 
-async function baseFor(
+interface BaseRequest {
+  readonly shipped: readonly Part[];
+  readonly recorded: Manifest | undefined;
+  readonly command: CommandName;
+}
+
+async function recordedBase(
   args: UpdateRun,
-  { shipped, recorded, command }: { shipped: readonly Part[]; recorded: Manifest | undefined; command: CommandName },
+  { shipped, recorded, command }: BaseRequest,
   session: Session,
 ): Promise<Base> {
   if (!args.adopt) return baseOf(shipped, recorded, session);
   if (recorded !== undefined) throw new UpdateStop(2, ALREADY_ADOPTED);
   return adoptedBase(session, command);
+}
+
+async function baseFor(
+  args: UpdateRun,
+  request: BaseRequest & { readonly handedOff: ReadonlySet<PartKey> },
+  session: Session,
+): Promise<Base & { readonly owned: Manifest }> {
+  const based = await recordedBase(args, request, session);
+  return { ...based, owned: withoutHandedOff(based.manifest, request.handedOff) };
 }
 
 function hooksStateOf({ check }: UpdateRun, { ports }: Session, { hooksPath, gitFolder }: Facts): PrepareState {
@@ -130,6 +146,7 @@ async function plannedBy(session: Session, recorded: Manifest | undefined, given
     setup,
     facts,
     labels: plan.labels,
+    handedOff: plan.handedOff,
     shipped: judged === undefined ? plan.parts : judged.parts,
     bases: judged?.bases,
   };
@@ -138,14 +155,14 @@ async function plannedBy(session: Session, recorded: Manifest | undefined, given
 export async function propose(args: UpdateRun, session: Session, given?: JudgedSetup): Promise<Proposal> {
   const { ports, cwd, version } = session;
   const recorded = recordedManifest(session);
-  const { setup, facts, labels, shipped, bases = {} } = await plannedBy(session, recorded, given);
+  const { setup, facts, labels, handedOff, shipped, bases = {} } = await plannedBy(session, recorded, given);
   const command = given === undefined ? 'update' : 'init';
-  const based = await baseFor(args, { shipped, recorded, command }, session);
-  const parts = nestParts([...shipped, ...retiredOf(based.manifest, shipped)]);
+  const based = await baseFor(args, { shipped, recorded, command, handedOff }, session);
+  const parts = nestParts([...shipped, ...retiredOf(based.owned, shipped)]);
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
   checkKept(args.keep, parts, command);
   const digest = digester(ports.hash);
-  const manifest = adoptDriveAppend(withBases(based.manifest, bases, { currents, digest }), currents, digest);
+  const manifest = adoptDriveAppend(withBases(based.owned, bases, { currents, digest }), currents, digest);
   const reshaped = reshapedParts(parts, textOf);
   const inputs = { ...args, parts, currents, manifest, digest, rewrite: setup.rewrite, reshaped };
   const { entries, notes } = reconcileSuites(inputs, setup.answers);
