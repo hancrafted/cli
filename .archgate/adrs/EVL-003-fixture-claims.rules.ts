@@ -1,7 +1,7 @@
 /// <reference path="../rules.d.ts" />
 
 const EVAL_GLOBS = ['**/evals/skills/*/{cases,fixtures}/**', '**/evals/harness/smoke/{cases,fixtures}/**'];
-const EVAL_PATH = /^((?:.*?\/)?evals\/(?:skills\/[^/]+|harness\/smoke))\/(cases|fixtures)\/(.+)$/;
+const EVAL_PATH = /^((?:.*?\/)??evals\/(?:skills\/[^/]+|harness\/smoke))\/(cases|fixtures)\/(.+)$/;
 const SUITE_CASE_FILE = /^[^/]+\/[^/]+\.json$/;
 const FIXTURE_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)+$/;
 const RESERVED_NAMES = new Set(['fresh', 'stale', 'salt', 'recorded']);
@@ -27,12 +27,8 @@ const stringsOf = (value: unknown): string[] | undefined =>
   Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : undefined;
 const textOf = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined);
 
-function report(
-  { ctx, tree, provenance }: Ruled,
-  message: string,
-  file = `${tree.folder}/fixtures/${INDEX_FILE}`,
-): void {
-  ctx.report.violation({ message: `${message} ${provenance}.`, file });
+function report(ruled: Ruled, message: string, file = `${ruled.tree.folder}/fixtures/${INDEX_FILE}`): void {
+  ruled.ctx.report.violation({ message: `${message} ${ruled.provenance}.`, file });
 }
 
 function place(tree: EvalTree, section: string, rest: string): void {
@@ -45,13 +41,7 @@ function place(tree: EvalTree, section: string, rest: string): void {
   else tree.fixtures.set(name, (tree.fixtures.get(name) ?? new Set()).add(rest.slice(slash + 1)));
 }
 
-const emptyTree = (folder: string): EvalTree => ({
-  folder,
-  fixtures: new Map(),
-  loose: [],
-  cases: [],
-  hasIndex: false,
-});
+const newTree = (folder: string): EvalTree => ({ folder, fixtures: new Map(), loose: [], cases: [], hasIndex: false });
 
 async function evalTrees(ctx: RuleContext): Promise<EvalTree[]> {
   const paths = new Set((await Promise.all(EVAL_GLOBS.map((glob) => ctx.glob(glob)))).flat());
@@ -59,7 +49,7 @@ async function evalTrees(ctx: RuleContext): Promise<EvalTree[]> {
   for (const file of [...paths].sort()) {
     const match = EVAL_PATH.exec(file);
     if (match === null) continue;
-    const tree = trees.get(match[1]) ?? emptyTree(match[1]);
+    const tree = trees.get(match[1]) ?? newTree(match[1]);
     trees.set(match[1], tree);
     place(tree, match[2], match[3]);
   }
@@ -131,6 +121,7 @@ function selectionProblems(ruled: Ruled, index: Fields, selections: Map<string, 
 function fixturePathProblem(input: unknown): string | undefined {
   if (typeof input !== 'string' || input === '') return 'is not a path';
   if (input.startsWith('/') || input.split('/').includes('..')) return 'leaves its fixture';
+  if (/\\|(?:^|\/)\.?(?:\/|$)/.test(input)) return 'is not canonical';
   return WILDCARD.test(input) ? 'is a wildcard' : undefined;
 }
 
@@ -192,12 +183,21 @@ function claimProblems(tree: EvalTree, owner: string, claim: unknown): string[] 
   return judge?.(files, known) ?? [];
 }
 
+function coveredSpec(claim: Fields): string[] {
+  const spec = stringsOf(claim.args)?.[1];
+  return claim.check === 'scripts/coverage.sh' && spec && stringsOf(claim.inputs)?.includes(spec) ? [spec] : [];
+}
+
 function coveredBy(owner: string, claim: unknown): string[] {
   const known = knownClaim(claim);
   if (known === undefined || known.kind === 'absence') return [];
-  if (known.kind !== 'comparison') return stringsOf(known.inputs) ?? [];
-  const side = isFields(known.sides) ? known.sides[owner] : undefined;
-  return typeof side === 'string' ? [side] : [];
+  if (known.kind === 'content') return stringsOf(known.inputs) ?? [];
+  if (known.kind === 'derived') return coveredSpec(known);
+  return comparisonInput(known.sides, owner);
+}
+
+function comparisonInput(sides: unknown, owner: string): string[] {
+  return isFields(sides) && typeof sides[owner] === 'string' ? [sides[owner]] : [];
 }
 
 function coverageProblems(ruled: Ruled, index: Fields): void {

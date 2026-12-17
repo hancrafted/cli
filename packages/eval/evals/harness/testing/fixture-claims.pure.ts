@@ -33,6 +33,7 @@ const holdsFolder = (files: Files, folder: string): boolean =>
 function pathProblem(path: unknown): string | undefined {
   if (typeof path !== 'string' || path === '') return 'is not a path';
   if (path.startsWith('/') || path.split('/').includes('..')) return 'leaves the fixture';
+  if (/\\|(?:^|\/)\.?(?:\/|$)/.test(path)) return 'is not canonical';
   return WILDCARD.test(path) ? 'is a wildcard' : undefined;
 }
 
@@ -100,12 +101,22 @@ function judgeComparison(scope: Scope, claim: Fields): string[] {
   ];
 }
 
-function phaseArgsProblem(scope: Scope, args: readonly string[], inputs: readonly string[]): string | undefined {
+function phaseMarkerProblem(session: string, claim: Fields): string | undefined {
+  const line = isFields(claim.expect) ? textOf(claim.expect.line) : undefined;
+  const inputs = inputsOf(claim);
+  const marker = inputs[0].slice(session.length + 1);
+  const phase = /^([a-z]+)\.md$/.exec(marker)?.[1];
+  if (phase && inputs.length === 1 && line === `Phase: ${phase}`) return undefined;
+  return 'expects only the phase marker named by the Phase: line';
+}
+
+function phaseArgsProblem(scope: Scope, args: readonly string[], claim: Fields): string | undefined {
   const [session] = args;
   if (args.length !== 1 || pathProblem(session) !== undefined) return 'takes one Session folder';
   if (!holdsFolder(scope.files, session)) return `names Session ${session}, which holds no file`;
-  const outside = inputs.find((input) => !input.startsWith(`${session}/`));
-  return outside === undefined ? undefined : `has input ${outside} outside its Session`;
+  const outside = inputsOf(claim).find((input) => !input.startsWith(`${session}/`));
+  if (outside !== undefined) return `has input ${outside} outside its Session`;
+  return phaseMarkerProblem(session, claim);
 }
 
 function coverageArgsProblem(args: readonly string[], inputs: readonly string[]): string | undefined {
@@ -116,7 +127,7 @@ function coverageArgsProblem(args: readonly string[], inputs: readonly string[])
 
 function argsProblem(scope: Scope, claim: Fields): string | undefined {
   const args = stringsOf(claim.args) ?? [];
-  if (claim.check === PHASE_CHECK) return phaseArgsProblem(scope, args, inputsOf(claim));
+  if (claim.check === PHASE_CHECK) return phaseArgsProblem(scope, args, claim);
   if (claim.check === COVERAGE_CHECK) return coverageArgsProblem(args, inputsOf(claim));
   return 'names no supported check';
 }

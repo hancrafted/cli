@@ -41,7 +41,7 @@ const baseIndex = (): Index => ({
         kind: 'derived',
         check: 'scripts/phase.sh',
         args: [SESSION],
-        inputs: [`${SESSION}/.phase`],
+        inputs: [`${SESSION}/explore.md`],
         expect: { exit: 0, line: 'Phase: explore' },
       },
       { kind: 'absence', path: `${SESSION}/spec.md` },
@@ -55,7 +55,6 @@ const tree = (folder: string, index: unknown, extra: Record<string, string> = {}
   [`${folder}/fixtures/fixtures.json`]: JSON.stringify(index),
   [`${folder}/fixtures/spec-nfrs-missing/${SESSION}/explore.md`]: '- **Q5** Check for line 4',
   [`${folder}/fixtures/spec-nfrs-missing/${SESSION}/intent.md`]: '4. Listed words',
-  [`${folder}/fixtures/spec-nfrs-missing/${SESSION}/.phase`]: 'explore',
   [`${folder}/fixtures/spec-nfrs-stated/${SESSION}/intent.md`]: 'Security: none',
   ...extra,
 });
@@ -210,7 +209,29 @@ describe('failure cases', () => {
   });
 
   const stated = `${SESSION}/intent.md`;
+  it('does not count an unrelated phase check as coverage of intent text', async () => {
+    // ARRANGE
+    const index = baseIndex();
+    index['spec-nfrs-stated'].claims = [
+      {
+        kind: 'derived',
+        check: 'scripts/phase.sh',
+        args: [SESSION],
+        inputs: [stated],
+        expect: { exit: 0, line: 'Phase: explore' },
+      },
+    ];
+    const expected = `spec-nfrs-stated/${stated} is an input to no claim`;
+    // ACT
+    const messages = await run(coverage, tree(EVAL, index));
+    // ASSERT
+    expect(messages).toContain(expected);
+  });
+
   it.each([
+    [{ kind: 'absence', path: `./${stated}` }, 'not canonical'],
+    [{ kind: 'absence', path: `${SESSION}//intent.md` }, 'not canonical'],
+    [{ kind: 'absence', path: `${SESSION}\\intent.md` }, 'not canonical'],
     [{ kind: 'guess', inputs: [stated] }, 'has no known kind'],
     [{ kind: 'content', inputs: [stated] }, 'names no text'],
     [{ kind: 'derived', check: 'scripts/rm.sh', inputs: [stated], expect: { exit: 0 } }, 'names no supported check'],
@@ -259,16 +280,19 @@ describe('edge cases', () => {
     expect(messages).toBe(CLEAN);
   });
 
-  it('assigns a nested evals path inside a fixture to the outer fixture', async () => {
-    // ARRANGE
-    const nested = `${EVAL}/fixtures/spec-nfrs-stated/evals/skills/inner/fixtures/x/NOTE.md`;
-    const files = tree(EVAL, baseIndex(), { [nested]: 'x' });
-    const expected = 'spec-nfrs-stated/evals/skills/inner/fixtures/x/NOTE.md is an input to no claim';
-    // ACT
-    const messages = await run(coverage, files);
-    // ASSERT
-    expect(messages).toContain(expected);
-  });
+  it.each([EVAL, 'evals/skills/refine', SMOKE])(
+    'assigns a nested evals path inside %s to the outer fixture',
+    async (folder) => {
+      // ARRANGE
+      const nested = `${folder}/fixtures/spec-nfrs-stated/evals/skills/inner/fixtures/x/NOTE.md`;
+      const files = tree(folder, baseIndex(), { [nested]: 'x' });
+      const expected = 'spec-nfrs-stated/evals/skills/inner/fixtures/x/NOTE.md is an input to no claim';
+      // ACT
+      const messages = await run(coverage, files);
+      // ASSERT
+      expect(messages).toContain(expected);
+    },
+  );
 
   it('counts a comparison side as coverage in its own fixture only', async () => {
     // ARRANGE

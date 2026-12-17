@@ -68,6 +68,49 @@ describe('failure cases', () => {
     read: (name) => parseRound(name, rounds[name] ?? ''),
   });
 
+  const dispatch = named('WF02', {
+    assert: [
+      {
+        type: 'javascript',
+        value: 'file://graders/code/workflow-dispatch-names-model/grade.ts',
+        config: { expected: 'haiku' },
+      },
+    ],
+  });
+
+  it('rejects a known-good round when a metadata grader could not observe the tool calls', async () => {
+    // ARRANGE
+    const round = (toolCallsObserved: boolean) => JSON.stringify({ metadata: { toolCallsObserved, toolCalls: [] } });
+    const store = storeOf(
+      { 'good.json': round(false), 'bad.json': round(true) },
+      { WF02: { good: 'good.json', bad: 'bad.json' } },
+    );
+    const expected = 'did not grade the known-good round good.json';
+
+    // ACT
+    const failures = await suiteProofFailures(refine, [dispatch], store);
+
+    // ASSERT
+    expect(failures).toEqual([expect.stringContaining(expected)]);
+  });
+
+  it('runs deeply grouped file graders and requires their proof even without a top-level grader', async () => {
+    // ARRANGE
+    const group = { type: 'assert-set', assert: askingCase('CAL01').assert };
+    const grouped = named('CAL01', { assert: [{ type: 'assert-set', assert: [group] }] });
+    const store = storeOf({ good: workflowRound, bad: workflowRound }, { CAL01: { good: 'good', bad: 'bad' } });
+    const missing = 'CAL01 has a code grader and no proof entry';
+    const wrong = 'CAL01: no code grader fails the known-bad round bad';
+
+    // ACT
+    const absent = await suiteProofFailures(refine, [grouped], storeOf({}, {}));
+    const accepted = await suiteProofFailures(refine, [grouped], store);
+
+    // ASSERT
+    expect(absent).toEqual([missing]);
+    expect(accepted).toEqual([wrong]);
+  });
+
   it('flags a known-good round that a code grader of the case fails', async () => {
     // ARRANGE
     const store = storeOf(
@@ -124,15 +167,6 @@ describe('failure cases', () => {
 
   it('hands a json round its run metadata, so a metadata grader is proven too', async () => {
     // ARRANGE
-    const dispatching: ProvableCase = named('WF02', {
-      assert: [
-        {
-          type: 'javascript',
-          value: 'file://graders/code/workflow-dispatch-names-model/grade.ts',
-          config: { expected: 'haiku' },
-        },
-      ],
-    });
     const round = (model: string): string =>
       JSON.stringify({
         output: 'done',
@@ -144,7 +178,7 @@ describe('failure cases', () => {
     );
 
     // ACT
-    const failures = await suiteProofFailures(refine, [dispatching], store);
+    const failures = await suiteProofFailures(refine, [dispatch], store);
 
     // ASSERT
     expect(failures).toEqual([]);

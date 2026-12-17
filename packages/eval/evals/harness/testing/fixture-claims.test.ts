@@ -139,6 +139,17 @@ describe('failure cases', () => {
   });
 
   it.each([
+    [{ kind: 'absence', path: './.github/ci.yml' }, 'not canonical'],
+    [{ kind: 'absence', path: '.github//ci.yml' }, 'not canonical'],
+    [{ kind: 'absence', path: '.github\\ci.yml' }, 'not canonical'],
+    [
+      { ...phaseClaim(SESSION, 'calibration.md'), inputs: [`${SESSION}/calibration.md`, `${SESSION}/calibration.md`] },
+      'expects only the phase marker',
+    ],
+    [
+      { ...phaseClaim(SESSION, 'calibration.md'), expect: { exit: 0, line: 'Phase: explore' } },
+      'expects only the phase marker',
+    ],
     [
       { kind: 'derived', check: 'scripts/home.sh', args: [SESSION], inputs: ['.github/ci.yml'], expect: { exit: 0 } },
       'names no supported check',
