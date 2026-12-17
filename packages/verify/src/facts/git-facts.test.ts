@@ -58,6 +58,22 @@ describe('success cases', () => {
 
 describe('edge cases', () => {
   describe('readChanges', () => {
+    it('commit: run from a folder below the root, the staged paths inside it, relative to it', async () => {
+      // ARRANGE
+      mkdirSync(path.join(dir, 'app/src'), { recursive: true });
+      writeFileSync(path.join(dir, 'app/src/inside.ts'), 'x\n');
+      writeFileSync(path.join(dir, 'outside.ts'), 'x\n');
+      await git('add', '-A');
+      // ACT
+      const actual = await readChanges(ports, {
+        name: 'commit',
+        cwd: path.join(dir, 'app') as AbsolutePath,
+        baseBranch: 'main',
+      });
+      // ASSERT
+      expect(actual).toEqual({ kind: 'staged', paths: ['src/inside.ts'] });
+    });
+
     it('push: the paths changed since the merge-base with the default branch', async () => {
       // ARRANGE
       const base = await git('rev-parse', 'HEAD');
