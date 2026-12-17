@@ -106,3 +106,11 @@ review-extra-story	missing-spec	packages/eval/evals/harness/proofs.test.ts	0	1	R
 Phase:	phase	packages/eval/evals/harness/proofs.test.ts	0	1	RED
 coverage.sh	coverage	packages/eval/evals/harness/proofs.test.ts	0	1	RED
 intent-bug-source	holder	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+did not grade the known-good round	unobservable	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+ECHO01: graders/code/wrote-result/grade.ts fails	grouped	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+fixture-coverage	alias	EVL-003	0	1	RED
+not canonical	alias-runtime	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+expects only the phase marker	unrelated	packages/eval/evals/harness/proofs.test.ts	0	1	RED
+fixture-coverage	phase-only	EVL-003	0	1	RED
+fixture-coverage	nested-root	EVL-003	0	1	RED
+is not recreated	deleted-seed	update-command.test.ts	0	1	RED

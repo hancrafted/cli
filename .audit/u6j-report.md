@@ -18,10 +18,27 @@ Status: all six checks exited 0. The operator approved EVL-001 through EVL-004, 
 - `d8a9454b` ships the optional EVL pack, layout changes, offline tests, generated assets and red proofs.
 - `db46bbe7` records the binary update in `.hancrafted/manifest.json`. The update produced no effects or conflicts.
 - `3875d065` uses the shared plant library for isolated replays. The first gate rejected the private helper. The replay reproduced the same TSV and the full gate passed.
+- `e4c0f4af` records the original handoff.
+- `9efbcce4` fixes F2 through F6 in the offline runner and the EVL pack.
+- `5a66a019` fixes F1 in the update plan and adds eight review plants.
+- `b3bce092` records the new EVL-003 rule and test hashes.
+
+## Review fixes
+
+| Finding | Result | Evidence |
+| --- | --- | --- |
+| F1. Partial example upgrades | `seed-suite.pure.ts` defers new files if an existing seed is left or offered. A partial force leaves all offers intact. A deleted suite stays deleted. | `deleted-seed`, `seed-partial-red.log`, `seed-fix.log`, `review-frozen.json` |
+| F2. An abstention counted as a pass | `proof.ts` rejects an unobservable WF02 good round. An abstention is not a failure on a bad round either. | `unobservable` |
+| F3. Nested graders skipped | `proof.ts` traverses nested assertion groups for proof discovery and execution. | `grouped` |
+| F4. Phase checks masked missing content | EVL-003 gives phase checks no content credit. The runner accepts only the marker for the expected phase. | `phase-only`, `unrelated` |
+| F5. Aliases bypassed absence checks | EVL-003 and the runner reject empty segments, dot segments and backslashes. | `alias`, `alias-runtime` |
+| F6. Nested evals misclassified | EVL-003 resolves the outermost eval root, including a root-level adopter and smoke. | `nested-root` |
+
+An older unchanged example remains the adopter's seed. The upgrade note lists the exact `--force` paths to accept together. Edited suites need a manual upgrade. The frozen `current-92d8c980` checks exited 1 for other drift, with no example creates or replacements in any of the three variants. The current worktree's `update --check` exited 0.
 
 ## Red proofs
 
-`bash .audit/u6j-planted-reds.sh` replays the original checks from `683c2003` and the current checks in isolated folders. `.audit/u6j-planted-reds.tsv` records each result. All 107 rows went from 0 to 1. The first 38 static pairs ran before deletion. The follow-up replay also paired seven dynamic checks.
+`bash .audit/u6j-planted-reds.sh` replays the original checks from `683c2003` and the current checks in isolated folders. `.audit/u6j-planted-reds.tsv` records each result. All 115 rows went from 0 to 1. The first 38 static pairs ran before deletion. The follow-up replay also paired seven dynamic checks and added eight review plants.
 
 | Former check | Replacement | Plant names |
 | --- | --- | --- |
@@ -43,12 +60,12 @@ Logs under `/private/tmp/u6j-copilot/`.
 
 | Check | Exit | Log |
 | --- | --- | --- |
-| `npm run gate` | 0 | `gate.log` |
-| `npx vitest run -c vitest.slow.config.ts` | 0 | `slow.log` |
-| `node packages/cli/src/main.ts verify build` | 0 | `verify-build.log` |
-| `U5D_RUNS=2 sh .audit/u5b-fake-cli-baseline.sh cli dist/hancrafted` | 0 | `baseline.log` printed `SAME` twice. |
-| `node packages/cli/src/main.ts update --check` | 0 | `update-check.log` |
-| `node packages/cli/src/main.ts markdown check --each packages/eval/skills` | 0 | `markdown.log` |
+| `npm run gate` | 0 | `review-gate.log` |
+| `npx vitest run -c vitest.slow.config.ts` | 0 | `review-slow.log` |
+| `node packages/cli/src/main.ts verify build` | 0 | `review-build.log` |
+| `U5D_RUNS=2 sh .audit/u5b-fake-cli-baseline.sh cli dist/hancrafted` | 0 | `review-baseline.log` printed `SAME` twice. |
+| `node packages/cli/src/main.ts update --check` | 0 | `review-update-check.log` |
+| `node packages/cli/src/main.ts markdown check --each packages/eval/skills` | 0 | `review-markdown.log` |
 
 ## Open
 
