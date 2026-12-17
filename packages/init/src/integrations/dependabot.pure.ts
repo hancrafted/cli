@@ -1,13 +1,19 @@
 import type { Integration } from '../plan/plan.types.ts';
 
-const DEPENDABOT = `# Keeps GitHub Actions pinned to readable major tags current: Dependabot opens a pull request when a newer
-# release lands, so a pin never silently rots and every bump is reviewed. npm is left out to keep the churn low.
+const DEPENDABOT = `# The workflow actions are pinned by commit SHA. hancrafted update bumps them within a major, so Dependabot
+# ignores minor and patch releases and opens a pull request only for a new major. A merged bump edits a tool-owned
+# workflow, so the next update reports conflict edited on it, which is why that case is rare. npm is left out.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - 'version-update:semver-minor'
+          - 'version-update:semver-patch'
 `;
 
 export const dependabot: Integration = {

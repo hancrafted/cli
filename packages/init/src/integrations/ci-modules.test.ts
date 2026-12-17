@@ -358,9 +358,21 @@ describe('success cases', () => {
         updates: { 'package-ecosystem': string; schedule: { interval: string } }[];
       };
       // ASSERT
-      expect(config.updates).toEqual([
+      expect(config.updates).toMatchObject([
         { 'package-ecosystem': 'github-actions', directory: '/', schedule: { interval: 'weekly' } },
       ]);
+    });
+
+    it('ignores minor and patch releases of every action so only a new major opens a pull request', async () => {
+      // ARRANGE
+      const expectedIgnore = [
+        { 'dependency-name': '*', 'update-types': ['version-update:semver-minor', 'version-update:semver-patch'] },
+      ];
+      await generate([...SUPPORT, 'dependabot']);
+      // ACT
+      const config = parse(read('.github/dependabot.yml')) as { updates: { ignore?: unknown }[] };
+      // ASSERT
+      expect(config.updates[0]?.ignore).toEqual(expectedIgnore);
     });
   });
 
