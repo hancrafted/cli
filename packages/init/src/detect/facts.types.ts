@@ -19,6 +19,8 @@ export type ZoneGlobs = Record<string, ZoneSpec>;
 export interface HooksPath {
   readonly scope: 'local' | 'inherited';
   readonly value: string;
+  readonly realPath: string;
+  readonly realProjectRoot: string;
 }
 
 export interface GitSetting {

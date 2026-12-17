@@ -1,4 +1,18 @@
-import type { DepMap, Finding, HarnessSigns, Host, PackageManager, TsupFacts, ZoneGlobs } from './facts.types.ts';
+import type {
+  DepMap,
+  Finding,
+  GitSetting,
+  HarnessSigns,
+  Host,
+  PackageManager,
+  TsupFacts,
+  ZoneGlobs,
+} from './facts.types.ts';
+
+const GIT_DEFAULT_COMMENT = '#';
+
+export const effectiveComment = (settingsInReadOrder: readonly GitSetting[]): string =>
+  settingsInReadOrder.at(-1)?.value ?? GIT_DEFAULT_COMMENT;
 
 const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [
   ['pnpm-lock.yaml', 'pnpm'],

@@ -9,10 +9,9 @@ interface Repository {
   remote?: string;
   head?: string;
   initBranch?: string;
-  commentString?: string;
-  commentChar?: string;
-  localCommentString?: string;
-  localCommentChar?: string;
+  commentSettings?: readonly string[];
+  localCommentSettings?: readonly string[];
+  workingTreeRoot?: string;
   localHooksPath?: string;
   globalHooksPath?: string;
 }
@@ -24,6 +23,11 @@ const answered = (stdout: string | undefined): ProcessResult => ({
   milliseconds: 0,
 });
 
+const COMMENT_KEYS = '^core\\.comment(char|string)$';
+
+const listed = (entries: readonly string[] | undefined): string | undefined =>
+  entries === undefined ? undefined : entries.map((entry) => `${entry}\0`).join('');
+
 function gitAnswers(repository: Repository, request: ProcessRequest): string | undefined {
   const key = request.args.join(' ');
   const table: Record<string, string | undefined> = {
@@ -31,10 +35,9 @@ function gitAnswers(repository: Repository, request: ProcessRequest): string | u
       repository.head === undefined ? undefined : `origin/${repository.head}`,
     'config init.defaultBranch': repository.initBranch,
     'remote get-url origin': repository.remote,
-    'config --get core.commentString': repository.commentString,
-    'config --get core.commentChar': repository.commentChar,
-    'config --local --get core.commentString': repository.localCommentString,
-    'config --local --get core.commentChar': repository.localCommentChar,
+    [`config --null --get-regexp ${COMMENT_KEYS}`]: listed(repository.commentSettings),
+    [`config --local --null --get-regexp ${COMMENT_KEYS}`]: listed(repository.localCommentSettings),
+    'rev-parse --show-toplevel': repository.workingTreeRoot,
     'config --local --get core.hooksPath': repository.localHooksPath,
     'config --get core.hooksPath': repository.localHooksPath ?? repository.globalHooksPath,
   };
@@ -60,7 +63,12 @@ describe('success cases', () => {
       // ACT
       const actual = (await factsOf({}, repository)).hooksPath;
       // ASSERT
-      expect(actual).toEqual({ scope: 'local', value: '.githooks' });
+      expect(actual).toEqual({
+        scope: 'local',
+        value: '.githooks',
+        realPath: '/project/.githooks',
+        realProjectRoot: '/project',
+      });
     });
 
     it('reads a core.hooksPath only the global or system config sets as inherited', async () => {
@@ -69,13 +77,31 @@ describe('success cases', () => {
       // ACT
       const actual = (await factsOf({}, repository)).hooksPath;
       // ASSERT
-      expect(actual).toEqual({ scope: 'inherited', value: '/somewhere/.githooks' });
+      expect(actual).toEqual({
+        scope: 'inherited',
+        value: '/somewhere/.githooks',
+        realPath: '/somewhere/.githooks',
+        realProjectRoot: '/project',
+      });
+    });
+
+    it('resolves a relative core.hooksPath against the root of the working tree, not the project folder', async () => {
+      // ARRANGE
+      const repository = { localHooksPath: 'project/.husky/_', workingTreeRoot: '/' };
+      const expected = '/project/.husky/_';
+      // ACT
+      const actual = (await factsOf({}, repository)).hooksPath?.realPath;
+      // ASSERT
+      expect(actual).toBe(expected);
     });
 
     it('reads the comment settings the repository sets, and none the global config sets', async () => {
       // ARRANGE
-      const local = { commentChar: '#', localCommentChar: '#', localCommentString: '//' };
-      const global = { commentChar: '#' };
+      const local = {
+        commentSettings: ['core.commentchar\n#', 'core.commentchar\n#', 'core.commentstring\n//'],
+        localCommentSettings: ['core.commentchar\n#', 'core.commentstring\n//'],
+      };
+      const global = { commentSettings: ['core.commentchar\n#'] };
       // ACT
       const facts = [await factsOf({}, local), await factsOf({}, global)];
       // ASSERT
@@ -152,13 +178,14 @@ describe('success cases', () => {
       expect(actual).toEqual([tool]);
     });
 
-    it('reads the comment string git will strip, commentString before commentChar, unset meaning #', async () => {
+    it('reads the comment string git will strip as the last commentChar or commentString it reads, unset meaning #', async () => {
       // ARRANGE
-      const both = { commentString: '//', commentChar: ';' };
+      const stringFirst = { commentSettings: ['core.commentstring\n//', 'core.commentchar\n;'] };
+      const charFirst = { commentSettings: ['core.commentchar\n;', 'core.commentstring\n//'] };
       // ACT
-      const facts = [await factsOf({}, both), await factsOf({}, { commentChar: ';' }), await factsOf()];
+      const facts = [await factsOf({}, stringFirst), await factsOf({}, charFirst), await factsOf()];
       // ASSERT
-      expect(facts.map((fact) => fact.commentString)).toEqual(['//', ';', '#']);
+      expect(facts.map((fact) => fact.commentString)).toEqual([';', '//', '#']);
     });
   });
 
