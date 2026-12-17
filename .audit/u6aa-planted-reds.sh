@@ -23,6 +23,7 @@ R5="U6aa verify skips lint-staged when it is installed with no configuration, an
 R6="U6aa update deletes the empty .lintstagedrc.json an older binary shipped"
 R7="U6aa the skills drive block stays in pre-commit when the hook has no checks block"
 R8="U6aa the lint-staged config of oxlint and oxfmt adopters is unchanged"
+R9="U6aa verify finds a lint-staged config wherever lint-staged 17.7 searches: nested folders git lists, and package.yaml"
 
 plantswap "$R1" "init always writes .lintstagedrc.json" "$INIT" "$H" "stagedConfig === undefined
         ? []
@@ -30,9 +31,9 @@ plantswap "$R1" "init always writes .lintstagedrc.json" "$INIT" "$H" "stagedConf
 plantswap "$R2" "init always installs lint-staged" "$INIT" "$H" "...(stagedConfig === undefined ? [] : ['lint-staged'])" "'lint-staged'"
 plantswap "$R3" "the no-verify pre-commit always gets the lint-staged block" "$INIT" "$H" "return lintStagedConfig(input) === undefined ? undefined : without;" "return without;"
 plantswap "$R4" "knip always expects lint-staged with husky" "$INIT" "$K" "has(input, 'husky') && lintStagedConfig(input) !== undefined" "has(input, 'husky')"
-plantswap "$R5" "verify ignores the config requirement" "$VERIFY" "$V/facts/capabilities.impure.ts" "return installed && (requirement.config === undefined || configured(requirement.config));" "return installed;"
-plantswap "$R5" "verify ignores the package.json lint-staged key" "$VERIFY" "$V/facts/capabilities.impure.ts" "packageJson[packageKey] !== undefined || files.some(exists)" "files.some(exists)"
-plantswap "$R5" "verify knows only .lintstagedrc names" "$VERIFY" "$V/plan/plans.pure.ts" "  'lint-staged.config.mjs',
+plantswap "$R5" "verify ignores the config requirement" "$VERIFY" "$V/facts/capabilities.impure.ts" "return installed && (requirement.config === undefined || (await lintStagedConfigured(ports, root)));" "return installed;"
+plantswap "$R5" "verify ignores the package.json lint-staged key" "$VERIFY" "$V/facts/lint-staged-config.pure.ts" "return isRecord(manifest) && Boolean(manifest['lint-staged']);" "return false;"
+plantswap "$R5" "verify knows only .lintstagedrc names" "$VERIFY" "$V/facts/lint-staged-config.pure.ts" "  'lint-staged.config.mjs',
 " ""
 plantswap "$R5" "the skip names only a missing install" "$VERIFY" "$V/schedule/step-report.pure.ts" "if ('bin' in requirement && requirement.config !== undefined) {" "if (false) {"
 plantswap "$R5" "a config only the checkout has reads as a lost tool" "$VERIFY" "$V/schedule/run-plan.impure.ts" "const bin = { bin: requires.bin };" "const bin = requires;"
@@ -42,3 +43,8 @@ plantswap "$R7" "a hook with no checks block drops the drive block" "$SKILLS" "$
   if (command === undefined) return [];
 "
 plantswap "$R8" "the oxlint and oxfmt config changes its layout" "$INIT" "$L" ".join(',\n')" ".join(', ')"
+plantswap "$R9" "verify ignores nested configs" "$VERIFY" "$V/facts/capabilities.impure.ts" "new Set([...(await gitListedConfigs(ports, root)), ...nearestConfigs(ports, root)])" "new Set(nearestConfigs(ports, root))"
+plantswap "$R9" "verify ignores package.yaml" "$VERIFY" "$V/facts/lint-staged-config.pure.ts" "if (PACKAGE_YAML.includes(name)) return YAML_TOP_LEVEL_LINT_STAGED_KEY.test(text);" "if (PACKAGE_YAML.includes(name)) return false;"
+plantswap "$R9" "verify reads a package.yaml dependency entry as a config" "$VERIFY" "$V/facts/lint-staged-config.pure.ts" "/^(?:lint-staged|" "/(?:lint-staged|"
+plantswap "$R9" "verify counts configs git ignores" "$VERIFY" "$V/facts/lint-staged-config.pure.ts" "  '--exclude-standard',
+" ""
