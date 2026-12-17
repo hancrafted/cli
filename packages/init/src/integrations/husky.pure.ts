@@ -38,6 +38,10 @@ const shellWord = (word: string): string => (PLAIN_WORD.test(word) ? word : `"${
 
 export const huskyFolder = (folder: string): string => (folder === '' ? '.husky' : `${folder}/.husky`);
 
+const FOLDER_PREPARE_START = 'cd ..';
+
+export const isFolderPrepare = (script: string): boolean => script.startsWith(FOLDER_PREPARE_START);
+
 const prepareScript = (folder: string): string => {
   if (folder === '') return 'husky';
   const up = folder.split('/').map(() => '..');
