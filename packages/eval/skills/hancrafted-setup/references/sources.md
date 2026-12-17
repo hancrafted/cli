@@ -86,6 +86,7 @@ Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a l
 | K76 | init in a subfolder of a clone whose root declares husky but has not installed it conflicts on core.hooksPath | compiled |
 | K77 | verify ran archgate in a repo that never chose archgate and refused every commit | compiled |
 | K78 | update rewrites the generated workflows to actions pinned by commit SHA | compiled |
+| K79 | vite and vitest ship at ranges, and a locked version stays where it is | compiled |
 
 ## Code and documents
 
