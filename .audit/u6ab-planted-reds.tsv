@@ -1,0 +1,6 @@
+rule	plant	check	clean_exit	planted_exit	result
+U6ab init below the root refuses husky when the root has a .husky folder	detection ignores the root .husky folder	npx vitest run --project init packages/init/src/command/init-existing.test.ts	0	1	RED
+U6ab init below the root refuses husky when the root prepare script runs husky	detection ignores the root prepare script	npx vitest run --project init packages/init/src/command/init-existing.test.ts	0	1	RED
+U6ab a root prepare that runs husky for this folder is no conflict	husky app/.husky counts as a conflict	npx vitest run --project init packages/init/src/command/init-existing.test.ts	0	1	RED
+U6ab init at the repository root reports no declared root husky	detection runs at the repository root too	npx vitest run --project init packages/init/src/command/init-existing.test.ts	0	1	RED
+U6ab the conflict names what the root declares and why one husky folder per repository stops the other's hooks	the conflict drops the root's reason	npx vitest run --project init packages/init/src/command/init-existing.test.ts	0	1	RED
