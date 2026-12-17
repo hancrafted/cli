@@ -1,6 +1,6 @@
 # U6j eval layout and checks
 
-Status: all six checks exited 0. The operator approved EVL-001 through EVL-004, including revised EVL-004 section 2. U6j remains unticked. Branch `u6j-copilot` only. No push.
+Status: merged locally into `feat/monorepo-scaffold` at `9ed72cc2` and ticked U6j after all six checks exited 0. The operator approved EVL-001 through EVL-004, including revised EVL-004 section 2. No push.
 
 ## Changes
 
@@ -22,6 +22,8 @@ Status: all six checks exited 0. The operator approved EVL-001 through EVL-004, 
 - `9efbcce4` fixes F2 through F6 in the offline runner and the EVL pack.
 - `5a66a019` fixes F1 in the update plan and adds eight review plants.
 - `b3bce092` records the new EVL-003 rule and test hashes.
+- `7a069ae6` records the review fixes and eight additional red proofs.
+- `9ed72cc2` merges U6j with `8e0f3fc7`. The proposal passes reconciled suite entries to hook preparation and retains both sets of notes. The audit log keeps all 12 target rows and 25 U6j rows.
 
 ## Review fixes
 
@@ -56,16 +58,16 @@ Additional plants: extra-test, no-config, smoke-extra, swapped, hidden, scope, c
 
 ## Checks
 
-Logs under `/private/tmp/u6j-copilot/`.
+Merged-tree logs under `/private/tmp/u6j-copilot/merge/`. Earlier review logs remain under `/private/tmp/u6j-copilot/`.
 
 | Check | Exit | Log |
 | --- | --- | --- |
-| `npm run gate` | 0 | `review-gate.log` |
-| `npx vitest run -c vitest.slow.config.ts` | 0 | `review-slow.log` |
-| `node packages/cli/src/main.ts verify build` | 0 | `review-build.log` |
-| `U5D_RUNS=2 sh .audit/u5b-fake-cli-baseline.sh cli dist/hancrafted` | 0 | `review-baseline.log` printed `SAME` twice. |
-| `node packages/cli/src/main.ts update --check` | 0 | `review-update-check.log` |
-| `node packages/cli/src/main.ts markdown check --each packages/eval/skills` | 0 | `review-markdown.log` |
+| `npm run gate` | 0 | `gate.log` |
+| `npx vitest run -c vitest.slow.config.ts` | 0 | `slow.log` passed 119 tests. |
+| `node packages/cli/src/main.ts verify build` | 0 | `verify-build.log` |
+| `U5D_RUNS=2 sh .audit/u5b-fake-cli-baseline.sh cli dist/hancrafted` | 0 | `baseline.log` printed `SAME` twice. |
+| `node packages/cli/src/main.ts update --check` | 0 | `update-check.log` |
+| `node packages/cli/src/main.ts markdown check --each packages/eval/skills` | 0 | `markdown.log` |
 
 ## Open
 
