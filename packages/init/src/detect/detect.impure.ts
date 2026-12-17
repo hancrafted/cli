@@ -1,6 +1,6 @@
 import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
-import type { Facts, GitSetting, HooksPath } from './facts.types.ts';
+import type { Facts, GitSetting, HooksPath, RootHuskyDeclaration } from './facts.types.ts';
 import {
   apiDependentTools,
   declaredDeps,
@@ -12,6 +12,7 @@ import {
   isTsupConfig,
   packageManagerOf,
   parseJsonObject,
+  rootHuskyDeclarationOf,
   typescriptMajorOf,
   zoneGlobsOf,
 } from './facts.pure.ts';
@@ -52,6 +53,8 @@ async function scopedHooksPath(
 const HUSKY_HOOKS_FOLDER = '.husky/_';
 
 const HUSKY_8_HOOKS_FOLDER = '.husky';
+
+const HUSKY_FOLDER = '.husky';
 
 const inWorkingTree = (workingTreeRoot: string, path: string): string =>
   isAbsolute(path) ? normalize(path) : join(workingTreeRoot, path);
@@ -112,6 +115,13 @@ function readJson(ports: DetectPorts, path: string): Record<string, unknown> {
   return parseJsonObject(read.kind === 'text' ? read.text : undefined);
 }
 
+function rootHuskyOf(ports: DetectPorts, { root, folder }: WorkingTree): RootHuskyDeclaration | undefined {
+  if (folder === '') return undefined;
+  const husky = join(root, HUSKY_FOLDER);
+  const hasHusky = ports.fs.kindOf(husky as AbsolutePath, true) === 'directory';
+  return rootHuskyDeclarationOf(hasHusky, readJson(ports, join(root, 'package.json')).scripts, folder);
+}
+
 function sourcesOf(ports: DetectPorts, cwd: AbsolutePath, names: readonly string[]): string[] {
   return names.filter(isTsupConfig).flatMap((name) => {
     const read = ports.fs.read(join(cwd, name) as AbsolutePath);
@@ -139,6 +149,7 @@ export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Fac
     localCommentSettings: await commentSettings(ports, cwd, ['--local', '--includes']),
     gitFolder: workingTree.folder,
     hooksPath: await hooksPathOf(ports, cwd, workingTree),
+    rootHusky: rootHuskyOf(ports, workingTree),
     existing: existingHarness({
       files,
       hasArchgateFolder: exists('.archgate'),

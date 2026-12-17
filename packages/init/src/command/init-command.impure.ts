@@ -98,7 +98,7 @@ function toolchainNotes({ existing }: Facts): string[] {
 
 function gitSettingConflicts({ answers, facts }: Chosen): string[] {
   return [
-    ...hooksPathConflicts(answers, facts.hooksPath, facts.gitFolder),
+    ...hooksPathConflicts(answers, facts),
     ...huskyFolderConflicts(answers, facts.gitFolder),
     ...commentCharConflicts(answers, facts.localCommentSettings),
   ];
