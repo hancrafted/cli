@@ -11,7 +11,7 @@ import {
   listedConfigPaths,
 } from './lint-staged-config.pure.ts';
 import { readPackageJson } from './package-json.impure.ts';
-import { listsTypeScript, TSC_LIST_FILES, TYPESCRIPT_LS_FILES, tscFoundInputs } from './typescript-input.pure.ts';
+import { TSC_LIST_FILES, TYPESCRIPT_LS_FILES, tscFoundInputs } from './typescript-input.pure.ts';
 
 type CapabilityPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
 
@@ -52,7 +52,7 @@ async function tscFindsInputs(ports: CapabilityPorts, root: AbsolutePath, tsc: A
 
 async function typescriptInput(ports: CapabilityPorts, root: AbsolutePath, tsc: AbsolutePath): Promise<boolean> {
   const listed = await runGit(ports, root, TYPESCRIPT_LS_FILES);
-  if (listed.status === 0 && listsTypeScript(listed.stdout)) return true;
+  if (listed.status === 0 && listed.stdout !== '') return true;
   return tscFindsInputs(ports, root, tsc);
 }
 

@@ -27,6 +27,8 @@ const RAN = /[✔✖] typecheck/;
 const PASSED = '✔ typecheck';
 const FAILED = '✖ typecheck';
 const NO_INPUTS = 'TS18003';
+const UNREADABLE_BASE = 'TS5083';
+const SYNTAX_ERROR = 'TS1005';
 const INIT_TSCONFIG = { compilerOptions: { strict: true, noEmit: true }, include: ['src', '*.ts', '*.mts'] };
 
 let root: string;
@@ -128,6 +130,28 @@ describe('failure cases', () => {
         expect(outcome.out).toContain(NO_INPUTS);
       },
     );
+
+    it('runs and fails when a tsconfig with no input extends a missing base, since tsc reports more than TS18003', async () => {
+      // ARRANGE
+      tsconfig({ extends: './missing-base.json', include: ['src'] });
+      // ACT
+      const outcome = await verify();
+      // ASSERT
+      expect(outcome.passed).toBe(false);
+      expect(outcome.out).toContain(FAILED);
+      expect(outcome.out).toContain(UNREADABLE_BASE);
+    });
+
+    it('runs and fails when a tsconfig with no input has a syntax error, since tsc reports more than TS18003', async () => {
+      // ARRANGE
+      write('tsconfig.json', '{ "include": ["src",]] }\n');
+      // ACT
+      const outcome = await verify();
+      // ASSERT
+      expect(outcome.passed).toBe(false);
+      expect(outcome.out).toContain(FAILED);
+      expect(outcome.out).toContain(SYNTAX_ERROR);
+    });
   });
 });
 
