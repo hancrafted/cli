@@ -46,7 +46,8 @@ const GUARD = {
 
 function configureGuard(): void {
   const args = GUARD.args.map((arg) => arg.replace('${LOG}', log));
-  write('app/harness.config.json', `${JSON.stringify({ extraVerifySteps: [{ ...GUARD, args }] })}\n`);
+  const config = { extraVerifySteps: [{ ...GUARD, args }], docsGlobs: ['docs/**'] };
+  write('app/harness.config.json', `${JSON.stringify(config)}\n`);
 }
 
 beforeEach(async () => {
@@ -82,8 +83,19 @@ describe('success cases', () => {
       expect(hook.code).toBe(0);
       expect(ranIn()).toEqual([expect.stringMatching(new RegExp(`${path.join(state, 'verify-worktrees')}/.+/app$`))]);
     });
-  });
 
+    it('reads the docs globs of the folder against paths inside the folder for a staged change', async () => {
+      // ARRANGE
+      write('app/docs/guide.txt', 'staged\n');
+      await git('add', 'app/docs/guide.txt');
+      // ACT
+      const hook = await verify(['commit', '--from-hook']);
+      // ASSERT
+      expect(hook.code).toBe(0);
+      expect(hook.out).toContain('docs-only change');
+      expect(ranIn()).toEqual([]);
+    });
+  });
   describe('verify push from the pre-push hook in a folder below the root', () => {
     it("runs the folder's own steps in the folder of the temporary worktree of the pushed commit", async () => {
       // ARRANGE
@@ -93,6 +105,21 @@ describe('success cases', () => {
       // ASSERT
       expect(hook.code).toBe(0);
       expect(ranIn()).toEqual([expect.stringMatching(new RegExp(`${path.join(state, 'verify-worktrees')}/.+/app$`))]);
+    });
+
+    it('reads the docs globs of the folder against paths inside the folder for the pushed commits since the base', async () => {
+      // ARRANGE
+      await git('checkout', '--quiet', '-b', 'feature');
+      write('app/docs/guide.txt', 'committed\n');
+      await git('add', 'app/docs/guide.txt');
+      await git('commit', '--quiet', '-m', 'docs');
+      const head = await git('rev-parse', 'HEAD');
+      // ACT
+      const hook = await verify(['push', '--from-hook'], pushLine(head, 'refs/heads/feature'));
+      // ASSERT
+      expect(hook.code).toBe(0);
+      expect(hook.out).toContain('docs-only change');
+      expect(ranIn()).toEqual([]);
     });
 
     it('finds the hooks a relative core.hooksPath names from the root of the repository', async () => {
