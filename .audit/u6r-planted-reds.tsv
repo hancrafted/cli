@@ -35,3 +35,4 @@ U6r a name the root package.json declares is never installed by a range, inside 
 U6r a name the root package.json declares is never installed by a range, inside it or not	a declared name inside the range is installed (update)	npx vitest run --project init packages/init/src/update/update-command.test.ts	0	1	RED
 U6r the plan init prints and update's effect line show the specs that run	init prints the plan before the lock pins it	npx vitest run --project init packages/init/src/command/init-existing.test.ts	0	1	RED
 U6r the plan init prints and update's effect line show the specs that run	update prints the effect before the lock pins it	npx vitest run --project init packages/init/src/update/update-command.test.ts	0	1	RED
+U6r a workspaces object with a packages list covers its members like the list form	the object form of workspaces covers nothing	npx vitest run --project init packages/init/src/apply/apply.test.ts	0	1	RED
