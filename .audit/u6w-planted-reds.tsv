@@ -1,0 +1,10 @@
+rule	plant	check	clean_exit	planted_exit	result
+U6w an absolute core.hooksPath through a symbolic link to the root is compared by real path	the hooks path is resolved without following symbolic links	npx vitest run --project init packages/init/src/command/init-existing.test.ts	0	1	RED
+U6w a relative core.hooksPath is resolved against the working tree root, not the folder init runs in	a relative hooks path is resolved against the folder init runs in	npx vitest run --project init packages/init/src/command/init-existing.test.ts	0	1	RED
+U6w a relative core.hooksPath is resolved against the working tree root, not the folder init runs in	detect resolves against the folder init runs in	npx vitest run --project init packages/init/src/detect/detect.test.ts	0	1	RED
+U6w the comment string is the last core.commentChar or core.commentString git reads	the conflict check ignores which local setting git reads last	npx vitest run --project init packages/init/src/command/init-existing.test.ts	0	1	RED
+U6w the comment string is the last core.commentChar or core.commentString git reads	git's first comment setting wins instead of its last	npx vitest run --project init packages/init/src/command/init-existing.test.ts	0	1	RED
+U6w the comment string is the last core.commentChar or core.commentString git reads	detect reads the first comment setting as the comment string	npx vitest run --project init packages/init/src/detect/detect.test.ts	0	1	RED
+U6w a foreign core.hooksPath and a repo-local # that git reads last still conflict	every hooks path counts as husky's own	npx vitest run --project init packages/init/src/command/init-existing.test.ts	0	1	RED
+U6w a foreign core.hooksPath and a repo-local # that git reads last still conflict	the hooks path is compared by name below its folder only	npx vitest run --project init packages/init/src/command/init-existing.test.ts	0	1	RED
+U6w a foreign core.hooksPath and a repo-local # that git reads last still conflict	a local # comment string that git reads last passes	npx vitest run --project init packages/init/src/command/init-existing.test.ts	0	1	RED
