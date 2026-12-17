@@ -478,6 +478,10 @@ const HANDED_OFF_PREFIXES = [
   'link:.claude/rules/',
 ];
 
+const PACK_PATH_PREFIXES = HANDED_OFF_PREFIXES.filter((prefix) => !prefix.startsWith('json:')).map((prefix) =>
+  prefix.slice(prefix.indexOf(':') + 1),
+);
+
 const handedOffKeys = (folder: string): string[] =>
   Object.keys(manifestOf(folder).parts).filter((key) => HANDED_OFF_PREFIXES.some((prefix) => key.startsWith(prefix)));
 
@@ -810,6 +814,32 @@ describe('success cases', () => {
       expect(checked.code).toBe(0);
       expect(updated.code).toBe(0);
       expect(snapshot(cwd)).toEqual(before);
+    });
+
+    it('drops the pack records and deletes no pack path after archgate left the integrations', async () => {
+      // ARRANGE
+      holdPackSources();
+      const config = JSON.parse(read(cwd, 'harness.config.json')) as { integrations: string[] };
+      config.integrations = config.integrations.filter((id) => id !== 'archgate');
+      write(cwd, 'harness.config.json', `${JSON.stringify(config, null, 2)}\n`);
+      commitAll(cwd, 'drop archgate from the integrations');
+      const packPaths = Object.entries(snapshot(cwd)).filter(([path]) =>
+        PACK_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)),
+      );
+      const domains = domainsIn(cwd);
+      const noConflict = /0 conflict\(s\)/;
+      // ACT
+      const updated = await runUpdate(cwd);
+      commitIfChanged(cwd, 'update without archgate');
+      const checked = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(updated.code).toBe(0);
+      expect(updated.out).toMatch(noConflict);
+      expect(handedOffKeys(cwd)).toEqual([]);
+      expect(packPaths).not.toEqual([]);
+      for (const [path, text] of packPaths) expect(snapshot(cwd)[path]).toBe(text);
+      expect(domainsIn(cwd)).toEqual(domains);
+      expect(checked.code).toBe(0);
     });
   });
 
