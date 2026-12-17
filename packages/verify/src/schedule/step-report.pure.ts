@@ -1,9 +1,14 @@
-import type { Requirement, Step, StepRun } from '../plan/plan.types.ts';
+import type { BinNeed, Requirement, Step, StepRun } from '../plan/plan.types.ts';
+
+const UNMET_NEED: Record<BinNeed, string> = {
+  'lint-staged-config': 'has no configuration',
+  'typescript-input': 'found no TypeScript input to check',
+};
 
 export function describeRequirement(requirement: Requirement): string {
   if ('script' in requirement) return `no "${requirement.script}" script in package.json`;
-  if ('bin' in requirement && requirement.config !== undefined) {
-    return `${requirement.bin} is not installed or has no configuration`;
+  if ('bin' in requirement && requirement.needs !== undefined) {
+    return `${requirement.bin} is not installed or ${UNMET_NEED[requirement.needs]}`;
   }
   if ('bin' in requirement) return `${requirement.bin} is not installed`;
   return `${requirement.file} does not exist`;

@@ -1,0 +1,9 @@
+rule	plant	check	clean_exit	planted_exit	result
+U6ac verify skips typecheck, naming why, when tsc has no TypeScript input	typecheck ignores the input requirement	npx vitest run --project verify packages/verify/src/schedule/typescript-input-requirement.test.ts	0	1	RED
+U6ac verify skips typecheck, naming why, when tsc has no TypeScript input	the tsc probe treats every project as having input	npx vitest run --project verify packages/verify/src/schedule/typescript-input-requirement.test.ts	0	1	RED
+U6ac verify skips typecheck, naming why, when tsc has no TypeScript input	the skip line loses its reason	npx vitest run --project verify packages/verify/src/schedule/typescript-input-requirement.test.ts	0	1	RED
+U6ac verify runs typecheck when git lists any .ts, .mts, .cts or .tsx file, even outside the tsconfig include	the listing ignores .mts, .cts and .tsx	npx vitest run --project verify packages/verify/src/schedule/typescript-input-requirement.test.ts	0	1	RED
+U6ac verify runs typecheck when git lists any .ts, .mts, .cts or .tsx file, even outside the tsconfig include	the listing is never consulted	npx vitest run --project verify packages/verify/src/schedule/typescript-input-requirement.test.ts	0	1	RED
+U6ac verify keeps typecheck for an allowJs project whose only inputs are .js files	the tsc probe treats every project as having no input	npx vitest run --project verify packages/verify/src/schedule/typescript-input-requirement.test.ts	0	1	RED
+U6ac verify runs typecheck when tsc reports another error code beside TS18003	TS18003 alongside another error code reads as no input	npx vitest run --project verify packages/verify/src/schedule/typescript-input-requirement.test.ts	0	1	RED
+U6ac verify skips typecheck with no TypeScript input even when the environment forces colored tsc output	the probe drops --pretty false	npx vitest run --project verify packages/verify/src/schedule/typescript-input-requirement.test.ts	0	1	RED

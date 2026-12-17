@@ -4,7 +4,9 @@ export type PlanName = (typeof PLAN_NAMES)[number];
 
 export type LaneId = 'always' | 'docs' | 'code' | 'slow' | 'build' | 'mutation';
 
-export type Requirement = { script: string } | { bin: string; config?: 'lint-staged' } | { file: string };
+export type BinNeed = 'lint-staged-config' | 'typescript-input';
+
+export type Requirement = { script: string } | { bin: string; needs?: BinNeed } | { file: string };
 
 export interface TestRun {
   suite: 'fast' | 'slow' | 'build';
