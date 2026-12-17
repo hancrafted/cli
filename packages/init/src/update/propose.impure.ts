@@ -16,8 +16,8 @@ import type { Digester } from './digest.types.ts';
 import type { Manifest, Recorded } from './manifest.types.ts';
 import type { Part, PartKey } from './part.types.ts';
 import type { JudgedSetup, Proposal } from './proposal.types.ts';
-import { reconcile } from './reconcile.pure.ts';
 import { reshapedParts } from './reshaped.pure.ts';
+import { reconcileSuites } from './seed-suite.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { Base } from './setup.types.ts';
 import type { CommandName } from './report.types.ts';
@@ -138,9 +138,9 @@ export async function propose(args: UpdateRun, session: Session, given?: JudgedS
   const digest = digester(ports.hash);
   const manifest = adoptDriveAppend(withBases(based.manifest, bases, { currents, digest }), currents, digest);
   const { lines } = based;
-  const { force, keep } = args;
   const reshaped = reshapedParts(parts, textOf);
-  const entries = reconcile({ parts, currents, manifest, force, keep, digest, rewrite: setup.rewrite, reshaped });
+  const inputs = { ...args, parts, currents, manifest, digest, rewrite: setup.rewrite, reshaped };
+  const { entries, notes } = reconcileSuites(inputs, setup.answers);
   const skills = skillPlan(args, session, { parts, entries, lockText: textOf(LOCK_FILE), textOf });
   const { record, ...tracker } = trackerLabels(labels, manifest, digest);
   const next = nextManifest(entries, manifest, { writer: version, labels: record });
@@ -152,7 +152,7 @@ export async function propose(args: UpdateRun, session: Session, given?: JudgedS
     ...tracker,
     manifest: next,
     manifestChanged: serializeManifest(next) !== serializeManifest(based.manifest) || lines.length > 0,
-    notes: [...setup.lines, ...lines],
+    notes: [...setup.lines, ...lines, ...notes],
     textOf,
   };
 }

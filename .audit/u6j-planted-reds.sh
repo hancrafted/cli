@@ -19,7 +19,7 @@ if [ "$phase" != after ]; then
   git archive 683c2003ae6380e425c9d37901ee182d573681f8 packages/eval/evals packages/eval/skills packages/eval/package.json vitest.config.ts vitest.setup.ts scripts/timeout-scale.ts package.json | tar -x -C "$old"
 fi
 if [ "$phase" != before ]; then
-  tar --exclude=results --exclude=.promptfoo --exclude='promptfooconfig.run-*' -cf - packages/eval/evals packages/eval/skills packages/eval/package.json vitest.config.ts vitest.setup.ts scripts/timeout-scale.ts package.json .archgate/config.json .archgate/adrs/EVL-* harness.config.json | tar -x -C "$new"
+  tar --exclude=results --exclude=.promptfoo --exclude='promptfooconfig.run-*' -cf - packages/eval/evals packages/eval/skills packages/eval/package.json packages/init/src packages/init/package.json vitest.config.ts vitest.setup.ts scripts/timeout-scale.ts package.json .archgate/config.json .archgate/adrs/EVL-* harness.config.json | tar -x -C "$new"
 fi
 evals=packages/eval/evals
 refine=$evals/skills/refine
@@ -33,6 +33,7 @@ if [ "$phase" != after ]; then printf 'rule\tplant\tcheck\tclean_exit\tplanted_e
 run() {
   case "$1" in
     EVL-*) "$root/node_modules/.bin/archgate" check --adr "$1" --output json ;;
+    update-command.test.ts) "$root/node_modules/.bin/vitest" run --project init "$1" -t 'an older example eval suite the user deleted' ;;
     *) "$root/node_modules/.bin/vitest" run --project eval "$1" ;;
   esac
 }
@@ -153,5 +154,18 @@ in_copy "$new" "$proof" 'review-extra-story' missing-spec "$refine/fixtures/revi
 in_copy "$new" "$proof" 'Phase:' phase "$refine/fixtures/fixtures.json" replace 'Phase: explore' 'Phase: intent'
 in_copy "$new" "$proof" 'coverage.sh' coverage "$refine/fixtures/fixtures.json" replace '{skill}/assets/SPEC.md' '{skill}/assets/BUG.md'
 in_copy "$new" "$proof" 'intent-bug-source' holder "$refine/fixtures/fixtures.json" replace '"heldBy": "intent-bug-source"' '"heldBy": "intent-feature-source"'
+in_copy "$new" "$proof" 'did not grade the known-good round' unobservable "$refine/cases/workflow/proof/WF02.good.json" replace '"toolCallsObserved": true' '"toolCallsObserved": false'
+in_copy "$new" "$proof" 'ECHO01: graders/code/wrote-result/grade.ts fails' grouped "$evals/harness/smoke/cases/echo/echo.json" replace $'"type": "javascript",\n        "value": "file://graders/code/saw-note/grade.ts"' '"type": "assert-set", "assert": [{"type":"javascript","value":"file://graders/code/wrote-result/grade.ts"}]'
+index="$refine/fixtures/fixtures.json"
+marker='.scratch/refine/2026-12-10-sentence-count'
+in_copy "$new" EVL-003 fixture-coverage alias "$index" replace "\"path\": \"$marker/spec.brief.md\"" "\"path\": \"./$marker/explore.md\""
+in_copy "$new" "$proof" 'not canonical' alias-runtime "$index" replace "\"path\": \"$marker/spec.brief.md\"" "\"path\": \"./$marker/explore.md\""
+in_copy "$new" "$proof" 'expects only the phase marker' unrelated "$index" replace "\"$marker/explore.md\"]" "\"$marker/explore.md\", \"$marker/intent.md\"]"
+in_copy "$new" EVL-003 fixture-coverage phase-only "$index" replace "\"$marker/intent.md\"]" "\"$marker/explore.md\"]"
+mkdir -p "$new/evals/skills"
+cp -R "$new/$evals/harness/smoke" "$new/evals/skills/example"
+rm "$work/EVL-003.clean"
+in_copy "$new" EVL-003 fixture-coverage nested-root 'evals/skills/example/fixtures/note-present/evals/skills/inner/cases/s/s.json' add
+in_copy "$new" update-command.test.ts 'is not recreated' deleted-seed packages/init/src/update/seed-suite.pure.ts replace 'evals/skills/example' 'evals/skills/other'
 awk -F '\t' 'NR>1 {if ($6!="RED") exit 1; if ($3 ~ /(layout|fixtures).test.ts/) old[$2]++; else current[$2]++}
   END {for (name in old) if (old[name]!=1 || current[name]!=1) exit 1}' "$OUT"
