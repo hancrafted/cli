@@ -48,12 +48,15 @@ const DOCS = npmScript('docs', 'check:docs', 'docs');
 const FORMAT = npmScript('format', 'format:check', 'docs');
 const LINT = npmScript('lint', 'lint', 'code');
 const LINT_FAST = tool({ name: 'lint', bin: 'oxlint', args: ['.'], lane: 'code' });
-const TYPECHECK = tool({ name: 'typecheck', bin: 'tsc', args: ['--noEmit'], lane: 'code' });
+const TYPECHECK: Step = {
+  ...tool({ name: 'typecheck', bin: 'tsc', args: ['--noEmit'], lane: 'code' }),
+  requires: { bin: 'tsc', needs: 'typescript-input' },
+};
 const KNIP = npmScript('knip', 'knip', 'code');
 const BOUNDARIES = npmScript('boundaries', 'boundaries', 'code');
 const LINT_STAGED: Step = {
   ...tool({ name: 'lint-staged', bin: 'lint-staged', args: [], lane: 'always' }),
-  requires: { bin: 'lint-staged', config: 'lint-staged' },
+  requires: { bin: 'lint-staged', needs: 'lint-staged-config' },
   beforeSnapshot: true,
 };
 

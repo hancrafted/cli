@@ -2,6 +2,7 @@ import type { Capabilities } from './capabilities.types.ts';
 import { dirname, join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { isRecord } from '../lib/json.pure.ts';
+import type { BinNeed } from '../plan/plan.types.ts';
 import { runGit } from './git-facts.impure.ts';
 import {
   configuresLintStaged,
@@ -10,6 +11,7 @@ import {
   listedConfigPaths,
 } from './lint-staged-config.pure.ts';
 import { readPackageJson } from './package-json.impure.ts';
+import { listsTypeScript, TSC_LIST_FILES, TYPESCRIPT_LS_FILES, tscFoundInputs } from './typescript-input.pure.ts';
 
 type CapabilityPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
 
@@ -38,6 +40,29 @@ async function lintStagedConfigured(ports: CapabilityPorts, root: AbsolutePath):
   );
 }
 
+async function tscFindsInputs(ports: CapabilityPorts, root: AbsolutePath, tsc: AbsolutePath): Promise<boolean> {
+  const request = { command: tsc, args: TSC_LIST_FILES, cwd: root, environment: ports.machine.baseEnvironment() };
+  try {
+    const run = await ports.proc.run({ ...request, output: 'capture' });
+    return tscFoundInputs(`${run.stdout}${run.stderr}`);
+  } catch {
+    return true;
+  }
+}
+
+async function typescriptInput(ports: CapabilityPorts, root: AbsolutePath, tsc: AbsolutePath): Promise<boolean> {
+  const listed = await runGit(ports, root, TYPESCRIPT_LS_FILES);
+  if (listed.status === 0 && listsTypeScript(listed.stdout)) return true;
+  return tscFindsInputs(ports, root, tsc);
+}
+
+type NeedCheck = (ports: CapabilityPorts, root: AbsolutePath, bin: AbsolutePath) => Promise<boolean>;
+
+const NEED_CHECKS: Record<BinNeed, NeedCheck> = {
+  'lint-staged-config': (ports, root) => lintStagedConfigured(ports, root),
+  'typescript-input': typescriptInput,
+};
+
 export function readCapabilities(ports: CapabilityPorts, root: AbsolutePath): Capabilities {
   const { scripts: declared } = readPackageJson(ports, root);
   const scripts = isRecord(declared) ? declared : {};
@@ -46,8 +71,9 @@ export function readCapabilities(ports: CapabilityPorts, root: AbsolutePath): Ca
     async has(requirement) {
       if ('script' in requirement) return typeof scripts[requirement.script] === 'string';
       if ('file' in requirement) return exists(requirement.file);
-      const installed = ports.proc.which(requirement.bin, root) !== undefined;
-      return installed && (requirement.config === undefined || (await lintStagedConfigured(ports, root)));
+      const bin = ports.proc.which(requirement.bin, root);
+      if (bin === undefined) return false;
+      return requirement.needs === undefined || NEED_CHECKS[requirement.needs](ports, root, bin);
     },
   };
 }

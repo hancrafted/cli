@@ -162,7 +162,9 @@ Only the scripts for the integrations you selected are added. The `verify*` scri
 ### The `verify` subcommand (local CI for several agents)
 
 `hancrafted verify [quick|commit|all|push|static|unit|nightly|build] [--dry-run]` runs a plan of checks. A step
-whose script or tool the project lacks is skipped and named, never failed. Pre-commit runs `commit`,
+whose script or tool the project lacks is skipped and named, never failed. tsc is also skipped and
+named when it has nothing to check: git lists no `.ts`, `.mts`, `.cts` or `.tsx` file and
+`tsc --listFilesOnly` reports TS18003, as in a fresh init repository. Pre-commit runs `commit`,
 pre-push runs `push`.
 
 | Plan      | Steps                                                                                                                                                                                                                                                                                            |
