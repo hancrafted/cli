@@ -48,3 +48,7 @@ plantswap "$R9" "verify ignores package.yaml" "$VERIFY" "$V/facts/lint-staged-co
 plantswap "$R9" "verify reads a package.yaml dependency entry as a config" "$VERIFY" "$V/facts/lint-staged-config.pure.ts" "/^(?:lint-staged|" "/(?:lint-staged|"
 plantswap "$R9" "verify counts configs git ignores" "$VERIFY" "$V/facts/lint-staged-config.pure.ts" "  '--exclude-standard',
 " ""
+R10="U6aa verify counts a config candidate only when lint-staged can read it, and also finds configs only the upward folder walk sees"
+plantswap "$R10" "an unreadable candidate counts as a config" "$VERIFY" "$V/facts/lint-staged-config.pure.ts" "  if (text === undefined) return false;
+" ""
+plantswap "$R10" "the upward folder walk returns nothing" "$VERIFY" "$V/facts/capabilities.impure.ts" "    if (found.length > 0 || dirname(folder) === folder) return found;" "    if (found.length > 0 || dirname(folder) === folder) return [];"
