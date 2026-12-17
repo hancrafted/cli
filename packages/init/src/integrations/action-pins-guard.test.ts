@@ -29,7 +29,7 @@ const PIN_TABLE = 'integrations/action-pins.pure.ts';
 
 const LITERAL_USES = /uses:\s*[^\s$]/;
 
-const LITERAL_COMMIT_REFERENCE = /[\w.-]+\/[\w.-]+@[0-9a-f]{40}/;
+const LITERAL_COMMIT = /(?:^|[^0-9a-f])[0-9a-f]{40}(?:[^0-9a-f]|$)/;
 
 let cwd: AbsolutePath;
 
@@ -79,7 +79,7 @@ const handWrittenReferences = (files: string[]): string[] =>
       readFileSync(join(INIT_SOURCE, file), 'utf8')
         .split('\n')
         .flatMap((line, index) =>
-          LITERAL_USES.test(line) || LITERAL_COMMIT_REFERENCE.test(line) ? [`${file}:${index + 1}`] : [],
+          LITERAL_USES.test(line) || LITERAL_COMMIT.test(line) ? [`${file}:${index + 1}`] : [],
         ),
     );
 

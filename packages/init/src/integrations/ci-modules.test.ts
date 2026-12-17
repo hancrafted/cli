@@ -358,8 +358,15 @@ describe('success cases', () => {
         updates: { 'package-ecosystem': string; schedule: { interval: string } }[];
       };
       // ASSERT
-      expect(config.updates).toMatchObject([
-        { 'package-ecosystem': 'github-actions', directory: '/', schedule: { interval: 'weekly' } },
+      expect(config.updates).toEqual([
+        {
+          'package-ecosystem': 'github-actions',
+          directory: '/',
+          schedule: { interval: 'weekly' },
+          ignore: [
+            { 'dependency-name': '*', 'update-types': ['version-update:semver-minor', 'version-update:semver-patch'] },
+          ],
+        },
       ]);
     });
 
