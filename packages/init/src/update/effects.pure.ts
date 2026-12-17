@@ -1,26 +1,24 @@
-import type { HooksPath } from '../detect/facts.types.ts';
 import { installSpec, isDevDependency } from './devdeps.pure.ts';
 import type { Entry } from './reconcile.types.ts';
 import type { Effect } from './effects.types.ts';
-import { prepareDue } from './prepare.pure.ts';
 import { folderPath } from './skill-folder.pure.ts';
 import type { SkillInstall } from './skill-install.types.ts';
 
 interface Due {
   readonly entries: readonly Entry[];
+  readonly prepare: readonly Effect[];
   readonly skills: SkillInstall;
   readonly labelsDue: boolean;
-  readonly hooksPath: HooksPath | undefined;
 }
 
-export function effectsOf({ entries, skills, labelsDue, hooksPath }: Due): Effect[] {
+export function effectsOf({ entries, prepare, skills, labelsDue }: Due): Effect[] {
   const specs = entries
     .filter(({ part, decision }) => isDevDependency(part) && (decision.do === 'create' || decision.do === 'replace'))
     .map(({ part }) => installSpec(part));
   return [
     ...(skills.pruned.length > 0 ? [{ kind: 'prune', names: skills.pruned } as const] : []),
     ...(specs.length > 0 ? [{ kind: 'npm', specs } as const] : []),
-    ...(prepareDue(entries, hooksPath) ? [{ kind: 'prepare' } as const] : []),
+    ...prepare,
     ...(skills.install ? [{ kind: 'skills', restored: skills.restored } as const] : []),
     ...(labelsDue ? [{ kind: 'labels' } as const] : []),
   ];
