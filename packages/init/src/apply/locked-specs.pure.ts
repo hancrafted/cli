@@ -61,8 +61,12 @@ function globPattern(glob: string): RegExp {
   return new RegExp(`^${trimmed.replace(GLOB_TOKEN, (token) => GLOB_TOKENS[token] ?? `\\${token}`)}$`);
 }
 
+function workspaceGlobs(field: unknown): unknown {
+  return isObject(field) && !Array.isArray(field) ? (field as { packages?: unknown }).packages : field;
+}
+
 export function workspacesCover(packageText: string | undefined, memberPath: string): boolean {
-  const workspaces = (parsed(packageText) as { workspaces?: unknown } | undefined)?.workspaces;
+  const workspaces = workspaceGlobs((parsed(packageText) as { workspaces?: unknown } | undefined)?.workspaces);
   if (!Array.isArray(workspaces)) return false;
   const globs = workspaces.filter((glob): glob is string => typeof glob === 'string');
   const matches = (glob: string): boolean => globPattern(glob).test(memberPath);

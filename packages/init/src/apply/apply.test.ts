@@ -80,7 +80,7 @@ const COVERAGE_RANGE_SPEC = '@vitest/coverage-v8@>=5.1.2 <5.2.0';
 
 const VITEST_RANGE_SPEC = 'vitest@>=5.1.2 <5.2.0';
 
-function workspace(patterns: readonly string[], memberPath: string): AbsolutePath {
+function workspace(patterns: readonly string[] | { packages: readonly string[] }, memberPath: string): AbsolutePath {
   writeFileSync(abs('package.json'), `${JSON.stringify({ name: 'root', private: true, workspaces: patterns })}\n`);
   mkdirSync(abs(memberPath), { recursive: true });
   writeFileSync(abs(`${memberPath}/package.json`), `${JSON.stringify({ name: 'member', version: '1.0.0' })}\n`);
@@ -202,6 +202,17 @@ describe('success cases', () => {
     it('installs vite in a workspace member at the version the workspace root package-lock.json holds', async () => {
       // ARRANGE
       const member = workspace(['packages/*'], 'packages/a');
+      lockWith({ vite: '8.0.0' });
+      const expected = [[...NPM_INSTALL, 'vite@8.0.0']];
+      // ACT
+      await runIn(member, installs(VITE_RANGE_SPEC));
+      // ASSERT
+      expect(npmCalls()).toEqual(expected);
+    });
+
+    it('reads the workspace root package-lock.json when workspaces is an object with a packages list', async () => {
+      // ARRANGE
+      const member = workspace({ packages: ['packages/*'] }, 'packages/a');
       lockWith({ vite: '8.0.0' });
       const expected = [[...NPM_INSTALL, 'vite@8.0.0']];
       // ACT
