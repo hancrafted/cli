@@ -54,6 +54,7 @@ A conflict line is `conflict <reason> <kind>:<path>`, followed by its diff. The 
 | `conflict comment core.commentChar` or `conflict comment core.commentString` | Unset the key or set it to `;`, then rerun. A global `#` is no conflict, and neither is a local `#` that a later local `core.commentChar` or `core.commentString` overrides, since git takes the last one it reads. | C01, C16 |
 | A recorded `.hancrafted/manifest.json` stops init | Take the update route. | C01 |
 | No line: the project's own dev dependency ranges and skills-lock entries | After init, read `package.json` devDependencies and `skills-lock.json` against `hancrafted init render <dir>`; resolve a differing pin or a duplicate tool such as eslint on purpose. | K20, C01 |
+| No line: a project below the repository root whose `prepare` is `cd .. && husky <folder>/.husky`, read against `hancrafted init render <dir>`, which shows `prepare: husky` | Not a difference: the render plans for a folder of its own and reports `facts.gitFolder` empty. Compare every other script as usual. | K74, C15 |
 | No line: an existing `harness.config.json` is left byte for byte | Settle its keys with [config-fields.md](config-fields.md). | K24 |
 
 ## On update
