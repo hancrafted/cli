@@ -16,11 +16,21 @@ export interface ZoneSpec {
 
 export type ZoneGlobs = Record<string, ZoneSpec>;
 
+export type HooksTarget =
+  | { readonly kind: 'husky' | 'husky8' | 'other' }
+  | { readonly kind: 'rootHusky'; readonly hooks: string; readonly folder: string };
+
+export interface HuskyFolders {
+  readonly ownHooks: string;
+  readonly husky8Hooks: string;
+  readonly rootHooks: string;
+  readonly folder: string;
+}
+
 export interface HooksPath {
   readonly scope: 'local' | 'inherited';
   readonly value: string;
-  readonly realPath: string;
-  readonly realProjectRoot: string;
+  readonly target: HooksTarget;
 }
 
 export interface GitSetting {

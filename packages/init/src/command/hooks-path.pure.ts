@@ -1,23 +1,24 @@
-import { relative } from 'node:path';
 import type { HooksPath } from '../detect/facts.types.ts';
 import type { Answers } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
 
 const HUSKY_HOOKS_PATH = '.husky/_';
 
-const HUSKY_8_HOOKS_PATH = '.husky';
+const huskyOwns = ({ target }: HooksPath): boolean => target.kind === 'husky';
 
-const inProject = ({ realPath, realProjectRoot }: HooksPath): string => relative(realProjectRoot, realPath);
-
-const huskyOwns = (hooksPath: HooksPath): boolean => inProject(hooksPath) === HUSKY_HOOKS_PATH;
-
-function localConflict(hooksPath: HooksPath): string[] {
-  const { value } = hooksPath;
-  if (inProject(hooksPath) === HUSKY_8_HOOKS_PATH) {
+function localConflict({ value, target }: HooksPath): string[] {
+  if (target.kind === 'husky8') {
     return [
       'conflict hooks core.hooksPath',
       `    core.hooksPath is ${value}, where husky 8 runs its hooks; init sets up husky 9, which runs them from ${HUSKY_HOOKS_PATH}`,
       '    upgrade husky to 9, then run init again',
+    ];
+  }
+  if (target.kind === 'rootHusky') {
+    return [
+      'conflict hooks core.hooksPath',
+      `    core.hooksPath is ${value} in this repository, the husky folder of its root; your hooks run from ${target.hooks}, and init in ${target.folder} would write hooks git never runs`,
+      '    leave husky out with --integrations',
     ];
   }
   return [

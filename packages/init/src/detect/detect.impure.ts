@@ -1,4 +1,4 @@
-import { basename, dirname, isAbsolute, join, normalize } from 'node:path';
+import { basename, dirname, isAbsolute, join, normalize, relative } from 'node:path';
 import type { AbsolutePath, Fs } from '@hancrafted/kernel';
 import type { Facts, GitSetting, HooksPath } from './facts.types.ts';
 import {
@@ -6,6 +6,7 @@ import {
   declaredDeps,
   effectiveComment,
   existingHarness,
+  hooksTargetOf,
   hostnameOf,
   hostOf,
   isTsupConfig,
@@ -42,11 +43,15 @@ async function scopedHooksPath(
   ports: DetectPorts,
   cwd: AbsolutePath,
 ): Promise<Pick<HooksPath, 'scope' | 'value'> | undefined> {
-  const local = await git(ports, cwd, ['config', '--local', '--get', 'core.hooksPath']);
+  const local = await git(ports, cwd, ['config', '--local', '--type=path', '--get', 'core.hooksPath']);
   if (local !== undefined) return { scope: 'local', value: local };
-  const inherited = await git(ports, cwd, ['config', '--get', 'core.hooksPath']);
+  const inherited = await git(ports, cwd, ['config', '--type=path', '--get', 'core.hooksPath']);
   return inherited === undefined ? undefined : { scope: 'inherited', value: inherited };
 }
+
+const HUSKY_HOOKS_FOLDER = '.husky/_';
+
+const HUSKY_8_HOOKS_FOLDER = '.husky';
 
 const inWorkingTree = (workingTreeRoot: string, path: string): string =>
   isAbsolute(path) ? normalize(path) : join(workingTreeRoot, path);
@@ -55,11 +60,14 @@ async function hooksPathOf(ports: DetectPorts, cwd: AbsolutePath): Promise<Hooks
   const scoped = await scopedHooksPath(ports, cwd);
   if (scoped === undefined) return undefined;
   const workingTreeRoot = (await git(ports, cwd, ['rev-parse', '--show-toplevel'])) ?? cwd;
-  return {
-    ...scoped,
-    realPath: realPathOf(ports.fs, inWorkingTree(workingTreeRoot, scoped.value)),
-    realProjectRoot: realPathOf(ports.fs, cwd),
+  const real = (path: string): string => realPathOf(ports.fs, path);
+  const husky = {
+    ownHooks: real(join(cwd, HUSKY_HOOKS_FOLDER)),
+    husky8Hooks: real(join(cwd, HUSKY_8_HOOKS_FOLDER)),
+    rootHooks: real(join(workingTreeRoot, HUSKY_HOOKS_FOLDER)),
+    folder: relative(real(workingTreeRoot), real(cwd)),
   };
+  return { ...scoped, target: hooksTargetOf(real(inWorkingTree(workingTreeRoot, scoped.value)), husky) };
 }
 
 const COMMENT_KEY_PATTERN = '^core\\.comment(char|string)$';
@@ -108,7 +116,7 @@ export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Fac
     typescriptMajor: typescriptMajorOf(installed, deps),
     zoneGlobs: zoneGlobsOf(readJson(ports, join(cwd, 'harness.config.json'))),
     commentString: effectiveComment(await commentSettings(ports, cwd, [])),
-    localCommentSettings: await commentSettings(ports, cwd, ['--local']),
+    localCommentSettings: await commentSettings(ports, cwd, ['--local', '--includes']),
     hooksPath: await hooksPathOf(ports, cwd),
     existing: existingHarness({
       files,

@@ -3,7 +3,9 @@ import type {
   Finding,
   GitSetting,
   HarnessSigns,
+  HooksTarget,
   Host,
+  HuskyFolders,
   PackageManager,
   TsupFacts,
   ZoneGlobs,
@@ -13,6 +15,13 @@ const GIT_DEFAULT_COMMENT = '#';
 
 export const effectiveComment = (settingsInReadOrder: readonly GitSetting[]): string =>
   settingsInReadOrder.at(-1)?.value ?? GIT_DEFAULT_COMMENT;
+
+export function hooksTargetOf(realPath: string, husky: HuskyFolders): HooksTarget {
+  if (realPath === husky.ownHooks) return { kind: 'husky' };
+  if (realPath === husky.husky8Hooks) return { kind: 'husky8' };
+  if (realPath === husky.rootHooks) return { kind: 'rootHusky', hooks: husky.rootHooks, folder: husky.folder };
+  return { kind: 'other' };
+}
 
 const UNSUPPORTED_LOCKFILES: [string, PackageManager][] = [
   ['pnpm-lock.yaml', 'pnpm'],

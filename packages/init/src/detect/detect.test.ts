@@ -36,18 +36,23 @@ function gitAnswers(repository: Repository, request: ProcessRequest): string | u
     'config init.defaultBranch': repository.initBranch,
     'remote get-url origin': repository.remote,
     [`config --null --get-regexp ${COMMENT_KEYS}`]: listed(repository.commentSettings),
-    [`config --local --null --get-regexp ${COMMENT_KEYS}`]: listed(repository.localCommentSettings),
+    [`config --local --includes --null --get-regexp ${COMMENT_KEYS}`]: listed(repository.localCommentSettings),
     'rev-parse --show-toplevel': repository.workingTreeRoot,
-    'config --local --get core.hooksPath': repository.localHooksPath,
-    'config --get core.hooksPath': repository.localHooksPath ?? repository.globalHooksPath,
+    'config --local --type=path --get core.hooksPath': repository.localHooksPath,
+    'config --type=path --get core.hooksPath': repository.localHooksPath ?? repository.globalHooksPath,
   };
   return table[key];
 }
 
-const factsOf = (files: Record<string, string> = {}, repository: Repository = {}) => {
+const factsOf = (
+  files: Record<string, string> = {},
+  repository: Repository = {},
+  layout: Pick<MemorySeed, 'directories' | 'symlinks'> = {},
+) => {
   const seed: MemorySeed = {
     files: Object.fromEntries(Object.entries(files).map(([name, text]) => [`${CWD}/${name}`, text])),
-    directories: [CWD],
+    directories: [CWD, ...(layout.directories ?? [])],
+    symlinks: layout.symlinks,
     respond: (request) => answered(gitAnswers(repository, request)),
   };
   return detect(memoryPorts(seed), CWD);
@@ -63,12 +68,7 @@ describe('success cases', () => {
       // ACT
       const actual = (await factsOf({}, repository)).hooksPath;
       // ASSERT
-      expect(actual).toEqual({
-        scope: 'local',
-        value: '.githooks',
-        realPath: '/project/.githooks',
-        realProjectRoot: '/project',
-      });
+      expect(actual).toEqual({ scope: 'local', value: '.githooks', target: { kind: 'other' } });
     });
 
     it('reads a core.hooksPath only the global or system config sets as inherited', async () => {
@@ -77,22 +77,40 @@ describe('success cases', () => {
       // ACT
       const actual = (await factsOf({}, repository)).hooksPath;
       // ASSERT
-      expect(actual).toEqual({
-        scope: 'inherited',
-        value: '/somewhere/.githooks',
-        realPath: '/somewhere/.githooks',
-        realProjectRoot: '/project',
-      });
+      expect(actual).toEqual({ scope: 'inherited', value: '/somewhere/.githooks', target: { kind: 'other' } });
     });
 
     it('resolves a relative core.hooksPath against the root of the working tree, not the project folder', async () => {
       // ARRANGE
       const repository = { localHooksPath: 'project/.husky/_', workingTreeRoot: '/' };
-      const expected = '/project/.husky/_';
       // ACT
-      const actual = (await factsOf({}, repository)).hooksPath?.realPath;
+      const actual = (await factsOf({}, repository)).hooksPath?.target;
       // ASSERT
-      expect(actual).toBe(expected);
+      expect(actual).toEqual({ kind: 'husky' });
+    });
+
+    it.each([
+      ['.husky/_', { kind: 'husky' }],
+      ['.husky', { kind: 'husky8' }],
+      ['/elsewhere/hooks/_', { kind: 'husky' }],
+      ['.githooks', { kind: 'other' }],
+    ])('reads core.hooksPath %s by real path when .husky is a link to another folder', async (hooksPath, expected) => {
+      // ARRANGE
+      const repository = { localHooksPath: hooksPath, workingTreeRoot: CWD };
+      const layout = { directories: ['/elsewhere/hooks/_'], symlinks: { [`${CWD}/.husky`]: '/elsewhere/hooks' } };
+      // ACT
+      const actual = (await factsOf({}, repository, layout)).hooksPath?.target;
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it("reads the root's husky folder from a subfolder as the root's, naming the subfolder", async () => {
+      // ARRANGE
+      const repository = { localHooksPath: '.husky/_', workingTreeRoot: '/' };
+      // ACT
+      const actual = (await factsOf({}, repository)).hooksPath?.target;
+      // ASSERT
+      expect(actual).toEqual({ kind: 'rootHusky', hooks: '/.husky/_', folder: 'project' });
     });
 
     it('reads the comment settings the repository sets, and none the global config sets', async () => {
