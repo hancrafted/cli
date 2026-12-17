@@ -39,6 +39,11 @@ export async function gitCommonDir(ports: GitPorts, cwd: AbsolutePath): Promise<
   return run.status === 0 ? (run.stdout as AbsolutePath) : null;
 }
 
+export async function folderInRepository(ports: GitPorts, cwd: AbsolutePath): Promise<string> {
+  const run = await runGit(ports, cwd, ['rev-parse', '--show-prefix']);
+  return run.status === 0 ? run.stdout.replace(/\/$/, '') : '';
+}
+
 export async function detectBaseBranch(ports: GitPorts, cwd: AbsolutePath): Promise<string> {
   const head = await runGit(ports, cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']);
   const configured = await runGit(ports, cwd, ['config', 'init.defaultBranch']);
@@ -66,7 +71,7 @@ export async function changesSinceBase(
   const base = await runGit(ports, cwd, ['merge-base', commit, ref]);
   if (base.status === 1) return { kind: 'sinceBase', mergeBase: null, paths: [], pushedRefs: [] };
   if (base.status !== 0) throw new Error(`git merge-base ${commit} ${ref} failed: ${base.stderr}`);
-  const diff = await mustGit(ports, cwd, ['diff', '--name-only', base.stdout, commit]);
+  const diff = await mustGit(ports, cwd, ['diff', '--name-only', '--relative', base.stdout, commit]);
   return { kind: 'sinceBase', mergeBase: base.stdout, paths: splitLines(diff.stdout), pushedRefs: [] };
 }
 
@@ -84,7 +89,7 @@ export async function headCommit(ports: GitPorts, cwd: AbsolutePath): Promise<st
 
 async function stagedPaths(ports: GitPorts, cwd: AbsolutePath): Promise<string[]> {
   const variables = hookIndex(ports.machine.variables);
-  const run = await mustGit(ports, cwd, { args: ['diff', '--cached', '--name-only'], variables });
+  const run = await mustGit(ports, cwd, { args: ['diff', '--cached', '--name-only', '--relative'], variables });
   return splitLines(run.stdout);
 }
 

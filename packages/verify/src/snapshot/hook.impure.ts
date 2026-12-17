@@ -1,6 +1,8 @@
+import { join } from 'node:path';
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { describePlan } from '../command/describe-plan.pure.ts';
 import { configAt } from '../facts/config.impure.ts';
-import { changesSinceBase } from '../facts/git-facts.impure.ts';
+import { changesSinceBase, folderInRepository } from '../facts/git-facts.impure.ts';
 import { planFor, splitAtSnapshot, stepNames } from '../plan/plans.pure.ts';
 import type { HookKind, Planned } from '../plan/plans.types.ts';
 import { gateAt, printLines } from '../schedule/gate-at.impure.ts';
@@ -26,8 +28,9 @@ async function runSnapshot(snapshot: Snapshot, session: Session): Promise<boolea
   const scope = { ports, cwd, warn };
   const worktree = await addWorktree(scope, snapshot);
   try {
-    linkDependencies(ports, cwd, worktree);
-    return await gateAt(session, worktree, snapshot);
+    const folder = join(worktree, await folderInRepository(ports, cwd)) as AbsolutePath;
+    linkDependencies(ports, cwd, folder);
+    return await gateAt(session, folder, snapshot);
   } finally {
     await removeWorktree(scope, worktree);
   }

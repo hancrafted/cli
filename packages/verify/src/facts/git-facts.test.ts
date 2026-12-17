@@ -125,7 +125,7 @@ describe('failure cases', () => {
       // ACT
       const actual = changesFor('commit');
       // ASSERT
-      await expect(actual).rejects.toThrow(/git diff --cached --name-only failed/);
+      await expect(actual).rejects.toThrow(/git diff --cached --name-only --relative failed/);
     });
   });
 });

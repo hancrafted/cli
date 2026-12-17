@@ -41,10 +41,11 @@ function hookSource(hooks: AbsolutePath, name: string): AbsolutePath {
   return join(folder, name) as AbsolutePath;
 }
 
-async function hooksFolder(ports: CheckoutPorts, root: AbsolutePath): Promise<AbsolutePath | undefined> {
-  const hooksPath = await gitConfig(ports, root, 'core.hooksPath');
+async function hooksFolder(ports: CheckoutPorts, checkout: AbsolutePath): Promise<AbsolutePath | undefined> {
+  const hooksPath = await gitConfig(ports, checkout, 'core.hooksPath');
   if (hooksPath === '') return undefined;
-  const hooks = (isAbsolute(hooksPath) ? hooksPath : join(root, hooksPath)) as AbsolutePath;
+  const top = (await runGit(ports, checkout, ['rev-parse', '--show-toplevel'])).stdout;
+  const hooks = (isAbsolute(hooksPath) ? hooksPath : join(top === '' ? checkout : top, hooksPath)) as AbsolutePath;
   return ports.fs.kindOf(hooks, true) === undefined ? undefined : hooks;
 }
 
