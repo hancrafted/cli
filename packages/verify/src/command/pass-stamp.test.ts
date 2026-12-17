@@ -69,7 +69,12 @@ function setup(overrides: Partial<Repository> = {}, seed: MemorySeed = {}) {
     repository.duringPlan?.(repository);
     return { code: repository.failing ? 1 : 0, stdout: '', stderr: '', milliseconds: 0 };
   };
-  const ports = memoryPorts({ files, directories: ['/project/node_modules'], respond, ...seed });
+  const ports = memoryPorts({
+    files,
+    directories: ['/project/node_modules', '/project/.archgate/adrs'],
+    respond,
+    ...seed,
+  });
   const out: string[] = [];
   const err: string[] = [];
   const reads: string[] = [];

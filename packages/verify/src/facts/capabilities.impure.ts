@@ -15,6 +15,8 @@ import { TSC_LIST_FILES, TYPESCRIPT_LS_FILES, tscFoundInputs } from './typescrip
 
 type CapabilityPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
 
+const ARCHGATE_ADRS_FOLDER = '.archgate/adrs';
+
 async function gitListedConfigs(ports: CapabilityPorts, root: AbsolutePath): Promise<AbsolutePath[]> {
   const run = await runGit(ports, root, LINT_STAGED_LS_FILES);
   if (run.status !== 0) return [];
@@ -56,11 +58,19 @@ async function typescriptInput(ports: CapabilityPorts, root: AbsolutePath, tsc: 
   return tscFindsInputs(ports, root, tsc);
 }
 
+function archgateProjectAbove(ports: CapabilityPorts, from: AbsolutePath): boolean {
+  for (let folder = from; ; folder = dirname(folder) as AbsolutePath) {
+    if (ports.fs.kindOf(join(folder, ARCHGATE_ADRS_FOLDER) as AbsolutePath, true) === 'directory') return true;
+    if (dirname(folder) === folder) return false;
+  }
+}
+
 type NeedCheck = (ports: CapabilityPorts, root: AbsolutePath, bin: AbsolutePath) => Promise<boolean>;
 
 const NEED_CHECKS: Record<BinNeed, NeedCheck> = {
   'lint-staged-config': (ports, root) => lintStagedConfigured(ports, root),
   'typescript-input': typescriptInput,
+  'archgate-project': async (ports, root) => archgateProjectAbove(ports, root),
 };
 
 export function readCapabilities(ports: CapabilityPorts, root: AbsolutePath): Capabilities {

@@ -33,7 +33,7 @@ export function diffOf(entry: Entry, entries: readonly Entry[], textOf: TextOf):
 const retiredDependency = ({ part }: Entry): string[] => {
   if ('text' in part.shipped || !isDevDependency(part)) return [];
   const name = dependencyName(part);
-  return [`no longer shipped: ${name}; remove with \`npm uninstall ${name}\``];
+  return [`no longer shipped: ${name}; if nothing else uses it, remove with \`npm uninstall ${name}\``];
 };
 
 function leftLines(entry: Entry): string[] {

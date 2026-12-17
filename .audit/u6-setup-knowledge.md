@@ -81,7 +81,7 @@ Each entry is a level-3 heading naming the situation, then these fields:
 ### A dev dependency the binary no longer ships
 
 - **Seen in:** U6c-5 tests
-- **Signal:** `no longer shipped: knip; remove with `npm uninstall knip``
+- **Signal:** `no longer shipped: knip; if nothing else uses it, remove with `npm uninstall knip`` (before U6ad: `no longer shipped: knip; remove with ...`)
 - **Mechanical:** no
 - **What to do:** run `npm uninstall knip` when no code imports it, or leave it. The line prints once; the record is dropped.
 - **Why:** user code may import the package, so update never uninstalls.
@@ -607,7 +607,7 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Seen in:** U6aa
 - **Signal:** a repo set up by binary 0.2.0 with `--integrations=husky,verify` (or `husky` alone) and neither `oxlint` nor `oxfmt` has `.lintstagedrc.json` reading `{}` and `lint-staged` in `devDependencies`; every commit stops in the verify step `lint-staged` with `Configuration should not be empty` (exit 1). Without the file, lint-staged 17 exits 1 with `could not find any valid configuration`.
 - **Mechanical:** yes
-- **What to do:** run `hancrafted update`: it prints `delete file:.lintstagedrc.json` (and, without verify, `delete block:.husky/pre-commit#checks`), then `no longer shipped: lint-staged; remove with \`npm uninstall lint-staged\``; run that command and commit; until then `npm run knip` in a repo with `knip` reports `Unused devDependencies` `lint-staged`, since knip.json no longer lists it. `update --check` then exits 0. A `.lintstagedrc.json` the user filled in is `conflict` and update deletes nothing: keep it with `--keep=.lintstagedrc.json`. Choosing `oxlint` or `oxfmt` later brings the config and the dependency back. `verify commit` now skips lint-staged with `lint-staged is not installed or has no configuration` when it is installed and lint-staged 17.7's own search finds no configuration (a config file or a `lint-staged` key in `package.json`, `package.yaml` or `package.yml`, at any depth git lists from the folder, or in the nearest folder above that has one), so a repo that keeps the binary still commits.
+- **What to do:** run `hancrafted update`: it prints `delete file:.lintstagedrc.json` (and, without verify, `delete block:.husky/pre-commit#checks`), then `no longer shipped: lint-staged; if nothing else uses it, remove with \`npm uninstall lint-staged\``; run that command when nothing else uses lint-staged (a `.lintstagedrc.json` kept with `--keep` still does) and commit; until then `npm run knip` in a repo with `knip` reports `Unused devDependencies` `lint-staged`, since knip.json no longer lists it. `update --check` then exits 0. A `.lintstagedrc.json` the user filled in is `conflict` and update deletes nothing: keep it with `--keep=.lintstagedrc.json`. Choosing `oxlint` or `oxfmt` later brings the config and the dependency back. `verify commit` now skips lint-staged with `lint-staged is not installed or has no configuration` when it is installed and lint-staged 17.7's own search finds no configuration (a config file or a `lint-staged` key in `package.json`, `package.yaml` or `package.yml`, at any depth git lists from the folder, or in the nearest folder above that has one), so a repo that keeps the binary still commits.
 - **Why:** lint-staged runs the oxlint and oxfmt fixers and nothing else, so without them init has no task to give it; lint-staged refuses both an empty and a missing configuration. Update never uninstalls a dependency it stopped shipping (ARCH-010), so verify has to tolerate the leftover binary.
 
 ### init in a subfolder of a clone whose root declares husky but has not installed it conflicts on core.hooksPath
@@ -617,3 +617,11 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Mechanical:** no
 - **What to do:** leave `husky` out of `--integrations=` and keep the root's hooks. A root `prepare` of `husky <folder>/.husky` already runs husky for the folder: init reports no conflict. Any other local `core.hooksPath` keeps the conflicts of "init with husky in a subfolder writes husky's subfolder pattern, and a root that runs husky still conflicts". `update` does not report a declared root.
 - **Why:** a repository holds one `core.hooksPath`, and every `npm install` that runs husky resets it to that package's folder. Reading only `core.hooksPath` missed a root that had not installed yet.
+
+### verify ran archgate in a repo that never chose archgate and refused every commit
+
+- **Seen in:** U6ad
+- **Signal:** with `archgate` installed machine-wide (such as `~/.archgate/bin`) and no `.archgate/adrs` folder in the repo or any folder above it, every commit stops in the verify step `archgate` with `No .archgate/ directory found` (exit 1). A bare `.archgate/` without `adrs/` gives the same error. A binary with U6ad prints `○ archgate skipped (archgate is not installed or has no .archgate/adrs folder here or above)` and the commit passes. The same unit reworded the retired dependency line to `no longer shipped: <name>; if nothing else uses it, remove with \`npm uninstall <name>\``.
+- **Mechanical:** yes
+- **What to do:** nothing on a binary with U6ad. On an older binary, take archgate off `PATH` for the commit or create the project with `archgate init`. Before `npm uninstall` of a retired dependency, check that no code, kept config or conflicting config still uses it.
+- **Why:** verify chose each tool step by its binary alone, and archgate walks up from its folder to the first `.archgate/adrs` folder and fails when there is none. The archgate steps now also need that folder, found the way archgate finds it. A kept or conflicting config can still need a dependency update stopped shipping, so the report no longer tells the user to remove it unconditionally.

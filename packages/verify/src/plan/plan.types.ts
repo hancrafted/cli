@@ -4,7 +4,7 @@ export type PlanName = (typeof PLAN_NAMES)[number];
 
 export type LaneId = 'always' | 'docs' | 'code' | 'slow' | 'build' | 'mutation';
 
-export type BinNeed = 'lint-staged-config' | 'typescript-input';
+export type BinNeed = 'lint-staged-config' | 'typescript-input' | 'archgate-project';
 
 export type Requirement = { script: string } | { bin: string; needs?: BinNeed } | { file: string };
 
