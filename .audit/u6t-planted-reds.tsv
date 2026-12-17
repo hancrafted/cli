@@ -20,3 +20,5 @@ U6t this repository's workflows match what update renders	the pinned checkout ve
 U6t the workflow text change is an allowlisted parity difference	the security.yml parity entry removed	npm run -s build:bin >/dev/null 2>&1 && npm run -s parity:init >/dev/null 2>&1	0	1	RED
 U6t dependabot ignores minor and patch releases of every action	the ignore block removed	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
 U6t dependabot ignores minor and patch releases of every action	the minor update type dropped	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
+U6t no source file outside the pin table writes an action reference by hand	a second pin table holds a bare commit with no uses: and no owner/repo@	npx vitest run --project init packages/init/src/integrations/action-pins-guard.test.ts	0	1	RED
+U6t dependabot ignores minor and patch releases of every action	an extra key silences dependabot	npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts	0	1	RED
