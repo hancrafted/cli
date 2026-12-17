@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ExitCode, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -41,16 +41,31 @@ function git(cwd: string, ...args: string[]): void {
   if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
 }
 
+function hooksPathOf(cwd: string): string {
+  const result = spawnSync('git', ['config', '--local', '--get', 'core.hooksPath'], { cwd, encoding: 'utf8' });
+  return result.status === 0 ? result.stdout.trim() : '';
+}
+
 function commitAll(message: string): void {
   git(repo, 'add', '-A');
   git(repo, 'commit', '--quiet', '-m', message);
+}
+
+function setHooksPath(cwd: string): void {
+  const folder = relative(repo, cwd);
+  mkdirSync(join(cwd, '.husky', '_'), { recursive: true });
+  writeFileSync(join(cwd, '.husky', '_', 'husky.sh'), 'husky\n');
+  git(repo, 'config', '--local', 'core.hooksPath', `${folder}/.husky/_`);
 }
 
 async function update(cwd: string, argv: string[] = [], npmCode = 0): Promise<Outcome> {
   const npm: ProcessRequest[] = [];
   const run = async (request: ProcessRequest) => {
     if (request.command === 'git') return REAL.proc.run(request);
-    if (request.command === 'npm') npm.push(request);
+    if (request.command === 'npm') {
+      npm.push(request);
+      if (request.args.join(' ') === 'run prepare') setHooksPath(request.cwd);
+    }
     return request.command === 'npm' ? { ...SILENT, code: npmCode } : SILENT;
   };
   let out = '';
@@ -71,6 +86,7 @@ function seedBeforeFolderPattern(cwd: string): void {
     `${JSON.stringify({ ...package_, scripts: { ...package_.scripts, prepare: 'husky' } }, null, 2)}\n`,
   );
   manifest.parts[partKey(PREPARE)] = { digest: digest(canonical(PREPARE, '"husky"')), policy: 'tool' };
+  git(repo, 'config', '--local', '--unset', 'core.hooksPath');
   for (const hook of hooks) {
     const path = join(cwd, '.husky', hook);
     const locator: Locator = { kind: 'block', path: relPath(`.husky/${hook}`), name: 'checks', comment: 'hash' };
@@ -85,7 +101,7 @@ function seedBeforeFolderPattern(cwd: string): void {
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
-async function adopter(folder: string): Promise<string> {
+function baseAdopter(folder: string, manifest: object = PACKAGE_JSON): string {
   const cwd = join(repo, folder);
   mkdirSync(cwd, { recursive: true });
   const config = {
@@ -94,12 +110,19 @@ async function adopter(folder: string): Promise<string> {
     integrations: ['husky', 'verify'],
     huskyHooks: ['pre-commit', 'pre-push'],
   };
-  writeFileSync(join(cwd, 'package.json'), `${JSON.stringify(PACKAGE_JSON, null, 2)}\n`);
+  writeFileSync(join(cwd, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   writeFileSync(join(cwd, 'harness.config.json'), `${JSON.stringify({ ...config, oxlintRules: [] }, null, 2)}\n`);
   commitAll(`base ${folder}`);
+  return cwd;
+}
+
+async function adopter(folder: string): Promise<string> {
+  const cwd = baseAdopter(folder);
   const adopted = await update(cwd, ['--adopt', '--force']);
   if (adopted.code !== 0) throw new Error(`adopt exited ${adopted.code}: ${adopted.out}`);
+  rmSync(join(cwd, '.husky', '_'), { recursive: true, force: true });
   commitAll(`adopt ${folder}`);
+  if (folder !== '') git(repo, 'config', '--local', 'core.hooksPath', `${folder}/.husky/_`);
   return cwd;
 }
 
@@ -143,8 +166,48 @@ describe('success cases', () => {
     });
   });
 
+  describe('an adopter below the root that gets husky and the folder prepare script in the same update', () => {
+    it('installs the dependencies before it runs npm run prepare', async () => {
+      // ARRANGE
+      const cwd = baseAdopter('app', { name: 'adopter', private: true, type: 'module', devDependencies: {} });
+      // ACT
+      const outcome = await update(cwd, ['--adopt', '--force']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.npm.map(({ args }) => args[0])).toEqual(['install', 'run']);
+    });
+  });
+
+  describe('an adopter below the root whose core.hooksPath was deleted after a migration', () => {
+    it('reports the missing hooks folder in --check and runs nothing', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      git(repo, 'config', '--local', '--unset', 'core.hooksPath');
+      // ACT
+      const outcome = await update(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain('effect npm run prepare');
+      expect(outcome.npm).toEqual([]);
+    });
+
+    it('runs npm run prepare, then plans nothing on the next run', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      git(repo, 'config', '--local', '--unset', 'core.hooksPath');
+      // ACT
+      const first = await update(cwd);
+      const second = await update(cwd);
+      // ASSERT
+      expect(first.npm.map(({ args, cwd: ranIn }) => [args.join(' '), ranIn])).toEqual([['run prepare', cwd]]);
+      expect(hooksPathOf(cwd)).toBe('app/.husky/_');
+      expect(second.code).toBe(0);
+      expect(second.npm).toEqual([]);
+    });
+  });
+
   describe('an adopter below the root whose prepare script is already the folder pattern', () => {
-    it('plans and runs nothing', async () => {
+    it('plans and runs nothing when core.hooksPath points at the folder', async () => {
       // ARRANGE
       const cwd = await adopter('app');
       // ACT
@@ -164,17 +227,50 @@ describe('failure cases', () => {
       const cwd = await adopter('app');
       seedBeforeFolderPattern(cwd);
       commitAll('an older binary wrote prepare as husky');
-      const before = readFileSync(join(cwd, 'package.json'), 'utf8');
+      const tracked = ['package.json', '.husky/pre-commit', '.husky/pre-push', '.hancrafted/manifest.json'];
+      const before = tracked.map((path) => readFileSync(join(cwd, path), 'utf8'));
       // ACT
       const outcome = await update(cwd, [], 1);
       // ASSERT
       expect(outcome.code).toBe(3);
-      expect(readFileSync(join(cwd, 'package.json'), 'utf8')).toBe(before);
+      expect(tracked.map((path) => readFileSync(join(cwd, path), 'utf8'))).toEqual(before);
+      expect(hooksPathOf(cwd)).toBe('');
+      expect(existsSync(join(cwd, '.husky', '_'))).toBe(false);
     });
   });
 });
 
 describe('edge cases', () => {
+  describe('an adopter below the root, kept on the prepare script an older binary wrote as husky', () => {
+    it('says the hooks will not run, and runs no npm run prepare', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      seedBeforeFolderPattern(cwd);
+      commitAll('an older binary wrote prepare as husky');
+      // ACT
+      const outcome = await update(cwd, ['--keep=package.json']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain('kept json:package.json#/scripts/prepare');
+      expect(outcome.out).toContain('note: package.json keeps the prepare script "husky"');
+      expect(outcome.out).toContain('the hooks in this folder will not run');
+      expect(outcome.npm).toEqual([]);
+    });
+
+    it('stays quiet when core.hooksPath already points at the folder', async () => {
+      // ARRANGE
+      const cwd = await adopter('app');
+      seedBeforeFolderPattern(cwd);
+      git(repo, 'config', '--local', 'core.hooksPath', 'app/.husky/_');
+      commitAll('an older binary wrote prepare as husky');
+      // ACT
+      const outcome = await update(cwd, ['--keep=package.json']);
+      // ASSERT
+      expect(outcome.out).not.toContain('will not run');
+      expect(outcome.npm).toEqual([]);
+    });
+  });
+
   describe('an adopter at the root whose prepare script an older binary wrote as husky install', () => {
     it('replaces it and never plans npm run prepare', async () => {
       // ARRANGE

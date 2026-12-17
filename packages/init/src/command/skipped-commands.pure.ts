@@ -2,6 +2,7 @@ import { INSTALL_COMMAND } from '../integrations/skills.pure.ts';
 import { ofKind } from '../plan/of-kind.pure.ts';
 import type { Action } from '../plan/plan.types.ts';
 import { installSpec, isDevDependency } from '../update/devdeps.pure.ts';
+import type { Effect } from '../update/effects.types.ts';
 import type { Entry } from '../update/reconcile.types.ts';
 
 const PLAIN_WORD = /^[\w@%+=:,./~-]+$/;
@@ -18,9 +19,18 @@ function devDependenciesLeftOut(entries: readonly Entry[]): string[] {
     .map(({ part }) => installSpec(part));
 }
 
-export function skippedCommands(actions: readonly Action[], entries: readonly Entry[]): string[] {
+const isPrepare = ({ command, args }: { command: string; args: readonly string[] }): boolean =>
+  command === 'npm' && args.join(' ') === 'run prepare';
+
+interface Skipping {
+  readonly entries: readonly Entry[];
+  readonly effects: readonly Effect[];
+}
+
+export function skippedCommands(actions: readonly Action[], { entries, effects }: Skipping): string[] {
+  const prepareRan = effects.some(({ kind }) => kind === 'prepare');
   const commands = ofKind([...actions], 'runCommand')
-    .filter((action) => !isSkillsInstall(action))
+    .filter((action) => !isSkillsInstall(action) && !(prepareRan && isPrepare(action)))
     .map(({ command, args }) => [command, ...args].map(quoted).join(' '));
   const specs = devDependenciesLeftOut(entries);
   return [...commands, ...(specs.length > 0 ? [`npm install --save-dev ${specs.join(' ')}`] : [])];
