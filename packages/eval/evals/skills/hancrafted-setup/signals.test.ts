@@ -45,8 +45,6 @@ const linesOf = (glob: Glob): Glob[] => {
   return breaks.slice(1).map((end, at) => trimmed(glob.slice((breaks[at] ?? 0) + 1, end)));
 };
 
-const openEnded = (glob: Glob): Glob => (isHole(glob.at(-1)) ? [...glob.slice(0, -1), REST] : glob);
-
 interface Scan {
   readonly source: string;
   readonly found: (string | Hole)[][];
@@ -113,7 +111,7 @@ const literalGlobs = (source: string): Glob[] => {
   const scan: Scan = { source, found: [] };
   for (let at = 0; at < source.length; at = advance(scan, at));
   return scan.found
-    .flatMap((parts) => linesOf(globOf(parts)).map(openEnded))
+    .flatMap((parts) => linesOf(globOf(parts)))
     .filter((glob) => glob.filter((token) => !isHole(token) && LETTER.test(token)).length >= MIN_LETTERS);
 };
 
@@ -139,39 +137,113 @@ const absorbs = (hole: Hole, token: string | Hole | undefined): boolean =>
 
 const NO_MATCH = -1;
 
-const better = (...counts: readonly number[]): number => Math.max(NO_MATCH, ...counts);
+type Ends = ReadonlyMap<number, number>;
 
-const alignedLetters = (left: Glob, right: Glob): number => {
-  const memo = new Map<number, number>();
-  const step = (i: number, j: number): number => {
-    const key = i * (right.length + 1) + j;
-    const known = memo.get(key);
-    if (known !== undefined) return known;
-    const found = stepOnce(i, j);
-    memo.set(key, found);
-    return found;
+const NONE: Ends = new Map();
+
+const merged = (...all: readonly Ends[]): Ends => {
+  const best = new Map<number, number>();
+  for (const [end, letters] of all.flatMap((ends) => [...ends]))
+    best.set(end, Math.max(letters, best.get(end) ?? NO_MATCH));
+  return best;
+};
+
+const plus = (ends: Ends, letters: number): Ends => new Map([...ends].map(([end, count]) => [end, count + letters]));
+
+const shifted = (ends: Ends, by: number): Ends => new Map([...ends].map(([end, count]) => [end + by, count]));
+
+type Filling = (at: number) => Ends;
+
+const alignments = (signal: Glob, literal: Glob, fill?: Filling): Ends => {
+  const memo = new Map<number, Ends>();
+  const step = (i: number, j: number): Ends => {
+    const key = i * (literal.length + 1) + j;
+    const known = memo.get(key) ?? stepOnce(i, j);
+    memo.set(key, known);
+    return known;
   };
-  const stepOnce = (i: number, j: number): number => {
-    if (i === left.length && j === right.length) return 0;
-    return holeStep(i, j) ?? (left[i] === right[j] ? sameChar(i, j) : NO_MATCH);
-  };
-  const holeStep = (i: number, j: number): number | undefined => {
-    const [here, there] = [left[i], right[j]];
-    if (isHole(here)) return better(step(i + 1, j), absorbs(here, there) ? step(i, j + 1) : NO_MATCH);
-    if (isHole(there)) return better(step(i, j + 1), absorbs(there, here) ? step(i + 1, j) : NO_MATCH);
-    return undefined;
-  };
-  const sameChar = (i: number, j: number): number => {
-    const rest = step(i + 1, j + 1);
-    return rest === NO_MATCH ? NO_MATCH : rest + Number(LETTER.test(left[i] as string));
+  const filled = (i: number, j: number): Ends =>
+    fill === undefined ? NONE : merged(...[...fill(i)].map(([end, letters]) => plus(step(end, j + 1), letters)));
+  const stepOnce = (i: number, j: number): Ends => {
+    if (j === literal.length) return new Map([[i, 0]]);
+    const [here, there] = [signal[i], literal[j]];
+    if (isHole(here)) return merged(step(i + 1, j), absorbs(here, there) ? step(i, j + 1) : NONE);
+    if (isHole(there)) return merged(step(i, j + 1), absorbs(there, here) ? step(i + 1, j) : NONE, filled(i, j));
+    if (here !== there) return NONE;
+    return plus(step(i + 1, j + 1), Number(LETTER.test(here)));
   };
   return step(0, 0);
 };
 
-const matches = (signal: Glob, literal: Glob): boolean => alignedLetters(signal, literal) >= MIN_LETTERS;
+const wholeSignal = (signal: Glob, ends: Ends): number =>
+  Math.max(NO_MATCH, ...[...ends].filter(([end]) => signal.slice(end).every(isHole)).map(([, letters]) => letters));
 
-const unprintedSignals = (spans: readonly string[], globs: readonly Glob[]): string[] =>
-  spans.filter((span) => !globs.some((glob) => matches(signalGlob(span), glob)));
+const fillings = (signal: Glob, fillers: readonly Glob[]): Filling => {
+  const cache = new Map<number, Ends>();
+  return (at) => {
+    const known =
+      cache.get(at) ??
+      merged(
+        ...fillers
+          .filter((filler) => isHole(filler[0]) || filler[0] === signal[at])
+          .map((filler) => shifted(alignments(signal.slice(at), filler), at)),
+      );
+    cache.set(at, known);
+    return known;
+  };
+};
+
+interface Printed {
+  readonly globs: readonly Glob[];
+  readonly reasons: ReadonlySet<string>;
+}
+
+const CONFLICT = 'conflict ';
+const CONFLICT_WORD = /^conflict ([a-z]+) /;
+const CONFLICT_READS = /`conflict \$\{[\w.]*?(\w+)\}/g;
+const UNION_MEMBER = /'([a-z]+)'/g;
+
+const fixedStart = (glob: Glob): string => {
+  const hole = glob.findIndex(isHole);
+  return (hole === -1 ? glob : glob.slice(0, hole)).join('');
+};
+
+const unionOf = (sources: readonly string[], property: string): string[] =>
+  sources.flatMap((source) =>
+    [...source.matchAll(new RegExp(`\\b${property}: ((?:'[a-z]+'(?: \\| )?)+)`, 'g'))].flatMap(([, union = '']) =>
+      [...union.matchAll(UNION_MEMBER)].map(([, member = '']) => member),
+    ),
+  );
+
+const conflictReasons = (sources: readonly string[], globs: readonly Glob[]): Set<string> =>
+  new Set([
+    ...globs.flatMap((glob) => CONFLICT_WORD.exec(fixedStart(glob))?.slice(1) ?? []),
+    ...sources.flatMap((source) =>
+      [...source.matchAll(CONFLICT_READS)].flatMap(([, property = '']) => unionOf(sources, property)),
+    ),
+  ]);
+
+const printedBy = (sources: readonly string[]): Printed => {
+  const globs = sources.flatMap(literalGlobs);
+  return { globs, reasons: conflictReasons(sources, globs) };
+};
+
+const printedLetters = (signal: Glob, literal: Glob, fill: Filling): number => {
+  const plain = wholeSignal(signal, alignments(signal, literal));
+  return plain >= MIN_LETTERS ? plain : wholeSignal(signal, alignments(signal, literal, fill));
+};
+
+const namesAReason = (span: string, reasons: ReadonlySet<string>): boolean =>
+  !span.startsWith(CONFLICT) || reasons.has(span.slice(CONFLICT.length).split(' ')[0] ?? '');
+
+const isPrinted = (span: string, { globs, reasons }: Printed): boolean => {
+  const signal = signalGlob(span);
+  const fill = fillings(signal, globs);
+  return namesAReason(span, reasons) && globs.some((glob) => printedLetters(signal, glob, fill) >= MIN_LETTERS);
+};
+
+const unprintedSignals = (spans: readonly string[], printed: Printed): string[] =>
+  spans.filter((span) => !isPrinted(span, printed));
 
 const sourceFiles = (folder: string): string[] =>
   readdirSync(folder).flatMap((name) => {
@@ -180,13 +252,40 @@ const sourceFiles = (folder: string): string[] =>
     return full.endsWith('.ts') && !full.endsWith('.test.ts') ? [full] : [];
   });
 
-const shippedGlobs = (): Glob[] =>
-  SOURCE_FOLDERS.flatMap((folder) => sourceFiles(path.join(REPO_ROOT, folder))).flatMap((file) =>
-    literalGlobs(readFileSync(file, 'utf8')),
+const shippedSources = (): string[] =>
+  SOURCE_FOLDERS.flatMap((folder) => sourceFiles(path.join(REPO_ROOT, folder))).map((file) =>
+    readFileSync(file, 'utf8'),
   );
 
 const referenceSpans = (): string[] =>
   readdirSync(REFERENCES).flatMap((name) => signalSpans(readFileSync(path.join(REFERENCES, name), 'utf8')));
+
+const shipped = printedBy(shippedSources());
+
+const WRONG_SIGNALS: readonly (readonly [string, string])[] = [
+  ['package.json: type is "commonjs"', 'a line the binary stopped printing'],
+  ['conflict edited skill:<name> the installed folder differs', 'a conflict line with words after its key'],
+  ['<file>: the harness:begin..harness:end block holds other text', 'a block line the binary never printed'],
+  ['note: ESLint config at eslint.config.mjs stays as it is', 'a note without the words init prints after it'],
+  ['conflict obstructed <path> exists and is a folder', 'a detail line run into its conflict line'],
+  ['conflict hooks core.hooksPath is /dev/null', 'words after a line that ends at core.hooksPath'],
+  ['no longer shipped: <name>', 'only the start of a line that goes on'],
+  ['warning: the tracker labels are missing', 'a warning no notice prints'],
+  ['conflict frobnicated <path>', 'a reason no conflict line prints'],
+  ['conflict renamed file:<path>', 'another reason no conflict line prints'],
+  ['conflict ...', 'a conflict line with no reason'],
+  ['harness.config.json "ciBinary" must be a string', 'a ciBinary problem no check prints'],
+  ['skipped: a run with --keep writes with init', 'a reworded skipped line'],
+  ['update: --adopt takes no --check', 'only the start of the line that goes on after a colon'],
+  ['conflict edited folder:<folder>; answer with --keep=<folder>', 'the other flag in an adopt note'],
+  ['effect npm install --save-dev <name>@latest and husky', 'words after the list of specs'],
+  ['conflict command docs/drive/binding.yml is missing', 'a command conflict no command check prints'],
+  ['warning: Could not create the issue-tracker labels with npm', 'a notice that names the wrong tool'],
+  ['harness.config.json "integrations" names <x>, which this binary knows', 'the integrations line turned around'],
+  ['update: a bare --force and --force=<path> clash', 'a reworded usage error'],
+  ['<x> <y> <z>', 'holes and no words'],
+  ['abc', 'a word no line prints alone'],
+];
 
 describe('success cases', () => {
   it('finds every backticked signal of the references among the strings the binary prints', () => {
@@ -194,37 +293,74 @@ describe('success cases', () => {
     const spans = referenceSpans();
 
     // ACT
-    const unprinted = unprintedSignals(spans, shippedGlobs());
+    const unprinted = unprintedSignals(spans, shipped);
 
     // ASSERT
-    expect(spans.length).toBeGreaterThan(40);
+    expect(spans.length).toBeGreaterThan(70);
+    expect(unprinted).toEqual([]);
+  });
+
+  it('fills the hole of a printed line with another literal, one level deep', () => {
+    // ARRANGE
+    const source = "io.out(`warning: ${message}\\n`);\nconst message = 'Could not create the labels';";
+    const spans = ['warning: Could not create the labels', 'warning: Could not ...'];
+
+    // ACT
+    const unprinted = unprintedSignals(spans, printedBy([source]));
+
+    // ASSERT
     expect(unprinted).toEqual([]);
   });
 });
 
 describe('failure cases', () => {
-  it('flags a signal no literal prints and a signal that only shares a word with one', () => {
+  it.each(WRONG_SIGNALS)('flags %s: %s', (span) => {
     // ARRANGE
-    const source = "const a = 'commonjs';\nconst b = `conflict ${reason} ${kind}:${path}`;";
-    const spans = ['package.json: type is "commonjs"', 'conflict unknown json:package.json#/scripts/<name>'];
+    const spans = [span];
 
     // ACT
-    const unprinted = unprintedSignals(spans, literalGlobs(source));
+    const unprinted = unprintedSignals(spans, shipped);
 
     // ASSERT
-    expect(unprinted).toEqual(['package.json: type is "commonjs"']);
+    expect(unprinted).toEqual(spans);
   });
 
-  it('flags a signal that is only the start of a printed line unless it ends in a hole', () => {
+  it('flags a signal no literal prints and a conflict reason the code never prints', () => {
     // ARRANGE
-    const source = 'lines.push(`    ${path} exists and is not a file`);';
-    const spans = ['<path> exists', '<path> exists ...', '<path> exists and is not a file'];
+    const source =
+      "type Why = { why: 'unknown' | 'edited' };\nconst a = 'commonjs';\nconst b = `conflict ${decision.why} ${key}`;";
+    const spans = [
+      'package.json: type is "commonjs"',
+      'conflict unknown json:package.json#/scripts/<name>',
+      'conflict frobnicated json:package.json#/scripts/<name>',
+    ];
 
     // ACT
-    const unprinted = unprintedSignals(spans, literalGlobs(source));
+    const unprinted = unprintedSignals(spans, printedBy([source]));
 
     // ASSERT
-    expect(unprinted).toEqual(['<path> exists']);
+    expect(unprinted).toEqual([
+      'package.json: type is "commonjs"',
+      'conflict frobnicated json:package.json#/scripts/<name>',
+    ]);
+  });
+
+  it('flags a signal that is only the start of a printed line, or runs past a trailing hole, unless it ends in ...', () => {
+    // ARRANGE
+    const source = 'lines.push(`    ${path} exists and is not a file`, `conflict obstructed ${path}`);';
+    const spans = [
+      '<path> exists',
+      '<path> exists ...',
+      '<path> exists and is not a file',
+      'conflict obstructed <path> exists',
+      'conflict obstructed <path>',
+    ];
+
+    // ACT
+    const unprinted = unprintedSignals(spans, printedBy([source]));
+
+    // ASSERT
+    expect(unprinted).toEqual(['<path> exists', 'conflict obstructed <path> exists']);
   });
 });
 
@@ -257,9 +393,21 @@ describe('edge cases', () => {
     const spans = ['conflict hooks core.hooksPath', 'a ${not} hole', 'x: y', 'in a comment'];
 
     // ACT
-    const unprinted = unprintedSignals(spans, literalGlobs(source));
+    const unprinted = unprintedSignals(spans, printedBy([source]));
 
     // ASSERT
     expect(unprinted).toEqual(['x: y', 'in a comment']);
+  });
+
+  it('fills a hole with a literal only one level deep', () => {
+    // ARRANGE
+    const source = "const a = `update: ${message}`;\nconst b = `--keep ${what}`;\nconst c = 'names a path';";
+    const spans = ['update: --keep <x>', 'update: --keep names a path'];
+
+    // ACT
+    const unprinted = unprintedSignals(spans, printedBy([source]));
+
+    // ASSERT
+    expect(unprinted).toEqual(['update: --keep names a path']);
   });
 });
