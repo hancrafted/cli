@@ -15,10 +15,11 @@ I=packages/init/src/integrations
 T=$I/action-pins.pure.ts
 
 R1="U6t a rendered workflow holds no uses: without a 40-hex commit"
-R2="U6t every integration reads its uses: value from the one pin table, none writes an action reference by hand"
+R2="U6t no source file outside the pin table writes an action reference by hand"
 R3="U6t the rendered line is uses: <repository>@<commit> # <version>, valid YAML"
 R4="U6t the table holds 40 lowercase hex commits and v<major>.<minor>.<patch> versions"
 R5="U6t this repository's workflows match what update renders"
+R7="U6t dependabot ignores minor and patch releases of every action"
 R6="U6t the workflow text change is an allowlisted parity difference"
 
 plantswap "$R1" "checkout back to a tag in the shared steps" "$GUARD" "$I/github-ci-steps.pure.ts" "\`- uses: \${actionUses('checkout')}\`" "\`- uses: actions/checkout@v7\`"
@@ -33,8 +34,8 @@ plantswap "$R1" "trivy action back to inline text" "$GUARD" "$I/trivy.pure.ts" "
 plantswap "$R1" "a local action passes as if pinned" "$GUARD" "$I/github-ci-steps.pure.ts" "\`- uses: \${actionUses('checkout')}\`" "\`- uses: ./.github/actions/checkout\`"
 plantswap "$R1" "a docker ref passes as if pinned" "$GUARD" "$I/github-ci-steps.pure.ts" "\`- uses: \${actionUses('checkout')}\`" "\`- uses: docker://alpine:3\`"
 plantswap "$R1" "the trivy commit truncated to 39 characters" "$GUARD" "$T" "ed142fd0673e97e23eac54620cfb913e5ce36c25'" "ed142fd0673e97e23eac54620cfb913e5ce36c2'"
-plantswap "$R2" "setup-node written by hand with its commit and no table" "$TABLE" "$I/github-ci-steps.pure.ts" "\`- uses: \${actionUses('setupNode')}\`" "\`- uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce\`"
-plantswap "$R2" "setup-bun back to its hand-written commit" "$TABLE" "$I/github-ci-steps.pure.ts" "\${actionUses('setupBun')}" "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6"
+plantswap "$R2" "setup-node written by hand with its commit and no table" "$GUARD" "$I/github-ci-steps.pure.ts" "\`- uses: \${actionUses('setupNode')}\`" "\`- uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\`"
+plantswap "$R2" "setup-bun back to its hand-written commit" "$GUARD" "$I/github-ci-steps.pure.ts" "\${actionUses('setupBun')}" "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6"
 plantswap "$R3" "the version comment dropped" "$TABLE" "$T" "\`\${repository}@\${commit} # \${version}\`" "\`\${repository}@\${commit}\`"
 plantswap "$R3" "the comment glued to the commit, so YAML reads it as the ref" "$PINS" "$T" "\`\${repository}@\${commit} # \${version}\`" "\`\${repository}@\${commit}#\${version}\`"
 plantswap "$R4" "the trivy commit truncated to 39 characters (table)" "$TABLE" "$T" "ed142fd0673e97e23eac54620cfb913e5ce36c25'" "ed142fd0673e97e23eac54620cfb913e5ce36c2'"
@@ -46,3 +47,12 @@ plantswap "$R6" "the security.yml parity entry removed" "$PARITY" scripts/parity
     "reason": "U6t pins every third-party action by full commit SHA with the version as a trailing comment"
   },
 ' ''
+DEPENDABOT_TEST="npx vitest run --project init packages/init/src/integrations/ci-modules.test.ts"
+plantswap "$R7" "the ignore block removed" "$DEPENDABOT_TEST" "$I/dependabot.pure.ts" "    ignore:
+      - dependency-name: '*'
+        update-types:
+          - 'version-update:semver-minor'
+          - 'version-update:semver-patch'
+" ""
+plantswap "$R7" "the minor update type dropped" "$DEPENDABOT_TEST" "$I/dependabot.pure.ts" "          - 'version-update:semver-minor'
+" ""
