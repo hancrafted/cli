@@ -425,6 +425,7 @@ describe('edge cases', () => {
       const outcome = await update(cwd, ['--check']);
       // ASSERT
       expect(outcome.out).not.toContain('effect npm run prepare');
+      expect(outcome.out).not.toContain('hooks are not installed');
     });
   });
 
