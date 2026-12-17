@@ -8,7 +8,7 @@ export const TYPESCRIPT_LS_FILES = [
   ...['.ts', '.mts', '.cts', '.tsx'].map((extension) => `:(glob)**/*${extension}`),
 ];
 
-export const TSC_LIST_FILES = ['--listFilesOnly'];
+export const TSC_LIST_FILES = ['--listFilesOnly', '--pretty', 'false'];
 
 const TSC_NO_INPUTS_CODE = 'TS18003';
 

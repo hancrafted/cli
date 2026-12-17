@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { nodePorts } from '@hancrafted/host';
-import type { AbsolutePath, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { planFor } from '../plan/plans.pure.ts';
 import type { Plan, VerifyConfig } from '../plan/plan.types.ts';
@@ -50,12 +50,19 @@ function tsconfig(settings: object): void {
   write('tsconfig.json', `${JSON.stringify(settings)}\n`);
 }
 
-async function verify(): Promise<{ passed: boolean; out: string }> {
+function coloredPorts(): Ports {
+  const real = nodePorts();
+  const baseEnvironment: Ports['machine']['baseEnvironment'] = (extra = {}, omit) =>
+    real.machine.baseEnvironment({ FORCE_COLOR: '1', ...extra }, omit);
+  return { ...real, machine: { ...real.machine, baseEnvironment } };
+}
+
+async function verify(ports: Ports = nodePorts()): Promise<{ passed: boolean; out: string }> {
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: (text) => printed.push(text), readStdin: async () => '' };
   const context = {
     pool: grantingPool(),
-    ports: nodePorts(),
+    ports,
     root: project,
     checkout: project,
     owner: { repo: project, worktree: project },
@@ -162,6 +169,17 @@ describe('edge cases', () => {
       tsconfig(INIT_TSCONFIG);
       // ACT
       const outcome = await verify();
+      // ASSERT
+      expect(outcome.passed).toBe(true);
+      expect(outcome.out).toContain(SKIPPED);
+      expect(outcome.out).not.toMatch(RAN);
+    });
+
+    it('skips typecheck in a project with no TypeScript file when the environment forces colored output', async () => {
+      // ARRANGE
+      tsconfig(INIT_TSCONFIG);
+      // ACT
+      const outcome = await verify(coloredPorts());
       // ASSERT
       expect(outcome.passed).toBe(true);
       expect(outcome.out).toContain(SKIPPED);
