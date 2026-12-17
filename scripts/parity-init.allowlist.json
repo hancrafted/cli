@@ -45,11 +45,15 @@
   },
   {
     "difference": "tree .github/workflows/ci.yml: content",
-    "reason": "every job installs the linux-x64 hancrafted binary at the version harness.config.json pins and runs hancrafted verify in place of npx typescript-ai-harness verify (sketch section 8 C, decided in U3)"
+    "reason": "every job installs the linux-x64 hancrafted binary at the version harness.config.json pins and runs hancrafted verify in place of npx typescript-ai-harness verify (sketch section 8 C, decided in U3); U6t pins every third-party action by commit SHA"
+  },
+  {
+    "difference": "tree .github/workflows/security.yml: content",
+    "reason": "U6t pins every third-party action by full commit SHA with the version as a trailing comment"
   },
   {
     "difference": "tree .github/workflows/nightly.yml: content",
-    "reason": "every job installs the linux-x64 hancrafted binary at the version harness.config.json pins; the plans and the mutation gate run through hancrafted verify"
+    "reason": "every job installs the linux-x64 hancrafted binary at the version harness.config.json pins; the plans and the mutation gate run through hancrafted verify; U6t pins every third-party action by commit SHA"
   },
   {
     "difference": "tree .husky/commit-msg: added",

@@ -1,4 +1,5 @@
 import type { Integration } from '../plan/plan.types.ts';
+import { actionUses } from './action-pins.pure.ts';
 
 const SECURITY_WORKFLOW = `name: Security
 
@@ -23,9 +24,9 @@ jobs:
     name: trivy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: ${actionUses('checkout')}
       - name: Trivy report (all severities — warn only)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: ${actionUses('trivy')}
         env:
           TRIVY_INCLUDE_DEV_DEPS: 'true'
         with:
@@ -36,7 +37,7 @@ jobs:
           # Report everything for visibility, but never block on it.
           exit-code: '0'
       - name: Trivy gate (HIGH / CRITICAL — fail)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: ${actionUses('trivy')}
         env:
           TRIVY_INCLUDE_DEV_DEPS: 'true'
         with:

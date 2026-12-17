@@ -1,7 +1,8 @@
 import type { CiBinary, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
 import { verifyCommand } from '../plan/verify-command.pure.ts';
-import { binaryJob, CACHE, GITHUB_SCRIPT, indent, job, needsBinary, setupSteps } from './github-ci-steps.pure.ts';
+import { actionUses } from './action-pins.pure.ts';
+import { binaryJob, indent, job, needsBinary, setupSteps } from './github-ci-steps.pure.ts';
 
 function mutationJob(archgate: boolean, binary?: CiBinary): string[] {
   return job('mutation', [
@@ -12,7 +13,7 @@ function mutationJob(archgate: boolean, binary?: CiBinary): string[] {
     'steps:',
     ...indent(setupSteps(archgate, binary), 2),
     '  - name: Restore the mutation cache',
-    `    uses: ${CACHE}`,
+    `    uses: ${actionUses('cache')}`,
     '    with:',
     '      path: .fallow',
     '      key: mutation-${{ runner.os }}-${{ github.sha }}',
@@ -41,7 +42,7 @@ function reportJob(mutation: boolean, binary?: CiBinary): string[] {
     '  issues: write',
     'steps:',
     '  - name: File the failure',
-    `    uses: ${GITHUB_SCRIPT}`,
+    `    uses: ${actionUses('githubScript')}`,
     '    with:',
     '      script: |',
     ...indent(ISSUE_SCRIPT, 8),

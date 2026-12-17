@@ -1,5 +1,6 @@
 import type { PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
+import { actionUses } from './action-pins.pure.ts';
 import { binaryJob, indent, job, needsBinary, setupSteps } from './github-ci-steps.pure.ts';
 
 const EVAL_SECRETS = ['ANTHROPIC_API_KEY', 'COPILOT_GITHUB_TOKEN'] as const;
@@ -38,7 +39,6 @@ const HEADER = [
   'jobs:',
 ];
 
-const UPLOAD_ARTIFACT = 'actions/upload-artifact@v7';
 const SKILL_PATTERN = '^[a-z0-9][a-z0-9-]*$';
 const PROVIDERS_PATTERN = '^([A-Za-z0-9][A-Za-z0-9._|()*+?-]*)?$';
 
@@ -68,7 +68,7 @@ const RUN_EVAL = [
 const UPLOAD_REPORT = [
   '- name: Upload the report',
   '  if: always()',
-  `  uses: ${UPLOAD_ARTIFACT}`,
+  `  uses: ${actionUses('uploadArtifact')}`,
   '  with:',
   '    name: eval-report',
   '    path: evals/skills/${{ inputs.skill }}/results/*/report.md',

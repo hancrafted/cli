@@ -1,16 +1,10 @@
 import { posix } from 'node:path';
 import type { CiBinary } from '../plan/plan.types.ts';
+import { actionUses } from './action-pins.pure.ts';
 
-const CHECKOUT = 'actions/checkout@v7';
-const SETUP_NODE = 'actions/setup-node@v7';
-export const CACHE = 'actions/cache@v6';
-const UPLOAD_ARTIFACT = 'actions/upload-artifact@v7';
-const DOWNLOAD_ARTIFACT = 'actions/download-artifact@v8';
-const SETUP_BUN = 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6';
 const BUN_VERSION = '1.3.14';
 const BINARY_ARTIFACT = 'hancrafted-binary';
 const BINARY_JOB = 'binary';
-export const GITHUB_SCRIPT = 'actions/github-script@v8';
 const HANCRAFTED_RELEASE_URL = 'https://github.com/hancrafted/cli/releases/download';
 const HANCRAFTED_LINUX_ASSET = 'hancrafted-linux-x64';
 
@@ -61,7 +55,7 @@ const INSTALL_HANCRAFTED = [
 
 const ARCHGATE_CACHE = [
   '- name: Restore the archgate binary',
-  `  uses: ${CACHE}`,
+  `  uses: ${actionUses('cache')}`,
   '  with:',
   '    path: ~/.archgate/bin',
   "    key: archgate-${{ runner.os }}-${{ hashFiles('package-lock.json') }}",
@@ -71,7 +65,7 @@ const binaryDirectory = '${{ runner.temp }}/hancrafted-binary';
 
 const installBuilt = (binary: CiBinary): string[] => [
   '- name: Download the hancrafted binary built from this commit',
-  `  uses: ${DOWNLOAD_ARTIFACT}`,
+  `  uses: ${actionUses('downloadArtifact')}`,
   '  with:',
   `    name: ${BINARY_ARTIFACT}`,
   `    path: ${binaryDirectory}`,
@@ -96,16 +90,16 @@ export const needsBinary = (binary: CiBinary | undefined, others: readonly strin
 };
 
 const nodeSteps = (): string[] => [
-  `- uses: ${CHECKOUT}`,
+  `- uses: ${actionUses('checkout')}`,
   '  with:',
   '    fetch-depth: 0',
-  `- uses: ${SETUP_NODE}`,
+  `- uses: ${actionUses('setupNode')}`,
   '  with:',
   '    node-version-file: .nvmrc',
   '    cache: npm',
   '- name: Restore node_modules',
   '  id: modules',
-  `  uses: ${CACHE}`,
+  `  uses: ${actionUses('cache')}`,
   '  with:',
   '    path: node_modules',
   "    key: node-modules-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}",
@@ -132,13 +126,13 @@ export function binaryJob(binary: CiBinary): string[] {
       [
         ...nodeSteps(),
         '- name: Set up bun',
-        `  uses: ${SETUP_BUN}`,
+        `  uses: ${actionUses('setupBun')}`,
         '  with:',
         `    bun-version: ${BUN_VERSION}`,
         '- name: Build the hancrafted binary from this commit',
         `  run: ${yamlQuote(binary.command)}`,
         '- name: Upload the binary',
-        `  uses: ${UPLOAD_ARTIFACT}`,
+        `  uses: ${actionUses('uploadArtifact')}`,
         '  with:',
         `    name: ${BINARY_ARTIFACT}`,
         `    path: ${yamlQuote(binary.path)}`,
