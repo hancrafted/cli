@@ -51,8 +51,27 @@ const LINT_FAST = tool({ name: 'lint', bin: 'oxlint', args: ['.'], lane: 'code' 
 const TYPECHECK = tool({ name: 'typecheck', bin: 'tsc', args: ['--noEmit'], lane: 'code' });
 const KNIP = npmScript('knip', 'knip', 'code');
 const BOUNDARIES = npmScript('boundaries', 'boundaries', 'code');
+const LINT_STAGED_CONFIG_FILES = [
+  '.lintstagedrc',
+  '.lintstagedrc.json',
+  '.lintstagedrc.yaml',
+  '.lintstagedrc.yml',
+  '.lintstagedrc.mjs',
+  '.lintstagedrc.mts',
+  '.lintstagedrc.js',
+  '.lintstagedrc.ts',
+  '.lintstagedrc.cjs',
+  '.lintstagedrc.cts',
+  'lint-staged.config.mjs',
+  'lint-staged.config.mts',
+  'lint-staged.config.js',
+  'lint-staged.config.ts',
+  'lint-staged.config.cjs',
+  'lint-staged.config.cts',
+];
 const LINT_STAGED: Step = {
   ...tool({ name: 'lint-staged', bin: 'lint-staged', args: [], lane: 'always' }),
+  requires: { bin: 'lint-staged', config: { files: LINT_STAGED_CONFIG_FILES, packageKey: 'lint-staged' } },
   beforeSnapshot: true,
 };
 

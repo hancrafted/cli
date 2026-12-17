@@ -134,7 +134,9 @@ function lostBins(plan: Plan, { ports, root, checkout }: RunContext): LostBin[] 
   const here = readCapabilities(ports, root);
   const there = readCapabilities(ports, checkout);
   return plan.phases.flat().flatMap(({ name, requires }) => {
-    const lost = requires !== undefined && 'bin' in requires && !here.has(requires) && there.has(requires);
+    if (requires === undefined || !('bin' in requires)) return [];
+    const bin = { bin: requires.bin };
+    const lost = !here.has(bin) && there.has(bin);
     return lost
       ? [{ step: name, line: `✖ ${name}: ${requires.bin} is installed in ${checkout} but not found in ${root}` }]
       : [];

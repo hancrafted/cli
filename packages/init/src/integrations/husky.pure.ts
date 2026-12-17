@@ -1,6 +1,7 @@
 import type { Action, HuskyHook, Integration, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
 import { verifyCommand } from '../plan/verify-command.pure.ts';
+import { lintStagedConfig } from './lint-staged.pure.ts';
 import { DRIVE_GUARD } from './skills.pure.ts';
 
 export const DEFAULT_HOOKS: HuskyHook[] = ['pre-commit', 'pre-push'];
@@ -8,7 +9,7 @@ export const DEFAULT_HOOKS: HuskyHook[] = ['pre-commit', 'pre-push'];
 const HOOK_HINTS: Record<HuskyHook, { withVerify: string; without: string }> = {
   'pre-commit': {
     withVerify: 'verify commit — autofix staged + checks',
-    without: 'lint-staged — autofix staged files',
+    without: 'lint-staged — autofix staged files, with oxlint or oxfmt chosen',
   },
   'pre-push': {
     withVerify: 'verify push — full checks, slow lane for the branch',
@@ -27,8 +28,6 @@ interface HookBlock {
   name: string;
   body: string;
 }
-
-const q = (command: string): string => `"${command}"`;
 
 export const UNSAFE_FOLDER_CHARACTERS = /["$`\\'\n]/;
 
@@ -56,19 +55,6 @@ const huskyRun = (folder: string): Action =>
     ? { kind: 'runCommand', command: 'npx', args: ['husky'] }
     : { kind: 'runCommand', command: 'npm', args: ['run', 'prepare'] };
 
-function lintStagedConfig(input: PlanInput): string {
-  const tsFixers: string[] = [];
-  if (has(input, 'oxlint')) tsFixers.push('oxlint --fix --no-error-on-unmatched-pattern');
-  if (has(input, 'oxfmt')) tsFixers.push('oxfmt --write --no-error-on-unmatched-pattern');
-  const entries: string[] = [];
-  if (tsFixers.length) entries.push(`"*.ts": [${tsFixers.map(q).join(', ')}]`);
-  if (has(input, 'oxfmt')) {
-    entries.push('"*.{js,mjs,cjs,json,md,yml,yaml}": ["oxfmt --write --no-error-on-unmatched-pattern"]');
-  }
-  if (!entries.length) return '{}\n';
-  return `{\n${entries.map((entry) => `  ${entry}`).join(',\n')}\n}\n`;
-}
-
 const STOP_ON_EARLIER_FAILURE_UNLESS_SH_E =
   'hancrafted_status=$?; case $- in *e*) ;; *) [ "$hancrafted_status" -eq 0 ] || exit "$hancrafted_status" ;; esac';
 
@@ -94,16 +80,20 @@ const COMMANDS: Record<HuskyHook, { withVerify: string; without?: string }> = {
 const guarded = (command: string, folder: string): string =>
   `${STOP_ON_EARLIER_FAILURE_UNLESS_SH_E}\n${moveIntoFolder(folder)}${command}\n`;
 
+function hookCommand(hook: HuskyHook, input: PlanInput): string | undefined {
+  const { withVerify, without } = COMMANDS[hook];
+  if (has(input, 'verify')) return withVerify;
+  return lintStagedConfig(input) === undefined ? undefined : without;
+}
+
 function hookBlocks(hook: HuskyHook, input: PlanInput): HookBlock[] {
   const { gitFolder } = input.facts;
-  const { withVerify, without } = COMMANDS[hook];
-  const command = has(input, 'verify') ? withVerify : without;
-  if (command === undefined) return [];
-  const checks = { name: 'checks', body: guarded(command, gitFolder) };
+  const command = hookCommand(hook, input);
+  const checks = command === undefined ? [] : [{ name: 'checks', body: guarded(command, gitFolder) }];
   if (hook === 'pre-commit' && has(input, 'skills')) {
-    return [{ name: 'drive', body: guarded(exitOnFailure(DRIVE_GUARD), gitFolder) }, checks];
+    return [{ name: 'drive', body: guarded(exitOnFailure(DRIVE_GUARD), gitFolder) }, ...checks];
   }
-  return [checks];
+  return checks;
 }
 
 export const husky: Integration = {
@@ -112,10 +102,15 @@ export const husky: Integration = {
 
   plan(input) {
     const hooks = input.answers.husky?.hooks ?? DEFAULT_HOOKS;
+    const stagedConfig = lintStagedConfig(input);
+    const lintStagedConfigFile: Action[] =
+      stagedConfig === undefined
+        ? []
+        : [{ kind: 'writeFile', path: '.lintstagedrc.json', contents: stagedConfig, overwrite: true }];
     const actions: Action[] = [
-      { kind: 'installDeps', dev: ['husky', 'lint-staged'] },
+      { kind: 'installDeps', dev: ['husky', ...(stagedConfig === undefined ? [] : ['lint-staged'])] },
       { kind: 'mergePackageJson', patch: { scripts: { prepare: prepareScript(input.facts.gitFolder) } } },
-      { kind: 'writeFile', path: '.lintstagedrc.json', contents: lintStagedConfig(input), overwrite: true },
+      ...lintStagedConfigFile,
       { kind: 'appendLines', path: '.gitattributes', lines: ['.husky/* text eol=lf'] },
     ];
     for (const hook of hooks) {
