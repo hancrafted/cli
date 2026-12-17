@@ -37,7 +37,7 @@ async function render(out: AbsolutePath, packs: string[], session: Session): Pro
   const target = join(out, 'target') as AbsolutePath;
   ports.fs.makeDirectory(target, false);
   const answers: Answers = { integrations: registry.map((integration) => integration.id), archgate: { packs } };
-  const actions = planHarness(ports, target, { answers, facts: { ...facts, existing: [] }, version });
+  const actions = planHarness(ports, target, { answers, facts: { ...facts, existing: [], gitFolder: '' }, version });
   await apply(actions, {
     ports: { ...ports, proc: recordOnly(ports.proc) },
     cwd: target,

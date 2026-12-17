@@ -109,6 +109,19 @@ describe('success cases', () => {
     expect(existsSync(path.join(out, 'target', 'docs', 'drive', 'binding.yml'))).toBe(false);
   });
 
+  it('renders the harness for a folder of its own, never the subfolder pattern of the folder it is run from', async () => {
+    // ARRANGE
+    git('init', '--quiet');
+    touch('app/package.json', '{"name":"app"}\n');
+    const inFolder = { ports: nodePorts(treeAssets(sourceTreeRoot())), cwd: path.join(project, 'app') as AbsolutePath };
+    // ACT
+    await renderCommand([out], { ...inFolder, io: io(), version: VERSION });
+    // ASSERT
+    expect(report().scripts.prepare).toBe('husky');
+    expect(report().commands).toContain('npx husky');
+    expect('gitFolder' in report().facts).toBe(false);
+  });
+
   it('lists what the project must install and run, and the package.json scripts the harness sets', async () => {
     // ARRANGE
     brownfield();
