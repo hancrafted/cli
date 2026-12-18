@@ -48,6 +48,7 @@ export type Action =
   | { kind: 'runCommand'; command: string; args: string[]; writes?: string[] }
   | { kind: 'normalizeLineEndings'; dir: string }
   | { kind: 'symlink'; path: string; target: string }
+  | { kind: 'handOff'; path: string; pointer?: string }
   | { kind: 'remove'; path: string }
   | { kind: 'ensureLabels'; labels: Label[] }
   | { kind: 'notice'; message: string };
@@ -69,8 +70,14 @@ export interface Answers {
   husky?: { hooks: HuskyHook[] };
 }
 
+export interface AdrSyncRecords {
+  readonly paths: readonly string[];
+  readonly domains: readonly string[];
+}
+
 export interface Bundle {
   readonly packs: PackPlan;
+  readonly adrSyncRecords: AdrSyncRecords;
   readonly agentDocs: Readonly<Record<string, string>>;
   readonly skillsLock: string;
   readonly graderKit: Readonly<Record<string, string>>;

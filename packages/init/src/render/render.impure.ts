@@ -1,6 +1,7 @@
 import { basename, isAbsolute, join } from 'node:path';
 import type { AbsolutePath, ExitCode, Proc } from '@hancrafted/kernel';
 import { detect } from '../detect/detect.impure.ts';
+import type { Facts } from '../detect/facts.types.ts';
 import { observe, planPacks, planSync } from '@hancrafted/adr/contract';
 import { apply } from '../apply/apply.impure.ts';
 import { planHarness } from '../plan/plan-harness.impure.ts';
@@ -33,7 +34,7 @@ function summary(report: RenderReport, out: string): string {
 
 async function render(out: AbsolutePath, packs: string[], session: Session): Promise<RenderReport> {
   const { ports, cwd, version } = session;
-  const facts = { ...(await detect(ports, cwd)), gitFolder: '' };
+  const facts: Facts = { ...(await detect(ports, cwd)), gitFolder: '', packSource: 'binary' };
   const target = join(out, 'target') as AbsolutePath;
   ports.fs.makeDirectory(target, false);
   const answers: Answers = { integrations: registry.map((integration) => integration.id), archgate: { packs } };

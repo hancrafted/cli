@@ -4,6 +4,8 @@ import type { JsonObject, JsonValue } from '../plan/plan.types.ts';
 const isObject = (value: JsonValue | undefined): value is JsonObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+export const pointerSegment = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
+
 function segmentsOf(pointer: string): string[] {
   if (!pointer.startsWith('/')) throw new Error(`json pointer "${pointer}" must start with /`);
   return pointer

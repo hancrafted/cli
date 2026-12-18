@@ -44,6 +44,7 @@ What update does with a recorded digest is ARCH-008. This ADR fixes only the rec
 1. A digest MUST be of text the tool wrote, or of current text equal to the shipped text. A conflict, a left seed and an offer keep the old record, so a user edit never reads as the tool's. A union part is the exception: any update MUST record a present union part that has no record by the digest of its shipped text, as init does. That digest marks presence, not the text on disk, and ARCH-008 reads only whether a union record exists, so a later removal reads as kept removed.
 2. `labels` is the digest of the shipped tracker labels once `gh` created them, and `{ "pending": <digest> }` until then.
 3. Installed skill folders are not recorded; ARCH-010 judges them against `skills-lock.json`.
+4. A part handed to `adr sync` (ARCH-008 §2.2) is not recorded.
 
 ## Do's and Don'ts
 

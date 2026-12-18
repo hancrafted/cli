@@ -105,6 +105,7 @@
           "packages/adr/src/contract.ts",
           "packages/adr/src/catalog/catalog.types.ts",
           "packages/adr/src/catalog/pack-ids.pure.ts",
+          "packages/adr/src/catalog/pack-sources.pure.ts",
           "packages/adr/src/catalog/pack-ids.types.ts",
           "packages/adr/src/sync/sync.types.ts",
           "packages/adr/src/sync/pack-plan.impure.ts",

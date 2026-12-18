@@ -1,13 +1,14 @@
 import type { Desired } from '@hancrafted/adr/contract';
-import type { Action, Integration } from '../plan/plan.types.ts';
+import type { PackSource } from '../detect/facts.types.ts';
+import type { Action, Bundle, Integration } from '../plan/plan.types.ts';
 
 const ARCHGATE_VERSION = '~0.62.0';
 
 const ARCHGATE_DEP = `archgate@${ARCHGATE_VERSION}`;
 
-const CONFIG_PATH = '.archgate/config.json';
+export const ARCHGATE_CONFIG_PATH = '.archgate/config.json';
 
-const desiredActions = (desired: Desired): Action[] => [
+const writtenFromTheBinary = (desired: Desired): Action[] => [
   ...desired.files.map((file): Action => ({
     kind: 'writeFile',
     path: file.path,
@@ -20,9 +21,14 @@ const desiredActions = (desired: Desired): Action[] => [
     contents: file.text,
     overwrite: false,
   })),
-  { kind: 'mergeJson', path: CONFIG_PATH, patch: { domains: desired.domains } },
+  { kind: 'mergeJson', path: ARCHGATE_CONFIG_PATH, patch: { domains: desired.domains } },
   ...desired.links.map((link): Action => ({ kind: 'symlink', path: link.path, target: link.target })),
 ];
+
+const PACK_WRITER: Readonly<Record<PackSource, (bundle: Bundle) => Action[]>> = {
+  binary: ({ packs }) => writtenFromTheBinary(packs.desired),
+  repository: () => [],
+};
 
 export const archgate: Integration = {
   id: 'archgate',
@@ -32,8 +38,8 @@ export const archgate: Integration = {
     const baseBranch = `origin/${ctx.facts.defaultBranch}`;
     return [
       { kind: 'installDeps', dev: [ARCHGATE_DEP] },
-      ...desiredActions(ctx.bundle.packs.desired),
-      { kind: 'mergeJson', path: CONFIG_PATH, patch: { baseBranch } },
+      ...PACK_WRITER[ctx.facts.packSource](ctx.bundle),
+      { kind: 'mergeJson', path: ARCHGATE_CONFIG_PATH, patch: { baseBranch } },
     ];
   },
 };

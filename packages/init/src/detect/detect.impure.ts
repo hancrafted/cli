@@ -1,5 +1,5 @@
 import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
-import type { AbsolutePath, Fs } from '@hancrafted/kernel';
+import type { AbsolutePath, Fs, ProcessResult } from '@hancrafted/kernel';
 import type { Facts, GitSetting, HooksPath, RootHuskyDeclaration } from './facts.types.ts';
 import {
   apiDependentTools,
@@ -9,6 +9,7 @@ import {
   hooksTargetOf,
   hostnameOf,
   hostOf,
+  packSourceOf,
   isTsupConfig,
   packageManagerOf,
   parseJsonObject,
@@ -25,6 +26,19 @@ async function git(ports: DetectPorts, cwd: AbsolutePath, args: string[]): Promi
     .catch(() => undefined);
   const out = result?.stdout.trim() ?? '';
   return result?.code === 0 && out !== '' ? out : undefined;
+}
+
+const listingFailure = ({ code, stderr }: ProcessResult): string =>
+  `git ls-files exited ${code} in a git working tree${stderr.trim() === '' ? '' : `: ${stderr.trim()}`}`;
+
+async function trackedPaths(ports: DetectPorts, cwd: AbsolutePath): Promise<string[]> {
+  const environment = ports.machine.baseEnvironment();
+  const listed = await ports.proc
+    .run({ command: 'git', args: ['ls-files', '-z'], cwd, environment, output: 'capture' })
+    .catch(() => undefined);
+  if (listed?.code === 0) return listed.stdout.split('\0').filter((path) => path !== '');
+  if (listed === undefined || (await git(ports, cwd, ['rev-parse', '--is-inside-work-tree'])) !== 'true') return [];
+  throw new Error(listingFailure(listed));
 }
 
 async function defaultBranch(ports: DetectPorts, cwd: AbsolutePath): Promise<string> {
@@ -150,6 +164,7 @@ export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Fac
     gitFolder: workingTree.folder,
     hooksPath: await hooksPathOf(ports, cwd, workingTree),
     rootHusky: rootHuskyOf(ports, workingTree),
+    packSource: packSourceOf(await trackedPaths(ports, cwd)),
     existing: existingHarness({
       files,
       hasArchgateFolder: exists('.archgate'),

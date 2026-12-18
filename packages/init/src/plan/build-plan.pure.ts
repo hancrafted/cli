@@ -1,6 +1,8 @@
 import type { Facts } from '../detect/facts.types.ts';
 import { formatJson } from './json-format.pure.ts';
-import type { Action, JsonObject, PlanInput } from './plan.types.ts';
+import type { Action, AdrSyncRecords, JsonObject, PlanInput } from './plan.types.ts';
+import { ARCHGATE_CONFIG_PATH } from '../integrations/archgate.pure.ts';
+import { pointerSegment } from '../update/json-pointer.pure.ts';
 import { DEFAULT_HOOKS } from '../integrations/husky.pure.ts';
 import { ALL_CLEAN_CODE_RULES } from '../integrations/oxlint.pure.ts';
 import { has } from './selection.pure.ts';
@@ -70,6 +72,15 @@ function packageJsonFields(npmPlaceholders: JsonObject): Action {
   return { kind: 'mergeJson', path: 'package.json', patch, ...replacing };
 }
 
+const handedToAdrSync = ({ paths, domains }: AdrSyncRecords): Action[] => [
+  ...paths.map((path): Action => ({ kind: 'handOff', path })),
+  ...domains.map((name): Action => ({
+    kind: 'handOff',
+    path: ARCHGATE_CONFIG_PATH,
+    pointer: `/domains/${pointerSegment(name)}`,
+  })),
+];
+
 export function buildPlan(input: PlanInput): Action[] {
   const { facts } = input;
   const actions: Action[] = [
@@ -84,5 +95,5 @@ export function buildPlan(input: PlanInput): Action[] {
   for (const integration of registry) {
     if (has(input, integration.id)) actions.push(...integration.plan(input));
   }
-  return actions;
+  return [...actions, ...handedToAdrSync(input.bundle.adrSyncRecords)];
 }

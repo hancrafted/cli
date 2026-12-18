@@ -16,6 +16,7 @@ export const GREENFIELD: Facts = {
   commentString: '#',
   localCommentSettings: [],
   gitFolder: '',
+  packSource: 'binary',
   existing: [],
 };
 

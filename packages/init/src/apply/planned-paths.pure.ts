@@ -15,6 +15,7 @@ const PATHS_OF: PathsOf = {
   installDeps: () => [],
   ensureLabels: () => [],
   notice: () => [],
+  handOff: () => [],
 };
 
 const pathsOf = (action: Action): string[] => (PATHS_OF[action.kind] as (action: Action) => string[])(action);

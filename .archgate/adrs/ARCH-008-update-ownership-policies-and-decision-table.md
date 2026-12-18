@@ -56,6 +56,8 @@ Options:
    | retired tool | theirs, unknown | conflict | delete |
    | retired seed, union | any | leave; record dropped | leave |
 
+2. A record `adr sync` owns is not retired. `adr sync` owns a record in a repo that tracks `packages/adr/packs/packs.json`, a path reserved for the pack sources (`holdsPackSources`). There it owns every record it may write or delete under any `adrPacks`: the files, seeds, `.claude/rules` links and domains of every pack, the links of unscoped pack ADRs, and the retired pack ADR files and links on disk. Update drops these records with no decision, and init writes none of them, whatever `integrations` selects. In any other repo update and init write the selected packs as before.
+
 ## Do's and Don'ts
 
 ### Do's

@@ -1,6 +1,6 @@
 import type { Manifest, Recorded } from './manifest.types.ts';
 import { partKey, relPath } from './locator.pure.ts';
-import type { BlockComment, Locator, Part, RelPath } from './part.types.ts';
+import type { BlockComment, Locator, Part, PartKey, RelPath } from './part.types.ts';
 
 const unescaped = (text: string): string => text.replaceAll('%3D', '=').replaceAll('%23', '#').replaceAll('%25', '%');
 
@@ -51,4 +51,9 @@ export function retiredParts(manifest: Manifest, shipped: readonly Part[]): Part
     const policy = recorded.policy === 'kept' ? 'tool' : recorded.policy;
     return [{ key: key as Part['key'], locator, policy, shipped: { retired: true } } satisfies Part];
   });
+}
+
+export function withoutHandedOff(manifest: Manifest, handedOff: ReadonlySet<PartKey>): Manifest {
+  const kept = Object.entries(manifest.parts).filter(([key]) => !handedOff.has(key as PartKey));
+  return { ...manifest, parts: Object.fromEntries(kept) };
 }

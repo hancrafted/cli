@@ -24,6 +24,7 @@ const FILE_OF: FileOf = {
   remove: none,
   ensureLabels: none,
   notice: none,
+  handOff: none,
 };
 
 const fileOf = (action: Action): RenderedFile | undefined =>
@@ -57,7 +58,7 @@ function commandsOf(actions: Action[]): string[] {
 
 export function renderReport(input: ReportInput): RenderReport {
   const { actions } = input;
-  const { existing, ...facts } = input.facts;
+  const { existing, packSource: _alwaysBinary, ...facts } = input.facts;
   return {
     harnessVersion: input.harnessVersion,
     packs: input.packs,
