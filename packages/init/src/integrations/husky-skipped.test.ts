@@ -330,15 +330,18 @@ describe('failure cases', () => {
   });
 
   describe('a marker that cannot be written', () => {
-    it.each(RUNNERS)('does not fail the commit when %s skips and the folder is a file', async (runner) => {
-      // ARRANGE
-      await installed(WITH_VERIFY, runner);
-      writeFileSync(join(repo, '.git', 'hancrafted'), 'in the way\n');
-      // ACT
-      const commit = commitFrom(repo, pathWithout());
-      // ASSERT
-      expect(commit.code).toBe(0);
-    });
+    it.each(RUNNERS)(
+      'does not fail the commit when %s skips and a folder holds the place of the marker',
+      async (runner) => {
+        // ARRANGE
+        await installed(WITH_VERIFY, runner);
+        mkdirSync(markerPath('pre-commit'), { recursive: true });
+        // ACT
+        const commit = commitFrom(repo, pathWithout());
+        // ASSERT
+        expect(commit.code).toBe(0);
+      },
+    );
   });
 });
 
