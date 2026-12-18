@@ -16,25 +16,32 @@ git status --short                       # expect only untracked .audit/*-copilo
 git log -1 --format=%H                   # note the commit you will push
 npm run gate                             # exit 0
 node packages/cli/src/main.ts update --check   # exit 0
-git ls-remote origin                     # expect no output: the remote is empty
-gh repo view hancrafted/cli --json visibility,isEmpty   # PUBLIC, isEmpty true
+git ls-remote origin                     # expect exactly: 480edf3a19ebc9170499b55de1035ea0dcf55251 HEAD and refs/heads/main
+git fetch origin main && git ls-tree -r origin/main | wc -l   # 0: the GitHub "Initial commit" holds no file
+git merge-base --is-ancestor origin/main feat/monorepo-scaffold || echo 'unrelated: expected, step 2 replaces it with a lease'
 ```
 
 Read `.audit/u7a-history-scan.md` and decide on the hostname e-mails and `~` paths it lists. A history rewrite (for example `git filter-repo --mailmap`) is possible only now, before step 2.
 
-Check before continuing: gate 0, update --check 0, remote empty, history decision taken.
+As of 2026-12-18 10:52 the remote is not empty: creating the repository on GitHub made `main` = `480edf3a` "Initial commit", with no files and no common history with `feat/monorepo-scaffold`. A plain push is rejected as non-fast-forward; step 2 replaces it with a lease-guarded force-push (operator decision).
+
+Check before continuing: gate 0, update --check 0, remote `main` is exactly `480edf3a` with 0 files, history decision taken.
 
 Rollback: nothing has left the machine.
 
 ## 2. Push main — **IRREVERSIBLE**
 
+Operator decision (2026-12-18): replace the empty `Initial commit` with a force-push guarded by a lease, so the push fails if `main` holds anything but `480edf3a`:
+
 ```sh
-git push origin feat/monorepo-scaffold:main
+git push --force-with-lease=main:480edf3a19ebc9170499b55de1035ea0dcf55251 origin feat/monorepo-scaffold:main
 ```
+
+This is a force-push to a public branch, safe only because `480edf3a` has no files and nobody builds on it. If the lease fails, stop: someone changed `main`; go back to step 1.
 
 Check: `git ls-remote origin refs/heads/main` prints the commit from step 1.
 
-Rollback: none for exposure. A wrong commit is fixed with a new commit; never force-push `main` once others may have fetched it.
+Rollback: none for exposure. A wrong commit is fixed with a new commit; never force-push `main` again once others may have fetched it.
 
 ## 3. Default branch
 
@@ -50,8 +57,9 @@ Rollback: `gh repo edit --default-branch <other>`.
 ## 4. Watch ci.yml go green
 
 ```sh
-gh run list --repo hancrafted/cli --workflow ci.yml --limit 1
-gh run watch --repo hancrafted/cli "$(gh run list --repo hancrafted/cli --workflow ci.yml --limit 1 --json databaseId --jq '.[0].databaseId')" --exit-status
+SHA=$(git rev-parse origin/main)
+gh run list --repo hancrafted/cli --workflow ci.yml --commit "$SHA"      # wait until the run for this commit is listed
+gh run watch --repo hancrafted/cli "$(gh run list --repo hancrafted/cli --workflow ci.yml --commit "$SHA" --json databaseId --jq '.[0].databaseId')" --exit-status
 ```
 
 `ci.yml` builds its own Linux binary from the commit (`ciBinary` in harness.config.json), so it needs no release. Expect jobs binary, static, unit, build, gate all green.
@@ -64,7 +72,7 @@ Rollback: fix forward with a new commit on `main`; the release has not started.
 
 Turn these on before the first tag, so the first release is already protected:
 
-1. **Immutable releases** (Settings → General → Releases → "Enable release immutability", or `gh api -X PUT repos/hancrafted/cli/immutable-releases`). Once a release is published, its assets and its tag can no longer be changed or deleted. This is what makes the release-hosted `.sha256` that install.sh and the adopter CI step check a guard against a replaced asset, not only against a corrupted download. Drafts stay editable, which is why release.yml creates a draft.
+1. **Immutable releases** (Settings → General → Releases → "Enable release immutability", or `gh api -X PUT repos/hancrafted/cli/immutable-releases`). Once a release is published, its assets and its tag can no longer be changed or deleted. The release-hosted `.sha256` that install.sh and the adopter CI step check guards against a truncated or corrupted download on its own; only with immutable releases on does it also guard against a replaced asset, since a replaced asset would come with a replaced sum. It is off today (`gh api repos/hancrafted/cli/immutable-releases` → `{"enabled":false}`). Two windows stay open even then: the time a release is a draft, and a compromised account that publishes; attestations (`gh attestation verify`) are the check for those. Drafts stay editable, which is why release.yml creates a draft.
 2. **Tag ruleset for `v*`** (Settings → Rules → Rulesets → New tag ruleset; target `refs/tags/v*`; restrict creations, updates and deletions; bypass: repository admins). Only you can create a `v*` tag, and nobody can move or delete one, so a tag cannot be re-pointed at other code after the fact.
 3. **Branch ruleset for `main`** (optional now): require the `gate` check, block force pushes and deletions.
 4. Actions → General → Workflow permissions: leave the default token read-only. release.yml asks for `contents: write`, `id-token: write` and `attestations: write` on its publish job only.
@@ -88,10 +96,12 @@ Rollback: before step 8 the tag can be deleted (`git push origin --delete "v$V"`
 ## 7. Watch release.yml
 
 ```sh
-gh run watch --repo hancrafted/cli "$(gh run list --repo hancrafted/cli --workflow release.yml --limit 1 --json databaseId --jq '.[0].databaseId')" --exit-status
+SHA=$(git rev-parse "v$V^{commit}")
+gh run list --repo hancrafted/cli --workflow release.yml --commit "$SHA"   # wait until the run for the tag is listed
+gh run watch --repo hancrafted/cli "$(gh run list --repo hancrafted/cli --workflow release.yml --commit "$SHA" --json databaseId --jq '.[0].databaseId')" --exit-status
 ```
 
-Expect: verify (tag equals `v` + HANCRAFTED_VERSION, then the gate), build-linux and build-darwin (each smoke-runs `--version` and writes its `.sha256`), publish (sums re-checked, attestations, draft release).
+Expect: verify (tag equals `v` + HANCRAFTED_VERSION, the tagged commit is on `main`, then the gate), build-linux and build-darwin (each smoke-runs `--version` and writes its `.sha256`), publish (sums re-checked, attestations, draft release).
 
 If verify fails on the tag check, the tag does not match the version constant: delete the tag (step 6 rollback), fix, retag.
 
@@ -138,7 +148,7 @@ Rollback: install.sh changes only `~/.local/bin/hancrafted`; remove that file.
 | step | can fail | rollback | irreversible |
 |---|---|---|---|
 | 1 pre-flight | yes | fix locally | no |
-| 2 push main | push rejected | none needed | **yes, exposure** |
+| 2 push main | rejected (remote moved past `480edf3a`, or no lease) | re-read step 1, never force without the lease | **yes, exposure** |
 | 3 default branch | wrong branch | `gh repo edit --default-branch` | no |
 | 4 ci.yml | red | fix forward on main | no |
 | 5 settings | misconfigured | toggle back | no |
