@@ -36,4 +36,4 @@ Lines a successful run prints, and the hand fixes a run leaves. None stops the r
 | --------- | --- | ------- |
 | A commit in the clone runs the repo's own long `verify:commit` | Let it run: the rehearsal proves the clone's hooks pass. Never set `core.hooksPath` in the clone, not even to `/dev/null`: a repo-local value makes a later init with `husky` stop on `conflict hooks core.hooksPath`. Where one is set, run `git config --local --unset core.hooksPath` before init. | K71, C15 |
 | `verify push` refuses a stale `node_modules` after a `git reset` | `npm ci`. | K70 |
-| A clone of a local worktree reads the worktree's branch as `origin/HEAD` | `git remote set-head origin -d`, or set it to the real default branch, before init or adopt. | K57 |
+| A clone of a local worktree reads the worktree's branch as `origin/HEAD` | Needed when `harness.config.json` declares no `baseBranch`, and always on a binary without U6o, which ignores the declared value: `git remote set-head origin -d`, or set it to the real default branch, before init or adopt. With U6o a declared `baseBranch` wins over `origin/HEAD`. | K80, K57 |

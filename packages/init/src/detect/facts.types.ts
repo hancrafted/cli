@@ -51,6 +51,19 @@ export interface GitSetting {
   readonly value: string;
 }
 
+export interface BaseBranchSources {
+  readonly declared: unknown;
+  readonly declaredAcceptedByGit: boolean;
+  readonly originHead: string | undefined;
+  readonly initDefaultBranch: string | undefined;
+}
+
+export type MalformedBaseBranch = 'not-a-branch-name' | 'ref-shaped';
+
+export type BaseBranch =
+  | { readonly kind: 'branch'; readonly branch: string }
+  | { readonly kind: 'malformed'; readonly reason: MalformedBaseBranch; readonly value: unknown };
+
 export interface Facts {
   defaultBranch: string;
   packageManager: PackageManager;

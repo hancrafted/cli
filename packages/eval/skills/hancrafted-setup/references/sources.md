@@ -87,6 +87,7 @@ Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a l
 | K77 | verify ran archgate in a repo that never chose archgate and refused every commit | compiled |
 | K78 | update rewrites the generated workflows to actions pinned by commit SHA | compiled |
 | K79 | vite and vitest ship at ranges, and a locked version stays where it is | compiled |
+| K80 | The declared baseBranch wins over origin/HEAD | compiled |
 
 ## Code and documents
 

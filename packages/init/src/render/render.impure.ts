@@ -11,6 +11,7 @@ import { parseRenderArgs, RENDER_USAGE } from './args.pure.ts';
 import { renderReport } from './report.pure.ts';
 import type { RenderReport } from './report.types.ts';
 import type { Session } from '../command/session.types.ts';
+import { UpdateStop } from '../update/update-stop.pure.ts';
 
 const recordOnly = (proc: Proc): Proc => ({
   ...proc,
@@ -71,6 +72,10 @@ export async function renderCommand(args: readonly string[], session: Session): 
     io.out(`${summary(report, checked.out)}\n`);
     return 0;
   } catch (error) {
+    if (error instanceof UpdateStop) {
+      io.err(`${error.message}\n`);
+      return error.code;
+    }
     io.err(`init: ${error instanceof Error ? error.message : String(error)}\n`);
     return 3;
   }
