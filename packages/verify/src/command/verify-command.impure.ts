@@ -1,6 +1,8 @@
 import type { PlanRequest } from './verify-command.types.ts';
 import type { ExitCode } from '@hancrafted/kernel';
 import { readConfig } from '../facts/config.impure.ts';
+import { readSkippedHooks } from '../facts/skipped-hooks.impure.ts';
+import { skippedHookText } from '../skipped-hook/skipped-hook.pure.ts';
 import { readChanges } from '../facts/git-facts.impure.ts';
 import { errorText } from '../lib/error-text.pure.ts';
 import { PLANS, planFor, stepNames } from '../plan/plans.pure.ts';
@@ -15,6 +17,10 @@ async function choose({ name }: PlanRequest, { ports, cwd }: Session): Promise<P
   const config = await readConfig(ports, cwd);
   const changes = await readChanges(ports, { name, cwd, baseBranch: config.baseBranch });
   return { config, ...planFor(name, config, changes) };
+}
+
+async function warnSkippedHooks({ ports, cwd, io }: Session): Promise<void> {
+  for (const marker of await readSkippedHooks(ports, cwd)) io.err(`warning: ${skippedHookText(marker)}\n`);
 }
 
 async function execute(request: PlanRequest, session: Session): Promise<ExitCode> {
@@ -34,6 +40,7 @@ async function execute(request: PlanRequest, session: Session): Promise<ExitCode
 
 export async function runVerify(request: PlanRequest, session: Session): Promise<ExitCode> {
   try {
+    await warnSkippedHooks(session);
     return await execute(request, session);
   } catch (error) {
     session.io.err(`✖ verify ${request.name}: ${errorText(error)}\n`);

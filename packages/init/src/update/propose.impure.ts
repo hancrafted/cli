@@ -15,7 +15,7 @@ import { MANIFEST_PATH, serializeManifest } from './manifest.pure.ts';
 import { nextManifest } from './next-manifest.pure.ts';
 import { observeParts } from './observe.impure.ts';
 import { preparePlan } from './prepare.pure.ts';
-import type { PrepareState } from './prepare.types.ts';
+import type { PreparePlan, PrepareState } from './prepare.types.ts';
 import { adoptDriveAppend } from './migrate.pure.ts';
 import { nestParts } from './overlap.pure.ts';
 import type { Label } from '../plan/plan.types.ts';
@@ -34,6 +34,7 @@ import { adoptedBase, baseOf, recordedManifest, retiredOf, setupOf, shippedOf } 
 import { agentPath, collationOf, folderPath } from './skill-folder.pure.ts';
 import { folderStates } from './skill-folders.impure.ts';
 import { lockedSkills, skillInstall } from './skill-install.pure.ts';
+import { skippedHookNotes } from './skipped-hooks.impure.ts';
 import { UpdateStop } from './update-stop.pure.ts';
 
 type UpdateRun = Extract<UpdateArgs, { kind: 'update' }>;
@@ -146,6 +147,15 @@ function hooksStateOf({ check }: UpdateRun, { ports }: Session, { hooksPath, git
   return { hooksPath, folder: gitFolder, huskyOff: ports.machine.variables.HUSKY === '0', check };
 }
 
+async function hooksPlan(
+  entries: readonly Entry[],
+  state: PrepareState,
+  { ports, cwd }: Session,
+): Promise<PreparePlan> {
+  const plan = preparePlan(entries, state);
+  return { ...plan, notes: [...plan.notes, ...(await skippedHookNotes(ports, cwd))] };
+}
+
 async function plannedBy(session: Session, recorded: Manifest | undefined, given?: JudgedSetup) {
   const setup = given?.setup ?? (await setupOf(session, recorded));
   const facts = await detect(session.ports, session.cwd);
@@ -176,7 +186,7 @@ export async function propose(args: UpdateRun, session: Session, given?: JudgedS
   const reshaped = reshapedParts(parts, textOf);
   const inputs = { ...args, parts, currents, manifest, digest, rewrite: setup.rewrite, reshaped };
   const { entries, notes } = reconcileSuites(inputs, setup.answers);
-  const hooks = preparePlan(entries, hooksStateOf(args, session, facts));
+  const hooks = await hooksPlan(entries, hooksStateOf(args, session, facts), session);
   const skills = skillPlan(args, session, { parts, entries, lockText: textOf(LOCK_FILE), textOf });
   const { record, ...tracker } = trackerLabels(labels, manifest, digest);
   const next = nextManifest(entries, manifest, { writer: version, labels: record });
