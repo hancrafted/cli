@@ -1,6 +1,18 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -24,6 +36,15 @@ case "$1" in
 esac
 `;
 
+const REAL_CURL = spawnSync('sh', ['-c', 'command -v curl'], { encoding: 'utf8' }).stdout.trim();
+
+const LOGGING_CURL = `#!/bin/sh
+printf '%s\\n' "$*" >> "$FAKE_CURL_LOG"
+exec "$REAL_CURL" "$@"
+`;
+
+const FAILING_COMMAND = '#!/bin/sh\nexit 1\n';
+
 interface Platform {
   system: string;
   machine: string;
@@ -43,15 +64,45 @@ const home = (): string => join(scratch, 'home');
 
 const releaseFolder = (): string => join(scratch, 'release');
 
-const installedBinary = (): string => join(home(), '.local', 'bin', 'hancrafted');
+const bindir = (): string => join(home(), '.local', 'bin');
+
+const installedBinary = (): string => join(bindir(), 'hancrafted');
+
+const tempRoot = (): string => join(scratch, 'tmp');
+
+const curlLog = (): string => join(scratch, 'curl.log');
+
+const curlCalls = (): string[] =>
+  existsSync(curlLog())
+    ? readFileSync(curlLog(), 'utf8')
+        .split('\n')
+        .filter((line) => line !== '')
+    : [];
+
+const tempLeftovers = (): string[] => readdirSync(tempRoot());
+
+const stagedFiles = (): string[] =>
+  existsSync(bindir())
+    ? readdirSync(bindir(), { recursive: true })
+        .map(String)
+        .filter((name) => name.split('/').some((part) => part.startsWith('.hancrafted.')))
+    : [];
 
 beforeEach(() => {
   scratch = mkdtempSync(join(tmpdir(), 'install-sh-'));
   mkdirSync(home());
+  mkdirSync(tempRoot());
   mkdirSync(join(scratch, 'fake-bin'));
   writeFileSync(join(scratch, 'fake-bin', 'uname'), FAKE_UNAME);
   chmodSync(join(scratch, 'fake-bin', 'uname'), 0o755);
+  writeFileSync(join(scratch, 'fake-bin', 'curl'), LOGGING_CURL);
+  chmodSync(join(scratch, 'fake-bin', 'curl'), 0o755);
 });
+
+function fakeCommand(name: string, body: string): void {
+  writeFileSync(join(scratch, 'fake-bin', name), body);
+  chmodSync(join(scratch, 'fake-bin', name), 0o755);
+}
 
 afterEach(() => {
   rmSync(scratch, { recursive: true, force: true });
@@ -64,20 +115,81 @@ function publish(folder: string, bytes: string, sum: string = sumOf(bytes)): voi
   writeFileSync(join(directory, `${ASSET}.sha256`), `${sum}  ${ASSET}\n`);
 }
 
-function install(args: string[], platform: Platform = MAC, extraPath: string[] = []): Run {
+interface Setup {
+  platform?: Platform;
+  extraPath?: string[];
+  overrides?: Record<string, string | undefined>;
+}
+
+function environment(setup: Setup, base: string): Record<string, string> {
+  const platform = setup.platform ?? MAC;
+  const merged: Record<string, string | undefined> = {
+    HOME: home(),
+    TMPDIR: tempRoot(),
+    PATH: [join(scratch, 'fake-bin'), ...(setup.extraPath ?? []), process.env.PATH ?? ''].join(':'),
+    HANCRAFTED_RELEASE_BASE: base,
+    FAKE_UNAME_SYSTEM: platform.system,
+    FAKE_UNAME_MACHINE: platform.machine,
+    FAKE_CURL_LOG: curlLog(),
+    REAL_CURL,
+    ...setup.overrides,
+  };
+  return Object.fromEntries(
+    Object.entries(merged).filter((entry): entry is [string, string] => entry[1] !== undefined),
+  );
+}
+
+function install(args: string[], setup: Setup = {}): Run {
   const result = spawnSync('sh', [INSTALL_SCRIPT, ...args], {
     cwd: scratch,
     encoding: 'utf8',
-    env: {
-      HOME: home(),
-      PATH: [join(scratch, 'fake-bin'), ...extraPath, process.env.PATH ?? ''].join(':'),
-      HANCRAFTED_RELEASE_BASE: `file://${releaseFolder()}`,
-      FAKE_UNAME_SYSTEM: platform.system,
-      FAKE_UNAME_MACHINE: platform.machine,
-    },
+    env: environment(setup, `file://${releaseFolder()}`),
   });
   return { code: result.status, stdout: result.stdout, stderr: result.stderr };
 }
+
+function installFromStdin(script: string, args: string[] = []): Run {
+  const result = spawnSync('sh', ['-s', '--', ...args], {
+    cwd: scratch,
+    encoding: 'utf8',
+    input: script,
+    env: environment({}, `file://${releaseFolder()}`),
+  });
+  return { code: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+type Route = { status: 200; body: string } | { status: 302; location: string };
+
+async function installFromServer(routes: Record<string, Route>): Promise<Run> {
+  const server = createServer((request, response) => {
+    const route = routes[request.url ?? ''];
+    if (route === undefined) {
+      response.statusCode = 404;
+      response.end('not found');
+    } else if (route.status === 302) {
+      response.statusCode = 302;
+      response.setHeader('Location', route.location);
+      response.end();
+    } else {
+      response.end(route.body);
+    }
+  });
+  await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening));
+  const { port } = server.address() as AddressInfo;
+  const child = spawn('sh', [INSTALL_SCRIPT], {
+    cwd: scratch,
+    env: environment({}, `http://127.0.0.1:${port}`),
+  });
+  let stdout = '';
+  let stderr = '';
+  child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
+  child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
+  const code = await new Promise<number | null>((closed) => child.on('close', closed));
+  await new Promise<void>((stopped) => server.close(() => stopped()));
+  return { code, stdout, stderr };
+}
+
+const sumLine = (bytes: string): string => `${sumOf(bytes)}  ${ASSET}\n`;
 
 const isExecutable = (path: string): boolean => (statSync(path).mode & 0o111) === 0o111;
 
@@ -116,6 +228,43 @@ describe('success cases', () => {
     });
   });
 
+  describe('the temp folder and the download', () => {
+    it('removes the temp folder after a success', () => {
+      // ARRANGE
+      publish(`download/v${VERSION}`, binaryPrinting(VERSION));
+      // ACT
+      const run = install([VERSION]);
+      // ASSERT
+      expect(run.code).toBe(0);
+      expect(tempLeftovers()).toEqual([]);
+    });
+
+    it('takes a prerelease version', () => {
+      // ARRANGE
+      const prerelease = '1.2.3-rc.1';
+      publish(`download/v${prerelease}`, binaryPrinting(prerelease));
+      // ACT
+      const run = install([prerelease]);
+      // ASSERT
+      expect(run.code).toBe(0);
+      expect(readFileSync(installedBinary(), 'utf8')).toBe(binaryPrinting(prerelease));
+    });
+
+    it('installs from a server that answers directly, so a refused redirect is the only difference below', async () => {
+      // ARRANGE
+      const bytes = binaryPrinting(VERSION);
+      const routes: Record<string, Route> = {
+        [`/latest/download/${ASSET}`]: { status: 200, body: bytes },
+        [`/latest/download/${ASSET}.sha256`]: { status: 200, body: sumLine(bytes) },
+      };
+      // ACT
+      const run = await installFromServer(routes);
+      // ASSERT
+      expect(run.code).toBe(0);
+      expect(readFileSync(installedBinary(), 'utf8')).toBe(bytes);
+    });
+  });
+
   describe('the path note', () => {
     it('prints the export line when HOME/.local/bin is not on PATH', () => {
       // ARRANGE
@@ -130,7 +279,7 @@ describe('success cases', () => {
       // ARRANGE
       publish(`download/v${VERSION}`, binaryPrinting(VERSION));
       // ACT
-      const run = install([VERSION], MAC, [join(home(), '.local', 'bin')]);
+      const run = install([VERSION], { extraPath: [bindir()] });
       // ASSERT
       expect(run.code).toBe(0);
       expect(run.stdout + run.stderr).not.toContain('export PATH');
@@ -175,6 +324,110 @@ describe('failure cases', () => {
     });
   });
 
+  describe('a mismatch', () => {
+    it('names a release published between the two downloads when no version was given', () => {
+      // ARRANGE
+      const benign = 'published between the two downloads';
+      const advice = 'pass a version';
+      publish('latest/download', binaryPrinting(VERSION), sumOf('other bytes'));
+      // ACT
+      const run = install([]);
+      // ASSERT
+      expect(run.code).not.toBe(0);
+      expect(run.stderr).toContain(benign);
+      expect(run.stderr).toContain(advice);
+      expect(existsSync(installedBinary())).toBe(false);
+    });
+
+    it('does not name a newer release when the version was pinned', () => {
+      // ARRANGE
+      const benign = 'published between the two downloads';
+      publish(`download/v${VERSION}`, binaryPrinting(VERSION), sumOf('other bytes'));
+      // ACT
+      const run = install([VERSION]);
+      // ASSERT
+      expect(run.code).not.toBe(0);
+      expect(run.stderr).not.toContain(benign);
+    });
+
+    it('removes the temp folder', () => {
+      // ARRANGE
+      publish(`download/v${VERSION}`, binaryPrinting(VERSION), sumOf('other bytes'));
+      // ACT
+      const run = install([VERSION]);
+      // ASSERT
+      expect(run.code).not.toBe(0);
+      expect(tempLeftovers()).toEqual([]);
+    });
+  });
+
+  describe('a redirect away from https', () => {
+    it.each([
+      ['the binary', `/latest/download/${ASSET}`, `/latest/download/${ASSET}.sha256`],
+      ['the sum', `/latest/download/${ASSET}.sha256`, `/latest/download/${ASSET}`],
+    ])('is refused for %s and installs nothing', async (_name, redirected, direct) => {
+      // ARRANGE
+      const bytes = binaryPrinting(VERSION);
+      const bodies: Record<string, string> = {
+        [`/latest/download/${ASSET}`]: bytes,
+        [`/latest/download/${ASSET}.sha256`]: sumLine(bytes),
+      };
+      const routes: Record<string, Route> = {
+        [redirected]: { status: 302, location: '/mirror' },
+        '/mirror': { status: 200, body: bodies[redirected] },
+        [direct]: { status: 200, body: bodies[direct] },
+      };
+      // ACT
+      const run = await installFromServer(routes);
+      // ASSERT
+      expect(run.code).not.toBe(0);
+      expect(existsSync(installedBinary())).toBe(false);
+    });
+  });
+
+  describe('HOME', () => {
+    it.each([
+      ['unset', undefined],
+      ['empty', ''],
+    ])('exits non-zero, names HOME and downloads nothing when it is %s', (_name, value) => {
+      // ARRANGE
+      publish('latest/download', binaryPrinting(VERSION));
+      // ACT
+      const run = install([], { overrides: { HOME: value } });
+      // ASSERT
+      expect(run.code).not.toBe(0);
+      expect(run.stderr).toContain('HOME');
+      expect(curlCalls()).toEqual([]);
+      expect(existsSync(installedBinary())).toBe(false);
+    });
+  });
+
+  describe('the install folder', () => {
+    it('refuses a directory where the binary goes and leaves no staged file under it', () => {
+      // ARRANGE
+      mkdirSync(installedBinary(), { recursive: true });
+      publish(`download/v${VERSION}`, binaryPrinting(VERSION));
+      // ACT
+      const run = install([VERSION]);
+      // ASSERT
+      expect(run.code).not.toBe(0);
+      expect(run.stderr).toContain('directory');
+      expect(stagedFiles()).toEqual([]);
+    });
+
+    it.each(['chmod', 'mv'])('leaves no staged file behind when %s fails', (command) => {
+      // ARRANGE
+      fakeCommand(command, FAILING_COMMAND);
+      publish(`download/v${VERSION}`, binaryPrinting(VERSION));
+      // ACT
+      const run = install([VERSION]);
+      // ASSERT
+      expect(run.code).not.toBe(0);
+      expect(stagedFiles()).toEqual([]);
+      expect(existsSync(installedBinary())).toBe(false);
+    });
+  });
+
   describe('a platform other than macOS on arm64', () => {
     it.each([
       ['Linux on x86_64', { system: 'Linux', machine: 'x86_64' }],
@@ -185,7 +438,7 @@ describe('failure cases', () => {
       const refusal = 'macOS on Apple silicon';
       publish(`download/v${VERSION}`, binaryPrinting(VERSION));
       // ACT
-      const run = install([VERSION], platform);
+      const run = install([VERSION], { platform });
       // ASSERT
       expect(run.code).not.toBe(0);
       expect(run.stderr).toContain(refusal);
@@ -208,7 +461,17 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('the version argument', () => {
-    it.each(['banana', '1.2', '1.2.3/../x', '../../evil'])('refuses %j as a version before any download', (version) => {
+    it.each([
+      'banana',
+      '1.2',
+      '1.2.3/../x',
+      '../../evil',
+      'x/../../../evil\n0.3.0',
+      '../../x/1.2.3',
+      '1.2.3/../../x',
+      '1.2.3\n',
+      'v1.2.3 ',
+    ])('refuses %j as a version before any download', (version) => {
       // ARRANGE
       const complaint = 'version';
       publish('latest/download', binaryPrinting(VERSION));
@@ -217,6 +480,7 @@ describe('edge cases', () => {
       // ASSERT
       expect(run.code).not.toBe(0);
       expect(run.stderr).toContain(complaint);
+      expect(curlCalls()).toEqual([]);
       expect(existsSync(installedBinary())).toBe(false);
     });
 
@@ -229,6 +493,35 @@ describe('edge cases', () => {
       // ASSERT
       expect(run.code).not.toBe(0);
       expect(existsSync(installedBinary())).toBe(false);
+    });
+  });
+
+  describe('a script cut short in a pipe', () => {
+    const lines = readFileSync(INSTALL_SCRIPT, 'utf8').split('\n').slice(0, -1);
+    const prefix = (count: number): string => `${lines.slice(0, count).join('\n')}\n`;
+
+    it.each([
+      ['the first half', Math.floor(lines.length / 2)],
+      ['three quarters', Math.floor((lines.length * 3) / 4)],
+      ['all but the last line', lines.length - 1],
+    ])('runs nothing when only %s arrives', (_name, count) => {
+      // ARRANGE
+      publish('latest/download', binaryPrinting(VERSION));
+      // ACT
+      installFromStdin(prefix(count));
+      // ASSERT
+      expect(curlCalls()).toEqual([]);
+      expect(existsSync(bindir())).toBe(false);
+    });
+
+    it('installs when the whole script arrives', () => {
+      // ARRANGE
+      publish('latest/download', binaryPrinting(VERSION));
+      // ACT
+      const run = installFromStdin(`${lines.join('\n')}\n`);
+      // ASSERT
+      expect(run.code).toBe(0);
+      expect(readFileSync(installedBinary(), 'utf8')).toBe(binaryPrinting(VERSION));
     });
   });
 
