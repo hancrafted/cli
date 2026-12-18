@@ -71,6 +71,10 @@ plantswap "$R8" "one file in the baseline (.npmrc) changes its text" "$PARITYINI
 plantswap "$R8" "the typescript-ai-harness pin moves without a new baseline" "$PARITYINIT" "$PC" "commit: 'ab045d7b2ca4e5c0ff4ab38b04607851075399cf'," "commit: '1716647000000000000000000000000000000000',"
 plantswap "$R8" "parity-init renders under the caller's umask (002), not 022" "umask 002; $PARITYINIT" "$PI" "  process.umask(RENDER_UMASK);
 " ""
+LEVER="(umask 002; npm run -s parity:init:baseline) >/dev/null 2>&1 && git diff --exit-code --stat scripts/parity-init.baseline.json"
+PB=scripts/parity-init-baseline.ts
+plantswap "$R8" "the baseline lever pins umask 022 only after its checkout, so a 002 caller writes other modes" "$LEVER" "$PB" "  process.umask(RENDER_UMASK);
+  const scratch" "  const scratch"
 plantswap "$R9" "the gate step loses HANCRAFTED_PARITY_ROOT" "$RELEASE" "$RY" '        env:
           HANCRAFTED_PARITY_ROOT: ${{ runner.temp }}/parity
         run: npm run gate' '        run: npm run gate'
