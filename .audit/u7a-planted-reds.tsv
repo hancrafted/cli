@@ -1,0 +1,54 @@
+rule	plant	check	clean_exit	planted_exit	result
+U7a a tag that does not name HANCRAFTED_VERSION never releases	no tag check	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a a tag that does not name HANCRAFTED_VERSION never releases	the tag is interpolated into run instead of read from env	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a a tag that does not name HANCRAFTED_VERSION never releases	the verify job skips the gate	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a only publish holds write access	verify job holds contents write	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a only publish holds write access	build-linux job holds contents write	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a only publish holds write access	build-darwin job holds contents write	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a only publish holds write access	the workflow grants contents write at the top	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a only publish holds write access	publish loses its attestations permission	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a every action in release.yml is pinned by commit SHA from the table	the attest action is pinned by tag (workflow test)	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a every action in release.yml is pinned by commit SHA from the table	the attest action is pinned by tag (pin table test)	npx vitest run --project init packages/init/src/integrations/action-pins.test.ts	0	1	RED
+U7a every action in release.yml is pinned by commit SHA from the table	the download action is pinned by tag	npx vitest run --project init packages/init/src/integrations/action-pins.test.ts	0	1	RED
+U7a every action in release.yml is pinned by commit SHA from the table	the publish checkout is pinned by tag	npx vitest run --project init packages/init/src/integrations/action-pins.test.ts	0	1	RED
+U7a every action in release.yml is pinned by commit SHA from the table	the pin table drifts from the workflow	npx vitest run --project init packages/init/src/integrations/action-pins.test.ts	0	1	RED
+U7a every action in release.yml is pinned by commit SHA from the table	the pin table drifts from the workflow (workflow test)	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a every action in release.yml is pinned by commit SHA from the table	publish keeps the checkout credentials	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a the release is a draft and the tag must exist	the release is not a draft	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a the release is a draft and the tag must exist	the release does not verify the tag	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a publish waits for both builds, and builds wait for verify	publish waits for the linux build only	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a publish waits for both builds, and builds wait for verify	build-darwin does not wait for verify	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a publish waits for both builds, and builds wait for verify	build-linux does not wait for verify	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a each binary runs against the tag's version before it ships	build-linux does not run its binary	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a each binary runs against the tag's version before it ships	build-darwin does not run its binary	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a each binary runs against the tag's version before it ships	build-linux ships a binary of another version	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a each binary runs against the tag's version before it ships	build-darwin ships a binary of another version	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a each shipped binary has its sha256 file, checked again in publish	build-linux writes no sum	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a each shipped binary has its sha256 file, checked again in publish	build-darwin writes no sum	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a each shipped binary has its sha256 file, checked again in publish	publish does not check the linux sum	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a each shipped binary has its sha256 file, checked again in publish	publish does not check the darwin sum	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a the five assets are released and the three attested	install.sh is not attested	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a the five assets are released and the three attested	install.sh is not released	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a the five assets are released and the three attested	the darwin binary is not attested	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a the darwin binary is built on macOS arm64, and the gate runs	the darwin binary is built on a linux runner	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a the darwin binary is built on macOS arm64, and the gate runs	the darwin runner is not checked	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a the darwin binary is built on macOS arm64, and the gate runs	the darwin runner check ignores the architecture	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a the trigger is a v* tag and a release run is never cancelled	any tag triggers the release	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a the trigger is a v* tag and a release run is never cancelled	a newer tag cancels a release run	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a install.sh installs only after the sum matches	the sum is never compared	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh installs only after the sum matches	the binary is copied in before the sum is compared	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh installs only after the sum matches	the installed file is never made executable	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh refuses any machine that is not Darwin arm64	any platform is accepted	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh refuses any machine that is not Darwin arm64	the architecture is not checked	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh refuses any machine that is not Darwin arm64	the operating system is not checked	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh prints the PATH line when HOME/.local/bin is not on PATH, and only then	the PATH line is never printed	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh prints the PATH line when HOME/.local/bin is not on PATH, and only then	the PATH line is always printed	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh validates the version and takes latest only without one	the version check is inverted	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh validates the version and takes latest only without one	the default is not the latest release	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a the adopter install step verifies the release-hosted sum before it writes	the adopter step never compares the sum	npx vitest run --project init packages/init/src/integrations/ci-binary.test.ts	0	1	RED
+U7a the adopter install step verifies the release-hosted sum before it writes	the adopter step writes the binary before it verifies	npx vitest run --project init packages/init/src/integrations/ci-binary.test.ts	0	1	RED
+U7a the adopter install step verifies the release-hosted sum before it writes	the adopter step compares a sum it did not fetch	npx vitest run --project init packages/init/src/integrations/ci-binary.test.ts	0	1	RED
+U7a the adopter install step verifies the release-hosted sum before it writes	the adopter step is case sensitive about the sum	npx vitest run --project init packages/init/src/integrations/ci-binary.test.ts	0	1	RED
+U7a the version is 0.3.0 in the binary and in harness.config.json	the version is left at 0.2.0 in the binary	npx vitest run --project cli packages/cli/src/lib/version.test.ts	0	1	RED
+U7a the version is 0.3.0 in the binary and in harness.config.json	hancraftedVersion is left at 0.2.0 in harness.config.json	npx vitest run --project cli packages/cli/src/lib/version.test.ts	0	1	RED
+U7a the version is 0.3.0 in the binary and in harness.config.json	hancraftedVersion is left at 0.2.0 in harness.config.json (update check)	node packages/cli/src/main.ts update --check	0	1	RED
