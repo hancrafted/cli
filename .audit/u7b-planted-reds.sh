@@ -54,3 +54,28 @@ plantswap "$R6" "the nested-mutation helper runs on the host's cores (4, as on t
 plantswap "$R6" "the slot-pool disk tests run on the host's cores (2)" "$SLOTS2" "$SD" "machine: { ...real.machine, cores: 8, stateDirectory," "machine: { ...real.machine, stateDirectory,"
 plantswap "$R7" "a nested request keeps its own ceiling with no parent cap (7 on 8 cores under a parent of 4)" "$COMPOSE4" "$LP" "const maximum = Math.min(request.maximum, parentCpu);" "const maximum = request.maximum;"
 plantswap "$R7" "a nested request takes its parent's cpu over its own ceiling (4 on 4 cores under a parent of 4)" "$COMPOSE4" "$LP" "const maximum = Math.min(request.maximum, parentCpu);" "const maximum = parentCpu;"
+
+PARITYINIT="npm run -s parity:init"
+RELEASE="npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts"
+CHECKOUTS="npx vitest run --project tooling scripts/parity-checkouts.test.ts"
+PI=scripts/parity-init.ts
+PC=scripts/parity-checkouts.ts
+RY=.github/workflows/release.yml
+
+R8="U7b parity-init compares the binary's render with the committed render of the pinned typescript-ai-harness"
+R9="U7b the release gate reads parity-markdown's predecessors from checkouts pinned by full commit SHA in the runner temp folder"
+
+plantswap "$R8" "parity-init reads a baseline that is missing" "$PARITYINIT" "$PI" "export const BASELINE_FILE = 'scripts/parity-init.baseline.json';" "export const BASELINE_FILE = 'scripts/parity-init.missing.json';"
+plantswap "$R8" "parity-init reads its baseline from ~/Developer again" "$PARITYINIT" "$PI" "export const BASELINE_FILE = 'scripts/parity-init.baseline.json';" 'export const BASELINE_FILE = `${process.env.HOME}/Developer/typescript-ai-harness/parity-init.baseline.json`;'
+plantswap "$R8" "one file in the baseline (.npmrc) changes its text" "$PARITYINIT" "scripts/parity-init.baseline.json" '"text": "# harness:begin\nsave-prefix=~\n# harness:end\n",' '"text": "# harness:begin\nsave-prefix=^\n# harness:end\n",'
+plantswap "$R8" "the typescript-ai-harness pin moves without a new baseline" "$PARITYINIT" "$PC" "commit: 'ab045d7b2ca4e5c0ff4ab38b04607851075399cf'," "commit: '1716647000000000000000000000000000000000',"
+plantswap "$R8" "parity-init renders under the caller's umask (002), not 022" "umask 002; $PARITYINIT" "$PI" "  process.umask(RENDER_UMASK);
+" ""
+plantswap "$R9" "the gate step loses HANCRAFTED_PARITY_ROOT" "$RELEASE" "$RY" '        env:
+          HANCRAFTED_PARITY_ROOT: ${{ runner.temp }}/parity
+        run: npm run gate' '        run: npm run gate'
+plantswap "$R9" "the gate reads another folder than the checkout step writes" "$RELEASE" "$RY" 'HANCRAFTED_PARITY_ROOT: ${{ runner.temp }}/parity' 'HANCRAFTED_PARITY_ROOT: ${{ runner.temp }}/other'
+plantswap "$R9" "verify has no parity checkout step" "$RELEASE" "$RY" '      - name: Check out the parity baselines at their pinned commits
+        run: node scripts/parity-checkouts.ts "$RUNNER_TEMP/parity"
+' ''
+plantswap "$R9" "the markdown-harness pin names a branch" "$CHECKOUTS" "$PC" "commit: 'a10f6760a31276a88a22d9f196bd8a5f7f995aa5'" "commit: 'main'"
