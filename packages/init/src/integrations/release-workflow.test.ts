@@ -395,6 +395,18 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('the actions', () => {
+    it('names each by a 40-character commit, never a tag or a branch', () => {
+      // ARRANGE
+      const commitPinned = /^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/;
+      // ACT
+      const uses = Object.values(workflow.jobs).flatMap((job) => job.steps.flatMap((step) => step.uses ?? []));
+      // ASSERT
+      expect(uses.length).toBeGreaterThan(0);
+      expect(uses.filter((reference) => !commitPinned.test(reference))).toEqual([]);
+    });
+  });
+
   describe('the release step', () => {
     it('is the only place that writes a release and uses no third-party release action', () => {
       // ARRANGE
