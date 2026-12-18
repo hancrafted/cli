@@ -17,7 +17,7 @@ V=packages/verify/src
 R1="U6s a hook that skips a missing tool leaves a marker, per hook, naming the tool and the command"
 R2="U6s the marker lives under the git directory of the worktree, never in the working tree, and is not shared between worktrees"
 R3="U6s a passing hook run with the tool present clears the marker, and a failing run keeps it"
-R4="U6s the first skip wins, so head names the commit before every unchecked one"
+R4="U6s the first skip wins, and head names the commit before every unchecked one: HEAD for pre-commit, the remote-tracking tip @{push} for pre-push (empty without an upstream)"
 R5="U6s a marker that cannot be written never fails the hook"
 R6="U6s verify warns on stderr for every marker and keeps its exit code"
 R7="U6s update and update --check note every marker and keep their exit codes"
@@ -47,3 +47,12 @@ plantswap "$R7" "update deletes the marker once it has noted it" "$NOTES" "packa
 plantswap "$R8" "a passing push clears the pre-commit marker too" "$HOOKS" "$S" '|| rm -f ${MARKER_VARIABLE}`' '|| rm -f "$(dirname ${MARKER_VARIABLE})"/*`'
 plantswap "$R9" "the warning drops how to clear it" "$FORMAT" "$S" ', or delete ${path}`' '`'
 plantswap "$R9" "the warning drops the commit range" "$FORMAT" "$S" "const range = head === undefined ? 'commits' : \`commits since \${head}\`;" "const range = 'commits';"
+
+R10="U6s a marker that exists but cannot be read is reported by verify and by update, naming the hook and the path, and never dropped"
+plantswap "$R4" "the pre-push marker records HEAD, the pushed tip, so head..HEAD is empty" "$HOOKS" "$S" "'pre-push': \"'@{push}'\" }" "'pre-push': 'HEAD' }"
+plantswap "$R4" "the pre-push marker records HEAD, per the unit test of the shell" "$FORMAT" "$S" "'pre-push': \"'@{push}'\" }" "'pre-push': 'HEAD' }"
+plantswap "$R10" "verify drops a marker it cannot read" "$WARNS" "$V/facts/skipped-hooks.impure.ts" "const line = skippedHookLine(hook, file, ports.fs.read(file));" "const read = ports.fs.read(file);
+    const line = read.kind === 'text' ? skippedHookLine(hook, file, read) : undefined;"
+plantswap "$R10" "update drops a marker it cannot read" "$NOTES" "packages/init/src/update/skipped-hooks.impure.ts" "const line = skippedHookLine(hook, file, ports.fs.read(file));" "const read = ports.fs.read(file);
+    const line = read.kind === 'text' ? skippedHookLine(hook, file, read) : undefined;"
+plantswap "$R10" "the wording of an unreadable marker is dropped" "$FORMAT" "$S" "if (read.kind === 'failed') {" "if (false) {"
