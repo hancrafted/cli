@@ -213,6 +213,31 @@ describe('success cases', () => {
       expect(steps.indexOf(upload!)).toBeGreaterThan(steps.findIndex((step) => step.run === BINARY.command));
     });
 
+    it('sets up the pinned bun in the build job before verify build runs the bun build steps', async () => {
+      // ARRANGE
+      await generate(BINARY);
+      // ACT
+      const steps = flow('ci.yml').jobs.build.steps;
+      // ASSERT
+      const bun = steps.findIndex((step) => step.uses?.startsWith('oven-sh/setup-bun@'));
+      const verify = steps.findIndex((step) => step.run === 'hancrafted verify build');
+      expect(steps[bun]?.uses).toMatch(SETUP_BUN_PIN);
+      expect(steps[bun]?.with?.['bun-version']).toBe('1.3.14');
+      expect(verify).toBeGreaterThan(bun);
+      expect(bun).toBeGreaterThan(steps.findIndex((step) => step.uses?.startsWith('actions/setup-node@')));
+    });
+
+    it('sets up bun in the binary and build jobs only', async () => {
+      // ARRANGE
+      await generate(BINARY);
+      // ACT
+      const withBun = Object.entries(flow('ci.yml').jobs)
+        .filter(([, job]) => job.steps.some((step) => step.uses?.startsWith('oven-sh/setup-bun@')))
+        .map(([id]) => id);
+      // ASSERT
+      expect(withBun).toEqual(['binary', 'build']);
+    });
+
     it.each(Object.keys(CONSUMERS))(
       'downloads the artifact into the directory the HANCRAFTED_BINARY file sits in (%s)',
       async (file) => {
@@ -420,6 +445,16 @@ describe('edge cases', () => {
       }
       const upload = flow('ci.yml').jobs.binary.steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
       expect(upload?.with?.path).toBe(path);
+    });
+
+    it('sets up bun in no job when ciBinary is not set', async () => {
+      // ARRANGE
+      await generate(undefined);
+      // ACT
+      const workflow = text('ci.yml');
+      // ASSERT
+      expect(Object.keys(flow('ci.yml').jobs)).toEqual(['static', 'unit', 'build', 'gate']);
+      expect(workflow).not.toContain('oven-sh/setup-bun@');
     });
 
     it('renders no binary job in a workflow whose module is not selected', async () => {

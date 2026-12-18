@@ -122,6 +122,13 @@ const nodeSteps = (): string[] => [
   '  run: npm ci',
 ];
 
+export const SETUP_BUN = [
+  '- name: Set up bun',
+  `  uses: ${actionUses('setupBun')}`,
+  '  with:',
+  `    bun-version: ${BUN_VERSION}`,
+];
+
 export function setupSteps(archgate: boolean, binary?: CiBinary): string[] {
   return [
     ...nodeSteps(),
@@ -139,10 +146,7 @@ export function binaryJob(binary: CiBinary): string[] {
     ...indent(
       [
         ...nodeSteps(),
-        '- name: Set up bun',
-        `  uses: ${actionUses('setupBun')}`,
-        '  with:',
-        `    bun-version: ${BUN_VERSION}`,
+        ...SETUP_BUN,
         '- name: Build the hancrafted binary from this commit',
         `  run: ${yamlQuote(binary.command)}`,
         '- name: Upload the binary',
