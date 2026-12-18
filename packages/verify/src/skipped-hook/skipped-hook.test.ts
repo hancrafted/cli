@@ -64,9 +64,7 @@ describe('failure cases', () => {
       // ACT
       const line = skippedHookLine('pre-push', '/p', read);
       // ASSERT
-      expect(line).toBe(
-        'the pre-push hook left a marker at /p that could not be read (EISDIR); delete it once the pre-push check has run',
-      );
+      expect(line).toBe('the pre-push hook left a marker at /p that could not be read (EISDIR); delete it');
     });
   });
 

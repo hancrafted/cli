@@ -24,7 +24,7 @@ export function skipMarkerShell(hook: SkippedHookName, tool: string, command: st
       `    { mkdir -p "$(dirname ${MARKER_VARIABLE})" && printf 'hook=%s\\ntool=%s\\ncommand=%s\\nskipped_at=%s\\nhead=%s\\n' ${fields} "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$hancrafted_head" > ${MARKER_VARIABLE}; } 2>/dev/null || :`,
       '  fi',
     ].join('\n'),
-    onPass: `  [ -z ${MARKER_VARIABLE} ] || rm -f ${MARKER_VARIABLE}`,
+    onPass: `  [ -z ${MARKER_VARIABLE} ] || rm -f ${MARKER_VARIABLE} 2>/dev/null || :`,
   };
 }
 
@@ -60,7 +60,7 @@ export function skippedHookText({ hook, tool, command, skippedAt, head, path }: 
 export function skippedHookLine(hook: SkippedHookName, path: string, read: FsRead): string | undefined {
   if (read.kind === 'text') return skippedHookText(parseSkippedHook(hook, path, read.text));
   if (read.kind === 'failed') {
-    return `the ${hook} hook left a marker at ${path} that could not be read (${read.code}); delete it once the ${hook} check has run`;
+    return `the ${hook} hook left a marker at ${path} that could not be read (${read.code}); delete it`;
   }
   return undefined;
 }

@@ -6,4 +6,4 @@ export {
   skipMarkerShell,
   skippedHookLine,
 } from './skipped-hook/skipped-hook.pure.ts';
-export type { SkipMarkerShell, SkippedHook, SkippedHookName } from './skipped-hook/skipped-hook.types.ts';
+export type { SkippedHookName } from './skipped-hook/skipped-hook.types.ts';

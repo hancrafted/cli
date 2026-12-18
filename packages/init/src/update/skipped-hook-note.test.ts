@@ -166,7 +166,7 @@ describe('edge cases', () => {
       // ASSERT
       expect(outcome.code).toBe(0);
       expect(outcome.out).toContain(
-        `note: the pre-push hook left a marker at ${markerFile('pre-push')} that could not be read (EISDIR); delete it once the pre-push check has run`,
+        `note: the pre-push hook left a marker at ${markerFile('pre-push')} that could not be read (EISDIR); delete it`,
       );
     });
   });

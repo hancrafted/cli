@@ -363,6 +363,35 @@ describe('failure cases', () => {
       },
     );
   });
+  describe('a marker that cannot be removed', () => {
+    it.each(RUNNERS)(
+      'does not fail a passing commit when %s runs and a folder holds the place of the marker',
+      async (runner) => {
+        // ARRANGE
+        await installed(WITH_VERIFY, runner);
+        presentHancrafted();
+        mkdirSync(markerPath('pre-commit'), { recursive: true });
+        // ACT
+        const commit = commitFrom(repo, pathWith());
+        // ASSERT
+        expect(commit.code).toBe(0);
+      },
+    );
+
+    it.each(RUNNERS)(
+      'does not fail a passing push when %s runs and a folder holds the place of the marker',
+      async (runner) => {
+        // ARRANGE
+        await installed(WITH_VERIFY, runner);
+        presentHancrafted();
+        mkdirSync(markerPath('pre-push'), { recursive: true });
+        // ACT
+        const push = git(repo, pathWith(), 'push', '--quiet', 'origin', 'HEAD:refs/heads/main');
+        // ASSERT
+        expect(push.code).toBe(0);
+      },
+    );
+  });
 });
 
 describe('edge cases', () => {

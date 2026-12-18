@@ -155,7 +155,7 @@ describe('edge cases', () => {
       // ASSERT
       expect(run.code).toBe(without.code);
       expect(run.err).toContain(`warning: the pre-push hook left a marker at ${file} that could not be read (`);
-      expect(run.err).toContain('delete it once the pre-push check has run');
+      expect(run.err).toContain('); delete it');
     });
   });
 
