@@ -90,6 +90,7 @@ Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a l
 | K80 | The declared baseBranch wins over origin/HEAD | compiled |
 | K81 | a hook that skips a missing tool leaves a marker that verify and update report | compiled |
 | K82 | Installing the binary with install.sh, and a failed sum check in the generated CI install step | compiled |
+| K83 | The generated CI build job has no bun when ciBinary builds with bun | compiled |
 
 ## Code and documents
 
