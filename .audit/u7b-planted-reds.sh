@@ -19,6 +19,7 @@ S=packages/init/src/integrations/github-ci-steps.pure.ts
 RC=packages/adr/src/catalog/rule-context.test.ts
 CT=packages/cli/src/lib/compose.test.ts
 SD=packages/slots/src/pool/slot-pool-disk.test.ts
+LP=packages/cli/src/lib/lease-pool.impure.ts
 
 R1="U7b with ciBinary set, the generated build job sets up the binary job's pinned bun before hancrafted verify build"
 R2="U7b without ciBinary, and in the static and unit jobs, the generated ci.yml sets up no bun"
@@ -26,6 +27,7 @@ R3="U7b the repository's ci.yml is what update renders"
 R4="U7b the setup skill cites the knowledge entry for the bun-less build job as K83"
 R5="U7b the rule-context probe parses archgate's JSON on a machine where CI is set"
 R6="U7b the compose and slot-pool tests give the same result on 2, 4 and 16 cores"
+R7="U7b a nested verify mutation is granted the lesser of its parent's cpu and its own ceiling"
 
 plantswap "$R1" "the build job is rendered without the bun step" "$CIBIN" "$W" "...(bun ? SETUP_BUN : [])," ""
 plantswap "$R1" "the build entry no longer builds with bun" "$CIBIN" "$W" "{ id: 'build', name: 'Build and build tests', plan: 'build', buildsWithBun: true }" "{ id: 'build', name: 'Build and build tests', plan: 'build', buildsWithBun: false }"
@@ -49,5 +51,6 @@ plantswap "$R5" "the probe asks for no output format and pins no CI (the runner'
       stdio: ['ignore', 'pipe', 'ignore'],
     });" "    stdout = execFileSync(binary, ['check'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });"
 plantswap "$R6" "the nested-mutation helper runs on the host's cores (4, as on the runner)" "$COMPOSE4" "$CT" "machine: { ...real.machine, cores, variables," "machine: { ...real.machine, variables,"
-plantswap "$R6" "the edge case expects the parent's 4 on a 4-core machine" "$COMPOSE16" "$CT" "const expected = 'parent-1:3';" "const expected = 'parent-1:4';"
 plantswap "$R6" "the slot-pool disk tests run on the host's cores (2)" "$SLOTS2" "$SD" "machine: { ...real.machine, cores: 8, stateDirectory," "machine: { ...real.machine, stateDirectory,"
+plantswap "$R7" "a nested request keeps its own ceiling with no parent cap (7 on 8 cores under a parent of 4)" "$COMPOSE4" "$LP" "const maximum = Math.min(request.maximum, parentCpu);" "const maximum = request.maximum;"
+plantswap "$R7" "a nested request takes its parent's cpu over its own ceiling (4 on 4 cores under a parent of 4)" "$COMPOSE4" "$LP" "const maximum = Math.min(request.maximum, parentCpu);" "const maximum = parentCpu;"
