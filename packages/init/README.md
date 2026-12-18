@@ -220,6 +220,10 @@ repo (so a staged change can never commit a red tree).
   `hancrafted adr sync --check` passes right after it; later pack changes reach the project
   through `adr sync`. Project values (source globs, exemptions,
   the JSDoc allowlist, zones) come from `harness.config.json`, which is written once.
+- **archgate version.** init pins the `archgate` dev dependency at `~0.62.0`. hancrafted needs
+  archgate 0.52.0 or newer, the first release with `--output`. The npm `archgate` shim runs the
+  binary cached in `~/.archgate/bin`, not the version this project pins, so run
+  `archgate --version` to see which binary a project really uses.
 - **Pre-push mutation.** Without a merge-base with the default branch, the pre-push mutation run
   mutates everything, bounded by `mutationTimeBudgetSeconds`.
 - Deferred: an adaptation skill that fits the generic templates to a project's actual layout,
