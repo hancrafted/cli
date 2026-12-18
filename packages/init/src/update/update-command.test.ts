@@ -417,6 +417,20 @@ const digestOf = (text: string): string => digester(nodePorts(CURRENT_ASSETS).ha
 
 const NPM_INSTALL = ['install', '--save-dev', '--save-exact=false', '--save-prefix=~'];
 
+const PROMPTFOO_KEY = 'json:package.json#/devDependencies/promptfoo';
+
+const DEV_DEPENDENCY_KEY = 'json:package.json#/devDependencies/';
+
+function unrecordedPromptfoo(cwd: string, range: string): void {
+  editPackage(cwd, ({ devDependencies }) => {
+    devDependencies.promptfoo = range;
+  });
+  rewriteManifest(cwd, (parts) => {
+    for (const key of Object.keys(parts)) if (key.startsWith(DEV_DEPENDENCY_KEY)) delete parts[key];
+  });
+  commitAll(cwd, 'the first init that wrote a manifest, which recorded no dev dependency');
+}
+
 const npmInstalls = (outcome: Outcome): string[][] =>
   outcome.foreign.filter(({ command }) => command === 'npm').map(({ args }) => [...args]);
 
@@ -1582,6 +1596,22 @@ describe('success cases', () => {
       expect(outcome.code).toBe(0);
       expect(read(cwd, CI)).toContain('releases/download');
       expect(read(cwd, CI)).not.toContain('setup-bun');
+    });
+  });
+
+  describe('a dev dependency an older init wrote without a record', () => {
+    it('reads promptfoo at the range the older init wrote as the tool part, then converges with no conflict', async () => {
+      // ARRANGE
+      unrecordedPromptfoo(cwd, '~0.127.0');
+      const promptfooConflict = /^conflict \S+ json:package\.json#\/devDependencies\/promptfoo$/m;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      commitIfChanged(cwd, 'update');
+      const again = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).not.toMatch(promptfooConflict);
+      expect(again.code).toBe(0);
     });
   });
 
@@ -3477,6 +3507,20 @@ describe('failure cases', () => {
       expect(outcome.err).toContain('back as it was');
       expect(snapshot(cwd)).toEqual(before);
       expect(status()).toBe('');
+    });
+  });
+
+  describe('a dev dependency an older init wrote without a record, at a range the user changed', () => {
+    it('refuses promptfoo "^0.127.0" as conflict unknown and runs no npm', async () => {
+      // ARRANGE
+      unrecordedPromptfoo(cwd, '^0.127.0');
+      const conflict = `conflict unknown ${PROMPTFOO_KEY}`;
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(conflict);
+      expect(outcome.foreign).toEqual([]);
     });
   });
 

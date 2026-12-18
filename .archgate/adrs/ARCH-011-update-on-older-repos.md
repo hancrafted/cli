@@ -38,6 +38,7 @@ Options:
 1. Choices with `github-ci` and without `nightly` MUST gain `nightly` when `.github/workflows/nightly.yml` exists and, if a manifest exists, it records that file as a tool file. A deleted `nightly.yml` stays deleted.
 2. A retired block MUST be rebuilt with its recorded comment style, else `html` for a `.md` file and `hash` elsewhere.
 3. A recorded `check:docs` script MUST read as the tool's when the current script is that text plus exactly the learnings check the drive setup appends.
+4. An unrecorded tool dev dependency MUST read as the tool's only when update read `.hancrafted/manifest.json` from disk, that manifest records no `json:package.json#/devDependencies/*` part, it holds a `tool` record, not `kept`, of the part the same integration wrote, and the current text is exactly the range an older init wrote. `UNRECORDED_DEV_DEPENDENCY_RANGES` in `migrate.pure.ts` lists each key, range and companion part: promptfoo, `"~0.127.0"`, `json:package.json#/scripts/eval`. It gets the `tool` record a 0.3.0 init writes. Init, `--adopt` and the bootstrap read no manifest.
 
 ## Do's and Don'ts
 
@@ -45,11 +46,15 @@ Options:
 
 1. **DO** read the base from the init commit for a repo with no manifest. (Decision 1)
 2. **DO** add a migration with a test that starts from the older record, and freeze the init that wrote it (ARCH-007). (Decision 2)
+3. **DO** add a row to `UNRECORDED_DEV_DEPENDENCY_RANGES`, with the part its integration records beside it, when a release changes the shipped range of a tool dev dependency that a frozen init holds without a record. (Decision 2.4)
 
 ### Don'ts
 
 1. **DON'T** trust a commit after the init commit as the tool's text. (Decision 1)
 2. **DON'T** widen a migration beyond the exact older text it adopts. (Decision 2)
+3. **DON'T** adopt an unrecorded dev dependency by its package name or by a range pattern: `"^0.127.0"` or `"~0.127.1"` stays `conflict unknown`. (Decision 2.4)
+4. **DON'T** run the dev dependency migration on a manifest update built itself, or on a manifest that records any dev dependency: a manifest that records a dev dependency and no eval script, beside a hand-installed `"~0.127.0"`, stays `conflict unknown`. (Decision 2.4)
+5. **DON'T** read a `kept` companion part as evidence: an eval script a legacy `--keep=package.json` run kept says nothing of who installed promptfoo, so `"~0.127.0"` beside it stays `conflict unknown`. (Decision 2.4)
 
 ## Consequences
 
@@ -66,10 +71,11 @@ Options:
 **Risks:**
 
 1. **A user edit before the first commit is replaced.** **Mitigation:** a write run needs a clean tree and prints every replaced path, so `git diff` reverts it.
+2. **The dev dependency evidence is not proof.** Two unreleased writers between the first-manifest init and 0.3.0, `fc5683e4` and `eec0f2dc`, never frozen, could record a `tool` eval script without installing promptfoo. In a repo one of them made, a hand-written `"~0.127.0"` meets every condition of §2.4 and is replaced. **Mitigation:** neither writer shipped in a release; a write run needs a clean tree and prints every replaced path, so `git diff` reverts it.
 
 ## Compliance and Enforcement
 
-1. **Tests:** the "a repo made before the manifest", nightly and `check:docs` cases in `update-command.test.ts`; `frozen-inits.test.ts`; the `update-previous-binary` build step.
+1. **Tests:** the "a repo made before the manifest", nightly, `check:docs` and "a dev dependency an older init wrote without a record" cases in `update-command.test.ts`; `migrate.test.ts`; `frozen-inits.test.ts`; the `update-previous-binary` build step.
 2. **Review:** no rule reads this ADR.
 
 **Exceptions:** raise a separate ADR; human approval required.

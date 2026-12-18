@@ -4,7 +4,7 @@ import type { Declared } from './choices.types.ts';
 import type { Digester } from './digest.types.ts';
 import type { Manifest } from './manifest.types.ts';
 import type { PartKey } from './part.types.ts';
-import type { Migration } from './migrate.types.ts';
+import type { Migration, Observed } from './migrate.types.ts';
 
 export const NIGHTLY_FILE = '.github/workflows/nightly.yml';
 
@@ -44,4 +44,37 @@ export function adoptDriveAppend(
   const before = withoutDriveAppend(current);
   if (before === undefined || digest(before) !== recorded.digest) return manifest;
   return { ...manifest, parts: { ...manifest.parts, [DOCS_SCRIPT]: { ...recorded, digest: digest(current) } } };
+}
+
+interface UnrecordedRange {
+  readonly key: PartKey;
+  readonly text: string;
+  readonly writtenWith: PartKey;
+}
+
+const UNRECORDED_DEV_DEPENDENCY_RANGES: readonly UnrecordedRange[] = [
+  {
+    key: 'json:package.json#/devDependencies/promptfoo' as PartKey,
+    text: '"~0.127.0"',
+    writtenWith: 'json:package.json#/scripts/eval' as PartKey,
+  },
+];
+
+const DEV_DEPENDENCY = 'json:package.json#/devDependencies/';
+
+const recordsDevDependency = ({ parts }: Manifest): boolean =>
+  Object.keys(parts).some((key) => key.startsWith(DEV_DEPENDENCY));
+
+export function adoptUnrecordedDevDependencies(
+  owned: Manifest,
+  onDisk: Manifest | undefined,
+  { currents, digest }: Observed,
+): Manifest {
+  if (onDisk === undefined || recordsDevDependency(onDisk)) return owned;
+  const adopted = UNRECORDED_DEV_DEPENDENCY_RANGES.filter(
+    ({ key, text, writtenWith }) => onDisk.parts[writtenWith]?.policy === 'tool' && currents.get(key) === text,
+  );
+  if (adopted.length === 0) return owned;
+  const records = adopted.map(({ key, text }) => [key, { policy: 'tool', digest: digest(text) }] as const);
+  return { ...owned, parts: { ...owned.parts, ...Object.fromEntries(records) } };
 }
