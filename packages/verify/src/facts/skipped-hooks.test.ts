@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { nodePorts } from '@hancrafted/host';
@@ -140,6 +140,25 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe.each([['a directory'], ['an unreadable file']])('verify with the marker as %s', (shape) => {
+    it('warns naming the hook and the path, and keeps the exit code', async () => {
+      // ARRANGE
+      const without = await verify(['commit', '--dry-run']);
+      const file = path.join(main, '.git', 'hancrafted', 'skipped', 'pre-push');
+      if (shape === 'a directory') mkdirSync(file, { recursive: true });
+      else {
+        plant(path.join(main, '.git'), 'pre-push', 'x');
+        chmodSync(file, 0o000);
+      }
+      // ACT
+      const run = await verify(['commit', '--dry-run']);
+      // ASSERT
+      expect(run.code).toBe(without.code);
+      expect(run.err).toContain(`warning: the pre-push hook left a marker at ${file} that could not be read (`);
+      expect(run.err).toContain('delete it once the pre-push check has run');
+    });
+  });
+
   describe('verify with a marker that is malformed', () => {
     it('still warns, naming what is unknown', async () => {
       // ARRANGE

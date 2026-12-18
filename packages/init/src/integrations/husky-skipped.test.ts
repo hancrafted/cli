@@ -159,11 +159,10 @@ describe('success cases', () => {
     });
   });
 
-  describe('a push with hancrafted off PATH', () => {
-    it('goes through and leaves the pre-push marker', async () => {
+  describe('a push with hancrafted off PATH and no upstream', () => {
+    it('goes through and leaves the pre-push marker with no head', async () => {
       // ARRANGE
       await installed(WITH_VERIFY);
-      const before = headOf();
       // ACT
       const push = git(repo, pathWithout(), 'push', '--quiet', 'origin', 'HEAD:refs/heads/main');
       // ASSERT
@@ -172,9 +171,30 @@ describe('success cases', () => {
         hook: 'pre-push',
         tool: 'hancrafted',
         command: 'hancrafted verify push --from-hook',
-        head: before,
+        head: '',
       });
       expect(existsSync(markerPath('pre-commit'))).toBe(false);
+    });
+  });
+
+  describe('a push with hancrafted off PATH on a branch with an upstream', () => {
+    it('records the remote tip before the pushed commits, so head..HEAD lists exactly the unchecked ones', async () => {
+      // ARRANGE
+      await installed(WITH_VERIFY);
+      presentHancrafted();
+      git(repo, pathWith(), 'push', '--quiet', '-u', 'origin', 'main');
+      const remoteTip = headOf();
+      commitFrom(repo, pathWith(), 'one');
+      commitFrom(repo, pathWith(), 'two');
+      const pushed = gitIn(repo, 'rev-list', '--reverse', `${remoteTip}..HEAD`).output.trim().split('\n');
+      // ACT
+      const push = git(repo, pathWithout(), 'push', '--quiet');
+      // ASSERT
+      expect(push.code).toBe(0);
+      expect(pushed).toHaveLength(2);
+      const { head } = markerLines('pre-push');
+      expect(head).toBe(remoteTip);
+      expect(gitIn(repo, 'rev-list', '--reverse', `${head}..${headOf()}`).output.trim().split('\n')).toEqual(pushed);
     });
   });
 

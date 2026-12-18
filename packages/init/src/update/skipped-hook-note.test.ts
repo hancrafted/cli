@@ -156,6 +156,21 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe.each(['update --check', 'update'])('%s with a marker that is a directory', (command) => {
+    it('notes the unreadable marker and keeps the exit code', async () => {
+      // ARRANGE
+      const cwd = await adopter(VERIFY_SETUP);
+      mkdirSync(markerFile('pre-push'), { recursive: true });
+      // ACT
+      const outcome = await update(cwd, command === 'update' ? [] : ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(outcome.out).toContain(
+        `note: the pre-push hook left a marker at ${markerFile('pre-push')} that could not be read (EISDIR); delete it once the pre-push check has run`,
+      );
+    });
+  });
+
   describe('update --check with no marker', () => {
     it('prints no skipped-hook note', async () => {
       // ARRANGE

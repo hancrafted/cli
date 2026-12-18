@@ -1,13 +1,12 @@
 import { join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
-import { SKIPPED_HOOK_NAMES, SKIPPED_HOOKS_GIT_PATH, parseSkippedHook } from '../skipped-hook/skipped-hook.pure.ts';
-import type { SkippedHook } from '../skipped-hook/skipped-hook.types.ts';
+import { SKIPPED_HOOK_NAMES, SKIPPED_HOOKS_GIT_PATH, skippedHookLine } from '../skipped-hook/skipped-hook.pure.ts';
 import { runGit } from './git-facts.impure.ts';
 
 export async function readSkippedHooks(
   ports: Pick<Ports, 'fs' | 'proc' | 'machine'>,
   cwd: AbsolutePath,
-): Promise<SkippedHook[]> {
+): Promise<string[]> {
   const located = await runGit(ports, cwd, [
     'rev-parse',
     '--path-format=absolute',
@@ -15,11 +14,11 @@ export async function readSkippedHooks(
     SKIPPED_HOOKS_GIT_PATH,
   ]);
   if (located.status !== 0 || located.stdout === '') return [];
-  const found: SkippedHook[] = [];
+  const found: string[] = [];
   for (const hook of SKIPPED_HOOK_NAMES) {
     const file = join(located.stdout, hook) as AbsolutePath;
-    const read = ports.fs.read(file);
-    if (read.kind === 'text') found.push(parseSkippedHook(hook, file, read.text));
+    const line = skippedHookLine(hook, file, ports.fs.read(file));
+    if (line !== undefined) found.push(line);
   }
   return found;
 }

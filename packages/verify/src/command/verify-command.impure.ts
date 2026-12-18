@@ -2,7 +2,6 @@ import type { PlanRequest } from './verify-command.types.ts';
 import type { ExitCode } from '@hancrafted/kernel';
 import { readConfig } from '../facts/config.impure.ts';
 import { readSkippedHooks } from '../facts/skipped-hooks.impure.ts';
-import { skippedHookText } from '../skipped-hook/skipped-hook.pure.ts';
 import { readChanges } from '../facts/git-facts.impure.ts';
 import { errorText } from '../lib/error-text.pure.ts';
 import { PLANS, planFor, stepNames } from '../plan/plans.pure.ts';
@@ -20,7 +19,7 @@ async function choose({ name }: PlanRequest, { ports, cwd }: Session): Promise<P
 }
 
 async function warnSkippedHooks({ ports, cwd, io }: Session): Promise<void> {
-  for (const marker of await readSkippedHooks(ports, cwd)) io.err(`warning: ${skippedHookText(marker)}\n`);
+  for (const line of await readSkippedHooks(ports, cwd)) io.err(`warning: ${line}\n`);
 }
 
 async function execute(request: PlanRequest, session: Session): Promise<ExitCode> {
