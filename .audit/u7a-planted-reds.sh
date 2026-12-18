@@ -148,3 +148,12 @@ plantswap "$R27" "the missing sum message advises HANCRAFTED_BINARY" "$ADOPTER" 
 plantswap "$R27" "the missing binary message names the internal unit" "$ADOPTER" "$S" 'hancraftedVersion in harness.config.json must name a published hancrafted release, or set ciBinary to build the binary from source.' 'The hancrafted release pipeline (U7) publishes the asset; until a release exists, set HANCRAFTED_BINARY.'
 
 plantswap "$R28" "a comment line is added to release.yml" "$RELEASE" "$W" $'name: Release\n\non:' $'name: Release\n\n# a tag releases\non:'
+
+R29="U7a verify fetches the full history, so origin/main exists for the main check"
+R30="U7a no release job restores the setup-node package manager cache"
+R31="U7a the generated install step tells an outage or rate limit from a missing release"
+plantswap "$R29" "verify checks out one commit only" "$RELEASE" "$W" $'          fetch-depth: 0\n          persist-credentials: false\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        with:\n          node-version-file: .nvmrc\n          package-manager-cache: false\n      - name: Check the tagged commit is on main' $'          persist-credentials: false\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        with:\n          node-version-file: .nvmrc\n          package-manager-cache: false\n      - name: Check the tagged commit is on main'
+plantswap "$R30" "verify restores the package manager cache" "$RELEASE" "$W" $'          package-manager-cache: false\n      - name: Check the tagged commit is on main' $'          package-manager-cache: true\n      - name: Check the tagged commit is on main'
+plantswap "$R30" "verify drops the cache switch, so setup-node's default turns it on" "$RELEASE" "$W" $'          package-manager-cache: false\n      - name: Check the tagged commit is on main' $'      - name: Check the tagged commit is on main'
+plantswap "$R31" "a 5xx or 429 is reported as a missing release" "$ADOPTER" "$S" '      if (response.status === 429 || response.status >= 500) throw new Error(${UNAVAILABLE});' '      if (false) throw new Error(${UNAVAILABLE});'
+plantswap "$R31" "only a 5xx is told apart, a 429 reads as a missing release" "$ADOPTER" "$S" 'response.status === 429 || response.status >= 500' 'response.status >= 500'
