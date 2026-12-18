@@ -642,5 +642,9 @@
   {
     "difference": "report devDependencies: +vite@^6.4.0 || ^7.0.0 || ^8.0.0",
     "reason": "U6r: vitest and mutation ship vite, vitest and @vitest/coverage-v8 at ranges, vitest 5.1.2 and its vite peer range, where the frozen init installed them bare at the newest release; the install step pins a range to the version package-lock.json holds inside it"
+  },
+  {
+    "difference": "report harnessVersion: changed",
+    "reason": "U7a: the first release is 0.3.0 (operator decision 2026-12-18, above the unreleased 0.2.0 that the manifest shape pin and the frozen inits carry); the frozen old render reports 0.2.0"
   }
 ]
