@@ -34,3 +34,7 @@ mv hancrafted-darwin-arm64 ~/.local/bin/hancrafted
 If you downloaded the binary with a browser from the [release page](https://github.com/hancrafted/cli/releases), run `xattr -d com.apple.quarantine hancrafted-darwin-arm64` before you move it.
 
 The Linux x64 binary, `hancrafted-linux-x64`, is for CI. The CI that `hancrafted init` writes downloads it and checks it against its `.sha256` file from the same release before it installs it.
+
+## License
+
+[MIT](LICENSE). The packages under `packages/` carry the same license.

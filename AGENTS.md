@@ -37,3 +37,7 @@ The markdown glossary is [`packages/markdown/CONTEXT.md`](packages/markdown/CONT
 ## Reporting back
 
 Answer in notes, not prose. Keep nouns, numbers and paths, and drop filler. For example, write `gate green; 3 files changed; HCODE-003 on render.pure.ts`. Documents, commit messages and issue bodies stay in full sentences.
+
+## Commits
+
+A commit message carries no trailer: no `Co-authored-by` line and no "Generated with" line, whatever agent writes it. The history is published as is.

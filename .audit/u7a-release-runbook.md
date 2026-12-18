@@ -21,13 +21,35 @@ git fetch origin main && git ls-tree -r origin/main | wc -l   # 0: the GitHub "I
 git merge-base --is-ancestor origin/main feat/monorepo-scaffold || echo 'unrelated: expected, step 2 replaces it with a lease'
 ```
 
-Read `.audit/u7a-history-scan.md` and decide on the hostname e-mails and `~` paths it lists. A history rewrite (for example `git filter-repo --mailmap`) is possible only now, before step 2.
+The operator decided on the history scan: rewrite it (step 1b).
 
 As of 2026-12-18 10:52 the remote is not empty: creating the repository on GitHub made `main` = `480edf3a` "Initial commit", with no files and no common history with `feat/monorepo-scaffold`. A plain push is rejected as non-fast-forward; step 2 replaces it with a lease-guarded force-push (operator decision).
 
-Check before continuing: gate 0, update --check 0, remote `main` is exactly `480edf3a` with 0 files, history decision taken.
+Check before continuing: gate 0, update --check 0, remote `main` is exactly `480edf3a` with 0 files.
 
 Rollback: nothing has left the machine.
+
+## 1b. Rewrite the history (operator decision 2026-12-18)
+
+Run this last, right before step 2, once every open unit branch (U6s at the time of writing) has merged into `feat/monorepo-scaffold`: a branch still on the old history would bring it back when merged. The script reads this repository, writes the rewrite into a new folder, and changes nothing here. It maps every author and committer except GitHub and dependabot to `hancrafted <241280311+hancrafted@users.noreply.github.com>`, drops every `Co-authored-by` trailer naming Claude or Copilot and every "Generated with Claude" line, and turns the home folder path into `~` in every file and message. The copyright holder in the LICENSE files stays.
+
+```sh
+R="$(mktemp -d)/rewrite"
+.audit/u7a-rewrite-history.sh "$PWD" feat/monorepo-scaffold "$R"   # exit 0, all seven counts 0
+(cd "$R" && npm ci && npm run gate)                                  # exit 0
+gitleaks git --redact=100 "$R"                                       # no leaks found
+git branch "backup/pre-rewrite-$(date +%Y%m%d)" feat/monorepo-scaffold
+git fetch "$R" feat/monorepo-scaffold && git reset --hard FETCH_HEAD   # in this checkout, on feat/monorepo-scaffold, tree clean
+cp "$R/.git/filter-repo/commit-map" .audit/history-rewrite-map.txt
+git add .audit/history-rewrite-map.txt && git commit -m "docs(audit): map each commit before the history rewrite to its new id"
+npm run gate
+```
+
+The audit notes name commits by their old ids; `.audit/history-rewrite-map.txt` maps each old id to the new one. Every other local branch still holds the old history: never push one, and rebase one before merging it, with `git rebase --onto <new id of its base> <old base> <branch>`.
+
+Check: the script's seven counts are 0, the gate passes on the rewrite and after the reset, gitleaks finds nothing, `git log --format='%an <%ae>' | sort -u` lists only hancrafted, GitHub and dependabot.
+
+Rollback: `git reset --hard backup/pre-rewrite-<date>` restores the old branch; nothing has left the machine.
 
 ## 2. Push main — **IRREVERSIBLE**
 
@@ -74,7 +96,7 @@ Turn these on before the first tag, so the first release is already protected:
 
 1. **Immutable releases** (Settings → General → Releases → "Enable release immutability", or `gh api -X PUT repos/hancrafted/cli/immutable-releases`). Once a release is published, its assets and its tag can no longer be changed or deleted. The release-hosted `.sha256` that install.sh and the adopter CI step check guards against a truncated or corrupted download on its own; only with immutable releases on does it also guard against a replaced asset, since a replaced asset would come with a replaced sum. It is off today (`gh api repos/hancrafted/cli/immutable-releases` → `{"enabled":false}`). Two windows stay open even then: the time a release is a draft, and a compromised account that publishes; attestations (`gh attestation verify`) are the check for those. Drafts stay editable, which is why release.yml creates a draft.
 2. **Tag ruleset for `v*`** (Settings → Rules → Rulesets → New tag ruleset; target `refs/tags/v*`; restrict creations, updates and deletions; bypass: repository admins). Only you can create a `v*` tag, and nobody can move or delete one, so a tag cannot be re-pointed at other code after the fact.
-3. **Branch ruleset for `main`** (optional now): require the `gate` check, block force pushes and deletions.
+3. **Branch ruleset for `main`**: block force pushes and deletions. Turn it on only now, after step 2, since step 2 is a force-push. Do not require the `gate` check yet: pushes go straight to `main`, so a required check would refuse every push; add it with an admin bypass once changes go through pull requests.
 4. Actions → General → Workflow permissions: leave the default token read-only. release.yml asks for `contents: write`, `id-token: write` and `attestations: write` on its publish job only.
 
 Check: `gh api repos/hancrafted/cli/immutable-releases` reports enabled; `gh api repos/hancrafted/cli/rulesets` lists the tag ruleset.
@@ -148,6 +170,7 @@ Rollback: install.sh changes only `~/.local/bin/hancrafted`; remove that file.
 | step | can fail | rollback | irreversible |
 |---|---|---|---|
 | 1 pre-flight | yes | fix locally | no |
+| 1b rewrite | a count is not 0, or the gate fails | fix the script or the tree; `git reset --hard backup/pre-rewrite-<date>` | no |
 | 2 push main | rejected (remote moved past `480edf3a`, or no lease) | re-read step 1, never force without the lease | **yes, exposure** |
 | 3 default branch | wrong branch | `gh repo edit --default-branch` | no |
 | 4 ci.yml | red | fix forward on main | no |
