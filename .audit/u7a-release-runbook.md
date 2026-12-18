@@ -42,6 +42,8 @@ git branch "backup/pre-rewrite-$(date +%Y%m%d)" feat/monorepo-scaffold
 git fetch "$R" feat/monorepo-scaffold && git reset --hard FETCH_HEAD   # in this checkout, on feat/monorepo-scaffold, tree clean
 cp "$R/.git/filter-repo/commit-map" .audit/history-rewrite-map.txt
 git add .audit/history-rewrite-map.txt && git commit -m "docs(audit): map each commit before the history rewrite to its new id"
+git config user.name hancrafted                                       # this repository only, so later commits keep the public identity
+git config user.email 241280311+hancrafted@users.noreply.github.com
 npm run gate
 ```
 
