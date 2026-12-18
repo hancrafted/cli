@@ -31,6 +31,18 @@ R12="U7a install.sh refuses any machine that is not Darwin arm64"
 R13="U7a install.sh prints the PATH line when HOME/.local/bin is not on PATH, and only then"
 R14="U7a install.sh validates the version and takes latest only without one"
 R15="U7a the adopter install step verifies the release-hosted sum before it writes"
+R17="U7a only a commit on main is released"
+R18="U7a no release job restores or saves a cache"
+R19="U7a publish runs no project code and uses three actions"
+R20="U7a no checkout keeps its credentials"
+R21="U7a install.sh runs nothing unless its last line arrives"
+R22="U7a install.sh refuses a version with a character outside [0-9A-Za-z.-]"
+R23="U7a install.sh removes its temp folder and its staged file on every exit"
+R24="U7a install.sh needs HOME and refuses a directory at the install path"
+R25="U7a both curl calls refuse a redirect away from https"
+R26="U7a a latest-mode mismatch names the benign cause"
+R27="U7a the adopter install step explains a missing asset and a missing sum separately"
+R28="U7a release.yml carries no comment line"
 R16="U7a the version is 0.3.0 in the binary and in harness.config.json"
 
 plantswap "$R1" "no tag check" "$RELEASE" "$W" 'if [ "$TAG" != "v$version" ]; then' 'if false; then'
@@ -95,9 +107,53 @@ plantswap "$R14" "the default is not the latest release" "$INSTALL" "$I" 'prefix
 
 plantswap "$R15" "the adopter step never compares the sum" "$ADOPTER" "$S" "\`      if (actual !== published) throw" "\`      if (false) throw"
 plantswap "$R15" "the adopter step writes the binary before it verifies" "$ADOPTER" "$S" "  \"      const actual = createHash('sha256').update(bytes).digest('hex');\"," $'  \'      fs.writeFileSync(binary, bytes);\',\n  "      const actual = createHash(\'sha256\').update(bytes).digest(\'hex\');",'
-plantswap "$R15" "the adopter step compares a sum it did not fetch" "$ADOPTER" "$S" "const published = (await fetchAsset(url + '.sha256')).toString('utf8').trim().split(/\\\\s+/)[0].toLowerCase();" "const published = createHash('sha256').update(bytes).digest('hex');"
+plantswap "$R15" "the adopter step compares a sum it did not fetch" "$ADOPTER" "$S" $'const published = (await fetchAsset(url + \'.sha256\', (status) => ${MISSING_SUM})).toString(\'utf8\').trim().split(/\\\\s+/)[0].toLowerCase();' "const published = createHash('sha256').update(bytes).digest('hex');"
 plantswap "$R15" "the adopter step is case sensitive about the sum" "$ADOPTER" "$S" '[0].toLowerCase();' '[0];'
 
 plantswap "$R16" "the version is left at 0.2.0 in the binary" "$VERSION" "packages/cli/src/lib/version.pure.ts" "'0.3.0'" "'0.2.0'"
 plantswap "$R16" "hancraftedVersion is left at 0.2.0 in harness.config.json" "$VERSION" "harness.config.json" '"hancraftedVersion": "0.3.0"' '"hancraftedVersion": "0.2.0"'
 plantswap "$R16" "hancraftedVersion is left at 0.2.0 in harness.config.json (update check)" "$UPDATE" "harness.config.json" '"hancraftedVersion": "0.3.0"' '"hancraftedVersion": "0.2.0"'
+
+unwrap_main() {
+  node -e '
+const fs = require("fs");
+const text = fs.readFileSync("scripts/install.sh", "utf8");
+fs.writeFileSync("scripts/install.sh", text.replace("main() {\n", "").replace("}\n\nmain \"$@\"\n", ""));
+'
+}
+export -f unwrap_main
+
+plantswap "$R17" "the main ancestry check never fails" "$RELEASE" "$W" 'if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then' 'if false; then'
+plantswap "$R17" "the ancestry check tests the wrong ref" "$RELEASE" "$W" '"$GITHUB_SHA" origin/main; then' '"$GITHUB_SHA" HEAD; then'
+
+plantswap "$R18" "verify caches npm in setup-node" "$RELEASE" "$W" $'node-version-file: .nvmrc\n      - name: Check the tagged commit is on main' $'node-version-file: .nvmrc\n          cache: npm\n      - name: Check the tagged commit is on main'
+plantswap "$R18" "verify leaves the bun cache on" "$RELEASE" "$W" $'no-cache: true\n      - name: Run the gate' $'no-cache: false\n      - name: Run the gate'
+plantswap "$R18" "build-linux leaves the bun cache on" "$RELEASE" "$W" $'          no-cache: true\n      - name: Build the linux-x64 binary' $'      - name: Build the linux-x64 binary'
+plantswap "$R18" "verify restores a cache action" "$RELEASE" "$W" $'      - name: Run the gate' $'      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0\n        with:\n          path: node_modules\n          key: modules\n      - name: Run the gate'
+
+plantswap "$R19" "publish installs dependencies with npm ci" "$RELEASE" "$W" $'      - name: Check each downloaded sum' $'      - run: npm ci\n      - name: Check each downloaded sum'
+plantswap "$R19" "publish runs a node command" "$RELEASE" "$W" $'          cd dist\n          shasum -a 256 -c hancrafted-linux-x64.sha256' $'          cd dist\n          node -e 0\n          shasum -a 256 -c hancrafted-linux-x64.sha256'
+plantswap "$R19" "publish sets up node" "$RELEASE" "$W" $'      - name: Check each downloaded sum' $'      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n      - name: Check each downloaded sum'
+
+plantswap "$R20" "verify keeps its checkout credentials" "$RELEASE" "$W" $'persist-credentials: false\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        with:\n          node-version-file: .nvmrc\n      - name: Check the tagged commit is on main' $'persist-credentials: true\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        with:\n          node-version-file: .nvmrc\n      - name: Check the tagged commit is on main'
+plantswap "$R20" "build-linux keeps its checkout credentials" "$RELEASE" "$W" $'needs: verify\n    runs-on: ubuntu-latest\n    timeout-minutes: 30\n    permissions:\n      contents: read\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          fetch-depth: 0\n          persist-credentials: false' $'needs: verify\n    runs-on: ubuntu-latest\n    timeout-minutes: 30\n    permissions:\n      contents: read\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          fetch-depth: 0\n          persist-credentials: true'
+
+plant "$R21" "the install.sh body runs at top level" "$INSTALL" 'unwrap_main'
+
+plantswap "$R22" "the character check is removed" "$INSTALL" "$I" '*[!0-9A-Za-z.-]*)' '*"never"*)'
+
+plantswap "$R23" "the temp folder trap is removed" "$INSTALL" "$I" 'trap cleanup EXIT' ':'
+plantswap "$R23" "the staged file is not removed on exit" "$INSTALL" "$I" '[ -z "$staged" ] || rm -f "$staged"' ':'
+
+plantswap "$R24" "the HOME check is removed" "$INSTALL" "$I" '[ -n "${HOME:-}" ] || fail "HOME is not set."' ':'
+plantswap "$R24" "the directory check is removed" "$INSTALL" "$I" 'if [ -d "$bindir/hancrafted" ]; then' 'if false; then'
+
+plantswap "$R25" "the binary download follows any redirect" "$INSTALL" "$I" $'--proto-redir \'=https\' "$prefix/$asset" -o' '"$prefix/$asset" -o'
+plantswap "$R25" "the sum download follows any redirect" "$INSTALL" "$I" $'--proto-redir \'=https\' "$prefix/$asset.sha256" -o' '"$prefix/$asset.sha256" -o'
+
+plantswap "$R26" "the latest-mode hint is never printed" "$INSTALL" "$I" 'if [ "$#" -eq 0 ]; then' 'if false; then'
+
+plantswap "$R27" "the missing sum message advises HANCRAFTED_BINARY" "$ADOPTER" "$S" 'Do not bypass the check. Set hancraftedVersion' 'Set HANCRAFTED_BINARY to a file you built, or set hancraftedVersion'
+plantswap "$R27" "the missing binary message names the internal unit" "$ADOPTER" "$S" 'hancraftedVersion in harness.config.json must name a published hancrafted release, or set ciBinary to build the binary from source.' 'The hancrafted release pipeline (U7) publishes the asset; until a release exists, set HANCRAFTED_BINARY.'
+
+plantswap "$R28" "a comment line is added to release.yml" "$RELEASE" "$W" $'name: Release\n\non:' $'name: Release\n\n# a tag releases\non:'
