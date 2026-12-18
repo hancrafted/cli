@@ -40,4 +40,6 @@ Answer in notes, not prose. Keep nouns, numbers and paths, and drop filler. For 
 
 ## Commits
 
-A commit message carries no trailer: no `Co-authored-by` line and no "Generated with" line, whatever agent writes it. The history is published as is.
+Write a commit message with the [`commit`](.agents/skills/commit/SKILL.md) skill. The `.husky/commit-msg` hook runs the skill's gate, which requires a Conventional Commits header, a Keep a Changelog body and a `Source:` trailer.
+
+`Source:` is the only trailer an agent writes: no `Co-authored-by` line and no "Generated with" line, whatever agent writes it. The history is published as is.
