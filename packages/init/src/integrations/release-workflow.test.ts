@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { sourceTreeRoot } from '@hancrafted/host';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { ACTION_PINS } from './action-pins.pure.ts';
 
@@ -68,6 +69,48 @@ const ASSETS = [
 ];
 
 const ATTESTED = [ASSETS[0], ASSETS[2], ASSETS[4]];
+
+const scratch: string[] = [];
+
+afterEach(() => {
+  for (const folder of scratch.splice(0)) rmSync(folder, { recursive: true, force: true });
+});
+
+const FAKE_UNAME = '#!/bin/sh\ncase "$1" in\n  -m) echo "$MACHINE" ;;\n  *) echo "$SYSTEM" ;;\nesac\n';
+
+function runStep(step: Step, env: Record<string, string>, files: Record<string, string>): number | null {
+  const folder = mkdtempSync(join(tmpdir(), 'release-step-'));
+  scratch.push(folder);
+  for (const [name, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(folder, name)), { recursive: true });
+    writeFileSync(join(folder, name), body, { mode: 0o755 });
+  }
+  const path = `${join(folder, 'bin')}:${process.env.PATH ?? ''}`;
+  return spawnSync('bash', ['-e', '-c', step.run!], { cwd: folder, env: { PATH: path, ...env } }).status;
+}
+
+const RUNNER_CHECK = 'Check the runner is macOS on arm64';
+
+const runnerCheck = (system: string, machine: string): number | null =>
+  runStep(
+    stepNamed(workflow.jobs['build-darwin'], RUNNER_CHECK),
+    { SYSTEM: system, MACHINE: machine },
+    { 'bin/uname': FAKE_UNAME },
+  );
+
+const binaryPrinting = (version: string): string => `#!/bin/sh\necho ${version}\n`;
+
+const SMOKE_BINARIES: Record<string, string> = {
+  'build-linux': 'hancrafted-linux-x64',
+  'build-darwin': 'hancrafted-darwin-arm64',
+};
+
+const smoke = (id: string, tag: string, printed: string): number | null =>
+  runStep(
+    stepRunning(workflow.jobs[id], '--version'),
+    { TAG: tag },
+    { [`dist/${SMOKE_BINARIES[id]}`]: binaryPrinting(printed) },
+  );
 
 describe('success cases', () => {
   describe('the trigger', () => {
@@ -206,6 +249,27 @@ describe('success cases', () => {
     });
   });
 
+  describe('the step scripts', () => {
+    it.each(Object.keys(SMOKE_BINARIES))('%s passes when its binary prints the version the tag names', (id) => {
+      // ARRANGE
+      const version = '1.2.3';
+      const expectedCode = 0;
+      // ACT
+      const code = smoke(id, `v${version}`, version);
+      // ASSERT
+      expect(code).toBe(expectedCode);
+    });
+
+    it('passes the darwin runner check on macOS arm64', () => {
+      // ARRANGE
+      const expectedCode = 0;
+      // ACT
+      const code = runnerCheck('Darwin', 'arm64');
+      // ASSERT
+      expect(code).toBe(expectedCode);
+    });
+  });
+
   describe('publish', () => {
     it('verifies each downloaded sum before it attests or releases', () => {
       // ARRANGE
@@ -216,6 +280,8 @@ describe('success cases', () => {
       const release = job.steps.findIndex((step) => step.run?.includes('gh release create'));
       // ASSERT
       expect(check).toBeGreaterThanOrEqual(0);
+      expect(job.steps[check].run).toContain('shasum -a 256 -c hancrafted-linux-x64.sha256');
+      expect(job.steps[check].run).toContain('shasum -a 256 -c hancrafted-darwin-arm64.sha256');
       expect(check).toBeLessThan(attest);
       expect(attest).toBeLessThan(release);
     });
@@ -273,6 +339,30 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('the step scripts', () => {
+    it.each(Object.keys(SMOKE_BINARIES))('%s fails when its binary prints another version than the tag names', (id) => {
+      // ARRANGE
+      const expectedCode = 1;
+      // ACT
+      const code = smoke(id, 'v1.2.3', '1.2.4');
+      // ASSERT
+      expect(code).toBe(expectedCode);
+    });
+
+    it.each([
+      ['Linux on x86_64', 'Linux', 'x86_64'],
+      ['Linux on arm64', 'Linux', 'arm64'],
+      ['macOS on x86_64', 'Darwin', 'x86_64'],
+    ])('fails the darwin runner check on %s', (_name, system, machine) => {
+      // ARRANGE
+      const expectedCode = 1;
+      // ACT
+      const code = runnerCheck(system, machine);
+      // ASSERT
+      expect(code).toBe(expectedCode);
+    });
+  });
+
   describe('the tag check', () => {
     it.each([
       ['a tag for another version', 'v9.9.9'],
