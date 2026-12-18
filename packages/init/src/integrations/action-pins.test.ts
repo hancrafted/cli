@@ -116,6 +116,21 @@ describe('success cases', () => {
       expect(values.filter((value) => !pinned.includes(value))).toEqual([]);
     },
   );
+
+  it.each(['ci.yml', 'release.yml'])(
+    'pins every uses line of its own %s as a table entry with its version comment',
+    (file) => {
+      // ARRANGE
+      const text = readFileSync(join(sourceTreeRoot(), '.github/workflows', file), 'utf8');
+
+      // ACT
+      const lines = usesLines(text);
+
+      // ASSERT
+      expect(lines.length).toBeGreaterThan(0);
+      expect(lines.filter((line) => !ALLOWED_USES.includes(line))).toEqual([]);
+    },
+  );
 });
 
 describe('failure cases', () => {
