@@ -69,11 +69,11 @@
   },
   {
     "difference": "tree .husky/pre-commit: content",
-    "reason": "the hooks run hancrafted verify commit|push --from-hook (U2 carry-over) in place of npm run -s verify:commit|push"
+    "reason": "the hooks run hancrafted verify commit|push --from-hook (U2 carry-over) in place of npm run -s verify:commit|push; U6s: a block that skips a missing tool also writes a marker under the git directory, and a passing run with the tool present removes it"
   },
   {
     "difference": "tree .husky/pre-push: content",
-    "reason": "the hooks run hancrafted verify commit|push --from-hook (U2 carry-over) in place of npm run -s verify:commit|push"
+    "reason": "the hooks run hancrafted verify commit|push --from-hook (U2 carry-over) in place of npm run -s verify:commit|push; U6s: a block that skips a missing tool also writes a marker under the git directory, and a passing run with the tool present removes it"
   },
   {
     "difference": "tree harness.config.json: content",
