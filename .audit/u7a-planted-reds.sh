@@ -92,14 +92,14 @@ plantswap "$R10" "any tag triggers the release" "$RELEASE" "$W" "tags: ['v*']" "
 plantswap "$R10" "a newer tag cancels a release run" "$RELEASE" "$W" 'cancel-in-progress: false' 'cancel-in-progress: true'
 
 plantswap "$R11" "the sum is never compared" "$INSTALL" "$I" 'if [ "$actual" != "$expected" ]; then' 'if false; then'
-plantswap "$R11" "the binary is copied in before the sum is compared" "$INSTALL" "$I" $'if [ "$actual" != "$expected" ]; then\n  fail "sha256 mismatch' $'if [ "$actual" != "$expected" ]; then\n  mkdir -p "$HOME/.local/bin"; cp "$workdir/$asset" "$HOME/.local/bin/hancrafted"\n  fail "sha256 mismatch'
+plantswap "$R11" "the binary is copied in before the sum is compared" "$INSTALL" "$I" $'  if [ "$actual" != "$expected" ]; then\n    hint=""' $'  if [ "$actual" != "$expected" ]; then\n    mkdir -p "$HOME/.local/bin"; cp "$workdir/$asset" "$HOME/.local/bin/hancrafted"\n    hint=""'
 plantswap "$R11" "the installed file is never made executable" "$INSTALL" "$I" 'chmod 755 "$staged"' ':'
 
 plantswap "$R12" "any platform is accepted" "$INSTALL" "$I" 'if [ "$system" != "Darwin" ] || [ "$machine" != "arm64" ]; then' 'if false; then'
 plantswap "$R12" "the architecture is not checked" "$INSTALL" "$I" ' || [ "$machine" != "arm64" ]; then' '; then'
 plantswap "$R12" "the operating system is not checked" "$INSTALL" "$I" 'if [ "$system" != "Darwin" ] || ' 'if '
 
-plantswap "$R13" "the PATH line is never printed" "$INSTALL" "$I" $'  *)\n    printf' $'  *":never:"*)\n    printf'
+plantswap "$R13" "the PATH line is never printed" "$INSTALL" "$I" $'    *)\n      printf' $'    *":never:"*)\n      printf'
 plantswap "$R13" "the PATH line is always printed" "$INSTALL" "$I" 'case ":${PATH:-}:" in' 'case "always" in'
 
 plantswap "$R14" "the version check is inverted" "$INSTALL" "$I" "if ! printf '%s\\n' \"\$version\" | grep -Eq" "if printf '%s\\n' \"\$version\" | grep -Eq"
