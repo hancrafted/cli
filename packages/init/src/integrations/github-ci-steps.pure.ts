@@ -19,6 +19,8 @@ const BINARY_OVERRIDE = 'HANCRAFTED_BINARY';
 
 const MISSING_BINARY = `'hancrafted v' + hancraftedVersion + ' has no release asset at ' + url + ' (HTTP ' + status + '). hancraftedVersion in harness.config.json must name a published hancrafted release, or set ciBinary to build the binary from source.'`;
 
+const UNAVAILABLE = `'GitHub answered HTTP ' + response.status + ' for ' + address + '. That is an outage or a rate limit, not a missing release: re-run the job.'`;
+
 const MISSING_SUM = `'hancrafted v' + hancraftedVersion + ' publishes no sha256 sum for ${HANCRAFTED_LINUX_ASSET} at ' + url + '.sha256 (HTTP ' + status + '). Do not bypass the check. Set hancraftedVersion in harness.config.json to a release that publishes the sum.'`;
 
 const INSTALL_HANCRAFTED = [
@@ -47,6 +49,7 @@ const INSTALL_HANCRAFTED = [
   `    const url = '${HANCRAFTED_RELEASE_URL}/v' + hancraftedVersion + '/${HANCRAFTED_LINUX_ASSET}';`,
   '    const fetchAsset = async (address, explain) => {',
   '      const response = await fetch(address);',
+  `      if (response.status === 429 || response.status >= 500) throw new Error(${UNAVAILABLE});`,
   '      if (!response.ok) throw new Error(explain(response.status));',
   '      return Buffer.from(await response.arrayBuffer());',
   '    };',

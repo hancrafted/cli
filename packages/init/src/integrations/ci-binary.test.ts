@@ -144,6 +144,7 @@ const sumOf = (bytes: string): string => createHash('sha256').update(bytes).dige
 interface PublishedRelease {
   binary: string | undefined;
   sumFile: string | undefined;
+  failingStatus?: number;
 }
 
 interface ReleaseInstall {
@@ -164,7 +165,7 @@ async function installFromRelease(release: PublishedRelease): Promise<ReleaseIns
   const server = createServer((request, response) => {
     const body =
       request.url === assetPath ? release.binary : request.url === `${assetPath}.sha256` ? release.sumFile : undefined;
-    response.statusCode = body === undefined ? 404 : 200;
+    response.statusCode = release.failingStatus ?? (body === undefined ? 404 : 200);
     response.end(body ?? 'not found');
   });
   await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening));
@@ -350,6 +351,26 @@ describe('failure cases', () => {
       expect(run.stderr).not.toContain('HANCRAFTED_BINARY');
       expect(run.stderr).not.toContain('ciBinary');
     });
+
+    it.each([503, 429])(
+      'says HTTP %i is an outage or a rate limit to re-run, not a missing release',
+      async (status) => {
+        // ARRANGE
+        const release = {
+          binary: 'release-bytes',
+          sumFile: `${sumOf('release-bytes')}  ${LINUX_ASSET}\n`,
+          failingStatus: status,
+        };
+        // ACT
+        const run = await installFromRelease(release);
+        // ASSERT
+        expect(run.code).toBe(1);
+        expect(run.stderr).toContain(`GitHub answered HTTP ${status}`);
+        expect(run.stderr).toContain('re-run the job');
+        expect(run.stderr).not.toContain('must name a published hancrafted release');
+        expect(run.installed).toBeUndefined();
+      },
+    );
 
     it('names hancraftedVersion and ciBinary and no internal unit when the binary asset is missing', async () => {
       // ARRANGE
