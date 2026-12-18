@@ -114,7 +114,7 @@ async function nestedMutationUnderAFullPool(
 
 describe('failure cases', () => {
   describe('compose', () => {
-    it('runs a nested verify mutation under its parent lease at once, though the machine pool is full', async () => {
+    it('runs a nested verify mutation at once though the machine pool is full, capped on 8 cores at the 4 its parent holds, below its own ceiling of 7', async () => {
       // ARRANGE
       const expected = 'parent-1:4';
       // ACT
@@ -217,11 +217,11 @@ describe('edge cases', () => {
       expect(actual.touchedSlots).toBe(true);
     });
 
-    it('runs a nested verify mutation at once under a parent holding 3 of 4 cores, at the 3 its parent holds', async () => {
+    it('runs a nested verify mutation at once under a parent holding all 4 cores, at its own ceiling of 3 below its parent', async () => {
       // ARRANGE
       const expected = 'parent-1:3';
       // ACT
-      const actual = await nestedMutationUnderAFullPool(4, 3);
+      const actual = await nestedMutationUnderAFullPool(4, 4);
       // ASSERT
       expect(actual === 'still waiting' ? actual : actual.environment.HANCRAFTED_LEASE).toBe(expected);
     });
