@@ -52,3 +52,26 @@ U7a the adopter install step verifies the release-hosted sum before it writes	th
 U7a the version is 0.3.0 in the binary and in harness.config.json	the version is left at 0.2.0 in the binary	npx vitest run --project cli packages/cli/src/lib/version.test.ts	0	1	RED
 U7a the version is 0.3.0 in the binary and in harness.config.json	hancraftedVersion is left at 0.2.0 in harness.config.json	npx vitest run --project cli packages/cli/src/lib/version.test.ts	0	1	RED
 U7a the version is 0.3.0 in the binary and in harness.config.json	hancraftedVersion is left at 0.2.0 in harness.config.json (update check)	node packages/cli/src/main.ts update --check	0	1	RED
+U7a only a commit on main is released	the main ancestry check never fails	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a only a commit on main is released	the ancestry check tests the wrong ref	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a no release job restores or saves a cache	verify caches npm in setup-node	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a no release job restores or saves a cache	verify leaves the bun cache on	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a no release job restores or saves a cache	build-linux leaves the bun cache on	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a no release job restores or saves a cache	verify restores a cache action	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a publish runs no project code and uses three actions	publish installs dependencies with npm ci	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a publish runs no project code and uses three actions	publish runs a node command	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a publish runs no project code and uses three actions	publish sets up node	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a no checkout keeps its credentials	verify keeps its checkout credentials	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a no checkout keeps its credentials	build-linux keeps its checkout credentials	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
+U7a install.sh runs nothing unless its last line arrives	the install.sh body runs at top level	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh refuses a version with a character outside [0-9A-Za-z.-]	the character check is removed	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh removes its temp folder and its staged file on every exit	the temp folder trap is removed	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh removes its temp folder and its staged file on every exit	the staged file is not removed on exit	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh needs HOME and refuses a directory at the install path	the HOME check is removed	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a install.sh needs HOME and refuses a directory at the install path	the directory check is removed	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a both curl calls refuse a redirect away from https	the binary download follows any redirect	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a both curl calls refuse a redirect away from https	the sum download follows any redirect	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a a latest-mode mismatch names the benign cause	the latest-mode hint is never printed	npx vitest run --project tooling scripts/install.test.ts	0	1	RED
+U7a the adopter install step explains a missing asset and a missing sum separately	the missing sum message advises HANCRAFTED_BINARY	npx vitest run --project init packages/init/src/integrations/ci-binary.test.ts	0	1	RED
+U7a the adopter install step explains a missing asset and a missing sum separately	the missing binary message names the internal unit	npx vitest run --project init packages/init/src/integrations/ci-binary.test.ts	0	1	RED
+U7a release.yml carries no comment line	a comment line is added to release.yml	npx vitest run --project init packages/init/src/integrations/release-workflow.test.ts	0	1	RED
