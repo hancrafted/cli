@@ -32,7 +32,11 @@ function git(...args: string[]): void {
 }
 
 function worktreeChanges(): string {
-  const listed = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: repo, encoding: 'utf8' });
+  const listed = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], {
+    cwd: repo,
+    encoding: 'utf8',
+    env: gitTestEnvironment(process.env),
+  });
   return listed.stdout;
 }
 
