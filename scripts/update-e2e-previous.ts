@@ -2,9 +2,9 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { invoke, note } from './adopter-eval-process.ts';
 
-export const BEFORE_THE_MANIFEST = '6ee864a6ba4b49221257de48490be0125d74b876';
+export const BEFORE_THE_MANIFEST = '744c3182aa84f1f30378170593041063351eb8b2';
 
-export const FIRST_MANIFEST = '6eaf91be30a3f059959ee0ec12a6713742547f39';
+export const FIRST_MANIFEST = 'a6a46b61be26a697761e7375ceda6856bef22968';
 
 const ARCHIVE = 'git archive "$1" | tar -x -C "$2"';
 const ENTRY = 'packages/cli/src/main.ts';

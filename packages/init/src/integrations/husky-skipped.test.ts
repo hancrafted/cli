@@ -23,7 +23,7 @@ const NODE_FOLDER = dirname(process.execPath);
 const IDENTITY = ['-c', 'user.name=husky-test', '-c', 'user.email=husky-test@example.com'];
 const WITH_VERIFY: Answers = { integrations: ['husky', 'verify'], husky: { hooks: ['pre-commit', 'pre-push'] } };
 const LINT_STAGED_ONLY: Answers = { integrations: ['husky', 'oxlint'], husky: { hooks: ['pre-commit'] } };
-const FROZEN_INIT = join(sourceTreeRoot(), 'packages/init/fixtures/inits/current-92d8c980.json');
+const FROZEN_INIT = join(sourceTreeRoot(), 'packages/init/fixtures/inits/current-06820cd6.json');
 const HUSKY_RUNNER_FILES = Object.entries(
   (JSON.parse(readFileSync(FROZEN_INIT, 'utf8')) as { files: Record<string, string> }).files,
 ).filter(([path]) => path.startsWith('.husky/_/'));
