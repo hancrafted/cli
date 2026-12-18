@@ -29,17 +29,17 @@ R10="U6o a ref-shaped baseBranch gets its own message, matching the setup skill'
 R11="U6o init render exits with the code of a malformed baseBranch stop"
 R12="U6o init --yes exits 2 for a malformed declared baseBranch"
 
-plantswap "$R1" "origin/HEAD is read before the declared value" "$PURE" "$F" "if (declared !== undefined) {" "if (originHead === undefined && declared !== undefined) {"
-plantswap "$R1" "origin/HEAD is read before the declared value (update --adopt)" "$ADOPT" "$F" "if (declared !== undefined) {" "if (originHead === undefined && declared !== undefined) {"
+plantswap "$R1" "origin/HEAD is read before the declared value" "$PURE" "$F" "if (declared !== undefined) return" "if (originHead === undefined && declared !== undefined) return"
+plantswap "$R1" "origin/HEAD is read before the declared value (update --adopt)" "$ADOPT" "$F" "if (declared !== undefined) return" "if (originHead === undefined && declared !== undefined) return"
 plantswap "$R2" "detect stops passing the declared value" "$ADOPT" "$D" "    declared,
     declaredAcceptedByGit" "    declared: undefined,
     declaredAcceptedByGit"
-plantswap "$R3" "git's verdict is ignored" "$PURE" "$F" "isBranchShaped(declared) && declaredAcceptedByGit" "isBranchShaped(declared)"
+plantswap "$R3" "git's verdict is ignored" "$PURE" "$F" "if (!isBranchShaped(declared) || !acceptedByGit)" "if (!isBranchShaped(declared))"
 plantswap "$R3" "git's verdict is ignored (update --adopt)" "$ADOPT" "$D" "if (typeof declared !== 'string' || declared === '') return false;" "return true;"
 plantswap "$R3" "a name git expands to another branch is accepted" "$ADOPT" "$D" "])) === declared;" "])) !== undefined;"
 plantswap "$R4" "a whitespace-only value is accepted" "$PURE" "$F" "value.trim() !== ''" "value !== ''"
-plantswap "$R5" "a malformed value exits 1" "$ADOPT" "$D" "throw new UpdateStop(2, malformedBaseBranch(found.value))" "throw new UpdateStop(1, malformedBaseBranch(found.value))"
-plantswap "$R5" "a malformed value is an unexpected error" "$ADOPT" "$D" "throw new UpdateStop(2, malformedBaseBranch(found.value))" "throw new Error(malformedBaseBranch(found.value))"
+plantswap "$R5" "a malformed value exits 1" "$ADOPT" "$D" "throw new UpdateStop(2, MALFORMED_BASE_BRANCH" "throw new UpdateStop(1, MALFORMED_BASE_BRANCH"
+plantswap "$R5" "a malformed value is an unexpected error" "$ADOPT" "$D" "throw new UpdateStop(2, MALFORMED_BASE_BRANCH[found.reason](found.value))" "throw new Error(MALFORMED_BASE_BRANCH[found.reason](found.value))"
 plantswap "$R6" "null reads as a declared value" "$PURE" "$F" "config.baseBranch ?? undefined" "config.baseBranch"
 plantswap "$R6" "null reads as a declared value (update --adopt)" "$ADOPT" "$F" "config.baseBranch ?? undefined" "config.baseBranch"
 plantswap "$R7" "verify reads the detected branch first" "$VERIFY" "packages/verify/src/plan/config.pure.ts" "baseBranch: optionalString(config.baseBranch, 'baseBranch') ?? detectedBaseBranch," "baseBranch: detectedBaseBranch ?? optionalString(config.baseBranch, 'baseBranch'),"
