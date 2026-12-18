@@ -129,7 +129,12 @@ function archgateProbe(files: Record<string, string>): Probe {
   const binary = join(sourceTreeRoot(), 'node_modules', '.bin', 'archgate');
   let stdout: string;
   try {
-    stdout = execFileSync(binary, ['check'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    stdout = execFileSync(binary, ['check', '--output', 'json'], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, CI: 'true' },
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
   } catch (error) {
     stdout = (error as { stdout: string }).stdout;
   }

@@ -117,7 +117,7 @@ for (let start = 0; start < files.length; start += batchSize) {
   writeFileSync(join(folder, '.archgate/adrs/PRB-001-probe.rules.ts'), probeRule);
   writeFileSync(join(folder, '.archgate/adrs/PRB-001-probe.rules.test.ts'), 'export {};\n');
   batch.forEach((file, index) => cpSync(file, join(folder, 'src', `f${index}${extname(file)}`)));
-  const run = spawnSync(archgate, ['check'], { cwd: folder, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const run = spawnSync(archgate, ['check', '--output', 'json'], { cwd: folder, encoding: 'utf8', maxBuffer: 1 << 28 });
   const violations = JSON.parse(run.stdout).results[0]?.violations ?? [];
   const byName = new Map(violations.map((violation) => [violation.file, JSON.parse(violation.message)]));
   batch.forEach((file, index) => {

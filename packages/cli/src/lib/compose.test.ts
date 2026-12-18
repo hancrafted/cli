@@ -66,7 +66,10 @@ describe('success cases', () => {
   });
 });
 
-async function nestedMutationUnderAFullPool(): Promise<ProcessRequest | 'still waiting'> {
+async function nestedMutationUnderAFullPool(
+  cores: number,
+  parentCpu: number,
+): Promise<ProcessRequest | 'still waiting'> {
   const folder = realpathSync(mkdtempSync(join(tmpdir(), 'compose-nested-')));
   const real = nodePorts();
   const now = real.clock.now();
@@ -77,7 +80,7 @@ async function nestedMutationUnderAFullPool(): Promise<ProcessRequest | 'still w
     id: 'parent-1',
     pid: process.pid,
     owner: holder,
-    holding: { kind: 'cpu', cpu: 4 },
+    holding: { kind: 'cpu', cpu: parentCpu },
     grantedAt: now,
     heartbeatAt: now,
   };
@@ -86,12 +89,12 @@ async function nestedMutationUnderAFullPool(): Promise<ProcessRequest | 'still w
   const variables = {
     ...real.machine.variables,
     HANCRAFTED_SLOTS: 'on',
-    HANCRAFTED_CPU_SLOTS: '4',
-    HANCRAFTED_LEASE: 'parent-1:4',
+    HANCRAFTED_CPU_SLOTS: String(parentCpu),
+    HANCRAFTED_LEASE: `parent-1:${parentCpu}`,
   };
   const ports = {
     ...real,
-    machine: { ...real.machine, variables, stateDirectory: join(folder, 'state') as AbsolutePath },
+    machine: { ...real.machine, cores, variables, stateDirectory: join(folder, 'state') as AbsolutePath },
     proc: {
       ...real.proc,
       which: () => '/fallow' as AbsolutePath,
@@ -111,11 +114,11 @@ async function nestedMutationUnderAFullPool(): Promise<ProcessRequest | 'still w
 
 describe('failure cases', () => {
   describe('compose', () => {
-    it('runs a nested verify mutation under its parent lease at once, though the machine pool is full', async () => {
+    it('runs a nested verify mutation at once though the machine pool is full, capped on 8 cores at the 4 its parent holds, below its own ceiling of 7', async () => {
       // ARRANGE
       const expected = 'parent-1:4';
       // ACT
-      const actual = await nestedMutationUnderAFullPool();
+      const actual = await nestedMutationUnderAFullPool(8, 4);
       // ASSERT
       expect(actual === 'still waiting' ? actual : actual.environment.HANCRAFTED_LEASE).toBe(expected);
     });
@@ -212,6 +215,15 @@ describe('edge cases', () => {
       const actual = await runUnit(seed);
       // ASSERT
       expect(actual.touchedSlots).toBe(true);
+    });
+
+    it('runs a nested verify mutation at once under a parent holding all 4 cores, at its own ceiling of 3 below its parent', async () => {
+      // ARRANGE
+      const expected = 'parent-1:3';
+      // ACT
+      const actual = await nestedMutationUnderAFullPool(4, 4);
+      // ASSERT
+      expect(actual === 'still waiting' ? actual : actual.environment.HANCRAFTED_LEASE).toBe(expected);
     });
 
     it('never touches the pool in a process that inherited a lease, and grants within the parent cpu', async () => {

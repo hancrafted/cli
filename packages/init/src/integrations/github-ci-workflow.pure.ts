@@ -1,7 +1,7 @@
 import type { CiBinary, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
 import { verifyCommand } from '../plan/verify-command.pure.ts';
-import { binaryJob, indent, job, needsBinary, setupSteps, yamlQuote } from './github-ci-steps.pure.ts';
+import { SETUP_BUN, binaryJob, indent, job, needsBinary, setupSteps, yamlQuote } from './github-ci-steps.pure.ts';
 
 const GATE_FAILS =
   "needs.static.result != 'success' || needs.unit.result != 'success' || needs.build.result != 'success'";
@@ -39,16 +39,17 @@ interface CheckJob {
   archgate: boolean;
   steps: string[];
   binary?: CiBinary;
+  bun: boolean;
 }
 
-function checkJob({ id, archgate, steps, binary }: CheckJob): string[] {
+function checkJob({ id, archgate, steps, binary, bun }: CheckJob): string[] {
   return job(id, [
     `name: ${id}`,
     ...needsBinary(binary),
     'runs-on: ubuntu-latest',
     'timeout-minutes: 15',
     'steps:',
-    ...indent([...setupSteps(archgate, binary), ...steps], 2),
+    ...indent([...setupSteps(archgate, binary), ...(bun ? SETUP_BUN : []), ...steps], 2),
   ]);
 }
 
@@ -70,9 +71,9 @@ function gateJob(): string[] {
 }
 
 const CHECKS = [
-  { id: 'static', name: 'Static checks', plan: 'static' },
-  { id: 'unit', name: 'Fast test suite', plan: 'unit' },
-  { id: 'build', name: 'Build and build tests', plan: 'build' },
+  { id: 'static', name: 'Static checks', plan: 'static', buildsWithBun: false },
+  { id: 'unit', name: 'Fast test suite', plan: 'unit', buildsWithBun: false },
+  { id: 'build', name: 'Build and build tests', plan: 'build', buildsWithBun: true },
 ] as const;
 
 const NOTES: Record<string, string> = {
@@ -82,9 +83,15 @@ const NOTES: Record<string, string> = {
 export function ciWorkflow(ctx: Facing): string {
   const archgate = has(ctx, 'archgate');
   const { ciBinary: binary } = ctx.answers;
-  const checks = CHECKS.flatMap(({ id, name, plan }) => [
+  const checks = CHECKS.flatMap(({ id, name, plan, buildsWithBun }) => [
     ...(NOTES[id] === undefined ? [] : [NOTES[id]]),
-    ...checkJob({ id, archgate, binary, steps: [`- name: ${name}`, `  run: ${verifyCommand(plan)}`] }),
+    ...checkJob({
+      id,
+      archgate,
+      binary,
+      bun: buildsWithBun && binary !== undefined,
+      steps: [`- name: ${name}`, `  run: ${verifyCommand(plan)}`],
+    }),
     '',
   ]);
   const lines = [
