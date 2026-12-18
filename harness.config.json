@@ -68,7 +68,9 @@
       "globs": [
         "packages/verify/src/contract.ts",
         "packages/verify/src/plan/plan.types.ts",
-        "packages/verify/src/plan/plan-names.pure.ts"
+        "packages/verify/src/plan/plan-names.pure.ts",
+        "packages/verify/src/skipped-hook/skipped-hook.pure.ts",
+        "packages/verify/src/skipped-hook/skipped-hook.types.ts"
       ],
       "allow": ["kernel", "verify"],
       "pure": true

@@ -1,3 +1,5 @@
+import { skipMarkerShell } from '@hancrafted/verify/contract';
+import type { SkippedHookName } from '@hancrafted/verify/contract';
 import type { Action, HuskyHook, Integration, PlanInput } from '../plan/plan.types.ts';
 import { has } from '../plan/selection.pure.ts';
 import { verifyCommand } from '../plan/verify-command.pure.ts';
@@ -60,27 +62,51 @@ const STOP_ON_EARLIER_FAILURE_UNLESS_SH_E =
 
 const exitOnFailure = (command: string): string => `${command} || exit $?`;
 
-const whenInstalled = (probe: string, command: string, tool: string): string =>
-  `if ${probe}; then\n  ${exitOnFailure(command)}\nelse\n  echo "${tool} is not installed, so this hook skips: ${command}" >&2\nfi`;
+interface Check {
+  readonly locate: string;
+  readonly run: string;
+}
 
-const hancrafted = (plan: 'commit' | 'push'): string =>
-  whenInstalled('command -v hancrafted >/dev/null 2>&1', verifyCommand(plan, '--from-hook'), 'hancrafted');
+interface Skippable {
+  readonly hook: SkippedHookName;
+  readonly probe: string;
+  readonly command: string;
+  readonly tool: string;
+}
 
-const LINT_STAGED = whenInstalled(
-  '[ -x node_modules/.bin/lint-staged ]',
-  'node_modules/.bin/lint-staged',
-  'lint-staged',
-);
+const whenInstalled = ({ hook, probe, command, tool }: Skippable): Check => {
+  const marker = skipMarkerShell(hook, tool, command);
+  const skipMessage = `echo "${tool} is not installed, so this hook skips: ${command}" >&2`;
+  return {
+    locate: marker.locate,
+    run: `if ${probe}; then\n  ${exitOnFailure(command)}\n${marker.onPass}\nelse\n  ${skipMessage}\n${marker.onSkip}\nfi`,
+  };
+};
 
-const COMMANDS: Record<HuskyHook, { withVerify: string; without?: string }> = {
+const hancrafted = (plan: 'commit' | 'push'): Check =>
+  whenInstalled({
+    hook: plan === 'commit' ? 'pre-commit' : 'pre-push',
+    probe: 'command -v hancrafted >/dev/null 2>&1',
+    command: verifyCommand(plan, '--from-hook'),
+    tool: 'hancrafted',
+  });
+
+const LINT_STAGED = whenInstalled({
+  hook: 'pre-commit',
+  probe: '[ -x node_modules/.bin/lint-staged ]',
+  command: 'node_modules/.bin/lint-staged',
+  tool: 'lint-staged',
+});
+
+const COMMANDS: Record<HuskyHook, { withVerify: Check; without?: Check }> = {
   'pre-commit': { withVerify: hancrafted('commit'), without: LINT_STAGED },
   'pre-push': { withVerify: hancrafted('push') },
 };
 
-const guarded = (command: string, folder: string): string =>
-  `${STOP_ON_EARLIER_FAILURE_UNLESS_SH_E}\n${moveIntoFolder(folder)}${command}\n`;
+const guarded = (command: string, folder: string, locate = ''): string =>
+  `${STOP_ON_EARLIER_FAILURE_UNLESS_SH_E}\n${locate === '' ? '' : `${locate}\n`}${moveIntoFolder(folder)}${command}\n`;
 
-function hookCommand(hook: HuskyHook, input: PlanInput): string | undefined {
+function hookCommand(hook: HuskyHook, input: PlanInput): Check | undefined {
   const { withVerify, without } = COMMANDS[hook];
   if (has(input, 'verify')) return withVerify;
   return lintStagedConfig(input) === undefined ? undefined : without;
@@ -89,7 +115,8 @@ function hookCommand(hook: HuskyHook, input: PlanInput): string | undefined {
 function hookBlocks(hook: HuskyHook, input: PlanInput): HookBlock[] {
   const { gitFolder } = input.facts;
   const command = hookCommand(hook, input);
-  const checks = command === undefined ? [] : [{ name: 'checks', body: guarded(command, gitFolder) }];
+  const checks =
+    command === undefined ? [] : [{ name: 'checks', body: guarded(command.run, gitFolder, command.locate) }];
   if (hook === 'pre-commit' && has(input, 'skills')) {
     return [{ name: 'drive', body: guarded(exitOnFailure(DRIVE_GUARD), gitFolder) }, ...checks];
   }
