@@ -168,7 +168,8 @@ const PRELOAD = `
 const mode = process.env.FETCH_MODE;
 globalThis.fetch = async (url) => {
   process.stderr.write('fetch ' + url + '\\n');
-  if (mode === 'present') return new Response('binary-bytes', { status: 200 });
+  const sum = require('node:crypto').createHash('sha256').update('binary-bytes').digest('hex');
+  if (mode === 'present') return new Response(url.endsWith('.sha256') ? sum + '  hancrafted-linux-x64\\n' : 'binary-bytes', { status: 200 });
   return new Response('not found', { status: 404 });
 };
 `;

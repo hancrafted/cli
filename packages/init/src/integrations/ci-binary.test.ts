@@ -1,4 +1,5 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   accessSync,
   constants,
@@ -9,6 +10,8 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
@@ -132,6 +135,61 @@ function installFromArtifact(binaryFile: string, withFile: boolean): InstallRun 
   };
 }
 
+const RELEASE_URL = 'https://github.com/hancrafted/cli/releases/download';
+
+const LINUX_ASSET = 'hancrafted-linux-x64';
+
+const sumOf = (bytes: string): string => createHash('sha256').update(bytes).digest('hex');
+
+interface PublishedRelease {
+  binary: string;
+  sumFile: string | undefined;
+}
+
+interface ReleaseInstall {
+  code: number | null;
+  stderr: string;
+  installed: string | undefined;
+  path: string;
+}
+
+async function installFromRelease(release: PublishedRelease): Promise<ReleaseInstall> {
+  await generate(undefined, ['github-ci']);
+  const install = flow('ci.yml').jobs.static.steps.find((step) => step.name === 'Install hancrafted')!;
+  expect(install.run).toContain(RELEASE_URL);
+  const { hancraftedVersion } = JSON.parse(readFileSync(join(cwd, 'harness.config.json'), 'utf8')) as {
+    hancraftedVersion: string;
+  };
+  const assetPath = `/v${hancraftedVersion}/${LINUX_ASSET}`;
+  const server = createServer((request, response) => {
+    const body =
+      request.url === assetPath ? release.binary : request.url === `${assetPath}.sha256` ? release.sumFile : undefined;
+    response.statusCode = body === undefined ? 404 : 200;
+    response.end(body ?? 'not found');
+  });
+  await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening));
+  const { port } = server.address() as AddressInfo;
+  const runner = join(cwd, 'runner');
+  mkdirSync(runner, { recursive: true });
+  writeFileSync(join(cwd, 'install.cjs'), install.run!.replace(RELEASE_URL, `http://127.0.0.1:${port}`));
+  writeFileSync(join(cwd, 'github-path'), '');
+  const child = spawn('node', [join(cwd, 'install.cjs')], {
+    cwd,
+    env: { PATH: process.env.PATH ?? '', RUNNER_TEMP: runner, GITHUB_PATH: join(cwd, 'github-path') },
+  });
+  let stderr = '';
+  child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
+  const code = await new Promise<number | null>((closed) => child.on('close', closed));
+  await new Promise<void>((stopped) => server.close(() => stopped()));
+  const installed = join(runner, 'hancrafted');
+  return {
+    code,
+    stderr,
+    installed: existsSync(installed) ? readFileSync(installed, 'utf8') : undefined,
+    path: readFileSync(join(cwd, 'github-path'), 'utf8'),
+  };
+}
+
 describe('success cases', () => {
   describe('ciBinary', () => {
     it('builds the binary in a binary job: node, bun pinned by commit SHA, the command, an uploaded artifact', async () => {
@@ -202,6 +260,18 @@ describe('success cases', () => {
       expect(run.executable).toBe(true);
       expect(run.path).toContain('runner');
     });
+
+    it('installs the release asset after its published sum matches the downloaded bytes', async () => {
+      // ARRANGE
+      const binary = 'release-bytes';
+      const release = { binary, sumFile: `${sumOf(binary)}  ${LINUX_ASSET}\n` };
+      // ACT
+      const run = await installFromRelease(release);
+      // ASSERT
+      expect(run.code).toBe(0);
+      expect(run.installed).toBe(binary);
+      expect(run.path).toContain('runner');
+    });
   });
 });
 
@@ -238,6 +308,35 @@ describe('failure cases', () => {
       // ASSERT
       expect(run.code).not.toBe(0);
       expect(run.installed).toBeUndefined();
+    });
+
+    it('exits 1 with the asset, the expected and the actual sum and writes no binary when the sum differs', async () => {
+      // ARRANGE
+      const binary = 'replaced-bytes';
+      const published = sumOf('the bytes the release was built from');
+      const release = { binary, sumFile: `${published}  ${LINUX_ASSET}\n` };
+      // ACT
+      const run = await installFromRelease(release);
+      // ASSERT
+      expect(run.code).toBe(1);
+      expect(run.stderr).toContain('::error::');
+      expect(run.stderr).toContain(LINUX_ASSET);
+      expect(run.stderr).toContain(published);
+      expect(run.stderr).toContain(sumOf(binary));
+      expect(run.installed).toBeUndefined();
+      expect(run.path).toBe('');
+    });
+
+    it('exits 1 and writes no binary when the release has no sum file', async () => {
+      // ARRANGE
+      const release = { binary: 'release-bytes', sumFile: undefined };
+      // ACT
+      const run = await installFromRelease(release);
+      // ASSERT
+      expect(run.code).toBe(1);
+      expect(run.stderr).toContain('::error::');
+      expect(run.installed).toBeUndefined();
+      expect(run.path).toBe('');
     });
   });
 });
@@ -283,6 +382,31 @@ describe('edge cases', () => {
       // ASSERT
       expect(existsSync(join(cwd, '.github/workflows/nightly.yml'))).toBe(false);
       expect(Object.keys(flow('ci.yml').jobs)).toEqual(['binary', 'static', 'unit', 'build', 'gate']);
+    });
+
+    it.each([
+      ['an empty sum file', ''],
+      ['a sum file that holds no sum', 'not-a-sum\n'],
+      ['a sum that is too short', 'abc123  hancrafted-linux-x64\n'],
+    ])('exits 1 and writes no binary for %s', async (_what, sumFile) => {
+      // ARRANGE
+      const release = { binary: 'release-bytes', sumFile };
+      // ACT
+      const run = await installFromRelease(release);
+      // ASSERT
+      expect(run.code).toBe(1);
+      expect(run.installed).toBeUndefined();
+    });
+
+    it('accepts an upper-case published sum and a sum with no file name', async () => {
+      // ARRANGE
+      const binary = 'release-bytes';
+      const release = { binary, sumFile: sumOf(binary).toUpperCase() };
+      // ACT
+      const run = await installFromRelease(release);
+      // ASSERT
+      expect(run.code).toBe(0);
+      expect(run.installed).toBe(binary);
     });
   });
 });

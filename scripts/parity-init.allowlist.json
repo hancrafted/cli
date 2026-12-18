@@ -45,7 +45,7 @@
   },
   {
     "difference": "tree .github/workflows/ci.yml: content",
-    "reason": "every job installs the linux-x64 hancrafted binary at the version harness.config.json pins and runs hancrafted verify in place of npx typescript-ai-harness verify (sketch section 8 C, decided in U3); U6t pins every third-party action by commit SHA"
+    "reason": "every job installs the linux-x64 hancrafted binary at the version harness.config.json pins and runs hancrafted verify in place of npx typescript-ai-harness verify (sketch section 8 C, decided in U3); U6t pins every third-party action by commit SHA; U7a, the generated install step verifies the release-hosted sha256 before installing (U6d review finding 3)"
   },
   {
     "difference": "tree .github/workflows/security.yml: content",
