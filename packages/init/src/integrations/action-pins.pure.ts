@@ -22,6 +22,11 @@ export const ACTION_PINS = {
     version: 'v8.0.0',
   },
   setupBun: { repository: 'oven-sh/setup-bun', commit: '0c5077e51419868618aeaa5fe8019c62421857d6', version: 'v2.2.0' },
+  attestBuildProvenance: {
+    repository: 'actions/attest-build-provenance',
+    commit: '4d101475d8b20a2381f78447822ac1eab6504dd8',
+    version: 'v4.2.2',
+  },
   trivy: {
     repository: 'aquasecurity/trivy-action',
     commit: 'ed142fd0673e97e23eac54620cfb913e5ce36c25',
