@@ -30,7 +30,7 @@ function diskPorts(): { ports: Ports; root: AbsolutePath } {
   cleanups.push(() => rmSync(stateDirectory, { recursive: true, force: true }));
   const real = nodePorts();
   return {
-    ports: { ...real, machine: { ...real.machine, stateDirectory, cpuTimes: () => [] } },
+    ports: { ...real, machine: { ...real.machine, cores: 8, stateDirectory, cpuTimes: () => [] } },
     root: join(stateDirectory, 'slots') as AbsolutePath,
   };
 }
