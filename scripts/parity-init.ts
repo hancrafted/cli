@@ -15,7 +15,7 @@ import {
 import { snapshotTree } from './tree-snapshot.ts';
 
 export const BASELINE_FILE = 'scripts/parity-init.baseline.json';
-const RENDER_UMASK = 0o022;
+export const RENDER_UMASK = 0o022;
 
 export interface Rendered {
   tree: Tree;

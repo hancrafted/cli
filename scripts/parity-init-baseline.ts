@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { checkOut, folderName, installDependencies, PARITY_PINS, run } from './parity-checkouts.ts';
-import { type Baseline, BASELINE_FILE, render, type Rendered } from './parity-init.ts';
+import { type Baseline, BASELINE_FILE, render, RENDER_UMASK, type Rendered } from './parity-init.ts';
 
 function baselineText(rendered: Rendered): string {
   const { repository, commit } = PARITY_PINS.typescriptAiHarness;
@@ -12,6 +12,7 @@ function baselineText(rendered: Rendered): string {
 }
 
 function main(): void {
+  process.umask(RENDER_UMASK);
   const scratch = mkdtempSync(join(tmpdir(), 'parity-init-baseline-'));
   try {
     const pin = PARITY_PINS.typescriptAiHarness;
