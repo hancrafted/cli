@@ -1,5 +1,7 @@
 import { holdsPackSources } from '@hancrafted/adr/contract';
 import type {
+  BaseBranch,
+  BaseBranchSources,
   DepMap,
   Finding,
   GitSetting,
@@ -162,6 +164,22 @@ export function apiDependentTools(deps: DepMap, tsup: TsupFacts): string[] {
 export function zoneGlobsOf(config: Record<string, unknown>): ZoneGlobs | undefined {
   const value = config.zoneGlobs;
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as ZoneGlobs) : undefined;
+}
+
+export const declaredBaseBranchOf = (config: Record<string, unknown>): unknown => config.baseBranch ?? undefined;
+
+const FALLBACK_BASE_BRANCH = 'main';
+
+const isBranchShaped = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
+
+export function baseBranchOf(sources: BaseBranchSources): BaseBranch {
+  const { declared, declaredAcceptedByGit, originHead, initDefaultBranch } = sources;
+  if (declared !== undefined) {
+    return isBranchShaped(declared) && declaredAcceptedByGit
+      ? { kind: 'branch', branch: declared }
+      : { kind: 'malformed', value: declared };
+  }
+  return { kind: 'branch', branch: originHead?.replace(/^origin\//, '') ?? initDefaultBranch ?? FALLBACK_BASE_BRANCH };
 }
 
 export function existingHarness(signs: HarnessSigns): Finding[] {

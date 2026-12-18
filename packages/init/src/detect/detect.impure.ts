@@ -3,6 +3,8 @@ import type { AbsolutePath, Fs, ProcessResult } from '@hancrafted/kernel';
 import type { Facts, GitSetting, HooksPath, RootHuskyDeclaration } from './facts.types.ts';
 import {
   apiDependentTools,
+  baseBranchOf,
+  declaredBaseBranchOf,
   declaredDeps,
   effectiveComment,
   existingHarness,
@@ -18,6 +20,7 @@ import {
   zoneGlobsOf,
 } from './facts.pure.ts';
 import type { DetectPorts } from './detect.types.ts';
+import { UpdateStop } from '../update/update-stop.pure.ts';
 
 async function git(ports: DetectPorts, cwd: AbsolutePath, args: string[]): Promise<string | undefined> {
   const environment = ports.machine.baseEnvironment();
@@ -41,10 +44,26 @@ async function trackedPaths(ports: DetectPorts, cwd: AbsolutePath): Promise<stri
   throw new Error(listingFailure(listed));
 }
 
-async function defaultBranch(ports: DetectPorts, cwd: AbsolutePath): Promise<string> {
-  const head = await git(ports, cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']);
-  if (head) return head.replace(/^origin\//, '');
-  return (await git(ports, cwd, ['config', 'init.defaultBranch'])) ?? 'main';
+async function acceptedByGit(ports: DetectPorts, cwd: AbsolutePath, declared: unknown): Promise<boolean> {
+  if (typeof declared !== 'string' || declared === '') return false;
+  return (await git(ports, cwd, ['check-ref-format', '--branch', declared])) === declared;
+}
+
+const malformedBaseBranch = (value: unknown): string =>
+  `harness.config.json sets baseBranch to ${JSON.stringify(value)}, which git does not accept as a branch name. ` +
+  'Set it to the branch pull requests merge into, or remove the key to detect one. Nothing was changed.';
+
+async function baseBranchAt(ports: DetectPorts, cwd: AbsolutePath, config: Record<string, unknown>): Promise<string> {
+  const declared = declaredBaseBranchOf(config);
+  const found = baseBranchOf({
+    declared,
+    declaredAcceptedByGit: await acceptedByGit(ports, cwd, declared),
+    originHead: await git(ports, cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']),
+    initDefaultBranch: await git(ports, cwd, ['config', 'init.defaultBranch']),
+  });
+  // decision: ARCH-012 §2
+  if (found.kind === 'malformed') throw new UpdateStop(2, malformedBaseBranch(found.value));
+  return found.branch;
 }
 
 function realPathOf(fs: Pick<Fs, 'realPath'>, path: string): string {
@@ -143,6 +162,14 @@ function sourcesOf(ports: DetectPorts, cwd: AbsolutePath, names: readonly string
   });
 }
 
+async function harnessConfigFacts(
+  ports: DetectPorts,
+  cwd: AbsolutePath,
+): Promise<Pick<Facts, 'defaultBranch' | 'zoneGlobs'>> {
+  const config = readJson(ports, join(cwd, 'harness.config.json'));
+  return { defaultBranch: await baseBranchAt(ports, cwd, config), zoneGlobs: zoneGlobsOf(config) };
+}
+
 export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Facts> {
   const files = ports.fs.list(cwd)?.map((entry) => entry.name) ?? [];
   const pkg = readJson(ports, join(cwd, 'package.json'));
@@ -152,13 +179,12 @@ export async function detect(ports: DetectPorts, cwd: AbsolutePath): Promise<Fac
   const workingTree = await workingTreeOf(ports, cwd);
   const exists = (name: string): boolean => ports.fs.kindOf(join(cwd, name) as AbsolutePath, true) !== undefined;
   return {
-    defaultBranch: await defaultBranch(ports, cwd),
+    ...(await harnessConfigFacts(ports, cwd)),
     packageManager: packageManagerOf(files),
     host: hostOf(remote),
     remoteHost: hostnameOf(remote),
     apiDependentTools: apiDependentTools(deps, { configSources: sourcesOf(ports, cwd, files), scripts: pkg.scripts }),
     typescriptMajor: typescriptMajorOf(installed, deps),
-    zoneGlobs: zoneGlobsOf(readJson(ports, join(cwd, 'harness.config.json'))),
     commentString: effectiveComment(await commentSettings(ports, cwd, [])),
     localCommentSettings: await commentSettings(ports, cwd, ['--local', '--includes']),
     gitFolder: workingTree.folder,

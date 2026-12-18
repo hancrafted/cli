@@ -1,6 +1,6 @@
 import { sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
-import type { AbsolutePath, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createInitCommand } from '../index.ts';
@@ -40,11 +40,17 @@ const io: Io = { out: () => undefined, err: () => undefined, readStdin: async ()
 
 const GH_FAILS = { ...SILENT, code: 1 };
 
+const acceptedBranchName = ({ command, args }: ProcessRequest): ProcessResult | undefined =>
+  command === 'git' && args[0] === 'check-ref-format' ? { ...SILENT, stdout: `${args.at(-1)}\n` } : undefined;
+
 async function initProject({ ghFails = false }: { ghFails?: boolean } = {}): Promise<Ports> {
   const ports: Ports = memoryPorts({
     assets: ASSETS,
     directories: [CWD],
-    respond: (request) => (ghFails && request.command === 'gh' ? GH_FAILS : (fakeInstalls(ports)(request) ?? SILENT)),
+    respond: (request) =>
+      ghFails && request.command === 'gh'
+        ? GH_FAILS
+        : (acceptedBranchName(request) ?? fakeInstalls(ports)(request) ?? SILENT),
   });
   const code = await createInitCommand(ports, { version: VERSION }).run(['--yes'], io, CWD);
   if (code !== 0) throw new Error(`init exited ${code}`);

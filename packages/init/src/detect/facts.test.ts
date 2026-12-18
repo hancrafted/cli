@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { rootHuskyDeclarationOf } from './facts.pure.ts';
+import type { BaseBranchSources } from './facts.types.ts';
+import { baseBranchOf, declaredBaseBranchOf, rootHuskyDeclarationOf } from './facts.pure.ts';
 
 const FOLDER = 'app';
 
 const NO_HUSKY_FOLDER = false;
 
 const HUSKY_FOLDER = true;
+
+const NOTHING_DECLARED: BaseBranchSources = {
+  declared: undefined,
+  declaredAcceptedByGit: false,
+  originHead: undefined,
+  initDefaultBranch: undefined,
+};
 
 describe('success cases', () => {
   describe('rootHuskyDeclarationOf', () => {
@@ -45,6 +53,64 @@ describe('success cases', () => {
       expect(actual).toEqual(expected);
     });
   });
+
+  describe('baseBranchOf', () => {
+    it('takes the declared baseBranch over origin/HEAD and init.defaultBranch', () => {
+      // ARRANGE
+      const sources = {
+        declared: 'main',
+        declaredAcceptedByGit: true,
+        originHead: 'origin/feature/x',
+        initDefaultBranch: 'trunk',
+      };
+      const expected = { kind: 'branch', branch: 'main' };
+      // ACT
+      const actual = baseBranchOf(sources);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('takes origin/HEAD without its origin/ prefix when nothing is declared', () => {
+      // ARRANGE
+      const sources = { ...NOTHING_DECLARED, originHead: 'origin/feature/x', initDefaultBranch: 'trunk' };
+      const expected = { kind: 'branch', branch: 'feature/x' };
+      // ACT
+      const actual = baseBranchOf(sources);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('takes init.defaultBranch when nothing is declared and origin/HEAD is unset', () => {
+      // ARRANGE
+      const sources = { ...NOTHING_DECLARED, initDefaultBranch: 'trunk' };
+      const expected = { kind: 'branch', branch: 'trunk' };
+      // ACT
+      const actual = baseBranchOf(sources);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('falls back to main when nothing is declared or set', () => {
+      // ARRANGE
+      const expected = { kind: 'branch', branch: 'main' };
+      // ACT
+      const actual = baseBranchOf(NOTHING_DECLARED);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('declaredBaseBranchOf', () => {
+    it('reads the baseBranch harness.config.json declares', () => {
+      // ARRANGE
+      const config = { baseBranch: 'main', integrations: [] };
+      const expected = 'main';
+      // ACT
+      const actual = declaredBaseBranchOf(config);
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
+  });
 });
 
 describe('failure cases', () => {
@@ -60,6 +126,28 @@ describe('failure cases', () => {
         expect(actual).toBeUndefined();
       },
     );
+  });
+
+  describe('baseBranchOf', () => {
+    it.each([[''], ['   '], [5], [['main']]])('reads the declared baseBranch %j as malformed', (declared) => {
+      // ARRANGE
+      const sources = { ...NOTHING_DECLARED, declared, declaredAcceptedByGit: true, originHead: 'origin/main' };
+      const expected = { kind: 'malformed', value: declared };
+      // ACT
+      const actual = baseBranchOf(sources);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it('reads a declared baseBranch git rejects as malformed, not as origin/HEAD', () => {
+      // ARRANGE
+      const sources = { ...NOTHING_DECLARED, declared: 'bad..name', originHead: 'origin/main' };
+      const expected = { kind: 'malformed', value: 'bad..name' };
+      // ACT
+      const actual = baseBranchOf(sources);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
   });
 });
 
@@ -83,6 +171,18 @@ describe('edge cases', () => {
       const expected = { huskyFolder: NO_HUSKY_FOLDER, run: { prepare, target: 'app/.husky', install: true } };
       // ACT
       const actual = rootHuskyDeclarationOf(NO_HUSKY_FOLDER, { prepare }, FOLDER);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+  });
+
+  describe('declaredBaseBranchOf', () => {
+    it.each([[{}], [{ baseBranch: null }]])('reads %j as no declared baseBranch, as verify does', (config) => {
+      // ARRANGE
+      const sources = { ...NOTHING_DECLARED, originHead: 'origin/trunk' };
+      const expected = { kind: 'branch', branch: 'trunk' };
+      // ACT
+      const actual = baseBranchOf({ ...sources, declared: declaredBaseBranchOf(config) });
       // ASSERT
       expect(actual).toEqual(expected);
     });
