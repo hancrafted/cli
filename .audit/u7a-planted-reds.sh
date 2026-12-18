@@ -114,15 +114,6 @@ plantswap "$R16" "the version is left at 0.2.0 in the binary" "$VERSION" "packag
 plantswap "$R16" "hancraftedVersion is left at 0.2.0 in harness.config.json" "$VERSION" "harness.config.json" '"hancraftedVersion": "0.3.0"' '"hancraftedVersion": "0.2.0"'
 plantswap "$R16" "hancraftedVersion is left at 0.2.0 in harness.config.json (update check)" "$UPDATE" "harness.config.json" '"hancraftedVersion": "0.3.0"' '"hancraftedVersion": "0.2.0"'
 
-unwrap_main() {
-  node -e '
-const fs = require("fs");
-const text = fs.readFileSync("scripts/install.sh", "utf8");
-fs.writeFileSync("scripts/install.sh", text.replace("main() {\n", "").replace("}\n\nmain \"$@\"\n", ""));
-'
-}
-export -f unwrap_main
-
 plantswap "$R17" "the main ancestry check never fails" "$RELEASE" "$W" 'if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then' 'if false; then'
 plantswap "$R17" "the ancestry check tests the wrong ref" "$RELEASE" "$W" '"$GITHUB_SHA" origin/main; then' '"$GITHUB_SHA" HEAD; then'
 
@@ -138,7 +129,7 @@ plantswap "$R19" "publish sets up node" "$RELEASE" "$W" $'      - name: Check ea
 plantswap "$R20" "verify keeps its checkout credentials" "$RELEASE" "$W" $'persist-credentials: false\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        with:\n          node-version-file: .nvmrc\n      - name: Check the tagged commit is on main' $'persist-credentials: true\n      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0\n        with:\n          node-version-file: .nvmrc\n      - name: Check the tagged commit is on main'
 plantswap "$R20" "build-linux keeps its checkout credentials" "$RELEASE" "$W" $'needs: verify\n    runs-on: ubuntu-latest\n    timeout-minutes: 30\n    permissions:\n      contents: read\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          fetch-depth: 0\n          persist-credentials: false' $'needs: verify\n    runs-on: ubuntu-latest\n    timeout-minutes: 30\n    permissions:\n      contents: read\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          fetch-depth: 0\n          persist-credentials: true'
 
-plant "$R21" "the install.sh body runs at top level" "$INSTALL" 'unwrap_main'
+plant "$R21" "the install.sh body runs at top level" "$INSTALL" $'swap scripts/install.sh \'main() {\n\' "" && swap scripts/install.sh \'}\n\nmain "$@"\n\' ""'
 
 plantswap "$R22" "the character check is removed" "$INSTALL" "$I" '*[!0-9A-Za-z.-]*)' '*"never"*)'
 
