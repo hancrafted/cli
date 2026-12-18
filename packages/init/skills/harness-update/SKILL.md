@@ -2,7 +2,7 @@
 name: harness-update
 description: Move an existing project onto the current hancrafted harness — a 0.1.x harness with ESLint and Prettier, an older 0.2.x harness, or a project the setup CLI refused as brownfield. Renders the greenfield harness, compares it with the project, merges it in, and ends with `npm run verify` green. Use when the user wants to update or upgrade the harness, adopt it in an existing repo, or the CLI stopped with "Found an existing harness or toolchain". Also use after editing `zoneGlobs` in `harness.config.json`, to regenerate the fallow config.
 metadata:
-  version: 0.2.0
+  version: 0.3.0
 ---
 
 You move a project onto the harness by hand-merging a **render**: the greenfield harness of this skill's version, generated for this project's facts. The CLI never migrates a project; you do, with judgement. The project keeps its own content: user ADRs, text outside `harness:begin`/`harness:end` markers, and every `harness.config.json` value.
@@ -12,7 +12,7 @@ Work the steps in order. Run every command from the project root.
 ## 1. Prepare
 
 1. Check the project: npm (a `package-lock.json`, no other lockfile), Node `>=24 <25 || >=26`, a GitHub remote or none. Anything else is unsupported: stop and tell the user.
-2. Start from a clean tree on a new branch, `harness-update/0.2.0`.
+2. Start from a clean tree on a new branch, `harness-update/0.3.0`.
 
 **Done when:** `git status` is clean on the new branch.
 
@@ -25,7 +25,7 @@ Work the steps in order. Run every command from the project root.
    hancrafted init render <render> [--packs hmod]
    ```
 
-   Use the `hancrafted` binary of version 0.2.0, the version this skill carries: the render reports it as `harnessVersion`, and a project that pins it in `harness.config.json` (`hancraftedVersion`) reads the same number. Run the binary from the project root, so the render reads the project's facts.
+   Use the `hancrafted` binary of version 0.3.0, the version this skill carries: the render reports it as `harnessVersion`, and a project that pins it in `harness.config.json` (`hancraftedVersion`) reads the same number. Run the binary from the project root, so the render reads the project's facts.
 
 3. Read `<render>/report.json`. It holds the greenfield files in `<render>/target/`, how the harness owns each one (`files[].owner`, a `kind` and a `policy`), the `scripts`, `devDependencies`, `commands`, `labels`, the project's `existing` harness parts, its `retiredAdrs`, and `notices` (for example why TypeScript 6 stays).
 

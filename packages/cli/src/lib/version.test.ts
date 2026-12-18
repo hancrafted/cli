@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot } from '@hancrafted/host';
@@ -22,6 +22,28 @@ async function runMain(args: string[]) {
 }
 
 describe('success cases', () => {
+  describe('the version constant', () => {
+    it("equals the hancraftedVersion of this repository's harness.config.json", () => {
+      // ARRANGE
+      const config = JSON.parse(readFileSync(join(sourceTreeRoot(), 'harness.config.json'), 'utf8')) as {
+        hancraftedVersion: string;
+      };
+      // ACT
+      const pinned = config.hancraftedVersion;
+      // ASSERT
+      expect(HANCRAFTED_VERSION).toBe(pinned);
+    });
+
+    it('is the version the operator chose for the first release', () => {
+      // ARRANGE
+      const chosen = '0.3.0';
+      // ACT
+      const actual = HANCRAFTED_VERSION;
+      // ASSERT
+      expect(actual).toBe(chosen);
+    });
+  });
+
   describe('main.ts under node', () => {
     it('prints the version and exits 0 for --version, -V and version', async () => {
       // ARRANGE
