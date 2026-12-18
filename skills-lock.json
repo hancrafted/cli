@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "skills": {
+    "cleanup": {
+      "source": "hancrafted/skills",
+      "commit": "9f5baf4b862b04e9508ad9220a25b5e30d6b76b4",
+      "sourceType": "github",
+      "skillPath": "skills/cleanup/SKILL.md",
+      "computedHash": "ca4e9c1678b0a6c916e9c95b8690e537cdcd0afe9c5d6cecfb038c332bc59c91"
+    },
+    "commit": {
+      "source": "hancrafted/skills",
+      "commit": "9f5baf4b862b04e9508ad9220a25b5e30d6b76b4",
+      "sourceType": "github",
+      "skillPath": "skills/commit/SKILL.md",
+      "computedHash": "ad4c4c19382a202ba0e0a3297064f63cdab12a814b71508aba152da07f92f339"
+    },
+    "refine": {
+      "source": "hancrafted/skills",
+      "commit": "9f5baf4b862b04e9508ad9220a25b5e30d6b76b4",
+      "sourceType": "github",
+      "skillPath": "skills/refine/SKILL.md",
+      "computedHash": "bf6e5c4a55d7c37d67ee86dfb3bc3b7afba4a704e0d9b4be1da4087eb2ae85bb"
+    }
+  }
+}
