@@ -12,6 +12,10 @@ describe('success cases', () => {
       ['husky', 'union', '"latest"'],
       ['typescript@7', 'union', '"7"'],
       ['tool@next', 'union', '"next"'],
+      ['vite@^6.4.0 || ^7.0.0 || ^8.0.0', 'union', '"^6.4.0 || ^7.0.0 || ^8.0.0"'],
+      ['vitest@>=5.1.2 <5.2.0', 'union', '">=5.1.2 <5.2.0"'],
+      ['pkg@~1.2', 'union', '"~1.2"'],
+      ['pkg@^2.1.0 <2.5.0', 'union', '"^2.1.0 <2.5.0"'],
     ] as const)('reads %s as a %s part whose shipped range is %s', (spec, policy, text) => {
       // ARRANGE
       // ACT

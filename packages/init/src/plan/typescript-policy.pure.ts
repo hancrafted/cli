@@ -1,8 +1,10 @@
 import type { Facts } from '../detect/facts.types.ts';
 import type { TypescriptDecision } from './typescript-policy.types.ts';
 
-const TS_NATIVE = 'typescript@7';
-const TS_COMPILER_API = 'typescript@6';
+export const TYPESCRIPT_PACKAGE = 'typescript';
+
+const TS_NATIVE = `${TYPESCRIPT_PACKAGE}@7`;
+const TS_COMPILER_API = `${TYPESCRIPT_PACKAGE}@6`;
 
 export function decideTypescript(facts: Pick<Facts, 'apiDependentTools' | 'typescriptMajor'>): TypescriptDecision {
   const { apiDependentTools: tools, typescriptMajor: installed = 0 } = facts;

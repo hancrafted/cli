@@ -8,7 +8,7 @@ const PREFIX = '/devDependencies/';
 
 const EXACT = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]*)?$/;
 
-const RANGE = /^[~^]/;
+const RANGE = /^[~^]\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]*)?$/;
 
 interface Spec {
   readonly name: string;
@@ -26,6 +26,11 @@ function specOf(text: string): Spec {
 }
 
 export const specName = (text: string): string => specOf(text).name;
+
+export function unionRange(text: string): string | undefined {
+  const { version, owned } = specOf(text);
+  return owned || !text.includes('@', 1) ? undefined : version;
+}
 
 const pointerOf = (name: string): string => `${PREFIX}${name.replaceAll('~', '~0').replaceAll('/', '~1')}`;
 
