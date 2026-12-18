@@ -172,13 +172,21 @@ const FALLBACK_BASE_BRANCH = 'main';
 
 const isBranchShaped = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
 
+const REF_PREFIXES = ['origin/', 'refs/'];
+
+const NOT_A_BRANCH = 'not-a-branch-name';
+
+const isRefShaped = (value: string): boolean => REF_PREFIXES.some((prefix) => value.startsWith(prefix));
+
+function declaredBaseBranch(declared: unknown, acceptedByGit: boolean): BaseBranch {
+  if (!isBranchShaped(declared) || !acceptedByGit) return { kind: 'malformed', reason: NOT_A_BRANCH, value: declared };
+  if (isRefShaped(declared)) return { kind: 'malformed', reason: 'ref-shaped', value: declared };
+  return { kind: 'branch', branch: declared };
+}
+
 export function baseBranchOf(sources: BaseBranchSources): BaseBranch {
   const { declared, declaredAcceptedByGit, originHead, initDefaultBranch } = sources;
-  if (declared !== undefined) {
-    return isBranchShaped(declared) && declaredAcceptedByGit
-      ? { kind: 'branch', branch: declared }
-      : { kind: 'malformed', value: declared };
-  }
+  if (declared !== undefined) return declaredBaseBranch(declared, declaredAcceptedByGit);
   return { kind: 'branch', branch: originHead?.replace(/^origin\//, '') ?? initDefaultBranch ?? FALLBACK_BASE_BRANCH };
 }
 

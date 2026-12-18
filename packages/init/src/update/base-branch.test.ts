@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import type { AbsolutePath, ExitCode, Io, ProcessRequest } from '@hancrafted/kernel';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createUpdateCommand } from '../index.ts';
+import { createInitCommand, createUpdateCommand } from '../index.ts';
 import { gitTestEnvironment, SILENT, withPinnedGitConfig } from '../testing.ts';
 
 const REAL = nodePorts(treeAssets(sourceTreeRoot()));
@@ -31,6 +31,11 @@ function git(...args: string[]): void {
   if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
 }
 
+function worktreeChanges(): string {
+  const listed = spawnSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: repo, encoding: 'utf8' });
+  return listed.stdout;
+}
+
 function cloneWithOriginHead(originHead: string | undefined): void {
   git('remote', 'add', 'origin', 'git@github.com:acme/app.git');
   if (originHead !== undefined) git('symbolic-ref', 'refs/remotes/origin/HEAD', `refs/remotes/origin/${originHead}`);
@@ -44,18 +49,18 @@ function declaring(baseBranch: unknown): void {
   git('commit', '--quiet', '-m', 'base');
 }
 
-async function adopt(): Promise<{ code: ExitCode; out: string }> {
+async function running(create: typeof createInitCommand, args: string[]): Promise<{ code: ExitCode; out: string }> {
   const run = async (request: ProcessRequest) => (request.command === 'git' ? REAL.proc.run(request) : SILENT);
   const ports = withPinnedGitConfig({ ...REAL, proc: { ...REAL.proc, run } }, globalConfig);
   let out = '';
   const io: Io = { out: (text) => void (out += text), err: (text) => void (out += text), readStdin: async () => '' };
-  const code = await createUpdateCommand(ports, { version: '9.9.9' }).run(
-    ['--adopt', '--force'],
-    io,
-    repo as AbsolutePath,
-  );
+  const code = await create(ports, { version: '9.9.9' }).run(args, io, repo as AbsolutePath);
   return { code, out };
 }
+
+const adopt = (): Promise<{ code: ExitCode; out: string }> => running(createUpdateCommand, ['--adopt', '--force']);
+
+const initYes = (): Promise<{ code: ExitCode; out: string }> => running(createInitCommand, ['--yes']);
 
 const shipped = (path: string): string => readFileSync(join(repo, path), 'utf8');
 
@@ -135,6 +140,48 @@ describe('failure cases', () => {
         expect(outcome.out).toContain(named);
         expect(outcome.out).toContain(unchanged);
         expect(existsSync(join(repo, CI_WORKFLOW))).toBe(false);
+      },
+    );
+  });
+
+  describe('update --adopt with a declared baseBranch that names a ref', () => {
+    it.each([['origin/main'], ['refs/heads/main']])(
+      'exits 2 for %j, asks for the branch name alone and writes nothing',
+      async (declared) => {
+        // ARRANGE
+        const usageErrorCode = 2;
+        const named = `baseBranch to ${JSON.stringify(declared)}, which names a ref, not a branch.`;
+        const fix = 'Set it to the branch name alone, such as "main". Nothing was changed.';
+        cloneWithOriginHead('main');
+        declaring(declared);
+        // ACT
+        const outcome = await adopt();
+        // ASSERT
+        expect(outcome.code, outcome.out).toBe(usageErrorCode);
+        expect(outcome.out).toContain(named);
+        expect(outcome.out).toContain(fix);
+        expect(existsSync(join(repo, CI_WORKFLOW))).toBe(false);
+      },
+    );
+  });
+
+  describe('init --yes with a declared baseBranch git does not accept', () => {
+    it.each([['bad..name'], ['origin/main']])(
+      'exits 2 for %j, names the value and writes nothing',
+      async (declared) => {
+        // ARRANGE
+        const usageErrorCode = 2;
+        const named = `baseBranch to ${JSON.stringify(declared)}`;
+        const unchanged = 'Nothing was changed.';
+        cloneWithOriginHead('main');
+        declaring(declared);
+        // ACT
+        const outcome = await initYes();
+        // ASSERT
+        expect(outcome.code, outcome.out).toBe(usageErrorCode);
+        expect(outcome.out).toContain(named);
+        expect(outcome.out).toContain(unchanged);
+        expect(worktreeChanges()).toBe('');
       },
     );
   });

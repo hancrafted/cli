@@ -184,6 +184,20 @@ describe('failure cases', () => {
     expect(readdirSync(out)).toEqual(['keep.txt']);
   });
 
+  it('exits 2 with the message for a malformed declared baseBranch and writes no report', async () => {
+    // ARRANGE
+    const usageErrorCode = 2;
+    const declared = 'bad..x';
+    git('init', '--quiet');
+    touch('harness.config.json', JSON.stringify({ baseBranch: declared }));
+    // ACT
+    const code = await render([out]);
+    // ASSERT
+    expect(code).toBe(usageErrorCode);
+    expect(errors.join('\n')).toContain(`harness.config.json sets baseBranch to ${JSON.stringify(declared)}`);
+    expect(existsSync(path.join(out, 'report.json'))).toBe(false);
+  });
+
   it('prints the usage when the output folder is missing', async () => {
     // ARRANGE
     brownfield();

@@ -132,7 +132,7 @@ describe('failure cases', () => {
     it.each([[''], ['   '], [5], [['main']]])('reads the declared baseBranch %j as malformed', (declared) => {
       // ARRANGE
       const sources = { ...NOTHING_DECLARED, declared, declaredAcceptedByGit: true, originHead: 'origin/main' };
-      const expected = { kind: 'malformed', value: declared };
+      const expected = { kind: 'malformed', reason: 'not-a-branch-name', value: declared };
       // ACT
       const actual = baseBranchOf(sources);
       // ASSERT
@@ -142,7 +142,30 @@ describe('failure cases', () => {
     it('reads a declared baseBranch git rejects as malformed, not as origin/HEAD', () => {
       // ARRANGE
       const sources = { ...NOTHING_DECLARED, declared: 'bad..name', originHead: 'origin/main' };
-      const expected = { kind: 'malformed', value: 'bad..name' };
+      const expected = { kind: 'malformed', reason: 'not-a-branch-name', value: 'bad..name' };
+      // ACT
+      const actual = baseBranchOf(sources);
+      // ASSERT
+      expect(actual).toEqual(expected);
+    });
+
+    it.each([['origin/main'], ['refs/heads/main'], ['refs/remotes/origin/main']])(
+      'reads the declared baseBranch %j git accepts as a ref, not a branch',
+      (declared) => {
+        // ARRANGE
+        const sources = { ...NOTHING_DECLARED, declared, declaredAcceptedByGit: true, originHead: 'origin/main' };
+        const expected = { kind: 'malformed', reason: 'ref-shaped', value: declared };
+        // ACT
+        const actual = baseBranchOf(sources);
+        // ASSERT
+        expect(actual).toEqual(expected);
+      },
+    );
+
+    it('reads a ref-shaped declared baseBranch git rejects as not a branch name', () => {
+      // ARRANGE
+      const sources = { ...NOTHING_DECLARED, declared: 'origin/bad..name', originHead: 'origin/main' };
+      const expected = { kind: 'malformed', reason: 'not-a-branch-name', value: 'origin/bad..name' };
       // ACT
       const actual = baseBranchOf(sources);
       // ASSERT
@@ -174,6 +197,21 @@ describe('edge cases', () => {
       // ASSERT
       expect(actual).toEqual(expected);
     });
+  });
+
+  describe('baseBranchOf', () => {
+    it.each([['origins/main'], ['feature/origin/x'], ['release/refs/1']])(
+      'takes the declared baseBranch %j, which only contains a ref word',
+      (declared) => {
+        // ARRANGE
+        const sources = { ...NOTHING_DECLARED, declared, declaredAcceptedByGit: true, originHead: 'origin/main' };
+        const expected = { kind: 'branch', branch: declared };
+        // ACT
+        const actual = baseBranchOf(sources);
+        // ASSERT
+        expect(actual).toEqual(expected);
+      },
+    );
   });
 
   describe('declaredBaseBranchOf', () => {

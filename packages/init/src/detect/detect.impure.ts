@@ -1,6 +1,6 @@
 import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 import type { AbsolutePath, Fs, ProcessResult } from '@hancrafted/kernel';
-import type { Facts, GitSetting, HooksPath, RootHuskyDeclaration } from './facts.types.ts';
+import type { Facts, GitSetting, HooksPath, MalformedBaseBranch, RootHuskyDeclaration } from './facts.types.ts';
 import {
   apiDependentTools,
   baseBranchOf,
@@ -49,9 +49,14 @@ async function acceptedByGit(ports: DetectPorts, cwd: AbsolutePath, declared: un
   return (await git(ports, cwd, ['check-ref-format', '--branch', declared])) === declared;
 }
 
-const malformedBaseBranch = (value: unknown): string =>
-  `harness.config.json sets baseBranch to ${JSON.stringify(value)}, which git does not accept as a branch name. ` +
-  'Set it to the branch pull requests merge into, or remove the key to detect one. Nothing was changed.';
+const MALFORMED_BASE_BRANCH: Readonly<Record<MalformedBaseBranch, (value: unknown) => string>> = {
+  'not-a-branch-name': (value) =>
+    `harness.config.json sets baseBranch to ${JSON.stringify(value)}, which git does not accept as a branch name. ` +
+    'Set it to the branch pull requests merge into, or remove the key to detect one. Nothing was changed.',
+  'ref-shaped': (value) =>
+    `harness.config.json sets baseBranch to ${JSON.stringify(value)}, which names a ref, not a branch. ` +
+    'Set it to the branch name alone, such as "main". Nothing was changed.',
+};
 
 async function baseBranchAt(ports: DetectPorts, cwd: AbsolutePath, config: Record<string, unknown>): Promise<string> {
   const declared = declaredBaseBranchOf(config);
@@ -62,7 +67,7 @@ async function baseBranchAt(ports: DetectPorts, cwd: AbsolutePath, config: Recor
     initDefaultBranch: await git(ports, cwd, ['config', 'init.defaultBranch']),
   });
   // decision: ARCH-012 §2
-  if (found.kind === 'malformed') throw new UpdateStop(2, malformedBaseBranch(found.value));
+  if (found.kind === 'malformed') throw new UpdateStop(2, MALFORMED_BASE_BRANCH[found.reason](found.value));
   return found.branch;
 }
 

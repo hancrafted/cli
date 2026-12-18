@@ -58,9 +58,11 @@ export interface BaseBranchSources {
   readonly initDefaultBranch: string | undefined;
 }
 
+export type MalformedBaseBranch = 'not-a-branch-name' | 'ref-shaped';
+
 export type BaseBranch =
   | { readonly kind: 'branch'; readonly branch: string }
-  | { readonly kind: 'malformed'; readonly value: unknown };
+  | { readonly kind: 'malformed'; readonly reason: MalformedBaseBranch; readonly value: unknown };
 
 export interface Facts {
   defaultBranch: string;
