@@ -60,6 +60,48 @@ function checkTag(tag: string): number | null {
     .status;
 }
 
+const ANCESTRY_CHECK = 'Check the tagged commit is on main';
+
+const GIT_ISOLATION = { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+
+const commitOnBranch = (folder: string, branch: string): string => {
+  const options = { cwd: folder, encoding: 'utf8' as const, env: { PATH: process.env.PATH ?? '', ...GIT_ISOLATION } };
+  spawnSync('git', ['checkout', '-q', '-B', branch], options);
+  spawnSync(
+    'git',
+    ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', branch],
+    options,
+  );
+  return spawnSync('git', ['rev-parse', 'HEAD'], options).stdout.trim();
+};
+
+interface AncestryRun {
+  code: number | null;
+  output: string;
+}
+
+function checkAncestry(taggedOn: 'main' | 'side', originMain: 'fetched' | 'absent'): AncestryRun {
+  const folder = mkdtempSync(join(tmpdir(), 'release-ancestry-'));
+  scratch.push(folder);
+  const options = { cwd: folder, encoding: 'utf8' as const, env: { PATH: process.env.PATH ?? '', ...GIT_ISOLATION } };
+  spawnSync('git', ['init', '-q'], options);
+  const mainCommit = commitOnBranch(folder, 'main');
+  if (originMain === 'fetched') spawnSync('git', ['update-ref', 'refs/remotes/origin/main', mainCommit], options);
+  const tagged = taggedOn === 'main' ? mainCommit : commitOnBranch(folder, 'side');
+  const step = stepNamed(workflow.jobs.verify, ANCESTRY_CHECK);
+  const result = spawnSync('bash', ['-e', '-c', step.run!], {
+    ...options,
+    env: { ...options.env, GITHUB_SHA: tagged },
+  });
+  return { code: result.status, output: result.stdout + result.stderr };
+}
+
+const NPM_STYLE_COMMAND = /(^|[\s;&|(])(npm|npx|bun|node)(\s|$)/m;
+
+const PUBLISH_ACTIONS = ['actions/checkout', 'actions/download-artifact', 'actions/attest-build-provenance'];
+
+const actionOf = (reference: string): string => reference.split('@')[0];
+
 const ASSETS = [
   'dist/hancrafted-darwin-arm64',
   'dist/hancrafted-darwin-arm64.sha256',
@@ -320,6 +362,65 @@ describe('success cases', () => {
       // ASSERT
       expect(checkout.with?.['persist-credentials']).toBe(false);
     });
+
+    it('runs no npm, npx, bun or node command and uses only checkout, download-artifact and attest-build-provenance', () => {
+      // ARRANGE
+      const job = workflow.jobs.publish;
+      // ACT
+      const commands = job.steps
+        .flatMap((step) => (step.run ?? '').split('\n'))
+        .filter((line) => NPM_STYLE_COMMAND.test(line));
+      const actions = [...new Set(job.steps.flatMap((step) => (step.uses === undefined ? [] : actionOf(step.uses))))];
+      // ASSERT
+      expect(commands).toEqual([]);
+      expect(actions.sort()).toEqual([...PUBLISH_ACTIONS].sort());
+    });
+  });
+
+  describe('the main ancestry check', () => {
+    it('passes when the tagged commit is on origin/main', () => {
+      // ARRANGE
+      const expectedCode = 0;
+      // ACT
+      const run = checkAncestry('main', 'fetched');
+      // ASSERT
+      expect(run.code).toBe(expectedCode);
+    });
+
+    it('runs in verify and takes the commit from the environment', () => {
+      // ARRANGE
+      const job = workflow.jobs.verify;
+      // ACT
+      const step = stepNamed(job, ANCESTRY_CHECK);
+      // ASSERT
+      expect(step.run).toContain('git merge-base --is-ancestor "$GITHUB_SHA" origin/main');
+      expect(step.run).not.toContain('${{');
+    });
+  });
+
+  describe('the caches', () => {
+    it('keeps every release job free of actions/cache and of the setup-node cache', () => {
+      // ARRANGE
+      const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
+      // ACT
+      const caches = steps.filter((step) => step.uses?.startsWith('actions/cache@'));
+      const nodeCaches = steps.filter(
+        (step) => step.uses?.startsWith('actions/setup-node@') && step.with?.cache !== undefined,
+      );
+      // ASSERT
+      expect(caches).toEqual([]);
+      expect(nodeCaches).toEqual([]);
+    });
+
+    it('turns the bun cache off in every setup-bun step', () => {
+      // ARRANGE
+      const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
+      // ACT
+      const bunSteps = steps.filter((step) => step.uses?.startsWith('oven-sh/setup-bun@'));
+      // ASSERT
+      expect(bunSteps.length).toBeGreaterThan(0);
+      expect(bunSteps.filter((step) => step.with?.['no-cache'] !== true)).toEqual([]);
+    });
   });
 
   describe('the action pins', () => {
@@ -339,6 +440,28 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('the main ancestry check', () => {
+    it('fails with an error that names the commit when it is not on origin/main', () => {
+      // ARRANGE
+      const expectedCode = 1;
+      // ACT
+      const run = checkAncestry('side', 'fetched');
+      // ASSERT
+      expect(run.code).toBe(expectedCode);
+      expect(run.output).toContain('::error::');
+      expect(run.output).toContain('main');
+    });
+
+    it('fails when origin/main was not fetched', () => {
+      // ARRANGE
+      const expectedCode = 1;
+      // ACT
+      const run = checkAncestry('main', 'absent');
+      // ASSERT
+      expect(run.code).toBe(expectedCode);
+    });
+  });
+
   describe('the step scripts', () => {
     it.each(Object.keys(SMOKE_BINARIES))('%s fails when its binary prints another version than the tag names', (id) => {
       // ARRANGE
@@ -395,6 +518,31 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('the checkouts', () => {
+    it('keep no credentials in any job', () => {
+      // ARRANGE
+      const checkouts = Object.entries(workflow.jobs).flatMap(([id, job]) =>
+        job.steps.filter((step) => step.uses?.startsWith('actions/checkout@')).map((step) => ({ id, step })),
+      );
+      // ACT
+      const keeping = checkouts.filter(({ step }) => step.with?.['persist-credentials'] !== false).map(({ id }) => id);
+      // ASSERT
+      expect(checkouts.length).toBe(Object.keys(workflow.jobs).length);
+      expect(keeping).toEqual([]);
+    });
+  });
+
+  describe('the comments', () => {
+    it('carries no comment line in the workflow file', () => {
+      // ARRANGE
+      const lines = releaseText.split('\n');
+      // ACT
+      const comments = lines.filter((line) => line.trimStart().startsWith('#'));
+      // ASSERT
+      expect(comments).toEqual([]);
+    });
+  });
+
   describe('the actions', () => {
     it('names each by a 40-character commit, never a tag or a branch', () => {
       // ARRANGE
