@@ -1,0 +1,14 @@
+rule	plant	check	clean_exit	planted_exit	result
+U6o the declared baseBranch wins over origin/HEAD	origin/HEAD is read before the declared value	npx vitest run --project init packages/init/src/detect/facts.test.ts	0	1	RED
+U6o the declared baseBranch wins over origin/HEAD	origin/HEAD is read before the declared value (update --adopt)	npx vitest run --project init packages/init/src/update/base-branch.test.ts	0	1	RED
+U6o detect passes the declared baseBranch from harness.config.json	detect stops passing the declared value	npx vitest run --project init packages/init/src/update/base-branch.test.ts	0	1	RED
+U6o a declared baseBranch git does not accept as a branch name is malformed	git's verdict is ignored	npx vitest run --project init packages/init/src/detect/facts.test.ts	0	1	RED
+U6o a declared baseBranch git does not accept as a branch name is malformed	git's verdict is ignored (update --adopt)	npx vitest run --project init packages/init/src/update/base-branch.test.ts	0	1	RED
+U6o a declared baseBranch git does not accept as a branch name is malformed	a name git expands to another branch is accepted	npx vitest run --project init packages/init/src/update/base-branch.test.ts	0	1	RED
+U6o a whitespace-only declared baseBranch is malformed	a whitespace-only value is accepted	npx vitest run --project init packages/init/src/detect/facts.test.ts	0	1	RED
+U6o a malformed declared baseBranch stops init and update with exit 2	a malformed value exits 1	npx vitest run --project init packages/init/src/update/base-branch.test.ts	0	1	RED
+U6o a malformed declared baseBranch stops init and update with exit 2	a malformed value is an unexpected error	npx vitest run --project init packages/init/src/update/base-branch.test.ts	0	1	RED
+U6o a null declared baseBranch counts as absent, as in verify	null reads as a declared value	npx vitest run --project init packages/init/src/detect/facts.test.ts	0	1	RED
+U6o a null declared baseBranch counts as absent, as in verify	null reads as a declared value (update --adopt)	npx vitest run --project init packages/init/src/update/base-branch.test.ts	0	1	RED
+U6o verify prefers the declared baseBranch over the detected one	verify reads the detected branch first	npx vitest run --project verify packages/verify/src/plan/config.test.ts	0	1	RED
+U6o the malformed baseBranch message matches the setup skill's signal	the message drifts from the signal	npx vitest run --project eval packages/eval/skills/hancrafted-setup/tests/signals.test.ts	0	1	RED
