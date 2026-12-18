@@ -396,6 +396,15 @@ describe('success cases', () => {
       expect(step.run).toContain('git merge-base --is-ancestor "$GITHUB_SHA" origin/main');
       expect(step.run).not.toContain('${{');
     });
+
+    it('fetches the full history in verify, so origin/main exists for the check', () => {
+      // ARRANGE
+      const job = workflow.jobs.verify;
+      // ACT
+      const checkout = stepUsing(job, 'actions/checkout');
+      // ASSERT
+      expect(checkout.with?.['fetch-depth']).toBe(0);
+    });
   });
 
   describe('the caches', () => {
@@ -410,6 +419,16 @@ describe('success cases', () => {
       // ASSERT
       expect(caches).toEqual([]);
       expect(nodeCaches).toEqual([]);
+    });
+
+    it('turns the package manager cache off in every setup-node step', () => {
+      // ARRANGE
+      const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
+      // ACT
+      const nodeSteps = steps.filter((step) => step.uses?.startsWith('actions/setup-node@'));
+      // ASSERT
+      expect(nodeSteps.length).toBeGreaterThan(0);
+      expect(nodeSteps.filter((step) => step.with?.['package-manager-cache'] !== false)).toEqual([]);
     });
 
     it('turns the bun cache off in every setup-bun step', () => {
