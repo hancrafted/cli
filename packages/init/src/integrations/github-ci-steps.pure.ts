@@ -17,7 +17,9 @@ const SEMVER_TEST = '/^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.]+)?$/.test(hancraft
 
 const BINARY_OVERRIDE = 'HANCRAFTED_BINARY';
 
-const MISSING_ASSET = `' has no release asset at ' + address + ' (HTTP ' + response.status + '). The hancrafted release pipeline (U7) publishes ${HANCRAFTED_LINUX_ASSET}; until a release exists, build it with bun build --compile --target=bun-linux-x64 and set ${BINARY_OVERRIDE} to the file.'`;
+const MISSING_BINARY = `'hancrafted v' + hancraftedVersion + ' has no release asset at ' + url + ' (HTTP ' + status + '). hancraftedVersion in harness.config.json must name a published hancrafted release, or set ciBinary to build the binary from source.'`;
+
+const MISSING_SUM = `'hancrafted v' + hancraftedVersion + ' publishes no sha256 sum for ${HANCRAFTED_LINUX_ASSET} at ' + url + '.sha256 (HTTP ' + status + '). Do not bypass the check. Set hancraftedVersion in harness.config.json to a release that publishes the sum.'`;
 
 const INSTALL_HANCRAFTED = [
   '- name: Install hancrafted',
@@ -43,14 +45,14 @@ const INSTALL_HANCRAFTED = [
   '      return;',
   '    }',
   `    const url = '${HANCRAFTED_RELEASE_URL}/v' + hancraftedVersion + '/${HANCRAFTED_LINUX_ASSET}';`,
-  '    const fetchAsset = async (address) => {',
+  '    const fetchAsset = async (address, explain) => {',
   '      const response = await fetch(address);',
-  `      if (!response.ok) throw new Error('hancrafted v' + hancraftedVersion + ${MISSING_ASSET});`,
+  '      if (!response.ok) throw new Error(explain(response.status));',
   '      return Buffer.from(await response.arrayBuffer());',
   '    };',
   '    (async () => {',
-  '      const bytes = await fetchAsset(url);',
-  "      const published = (await fetchAsset(url + '.sha256')).toString('utf8').trim().split(/\\s+/)[0].toLowerCase();",
+  `      const bytes = await fetchAsset(url, (status) => ${MISSING_BINARY});`,
+  `      const published = (await fetchAsset(url + '.sha256', (status) => ${MISSING_SUM})).toString('utf8').trim().split(/\\s+/)[0].toLowerCase();`,
   `      if (!/^[0-9a-f]{64}$/.test(published)) throw new Error('${HANCRAFTED_LINUX_ASSET}.sha256 at ' + url + '.sha256 does not start with a SHA-256 sum');`,
   "      const actual = createHash('sha256').update(bytes).digest('hex');",
   `      if (actual !== published) throw new Error('${HANCRAFTED_LINUX_ASSET} from ' + url + ' does not match its published SHA-256 sum (expected ' + published + ', got ' + actual + '). The download is corrupted or replaced. Do not bypass this check: re-run the job, then check the release and run gh attestation verify.');`,

@@ -142,7 +142,7 @@ const LINUX_ASSET = 'hancrafted-linux-x64';
 const sumOf = (bytes: string): string => createHash('sha256').update(bytes).digest('hex');
 
 interface PublishedRelease {
-  binary: string;
+  binary: string | undefined;
   sumFile: string | undefined;
 }
 
@@ -337,6 +337,33 @@ describe('failure cases', () => {
       expect(run.stderr).toContain('::error::');
       expect(run.installed).toBeUndefined();
       expect(run.path).toBe('');
+    });
+
+    it('says the release publishes no sum and never advises bypassing the check when the sum file is missing', async () => {
+      // ARRANGE
+      const release = { binary: 'release-bytes', sumFile: undefined };
+      // ACT
+      const run = await installFromRelease(release);
+      // ASSERT
+      expect(run.stderr).toContain(`publishes no sha256 sum for ${LINUX_ASSET}`);
+      expect(run.stderr).toContain('Do not bypass the check');
+      expect(run.stderr).not.toContain('HANCRAFTED_BINARY');
+      expect(run.stderr).not.toContain('ciBinary');
+    });
+
+    it('names hancraftedVersion and ciBinary and no internal unit when the binary asset is missing', async () => {
+      // ARRANGE
+      const release = { binary: undefined, sumFile: undefined };
+      // ACT
+      const run = await installFromRelease(release);
+      // ASSERT
+      expect(run.code).toBe(1);
+      expect(run.stderr).toContain(`has no release asset at`);
+      expect(run.stderr).toContain('hancraftedVersion in harness.config.json must name a published hancrafted release');
+      expect(run.stderr).toContain('ciBinary');
+      expect(run.stderr).not.toContain('U7');
+      expect(run.stderr).not.toContain('until a release exists');
+      expect(run.installed).toBeUndefined();
     });
   });
 });

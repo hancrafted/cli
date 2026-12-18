@@ -577,7 +577,7 @@ describe('failure cases', () => {
       await generate(['github-ci']);
     });
 
-    it('fails with a message that names the missing asset, U7 and the override when no release exists', () => {
+    it('fails with a message that names the missing asset and the published release it needs when no release exists', () => {
       // ARRANGE
       const env = { FETCH_MODE: 'absent' };
       // ACT
@@ -587,8 +587,8 @@ describe('failure cases', () => {
       expect(run.installed).toBeUndefined();
       expect(run.stderr).toContain('hancrafted v0.2.0 has no release asset');
       expect(run.stderr).toContain('hancrafted-linux-x64');
-      expect(run.stderr).toContain('U7');
-      expect(run.stderr).toContain('HANCRAFTED_BINARY');
+      expect(run.stderr).toContain('must name a published hancrafted release');
+      expect(run.stderr).not.toContain('U7');
     });
 
     it.each(['../../evil', '1.0', '1.0.0/../x', ''])(
