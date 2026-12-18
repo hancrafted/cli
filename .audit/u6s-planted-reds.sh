@@ -36,14 +36,14 @@ plantswap "$R6" "verify prints no warning" "$WARNS" "$V/command/verify-command.i
 " ""
 plantswap "$R6" "verify reads the common git directory, so a worktree sees no marker" "$WARNS" "$V/facts/skipped-hooks.impure.ts" "'--git-path',
     SKIPPED_HOOKS_GIT_PATH," "'--git-common-dir',"
-plantswap "$R6" "verify prints the warning on stdout" "$WARNS" "$V/command/verify-command.impure.ts" 'io.err(`warning: ${skippedHookText(marker)}\n`)' 'io.out(`warning: ${skippedHookText(marker)}\n`)'
+plantswap "$R6" "verify prints the warning on stdout" "$WARNS" "$V/command/verify-command.impure.ts" 'io.err(`warning: ${line}\n`)' 'io.out(`warning: ${line}\n`)'
 plantswap "$R6" "a failing verify exits 0 once it has warned" "$WARNS" "$V/command/verify-command.impure.ts" "    await warnSkippedHooks(session);
     return await execute(request, session);" "    if ((await readSkippedHooks(session.ports, session.cwd)).length > 0) return 0;
     return await execute(request, session);"
-plantswap "$R7" "update prints no note" "$NOTES" "packages/init/src/update/skipped-hooks.impure.ts" "if (read.kind === 'text') notes.push" "if (false) notes.push"
+plantswap "$R7" "update prints no note" "$NOTES" "packages/init/src/update/skipped-hooks.impure.ts" "if (line !== undefined) notes.push" "if (false) notes.push"
 plantswap "$R7" "update --check counts the marker as drift" "$NOTES" "packages/init/src/update/propose.impure.ts" "|| based.lines.length > 0," "|| based.lines.length > 0 || hooks.notes.length > 0,"
-plantswap "$R7" "update deletes the marker once it has noted it" "$NOTES" "packages/init/src/update/skipped-hooks.impure.ts" "    if (read.kind === 'text') notes.push" "    if (read.kind === 'text') ports.fs.remove(file);
-    if (read.kind === 'text') notes.push"
+plantswap "$R7" "update deletes the marker once it has noted it" "$NOTES" "packages/init/src/update/skipped-hooks.impure.ts" "    if (line !== undefined) notes.push" "    if (line !== undefined) ports.fs.remove(file);
+    if (line !== undefined) notes.push"
 plantswap "$R8" "a passing push clears the pre-commit marker too" "$HOOKS" "$S" '|| rm -f ${MARKER_VARIABLE}`' '|| rm -f "$(dirname ${MARKER_VARIABLE})"/*`'
 plantswap "$R9" "the warning drops how to clear it" "$FORMAT" "$S" ', or delete ${path}`' '`'
 plantswap "$R9" "the warning drops the commit range" "$FORMAT" "$S" "const range = head === undefined ? 'commits' : \`commits since \${head}\`;" "const range = 'commits';"
