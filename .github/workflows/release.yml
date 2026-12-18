@@ -48,7 +48,11 @@ jobs:
         with:
           bun-version: 1.3.14
           no-cache: true
+      - name: Check out the parity baselines at their pinned commits
+        run: node scripts/parity-checkouts.ts "$RUNNER_TEMP/parity"
       - name: Run the gate
+        env:
+          HANCRAFTED_PARITY_ROOT: ${{ runner.temp }}/parity
         run: npm run gate
 
   build-linux:

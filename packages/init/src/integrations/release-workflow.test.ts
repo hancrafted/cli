@@ -215,6 +215,20 @@ describe('success cases', () => {
       expect(gate).toBeDefined();
       expect(darwin['runs-on']).toBe(macRunner);
     });
+
+    it('checks out the pinned parity baselines into the runner temp folder before the gate reads them there', () => {
+      // ARRANGE
+      const { verify } = workflow.jobs;
+      const checkoutRun = 'node scripts/parity-checkouts.ts "$RUNNER_TEMP/parity"';
+      const parityRoot = '${{ runner.temp }}/parity';
+      // ACT
+      const checkout = stepRunning(verify, 'scripts/parity-checkouts.ts');
+      const gate = stepRunning(verify, 'npm run gate');
+      // ASSERT
+      expect(checkout.run).toBe(checkoutRun);
+      expect(verify.steps.indexOf(checkout)).toBeLessThan(verify.steps.indexOf(gate));
+      expect(gate.env?.HANCRAFTED_PARITY_ROOT).toBe(parityRoot);
+    });
   });
 
   describe('the tag check', () => {
