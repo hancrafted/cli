@@ -91,6 +91,7 @@ Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a l
 | K81 | a hook that skips a missing tool leaves a marker that verify and update report | compiled |
 | K82 | Installing the binary with install.sh, and a failed sum check in the generated CI install step | compiled |
 | K83 | The generated CI build job has no bun when ciBinary builds with bun | compiled |
+| K84 | The Security workflow fails on cross-spawn 7.0.6 that promptfoo 0.127.0 pulls in | compiled |
 
 ## Code and documents
 

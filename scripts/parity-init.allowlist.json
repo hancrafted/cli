@@ -512,12 +512,12 @@
     "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
   },
   {
-    "difference": "report devDependencies: +promptfoo@0.127.0",
-    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+    "difference": "report devDependencies: +promptfoo@0.128.0",
+    "reason": "U6a: the new eval integration installs promptfoo, which the old harness lacks; U7d moved the pin from 0.127.0 to 0.128.0, which no longer pulls cross-spawn 7.0.6 in through @opencode-ai/sdk"
   },
   {
-    "difference": "report notices: +promptfoo is pinned to ~0.127.0, the version `hancrafted eval` is built against; a newer one runs with a warning. npm audit reports advisories in its dependency tree and npm warns that its esbuild and fsevents install scripts are not covered by allowScripts. They run in your dev tree only.",
-    "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+    "difference": "report notices: +promptfoo is pinned to ~0.128.0, the version `hancrafted eval` is built against; a newer one runs with a warning. npm warns that its esbuild and fsevents install scripts are not covered by allowScripts. They run in your dev tree only.",
+    "reason": "U6a: the new eval integration prints a promptfoo notice, which the old harness lacks; U7d pins promptfoo 0.128.0, whose tree npm audit finds no advisory in, so the notice drops its npm audit sentence"
   },
   {
     "difference": "report files[.archgate/rules.d.ts]: changed",

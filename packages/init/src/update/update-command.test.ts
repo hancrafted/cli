@@ -399,8 +399,13 @@ function seedOlderSuite(cwd: string, test = `${read(cwd, SUITE_TEST)}export cons
   commitAll(cwd, 'the example suite an older binary seeded');
 }
 
-function editPackage(cwd: string, change: (manifest: { devDependencies: Record<string, string> }) => void): void {
-  const manifest = JSON.parse(read(cwd, 'package.json')) as { devDependencies: Record<string, string> };
+interface PackageJson {
+  devDependencies: Record<string, string>;
+  scripts: Record<string, string>;
+}
+
+function editPackage(cwd: string, change: (manifest: PackageJson) => void): void {
+  const manifest = JSON.parse(read(cwd, 'package.json')) as PackageJson;
   change(manifest);
   write(cwd, 'package.json', `${JSON.stringify(manifest, null, 2)}\n`);
 }
@@ -429,6 +434,13 @@ function unrecordedPromptfoo(cwd: string, range: string): void {
     for (const key of Object.keys(parts)) if (key.startsWith(DEV_DEPENDENCY_KEY)) delete parts[key];
   });
   commitAll(cwd, 'the first init that wrote a manifest, which recorded no dev dependency');
+}
+
+function handInstalledPromptfoo(cwd: string): void {
+  editPackage(cwd, ({ devDependencies }) => {
+    devDependencies.promptfoo = '~0.127.0';
+  });
+  commitAll(cwd, 'promptfoo installed by hand');
 }
 
 const npmInstalls = (outcome: Outcome): string[][] =>
@@ -3521,6 +3533,92 @@ describe('failure cases', () => {
       expect(outcome.code).toBe(1);
       expect(outcome.out).toContain(conflict);
       expect(outcome.foreign).toEqual([]);
+    });
+  });
+
+  describe('a hand-installed promptfoo at the range an older init wrote without a record', () => {
+    const PROMPTFOO_CONFLICT = `conflict unknown ${PROMPTFOO_KEY}`;
+
+    const PROMPTFOO_REPLACE = `replace ${PROMPTFOO_KEY}`;
+
+    it('refuses it when a manifest that records dev dependencies has no eval record, as eval is newly enabled', async () => {
+      // ARRANGE
+      rewriteManifest(cwd, (parts) => {
+        for (const key of Object.keys(parts)) if (/evals\/|scripts\/eval|promptfoo/.test(key)) delete parts[key];
+      });
+      handInstalledPromptfoo(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(PROMPTFOO_CONFLICT);
+      expect(outcome.foreign).toEqual([]);
+    });
+
+    it('refuses it when the manifest records no dev dependency and the user kept every package.json part', async () => {
+      // ARRANGE
+      editPackage(cwd, ({ scripts }) => {
+        scripts.eval = 'node my-eval.js';
+      });
+      unrecordedPromptfoo(cwd, '~0.127.0');
+      rewriteManifest(cwd, (parts) => {
+        for (const [key, recorded] of Object.entries(parts)) {
+          if (key.startsWith('json:package.json#') && (recorded as { policy: string }).policy === 'tool') {
+            parts[key] = { policy: 'kept' };
+          }
+        }
+      });
+      commitAll(cwd, 'a legacy --keep=package.json run');
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(PROMPTFOO_CONFLICT);
+      expect(outcome.foreign).toEqual([]);
+    });
+
+    it('asks --adopt for an answer, since an adopt takes no base', async () => {
+      // ARRANGE
+      handWritten();
+      handInstalledPromptfoo(cwd);
+      const differs = `differs ${PROMPTFOO_KEY}; answer with --keep=package.json or --force=package.json`;
+      // ACT
+      const outcome = await runUpdate(cwd, ['--adopt']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(differs);
+    });
+
+    it('reads it as unknown in a repo with no manifest and no git history', async () => {
+      // ARRANGE
+      rmSync(join(cwd, '.hancrafted'), { recursive: true });
+      rmSync(join(cwd, '.git'), { recursive: true });
+      editPackage(cwd, ({ devDependencies }) => {
+        devDependencies.promptfoo = '~0.127.0';
+      });
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(PROMPTFOO_CONFLICT);
+      expect(outcome.out).not.toContain(PROMPTFOO_REPLACE);
+    });
+
+    it('reads it as unknown in a repo with no manifest whose init commit held no dev dependency', async () => {
+      // ARRANGE
+      rmSync(join(cwd, '.hancrafted'), { recursive: true });
+      editPackage(cwd, (manifest) => {
+        manifest.devDependencies = {};
+      });
+      git(cwd, 'add', '-A');
+      git(cwd, '-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '--quiet', '--amend', '--no-edit');
+      handInstalledPromptfoo(cwd);
+      // ACT
+      const outcome = await runUpdate(cwd, ['--check']);
+      // ASSERT
+      expect(outcome.code).toBe(1);
+      expect(outcome.out).toContain(PROMPTFOO_CONFLICT);
+      expect(outcome.out).not.toContain(PROMPTFOO_REPLACE);
     });
   });
 

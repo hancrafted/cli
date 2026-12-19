@@ -75,7 +75,7 @@ Options:
 
 ## Compliance and Enforcement
 
-1. **Tests:** the "a repo made before the manifest", nightly, `check:docs` and "a dev dependency an older init wrote without a record" cases in `update-command.test.ts`; `migrate.test.ts`; `frozen-inits.test.ts`; the `update-previous-binary` build step.
+1. **Tests:** the "a repo made before the manifest", nightly, `check:docs`, "a dev dependency an older init wrote without a record" and "a hand-installed promptfoo" cases in `update-command.test.ts`; the promptfoo case of `init --check` in `init-existing.test.ts`; `migrate.test.ts`; `frozen-inits.test.ts`; the `update-previous-binary` build step.
 2. **Review:** no rule reads this ADR.
 
 **Exceptions:** raise a separate ADR; human approval required.

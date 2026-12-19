@@ -31,18 +31,24 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('versionWarning', () => {
-    it('names the installed version, the built-against version and the command that matches them', () => {
-      // ARRANGE
-      const installed = '0.128.0';
+    it.each([
+      ['an older', '0.127.0'],
+      ['a newer', '0.129.0'],
+    ])(
+      'names %s installed version %s, the built-against version and the command that matches them',
+      (_direction, installed) => {
+        // ARRANGE
+        const named = `promptfoo ${installed} is installed`;
 
-      // ACT
-      const warning = versionWarning(installed);
+        // ACT
+        const warning = versionWarning(installed);
 
-      // ASSERT
-      expect(warning).toContain('promptfoo 0.128.0 is installed');
-      expect(warning).toContain(`built against ${PROMPTFOO_BUILT_AGAINST}`);
-      expect(warning).toContain(`npm install --save-dev promptfoo@${PROMPTFOO_BUILT_AGAINST}`);
-    });
+        // ASSERT
+        expect(warning).toContain(named);
+        expect(warning).toContain(`built against ${PROMPTFOO_BUILT_AGAINST}`);
+        expect(warning).toContain(`npm install --save-dev promptfoo@${PROMPTFOO_BUILT_AGAINST}`);
+      },
+    );
   });
 
   describe('missingPromptfoo', () => {
