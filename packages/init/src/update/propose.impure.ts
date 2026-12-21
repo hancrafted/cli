@@ -16,7 +16,8 @@ import { nextManifest } from './next-manifest.pure.ts';
 import { observeParts } from './observe.impure.ts';
 import { preparePlan } from './prepare.pure.ts';
 import type { PreparePlan, PrepareState } from './prepare.types.ts';
-import { adoptDriveAppend } from './migrate.pure.ts';
+import type { Observed } from './migrate.types.ts';
+import { adoptDriveAppend, adoptUnrecordedDevDependencies } from './migrate.pure.ts';
 import { nestParts } from './overlap.pure.ts';
 import type { Label } from '../plan/plan.types.ts';
 import type { Digester } from './digest.types.ts';
@@ -66,15 +67,10 @@ function checkKept(keep: readonly string[], parts: readonly Part[], command: str
   }
 }
 
-interface Holding {
-  readonly currents: ReadonlyMap<string, string | undefined>;
-  readonly digest: Digester;
-}
-
 function withBases(
   manifest: Manifest,
   bases: Readonly<Record<PartKey, Recorded>>,
-  { currents, digest }: Holding,
+  { currents, digest }: Observed,
 ): Manifest {
   const held = (key: string, base: Recorded): boolean => {
     const current = currents.get(key);
@@ -82,6 +78,15 @@ function withBases(
   };
   const present = Object.entries(bases).filter(([key, base]) => held(key, base));
   return { ...manifest, parts: { ...Object.fromEntries(present), ...manifest.parts } };
+}
+
+function migratedManifest(
+  owned: Manifest,
+  bases: Readonly<Record<PartKey, Recorded>>,
+  { onDisk, ...observed }: Observed & { readonly onDisk: Manifest | undefined },
+): Manifest {
+  const adopted = adoptUnrecordedDevDependencies(owned, onDisk, observed);
+  return adoptDriveAppend(withBases(adopted, bases, observed), observed.currents, observed.digest);
 }
 
 function trackerLabels(labels: readonly Label[], manifest: Manifest, digest: Digester) {
@@ -182,7 +187,7 @@ export async function propose(args: UpdateRun, session: Session, given?: JudgedS
   const { currents, textOf } = observeParts(parts, ports.fs, cwd);
   checkKept(args.keep, parts, command);
   const digest = digester(ports.hash);
-  const manifest = adoptDriveAppend(withBases(based.owned, bases, { currents, digest }), currents, digest);
+  const manifest = migratedManifest(based.owned, bases, { currents, digest, onDisk: recorded });
   const reshaped = reshapedParts(parts, textOf);
   const inputs = { ...args, parts, currents, manifest, digest, rewrite: setup.rewrite, reshaped };
   const { entries, notes } = reconcileSuites(inputs, setup.answers);

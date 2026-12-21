@@ -1,13 +1,13 @@
 import type { Action, Integration } from '../plan/plan.types.ts';
 import { TEMPLATE_FILES } from './eval-template.pure.ts';
 
-export const PROMPTFOO_VERSION = '0.127.0';
+export const PROMPTFOO_VERSION = '0.128.0';
 
 const GRADER_KIT_FOLDER = 'evals/harness';
 
 const EVAL_GITIGNORE_LINES = ['evals/.promptfoo/', 'evals/skills/*/results/'];
 
-const PINNED_NOTICE = `promptfoo is pinned to ~${PROMPTFOO_VERSION}, the version \`hancrafted eval\` is built against; a newer one runs with a warning. npm audit reports advisories in its dependency tree and npm warns that its esbuild and fsevents install scripts are not covered by allowScripts. They run in your dev tree only.`;
+const PINNED_NOTICE = `promptfoo is pinned to ~${PROMPTFOO_VERSION}, the version \`hancrafted eval\` is built against; a newer one runs with a warning. npm warns that its esbuild and fsevents install scripts are not covered by allowScripts. They run in your dev tree only.`;
 
 const KIT_README = `# Grader kit
 
@@ -20,7 +20,7 @@ const KIT_README = `# Grader kit
 - \`graders/code/ends-with-line-containing/grade.ts\`: a grader the refine suite shares.
 - \`human-rating.md\`: how to rate a human grader in promptfoo's viewer.
 
-promptfoo is pinned to ~${PROMPTFOO_VERSION}. npm audit reports advisories in its dependency tree, and npm warns that its esbuild and fsevents install scripts are not covered by allowScripts.
+promptfoo is pinned to ~${PROMPTFOO_VERSION}. npm warns that its esbuild and fsevents install scripts are not covered by allowScripts.
 `;
 
 export const evalSuites: Integration = {

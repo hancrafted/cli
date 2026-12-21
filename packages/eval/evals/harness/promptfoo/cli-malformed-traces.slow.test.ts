@@ -14,6 +14,7 @@ import path from 'node:path';
 import type { ProcessResult } from '@hancrafted/kernel';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cliRunner } from '../testing/host-ports.ts';
+import { PROMPTFOO_BUILT_AGAINST } from './promptfoo-version.pure.ts';
 
 const hancrafted = cliRunner({
   node: process.execPath,
@@ -24,7 +25,7 @@ const row = { success: true, response: { output: 'ok' }, testCase: { metadata: {
 const wellFormed = { results: { results: [row] }, traces: [{ traceId: 't1', spans: [{ spanId: 's1', name: 'x' }] }] };
 const malformed = { results: { results: [row] }, traces: [{ traceId: 't1', spans: 'not a list' }] };
 
-const VERSION_GUARD = '[ "$1" = "--version" ] && echo 0.127.0 && exit 0\n';
+const VERSION_GUARD = `[ "$1" = "--version" ] && echo ${PROMPTFOO_BUILT_AGAINST} && exit 0\n`;
 
 const stub = (saved: unknown): string => `#!/bin/bash
 ${VERSION_GUARD}while [ "$#" -gt 0 ]; do [ "$1" = "--output" ] && output="$2"; shift; done

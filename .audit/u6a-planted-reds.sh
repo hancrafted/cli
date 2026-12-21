@@ -31,8 +31,8 @@ RUN=$HARNESS/promptfoo/run.ts
 R1="1 init pins promptfoo and writes an eval script"
 plantswap "$R1" "promptfoo is installed unpinned" "$INIT_TEST" "$EVALPURE" 'dev: [`promptfoo@${PROMPTFOO_VERSION}`]' "dev: ['promptfoo']"
 plantswap "$R1" "the eval script is not written" "$INIT_TEST" "$EVALPURE" "{ kind: 'mergePackageJson', patch: { scripts: { eval: 'hancrafted eval' } } }," ""
-plantswap "$R1" "init pins another promptfoo than eval is built against" "$PIN_TEST" "$EVALPURE" "PROMPTFOO_VERSION = '0.127.0'" "PROMPTFOO_VERSION = '0.128.0'"
-plantswap "$R1" "eval is built against another promptfoo than init pins" "$PIN_TEST" "$VERSION" "PROMPTFOO_BUILT_AGAINST = '0.127.0'" "PROMPTFOO_BUILT_AGAINST = '0.128.0'"
+plantswap "$R1" "init pins another promptfoo than eval is built against" "$PIN_TEST" "$EVALPURE" "PROMPTFOO_VERSION = '0.128.0'" "PROMPTFOO_VERSION = '0.129.0'"
+plantswap "$R1" "eval is built against another promptfoo than init pins" "$PIN_TEST" "$VERSION" "PROMPTFOO_BUILT_AGAINST = '0.128.0'" "PROMPTFOO_BUILT_AGAINST = '0.129.0'"
 
 R2="2 init ignores the eval outputs"
 plantswap "$R2" "evals/.promptfoo/ is not ignored" "$INIT_TEST" "$EVALPURE" "['evals/.promptfoo/', 'evals/skills/*/results/']" "['evals/skills/*/results/']"

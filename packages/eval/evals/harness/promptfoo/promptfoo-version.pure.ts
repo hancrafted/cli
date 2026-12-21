@@ -1,4 +1,4 @@
-export const PROMPTFOO_BUILT_AGAINST = '0.127.0';
+export const PROMPTFOO_BUILT_AGAINST = '0.128.0';
 
 export const PROMPTFOO_INSTALL = `npm install --save-dev promptfoo@${PROMPTFOO_BUILT_AGAINST}`;
 

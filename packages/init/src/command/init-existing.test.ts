@@ -625,6 +625,18 @@ describe('failure cases', () => {
       expect(err).toContain('--keep=<path>');
       expect(git('status', '--porcelain')).toBe('');
     });
+
+    it('refuses a promptfoo range the project wrote by hand, the range an older init wrote included', async () => {
+      // ARRANGE
+      committedRepository({ 'package.json': packageDeclaring('devDependencies', { promptfoo: '~0.127.0' }) });
+      const conflict = 'conflict unknown json:package.json#/devDependencies/promptfoo';
+      // ACT
+      const { code, err, ran } = await init(['--check', '--integrations=eval']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(err).toContain(conflict);
+      expect(ran).toEqual([]);
+    });
   });
 
   describe('init', () => {
