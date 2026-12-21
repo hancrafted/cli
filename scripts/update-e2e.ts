@@ -8,11 +8,11 @@ import {
   BEFORE_THE_MANIFEST,
   buildPrevious,
   ColdCache,
-  coldCacheCause,
+  failure,
   FIRST_MANIFEST,
   type Network,
   npmEnvironment,
-  retryNetwork,
+  retryAfter,
   WARM_STEP,
 } from './update-e2e-previous.ts';
 
@@ -113,13 +113,7 @@ async function converged(project: Project): Promise<void> {
 }
 
 function expectInit(ran: Result): void {
-  const cause = ran.code === 0 ? undefined : coldCacheCause(`${ran.stdout}${ran.stderr}`);
-  if (cause !== undefined)
-    throw new ColdCache(
-      cause,
-      `the npm cache lacks a package the previous init installs; run ${WARM_STEP} once\n  ${note('init', ran)}`,
-    );
-  expectCode('previous binary init --yes', ran, 0);
+  if (ran.code !== 0) throw failure('previous binary init --yes', ran);
 }
 
 async function scenario(parent: string, previousCommit: string, network: Network): Promise<void> {
@@ -139,22 +133,17 @@ async function scenario(parent: string, previousCommit: string, network: Network
 
 const SCENARIOS = [BEFORE_THE_MANIFEST, FIRST_MANIFEST];
 
-async function attempt(parent: string, previousCommit: string, network: Network): Promise<Network> {
-  await scenario(mkdtempSync(join(parent, `${network}-`)), previousCommit, network);
-  return network;
-}
-
-async function scenarioOnce(parent: string, previousCommit: string): Promise<Network> {
+async function runScenario(parent: string, previousCommit: string, ran: Network): Promise<Network> {
   try {
-    return await attempt(parent, previousCommit, network);
+    await scenario(mkdtempSync(join(parent, `${ran}-`)), previousCommit, ran);
+    return ran;
   } catch (error) {
-    if (!(error instanceof ColdCache)) throw error;
-    const retry = retryNetwork(network, error.uncached);
-    if (retry === undefined) throw error;
-    console.warn(
+    const retry = retryAfter(error, ran);
+    if (retry === undefined || !(error instanceof ColdCache)) throw error;
+    console.log(
       `update e2e: warning: the npm cache cannot answer ${error.uncached} for the project made at ${previousCommit.slice(0, 8)}; the scenario runs once more with the network`,
     );
-    return attempt(parent, previousCommit, retry);
+    return runScenario(parent, previousCommit, retry);
   }
 }
 
@@ -163,7 +152,7 @@ const parent = mkdtempSync(join(tmpdir(), `${STALE_PREFIX}update-`));
 try {
   for (const commit of SCENARIOS) {
     const began = Date.now();
-    const ran = await scenarioOnce(parent, commit);
+    const ran = await runScenario(parent, commit, network);
     console.log(
       `update e2e: ${current} updated a project made at ${commit.slice(0, 8)} in ${Math.round((Date.now() - began) / 1000)} s (${ran})`,
     );

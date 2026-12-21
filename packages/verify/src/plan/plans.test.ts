@@ -253,6 +253,17 @@ describe('success cases', () => {
       expect(actual?.outputs).toEqual(['dist/app']);
     });
 
+    it('carries showOutput onto the plan step, so a passing step prints its output', () => {
+      // ARRANGE
+      const built = { ...config, extraSteps: [{ ...extra.extraSteps[0], showOutput: true as const }] };
+      // ACT
+      const actual = planFor('all', built)
+        .plan.phases.flat()
+        .find((step) => step.name === 'spell');
+      // ASSERT
+      expect(actual?.showOutput).toBe(true);
+    });
+
     it('runs in the phase it names, appending phases when it names a later one', () => {
       // ARRANGE
       const later = {

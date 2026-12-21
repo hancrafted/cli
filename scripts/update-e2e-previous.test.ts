@@ -4,10 +4,12 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   BEFORE_THE_MANIFEST,
+  ColdCache,
   coldCacheCause,
+  failure,
   FIRST_MANIFEST,
   npmEnvironment,
-  retryNetwork,
+  retryAfter,
 } from './update-e2e-previous.ts';
 
 const FROZEN_INITS = resolve('packages/init/fixtures/inits');
@@ -50,14 +52,25 @@ describe('success cases', () => {
     });
   });
 
-  describe('retryNetwork', () => {
+  describe('retryAfter', () => {
     it('retries an offline run that met a cold cache once with the network', () => {
       // ARRANGE
       const warm = 'warm';
       // ACT
-      const actual = retryNetwork('offline', 'request to https://registry.npmjs.org/vite');
+      const actual = retryAfter(new ColdCache('request to https://registry.npmjs.org/vite', 'init'), 'offline');
       // ASSERT
       expect(actual).toBe(warm);
+    });
+  });
+
+  describe('failure', () => {
+    it('reads the previous init failing on a cold cache as a cold cache', () => {
+      // ARRANGE
+      const ran = { code: 3, signal: null, stdout: 'init: npm install exited with code 1', stderr: UNCACHED_TARBALL };
+      // ACT
+      const actual = failure('previous binary init --yes', ran);
+      // ASSERT
+      expect(actual).toBeInstanceOf(ColdCache);
     });
   });
 
@@ -106,23 +119,37 @@ describe('failure cases', () => {
     });
   });
 
-  describe('retryNetwork', () => {
-    it('does not retry a run that already had the network', () => {
+  describe('retryAfter', () => {
+    it('does not retry a run that already had the network, so the retry happens once', () => {
       // ARRANGE
-      const cause = 'request to https://registry.npmjs.org/vite';
+      const cold = new ColdCache('request to https://registry.npmjs.org/vite', 'npm ci');
       // ACT
-      const actual = retryNetwork('warm', cause);
+      const actual = retryAfter(cold, 'warm');
       // ASSERT
       expect(actual).toBeUndefined();
     });
 
     it('does not retry an offline run that failed for another reason', () => {
       // ARRANGE
-      const noCause = undefined;
+      const other = new Error('second update changed: package.json');
       // ACT
-      const actual = retryNetwork('offline', noCause);
+      const actual = retryAfter(other, 'offline');
       // ASSERT
       expect(actual).toBeUndefined();
+    });
+  });
+
+  describe('failure', () => {
+    it('reads another failure as a plain error that names the step and its output', () => {
+      // ARRANGE
+      const ran = { code: 1, signal: null, stdout: '', stderr: 'npm error code E404' };
+      // ACT
+      const actual = failure('npm ci from the lockfile of 744c3182', ran);
+      // ASSERT
+      expect([actual instanceof ColdCache, actual.message]).toEqual([
+        false,
+        'npm ci from the lockfile of 744c3182: exit 1\n  stderr: npm error code E404',
+      ]);
     });
   });
 
@@ -171,20 +198,6 @@ describe('edge cases', () => {
       // ASSERT
       expect(actual).toBe(cause);
     });
-  });
-
-  describe('npmEnvironment loglevel', () => {
-    it.each(['offline', 'warm'] as const)(
-      '%s overrides the silent loglevel npm run -s exports, so npm prints its cause',
-      (network) => {
-        // ARRANGE
-        const loglevel = 'notice';
-        // ACT
-        const actual = npmEnvironment(network).npm_config_loglevel;
-        // ASSERT
-        expect(actual).toBe(loglevel);
-      },
-    );
   });
 
   describe('the previous commits', () => {

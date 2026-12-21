@@ -28,6 +28,18 @@ describe('success cases', () => {
       expect(extraSteps.map((step) => step.outputs)).toEqual([['dist/app'], undefined]);
     });
 
+    it('keeps showOutput on the extra step that asks for it and leaves it off elsewhere', () => {
+      // ARRANGE
+      const steps = [
+        { name: 'a', command: 'a', showOutput: true },
+        { name: 'b', command: 'b' },
+      ];
+      // ACT
+      const { extraSteps } = parseVerifyConfig({ extraVerifySteps: steps }, 'main');
+      // ASSERT
+      expect(extraSteps.map((step) => step.showOutput)).toEqual([true, undefined]);
+    });
+
     it('reads the git hooks the repository must have', () => {
       // ARRANGE
       // ACT
@@ -142,6 +154,15 @@ describe('failure cases', () => {
       expect(() =>
         parseVerifyConfig({ extraVerifySteps: [{ name: 'x', command: 'y', outputs: 'dist/app' }] }, 'main'),
       ).toThrow(/outputs/);
+    });
+
+    it.each([false, 'true', 1])('rejects showOutput %j, which only true turns on', (showOutput) => {
+      // ARRANGE
+      const steps = [{ name: 'x', command: 'y', showOutput }];
+      // ACT
+      const actual = () => parseVerifyConfig({ extraVerifySteps: steps }, 'main');
+      // ASSERT
+      expect(actual).toThrow(/extraVerifySteps\[0\]\.showOutput must be true, or be left out/);
     });
 
     it.each([
