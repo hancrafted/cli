@@ -7,9 +7,12 @@ import { invoke, note, type Result } from './adopter-eval-process.ts';
 import {
   BEFORE_THE_MANIFEST,
   buildPrevious,
+  ColdCache,
+  failure,
   FIRST_MANIFEST,
   type Network,
   npmEnvironment,
+  retryAfter,
   WARM_STEP,
 } from './update-e2e-previous.ts';
 
@@ -55,21 +58,21 @@ function run(project: Project, binary: string, args: readonly string[]): Promise
   });
 }
 
-async function routedMirror(lock: string): Promise<Record<string, string>> {
+async function routedMirror(lock: string, network: Network): Promise<Record<string, string>> {
   const mirror = await warmMirror(lock, { fetch: network === 'warm' });
   console.log(`update e2e: ${mirror.report}`);
   if (Object.keys(mirror.environment).length === 0) throw new Failure(`${mirror.report}; run ${WARM_STEP} once`);
   return mirror.environment;
 }
 
-async function newProject(parent: string, locks: readonly string[]): Promise<Project> {
+async function newProject(parent: string, locks: readonly string[], network: Network): Promise<Project> {
   const tools = join(parent, 'tools');
   mkdirSync(tools, { recursive: true });
   writeFileSync(join(tools, 'gh'), '#!/bin/sh\nexit 1\n');
   chmodSync(join(tools, 'gh'), 0o755);
   const folder = mkdtempSync(join(parent, 'project-'));
   let mirror: Record<string, string> = {};
-  for (const lock of locks) mirror = await routedMirror(lock);
+  for (const lock of locks) mirror = await routedMirror(lock, network);
   const environment = { ...npmEnvironment(network), ...mirror };
   const project = { folder, path: `${tools}${delimiter}${process.env.PATH ?? ''}`, environment };
   expectCode('git init', await git(project, ['init', '-q']), 0);
@@ -109,23 +112,17 @@ async function converged(project: Project): Promise<void> {
   expectCode('update --check after update', await run(project, current, ['update', '--check']), 0);
 }
 
-const COLD_CACHE = /ENOTCACHED|offline mode/;
-
 function expectInit(ran: Result): void {
-  if (ran.code !== 0 && COLD_CACHE.test(`${ran.stdout}${ran.stderr}`))
-    throw new Failure(
-      `the npm cache lacks a package the previous init installs; run ${WARM_STEP} once\n  ${note('init', ran)}`,
-    );
-  expectCode('previous binary init --yes', ran, 0);
+  if (ran.code !== 0) throw failure('previous binary init --yes', ran);
 }
 
-async function scenario(parent: string, previousCommit: string): Promise<void> {
+async function scenario(parent: string, previousCommit: string, network: Network): Promise<void> {
   const previous = await buildPrevious(parent, previousCommit, network);
   const locks = [
     resolve('packages/init/assets/skills-lock.json'),
     join(parent, `previous-${previousCommit.slice(0, 8)}`, 'packages/init/assets/skills-lock.json'),
   ];
-  const project = await newProject(parent, locks);
+  const project = await newProject(parent, locks, network);
   expectInit(await run(project, previous, ['init', '--yes']));
   await commit(project, 'the project');
   await formatted(project, 'the previous init');
@@ -136,14 +133,28 @@ async function scenario(parent: string, previousCommit: string): Promise<void> {
 
 const SCENARIOS = [BEFORE_THE_MANIFEST, FIRST_MANIFEST];
 
+async function runScenario(parent: string, previousCommit: string, ran: Network): Promise<Network> {
+  try {
+    await scenario(mkdtempSync(join(parent, `${ran}-`)), previousCommit, ran);
+    return ran;
+  } catch (error) {
+    const retry = retryAfter(error, ran);
+    if (retry === undefined || !(error instanceof ColdCache)) throw error;
+    console.log(
+      `update e2e: warning: the npm cache cannot answer ${error.uncached} for the project made at ${previousCommit.slice(0, 8)}; the scenario runs once more with the network`,
+    );
+    return runScenario(parent, previousCommit, retry);
+  }
+}
+
 const started = Date.now();
 const parent = mkdtempSync(join(tmpdir(), `${STALE_PREFIX}update-`));
 try {
   for (const commit of SCENARIOS) {
     const began = Date.now();
-    await scenario(parent, commit);
+    const ran = await runScenario(parent, commit, network);
     console.log(
-      `update e2e: ${current} updated a project made at ${commit.slice(0, 8)} in ${Math.round((Date.now() - began) / 1000)} s (${network})`,
+      `update e2e: ${current} updated a project made at ${commit.slice(0, 8)} in ${Math.round((Date.now() - began) / 1000)} s (${ran})`,
     );
   }
   console.log(`update e2e: ${SCENARIOS.length} scenarios in ${Math.round((Date.now() - started) / 1000)} s`);

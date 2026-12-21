@@ -33,6 +33,12 @@ function phaseOf(value: unknown, where: string): { phase?: number } {
   return { phase: value };
 }
 
+function showOutputOf(value: unknown, where: string): { showOutput?: true } {
+  if (value === undefined) return {};
+  if (value !== true) fail(where, 'must be true, or be left out');
+  return { showOutput: true };
+}
+
 function outputProblem(output: string): string | undefined {
   if (output === '') return 'must not name an empty path';
   if (posix.isAbsolute(output) || win32.isAbsolute(output)) return `must name paths under the root, not ${output}`;
@@ -64,6 +70,7 @@ function extraStep(value: unknown, index: number): ExtraStep {
     lane: laneOf(value.lane ?? 'code', `${where}.lane`),
     ...phaseOf(value.phase, `${where}.phase`),
     ...outputsOf(value.outputs, `${where}.outputs`),
+    ...showOutputOf(value.showOutput, `${where}.showOutput`),
   };
 }
 

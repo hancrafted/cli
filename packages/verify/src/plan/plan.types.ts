@@ -59,6 +59,7 @@ export interface ExtraStep {
   lane: LaneId;
   phase?: number;
   outputs?: string[];
+  showOutput?: true;
 }
 
 export interface MutationSettings {

@@ -386,7 +386,8 @@
       "args": ["run", "-s", "smoke:update"],
       "plans": ["build"],
       "lane": "code",
-      "phase": 4
+      "phase": 4,
+      "showOutput": true
     },
     {
       "name": "parity-init",
