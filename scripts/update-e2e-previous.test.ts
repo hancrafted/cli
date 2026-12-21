@@ -2,7 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BEFORE_THE_MANIFEST, FIRST_MANIFEST, npmEnvironment } from './update-e2e-previous.ts';
+import {
+  BEFORE_THE_MANIFEST,
+  coldCacheCause,
+  FIRST_MANIFEST,
+  npmEnvironment,
+  retryNetwork,
+} from './update-e2e-previous.ts';
 
 const FROZEN_INITS = resolve('packages/init/fixtures/inits');
 
@@ -13,6 +19,11 @@ const frozenInits = readdirSync(FROZEN_INITS)
 const madeBy = (name: string): string =>
   (JSON.parse(readFileSync(join(FROZEN_INITS, name), 'utf8')) as { made: string }).made;
 
+const UNCACHED_TARBALL = [
+  'npm error code ENOTCACHED',
+  "npm error request to https://registry.npmjs.org/promptfoo/-/promptfoo-0.127.0.tgz failed: cache mode is 'only-if-cached' but no cached response is available.",
+].join('\n');
+
 const inThisHistory = (commit: string): boolean =>
   spawnSync('git', ['merge-base', '--is-ancestor', commit, 'HEAD'], { stdio: 'ignore' }).status === 0;
 
@@ -20,11 +31,33 @@ describe('success cases', () => {
   describe('npmEnvironment', () => {
     it('lets npm reach the network only when the run warms the cache', () => {
       // ARRANGE
-      const warm = { npm_config_prefer_offline: 'true' };
+      const warm = { npm_config_prefer_offline: 'true', npm_config_loglevel: 'notice' };
       // ACT
       const environment = npmEnvironment('warm');
       // ASSERT
       expect(environment).toEqual(warm);
+    });
+  });
+
+  describe('coldCacheCause', () => {
+    it('names the request npm could not answer from its cache', () => {
+      // ARRANGE
+      const cause = 'request to https://registry.npmjs.org/promptfoo/-/promptfoo-0.127.0.tgz';
+      // ACT
+      const actual = coldCacheCause(UNCACHED_TARBALL);
+      // ASSERT
+      expect(actual).toBe(cause);
+    });
+  });
+
+  describe('retryNetwork', () => {
+    it('retries an offline run that met a cold cache once with the network', () => {
+      // ARRANGE
+      const warm = 'warm';
+      // ACT
+      const actual = retryNetwork('offline', 'request to https://registry.npmjs.org/vite');
+      // ASSERT
+      expect(actual).toBe(warm);
     });
   });
 
@@ -53,11 +86,43 @@ describe('failure cases', () => {
   describe('npmEnvironment', () => {
     it('makes npm fail on a package its cache lacks instead of fetching it', () => {
       // ARRANGE
-      const offline = { npm_config_offline: 'true' };
+      const offline = { npm_config_offline: 'true', npm_config_loglevel: 'notice' };
       // ACT
       const environment = npmEnvironment('offline');
       // ASSERT
       expect(environment).toEqual(offline);
+    });
+  });
+
+  describe('coldCacheCause', () => {
+    it('does not read another npm error as a cold cache', () => {
+      // ARRANGE
+      const notFound =
+        'npm error code E404\nnpm error 404 Not Found - GET https://registry.npmjs.org/promptfo - Not found';
+      // ACT
+      const actual = coldCacheCause(notFound);
+      // ASSERT
+      expect(actual).toBeUndefined();
+    });
+  });
+
+  describe('retryNetwork', () => {
+    it('does not retry a run that already had the network', () => {
+      // ARRANGE
+      const cause = 'request to https://registry.npmjs.org/vite';
+      // ACT
+      const actual = retryNetwork('warm', cause);
+      // ASSERT
+      expect(actual).toBeUndefined();
+    });
+
+    it('does not retry an offline run that failed for another reason', () => {
+      // ARRANGE
+      const noCause = undefined;
+      // ACT
+      const actual = retryNetwork('offline', noCause);
+      // ASSERT
+      expect(actual).toBeUndefined();
     });
   });
 
@@ -84,6 +149,42 @@ describe('edge cases', () => {
       // ASSERT
       expect(both.filter((key) => keys.includes(key))).toHaveLength(1);
     });
+  });
+
+  describe('coldCacheCause', () => {
+    it('names a package document npm could not answer, as an install of ranges asks for one', () => {
+      // ARRANGE
+      const output =
+        "npm error code ENOTCACHED\nnpm error request to https://registry.npmjs.org/@opencode-ai%2fsdk failed: cache mode is 'only-if-cached' but no cached response is available.";
+      const cause = 'request to https://registry.npmjs.org/@opencode-ai%2fsdk';
+      // ACT
+      const actual = coldCacheCause(output);
+      // ASSERT
+      expect(actual).toBe(cause);
+    });
+
+    it('still reads a cold cache when npm printed only its error code', () => {
+      // ARRANGE
+      const cause = 'npm error code ENOTCACHED';
+      // ACT
+      const actual = coldCacheCause('npm error code ENOTCACHED\n');
+      // ASSERT
+      expect(actual).toBe(cause);
+    });
+  });
+
+  describe('npmEnvironment loglevel', () => {
+    it.each(['offline', 'warm'] as const)(
+      '%s overrides the silent loglevel npm run -s exports, so npm prints its cause',
+      (network) => {
+        // ARRANGE
+        const loglevel = 'notice';
+        // ACT
+        const actual = npmEnvironment(network).npm_config_loglevel;
+        // ASSERT
+        expect(actual).toBe(loglevel);
+      },
+    );
   });
 
   describe('the previous commits', () => {

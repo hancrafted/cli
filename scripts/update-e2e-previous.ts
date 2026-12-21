@@ -13,7 +13,29 @@ const INSTALL_TIMEOUT_MILLISECONDS = 600_000;
 export type Network = 'offline' | 'warm';
 
 export function npmEnvironment(network: Network): Record<string, string> {
-  return network === 'offline' ? { npm_config_offline: 'true' } : { npm_config_prefer_offline: 'true' };
+  const mode: Record<string, string> =
+    network === 'offline' ? { npm_config_offline: 'true' } : { npm_config_prefer_offline: 'true' };
+  return { ...mode, npm_config_loglevel: 'notice' };
+}
+
+const UNANSWERED = /request to \S+(?= failed: cache mode is 'only-if-cached')/;
+const NOT_CACHED = /npm error code ENOTCACHED/;
+
+export function coldCacheCause(output: string): string | undefined {
+  return UNANSWERED.exec(output)?.[0] ?? NOT_CACHED.exec(output)?.[0];
+}
+
+export function retryNetwork(network: Network, cause: string | undefined): Network | undefined {
+  return network === 'offline' && cause !== undefined ? 'warm' : undefined;
+}
+
+export class ColdCache extends Error {
+  readonly uncached: string;
+
+  constructor(uncached: string, message: string) {
+    super(message);
+    this.uncached = uncached;
+  }
 }
 
 export const WARM_STEP = 'npm run smoke:update -- --warm';
@@ -31,8 +53,11 @@ export async function buildPrevious(parent: string, commit: string, network: Net
     environment: npmEnvironment(network),
     timeoutMilliseconds: INSTALL_TIMEOUT_MILLISECONDS,
   });
-  if (installed.code !== 0)
-    throw new Error(note(`npm ci from the lockfile of ${commit} (a cold npm cache needs ${WARM_STEP})`, installed));
+  if (installed.code !== 0) {
+    const message = note(`npm ci from the lockfile of ${commit} (a cold npm cache needs ${WARM_STEP})`, installed);
+    const cause = coldCacheCause(`${installed.stderr}${installed.stdout}`);
+    throw cause === undefined ? new Error(message) : new ColdCache(cause, message);
+  }
   const binary = join(parent, `hancrafted-${commit.slice(0, 8)}`);
   const built = await invoke({
     command: 'bun',
