@@ -40,7 +40,7 @@ echo "replay logs: $LOGS" >&2
 SIBLING_MARK="$LOGS/sibling-once"
 SIBLING_ONCE="swap package.json '\"build:bin:linux-x64\": \"bun build' '\"build:bin:linux-x64\": \"sleep 3 && if [ ! -e $SIBLING_MARK ]; then touch $SIBLING_MARK; rm -f dist/hancrafted; fi && bun build'"
 SIBLING="rm -f $SIBLING_MARK; bash -ec \"\$SIBLING_ONCE\"; o=\$(node packages/cli/src/main.ts verify build 2>&1); c=\$?; git checkout -q HEAD -- package.json; printf '%s' \"\$o\" > $LOGS/sibling-exit-\$c.log; [ \$c = 0 ] && printf '%s' \"\$o\" | grep -q '⚠ outputs retry: build-bin exited 0 but left no dist/hancrafted; ran it once more'"
-STALE_BUILD="swap package.json '\"build:bin\": \"bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted\"' '\"build:bin\": \"true\"'"
+STALE_BUILD="swap package.json '\"build:bin\": \"bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted && node scripts/sign-binary.ts dist/hancrafted\"' '\"build:bin\": \"true\"'"
 STALE="python3 -c 'import os,time; t=time.time()-60; os.utime(\"dist/hancrafted\",(t,t))'; bash -ec \"\$STALE_BUILD\"; o=\$(node packages/cli/src/main.ts verify build 2>&1); c=\$?; git checkout -q HEAD -- package.json; printf '%s' \"\$o\" > $LOGS/stale-exit-\$c.log; [ \$c != 0 ] && printf '%s' \"\$o\" | grep -q 'build-bin exited 0 but left dist/hancrafted from before it started, a file it declares in outputs'"
 export SIBLING_ONCE STALE_BUILD
 

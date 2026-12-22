@@ -20,7 +20,7 @@
     "format:check": "oxfmt --check",
     "knip": "knip",
     "boundaries": "fallow architecture",
-    "build:bin": "bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted",
+    "build:bin": "bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted && node scripts/sign-binary.ts dist/hancrafted",
     "build:bin:linux-x64": "bun build --compile --target=bun-linux-x64 packages/cli/src/main.ts --outfile dist/hancrafted-linux-x64",
     "check:linux-asset": "node scripts/linux-asset-check.ts",
     "check:locale-parity": "node scripts/locale-parity.ts",

@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { treeDifferences } from './parity-init-diff.ts';
+import { commandProblems, verifyCommands } from './sign-binary.ts';
 import { snapshotTree } from './tree-snapshot.ts';
 
 const PACKS = 'packages/adr/packs';
@@ -173,6 +174,7 @@ function smoke(): void {
   const home = mkdtempSync(join(tmpdir(), 'binary-smoke-bin-'));
   const target = mkdtempSync(join(tmpdir(), 'binary-smoke-target-'));
   try {
+    problems.push(...commandProblems(verifyCommands(process.platform, source)));
     const binary = join(home, 'hancrafted');
     copyFileSync(source, binary);
     checkSurface(binary, target);

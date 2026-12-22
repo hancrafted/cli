@@ -280,6 +280,17 @@ describe('success cases', () => {
       expect(runs).toContain('shasum -a 256 hancrafted-darwin-arm64 > hancrafted-darwin-arm64.sha256');
     });
 
+    it('verifies the darwin code signature after the build and before the sum', () => {
+      // ARRANGE
+      const job = workflow.jobs['build-darwin'];
+      // ACT
+      const runs = runsOf(job);
+      // ASSERT
+      const verified = runs.indexOf('codesign --verify --strict dist/hancrafted-darwin-arm64');
+      expect(verified).toBeGreaterThan(runs.indexOf('npm run build:bin'));
+      expect(verified).toBeLessThan(runs.indexOf('shasum -a 256'));
+    });
+
     it.each(['build-linux', 'build-darwin'])(
       '%s compares the smoke run version with the version without the v',
       (id) => {
