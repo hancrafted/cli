@@ -1,5 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -81,6 +90,30 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('the sign script', () => {
+    it.runIf(onMac)('keeps the build time, so verify still sees a binary that the build did not write', () => {
+      // ARRANGE
+      const binary = changedAfterSigning();
+      const buildTime = new Date('2026-01-02T03:04:05Z');
+      utimesSync(binary, buildTime, buildTime);
+      // ACT
+      const run = spawnSync('node', [SCRIPT, binary], { encoding: 'utf8' });
+      // ASSERT
+      expect(run.status).toBe(0);
+      expect(statSync(binary).mtime).toEqual(buildTime);
+    });
+
+    it('leaves a missing binary to the outputs check of verify, which builds again', () => {
+      // ARRANGE
+      const binary = join(folder, 'missing');
+      // ACT
+      const run = spawnSync('node', [SCRIPT, binary], { encoding: 'utf8' });
+      // ASSERT
+      expect([run.status, run.stderr]).toEqual([0, '']);
+      expect(existsSync(binary)).toBe(false);
+    });
+  });
+
   describe('signCommands', () => {
     it('runs nothing off macOS, where codesign does not exist', () => {
       // ARRANGE

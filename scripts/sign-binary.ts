@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { statSync, utimesSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const SIGNING_PLATFORM = 'darwin';
@@ -23,9 +24,17 @@ export function commandProblems(commands: readonly string[][]): string[] {
   return [];
 }
 
+export function signKeepingBuildTime(platform: string, binary: string): string[] {
+  const built = statSync(binary, { throwIfNoEntry: false });
+  if (built === undefined) return [];
+  const problems = commandProblems(signCommands(platform, binary));
+  if (problems.length === 0) utimesSync(binary, built.atime, built.mtime);
+  return problems;
+}
+
 function main(): void {
   const binary = resolve(process.argv[2] ?? 'dist/hancrafted');
-  const problems = commandProblems(signCommands(process.platform, binary));
+  const problems = signKeepingBuildTime(process.platform, binary);
   for (const problem of problems) console.error(`sign binary: ${problem}`);
   process.exitCode = problems.length === 0 ? 0 : 1;
 }
