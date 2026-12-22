@@ -15,7 +15,7 @@ curl -fsSL https://github.com/hancrafted/cli/releases/latest/download/install.sh
 A pinned version:
 
 ```sh
-curl -fsSL https://github.com/hancrafted/cli/releases/latest/download/install.sh | sh -s -- 0.3.0
+curl -fsSL https://github.com/hancrafted/cli/releases/latest/download/install.sh | sh -s -- 0.3.1
 ```
 
 The script downloads `hancrafted-darwin-arm64` and its `.sha256` file from the release, refuses to install unless the sums match, and puts the binary at `~/.local/bin/hancrafted`. It never uses `sudo` and never edits a shell profile. When `~/.local/bin` is not on your `PATH`, it prints the line to add.
@@ -23,8 +23,8 @@ The script downloads `hancrafted-darwin-arm64` and its `.sha256` file from the r
 To check each step yourself, download the binary and its sum with `curl`, so macOS does not quarantine the ad-hoc-signed binary and block it:
 
 ```sh
-curl -fLO https://github.com/hancrafted/cli/releases/download/v0.3.0/hancrafted-darwin-arm64
-curl -fLO https://github.com/hancrafted/cli/releases/download/v0.3.0/hancrafted-darwin-arm64.sha256
+curl -fLO https://github.com/hancrafted/cli/releases/download/v0.3.1/hancrafted-darwin-arm64
+curl -fLO https://github.com/hancrafted/cli/releases/download/v0.3.1/hancrafted-darwin-arm64.sha256
 shasum -a 256 -c hancrafted-darwin-arm64.sha256
 gh attestation verify hancrafted-darwin-arm64 --repo hancrafted/cli
 chmod 755 hancrafted-darwin-arm64

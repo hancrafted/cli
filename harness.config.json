@@ -38,7 +38,10 @@
   "adrPacks": ["hmod", "evl"],
   "integrations": ["archgate", "oxlint", "oxfmt", "vitest", "knip", "mutation", "github-ci"],
   "huskyHooks": [],
-  "ciBinary": { "command": "npm run -s build:bin:linux-x64", "path": "dist/hancrafted-linux-x64" },
+  "ciBinary": {
+    "command": "npm run -s build:bin:linux-x64",
+    "path": "dist/hancrafted-linux-x64"
+  },
   "testBudgetMilliseconds": 10000,
   "hooks": ["pre-commit", "pre-push"],
   "docsGlobs": ["*.md", "docs/**/*.md", ".audit/**/*.md"],
@@ -431,5 +434,5 @@
     }
   ],
   "oxlintRules": ["complexity", "max-lines-per-function", "max-params", "max-depth", "max-lines"],
-  "hancraftedVersion": "0.3.0"
+  "hancraftedVersion": "0.3.1"
 }
