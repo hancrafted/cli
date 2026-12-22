@@ -40,7 +40,8 @@ const SAID_RUN = need('success', { unit: 'run', build: 'run' });
 
 const starts = (job: Job, needs: Needs, cancelled = false): boolean => {
   const expression = String(job.if).replace(/^\$\{\{(.*)\}\}$/, '$1');
-  return runInNewContext(expression, { needs, cancelled: () => cancelled }) as boolean;
+  const success = () => Object.values(needs).every(({ result }) => result === 'success');
+  return runInNewContext(expression, { needs, success, cancelled: () => cancelled }) as boolean;
 };
 
 let folder: string;
