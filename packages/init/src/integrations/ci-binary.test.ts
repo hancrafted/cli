@@ -143,13 +143,24 @@ const sumOf = (bytes: string): string => createHash('sha256').update(bytes).dige
 
 const RETRY_WAITS = '[2000, 5000, 15000]';
 
-type Trouble = number | 'refused' | 'cut';
+const RECORDED_WAITS = `const later = globalThis.setTimeout;
+globalThis.setTimeout = (run, wait, ...args) => {
+  if (!${RETRY_WAITS}.includes(wait)) return later(run, wait, ...args);
+  console.log('waited ' + wait);
+  return later(run, 0);
+};
+`;
+
+const ATTEMPT_LIMIT = 'AbortSignal.timeout(90000)';
+
+type Trouble = number | 'none' | 'reset' | 'cut' | 'stalled';
 
 interface PublishedRelease {
   binary: string | undefined;
   sumFile: string | undefined;
   troubles?: readonly Trouble[];
   alwaysTrouble?: Trouble;
+  attemptLimit?: string;
 }
 
 interface ReleaseInstall {
@@ -157,13 +168,15 @@ interface ReleaseInstall {
   stdout: string;
   stderr: string;
   requests: string[];
+  waits: number[];
   origin: string;
   installed: string | undefined;
   path: string;
 }
 
-function serveTrouble(trouble: Trouble, response: ServerResponse): void {
-  if (trouble === 'refused') {
+function serveTrouble(trouble: Exclude<Trouble, 'none'>, response: ServerResponse): void {
+  if (trouble === 'stalled') return;
+  if (trouble === 'reset') {
     response.socket?.destroy();
     return;
   }
@@ -174,6 +187,11 @@ function serveTrouble(trouble: Trouble, response: ServerResponse): void {
   }
   response.statusCode = trouble;
   response.end('trouble');
+}
+
+function serveAsset(body: string | undefined, response: ServerResponse): void {
+  response.statusCode = body === undefined ? 404 : 200;
+  response.end(body ?? 'not found');
 }
 
 async function installFromRelease(release: PublishedRelease): Promise<ReleaseInstall> {
@@ -190,23 +208,21 @@ async function installFromRelease(release: PublishedRelease): Promise<ReleaseIns
   };
   const troubles = [...(release.troubles ?? [])];
   const requests: string[] = [];
-  const server = createServer((request, response) => {
-    requests.push(request.url ?? '');
-    const trouble = troubles.shift() ?? release.alwaysTrouble;
-    if (trouble !== undefined) {
-      serveTrouble(trouble, response);
-      return;
-    }
-    const body = served[request.url ?? ''];
-    response.statusCode = body === undefined ? 404 : 200;
-    response.end(body ?? 'not found');
+  const server = createServer(({ url = '' }, response) => {
+    requests.push(url);
+    const trouble = troubles.shift() ?? release.alwaysTrouble ?? 'none';
+    if (trouble === 'none') serveAsset(served[url], response);
+    else serveTrouble(trouble, response);
   });
   await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening));
   const { port } = server.address() as AddressInfo;
   const runner = join(cwd, 'runner');
   mkdirSync(runner, { recursive: true });
   const origin = `http://127.0.0.1:${port}`;
-  writeFileSync(join(cwd, 'install.cjs'), install.run!.replace(RELEASE_URL, origin).replace(RETRY_WAITS, '[1, 1, 1]'));
+  const script = install
+    .run!.replace(RELEASE_URL, origin)
+    .replace(ATTEMPT_LIMIT, release.attemptLimit ?? ATTEMPT_LIMIT);
+  writeFileSync(join(cwd, 'install.cjs'), RECORDED_WAITS + script);
   writeFileSync(join(cwd, 'github-path'), '');
   const child = spawn('node', [join(cwd, 'install.cjs')], {
     cwd,
@@ -217,6 +233,7 @@ async function installFromRelease(release: PublishedRelease): Promise<ReleaseIns
   child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
   child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
   const code = await new Promise<number | null>((closed) => child.on('close', closed));
+  server.closeAllConnections();
   await new Promise<void>((stopped) => server.close(() => stopped()));
   const installed = join(runner, 'hancrafted');
   return {
@@ -224,6 +241,7 @@ async function installFromRelease(release: PublishedRelease): Promise<ReleaseIns
     stdout,
     stderr,
     requests,
+    waits: [...stdout.matchAll(/^waited (\d+)$/gm)].map((match) => Number(match[1])),
     origin,
     installed: existsSync(installed) ? readFileSync(installed, 'utf8') : undefined,
     path: readFileSync(join(cwd, 'github-path'), 'utf8'),
@@ -231,7 +249,7 @@ async function installFromRelease(release: PublishedRelease): Promise<ReleaseIns
 }
 
 const RECOVERABLE: [string, Trouble, string][] = [
-  ['a closed connection', 'refused', 'UND_ERR_SOCKET'],
+  ['a closed connection', 'reset', 'UND_ERR_SOCKET: other side closed'],
   ['a download cut off halfway', 'cut', 'UND_ERR_SOCKET'],
   ['HTTP 429', 429, 'HTTP 429'],
   ['HTTP 500', 500, 'HTTP 500'],
@@ -369,11 +387,22 @@ describe('success cases', () => {
         expect(warnings[0]).toContain(`${run.origin}${run.requests[0]}`);
         expect(warnings[0]).toContain(cause);
         expect(warnings[0]).not.toContain('re-run the job');
+        expect(warnings[0]).toContain('Trying again in 2 s.');
         expect(run.stderr).not.toContain('::error::');
       },
     );
 
-    it('waits 2, 5 and 15 seconds between its four attempts in every workflow that downloads the release', async () => {
+    it('tries the sum again too, without downloading the binary twice', async () => {
+      // ARRANGE
+      const release: PublishedRelease = { ...goodRelease(), troubles: ['none', 503] };
+      // ACT
+      const run = await installFromRelease(release);
+      // ASSERT
+      expect([run.code, run.installed]).toEqual([0, 'release-bytes']);
+      expect(run.requests.map((url) => url.endsWith('.sha256'))).toEqual([false, true, true]);
+    });
+
+    it('waits 2, 5 and 15 seconds between its four attempts of at most 90 seconds in every workflow that downloads the release', async () => {
       // ARRANGE
       await generate(undefined);
       // ACT
@@ -383,7 +412,10 @@ describe('success cases', () => {
         .filter((step) => step.name === 'Install hancrafted');
       // ASSERT
       expect(installs.length).toBeGreaterThan(0);
-      for (const install of installs) expect(install.run).toContain(RETRY_WAITS);
+      for (const install of installs) {
+        expect(install.run).toContain(RETRY_WAITS);
+        expect(install.run).toContain(ATTEMPT_LIMIT);
+      }
     });
   });
 });
@@ -481,7 +513,7 @@ describe('failure cases', () => {
       },
     );
 
-    it.each(['refused', 'cut'] as const)(
+    it.each(['reset', 'cut'] as const)(
       'gives up on a network error (%s) after four attempts and names the address and the cause',
       async (trouble) => {
         // ARRANGE
@@ -499,12 +531,35 @@ describe('failure cases', () => {
       },
     );
 
-    it('names the code of a refused connection whose cause has no message of its own', async () => {
+    it('gives up on a server that accepts and never answers, instead of outliving the job', async () => {
+      // ARRANGE
+      const release: PublishedRelease = {
+        ...goodRelease(),
+        alwaysTrouble: 'stalled',
+        attemptLimit: 'AbortSignal.timeout(200)',
+      };
+      // ACT
+      const run = await installFromRelease(release);
+      // ASSERT
+      expect(run.code).toBe(1);
+      expect(run.requests).toHaveLength(4);
+      expect(run.stderr).toContain('(TimeoutError)');
+      expect(run.installed).toBeUndefined();
+    });
+
+    it.each([
+      ['a cause with a code and no message', "{ code: 'ETIMEDOUT', message: '' }", 'fetch failed (ETIMEDOUT)'],
+      [
+        'a cause whose message holds line breaks, as OpenSSL writes them',
+        "{ code: 'EPROTO', message: 'wrong version\\nnumber\\n' }",
+        'fetch failed (EPROTO: wrong version number)',
+      ],
+    ])('prints one line that names %s', async (_what, cause, expected) => {
       // ARRANGE
       await generate(undefined, ['github-ci']);
       const install = flow('ci.yml').jobs.static.steps.find((step) => step.name === 'Install hancrafted')!;
-      const refusal = `globalThis.fetch = async () => { throw new TypeError('fetch failed', { cause: Object.assign(new AggregateError([]), { code: 'ETIMEDOUT' }) }); };\n`;
-      writeFileSync(join(cwd, 'install.cjs'), refusal + install.run!.replace(RETRY_WAITS, '[1, 1, 1]'));
+      const failing = `globalThis.fetch = async () => { throw new TypeError('fetch failed', { cause: ${cause} }); };\n`;
+      writeFileSync(join(cwd, 'install.cjs'), RECORDED_WAITS + failing + install.run!);
       // ACT
       const run = spawnSync('node', [join(cwd, 'install.cjs')], {
         cwd,
@@ -512,9 +567,12 @@ describe('failure cases', () => {
         env: { PATH: process.env.PATH ?? '', RUNNER_TEMP: cwd, GITHUB_PATH: join(cwd, 'github-path') },
       });
       // ASSERT
+      const lines = run.stderr.trimEnd().split('\n');
       expect(run.status).toBe(1);
-      expect(run.stderr).toContain('fetch failed (ETIMEDOUT)');
-      expect(run.stderr).toContain(RELEASE_URL);
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain(RELEASE_URL);
+      expect(lines[0]).toContain(expected);
+      expect(lines[0]).toContain('re-run the job');
     });
 
     it('does not retry a missing asset or a sum that differs', async () => {
@@ -613,11 +671,12 @@ describe('edge cases', () => {
 
     it('installs when only the fourth and last attempt is answered', async () => {
       // ARRANGE
-      const release = { ...goodRelease(), troubles: [503, 'refused', 429] as const };
+      const release: PublishedRelease = { ...goodRelease(), troubles: [503, 'reset', 429] };
       // ACT
       const run = await installFromRelease(release);
       // ASSERT
       expect([run.code, run.requests.length, run.installed]).toEqual([0, 5, 'release-bytes']);
+      expect(run.waits).toEqual([2000, 5000, 15_000]);
     });
 
     it('accepts an upper-case published sum and a sum with no file name', async () => {
