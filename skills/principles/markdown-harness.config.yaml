@@ -1,0 +1,121 @@
+frontmatter:
+  rules:
+    - ruleId: principle-discovery
+      fileNames: [SKILL.md]
+      intent: >-
+        An agent chooses a skill before it sees the body. Give it enough information
+        to distinguish this principle from its neighbours using the task alone.
+        Fail if the same description could introduce a neighbouring principle
+        without changing the decision it asks the agent to make.
+      unknownKeys: forbidden
+      fields:
+        name:
+          presence: required
+          maxLength: 64
+          pattern: '^principle-[a-z0-9]+(-[a-z0-9]+)*$'
+          intent: >-
+            Match the folder name. Take the slug after the underscore in the
+            principle ID and prefix it with principle-, as in principle-shift-left.
+            Fail if the name differs from the folder or its slug differs from the heading.
+        description:
+          presence: required
+          maxLength: 1024
+          pattern: '\bUse when\s+\S'
+          intent: >-
+            Write "Use when" followed by decisions or signs of trouble an agent
+            can recognise in a request. For example, deciding how large a task
+            should be calls for decomposition; deciding where responsibility
+            changes hands calls for identifying seams. Spend the 1,024 characters
+            on distinct triggers rather than synonyms or a summary of the steps.
+            Fail if the only trigger is the principle's own name or if recognising
+            the trigger requires information available only after applying the skill.
+        user-invocable:
+          presence: required
+          allowed:
+            - value: false
+              intent: >-
+                Set user-invocable to false so agents can apply the principle without adding a slash command.
+                Fail if the value is not the boolean false or the skill requires a person to invoke it.
+
+body-structure:
+  rules:
+    - ruleId: principle-body
+      fileNames: [SKILL.md]
+      intent: >-
+        Raise the floor on trust. State what others can rely on regardless of who
+        does the work. Both Invariants and Behaviour are mandatory. Participants
+        choose how to meet them. Put local policies and tool instructions elsewhere.
+        Fail if a participant can follow every instruction while leaving the stated
+        risk unchanged or if the principle lets them waive an obligation.
+      undefinedHeadings: forbid
+      headings:
+        - purpose: heading
+          level: 1
+          pattern: '^PRIN[0-9]{2}_[a-z0-9]+(-[a-z0-9]+)*$'
+          intent: >-
+            Match the full ID in docs/vision/principles.md. Preserve existing IDs.
+            For a new principle, take the next two-digit number, add the skill slug
+            after an underscore, and link the index entry to this SKILL.md.
+            Fail if the index assigns this ID to a different principle or the
+            entry does not link back to this skill.
+        - purpose: heading
+          level: 2
+          allowed:
+            - title: Problem
+              intent: >-
+                In at most two short sentences, tell a non-specialist what can go
+                wrong when success depends on one participant's skill, care, or
+                memory. Name the consequence for someone relying on the result.
+                Keep the wording identical in docs/vision/principles.md.
+                Fail if the only failure is noncompliance with the proposed solution
+                or if the reader must infer why the failure matters.
+          mayHold: [prose]
+        - purpose: heading
+          level: 2
+          allowed:
+            - title: Solution
+              intent: >-
+                In at most two short sentences, explain what participants change
+                to prevent or detect that failure. Would the obligation still make
+                sense outside software? Keep the wording identical in
+                docs/vision/principles.md.
+                Fail if the solution merely asks participants to be more careful
+                or requires a software-specific workflow to reduce the risk.
+          mayHold: [prose]
+        - purpose: heading
+          level: 2
+          allowed:
+            - title: Invariants
+              intent: >-
+                Write one mechanically checkable condition per numbered item.
+                Before keeping it, ask which input would make the check fail.
+                A check can establish that a criterion links to a test. Whether
+                that test proves the claim belongs in Behaviour.
+                Fail if any item requires a judgment of quality or cannot be
+                falsified using the stated inputs and results.
+          mayHold: [ordered-list]
+        - purpose: heading
+          level: 2
+          allowed:
+            - title: Behaviour
+              intent: >-
+                Number the decisions a reviewer can assess in a realistic scenario.
+                State who can decide, what evidence matters, and how to weigh it.
+                Imagine all invariants pass but the failure still occurs. What
+                should the participant have done differently?
+                Fail if a reviewer cannot distinguish a sound decision from
+                a poor one using the stated criteria or if completing a checklist
+                substitutes for exercising judgment.
+          mayHold: [ordered-list]
+        - purpose: heading
+          level: 2
+          allowed:
+            - title: Example
+              intent: >-
+                Include a familiar CLI task only if it clarifies a difficult choice.
+                Show what the agent noticed, how that changed its action, and what
+                others could rely on afterward. Omit a restatement of the principle.
+                Fail if the example gives no reason for the agent's choice or
+                claims more than the evidence in the example establishes.
+          presence: optional
+          mayHold: [prose]
