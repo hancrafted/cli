@@ -4,7 +4,7 @@ import { actionUses } from './action-pins.pure.ts';
 
 const BUN_VERSION = '1.3.14';
 const BINARY_ARTIFACT = 'hancrafted-binary';
-const BINARY_JOB = 'binary';
+export const BINARY_JOB = 'binary';
 const HANCRAFTED_RELEASE_URL = 'https://github.com/hancrafted/cli/releases/download';
 const HANCRAFTED_LINUX_ASSET = 'hancrafted-linux-x64';
 
@@ -124,10 +124,10 @@ export const needsBinary = (binary: CiBinary | undefined, others: readonly strin
   return [ids.length === 1 ? `needs: ${ids[0]}` : `needs: [${ids.join(', ')}]`];
 };
 
+const CHECKOUT = [`- uses: ${actionUses('checkout')}`, '  with:', '    fetch-depth: 0'];
+
 const nodeSteps = (): string[] => [
-  `- uses: ${actionUses('checkout')}`,
-  '  with:',
-  '    fetch-depth: 0',
+  ...CHECKOUT,
   `- uses: ${actionUses('setupNode')}`,
   '  with:',
   '    node-version-file: .nvmrc',
@@ -150,12 +150,13 @@ export const SETUP_BUN = [
   `    bun-version: ${BUN_VERSION}`,
 ];
 
+const installSteps = (binary?: CiBinary): string[] =>
+  binary === undefined ? INSTALL_HANCRAFTED : installBuilt(binary);
+
+export const checkoutWithBinary = (binary?: CiBinary): string[] => [...CHECKOUT, ...installSteps(binary)];
+
 export function setupSteps(archgate: boolean, binary?: CiBinary): string[] {
-  return [
-    ...nodeSteps(),
-    ...(archgate ? ARCHGATE_CACHE : []),
-    ...(binary === undefined ? INSTALL_HANCRAFTED : installBuilt(binary)),
-  ];
+  return [...nodeSteps(), ...(archgate ? ARCHGATE_CACHE : []), ...installSteps(binary)];
 }
 
 export function binaryJob(binary: CiBinary): string[] {

@@ -161,7 +161,7 @@ Only the scripts for the integrations you selected are added. The `verify*` scri
 
 ### The `verify` subcommand (local CI for several agents)
 
-`hancrafted verify [quick|commit|all|push|static|unit|nightly|build] [--dry-run]` runs a plan of checks. A step
+`hancrafted verify [quick|commit|all|push|static|unit|nightly|build] [--dry-run | --skippable]` runs a plan of checks. A step
 whose script or tool the project lacks is skipped and named, never failed. tsc is also skipped and
 named when it has nothing to check: git lists no `.ts`, `.mts`, `.cts` or `.tsx` file and
 `tsc --listFilesOnly` reports only TS18003, as in a fresh init repository. Pre-commit runs `commit`,
@@ -178,7 +178,8 @@ pre-push runs `push`.
 | `build`   | the CI `build` job, after `npm run build`: the build lane (`*.build.test.ts`, `vitest.build.config.ts`; none is fine)                                                                                                                                                                            |
 | `nightly` | the nightly job: the whole slow lane (none is fine) beside the fast suite for the budget                                                                                                                                                                                                         |
 
-- **Lanes.** A docs-only change (Markdown only) runs just the docs lane (archgate, `check:docs`, format) in the commit and push plans.
+- **Lanes.** A change is docs-only when every changed path matches `docsGlobs` in `harness.config.json`; other Markdown, such as an ADR, counts as code because tests may read it. A docs-only change runs just the docs lane (archgate, `check:docs`, format) in the `commit`, `push`, `static`, `unit` and `build` plans. init seeds `docsGlobs` with `*.md` and `docs/**/*.md`, plus `.agents/skills/**/*.md` with the skills integration and `skills/**/*.md` with the eval integration.
+- **Skipped CI jobs.** On a pull request the `changes` job of `ci.yml` runs `hancrafted verify <plan> --skippable` for `unit` and `build`. It prints `skip` when the change is docs-only and the plan has no step left, and `run` otherwise. The `unit` or `build` job does not start on `skip`. The `gate` job accepts a skipped job only on that answer; if the `changes` job fails, every job runs. `static` always runs.
 - **CPU leases.** Test steps run under a CPU lease. The machine-wide pool that shares leases between agents in several worktrees is off by default (`"slots": "off"` in `harness.config.json`; `HANCRAFTED_SLOTS=on` turns it on), and the generated vitest configs multiply their timeouts by `HANCRAFTED_TIMEOUT_SCALE`, which verify sets from the machine load.
 - **Build lock.** Two verify runs in one folder never run a phase that holds an `outputs` step at the same time: such a phase takes a lock keyed by the folder the steps run in (under `<stateDirectory>/verify-locks/`), and a second run prints one `○ … waiting for pid <n> (<plan> <steps>) …` line and waits, it never fails because of the lock. A holder that exits, fails or is killed releases it; one whose process is gone is taken over with a `⚠` line. Separate worktrees, and the temporary worktrees of the git hooks, never wait on each other. `--dry-run` and `--status` take no lock.
 - **Preflight.** Fails with a fix on a symlinked or missing `node_modules`, missing husky hooks, `core.bare=true`, `core.symlinks=false`, or `.claude/rules` entries that are not real links.
