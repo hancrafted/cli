@@ -43,7 +43,7 @@ R25="U7a both curl calls refuse a redirect away from https"
 R26="U7a a latest-mode mismatch names the benign cause"
 R27="U7a the adopter install step explains a missing asset and a missing sum separately"
 R28="U7a release.yml carries no comment line"
-R16="U7a the version is 0.3.0 in the binary and in harness.config.json"
+R16="U7a the version is 0.3.1 in the binary and in harness.config.json"
 
 plantswap "$R1" "no tag check" "$RELEASE" "$W" 'if [ "$TAG" != "v$version" ]; then' 'if false; then'
 plantswap "$R1" "the tag is interpolated into run instead of read from env" "$RELEASE" "$W" 'if [ "$TAG" != "v$version" ]; then' 'if [ "${{ github.ref_name }}" != "v$version" ]; then'
@@ -110,9 +110,9 @@ plantswap "$R15" "the adopter step writes the binary before it verifies" "$ADOPT
 plantswap "$R15" "the adopter step compares a sum it did not fetch" "$ADOPTER" "$S" $'const published = (await fetchAsset(url + \'.sha256\', (status) => ${MISSING_SUM})).toString(\'utf8\').trim().split(/\\\\s+/)[0].toLowerCase();' "const published = createHash('sha256').update(bytes).digest('hex');"
 plantswap "$R15" "the adopter step is case sensitive about the sum" "$ADOPTER" "$S" '[0].toLowerCase();' '[0];'
 
-plantswap "$R16" "the version is left at 0.2.0 in the binary" "$VERSION" "packages/cli/src/lib/version.pure.ts" "'0.3.0'" "'0.2.0'"
-plantswap "$R16" "hancraftedVersion is left at 0.2.0 in harness.config.json" "$VERSION" "harness.config.json" '"hancraftedVersion": "0.3.0"' '"hancraftedVersion": "0.2.0"'
-plantswap "$R16" "hancraftedVersion is left at 0.2.0 in harness.config.json (update check)" "$UPDATE" "harness.config.json" '"hancraftedVersion": "0.3.0"' '"hancraftedVersion": "0.2.0"'
+plantswap "$R16" "the version is left at 0.2.0 in the binary" "$VERSION" "packages/cli/src/lib/version.pure.ts" "'0.3.1'" "'0.2.0'"
+plantswap "$R16" "hancraftedVersion is left at 0.2.0 in harness.config.json" "$VERSION" "harness.config.json" '"hancraftedVersion": "0.3.1"' '"hancraftedVersion": "0.2.0"'
+plantswap "$R16" "hancraftedVersion is left at 0.2.0 in harness.config.json (update check)" "$UPDATE" "harness.config.json" '"hancraftedVersion": "0.3.1"' '"hancraftedVersion": "0.2.0"'
 
 plantswap "$R17" "the main ancestry check never fails" "$RELEASE" "$W" 'if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then' 'if false; then'
 plantswap "$R17" "the ancestry check tests the wrong ref" "$RELEASE" "$W" '"$GITHUB_SHA" origin/main; then' '"$GITHUB_SHA" HEAD; then'

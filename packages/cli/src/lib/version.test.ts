@@ -34,9 +34,9 @@ describe('success cases', () => {
       expect(HANCRAFTED_VERSION).toBe(pinned);
     });
 
-    it('is the version the operator chose for the first release', () => {
+    it('is the version the operator chose for this release', () => {
       // ARRANGE
-      const chosen = '0.3.0';
+      const chosen = '0.3.1';
       // ACT
       const actual = HANCRAFTED_VERSION;
       // ASSERT
