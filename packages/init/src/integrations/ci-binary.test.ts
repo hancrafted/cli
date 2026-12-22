@@ -536,7 +536,7 @@ describe('failure cases', () => {
       const release: PublishedRelease = {
         ...goodRelease(),
         alwaysTrouble: 'stalled',
-        attemptLimit: 'AbortSignal.timeout(200)',
+        attemptLimit: 'AbortSignal.timeout(1000)',
       };
       // ACT
       const run = await installFromRelease(release);
