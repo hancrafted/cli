@@ -26,7 +26,7 @@
 | `testBudgetMilliseconds` | you | the fast-test budget, default 3000 | C11 |
 | `mutationMinScore` | you | the nightly gate, default 60, at most 100 | C11 |
 | `mutationTimeBudgetSeconds` | you | the pre-push mutation cap, default 300 | C11 |
-| `docsGlobs` | init | the Markdown globs of the docs lane | C12, C11 |
+| `docsGlobs` | init | the Markdown globs of the docs lane; a pull request that changes nothing else skips the CI `unit` and `build` jobs, so leave out Markdown that a test reads | C12, C11 |
 | `sourceGlobs`, `jsdocGlobs` | init; you | the files the code ADRs govern, and the files whose exports may carry JSDoc | C12 |
 | `zoneGlobs` | you | the fallow zones; update renders `.fallowrc.json` from them, so a zone edit goes here, never into `.fallowrc.json` | C14, K02 |
 | `adrExemptions` | you, after the operator accepts | an ADR id to the globs it skips. An exemption is an accepted shortcut: a human gate | C21 |

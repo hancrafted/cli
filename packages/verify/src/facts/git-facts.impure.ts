@@ -71,7 +71,7 @@ export async function changesSinceBase(
   const base = await runGit(ports, cwd, ['merge-base', commit, ref]);
   if (base.status === 1) return { kind: 'sinceBase', mergeBase: null, paths: [], pushedRefs: [] };
   if (base.status !== 0) throw new Error(`git merge-base ${commit} ${ref} failed: ${base.stderr}`);
-  const diff = await mustGit(ports, cwd, ['diff', '--name-only', '--relative', base.stdout, commit]);
+  const diff = await mustGit(ports, cwd, ['diff', '--name-only', '--no-renames', '--relative', base.stdout, commit]);
   return { kind: 'sinceBase', mergeBase: base.stdout, paths: splitLines(diff.stdout), pushedRefs: [] };
 }
 
@@ -89,7 +89,10 @@ export async function headCommit(ports: GitPorts, cwd: AbsolutePath): Promise<st
 
 async function stagedPaths(ports: GitPorts, cwd: AbsolutePath): Promise<string[]> {
   const variables = hookIndex(ports.machine.variables);
-  const run = await mustGit(ports, cwd, { args: ['diff', '--cached', '--name-only', '--relative'], variables });
+  const run = await mustGit(ports, cwd, {
+    args: ['diff', '--cached', '--name-only', '--no-renames', '--relative'],
+    variables,
+  });
   return splitLines(run.stdout);
 }
 

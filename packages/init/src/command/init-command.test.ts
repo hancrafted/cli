@@ -71,13 +71,26 @@ describe('success cases', () => {
       expect(config.adrPacks).toEqual([]);
     });
 
-    it('seeds docsGlobs with the markdown folders of the generated project, and not the ADR folder', async () => {
+    it('seeds docsGlobs with the markdown and skill folders of the generated project, and not the ADR folder', async () => {
       // ARRANGE
       // ACT
       const { ports } = await run(['--yes']);
       // ASSERT
       const config = JSON.parse(text(ports, 'harness.config.json') ?? '{}') as { docsGlobs?: string[] };
-      expect(config.docsGlobs).toEqual(['*.md', 'docs/**/*.md']);
+      expect(config.docsGlobs).toEqual(['*.md', 'docs/**/*.md', '.agents/skills/**/*.md', 'skills/**/*.md']);
+    });
+
+    it.each([
+      ['skills', '.agents/skills/**/*.md'],
+      ['eval', 'skills/**/*.md'],
+    ])('seeds docsGlobs with the skill folder the %s integration creates', async (id, glob) => {
+      // ARRANGE
+      const argv = ['--yes', `--integrations=${id}`];
+      // ACT
+      const { ports } = await run(argv);
+      // ASSERT
+      const config = JSON.parse(text(ports, 'harness.config.json') ?? '{}') as { docsGlobs?: string[] };
+      expect(config.docsGlobs).toEqual(['*.md', 'docs/**/*.md', glob]);
     });
 
     it('names the planned changes and the follow-up before it reports done', async () => {

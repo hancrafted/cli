@@ -1,7 +1,8 @@
 name: CI
 
 # Pushes to main and every pull request. A branch with an open pull request runs once, on the pull request.
-# Every pull request and every push runs the static, unit and build jobs.
+# Every pull request and every push runs the static, unit and build jobs, with one exception: a docs-only pull
+# request (docsGlobs in harness.config.json) skips unit and build when their plans have no step left to run.
 # The gate job is the one check to require in branch protection.
 on:
   push:
@@ -53,6 +54,50 @@ jobs:
           overwrite: true
           retention-days: 1
 
+  # Asks hancrafted verify which jobs a docs-only change leaves empty. If this job fails, every job runs.
+  changes:
+    name: changes
+    needs: binary
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      unit: ${{ steps.verdicts.outputs.unit }}
+      build: ${{ steps.verdicts.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Download the hancrafted binary built from this commit
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hancrafted-binary
+          path: ${{ runner.temp }}/hancrafted-binary
+      - name: Install hancrafted
+        shell: node {0}
+        env:
+          HANCRAFTED_BINARY: '${{ runner.temp }}/hancrafted-binary/hancrafted-linux-x64'
+        run: |
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { env } = require('node:process');
+          const binary = path.join(env.RUNNER_TEMP, 'hancrafted');
+          fs.copyFileSync(env.HANCRAFTED_BINARY, binary);
+          fs.chmodSync(binary, 0o755);
+          fs.appendFileSync(env.GITHUB_PATH, env.RUNNER_TEMP + '\n');
+      - name: Ask which jobs have nothing to run
+        id: verdicts
+        shell: node {0}
+        run: |
+          const { execFileSync } = require('node:child_process');
+          const { appendFileSync } = require('node:fs');
+          const { env } = require('node:process');
+          for (const plan of ['unit', 'build']) {
+            const verdict = execFileSync('hancrafted', ['verify', plan, '--skippable'], { encoding: 'utf8' }).trim();
+            console.log(plan + ': ' + verdict);
+            appendFileSync(env.GITHUB_OUTPUT, plan + '=' + verdict + '\n');
+          }
+
   static:
     name: static
     needs: binary
@@ -102,7 +147,8 @@ jobs:
 
   unit:
     name: unit
-    needs: binary
+    needs: [binary, changes]
+    if: ${{ !cancelled() && needs.binary.result == 'success' && !(needs.changes.result == 'success' && needs.changes.outputs.unit == 'skip') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -150,7 +196,8 @@ jobs:
   # With no build script and no build-plan step, this job passes and prints only the verify:build line.
   build:
     name: build
-    needs: binary
+    needs: [binary, changes]
+    if: ${{ !cancelled() && needs.binary.result == 'success' && !(needs.changes.result == 'success' && needs.changes.outputs.build == 'skip') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -199,17 +246,25 @@ jobs:
       - name: Build and build tests
         run: hancrafted verify build
 
-  # Fails unless static, unit and build all passed, so a skipped job never stands in for a pass.
+  # Fails unless static, unit and build all passed. A skipped unit or build counts only when the changes job said skip.
   gate:
     name: gate
-    needs: [static, unit, build]
+    needs: [changes, static, unit, build]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require every check to have passed
-        if: needs.static.result != 'success' || needs.unit.result != 'success' || needs.build.result != 'success'
         shell: node {0}
-        run: require('node:process').exit(1)
-      - name: All checks passed
-        shell: node {0}
-        run: console.log('static, unit and build passed')
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          const { env, exit } = require('node:process');
+          const needs = JSON.parse(env.NEEDS);
+          const { changes } = needs;
+          const saidSkip = (id) => changes.result === 'success' && changes.outputs[id] === 'skip';
+          const maySkip = (id) => ['unit', 'build'].includes(id) && saidSkip(id);
+          const accepted = (id) => needs[id].result === 'success' || (needs[id].result === 'skipped' && maySkip(id));
+          const refused = ['static', 'unit', 'build'].filter((id) => !accepted(id));
+          for (const id of refused) console.error('::error::' + id + ': ' + needs[id].result);
+          if (refused.length > 0) exit(1);
+          console.log('static, unit and build passed, or had nothing to run on a docs-only change');

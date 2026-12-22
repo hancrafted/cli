@@ -4,7 +4,7 @@
       "policy": "kept"
     },
     "file:.github/workflows/ci.yml": {
-      "digest": "sha256:a1bfe7b44c54c12a5383e24bb1f62db78bab86c2c7029f2cb873a87d74ace8a9",
+      "digest": "sha256:04da3667ed8f8d645ed56daaf2b53c9ad2c98c69478ea336b013897232466457",
       "policy": "tool"
     },
     "file:.oxfmtrc.json": {

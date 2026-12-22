@@ -79,8 +79,9 @@ describe('failure cases', () => {
       const ports = recordingPorts(nodePorts(assets), [], () => SILENT);
       await runHarness(ports, { integrations: ['github-ci'] }, { cwd, facts: GREENFIELD });
       const text = readFileSync(join(cwd, '.github/workflows/ci.yml'), 'utf8');
+      const broken = text.replace('needs: [changes, static, unit, build]', 'needs: [static, nope]');
       // ACT
-      const problems = await lintText(text.replace('needs: [static, unit, build]', 'needs: [static, nope]'), 'ci.yml');
+      const problems = await lintText(broken, 'ci.yml');
       // ASSERT
       expect(problems.map((problem) => problem.message).join('\n')).toContain('nope');
     });

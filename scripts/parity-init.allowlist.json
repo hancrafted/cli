@@ -45,7 +45,7 @@
   },
   {
     "difference": "tree .github/workflows/ci.yml: content",
-    "reason": "every job installs the linux-x64 hancrafted binary at the version harness.config.json pins and runs hancrafted verify in place of npx typescript-ai-harness verify (sketch section 8 C, decided in U3); U6t pins every third-party action by commit SHA; U7a, the generated install step verifies the release-hosted sha256 before installing (U6d review finding 3)"
+    "reason": "every job installs the linux-x64 hancrafted binary at the version harness.config.json pins and runs hancrafted verify in place of npx typescript-ai-harness verify (sketch section 8 C, decided in U3); U6t pins every third-party action by commit SHA; U7a, the generated install step verifies the release-hosted sha256 before installing (U6d review finding 3); a changes job asks hancrafted verify --skippable which of unit and build have nothing to run on a docs-only pull request, and the gate accepts a skip only on that answer"
   },
   {
     "difference": "tree .github/workflows/security.yml: content",
@@ -77,7 +77,7 @@
   },
   {
     "difference": "tree harness.config.json: content",
-    "reason": "the seeded harness.config.json carries slots off (U2e), the binary version pin hancraftedVersion in place of the npm self-install, and docsGlobs (U3i), the markdown folders of the generated project, so verify treats a docs-only change as docs-only"
+    "reason": "the seeded harness.config.json carries slots off (U2e), the binary version pin hancraftedVersion in place of the npm self-install, and docsGlobs (U3i), the markdown and skill folders of the generated project, so verify treats a docs-only change as docs-only"
   },
   {
     "difference": "tree package.json: content",

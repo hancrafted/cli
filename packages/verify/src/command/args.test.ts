@@ -38,6 +38,15 @@ describe('success cases', () => {
       expect(actual).toEqual(argvs.map(() => ({ kind: 'help' })));
     });
 
+    it('reads --skippable beside a plan as a question about that plan', () => {
+      // ARRANGE
+      const argv = ['unit', '--skippable'];
+      // ACT
+      const actual = parseArgs(argv);
+      // ASSERT
+      expect(actual).toEqual({ kind: 'skippable', name: 'unit' });
+    });
+
     it('reads --status as a request for the pool snapshot', () => {
       // ARRANGE
       const argv = ['--status'];
@@ -85,9 +94,16 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('parseArgs', () => {
-    it('answers usage for an unknown plan, the retired verify plan, two plans, a stray mutation flag and a flag beside --status', () => {
+    it('answers usage for an unknown plan, the retired verify plan, two plans, a stray mutation flag and a flag beside --status or --skippable', () => {
       // ARRANGE
-      const argvs = [['deploy'], ['verify'], ['all', 'push'], ['mutation', '--all'], ['--status', '--dry-run']];
+      const argvs = [
+        ['deploy'],
+        ['verify'],
+        ['all', 'push'],
+        ['mutation', '--all'],
+        ['--status', '--dry-run'],
+        ['unit', '--skippable', '--dry-run'],
+      ];
       // ACT
       const actual = argvs.map((argv) => parseArgs(argv));
       // ASSERT

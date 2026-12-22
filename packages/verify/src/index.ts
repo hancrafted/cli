@@ -1,7 +1,7 @@
 import type { Command } from '@hancrafted/kernel';
 import { parseArgs, USAGE } from './command/args.pure.ts';
 import { describeSnapshot } from './command/describe-snapshot.pure.ts';
-import { runVerify } from './command/verify-command.impure.ts';
+import { runSkippable, runVerify } from './command/verify-command.impure.ts';
 import type { VerifyPorts } from './schedule/schedule.types.ts';
 import { runMutation } from './mutation/mutation.impure.ts';
 
@@ -26,6 +26,7 @@ export function createVerifyCommand(ports: VerifyPorts): Command {
         return 0;
       }
       if (args.kind === 'mutation') return runMutation(args.gate, { ports, pool: ports.slots, cwd, io });
+      if (args.kind === 'skippable') return runSkippable(args.name, { ports, cwd, io });
       return runVerify(args, { ports, cwd, io });
     },
   };
