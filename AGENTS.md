@@ -4,6 +4,10 @@
 
 This repository builds one binary from npm workspaces under `packages/`. Read [`docs/architecture/sketch.md`](docs/architecture/sketch.md) before you add a package, a dependency edge, a port or a command.
 
+## Principles
+
+Read the [collaboration principles](docs/vision/principles.md) before starting work. Apply each linked skill when its description matches the task. If the host harness cannot load a skill, read its linked `SKILL.md` directly.
+
 ## Decisions
 
 The repository has two kinds of decision record. Check the frontmatter `type` value to tell them apart.
