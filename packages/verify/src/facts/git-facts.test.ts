@@ -103,6 +103,22 @@ describe('edge cases', () => {
       expect(actual).toEqual([expected, expected, expected]);
     });
 
+    it('unit and commit: a source file moved to a docs path counts under both names, so it is never docs-only', async () => {
+      // ARRANGE
+      await commit('src/a.ts', 'second');
+      await git('checkout', '--quiet', '-b', 'feature');
+      mkdirSync(path.join(dir, 'docs'));
+      await git('mv', 'src/a.ts', 'docs/a.md');
+      const moved = ['docs/a.md', 'src/a.ts'];
+      // ACT
+      const staged = await changesFor('commit');
+      await git('commit', '--quiet', '-m', 'move');
+      const sinceBase = await changesFor('unit');
+      // ASSERT
+      expect(staged).toMatchObject({ paths: moved });
+      expect(sinceBase).toMatchObject({ paths: moved });
+    });
+
     it('static on the default branch itself: no changed paths, so the full run', async () => {
       // ARRANGE
       const mergeBase = await git('rev-parse', 'HEAD');
@@ -141,7 +157,7 @@ describe('failure cases', () => {
       // ACT
       const actual = changesFor('commit');
       // ASSERT
-      await expect(actual).rejects.toThrow(/git diff --cached --name-only --relative failed/);
+      await expect(actual).rejects.toThrow(/git diff --cached --name-only --no-renames --relative failed/);
     });
   });
 });

@@ -5,7 +5,7 @@ import { PLANS } from '../plan/plans.pure.ts';
 
 const DEFAULT_PLAN: PlanName = 'all';
 
-export const USAGE = `usage: hancrafted verify [${[...PLAN_NAMES, 'mutation'].join('|')}] [--gate] [--dry-run] [--from-hook] | --status (default plan: ${DEFAULT_PLAN})`;
+export const USAGE = `usage: hancrafted verify [${[...PLAN_NAMES, 'mutation'].join('|')}] [--gate] [--dry-run] [--from-hook] | <plan> --skippable | --status (default plan: ${DEFAULT_PLAN})`;
 
 const USAGE_ARGS: VerifyArgs = { kind: 'usage' };
 
@@ -30,8 +30,14 @@ export function parseArgs(argv: readonly string[]): VerifyArgs {
   return name === undefined ? USAGE_ARGS : planArgs(name, flags);
 }
 
+const QUESTIONS: readonly { flag: string; ask: (name: PlanName) => VerifyArgs }[] = [
+  { flag: '--status', ask: () => ({ kind: 'status' }) },
+  { flag: '--skippable', ask: (name) => ({ kind: 'skippable', name }) },
+];
+
 function planArgs(name: PlanName, flags: readonly string[]): VerifyArgs {
-  if (flags.includes('--status')) return onlyFlags(flags, ['--status']) ? { kind: 'status' } : USAGE_ARGS;
+  const question = QUESTIONS.find(({ flag }) => flags.includes(flag));
+  if (question !== undefined) return onlyFlags(flags, [question.flag]) ? question.ask(name) : USAGE_ARGS;
   const { hook } = PLANS[name];
   if (!onlyFlags(flags, hook === null ? ['--dry-run'] : ['--dry-run', '--from-hook'])) return USAGE_ARGS;
   return { kind: 'plan', name, dryRun: flags.includes('--dry-run'), hook: flags.includes('--from-hook') ? hook : null };

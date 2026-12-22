@@ -1,4 +1,4 @@
-import type { PlanBuilt, PlanResult, PlanSpec, SnapshotSplit } from './plans.types.ts';
+import type { PlanBuilt, ClassifiedPlan, PlanSpec, SnapshotSplit } from './plans.types.ts';
 import { changeKind, touches } from './change-kind.pure.ts';
 import type { BinNeed, Changes, LaneId, Plan, PlanName, SinceBase, Step, VerifyConfig } from './plan.types.ts';
 
@@ -190,18 +190,20 @@ function withExtraSteps(plan: Plan, config: VerifyConfig): Plan {
   return { ...plan, phases: phases.filter((phase) => phase.length > 0) };
 }
 
-export function planFor(name: PlanName, config: VerifyConfig, changes: Changes = NO_CHANGES): PlanResult {
+export function planFor(name: PlanName, config: VerifyConfig, changes: Changes = NO_CHANGES): ClassifiedPlan {
   const spec = PLANS[name];
   const { phases, notes = [] } = spec.phases(config, changes);
   const { audience, preflight } = spec;
   const plan = withExtraSteps({ name, label: `verify:${name}`, preflight, audience, phases }, config);
   const docsOnly = changes.kind !== 'none' && changeKind(changes.paths, config.docsGlobs).docsOnly;
-  if (!docsOnly) return { plan, notes };
+  if (!docsOnly) return { plan, notes, docsOnly };
   const docsLanes = new Set<LaneId>(['always', 'docs']);
   const kept = plan.phases.map((phase) => phase.filter((step) => docsLanes.has(step.lane)));
   const docsPlan = { ...plan, phases: kept.filter((phase) => phase.length > 0) };
-  return { plan: docsPlan, notes: [...notes, 'docs-only change: running the docs lane only'] };
+  return { plan: docsPlan, notes: [...notes, 'docs-only change: running the docs lane only'], docsOnly };
 }
+
+export const skippable = ({ plan, docsOnly }: ClassifiedPlan): boolean => docsOnly && plan.phases.length === 0;
 
 export function stepNames(plan: Plan): string[] {
   return [...new Set(plan.phases.flat().map((step) => step.name))].sort();

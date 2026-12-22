@@ -8,6 +8,10 @@ export interface PlanResult {
   notes: string[];
 }
 
+export interface ClassifiedPlan extends PlanResult {
+  docsOnly: boolean;
+}
+
 export interface Planned extends PlanResult {
   config: VerifyConfig;
 }
