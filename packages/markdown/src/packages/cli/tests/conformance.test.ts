@@ -183,7 +183,7 @@ async function answersOf(folder: string): Promise<{ expected: Frozen; actual: Fr
   return { expected, actual };
 }
 
-describe.concurrent('success cases', () => {
+describe('success cases', () => {
   it.each(ACCEPTED)('%s', async (folder) => {
     // ARRANGE
     const answers = answersOf(folder);
