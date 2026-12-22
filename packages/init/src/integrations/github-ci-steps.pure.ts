@@ -19,7 +19,9 @@ const BINARY_OVERRIDE = 'HANCRAFTED_BINARY';
 
 const MISSING_BINARY = `'hancrafted v' + hancraftedVersion + ' has no release asset at ' + url + ' (HTTP ' + status + '). hancraftedVersion in harness.config.json must name a published hancrafted release, or set ciBinary to build the binary from source.'`;
 
-const UNAVAILABLE = `'GitHub answered HTTP ' + response.status + ' for ' + address + '. That is an outage or a rate limit, not a missing release: re-run the job.'`;
+const UNAVAILABLE = `'GitHub answered HTTP ' + response.status + ' for ' + address + '. That is an outage or a rate limit, not a missing release.'`;
+
+const UNREACHABLE = `'The download of ' + address + ' failed: ' + error.message + ' (' + cause + '). That is a network error, not a missing release.'`;
 
 const MISSING_SUM = `'hancrafted v' + hancraftedVersion + ' publishes no sha256 sum for ${HANCRAFTED_LINUX_ASSET} at ' + url + '.sha256 (HTTP ' + status + '). Do not bypass the check. Set hancraftedVersion in harness.config.json to a release that publishes the sum.'`;
 
@@ -47,11 +49,30 @@ const INSTALL_HANCRAFTED = [
   '      return;',
   '    }',
   `    const url = '${HANCRAFTED_RELEASE_URL}/v' + hancraftedVersion + '/${HANCRAFTED_LINUX_ASSET}';`,
+  '    const waits = [2000, 5000, 15000];',
+  '    const attempt = async (address) => {',
+  '      try {',
+  '        const response = await fetch(address, { signal: AbortSignal.timeout(90000) });',
+  `        if (response.status === 429 || response.status >= 500) return { problem: ${UNAVAILABLE} };`,
+  '        if (!response.ok) return { missing: response.status };',
+  '        return { bytes: Buffer.from(await response.arrayBuffer()) };',
+  '      } catch (error) {',
+  "        const reason = [error.cause?.code, error.cause?.message].filter(Boolean).join(': ') || error.name;",
+  "        const cause = reason.replace(/\\s+/g, ' ').trim();",
+  `        return { problem: ${UNREACHABLE} };`,
+  '      }',
+  '    };',
   '    const fetchAsset = async (address, explain) => {',
-  '      const response = await fetch(address);',
-  `      if (response.status === 429 || response.status >= 500) throw new Error(${UNAVAILABLE});`,
-  '      if (!response.ok) throw new Error(explain(response.status));',
-  '      return Buffer.from(await response.arrayBuffer());',
+  '      let answer = await attempt(address);',
+  '      for (const wait of waits) {',
+  '        if (answer.problem === undefined) break;',
+  "        console.log('::warning::' + answer.problem + ' Trying again in ' + wait / 1000 + ' s.');",
+  '        await new Promise((done) => setTimeout(done, wait));',
+  '        answer = await attempt(address);',
+  '      }',
+  "      if (answer.problem !== undefined) throw new Error(answer.problem + ' Gave up after ' + (waits.length + 1) + ' attempts: re-run the job.');",
+  '      if (answer.missing !== undefined) throw new Error(explain(answer.missing));',
+  '      return answer.bytes;',
   '    };',
   '    (async () => {',
   `      const bytes = await fetchAsset(url, (status) => ${MISSING_BINARY});`,
