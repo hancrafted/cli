@@ -10,7 +10,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -141,17 +141,39 @@ const LINUX_ASSET = 'hancrafted-linux-x64';
 
 const sumOf = (bytes: string): string => createHash('sha256').update(bytes).digest('hex');
 
+const RETRY_WAITS = '[2000, 5000, 15000]';
+
+type Trouble = number | 'refused' | 'cut';
+
 interface PublishedRelease {
   binary: string | undefined;
   sumFile: string | undefined;
-  failingStatus?: number;
+  troubles?: readonly Trouble[];
+  alwaysTrouble?: Trouble;
 }
 
 interface ReleaseInstall {
   code: number | null;
+  stdout: string;
   stderr: string;
+  requests: string[];
+  origin: string;
   installed: string | undefined;
   path: string;
+}
+
+function serveTrouble(trouble: Trouble, response: ServerResponse): void {
+  if (trouble === 'refused') {
+    response.socket?.destroy();
+    return;
+  }
+  if (trouble === 'cut') {
+    response.writeHead(200, { 'content-length': '100' });
+    response.write('part', () => response.socket?.destroy());
+    return;
+  }
+  response.statusCode = trouble;
+  response.end('trouble');
 }
 
 async function installFromRelease(release: PublishedRelease): Promise<ReleaseInstall> {
@@ -162,34 +184,64 @@ async function installFromRelease(release: PublishedRelease): Promise<ReleaseIns
     hancraftedVersion: string;
   };
   const assetPath = `/v${hancraftedVersion}/${LINUX_ASSET}`;
+  const served: Record<string, string | undefined> = {
+    [assetPath]: release.binary,
+    [`${assetPath}.sha256`]: release.sumFile,
+  };
+  const troubles = [...(release.troubles ?? [])];
+  const requests: string[] = [];
   const server = createServer((request, response) => {
-    const body =
-      request.url === assetPath ? release.binary : request.url === `${assetPath}.sha256` ? release.sumFile : undefined;
-    response.statusCode = release.failingStatus ?? (body === undefined ? 404 : 200);
+    requests.push(request.url ?? '');
+    const trouble = troubles.shift() ?? release.alwaysTrouble;
+    if (trouble !== undefined) {
+      serveTrouble(trouble, response);
+      return;
+    }
+    const body = served[request.url ?? ''];
+    response.statusCode = body === undefined ? 404 : 200;
     response.end(body ?? 'not found');
   });
   await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening));
   const { port } = server.address() as AddressInfo;
   const runner = join(cwd, 'runner');
   mkdirSync(runner, { recursive: true });
-  writeFileSync(join(cwd, 'install.cjs'), install.run!.replace(RELEASE_URL, `http://127.0.0.1:${port}`));
+  const origin = `http://127.0.0.1:${port}`;
+  writeFileSync(join(cwd, 'install.cjs'), install.run!.replace(RELEASE_URL, origin).replace(RETRY_WAITS, '[1, 1, 1]'));
   writeFileSync(join(cwd, 'github-path'), '');
   const child = spawn('node', [join(cwd, 'install.cjs')], {
     cwd,
     env: { PATH: process.env.PATH ?? '', RUNNER_TEMP: runner, GITHUB_PATH: join(cwd, 'github-path') },
   });
+  let stdout = '';
   let stderr = '';
+  child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
   child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
   const code = await new Promise<number | null>((closed) => child.on('close', closed));
   await new Promise<void>((stopped) => server.close(() => stopped()));
   const installed = join(runner, 'hancrafted');
   return {
     code,
+    stdout,
     stderr,
+    requests,
+    origin,
     installed: existsSync(installed) ? readFileSync(installed, 'utf8') : undefined,
     path: readFileSync(join(cwd, 'github-path'), 'utf8'),
   };
 }
+
+const RECOVERABLE: [string, Trouble, string][] = [
+  ['a closed connection', 'refused', 'UND_ERR_SOCKET'],
+  ['a download cut off halfway', 'cut', 'UND_ERR_SOCKET'],
+  ['HTTP 429', 429, 'HTTP 429'],
+  ['HTTP 500', 500, 'HTTP 500'],
+  ['HTTP 503', 503, 'HTTP 503'],
+];
+
+const goodRelease = (binary = 'release-bytes'): PublishedRelease => ({
+  binary,
+  sumFile: `${sumOf(binary)}  ${LINUX_ASSET}\n`,
+});
 
 describe('success cases', () => {
   describe('ciBinary', () => {
@@ -297,6 +349,41 @@ describe('success cases', () => {
       expect(run.code).toBe(0);
       expect(run.installed).toBe(binary);
       expect(run.path).toContain('runner');
+      expect(run.requests).toHaveLength(2);
+      expect(run.stdout).not.toContain('::warning::');
+    });
+
+    it.each(RECOVERABLE)(
+      'tries again after %s, warns with the address and the cause, and installs',
+      async (_what, trouble, cause) => {
+        // ARRANGE
+        const release = { ...goodRelease(), troubles: [trouble] };
+        // ACT
+        const run = await installFromRelease(release);
+        // ASSERT
+        const warnings = run.stdout.split('\n').filter((line) => line.startsWith('::warning::'));
+        expect(run.code).toBe(0);
+        expect(run.installed).toBe('release-bytes');
+        expect(run.requests).toHaveLength(3);
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]).toContain(`${run.origin}${run.requests[0]}`);
+        expect(warnings[0]).toContain(cause);
+        expect(warnings[0]).not.toContain('re-run the job');
+        expect(run.stderr).not.toContain('::error::');
+      },
+    );
+
+    it('waits 2, 5 and 15 seconds between its four attempts in every workflow that downloads the release', async () => {
+      // ARRANGE
+      await generate(undefined);
+      // ACT
+      const installs = Object.keys(CONSUMERS)
+        .flatMap((file) => Object.values(flow(file).jobs))
+        .flatMap((job) => job.steps)
+        .filter((step) => step.name === 'Install hancrafted');
+      // ASSERT
+      expect(installs.length).toBeGreaterThan(0);
+      for (const install of installs) expect(install.run).toContain(RETRY_WAITS);
     });
   });
 });
@@ -381,11 +468,7 @@ describe('failure cases', () => {
       'says HTTP %i is an outage or a rate limit to re-run, not a missing release',
       async (status) => {
         // ARRANGE
-        const release = {
-          binary: 'release-bytes',
-          sumFile: `${sumOf('release-bytes')}  ${LINUX_ASSET}\n`,
-          failingStatus: status,
-        };
+        const release = { ...goodRelease(), alwaysTrouble: status };
         // ACT
         const run = await installFromRelease(release);
         // ASSERT
@@ -394,8 +477,55 @@ describe('failure cases', () => {
         expect(run.stderr).toContain('re-run the job');
         expect(run.stderr).not.toContain('must name a published hancrafted release');
         expect(run.installed).toBeUndefined();
+        expect(run.requests).toHaveLength(4);
       },
     );
+
+    it.each(['refused', 'cut'] as const)(
+      'gives up on a network error (%s) after four attempts and names the address and the cause',
+      async (trouble) => {
+        // ARRANGE
+        const release = { ...goodRelease(), alwaysTrouble: trouble };
+        // ACT
+        const run = await installFromRelease(release);
+        // ASSERT
+        expect(run.code).toBe(1);
+        expect(run.requests).toHaveLength(4);
+        expect(run.stderr).toContain(`::error::The download of ${run.origin}${run.requests[0]} failed`);
+        expect(run.stderr).toContain('UND_ERR_SOCKET');
+        expect(run.stderr).toContain('Gave up after 4 attempts: re-run the job.');
+        expect(run.installed).toBeUndefined();
+        expect(run.path).toBe('');
+      },
+    );
+
+    it('names the code of a refused connection whose cause has no message of its own', async () => {
+      // ARRANGE
+      await generate(undefined, ['github-ci']);
+      const install = flow('ci.yml').jobs.static.steps.find((step) => step.name === 'Install hancrafted')!;
+      const refusal = `globalThis.fetch = async () => { throw new TypeError('fetch failed', { cause: Object.assign(new AggregateError([]), { code: 'ETIMEDOUT' }) }); };\n`;
+      writeFileSync(join(cwd, 'install.cjs'), refusal + install.run!.replace(RETRY_WAITS, '[1, 1, 1]'));
+      // ACT
+      const run = spawnSync('node', [join(cwd, 'install.cjs')], {
+        cwd,
+        encoding: 'utf8',
+        env: { PATH: process.env.PATH ?? '', RUNNER_TEMP: cwd, GITHUB_PATH: join(cwd, 'github-path') },
+      });
+      // ASSERT
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain('fetch failed (ETIMEDOUT)');
+      expect(run.stderr).toContain(RELEASE_URL);
+    });
+
+    it('does not retry a missing asset or a sum that differs', async () => {
+      // ARRANGE
+      const missing = { binary: undefined, sumFile: undefined };
+      const differs = { binary: 'replaced-bytes', sumFile: sumOf('other bytes') };
+      // ACT
+      const requests = [(await installFromRelease(missing)).requests, (await installFromRelease(differs)).requests];
+      // ASSERT
+      expect(requests.map((made) => made.length)).toEqual([1, 2]);
+    });
 
     it('names hancraftedVersion and ciBinary and no internal unit when the binary asset is missing', async () => {
       // ARRANGE
@@ -479,6 +609,15 @@ describe('edge cases', () => {
       // ASSERT
       expect(run.code).toBe(1);
       expect(run.installed).toBeUndefined();
+    });
+
+    it('installs when only the fourth and last attempt is answered', async () => {
+      // ARRANGE
+      const release = { ...goodRelease(), troubles: [503, 'refused', 429] as const };
+      // ACT
+      const run = await installFromRelease(release);
+      // ASSERT
+      expect([run.code, run.requests.length, run.installed]).toEqual([0, 5, 'release-bytes']);
     });
 
     it('accepts an upper-case published sum and a sum with no file name', async () => {

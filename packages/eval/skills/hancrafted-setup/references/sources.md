@@ -92,6 +92,7 @@ Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a l
 | K82 | Installing the binary with install.sh, and a failed sum check in the generated CI install step | compiled |
 | K83 | The generated CI build job has no bun when ciBinary builds with bun | compiled |
 | K84 | The Security workflow fails on cross-spawn 7.0.6 that promptfoo 0.127.0 pulls in | compiled |
+| K85 | The generated Install hancrafted step fails on one network error with a bare fetch failed | compiled |
 
 ## Code and documents
 
