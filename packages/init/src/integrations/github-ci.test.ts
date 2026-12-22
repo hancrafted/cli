@@ -51,23 +51,19 @@ function ciProblems(workflow: Workflow): string[] {
   const { jobs } = workflow;
   const checks: [string, boolean][] = [
     ['the four jobs static, unit, build, gate', ['static', 'unit', 'build', 'gate'].every((id) => id in jobs)],
+    ['static always runs', jobs.static !== undefined && !('if' in jobs.static) && !jobs.static.needs],
     ['static runs the static plan', runs(jobs.static, 'hancrafted verify static')],
     ['unit runs the unit plan', runs(jobs.unit, 'hancrafted verify unit')],
-    ['build always runs', jobs.build !== undefined && !('if' in jobs.build) && !('outputs' in (jobs.static ?? {}))],
-    [
-      'gate fails on any job that did not succeed, a skipped one included',
-      ['static', 'unit', 'build'].every((id) => {
-        const guard = String(jobs.gate?.steps[0]?.if);
-        return guard.includes(`needs.${id}.result != 'success'`) && !guard.includes('skipped');
-      }),
-    ],
     ['build leaves the build script to the build plan', !runs(jobs.build, 'npm run build')],
     [
       'every check job has the full history for the merge-base',
       ['static', 'unit', 'build'].every((id) => jobs[id]?.steps[0]?.with?.['fetch-depth'] === 0),
     ],
     ['build runs the build-lane tests', runs(jobs.build, 'hancrafted verify build')],
-    ['gate needs static, unit and build', ['static', 'unit', 'build'].every((id) => jobs.gate?.needs?.includes(id))],
+    [
+      'gate needs changes, static, unit and build',
+      ['changes', 'static', 'unit', 'build'].every((id) => jobs.gate?.needs?.includes(id)),
+    ],
     ['gate runs even after a failed job', jobs.gate?.if === 'always()'],
     ['push and pull request triggers', Boolean(workflow.on.push && 'pull_request' in workflow.on)],
     [
@@ -153,14 +149,14 @@ async function generate(integrations: IntegrationId[], branch = 'main'): Promise
 
 describe('success cases', () => {
   describe('github-ci', () => {
-    it('writes ci.yml with the four jobs, the plans and the caches', async () => {
+    it('writes ci.yml with the changes job, the four jobs, the plans and the caches', async () => {
       // ARRANGE
       const integrations = FULL;
       // ACT
       const { ci } = await generate(integrations);
       // ASSERT
       expect(ciProblems(ci)).toEqual([]);
-      expect(Object.keys(ci.jobs)).toEqual(['static', 'unit', 'build', 'gate']);
+      expect(Object.keys(ci.jobs)).toEqual(['changes', 'static', 'unit', 'build', 'gate']);
     });
 
     it('writes nightly.yml with the slow lane, the budget and an issue on failure', async () => {
@@ -201,15 +197,12 @@ describe('success cases', () => {
       expect([...shellProblems(ci), ...shellProblems(nightly)]).toEqual([]);
     });
 
-    it('runs the build job on every run, with no build-script detection and no condition', async () => {
+    it('runs the build plan with no build-script detection', async () => {
       // ARRANGE
       const forbidden = 'Detect the build script';
       // ACT
       const { ci } = await generate(FULL);
       // ASSERT
-      expect(ci.jobs.build).not.toHaveProperty('if');
-      expect(ci.jobs.build?.needs).toBeUndefined();
-      expect(ci.jobs.static).not.toHaveProperty('outputs');
       expect(stepsOf(ci).map((step) => step.name)).not.toContain(forbidden);
       expect(runs(ci.jobs.build, 'hancrafted verify build')).toBe(true);
     });
@@ -254,18 +247,9 @@ describe('failure cases', () => {
         'every check job has the full history for the merge-base',
       ],
       [
-        'a build condition added',
-        (ci: Workflow) => (ci.jobs.build.if = "needs.static.outputs.build == 'true'"),
-        'build always runs',
-      ],
-      [
-        'the rule that a skipped build fails the gate',
-        (ci: Workflow) =>
-          (ci.jobs.gate.steps[0].if = String(ci.jobs.gate.steps[0].if).replace(
-            "needs.build.result != 'success'",
-            "(needs.build.result != 'success' && needs.build.result != 'skipped')",
-          )),
-        'gate fails on any job that did not succeed, a skipped one included',
+        'the rule that static always runs',
+        (ci: Workflow) => (ci.jobs.static.if = "needs.changes.outputs.static != 'skip'"),
+        'static always runs',
       ],
       [
         'the node_modules cache',
@@ -363,7 +347,7 @@ describe('edge cases', () => {
       // ACT
       const { ci, nightly } = await generate(FULL);
       // ASSERT
-      const jobs = [...Object.values(ci.jobs), ...Object.values(nightly.jobs)].filter((job) => job.steps.length > 3);
+      const jobs = [...Object.values(ci.jobs), ...Object.values(nightly.jobs)];
       for (const job of jobs.filter((candidate) => candidate.steps[0]?.uses?.startsWith('actions/checkout'))) {
         const install = job.steps.find((step) => step.name === 'Install hancrafted');
         expect(install?.shell).toBe('node {0}');

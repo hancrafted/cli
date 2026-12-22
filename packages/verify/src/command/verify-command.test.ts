@@ -33,7 +33,45 @@ const steps = (ports: ReturnType<typeof memoryPorts>) =>
     .filter((request) => request.command !== 'git')
     .map((request) => request.command);
 
+const changing = (paths: string[], extraVerifySteps: object[] = []): MemorySeed => ({
+  files: {
+    ...healthy,
+    '/project/harness.config.json': JSON.stringify({
+      baseBranch: 'main',
+      docsGlobs: ['docs/**/*.md'],
+      extraVerifySteps,
+    }),
+  },
+  respond: ({ args }) => ({
+    code: 0,
+    stdout: args[0] === 'diff' ? paths.join('\n') : 'abc',
+    stderr: '',
+    milliseconds: 0,
+  }),
+});
+
+const BUILD_LINKS = { name: 'links', command: 'links', args: [], plans: ['build'], lane: 'docs' };
+
 describe('success cases', () => {
+  describe('verify --skippable', () => {
+    it.each([
+      ['skip', 'a docs-only change', changing(['docs/a.md'])],
+      ['run', 'a code change', changing(['docs/a.md', 'src/a.ts'])],
+      ['run', 'Markdown outside docsGlobs', changing(['.archgate/adrs/HCODE-003-comments.md'])],
+      ['run', 'a branch with no changed path', changing([])],
+      ['run', 'a docs-only change when the plan keeps a docs-lane step', changing(['docs/a.md'], [BUILD_LINKS])],
+    ])('prints %s for %s and runs no step', async (verdict, _change, seed) => {
+      // ARRANGE
+      const { ports, out, run } = setup(seed);
+      // ACT
+      const code = await run(['build', '--skippable']);
+      // ASSERT
+      expect(code).toBe(0);
+      expect(out.join('')).toBe(`${verdict}\n`);
+      expect(steps(ports)).toEqual([]);
+    });
+  });
+
   describe('verify command', () => {
     it('describes the plan and runs nothing with --dry-run', async () => {
       // ARRANGE
@@ -91,6 +129,25 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('verify --skippable', () => {
+    it('exits 1 and prints no verdict when git cannot compare the change with the base', async () => {
+      // ARRANGE
+      const respond: MemorySeed['respond'] = ({ args }) => ({
+        code: args[0] === 'diff' ? 128 : 0,
+        stdout: 'abc',
+        stderr: 'fatal: bad object',
+        milliseconds: 0,
+      });
+      const { out, err, run } = setup({ ...changing(['docs/a.md']), respond });
+      // ACT
+      const code = await run(['unit', '--skippable']);
+      // ASSERT
+      expect(code).toBe(1);
+      expect(out).toEqual([]);
+      expect(err.join('')).toContain('fatal: bad object');
+    });
+  });
+
   describe('verify command', () => {
     it('exits 2 with the usage for an unknown plan', async () => {
       // ARRANGE

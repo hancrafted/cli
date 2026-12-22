@@ -13,12 +13,19 @@ const NODE_RANGE = '>=24 <25 || >=26';
 
 const DOCS_GLOBS = ['*.md', 'docs/**/*.md'];
 
-function seedConfig({ facts, answers, version }: PlanInput): string {
+const docsGlobsOf = (input: PlanInput): string[] => [
+  ...DOCS_GLOBS,
+  ...(has(input, 'skills') ? ['.agents/skills/**/*.md'] : []),
+  ...(has(input, 'eval') ? ['skills/**/*.md'] : []),
+];
+
+function seedConfig(input: PlanInput): string {
+  const { facts, answers, version } = input;
   const packs = answers.archgate?.packs ?? [];
   const config: JsonObject = {
     baseBranch: facts.defaultBranch,
     sourceGlobs: ['src/**/*.ts'],
-    docsGlobs: DOCS_GLOBS,
+    docsGlobs: docsGlobsOf(input),
     buildScript: null,
     extraVerifySteps: [],
     adrExemptions: {},

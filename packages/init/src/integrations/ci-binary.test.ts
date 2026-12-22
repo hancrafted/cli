@@ -72,7 +72,7 @@ const flow = (file: string): Workflow => parse(text(file)) as Workflow;
 const needsList = (job: Job | undefined): string[] => [job?.needs ?? []].flat();
 
 const CONSUMERS: Record<string, string[]> = {
-  'ci.yml': ['static', 'unit', 'build'],
+  'ci.yml': ['changes', 'static', 'unit', 'build'],
   'nightly.yml': ['slow', 'mutation'],
   'eval.yml': ['eval'],
 };
@@ -641,7 +641,7 @@ describe('edge cases', () => {
       // ACT
       const workflow = text('ci.yml');
       // ASSERT
-      expect(Object.keys(flow('ci.yml').jobs)).toEqual(['static', 'unit', 'build', 'gate']);
+      expect(Object.keys(flow('ci.yml').jobs)).toEqual(['changes', 'static', 'unit', 'build', 'gate']);
       expect(workflow).not.toContain('oven-sh/setup-bun@');
     });
 
@@ -652,7 +652,7 @@ describe('edge cases', () => {
       await generate(BINARY, integrations);
       // ASSERT
       expect(existsSync(join(cwd, '.github/workflows/nightly.yml'))).toBe(false);
-      expect(Object.keys(flow('ci.yml').jobs)).toEqual(['binary', 'static', 'unit', 'build', 'gate']);
+      expect(Object.keys(flow('ci.yml').jobs)).toEqual(['binary', 'changes', 'static', 'unit', 'build', 'gate']);
     });
 
     it.each([
