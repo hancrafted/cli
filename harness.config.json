@@ -44,7 +44,15 @@
   },
   "testBudgetMilliseconds": 10000,
   "hooks": ["pre-commit", "pre-push"],
-  "docsGlobs": ["*.md", "docs/**/*.md", ".audit/**/*.md"],
+  "docsGlobs": [
+    "*.md",
+    "docs/**/*.md",
+    ".audit/**/*.md",
+    "skills/principles/**/*.md",
+    "skills/principles/markdown-harness.config.yaml",
+    ".agents/skills/principle-*",
+    ".claude/skills/principle-*"
+  ],
   "zoneGlobs": {
     "kernel": {
       "globs": ["packages/kernel/src/**/*.types.ts", "packages/kernel/src/index.ts"],

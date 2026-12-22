@@ -24,7 +24,7 @@
     "build:bin:linux-x64": "bun build --compile --target=bun-linux-x64 packages/cli/src/main.ts --outfile dist/hancrafted-linux-x64",
     "check:linux-asset": "node scripts/linux-asset-check.ts",
     "check:locale-parity": "node scripts/locale-parity.ts",
-    "check:skills": "node packages/cli/src/main.ts markdown check --each packages/eval/skills",
+    "check:skills": "node packages/cli/src/main.ts markdown check --each packages/eval/skills && node packages/cli/src/main.ts markdown check --each skills",
     "parity:markdown": "node scripts/parity-markdown.ts",
     "parity:init": "node scripts/parity-init.ts",
     "parity:init:baseline": "node scripts/parity-init-baseline.ts",
