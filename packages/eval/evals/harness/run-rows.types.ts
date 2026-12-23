@@ -27,6 +27,7 @@ export interface RunRow {
   readonly output: string;
   readonly metadata: Readonly<Record<string, unknown>>;
   readonly error?: string;
+  readonly errored?: boolean;
   readonly traceId?: string;
   readonly graders: readonly GraderResult[];
 }

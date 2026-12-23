@@ -17,6 +17,7 @@ export interface ProviderConfig {
   readonly agent: AgentName;
   readonly skill?: string;
   readonly skills?: SkillCollection;
+  readonly baselineFor?: string;
   readonly model?: string;
   readonly effort?: string;
 }
@@ -47,10 +48,13 @@ const isCollection = (value: unknown): value is RawCollection =>
 const namesOneInstall = (skill: unknown, skills: unknown): boolean =>
   skills === undefined ? skill === undefined || isSkillName(skill) : skill === undefined && isCollection(skills);
 
+const isOptionalLabel = (value: unknown): boolean => value === undefined || (typeof value === 'string' && value !== '');
+
 interface RawProviderConfig {
   readonly agent: AgentName;
   readonly skill?: unknown;
   readonly skills?: RawCollection;
+  readonly baselineFor?: unknown;
   readonly model?: unknown;
   readonly effort?: unknown;
 }
@@ -59,6 +63,7 @@ const isValidConfig = (value: unknown): value is RawProviderConfig =>
   isRecord(value) &&
   isAgentName(value.agent) &&
   namesOneInstall(value.skill, value.skills) &&
+  isOptionalLabel(value.baselineFor) &&
   effortFits(value.agent, value.effort);
 
 const collectionOf = ({ from, except }: RawCollection): SkillCollection => ({
@@ -70,13 +75,14 @@ const collectionOf = ({ from, except }: RawCollection): SkillCollection => ({
 export function parseProviderConfig(value: unknown): ProviderConfig {
   if (!isValidConfig(value)) {
     throw new Error(
-      `provider config needs agent (claude, copilot or fake), optionally either skill (a folder name under skills/) or skills ({ from: a folder of skills relative to the git top level, except: skill folder names }), and an effort the agent's CLI accepts (copilot: ${EFFORTS.copilot.join(', ')}; claude: ${EFFORTS.claude.join(', ')})`,
+      `provider config needs agent (claude, copilot or fake), optionally either skill (a folder name under skills/) or skills ({ from: a folder of skills relative to the git top level, except: skill folder names }), optionally baselineFor (the label of the provider this one is the baseline of), and an effort the agent's CLI accepts (copilot: ${EFFORTS.copilot.join(', ')}; claude: ${EFFORTS.claude.join(', ')})`,
     );
   }
   return {
     agent: value.agent,
     ...(typeof value.skill === 'string' ? { skill: value.skill } : {}),
     ...(value.skills === undefined ? {} : { skills: collectionOf(value.skills) }),
+    ...(typeof value.baselineFor === 'string' ? { baselineFor: value.baselineFor } : {}),
     ...(typeof value.model === 'string' ? { model: value.model } : {}),
     ...(typeof value.effort === 'string' ? { effort: value.effort } : {}),
   };

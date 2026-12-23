@@ -59,6 +59,14 @@ const optional = <K extends string, V>(key: K, value: V | undefined): Partial<Re
 
 export const PROMPTFOO_FAILURE_ERROR = 2;
 
+function judgeFailed(row: Record<string, unknown>): boolean {
+  const components = recordOf(row.gradingResult).componentResults;
+  return Array.isArray(components) && components.some((each) => recordOf(recordOf(each).metadata).graderError === true);
+}
+
+const isErrored = (row: Record<string, unknown>): boolean =>
+  row.failureReason === PROMPTFOO_FAILURE_ERROR || judgeFailed(row);
+
 function rowOf(row: Record<string, unknown>): RunRow {
   const testCase = recordOf(row.testCase);
   const response = recordOf(row.response);
@@ -69,6 +77,7 @@ function rowOf(row: Record<string, unknown>): RunRow {
     ...optional('prompt', isRecord(row.prompt) ? String(row.prompt.raw) : undefined),
     ...optional('vars', isRecord(row.vars) ? row.vars : undefined),
     success: row.success === true,
+    ...optional('errored', isErrored(row) ? true : undefined),
     output: text(response.output) ?? '',
     metadata: recordOf(response.metadata),
     ...optional('error', row.failureReason === PROMPTFOO_FAILURE_ERROR ? text(row.error) : undefined),

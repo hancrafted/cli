@@ -1,3 +1,4 @@
+import { comparisonLines, type ComparedRows } from './comparison-report.pure.ts';
 import { captureNote } from './copilot-capture.pure.ts';
 import type { Outcome, RunRow } from './run-rows.types.ts';
 
@@ -105,6 +106,7 @@ const cell = (text: string): string => text.replaceAll('|', '\\|');
 
 export interface ReportOptions {
   readonly testedCommit?: string;
+  readonly comparison?: ComparedRows;
   readonly traceContent?: boolean;
   readonly copilotCapture?: readonly string[];
 }
@@ -134,6 +136,7 @@ export function reportMarkdown(report: readonly CaseReport[], options: ReportOpt
     '| --- | --- | --- | --- | --- | --- | --- |',
     ...rows,
     '',
+    ...comparisonLines(options.comparison),
     ...(options.traceContent === true ? [TRACE_CONTENT_NOTE, ''] : []),
     ...((options.copilotCapture ?? []).length > 0 ? [captureNote(options.copilotCapture ?? []), ''] : []),
   ].join('\n');

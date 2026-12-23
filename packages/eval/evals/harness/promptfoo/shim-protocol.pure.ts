@@ -10,6 +10,7 @@ export interface RunContext {
   readonly regradeFrom?: string;
   readonly traceContent?: boolean;
   readonly self: readonly string[];
+  readonly withPrinciple?: readonly string[];
 }
 
 export interface CallContext {

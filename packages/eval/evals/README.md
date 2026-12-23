@@ -2,7 +2,7 @@
 
 Headless evals of skills on plain [promptfoo](https://www.promptfoo.dev/docs/intro): one folder per skill under `evals/skills/`, one shared harness under `evals/harness/`.
 
-Words: a **case** is one test object (a message, a fixture, graders); a **fixture** is the folder a run starts from; a **grader** scores one output and lives in its own folder; an **example** is a small output a grader's test reads with a stated verdict; **not graded** is the verdict of a grader that could not see what it needs; a **case proof** is the known-good and known-bad **round** (one run's output, and for a metadata grader its tool calls and files) that show the case's graders catch what they should; a **run** is one `hancrafted eval` call.
+Words: a **case** is one test object (a message, a fixture, graders); a **fixture** is the folder a run starts from; a **grader** scores one output and lives in its own folder; an **example** is a small output a grader's test reads with a stated verdict; **not graded** is the verdict of a grader that could not see what it needs; a **case proof** is the known-good and known-bad **round** (one run's output, and for a metadata grader its tool calls and files) that show the case's graders catch what they should; a **run** is one `hancrafted eval` call; a **baseline** is a provider that runs the same cases without one skill, the **principle** under test.
 
 ## Layout
 
@@ -15,7 +15,9 @@ evals/
     promptfoo/                  run.ts (hancrafted eval), provider-call.ts, judge-call.ts: the command and the processes its shims spawn
     report.pure.ts              the pass@3 / pass^3 report run.ts prints and writes
     graders/                    grader.types.ts (Grader), verdict.pure.ts (verdict, notGraded): the contract
+    comparison-report.pure.ts  the report section that sets a baseline beside its partner
     graders/{code,llm-judge,human}/<name>/   graders every skill may share, shaped as below
+    graders/lib/markdown-blocks.pure.ts      the paragraphs, list items and table rows of a written file
     graders/lib/reply-and-files.pure.ts      the shared assertion transform: the judge reads the reply and the changed files
     phoenix/                    phoenix.sh, export.ts (hancrafted eval export)
   .promptfoo/db/                git-ignored: the store promptfoo's viewer reads
@@ -74,7 +76,7 @@ hancrafted eval fake-cli                     # runs evals/harness/smoke unless e
 - `--ref <git ref>` is the commit the run installs the skill from (default `HEAD`); the harness resolves it to one SHA, so a commit made mid-run changes nothing. `report.md` opens with `Tested commit: <sha>`. A `--regrade` names the commit its stored outputs came from, not today's `HEAD`, and ignores `--ref`.
 - A real CLI without `EVALS_LIVE=1` fails at start. `EVALS_CLAUDE_BIN` or `EVALS_COPILOT_BIN` names a stand-in binary instead and lifts the guard for that CLI. The judge of an `llm-rubric` assertion needs the same opt-in for its own CLI, and is checked when it judges, so a refused judge errors the row. The stand-in variable of a CLI covers its agent and its judge alike. The guard looks only at the providers `--filter-providers` keeps, so `EVALS_CLAUDE_BIN=<stand-in> hancrafted eval refine -- --filter-providers '^claude$'` runs the real suite offline although its config also names Copilot.
 - `hancrafted eval` looks for promptfoo in the project's `node_modules/.bin` and on `PATH`, and warns on stderr when its version is not `0.128.0`, the one it is built against. `hancrafted init` installs `promptfoo@0.128.0`, adds the `eval` script and the grader kit in `evals/harness/`, and seeds an `example` suite.
-- Each case runs three times per CLI (`evaluateOptions.repeat: 3`). **pass@3**: some of the three rows pass. **pass^3**: all three pass. Read both; pass^3 is the one that says the behaviour is reliable. After every run, and after `--regrade`, `hancrafted eval` prints both per provider and case, overall and per grader, and writes the same table as `results/<run>/report.md` (`evals/harness/report.pure.ts` builds it from `promptfoo.json`).
+- Each case runs three times per CLI (`evaluateOptions.repeat: 3`). **pass@3**: some of the three rows pass. **pass^3**: all three pass. Read both; pass^3 is the one that says the behaviour is reliable. After every run, and after `--regrade`, `hancrafted eval` prints both per provider and case, overall and per grader, and writes the same table as `results/<run>/report.md` (`evals/harness/report.pure.ts` builds it from `promptfoo.json`). A config with a [baseline](#compare-with-a-run-without-the-principle) adds a comparison below it.
 - Traces hold no prompt, response or tool content by default for Claude, and for Copilot unless its settings turn capture on. `--trace-content` turns it on for that run only (Claude: `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_DETAILS`, `OTEL_LOG_TOOL_CONTENT` set to `1`; Copilot: `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT=SPAN_ONLY`). The run prints a notice on stderr and ends `report.md` with a note; `run.json` records it. `--trace-content` cannot combine with `--regrade`. Copilot's user settings override `NO_CONTENT`: `telemetry.captureContent` and `telemetry.capture.{prompts,responses,toolArguments,toolOutput,policyDetail}` in `$COPILOT_HOME/settings.json` (default `~/.copilot/settings.json`) capture content whatever the run asks, and organization-managed settings override them in turn. When a run includes Copilot and one of those keys is `true` without `--trace-content`, the run warns on stderr and `report.md` names the keys; it does not refuse, since the harness cannot read managed settings and the warning is the honest limit. Without `--trace-content` the harness also drops `gen_ai.evaluation.explanation` (the grader's reason, up to 1024 characters) from the spans it writes to `traces.json`. `eval export` sends whatever `traces.json` holds.
 - Scored runs are uncached. `--regrade` replays the last run's stored rows (output and metadata) without calling a CLI and without promptfoo's cache; tags its rows `regradedFrom=<run>`.
 - In CI: the `eval-manual` init module writes `.github/workflows/eval.yml`, which starts only by hand (`workflow_dispatch` with a `skill` input and a `providers` filter), sets `EVALS_LIVE=1` and never runs on push, pull request or a schedule. It reads two repository secrets, `ANTHROPIC_API_KEY` for the claude provider and `COPILOT_GITHUB_TOKEN` for the copilot provider; add them under Settings, Secrets and variables, Actions. A secret reaches only the run step as an environment variable and nothing prints it. The `skill` input must match `^[a-z0-9][a-z0-9-]*$` and name a folder under `evals/skills`, and the `providers` input is limited to letters, digits and `._|()*+?-`, so neither can pass an option to `hancrafted eval`. The run uploads `results/<run>/report.md` as the `eval-report` artifact and never `traces.json`.
@@ -109,6 +111,65 @@ providers:
 ```
 
 A case passes only when all three runs pass (pass^3), so one run that skips the load fails a `skill-used` case. Example: [skills/principle-shift-left](skills/principle-shift-left/promptfooconfig.yaml).
+
+## Compare with a run without the principle
+
+A provider with `baselineFor: <label>` is the baseline of the provider with that label. Both install a [collection](#install-a-collection-of-skills) from the same folder, and the baseline's `except` names one skill more. That skill is the one the report looks for; nothing else names it.
+
+```yaml
+providers:
+  - id: hancrafted:provider
+    label: copilot
+    config:
+      agent: copilot
+      skills:
+        from: skills/principles
+  - id: hancrafted:provider
+    label: copilot-without-shift-left
+    config:
+      agent: copilot
+      baselineFor: copilot
+      skills:
+        from: skills/principles
+        except: [principle-shift-left]
+```
+
+- Give both the same model and effort, so the skill is the only difference.
+- Every provider of such a config needs a `label`. A `baselineFor` that names no provider, or names a baseline, stops the run before an agent starts. So do two baselines for one provider and a baseline that leaves out nothing more than its partner.
+- Every case runs on both. A case that only asks whether the skill loads sets `"baseline": "skip"` in its `metadata`, and then runs on the providers with the skill. Do not use a test's own `providers` for this: promptfoo checks it against the providers `--filter-providers` keeps, so a baseline-only run would fail to load.
+- `report.md` gains a section `## With and without <skill>`. Its first table has one line for each case that ran on both sides, and says what the two results show. A side passes a case when all of its runs pass.
+
+  | What it shows | Meaning |
+  | --- | --- |
+  | `no difference shown` | both sides pass; the case does not show what the skill does |
+  | `passes with <skill>, not without it` | only the side with the skill passes |
+  | `passes without <skill>, not with it` | only the baseline passes |
+  | `fails with and without <skill>` | neither side passes |
+  | `no comparison: a run errored` | a run or its judge errored on one side |
+  | `no comparison: a run was not graded` | a grader could not grade a run |
+
+- The second table lists every run of both sides with its verdict and whether the skill was loaded in that run.
+- When `--filter-providers` leaves one side, the report says there is no comparison and lists that side's runs. `--filter-providers copilot` matches both labels above; `'^copilot$'` keeps only the side with the skill.
+- A baseline row that fails its assertions does not fail the run. A baseline row that errored does, as does any failure on the other side, and a promptfoo exit that no failed row explains.
+
+## Check that a written record names a person
+
+[`names-decision-maker-beside-risk`](harness/graders/code/names-decision-maker-beside-risk/grade.ts) is a shared code grader. It passes when a changed file states a risk and names one person in the same paragraph, list item or table row. It reads `metadata.files` only, never the reply.
+
+```json
+{
+  "type": "javascript",
+  "value": "file://../../harness/graders/code/names-decision-maker-beside-risk/grade.ts",
+  "config": { "decisionMaker": "Noor", "risk": ["delet", "disappear"], "sources": ["docs/meeting-notes.md"] }
+}
+```
+
+- `risk` lists the words or phrases that state the risk. One of them is enough, matched from the start of a word, whatever the case. List the fair paraphrases: a failing reason quotes what the grader looked for.
+- `decisionMaker` matches as a whole word.
+- `sources` names files of the fixture to leave unread, since they already hold the name beside the risk.
+- A heading is a block of its own. Wrapped lines belong to their paragraph or item. A nested item is read together with the items it sits under, and never with its siblings. A table row does not include the header row.
+- A run that changed no file fails, and the reason says so.
+- It checks where the name stands, not what the sentence says about the person.
 
 ## Choose the judge
 

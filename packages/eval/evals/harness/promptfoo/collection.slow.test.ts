@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { ProcessResult } from '@hancrafted/kernel';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { NPX_STUB, PROBE_SUITE_SETTINGS } from '../testing/collection-probe.ts';
 import { cliRunner } from '../testing/host-ports.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -19,23 +20,6 @@ const results = path.join(suiteFolder, 'results');
 const principles = ['principle-held-back', 'principle-problem-decomposition', 'principle-shift-left'];
 const SETUP_TIMEOUT_MILLISECONDS = Math.round(180_000 * inject('timeoutScale'));
 const ROWS_FAILED = 1;
-
-const NPX_STUB = `#!/usr/bin/env bash
-set -euo pipefail
-printf '%s|telemetry=%s,%s\\n' "$*" "\${DISABLE_TELEMETRY:-}" "\${DO_NOT_TRACK:-}" >>"$STUB_STATE/npx.log"
-[[ $1 == --yes && $2 == skills@1.9.1 && $3 == add ]]
-source=$4
-shift 4
-while (($#)); do
-  if [[ $1 == --agent ]]; then agent=$2; fi
-  shift
-done
-target=.agents/skills
-if [[ $agent == claude-code ]]; then target=.claude/skills; fi
-mkdir -p "$target"
-cp -R "$source"/. "$target"
-printf '{}\\n' >skills-lock.json
-`;
 
 const COPILOT_STUB = `#!/usr/bin/env bash
 set -euo pipefail
@@ -82,19 +66,7 @@ const config = (install: string): string => `providers:
     config:
       agent: copilot
 ${install}
-prompts:
-  - '{{message}}'
-tracing:
-  enabled: true
-  failOnReceiverStartFailure: true
-  otlp:
-    http:
-      enabled: true
-      host: 127.0.0.1
-evaluateOptions:
-  repeat: 3
-tests: file://cases/*/*.json
-`;
+${PROBE_SUITE_SETTINGS}`;
 
 const COLLECTION = '      skills:\n        from: skills/principles\n        except: [principle-held-back]';
 

@@ -4,13 +4,14 @@ import { capturingKeys, captureWarning, unreadableSettingsWarning } from '../cop
 import { isGitVariable } from '../git-environment.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import { binaryFor, type AgentName } from './agent-choice.ts';
+import { FAILED_TESTS_CODE } from './exit-code.pure.ts';
 import type { Args } from './cli-args.pure.ts';
 import { missingPromptfoo, versionOf, versionWarning } from './promptfoo-version.pure.ts';
 import { providersToRun } from './provider-filter.pure.ts';
 import type { ConfiguredProvider } from './run-config.pure.ts';
 import type { RunPorts } from './run.ts';
 
-export function runEnvironment(ports: RunPorts, repo: AbsolutePath) {
+function runEnvironment(ports: RunPorts, repo: AbsolutePath) {
   return ports.machine.baseEnvironment(
     {
       PROMPTFOO_CONFIG_DIR: under(repo, 'evals/.promptfoo/db'),
@@ -20,6 +21,12 @@ export function runEnvironment(ports: RunPorts, repo: AbsolutePath) {
     },
     isGitVariable,
   );
+}
+
+export function evalEnvironment(ports: RunPorts, repo: AbsolutePath, compares: boolean) {
+  const environment = runEnvironment(ports, repo);
+  if (!compares) return environment;
+  return { ...environment, PROMPTFOO_FAILED_TEST_EXIT_CODE: String(FAILED_TESTS_CODE) };
 }
 
 function findPromptfoo(ports: RunPorts, repo: AbsolutePath): AbsolutePath {
