@@ -210,6 +210,15 @@ EVALS_LIVE=1 hancrafted eval principle-shift-left --variant claude   # the same 
 - `--regrade` grades under the variant the stored run had and refuses `--variant`.
 - For a config that declares `variants`, `report.md` names the CLI, model and effort of the agents and of the judges under the tested commit. Name providers for what they are (`with-shift-left`), not for a CLI, so the names stay true under a variant.
 
+A variant brings its own judge, and a judge has to earn its verdicts. Behaviour verdicts count only once the person whose judgment the judge stands in for has confirmed the labels of the samples and the judge matches every one of them. Check the judge of a variant against the samples before you use its verdicts:
+
+```bash
+EVALS_LIVE=1 npm run test:live -- principle-shift-left/graders/llm-judge   # the judge as written: Copilot
+EVALS_LIVE=1 EVALS_JUDGE_VARIANT=claude npm run test:live -- principle-shift-left/graders/llm-judge   # the judge of the variant claude
+```
+
+`EVALS_JUDGE_VARIANT` names a variant of the suite's config. A name the config does not declare, or a variant without a judge, fails the test before any judge starts.
+
 ## Choose the judge
 
 `hancrafted:judge` judges on Claude Code unless its `config` names `agent: copilot`:
