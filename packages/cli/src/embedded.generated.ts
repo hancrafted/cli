@@ -85,12 +85,13 @@ import asset81 from '../../init/assets/grader-kit/graders/code/ends-with-line-co
 import asset82 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset' with { type: 'file' };
 import asset83 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset' with { type: 'file' };
 import asset84 from '../../init/assets/grader-kit/graders/grader.types.ts.asset' with { type: 'file' };
-import asset85 from '../../init/assets/grader-kit/graders/verdict.pure.ts.asset' with { type: 'file' };
-import asset86 from '../../init/assets/grader-kit/guards.pure.ts.asset' with { type: 'file' };
-import asset87 from '../../init/assets/grader-kit/human-rating.md.asset' with { type: 'file' };
-import asset88 from '../../init/assets/grader-kit/metadata.pure.ts.asset' with { type: 'file' };
-import asset89 from '../../init/assets/grader-kit/tool-call.types.ts.asset' with { type: 'file' };
-import asset90 from '../../init/assets/skills-lock.json' with { type: 'file' };
+import asset85 from '../../init/assets/grader-kit/graders/lib/reply-and-files.pure.ts.asset' with { type: 'file' };
+import asset86 from '../../init/assets/grader-kit/graders/verdict.pure.ts.asset' with { type: 'file' };
+import asset87 from '../../init/assets/grader-kit/guards.pure.ts.asset' with { type: 'file' };
+import asset88 from '../../init/assets/grader-kit/human-rating.md.asset' with { type: 'file' };
+import asset89 from '../../init/assets/grader-kit/metadata.pure.ts.asset' with { type: 'file' };
+import asset90 from '../../init/assets/grader-kit/tool-call.types.ts.asset' with { type: 'file' };
+import asset91 from '../../init/assets/skills-lock.json' with { type: 'file' };
 
 export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/EVL-001-skill-eval-layout.md': asset0,
@@ -178,10 +179,11 @@ export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset': asset82,
   'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset': asset83,
   'packages/init/assets/grader-kit/graders/grader.types.ts.asset': asset84,
-  'packages/init/assets/grader-kit/graders/verdict.pure.ts.asset': asset85,
-  'packages/init/assets/grader-kit/guards.pure.ts.asset': asset86,
-  'packages/init/assets/grader-kit/human-rating.md.asset': asset87,
-  'packages/init/assets/grader-kit/metadata.pure.ts.asset': asset88,
-  'packages/init/assets/grader-kit/tool-call.types.ts.asset': asset89,
-  'packages/init/assets/skills-lock.json': asset90,
+  'packages/init/assets/grader-kit/graders/lib/reply-and-files.pure.ts.asset': asset85,
+  'packages/init/assets/grader-kit/graders/verdict.pure.ts.asset': asset86,
+  'packages/init/assets/grader-kit/guards.pure.ts.asset': asset87,
+  'packages/init/assets/grader-kit/human-rating.md.asset': asset88,
+  'packages/init/assets/grader-kit/metadata.pure.ts.asset': asset89,
+  'packages/init/assets/grader-kit/tool-call.types.ts.asset': asset90,
+  'packages/init/assets/skills-lock.json': asset91,
 };

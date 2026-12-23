@@ -17,6 +17,7 @@ const KIT_README = `# Grader kit
 - \`graders/verdict.pure.ts\`: \`verdict(pass, reason)\` and \`notGraded(reason)\`, the only way to build a verdict.
 - \`metadata.pure.ts\`, \`tool-call.types.ts\`: \`GraderContext\`, what a grader reads from \`context.metadata\`.
 - \`guards.pure.ts\`: \`isRecord\`.
+- \`graders/lib/reply-and-files.pure.ts\`: an assertion \`transform\` that shows an \`llm-rubric\` judge the reply and the changed files.
 - \`graders/code/ends-with-line-containing/grade.ts\`: a grader the refine suite shares.
 - \`human-rating.md\`: how to rate a human grader in promptfoo's viewer.
 

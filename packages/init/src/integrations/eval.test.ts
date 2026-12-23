@@ -67,6 +67,7 @@ const exampleCases = (): ExampleCase[] =>
 const KIT_FILES = [
   'graders/grader.types.ts',
   'graders/verdict.pure.ts',
+  'graders/lib/reply-and-files.pure.ts',
   'graders/code/ends-with-line-containing/grade.ts',
   'graders/code/ends-with-line-containing/grade.test.ts',
   'graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md',

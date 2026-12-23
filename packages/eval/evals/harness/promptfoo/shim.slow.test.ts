@@ -51,6 +51,17 @@ describe('success cases', () => {
     expect(ids).toEqual(['agent:fake', 'agent:claude-judge']);
   });
 
+  it('names the judge provider for the CLI its config chooses', async () => {
+    // ARRANGE
+    const { Judge } = await shimIn('judge-ids');
+
+    // ACT
+    const ids = [new Judge({ config: { agent: 'copilot' } }).id(), new Judge({ config: { model: 'sonnet' } }).id()];
+
+    // ASSERT
+    expect(ids).toEqual(['agent:copilot-judge', 'agent:claude-judge']);
+  });
+
   it('runs <self> eval provider and hands it the call as JSON on stdin, with the run context and the trace', async () => {
     // ARRANGE
     const { Provider } = await shimIn('provider');

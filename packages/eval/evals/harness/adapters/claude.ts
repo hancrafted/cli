@@ -89,7 +89,7 @@ export const claudeSpec: CliSpec = {
 export const claudeAgent = (ports: AgentPorts, options: AgentOptions): Agent =>
   createCliAgent(claudeSpec, ports, options);
 
-const JUDGE_TIMEOUT_MILLISECONDS = 5 * 60_000;
+export const JUDGE_TIMEOUT_MILLISECONDS = 5 * 60_000;
 
 export const claudeJudgeArgs = (prompt: string, model: string | undefined): string[] => [
   '-p',

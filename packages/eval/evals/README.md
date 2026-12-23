@@ -11,11 +11,12 @@ evals/
   harness/                      what promptfoo lacks; skill folders import it, never the reverse
     proofs.test.ts              runs the proof rounds and fixture claims offline
     smoke/                      stand-in suite for hancrafted eval fake-cli
-    adapters/                   claude.ts, copilot.ts, fake.ts (+ fake-cli.sh): one per CLI
+    adapters/                   claude.ts, copilot.ts, fake.ts (+ fake-cli.sh): one per CLI; copilot-judge.ts
     promptfoo/                  run.ts (hancrafted eval), provider-call.ts, judge-call.ts: the command and the processes its shims spawn
     report.pure.ts              the pass@3 / pass^3 report run.ts prints and writes
     graders/                    grader.types.ts (Grader), verdict.pure.ts (verdict, notGraded): the contract
     graders/{code,llm-judge,human}/<name>/   graders every skill may share, shaped as below
+    graders/lib/reply-and-files.pure.ts      the shared assertion transform: the judge reads the reply and the changed files
     phoenix/                    phoenix.sh, export.ts (hancrafted eval export)
   .promptfoo/db/                git-ignored: the store promptfoo's viewer reads
   skills/<skill>/               the eval of the skill of that name
@@ -71,7 +72,7 @@ hancrafted eval fake-cli                     # runs evals/harness/smoke unless e
 - A run in which no row ran exits 1 with `no row ran: ...`: filters that match no case or provider, or `--filter-failing <run>` on a run with no failed row.
 - `--ref <git ref>` takes one ref; a second `--ref` is an error. To compare refs, run twice and read the two `report.md` files.
 - `--ref <git ref>` is the commit the run installs the skill from (default `HEAD`); the harness resolves it to one SHA, so a commit made mid-run changes nothing. `report.md` opens with `Tested commit: <sha>`. A `--regrade` names the commit its stored outputs came from, not today's `HEAD`, and ignores `--ref`.
-- A real CLI without `EVALS_LIVE=1` fails at start. `EVALS_CLAUDE_BIN` or `EVALS_COPILOT_BIN` names a stand-in binary instead and lifts the guard for that CLI. The guard looks only at the providers `--filter-providers` keeps, so `EVALS_CLAUDE_BIN=<stand-in> hancrafted eval refine -- --filter-providers '^claude$'` runs the real suite offline although its config also names Copilot.
+- A real CLI without `EVALS_LIVE=1` fails at start. `EVALS_CLAUDE_BIN` or `EVALS_COPILOT_BIN` names a stand-in binary instead and lifts the guard for that CLI. The judge of an `llm-rubric` assertion needs the same opt-in for its own CLI, and is checked when it judges, so a refused judge errors the row. The stand-in variable of a CLI covers its agent and its judge alike. The guard looks only at the providers `--filter-providers` keeps, so `EVALS_CLAUDE_BIN=<stand-in> hancrafted eval refine -- --filter-providers '^claude$'` runs the real suite offline although its config also names Copilot.
 - `hancrafted eval` looks for promptfoo in the project's `node_modules/.bin` and on `PATH`, and warns on stderr when its version is not `0.128.0`, the one it is built against. `hancrafted init` installs `promptfoo@0.128.0`, adds the `eval` script and the grader kit in `evals/harness/`, and seeds an `example` suite.
 - Each case runs three times per CLI (`evaluateOptions.repeat: 3`). **pass@3**: some of the three rows pass. **pass^3**: all three pass. Read both; pass^3 is the one that says the behaviour is reliable. After every run, and after `--regrade`, `hancrafted eval` prints both per provider and case, overall and per grader, and writes the same table as `results/<run>/report.md` (`evals/harness/report.pure.ts` builds it from `promptfoo.json`).
 - Traces hold no prompt, response or tool content by default for Claude, and for Copilot unless its settings turn capture on. `--trace-content` turns it on for that run only (Claude: `OTEL_LOG_USER_PROMPTS`, `OTEL_LOG_ASSISTANT_RESPONSES`, `OTEL_LOG_TOOL_DETAILS`, `OTEL_LOG_TOOL_CONTENT` set to `1`; Copilot: `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT=SPAN_ONLY`). The run prints a notice on stderr and ends `report.md` with a note; `run.json` records it. `--trace-content` cannot combine with `--regrade`. Copilot's user settings override `NO_CONTENT`: `telemetry.captureContent` and `telemetry.capture.{prompts,responses,toolArguments,toolOutput,policyDetail}` in `$COPILOT_HOME/settings.json` (default `~/.copilot/settings.json`) capture content whatever the run asks, and organization-managed settings override them in turn. When a run includes Copilot and one of those keys is `true` without `--trace-content`, the run warns on stderr and `report.md` names the keys; it does not refuse, since the harness cannot read managed settings and the warning is the honest limit. Without `--trace-content` the harness also drops `gen_ai.evaluation.explanation` (the grader's reason, up to 1024 characters) from the spans it writes to `traces.json`. `eval export` sends whatever `traces.json` holds.
@@ -109,6 +110,34 @@ providers:
 
 A case passes only when all three runs pass (pass^3), so one run that skips the load fails a `skill-used` case. Example: [skills/principle-shift-left](skills/principle-shift-left/promptfooconfig.yaml).
 
+## Choose the judge
+
+`hancrafted:judge` judges on Claude Code unless its `config` names `agent: copilot`:
+
+```yaml
+defaultTest:
+  options:
+    provider:
+      id: hancrafted:judge
+      config:
+        agent: copilot # claude (default) or copilot
+        model: claude-opus-5.5
+```
+
+The Copilot judge runs with no tools and no custom instructions, in an empty temporary `COPILOT_HOME` and working folder that are removed afterwards, and reads its prompt on stdin. Both judges have 5 minutes.
+
+A judge reads only the final reply. To show it the files the agent added or changed as well, name the shared transform on the assertion:
+
+```json
+{
+  "type": "llm-rubric",
+  "value": "{{rubric}}",
+  "transform": "file://../../harness/graders/lib/reply-and-files.pure.ts:replyAndFiles"
+}
+```
+
+The path is relative to the eval folder. Keep the `:replyAndFiles` suffix: without it promptfoo reads the file as text while it loads the cases, and the row errors with `Cannot use import statement outside a module`. The transform starts every line of the reply and of each file with `| `, so their text cannot pass for a heading or delimiter around them, and it says when no file changed. Deleted files and files over 256 KiB are not shown. The Claude judge takes its prompt as one argument, so very large files can exceed the operating system's limit there. `hancrafted init` installs the transform with the grader kit.
+
 ## Traces
 
 Every run exports the CLI's own OpenTelemetry spans to promptfoo's receiver on `127.0.0.1` at a free port the run picks for itself; the harness stores them as `results/<run>/traces.json` (`{ runId, spans }`). The file is git-ignored: it holds prompts and user emails. Runs hold different ports, so any number of runs, in one checkout or in several, run at once.
@@ -135,7 +164,7 @@ The spans land in the Phoenix project named for the skill. Phoenix need not run 
 Goal: `evals/skills/<skill>/` with at least one case a person can read, and one code grader that reads the run's metadata. Touch nothing under `evals/harness/`.
 
 1. **Commit the skill first, or pass `--ref`.** A run installs `skills/<skill>`, or the collection, from a git ref (default `HEAD`), not from your working tree. An uncommitted skill is not installed.
-2. **Config.** `evals/skills/<skill>/promptfooconfig.yaml`, copied from `evals/harness/smoke/promptfooconfig.yaml`: a provider (`id: hancrafted:provider`; the older `file://../../harness/promptfoo/provider.ts` still works, and `hancrafted:judge` is the id of the `llm-rubric` judge) whose `config` holds `agent` (`claude`, `copilot` or `fake`) and either `skill` (the folder under `skills/` to install; omit it when it equals the eval folder's name) or `skills` (a [collection](#install-a-collection-of-skills)), and optionally `model` (passed to the CLI's `--model`) and `effort` (Copilot's `--reasoning-effort`: `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`; Claude's `--effort`: `low` to `max`; a level the CLI lacks, or any effort on `fake`, fails at start), a prompt (`'{{message}}'`), the `tracing` block, and `tests: file://cases/*/*.json`. Keep the `tracing` block exactly as in `fake-cli`, with no `port`: the harness sets the receiver's port per run in the run's copy of the config (`harness/promptfoo/run-config.pure.ts`) and hands the same port to the CLI as `OTEL_EXPORTER_OTLP_ENDPOINT` (`harness/traces/export-environment.pure.ts`). Keep `repeat: 3` for real CLIs. `agent: fake` runs the stand-in CLI: it echoes the first line of the installed skill's `SKILL.md` (`---`, the frontmatter fence) and of the fixture's `NOTE.md`, writes `out/result.md` and makes one `Write` tool call. It installs a real skill, so a toy eval sets `skill: refine`.
+2. **Config.** `evals/skills/<skill>/promptfooconfig.yaml`, copied from `evals/harness/smoke/promptfooconfig.yaml`: a provider (`id: hancrafted:provider`; the older `file://../../harness/promptfoo/provider.ts` still works, and `hancrafted:judge` is the id of the `llm-rubric` judge, see [Choose the judge](#choose-the-judge)) whose `config` holds `agent` (`claude`, `copilot` or `fake`) and either `skill` (the folder under `skills/` to install; omit it when it equals the eval folder's name) or `skills` (a [collection](#install-a-collection-of-skills)), and optionally `model` (passed to the CLI's `--model`) and `effort` (Copilot's `--reasoning-effort`: `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`; Claude's `--effort`: `low` to `max`; a level the CLI lacks, or any effort on `fake`, fails at start), a prompt (`'{{message}}'`), the `tracing` block, and `tests: file://cases/*/*.json`. Keep the `tracing` block exactly as in `fake-cli`, with no `port`: the harness sets the receiver's port per run in the run's copy of the config (`harness/promptfoo/run-config.pure.ts`) and hands the same port to the CLI as `OTEL_EXPORTER_OTLP_ENDPOINT` (`harness/traces/export-environment.pure.ts`). Keep `repeat: 3` for real CLIs. `agent: fake` runs the stand-in CLI: it echoes the first line of the installed skill's `SKILL.md` (`---`, the frontmatter fence) and of the fixture's `NOTE.md`, writes `out/result.md` and makes one `Write` tool call. It installs a real skill, so a toy eval sets `skill: refine`.
 3. **Fixture.** `fixtures/<subject>-<state>/`, for example `note-present`. The name says the state it sets up. A case selects it with `vars.fixture`; the folder is copied over the run's workspace root. Record the intended case IDs independently in `fixtures/fixtures.json`. Give every file, including hidden files, a content, comparison or derived claim. An absence claim checks a missing path and cannot cover a present file. No company data, no secrets.
 4. **Case.** `cases/<suite>/<suite>.json` is a list of promptfoo test objects: `description`, `vars` (`message` plus `fixture`), `assert`, and `metadata` with `id`, `suite` and `why`. The ID is a short code for the suite plus two digits (`CAL01`, `WF01`), the same code for every case of the file, and opens `description` (`CAL01 · an expired profile: …`); `suite` is the file name, which is also its folder's name; `why` says in one sentence why the case exists, since JSON has no comments. Give a new case the next number and never reuse one: runs are compared by ID. EVL-001 and EVL-002 reject a case that breaks any of this, a case file loose in `cases/`, a suite folder without its case file, and a case file named for another suite.
 5. **One code grader.** A folder `graders/code/<name>/`, referenced from `assert` as `{ "type": "javascript", "value": "file://graders/code/<name>/grade.ts", "config": {...} }`. Example: `evals/skills/refine/graders/code/asks-workflow/`.
