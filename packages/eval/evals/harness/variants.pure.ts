@@ -1,4 +1,4 @@
-import { isRecord } from '../guards.pure.ts';
+import { isRecord } from './guards.pure.ts';
 import type { CliChoice, Variant } from './variant.types.ts';
 
 const isOptionalText = (value: unknown): boolean => value === undefined || typeof value === 'string';

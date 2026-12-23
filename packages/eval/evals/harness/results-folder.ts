@@ -3,7 +3,7 @@ import { under } from './absolute.pure.ts';
 import { isRecord } from './guards.pure.ts';
 import { folderName, runIdOf } from './results-folder.pure.ts';
 import type { Span } from './run-rows.types.ts';
-import type { CliChoice } from './promptfoo/variant.types.ts';
+import type { CliChoice } from './variant.types.ts';
 
 const RESULTS_DIRECTORY = 'results';
 const PROMPTFOO_FILE = 'promptfoo.json';

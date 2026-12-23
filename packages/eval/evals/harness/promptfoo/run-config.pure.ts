@@ -2,8 +2,8 @@ import { isNode, parseDocument, visit, type Document, type YAMLMap } from 'yaml'
 import type { SkillCollection } from '../skill-install.types.ts';
 import { parseProviderConfig, type AgentName, type ProviderConfig } from './agent-choice.ts';
 import { parseJudgeConfig } from './judge-config.pure.ts';
-import type { CliChoice, Variant } from './variant.types.ts';
-import { variantNamed, withChoice } from './variants.pure.ts';
+import type { CliChoice, Variant } from '../variant.types.ts';
+import { variantNamed, withChoice } from '../variants.pure.ts';
 
 const FILE_PREFIX = 'file://';
 const PROVIDER_ID = 'hancrafted:provider';

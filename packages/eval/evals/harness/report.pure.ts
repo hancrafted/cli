@@ -1,7 +1,7 @@
 import { comparisonLines, type ComparedRows } from './comparison-report.pure.ts';
 import { captureNote } from './copilot-capture.pure.ts';
-import type { CliChoice } from './promptfoo/variant.types.ts';
-import { cliLine } from './promptfoo/variants.pure.ts';
+import type { CliChoice } from './variant.types.ts';
+import { cliLine } from './variants.pure.ts';
 import type { Outcome, RunRow } from './run-rows.types.ts';
 
 export interface Tally {

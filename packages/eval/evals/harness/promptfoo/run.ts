@@ -15,7 +15,7 @@ import { withoutGraderExplanations } from './spans.pure.ts';
 import { commitOf, warnWhenDirty } from './repository.ts';
 import { writeShims } from './shims.ts';
 import { CONFIG_FILE, suiteFolderIn } from './suite-folder.ts';
-import type { CliChoice } from './variant.types.ts';
+import type { CliChoice } from '../variant.types.ts';
 
 export type RunPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'assets'>;
 

@@ -1,6 +1,6 @@
 import type { Lease } from '@hancrafted/kernel';
 import { isRecord } from '../guards.pure.ts';
-import type { CliChoice } from './variant.types.ts';
+import type { CliChoice } from '../variant.types.ts';
 
 export interface RunContext {
   readonly repo: string;
