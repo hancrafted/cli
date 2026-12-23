@@ -23,7 +23,7 @@ const scopedTools = (skill: string, scripts: readonly string[]): string[] => [
 ];
 
 const printArgs = (
-  { skill, message, root, model, effort, scripts }: ArgsContext,
+  { skill, message, root, model, effort, scripts, writable = [] }: ArgsContext,
   output: readonly string[],
 ): string[] => [
   '-p',
@@ -32,7 +32,9 @@ const printArgs = (
   '--no-ask-user',
   '--trust-folder',
   ...scopedTools(skill, scripts).map((tool) => `--allow-tool=${tool}`),
-  ...WRITABLE_FOLDERS.map((folder) => `--allow-tool=write(${path.join(root, folder)}/**)`),
+  ...[...new Set([...WRITABLE_FOLDERS, ...writable])].map(
+    (folder) => `--allow-tool=write(${path.join(root, folder)}/**)`,
+  ),
   ...DENIED_GIT.map((command) => `--deny-tool=shell(${command})`),
   ...(model === undefined ? [] : ['--model', model]),
   ...(effort === undefined ? [] : ['--reasoning-effort', effort]),

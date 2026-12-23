@@ -83,7 +83,7 @@ hancrafted eval fake-cli                     # runs evals/harness/smoke unless e
 - The eval job runs under a GitHub environment named `evals`, and the repository secrets belong to that environment, not to the repository. Anyone who can push a branch can edit the workflow on it and read repository secrets, so the operator restricts the environment: Settings, Environments, `evals`, Deployment branches and tags, Selected branches, `main`. Without that policy the secrets are open to every contributor with write access.
 - `COPILOT_GITHUB_TOKEN` should be a fine-grained personal access token with only the Copilot Requests permission and no repository access. `ANTHROPIC_API_KEY` should be a key kept for evals, with its own spend limit.
 - Both secrets reach the one run step, so each provider process inherits both. The harness reads neither by name, so scoping a secret to the provider that needs it would need a change in the adapters.
-- Permissions: Claude gets an allow-list; Copilot gets scoped `--allow-tool` rules. Neither gets allow-all or a bypass.
+- Permissions: Claude gets an allow-list; Copilot gets scoped `--allow-tool` rules, to which [`writable`](#let-an-eval-write-to-a-source-folder) adds write folders. Neither gets allow-all or a bypass.
 
 ## Install a collection of skills
 
@@ -171,6 +171,20 @@ providers:
 - A run that changed no file fails, and the reason says so.
 - It checks where the name stands, not what the sentence says about the person.
 
+## Let an eval write to a source folder
+
+Copilot may write only to `.scratch/` and `docs/` of the temporary workspace. An eval whose agent has to write code names the folders to add in its provider config:
+
+```yaml
+config:
+  agent: copilot
+  writable: [src]
+```
+
+- Each name is a plain folder relative to the workspace, such as `src` or `app/lib`. An absolute path, `.`, `..` or a pattern stops the run before an agent starts.
+- Give every provider of the eval the same list, or the runs differ in more than the skill.
+- Claude Code has no folder limit on writes, so the setting changes nothing there.
+
 ## Choose the judge
 
 `hancrafted:judge` judges on Claude Code unless its `config` names `agent: copilot`:
@@ -225,7 +239,7 @@ The spans land in the Phoenix project named for the skill. Phoenix need not run 
 Goal: `evals/skills/<skill>/` with at least one case a person can read, and one code grader that reads the run's metadata. Touch nothing under `evals/harness/`.
 
 1. **Commit the skill first, or pass `--ref`.** A run installs `skills/<skill>`, or the collection, from a git ref (default `HEAD`), not from your working tree. An uncommitted skill is not installed.
-2. **Config.** `evals/skills/<skill>/promptfooconfig.yaml`, copied from `evals/harness/smoke/promptfooconfig.yaml`: a provider (`id: hancrafted:provider`; the older `file://../../harness/promptfoo/provider.ts` still works, and `hancrafted:judge` is the id of the `llm-rubric` judge, see [Choose the judge](#choose-the-judge)) whose `config` holds `agent` (`claude`, `copilot` or `fake`) and either `skill` (the folder under `skills/` to install; omit it when it equals the eval folder's name) or `skills` (a [collection](#install-a-collection-of-skills)), and optionally `model` (passed to the CLI's `--model`) and `effort` (Copilot's `--reasoning-effort`: `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`; Claude's `--effort`: `low` to `max`; a level the CLI lacks, or any effort on `fake`, fails at start), a prompt (`'{{message}}'`), the `tracing` block, and `tests: file://cases/*/*.json`. Keep the `tracing` block exactly as in `fake-cli`, with no `port`: the harness sets the receiver's port per run in the run's copy of the config (`harness/promptfoo/run-config.pure.ts`) and hands the same port to the CLI as `OTEL_EXPORTER_OTLP_ENDPOINT` (`harness/traces/export-environment.pure.ts`). Keep `repeat: 3` for real CLIs. `agent: fake` runs the stand-in CLI: it echoes the first line of the installed skill's `SKILL.md` (`---`, the frontmatter fence) and of the fixture's `NOTE.md`, writes `out/result.md` and makes one `Write` tool call. It installs a real skill, so a toy eval sets `skill: refine`.
+2. **Config.** `evals/skills/<skill>/promptfooconfig.yaml`, copied from `evals/harness/smoke/promptfooconfig.yaml`: a provider (`id: hancrafted:provider`; the older `file://../../harness/promptfoo/provider.ts` still works, and `hancrafted:judge` is the id of the `llm-rubric` judge, see [Choose the judge](#choose-the-judge)) whose `config` holds `agent` (`claude`, `copilot` or `fake`) and either `skill` (the folder under `skills/` to install; omit it when it equals the eval folder's name) or `skills` (a [collection](#install-a-collection-of-skills)), and optionally `writable` ([extra write folders](#let-an-eval-write-to-a-source-folder)), `model` (passed to the CLI's `--model`) and `effort` (Copilot's `--reasoning-effort`: `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`; Claude's `--effort`: `low` to `max`; a level the CLI lacks, or any effort on `fake`, fails at start), a prompt (`'{{message}}'`), the `tracing` block, and `tests: file://cases/*/*.json`. Keep the `tracing` block exactly as in `fake-cli`, with no `port`: the harness sets the receiver's port per run in the run's copy of the config (`harness/promptfoo/run-config.pure.ts`) and hands the same port to the CLI as `OTEL_EXPORTER_OTLP_ENDPOINT` (`harness/traces/export-environment.pure.ts`). Keep `repeat: 3` for real CLIs. `agent: fake` runs the stand-in CLI: it echoes the first line of the installed skill's `SKILL.md` (`---`, the frontmatter fence) and of the fixture's `NOTE.md`, writes `out/result.md` and makes one `Write` tool call. It installs a real skill, so a toy eval sets `skill: refine`.
 3. **Fixture.** `fixtures/<subject>-<state>/`, for example `note-present`. The name says the state it sets up. A case selects it with `vars.fixture`; the folder is copied over the run's workspace root. Record the intended case IDs independently in `fixtures/fixtures.json`. Give every file, including hidden files, a content, comparison or derived claim. An absence claim checks a missing path and cannot cover a present file. No company data, no secrets.
 4. **Case.** `cases/<suite>/<suite>.json` is a list of promptfoo test objects: `description`, `vars` (`message` plus `fixture`), `assert`, and `metadata` with `id`, `suite` and `why`. The ID is a short code for the suite plus two digits (`CAL01`, `WF01`), the same code for every case of the file, and opens `description` (`CAL01 · an expired profile: …`); `suite` is the file name, which is also its folder's name; `why` says in one sentence why the case exists, since JSON has no comments. Give a new case the next number and never reuse one: runs are compared by ID. EVL-001 and EVL-002 reject a case that breaks any of this, a case file loose in `cases/`, a suite folder without its case file, and a case file named for another suite.
 5. **One code grader.** A folder `graders/code/<name>/`, referenced from `assert` as `{ "type": "javascript", "value": "file://graders/code/<name>/grade.ts", "config": {...} }`. Example: `evals/skills/refine/graders/code/asks-workflow/`.

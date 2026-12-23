@@ -28,6 +28,7 @@ export interface ArgsContext {
   readonly model: string | undefined;
   readonly effort: string | undefined;
   readonly scripts: readonly string[];
+  readonly writable?: readonly string[];
 }
 
 export interface CliMode {
@@ -63,6 +64,7 @@ export interface AgentOptions {
   readonly receiverPort: number;
   readonly traceContent?: boolean;
   readonly leaseEnvironment?: Lease['environment'];
+  readonly writable?: readonly string[];
 }
 
 export function binaryFromSettings(
@@ -129,6 +131,7 @@ async function execute(ports: AgentPorts, execution: Execution) {
     model: options.model,
     effort: options.effort,
     scripts,
+    writable: options.writable,
   };
   const result = await launchCli(ports, {
     command: options.binary ?? spec.binaryName,
