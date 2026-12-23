@@ -15,7 +15,8 @@ compare() {
   node "$audit/u5b-fake-cli-rows.mjs" "$run/promptfoo.json" >"$work/rows.tsv"
   differs=0
   diff "$audit/u5b-fake-cli-baseline.tsv" "$work/rows.tsv" || differs=1
-  diff "$audit/u5b-fake-cli-baseline.report.md" "$run/report.md" || differs=1
+  grep -Eq '^Tested commit: `[0-9a-f]{40}`$' "$run/report.md" || { echo 'report names no tested commit'; differs=1; }
+  sed '/^Tested commit: /{N;d;}' "$run/report.md" | diff "$audit/u5b-fake-cli-baseline.report.md" - || differs=1
   if [ "$differs" -eq 0 ]; then echo "SAME: fake-cli rows, span names per row and report match the baseline ($label)"; else echo "DIFFERENT from the baseline ($label)"; fi
   return "$differs"
 }
