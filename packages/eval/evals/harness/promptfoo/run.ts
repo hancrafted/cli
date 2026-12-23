@@ -6,9 +6,9 @@ import { resultsFolder, type RunFolder } from '../results-folder.ts';
 import type { RunRow } from '../run-rows.types.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import type { Args } from './cli-args.pure.ts';
-import { dirtySkillWarning } from './dirty-skill.pure.ts';
+import { dirtySkillWarning, watchedFolders } from './dirty-skill.pure.ts';
 import { checkTooling, runEnvironment } from './tooling-check.ts';
-import { prepareConfig } from './run-config.pure.ts';
+import { type ConfiguredProvider, prepareConfig } from './run-config.pure.ts';
 import { readRun } from './results-reader.ts';
 import type { RunContext } from './shim-protocol.pure.ts';
 import { withoutGraderExplanations } from './spans.pure.ts';
@@ -66,18 +66,30 @@ async function commitOf(ports: RunPorts, repo: AbsolutePath, ref: string): Promi
   }
 }
 
-async function dirtySkillFiles(ports: RunPorts, repo: AbsolutePath, skill: string): Promise<string[]> {
-  const folder = `skills/${skill}`;
-  const changed = await git(ports, repo, ['diff', '--name-only', 'HEAD', '--', folder]);
-  const untracked = await git(ports, repo, ['ls-files', '--others', '--exclude-standard', '--', folder]);
+async function dirtySkillFiles(ports: RunPorts, repo: AbsolutePath, pathspec: string): Promise<string[]> {
+  const changed = await git(ports, repo, ['diff', '--name-only', 'HEAD', '--', pathspec]);
+  const untracked = await git(ports, repo, [
+    'ls-files',
+    '--full-name',
+    '--others',
+    '--exclude-standard',
+    '--',
+    pathspec,
+  ]);
   return [...changed.split('\n'), ...untracked.split('\n')].filter((name) => name !== '');
 }
 
-async function warnWhenDirty(surroundings: Surroundings, target: Target, args: Args): Promise<void> {
-  if (args.ref !== 'HEAD') return;
-  const files = await dirtySkillFiles(surroundings.ports, target.repo, args.skill);
-  const warning = dirtySkillWarning(args.skill, files);
-  if (warning !== undefined) surroundings.io.err(warning);
+async function warnWhenDirty(
+  surroundings: Surroundings,
+  target: Target,
+  run: { args: Args; providers: readonly ConfiguredProvider[] },
+): Promise<void> {
+  if (run.args.ref !== 'HEAD') return;
+  for (const { folder, pathspec } of watchedFolders(run.args.skill, run.providers)) {
+    const files = await dirtySkillFiles(surroundings.ports, target.repo, pathspec);
+    const warning = dirtySkillWarning(folder, files);
+    if (warning !== undefined) surroundings.io.err(warning);
+  }
 }
 
 function writeShims(ports: RunPorts, run: RunFolder, context: RunContext): { provider: string; judge: string } {
@@ -130,7 +142,7 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
   const results = resultsFolder(ports.fs, target.skillFolder);
   const regradeFrom = args.regrade ? results.latestRun() : undefined;
   const sha = await commitOf(ports, target.repo, args.ref);
-  await warnWhenDirty(surroundings, target, args);
+  await warnWhenDirty(surroundings, target, { args, providers: configured.providers });
   const runId = ports.machine.randomId().slice(0, 8);
   const receiverPort = await ports.machine.freeLoopbackPort();
   const run = results.createRun(new Date(ports.clock.now()), runId);

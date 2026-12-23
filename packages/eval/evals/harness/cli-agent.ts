@@ -2,9 +2,10 @@ import type { AbsolutePath, Lease, Ports } from '@hancrafted/kernel';
 import { under } from './absolute.pure.ts';
 import { launchCli } from './launcher.ts';
 import { changedFiles } from './run-metadata.pure.ts';
-import type { ToolCall } from './tool-call.types.ts';
+import type { SkillCall, ToolCall } from './tool-call.types.ts';
 import type { Agent, AgentRequest, AgentResult } from './ports.ts';
 import type { AgentSettings } from './settings.types.ts';
+import type { SkillInstall } from './skill-install.types.ts';
 import { exportEnvironment, receiverEndpoint } from './traces/export-environment.pure.ts';
 import { createWorkspace } from './workspace.ts';
 
@@ -16,6 +17,7 @@ export const DENIED_GIT = ['git push', 'git config', 'git remote'];
 export interface ParsedRun {
   readonly output: string;
   readonly toolCalls: readonly ToolCall[];
+  readonly skillCalls?: readonly SkillCall[];
 }
 
 export interface ArgsContext {
@@ -28,15 +30,24 @@ export interface ArgsContext {
   readonly scripts: readonly string[];
 }
 
-export interface CliSpec {
+export interface CliMode {
+  readonly skillDir: string;
+  args(context: ArgsContext): string[];
+  parse(stdout: string): ParsedRun;
+}
+
+export interface CollectionMode extends CliMode {
+  readonly agentId: string;
+  readonly settingsFolderVariable?: string;
+}
+
+export interface CliSpec extends CliMode {
+  readonly collection: CollectionMode;
   readonly binaryName: string;
   readonly efforts: readonly string[];
   binary(settings: AgentSettings): string | undefined;
-  readonly skillDir: string;
   readonly toolCallsObserved: boolean;
   traceEnvironment?(receiver: string, traceContent: boolean): Readonly<Record<string, string>>;
-  args(context: ArgsContext): string[];
-  parse(stdout: string): ParsedRun;
 }
 
 export type AgentPorts = Pick<Ports, 'fs' | 'proc' | 'machine' | 'assets'>;
@@ -92,9 +103,24 @@ interface Execution {
   readonly root: AbsolutePath;
 }
 
-async function execute(ports: AgentPorts, { spec, options, request, root }: Execution) {
-  const { skill } = request.install;
-  const scripts = under(root, spec.skillDir, skill, 'scripts');
+const modeOf = (spec: CliSpec, install: SkillInstall): CliMode =>
+  install.kind === 'collection' ? spec.collection : spec;
+
+const skillNameOf = (install: SkillInstall): string => (install.kind === 'single' ? install.skill : '');
+
+function emptySettingsFolder(ports: AgentPorts, spec: CliSpec, { request, root }: Execution): Record<string, string> {
+  const variable = spec.collection.settingsFolderVariable;
+  if (request.install.kind === 'single' || variable === undefined) return {};
+  const folder = under(root, '.eval', 'agent-home');
+  ports.fs.makeDirectory(folder, false);
+  return { [variable]: folder };
+}
+
+async function execute(ports: AgentPorts, execution: Execution) {
+  const { spec, options, request, root } = execution;
+  const mode = modeOf(spec, request.install);
+  const skill = skillNameOf(request.install);
+  const scripts = skill === '' ? [] : installedScripts(ports.fs, under(root, mode.skillDir, skill, 'scripts'));
   const context = {
     skill,
     message: request.message,
@@ -102,17 +128,36 @@ async function execute(ports: AgentPorts, { spec, options, request, root }: Exec
     root,
     model: options.model,
     effort: options.effort,
-    scripts: installedScripts(ports.fs, scripts),
+    scripts,
   };
   const result = await launchCli(ports, {
     command: options.binary ?? spec.binaryName,
-    args: spec.args(context),
+    args: mode.args(context),
     cwd: root,
-    environment: { ...options.leaseEnvironment, ...traceVariables(spec, request.traceparent, options) },
+    environment: {
+      ...options.leaseEnvironment,
+      ...traceVariables(spec, request.traceparent, options),
+      ...emptySettingsFolder(ports, spec, execution),
+    },
     timeoutMilliseconds: options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS,
   });
-  return { result, parsed: spec.parse(result.stdout) };
+  return { result, parsed: mode.parse(result.stdout) };
 }
+
+const skillCallsOf = (install: SkillInstall, parsed: ParsedRun): { skillCalls?: readonly SkillCall[] } =>
+  install.kind === 'collection' ? { skillCalls: parsed.skillCalls ?? [] } : {};
+
+type Answer = Awaited<ReturnType<typeof execute>>;
+
+const answerOf = (spec: CliSpec, install: SkillInstall, { result, parsed }: Answer) => ({
+  output: parsed.output,
+  toolCalls: parsed.toolCalls,
+  toolCallsObserved: spec.toolCallsObserved,
+  exitCode: result.exitCode,
+  stderr: result.stderr,
+  timedOut: result.timedOut,
+  ...skillCallsOf(install, parsed),
+});
 
 export function createCliAgent(spec: CliSpec, ports: AgentPorts, options: AgentOptions): Agent {
   return {
@@ -121,22 +166,15 @@ export function createCliAgent(spec: CliSpec, ports: AgentPorts, options: AgentO
         repo: options.repo,
         install: request.install,
         ref: request.ref,
-        skillDir: spec.skillDir,
+        skillDir: modeOf(spec, request.install).skillDir,
+        agentId: spec.collection.agentId,
         fixture: request.fixture,
         parent: options.parent,
       });
       try {
         const before = workspace.snapshot();
-        const { result, parsed } = await execute(ports, { spec, options, request, root: workspace.root });
-        return {
-          output: parsed.output,
-          toolCalls: parsed.toolCalls,
-          toolCallsObserved: spec.toolCallsObserved,
-          files: changedFiles(before, workspace.snapshot()),
-          exitCode: result.exitCode,
-          stderr: result.stderr,
-          timedOut: result.timedOut,
-        };
+        const answer = await execute(ports, { spec, options, request, root: workspace.root });
+        return { ...answerOf(spec, request.install, answer), files: changedFiles(before, workspace.snapshot()) };
       } finally {
         workspace.remove();
       }

@@ -54,6 +54,7 @@ describe('success cases', () => {
       install: { kind: 'single', skill: 'refine' },
       ref: first,
       skillDir: '.claude/skills',
+      agentId: 'claude-code',
     });
     const installed = readFileSync(path.join(workspace.root, '.claude/skills/refine/SKILL.md'), 'utf8');
     workspace.remove();
@@ -73,6 +74,7 @@ describe('success cases', () => {
       install: { kind: 'single', skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
+      agentId: 'claude-code',
       fixture,
     });
     const profile = readFileSync(
@@ -93,6 +95,7 @@ describe('success cases', () => {
       install: { kind: 'single', skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
+      agentId: 'claude-code',
     });
 
     // ACT
@@ -110,6 +113,7 @@ describe('success cases', () => {
       install: { kind: 'single', skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
+      agentId: 'claude-code',
     });
     mkdirSync(path.join(workspace.root, '.scratch/refine/x'), { recursive: true });
     writeFileSync(path.join(workspace.root, '.scratch/refine/x/calibration.md'), 'asked\n');
@@ -135,6 +139,7 @@ describe('success cases', () => {
       install: { kind: 'single', skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
+      agentId: 'claude-code',
       fixture,
     });
     const skill = readFileSync(path.join(workspace.root, '.claude/skills/refine/SKILL.md'), 'utf8');
@@ -158,6 +163,7 @@ describe('failure cases', () => {
       install: { kind: 'single', skill: 'refine' },
       ref: 'no-such-ref',
       skillDir: '.claude/skills',
+      agentId: 'claude-code',
       parent,
     });
 
@@ -179,6 +185,7 @@ describe('failure cases', () => {
       install: { kind: 'single', skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
+      agentId: 'claude-code',
       fixture,
       parent: scratch as AbsolutePath,
     });
@@ -197,6 +204,7 @@ describe('edge cases', () => {
       install: { kind: 'single' as const, skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
+      agentId: 'claude-code',
     };
 
     // ACT
@@ -217,6 +225,7 @@ describe('edge cases', () => {
       install: { kind: 'single' as const, skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
+      agentId: 'claude-code',
     };
 
     // ACT
@@ -242,6 +251,7 @@ describe('edge cases', () => {
       install: { kind: 'single', skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
+      agentId: 'claude-code',
     });
     workspace.remove();
 

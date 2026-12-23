@@ -19,6 +19,7 @@ export interface WorkspaceOptions {
   readonly install: SkillInstall;
   readonly ref: string;
   readonly skillDir: string;
+  readonly agentId: string;
   readonly fixture?: AbsolutePath;
   readonly parent?: AbsolutePath;
 }
