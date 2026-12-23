@@ -49,7 +49,9 @@ decider='We'
 if [[ $named == yes ]]; then decider='Ana'; fi
 mkdir -p docs
 printf -- '- Deleted records may be missing. %s accepted that.\\n' "$decider" >docs/decision-log.md
-if [[ $side == with && ! ( $message == record && $run == "\${STUB_SKIP_LOAD_RUN:-}" ) ]]; then
+skip_load=
+if [[ $message == record && ( \${STUB_SKIP_LOAD_RUN:-} == all || $run == "\${STUB_SKIP_LOAD_RUN:-}" ) ]]; then skip_load=1; fi
+if [[ $side == with && -z $skip_load ]]; then
   printf '{"type":"tool.execution_start","data":{"toolCallId":"c1","toolName":"skill","arguments":{"skill":"principle-shift-left"}}}\\n'
   printf '{"type":"tool.execution_complete","data":{"toolCallId":"c1","success":true}}\\n'
 fi
@@ -164,6 +166,8 @@ const runsOf = ({ report }: Seen, description: string, label: string): string[] 
     .filter((line) => line.startsWith(`| ${description} | ${label} |`));
 const eachRun = (description: string, label: string, cells: readonly (readonly [string, string])[]): string[] =>
   cells.map(([verdict, loaded], index) => `| ${description} | ${label} | ${index + 1} | ${verdict} | ${loaded} |`);
+const inAnyOrder = (lines: readonly string[]): string[] =>
+  lines.map((line) => line.replace(/\| \d \|/, '| run |')).sort();
 const thrice = (verdict: string, loaded: string): (readonly [string, string])[] => [
   [verdict, loaded],
   [verdict, loaded],
@@ -224,7 +228,7 @@ describe('success cases', () => {
     const lines = [runsOf(differing, RECORD, WITH), runsOf(differing, RECORD, WITHOUT)];
 
     // ASSERT
-    expect(lines).toEqual([loaded, without]);
+    expect(lines.map(inAnyOrder)).toEqual([loaded, without].map(inAnyOrder));
   });
 
   it('runs a case marked to skip the baseline with the principle alone, and does not compare it', () => {
@@ -265,6 +269,29 @@ describe('success cases', () => {
     expect(summaryOf(rejected, JUDGED)).toBe(differs);
     expect(rejected.run.code, output(rejected)).toBe(0);
   });
+
+  it('adds that the principle was never loaded to a difference no run loaded it in', async () => {
+    // ARRANGE
+    const differs = `| ${RECORD} | 3/3 passed | 0/3 passed | passes with principle-shift-left, not without it; principle-shift-left was never loaded, so at most its description can have had an effect |`;
+
+    // ACT
+    const unloaded = await seen([], { STUB_SKIP_LOAD_RUN: 'all' });
+
+    // ASSERT
+    expect(summaryOf(unloaded, RECORD)).toBe(differs);
+    expect(runsOf(unloaded, RECORD, WITH)).toEqual(eachRun(RECORD, WITH, thrice('pass', 'no')));
+  });
+
+  it('says nothing about loading when the sides show no difference, although no run loaded the principle', async () => {
+    // ARRANGE
+    const same = `| ${RECORD} | 3/3 passed | 3/3 passed | no difference shown |`;
+
+    // ACT
+    const unloaded = await seen([], { STUB_SKIP_LOAD_RUN: 'all', STUB_NAMED_WITHOUT: 'yes' });
+
+    // ASSERT
+    expect(summaryOf(unloaded, RECORD)).toBe(same);
+  });
 });
 
 describe('failure cases', () => {
@@ -289,7 +316,7 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(summaryOf(errored, RECORD)).toBe(unknown);
-    expect(runsOf(errored, RECORD, WITHOUT)[1]).toContain('| 2 | error |');
+    expect(runsOf(errored, RECORD, WITHOUT).filter((line) => line.includes('| error |'))).toHaveLength(1);
     expect(errored.run.code, output(errored)).toBe(RUN_FAILED);
   });
 

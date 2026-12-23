@@ -9,7 +9,7 @@ const row = (provider: string, success: boolean, rest: Partial<RunRow> = {}): Ru
   description: 'a case',
   success,
   output: '',
-  metadata: { skillCalls: [] },
+  metadata: { skillCalls: provider === 'with' ? [{ name: 'one' }] : [] },
   graders: [],
   ...rest,
 });
@@ -51,6 +51,17 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('does not claim the principle was never loaded when the runs do not record loads', () => {
+    // ARRANGE
+    const rows = [row('with', true, { metadata: {} }), row('without', false)];
+
+    // ACT
+    const line = summaryLine(linesFor(...rows));
+
+    // ASSERT
+    expect(line.endsWith('| passes with one, not without it |')).toBe(true);
+  });
+
   it('claims no comparison for a case a grader could not grade', () => {
     // ARRANGE
     const graders = [{ name: 'g', outcome: 'not-graded' as const, informational: false }];

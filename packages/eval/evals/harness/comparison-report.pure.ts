@@ -69,14 +69,24 @@ function uncompared({ withSkill, without }: ComparedCase): string | undefined {
   return undefined;
 }
 
-function shows(compared: ComparedCase, name: string): string {
+const neverLoaded = ({ rows }: Side, skills: readonly string[]): boolean =>
+  rows.every((row) => loadedNames(row, skills)?.length === 0);
+
+function difference(compared: ComparedCase, name: string): string | undefined {
+  const [withSkill, without] = [passes(compared.withSkill), passes(compared.without)];
+  if (withSkill === without) return undefined;
+  return withSkill ? `passes with ${name}, not without it` : `passes without ${name}, not with it`;
+}
+
+function shows(compared: ComparedCase, skills: readonly string[]): string {
+  const name = skills.join(', ');
   const blocked = uncompared(compared);
   if (blocked !== undefined) return blocked;
-  const [withSkill, without] = [passes(compared.withSkill), passes(compared.without)];
-  if (withSkill && without) return 'no difference shown';
-  if (withSkill) return `passes with ${name}, not without it`;
-  if (without) return `passes without ${name}, not with it`;
-  return `fails with and without ${name}`;
+  const differs = difference(compared, name);
+  if (differs === undefined)
+    return passes(compared.withSkill) ? 'no difference shown' : `fails with and without ${name}`;
+  if (!neverLoaded(compared.withSkill, skills)) return differs;
+  return `${differs}; ${name} was never loaded, so at most its description can have had an effect`;
 }
 
 function summary(cases: readonly ComparedCase[], rows: readonly RunRow[], comparison: Comparison): string[] {
@@ -91,7 +101,7 @@ function summary(cases: readonly ComparedCase[], rows: readonly RunRow[], compar
     '| --- | --- | --- | --- |',
     ...cases.map(
       (compared) =>
-        `| ${cell(compared.description)} | ${tallyCell(compared.withSkill)} | ${tallyCell(compared.without)} | ${shows(compared, name)} |`,
+        `| ${cell(compared.description)} | ${tallyCell(compared.withSkill)} | ${tallyCell(compared.without)} | ${shows(compared, comparison.skills)} |`,
     ),
   ];
 }
