@@ -120,12 +120,17 @@ interface Prepared {
   readonly warnings: readonly string[];
 }
 
+function configTextOf(ports: RunPorts, { config }: Target): string {
+  const read = ports.fs.read(config);
+  if (read.kind !== 'text') throw new Error(`cannot read ${config}`);
+  return read.text;
+}
+
 async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared> {
   const { ports, io, cwd, settings } = surroundings;
   const target = targetOf(ports, cwd, args);
-  const configText = ports.fs.read(target.config);
-  if (configText.kind !== 'text') throw new Error(`cannot read ${target.config}`);
-  const configured = prepareConfig(configText.text, { shims: { provider: '', judge: '' }, receiverPort: 0 });
+  const configText = configTextOf(ports, target);
+  const configured = prepareConfig(configText, { shims: { provider: '', judge: '' }, receiverPort: 0 });
   const tooling = await checkTooling(ports, settings, { repo: target.repo, providers: configured.providers, args });
   const results = resultsFolder(ports.fs, target.skillFolder);
   const regradeFrom = args.regrade ? results.latestRun() : undefined;
@@ -142,10 +147,11 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
     runId,
     receiverPort,
     traceContent: args.traceContent,
+    judgeAgent: tooling.judgeAgent,
     ...(regradeFrom === undefined ? {} : { regradeFrom: regradeFrom.promptfoo }),
     self: ports.proc.self,
   };
-  const prepared = prepareConfig(configText.text, { shims: writeShims(ports, run, context), receiverPort });
+  const prepared = prepareConfig(configText, { shims: writeShims(ports, run, context), receiverPort });
   const transient = under(target.skillFolder, `promptfooconfig.run-${runId}.yaml`);
   ports.fs.write(transient, prepared.text);
   return { target, run, regradeFrom, sha, transient, ...tooling };
