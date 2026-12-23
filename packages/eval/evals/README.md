@@ -101,6 +101,7 @@ providers:
 ```
 
 - Each run takes `from` as it is at the tested commit and installs it with `npx --yes skills@1.9.1 add <folder> --skill '*' --copy`, with `DISABLE_TELEMETRY=1` and `DO_NOT_TRACK=1`. It needs `npx` on `PATH` and, until npm has cached the package, the network. An `except` name the folder does not hold at that commit fails the run's rows.
+- `skills add` skips a skill it cannot read, for example one with invalid YAML in its frontmatter, and still exits 0. The harness therefore compares the installed skills with every subfolder of `from` that holds a `SKILL.md`, by the content of that file. A missing skill errors the row, which names its folder.
 - Copilot reads them from `.agents/skills`, Claude and the fake agent from `.claude/skills`. A fixture must not carry that folder or `skills-lock.json`. Neither counts as a file the agent changed.
 - Copilot gets an empty `COPILOT_HOME` inside the workspace, so it sees the collection and its own built-in skills and none of the operator's personal ones. It runs with `--output-format json`; the output is the last reply with text.
 - The run metadata gains `skillCalls` (`{ name, is_error? }`), which promptfoo's `skill-used` and `not-skill-used` assertions read. A load that reports failure has `is_error: true` and does not count. Copilot's `toolCalls` then name the tools without their input, `toolCallsObserved` stays `false`, and no tool result is stored.

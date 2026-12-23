@@ -12,6 +12,7 @@ target=.agents/skills
 if [[ $agent == claude-code ]]; then target=.claude/skills; fi
 mkdir -p "$target"
 cp -R "$source"/. "$target"
+if [[ -n \${STUB_LEAVES_OUT:-} ]]; then rm -rf "\${target:?}/$STUB_LEAVES_OUT"; fi
 printf '{}\\n' >skills-lock.json
 `;
 
