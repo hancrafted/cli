@@ -1,2 +1,0 @@
-# Paths under packages/eval that may differ from skills main, one per line: path<TAB>reason.
-# Empty: e19111d6, the only local commit under packages/eval, is the same patch as skills 95ee16e.

@@ -1,8 +1,0 @@
-rule	plant	check	clean_exit	planted_exit	result
-U6ad verify skips archgate, naming why, in a repo with no .archgate/adrs folder here or above	verify commit's archgate step ignores the need	npx vitest run --project verify packages/verify/src/schedule/archgate-requirement.test.ts	0	1	RED
-U6ad verify skips archgate, naming why, in a repo with no .archgate/adrs folder here or above	verify all's archgate step ignores the need	npx vitest run --project verify packages/verify/src/schedule/archgate-requirement.test.ts	0	1	RED
-U6ad verify skips archgate, naming why, in a repo with no .archgate/adrs folder here or above	a bare .archgate folder counts as a project	npx vitest run --project verify packages/verify/src/schedule/archgate-requirement.test.ts	0	1	RED
-U6ad verify skips archgate, naming why, in a repo with no .archgate/adrs folder here or above	an adrs file counts as a project	npx vitest run --project verify packages/verify/src/schedule/archgate-requirement.test.ts	0	1	RED
-U6ad verify skips archgate, naming why, in a repo with no .archgate/adrs folder here or above	the skip line loses its reason	npx vitest run --project verify packages/verify/src/schedule/archgate-requirement.test.ts	0	1	RED
-U6ad verify runs archgate when a .archgate/adrs folder sits at the root or any folder above it	the walk checks only the root, not the folders above it	npx vitest run --project verify packages/verify/src/schedule/archgate-requirement.test.ts	0	1	RED
-U6ad update tells the user to uninstall a retired dependency only if nothing else uses it	the report goes back to the unconditional wording	npx vitest run --project init packages/init/src/update/update-command.test.ts packages/init/src/update/husky-blocks.test.ts	0	1	RED
