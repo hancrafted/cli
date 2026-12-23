@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { comparisonLines } from './comparison-report.pure.ts';
+import { passReport } from './report.pure.ts';
 import type { RunRow } from './run-rows.types.ts';
 
 const comparisons = [{ principle: 'with', baseline: 'without', skills: ['one'] }];
@@ -72,6 +73,24 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(line.endsWith('| no comparison: a run was not graded |')).toBe(true);
+  });
+
+  it('claims no comparison for a run only an informational grader could grade, as the pass table reads it', () => {
+    // ARRANGE
+    const graders = [
+      { name: 'g', outcome: 'not-graded' as const, informational: false },
+      { name: 'note', outcome: 'pass' as const, informational: true },
+    ];
+    const rows = [row('with', true, { graders }), row('without', true, { graders })];
+    const notGraded = [0, 1];
+
+    // ACT
+    const line = summaryLine(linesFor(...rows));
+    const tallies = passReport(rows).map(({ runs, notGraded: count }) => [runs, count]);
+
+    // ASSERT
+    expect(line.endsWith('| no comparison: a run was not graded |')).toBe(true);
+    expect(tallies).toEqual([notGraded, notGraded]);
   });
 
   it('claims no comparison when no case ran on both providers', () => {

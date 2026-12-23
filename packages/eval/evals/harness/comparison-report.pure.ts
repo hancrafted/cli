@@ -1,6 +1,7 @@
 import type { Comparison } from './comparison.types.ts';
 import { isRecord } from './guards.pure.ts';
-import type { RunRow } from './run-rows.types.ts';
+import { rowOutcome } from './row-outcome.pure.ts';
+import type { Outcome, RunRow } from './run-rows.types.ts';
 
 interface Side {
   readonly provider: string;
@@ -19,13 +20,11 @@ const caseKey = (row: RunRow): string => row.caseId ?? row.description ?? '';
 
 const descriptionOf = (row: RunRow): string => row.description ?? row.caseId ?? '';
 
-const runVerdict = (row: RunRow): string => {
-  if (row.errored === true) return 'error';
-  if (!row.success) return 'fail';
-  return row.graders.length > 0 && row.graders.every((grader) => grader.outcome === 'not-graded')
-    ? 'not graded'
-    : 'pass';
-};
+type RunVerdict = 'error' | Outcome;
+
+const runVerdict = (row: RunRow): RunVerdict => (row.errored === true ? 'error' : rowOutcome(row));
+
+const verdictCell = (row: RunRow): string => runVerdict(row).replace('-', ' ');
 
 function loadedNames(row: RunRow, skills: readonly string[]): string[] | undefined {
   const calls = row.metadata.skillCalls;
@@ -56,7 +55,7 @@ function comparedCases(rows: readonly RunRow[], { principle, baseline }: Compari
   });
 }
 
-const count = ({ rows }: Side, wanted: string): number => rows.filter((row) => runVerdict(row) === wanted).length;
+const count = ({ rows }: Side, wanted: RunVerdict): number => rows.filter((row) => runVerdict(row) === wanted).length;
 
 const passes = (side: Side): boolean => count(side, 'pass') === side.rows.length;
 
@@ -65,7 +64,7 @@ const tallyCell = (side: Side): string => `${count(side, 'pass')}/${side.rows.le
 function uncompared({ withSkill, without }: ComparedCase): string | undefined {
   const sides = [withSkill, without];
   if (sides.some((side) => count(side, 'error') > 0)) return 'no comparison: a run errored';
-  if (sides.some((side) => count(side, 'not graded') > 0)) return 'no comparison: a run was not graded';
+  if (sides.some((side) => count(side, 'not-graded') > 0)) return 'no comparison: a run was not graded';
   return undefined;
 }
 
@@ -120,7 +119,7 @@ function runLines(rows: readonly RunRow[], { principle, baseline, skills }: Comp
     '| --- | --- | --- | --- | --- |',
     ...ordered.map(
       ({ row, run }) =>
-        `| ${cell(descriptionOf(row))} | ${cell(row.provider)} | ${run} | ${runVerdict(row)} | ${loadedCell(row, skills)} |`,
+        `| ${cell(descriptionOf(row))} | ${cell(row.provider)} | ${run} | ${verdictCell(row)} | ${loadedCell(row, skills)} |`,
     ),
   ];
 }

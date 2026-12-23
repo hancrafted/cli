@@ -2,6 +2,7 @@ import { comparisonLines, type ComparedRows } from './comparison-report.pure.ts'
 import { captureNote } from './copilot-capture.pure.ts';
 import type { CliChoice } from './variant.types.ts';
 import { cliLine } from './variants.pure.ts';
+import { rowOutcome } from './row-outcome.pure.ts';
 import type { Outcome, RunRow } from './run-rows.types.ts';
 
 export interface Tally {
@@ -49,14 +50,6 @@ function gradersOf(label: string, row: RunRow) {
     graders.set(name, outcome);
   }
   return graders;
-}
-
-function rowOutcome(row: RunRow): Outcome {
-  if (!row.success) return 'fail';
-  const weighted = row.graders.filter((grader) => !grader.informational);
-  const counting = weighted.length > 0 ? weighted : row.graders;
-  const allNotGraded = counting.length > 0 && counting.every((grader) => grader.outcome === 'not-graded');
-  return allNotGraded ? 'not-graded' : 'pass';
 }
 
 function runOf(row: RunRow): Run | undefined {
