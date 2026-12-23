@@ -29,6 +29,10 @@ Any check can pass over nothing. Before you trust a check that passed, break wha
 
 `.fallowrc.json` is generated from `zoneGlobs` and `packageGlob`: change the zones in `harness.config.json`, run `npm run gen:fallowrc`, and the gate fails a hand edit. A narrower zone is listed before a broader one, since fallow takes the first zone that matches.
 
+## Evals
+
+Run live evals, the judge included, on GitHub Copilot by default. Run them on Claude only when the user asks for it: Claude has a weekly and a 5-hour usage limit. Offline checks and stand-in CLIs run anywhere.
+
 ## Words
 
 Two things are called a harness. Always say which one you mean.
