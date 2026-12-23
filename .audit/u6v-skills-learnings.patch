@@ -1,0 +1,376 @@
+From 9091447868a4d122a86243267962d67c1c172884 Mon Sep 17 00:00:00 2001
+From: hancrafted <241280311+hancrafted@users.noreply.github.com>
+Date: Wed, 16 Dec 2026 23:40:25 +0100
+Subject: [PATCH] refactor(learnings): move the store config under assets/ so
+ markdown check --each skills passes
+
+The learnings markdown-harness config governs the stores under
+docs/agents/skill-home/learnings/, never a file in the skill folder, so
+a per-folder check failed the folder for a config that governs nothing.
+
+### Changed
+
+1. Move skills/learnings/markdown-harness.config.yaml to skills/learnings/assets/.
+2. Retarget check:docs, the learnings SKILL.md, the store AGENTS.md text and the store contract template.
+3. Retarget the gate command drive setup writes, its reference and its tests.
+
+### Fixed
+
+1. addLearningsCheck repoints a check:docs wired with the old config path, under any install prefix, once, instead of appending a second check, so rerunning drive setup repairs an adopter whose config moved on npx skills update.
+2. migrateReadme repoints the old config path in an existing store AGENTS.md when it migrates the home.
+3. Add drive and learnings CHANGELOG entries that tell adopters to rerun drive setup or edit the path.
+
+Source: operator decision 2026-12-16 | U6v option (b), config under assets/; review findings M1, L1
+---
+ docs/agents/skill-home/learnings/AGENTS.md    |  2 +-
+ package.json                                  |  2 +-
+ skills/drive/CHANGELOG.md                     | 14 ++++++
+ skills/drive/references/setup.md              |  2 +-
+ skills/drive/scripts/setup/setup.pure.test.ts | 48 ++++++++++++++++++-
+ skills/drive/scripts/setup/setup.pure.ts      | 19 ++++++--
+ skills/drive/scripts/setup/setup.slow.test.ts | 21 +++++++-
+ skills/learnings/CHANGELOG.md                 | 11 +++++
+ skills/learnings/SKILL.md                     |  6 +--
+ .../{ => assets}/markdown-harness.config.yaml |  0
+ .../scripts/store/store.slow.test.ts          |  2 +-
+ .../scripts/store/write.pure.test.ts          | 13 +++++
+ skills/learnings/scripts/store/write.pure.ts  | 12 ++++-
+ 13 files changed, 137 insertions(+), 15 deletions(-)
+ rename skills/learnings/{ => assets}/markdown-harness.config.yaml (100%)
+
+diff --git a/docs/agents/skill-home/learnings/AGENTS.md b/docs/agents/skill-home/learnings/AGENTS.md
+index 04f6059..7058ec0 100644
+--- a/docs/agents/skill-home/learnings/AGENTS.md
++++ b/docs/agents/skill-home/learnings/AGENTS.md
+@@ -12,7 +12,7 @@ What went wrong in each skill's runs, kept so a skill that fails the same way th
+ - `<skill>/records/<date>-<topic>.md`: one append-only record per run that went wrong. Each H2 names a failure mode. Front matter: `type: record`, `workflow`, `date`, `fortify`.
+ - `<skill>/failure-modes/<slug>.md`: one per failure mode, holding its title, Enforcer and status, never a count. Front matter: `type: failure-mode`, `stale_after` (one month after the last write).
+ 
+-The `learnings` skill's `markdown-harness.config.yaml` is the template for both: read what it asks with `mh query --intents <skill>/records/<file>.md --config skills/learnings/markdown-harness.config.yaml --root docs/agents/skill-home/learnings`. Before creating a failure mode, run `learnings similar --skill <skill> "<failure>"` and cite the match when its Enforcer would catch this case too. `learnings list --skill <skill>` prints each failure mode with its computed count; `learnings check` runs in the docs check.
++The `learnings` skill's `assets/markdown-harness.config.yaml` is the template for both: read what it asks with `mh query --intents <skill>/records/<file>.md --config skills/learnings/assets/markdown-harness.config.yaml --root docs/agents/skill-home/learnings`. Before creating a failure mode, run `learnings similar --skill <skill> "<failure>"` and cite the match when its Enforcer would catch this case too. `learnings list --skill <skill>` prints each failure mode with its computed count; `learnings check` runs in the docs check.
+ 
+ ## Off
+ 
+diff --git a/package.json b/package.json
+index 0bb2484..15349e3 100644
+--- a/package.json
++++ b/package.json
+@@ -26,7 +26,7 @@
+     "test:live": "vitest run --config vitest.live.config.mts",
+     "refs": "node tools/references/refs.ts",
+     "review:prove": "node skills/to-review/scripts/prove.ts",
+-    "check:docs": "npm run check:skills && for s in $(find docs/agents/skill-home/learnings -mindepth 1 -maxdepth 1 -type d 2>/dev/null); do mh check --root \"$s\" --config skills/learnings/markdown-harness.config.yaml || exit 1; done && node skills/learnings/scripts/learnings.ts check",
++    "check:docs": "npm run check:skills && for s in $(find docs/agents/skill-home/learnings -mindepth 1 -maxdepth 1 -type d 2>/dev/null); do mh check --root \"$s\" --config skills/learnings/assets/markdown-harness.config.yaml || exit 1; done && node skills/learnings/scripts/learnings.ts check",
+     "check:skills": "mh check --root skills --config skills/markdown-harness.config.yaml && for c in skills/*/markdown-harness.config.yaml; do test ! -e \"$c\" || mh check --root \"$(dirname \"$c\")\" --config \"$c\" || exit 1; done"
+   },
+   "devDependencies": {
+diff --git a/skills/drive/CHANGELOG.md b/skills/drive/CHANGELOG.md
+index 61aa620..884deff 100644
+--- a/skills/drive/CHANGELOG.md
++++ b/skills/drive/CHANGELOG.md
+@@ -4,6 +4,20 @@ All notable changes to the drive skill are documented in this file. The format f
+ [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the skill follows
+ [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+ 
++## [Unreleased]
++
++### Changed
++
++- The learnings check `drive setup` wires into `check:docs` uses `learnings/assets/markdown-harness.config.yaml`, where
++  learnings now ships the config. Releases with learnings, because the path moved there.
++
++### Fixed
++
++- Rerunning `drive setup` repoints a `check:docs` wired with the old `learnings/markdown-harness.config.yaml` path, under
++  any install prefix, instead of appending a second check; the rest of the script stays. Adopters who ran `npx skills update`
++  and see `check:docs` exit 2 on the missing config: rerun `drive setup`, or edit the `--config` path by hand to
++  `<skills>/learnings/assets/markdown-harness.config.yaml`.
++
+ ## [3.1.0] - 2026-12-08
+ 
+ ### Added
+diff --git a/skills/drive/references/setup.md b/skills/drive/references/setup.md
+index c8ab16b..37691ef 100644
+--- a/skills/drive/references/setup.md
++++ b/skills/drive/references/setup.md
+@@ -25,7 +25,7 @@ A drive before 3.0.0 kept its home in `docs/drive/` with `README.md` as the cont
+ 
+ ## The checks setup wires
+ 
+-`hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config <skill>/markdown-harness.config.yaml` and `learnings check` go into the project's docs check only once `/learnings` is installed (setup installs it first, or prints the install command), so a record or failure-mode file that breaks the format fails the docs lane. Two async hooks, `SubagentStart` and `SubagentStop`, in `.claude/settings.json` run the skill's Claude adapter, which writes each Subagent's session and transcript path into `.scratch/<topic>/drive.log.jsonl` for `drive transcript`. `drive setup --check` writes nothing and reports Binding entries whose skill is not installed; a `plugin:skill` entry counts as installed when a Claude Code plugin of that name ships the skill (read from `installed_plugins.json` under `CLAUDE_CONFIG_DIR`, default `~/.claude`), so it passes only on machines with the plugin; it runs inside `npm run preflight`, so a renamed skill fails there. When the skill sits outside the repo, setup prints the line to add by hand instead of editing the file.
++`hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config <skill>/assets/markdown-harness.config.yaml` and `learnings check` go into the project's docs check only once `/learnings` is installed (setup installs it first, or prints the install command), so a record or failure-mode file that breaks the format fails the docs lane. Two async hooks, `SubagentStart` and `SubagentStop`, in `.claude/settings.json` run the skill's Claude adapter, which writes each Subagent's session and transcript path into `.scratch/<topic>/drive.log.jsonl` for `drive transcript`. `drive setup --check` writes nothing and reports Binding entries whose skill is not installed; a `plugin:skill` entry counts as installed when a Claude Code plugin of that name ships the skill (read from `installed_plugins.json` under `CLAUDE_CONFIG_DIR`, default `~/.claude`), so it passes only on machines with the plugin; it runs inside `npm run preflight`, so a renamed skill fails there. When the skill sits outside the repo, setup prints the line to add by hand instead of editing the file.
+ 
+ ## The decision-doc guard
+ 
+diff --git a/skills/drive/scripts/setup/setup.pure.test.ts b/skills/drive/scripts/setup/setup.pure.test.ts
+index 878fc5a..a429a76 100644
+--- a/skills/drive/scripts/setup/setup.pure.test.ts
++++ b/skills/drive/scripts/setup/setup.pure.test.ts
+@@ -172,7 +172,7 @@ describe('success cases', () => {
+     it('runs hancrafted markdown check over the learnings store with the config the skill ships, then the learnings check', () => {
+       // ARRANGE
+       const expected =
+-        'hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config skills/learnings/markdown-harness.config.yaml && node skills/learnings/scripts/learnings.ts check';
++        'hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config skills/learnings/assets/markdown-harness.config.yaml && node skills/learnings/scripts/learnings.ts check';
+       // ACT
+       const command = learningsCheckCommand('skills/drive/scripts/drive.ts');
+       // ASSERT
+@@ -244,6 +244,52 @@ describe('edge cases', () => {
+       expect(updateProjectConfig(text, FACTS)).toBe(text);
+     });
+   });
++  describe('addLearningsCheck', () => {
++    const NEW_CONFIG = 'skills/learnings/assets/markdown-harness.config.yaml';
++    const OLD_CONFIG = 'skills/learnings/markdown-harness.config.yaml';
++    const wiredWith = (config: string) =>
++      `hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config ${config} && node skills/learnings/scripts/learnings.ts check`;
++    const manifestOf = (script: string) =>
++      `{\n  "scripts": {\n    "check:docs": ${JSON.stringify(script)},\n    "test": "vitest"\n  }\n}\n`;
++    it('replaces the config path of a check:docs wired before the move, once, and keeps the rest of the script', () => {
++      // ARRANGE
++      const manifest = manifestOf(`mh check && ${wiredWith(OLD_CONFIG)} && echo done`);
++      const expected = manifestOf(`mh check && ${wiredWith(NEW_CONFIG)} && echo done`);
++      // ACT
++      const result = addLearningsCheck(manifest, wiredWith(NEW_CONFIG));
++      const again = addLearningsCheck((result as { text: string }).text, wiredWith(NEW_CONFIG));
++      // ASSERT
++      expect(result).toEqual({ text: expected });
++      expect(again).toEqual({ text: expected });
++    });
++    it('replaces the old path under any install prefix, keeping the prefix', () => {
++      // ARRANGE
++      const old = wiredWith('.agents/skills/learnings/markdown-harness.config.yaml');
++      const fixed = wiredWith('.agents/skills/learnings/assets/markdown-harness.config.yaml');
++      // ACT
++      const result = addLearningsCheck(manifestOf(`mh check && ${old}`), wiredWith(NEW_CONFIG));
++      const again = addLearningsCheck((result as { text: string }).text, wiredWith(NEW_CONFIG));
++      // ASSERT
++      expect(result).toEqual({ text: manifestOf(`mh check && ${fixed}`) });
++      expect(again).toEqual(result);
++    });
++    it('leaves a check:docs that already names the new config alone', () => {
++      // ARRANGE
++      const manifest = manifestOf(`mh check && ${wiredWith(NEW_CONFIG)}`);
++      // ACT
++      const result = addLearningsCheck(manifest, wiredWith(NEW_CONFIG));
++      // ASSERT
++      expect(result).toEqual({ text: manifest });
++    });
++    it('appends the command when the script names neither config', () => {
++      // ARRANGE
++      const manifest = manifestOf('mh check');
++      // ACT
++      const result = addLearningsCheck(manifest, wiredWith(NEW_CONFIG));
++      // ASSERT
++      expect(result).toEqual({ text: manifestOf(`mh check && ${wiredWith(NEW_CONFIG)}`) });
++    });
++  });
+   describe('addLearningsCheck', () => {
+     it('leaves a check:docs that already runs it alone', () => {
+       // ARRANGE
+diff --git a/skills/drive/scripts/setup/setup.pure.ts b/skills/drive/scripts/setup/setup.pure.ts
+index 7ac1573..74a2c77 100644
+--- a/skills/drive/scripts/setup/setup.pure.ts
++++ b/skills/drive/scripts/setup/setup.pure.ts
+@@ -168,7 +168,7 @@ export const guardHookLine = (hook: string, command: string): string =>
+ 
+ const DOCS_CHECK_SCRIPT = 'check:docs';
+ const DRIVE_LEARNINGS_STORE = 'docs/agents/skill-home/learnings/drive';
+-export const HARNESS_CONFIG_FILE = 'markdown-harness.config.yaml';
++export const HARNESS_CONFIG_FILE = 'assets/markdown-harness.config.yaml';
+ 
+ export function learningsCheckCommand(driveEntry: string): string {
+   const skillsFolder = driveEntry.split('/').slice(0, -3).join('/');
+@@ -191,14 +191,25 @@ function docsCheckScript(manifest: string): string | null {
+   }
+ }
+ 
++const MOVED_CONFIG = /(?<=\blearnings\/)markdown-harness\.config\.yaml/g;
++const SHIPPED_CONFIG = 'learnings/assets/markdown-harness.config.yaml';
++
++const repointConfig = (script: string): string => script.replace(MOVED_CONFIG, 'assets/markdown-harness.config.yaml');
++
++function wiredScript(script: string, command: string): string | null {
++  const repointed = repointConfig(script);
++  if (repointed !== script) return repointed;
++  return script.includes(command) || script.includes(SHIPPED_CONFIG) ? null : `${script} && ${command}`;
++}
++
+ export function addLearningsCheck(manifest: string | null, command: string): { text: string } | { note: string } {
+   const script = manifest === null ? null : docsCheckScript(manifest);
+   if (manifest === null || script === null) return { note: learningsCheckNote(command) };
+-  if (script.includes(command)) return { text: manifest };
++  const next = wiredScript(script, command);
++  if (next === null) return { text: manifest };
+   const quotedScript = JSON.stringify(script);
+   const keyAt = manifest.indexOf(JSON.stringify(DOCS_CHECK_SCRIPT));
+   const at = manifest.indexOf(quotedScript, keyAt);
+   if (at === -1) return { note: learningsCheckNote(command) };
+-  const wired = JSON.stringify(`${script} && ${command}`);
+-  return { text: manifest.slice(0, at) + wired + manifest.slice(at + quotedScript.length) };
++  return { text: manifest.slice(0, at) + JSON.stringify(next) + manifest.slice(at + quotedScript.length) };
+ }
+diff --git a/skills/drive/scripts/setup/setup.slow.test.ts b/skills/drive/scripts/setup/setup.slow.test.ts
+index 73417b7..a708017 100644
+--- a/skills/drive/scripts/setup/setup.slow.test.ts
++++ b/skills/drive/scripts/setup/setup.slow.test.ts
+@@ -218,7 +218,26 @@ describe('success cases', () => {
+       // ARRANGE
+       const root = bareRepo({ 'package.json': JSON.stringify({ scripts: { 'check:docs': 'mh check' } }) });
+       installLearningsStub(root);
+-      const expected = `mh check && hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config skills/learnings/markdown-harness.config.yaml && node skills/learnings/scripts/learnings.ts check`;
++      const expected = `mh check && hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config skills/learnings/assets/markdown-harness.config.yaml && node skills/learnings/scripts/learnings.ts check`;
++      // ACT
++      setup(root, INSIDE(root));
++      const { written } = setup(root, INSIDE(root));
++      // ASSERT
++      const scripts = (JSON.parse(text(root, 'package.json')) as { scripts: Record<string, string> }).scripts;
++      expect(scripts['check:docs']).toBe(expected);
++      expect(written).toEqual([]);
++    });
++  });
++  describe('drive setup the learnings check after the config moved', () => {
++    it('repoints a check:docs wired with the old config path and keeps the rest of the script', () => {
++      // ARRANGE
++      const old =
++        'hancrafted markdown check --root docs/agents/skill-home/learnings/drive --config skills/learnings/markdown-harness.config.yaml && node skills/learnings/scripts/learnings.ts check';
++      const root = bareRepo({
++        'package.json': JSON.stringify({ scripts: { 'check:docs': `mh check && ${old} && echo done` } }),
++      });
++      installLearningsStub(root);
++      const expected = `mh check && ${old.replace('learnings/markdown', 'learnings/assets/markdown')} && echo done`;
+       // ACT
+       setup(root, INSIDE(root));
+       const { written } = setup(root, INSIDE(root));
+diff --git a/skills/learnings/CHANGELOG.md b/skills/learnings/CHANGELOG.md
+index f31646e..099c943 100644
+--- a/skills/learnings/CHANGELOG.md
++++ b/skills/learnings/CHANGELOG.md
+@@ -4,6 +4,17 @@ All notable changes to the learnings skill are documented in this file. The form
+ [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the skill follows
+ [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+ 
++## [Unreleased]
++
++### Changed
++
++- `markdown-harness.config.yaml` moved to `assets/markdown-harness.config.yaml`: the config governs the stores under `docs/agents/skill-home/learnings/`, not the skill folder, so `hancrafted markdown check --each skills` no longer fails the folder for a config that governs nothing in it.
++  Adopters who wired `mh check --config skills/learnings/markdown-harness.config.yaml` into their docs check, directly or
++  through `drive setup`, must repoint it after updating: rerun `drive setup` (3.2.0 or later), or edit the `--config` path in
++  `check:docs` by hand to `skills/learnings/assets/markdown-harness.config.yaml` (keep your install prefix, such as
++  `.agents/skills/`). Until then `check:docs` exits 2 because the config is gone.
++- `learnings record` repoints that path in the store's `AGENTS.md` when it migrates the home to this version.
++
+ ## [0.4.0] - 2026-12-08
+ 
+ ### Changed
+diff --git a/skills/learnings/SKILL.md b/skills/learnings/SKILL.md
+index 456b08c..ef763af 100644
+--- a/skills/learnings/SKILL.md
++++ b/skills/learnings/SKILL.md
+@@ -35,7 +35,7 @@ Context protocol (SKL-003), identical in every stateful skill:
+ 3. When reading a context file, compare its `stale_after` with today; review or refresh a stale file before relying on it.
+ 4. When `AGENTS.md`'s `generated.by` differs from this skill's version, migrate the home.
+ 
+-Setup and migration are `learnings record`: it writes `docs/agents/skill-home/learnings/AGENTS.md` when missing, and first moves a pre-0.4.0 home (the `learnings` folder directly under `docs/`) into the skill home and its `README.md` to `AGENTS.md` (it stops, naming both, when the new home already exists: merge by hand, then rerun; the move is a plain rename because the store code runs without git, and git shows it as a rename once staged), then moves an existing `AGENTS.md`'s `generated.by` and `at` to this version and today when `generated.by` differs. It changes nothing else in `AGENTS.md`.
++Setup and migration are `learnings record`: it writes `docs/agents/skill-home/learnings/AGENTS.md` when missing, and first moves a pre-0.4.0 home (the `learnings` folder directly under `docs/`) into the skill home and its `README.md` to `AGENTS.md` (it stops, naming both, when the new home already exists: merge by hand, then rerun; the move is a plain rename because the store code runs without git, and git shows it as a rename once staged), then moves an existing `AGENTS.md`'s `generated.by` and `at` to this version and today when `generated.by` differs, and repoints a `learnings/markdown-harness.config.yaml` path in it to `learnings/assets/markdown-harness.config.yaml`. It changes nothing else in `AGENTS.md`.
+ 
+ ## Human gates
+ 
+@@ -57,7 +57,7 @@ _Done when:_ the command prints `recorded <path>`.
+ 
+ ### 3. Check the store
+ 
+-Run `learnings check`: it validates every skill's store, and it runs in the repo's docs check beside `mh check --root docs/agents/skill-home/learnings/<skill> --config skills/learnings/markdown-harness.config.yaml`.
++Run `learnings check`: it validates every skill's store, and it runs in the repo's docs check beside `mh check --root docs/agents/skill-home/learnings/<skill> --config skills/learnings/assets/markdown-harness.config.yaml`.
+ 
+ _Done when:_ it prints a line per store and no `✖`.
+ 
+@@ -109,7 +109,7 @@ A record is an append-only log and carries `type` only. A failure mode carries `
+ 
+ - [ ] `learnings record` printed `recorded <path>`.
+ - [ ] `learnings check` printed a line per store and no `✖`.
+-- [ ] `mh check --root docs/agents/skill-home/learnings/<skill> --config skills/learnings/markdown-harness.config.yaml` exits 0.
++- [ ] `mh check --root docs/agents/skill-home/learnings/<skill> --config skills/learnings/assets/markdown-harness.config.yaml` exits 0.
+ - [ ] After a filed upstream ticket, `learnings list --skill <name>` shows the failure mode as `ticket`.
+ 
+ ### 5. Learn
+diff --git a/skills/learnings/markdown-harness.config.yaml b/skills/learnings/assets/markdown-harness.config.yaml
+similarity index 100%
+rename from skills/learnings/markdown-harness.config.yaml
+rename to skills/learnings/assets/markdown-harness.config.yaml
+diff --git a/skills/learnings/scripts/store/store.slow.test.ts b/skills/learnings/scripts/store/store.slow.test.ts
+index 74f4445..5e3bb3f 100644
+--- a/skills/learnings/scripts/store/store.slow.test.ts
++++ b/skills/learnings/scripts/store/store.slow.test.ts
+@@ -8,7 +8,7 @@ import { learningsReport } from './learnings.ts';
+ import type { Outcome } from './process.ts';
+ const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..');
+ const MARKDOWN_HARNESS = path.join(REPO_ROOT, 'node_modules/.bin/mh');
+-const CONFIG = path.join(import.meta.dirname, '..', '..', 'markdown-harness.config.yaml');
++const CONFIG = path.join(import.meta.dirname, '..', '..', 'assets', 'markdown-harness.config.yaml');
+ const FIXED = 'push-exits-zero';
+ const FAILURE_MODE = [
+   '---',
+diff --git a/skills/learnings/scripts/store/write.pure.test.ts b/skills/learnings/scripts/store/write.pure.test.ts
+index 2f40698..88d7a4e 100644
+--- a/skills/learnings/scripts/store/write.pure.test.ts
++++ b/skills/learnings/scripts/store/write.pure.test.ts
+@@ -152,6 +152,19 @@ describe('success cases', () => {
+       // ASSERT
+       expect(migrated).toBe(expected);
+     });
++    it('repoints the config path a pre-move README names to assets/, in prose and in the query command', () => {
++      // ARRANGE
++      const body =
++        "\nThe `learnings` skill's `markdown-harness.config.yaml` is the template: `mh query --config skills/learnings/markdown-harness.config.yaml --root x`; `--config .agents/skills/learnings/markdown-harness.config.yaml`.\n";
++      const expected =
++        "\nThe `learnings` skill's `assets/markdown-harness.config.yaml` is the template: `mh query --config skills/learnings/assets/markdown-harness.config.yaml --root x`; `--config .agents/skills/learnings/assets/markdown-harness.config.yaml`.\n";
++      // ACT
++      const migrated = migrateReadme(stamped('0.3.0', body), '2026-11-21');
++      const again = migrateReadme(stamped('0.3.0', expected), '2026-11-21');
++      // ASSERT
++      expect(migrated).toBe(stamped(LEARNINGS_VERSION, expected).replace('at: 2026-01-02', 'at: 2026-11-21'));
++      expect(again).toBe(migrated);
++    });
+     it('matches the version in the skill SKILL.md metadata', () => {
+       // ARRANGE
+       const skill = readFileSync(path.join(import.meta.dirname, '..', '..', 'SKILL.md'), 'utf8');
+diff --git a/skills/learnings/scripts/store/write.pure.ts b/skills/learnings/scripts/store/write.pure.ts
+index 5cadbb1..ca84bc2 100644
+--- a/skills/learnings/scripts/store/write.pure.ts
++++ b/skills/learnings/scripts/store/write.pure.ts
+@@ -130,7 +130,7 @@ What went wrong in each skill's runs, kept so a skill that fails the same way th
+ - \`<skill>/records/<date>-<topic>.md\`: one append-only record per run that went wrong. Each H2 names a failure mode. Front matter: \`type: record\`, \`workflow\`, \`date\`, \`fortify\`.
+ - \`<skill>/failure-modes/<slug>.md\`: one per failure mode, holding its title, Enforcer and status, never a count. Front matter: \`type: failure-mode\`, \`stale_after\` (one month after the last write).
+ 
+-The \`learnings\` skill's \`markdown-harness.config.yaml\` is the template for both: read what it asks with \`mh query --intents <skill>/records/<file>.md --config skills/learnings/markdown-harness.config.yaml --root docs/agents/skill-home/learnings\`. Before creating a failure mode, run \`learnings similar --skill <skill> "<failure>"\` and cite the match when its Enforcer would catch this case too. \`learnings list --skill <skill>\` prints each failure mode with its computed count; \`learnings check\` runs in the docs check.
++The \`learnings\` skill's \`assets/markdown-harness.config.yaml\` is the template for both: read what it asks with \`mh query --intents <skill>/records/<file>.md --config skills/learnings/assets/markdown-harness.config.yaml --root docs/agents/skill-home/learnings\`. Before creating a failure mode, run \`learnings similar --skill <skill> "<failure>"\` and cite the match when its Enforcer would catch this case too. \`learnings list --skill <skill>\` prints each failure mode with its computed count; \`learnings check\` runs in the docs check.
+ 
+ ## Off
+ 
+@@ -149,6 +149,14 @@ function isNewer(stamped: string, current: string): boolean {
+   return false;
+ }
+ 
++const MOVED_CONFIG = /(?<=\blearnings\/)markdown-harness\.config\.yaml/g;
++const MOVED_CONFIG_PROSE = "`learnings` skill's `markdown-harness.config.yaml`";
++
++const repointConfig = (body: string): string =>
++  body
++    .replaceAll(MOVED_CONFIG_PROSE, "`learnings` skill's `assets/markdown-harness.config.yaml`")
++    .replace(MOVED_CONFIG, 'assets/markdown-harness.config.yaml');
++
+ export function migrateReadme(text: string, date: string): string | null {
+   const front = /^---\r?\n[\s\S]*?\r?\n---/.exec(text)?.[0];
+   if (front === undefined) return null;
+@@ -157,5 +165,5 @@ export function migrateReadme(text: string, date: string): string | null {
+   const moved = front
+     .replace(/^ {2}by: learnings@\S+$/m, `  by: learnings@${LEARNINGS_VERSION}`)
+     .replace(/^ {2}at: .*$/m, `  at: ${date}`);
+-  return moved + text.slice(front.length);
++  return moved + repointConfig(text.slice(front.length));
+ }
+-- 
+2.50.1 (Apple Git-155)
+
