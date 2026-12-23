@@ -42,11 +42,14 @@ const graderOf = (component: Record<string, unknown>, vars: Vars): GraderResult 
 
 const recordOf = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
 
+function componentsOf(row: Record<string, unknown>): Record<string, unknown>[] {
+  const components = recordOf(row.gradingResult).componentResults;
+  return Array.isArray(components) ? components.filter(isRecord) : [];
+}
+
 function gradersOf(row: Record<string, unknown>, testCase: Record<string, unknown>): GraderResult[] {
-  const grading = recordOf(row.gradingResult);
-  const components = Array.isArray(grading.componentResults) ? grading.componentResults : [];
   const vars = recordOf(testCase.vars);
-  return components.filter(isRecord).map((component) => graderOf(component, vars));
+  return componentsOf(row).map((component) => graderOf(component, vars));
 }
 
 const providerOf = (row: Record<string, unknown>): string => {
@@ -59,13 +62,21 @@ const optional = <K extends string, V>(key: K, value: V | undefined): Partial<Re
 
 export const PROMPTFOO_FAILURE_ERROR = 2;
 
-function judgeFailed(row: Record<string, unknown>): boolean {
-  const components = recordOf(row.gradingResult).componentResults;
-  return Array.isArray(components) && components.some((each) => recordOf(recordOf(each).metadata).graderError === true);
-}
+const THROWN_BY_CODE_GRADER = 'Custom function threw error: ';
+const CODE_GRADER_TYPES = ['javascript', 'not-javascript'];
+
+const judgeFailed = (component: Record<string, unknown>): boolean => recordOf(component.metadata).graderError === true;
+
+const codeGraderThrew = ({ pass, reason, assertion }: Record<string, unknown>): boolean =>
+  pass === false &&
+  CODE_GRADER_TYPES.some((type) => type === recordOf(assertion).type) &&
+  text(reason)?.startsWith(THROWN_BY_CODE_GRADER) === true;
+
+const graderBroke = (row: Record<string, unknown>): boolean =>
+  componentsOf(row).some((component) => judgeFailed(component) || codeGraderThrew(component));
 
 const isErrored = (row: Record<string, unknown>): boolean =>
-  row.failureReason === PROMPTFOO_FAILURE_ERROR || judgeFailed(row);
+  row.failureReason === PROMPTFOO_FAILURE_ERROR || graderBroke(row);
 
 function rowOf(row: Record<string, unknown>): RunRow {
   const testCase = recordOf(row.testCase);

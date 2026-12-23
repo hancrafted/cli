@@ -178,6 +178,12 @@ const output = ({ run }: Seen): string => run.stdout + run.stderr;
 const RECORD = 'PRB01 · record';
 const JUDGED = 'PRB02 · judged';
 const NEEDS = 'PRB03 · needs';
+const BROKEN = 'PRB04 · broken';
+const THROWING_GRADER = `export default (output) => {
+  if (output === 'side=without') throw new Error('grader bug');
+  return { pass: true, score: 1, reason: 'fine' };
+};
+`;
 
 let differing: Seen;
 
@@ -329,6 +335,24 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(summaryOf(errored, JUDGED)).toBe(unknown);
+    expect(errored.run.code, output(errored)).toBe(RUN_FAILED);
+  });
+
+  it('fails the run when a code grader threw on a run without the principle, and claims no comparison', async () => {
+    // ARRANGE
+    const cases = path.join(suiteFolder, 'cases/load/load.json');
+    const grader = path.join(suiteFolder, 'graders/code/breaks/grade.mjs');
+    write(grader, THROWING_GRADER);
+    const assert = { type: 'javascript', value: 'file://graders/code/breaks/grade.mjs' };
+    write(cases, JSON.stringify([probeCase('PRB04', 'broken', { assert })]));
+    const unknown = `| ${BROKEN} | 3/3 passed | 0/3 passed | no comparison: a run errored |`;
+
+    // ACT
+    const errored = await seen();
+    write(cases, JSON.stringify(CASES));
+
+    // ASSERT
+    expect(summaryOf(errored, BROKEN)).toBe(unknown);
     expect(errored.run.code, output(errored)).toBe(RUN_FAILED);
   });
 

@@ -5,6 +5,8 @@ const rowsFromOutput = (saved: unknown) => runFromOutput(saved).rows;
 
 const NOT_GRADED = 'not-graded';
 const GRADER_FAILURE = 1;
+const THREW = 'Custom function threw error: ';
+const JAVASCRIPT = { assertion: { type: 'javascript' } };
 const savedRow = (overrides: Record<string, unknown> = {}) => ({
   provider: { id: 'agent:fake', label: 'fake-sonnet' },
   prompt: { raw: 'the prompt' },
@@ -95,6 +97,18 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it.each(['javascript', 'not-javascript'])('counts a row whose %s grader threw as errored', (type) => {
+    // ARRANGE
+    const threw = { pass: false, score: 0, reason: `${THREW}boom`, assertion: { type } };
+    const stored = savedRow({ success: false, gradingResult: { componentResults: [threw] } });
+
+    // ACT
+    const [row] = rowsFromOutput(output(stored));
+
+    // ASSERT
+    expect(row).toMatchObject({ success: false, errored: true });
+  });
+
   it('reads the rows of an output whose traces are malformed, and refuses only when the spans are asked for', () => {
     // ARRANGE
     const malformed = { ...output(savedRow()), traces: [{ spans: [] }] };
@@ -144,6 +158,21 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each([
+    ['a javascript grader that failed', { ...JAVASCRIPT, pass: false, reason: `the reply says: ${THREW}boom` }],
+    ['a javascript grader that passed', { ...JAVASCRIPT, pass: true, reason: `${THREW}boom` }],
+    ['a grader of another type', { assertion: { type: 'llm-rubric' }, pass: false, reason: `${THREW}boom` }],
+  ])('does not count %s as broken, whatever its reason quotes', (_name, component) => {
+    // ARRANGE
+    const stored = savedRow({ success: component.pass, gradingResult: { componentResults: [component] } });
+
+    // ACT
+    const [row] = rowsFromOutput(output(stored));
+
+    // ASSERT
+    expect(row).not.toHaveProperty('errored');
+  });
+
   it('falls back to the provider id for a row without a label', () => {
     // ARRANGE
     const unlabeled = savedRow({ provider: { id: 'agent:copilot' } });

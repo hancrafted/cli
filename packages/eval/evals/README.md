@@ -146,13 +146,13 @@ providers:
   | `passes with <skill>, not without it` | only the side with the skill passes |
   | `passes without <skill>, not with it` | only the baseline passes |
   | `fails with and without <skill>` | neither side passes |
-  | `no comparison: a run errored` | a run or its judge errored on one side |
+  | `no comparison: a run errored` | a run or its judge errored on one side, or a code grader threw |
   | `no comparison: a run was not graded` | a grader could not grade a run |
 
 - When one side passes and the other does not, but no run on the side with the skill loaded it, the cell adds `<skill> was never loaded, so at most its description can have had an effect`. The description is in every agent's context whether or not the skill is loaded.
 - The second table lists every run of both sides with its verdict and whether the skill was loaded in that run.
 - When `--filter-providers` leaves one side, the report says there is no comparison and lists that side's runs. `--filter-providers shift-left` matches both labels above; `'^with-shift-left$'` keeps only the side with the skill.
-- A baseline row that fails its assertions does not fail the run. A baseline row that errored does, as does any failure on the other side, and a promptfoo exit that no failed row explains.
+- A baseline row that fails its assertions does not fail the run. A baseline row that errored does (a run or judge that failed, or a code grader that threw), as does any failure on the other side, and a promptfoo exit that no failed row explains.
 
 ## Check that a written record names a person
 
