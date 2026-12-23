@@ -65,7 +65,7 @@ Merged-tree logs under `/private/tmp/u6j-copilot/merge/`. Earlier review logs re
 | `npm run gate` | 0 | `gate.log` |
 | `npx vitest run -c vitest.slow.config.ts` | 0 | `slow.log` passed 119 tests. |
 | `node packages/cli/src/main.ts verify build` | 0 | `verify-build.log` |
-| `U5D_RUNS=2 sh .audit/u5b-fake-cli-baseline.sh cli dist/hancrafted` | 0 | `baseline.log` printed `SAME` twice. |
+| `U5D_RUNS=2 sh scripts/fake-cli-baseline/fake-cli-baseline.sh cli dist/hancrafted` | 0 | `baseline.log` printed `SAME` twice. |
 | `node packages/cli/src/main.ts update --check` | 0 | `update-check.log` |
 | `node packages/cli/src/main.ts markdown check --each packages/eval/skills` | 0 | `markdown.log` |
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-AUDIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ARM="${1:?usage: u5g-d1-probe.sh standard|standard-hook|beta [runs]}"
+PROBE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ARM="${1:?usage: probe.sh standard|standard-hook|beta [runs]}"
 RUNS="${2:-1}"
 TRACE=0af7651916cd43dd8448eb211c80319c
 PARENT=b7ad6b7169203331
@@ -12,7 +12,7 @@ one_run() {
   mkdir -p "$folder/work"
   git -C "$folder/work" init -q
   port=$((20000 + RANDOM % 20000))
-  node "$AUDIT_DIR/u5g-d1-receiver.mjs" "$port" "$folder/otlp.jsonl" & server=$!
+  node "$PROBE_DIR/receiver.mjs" "$port" "$folder/otlp.jsonl" & server=$!
   sleep 0.5
   case "$ARM" in
     standard|standard-hook) tracing=(CLAUDE_CODE_ENABLE_TELEMETRY=1 CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1 OTEL_TRACES_EXPORTER=otlp OTEL_METRICS_EXPORTER=none OTEL_LOGS_EXPORTER=none) ;;
@@ -31,7 +31,7 @@ one_run() {
   sleep 2
   kill "$server"; wait "$server" 2>/dev/null
   printf '%s run %s exit %s: ' "$ARM" "$1" "$code"
-  node "$AUDIT_DIR/u5g-d1-nest.mjs" "$folder/otlp.jsonl" "$TRACE" "$PARENT" | tr '\n' ' '
+  node "$PROBE_DIR/nest.mjs" "$folder/otlp.jsonl" "$TRACE" "$PARENT" | tr '\n' ' '
   echo
 }
 

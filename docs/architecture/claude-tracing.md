@@ -15,7 +15,7 @@ All offsets are byte offsets into `strings -n 20` of `/opt/homebrew/Caskroom/cla
 
 ## Runtime evidence
 
-Live probes under the operator's login, `claude -p` on haiku, `TRACEPARENT` set, OTLP to a local receiver. The levers are `.audit/u5g-d1-probe.sh` (arms `standard`, `standard-hook`, `beta`), `.audit/u5g-d1-receiver.mjs` and `.audit/u5g-d1-nest.mjs`.
+Live probes under the operator's login, `claude -p` on haiku, `TRACEPARENT` set, OTLP to a local receiver. The levers are `scripts/claude-tracing/probe.sh` (arms `standard`, `standard-hook`, `beta`), `scripts/claude-tracing/receiver.mjs` and `scripts/claude-tracing/nest.mjs`.
 
 | Probe | Arm | Prompt | Result |
 | --- | --- | --- | --- |

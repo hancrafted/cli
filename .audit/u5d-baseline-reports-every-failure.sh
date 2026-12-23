@@ -13,7 +13,7 @@ exec node "$root/packages/cli/src/main.ts" "\$@"
 EOF
 chmod +x "$work/fail-first.sh"
 
-U5D_RUNS=2 sh "$audit/u5b-fake-cli-baseline.sh" cli "$work/fail-first.sh" >"$work/out.log" 2>&1
+U5D_RUNS=2 sh "$root/scripts/fake-cli-baseline/fake-cli-baseline.sh" cli "$work/fail-first.sh" >"$work/out.log" 2>&1
 code=$?
 failures=0
 if [ "$code" -eq 0 ]; then

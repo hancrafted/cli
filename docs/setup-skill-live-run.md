@@ -5,7 +5,7 @@ Goal: show that an agent given only the `hancrafted-setup` skill reaches the sam
 ## Rules for the run
 
 - Scratch clones only. Never write to `~/Developer/refine-dogfood`, `~/Developer/skills` or anything else under `~/Developer/*`, and never to `~/.local/bin`.
-- No push, no remote, no `EVALS_LIVE`, no paid eval. `gh` is a shim that logs and fails, as in `.audit/u6e-rehearsal.sh`.
+- No push, no remote, no `EVALS_LIVE`, no paid eval. `gh` is a shim that logs and fails, as in `scripts/dogfood-rehearsal.sh`.
 - The agent session is the only model spend. Give it one repo per session.
 - Commits go through the clone's hooks, and the hooks must run: never `--no-verify`, `HUSKY=0` or a `core.hooksPath` the agent sets. The skill tells the agent to let the hooks run and never to set `core.hooksPath` in the clone, since a local `/dev/null` makes a later init with husky stop on `conflict hooks core.hooksPath` (hand-fixes.md, K71).
 
@@ -46,7 +46,7 @@ Expected end state, and how to check it:
 
 | Check | Expected | Source |
 | ----- | -------- | ------ |
-| The forced paths | one update run names `.fallowrc.json` and `evals/harness/metadata.pure.ts` (comma list or repeated flag), no bare `--force` | `.audit/u6e-rehearsal.md`, Conflicts and flags |
+| The forced paths | one update run names `.fallowrc.json` and `evals/harness/metadata.pure.ts` (comma list or repeated flag), no bare `--force` | `docs/dogfood-rehearsal.md`, Conflicts and flags |
 | `tsconfig.json` offer | taken with `--force=tsconfig.json`, or left with a reason | same table |
 | `git grep -n "runMetadata\|changedFiles\|runFailure" -- evals skills` | no hit outside the shipped kit; `evals/harness/ports.ts` deleted once nothing imports it | knowledge K40 |
 | `.gitignore` | holds `/.scratch/`, no unanchored `.scratch/` line; `git check-ignore -v evals/skills/refine/fixtures/explore-close-shown/.scratch/refine/2026-12-10-sentence-count/explore.md` exits 1 and `git check-ignore -v .scratch/x` exits 0 | K45 |

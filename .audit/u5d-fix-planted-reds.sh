@@ -23,8 +23,8 @@ PROBE_UNDER_LOAD="env -u HANCRAFTED_TIMEOUT_SCALE sh .audit/u5d-under-load.sh $P
 PLANS='npx vitest run --project cli repo-plans'
 ZONES='npx fallow dead-code'
 
-plantswap "1 the baseline reports every failed run" "a failed run is not counted" "$BASELINE_FAILURES" .audit/u5b-fake-cli-baseline.sh $'        failures=$((failures + 1))\n      else' $'        :\n      else'
-plantswap "1 the baseline reports every failed run" "a failed run writes no exit code" "$BASELINE_FAILURES" .audit/u5b-fake-cli-baseline.sh ' || code=$?' ''
+plantswap "1 the baseline reports every failed run" "a failed run is not counted" "$BASELINE_FAILURES" scripts/fake-cli-baseline/fake-cli-baseline.sh $'        failures=$((failures + 1))\n      else' $'        :\n      else'
+plantswap "1 the baseline reports every failed run" "a failed run writes no exit code" "$BASELINE_FAILURES" scripts/fake-cli-baseline/fake-cli-baseline.sh ' || code=$?' ''
 plantswap "2 an agent call carries its slot's environment" "the agent CLI gets no lease environment" "$SLOT" $H/cli-agent.ts 'environment: { ...options.leaseEnvironment, ...traceVariables' 'environment: { ...traceVariables'
 plantswap "2 an agent call carries its slot's environment" "the judge gets no lease environment" "$SLOT" $H/adapters/claude.ts '      environment: options.leaseEnvironment,' ''
 plantswap "2 an agent call carries its slot's environment" "the slot hands the work an empty environment" "$SLOT" $S/lib/agent-slot.impure.ts 'return await work(lease.environment);' 'return await work({});'

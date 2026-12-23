@@ -4,8 +4,8 @@ Goal: bring a scratch clone of `~/Developer/refine-dogfood` to the binary at cli
 
 - Binary: `dist/hancrafted` from `node packages/cli/src/main.ts verify build` at 251638df (exit 0; `hancrafted version` 0.2.0), on PATH through a symlink outside the clone (F1).
 - `gh` is a PATH shim that logs and fails. No remote, no push, no `EVALS_LIVE`, no paid run. Every clone commit ran the clone's husky hooks and its commit-msg gate; none used `--no-verify` or `HUSKY=0`.
-- Reproduce: `bash .audit/u6e-rehearsal.sh <scratch dir>`. It clones the source, runs steps 2 to 4, asserts every exit and writes `transcript.md` and `exits.tsv`. Run at 07:31: 36 recorded steps, 0 mismatches. Rerun at 07:38 with `U6E_GIT_IDENTITY=own`: 36 steps, 0 mismatches, every commit under the configured author. The first pass was by hand in another scratch clone and reached the same state and the same exits.
-- Offline refine route: `.audit/u6e-claude-stub.mjs` is a scripted claude that replays each case's known-good proof round (`STUB_ROUND=bad` replays the known-bad round). It is the U6a stub moved to the `cases/<suite>/` layout.
+- Reproduce: `bash scripts/dogfood-rehearsal.sh <scratch dir>`. It clones the source, runs steps 2 to 4, asserts every exit and writes `transcript.md` and `exits.tsv`. Run at 07:31: 36 recorded steps, 0 mismatches. Rerun at 07:38 with `U6E_GIT_IDENTITY=own`: 36 steps, 0 mismatches, every commit under the configured author. The first pass was by hand in another scratch clone and reached the same state and the same exits.
+- Offline refine route: `scripts/claude-stand-in.mjs` is a scripted claude that replays each case's known-good proof round (`STUB_ROUND=bad` replays the known-bad round). It is the U6a stub moved to the `cases/<suite>/` layout.
 
 ## Conflicts and flags
 
@@ -84,7 +84,7 @@ Preconditions: the operator's OK for the live run (about $7-8), the cli checkout
 
 1. Build and link: `cd ~/Developer/cli && node packages/cli/src/main.ts verify build`, then `ln -sf ~/Developer/cli/dist/hancrafted <a folder on PATH>/hancrafted`; `hancrafted version` prints 0.2.0.
 2. Rehearse with your identity, then fast-forward the real repo to the tree that passed:
-   `U6E_GIT_IDENTITY=own bash ~/Developer/cli/.audit/u6e-rehearsal.sh <scratch dir>` must end `mismatches: 0`; then `git -C ~/Developer/refine-dogfood pull --ff-only <scratch dir>/dog main`. The update ran no npm or skills install, so node_modules stays valid. The commits passed the same hooks in the clone.
+   `U6E_GIT_IDENTITY=own bash ~/Developer/cli/scripts/dogfood-rehearsal.sh <scratch dir>` must end `mismatches: 0`; then `git -C ~/Developer/refine-dogfood pull --ff-only <scratch dir>/dog main`. The update ran no npm or skills install, so node_modules stays valid. The commits passed the same hooks in the clone.
 3. Or by hand in `~/Developer/refine-dogfood`, with the commit messages the script writes to `<scratch dir>/msg/`:
    1. `hancrafted update --check` → 1, with exactly the two conflicts above; stop if the set differs.
    2. `hancrafted update --force=.fallowrc.json,evals/harness/metadata.pure.ts` → 0; `git add -A && git commit -F msg/update`.
@@ -101,7 +101,7 @@ Preconditions: the operator's OK for the live run (about $7-8), the cli checkout
 
 ## Transcript
 
-The run of `.audit/u6e-rehearsal.sh` at 07:31, scratch identity.
+The run of `scripts/dogfood-rehearsal.sh` at 07:31, scratch identity.
 
 ### U6e rehearsal transcript
 

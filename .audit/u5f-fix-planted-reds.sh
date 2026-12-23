@@ -9,8 +9,8 @@ export SKILLS
 [ -n "${APPEND:-}" ] || printf 'rule\tplant\tcheck\tclean_exit\tplanted_exit\tresult\n' > "$OUT"
 
 
-S=.audit/u5f-sync-skills.sh
-M=.audit/u5b-eval-strip.mjs
+S=scripts/eval-strip/sync-skills.sh
+M=scripts/eval-strip/eval-strip.mjs
 check() { printf '.audit/u5f-fix-sync-checks.sh %s' "$1"; }
 
 plantswap "1 a new upstream file the strip would remove stops the sync" "the unclassified check no longer stops the script" "$(check new-file)" $S '"$work/added-upstream" || exit 5' '"$work/added-upstream" || true'

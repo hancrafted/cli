@@ -1,12 +1,12 @@
 #!/bin/sh
 set -eu
 
-usage='usage: u5f-sync-skills.sh <skills-clone> <from> <to> [--no-merge]
+usage='usage: sync-skills.sh <skills-clone> <from> <to> [--no-merge]
   <from> is the skills commit already imported, <to> the skills commit to import.
   Rewrites <from>..<to> into packages/eval, checks every rewritten commit against its source,
   merges them (no commit) and applies the strip policy. A clean merge is committed; otherwise the
   conflicting files are listed and the merge is left for conforming. A new upstream file the strip
-  would remove must be on .audit/u5b-eval-remove-allow.txt, else the script stops before merging.
+  would remove must be on scripts/eval-strip/remove-allow.txt, else the script stops before merging.
   SYNC_TRAILER, when set, is appended to the merge commit message as its last line.'
 
 skills=${1:?$usage}
@@ -15,7 +15,7 @@ to=${3:?$usage}
 mode=${4:-merge}
 subdir=packages/eval
 root=$(git rev-parse --show-toplevel)
-audit="$root/.audit"
+lists="$root/scripts/eval-strip"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -84,8 +84,8 @@ git -C "$root" diff --name-only --no-renames "$new_from" "$new_to" | sed "s#^$su
 git -C "$root" diff --name-only --no-renames --diff-filter=D "$new_from" "$new_to" | sed "s#^$subdir/##" >"$work/deleted-upstream"
 git -C "$root" diff --name-only --no-renames --diff-filter=A "$new_from" "$new_to" | sed "s#^$subdir/##" >"$work/added-upstream"
 
-node "$audit/u5b-eval-strip.mjs" unclassified "$work/added-upstream" || exit 5
-grep -Fxf "$work/deleted-upstream" "$audit/u5b-eval-kept-files.txt" >"$work/dropped" || true
+node "$lists/eval-strip.mjs" unclassified "$work/added-upstream" || exit 5
+grep -Fxf "$work/deleted-upstream" "$lists/kept-files.txt" >"$work/dropped" || true
 
 report_dropped() {
   [ -s "$work/dropped" ] || return 0
@@ -100,7 +100,7 @@ if [ -s "$work/unmerged" ]; then
   git -C "$root" diff --name-only --diff-filter=U >"$work/unmerged-paths"
   : >"$work/stripped-conflicts"
   while read -r file; do
-    if node "$audit/u5b-eval-strip.mjs" kept "$file"; then :; else
+    if node "$lists/eval-strip.mjs" kept "$file"; then :; else
       echo "$file" >>"$work/stripped-conflicts"
       git -C "$root" rm -q --force -- "$subdir/$file"
     fi
@@ -108,15 +108,15 @@ if [ -s "$work/unmerged" ]; then
   echo "conflicts on files the strip removes (kept deleted): $(wc -l <"$work/stripped-conflicts" | tr -d ' ')"
 fi
 
-node "$audit/u5b-eval-strip.mjs" sync "$work/deleted-upstream" "$work/added-upstream"
-git -C "$root" add .audit/u5b-eval-kept-files.txt .audit/u5b-eval-removed.tsv
+node "$lists/eval-strip.mjs" sync "$work/deleted-upstream" "$work/added-upstream"
+git -C "$root" add scripts/eval-strip/kept-files.txt scripts/eval-strip/removed.tsv
 
 message="chore: sync packages/eval to skills main at $(echo "$to_sha" | cut -c1-7) with history
 
 Imports the commits hancrafted/skills main gained since $(echo "$from_sha" | cut -c1-7), rewritten into
-packages/eval by the same filter-branch subdirectory rewrite as before (.audit/u5f-sync-skills.sh).
+packages/eval by the same filter-branch subdirectory rewrite as before (scripts/eval-strip/sync-skills.sh).
 Files the strip removes stay removed; files upstream added or deleted are classified in
-.audit/u5b-eval-kept-files.txt."
+scripts/eval-strip/kept-files.txt."
 [ -z "${SYNC_TRAILER:-}" ] || message="$message
 
 $SYNC_TRAILER"

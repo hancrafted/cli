@@ -354,7 +354,7 @@ Each entry is a level-3 heading naming the situation, then these fields:
 - **Seen in:** refine-dogfood scratch clone, U6e rehearsal
 - **Signal:** `hancrafted eval refine` exits 1 with `set EVALS_LIVE=1 to opt in`.
 - **Mechanical:** yes once a stand-in exists
-- **What to do:** copy `.audit/u6e-claude-stub.mjs` from the cli repo to `.scratch/claude-stub.mjs`, make it executable, and per case run `echo <id> > .scratch/case-id; EVALS_CLAUDE_BIN=$PWD/.scratch/claude-stub.mjs hancrafted eval refine -- --filter-providers '^claude$' --filter-metadata id=<id>`. Each case should pass pass^3 on its known-good round; `STUB_ROUND=bad` should fail it. Read the report rows, not the exit alone.
+- **What to do:** copy `scripts/claude-stand-in.mjs` from the cli repo to `.scratch/claude-stub.mjs`, make it executable, and per case run `echo <id> > .scratch/case-id; EVALS_CLAUDE_BIN=$PWD/.scratch/claude-stub.mjs hancrafted eval refine -- --filter-providers '^claude$' --filter-metadata id=<id>`. Each case should pass pass^3 on its known-good round; `STUB_ROUND=bad` should fail it. Read the report rows, not the exit alone.
 - **Why:** a stand-in proves the provider paths, fixtures and graders without spending runs. `hancrafted eval` exits 0 when the filters select no row (defect F22), so a typo in a filter looks green.
 
 ### The example skill update writes is ungoverned

@@ -1,6 +1,6 @@
 # U6e live run: refine on Claude Sonnet 5.5 medium
 
-The operator approved one live run (about $7-8). It ran in `~/Developer/refine-dogfood` at 8241fd3, the commits the rehearsal made (`.audit/u6e-rehearsal.md`), with `dist/hancrafted` 0.2.0 built at 5f0c5f1f.
+The operator approved one live run (about $7-8). It ran in `~/Developer/refine-dogfood` at 8241fd3, the commits the rehearsal made (`docs/dogfood-rehearsal.md`), with `dist/hancrafted` 0.2.0 built at 5f0c5f1f.
 
 Command: `EVALS_LIVE=1 hancrafted eval refine -- --filter-providers '^claude-claude-sonnet-5-5-medium$'`
 

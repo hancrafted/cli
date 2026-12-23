@@ -11,8 +11,8 @@ H=packages/eval/evals/harness
 LINT='npx oxlint --type-aware .'
 BOUNDS='npm run -s boundaries'
 ARCH='npx archgate check'
-STRIP='node .audit/u5b-eval-strip.mjs check'
-BASELINE='sh .audit/u5b-fake-cli-baseline.sh cli'
+STRIP='node scripts/eval-strip/eval-strip.mjs check'
+BASELINE='sh scripts/fake-cli-baseline/fake-cli-baseline.sh cli'
 write() { printf 'printf %q > %q' "$2" "$1"; }
 
 plant "U5c2 env read only in cli" "a core file reads process.env" "$LINT" "$(write $H/probe.ts $'export const probe = process.env.HOME;\n')"

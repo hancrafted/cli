@@ -7,6 +7,8 @@ V=$(node -e "import('./packages/cli/src/lib/version.pure.ts').then((m) => consol
 echo "$V"
 ```
 
+Steps 1b, 2, 3 and 5 ran once, for 0.3.0. A later release runs the gate and `update --check` of step 1, then steps 4 and 6 to 9.
+
 Irreversible steps are marked **IRREVERSIBLE**. A public push cannot be unpublished: anyone may have cloned it, and GitHub keeps cached views and forks.
 
 ## 1. Pre-flight
@@ -21,37 +23,15 @@ git fetch origin main && git ls-tree -r origin/main | wc -l   # 0: the GitHub "I
 git merge-base --is-ancestor origin/main feat/monorepo-scaffold || echo 'unrelated: expected, step 2 replaces it with a lease'
 ```
 
-The operator decided on the history scan: rewrite it (step 1b).
-
 As of 2026-12-18 10:52 the remote is not empty: creating the repository on GitHub made `main` = `480edf3a` "Initial commit", with no files and no common history with `feat/monorepo-scaffold`. A plain push is rejected as non-fast-forward; step 2 replaces it with a lease-guarded force-push (operator decision).
 
 Check before continuing: gate 0, update --check 0, remote `main` is exactly `480edf3a` with 0 files.
 
 Rollback: nothing has left the machine.
 
-## 1b. Rewrite the history (operator decision 2026-12-18)
+## 1b. Rewrite the history (done 2026-12-18)
 
-Run this last, right before step 2, once every open unit branch (U6s at the time of writing) has merged into `feat/monorepo-scaffold`: a branch still on the old history would bring it back when merged. The script reads this repository, writes the rewrite into a new folder, and changes nothing here. It maps every author and committer except GitHub and dependabot to `hancrafted <241280311+hancrafted@users.noreply.github.com>`, drops every `Co-authored-by` trailer naming Claude or Copilot and every "Generated with Claude" line, and turns the home folder path into `~` in every file and message. The copyright holder in the LICENSE files stays.
-
-```sh
-R="$(mktemp -d)/rewrite"
-.audit/u7a-rewrite-history.sh "$PWD" feat/monorepo-scaffold "$R"   # exit 0, all seven counts 0
-(cd "$R" && npm ci && npm run gate)                                  # exit 0
-gitleaks git --redact=100 "$R"                                       # no leaks found
-git branch "backup/pre-rewrite-$(date +%Y%m%d)" feat/monorepo-scaffold
-git fetch "$R" feat/monorepo-scaffold && git reset --hard FETCH_HEAD   # in this checkout, on feat/monorepo-scaffold, tree clean
-cp "$R/.git/filter-repo/commit-map" .audit/history-rewrite-map.txt
-git add .audit/history-rewrite-map.txt && git commit -m "docs(audit): map each commit before the history rewrite to its new id"
-git config user.name hancrafted                                       # this repository only, so later commits keep the public identity
-git config user.email 241280311+hancrafted@users.noreply.github.com
-npm run gate
-```
-
-The audit notes name commits by their old ids; `.audit/history-rewrite-map.txt` maps each old id to the new one. Every other local branch still holds the old history: never push one, and rebase one before merging it, with `git rebase --onto <new id of its base> <old base> <branch>`.
-
-Check: the script's seven counts are 0, the gate passes on the rewrite and after the reset, gitleaks finds nothing, `git log --format='%an <%ae>' | sort -u` lists only hancrafted, GitHub and dependabot.
-
-Rollback: `git reset --hard backup/pre-rewrite-<date>` restores the old branch; nothing has left the machine.
+The history was rewritten once, before the first public push. The audit notes name older commits by their old ids; `docs/history-rewrite-map.txt` maps each old id to the new one. A local branch from before the rewrite still holds the old history: never push or merge one.
 
 ## 2. Push main — **IRREVERSIBLE**
 
@@ -172,7 +152,6 @@ Rollback: install.sh changes only `~/.local/bin/hancrafted`; remove that file.
 | step | can fail | rollback | irreversible |
 |---|---|---|---|
 | 1 pre-flight | yes | fix locally | no |
-| 1b rewrite | a count is not 0, or the gate fails | fix the script or the tree; `git reset --hard backup/pre-rewrite-<date>` | no |
 | 2 push main | rejected (remote moved past `480edf3a`, or no lease) | re-read step 1, never force without the lease | **yes, exposure** |
 | 3 default branch | wrong branch | `gh repo edit --default-branch` | no |
 | 4 ci.yml | red | fix forward on main | no |

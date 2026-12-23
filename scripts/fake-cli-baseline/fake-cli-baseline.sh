@@ -1,10 +1,10 @@
 #!/bin/sh
 set -eu
 
-usage='usage: u5b-fake-cli-baseline.sh cli [binary] | skills <skills-clone> [skills-ref] [strip] | capture <skills-clone> [skills-ref]'
+usage='usage: fake-cli-baseline.sh cli [binary] | skills <skills-clone> [skills-ref] [strip] | capture <skills-clone> [skills-ref]'
 mode=${1:?$usage}
-audit=$(cd "$(dirname "$0")" && pwd)
-root=$(cd "$audit/.." && pwd)
+folder=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$folder/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 default_ref=95ee16e5d99dbd26f12e2bcbb13425476a7c17ac
@@ -12,10 +12,10 @@ default_ref=95ee16e5d99dbd26f12e2bcbb13425476a7c17ac
 compare() {
   run=$1
   label=$2
-  node "$audit/u5b-fake-cli-rows.mjs" "$run/promptfoo.json" >"$work/rows.tsv"
+  node "$folder/rows.mjs" "$run/promptfoo.json" >"$work/rows.tsv"
   differs=0
-  diff "$audit/u5b-fake-cli-baseline.tsv" "$work/rows.tsv" || differs=1
-  diff "$audit/u5b-fake-cli-baseline.report.md" "$run/report.md" || differs=1
+  diff "$folder/baseline.tsv" "$work/rows.tsv" || differs=1
+  diff "$folder/baseline.report.md" "$run/report.md" || differs=1
   if [ "$differs" -eq 0 ]; then echo "SAME: fake-cli rows, span names per row and report match the baseline ($label)"; else echo "DIFFERENT from the baseline ($label)"; fi
   return "$differs"
 }
@@ -26,7 +26,7 @@ skills_run() {
   git clone -q "$clone" "$work/skills"
   git -C "$work/skills" checkout -q "$ref"
   if [ "${3:-whole}" = strip ]; then
-    node "$audit/u5b-eval-strip.mjs" strip "$work/skills" >/dev/null
+    node "$root/scripts/eval-strip/eval-strip.mjs" strip "$work/skills" >/dev/null
     git -C "$work/skills" -c user.name=u5b -c user.email=u5b@localhost commit -qam "u5b strip"
   fi
   (cd "$work/skills" && npm ci --ignore-scripts --no-audit --no-fund >/dev/null && npm run evals -- fake-cli >"$work/run.log" 2>&1) || {
@@ -44,8 +44,8 @@ case $mode in
     ;;
   capture)
     skills_run "${2:?$usage}" "${3:-}"
-    node "$audit/u5b-fake-cli-rows.mjs" "$skills_folder/promptfoo.json" >"$audit/u5b-fake-cli-baseline.tsv"
-    cp "$skills_folder/report.md" "$audit/u5b-fake-cli-baseline.report.md"
+    node "$folder/rows.mjs" "$skills_folder/promptfoo.json" >"$folder/baseline.tsv"
+    cp "$skills_folder/report.md" "$folder/baseline.report.md"
     echo "baseline rewritten from skills $(git -C "$work/skills" rev-parse --short HEAD)"
     ;;
   cli)

@@ -12,7 +12,13 @@ const graders = (result) =>
     .join(' | ');
 
 const spanNames = Object.fromEntries(
-  (run.traces ?? []).map((trace) => [trace.traceId, trace.spans.map((span) => span.name).sort().join(',')]),
+  (run.traces ?? []).map((trace) => [
+    trace.traceId,
+    trace.spans
+      .map((span) => span.name)
+      .sort()
+      .join(','),
+  ]),
 );
 
 const row = (result) => {
@@ -34,6 +40,20 @@ const row = (result) => {
   ].join('\t');
 };
 
-const header = ['provider', 'case', 'success', 'score', 'output', 'graders', 'toolCalls', 'toolCallsObserved', 'files', 'exitCode', 'timedOut', 'error', 'spans'];
+const header = [
+  'provider',
+  'case',
+  'success',
+  'score',
+  'output',
+  'graders',
+  'toolCalls',
+  'toolCallsObserved',
+  'files',
+  'exitCode',
+  'timedOut',
+  'error',
+  'spans',
+];
 const rows = run.results.results.map(row).sort();
 process.stdout.write(`${[header.join('\t'), ...rows].join('\n')}\n`);

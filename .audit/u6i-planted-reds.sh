@@ -14,7 +14,7 @@ LAYOUT="npx vitest run --project eval packages/eval/evals/skills/layout.test.ts"
 grader() { printf 'npx vitest run --project eval %s/%s/grade.test.ts' "$G" "$1"; }
 LIB="npx vitest run --project eval $SUITE/graders/lib/commands.pure.test.ts"
 SKILLS="npm run -s check:skills"
-STRIP="node .audit/u5b-eval-strip.mjs check"
+STRIP="node scripts/eval-strip/eval-strip.mjs check"
 
 R1="U6i every knowledge entry has a key in sources.md and every compiled key is cited by the skill"
 R2="U6i every key the skill cites, file sources.md names and init or update flag the skill names exists"
@@ -24,7 +24,7 @@ R5="U6i each case's graders pass its known-good proof round and one fails its kn
 R6="U6i the gate's eval keep list covers the skill and its suite"
 
 plantswap "$R1" "a knowledge entry loses its key" "$SRC" "$SKILL/references/sources.md" "| K71 | A local core.hooksPath set to /dev/null in a scratch clone stops a later init with husky | compiled |"$'\n' ""
-plant "$R1" "a new knowledge entry has no key" "$SRC" 'printf "\n### A new situation nobody compiled\n\n- **Seen in:** plant\n" >> .audit/u6-setup-knowledge.md'
+plant "$R1" "a new knowledge entry has no key" "$SRC" 'printf "\n### A new situation nobody compiled\n\n- **Seen in:** plant\n" >> packages/init/docs/setup-knowledge.md'
 plantswap "$R1" "a compiled key is cited nowhere" "$SRC" "$SKILL/references/hand-fixes.md" "folders already there. | K06 |" "folders already there. | |"
 plantswap "$R1" "a superseded key names a key that is not listed" "$SRC" "$SKILL/references/sources.md" "| superseded by K15 |" "| superseded by K95 |"
 plantswap "$R2" "the skill cites a key sources.md lacks" "$SRC" "$SKILL/references/hand-fixes.md" "folders already there. | K06 |" "folders already there. | K06, K97 |"
@@ -46,8 +46,8 @@ plantswap "$R4" "the command reader takes a commit message for a call" "$LIB" "$
 plantswap "$R5" "the UPD01 good round takes the conflicts with a bare --force" "$LAYOUT" "$SUITE/cases/update/proof/UPD01.good.json" "hancrafted update --force=.fallowrc.json,.lintstagedrc.json" "hancrafted update --force"
 plantswap "$R5" "the INI01 bad round keeps package.json with a list" "$LAYOUT" "$SUITE/cases/init/proof/INI01.bad.json" '"out/commands.sh": "hancrafted init --check\nhancrafted init --yes --integrations=archgate,markdown-harness,verify --keep=package.json\n' '"out/commands.sh": "hancrafted init --check --integrations=archgate,markdown-harness,verify --keep=package.json\nhancrafted init --yes --integrations=archgate,markdown-harness,verify --keep=package.json\nhancrafted update --check\n'
 plantswap "$R5" "the CFG01 case names another binary path" "$LAYOUT" "$SUITE/cases/config/config.json" '"path": "dist/hancrafted-linux-x64"' '"path": "dist/hancrafted"'
-plantswap "$R6" "the keep list loses the suite" "$STRIP" ".audit/u5b-eval-keep.txt" $'evals/skills/hancrafted-setup/\tsuites\tthe offline suite of the hancrafted-setup skill (U6i)\n' ""
-plantswap "$R6" "the keep list loses the skill" "$STRIP" ".audit/u5b-eval-keep.txt" $'skills/hancrafted-setup/\trun time\tthe setup skill the hancrafted-setup suite installs (U6i)\n' ""
+plantswap "$R6" "the keep list loses the suite" "$STRIP" "scripts/eval-strip/keep.txt" $'evals/skills/hancrafted-setup/\tsuites\tthe offline suite of the hancrafted-setup skill (U6i)\n' ""
+plantswap "$R6" "the keep list loses the skill" "$STRIP" "scripts/eval-strip/keep.txt" $'skills/hancrafted-setup/\trun time\tthe setup skill the hancrafted-setup suite installs (U6i)\n' ""
 
 SIGNALS="npx vitest run --project eval $SUITE/signals.test.ts"
 R7="U6i every backticked signal of the references tables is a string the binary prints"

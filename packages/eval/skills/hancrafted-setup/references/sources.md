@@ -1,6 +1,6 @@
 # Sources
 
-Every row of this skill cites a key from this file. `K` keys name an entry of the setup knowledge log, `.audit/u6-setup-knowledge.md` in the hancrafted cli repository, by its heading. `C` keys name a file of that repository. A test of the cli repository (`packages/eval/evals/skills/hancrafted-setup/sources.test.ts`) fails when a heading or a path here no longer exists, when a knowledge entry has no key, or when the skill cites a key this file lacks.
+Every row of this skill cites a key from this file. `K` keys name an entry of the setup knowledge log, `packages/init/docs/setup-knowledge.md` in the hancrafted cli repository, by its heading. `C` keys name a file of that repository. A test of the cli repository (`packages/eval/evals/skills/hancrafted-setup/sources.test.ts`) fails when a heading or a path here no longer exists, when a knowledge entry has no key, or when the skill cites a key this file lacks.
 
 Use: `compiled` means the skill applies the entry; `superseded by Kxx` means a later entry replaces its signal or its advice; `cli repo only` means the entry is about the cli repository's own tooling and no adopter meets it.
 

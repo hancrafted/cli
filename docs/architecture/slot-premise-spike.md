@@ -4,7 +4,7 @@ Premise under test: "concurrent test failures come from CPU contention, so admis
 
 Status: **stopped by the operator after one concurrent round**, because it was taking too long. The decision taken instead: keep the `slots` design as sketched, behind a seam that can be switched off or deleted (sketch §2, "Slot pool isolation"). Fewer than 3 runs per condition, so every number below is inconclusive per the benchmark checklist.
 
-Setup: fresh clones of origin/main in a scratch directory, 16-core arm64 Mac. Raw runs: `.audit/spike-slots-runs.tsv`.
+Setup: fresh clones of origin/main in a scratch directory, 16-core arm64 Mac. Raw runs: `docs/architecture/slot-premise-spike.runs.tsv`.
 
 | round | condition | workload | exit | wall s | 1-min load at start | failures | rerun of failures |
 |---|---|---|---|---|---|---|---|
@@ -24,7 +24,7 @@ Follow-up kept open in U2: classify the 6 failing tests (fixed timeouts or wall-
 
 ## U2d: the 6 failures classified
 
-The scratch directory holds raw logs for rounds 1 to 3 (conditions A, B, CL, CN, CT) that the table above and `.audit/spike-slots-runs.tsv` do not tabulate. In them, the same 5 markdown-harness tests failed in every concurrent run (B, CN) and in no serialized run (A, CL).
+The scratch directory holds raw logs for rounds 1 to 3 (conditions A, B, CL, CN, CT) that the table above and `docs/architecture/slot-premise-spike.runs.tsv` do not tabulate. In them, the same 5 markdown-harness tests failed in every concurrent run (B, CN) and in no serialized run (A, CL).
 
 | test | class | cause | in this repo |
 |---|---|---|---|

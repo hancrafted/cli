@@ -9,8 +9,8 @@ OUT=.audit/u5d-planted-reds.tsv
 
 H=packages/eval/evals/harness
 S=packages/eval/src
-CONCURRENT='sh .audit/u5b-fake-cli-baseline.sh cli'
-CONCURRENT_BINARY='npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null && sh .audit/u5b-fake-cli-baseline.sh cli dist/hancrafted'
+CONCURRENT='sh scripts/fake-cli-baseline/fake-cli-baseline.sh cli'
+CONCURRENT_BINARY='npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null && sh scripts/fake-cli-baseline/fake-cli-baseline.sh cli dist/hancrafted'
 RUN_CONFIG='npx vitest run --project eval run-config.pure'
 EXPORT_ENV='npx vitest run --project eval export-environment'
 MACHINE='npx vitest run --project host node-machine'

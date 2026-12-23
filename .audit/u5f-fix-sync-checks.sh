@@ -2,7 +2,7 @@
 set -u
 AUDIT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$AUDIT_DIR/.."
-SRC=${AUDIT_SRC:-$AUDIT_DIR}
+SRC=${AUDIT_SRC:-$ROOT/scripts/eval-strip}
 SKILLS=${SKILLS:?SKILLS names a skills clone that has 95ee16e and 038909e}
 case_name=${1:?usage: u5f-fix-sync-checks.sh new-file|allowed-new-file|rerun|dropped|trailer-set|trailer-default}
 tmp=$(mktemp -d)
@@ -12,16 +12,16 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER
 git clone -q --local "$ROOT" "$tmp/repo" || exit 9
 git clone -q --local "$SKILLS" "$tmp/skills" || exit 9
 git -C "$tmp/skills" checkout -q --detach 038909e || exit 9
-cp "$SRC/u5f-sync-skills.sh" "$SRC/u5b-eval-strip.mjs" "$tmp/repo/.audit/"
-[ -f "$SRC/u5b-eval-remove-allow.txt" ] && cp "$SRC/u5b-eval-remove-allow.txt" "$tmp/repo/.audit/"
-git -C "$tmp/repo" add -A .audit && git -C "$tmp/repo" commit -q --allow-empty -m "scratch: planted audit scripts" || exit 9
+cp "$SRC/sync-skills.sh" "$SRC/eval-strip.mjs" "$tmp/repo/scripts/eval-strip/"
+[ -f "$SRC/remove-allow.txt" ] && cp "$SRC/remove-allow.txt" "$tmp/repo/scripts/eval-strip/"
+git -C "$tmp/repo" add -A scripts && git -C "$tmp/repo" commit -q --allow-empty -m "scratch: planted audit scripts" || exit 9
 
 upstream() {
   git -C "$tmp/skills" add -A
   git -C "$tmp/skills" commit -q -m "upstream change"
 }
 sync() {
-  (cd "$tmp/repo" && sh .audit/u5f-sync-skills.sh "$tmp/skills" "$1" "$(git -C "$tmp/skills" rev-parse HEAD)" 2>&1)
+  (cd "$tmp/repo" && sh scripts/eval-strip/sync-skills.sh "$tmp/skills" "$1" "$(git -C "$tmp/skills" rev-parse HEAD)" 2>&1)
 }
 head_of_repo() { git -C "$tmp/repo" rev-parse HEAD; }
 
@@ -36,13 +36,13 @@ case "$case_name" in
   allowed-new-file)
     mkdir "$tmp/skills/brandnew" && echo x >"$tmp/skills/brandnew/thing.txt"
     upstream
-    printf 'brandnew/\n' >>"$tmp/repo/.audit/u5b-eval-remove-allow.txt"
-    git -C "$tmp/repo" add -A .audit && git -C "$tmp/repo" commit -q -m "allow brandnew"
+    printf 'brandnew/\n' >>"$tmp/repo/scripts/eval-strip/remove-allow.txt"
+    git -C "$tmp/repo" add -A scripts && git -C "$tmp/repo" commit -q -m "allow brandnew"
     out=$(sync 038909e); code=$?
     [ "$code" -eq 0 ] && printf '%s' "$out" | grep -q '^merged:'
     ;;
   rerun)
-    out=$( (cd "$tmp/repo" && sh .audit/u5f-sync-skills.sh "$tmp/skills" 95ee16e 038909e 2>&1) ); code=$?
+    out=$( (cd "$tmp/repo" && sh scripts/eval-strip/sync-skills.sh "$tmp/skills" 95ee16e 038909e 2>&1) ); code=$?
     [ "$code" -eq 0 ] && printf '%s' "$out" | grep -q 'already synced' && ! printf '%s' "$out" | grep -qE '^(KEEP|DROP|REMOVE)'
     ;;
   dropped)

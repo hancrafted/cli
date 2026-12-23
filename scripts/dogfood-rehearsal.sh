@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: u6e-rehearsal.sh <scratch dir>
+# Usage: dogfood-rehearsal.sh <scratch dir>
 # Clones refine-dogfood (DOGFOOD_SRC, default ~/Developer/refine-dogfood) into <scratch dir>/dog and runs U6e steps 2 to 4 there:
 # update, refine and fake-cli refresh with the hand fixes still needed, DOGFOOD.md section, predicates. The source repo is only read.
 # Writes <scratch dir>/transcript.md and <scratch dir>/exits.tsv; exits 1 when any step's exit differs from the expected one.
@@ -128,7 +128,7 @@ run '4.6 eval refine without EVALS_LIVE refuses' 1 hancrafted eval refine
 grep -q 'set EVALS_LIVE=1 to opt in' "$SCRATCH/last.log"
 record '4.6 refusal names EVALS_LIVE' "$?" 0
 mkdir -p .scratch
-cp "$HERE/.audit/u6e-claude-stub.mjs" .scratch/claude-stub.mjs
+cp "$HERE/scripts/claude-stand-in.mjs" .scratch/claude-stub.mjs
 chmod +x .scratch/claude-stub.mjs
 PASSING=0
 CASES=0
@@ -159,7 +159,7 @@ record '4.12 nothing offered or planned' "$?" 1
 printf '\n## Step 3 close: DOGFOOD.md\n' >> "$OUT"
 {
   printf '\n## U6e update and refresh\n\n'
-  printf 'Binary `hancrafted version` %s, cli commit %s. `hancrafted update` brought this repo to the binary, then skills/refine, evals/skills/refine and evals/skills/fake-cli were copied again from packages/eval at that commit (the 26-case suite). Every commit ran the hooks; none used `HUSKY=0`. The rehearsal script is `.audit/u6e-rehearsal.sh` in the cli repo.\n\n' "$("$BIN" version)" "$REV"
+  printf 'Binary `hancrafted version` %s, cli commit %s. `hancrafted update` brought this repo to the binary, then skills/refine, evals/skills/refine and evals/skills/fake-cli were copied again from packages/eval at that commit (the 26-case suite). Every commit ran the hooks; none used `HUSKY=0`. The rehearsal script is `scripts/dogfood-rehearsal.sh` in the cli repo.\n\n' "$("$BIN" version)" "$REV"
   printf '| Id | Now | Evidence |\n| --- | --- | --- |\n'
   printf '| F1 | still a hand fix | hooks call `hancrafted` from PATH; a symlink outside the repo (U7 install) |\n'
   printf '| F2 | by design | every commit written to the commit-msg contract |\n'
