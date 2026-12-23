@@ -53,6 +53,29 @@ describe('failure cases', () => {
     expect(args).toContain(trusted);
     expect(args).not.toContain(refused);
   });
+
+  it('allows the skill scripts through the bash command name, since Copilot matches a shell rule on the command name alone', () => {
+    // ARRANGE
+    const scripts = ['home.sh', 'phase.sh'];
+
+    // ACT
+    const args = copilotSpec.args({ ...context, scripts });
+
+    // ASSERT
+    expect(args).toContain('--allow-tool=shell(bash:*)');
+    expect(args).not.toContain('--allow-all-tools');
+  });
+
+  it.each(['git push', 'git config', 'git remote'])('denies %s beside the bash rule', (command) => {
+    // ARRANGE
+    const rule = `--deny-tool=shell(${command})`;
+
+    // ACT
+    const args = copilotSpec.args(context);
+
+    // ASSERT
+    expect(args).toContain(rule);
+  });
 });
 
 describe('edge cases', () => {

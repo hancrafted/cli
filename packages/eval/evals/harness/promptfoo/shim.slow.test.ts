@@ -16,7 +16,7 @@ process.stdin.on('end', () => {
 });
 `;
 
-async function shimIn(name: string, extraArgs: string[] = []) {
+async function shimIn(name: string, extraArgs: string[] = [], context: Record<string, unknown> = {}) {
   const folder = path.join(scratch, name);
   mkdirSync(folder, { recursive: true });
   for (const file of ['provider.mjs', 'judge.mjs', 'exchange.mjs'])
@@ -25,7 +25,15 @@ async function shimIn(name: string, extraArgs: string[] = []) {
   const self = [process.execPath, path.join(folder, 'echo.mjs'), ...extraArgs];
   writeFileSync(
     path.join(folder, 'run.json'),
-    JSON.stringify({ repo: '/r', skillFolder: '/r/s', ref: 'abc', runId: 'a1b2c3d4', receiverPort: 49321, self }),
+    JSON.stringify({
+      repo: '/r',
+      skillFolder: '/r/s',
+      ref: 'abc',
+      runId: 'a1b2c3d4',
+      receiverPort: 49321,
+      self,
+      ...context,
+    }),
   );
   const provider = (await import(path.join(folder, 'provider.mjs'))) as {
     default: new (options: unknown) => ShimProvider;
@@ -49,6 +57,17 @@ describe('success cases', () => {
 
     // ASSERT
     expect(ids).toEqual(['agent:fake', 'agent:claude-judge']);
+  });
+
+  it('names the judge for copilot when the run context does', async () => {
+    // ARRANGE
+    const { Judge } = await shimIn('copilot-judge', [], { judgeAgent: 'copilot' });
+
+    // ACT
+    const id = new Judge({}).id();
+
+    // ASSERT
+    expect(id).toBe('agent:copilot-judge');
   });
 
   it('runs <self> eval provider and hands it the call as JSON on stdin, with the run context and the trace', async () => {
@@ -76,15 +95,20 @@ describe('success cases', () => {
     // ARRANGE
     const { Provider } = await shimIn('occurrence');
     const provider = new Provider({ config: { agent: 'fake' } });
-    const context = { vars: { fixture: 'f' }, test: { metadata: { id: 'ECHO01' } } };
+    const contextOf = (id: string, repeat: number) => ({
+      vars: { fixture: 'f', __repeatIndex: repeat },
+      test: { metadata: { id } },
+    });
+    const contexts = [contextOf('ECHO01', 0), contextOf('ECHO01', 1), contextOf('ECHO02', 0)];
 
     // ACT
-    const answers = [await provider.callApi('p', context), await provider.callApi('p', context)];
-    const other = await provider.callApi('p', { ...context, test: { metadata: { id: 'ECHO02' } } });
+    const answers = [];
+    for (const context of contexts) answers.push(await provider.callApi('p', context));
 
     // ASSERT
-    const occurrences = [...answers, other].map((answer) => JSON.parse(answer.output ?? '{}').stdin.occurrence);
-    expect(occurrences).toEqual([0, 1, 0]);
+    const sent = answers.map((answer) => JSON.parse(answer.output ?? '{}').stdin);
+    expect(sent.map(({ occurrence }) => occurrence)).toEqual([0, 1, 0]);
+    expect(sent.map(({ context }) => context.vars)).toEqual(contexts.map(({ vars }) => vars));
   });
 
   it('runs <self> eval judge for the judge', async () => {

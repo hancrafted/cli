@@ -1,12 +1,12 @@
 import type { AbsolutePath, Lease, Ports } from '@hancrafted/kernel';
 import { under } from './absolute.pure.ts';
 import { launchCli } from './launcher.ts';
-import { changedFiles } from './run-metadata.pure.ts';
+import { changedFiles, changedRefs, removedFiles } from './run-metadata.pure.ts';
 import type { ToolCall } from './tool-call.types.ts';
 import type { Agent, AgentRequest, AgentResult } from './ports.ts';
 import type { AgentSettings } from './settings.types.ts';
 import { exportEnvironment, receiverEndpoint } from './traces/export-environment.pure.ts';
-import { createWorkspace } from './workspace.ts';
+import { createWorkspace, type Workspace } from './workspace.ts';
 
 const DEFAULT_TIMEOUT_MILLISECONDS = 20 * 60_000;
 
@@ -113,6 +113,30 @@ async function execute(ports: AgentPorts, { spec, options, request, root }: Exec
   return { result, parsed: spec.parse(result.stdout) };
 }
 
+async function takeState(workspace: Workspace) {
+  return { files: workspace.snapshot(), refs: await workspace.refs() };
+}
+
+type State = Awaited<ReturnType<typeof takeState>>;
+
+function resultOf(
+  spec: CliSpec,
+  { result, parsed }: Awaited<ReturnType<typeof execute>>,
+  { before, after }: { before: State; after: State },
+): AgentResult {
+  return {
+    output: parsed.output,
+    toolCalls: parsed.toolCalls,
+    toolCallsObserved: spec.toolCallsObserved,
+    files: changedFiles(before.files, after.files),
+    removedFiles: removedFiles(before.files, after.files),
+    changedRefs: changedRefs(before.refs, after.refs),
+    exitCode: result.exitCode,
+    stderr: result.stderr,
+    timedOut: result.timedOut,
+  };
+}
+
 export function createCliAgent(spec: CliSpec, ports: AgentPorts, options: AgentOptions): Agent {
   return {
     async run(request): Promise<AgentResult> {
@@ -125,17 +149,9 @@ export function createCliAgent(spec: CliSpec, ports: AgentPorts, options: AgentO
         parent: options.parent,
       });
       try {
-        const before = workspace.snapshot();
-        const { result, parsed } = await execute(ports, { spec, options, request, root: workspace.root });
-        return {
-          output: parsed.output,
-          toolCalls: parsed.toolCalls,
-          toolCallsObserved: spec.toolCallsObserved,
-          files: changedFiles(before, workspace.snapshot()),
-          exitCode: result.exitCode,
-          stderr: result.stderr,
-          timedOut: result.timedOut,
-        };
+        const before = await takeState(workspace);
+        const run = await execute(ports, { spec, options, request, root: workspace.root });
+        return resultOf(spec, run, { before, after: await takeState(workspace) });
       } finally {
         workspace.remove();
       }
