@@ -391,20 +391,24 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   it.each([
-    [`^${WITH}$`, WITHOUT, WITH],
-    [WITHOUT, WITH, WITHOUT],
-  ])('claims no comparison when --filter-providers %s leaves one side', async (filter, absent, present) => {
-    // ARRANGE
-    const statement = `No comparison: \`${absent}\` has no rows in this run, so nothing is claimed about the difference.`;
+    [`^${WITH}$`, { absent: WITHOUT, present: WITH, code: 0 }],
+    [WITHOUT, { absent: WITH, present: WITHOUT, code: RUN_FAILED }],
+  ])(
+    'claims no comparison and forgives no failure when --filter-providers %s leaves one side',
+    async (filter, side) => {
+      // ARRANGE
+      const statement = `No comparison: \`${side.absent}\` has no rows in this run, so nothing is claimed about the difference.`;
 
-    // ACT
-    const oneSide = await seen(['--filter-providers', filter, '--filter-metadata', 'id=PRB01']);
+      // ACT
+      const oneSide = await seen(['--filter-providers', filter, '--filter-metadata', 'id=PRB01']);
 
-    // ASSERT
-    expect(comparisonOf(oneSide.report)).toContain(statement);
-    expect(oneSide.report).not.toContain('What it shows');
-    expect(runsOf(oneSide, RECORD, present)).toHaveLength(3);
-  });
+      // ASSERT
+      expect(comparisonOf(oneSide.report)).toContain(statement);
+      expect(oneSide.report).not.toContain('What it shows');
+      expect(runsOf(oneSide, RECORD, side.present)).toHaveLength(3);
+      expect(oneSide.run.code, output(oneSide)).toBe(side.code);
+    },
+  );
 
   it('keeps the report of a suite without a baseline free of any comparison', async () => {
     // ARRANGE

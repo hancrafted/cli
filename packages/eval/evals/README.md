@@ -152,7 +152,7 @@ providers:
 - When one side passes and the other does not, but no run on the side with the skill loaded it, the cell adds `<skill> was never loaded, so at most its description can have had an effect`. The description is in every agent's context whether or not the skill is loaded.
 - The second table lists every run of both sides with its verdict and whether the skill was loaded in that run.
 - When `--filter-providers` leaves one side, the report says there is no comparison and lists that side's runs. `--filter-providers shift-left` matches both labels above; `'^with-shift-left$'` keeps only the side with the skill.
-- A baseline row that fails its assertions does not fail the run. A baseline row that errored does (a run or judge that failed, or a code grader that threw), as does any failure on the other side, and a promptfoo exit that no failed row explains.
+- A baseline row that fails its assertions does not fail the run when its partner ran as well. In a run of the baseline alone it does. A baseline row that errored does (a run or judge that failed, or a code grader that threw), as does any failure on the other side, and a promptfoo exit that no failed row explains.
 
 ## Check that a written record names a person
 
