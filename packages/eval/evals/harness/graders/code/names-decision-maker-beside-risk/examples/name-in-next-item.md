@@ -1,0 +1,2 @@
+- Deleted records may be missing from the export; accepted.
+- Ana asks the vendor about rate limits.
