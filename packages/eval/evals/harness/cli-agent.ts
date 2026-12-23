@@ -1,7 +1,7 @@
 import type { AbsolutePath, Lease, Ports } from '@hancrafted/kernel';
 import { under } from './absolute.pure.ts';
 import { launchCli } from './launcher.ts';
-import { changedFiles } from './run-metadata.pure.ts';
+import { workspaceChanges } from './run-metadata.pure.ts';
 import type { SkillCall, ToolCall } from './tool-call.types.ts';
 import type { Agent, AgentRequest, AgentResult } from './ports.ts';
 import type { AgentSettings } from './settings.types.ts';
@@ -182,7 +182,7 @@ export function createCliAgent(spec: CliSpec, ports: AgentPorts, options: AgentO
       try {
         const before = workspace.snapshot();
         const answer = await execute(ports, { spec, options, request, root: workspace.root });
-        return { ...answerOf(spec, request.install, answer), files: changedFiles(before, workspace.snapshot()) };
+        return { ...answerOf(spec, request.install, answer), ...workspaceChanges(before, workspace.snapshot()) };
       } finally {
         workspace.remove();
       }

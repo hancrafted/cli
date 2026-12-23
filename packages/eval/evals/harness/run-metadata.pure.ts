@@ -5,6 +5,8 @@ export const runMetadata = ({
   toolCalls,
   toolCallsObserved,
   files,
+  removedFiles,
+  unshownFiles,
   exitCode,
   stderr,
   timedOut,
@@ -13,18 +15,33 @@ export const runMetadata = ({
   toolCalls,
   toolCallsObserved,
   files,
+  removedFiles,
+  unshownFiles,
   exitCode,
   stderr,
   timedOut,
   ...(skillCalls === undefined ? {} : { skillCalls }),
 });
 
-export function changedFiles(
-  before: Readonly<Record<string, string>>,
-  after: Readonly<Record<string, string>>,
-): Record<string, string> {
-  return Object.fromEntries(Object.entries(after).filter(([name, content]) => before[name] !== content));
+export interface Snapshot {
+  readonly files: Readonly<Record<string, string>>;
+  readonly unshown: readonly string[];
 }
+
+type WorkspaceChanges = Pick<RunMetadata, 'files' | 'removedFiles' | 'unshownFiles'>;
+
+const pathsIn = ({ files, unshown }: Snapshot): string[] => [...Object.keys(files), ...unshown];
+
+const missingFrom = (paths: readonly string[], others: readonly string[]): string[] => {
+  const known = new Set(others);
+  return paths.filter((path) => !known.has(path)).sort();
+};
+
+export const workspaceChanges = (before: Snapshot, after: Snapshot): WorkspaceChanges => ({
+  files: Object.fromEntries(Object.entries(after.files).filter(([name, content]) => before.files[name] !== content)),
+  removedFiles: missingFrom(pathsIn(before), pathsIn(after)),
+  unshownFiles: missingFrom(after.unshown, before.unshown),
+});
 
 export function runFailure({ timedOut, exitCode, output }: AgentResult): string | undefined {
   if (timedOut) return 'run failed: timed out';

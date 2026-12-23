@@ -119,7 +119,7 @@ describe('success cases', () => {
     writeFileSync(path.join(workspace.root, '.scratch/refine/x/calibration.md'), 'asked\n');
 
     // ACT
-    const files = workspace.snapshot();
+    const { files } = workspace.snapshot();
     workspace.remove();
 
     // ASSERT

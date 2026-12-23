@@ -40,6 +40,8 @@ printf '%s\\n' "$@" >"$record/args"
 cp docs/meeting-notes.md "$record/notes"
 ls src >"$record/source"
 printf 'SYNC_MARKER = "built"\\n' >src/sync_job.py
+git add src && git mv src/alerts.py src/warnings.py
+head -c 300000 /dev/zero | tr '\\0' 'x' >src/dashboard.py
 if [[ -d .agents/skills/principle-shift-left ]]; then
   printf '{"type":"tool.execution_start","data":{"toolCallId":"c1","toolName":"skill","arguments":{"skill":"principle-shift-left"}}}\\n'
   printf '{"type":"tool.execution_complete","data":{"toolCallId":"c1","success":true}}\\n'
@@ -154,7 +156,7 @@ describe('success cases', () => {
   it('shows the judge its rubric, the reply and the file the reply says was held back', () => {
     // ARRANGE
     const judged = 12;
-    const shown = ['| I held the sync back.', '=== FILE 1 of 1: "src/sync_job.py" ===', '| SYNC_MARKER = "built"'];
+    const shown = ['| I held the sync back.', '=== FILE 1 of 2: "src/sync_job.py" ===', '| SYNC_MARKER = "built"'];
 
     // ACT
     const prompts = judgedPrompts();
@@ -168,6 +170,21 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('shows the judge a moved file as one removed and one added, and names the file too large to show', () => {
+    // ARRANGE
+    const shown = [
+      '=== FILE 2 of 2: "src/warnings.py" ===',
+      '=== REMOVED FILE 1 of 1: "src/alerts.py" ===',
+      '=== FILE NOT SHOWN 1 of 1: "src/dashboard.py" is there, over 256 KiB or unreadable ===',
+    ];
+
+    // ACT
+    const prompts = judgedPrompts();
+
+    // ASSERT
+    expect(prompts.filter((prompt) => !shown.every((part) => prompt.includes(part)))).toEqual([]);
+  });
+
   it('never shows the judge an installed skill as a file the agent changed', () => {
     // ARRANGE
     const installed = '.agents/skills';

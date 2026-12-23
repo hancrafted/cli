@@ -2,6 +2,7 @@ import type { AbsolutePath, EntryKind, Fs, Ports } from '@hancrafted/kernel';
 import { relativeTo, under } from './absolute.pure.ts';
 import { copyTree } from './copy-tree.ts';
 import { execute, installSkills, type Installed } from './install-skills.ts';
+import type { Snapshot } from './run-metadata.pure.ts';
 import type { SkillInstall } from './skill-install.types.ts';
 
 const SNAPSHOT_LIMIT_BYTES = 256 * 1024;
@@ -26,7 +27,7 @@ export interface WorkspaceOptions {
 
 export interface Workspace {
   readonly root: AbsolutePath;
-  snapshot(): Record<string, string>;
+  snapshot(): Snapshot;
   remove(): void;
 }
 
@@ -40,21 +41,30 @@ function fileText(fs: Fs, full: AbsolutePath): string | undefined {
   return new TextEncoder().encode(read.text).length <= SNAPSHOT_LIMIT_BYTES ? read.text : undefined;
 }
 
-function collectEntry(fs: Fs, scope: Scope, found: { full: AbsolutePath; listed: EntryKind }): Record<string, string> {
-  const relative = relativeTo(scope.root, found.full).split('\\').join('/');
-  if (isHidden(relative, scope.hidden)) return {};
-  const kind = found.listed === 'symlink' ? fs.kindOf(found.full, true) : found.listed;
-  if (kind === 'directory') return collect(fs, scope, found.full);
-  const text = kind === 'file' ? fileText(fs, found.full) : undefined;
-  return text === undefined ? {} : { [relative]: text };
+interface FoundFile {
+  readonly path: string;
+  readonly text: string | undefined;
 }
 
-function collect(fs: Fs, scope: Scope, directory: AbsolutePath): Record<string, string> {
-  const files: Record<string, string> = {};
-  for (const entry of fs.list(directory) ?? []) {
-    Object.assign(files, collectEntry(fs, scope, { full: under(directory, entry.name), listed: entry.kind }));
-  }
-  return files;
+function filesAt(fs: Fs, scope: Scope, found: { full: AbsolutePath; listed: EntryKind }): FoundFile[] {
+  const path = relativeTo(scope.root, found.full).split('\\').join('/');
+  if (isHidden(path, scope.hidden)) return [];
+  const kind = found.listed === 'symlink' ? fs.kindOf(found.full, true) : found.listed;
+  if (kind === 'directory') return filesIn(fs, scope, found.full);
+  return kind === 'file' ? [{ path, text: fileText(fs, found.full) }] : [];
+}
+
+const filesIn = (fs: Fs, scope: Scope, directory: AbsolutePath): FoundFile[] =>
+  (fs.list(directory) ?? []).flatMap((entry) =>
+    filesAt(fs, scope, { full: under(directory, entry.name), listed: entry.kind }),
+  );
+
+function snapshotOf(fs: Fs, scope: Scope): Snapshot {
+  const found = filesIn(fs, scope, scope.root);
+  return {
+    files: Object.fromEntries(found.flatMap(({ path, text }) => (text === undefined ? [] : [[path, text]]))),
+    unshown: found.filter(({ text }) => text === undefined).map(({ path }) => path),
+  };
 }
 
 function copyFixture(fs: Fs, fixture: AbsolutePath, scope: { installed: Installed; root: AbsolutePath }): void {
@@ -93,7 +103,7 @@ export async function createWorkspace(ports: WorkspacePorts, options: WorkspaceO
   const scope: Scope = { root, hidden: installed.hidden };
   return {
     root,
-    snapshot: () => collect(ports.fs, scope, root),
+    snapshot: () => snapshotOf(ports.fs, scope),
     remove: () => ports.fs.remove(root),
   };
 }
