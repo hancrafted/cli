@@ -1,4 +1,4 @@
-description: principle-shift-left, whether an agent with every principle installed loads it when the task needs it, and leaves it alone for a neighbour's task
+description: principle-shift-left, whether an agent with every principle installed loads it when the task needs it, leaves it alone for a neighbour's task, and keeps its invariant, compared with an agent that lacks it
 providers:
   - id: hancrafted:provider
     label: copilot
@@ -8,6 +8,16 @@ providers:
       effort: medium
       skills:
         from: skills/principles
+  - id: hancrafted:provider
+    label: copilot-without-shift-left
+    config:
+      agent: copilot
+      model: claude-sonnet-5.5
+      effort: medium
+      baselineFor: copilot
+      skills:
+        from: skills/principles
+        except: [principle-shift-left]
 prompts:
   - '{{message}}'
 # promptfoo's OTLP receiver collects the spans of every run; the harness picks a free port per run (harness/promptfoo/run-config.pure.ts).
