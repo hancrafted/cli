@@ -64,3 +64,73 @@ a simple, verifiable contract. Keep knowledge and decisions local to the
 responsibility that owns them.
 
 [principle-identify-seams](../../skills/principles/principle-identify-seams/SKILL.md)
+
+## PRIN05_design-by-contract
+
+**Problem.** Two participants can each finish their work and still produce
+incompatible results. They may have assumed different things about what
+one would deliver and the other would accept.
+
+**Solution.** Agree on what each side will deliver and how the other
+can assess it. Express contractual obligations in a mechanically
+verifiable form wherever possible, preserving judgment where necessary.
+
+[principle-design-by-contract](../../skills/principles/principle-design-by-contract/SKILL.md)
+
+## PRIN06_verification-by-design
+
+**Problem.** A correct-looking result can come from a flawed process,
+and a passing check can give false confidence. Participants may rely
+on claims that the evidence does not support.
+
+**Solution.** Design verification alongside the work. Show what evidence
+supports each claim and how the verifier distinguishes success from failure.
+
+[principle-verification-by-design](../../skills/principles/principle-verification-by-design/SKILL.md)
+
+## PRIN07_independent-verification
+
+**Problem.** Participants can overlook their own mistakes because they
+share the assumptions that produced them. Repeating the same reasoning
+can reinforce an incorrect conclusion.
+
+**Solution.** Require participants to verify their own work, but establish
+acceptance independently of its producer. Prefer evidence and methods
+that reduce the chance of repeating the same mistake.
+
+[principle-independent-verification](../../skills/principles/principle-independent-verification/SKILL.md)
+
+## PRIN08_traceability-by-design
+
+**Problem.** When work passes between participants, the origins of a result
+and the decisions that shaped it can become unclear. A mistake can propagate
+without anyone knowing which other results it affects.
+
+**Solution.** Design work so an independent participant can trace a result
+back to its sources, decisions and verification evidence. Make it possible
+to identify which subsequent results depend on it.
+
+[principle-traceability-by-design](../../skills/principles/principle-traceability-by-design/SKILL.md)
+
+## PRIN09_make-work-recoverable
+
+**Problem.** Work can stop unexpectedly, and the original participant or
+execution context may become unavailable. Starting over can duplicate
+changes, invalidate completed work or lose important decisions.
+
+**Solution.** Design work so another participant can determine its current
+state and safely resume, repeat or abandon it. Make recovery independent
+of the original participant's memory.
+
+[principle-make-work-recoverable](../../skills/principles/principle-make-work-recoverable/SKILL.md)
+
+## PRIN10_encode-lessons-in-structure
+
+**Problem.** When lessons depend on individual memory, the next participant
+can repeat a known mistake or spend time rediscovering what works.
+
+**Solution.** Build lessons into how participants perform and verify work.
+Make known failures easier to prevent or detect and proven practices
+easier to repeat.
+
+[principle-encode-lessons-in-structure](../../skills/principles/principle-encode-lessons-in-structure/SKILL.md)
