@@ -137,6 +137,8 @@ jobs:
           npm run gen:embedded
           npm run build:bin
           mv dist/hancrafted dist/hancrafted-darwin-arm64
+      - name: Check the binary's code signature
+        run: codesign --verify --strict dist/hancrafted-darwin-arm64
       - name: Run the binary and check its version
         env:
           TAG: ${{ github.ref_name }}
