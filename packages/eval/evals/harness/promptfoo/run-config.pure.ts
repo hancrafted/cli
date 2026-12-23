@@ -37,6 +37,7 @@ export interface PreparedConfig {
   readonly text: string;
   readonly providers: readonly ConfiguredProvider[];
   readonly judges: readonly CliChoice[];
+  readonly declaresVariants: boolean;
 }
 
 const RECEIVER_PATH = ['tracing', 'otlp', 'http'];
@@ -112,6 +113,7 @@ function rewriteJudge({ document, shims, variant }: Rewrite, map: YAMLMap): CliC
 export function prepareConfig(configText: string, { shims, receiverPort, variant }: ConfigInputs): PreparedConfig {
   const document = parseDocument(configText);
   if (document.hasIn(RECEIVER_PATH)) document.setIn([...RECEIVER_PATH, 'port'], receiverPort);
+  const declaresVariants = document.has(VARIANTS_KEY);
   const rewrite = { document, shims, variant: takeVariant(document, variant) };
   const providers: ConfiguredProvider[] = [];
   const judges: CliChoice[] = [];
@@ -123,5 +125,5 @@ export function prepareConfig(configText: string, { shims, receiverPort, variant
     },
   });
   if (providers.some(({ baselineFor }) => baselineFor !== undefined)) addHook(document, shims.baselineCases);
-  return { text: document.toString(), providers, judges };
+  return { text: document.toString(), providers, judges, declaresVariants };
 }

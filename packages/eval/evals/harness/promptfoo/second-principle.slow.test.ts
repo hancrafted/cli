@@ -106,7 +106,6 @@ describe('success cases', () => {
 
     // ASSERT
     expect(lines).toContain(compared);
-    expect(lines).toContain('Agent: `fake`');
   });
 });
 
@@ -125,12 +124,12 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('names no judge for a config that declares none', () => {
+  it('names no agent or judge in the header of a suite that declares no variant', () => {
     // ARRANGE
-    const judge = /^Judge:/m;
+    const header = /^(?:Agent|Judge):/m;
 
     // ACT
-    const found = judge.test(report);
+    const found = header.test(report);
 
     // ASSERT
     expect(found).toBe(false);

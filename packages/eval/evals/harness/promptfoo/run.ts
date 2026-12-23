@@ -102,12 +102,12 @@ async function gradedCommit(
 function readConfig(ports: RunPorts, target: Target, variant: string | undefined) {
   const source = ports.fs.read(target.config);
   if (source.kind !== 'text') throw new Error(`cannot read ${target.config}`);
-  const { providers, judges } = prepareConfig(source.text, {
+  const { providers, judges, declaresVariants } = prepareConfig(source.text, {
     shims: { provider: '', judge: '', baselineCases: '' },
     receiverPort: 0,
     variant,
   });
-  return { source: source.text, variant, providers, judges, ...comparisonsOf(providers) };
+  return { source: source.text, variant, providers, judges, declaresVariants, ...comparisonsOf(providers) };
 }
 
 const choiceOf = ({ agent, model, effort }: CliChoice): CliChoice => ({ agent, model, effort });
@@ -170,8 +170,9 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
   }
   const agents = regraded === undefined ? tooling.providers.map(choiceOf) : regraded.agents;
   const written = await writeRun(surroundings, results, { args, target, configured, regraded, sha, agents, name });
-  const { comparisons, judges } = configured;
-  return { target, regradeFrom: regraded?.folder, sha, comparisons, agents, judges, ...written, ...tooling };
+  const { comparisons } = configured;
+  const header = configured.declaresVariants ? { agents, judges: configured.judges } : { agents: [], judges: [] };
+  return { target, regradeFrom: regraded?.folder, sha, comparisons, ...header, ...written, ...tooling };
 }
 
 const NO_ROWS =
