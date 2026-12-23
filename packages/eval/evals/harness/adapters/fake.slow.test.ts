@@ -42,7 +42,12 @@ describe('success cases', () => {
     const agent = fakeAgent(ports, { repo: root as AbsolutePath, parent: scratch, receiverPort: RECEIVER_PORT });
 
     // ACT
-    const result = await agent.run({ message: 'hello', skill: 'refine', ref: first, fixture: fixture() });
+    const result = await agent.run({
+      message: 'hello',
+      install: { kind: 'single', skill: 'refine' },
+      ref: first,
+      fixture: fixture(),
+    });
 
     // ASSERT
     expect(result).toMatchObject({
@@ -68,7 +73,7 @@ describe('success cases', () => {
     });
 
     // ACT
-    await agent.run({ message: 'hi', skill: 'refine', ref: second, traceparent });
+    await agent.run({ message: 'hi', install: { kind: 'single', skill: 'refine' }, ref: second, traceparent });
 
     // ASSERT
     expect(readFileSync(log, 'utf8')).toContain(`|${traceparent}|eval.run_id=${runId}`);
@@ -89,8 +94,18 @@ describe('success cases', () => {
       });
 
     // ACT
-    await agentWith(true).run({ message: 'hi', skill: 'refine', ref: second, traceparent });
-    await agentWith(false).run({ message: 'hi', skill: 'refine', ref: second, traceparent });
+    await agentWith(true).run({
+      message: 'hi',
+      install: { kind: 'single', skill: 'refine' },
+      ref: second,
+      traceparent,
+    });
+    await agentWith(false).run({
+      message: 'hi',
+      install: { kind: 'single', skill: 'refine' },
+      ref: second,
+      traceparent,
+    });
 
     // ASSERT
     const fields = readFileSync(log, 'utf8')
@@ -111,7 +126,7 @@ describe('failure cases', () => {
     // ACT
     const run = fakeAgent(ports, { repo: root as AbsolutePath, parent: scratch, receiverPort: RECEIVER_PORT }).run({
       message: 'hi',
-      skill: 'missing',
+      install: { kind: 'single', skill: 'missing' },
       ref: 'HEAD',
     });
 
@@ -133,7 +148,7 @@ describe('edge cases', () => {
       receiverPort: RECEIVER_PORT,
     }).run({
       message: 'hi',
-      skill: 'refine',
+      install: { kind: 'single', skill: 'refine' },
       ref: second,
     });
 

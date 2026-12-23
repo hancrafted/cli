@@ -51,7 +51,7 @@ describe('success cases', () => {
     // ACT
     const workspace = await createWorkspace(ports, {
       repo: root as AbsolutePath,
-      skill: 'refine',
+      install: { kind: 'single', skill: 'refine' },
       ref: first,
       skillDir: '.claude/skills',
     });
@@ -70,7 +70,7 @@ describe('success cases', () => {
     // ACT
     const workspace = await createWorkspace(ports, {
       repo: root as AbsolutePath,
-      skill: 'refine',
+      install: { kind: 'single', skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
       fixture,
@@ -90,7 +90,7 @@ describe('success cases', () => {
     const { root, second } = repoWithTwoRefs();
     const workspace = await createWorkspace(ports, {
       repo: root as AbsolutePath,
-      skill: 'refine',
+      install: { kind: 'single', skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
     });
@@ -107,7 +107,7 @@ describe('success cases', () => {
     const { root, second } = repoWithTwoRefs();
     const workspace = await createWorkspace(ports, {
       repo: root as AbsolutePath,
-      skill: 'refine',
+      install: { kind: 'single', skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
     });
@@ -132,7 +132,7 @@ describe('success cases', () => {
     // ACT
     const workspace = await createWorkspace(ports, {
       repo: root as AbsolutePath,
-      skill: 'refine',
+      install: { kind: 'single', skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
       fixture,
@@ -155,7 +155,7 @@ describe('failure cases', () => {
     // ACT
     const attempt = createWorkspace(ports, {
       repo: root as AbsolutePath,
-      skill: 'refine',
+      install: { kind: 'single', skill: 'refine' },
       ref: 'no-such-ref',
       skillDir: '.claude/skills',
       parent,
@@ -176,7 +176,7 @@ describe('failure cases', () => {
     // ACT
     const attempt = createWorkspace(ports, {
       repo: root as AbsolutePath,
-      skill: 'refine',
+      install: { kind: 'single', skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
       fixture,
@@ -194,7 +194,7 @@ describe('edge cases', () => {
     const { root, second } = repoWithTwoRefs();
     const options = {
       repo: root as AbsolutePath,
-      skill: 'refine',
+      install: { kind: 'single' as const, skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
     };
@@ -214,7 +214,7 @@ describe('edge cases', () => {
     const { root, second } = repoWithTwoRefs();
     const options = {
       repo: root as AbsolutePath,
-      skill: 'refine',
+      install: { kind: 'single' as const, skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
     };
@@ -239,7 +239,7 @@ describe('edge cases', () => {
     // ACT
     const workspace = await createWorkspace(hostile, {
       repo: root as AbsolutePath,
-      skill: 'refine',
+      install: { kind: 'single', skill: 'refine' },
       ref: second,
       skillDir: '.claude/skills',
     });

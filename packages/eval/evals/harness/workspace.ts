@@ -1,21 +1,22 @@
 import type { AbsolutePath, EntryKind, Fs, Ports } from '@hancrafted/kernel';
 import { relativeTo, under } from './absolute.pure.ts';
 import { copyTree } from './copy-tree.ts';
-import { gitEnvironment } from './launcher.ts';
+import { execute, installSkills, type Installed } from './install-skills.ts';
+import type { SkillInstall } from './skill-install.types.ts';
 
 const SNAPSHOT_LIMIT_BYTES = 256 * 1024;
 const NEVER_SNAPSHOT = ['.git', '.eval', '.github/hooks'];
 
 interface Scope {
   readonly root: AbsolutePath;
-  readonly skillRoot: string;
+  readonly hidden: readonly string[];
 }
 
 export type WorkspacePorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
 
 export interface WorkspaceOptions {
   readonly repo: AbsolutePath;
-  readonly skill: string;
+  readonly install: SkillInstall;
   readonly ref: string;
   readonly skillDir: string;
   readonly fixture?: AbsolutePath;
@@ -28,47 +29,8 @@ export interface Workspace {
   remove(): void;
 }
 
-async function execute(ports: WorkspacePorts, cwd: AbsolutePath, commandLine: readonly string[]): Promise<void> {
-  const [command = '', ...args] = commandLine;
-  const result = await ports.proc.run({
-    command,
-    args,
-    cwd,
-    environment: gitEnvironment(ports.machine),
-    output: 'capture',
-  });
-  if (result.code !== 0) {
-    throw new Error(result.stderr.trim() || `${command} ${args.join(' ')} exited with ${result.code}`);
-  }
-}
-
-async function archiveSkill(ports: WorkspacePorts, options: WorkspaceOptions, tarball: AbsolutePath): Promise<void> {
-  try {
-    const target = ['archive', '--format=tar', `--output=${tarball}`, options.ref, `skills/${options.skill}`];
-    await execute(ports, options.repo, ['git', ...target]);
-  } catch (error) {
-    throw new Error(
-      `cannot install ${options.skill} at ${options.ref}: ${error instanceof Error ? error.message : String(error)}`,
-      { cause: error },
-    );
-  }
-}
-
-async function installSkill(ports: WorkspacePorts, options: WorkspaceOptions, root: AbsolutePath): Promise<void> {
-  const stage = under(root, '.eval', 'stage');
-  ports.fs.makeDirectory(stage, false);
-  const tarball = under(root, '.eval', 'skill.tar');
-  await archiveSkill(ports, options, tarball);
-  await execute(ports, root, ['tar', '-xf', tarball, '-C', stage]);
-  const target = under(root, options.skillDir, options.skill);
-  ports.fs.makeDirectory(under(root, options.skillDir), false);
-  if (ports.fs.rename(under(stage, 'skills', options.skill), target) !== 'renamed') {
-    throw new Error(`cannot install ${options.skill} at ${options.ref}: the archive holds no skills/${options.skill}`);
-  }
-}
-
-function isHidden(relative: string, skillRoot: string): boolean {
-  return [...NEVER_SNAPSHOT, skillRoot].some((hidden) => relative === hidden || relative.startsWith(`${hidden}/`));
+function isHidden(relative: string, hidden: readonly string[]): boolean {
+  return [...NEVER_SNAPSHOT, ...hidden].some((path) => relative === path || relative.startsWith(`${path}/`));
 }
 
 function fileText(fs: Fs, full: AbsolutePath): string | undefined {
@@ -79,7 +41,7 @@ function fileText(fs: Fs, full: AbsolutePath): string | undefined {
 
 function collectEntry(fs: Fs, scope: Scope, found: { full: AbsolutePath; listed: EntryKind }): Record<string, string> {
   const relative = relativeTo(scope.root, found.full).split('\\').join('/');
-  if (isHidden(relative, scope.skillRoot)) return {};
+  if (isHidden(relative, scope.hidden)) return {};
   const kind = found.listed === 'symlink' ? fs.kindOf(found.full, true) : found.listed;
   if (kind === 'directory') return collect(fs, scope, found.full);
   const text = kind === 'file' ? fileText(fs, found.full) : undefined;
@@ -94,15 +56,14 @@ function collect(fs: Fs, scope: Scope, directory: AbsolutePath): Record<string, 
   return files;
 }
 
-function copyFixture(fs: Fs, fixture: AbsolutePath, scope: { options: WorkspaceOptions; root: AbsolutePath }): void {
-  const { options, root } = scope;
-  const skillFolder = `${options.skillDir}/${options.skill}`;
-  if (fs.kindOf(under(fixture, skillFolder), true) !== undefined) {
+function copyFixture(fs: Fs, fixture: AbsolutePath, scope: { installed: Installed; root: AbsolutePath }): void {
+  const carried = scope.installed.reserved.find((path) => fs.kindOf(under(fixture, path), true) !== undefined);
+  if (carried !== undefined) {
     throw new Error(
-      `fixture ${fixture} holds ${skillFolder}; the skill is installed from the ref, so the fixture must not carry it`,
+      `fixture ${fixture} holds ${carried}; the skill is installed from the ref, so the fixture must not carry it`,
     );
   }
-  copyTree(fs, fixture, root);
+  copyTree(fs, fixture, scope.root);
 }
 
 function makeRoot(ports: WorkspacePorts, parent: AbsolutePath | undefined): AbsolutePath {
@@ -115,17 +76,20 @@ function makeRoot(ports: WorkspacePorts, parent: AbsolutePath | undefined): Abso
   return ports.fs.realPath(root) ?? root;
 }
 
+async function populate(ports: WorkspacePorts, options: WorkspaceOptions, root: AbsolutePath): Promise<Installed> {
+  await execute(ports, root, ['git', 'init', '-q']);
+  const installed = await installSkills(ports, options, root);
+  if (options.fixture !== undefined) copyFixture(ports.fs, options.fixture, { installed, root });
+  return installed;
+}
+
 export async function createWorkspace(ports: WorkspacePorts, options: WorkspaceOptions): Promise<Workspace> {
   const root = makeRoot(ports, options.parent);
-  try {
-    await execute(ports, root, ['git', 'init', '-q']);
-    await installSkill(ports, options, root);
-    if (options.fixture !== undefined) copyFixture(ports.fs, options.fixture, { options, root });
-  } catch (error) {
+  const installed = await populate(ports, options, root).catch((error: unknown) => {
     ports.fs.remove(root);
     throw error;
-  }
-  const scope: Scope = { root, skillRoot: `${options.skillDir}/${options.skill}` };
+  });
+  const scope: Scope = { root, hidden: installed.hidden };
   return {
     root,
     snapshot: () => collect(ports.fs, scope, root),

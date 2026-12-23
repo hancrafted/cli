@@ -61,7 +61,7 @@ async function live(
   });
   const result = await agent.run({
     message: call.prompt,
-    skill: config.skill ?? path.basename(skillFolder),
+    install: { kind: 'single', skill: config.skill ?? path.basename(skillFolder) },
     fixture: typeof vars.fixture === 'string' ? fixtureFolder(skillFolder, vars.fixture) : undefined,
     ref: call.run.ref,
     traceparent: call.context.traceparent,

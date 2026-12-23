@@ -93,9 +93,10 @@ interface Execution {
 }
 
 async function execute(ports: AgentPorts, { spec, options, request, root }: Execution) {
-  const scripts = under(root, spec.skillDir, request.skill, 'scripts');
+  const { skill } = request.install;
+  const scripts = under(root, spec.skillDir, skill, 'scripts');
   const context = {
-    skill: request.skill,
+    skill,
     message: request.message,
     sessionId: ports.machine.randomId(),
     root,
@@ -118,7 +119,7 @@ export function createCliAgent(spec: CliSpec, ports: AgentPorts, options: AgentO
     async run(request): Promise<AgentResult> {
       const workspace = await createWorkspace(ports, {
         repo: options.repo,
-        skill: request.skill,
+        install: request.install,
         ref: request.ref,
         skillDir: spec.skillDir,
         fixture: request.fixture,
