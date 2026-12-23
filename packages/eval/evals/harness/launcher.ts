@@ -14,6 +14,7 @@ export interface Launch {
   readonly args: readonly string[];
   readonly cwd: AbsolutePath;
   readonly environment?: Readonly<Record<string, string>>;
+  readonly withheldVariables?: readonly string[];
   readonly input?: string;
   readonly timeoutMilliseconds: number;
 }
@@ -25,10 +26,11 @@ const isOmitted = (name: string): boolean => isGitVariable(name) || name === 'CL
 export const childEnvironment = (
   machine: Pick<Ports['machine'], 'baseEnvironment'>,
   additions: Readonly<Record<string, string>> = {},
+  withheld: readonly string[] = [],
 ): ProcessEnvironment =>
   machine.baseEnvironment(
     Object.fromEntries(Object.entries(additions).filter(([name]) => !isOmitted(name))),
-    (name) => isOmitted(name) || isTelemetryVariable(name),
+    (name) => isOmitted(name) || isTelemetryVariable(name) || withheld.includes(name),
   );
 
 export const gitEnvironment = (machine: Pick<Ports['machine'], 'baseEnvironment'>): ProcessEnvironment =>
@@ -39,7 +41,7 @@ export async function launchCli(ports: LaunchPorts, launch: Launch): Promise<Cli
     command: launch.command,
     args: launch.args,
     cwd: launch.cwd,
-    environment: childEnvironment(ports.machine, launch.environment),
+    environment: childEnvironment(ports.machine, launch.environment, launch.withheldVariables),
     output: 'capture',
     input: launch.input,
     timeoutMilliseconds: launch.timeoutMilliseconds,

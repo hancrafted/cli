@@ -40,6 +40,7 @@ export interface CliMode {
 export interface CollectionMode extends CliMode {
   readonly agentId: string;
   readonly settingsFolderVariable?: string;
+  readonly personalSkillVariables?: readonly string[];
 }
 
 export interface CliSpec extends CliMode {
@@ -118,6 +119,9 @@ function emptySettingsFolder(ports: AgentPorts, spec: CliSpec, { request, root }
   return { [variable]: folder };
 }
 
+const withheldVariables = (spec: CliSpec, install: SkillInstall): readonly string[] =>
+  install.kind === 'collection' ? (spec.collection.personalSkillVariables ?? []) : [];
+
 async function execute(ports: AgentPorts, execution: Execution) {
   const { spec, options, request, root } = execution;
   const mode = modeOf(spec, request.install);
@@ -142,6 +146,7 @@ async function execute(ports: AgentPorts, execution: Execution) {
       ...traceVariables(spec, request.traceparent, options),
       ...emptySettingsFolder(ports, spec, execution),
     },
+    withheldVariables: withheldVariables(spec, request.install),
     timeoutMilliseconds: options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS,
   });
   return { result, parsed: mode.parse(result.stdout) };

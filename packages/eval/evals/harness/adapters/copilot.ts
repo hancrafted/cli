@@ -13,6 +13,7 @@ import type { Agent } from '../ports.ts';
 import { parseCopilotStream } from './copilot-stream.pure.ts';
 
 const WRITABLE_FOLDERS = ['.scratch', 'docs'];
+export const PERSONAL_SKILL_VARIABLES = ['COPILOT_SKILLS_DIRS'];
 
 const scopedTools = (skill: string, scripts: readonly string[]): string[] => [
   ...scripts.map((script) => `shell(bash .github/skills/${skill}/scripts/${script}:*)`),
@@ -57,6 +58,7 @@ export const copilotSpec: CliSpec = {
     agentId: 'github-copilot',
     skillDir: '.agents/skills',
     settingsFolderVariable: 'COPILOT_HOME',
+    personalSkillVariables: PERSONAL_SKILL_VARIABLES,
     args: (context) => printArgs(context, ['--output-format', 'json']),
     parse: parseCopilotStream,
   },
