@@ -5,8 +5,14 @@ import type { SkillInstall } from '../skill-install.types.ts';
 import { runCopilotJudge } from './copilot-judge.ts';
 import { copilotAgent } from './copilot.ts';
 
-const PERSONAL = 'COPILOT_SKILLS_DIRS';
-const SHELL = { PATH: '/bin', COPILOT_GITHUB_TOKEN: 'token', [PERSONAL]: '~/my-skills' };
+const SKILLS = 'COPILOT_SKILLS_DIRS';
+const INSTRUCTIONS = 'COPILOT_CUSTOM_INSTRUCTIONS_DIRS';
+const SHELL = {
+  PATH: '/bin',
+  COPILOT_GITHUB_TOKEN: 'token',
+  [SKILLS]: '~/my-skills',
+  [INSTRUCTIONS]: '~/my-instructions',
+};
 const RECEIVER_PORT = 49_321;
 
 const operatorPorts = () =>
@@ -42,7 +48,7 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('hands a run with a collection no folder of personal skills', async () => {
+  it('hands a run with a collection no folder of personal skills or instructions', async () => {
     // ARRANGE
     const install: SkillInstall = { kind: 'collection', folder: 'skills/principles', except: [] };
 
@@ -50,10 +56,11 @@ describe('failure cases', () => {
     const environment = await agentEnvironment(install);
 
     // ASSERT
-    expect(environment).not.toHaveProperty(PERSONAL);
+    expect(environment).not.toHaveProperty(SKILLS);
+    expect(environment).not.toHaveProperty(INSTRUCTIONS);
   });
 
-  it('hands the judge no folder of personal skills', async () => {
+  it('hands the judge no folder of personal skills or instructions', async () => {
     // ARRANGE
     const ports = operatorPorts();
 
@@ -63,7 +70,8 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(environment).toMatchObject({ PATH: SHELL.PATH });
-    expect(environment).not.toHaveProperty(PERSONAL);
+    expect(environment).not.toHaveProperty(SKILLS);
+    expect(environment).not.toHaveProperty(INSTRUCTIONS);
   });
 });
 

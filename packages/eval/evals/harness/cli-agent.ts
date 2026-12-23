@@ -40,7 +40,7 @@ export interface CliMode {
 export interface CollectionMode extends CliMode {
   readonly agentId: string;
   readonly settingsFolderVariable?: string;
-  readonly personalSkillVariables?: readonly string[];
+  readonly personalVariables?: readonly string[];
 }
 
 export interface CliSpec extends CliMode {
@@ -120,7 +120,7 @@ function emptySettingsFolder(ports: AgentPorts, spec: CliSpec, { request, root }
 }
 
 const withheldVariables = (spec: CliSpec, install: SkillInstall): readonly string[] =>
-  install.kind === 'collection' ? (spec.collection.personalSkillVariables ?? []) : [];
+  install.kind === 'collection' ? (spec.collection.personalVariables ?? []) : [];
 
 async function execute(ports: AgentPorts, execution: Execution) {
   const { spec, options, request, root } = execution;
