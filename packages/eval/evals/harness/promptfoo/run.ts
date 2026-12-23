@@ -2,7 +2,7 @@ import type { AbsolutePath, ExitCode, InterruptSignal, Io, Ports } from '@hancra
 import { assetId, inside, relativeTo, under } from '../absolute.pure.ts';
 import { isGitVariable } from '../git-environment.ts';
 import { passReport, reportMarkdown } from '../report.pure.ts';
-import { resultsFolder, type RunFolder } from '../results-folder.ts';
+import { resultsFolder, RUN_FILE, type RunFolder } from '../results-folder.ts';
 import type { RunRow } from '../run-rows.types.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import type { Args } from './cli-args.pure.ts';
@@ -22,7 +22,6 @@ const SHIM_ASSETS = {
   'exchange.mjs': assetId('packages/eval/assets/exchange.mjs'),
 } as const;
 
-const RUN_FILE = 'run.json';
 const EXIT_ON_SIGNAL: Readonly<Record<InterruptSignal, ExitCode>> = { SIGINT: 130, SIGTERM: 143 };
 
 export interface Surroundings {
@@ -101,9 +100,10 @@ function writeShims(ports: RunPorts, run: RunFolder, context: RunContext): { pro
 function storeReport(
   surroundings: Surroundings,
   run: RunFolder,
-  report: { rows: RunRow[]; traceContent: boolean; copilotCapture: readonly string[] },
+  report: { rows: RunRow[]; testedCommit: string; traceContent: boolean; copilotCapture: readonly string[] },
 ): void {
   const markdown = reportMarkdown(passReport(report.rows), {
+    testedCommit: report.testedCommit,
     traceContent: report.traceContent,
     copilotCapture: report.copilotCapture,
   });
@@ -132,6 +132,15 @@ interface Prepared {
   readonly warnings: readonly string[];
 }
 
+async function gradedCommit(
+  ports: RunPorts,
+  repo: AbsolutePath,
+  { args, regradeFrom }: { args: Args; regradeFrom: RunFolder | undefined },
+): Promise<{ sha: string; name: string }> {
+  if (regradeFrom === undefined) return { sha: await commitOf(ports, repo, args.ref), name: args.ref };
+  return { sha: regradeFrom.testedCommit(), name: `the commit of ${regradeFrom.name}` };
+}
+
 async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared> {
   const { ports, io, cwd, settings } = surroundings;
   const target = targetOf(ports, cwd, args);
@@ -141,12 +150,12 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
   const tooling = await checkTooling(ports, settings, { repo: target.repo, providers: configured.providers, args });
   const results = resultsFolder(ports.fs, target.skillFolder);
   const regradeFrom = args.regrade ? results.latestRun() : undefined;
-  const sha = await commitOf(ports, target.repo, args.ref);
+  const { sha, name } = await gradedCommit(ports, target.repo, { args, regradeFrom });
   await warnWhenDirty(surroundings, target, { args, providers: configured.providers });
   const runId = ports.machine.randomId().slice(0, 8);
   const receiverPort = await ports.machine.freeLoopbackPort();
   const run = results.createRun(new Date(ports.clock.now()), runId);
-  io.out(`${args.skill} at ${args.ref} (${sha.slice(0, 7)}), results in ${relativeTo(target.repo, run.path)}\n`);
+  io.out(`${args.skill} at ${name} (${sha.slice(0, 7)}), results in ${relativeTo(target.repo, run.path)}\n`);
   const context = {
     repo: target.repo,
     skillFolder: target.skillFolder,
@@ -173,6 +182,7 @@ function storeRun(surroundings: Surroundings, args: Args, prepared: Prepared): n
   const record = readRun(ports.fs, run.promptfoo);
   storeReport(surroundings, run, {
     rows: record.rows,
+    testedCommit: prepared.sha,
     traceContent: args.traceContent,
     copilotCapture: prepared.copilotCapture,
   });

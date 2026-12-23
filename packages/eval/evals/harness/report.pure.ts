@@ -104,14 +104,21 @@ const verdicts = (entry: Tally): string => {
 const cell = (text: string): string => text.replaceAll('|', '\\|');
 
 export interface ReportOptions {
+  readonly testedCommit?: string;
   readonly traceContent?: boolean;
   readonly copilotCapture?: readonly string[];
 }
 
 const TRACE_CONTENT_NOTE = 'Traces for this run contain prompt, response and tool content (--trace-content).';
 
+const headerOf = ({ testedCommit }: ReportOptions): string[] => [
+  '# Pass report',
+  '',
+  ...(testedCommit === undefined ? [] : [`Tested commit: \`${testedCommit}\``, '']),
+];
+
 export function reportMarkdown(report: readonly CaseReport[], options: ReportOptions = {}): string {
-  if (report.length === 0) return '# Pass report\n\nno results in this run.\n';
+  if (report.length === 0) return [...headerOf(options), 'no results in this run.', ''].join('\n');
   const rows = report.flatMap((entry) => [
     `| ${cell(entry.provider)} | ${cell(entry.description)} | (all graders) | ${verdicts(entry)} |`,
     ...entry.graders.map(
@@ -120,8 +127,7 @@ export function reportMarkdown(report: readonly CaseReport[], options: ReportOpt
     ),
   ]);
   return [
-    '# Pass report',
-    '',
+    ...headerOf(options),
     'pass@N: some of the N graded runs pass. pass^N: all N graded runs pass; it says the behaviour is reliable. A run a grader could not grade counts under Not graded, outside both.',
     '',
     '| Provider | Case | Grader | Runs passed | Not graded | pass@N | pass^N |',

@@ -105,7 +105,7 @@ const probeCase = (id: string, message: string, type: string) => ({
   metadata: { id, suite: 'load', why: 'Probes whether a skill load is recorded and graded.' },
 });
 
-function makeProbeRepo(): void {
+function makeProbeRepo(): string {
   for (const name of principles) write(path.join(probeRepo, 'skills/principles', name, 'SKILL.md'), `${name}\n`);
   git('init', '-q');
   git('add', 'skills');
@@ -116,6 +116,7 @@ function makeProbeRepo(): void {
   write(path.join(stubs, 'npx'), NPX_STUB, 0o755);
   write(path.join(stubs, 'copilot'), COPILOT_STUB, 0o755);
   write(path.join(operatorHome, 'skills/personal-skill/SKILL.md'), 'personal\n');
+  return git('rev-parse', 'HEAD');
 }
 
 const environment = (extra: Record<string, string> = {}): Record<string, string> => ({
@@ -161,10 +162,11 @@ async function seen(args: string[], extra: Record<string, string> = {}): Promise
   return { run, folder, report: report(folder), rows: rows(folder), npx: log('npx.log'), copilot: log('copilot.log') };
 }
 
+let tested: string;
 let mixed: Seen;
 
 beforeAll(async () => {
-  makeProbeRepo();
+  tested = makeProbeRepo();
   mixed = await seen([], { STUB_SKIP_RUN: '2', STUB_LEAK_RUN: '3' });
 }, SETUP_TIMEOUT_MILLISECONDS);
 
@@ -225,6 +227,39 @@ describe('success cases', () => {
     for (const entry of metadata) expect(entry.files).toEqual(changed);
     expect(metadata.map((entry) => entry.skillCalls)).toContainEqual(loaded);
     expect(JSON.stringify(metadata)).not.toContain('private result');
+  });
+
+  it('names the tested commit in the report', () => {
+    // ARRANGE
+    const header = `Tested commit: \`${tested}\``;
+
+    // ACT
+    const text = mixed.report;
+
+    // ASSERT
+    expect(text).toContain(header);
+  });
+
+  it('re-grades stored outputs after a new commit and still names the commit they came from', async () => {
+    // ARRANGE
+    await runProbe([]);
+    git('commit', '-q', '--allow-empty', '-m', 'later');
+    const header = `Tested commit: \`${tested}\``;
+    const passed = '| 3/3 | 0 |';
+
+    // ACT
+    const first = await runProbe(['--regrade']);
+    const firstReport = report(latest());
+    const second = await runProbe(['--regrade']);
+    const secondReport = report(latest());
+    git('reset', '-q', '--hard', tested);
+
+    // ASSERT
+    expect(first.code, first.stdout + first.stderr).toBe(0);
+    expect(second.code, second.stdout + second.stderr).toBe(0);
+    expect(firstReport).toContain(header);
+    expect(secondReport).toContain(header);
+    expect(verdict(secondReport, 'PRB01', 'needs')).toContain(passed);
   });
 });
 
@@ -297,6 +332,19 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('names the commit --ref picked, not HEAD', async () => {
+    // ARRANGE
+    git('commit', '-q', '--allow-empty', '-m', 'later');
+    const header = `Tested commit: \`${tested}\``;
+
+    // ACT
+    const older = await seen(['--ref', tested]);
+    git('reset', '-q', '--hard', tested);
+
+    // ASSERT
+    expect(older.report).toContain(header);
+  });
+
   it('warns about an uncommitted change in the collection folder', async () => {
     // ARRANGE
     const dirty = path.join(probeRepo, 'skills/principles/principle-shift-left/SKILL.md');

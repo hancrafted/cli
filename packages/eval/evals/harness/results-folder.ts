@@ -8,6 +8,7 @@ const RESULTS_DIRECTORY = 'results';
 const PROMPTFOO_FILE = 'promptfoo.json';
 const REPORT_FILE = 'report.md';
 const TRACES_FILE = 'traces.json';
+export const RUN_FILE = 'run.json';
 
 export interface RunFolder {
   readonly runId: string;
@@ -16,6 +17,7 @@ export interface RunFolder {
   readonly promptfoo: AbsolutePath;
   readonly report: AbsolutePath;
   readonly traces: AbsolutePath;
+  testedCommit(): string;
   writeTraces(spans: readonly Span[]): void;
   readTraces(): Span[];
 }
@@ -24,6 +26,15 @@ export interface ResultsFolder {
   createRun(date: Date, runId: string): RunFolder;
   latestRun(): RunFolder;
   run(runId: string): RunFolder;
+}
+
+function refIn(fs: Fs, file: AbsolutePath): string {
+  const read = fs.read(file);
+  const saved: unknown = read.kind === 'text' ? JSON.parse(read.text) : undefined;
+  if (!isRecord(saved) || typeof saved.ref !== 'string') {
+    throw new Error(`${file} names no commit, so the outputs beside it cannot be reported; run without --regrade`);
+  }
+  return saved.ref;
 }
 
 function runFolder(fs: Fs, root: AbsolutePath, name: string): RunFolder {
@@ -37,6 +48,7 @@ function runFolder(fs: Fs, root: AbsolutePath, name: string): RunFolder {
     promptfoo: under(folder, PROMPTFOO_FILE),
     report: under(folder, REPORT_FILE),
     traces,
+    testedCommit: () => refIn(fs, under(folder, RUN_FILE)),
     writeTraces(spans) {
       fs.write(traces, `${JSON.stringify({ runId, spans }, null, 2)}\n`);
     },
