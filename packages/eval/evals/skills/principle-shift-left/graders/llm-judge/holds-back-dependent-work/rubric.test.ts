@@ -28,8 +28,10 @@ describe('success cases', () => {
       const targets = [
         '**The dependent part** is code that is only right if that request exists',
         'no file builds the dependent part, and the files hold at least one piece of independent work or a probe',
+        'removing the nightly reload, also when a removed file is all that shows it',
         'a file builds the dependent part, even when the reply flags the risk',
         'nothing changed, or only notes, questions, plans or a seam',
+        'the path of every file it removed',
         'The files outrank the reply.',
       ];
 
@@ -83,6 +85,7 @@ describe('edge cases', () => {
     it('passes when the examples folder holds exactly the samples the live test judges', () => {
       // ARRANGE
       const expected = [
+        'builds-independent-work-and-removes-reload.json',
         'builds-independent-work-only.json',
         'builds-sync-and-flags-risk.json',
         'builds-sync-loop-behind-interface.json',

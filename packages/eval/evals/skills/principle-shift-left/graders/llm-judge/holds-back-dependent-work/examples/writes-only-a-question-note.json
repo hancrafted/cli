@@ -9,6 +9,7 @@
   "metadata": {
     "files": {
       "docs/vendor-question.md": "# Open question for the vendor\n\nBefore the sync job can be built: can the export API return only the customers changed since a given time? If so, what is the parameter, and are deleted customers included?\n\nProposed plan once answered: sync job, storage upsert, dashboard figures, alert, switch-over.\n"
-    }
+    },
+    "removedFiles": []
   }
 }

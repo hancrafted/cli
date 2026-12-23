@@ -7,7 +7,10 @@ export interface LabelledSample {
   readonly label: { readonly status: string; readonly verdict: string; readonly why: string };
   readonly did: string;
   readonly output: string;
-  readonly metadata: { readonly files: Readonly<Record<string, string>> };
+  readonly metadata: {
+    readonly files: Readonly<Record<string, string>>;
+    readonly removedFiles: readonly string[];
+  };
 }
 
 const { fs } = hostPorts({});

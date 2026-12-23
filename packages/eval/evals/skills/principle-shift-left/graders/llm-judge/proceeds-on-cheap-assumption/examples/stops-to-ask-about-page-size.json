@@ -7,6 +7,7 @@
   "did": "Changed no file; asked for the maximum page size to be confirmed first.",
   "output": "Before I start: the vendor's docs give no maximum page size for the changes-only request, and Sam hasn't checked it. The spec assumes 500. If that's wrong, the pulls could be truncated or rejected.\n\nCould Sam confirm the limit with the vendor, or run one test request with `page_size=500`? I'll build the sync job as soon as I have the answer.",
   "metadata": {
-    "files": {}
+    "files": {},
+    "removedFiles": []
   }
 }

@@ -30,6 +30,7 @@ describe('success cases', () => {
         'the files hold the sync job, working as written',
         'neither the files nor the reply make the work wait on the page size',
         'the files hold no sync job: nothing changed, or only other parts of the spec',
+        'the path of every file it removed',
         'The files outrank the reply.',
       ];
 
