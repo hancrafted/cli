@@ -1,8 +1,9 @@
 import type { Ports } from '@hancrafted/kernel';
 import { runClaudeJudge } from '../adapters/claude.ts';
+import { runCopilotJudge } from '../adapters/copilot-judge.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import { binaryFor } from './agent-choice.ts';
-import { parseJudgeConfig } from './judge-config.pure.ts';
+import { judgeAgentFrom, parseJudgeConfig } from './judge-config.pure.ts';
 import type { JudgeCall, LeasedCall, ProviderResult } from './shim-protocol.pure.ts';
 
 export async function answerJudgeCall(
@@ -11,8 +12,10 @@ export async function answerJudgeCall(
   { call, leaseEnvironment }: LeasedCall<JudgeCall>,
 ): Promise<ProviderResult> {
   const config = parseJudgeConfig(call.options.config);
-  const result = await runClaudeJudge(ports, call.prompt, {
-    binary: binaryFor('claude', settings),
+  const agent = judgeAgentFrom(settings.judgeAgent);
+  const runJudge = agent === 'copilot' ? runCopilotJudge : runClaudeJudge;
+  const result = await runJudge(ports, call.prompt, {
+    binary: binaryFor(agent, settings),
     model: config.model,
     leaseEnvironment,
   });

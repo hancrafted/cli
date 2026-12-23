@@ -25,10 +25,11 @@ export interface WorkspaceOptions {
 export interface Workspace {
   readonly root: AbsolutePath;
   snapshot(): Record<string, string>;
+  refs(): Promise<Record<string, string>>;
   remove(): void;
 }
 
-async function execute(ports: WorkspacePorts, cwd: AbsolutePath, commandLine: readonly string[]): Promise<void> {
+async function execute(ports: WorkspacePorts, cwd: AbsolutePath, commandLine: readonly string[]): Promise<string> {
   const [command = '', ...args] = commandLine;
   const result = await ports.proc.run({
     command,
@@ -40,6 +41,7 @@ async function execute(ports: WorkspacePorts, cwd: AbsolutePath, commandLine: re
   if (result.code !== 0) {
     throw new Error(result.stderr.trim() || `${command} ${args.join(' ')} exited with ${result.code}`);
   }
+  return result.stdout;
 }
 
 async function archiveSkill(ports: WorkspacePorts, options: WorkspaceOptions, tarball: AbsolutePath): Promise<void> {
@@ -105,6 +107,15 @@ function copyFixture(fs: Fs, fixture: AbsolutePath, scope: { options: WorkspaceO
   copyTree(fs, fixture, root);
 }
 
+async function listRefs(ports: WorkspacePorts, root: AbsolutePath): Promise<Record<string, string>> {
+  const listed = await execute(ports, root, ['git', 'for-each-ref', '--format=%(refname) %(objectname)']);
+  const entries = listed
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line) => line.split(' ') as [string, string]);
+  return Object.fromEntries(entries);
+}
+
 function makeRoot(ports: WorkspacePorts, parent: AbsolutePath | undefined): AbsolutePath {
   if (parent === undefined) {
     const made = ports.fs.makeTemporaryDirectory('evals-');
@@ -129,6 +140,7 @@ export async function createWorkspace(ports: WorkspacePorts, options: WorkspaceO
   return {
     root,
     snapshot: () => collect(ports.fs, scope, root),
+    refs: () => listRefs(ports, root),
     remove: () => ports.fs.remove(root),
   };
 }
