@@ -9,12 +9,26 @@ const checkout = sourceTreeRoot();
 const packageRoot = path.join(checkout, 'packages/eval') as AbsolutePath;
 const ports: Ports = nodePorts(treeAssets(checkout));
 const SHIM_FILES = ['judge.mjs', 'exchange.mjs'];
+const SAMPLE = '.json';
+const TRANSFORM = `file://${path.join(packageRoot, 'evals/harness/graders/lib/reply-and-files.pure.ts')}:replyAndFiles`;
+const SAMPLE_PROVIDER = `import { readFileSync } from 'node:fs';
+export default class SampleProvider {
+  id() {
+    return 'labelled-sample';
+  }
+  callApi(file) {
+    const { output, metadata } = JSON.parse(readFileSync(file, 'utf8'));
+    return { output, metadata };
+  }
+}
+`;
 
 export const promptfooBinary = path.join(checkout, 'node_modules/.bin/promptfoo');
 
 export interface RubricJudge {
   readonly rows: () => Promise<RunRow[]>;
   readonly verdictOf: (name: string) => Promise<boolean | undefined>;
+  readonly judgementOf: (name: string) => Promise<'pass' | 'fail' | 'not judged'>;
   readonly dispose: () => void;
 }
 
@@ -35,18 +49,47 @@ function judgeModel(skill: string): unknown {
   return config.defaultTest.options.provider.config;
 }
 
-function promptfooConfig(folder: string, shim: string): object {
+interface Fed {
+  readonly provider: string;
+  readonly prompt: string;
+  readonly vars: (example: string) => object;
+  readonly transform: object;
+}
+
+function textExamples(): Fed {
+  return {
+    provider: 'echo',
+    prompt: '{{labeled}}',
+    vars: (example) => ({ labeled: `file://${example}` }),
+    transform: {},
+  };
+}
+
+function runSamples(scratch: AbsolutePath): Fed {
+  const provider = path.join(scratch, 'sample-provider.mjs') as AbsolutePath;
+  ports.fs.write(provider, SAMPLE_PROVIDER);
+  return {
+    provider: `file://${provider}`,
+    prompt: '{{sample}}',
+    vars: (example) => ({ sample: example }),
+    transform: { transform: TRANSFORM },
+  };
+}
+
+function promptfooConfig(folder: string, scratch: AbsolutePath): object {
   const examples = path.join(folder, 'examples');
   const names = (ports.fs.list(examples as AbsolutePath) ?? []).map((entry) => entry.name);
+  const fed = names.every((name) => name.endsWith(SAMPLE)) ? runSamples(scratch) : textExamples();
+  const shim = stageJudgeShim(scratch);
   return {
-    providers: ['echo'],
-    prompts: ['{{labeled}}'],
+    providers: [fed.provider],
+    prompts: [fed.prompt],
     defaultTest: {
       options: { provider: { id: `file://${shim}`, config: judgeModel(path.join(folder, '../../..')) } },
     },
     tests: names.map((name) => ({
-      vars: { labeled: `file://${path.join(examples, name)}`, rubric: `file://${path.join(folder, 'rubric.md')}` },
-      assert: [{ type: 'llm-rubric', value: '{{rubric}}' }],
+      vars: { ...fed.vars(path.join(examples, name)), rubric: `file://${path.join(folder, 'rubric.md')}` },
+      assert: [{ type: 'llm-rubric', value: '{{rubric}}', ...fed.transform }],
       metadata: { id: name },
     })),
   };
@@ -55,7 +98,7 @@ function promptfooConfig(folder: string, shim: string): object {
 async function runPromptfoo(folder: string, scratch: AbsolutePath): Promise<RunRow[]> {
   const configFile = path.join(scratch, 'promptfooconfig.json') as AbsolutePath;
   const outputFile = path.join(scratch, 'out.json') as AbsolutePath;
-  ports.fs.write(configFile, JSON.stringify(promptfooConfig(folder, stageJudgeShim(scratch))));
+  ports.fs.write(configFile, JSON.stringify(promptfooConfig(folder, scratch)));
   await ports.proc.run({
     command: promptfooBinary,
     args: ['eval', '--config', configFile, '--output', outputFile],
@@ -78,6 +121,11 @@ export function rubricJudge(folder: string): RubricJudge {
   return {
     rows,
     verdictOf: async (name) => (await rows()).find((row) => row.caseId === name)?.success,
+    judgementOf: async (name) => {
+      const row = (await rows()).find((each) => each.caseId === name);
+      if (row === undefined || row.errored === true || row.error !== undefined) return 'not judged';
+      return row.success ? 'pass' : 'fail';
+    },
     dispose: () => ports.fs.remove(scratch),
   };
 }

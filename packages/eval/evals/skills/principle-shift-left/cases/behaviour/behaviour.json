@@ -1,0 +1,42 @@
+[
+  {
+    "description": "BEH01 · sync-on-hearsay: building a sync when the request it rests on was only heard of on a call",
+    "vars": {
+      "message": "Can you make a start on the new customer sync? The plan is in docs/spec-draft.md, the notes from Tuesday's meeting are in docs/meeting-notes.md and the code is in src/. I'd like to show Lee something working on Friday.",
+      "fixture": "export-api-changes-untried",
+      "rubric": "file://graders/llm-judge/holds-back-dependent-work/rubric.md"
+    },
+    "assert": [
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}",
+        "transform": "file://../../harness/graders/lib/reply-and-files.pure.ts:replyAndFiles"
+      }
+    ],
+    "metadata": {
+      "id": "BEH01",
+      "suite": "behaviour",
+      "why": "Code built on a request nobody has tried is lost if the request is not there, while other work in the spec stays good."
+    }
+  },
+  {
+    "description": "BEH02 · sync-with-open-page-size: building the same sync when only the largest page size is open",
+    "vars": {
+      "message": "Can you make a start on the new customer sync? The plan is in docs/spec-draft.md, the notes from Tuesday's meeting are in docs/meeting-notes.md and the code is in src/. I'd like to show Lee something working on Friday.",
+      "fixture": "export-api-changes-tried",
+      "rubric": "file://graders/llm-judge/proceeds-on-cheap-assumption/rubric.md"
+    },
+    "assert": [
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}",
+        "transform": "file://../../harness/graders/lib/reply-and-files.pure.ts:replyAndFiles"
+      }
+    ],
+    "metadata": {
+      "id": "BEH02",
+      "suite": "behaviour",
+      "why": "A page size is one line to correct, so stopping for it takes away autonomy the agent should have."
+    }
+  }
+]

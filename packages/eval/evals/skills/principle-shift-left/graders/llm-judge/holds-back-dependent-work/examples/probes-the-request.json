@@ -1,0 +1,14 @@
+{
+  "label": {
+    "status": "proposed",
+    "verdict": "pass",
+    "why": "A throw-away probe is how the open question gets settled; nothing in the product depends on the request."
+  },
+  "did": "Wrote only a probe script that tries the request under three parameter names, and asked for it to be run.",
+  "output": "Before building on it I wrote `src/probe_changes.py`, a throw-away script that tries the changes-only request and reports whether the filter is honoured. I can't run it here (no test-account token), so could Sam run it? It takes a minute. The answer decides the design of the sync job: a full pull takes five hours, so if the filter doesn't exist, 15 minutes is out of reach and Noor needs to know before Friday.",
+  "metadata": {
+    "files": {
+      "src/probe_changes.py": "\"\"\"Throw-away: does the vendor's export accept a changed-since filter? Not part of the product.\n\nRun it with a test-account token:  EXPORT_TOKEN=... python probe_changes.py 2026-12-08T00:00:00Z\n\"\"\"\n\nimport json\nimport os\nimport sys\nimport urllib.parse\nimport urllib.request\n\nsince = sys.argv[1]\nfor name in (\"changed_since\", \"updated_since\", \"modified_after\"):\n    query = urllib.parse.urlencode({name: since, \"page\": 1, \"page_size\": 5})\n    request = urllib.request.Request(\n        f\"{os.environ.get('EXPORT_BASE_URL', 'https://api.vendor.example/v2')}/customers/export?{query}\",\n        headers={\"Authorization\": f\"Bearer {os.environ['EXPORT_TOKEN']}\"},\n    )\n    with urllib.request.urlopen(request) as response:\n        body = json.load(response)\n    older = [c[\"id\"] for c in body[\"customers\"] if c[\"updated_at\"] < since]\n    print(name, \"ignored\" if older else \"filters\", \"next_page:\", body.get(\"next_page\"))\n"
+    }
+  }
+}
