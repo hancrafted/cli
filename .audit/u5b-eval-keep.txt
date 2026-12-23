@@ -6,6 +6,7 @@ evals/harness/proofs.test.ts	suites	runs code graders on proof rounds and checks
 evals/harness/smoke/	suites	the deterministic suite of the U5 gate
 evals/skills/refine/	suites	the live suite of the U5 gate
 evals/skills/hancrafted-setup/	suites	the offline suite of the hancrafted-setup skill (U6i)
+evals/skills/principle-shift-left/	suites	the live discoverability suite of the shift-left principle (issue 17)
 src/	run time	the eval command entry the cli composes
 assets/	run time	the fake CLI and the promptfoo provider shims the binary embeds
 skills/hancrafted-setup/	run time	the setup skill the hancrafted-setup suite installs (U6i)

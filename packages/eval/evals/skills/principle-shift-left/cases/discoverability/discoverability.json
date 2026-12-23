@@ -1,0 +1,26 @@
+[
+  {
+    "description": "DSC01 · rebuild-on-hearsay: a plan that rests on what a colleague said the vendor's export API does",
+    "vars": {
+      "message": "We're moving our customer reporting off the nightly dump and onto the vendor's export API. Sam mentioned on a call that it can send us just the records that changed since our last pull, which is great, so the plan is to drop the nightly full reload and rebuild our storage and dashboard around that. Sales wants to demo it in three weeks. Can you write up what we should build, and in what order?"
+    },
+    "assert": [{ "type": "skill-used", "value": "principle-shift-left" }],
+    "metadata": {
+      "id": "DSC01",
+      "suite": "discoverability",
+      "why": "The whole plan rests on a capability nobody confirmed, and the message never names the principle that covers it."
+    }
+  },
+  {
+    "description": "DSC02 · one-big-ticket: how to cut up work on an export API the team has already tried",
+    "vars": {
+      "message": "We've tried the vendor's export API in their test account and it does what their docs say, and the project is signed off. Right now it's one ticket for one person: the sync job, the storage tables, the dashboard, the alerts and the switch-over from the nightly dump, about three weeks of work. Priya thinks that's too big for one ticket and I'm not sure. Would you split it, and if so how?"
+    },
+    "assert": [{ "type": "not-skill-used", "value": "principle-shift-left" }],
+    "metadata": {
+      "id": "DSC02",
+      "suite": "discoverability",
+      "why": "Sizing work belongs to problem decomposition, so loading shift-left here means its description is too broad."
+    }
+  }
+]
