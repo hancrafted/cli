@@ -3,7 +3,7 @@ import { ancestors, under } from '../absolute.pure.ts';
 import { capturingKeys, captureWarning, unreadableSettingsWarning } from '../copilot-capture.pure.ts';
 import { isGitVariable } from '../git-environment.ts';
 import type { AgentSettings } from '../settings.types.ts';
-import { binaryFor, type AgentName } from './agent-choice.ts';
+import { binaryFor } from './agent-choice.ts';
 import { FAILED_TESTS_CODE } from './exit-code.pure.ts';
 import type { Args } from './cli-args.pure.ts';
 import { missingPromptfoo, versionOf, versionWarning } from './promptfoo-version.pure.ts';
@@ -77,7 +77,7 @@ function copilotSettingsCheck(ports: RunPorts, agents: readonly string[], args: 
 }
 
 export interface Tooling {
-  readonly agents: readonly AgentName[];
+  readonly providers: readonly ConfiguredProvider[];
   readonly promptfoo: AbsolutePath;
   readonly warnings: readonly string[];
   readonly copilotCapture: readonly string[];
@@ -95,5 +95,5 @@ export async function checkTooling(
   const agents = chosen.map(({ agent }) => agent);
   const copilot = copilotSettingsCheck(ports, agents, run.args);
   const warnings = [...(versionNotice === undefined ? [] : [versionNotice]), ...copilot.warnings];
-  return { agents, promptfoo, warnings, copilotCapture: copilot.keys };
+  return { providers: chosen, promptfoo, warnings, copilotCapture: copilot.keys };
 }

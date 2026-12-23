@@ -1,5 +1,7 @@
 import { comparisonLines, type ComparedRows } from './comparison-report.pure.ts';
 import { captureNote } from './copilot-capture.pure.ts';
+import type { CliChoice } from './promptfoo/variant.types.ts';
+import { cliLine } from './promptfoo/variants.pure.ts';
 import type { Outcome, RunRow } from './run-rows.types.ts';
 
 export interface Tally {
@@ -106,6 +108,8 @@ const cell = (text: string): string => text.replaceAll('|', '\\|');
 
 export interface ReportOptions {
   readonly testedCommit?: string;
+  readonly agents?: readonly CliChoice[];
+  readonly judges?: readonly CliChoice[];
   readonly comparison?: ComparedRows;
   readonly traceContent?: boolean;
   readonly copilotCapture?: readonly string[];
@@ -113,11 +117,14 @@ export interface ReportOptions {
 
 const TRACE_CONTENT_NOTE = 'Traces for this run contain prompt, response and tool content (--trace-content).';
 
-const headerOf = ({ testedCommit }: ReportOptions): string[] => [
-  '# Pass report',
-  '',
-  ...(testedCommit === undefined ? [] : [`Tested commit: \`${testedCommit}\``, '']),
-];
+function headerOf({ testedCommit, agents = [], judges = [] }: ReportOptions): string[] {
+  const lines = [
+    testedCommit === undefined ? undefined : `Tested commit: \`${testedCommit}\``,
+    cliLine('Agent', agents),
+    cliLine('Judge', judges),
+  ];
+  return ['# Pass report', '', ...lines.flatMap((line) => (line === undefined ? [] : [line, '']))];
+}
 
 export function reportMarkdown(report: readonly CaseReport[], options: ReportOptions = {}): string {
   if (report.length === 0) return [...headerOf(options), 'no results in this run.', ''].join('\n');

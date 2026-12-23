@@ -73,7 +73,7 @@ hancrafted eval fake-cli                     # runs evals/harness/smoke unless e
 - `<skill>` is the folder name under `evals/skills/` of the repo `--repo` names (default: the current folder, which must hold `evals/skills`, and `skills/<skill>` unless the config installs a [collection](#install-a-collection-of-skills); this monorepo's is `packages/eval`). The harness adds `--ref`, `--regrade` and `--trace-content`; every other argument goes to `promptfoo eval` as published: `--filter-metadata <key>=<value>` (`id`, `suite`), `--filter-pattern <regex>` (on case descriptions), `--filter-providers`, `--filter-first-n`, `--filter-failing <run>`.
 - A run in which no row ran exits 1 with `no row ran: ...`: filters that match no case or provider, or `--filter-failing <run>` on a run with no failed row.
 - `--ref <git ref>` takes one ref; a second `--ref` is an error. To compare refs, run twice and read the two `report.md` files.
-- `--ref <git ref>` is the commit the run installs the skill from (default `HEAD`); the harness resolves it to one SHA, so a commit made mid-run changes nothing. `report.md` opens with `Tested commit: <sha>`. A `--regrade` names the commit its stored outputs came from, not today's `HEAD`, and ignores `--ref`.
+- `--ref <git ref>` is the commit the run installs the skill from (default `HEAD`); the harness resolves it to one SHA, so a commit made mid-run changes nothing. `report.md` opens with `Tested commit: <sha>`, followed by the [agent and judge](#run-a-suite-on-another-cli) lines. A `--regrade` names the commit its stored outputs came from, not today's `HEAD`, and ignores `--ref`.
 - A real CLI without `EVALS_LIVE=1` fails at start. `EVALS_CLAUDE_BIN` or `EVALS_COPILOT_BIN` names a stand-in binary instead and lifts the guard for that CLI. The judge of an `llm-rubric` assertion needs the same opt-in for its own CLI, and is checked when it judges, so a refused judge errors the row. The stand-in variable of a CLI covers its agent and its judge alike. The guard looks only at the providers `--filter-providers` keeps, so `EVALS_CLAUDE_BIN=<stand-in> hancrafted eval refine -- --filter-providers '^claude$'` runs the real suite offline although its config also names Copilot.
 - `hancrafted eval` looks for promptfoo in the project's `node_modules/.bin` and on `PATH`, and warns on stderr when its version is not `0.128.0`, the one it is built against. `hancrafted init` installs `promptfoo@0.128.0`, adds the `eval` script and the grader kit in `evals/harness/`, and seeds an `example` suite.
 - Each case runs three times per CLI (`evaluateOptions.repeat: 3`). **pass@3**: some of the three rows pass. **pass^3**: all three pass. Read both; pass^3 is the one that says the behaviour is reliable. After every run, and after `--regrade`, `hancrafted eval` prints both per provider and case, overall and per grader, and writes the same table as `results/<run>/report.md` (`evals/harness/report.pure.ts` builds it from `promptfoo.json`). A config with a [baseline](#compare-with-a-run-without-the-principle) adds a comparison below it.
@@ -119,16 +119,16 @@ A provider with `baselineFor: <label>` is the baseline of the provider with that
 ```yaml
 providers:
   - id: hancrafted:provider
-    label: copilot
+    label: with-shift-left
     config:
       agent: copilot
       skills:
         from: skills/principles
   - id: hancrafted:provider
-    label: copilot-without-shift-left
+    label: without-shift-left
     config:
       agent: copilot
-      baselineFor: copilot
+      baselineFor: with-shift-left
       skills:
         from: skills/principles
         except: [principle-shift-left]
@@ -149,7 +149,7 @@ providers:
   | `no comparison: a run was not graded` | a grader could not grade a run |
 
 - The second table lists every run of both sides with its verdict and whether the skill was loaded in that run.
-- When `--filter-providers` leaves one side, the report says there is no comparison and lists that side's runs. `--filter-providers copilot` matches both labels above; `'^copilot$'` keeps only the side with the skill.
+- When `--filter-providers` leaves one side, the report says there is no comparison and lists that side's runs. `--filter-providers shift-left` matches both labels above; `'^with-shift-left$'` keeps only the side with the skill.
 - A baseline row that fails its assertions does not fail the run. A baseline row that errored does, as does any failure on the other side, and a promptfoo exit that no failed row explains.
 
 ## Check that a written record names a person
@@ -184,6 +184,28 @@ config:
 - Each name is a plain folder relative to the workspace, such as `src` or `app/lib`. An absolute path, `.`, `..` or a pattern stops the run before an agent starts.
 - Give every provider of the eval the same list, or the runs differ in more than the skill.
 - Claude Code has no folder limit on writes, so the setting changes nothing there.
+
+## Run a suite on another CLI
+
+A suite's config may name variants under one top-level key. Each variant says which agent and judge take the place of the ones the providers and judges name:
+
+```yaml
+variants:
+  claude:
+    agent: { agent: claude, model: claude-sonnet-5-6, effort: medium }
+    judge: { agent: claude, model: claude-opus-5-6 }
+```
+
+```bash
+hancrafted eval principle-shift-left                              # the providers and judges as written: Copilot
+EVALS_LIVE=1 hancrafted eval principle-shift-left --variant claude   # the same cases on Claude Code
+```
+
+- The harness applies the variant and removes `variants` before promptfoo reads the config. Without `--variant` nothing reads it, so the plain command never starts the variant's CLI.
+- `agent` replaces `agent`, `model` and `effort` of every `hancrafted:provider`, and `judge` does the same for every `hancrafted:judge`. A value the variant leaves out is dropped, not kept from the other CLI. Everything else (skills, baseline, `writable`, cases, graders) stays, so the two runs differ in the CLIs only.
+- A config with a judge needs `judge` in its variant. A name the config does not declare stops the run before an agent starts.
+- `--regrade` grades under the variant the stored run had and refuses `--variant`.
+- `report.md` names the CLI, model and effort of the agents and of the judges under the tested commit. Name providers for what they are (`with-shift-left`), not for a CLI, so the names stay true under a variant.
 
 ## Choose the judge
 
