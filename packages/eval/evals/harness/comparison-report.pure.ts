@@ -3,6 +3,8 @@ import { isRecord } from './guards.pure.ts';
 import { rowOutcome } from './row-outcome.pure.ts';
 import type { Outcome, RunRow } from './run-rows.types.ts';
 
+const MINIMUM_RUNS_PER_SIDE = 3;
+
 interface Side {
   readonly provider: string;
   readonly rows: readonly RunRow[];
@@ -65,6 +67,9 @@ function uncompared({ withSkill, without }: ComparedCase): string | undefined {
   const sides = [withSkill, without];
   if (sides.some((side) => count(side, 'error') > 0)) return 'no comparison: a run errored';
   if (sides.some((side) => count(side, 'not-graded') > 0)) return 'no comparison: a run was not graded';
+  if (sides.some(({ rows }) => rows.length < MINIMUM_RUNS_PER_SIDE)) {
+    return `no comparison: fewer than ${MINIMUM_RUNS_PER_SIDE} runs on a side`;
+  }
   return undefined;
 }
 

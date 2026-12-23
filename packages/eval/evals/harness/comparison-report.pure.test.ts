@@ -15,6 +15,8 @@ const row = (provider: string, success: boolean, rest: Partial<RunRow> = {}): Ru
   ...rest,
 });
 
+const thrice = (each: RunRow): RunRow[] => [each, each, each];
+
 const linesFor = (...rows: RunRow[]): string[] => comparisonLines({ rows, comparisons });
 const summaryLine = (lines: readonly string[]): string => lines.find((line) => line.startsWith('| a case | ')) ?? '';
 
@@ -26,7 +28,7 @@ describe('success cases', () => {
     [false, false, 'fails with and without one'],
   ])('reads with=%s without=%s as "%s"', (withSkill, without, shows) => {
     // ARRANGE
-    const rows = [row('with', withSkill), row('without', without)];
+    const rows = [...thrice(row('with', withSkill)), ...thrice(row('without', without))];
 
     // ACT
     const line = summaryLine(linesFor(...rows));
@@ -52,9 +54,23 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each([
+    [2, 3],
+    [3, 2],
+  ])('claims no comparison for %i runs with and %i without, and says why', (withSkill, without) => {
+    // ARRANGE
+    const rows = [...thrice(row('with', true)).slice(0, withSkill), ...thrice(row('without', false)).slice(0, without)];
+
+    // ACT
+    const line = summaryLine(linesFor(...rows));
+
+    // ASSERT
+    expect(line.endsWith('| no comparison: fewer than 3 runs on a side |')).toBe(true);
+  });
+
   it('does not claim the principle was never loaded when the runs do not record loads', () => {
     // ARRANGE
-    const rows = [row('with', true, { metadata: {} }), row('without', false)];
+    const rows = [...thrice(row('with', true, { metadata: {} })), ...thrice(row('without', false))];
 
     // ACT
     const line = summaryLine(linesFor(...rows));

@@ -148,6 +148,7 @@ providers:
   | `fails with and without <skill>` | neither side passes |
   | `no comparison: a run errored` | a run or its judge errored on one side, or a code grader threw |
   | `no comparison: a run was not graded` | a grader could not grade a run |
+  | `no comparison: fewer than 3 runs on a side` | one or two runs do not show what an agent does reliably; keep `repeat: 3` |
 
 - When one side passes and the other does not, but no run on the side with the skill loaded it, the cell adds `<skill> was never loaded, so at most its description can have had an effect`. The description is in every agent's context whether or not the skill is loaded.
 - The second table lists every run of both sides with its verdict and whether the skill was loaded in that run.
