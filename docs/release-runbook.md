@@ -1,13 +1,20 @@
 # U7a release runbook: first public push and the first release
 
-For the operator, run with Claude, one irreversible step at a time. Every command runs from `~/Developer/cli` on `feat/monorepo-scaffold` after the U7a merge. Set the version once:
+For the operator, run with Claude, one irreversible step at a time. Every command runs from `~/Developer/cli` on `main`. Set the version once:
 
 ```sh
 V=$(node -e "import('./packages/cli/src/lib/version.pure.ts').then((m) => console.log(m.HANCRAFTED_VERSION))")
 echo "$V"
 ```
 
-Steps 1b, 2, 3 and 5 ran once, for 0.3.0. A later release runs the gate and `update --check` of step 1, then steps 4 and 6 to 9.
+Steps 1b, 2, 3 and 5 ran once, for 0.3.0. A later release runs the gate and `update --check` of step 1, then steps 4 and 6 to 9. The steps that ran once keep their text as a record, so they still name `feat/monorepo-scaffold`, the branch 0.3.0 was pushed from.
+
+A fresh clone needs the public identity before its first commit:
+
+```sh
+git config user.name hancrafted
+git config user.email 241280311+hancrafted@users.noreply.github.com
+```
 
 Irreversible steps are marked **IRREVERSIBLE**. A public push cannot be unpublished: anyone may have cloned it, and GitHub keeps cached views and forks.
 
@@ -76,7 +83,7 @@ Rollback: fix forward with a new commit on `main`; the release has not started.
 
 Turn these on before the first tag, so the first release is already protected:
 
-1. **Immutable releases** (Settings → General → Releases → "Enable release immutability", or `gh api -X PUT repos/hancrafted/cli/immutable-releases`). Once a release is published, its assets and its tag can no longer be changed or deleted. The release-hosted `.sha256` that install.sh and the adopter CI step check guards against a truncated or corrupted download on its own; only with immutable releases on does it also guard against a replaced asset, since a replaced asset would come with a replaced sum. It is off today (`gh api repos/hancrafted/cli/immutable-releases` → `{"enabled":false}`). Two windows stay open even then: the time a release is a draft, and a compromised account that publishes; attestations (`gh attestation verify`) are the check for those. Drafts stay editable, which is why release.yml creates a draft.
+1. **Immutable releases** (Settings → General → Releases → "Enable release immutability", or `gh api -X PUT repos/hancrafted/cli/immutable-releases`). Once a release is published, its assets and its tag can no longer be changed or deleted. The release-hosted `.sha256` that install.sh and the adopter CI step check guards against a truncated or corrupted download on its own; only with immutable releases on does it also guard against a replaced asset, since a replaced asset would come with a replaced sum. It is on since 0.3.0 (`gh api repos/hancrafted/cli/immutable-releases` → `{"enabled":true}`). Two windows stay open even then: the time a release is a draft, and a compromised account that publishes; attestations (`gh attestation verify`) are the check for those. Drafts stay editable, which is why release.yml creates a draft.
 2. **Tag ruleset for `v*`** (Settings → Rules → Rulesets → New tag ruleset; target `refs/tags/v*`; restrict creations, updates and deletions; bypass: repository admins). Only you can create a `v*` tag, and nobody can move or delete one, so a tag cannot be re-pointed at other code after the fact.
 3. **Branch ruleset for `main`**: block force pushes and deletions. Turn it on only now, after step 2, since step 2 is a force-push. Do not require the `gate` check yet: pushes go straight to `main`, so a required check would refuse every push; add it with an admin bypass once changes go through pull requests.
 4. Actions → General → Workflow permissions: leave the default token read-only. release.yml asks for `contents: write`, `id-token: write` and `attestations: write` on its publish job only.
