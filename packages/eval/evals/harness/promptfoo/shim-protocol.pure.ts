@@ -1,5 +1,6 @@
 import type { Lease } from '@hancrafted/kernel';
 import { isRecord } from '../guards.pure.ts';
+import type { CliChoice } from '../variant.types.ts';
 
 export interface RunContext {
   readonly repo: string;
@@ -12,6 +13,8 @@ export interface RunContext {
   readonly judgeAgent?: string;
   readonly self: readonly string[];
   readonly withPrinciple?: readonly string[];
+  readonly variant?: string;
+  readonly agents?: readonly CliChoice[];
 }
 
 export interface CallContext {

@@ -6,6 +6,7 @@ import type { SkillCollection, SkillInstall } from './skill-install.types.ts';
 
 const SKILLS_CLI = 'skills@1.9.1';
 const SKILLS_LOCK = 'skills-lock.json';
+const SKILL_FILE = 'SKILL.md';
 const NO_TELEMETRY = { DISABLE_TELEMETRY: '1', DO_NOT_TRACK: '1' };
 const ADD_TIMEOUT_MILLISECONDS = 5 * 60_000;
 
@@ -116,9 +117,35 @@ function leaveOut(ports: InstallPorts, source: AbsolutePath, collection: SkillCo
   for (const name of collection.except) ports.fs.remove(under(source, name));
 }
 
+interface HeldSkill {
+  readonly name: string;
+  readonly text: string;
+}
+
+const skillsIn = (ports: InstallPorts, folder: AbsolutePath): HeldSkill[] =>
+  (ports.fs.list(folder) ?? []).flatMap(({ name }) => {
+    const read = ports.fs.read(under(folder, name, SKILL_FILE));
+    return read.kind === 'text' ? [{ name, text: read.text }] : [];
+  });
+
+function requireEverySkill(held: readonly HeldSkill[], installed: readonly HeldSkill[]): void {
+  const unclaimed = installed.map(({ text }) => text);
+  const missing = held.filter(({ text }) => {
+    const at = unclaimed.indexOf(text);
+    if (at !== -1) unclaimed.splice(at, 1);
+    return at === -1;
+  });
+  if (missing.length === 0) return;
+  const names = missing.map(({ name }) => name).sort();
+  throw new Error(
+    `${SKILLS_CLI} left out ${names.join(', ')}; check that the frontmatter of its ${SKILL_FILE} is valid and its name is not taken`,
+  );
+}
+
 async function addCollection(ports: InstallPorts, request: CollectionRequest, root: AbsolutePath): Promise<void> {
   const { stage, source } = await extractCollection(ports, request, root);
   leaveOut(ports, source, request.collection);
+  const held = skillsIn(ports, source);
   const add = ['npx', '--yes', SKILLS_CLI, 'add', source, '--skill', '*', '--agent', request.agentId, '--copy', '-y'];
   await output(ports, {
     cwd: root,
@@ -126,6 +153,7 @@ async function addCollection(ports: InstallPorts, request: CollectionRequest, ro
     environment: NO_TELEMETRY,
     timeoutMilliseconds: ADD_TIMEOUT_MILLISECONDS,
   });
+  requireEverySkill(held, skillsIn(ports, under(root, request.skillDir)));
   ports.fs.remove(stage);
 }
 

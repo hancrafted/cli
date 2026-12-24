@@ -13,6 +13,7 @@ import type { Agent } from '../ports.ts';
 import { parseCopilotStream } from './copilot-stream.pure.ts';
 
 const WRITABLE_FOLDERS = ['.scratch', 'docs'];
+export const PERSONAL_VARIABLES = ['COPILOT_SKILLS_DIRS', 'COPILOT_CUSTOM_INSTRUCTIONS_DIRS'];
 
 // debt: .audit/hancrafted-monorepo.debt.md
 const ANY_BASH_COMMAND = 'shell(bash:*)';
@@ -25,7 +26,7 @@ const SCOPED_TOOLS = [
 ];
 
 const printArgs = (
-  { message, root, model, effort }: ArgsContext,
+  { message, root, model, effort, writable = [] }: ArgsContext,
   { output, tools }: { output: readonly string[]; tools: readonly string[] },
 ): string[] => [
   '-p',
@@ -34,7 +35,9 @@ const printArgs = (
   '--no-ask-user',
   '--trust-folder',
   ...[...tools, ...SCOPED_TOOLS].map((tool) => `--allow-tool=${tool}`),
-  ...WRITABLE_FOLDERS.map((folder) => `--allow-tool=write(${path.join(root, folder)}/**)`),
+  ...[...new Set([...WRITABLE_FOLDERS, ...writable])].map(
+    (folder) => `--allow-tool=write(${path.join(root, folder)}/**)`,
+  ),
   ...DENIED_GIT.map((command) => `--deny-tool=shell(${command})`),
   ...(model === undefined ? [] : ['--model', model]),
   ...(effort === undefined ? [] : ['--reasoning-effort', effort]),
@@ -57,6 +60,7 @@ export const copilotSpec: CliSpec = {
     agentId: 'github-copilot',
     skillDir: '.agents/skills',
     settingsFolderVariable: 'COPILOT_HOME',
+    personalVariables: PERSONAL_VARIABLES,
     args: (context) => printArgs(context, { output: ['--output-format', 'json'], tools: [] }),
     parse: parseCopilotStream,
   },

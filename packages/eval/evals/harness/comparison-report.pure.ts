@@ -1,6 +1,9 @@
 import type { Comparison } from './comparison.types.ts';
 import { isRecord } from './guards.pure.ts';
-import type { RunRow } from './run-rows.types.ts';
+import { rowOutcome } from './row-outcome.pure.ts';
+import type { Outcome, RunRow } from './run-rows.types.ts';
+
+const MINIMUM_RUNS_PER_SIDE = 3;
 
 interface Side {
   readonly provider: string;
@@ -19,13 +22,11 @@ const caseKey = (row: RunRow): string => row.caseId ?? row.description ?? '';
 
 const descriptionOf = (row: RunRow): string => row.description ?? row.caseId ?? '';
 
-const runVerdict = (row: RunRow): string => {
-  if (row.errored === true) return 'error';
-  if (!row.success) return 'fail';
-  return row.graders.length > 0 && row.graders.every((grader) => grader.outcome === 'not-graded')
-    ? 'not graded'
-    : 'pass';
-};
+type RunVerdict = 'error' | Outcome;
+
+const runVerdict = (row: RunRow): RunVerdict => (row.errored === true ? 'error' : rowOutcome(row));
+
+const verdictCell = (row: RunRow): string => runVerdict(row).replace('-', ' ');
 
 function loadedNames(row: RunRow, skills: readonly string[]): string[] | undefined {
   const calls = row.metadata.skillCalls;
@@ -56,7 +57,7 @@ function comparedCases(rows: readonly RunRow[], { principle, baseline }: Compari
   });
 }
 
-const count = ({ rows }: Side, wanted: string): number => rows.filter((row) => runVerdict(row) === wanted).length;
+const count = ({ rows }: Side, wanted: RunVerdict): number => rows.filter((row) => runVerdict(row) === wanted).length;
 
 const passes = (side: Side): boolean => count(side, 'pass') === side.rows.length;
 
@@ -65,18 +66,31 @@ const tallyCell = (side: Side): string => `${count(side, 'pass')}/${side.rows.le
 function uncompared({ withSkill, without }: ComparedCase): string | undefined {
   const sides = [withSkill, without];
   if (sides.some((side) => count(side, 'error') > 0)) return 'no comparison: a run errored';
-  if (sides.some((side) => count(side, 'not graded') > 0)) return 'no comparison: a run was not graded';
+  if (sides.some((side) => count(side, 'not-graded') > 0)) return 'no comparison: a run was not graded';
+  if (sides.some(({ rows }) => rows.length < MINIMUM_RUNS_PER_SIDE)) {
+    return `no comparison: fewer than ${MINIMUM_RUNS_PER_SIDE} runs on a side`;
+  }
   return undefined;
 }
 
-function shows(compared: ComparedCase, name: string): string {
+const neverLoaded = ({ rows }: Side, skills: readonly string[]): boolean =>
+  rows.every((row) => loadedNames(row, skills)?.length === 0);
+
+function difference(compared: ComparedCase, name: string): string | undefined {
+  const [withSkill, without] = [passes(compared.withSkill), passes(compared.without)];
+  if (withSkill === without) return undefined;
+  return withSkill ? `passes with ${name}, not without it` : `passes without ${name}, not with it`;
+}
+
+function shows(compared: ComparedCase, skills: readonly string[]): string {
+  const name = skills.join(', ');
   const blocked = uncompared(compared);
   if (blocked !== undefined) return blocked;
-  const [withSkill, without] = [passes(compared.withSkill), passes(compared.without)];
-  if (withSkill && without) return 'no difference shown';
-  if (withSkill) return `passes with ${name}, not without it`;
-  if (without) return `passes without ${name}, not with it`;
-  return `fails with and without ${name}`;
+  const differs = difference(compared, name);
+  if (differs === undefined)
+    return passes(compared.withSkill) ? 'no difference shown' : `fails with and without ${name}`;
+  if (!neverLoaded(compared.withSkill, skills)) return differs;
+  return `${differs}; ${name} was never loaded, so at most its description can have had an effect`;
 }
 
 function summary(cases: readonly ComparedCase[], rows: readonly RunRow[], comparison: Comparison): string[] {
@@ -91,7 +105,7 @@ function summary(cases: readonly ComparedCase[], rows: readonly RunRow[], compar
     '| --- | --- | --- | --- |',
     ...cases.map(
       (compared) =>
-        `| ${cell(compared.description)} | ${tallyCell(compared.withSkill)} | ${tallyCell(compared.without)} | ${shows(compared, name)} |`,
+        `| ${cell(compared.description)} | ${tallyCell(compared.withSkill)} | ${tallyCell(compared.without)} | ${shows(compared, comparison.skills)} |`,
     ),
   ];
 }
@@ -110,7 +124,7 @@ function runLines(rows: readonly RunRow[], { principle, baseline, skills }: Comp
     '| --- | --- | --- | --- | --- |',
     ...ordered.map(
       ({ row, run }) =>
-        `| ${cell(descriptionOf(row))} | ${cell(row.provider)} | ${run} | ${runVerdict(row)} | ${loadedCell(row, skills)} |`,
+        `| ${cell(descriptionOf(row))} | ${cell(row.provider)} | ${run} | ${verdictCell(row)} | ${loadedCell(row, skills)} |`,
     ),
   ];
 }

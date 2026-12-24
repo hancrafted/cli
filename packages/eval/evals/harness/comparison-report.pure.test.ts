@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { comparisonLines } from './comparison-report.pure.ts';
+import { passReport } from './report.pure.ts';
 import type { RunRow } from './run-rows.types.ts';
 
 const comparisons = [{ principle: 'with', baseline: 'without', skills: ['one'] }];
@@ -9,10 +10,12 @@ const row = (provider: string, success: boolean, rest: Partial<RunRow> = {}): Ru
   description: 'a case',
   success,
   output: '',
-  metadata: { skillCalls: [] },
+  metadata: { skillCalls: provider === 'with' ? [{ name: 'one' }] : [] },
   graders: [],
   ...rest,
 });
+
+const thrice = (each: RunRow): RunRow[] => [each, each, each];
 
 const linesFor = (...rows: RunRow[]): string[] => comparisonLines({ rows, comparisons });
 const summaryLine = (lines: readonly string[]): string => lines.find((line) => line.startsWith('| a case | ')) ?? '';
@@ -25,7 +28,7 @@ describe('success cases', () => {
     [false, false, 'fails with and without one'],
   ])('reads with=%s without=%s as "%s"', (withSkill, without, shows) => {
     // ARRANGE
-    const rows = [row('with', withSkill), row('without', without)];
+    const rows = [...thrice(row('with', withSkill)), ...thrice(row('without', without))];
 
     // ACT
     const line = summaryLine(linesFor(...rows));
@@ -51,6 +54,31 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each([
+    [2, 3],
+    [3, 2],
+  ])('claims no comparison for %i runs with and %i without, and says why', (withSkill, without) => {
+    // ARRANGE
+    const rows = [...thrice(row('with', true)).slice(0, withSkill), ...thrice(row('without', false)).slice(0, without)];
+
+    // ACT
+    const line = summaryLine(linesFor(...rows));
+
+    // ASSERT
+    expect(line.endsWith('| no comparison: fewer than 3 runs on a side |')).toBe(true);
+  });
+
+  it('does not claim the principle was never loaded when the runs do not record loads', () => {
+    // ARRANGE
+    const rows = [...thrice(row('with', true, { metadata: {} })), ...thrice(row('without', false))];
+
+    // ACT
+    const line = summaryLine(linesFor(...rows));
+
+    // ASSERT
+    expect(line.endsWith('| passes with one, not without it |')).toBe(true);
+  });
+
   it('claims no comparison for a case a grader could not grade', () => {
     // ARRANGE
     const graders = [{ name: 'g', outcome: 'not-graded' as const, informational: false }];
@@ -61,6 +89,24 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(line.endsWith('| no comparison: a run was not graded |')).toBe(true);
+  });
+
+  it('claims no comparison for a run only an informational grader could grade, as the pass table reads it', () => {
+    // ARRANGE
+    const graders = [
+      { name: 'g', outcome: 'not-graded' as const, informational: false },
+      { name: 'note', outcome: 'pass' as const, informational: true },
+    ];
+    const rows = [row('with', true, { graders }), row('without', true, { graders })];
+    const notGraded = [0, 1];
+
+    // ACT
+    const line = summaryLine(linesFor(...rows));
+    const tallies = passReport(rows).map(({ runs, notGraded: count }) => [runs, count]);
+
+    // ASSERT
+    expect(line.endsWith('| no comparison: a run was not graded |')).toBe(true);
+    expect(tallies).toEqual([notGraded, notGraded]);
   });
 
   it('claims no comparison when no case ran on both providers', () => {

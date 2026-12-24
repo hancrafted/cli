@@ -20,6 +20,7 @@ export interface ProviderConfig {
   readonly baselineFor?: string;
   readonly model?: string;
   readonly effort?: string;
+  readonly writable?: readonly string[];
 }
 
 const isAgentName = (value: unknown): value is AgentName => AGENTS.some((name) => name === value);
@@ -39,6 +40,9 @@ interface RawCollection {
   readonly except?: readonly string[];
 }
 
+const isWritableList = (value: unknown): boolean =>
+  value === undefined || (Array.isArray(value) && value.every(isRepositoryFolder));
+
 const isExceptList = (value: unknown): boolean =>
   value === undefined || (Array.isArray(value) && value.every(isSkillName));
 
@@ -57,6 +61,7 @@ interface RawProviderConfig {
   readonly baselineFor?: unknown;
   readonly model?: unknown;
   readonly effort?: unknown;
+  readonly writable?: readonly string[];
 }
 
 const isValidConfig = (value: unknown): value is RawProviderConfig =>
@@ -64,6 +69,7 @@ const isValidConfig = (value: unknown): value is RawProviderConfig =>
   isAgentName(value.agent) &&
   namesOneInstall(value.skill, value.skills) &&
   isOptionalLabel(value.baselineFor) &&
+  isWritableList(value.writable) &&
   effortFits(value.agent, value.effort);
 
 const collectionOf = ({ from, except }: RawCollection): SkillCollection => ({
@@ -72,19 +78,27 @@ const collectionOf = ({ from, except }: RawCollection): SkillCollection => ({
   except: except ?? [],
 });
 
+const TEXT_FIELDS = ['skill', 'baselineFor', 'model', 'effort'] as const;
+
+const textFields = (value: RawProviderConfig): Partial<Record<(typeof TEXT_FIELDS)[number], string>> =>
+  Object.fromEntries(
+    TEXT_FIELDS.flatMap((field) => {
+      const text = value[field];
+      return typeof text === 'string' ? [[field, text]] : [];
+    }),
+  );
+
 export function parseProviderConfig(value: unknown): ProviderConfig {
   if (!isValidConfig(value)) {
     throw new Error(
-      `provider config needs agent (claude, copilot or fake), optionally either skill (a folder name under skills/) or skills ({ from: a folder of skills relative to the git top level, except: skill folder names }), optionally baselineFor (the label of the provider this one is the baseline of), and an effort the agent's CLI accepts (copilot: ${EFFORTS.copilot.join(', ')}; claude: ${EFFORTS.claude.join(', ')})`,
+      `provider config needs agent (claude, copilot or fake), optionally either skill (a folder name under skills/) or skills ({ from: a folder of skills relative to the git top level, except: skill folder names }), optionally baselineFor (the label of the provider this one is the baseline of), optionally writable (plain folders, relative to the workspace, that Copilot may also write to), and an effort the agent's CLI accepts (copilot: ${EFFORTS.copilot.join(', ')}; claude: ${EFFORTS.claude.join(', ')})`,
     );
   }
   return {
     agent: value.agent,
-    ...(typeof value.skill === 'string' ? { skill: value.skill } : {}),
+    ...textFields(value),
     ...(value.skills === undefined ? {} : { skills: collectionOf(value.skills) }),
-    ...(typeof value.baselineFor === 'string' ? { baselineFor: value.baselineFor } : {}),
-    ...(typeof value.model === 'string' ? { model: value.model } : {}),
-    ...(typeof value.effort === 'string' ? { effort: value.effort } : {}),
+    ...(value.writable === undefined ? {} : { writable: value.writable }),
   };
 }
 

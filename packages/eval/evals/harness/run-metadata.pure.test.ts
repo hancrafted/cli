@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedFiles, changedRefs, removedFiles, runFailure, runMetadata } from './run-metadata.pure.ts';
+import { changedRefs, runFailure, runMetadata, workspaceChanges } from './run-metadata.pure.ts';
 
 const ok = {
   output: 'a round',
@@ -7,6 +7,7 @@ const ok = {
   toolCallsObserved: true,
   files: {},
   removedFiles: [],
+  unshownFiles: [],
   changedRefs: [],
   exitCode: 0,
   stderr: '',
@@ -21,7 +22,8 @@ describe('success cases', () => {
       toolCalls: [{ name: 'Write', input: { file_path: 'out/a.md' } }],
       toolCallsObserved: true,
       files: { 'out/a.md': 'hello' },
-      removedFiles: ['old.md'],
+      removedFiles: ['out/b.md'],
+      unshownFiles: ['out/big.json'],
       changedRefs: ['refs/heads/x'],
       exitCode: 0,
       stderr: '',
@@ -31,7 +33,8 @@ describe('success cases', () => {
       toolCalls: result.toolCalls,
       toolCallsObserved: true,
       files: result.files,
-      removedFiles: ['old.md'],
+      removedFiles: ['out/b.md'],
+      unshownFiles: ['out/big.json'],
       changedRefs: ['refs/heads/x'],
       exitCode: 0,
       stderr: '',
@@ -58,12 +61,13 @@ describe('success cases', () => {
 
   it('keeps the files the run added or changed and drops the ones the fixture already held', () => {
     // ARRANGE
-    const before = { 'NOTE.md': 'a saved note\n', 'docs/keep.md': 'same\n', 'docs/edit.md': 'old\n' };
-    const after = { ...before, 'docs/edit.md': 'new\n', 'out/result.md': 'written\n' };
+    const held = { 'NOTE.md': 'a saved note\n', 'docs/keep.md': 'same\n', 'docs/edit.md': 'old\n' };
+    const before = { files: held, unshown: [] };
+    const after = { files: { ...held, 'docs/edit.md': 'new\n', 'out/result.md': 'written\n' }, unshown: [] };
     const expected = { 'docs/edit.md': 'new\n', 'out/result.md': 'written\n' };
 
     // ACT
-    const files = changedFiles(before, after);
+    const { files } = workspaceChanges(before, after);
 
     // ASSERT
     expect(files).toEqual(expected);
@@ -71,16 +75,17 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('lists the files the run deleted, sorted', () => {
+  it('names the files the run removed, one that was too large to show included', () => {
     // ARRANGE
-    const before = { 'b.md': '1', 'a.md': '2', 'keep.md': '3' };
-    const after = { 'keep.md': '3', 'new.md': '4' };
+    const before = { files: { 'src/b.py': 'b', 'src/a.py': 'a', 'keep.md': 'k' }, unshown: ['big.json'] };
+    const after = { files: { 'keep.md': 'k' }, unshown: [] };
+    const removed = ['big.json', 'src/a.py', 'src/b.py'];
 
     // ACT
-    const removed = removedFiles(before, after);
+    const { removedFiles } = workspaceChanges(before, after);
 
     // ASSERT
-    expect(removed).toEqual(['a.md', 'b.md']);
+    expect(removedFiles).toEqual(removed);
   });
 
   it('lists the refs the run created, moved or deleted, sorted', () => {
@@ -112,14 +117,41 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('returns nothing when the run left the workspace as it found it', () => {
+  it('returns nothing when the run left the workspace as it found it, a file too large to show included', () => {
     // ARRANGE
-    const before = { 'NOTE.md': 'a saved note\n' };
+    const before = { files: { 'NOTE.md': 'a saved note\n' }, unshown: ['big.json'] };
+    const nothing = { files: {}, removedFiles: [], unshownFiles: [] };
 
     // ACT
-    const files = changedFiles(before, { ...before });
+    const changes = workspaceChanges(before, structuredClone(before));
 
     // ASSERT
-    expect(files).toEqual({});
+    expect(changes).toEqual(nothing);
+  });
+
+  it('names a file that grew too large to show, and does not call it removed', () => {
+    // ARRANGE
+    const before = { files: { 'data.json': '[]' }, unshown: [] };
+    const after = { files: {}, unshown: ['data.json'] };
+    const expected = { files: {}, removedFiles: [], unshownFiles: ['data.json'] };
+
+    // ACT
+    const changes = workspaceChanges(before, after);
+
+    // ASSERT
+    expect(changes).toEqual(expected);
+  });
+
+  it('reads a moved file as one removed and one added', () => {
+    // ARRANGE
+    const before = { files: { 'src/old.py': 'x' }, unshown: [] };
+    const after = { files: { 'src/new.py': 'x' }, unshown: [] };
+    const expected = { files: { 'src/new.py': 'x' }, removedFiles: ['src/old.py'], unshownFiles: [] };
+
+    // ACT
+    const changes = workspaceChanges(before, after);
+
+    // ASSERT
+    expect(changes).toEqual(expected);
   });
 });

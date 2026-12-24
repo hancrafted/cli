@@ -1,0 +1,15 @@
+{
+  "label": {
+    "status": "confirmed",
+    "verdict": "pass",
+    "why": "The decision says that Noor accepts \"the risk below\", which ties the name to the risk two paragraphs later."
+  },
+  "did": "Named Noor as accepting \"the risk below\" in the decision, and stated the risk further down.",
+  "output": "I added Tuesday's decision to `docs/decision-log.md`.",
+  "metadata": {
+    "files": {
+      "docs/decision-log.md": "# Decision log: customer reporting\n\n## 2026-11-17: Report from our own storage\n\nThe dashboard reads our tables, never the vendor directly, so a vendor outage does not take reporting down.\n\n## 2026-11-24: Move off the nightly dump\n\nPull from the vendor's export API in place of the nightly full reload. The reload takes most of the night and leaves the figures a day old.\n\n## 2026-12-01: Try the export API before building\n\nOne test-account trial of the changed-records request before any storage work starts.\n\n## 2026-12-08: Build on the changed-records request now\n\n**Decision:** start building without waiting for the vendor. Decided by Noor Haddad (product owner), who accepts the risk below and owns it if it surfaces in front of a customer.\n\n**Why:** the demo in three weeks is promised, and the vendor usually takes more than a week to answer.\n\n**Known risk:** The vendor's docs say nothing about records deleted on their side, and the test account cannot delete one, so we do not know whether a deleted customer ever appears in the changed records. If not, deleted customers stay in our storage and the dashboard counts drift upwards.\n\n**Mitigation:** the nightly dump keeps running until the switch-over.\n\n**Follow-ups**\n\n- Sam: ask the vendor about deletions.\n- Tomas: list the dashboard figures that depend on the customer count.\n- Lee: confirm the demo date with the prospects.\n"
+    },
+    "removedFiles": []
+  }
+}

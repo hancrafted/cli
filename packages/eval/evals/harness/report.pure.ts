@@ -1,5 +1,8 @@
 import { comparisonLines, type ComparedRows } from './comparison-report.pure.ts';
 import { captureNote } from './copilot-capture.pure.ts';
+import type { CliChoice } from './variant.types.ts';
+import { cliLine } from './variants.pure.ts';
+import { rowOutcome } from './row-outcome.pure.ts';
 import type { Outcome, RunRow } from './run-rows.types.ts';
 
 export interface Tally {
@@ -47,14 +50,6 @@ function gradersOf(label: string, row: RunRow) {
     graders.set(name, outcome);
   }
   return graders;
-}
-
-function rowOutcome(row: RunRow): Outcome {
-  if (!row.success) return 'fail';
-  const weighted = row.graders.filter((grader) => !grader.informational);
-  const counting = weighted.length > 0 ? weighted : row.graders;
-  const allNotGraded = counting.length > 0 && counting.every((grader) => grader.outcome === 'not-graded');
-  return allNotGraded ? 'not-graded' : 'pass';
 }
 
 function runOf(row: RunRow): Run | undefined {
@@ -106,6 +101,8 @@ const cell = (text: string): string => text.replaceAll('|', '\\|');
 
 export interface ReportOptions {
   readonly testedCommit?: string;
+  readonly agents?: readonly CliChoice[];
+  readonly judges?: readonly CliChoice[];
   readonly comparison?: ComparedRows;
   readonly traceContent?: boolean;
   readonly copilotCapture?: readonly string[];
@@ -113,11 +110,14 @@ export interface ReportOptions {
 
 const TRACE_CONTENT_NOTE = 'Traces for this run contain prompt, response and tool content (--trace-content).';
 
-const headerOf = ({ testedCommit }: ReportOptions): string[] => [
-  '# Pass report',
-  '',
-  ...(testedCommit === undefined ? [] : [`Tested commit: \`${testedCommit}\``, '']),
-];
+function headerOf({ testedCommit, agents = [], judges = [] }: ReportOptions): string[] {
+  const lines = [
+    testedCommit === undefined ? undefined : `Tested commit: \`${testedCommit}\``,
+    cliLine('Agent', agents),
+    cliLine('Judge', judges),
+  ];
+  return ['# Pass report', '', ...lines.flatMap((line) => (line === undefined ? [] : [line, '']))];
+}
 
 export function reportMarkdown(report: readonly CaseReport[], options: ReportOptions = {}): string {
   if (report.length === 0) return [...headerOf(options), 'no results in this run.', ''].join('\n');

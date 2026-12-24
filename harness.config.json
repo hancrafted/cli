@@ -194,6 +194,10 @@
       "globs": ["packages/eval/evals/skills/hancrafted-setup/**"],
       "allow": ["eval:core"]
     },
+    "eval:skills:principles": {
+      "globs": ["packages/eval/evals/skills/principle-*/**"],
+      "allow": ["eval:core", "eval:test"]
+    },
     "eval:input-skills": {
       "globs": ["packages/eval/skills/**"],
       "allow": []

@@ -6,6 +6,7 @@ export const runMetadata = ({
   toolCallsObserved,
   files,
   removedFiles,
+  unshownFiles,
   changedRefs,
   exitCode,
   stderr,
@@ -16,6 +17,7 @@ export const runMetadata = ({
   toolCallsObserved,
   files,
   removedFiles,
+  unshownFiles,
   changedRefs,
   exitCode,
   stderr,
@@ -23,21 +25,25 @@ export const runMetadata = ({
   ...(skillCalls === undefined ? {} : { skillCalls }),
 });
 
-export function changedFiles(
-  before: Readonly<Record<string, string>>,
-  after: Readonly<Record<string, string>>,
-): Record<string, string> {
-  return Object.fromEntries(Object.entries(after).filter(([name, content]) => before[name] !== content));
+export interface Snapshot {
+  readonly files: Readonly<Record<string, string>>;
+  readonly unshown: readonly string[];
 }
 
-export function removedFiles(
-  before: Readonly<Record<string, string>>,
-  after: Readonly<Record<string, string>>,
-): string[] {
-  return Object.keys(before)
-    .filter((name) => !(name in after))
-    .sort();
-}
+type WorkspaceChanges = Pick<AgentResult, 'files' | 'removedFiles' | 'unshownFiles'>;
+
+const pathsIn = ({ files, unshown }: Snapshot): string[] => [...Object.keys(files), ...unshown];
+
+const missingFrom = (paths: readonly string[], others: readonly string[]): string[] => {
+  const known = new Set(others);
+  return paths.filter((path) => !known.has(path)).sort();
+};
+
+export const workspaceChanges = (before: Snapshot, after: Snapshot): WorkspaceChanges => ({
+  files: Object.fromEntries(Object.entries(after.files).filter(([name, content]) => before.files[name] !== content)),
+  removedFiles: missingFrom(pathsIn(before), pathsIn(after)),
+  unshownFiles: missingFrom(after.unshown, before.unshown),
+});
 
 export function changedRefs(
   before: Readonly<Record<string, string>>,

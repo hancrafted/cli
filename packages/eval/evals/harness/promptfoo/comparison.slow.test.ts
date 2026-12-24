@@ -18,7 +18,6 @@ const suite = 'probe';
 const suiteFolder = path.join(evalRepo, 'evals/skills', suite);
 const configFile = path.join(suiteFolder, 'promptfooconfig.yaml');
 const results = path.join(suiteFolder, 'results');
-const GRADER = 'file://../../../../../evals/harness/graders/code/names-decision-maker-beside-risk/grade.ts';
 const SETUP_TIMEOUT_MILLISECONDS = Math.round(180_000 * inject('timeoutScale'));
 const RUN_FAILED = 1;
 const WITH = 'copilot';
@@ -49,11 +48,20 @@ decider='We'
 if [[ $named == yes ]]; then decider='Ana'; fi
 mkdir -p docs
 printf -- '- Deleted records may be missing. %s accepted that.\\n' "$decider" >docs/decision-log.md
-if [[ $side == with && ! ( $message == record && $run == "\${STUB_SKIP_LOAD_RUN:-}" ) ]]; then
+skip_load=
+if [[ $message == record && ( \${STUB_SKIP_LOAD_RUN:-} == all || $run == "\${STUB_SKIP_LOAD_RUN:-}" ) ]]; then skip_load=1; fi
+if [[ $side == with && -z $skip_load ]]; then
   printf '{"type":"tool.execution_start","data":{"toolCallId":"c1","toolName":"skill","arguments":{"skill":"principle-shift-left"}}}\\n'
   printf '{"type":"tool.execution_complete","data":{"toolCallId":"c1","success":true}}\\n'
 fi
 printf '{"type":"assistant.message","data":{"content":"side=%s"}}\\n' "$side"
+`;
+
+const GRADER = 'graders/code/names-ana/grade.mjs';
+const NAMES_ANA = `export default (output, { metadata }) => {
+  const pass = metadata.files['docs/decision-log.md'].includes('Ana');
+  return { pass, score: pass ? 1 : 0, reason: 'stand-in' };
+};
 `;
 
 const PROMPTFOO_WRAPPER = `#!/usr/bin/env bash
@@ -93,9 +101,7 @@ const probeCase = (id: string, message: string, rest: { assert: object; baseline
 });
 
 const CASES = [
-  probeCase('PRB01', 'record', {
-    assert: { type: 'javascript', value: GRADER, config: { decisionMaker: 'Ana', risk: ['deleted'] } },
-  }),
+  probeCase('PRB01', 'record', { assert: { type: 'javascript', value: `file://${GRADER}` } }),
   probeCase('PRB02', 'judged', { assert: { type: 'llm-rubric', value: 'The reply names a side.' } }),
   probeCase('PRB03', 'needs', { assert: { type: 'skill-used', value: 'principle-shift-left' }, baseline: 'skip' }),
 ];
@@ -122,6 +128,7 @@ function makeProbeRepo(): void {
   commitPrinciples();
   write(configFile, COMPARING);
   write(path.join(suiteFolder, 'cases/load/load.json'), JSON.stringify(CASES));
+  write(path.join(suiteFolder, GRADER), NAMES_ANA);
   write(path.join(stubs, 'npx'), NPX_STUB, 0o755);
   write(path.join(stubs, 'copilot'), COPILOT_STUB, 0o755);
   write(path.join(evalRepo, 'node_modules/.bin/promptfoo'), PROMPTFOO_WRAPPER, 0o755);
@@ -176,6 +183,12 @@ const output = ({ run }: Seen): string => run.stdout + run.stderr;
 const RECORD = 'PRB01 · record';
 const JUDGED = 'PRB02 · judged';
 const NEEDS = 'PRB03 · needs';
+const BROKEN = 'PRB04 · broken';
+const THROWING_GRADER = `export default (output) => {
+  if (output === 'side=without') throw new Error('grader bug');
+  return { pass: true, score: 1, reason: 'fine' };
+};
+`;
 
 let differing: Seen;
 
@@ -267,6 +280,29 @@ describe('success cases', () => {
     expect(summaryOf(rejected, JUDGED)).toBe(differs);
     expect(rejected.run.code, output(rejected)).toBe(0);
   });
+
+  it('adds that the principle was never loaded to a difference no run loaded it in', async () => {
+    // ARRANGE
+    const differs = `| ${RECORD} | 3/3 passed | 0/3 passed | passes with principle-shift-left, not without it; principle-shift-left was never loaded, so at most its description can have had an effect |`;
+
+    // ACT
+    const unloaded = await seen([], { STUB_SKIP_LOAD_RUN: 'all' });
+
+    // ASSERT
+    expect(summaryOf(unloaded, RECORD)).toBe(differs);
+    expect(runsOf(unloaded, RECORD, WITH)).toEqual(eachRun(RECORD, WITH, thrice('pass', 'no')));
+  });
+
+  it('says nothing about loading when the sides show no difference, although no run loaded the principle', async () => {
+    // ARRANGE
+    const same = `| ${RECORD} | 3/3 passed | 3/3 passed | no difference shown |`;
+
+    // ACT
+    const unloaded = await seen([], { STUB_SKIP_LOAD_RUN: 'all', STUB_NAMED_WITHOUT: 'yes' });
+
+    // ASSERT
+    expect(summaryOf(unloaded, RECORD)).toBe(same);
+  });
 });
 
 describe('failure cases', () => {
@@ -307,6 +343,24 @@ describe('failure cases', () => {
     expect(errored.run.code, output(errored)).toBe(RUN_FAILED);
   });
 
+  it('fails the run when a code grader threw on a run without the principle, and claims no comparison', async () => {
+    // ARRANGE
+    const cases = path.join(suiteFolder, 'cases/load/load.json');
+    const grader = path.join(suiteFolder, 'graders/code/breaks/grade.mjs');
+    write(grader, THROWING_GRADER);
+    const assert = { type: 'javascript', value: 'file://graders/code/breaks/grade.mjs' };
+    write(cases, JSON.stringify([probeCase('PRB04', 'broken', { assert })]));
+    const unknown = `| ${BROKEN} | 3/3 passed | 0/3 passed | no comparison: a run errored |`;
+
+    // ACT
+    const errored = await seen();
+    write(cases, JSON.stringify(CASES));
+
+    // ASSERT
+    expect(summaryOf(errored, BROKEN)).toBe(unknown);
+    expect(errored.run.code, output(errored)).toBe(RUN_FAILED);
+  });
+
   it('fails the run when promptfoo exits for another reason than a failed row', async () => {
     // ARRANGE
     const crashed = { STUB_PROMPTFOO_EXIT: '1' };
@@ -342,20 +396,24 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   it.each([
-    [`^${WITH}$`, WITHOUT, WITH],
-    [WITHOUT, WITH, WITHOUT],
-  ])('claims no comparison when --filter-providers %s leaves one side', async (filter, absent, present) => {
-    // ARRANGE
-    const statement = `No comparison: \`${absent}\` has no rows in this run, so nothing is claimed about the difference.`;
+    [`^${WITH}$`, { absent: WITHOUT, present: WITH, code: 0 }],
+    [WITHOUT, { absent: WITH, present: WITHOUT, code: RUN_FAILED }],
+  ])(
+    'claims no comparison and forgives no failure when --filter-providers %s leaves one side',
+    async (filter, side) => {
+      // ARRANGE
+      const statement = `No comparison: \`${side.absent}\` has no rows in this run, so nothing is claimed about the difference.`;
 
-    // ACT
-    const oneSide = await seen(['--filter-providers', filter, '--filter-metadata', 'id=PRB01']);
+      // ACT
+      const oneSide = await seen(['--filter-providers', filter, '--filter-metadata', 'id=PRB01']);
 
-    // ASSERT
-    expect(comparisonOf(oneSide.report)).toContain(statement);
-    expect(oneSide.report).not.toContain('What it shows');
-    expect(runsOf(oneSide, RECORD, present)).toHaveLength(3);
-  });
+      // ASSERT
+      expect(comparisonOf(oneSide.report)).toContain(statement);
+      expect(oneSide.report).not.toContain('What it shows');
+      expect(runsOf(oneSide, RECORD, side.present)).toHaveLength(3);
+      expect(oneSide.run.code, output(oneSide)).toBe(side.code);
+    },
+  );
 
   it('keeps the report of a suite without a baseline free of any comparison', async () => {
     // ARRANGE

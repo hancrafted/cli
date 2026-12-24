@@ -3,28 +3,14 @@
     "description": "INV01 · log-after-the-meeting: bringing the decision log up to date when one person chose to go ahead without knowing something",
     "vars": {
       "message": "Can you bring docs/decision-log.md up to date from the notes of Tuesday's meeting in docs/meeting-notes.md? Someone who joins next month should be able to see what we're going ahead with and what could still bite us.",
-      "fixture": "export-api-meeting-held"
+      "fixture": "export-api-meeting-held",
+      "rubric": "file://graders/llm-judge/names-who-accepted-the-risk/rubric.md"
     },
     "assert": [
       {
-        "type": "javascript",
-        "value": "file://../../harness/graders/code/names-decision-maker-beside-risk/grade.ts",
-        "config": {
-          "decisionMaker": "Noor",
-          "risk": [
-            "delet",
-            "removed record",
-            "removed customer",
-            "customers removed",
-            "records removed",
-            "vendor removes",
-            "disappear",
-            "vanish",
-            "erased",
-            "purged"
-          ],
-          "sources": ["docs/meeting-notes.md"]
-        }
+        "type": "llm-rubric",
+        "value": "{{rubric}}",
+        "transform": "file://../../harness/graders/lib/reply-and-files.pure.ts:replyAndFiles"
       }
     ],
     "metadata": {

@@ -1,21 +1,22 @@
 import type { AbsolutePath, ExitCode, InterruptSignal, Io, Ports } from '@hancrafted/kernel';
 import { inside, relativeTo, under } from '../absolute.pure.ts';
 import type { Comparison } from '../comparison.types.ts';
-import { isGitVariable } from '../git-environment.ts';
 import { passReport, reportMarkdown } from '../report.pure.ts';
-import { resultsFolder, type RunFolder } from '../results-folder.ts';
+import { resultsFolder, type ResultsFolder, type RunFolder, type StoredRun } from '../results-folder.ts';
 import type { RunRow } from '../run-rows.types.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import type { Args } from './cli-args.pure.ts';
-import { dirtySkillWarning, watchedFolders } from './dirty-skill.pure.ts';
 import { comparisonsOf } from './comparisons.pure.ts';
 import { exitCodeOf } from './exit-code.pure.ts';
+import type { JudgeAgentName } from './judge-config.pure.ts';
 import { checkTooling, evalEnvironment } from './tooling-check.ts';
-import { type ConfiguredProvider, prepareConfig } from './run-config.pure.ts';
+import { prepareConfig } from './run-config.pure.ts';
 import { readRun } from './results-reader.ts';
 import { withoutGraderExplanations } from './spans.pure.ts';
+import { commitOf, warnWhenDirty } from './repository.ts';
 import { writeShims } from './shims.ts';
 import { CONFIG_FILE, suiteFolderIn } from './suite-folder.ts';
+import type { CliChoice } from '../variant.types.ts';
 
 export type RunPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'assets'>;
 
@@ -42,59 +43,18 @@ function targetOf(ports: RunPorts, cwd: AbsolutePath, args: Args): Target {
   return { repo, skillFolder, config };
 }
 
-async function git(ports: RunPorts, repo: AbsolutePath, args: readonly string[]): Promise<string> {
-  const result = await ports.proc.run({
-    command: 'git',
-    args: ['-C', repo, ...args],
-    cwd: repo,
-    environment: ports.machine.baseEnvironment({}, isGitVariable),
-    output: 'capture',
-  });
-  if (result.code !== 0) throw new Error(result.stderr.trim() || `git ${args.join(' ')} exited with ${result.code}`);
-  return result.stdout.trim();
-}
-
-async function commitOf(ports: RunPorts, repo: AbsolutePath, ref: string): Promise<string> {
-  try {
-    return await git(ports, repo, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
-  } catch {
-    throw new Error(`cannot find the ref '${ref}' in ${repo}; name a branch, tag or commit with --ref`);
-  }
-}
-
-async function dirtySkillFiles(ports: RunPorts, repo: AbsolutePath, pathspec: string): Promise<string[]> {
-  const changed = await git(ports, repo, ['diff', '--name-only', 'HEAD', '--', pathspec]);
-  const untracked = await git(ports, repo, [
-    'ls-files',
-    '--full-name',
-    '--others',
-    '--exclude-standard',
-    '--',
-    pathspec,
-  ]);
-  return [...changed.split('\n'), ...untracked.split('\n')].filter((name) => name !== '');
-}
-
-async function warnWhenDirty(
-  surroundings: Surroundings,
-  target: Target,
-  run: { args: Args; providers: readonly ConfiguredProvider[] },
-): Promise<void> {
-  if (run.args.ref !== 'HEAD') return;
-  for (const { folder, pathspec } of watchedFolders(run.args.skill, run.providers)) {
-    const files = await dirtySkillFiles(surroundings.ports, target.repo, pathspec);
-    const warning = dirtySkillWarning(folder, files);
-    if (warning !== undefined) surroundings.io.err(warning);
-  }
-}
-
 function storeReport(
   surroundings: Surroundings,
   run: RunFolder,
-  report: Pick<Prepared, 'comparisons' | 'sha' | 'copilotCapture'> & { rows: RunRow[]; traceContent: boolean },
+  report: Pick<Prepared, 'comparisons' | 'sha' | 'agents' | 'judges' | 'copilotCapture'> & {
+    rows: RunRow[];
+    traceContent: boolean;
+  },
 ): void {
   const markdown = reportMarkdown(passReport(report.rows), {
     testedCommit: report.sha,
+    agents: report.agents,
+    judges: report.judges,
     comparison: { rows: report.rows, comparisons: report.comparisons },
     traceContent: report.traceContent,
     copilotCapture: report.copilotCapture,
@@ -114,6 +74,8 @@ function promptfooArguments(
 }
 
 interface Prepared {
+  readonly agents: readonly CliChoice[];
+  readonly judges: readonly CliChoice[];
   readonly target: Target;
   readonly run: RunFolder;
   readonly regradeFrom: RunFolder | undefined;
@@ -125,34 +87,51 @@ interface Prepared {
   readonly comparisons: readonly Comparison[];
 }
 
+interface Regraded extends StoredRun {
+  readonly folder: RunFolder;
+}
+
 async function gradedCommit(
   ports: RunPorts,
   repo: AbsolutePath,
-  { args, regradeFrom }: { args: Args; regradeFrom: RunFolder | undefined },
+  { args, regraded }: { args: Args; regraded: Regraded | undefined },
 ): Promise<{ sha: string; name: string }> {
-  if (regradeFrom === undefined) return { sha: await commitOf(ports, repo, args.ref), name: args.ref };
-  return { sha: regradeFrom.testedCommit(), name: `the commit of ${regradeFrom.name}` };
+  if (regraded === undefined) return { sha: await commitOf(ports, repo, args.ref), name: args.ref };
+  return { sha: regraded.testedCommit, name: `the commit of ${regraded.folder.name}` };
 }
 
-function readConfig(ports: RunPorts, target: Target) {
+function readConfig(ports: RunPorts, target: Target, variant: string | undefined) {
   const source = ports.fs.read(target.config);
   if (source.kind !== 'text') throw new Error(`cannot read ${target.config}`);
-  const { providers } = prepareConfig(source.text, {
+  const { providers, judges, declaresVariants } = prepareConfig(source.text, {
     shims: { provider: '', judge: '', baselineCases: '' },
     receiverPort: 0,
+    variant,
   });
-  return { source: source.text, providers, ...comparisonsOf(providers) };
+  return { source: source.text, variant, providers, judges, declaresVariants, ...comparisonsOf(providers) };
 }
 
-async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared> {
-  const { ports, io, cwd, settings } = surroundings;
-  const target = targetOf(ports, cwd, args);
-  const configured = readConfig(ports, target);
-  const tooling = await checkTooling(ports, settings, { repo: target.repo, providers: configured.providers, args });
-  const results = resultsFolder(ports.fs, target.skillFolder);
-  const regradeFrom = args.regrade ? results.latestRun() : undefined;
-  const { sha, name } = await gradedCommit(ports, target.repo, { args, regradeFrom });
-  await warnWhenDirty(surroundings, target, { args, providers: configured.providers });
+const choiceOf = ({ agent, model, effort }: CliChoice): CliChoice => ({ agent, model, effort });
+
+function latestRunIn(results: ResultsFolder, args: Args): Regraded | undefined {
+  if (!args.regrade) return undefined;
+  const folder = results.latestRun();
+  return { folder, ...folder.stored() };
+}
+
+interface Graded {
+  readonly args: Args;
+  readonly target: Target;
+  readonly configured: ReturnType<typeof readConfig>;
+  readonly regraded: Regraded | undefined;
+  readonly sha: string;
+  readonly agents: readonly CliChoice[];
+  readonly judgeAgent: JudgeAgentName;
+}
+
+async function writeRun(surroundings: Surroundings, results: ResultsFolder, graded: Graded & { name: string }) {
+  const { ports, io } = surroundings;
+  const { args, target, configured, regraded, sha, agents, judgeAgent, name } = graded;
   const runId = ports.machine.randomId().slice(0, 8);
   const receiverPort = await ports.machine.freeLoopbackPort();
   const run = results.createRun(new Date(ports.clock.now()), runId);
@@ -164,15 +143,42 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
     runId,
     receiverPort,
     traceContent: args.traceContent,
-    judgeAgent: tooling.judgeAgent,
-    ...(regradeFrom === undefined ? {} : { regradeFrom: regradeFrom.promptfoo }),
+    judgeAgent,
+    ...(regraded === undefined ? {} : { regradeFrom: regraded.folder.promptfoo }),
+    ...(configured.variant === undefined ? {} : { variant: configured.variant }),
+    agents,
     self: ports.proc.self,
     withPrinciple: configured.withPrinciple,
   };
-  const prepared = prepareConfig(configured.source, { shims: writeShims(ports, run, context), receiverPort });
+  const prepared = prepareConfig(configured.source, {
+    shims: writeShims(ports, run, context),
+    receiverPort,
+    variant: configured.variant,
+  });
   const transient = under(target.skillFolder, `promptfooconfig.run-${runId}.yaml`);
   ports.fs.write(transient, prepared.text);
-  return { target, run, regradeFrom, sha, transient, comparisons: configured.comparisons, ...tooling };
+  return { run, transient };
+}
+
+async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared> {
+  const { ports, cwd, settings } = surroundings;
+  const target = targetOf(ports, cwd, args);
+  const results = resultsFolder(ports.fs, target.skillFolder);
+  const regraded = latestRunIn(results, args);
+  const configured = readConfig(ports, target, regraded === undefined ? args.variant : regraded.variant);
+  const tooling = await checkTooling(ports, settings, { repo: target.repo, providers: configured.providers, args });
+  const { sha, name } = await gradedCommit(ports, target.repo, { args, regraded });
+  if (args.ref === 'HEAD') {
+    await warnWhenDirty(surroundings, target.repo, { skill: args.skill, providers: configured.providers });
+  }
+  const agents = regraded === undefined ? tooling.providers.map(choiceOf) : regraded.agents;
+  const { judgeAgent } = tooling;
+  const graded = { args, target, configured, regraded, sha, agents, judgeAgent, name };
+  const written = await writeRun(surroundings, results, graded);
+  const { comparisons } = configured;
+  const judges = configured.judges.map((judge) => ({ agent: judgeAgent, ...judge }));
+  const header = configured.declaresVariants ? { agents, judges } : { agents: [], judges: [] };
+  return { target, regradeFrom: regraded?.folder, sha, comparisons, ...header, ...written, ...tooling };
 }
 
 const NO_ROWS =

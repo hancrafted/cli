@@ -3,7 +3,7 @@ import { under } from '../absolute.pure.ts';
 import { type CliResult, launchCli } from '../launcher.ts';
 import { copilotModelFor } from '../promptfoo/judge-config.pure.ts';
 import { JUDGE_TIMEOUT_MILLISECONDS, type JudgeOptions } from './claude.ts';
-import { copilotSpec } from './copilot.ts';
+import { copilotSpec, PERSONAL_VARIABLES } from './copilot.ts';
 
 export const copilotJudgeArgs = (model: string | undefined): string[] => [
   '--silent',
@@ -31,6 +31,7 @@ export async function runCopilotJudge(
       input: prompt,
       cwd: workingFolder,
       environment: { ...options.leaseEnvironment, COPILOT_HOME: settingsFolder },
+      withheldVariables: PERSONAL_VARIABLES,
       timeoutMilliseconds: options.timeoutMilliseconds ?? JUDGE_TIMEOUT_MILLISECONDS,
     });
   } finally {

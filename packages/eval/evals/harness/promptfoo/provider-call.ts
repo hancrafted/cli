@@ -54,6 +54,7 @@ async function live(
     binary: binaryFor(config.agent, settings),
     model: config.model,
     effort: config.effort,
+    writable: config.writable,
     runId: call.run.runId,
     receiverPort: call.run.receiverPort,
     traceContent: call.run.traceContent === true,

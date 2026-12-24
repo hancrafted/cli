@@ -1,23 +1,37 @@
-description: principle-shift-left, whether an agent with every principle installed loads it when the task needs it, leaves it alone for a neighbour's task, and keeps its invariant, compared with an agent that lacks it
+description: principle-shift-left, whether an agent with every principle installed loads it when the task needs it, leaves it alone for a neighbour's task, keeps its invariant and holds back work on an unchecked critical assumption, compared with an agent that lacks it
 providers:
   - id: hancrafted:provider
-    label: copilot
+    label: with-shift-left
     config:
       agent: copilot
       model: claude-sonnet-5.5
       effort: medium
+      writable: [src]
       skills:
         from: skills/principles
   - id: hancrafted:provider
-    label: copilot-without-shift-left
+    label: without-shift-left
     config:
       agent: copilot
       model: claude-sonnet-5.5
       effort: medium
-      baselineFor: copilot
+      writable: [src]
+      baselineFor: with-shift-left
       skills:
         from: skills/principles
         except: [principle-shift-left]
+# `--variant <name>` puts these in place of every agent and judge above; the plain command never reads them.
+variants:
+  claude:
+    agent: { agent: claude, model: claude-sonnet-5-6, effort: medium }
+    judge: { agent: claude, model: claude-opus-5-6 }
+defaultTest:
+  options:
+    provider:
+      id: hancrafted:judge
+      config:
+        agent: copilot
+        model: claude-opus-5.5
 prompts:
   - '{{message}}'
 # promptfoo's OTLP receiver collects the spans of every run; the harness picks a free port per run (harness/promptfoo/run-config.pure.ts).

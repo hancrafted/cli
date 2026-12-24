@@ -1,7 +1,7 @@
 import type { AbsolutePath, Lease, Ports } from '@hancrafted/kernel';
 import { under } from './absolute.pure.ts';
 import { launchCli } from './launcher.ts';
-import { changedFiles, changedRefs, removedFiles } from './run-metadata.pure.ts';
+import { changedRefs, workspaceChanges } from './run-metadata.pure.ts';
 import type { SkillCall, ToolCall } from './tool-call.types.ts';
 import type { Agent, AgentRequest, AgentResult } from './ports.ts';
 import type { AgentSettings } from './settings.types.ts';
@@ -28,6 +28,7 @@ export interface ArgsContext {
   readonly model: string | undefined;
   readonly effort: string | undefined;
   readonly scripts: readonly string[];
+  readonly writable?: readonly string[];
 }
 
 export interface CliMode {
@@ -39,6 +40,7 @@ export interface CliMode {
 export interface CollectionMode extends CliMode {
   readonly agentId: string;
   readonly settingsFolderVariable?: string;
+  readonly personalVariables?: readonly string[];
 }
 
 export interface CliSpec extends CliMode {
@@ -63,6 +65,7 @@ export interface AgentOptions {
   readonly receiverPort: number;
   readonly traceContent?: boolean;
   readonly leaseEnvironment?: Lease['environment'];
+  readonly writable?: readonly string[];
 }
 
 export function binaryFromSettings(
@@ -116,6 +119,9 @@ function emptySettingsFolder(ports: AgentPorts, spec: CliSpec, { request, root }
   return { [variable]: folder };
 }
 
+const withheldVariables = (spec: CliSpec, install: SkillInstall): readonly string[] =>
+  install.kind === 'collection' ? (spec.collection.personalVariables ?? []) : [];
+
 async function execute(ports: AgentPorts, execution: Execution) {
   const { spec, options, request, root } = execution;
   const mode = modeOf(spec, request.install);
@@ -129,6 +135,7 @@ async function execute(ports: AgentPorts, execution: Execution) {
     model: options.model,
     effort: options.effort,
     scripts,
+    writable: options.writable,
   };
   const result = await launchCli(ports, {
     command: options.binary ?? spec.binaryName,
@@ -139,6 +146,7 @@ async function execute(ports: AgentPorts, execution: Execution) {
       ...traceVariables(spec, request.traceparent, options),
       ...emptySettingsFolder(ports, spec, execution),
     },
+    withheldVariables: withheldVariables(spec, request.install),
     timeoutMilliseconds: options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS,
   });
   return { result, parsed: mode.parse(result.stdout) };
@@ -166,8 +174,7 @@ async function takeState(workspace: Workspace) {
 type State = Awaited<ReturnType<typeof takeState>>;
 
 const changesOf = (before: State, after: State) => ({
-  files: changedFiles(before.files, after.files),
-  removedFiles: removedFiles(before.files, after.files),
+  ...workspaceChanges(before.files, after.files),
   changedRefs: changedRefs(before.refs, after.refs),
 });
 

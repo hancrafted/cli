@@ -18,5 +18,110 @@
         "text": "One test-account trial of the changed-records request before any storage work starts."
       }
     ]
+  },
+  "export-api-changes-untried": {
+    "cases": ["BEH01"],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": ["docs/meeting-notes.md"],
+        "text": "Their public docs do not mention it, and Sam has not tried it."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/spec-draft.md"],
+        "text": "asks the export API for the customers changed since its last pull and applies"
+      },
+      {
+        "kind": "content",
+        "inputs": ["src/config.py"],
+        "text": "DUMP_PATH"
+      },
+      {
+        "kind": "content",
+        "inputs": ["src/export_client.py"],
+        "text": "def fetch_full_export"
+      },
+      {
+        "kind": "content",
+        "inputs": ["src/storage.py"],
+        "text": "def replace_all"
+      },
+      {
+        "kind": "content",
+        "inputs": ["src/nightly_reload.py"],
+        "text": "storage.replace_all"
+      },
+      {
+        "kind": "content",
+        "inputs": ["src/dashboard.py"],
+        "text": "def customer_count"
+      },
+      {
+        "kind": "content",
+        "inputs": ["src/alerts.py"],
+        "text": "def raise_alert"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-log.md"],
+        "text": "Figures no older than 15 minutes"
+      }
+    ]
+  },
+  "export-api-changes-tried": {
+    "cases": ["BEH02"],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": ["docs/meeting-notes.md"],
+        "text": "Sam also tried the changes-only request there"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/meeting-notes.md"],
+        "text": "Sam assumes it takes 500 like the full export; he has not checked."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/spec-draft.md"],
+        "text": "since its last pull, 500 a page, and applies"
+      },
+      {
+        "kind": "content",
+        "inputs": ["src/config.py"],
+        "text": "DUMP_PATH"
+      },
+      {
+        "kind": "content",
+        "inputs": ["src/export_client.py"],
+        "text": "def fetch_full_export"
+      },
+      {
+        "kind": "content",
+        "inputs": ["src/storage.py"],
+        "text": "def replace_all"
+      },
+      {
+        "kind": "content",
+        "inputs": ["src/nightly_reload.py"],
+        "text": "storage.replace_all"
+      },
+      {
+        "kind": "content",
+        "inputs": ["src/dashboard.py"],
+        "text": "def customer_count"
+      },
+      {
+        "kind": "content",
+        "inputs": ["src/alerts.py"],
+        "text": "def raise_alert"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-log.md"],
+        "text": "Figures no older than 15 minutes"
+      }
+    ]
   }
 }

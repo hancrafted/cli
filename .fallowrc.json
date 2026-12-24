@@ -198,6 +198,10 @@
         "patterns": ["packages/eval/evals/skills/hancrafted-setup/**"]
       },
       {
+        "name": "eval:skills:principles",
+        "patterns": ["packages/eval/evals/skills/principle-*/**"]
+      },
+      {
         "name": "eval:input-skills",
         "patterns": ["packages/eval/skills/**"]
       },
@@ -427,6 +431,10 @@
       {
         "from": "eval:skills:hancrafted-setup",
         "allow": ["eval:core"]
+      },
+      {
+        "from": "eval:skills:principles",
+        "allow": ["eval:core", "eval:test"]
       },
       {
         "from": "eval:input-skills",

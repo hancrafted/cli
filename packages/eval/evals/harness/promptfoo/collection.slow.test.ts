@@ -108,6 +108,7 @@ async function runProbe(args: string[], extra: Record<string, string> = {}): Pro
 }
 
 interface Stored {
+  readonly error?: string;
   readonly response: { readonly output: string; readonly metadata: Record<string, unknown> };
 }
 
@@ -284,6 +285,21 @@ describe('failure cases', () => {
     // ASSERT
     expect(attempt.code).toBe(ROWS_FAILED);
     expect(readFileSync(path.join(latest(), 'promptfoo.json'), 'utf8')).toContain(reason);
+  });
+
+  it('errors every row, before the agent starts, when the skills CLI leaves out a skill the folder holds', async () => {
+    // ARRANGE
+    const reason = 'skills@1.9.1 left out principle-shift-left';
+
+    // ACT
+    const attempt = await runProbe([], { STUB_LEAVES_OUT: 'principle-shift-left' });
+    const errors = rows(latest()).map((row) => row.error ?? '');
+
+    // ASSERT
+    expect(attempt.code).toBe(ROWS_FAILED);
+    expect(errors).toHaveLength(6);
+    for (const error of errors) expect(error).toContain(reason);
+    expect(readdirSync(state)).toEqual(['npx.log']);
   });
 
   it('refuses a provider that names both a skill and a collection, before any agent runs', async () => {

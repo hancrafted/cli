@@ -4,11 +4,12 @@ export interface Args {
   readonly regrade: boolean;
   readonly traceContent: boolean;
   readonly repo?: string;
+  readonly variant?: string;
   readonly passthrough: readonly string[];
 }
 
 export const USAGE =
-  'usage: hancrafted eval <skill> [--ref <git ref>] [--regrade] [--trace-content] [--repo <dir>] [-- promptfoo eval options]';
+  'usage: hancrafted eval <skill> [--variant <name>] [--ref <git ref>] [--regrade] [--trace-content] [--repo <dir>] [-- promptfoo eval options]';
 
 const isSkillName = (value: string | undefined): value is string => value !== undefined && /^\w[\w-]*$/.test(value);
 
@@ -52,22 +53,39 @@ function withoutSeparator(rest: readonly string[]): string[] {
   return at === -1 ? [...rest] : [...rest.slice(0, at), ...rest.slice(at + 1)];
 }
 
+interface Flags {
+  readonly regrade: boolean;
+  readonly traceContent: boolean;
+  readonly variant: string | undefined;
+}
+
+function refuseWithRegrade({ regrade, traceContent, variant }: Flags): void {
+  if (!regrade) return;
+  if (traceContent) throw new Error('--trace-content has no effect with --regrade, which calls no CLI');
+  if (variant !== undefined) {
+    throw new Error('--variant has no effect with --regrade, which grades under the variant the last run had');
+  }
+}
+
 export function parseArgs(argv: readonly string[]): Args {
   const [skill, ...others] = argv;
   if (!isSkillName(skill)) throw new Error(USAGE);
   const refs = takeFlag(others, '--ref');
   const repos = takeFlag(refs.rest, '--repo');
-  const rest = withoutSeparator(repos.rest);
+  const variants = takeFlag(repos.rest, '--variant');
+  const rest = withoutSeparator(variants.rest);
   const repo = single(repos, '--repo', 'folder');
+  const variant = single(variants, '--variant', 'variant name');
   const regrade = rest.includes('--regrade');
   const traceContent = rest.includes('--trace-content');
-  if (regrade && traceContent) throw new Error('--trace-content has no effect with --regrade, which calls no CLI');
+  refuseWithRegrade({ regrade, traceContent, variant });
   return {
     skill,
     ref: single(refs, '--ref', 'ref; run twice to compare refs') ?? 'HEAD',
     regrade,
     traceContent,
     ...(repo === undefined ? {} : { repo }),
+    ...(variant === undefined ? {} : { variant }),
     passthrough: rest.filter((argument) => argument !== '--regrade' && argument !== '--trace-content'),
   };
 }
