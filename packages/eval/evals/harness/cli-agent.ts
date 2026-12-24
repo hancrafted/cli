@@ -1,13 +1,13 @@
 import type { AbsolutePath, Lease, Ports } from '@hancrafted/kernel';
 import { under } from './absolute.pure.ts';
 import { launchCli } from './launcher.ts';
-import { workspaceChanges } from './run-metadata.pure.ts';
+import { changedRefs, workspaceChanges } from './run-metadata.pure.ts';
 import type { SkillCall, ToolCall } from './tool-call.types.ts';
 import type { Agent, AgentRequest, AgentResult } from './ports.ts';
 import type { AgentSettings } from './settings.types.ts';
 import type { SkillInstall } from './skill-install.types.ts';
 import { exportEnvironment, receiverEndpoint } from './traces/export-environment.pure.ts';
-import { createWorkspace } from './workspace.ts';
+import { createWorkspace, type Workspace } from './workspace.ts';
 
 const DEFAULT_TIMEOUT_MILLISECONDS = 20 * 60_000;
 
@@ -167,6 +167,17 @@ const answerOf = (spec: CliSpec, install: SkillInstall, { result, parsed }: Answ
   ...skillCallsOf(install, parsed),
 });
 
+async function takeState(workspace: Workspace) {
+  return { files: workspace.snapshot(), refs: await workspace.refs() };
+}
+
+type State = Awaited<ReturnType<typeof takeState>>;
+
+const changesOf = (before: State, after: State) => ({
+  ...workspaceChanges(before.files, after.files),
+  changedRefs: changedRefs(before.refs, after.refs),
+});
+
 export function createCliAgent(spec: CliSpec, ports: AgentPorts, options: AgentOptions): Agent {
   return {
     async run(request): Promise<AgentResult> {
@@ -180,9 +191,10 @@ export function createCliAgent(spec: CliSpec, ports: AgentPorts, options: AgentO
         parent: options.parent,
       });
       try {
-        const before = workspace.snapshot();
+        const before = await takeState(workspace);
         const answer = await execute(ports, { spec, options, request, root: workspace.root });
-        return { ...answerOf(spec, request.install, answer), ...workspaceChanges(before, workspace.snapshot()) };
+        const changes = changesOf(before, await takeState(workspace));
+        return { ...answerOf(spec, request.install, answer), ...changes };
       } finally {
         workspace.remove();
       }

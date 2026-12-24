@@ -15,8 +15,10 @@ import { parseCopilotStream } from './copilot-stream.pure.ts';
 const WRITABLE_FOLDERS = ['.scratch', 'docs'];
 export const PERSONAL_VARIABLES = ['COPILOT_SKILLS_DIRS', 'COPILOT_CUSTOM_INSTRUCTIONS_DIRS'];
 
-const scopedTools = (skill: string, scripts: readonly string[]): string[] => [
-  ...scripts.map((script) => `shell(bash .github/skills/${skill}/scripts/${script}:*)`),
+// debt: .audit/hancrafted-monorepo.debt.md
+const ANY_BASH_COMMAND = 'shell(bash:*)';
+
+const SCOPED_TOOLS = [
   ...READ_ONLY_GIT.map((subcommand) => `shell(git ${subcommand})`),
   'shell(ls:*)',
   'shell(mkdir:*)',
@@ -24,15 +26,15 @@ const scopedTools = (skill: string, scripts: readonly string[]): string[] => [
 ];
 
 const printArgs = (
-  { skill, message, root, model, effort, scripts, writable = [] }: ArgsContext,
-  output: readonly string[],
+  { message, root, model, effort, writable = [] }: ArgsContext,
+  { output, tools }: { output: readonly string[]; tools: readonly string[] },
 ): string[] => [
   '-p',
   message,
   ...output,
   '--no-ask-user',
   '--trust-folder',
-  ...scopedTools(skill, scripts).map((tool) => `--allow-tool=${tool}`),
+  ...[...tools, ...SCOPED_TOOLS].map((tool) => `--allow-tool=${tool}`),
   ...[...new Set([...WRITABLE_FOLDERS, ...writable])].map(
     (folder) => `--allow-tool=write(${path.join(root, folder)}/**)`,
   ),
@@ -52,14 +54,14 @@ export const copilotSpec: CliSpec = {
     COPILOT_OTEL_EXPORTER_TYPE: 'otlp-http',
     OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT: traceContent ? 'SPAN_ONLY' : 'NO_CONTENT',
   }),
-  args: (context) => printArgs(context, ['--silent']),
+  args: (context) => printArgs(context, { output: ['--silent'], tools: [ANY_BASH_COMMAND] }),
   parse: (stdout) => ({ output: stdout.trim(), toolCalls: [] }),
   collection: {
     agentId: 'github-copilot',
     skillDir: '.agents/skills',
     settingsFolderVariable: 'COPILOT_HOME',
     personalVariables: PERSONAL_VARIABLES,
-    args: (context) => printArgs(context, ['--output-format', 'json']),
+    args: (context) => printArgs(context, { output: ['--output-format', 'json'], tools: [] }),
     parse: parseCopilotStream,
   },
 };

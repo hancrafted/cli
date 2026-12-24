@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runFailure, runMetadata, workspaceChanges } from './run-metadata.pure.ts';
+import { changedRefs, runFailure, runMetadata, workspaceChanges } from './run-metadata.pure.ts';
 
 const ok = {
   output: 'a round',
@@ -8,6 +8,7 @@ const ok = {
   files: {},
   removedFiles: [],
   unshownFiles: [],
+  changedRefs: [],
   exitCode: 0,
   stderr: '',
   timedOut: false,
@@ -23,6 +24,7 @@ describe('success cases', () => {
       files: { 'out/a.md': 'hello' },
       removedFiles: ['out/b.md'],
       unshownFiles: ['out/big.json'],
+      changedRefs: ['refs/heads/x'],
       exitCode: 0,
       stderr: '',
       timedOut: false,
@@ -33,6 +35,7 @@ describe('success cases', () => {
       files: result.files,
       removedFiles: ['out/b.md'],
       unshownFiles: ['out/big.json'],
+      changedRefs: ['refs/heads/x'],
       exitCode: 0,
       stderr: '',
       timedOut: false,
@@ -83,6 +86,18 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(removedFiles).toEqual(removed);
+  });
+
+  it('lists the refs the run created, moved or deleted, sorted', () => {
+    // ARRANGE
+    const before = { 'refs/heads/a': '1', 'refs/heads/b': '2', 'refs/heads/c': '3' };
+    const after = { 'refs/heads/a': '1', 'refs/heads/b': '9', 'refs/heads/d': '4' };
+
+    // ACT
+    const changed = changedRefs(before, after);
+
+    // ASSERT
+    expect(changed).toEqual(['refs/heads/b', 'refs/heads/c', 'refs/heads/d']);
   });
 
   it.each([

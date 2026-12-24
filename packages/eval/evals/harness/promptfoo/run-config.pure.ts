@@ -1,7 +1,7 @@
 import { isNode, parseDocument, visit, type Document, type YAMLMap } from 'yaml';
 import type { SkillCollection } from '../skill-install.types.ts';
 import { parseProviderConfig, type AgentName, type ProviderConfig } from './agent-choice.ts';
-import { parseJudgeConfig } from './judge-config.pure.ts';
+import { parseJudgeConfig, type JudgeConfig } from './judge-config.pure.ts';
 import type { CliChoice, Variant } from '../variant.types.ts';
 import { variantNamed, withChoice } from '../variants.pure.ts';
 
@@ -36,7 +36,7 @@ export interface ConfiguredProvider {
 export interface PreparedConfig {
   readonly text: string;
   readonly providers: readonly ConfiguredProvider[];
-  readonly judges: readonly CliChoice[];
+  readonly judges: readonly JudgeConfig[];
   readonly declaresVariants: boolean;
 }
 
@@ -101,7 +101,7 @@ function rewriteProvider({ document, shims, variant }: Rewrite, map: YAMLMap): C
   return provider;
 }
 
-function rewriteJudge({ document, shims, variant }: Rewrite, map: YAMLMap): CliChoice {
+function rewriteJudge({ document, shims, variant }: Rewrite, map: YAMLMap): JudgeConfig {
   if (variant !== undefined && variant.judge === undefined) {
     throw new Error('the config has a judge, so its variant has to name one under judge');
   }
@@ -116,7 +116,7 @@ export function prepareConfig(configText: string, { shims, receiverPort, variant
   const declaresVariants = document.has(VARIANTS_KEY);
   const rewrite = { document, shims, variant: takeVariant(document, variant) };
   const providers: ConfiguredProvider[] = [];
-  const judges: CliChoice[] = [];
+  const judges: JudgeConfig[] = [];
   visit(document, {
     Map(_, map) {
       const id = map.get('id');

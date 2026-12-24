@@ -26,6 +26,17 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('carries an unknown judge agent as written, for eval alone to refuse', () => {
+    // ARRANGE
+    const variables = { EVALS_JUDGE_AGENT: 'gemini' };
+
+    // ACT
+    const settings = evalSettingsOf(variables);
+
+    // ASSERT
+    expect(settings).toEqual({ live: false, judgeAgent: 'gemini' });
+  });
+
   it.each(['0', 'true', ''])('does not opt in for EVALS_LIVE=%j', (value) => {
     // ARRANGE
     const variables = { EVALS_LIVE: value };
@@ -39,9 +50,9 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('treats an empty binary variable as unset', () => {
+  it('treats an empty binary or judge variable as unset', () => {
     // ARRANGE
-    const variables = { EVALS_CLAUDE_BIN: '' };
+    const variables = { EVALS_CLAUDE_BIN: '', EVALS_JUDGE_AGENT: '' };
 
     // ACT
     const settings = evalSettingsOf(variables);

@@ -51,9 +51,8 @@ async function output(ports: InstallPorts, { cwd, commandLine, environment, time
   return result.stdout.trim();
 }
 
-export async function execute(ports: InstallPorts, cwd: AbsolutePath, commandLine: readonly string[]): Promise<void> {
-  await output(ports, { cwd, commandLine });
-}
+export const execute = (ports: InstallPorts, cwd: AbsolutePath, commandLine: readonly string[]): Promise<string> =>
+  output(ports, { cwd, commandLine });
 
 interface SingleRequest extends InstallRequest {
   readonly skill: string;

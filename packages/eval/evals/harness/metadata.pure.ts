@@ -4,8 +4,9 @@ export interface RunMetadata {
   readonly toolCalls: readonly ToolCall[];
   readonly toolCallsObserved: boolean;
   readonly files: Readonly<Record<string, string>>;
-  readonly removedFiles: readonly string[];
-  readonly unshownFiles: readonly string[];
+  readonly removedFiles?: readonly string[];
+  readonly unshownFiles?: readonly string[];
+  readonly changedRefs?: readonly string[];
   readonly exitCode: number;
   readonly stderr: string;
   readonly timedOut: boolean;

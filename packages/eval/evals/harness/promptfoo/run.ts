@@ -8,6 +8,7 @@ import type { AgentSettings } from '../settings.types.ts';
 import type { Args } from './cli-args.pure.ts';
 import { comparisonsOf } from './comparisons.pure.ts';
 import { exitCodeOf } from './exit-code.pure.ts';
+import type { JudgeAgentName } from './judge-config.pure.ts';
 import { checkTooling, evalEnvironment } from './tooling-check.ts';
 import { prepareConfig } from './run-config.pure.ts';
 import { readRun } from './results-reader.ts';
@@ -125,11 +126,12 @@ interface Graded {
   readonly regraded: Regraded | undefined;
   readonly sha: string;
   readonly agents: readonly CliChoice[];
+  readonly judgeAgent: JudgeAgentName;
 }
 
 async function writeRun(surroundings: Surroundings, results: ResultsFolder, graded: Graded & { name: string }) {
   const { ports, io } = surroundings;
-  const { args, target, configured, regraded, sha, agents, name } = graded;
+  const { args, target, configured, regraded, sha, agents, judgeAgent, name } = graded;
   const runId = ports.machine.randomId().slice(0, 8);
   const receiverPort = await ports.machine.freeLoopbackPort();
   const run = results.createRun(new Date(ports.clock.now()), runId);
@@ -141,6 +143,7 @@ async function writeRun(surroundings: Surroundings, results: ResultsFolder, grad
     runId,
     receiverPort,
     traceContent: args.traceContent,
+    judgeAgent,
     ...(regraded === undefined ? {} : { regradeFrom: regraded.folder.promptfoo }),
     ...(configured.variant === undefined ? {} : { variant: configured.variant }),
     agents,
@@ -169,9 +172,12 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
     await warnWhenDirty(surroundings, target.repo, { skill: args.skill, providers: configured.providers });
   }
   const agents = regraded === undefined ? tooling.providers.map(choiceOf) : regraded.agents;
-  const written = await writeRun(surroundings, results, { args, target, configured, regraded, sha, agents, name });
+  const { judgeAgent } = tooling;
+  const graded = { args, target, configured, regraded, sha, agents, judgeAgent, name };
+  const written = await writeRun(surroundings, results, graded);
   const { comparisons } = configured;
-  const header = configured.declaresVariants ? { agents, judges: configured.judges } : { agents: [], judges: [] };
+  const judges = configured.judges.map((judge) => ({ agent: judgeAgent, ...judge }));
+  const header = configured.declaresVariants ? { agents, judges } : { agents: [], judges: [] };
   return { target, regradeFrom: regraded?.folder, sha, comparisons, ...header, ...written, ...tooling };
 }
 

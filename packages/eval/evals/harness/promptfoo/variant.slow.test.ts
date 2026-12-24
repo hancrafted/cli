@@ -256,4 +256,23 @@ describe('edge cases', () => {
     expect(refused.outcome.stderr).toContain('real claude CLI');
     expect(refused.calls).toEqual([]);
   });
+
+  it('judges on the CLI that EVALS_JUDGE_AGENT names, and reports it, when the suite names no judge agent', async () => {
+    // ARRANGE
+    const configFile = path.join(suiteFolder, 'promptfooconfig.yaml');
+    const named = readFileSync(configFile, 'utf8');
+    const unnamed = named.replace(/(id: hancrafted:judge\n\s+config:\n)\s+agent: copilot\n/, '$1');
+    writeFileSync(configFile, unnamed);
+
+    // ACT
+    const chosen = await evaluate([], { EVALS_JUDGE_AGENT: 'copilot' });
+    const byDefault = await evaluate([]);
+    writeFileSync(configFile, named);
+
+    // ASSERT
+    expect(unnamed).not.toBe(named);
+    expect(distinct(chosen.calls)).toEqual(COPILOT_CALLS);
+    expect(headerOf(chosen)).toEqual(COPILOT_HEADER);
+    expect(distinct(byDefault.calls).at(-1)).toMatchObject({ cli: 'claude', role: 'judge' });
+  });
 });

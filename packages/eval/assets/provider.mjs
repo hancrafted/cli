@@ -2,6 +2,8 @@ import { exchange, run } from './exchange.mjs';
 
 const calls = new Map();
 
+const caseVars = (vars = {}) => Object.entries(vars).filter(([name]) => !name.startsWith('__'));
+
 function occurrenceOf(key) {
   const occurrence = calls.get(key) ?? 0;
   calls.set(key, occurrence + 1);
@@ -20,7 +22,7 @@ export default class AgentProvider {
 
   callApi(prompt, context = {}) {
     const test = { metadata: { id: context.test?.metadata?.id } };
-    const key = JSON.stringify([this.label ?? this.id(), test.metadata.id ?? null, prompt, context.vars ?? {}]);
+    const key = JSON.stringify([this.label ?? this.id(), test.metadata.id ?? null, prompt, caseVars(context.vars)]);
     return exchange('provider', {
       run,
       options: { config: this.options.config, label: this.label },

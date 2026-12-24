@@ -7,6 +7,7 @@ export const runMetadata = ({
   files,
   removedFiles,
   unshownFiles,
+  changedRefs,
   exitCode,
   stderr,
   timedOut,
@@ -17,6 +18,7 @@ export const runMetadata = ({
   files,
   removedFiles,
   unshownFiles,
+  changedRefs,
   exitCode,
   stderr,
   timedOut,
@@ -28,7 +30,7 @@ export interface Snapshot {
   readonly unshown: readonly string[];
 }
 
-type WorkspaceChanges = Pick<RunMetadata, 'files' | 'removedFiles' | 'unshownFiles'>;
+type WorkspaceChanges = Pick<AgentResult, 'files' | 'removedFiles' | 'unshownFiles'>;
 
 const pathsIn = ({ files, unshown }: Snapshot): string[] => [...Object.keys(files), ...unshown];
 
@@ -42,6 +44,15 @@ export const workspaceChanges = (before: Snapshot, after: Snapshot): WorkspaceCh
   removedFiles: missingFrom(pathsIn(before), pathsIn(after)),
   unshownFiles: missingFrom(after.unshown, before.unshown),
 });
+
+export function changedRefs(
+  before: Readonly<Record<string, string>>,
+  after: Readonly<Record<string, string>>,
+): string[] {
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])]
+    .filter((name) => before[name] !== after[name])
+    .sort();
+}
 
 export function runFailure({ timedOut, exitCode, output }: AgentResult): string | undefined {
   if (timedOut) return 'run failed: timed out';

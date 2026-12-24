@@ -1,4 +1,6 @@
+import path from 'node:path';
 import { memoryPorts } from '@hancrafted/host/testing';
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { answerProviderCall } from './provider-call.ts';
 import { parseProviderCall, type ProviderCall } from './shim-protocol.pure.ts';
@@ -37,7 +39,64 @@ async function childEnvironment(agent: string, traceContent: boolean | undefined
   return launched[0]?.environment as Record<string, string>;
 }
 
+const PROBE_FILE = '/repo/evals/skills/refine/fixtures/note/NOTE.md';
+const STORED_RUN = '/repo/evals/skills/refine/results/2026-old/promptfoo.json';
+
+async function runThatDeletesAndCommits() {
+  let commit = 'aaa';
+  const ports = memoryPorts({
+    files: { [PROBE_FILE]: 'a saved note\n' },
+    respond: (request, files) => {
+      if (request.command === 'tar') files.write(`${request.args[3]}/skills/refine/SKILL.md`, '---\n');
+      if (request.command === 'copilot') {
+        files.remove(`${request.cwd}/NOTE.md`);
+        commit = 'bbb';
+        return { ...SILENT, stdout: 'done' };
+      }
+      return request.args[0] === 'for-each-ref' ? { ...SILENT, stdout: `refs/heads/main ${commit}\n` } : SILENT;
+    },
+  });
+  const call = { ...callFor('copilot', false), context: { vars: { fixture: 'note' } } };
+  const result = await answerProviderCall(
+    ports,
+    { live: true, copilotBinary: 'copilot' },
+    { call, leaseEnvironment: {} },
+  );
+  return { ports, call, result };
+}
+
 describe('success cases', () => {
+  it('reports the files the run deleted and the refs it moved in the row metadata', async () => {
+    // ARRANGE
+    const expected = { files: {}, removedFiles: ['NOTE.md'], changedRefs: ['refs/heads/main'] };
+
+    // ACT
+    const { result } = await runThatDeletesAndCommits();
+
+    // ASSERT
+    expect(result).toMatchObject({ output: 'done', metadata: expected });
+  });
+
+  it('hands a re-grade the deleted files and changed refs the scored run stored', async () => {
+    // ARRANGE
+    const { ports, call, result } = await runThatDeletesAndCommits();
+    const row = { provider: { id: 'agent:copilot' }, prompt: { raw: call.prompt }, vars: call.context.vars };
+    const saved = JSON.stringify({ results: { results: [{ ...row, response: result }] } });
+    ports.fs.makeDirectory(path.dirname(STORED_RUN) as AbsolutePath, false);
+    ports.fs.write(STORED_RUN as AbsolutePath, saved);
+    const expected = { removedFiles: ['NOTE.md'], changedRefs: ['refs/heads/main'], regradedFrom: '2026-old' };
+
+    // ACT
+    const regraded = await answerProviderCall(
+      ports,
+      { live: false },
+      { call: { ...call, run: { ...call.run, regradeFrom: STORED_RUN } }, leaseEnvironment: {} },
+    );
+
+    // ASSERT
+    expect(regraded).toMatchObject({ metadata: expected });
+  });
+
   it('hands the run context trace-content flag to the Claude child', async () => {
     // ARRANGE
     const expected = '1';
