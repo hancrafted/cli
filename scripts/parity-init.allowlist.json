@@ -416,6 +416,10 @@
     "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
   },
   {
+    "difference": "tree evals/harness/graders/lib/reply-and-files.pure.ts: added",
+    "reason": "the grader kit carries the reply-and-files assertion transform, so a judge can read the files a run changed (issue 17, Story B); the old harness has none"
+  },
+  {
     "difference": "tree evals/harness/graders/verdict.pure.ts: added",
     "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
   },
@@ -466,6 +470,10 @@
   {
     "difference": "report files[evals/harness/graders/grader.types.ts]: added",
     "reason": "U6a: the new eval integration adds promptfoo, the eval script, the eval gitignore lines, the grader kit, the example suite and a notice; the old harness has none of it"
+  },
+  {
+    "difference": "report files[evals/harness/graders/lib/reply-and-files.pure.ts]: added",
+    "reason": "the grader kit carries the reply-and-files assertion transform, so a judge can read the files a run changed (issue 17, Story B); the old harness has none"
   },
   {
     "difference": "report files[evals/harness/graders/verdict.pure.ts]: added",
