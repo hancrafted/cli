@@ -59,26 +59,29 @@ describe('success cases', () => {
   });
 
   describe('the committed audit folder', () => {
-    it.each(auditFiles('.sh'))('%s defines, overrides and unsets no plant helper', (name) => {
+    it('holds no script that defines, overrides or unsets a plant helper', () => {
       // ARRANGE
-      const script = readFileSync(join(auditFolder, name), 'utf8');
+      const scripts = auditFiles('.sh');
       // ACT
-      const actual = plantScriptFaults(basename(name), script);
+      const faults = scripts.flatMap((name) =>
+        plantScriptFaults(basename(name), readFileSync(join(auditFolder, name), 'utf8')).map(
+          (fault) => `${name}: ${fault}`,
+        ),
+      );
       // ASSERT
-      expect(actual).toEqual([]);
+      expect(faults).toEqual([]);
     });
 
-    it.each(auditFiles('planted-reds.tsv'))(
-      '%s holds no plant whose target is missing or whose revert leaked',
-      (name) => {
-        // ARRANGE
-        const table = readFileSync(join(auditFolder, name), 'utf8');
-        // ACT
-        const actual = plantTableFaults(table);
-        // ASSERT
-        expect(actual).toEqual([]);
-      },
-    );
+    it('holds no table with a plant whose target is missing or whose revert leaked', () => {
+      // ARRANGE
+      const tables = auditFiles('planted-reds.tsv');
+      // ACT
+      const faults = tables.flatMap((name) =>
+        plantTableFaults(readFileSync(join(auditFolder, name), 'utf8')).map((fault) => `${name}: ${fault}`),
+      );
+      // ASSERT
+      expect(faults).toEqual([]);
+    });
   });
 });
 

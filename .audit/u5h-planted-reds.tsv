@@ -1,6 +1,0 @@
-rule	plant	check	clean_exit	planted_exit	result
-1 eval finds promptfoo in the project	the lookup asks for another tool	npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null && npm run -s smoke:adopter	0	1	RED
-1 eval finds promptfoo in the project	the lookup stops before it reports the missing install	npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null && npm run -s smoke:adopter	0	1	RED
-2 --repo defaults to the current folder	the default is this monorepo's eval folder	npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null && npm run -s smoke:adopter	0	1	RED
-3 the skill installs from the ref into the workspace	the skill is installed outside the agent skill folder	npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null && npm run -s smoke:adopter	0	1	RED
-3 the skill installs from the ref into the workspace	the archive names another skill	npm run -s gen:embedded >/dev/null && npm run -s build:bin >/dev/null && npm run -s smoke:adopter	0	1	RED

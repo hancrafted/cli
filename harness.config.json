@@ -411,7 +411,7 @@
     {
       "name": "eval-strip",
       "command": "node",
-      "args": [".audit/u5b-eval-strip.mjs", "check"],
+      "args": ["scripts/eval-strip/eval-strip.mjs", "check"],
       "plans": ["static", "all", "push"],
       "lane": "docs",
       "phase": 1
@@ -419,7 +419,7 @@
     {
       "name": "fake-cli-baseline",
       "command": "sh",
-      "args": [".audit/u5b-fake-cli-baseline.sh", "cli"],
+      "args": ["scripts/fake-cli-baseline/fake-cli-baseline.sh", "cli"],
       "plans": ["all"],
       "lane": "code",
       "phase": 4
@@ -427,7 +427,7 @@
     {
       "name": "fake-cli-baseline",
       "command": "env",
-      "args": ["U5D_RUNS=1", "sh", ".audit/u5b-fake-cli-baseline.sh", "cli"],
+      "args": ["U5D_RUNS=1", "sh", "scripts/fake-cli-baseline/fake-cli-baseline.sh", "cli"],
       "plans": ["push"],
       "lane": "code",
       "phase": 6
@@ -435,7 +435,7 @@
     {
       "name": "fake-cli-baseline-binary",
       "command": "sh",
-      "args": [".audit/u5b-fake-cli-baseline.sh", "cli", "dist/hancrafted"],
+      "args": ["scripts/fake-cli-baseline/fake-cli-baseline.sh", "cli", "dist/hancrafted"],
       "plans": ["build"],
       "lane": "code",
       "phase": 3

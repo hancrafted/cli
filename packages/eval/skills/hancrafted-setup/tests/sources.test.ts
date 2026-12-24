@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 const REPO_ROOT = path.join(import.meta.dirname, '../../../../..');
 const SKILL_FOLDER = path.dirname(import.meta.dirname);
-const KNOWLEDGE_FILE = path.join(REPO_ROOT, '.audit/u6-setup-knowledge.md');
+const KNOWLEDGE_FILE = path.join(REPO_ROOT, 'packages/init/docs/setup-knowledge.md');
 const SOURCES_FILE = 'references/sources.md';
 const USAGE_FILES: Readonly<Record<string, string>> = {
   init: 'packages/init/src/command/help.pure.ts',

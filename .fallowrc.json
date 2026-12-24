@@ -1,6 +1,14 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
-  "entry": ["vitest.slow.config.ts", "vitest.live.config.ts"],
+  "entry": [
+    "vitest.slow.config.ts",
+    "vitest.live.config.ts",
+    "scripts/claude-stand-in.mjs",
+    "scripts/claude-tracing/nest.mjs",
+    "scripts/claude-tracing/receiver.mjs",
+    "scripts/eval-strip/eval-strip.mjs",
+    "scripts/fake-cli-baseline/rows.mjs"
+  ],
   "ignorePatterns": [
     "packages/adr/packs/rules.d.ts",
     "packages/eval/assets/**",

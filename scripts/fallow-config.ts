@@ -22,7 +22,14 @@ export type FallowConfig = {
 };
 
 const SCHEMA = './node_modules/fallow/schema.json';
-const ENTRY = ['vitest.slow.config.ts', 'vitest.live.config.ts'];
+const SCRIPTS_RUN_BY_THE_SHELL = [
+  'scripts/claude-stand-in.mjs',
+  'scripts/claude-tracing/nest.mjs',
+  'scripts/claude-tracing/receiver.mjs',
+  'scripts/eval-strip/eval-strip.mjs',
+  'scripts/fake-cli-baseline/rows.mjs',
+];
+const ENTRY = ['vitest.slow.config.ts', 'vitest.live.config.ts', ...SCRIPTS_RUN_BY_THE_SHELL];
 const IGNORE_PATTERNS = [
   'packages/adr/packs/rules.d.ts',
   'packages/eval/assets/**',

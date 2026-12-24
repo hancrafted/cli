@@ -89,7 +89,7 @@ Options:
 
 ## Compliance and Enforcement
 
-1. **Tests:** `adopt.test.ts`, `args.test.ts`, `record.test.ts`, and the `--adopt` cases in `update-command.test.ts`; the scratch-clone proof `.audit/u6g-adopt-proof.sh`.
+1. **Tests:** `adopt.test.ts`, `args.test.ts`, `record.test.ts`, and the `--adopt` cases in `update-command.test.ts`.
 2. **Review:** no rule reads this ADR; a change to the report, the base or a union record is reviewed against §1 to §4.
 
 **Exceptions:** raise a separate ADR; human approval required.
