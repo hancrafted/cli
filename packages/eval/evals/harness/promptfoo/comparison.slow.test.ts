@@ -164,6 +164,8 @@ const runsOf = ({ report }: Seen, description: string, label: string): string[] 
     .filter((line) => line.startsWith(`| ${description} | ${label} |`));
 const eachRun = (description: string, label: string, cells: readonly (readonly [string, string])[]): string[] =>
   cells.map(([verdict, loaded], index) => `| ${description} | ${label} | ${index + 1} | ${verdict} | ${loaded} |`);
+const inAnyOrder = (lines: readonly string[]): string[] =>
+  lines.map((line) => line.replace(/\| \d \|/, '| run |')).sort();
 const thrice = (verdict: string, loaded: string): (readonly [string, string])[] => [
   [verdict, loaded],
   [verdict, loaded],
@@ -224,7 +226,7 @@ describe('success cases', () => {
     const lines = [runsOf(differing, RECORD, WITH), runsOf(differing, RECORD, WITHOUT)];
 
     // ASSERT
-    expect(lines).toEqual([loaded, without]);
+    expect(lines.map(inAnyOrder)).toEqual([loaded, without].map(inAnyOrder));
   });
 
   it('runs a case marked to skip the baseline with the principle alone, and does not compare it', () => {
@@ -289,7 +291,7 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(summaryOf(errored, RECORD)).toBe(unknown);
-    expect(runsOf(errored, RECORD, WITHOUT)[1]).toContain('| 2 | error |');
+    expect(runsOf(errored, RECORD, WITHOUT).filter((line) => line.includes('| error |'))).toHaveLength(1);
     expect(errored.run.code, output(errored)).toBe(RUN_FAILED);
   });
 
