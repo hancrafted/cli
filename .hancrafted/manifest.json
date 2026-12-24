@@ -45,7 +45,7 @@
       "policy": "tool"
     },
     "json:harness.config.json#/hancraftedVersion": {
-      "digest": "sha256:beb7795768ce14d3408406b11381cb9cea141cbd1f9c49b5ef99b4747fb0d5f9",
+      "digest": "sha256:a5779d09c5892f067257f6e01683b487ac944b3d0c475f285c969b8a3c5314d0",
       "policy": "tool"
     },
     "json:harness.config.json#/huskyHooks": {
@@ -149,5 +149,5 @@
     }
   },
   "schema": 1,
-  "writer": "0.3.1"
+  "writer": "0.3.2"
 }

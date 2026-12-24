@@ -442,5 +442,5 @@
     }
   ],
   "oxlintRules": ["complexity", "max-lines-per-function", "max-params", "max-depth", "max-lines"],
-  "hancraftedVersion": "0.3.1"
+  "hancraftedVersion": "0.3.2"
 }
