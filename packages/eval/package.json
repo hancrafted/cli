@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "@hancrafted/host": "*",
+    "marked": "~18.0.14",
     "promptfoo": "~0.128.0"
   },
   "engines": {

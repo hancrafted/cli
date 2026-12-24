@@ -12,8 +12,11 @@ export interface WatchedFolder {
   readonly pathspec: string;
 }
 
-export function watchedFolders(skill: string, providers: readonly { readonly skillsFrom?: string }[]): WatchedFolder[] {
-  const collections = providers.flatMap(({ skillsFrom }) => (skillsFrom === undefined ? [] : [skillsFrom]));
+export function watchedFolders(
+  skill: string,
+  providers: readonly { readonly skills?: { readonly folder: string } }[],
+): WatchedFolder[] {
+  const collections = providers.flatMap(({ skills }) => (skills === undefined ? [] : [skills.folder]));
   const single = `skills/${skill}`;
   return [
     ...(collections.length === providers.length && providers.length > 0 ? [] : [{ folder: single, pathspec: single }]),

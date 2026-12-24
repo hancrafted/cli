@@ -17,7 +17,7 @@ describe('success cases', () => {
 
   it('watches the collection folder from the repository top, and no single skill folder', () => {
     // ARRANGE
-    const providers = [{ skillsFrom: 'skills/principles' }];
+    const providers = [{ skills: { folder: 'skills/principles' } }];
     const watched = [{ folder: 'skills/principles', pathspec: ':(top)skills/principles' }];
 
     // ACT

@@ -72,26 +72,27 @@ import asset68 from '../../adr/packs/adrs/HTEST-003-test-lanes.md' with { type: 
 import asset69 from '../../adr/packs/packs.json' with { type: 'file' };
 import asset70 from '../../adr/packs/rule-context.testing.ts' with { type: 'file' };
 import asset71 from '../../adr/packs/rules.d.ts' with { type: 'file' };
-import asset72 from '../../eval/assets/exchange.mjs' with { type: 'file' };
-import asset73 from '../../eval/assets/fake-cli.sh' with { type: 'file' };
-import asset74 from '../../eval/assets/judge.mjs' with { type: 'file' };
-import asset75 from '../../eval/assets/provider.mjs' with { type: 'file' };
-import asset76 from '../../init/assets/agent-docs/domain.md' with { type: 'file' };
-import asset77 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
-import asset78 from '../../init/assets/agent-docs/issue-tracker.md' with { type: 'file' };
-import asset79 from '../../init/assets/agent-docs/triage-labels.md' with { type: 'file' };
-import asset80 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md.asset' with { type: 'file' };
-import asset81 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-the-last-line.md.asset' with { type: 'file' };
-import asset82 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset' with { type: 'file' };
-import asset83 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset' with { type: 'file' };
-import asset84 from '../../init/assets/grader-kit/graders/grader.types.ts.asset' with { type: 'file' };
-import asset85 from '../../init/assets/grader-kit/graders/lib/reply-and-files.pure.ts.asset' with { type: 'file' };
-import asset86 from '../../init/assets/grader-kit/graders/verdict.pure.ts.asset' with { type: 'file' };
-import asset87 from '../../init/assets/grader-kit/guards.pure.ts.asset' with { type: 'file' };
-import asset88 from '../../init/assets/grader-kit/human-rating.md.asset' with { type: 'file' };
-import asset89 from '../../init/assets/grader-kit/metadata.pure.ts.asset' with { type: 'file' };
-import asset90 from '../../init/assets/grader-kit/tool-call.types.ts.asset' with { type: 'file' };
-import asset91 from '../../init/assets/skills-lock.json' with { type: 'file' };
+import asset72 from '../../eval/assets/baseline-cases.mjs' with { type: 'file' };
+import asset73 from '../../eval/assets/exchange.mjs' with { type: 'file' };
+import asset74 from '../../eval/assets/fake-cli.sh' with { type: 'file' };
+import asset75 from '../../eval/assets/judge.mjs' with { type: 'file' };
+import asset76 from '../../eval/assets/provider.mjs' with { type: 'file' };
+import asset77 from '../../init/assets/agent-docs/domain.md' with { type: 'file' };
+import asset78 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
+import asset79 from '../../init/assets/agent-docs/issue-tracker.md' with { type: 'file' };
+import asset80 from '../../init/assets/agent-docs/triage-labels.md' with { type: 'file' };
+import asset81 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md.asset' with { type: 'file' };
+import asset82 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-the-last-line.md.asset' with { type: 'file' };
+import asset83 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset' with { type: 'file' };
+import asset84 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset' with { type: 'file' };
+import asset85 from '../../init/assets/grader-kit/graders/grader.types.ts.asset' with { type: 'file' };
+import asset86 from '../../init/assets/grader-kit/graders/lib/reply-and-files.pure.ts.asset' with { type: 'file' };
+import asset87 from '../../init/assets/grader-kit/graders/verdict.pure.ts.asset' with { type: 'file' };
+import asset88 from '../../init/assets/grader-kit/guards.pure.ts.asset' with { type: 'file' };
+import asset89 from '../../init/assets/grader-kit/human-rating.md.asset' with { type: 'file' };
+import asset90 from '../../init/assets/grader-kit/metadata.pure.ts.asset' with { type: 'file' };
+import asset91 from '../../init/assets/grader-kit/tool-call.types.ts.asset' with { type: 'file' };
+import asset92 from '../../init/assets/skills-lock.json' with { type: 'file' };
 
 export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/EVL-001-skill-eval-layout.md': asset0,
@@ -166,24 +167,25 @@ export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/packs.json': asset69,
   'packages/adr/packs/rule-context.testing.ts': asset70,
   'packages/adr/packs/rules.d.ts': asset71,
-  'packages/eval/assets/exchange.mjs': asset72,
-  'packages/eval/assets/fake-cli.sh': asset73,
-  'packages/eval/assets/judge.mjs': asset74,
-  'packages/eval/assets/provider.mjs': asset75,
-  'packages/init/assets/agent-docs/domain.md': asset76,
-  'packages/init/assets/agent-docs/grilling-voice.md': asset77,
-  'packages/init/assets/agent-docs/issue-tracker.md': asset78,
-  'packages/init/assets/agent-docs/triage-labels.md': asset79,
-  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md.asset': asset80,
-  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-the-last-line.md.asset': asset81,
-  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset': asset82,
-  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset': asset83,
-  'packages/init/assets/grader-kit/graders/grader.types.ts.asset': asset84,
-  'packages/init/assets/grader-kit/graders/lib/reply-and-files.pure.ts.asset': asset85,
-  'packages/init/assets/grader-kit/graders/verdict.pure.ts.asset': asset86,
-  'packages/init/assets/grader-kit/guards.pure.ts.asset': asset87,
-  'packages/init/assets/grader-kit/human-rating.md.asset': asset88,
-  'packages/init/assets/grader-kit/metadata.pure.ts.asset': asset89,
-  'packages/init/assets/grader-kit/tool-call.types.ts.asset': asset90,
-  'packages/init/assets/skills-lock.json': asset91,
+  'packages/eval/assets/baseline-cases.mjs': asset72,
+  'packages/eval/assets/exchange.mjs': asset73,
+  'packages/eval/assets/fake-cli.sh': asset74,
+  'packages/eval/assets/judge.mjs': asset75,
+  'packages/eval/assets/provider.mjs': asset76,
+  'packages/init/assets/agent-docs/domain.md': asset77,
+  'packages/init/assets/agent-docs/grilling-voice.md': asset78,
+  'packages/init/assets/agent-docs/issue-tracker.md': asset79,
+  'packages/init/assets/agent-docs/triage-labels.md': asset80,
+  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md.asset': asset81,
+  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-the-last-line.md.asset': asset82,
+  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset': asset83,
+  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset': asset84,
+  'packages/init/assets/grader-kit/graders/grader.types.ts.asset': asset85,
+  'packages/init/assets/grader-kit/graders/lib/reply-and-files.pure.ts.asset': asset86,
+  'packages/init/assets/grader-kit/graders/verdict.pure.ts.asset': asset87,
+  'packages/init/assets/grader-kit/guards.pure.ts.asset': asset88,
+  'packages/init/assets/grader-kit/human-rating.md.asset': asset89,
+  'packages/init/assets/grader-kit/metadata.pure.ts.asset': asset90,
+  'packages/init/assets/grader-kit/tool-call.types.ts.asset': asset91,
+  'packages/init/assets/skills-lock.json': asset92,
 };

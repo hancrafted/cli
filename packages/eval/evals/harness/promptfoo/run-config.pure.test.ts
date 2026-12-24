@@ -2,7 +2,11 @@ import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { prepareConfig } from './run-config.pure.ts';
 
-const SHIMS = { provider: '/run/provider.mjs', judge: '/run/judge.mjs' };
+const SHIMS = {
+  provider: '/run/provider.mjs',
+  judge: '/run/judge.mjs',
+  baselineCases: '/run/baseline-cases.mjs',
+};
 
 const WITH_TRACING = `providers:
   - id: file://../../harness/promptfoo/provider.ts

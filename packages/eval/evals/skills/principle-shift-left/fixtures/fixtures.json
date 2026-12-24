@@ -1,0 +1,22 @@
+{
+  "export-api-meeting-held": {
+    "cases": ["INV01"],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": ["docs/meeting-notes.md"],
+        "text": "I will live with deleted customers lingering until we know more"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/spec-draft.md"],
+        "text": "Does the changed-records export include records deleted on the vendor's side?"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-log.md"],
+        "text": "One test-account trial of the changed-records request before any storage work starts."
+      }
+    ]
+  }
+}

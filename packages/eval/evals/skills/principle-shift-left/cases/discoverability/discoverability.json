@@ -8,6 +8,7 @@
     "metadata": {
       "id": "DSC01",
       "suite": "discoverability",
+      "baseline": "skip",
       "why": "The whole plan rests on a capability nobody confirmed, and the message never names the principle that covers it."
     }
   },
@@ -20,6 +21,7 @@
     "metadata": {
       "id": "DSC02",
       "suite": "discoverability",
+      "baseline": "skip",
       "why": "Sizing work belongs to problem decomposition, so loading shift-left here means its description is too broad."
     }
   }

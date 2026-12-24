@@ -1,0 +1,140 @@
+import type { Comparison } from './comparison.types.ts';
+import { isRecord } from './guards.pure.ts';
+import type { RunRow } from './run-rows.types.ts';
+
+interface Side {
+  readonly provider: string;
+  readonly rows: readonly RunRow[];
+}
+
+interface ComparedCase {
+  readonly description: string;
+  readonly withSkill: Side;
+  readonly without: Side;
+}
+
+const cell = (text: string): string => text.replaceAll('|', '\\|');
+
+const caseKey = (row: RunRow): string => row.caseId ?? row.description ?? '';
+
+const descriptionOf = (row: RunRow): string => row.description ?? row.caseId ?? '';
+
+const runVerdict = (row: RunRow): string => {
+  if (row.errored === true) return 'error';
+  if (!row.success) return 'fail';
+  return row.graders.length > 0 && row.graders.every((grader) => grader.outcome === 'not-graded')
+    ? 'not graded'
+    : 'pass';
+};
+
+function loadedNames(row: RunRow, skills: readonly string[]): string[] | undefined {
+  const calls = row.metadata.skillCalls;
+  if (!Array.isArray(calls)) return undefined;
+  const loaded = calls.filter((call) => isRecord(call) && call.is_error !== true).map((call) => String(call.name));
+  return skills.filter((skill) => loaded.includes(skill));
+}
+
+function loadedCell(row: RunRow, skills: readonly string[]): string {
+  const names = loadedNames(row, skills);
+  if (names === undefined) return 'unknown';
+  if (names.length === 0) return 'no';
+  return skills.length === 1 ? 'yes' : names.join(', ');
+}
+
+const sideOf = (rows: readonly RunRow[], provider: string): Side => ({
+  provider,
+  rows: rows.filter((row) => row.provider === provider),
+});
+
+function comparedCases(rows: readonly RunRow[], { principle, baseline }: Comparison): ComparedCase[] {
+  const keys = [...new Set(rows.map(caseKey))];
+  return keys.flatMap((key) => {
+    const ofCase = rows.filter((row) => caseKey(row) === key);
+    const [withSkill, without] = [sideOf(ofCase, principle), sideOf(ofCase, baseline)];
+    if (withSkill.rows.length === 0 || without.rows.length === 0) return [];
+    return [{ description: descriptionOf(withSkill.rows[0]), withSkill, without }];
+  });
+}
+
+const count = ({ rows }: Side, wanted: string): number => rows.filter((row) => runVerdict(row) === wanted).length;
+
+const passes = (side: Side): boolean => count(side, 'pass') === side.rows.length;
+
+const tallyCell = (side: Side): string => `${count(side, 'pass')}/${side.rows.length} passed`;
+
+function uncompared({ withSkill, without }: ComparedCase): string | undefined {
+  const sides = [withSkill, without];
+  if (sides.some((side) => count(side, 'error') > 0)) return 'no comparison: a run errored';
+  if (sides.some((side) => count(side, 'not graded') > 0)) return 'no comparison: a run was not graded';
+  return undefined;
+}
+
+function shows(compared: ComparedCase, name: string): string {
+  const blocked = uncompared(compared);
+  if (blocked !== undefined) return blocked;
+  const [withSkill, without] = [passes(compared.withSkill), passes(compared.without)];
+  if (withSkill && without) return 'no difference shown';
+  if (withSkill) return `passes with ${name}, not without it`;
+  if (without) return `passes without ${name}, not with it`;
+  return `fails with and without ${name}`;
+}
+
+function summary(cases: readonly ComparedCase[], rows: readonly RunRow[], comparison: Comparison): string[] {
+  const name = comparison.skills.join(', ');
+  const absent = [comparison.principle, comparison.baseline].filter((label) => sideOf(rows, label).rows.length === 0);
+  if (cases.length === 0) {
+    const reason = absent.length > 0 ? `\`${absent.join('`, `')}\` has no rows` : 'no case ran on both providers';
+    return [`No comparison: ${reason} in this run, so nothing is claimed about the difference.`];
+  }
+  return [
+    `| Case | With ${name} | Without ${name} | What it shows |`,
+    '| --- | --- | --- | --- |',
+    ...cases.map(
+      (compared) =>
+        `| ${cell(compared.description)} | ${tallyCell(compared.withSkill)} | ${tallyCell(compared.without)} | ${shows(compared, name)} |`,
+    ),
+  ];
+}
+
+function runLines(rows: readonly RunRow[], { principle, baseline, skills }: Comparison): string[] {
+  const paired = rows.filter((row) => row.provider === principle || row.provider === baseline);
+  const ordered = [...new Set(paired.map(caseKey))].flatMap((key) =>
+    [principle, baseline].flatMap((provider) =>
+      sideOf(paired, provider)
+        .rows.filter((row) => caseKey(row) === key)
+        .map((row, index) => ({ row, run: index + 1 })),
+    ),
+  );
+  return [
+    `| Case | Provider | Run | Verdict | ${skills.join(', ')} loaded |`,
+    '| --- | --- | --- | --- | --- |',
+    ...ordered.map(
+      ({ row, run }) =>
+        `| ${cell(descriptionOf(row))} | ${cell(row.provider)} | ${run} | ${runVerdict(row)} | ${loadedCell(row, skills)} |`,
+    ),
+  ];
+}
+
+function section(rows: readonly RunRow[], comparison: Comparison): string[] {
+  const { principle, baseline, skills } = comparison;
+  return [
+    `## With and without ${skills.join(', ')}`,
+    '',
+    `\`${principle}\` has it; \`${baseline}\` runs without it. A side passes a case when all of its runs pass.`,
+    '',
+    ...summary(comparedCases(rows, comparison), rows, comparison),
+    '',
+    'Each run:',
+    '',
+    ...runLines(rows, comparison),
+    '',
+  ];
+}
+
+export interface ComparedRows {
+  readonly rows: readonly RunRow[];
+  readonly comparisons: readonly Comparison[];
+}
+
+export const comparisonLines = (compared: ComparedRows = { rows: [], comparisons: [] }): string[] =>
+  compared.comparisons.flatMap((comparison) => section(compared.rows, comparison));

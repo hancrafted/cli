@@ -1,26 +1,23 @@
 import type { AbsolutePath, ExitCode, InterruptSignal, Io, Ports } from '@hancrafted/kernel';
-import { assetId, inside, relativeTo, under } from '../absolute.pure.ts';
+import { inside, relativeTo, under } from '../absolute.pure.ts';
+import type { Comparison } from '../comparison.types.ts';
 import { isGitVariable } from '../git-environment.ts';
 import { passReport, reportMarkdown } from '../report.pure.ts';
-import { resultsFolder, RUN_FILE, type RunFolder } from '../results-folder.ts';
+import { resultsFolder, type RunFolder } from '../results-folder.ts';
 import type { RunRow } from '../run-rows.types.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import type { Args } from './cli-args.pure.ts';
 import { dirtySkillWarning, watchedFolders } from './dirty-skill.pure.ts';
-import { checkTooling, runEnvironment } from './tooling-check.ts';
+import { comparisonsOf } from './comparisons.pure.ts';
+import { exitCodeOf } from './exit-code.pure.ts';
+import { checkTooling, evalEnvironment } from './tooling-check.ts';
 import { type ConfiguredProvider, prepareConfig } from './run-config.pure.ts';
 import { readRun } from './results-reader.ts';
-import type { RunContext } from './shim-protocol.pure.ts';
 import { withoutGraderExplanations } from './spans.pure.ts';
+import { writeShims } from './shims.ts';
 import { CONFIG_FILE, suiteFolderIn } from './suite-folder.ts';
 
 export type RunPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'assets'>;
-
-const SHIM_ASSETS = {
-  'provider.mjs': assetId('packages/eval/assets/provider.mjs'),
-  'judge.mjs': assetId('packages/eval/assets/judge.mjs'),
-  'exchange.mjs': assetId('packages/eval/assets/exchange.mjs'),
-} as const;
 
 const EXIT_ON_SIGNAL: Readonly<Record<InterruptSignal, ExitCode>> = { SIGINT: 130, SIGTERM: 143 };
 
@@ -91,19 +88,14 @@ async function warnWhenDirty(
   }
 }
 
-function writeShims(ports: RunPorts, run: RunFolder, context: RunContext): { provider: string; judge: string } {
-  for (const [name, id] of Object.entries(SHIM_ASSETS)) ports.fs.write(under(run.path, name), ports.assets.text(id));
-  ports.fs.write(under(run.path, RUN_FILE), `${JSON.stringify(context, null, 2)}\n`);
-  return { provider: under(run.path, 'provider.mjs'), judge: under(run.path, 'judge.mjs') };
-}
-
 function storeReport(
   surroundings: Surroundings,
   run: RunFolder,
-  report: { rows: RunRow[]; testedCommit: string; traceContent: boolean; copilotCapture: readonly string[] },
+  report: Pick<Prepared, 'comparisons' | 'sha' | 'copilotCapture'> & { rows: RunRow[]; traceContent: boolean },
 ): void {
   const markdown = reportMarkdown(passReport(report.rows), {
-    testedCommit: report.testedCommit,
+    testedCommit: report.sha,
+    comparison: { rows: report.rows, comparisons: report.comparisons },
     traceContent: report.traceContent,
     copilotCapture: report.copilotCapture,
   });
@@ -130,6 +122,7 @@ interface Prepared {
   readonly transient: AbsolutePath;
   readonly copilotCapture: readonly string[];
   readonly warnings: readonly string[];
+  readonly comparisons: readonly Comparison[];
 }
 
 async function gradedCommit(
@@ -141,17 +134,20 @@ async function gradedCommit(
   return { sha: regradeFrom.testedCommit(), name: `the commit of ${regradeFrom.name}` };
 }
 
-function configTextOf(ports: RunPorts, { config }: Target): string {
-  const read = ports.fs.read(config);
-  if (read.kind !== 'text') throw new Error(`cannot read ${config}`);
-  return read.text;
+function readConfig(ports: RunPorts, target: Target) {
+  const source = ports.fs.read(target.config);
+  if (source.kind !== 'text') throw new Error(`cannot read ${target.config}`);
+  const { providers } = prepareConfig(source.text, {
+    shims: { provider: '', judge: '', baselineCases: '' },
+    receiverPort: 0,
+  });
+  return { source: source.text, providers, ...comparisonsOf(providers) };
 }
 
 async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared> {
   const { ports, io, cwd, settings } = surroundings;
   const target = targetOf(ports, cwd, args);
-  const configText = configTextOf(ports, target);
-  const configured = prepareConfig(configText, { shims: { provider: '', judge: '' }, receiverPort: 0 });
+  const configured = readConfig(ports, target);
   const tooling = await checkTooling(ports, settings, { repo: target.repo, providers: configured.providers, args });
   const results = resultsFolder(ports.fs, target.skillFolder);
   const regradeFrom = args.regrade ? results.latestRun() : undefined;
@@ -171,30 +167,30 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
     judgeAgent: tooling.judgeAgent,
     ...(regradeFrom === undefined ? {} : { regradeFrom: regradeFrom.promptfoo }),
     self: ports.proc.self,
+    withPrinciple: configured.withPrinciple,
   };
-  const prepared = prepareConfig(configText, { shims: writeShims(ports, run, context), receiverPort });
+  const prepared = prepareConfig(configured.source, { shims: writeShims(ports, run, context), receiverPort });
   const transient = under(target.skillFolder, `promptfooconfig.run-${runId}.yaml`);
   ports.fs.write(transient, prepared.text);
-  return { target, run, regradeFrom, sha, transient, ...tooling };
+  return { target, run, regradeFrom, sha, transient, comparisons: configured.comparisons, ...tooling };
 }
 
 const NO_ROWS =
   'no row ran: the filters passed to promptfoo selected no case, so this run checks nothing; check the --filter-* values\n';
 
-function storeRun(surroundings: Surroundings, args: Args, prepared: Prepared): number | undefined {
+function storeRun(surroundings: Surroundings, args: Args, prepared: Prepared): RunRow[] | undefined {
   const { ports, io, cwd } = surroundings;
   const { run } = prepared;
   if (ports.fs.kindOf(run.promptfoo, true) !== 'file') return undefined;
   const record = readRun(ports.fs, run.promptfoo);
   storeReport(surroundings, run, {
+    ...prepared,
     rows: record.rows,
-    testedCommit: prepared.sha,
     traceContent: args.traceContent,
-    copilotCapture: prepared.copilotCapture,
   });
   run.writeTraces(args.traceContent ? record.spans : withoutGraderExplanations(record.spans));
   io.out(`${record.spans.length} spans in ${relativeTo(cwd, run.traces)}\n`);
-  return record.rows.length;
+  return record.rows;
 }
 
 async function execute(surroundings: Surroundings, args: Args, prepared: Prepared) {
@@ -209,14 +205,15 @@ async function execute(surroundings: Surroundings, args: Args, prepared: Prepare
       passthrough: args.passthrough,
     }),
     cwd: target.repo,
-    environment: runEnvironment(ports, target.repo),
+    environment: evalEnvironment(ports, target.repo, prepared.comparisons.length > 0),
     output: 'inherit',
   });
-  if (storeRun(surroundings, args, prepared) === 0) {
+  const rows = storeRun(surroundings, args, prepared);
+  if (rows?.length === 0) {
     io.err(NO_ROWS);
     return 1;
   }
-  return promptfoo.code ?? 1;
+  return exitCodeOf({ code: promptfoo.code, rows, comparisons: prepared.comparisons });
 }
 
 const TRACE_CONTENT_NOTICE = "trace content is on: this run's traces will contain prompt, response and tool content\n";
@@ -235,7 +232,7 @@ export async function runEval(surroundings: Surroundings, args: Args): Promise<E
   try {
     const code = await execute(surroundings, args, prepared);
     if (interruptedBy !== undefined) return EXIT_ON_SIGNAL[interruptedBy];
-    return code === 0 ? 0 : 1;
+    return code;
   } finally {
     stop();
     fs.remove(prepared.transient);

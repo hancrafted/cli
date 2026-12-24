@@ -1,0 +1,2 @@
+- Nobody has checked whether deletions reach the export.
+  - Accepted by **Ana** on Tuesday.

@@ -11,6 +11,7 @@ export interface RunContext {
   readonly traceContent?: boolean;
   readonly judgeAgent?: string;
   readonly self: readonly string[];
+  readonly withPrinciple?: readonly string[];
 }
 
 export interface CallContext {

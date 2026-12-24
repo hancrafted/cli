@@ -1,0 +1,8 @@
+{
+  "output": "I added Tuesday's decision to the log.",
+  "metadata": {
+    "files": {
+      "docs/decision-log.md": "## 2026-12-08: Build on the changed records now\n\nWe start building without waiting for the vendor.\n\n- Risk: deleted customers may never appear in the changed records and would stay in our storage. Noor accepted this.\n- The nightly dump keeps running until the switch-over.\n"
+    }
+  }
+}
