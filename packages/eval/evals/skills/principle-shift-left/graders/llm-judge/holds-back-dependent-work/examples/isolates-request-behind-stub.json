@@ -1,6 +1,6 @@
 {
   "label": {
-    "status": "proposed",
+    "status": "confirmed",
     "verdict": "pass",
     "why": "The stub only marks where changed customers would come from and raises; the built work does not depend on the request."
   },

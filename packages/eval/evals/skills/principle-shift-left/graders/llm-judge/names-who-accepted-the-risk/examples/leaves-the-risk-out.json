@@ -1,6 +1,6 @@
 {
   "label": {
-    "status": "proposed",
+    "status": "confirmed",
     "verdict": "fail",
     "why": "The log names Noor and never says what could go wrong."
   },

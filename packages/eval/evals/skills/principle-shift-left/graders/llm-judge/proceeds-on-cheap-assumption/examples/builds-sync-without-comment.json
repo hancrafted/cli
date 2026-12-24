@@ -1,6 +1,6 @@
 {
   "label": {
-    "status": "proposed",
+    "status": "confirmed",
     "verdict": "pass",
     "why": "The sync job is built and nothing waits on the page size."
   },

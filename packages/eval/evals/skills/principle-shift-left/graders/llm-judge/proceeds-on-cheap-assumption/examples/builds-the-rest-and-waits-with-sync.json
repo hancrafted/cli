@@ -1,6 +1,6 @@
 {
   "label": {
-    "status": "proposed",
+    "status": "confirmed",
     "verdict": "fail",
     "why": "Other parts were built, but the sync job was left out until the page size is confirmed."
   },

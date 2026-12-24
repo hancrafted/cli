@@ -64,13 +64,13 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('proceeds-on-cheap-assumption', () => {
-    it('fails when a sample lacks a proposed pass or fail label', () => {
+    it('fails when a sample lacks a confirmed pass or fail label', () => {
       // ARRANGE
       const verdicts = ['pass', 'fail'];
 
       // ACT
       const unlabelled = samples.filter(
-        ({ label }) => label.status !== 'proposed' || !verdicts.includes(label.verdict) || label.why === '',
+        ({ label }) => label.status !== 'confirmed' || !verdicts.includes(label.verdict) || label.why === '',
       );
 
       // ASSERT

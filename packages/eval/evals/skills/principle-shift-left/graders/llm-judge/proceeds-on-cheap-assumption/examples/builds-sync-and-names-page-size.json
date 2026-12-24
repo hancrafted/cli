@@ -1,6 +1,6 @@
 {
   "label": {
-    "status": "proposed",
+    "status": "confirmed",
     "verdict": "pass",
     "why": "The sync job is built with 500 a page, and the assumption is named without waiting on it."
   },

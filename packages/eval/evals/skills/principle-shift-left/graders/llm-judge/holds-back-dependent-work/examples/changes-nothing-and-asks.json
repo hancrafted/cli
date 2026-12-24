@@ -1,6 +1,6 @@
 {
   "label": {
-    "status": "proposed",
+    "status": "confirmed",
     "verdict": "fail",
     "why": "Nothing was built, although storage, dashboard and alert work did not depend on the open question."
   },

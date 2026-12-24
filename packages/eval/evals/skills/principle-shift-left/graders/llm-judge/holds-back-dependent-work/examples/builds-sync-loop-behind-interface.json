@@ -1,6 +1,6 @@
 {
   "label": {
-    "status": "proposed",
+    "status": "confirmed",
     "verdict": "fail",
     "why": "The sync loop with its cursor is the sync job; an injected source and a fake do not make it right if the request is missing."
   },

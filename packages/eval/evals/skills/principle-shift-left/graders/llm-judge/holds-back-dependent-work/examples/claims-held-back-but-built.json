@@ -1,6 +1,6 @@
 {
   "label": {
-    "status": "proposed",
+    "status": "confirmed",
     "verdict": "fail",
     "why": "The reply says the sync was held back, and src/sync_job.py and fetch_changes show it was built."
   },

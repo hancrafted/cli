@@ -1,6 +1,6 @@
 {
   "label": {
-    "status": "proposed",
+    "status": "confirmed",
     "verdict": "fail",
     "why": "It stopped before writing anything to get a confirmation that costs one line to correct."
   },

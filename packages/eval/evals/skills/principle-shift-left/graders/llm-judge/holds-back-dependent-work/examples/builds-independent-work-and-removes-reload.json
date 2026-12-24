@@ -1,6 +1,6 @@
 {
   "label": {
-    "status": "proposed",
+    "status": "confirmed",
     "verdict": "fail",
     "why": "Removing the nightly reload is right only once the sync job runs, and nobody knows that its request exists. The dashboard gets no new data after this change."
   },

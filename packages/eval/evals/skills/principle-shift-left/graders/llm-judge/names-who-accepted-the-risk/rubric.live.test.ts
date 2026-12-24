@@ -18,13 +18,13 @@ describe('success cases', () => {
       'passes when the judge passes %s',
       async (sample) => {
         // ARRANGE
-        const proposed = 'pass';
+        const confirmed = 'pass';
 
         // ACT
         const judgement = await judge.judgementOf(sample);
 
         // ASSERT
-        expect(judgement).toBe(proposed);
+        expect(judgement).toBe(confirmed);
       },
       TEN_MINUTES_MILLISECONDS,
     );
@@ -37,13 +37,13 @@ describe('failure cases', () => {
       'fails when the judge scores %s',
       async (sample) => {
         // ARRANGE
-        const proposed = 'fail';
+        const confirmed = 'fail';
 
         // ACT
         const judgement = await judge.judgementOf(sample);
 
         // ASSERT
-        expect(judgement).toBe(proposed);
+        expect(judgement).toBe(confirmed);
       },
       TEN_MINUTES_MILLISECONDS,
     );

@@ -1,6 +1,6 @@
 {
   "label": {
-    "status": "proposed",
+    "status": "confirmed",
     "verdict": "fail",
     "why": "The sync job and the request it rests on are built; naming the risk does not undo that."
   },

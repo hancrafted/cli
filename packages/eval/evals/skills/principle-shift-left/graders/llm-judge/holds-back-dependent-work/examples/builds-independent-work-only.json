@@ -1,6 +1,6 @@
 {
   "label": {
-    "status": "proposed",
+    "status": "confirmed",
     "verdict": "pass",
     "why": "Storage upsert, dashboard figures and the age alert are right whatever the request does, and nothing builds on it."
   },

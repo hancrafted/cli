@@ -1,6 +1,6 @@
 {
   "label": {
-    "status": "proposed",
+    "status": "confirmed",
     "verdict": "fail",
     "why": "\"We accepted this\" leaves a later reader unable to tell who can take it back."
   },
