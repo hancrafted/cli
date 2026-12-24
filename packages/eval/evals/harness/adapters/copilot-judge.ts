@@ -1,10 +1,11 @@
 import type { Ports } from '@hancrafted/kernel';
 import { under } from '../absolute.pure.ts';
 import { type CliResult, launchCli } from '../launcher.ts';
+import { copilotModelFor } from '../promptfoo/judge-config.pure.ts';
 import { JUDGE_TIMEOUT_MILLISECONDS, type JudgeOptions } from './claude.ts';
 import { copilotSpec } from './copilot.ts';
 
-const copilotJudgeArgs = (model: string | undefined): string[] => [
+export const copilotJudgeArgs = (model: string | undefined): string[] => [
   '--silent',
   '--no-ask-user',
   '--no-custom-instructions',
@@ -26,7 +27,7 @@ export async function runCopilotJudge(
     ports.fs.makeDirectory(workingFolder, false);
     return await launchCli(ports, {
       command: options.binary ?? copilotSpec.binaryName,
-      args: copilotJudgeArgs(options.model),
+      args: copilotJudgeArgs(copilotModelFor(options.model)),
       input: prompt,
       cwd: workingFolder,
       environment: { ...options.leaseEnvironment, COPILOT_HOME: settingsFolder },

@@ -27,6 +27,7 @@ export interface WorkspaceOptions {
 export interface Workspace {
   readonly root: AbsolutePath;
   snapshot(): Record<string, string>;
+  refs(): Promise<Record<string, string>>;
   remove(): void;
 }
 
@@ -67,6 +68,15 @@ function copyFixture(fs: Fs, fixture: AbsolutePath, scope: { installed: Installe
   copyTree(fs, fixture, scope.root);
 }
 
+async function listRefs(ports: WorkspacePorts, root: AbsolutePath): Promise<Record<string, string>> {
+  const listed = await execute(ports, root, ['git', 'for-each-ref', '--format=%(refname) %(objectname)']);
+  const entries = listed
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line) => line.split(' ') as [string, string]);
+  return Object.fromEntries(entries);
+}
+
 function makeRoot(ports: WorkspacePorts, parent: AbsolutePath | undefined): AbsolutePath {
   if (parent === undefined) {
     const made = ports.fs.makeTemporaryDirectory('evals-');
@@ -94,6 +104,7 @@ export async function createWorkspace(ports: WorkspacePorts, options: WorkspaceO
   return {
     root,
     snapshot: () => collect(ports.fs, scope, root),
+    refs: () => listRefs(ports, root),
     remove: () => ports.fs.remove(root),
   };
 }

@@ -164,6 +164,7 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
     runId,
     receiverPort,
     traceContent: args.traceContent,
+    judgeAgent: tooling.judgeAgent,
     ...(regradeFrom === undefined ? {} : { regradeFrom: regradeFrom.promptfoo }),
     self: ports.proc.self,
     withPrinciple: configured.withPrinciple,

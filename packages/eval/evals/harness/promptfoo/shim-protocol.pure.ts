@@ -9,6 +9,7 @@ export interface RunContext {
   readonly receiverPort: number;
   readonly regradeFrom?: string;
   readonly traceContent?: boolean;
+  readonly judgeAgent?: string;
   readonly self: readonly string[];
   readonly withPrinciple?: readonly string[];
 }
@@ -54,12 +55,15 @@ const isOptionalText = (value: unknown): boolean => value === undefined || typeo
 const hasTextFields = (value: Record<string, unknown>): boolean =>
   ['repo', 'skillFolder', 'ref', 'runId'].every((name) => typeof value[name] === 'string');
 
+const hasOptionalTextFields = (value: Record<string, unknown>): boolean =>
+  ['regradeFrom', 'judgeAgent'].every((name) => isOptionalText(value[name]));
+
 function isRunContext(value: unknown): value is RunContext {
   return (
     isRecord(value) &&
     hasTextFields(value) &&
     Number.isInteger(value.receiverPort) &&
-    isOptionalText(value.regradeFrom) &&
+    hasOptionalTextFields(value) &&
     (value.traceContent === undefined || typeof value.traceContent === 'boolean') &&
     isTextList(value.self)
   );

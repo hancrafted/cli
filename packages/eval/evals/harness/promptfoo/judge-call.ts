@@ -3,7 +3,7 @@ import { runClaudeJudge } from '../adapters/claude.ts';
 import { runCopilotJudge } from '../adapters/copilot-judge.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import { binaryFor } from './agent-choice.ts';
-import { parseJudgeConfig } from './judge-config.pure.ts';
+import { judgeAgentFrom, parseJudgeConfig } from './judge-config.pure.ts';
 import type { JudgeCall, LeasedCall, ProviderResult } from './shim-protocol.pure.ts';
 
 const JUDGES = { claude: runClaudeJudge, copilot: runCopilotJudge } as const;
@@ -14,8 +14,9 @@ export async function answerJudgeCall(
   { call, leaseEnvironment }: LeasedCall<JudgeCall>,
 ): Promise<ProviderResult> {
   const config = parseJudgeConfig(call.options.config);
-  const result = await JUDGES[config.agent](ports, call.prompt, {
-    binary: binaryFor(config.agent, settings),
+  const agent = config.agent ?? judgeAgentFrom(settings.judgeAgent);
+  const result = await JUDGES[agent](ports, call.prompt, {
+    binary: binaryFor(agent, settings),
     model: config.model,
     leaseEnvironment,
   });
