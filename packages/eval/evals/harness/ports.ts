@@ -1,9 +1,10 @@
 import type { AbsolutePath } from '@hancrafted/kernel';
-import type { ToolCall } from './tool-call.types.ts';
+import type { SkillInstall } from './skill-install.types.ts';
+import type { SkillCall, ToolCall } from './tool-call.types.ts';
 
 export interface AgentRequest {
   readonly message: string;
-  readonly skill: string;
+  readonly install: SkillInstall;
   readonly fixture?: AbsolutePath;
   readonly ref: string;
   readonly traceparent?: string;
@@ -19,6 +20,7 @@ export interface AgentResult {
   readonly exitCode: number;
   readonly stderr: string;
   readonly timedOut: boolean;
+  readonly skillCalls?: readonly SkillCall[];
 }
 
 export interface Agent {

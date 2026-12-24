@@ -163,6 +163,17 @@ describe('success cases', () => {
     expect(markdown).toContain(caseRow);
     expect(markdown).toContain(graderRow);
   });
+
+  it('names the tested commit above the table, and in a report with no results', () => {
+    // ARRANGE
+    const header = '# Pass report\n\nTested commit: `abc1234`\n\n';
+
+    // ACT
+    const markdown = reportMarkdown([], { testedCommit: 'abc1234' });
+
+    // ASSERT
+    expect(markdown.startsWith(header)).toBe(true);
+  });
 });
 
 describe('failure cases', () => {

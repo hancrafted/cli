@@ -5,6 +5,7 @@ import {
   DENIED_GIT,
   READ_ONLY_GIT,
   type AgentOptions,
+  type ArgsContext,
   type AgentPorts,
   type CliSpec,
 } from '../cli-agent.ts';
@@ -39,11 +40,33 @@ const allowedTools = (root: string, skill: string, scripts: readonly string[]): 
 
 const DISALLOWED_TOOLS = DENIED_COMMANDS.map((command) => `Bash(${command}:*)`).join(',');
 
+const claudeArgs = ({ skill, message, sessionId, root, model, effort, scripts }: ArgsContext): string[] => [
+  '-p',
+  message,
+  '--output-format',
+  'stream-json',
+  '--verbose',
+  '--session-id',
+  sessionId,
+  '--permission-mode',
+  'acceptEdits',
+  '--allowedTools',
+  allowedTools(root, skill, scripts),
+  '--disallowedTools',
+  DISALLOWED_TOOLS,
+  '--setting-sources',
+  'project,local',
+  ...(model === undefined ? [] : ['--model', model]),
+  ...(effort === undefined ? [] : ['--effort', effort]),
+];
+
+const SKILL_DIRECTORY = '.claude/skills';
+
 export const claudeSpec: CliSpec = {
   binaryName: 'claude',
   efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
   binary: (settings) => binaryFromSettings('claude', settings.claudeBinary, settings),
-  skillDir: '.claude/skills',
+  skillDir: SKILL_DIRECTORY,
   toolCallsObserved: true,
   traceEnvironment: (receiver, traceContent) => {
     const content = traceContent ? '1' : '0';
@@ -58,26 +81,9 @@ export const claudeSpec: CliSpec = {
       OTEL_LOG_TOOL_CONTENT: content,
     };
   },
-  args: ({ skill, message, sessionId, root, model, effort, scripts }) => [
-    '-p',
-    message,
-    '--output-format',
-    'stream-json',
-    '--verbose',
-    '--session-id',
-    sessionId,
-    '--permission-mode',
-    'acceptEdits',
-    '--allowedTools',
-    allowedTools(root, skill, scripts),
-    '--disallowedTools',
-    DISALLOWED_TOOLS,
-    '--setting-sources',
-    'project,local',
-    ...(model === undefined ? [] : ['--model', model]),
-    ...(effort === undefined ? [] : ['--effort', effort]),
-  ],
+  args: claudeArgs,
   parse: parseClaudeStream,
+  collection: { agentId: 'claude-code', skillDir: SKILL_DIRECTORY, args: claudeArgs, parse: parseClaudeStream },
 };
 
 export const claudeAgent = (ports: AgentPorts, options: AgentOptions): Agent =>

@@ -91,7 +91,7 @@ async function spawnEnvironment(
     receiverPort: RECEIVER_PORT,
     ...(traceContent === undefined ? {} : { traceContent }),
   });
-  await agent.run({ message: 'hi', skill: 'refine', ref: 'HEAD', traceparent });
+  await agent.run({ message: 'hi', install: { kind: 'single', skill: 'refine' }, ref: 'HEAD', traceparent });
   const launched = ports.ran().filter((request) => request.command === spec.binaryName);
   expect(launched).toHaveLength(1);
   return launched[0]?.environment ?? ({} as ProcessEnvironment);

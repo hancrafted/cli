@@ -54,6 +54,19 @@ describe('failure cases', () => {
     expect(args).not.toContain(refused);
   });
 
+  it('gives a run with a skill collection no rule for any bash command', () => {
+    // ARRANGE
+    const anyBashCommand = '--allow-tool=shell(bash:*)';
+
+    // ACT
+    const single = copilotSpec.args(context);
+    const collection = copilotSpec.collection.args({ ...context, skill: '' });
+
+    // ASSERT
+    expect(single).toContain(anyBashCommand);
+    expect(collection).not.toContain(anyBashCommand);
+  });
+
   it('allows the skill scripts through the bash command name, since Copilot matches a shell rule on the command name alone', () => {
     // ARRANGE
     const scripts = ['home.sh', 'phase.sh'];

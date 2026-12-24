@@ -21,6 +21,7 @@ export interface ConfiguredProvider {
   readonly agent: AgentName;
   readonly label?: string;
   readonly id: string;
+  readonly skillsFrom?: string;
 }
 
 export interface PreparedConfig {
@@ -48,8 +49,13 @@ export function prepareConfig(configText: string, { shims, receiverPort }: Confi
       if (isId(id, PROVIDER_ID, PROVIDER_SUFFIX)) {
         const label = map.get('label');
         const shim = `${FILE_PREFIX}${shims.provider}`;
-        const { agent } = parseProviderConfig(configOf(document, map));
-        providers.push({ agent, id: shim, ...(typeof label === 'string' ? { label } : {}) });
+        const { agent, skills } = parseProviderConfig(configOf(document, map));
+        providers.push({
+          agent,
+          id: shim,
+          ...(typeof label === 'string' ? { label } : {}),
+          ...(skills === undefined ? {} : { skillsFrom: skills.folder }),
+        });
         map.set('id', shim);
       } else if (isId(id, JUDGE_ID, JUDGE_SUFFIX)) map.set('id', `${FILE_PREFIX}${shims.judge}`);
     },

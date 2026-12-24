@@ -21,7 +21,23 @@ describe('success cases', () => {
     expect(parsed).toEqual({
       output: 'Which concern?',
       toolCalls: [{ name: 'Agent', input: { model: 'haiku' } }],
+      skillCalls: [],
     });
+  });
+
+  it('names each skill a Skill call loaded', () => {
+    // ARRANGE
+    const stdout = line({
+      type: 'assistant',
+      message: { content: [{ type: 'tool_use', id: 't1', name: 'Skill', input: { skill: 'principle-shift-left' } }] },
+    });
+    const loaded = [{ name: 'principle-shift-left' }];
+
+    // ACT
+    const parsed = parseClaudeStream(stdout);
+
+    // ASSERT
+    expect(parsed.skillCalls).toEqual(loaded);
   });
 });
 
@@ -45,7 +61,25 @@ describe('failure cases', () => {
     const parsed = parseClaudeStream(stdout);
 
     // ASSERT
-    expect(parsed).toEqual({ output: '', toolCalls: [] });
+    expect(parsed).toEqual({ output: '', toolCalls: [], skillCalls: [] });
+  });
+
+  it('marks a Skill call whose tool result reports an error', () => {
+    // ARRANGE
+    const stdout = [
+      line({
+        type: 'assistant',
+        message: { content: [{ type: 'tool_use', id: 't1', name: 'Skill', input: { skill: 'absent' } }] },
+      }),
+      line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', is_error: true }] } }),
+    ].join('\n');
+    const failed = [{ name: 'absent', is_error: true }];
+
+    // ACT
+    const parsed = parseClaudeStream(stdout);
+
+    // ASSERT
+    expect(parsed.skillCalls).toEqual(failed);
   });
 });
 

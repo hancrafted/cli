@@ -4,7 +4,7 @@ Each entry records an accepted shortcut: its cost, how to undo it, and the unit 
 
 ## D2 Copilot adapter allows every bash command
 
-- Where: `packages/eval/evals/harness/adapters/copilot.ts`, the `shell(bash:*)` rule in `scopedTools`.
+- Where: `packages/eval/evals/harness/adapters/copilot.ts`, the `shell(bash:*)` rule in `ANY_BASH_COMMAND`, for a run with a single skill. A run with a skill collection does not get it.
 - What: a live Copilot run may start any `bash` command, not only the installed skill's scripts. The shortcut was accepted in the skills repository, whose harness this one replaces, and is tracked there as https://github.com/hancrafted/skills/issues/255.
 - Cost: a live run can reach through `bash -c` or a script of its own a command that no other rule allows. Whether the `git push`, `git config` and `git remote` deny rules still apply inside such a command has not been measured.
 - Undo: replace the rule with one rule per script, `shell(bash .github/skills/<skill>/scripts/<script>:*)`, once Copilot matches a rule that names a script path.

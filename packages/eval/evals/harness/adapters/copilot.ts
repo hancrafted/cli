@@ -6,19 +6,38 @@ import {
   READ_ONLY_GIT,
   type AgentOptions,
   type AgentPorts,
+  type ArgsContext,
   type CliSpec,
 } from '../cli-agent.ts';
 import type { Agent } from '../ports.ts';
+import { parseCopilotStream } from './copilot-stream.pure.ts';
 
 const WRITABLE_FOLDERS = ['.scratch', 'docs'];
 
-const scopedTools = (): string[] => [
-  // debt: .audit/hancrafted-monorepo.debt.md
-  'shell(bash:*)',
+// debt: .audit/hancrafted-monorepo.debt.md
+const ANY_BASH_COMMAND = 'shell(bash:*)';
+
+const SCOPED_TOOLS = [
   ...READ_ONLY_GIT.map((subcommand) => `shell(git ${subcommand})`),
   'shell(ls:*)',
   'shell(mkdir:*)',
   'shell(date:*)',
+];
+
+const printArgs = (
+  { message, root, model, effort }: ArgsContext,
+  { output, tools }: { output: readonly string[]; tools: readonly string[] },
+): string[] => [
+  '-p',
+  message,
+  ...output,
+  '--no-ask-user',
+  '--trust-folder',
+  ...[...tools, ...SCOPED_TOOLS].map((tool) => `--allow-tool=${tool}`),
+  ...WRITABLE_FOLDERS.map((folder) => `--allow-tool=write(${path.join(root, folder)}/**)`),
+  ...DENIED_GIT.map((command) => `--deny-tool=shell(${command})`),
+  ...(model === undefined ? [] : ['--model', model]),
+  ...(effort === undefined ? [] : ['--reasoning-effort', effort]),
 ];
 
 export const copilotSpec: CliSpec = {
@@ -32,19 +51,15 @@ export const copilotSpec: CliSpec = {
     COPILOT_OTEL_EXPORTER_TYPE: 'otlp-http',
     OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT: traceContent ? 'SPAN_ONLY' : 'NO_CONTENT',
   }),
-  args: ({ message, root, model, effort }) => [
-    '-p',
-    message,
-    '--silent',
-    '--no-ask-user',
-    '--trust-folder',
-    ...scopedTools().map((tool) => `--allow-tool=${tool}`),
-    ...WRITABLE_FOLDERS.map((folder) => `--allow-tool=write(${path.join(root, folder)}/**)`),
-    ...DENIED_GIT.map((command) => `--deny-tool=shell(${command})`),
-    ...(model === undefined ? [] : ['--model', model]),
-    ...(effort === undefined ? [] : ['--reasoning-effort', effort]),
-  ],
+  args: (context) => printArgs(context, { output: ['--silent'], tools: [ANY_BASH_COMMAND] }),
   parse: (stdout) => ({ output: stdout.trim(), toolCalls: [] }),
+  collection: {
+    agentId: 'github-copilot',
+    skillDir: '.agents/skills',
+    settingsFolderVariable: 'COPILOT_HOME',
+    args: (context) => printArgs(context, { output: ['--output-format', 'json'], tools: [] }),
+    parse: parseCopilotStream,
+  },
 };
 
 export const copilotAgent = (ports: AgentPorts, options: AgentOptions): Agent =>

@@ -10,6 +10,7 @@ export const runMetadata = ({
   exitCode,
   stderr,
   timedOut,
+  skillCalls,
 }: AgentResult): RunMetadata => ({
   toolCalls,
   toolCallsObserved,
@@ -19,6 +20,7 @@ export const runMetadata = ({
   exitCode,
   stderr,
   timedOut,
+  ...(skillCalls === undefined ? {} : { skillCalls }),
 });
 
 export function changedFiles(

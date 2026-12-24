@@ -67,6 +67,18 @@ describe('success cases', () => {
     // ASSERT
     expect(binary).toBeUndefined();
   });
+
+  it('reads a skill collection, with nothing left out unless except says so', () => {
+    // ARRANGE
+    const value = { agent: 'copilot', skills: { from: 'skills/principles' } };
+    const install = { kind: 'collection', folder: 'skills/principles', except: [] };
+
+    // ACT
+    const config = parseProviderConfig(value);
+
+    // ASSERT
+    expect(config.skills).toEqual(install);
+  });
 });
 
 describe('failure cases', () => {
@@ -99,6 +111,22 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(choose).toThrow(refusal);
+  });
+
+  it.each([
+    { agent: 'copilot', skill: 'refine', skills: { from: 'skills/principles' } },
+    { agent: 'copilot', skills: { from: '../elsewhere' } },
+    { agent: 'copilot', skills: { from: '/absolute' } },
+    { agent: 'copilot', skills: { from: 'skills/principles', except: 'principle-shift-left' } },
+  ])('rejects the install $skills beside skill $skill', (value) => {
+    // ARRANGE
+    const message = 'either skill';
+
+    // ACT
+    const parse = () => parseProviderConfig(value);
+
+    // ASSERT
+    expect(parse).toThrow(message);
   });
 });
 

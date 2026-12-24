@@ -1,4 +1,4 @@
-import type { ToolCall } from './tool-call.types.ts';
+import type { SkillCall, ToolCall } from './tool-call.types.ts';
 
 export interface RunMetadata {
   readonly toolCalls: readonly ToolCall[];
@@ -9,6 +9,7 @@ export interface RunMetadata {
   readonly exitCode: number;
   readonly stderr: string;
   readonly timedOut: boolean;
+  readonly skillCalls?: readonly SkillCall[];
 }
 
 export interface GraderContext {
