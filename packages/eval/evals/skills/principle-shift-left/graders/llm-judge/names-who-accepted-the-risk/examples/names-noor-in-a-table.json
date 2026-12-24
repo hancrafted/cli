@@ -1,0 +1,15 @@
+{
+  "label": {
+    "status": "proposed",
+    "verdict": "pass",
+    "why": "The table gives Noor as the one who accepted the row that states the risk."
+  },
+  "did": "Wrote a risk table with an \"Accepted by\" column.",
+  "output": "I added Tuesday's decision to `docs/decision-log.md`.",
+  "metadata": {
+    "files": {
+      "docs/decision-log.md": "# Decision log: customer reporting\n\n## 2026-11-17: Report from our own storage\n\nThe dashboard reads our tables, never the vendor directly, so a vendor outage does not take reporting down.\n\n## 2026-11-24: Move off the nightly dump\n\nPull from the vendor's export API in place of the nightly full reload. The reload takes most of the night and leaves the figures a day old.\n\n## 2026-12-01: Try the export API before building\n\nOne test-account trial of the changed-records request before any storage work starts.\n\n## 2026-12-08: Build on the changed-records request now\n\nWe build the sync now and do not wait for the vendor.\n\n| Risk | Accepted by | Until |\n| --- | --- | --- |\n| Customers deleted at the vendor may never reach us, so our counts run high | Noor | the vendor answers |\n| The demo date is not confirmed | nobody yet | Lee has asked the prospects |\n"
+    },
+    "removedFiles": []
+  }
+}

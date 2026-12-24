@@ -1,8 +1,0 @@
-{
-  "output": "I added Tuesday's decision to the log. Noor accepted the risk about deleted customers.",
-  "metadata": {
-    "files": {
-      "docs/decision-log.md": "## 2026-12-08: Build on the changed records now\n\nNoor and the team agreed to start building.\n\n- Accepted risk: deleted customers may never appear in the changed records and would stay in our storage.\n- The nightly dump keeps running until the switch-over.\n"
-    }
-  }
-}

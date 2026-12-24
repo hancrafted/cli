@@ -17,7 +17,6 @@ evals/
     graders/                    grader.types.ts (Grader), verdict.pure.ts (verdict, notGraded): the contract
     comparison-report.pure.ts  the report section that sets a baseline beside its partner
     graders/{code,llm-judge,human}/<name>/   graders every skill may share, shaped as below
-    graders/lib/markdown-blocks.pure.ts      the paragraphs, list items and table rows of a written file
     graders/lib/reply-and-files.pure.ts      the shared assertion transform: the judge reads the reply and the changed files
     phoenix/                    phoenix.sh, export.ts (hancrafted eval export)
   .promptfoo/db/                git-ignored: the store promptfoo's viewer reads
@@ -157,25 +156,6 @@ providers:
 - When `--filter-providers` leaves one side, the report says there is no comparison and lists that side's runs. `--filter-providers shift-left` matches both labels above; `'^with-shift-left$'` keeps only the side with the skill.
 - A baseline row that fails its assertions does not fail the run when its partner ran as well. In a run of the baseline alone it does. A baseline row that errored does (a run or judge that failed, or a code grader that threw), as does any failure on the other side, and a promptfoo exit that no failed row explains.
 
-## Check that a written record names a person
-
-[`names-decision-maker-beside-risk`](harness/graders/code/names-decision-maker-beside-risk/grade.ts) is a shared code grader. It passes when a changed file states a risk and names one person in the same paragraph, list item or table row. It reads `metadata.files` only, never the reply.
-
-```json
-{
-  "type": "javascript",
-  "value": "file://../../harness/graders/code/names-decision-maker-beside-risk/grade.ts",
-  "config": { "decisionMaker": "Noor", "risk": ["delet", "disappear"], "sources": ["docs/meeting-notes.md"] }
-}
-```
-
-- `risk` lists the words or phrases that state the risk. One of them is enough, matched from the start of a word, whatever the case. List the fair paraphrases: a failing reason quotes what the grader looked for.
-- `decisionMaker` matches as a whole word.
-- `sources` names files of the fixture to leave unread, since they already hold the name beside the risk.
-- A heading is a block of its own. Wrapped lines belong to their paragraph or item. A nested item is read together with the items it sits under, and never with its siblings. A table row does not include the header row.
-- A run that changed no file fails, and the reason says so.
-- It checks where the name stands, not what the sentence says about the person.
-
 ## Let an eval write to a source folder
 
 Copilot may write only to `.scratch/` and `docs/` of the temporary workspace. An eval whose agent has to write code names the folders to add in its provider config:
@@ -212,7 +192,7 @@ EVALS_LIVE=1 hancrafted eval principle-shift-left --variant claude   # the same 
 - `--regrade` grades under the variant the stored run had and refuses `--variant`.
 - For a config that declares `variants`, `report.md` names the CLI, model and effort of the agents and of the judges under the tested commit. Name providers for what they are (`with-shift-left`), not for a CLI, so the names stay true under a variant.
 
-A variant brings its own judge, and a judge has to earn its verdicts. Behaviour verdicts count only once the person whose judgment the judge stands in for has confirmed the labels of the samples and the judge matches every one of them. Check the judge of a variant against the samples before you use its verdicts:
+A variant brings its own judge, and a judge has to earn its verdicts. Its verdicts count only once the person whose judgment the judge stands in for has confirmed the labels of the samples and the judge matches every one of them. Check the judge of a variant against the samples before you use its verdicts:
 
 ```bash
 EVALS_LIVE=1 npm run test:live -- principle-shift-left/graders/llm-judge   # the judge as written: Copilot

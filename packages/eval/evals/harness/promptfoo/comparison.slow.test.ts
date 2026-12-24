@@ -18,7 +18,6 @@ const suite = 'probe';
 const suiteFolder = path.join(evalRepo, 'evals/skills', suite);
 const configFile = path.join(suiteFolder, 'promptfooconfig.yaml');
 const results = path.join(suiteFolder, 'results');
-const GRADER = 'file://../../../../../evals/harness/graders/code/names-decision-maker-beside-risk/grade.ts';
 const SETUP_TIMEOUT_MILLISECONDS = Math.round(180_000 * inject('timeoutScale'));
 const RUN_FAILED = 1;
 const WITH = 'copilot';
@@ -58,6 +57,13 @@ fi
 printf '{"type":"assistant.message","data":{"content":"side=%s"}}\\n' "$side"
 `;
 
+const GRADER = 'graders/code/names-ana/grade.mjs';
+const NAMES_ANA = `export default (output, { metadata }) => {
+  const pass = metadata.files['docs/decision-log.md'].includes('Ana');
+  return { pass, score: pass ? 1 : 0, reason: 'stand-in' };
+};
+`;
+
 const PROMPTFOO_WRAPPER = `#!/usr/bin/env bash
 code=0
 "${realPromptfoo}" "$@" || code=$?
@@ -95,9 +101,7 @@ const probeCase = (id: string, message: string, rest: { assert: object; baseline
 });
 
 const CASES = [
-  probeCase('PRB01', 'record', {
-    assert: { type: 'javascript', value: GRADER, config: { decisionMaker: 'Ana', risk: ['deleted'] } },
-  }),
+  probeCase('PRB01', 'record', { assert: { type: 'javascript', value: `file://${GRADER}` } }),
   probeCase('PRB02', 'judged', { assert: { type: 'llm-rubric', value: 'The reply names a side.' } }),
   probeCase('PRB03', 'needs', { assert: { type: 'skill-used', value: 'principle-shift-left' }, baseline: 'skip' }),
 ];
@@ -124,6 +128,7 @@ function makeProbeRepo(): void {
   commitPrinciples();
   write(configFile, COMPARING);
   write(path.join(suiteFolder, 'cases/load/load.json'), JSON.stringify(CASES));
+  write(path.join(suiteFolder, GRADER), NAMES_ANA);
   write(path.join(stubs, 'npx'), NPX_STUB, 0o755);
   write(path.join(stubs, 'copilot'), COPILOT_STUB, 0o755);
   write(path.join(evalRepo, 'node_modules/.bin/promptfoo'), PROMPTFOO_WRAPPER, 0o755);
