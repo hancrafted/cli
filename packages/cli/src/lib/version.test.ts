@@ -36,7 +36,7 @@ describe('success cases', () => {
 
     it('is the version the operator chose for this release', () => {
       // ARRANGE
-      const chosen = '0.3.1';
+      const chosen = '0.3.2';
       // ACT
       const actual = HANCRAFTED_VERSION;
       // ASSERT
