@@ -14,6 +14,7 @@ export interface Launch {
   readonly args: readonly string[];
   readonly cwd: AbsolutePath;
   readonly environment?: Readonly<Record<string, string>>;
+  readonly input?: string;
   readonly timeoutMilliseconds: number;
 }
 
@@ -40,6 +41,7 @@ export async function launchCli(ports: LaunchPorts, launch: Launch): Promise<Cli
     cwd: launch.cwd,
     environment: childEnvironment(ports.machine, launch.environment),
     output: 'capture',
+    input: launch.input,
     timeoutMilliseconds: launch.timeoutMilliseconds,
   });
   return {

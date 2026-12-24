@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { copilotModelFor, judgeAgentFrom, parseJudgeConfig } from './judge-config.pure.ts';
 
 describe('success cases', () => {
-  it('keeps an optional model', () => {
+  it('keeps an optional agent and an optional model', () => {
     // ARRANGE
-    const expected = { model: 'sonnet' };
+    const expected = { agent: 'copilot', model: 'sonnet' };
 
     // ACT
-    const config = parseJudgeConfig({ model: 'sonnet' });
+    const config = parseJudgeConfig({ agent: 'copilot', model: 'sonnet' });
 
     // ASSERT
     expect(config).toEqual(expected);
@@ -45,6 +45,17 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('refuses an agent that cannot judge', () => {
+    // ARRANGE
+    const refusal = /claude or copilot/;
+
+    // ACT
+    const parse = () => parseJudgeConfig({ agent: 'fake' });
+
+    // ASSERT
+    expect(parse).toThrow(refusal);
+  });
+
   it('refuses an unknown judge agent, naming the variable and the value', () => {
     // ARRANGE
     const refusal = 'EVALS_JUDGE_AGENT takes claude or copilot, got gemini';

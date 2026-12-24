@@ -6,7 +6,7 @@ export default class JudgeProvider {
   }
 
   id() {
-    return `agent:${run.judgeAgent ?? 'claude'}-judge`;
+    return `agent:${this.options.config?.agent ?? run.judgeAgent ?? 'claude'}-judge`;
   }
 
   callApi(prompt) {

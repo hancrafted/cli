@@ -13,16 +13,17 @@ describe('success cases', () => {
   it('starts only the Copilot CLI when the settings name copilot, with the mapped model', async () => {
     // ARRANGE
     const ports = portsReplying();
-    const expectedArgs = ['-p', 'grade this', '--silent', '--no-ask-user', '--model', 'claude-sonnet-5.5'];
+    const expectedModel = ['--model', 'claude-sonnet-5.5'];
 
     // ACT
     const result = await answerJudgeCall(ports, { live: false, ...BINARIES, judgeAgent: 'copilot' }, leased);
 
     // ASSERT
     expect(result).toEqual({ output: REPLY });
-    expect(ports.ran().map(({ command, args }) => ({ command, args }))).toEqual([
-      { command: BINARIES.copilotBinary, args: expectedArgs },
+    expect(ports.ran().map(({ command, input }) => ({ command, input }))).toEqual([
+      { command: BINARIES.copilotBinary, input: 'grade this' },
     ]);
+    expect(ports.ran()[0]?.args.slice(-2)).toEqual(expectedModel);
   });
 
   it('starts only the Claude CLI when the settings name no judge agent', async () => {
@@ -34,6 +35,21 @@ describe('success cases', () => {
 
     // ASSERT
     expect(ports.ran().map(({ command }) => command)).toEqual([BINARIES.claudeBinary]);
+  });
+
+  it.each([
+    ['claude', 'copilot', BINARIES.claudeBinary],
+    ['copilot', 'claude', BINARIES.copilotBinary],
+  ])('judges on %s when the config names it and the settings name %s', async (agent, judgeAgent, expected) => {
+    // ARRANGE
+    const ports = portsReplying();
+    const call = { ...leased.call, options: { config: { agent } } };
+
+    // ACT
+    await answerJudgeCall(ports, { live: false, ...BINARIES, judgeAgent }, { ...leased, call });
+
+    // ASSERT
+    expect(ports.ran().map(({ command }) => command)).toEqual([expected]);
   });
 
   it('runs the real copilot under the live opt-in', async () => {

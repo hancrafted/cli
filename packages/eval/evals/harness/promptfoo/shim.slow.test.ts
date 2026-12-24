@@ -59,15 +59,26 @@ describe('success cases', () => {
     expect(ids).toEqual(['agent:fake', 'agent:claude-judge']);
   });
 
-  it('names the judge for copilot when the run context does', async () => {
+  it('names the judge provider for the CLI its config chooses', async () => {
+    // ARRANGE
+    const { Judge } = await shimIn('judge-ids');
+
+    // ACT
+    const ids = [new Judge({ config: { agent: 'copilot' } }).id(), new Judge({ config: { model: 'sonnet' } }).id()];
+
+    // ASSERT
+    expect(ids).toEqual(['agent:copilot-judge', 'agent:claude-judge']);
+  });
+
+  it('names the judge for copilot when the run context does and the config names none', async () => {
     // ARRANGE
     const { Judge } = await shimIn('copilot-judge', [], { judgeAgent: 'copilot' });
 
     // ACT
-    const id = new Judge({}).id();
+    const ids = [new Judge({}).id(), new Judge({ config: { agent: 'claude' } }).id()];
 
     // ASSERT
-    expect(id).toBe('agent:copilot-judge');
+    expect(ids).toEqual(['agent:copilot-judge', 'agent:claude-judge']);
   });
 
   it('runs <self> eval provider and hands it the call as JSON on stdin, with the run context and the trace', async () => {

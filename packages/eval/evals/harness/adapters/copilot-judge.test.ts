@@ -4,21 +4,21 @@ import { copilotJudgeArgs } from './copilot-judge.ts';
 describe('success cases', () => {
   it('asks for one silent, non-interactive reply', () => {
     // ARRANGE
-    const expected = ['-p', 'grade this', '--silent', '--no-ask-user'];
+    const expected = ['--silent', '--no-ask-user'];
 
     // ACT
-    const args = copilotJudgeArgs('grade this', undefined);
+    const args = copilotJudgeArgs(undefined);
 
     // ASSERT
-    expect(args).toEqual(expected);
+    expect(args).toEqual(expect.arrayContaining(expected));
   });
 
-  it('adds the Copilot model for a judge model name', () => {
+  it('adds the model it is given', () => {
     // ARRANGE
     const expected = ['--model', 'claude-sonnet-5.5'];
 
     // ACT
-    const args = copilotJudgeArgs('grade this', 'sonnet');
+    const args = copilotJudgeArgs('claude-sonnet-5.5');
 
     // ASSERT
     expect(args.slice(-expected.length)).toEqual(expected);
@@ -31,10 +31,10 @@ describe('failure cases', () => {
     const flags = ['--allow-tool', '--allow-all-tools', '--allow-all', '--yolo'];
 
     // ACT
-    const args = copilotJudgeArgs('grade this', 'sonnet');
+    const args = copilotJudgeArgs('claude-sonnet-5.5');
 
     // ASSERT
-    expect(args.length).toBeGreaterThan(0);
+    expect(args).toContain('--available-tools=');
     expect(args.filter((argument) => flags.some((flag) => argument.startsWith(flag)))).toEqual([]);
   });
 });
@@ -45,7 +45,7 @@ describe('edge cases', () => {
     const flag = '--model';
 
     // ACT
-    const args = copilotJudgeArgs('grade this', undefined);
+    const args = copilotJudgeArgs(undefined);
 
     // ASSERT
     expect(args.length).toBeGreaterThan(0);
