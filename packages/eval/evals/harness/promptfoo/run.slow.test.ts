@@ -125,6 +125,19 @@ describe('failure cases', () => {
     expect(attempt.stderr).toContain(refusal);
   });
 
+  it('refuses an unknown EVALS_JUDGE_AGENT at start and leaves no results folder', async () => {
+    // ARRANGE
+    const refusal = 'EVALS_JUDGE_AGENT takes claude or copilot, got gemini';
+
+    // ACT
+    const attempt = await runProbe([], { EVALS_JUDGE_AGENT: 'gemini' }, emptySkill);
+
+    // ASSERT
+    expect(attempt.code).toBe(1);
+    expect(attempt.stderr).toContain(refusal);
+    expect(existsSync(path.join(emptySkillFolder, 'results'))).toBe(false);
+  });
+
   it('names the ref it cannot find', async () => {
     // ARRANGE
     const refusal = "cannot find the ref 'nosuchref'";
@@ -255,6 +268,29 @@ describe('success cases', () => {
     expect(row.response.metadata.regradedFrom).toBe(original);
     expect(row.response.output).toBe(probeSaved(original).results.results[0].response.output);
     expect(output.config.tags).toMatchObject({ regradedFrom: original });
+  });
+
+  it('re-grades every repeat of a case on its own stored output', async () => {
+    // ARRANGE
+    const repeats = 3;
+    const standIn = path.join(probeRepo, 'copilot-stand-in.sh');
+    writeFileSync(standIn, '#!/bin/bash\necho "reply of process $$"\n', { mode: 0o755 });
+    const environment = { EVALS_COPILOT_BIN: standIn };
+    const outputsOfLastRun = (): string[] => {
+      const folder = readdirSync(path.join(copilotSkillFolder, 'results')).sort().at(-1) ?? '';
+      const saved = readFileSync(path.join(copilotSkillFolder, 'results', folder, 'promptfoo.json'), 'utf8');
+      const rows: { response: { output: string } }[] = JSON.parse(saved).results.results;
+      return rows.map((row) => row.response.output).sort();
+    };
+    await runProbe(['--repeat', String(repeats)], environment, copilotSkill);
+    const stored = outputsOfLastRun();
+    expect(new Set(stored).size).toBe(repeats);
+
+    // ACT
+    await runProbe(['--regrade', '--repeat', String(repeats)], environment, copilotSkill);
+
+    // ASSERT
+    expect(outputsOfLastRun()).toEqual(stored);
   });
 });
 

@@ -5,6 +5,7 @@ import { isGitVariable } from '../git-environment.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import { binaryFor, type AgentName } from './agent-choice.ts';
 import type { Args } from './cli-args.pure.ts';
+import { judgeAgentFrom, type JudgeAgentName } from './judge-config.pure.ts';
 import { missingPromptfoo, versionOf, versionWarning } from './promptfoo-version.pure.ts';
 import { providersToRun } from './provider-filter.pure.ts';
 import type { ConfiguredProvider } from './run-config.pure.ts';
@@ -71,6 +72,7 @@ function copilotSettingsCheck(ports: RunPorts, agents: readonly string[], args: 
 
 export interface Tooling {
   readonly agents: readonly AgentName[];
+  readonly judgeAgent: JudgeAgentName;
   readonly promptfoo: AbsolutePath;
   readonly warnings: readonly string[];
   readonly copilotCapture: readonly string[];
@@ -81,6 +83,7 @@ export async function checkTooling(
   settings: AgentSettings,
   run: { repo: AbsolutePath; providers: readonly ConfiguredProvider[]; args: Args },
 ): Promise<Tooling> {
+  const judgeAgent = judgeAgentFrom(settings.judgeAgent);
   const chosen = providersToRun(run.providers, run.args.passthrough);
   for (const { agent } of chosen) binaryFor(agent, settings);
   const promptfoo = findPromptfoo(ports, run.repo);
@@ -88,5 +91,5 @@ export async function checkTooling(
   const agents = chosen.map(({ agent }) => agent);
   const copilot = copilotSettingsCheck(ports, agents, run.args);
   const warnings = [...(versionNotice === undefined ? [] : [versionNotice]), ...copilot.warnings];
-  return { agents, promptfoo, warnings, copilotCapture: copilot.keys };
+  return { agents, judgeAgent, promptfoo, warnings, copilotCapture: copilot.keys };
 }

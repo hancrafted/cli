@@ -1,4 +1,4 @@
-import { exchange } from './exchange.mjs';
+import { exchange, run } from './exchange.mjs';
 
 export default class JudgeProvider {
   constructor(options = {}) {
@@ -6,7 +6,7 @@ export default class JudgeProvider {
   }
 
   id() {
-    return 'agent:claude-judge';
+    return `agent:${run.judgeAgent ?? 'claude'}-judge`;
   }
 
   callApi(prompt) {
