@@ -34,7 +34,7 @@
   "jsdocGlobs": [],
   "adrExemptions": {},
   "adrExemptionUnits": {},
-  "slots": "off",
+  "slots": "on",
   "adrPacks": ["hmod", "evl"],
   "integrations": ["archgate", "oxlint", "oxfmt", "vitest", "knip", "mutation", "github-ci"],
   "huskyHooks": [],
