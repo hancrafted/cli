@@ -41,7 +41,7 @@ Options:
 ### 4. Semantics
 
 1. A request MUST start if `min(maximum, free, floor(cores * idle))` reaches `minimum` (lone and `push` skip load) and get `min(maximum, free)`. `commit`, `other` MUST leave `min(pushReserve, floor(capacity / 6))` to `push`. Load MUST be read per acquire.
-2. Service MUST be `push`, `commit`, `other`, FIFO per class, test steps first; the mutex holder MUST grant the whole queue; a cpu ticket MUST wait while one ahead does; each grant MUST count against idle cores left.
+2. Service MUST be `push`, `commit`, `other`, FIFO per class; the mutex holder MUST grant the whole queue; a cpu ticket MUST wait while one ahead does; each grant MUST count against idle cores left.
 3. Records MUST be files under `<state directory>/slots`, reclaimed at a dead pid or 60 s old heartbeat. Mutex entry MUST rename a claim to the next generation, held while none is above; the highest MUST free at release, owner death or 10 s a waiter waited, never removed.
 4. Heartbeats and a re-queued release MUST run under the mutex and swallow errors; `release()` MUST be idempotent. A heartbeat MUST NOT recreate a removed lease; its holder MUST run on and re-queue at most its holding and arrival.
 5. `acquire` MUST throw on an undecodable ticket. Holders MUST sweep older generations, staging over 10 s, `.tmp` over 60 s.
@@ -75,7 +75,7 @@ Options:
 **Positive:**
 
 1. **Removable:** deleting the pool is one package, one line and its tests.
-2. **One-variable comparison:** `HANCRAFTED_SLOTS` turns the pool on and off for a measurement; off, `unboundedPool` grants every request at once.
+2. **One-switch comparison:** `HANCRAFTED_SLOTS` turns the pool and its step sizes on and off for a measurement; off, `unboundedPool` grants every request at once.
 3. **No daemon:** worktrees and repositories share the pool by path alone.
 
 **Negative:**
@@ -84,7 +84,7 @@ Options:
 2. **No backfill:** a cpu ticket behind a waiting one waits even when an idle core would run it, because under load that core is what the head waits for.
 3. **Nested over-subscription:** a nested process takes its share of the parent's lease at once, through `Lease.environment`, so siblings under one parent may together exceed the parent's grant, bounded by the parent's own step concurrency.
 4. **Push reserve:** while no push runs, up to `pushReserve` slots (2 by default) stay idle.
-5. **Over-subscription on a busy machine:** a started request gets its full size even when fewer cores are idle. The profile's step maximums bound the excess.
+5. **Over-subscription on a busy machine:** a started request gets its full size even when fewer cores are idle. The free slots bound the excess.
 
 **Risks:**
 

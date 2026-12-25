@@ -336,6 +336,16 @@ describe('failure cases', () => {
       expect(printed).toContain('○ knip skipped (no "knip" script in package.json)\n');
     });
 
+    it('names the failed steps of a phase in plan order, though its test steps ask first', async () => {
+      // ARRANGE
+      const respond = () => ({ code: 1, stdout: '', stderr: '', milliseconds: 0 });
+      const { printed, run } = setup({ respond });
+      // ACT
+      await run(plan([step('lint'), testStep('unit')]));
+      // ASSERT
+      expect(printed.at(-1)).toBe('✖ verify: FAIL in lint, unit\n');
+    });
+
     it('stops after the first phase with a failure and names the failed steps', async () => {
       // ARRANGE
       const respond = (request: ProcessRequest) => ({

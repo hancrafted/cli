@@ -13,8 +13,10 @@ export function describeSnapshot(snapshot: PoolSnapshot): string[] {
   const waiting = snapshot.waiting.map(
     (waiter) => `  ${describeRequest(waiter.request)}  ${waiter.owner.label}  ${waiter.owner.worktree}`,
   );
+  const { pushReserve = 0 } = snapshot;
+  const reserved = pushReserve > 0 ? `, ${pushReserve} kept free for pushes` : '';
   return [
-    `slot pool: ${used} of ${snapshot.capacity} cpu slots held`,
+    `slot pool: ${used} of ${snapshot.capacity} cpu slots held${reserved}`,
     ...(holders.length > 0 ? ['holding:', ...holders] : ['holding: nothing']),
     ...(waiting.length > 0 ? ['waiting:', ...waiting] : ['waiting: nobody']),
   ];

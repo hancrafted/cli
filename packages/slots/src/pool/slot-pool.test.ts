@@ -89,6 +89,7 @@ describe('success cases', () => {
       expect(pool.snapshot()).toEqual({
         bounded: true,
         capacity: 4,
+        pushReserve: 0,
         holders: [{ id: lease.id, owner, cpu: 4 }],
         waiting: [],
       });

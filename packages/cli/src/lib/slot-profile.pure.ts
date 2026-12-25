@@ -22,7 +22,9 @@ function fieldProblem(field: string, value: unknown): string | undefined {
   if (!Object.hasOwn(RANGES, field)) return 'it is not a profile field';
   const { least, most } = RANGES[field as keyof SlotProfile];
   const valid = Number.isInteger(value) && (value as number) >= least && (value as number) <= most;
-  return valid ? undefined : `${JSON.stringify(value)} is not a whole number from ${least}`;
+  return valid
+    ? undefined
+    : `${JSON.stringify(value)} is not a whole number from ${least}${most === Number.MAX_SAFE_INTEGER ? '' : ` to ${most}`}`;
 }
 
 function overridden(name: string, entry: unknown, base: SlotProfile): ResolvedSlotProfile {

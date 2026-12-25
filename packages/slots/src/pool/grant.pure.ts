@@ -1,6 +1,6 @@
 import type { SlotPriority, SlotRequest } from '@hancrafted/kernel';
 import type { Holding, LeaseRecord, TicketRecord } from '../store/records.types.ts';
-import type { Conditions, Grant, Standing } from './pool.types.ts';
+import type { Conditions, Grant, PoolLimits, Standing } from './pool.types.ts';
 
 interface Free {
   readonly cpu: number;
@@ -35,7 +35,7 @@ function take(free: Free, holding: Holding): Free {
 
 const SLOTS_PER_RESERVED_SLOT = 6;
 
-function reserveFor({ capacity, pushReserve }: Conditions): number {
+export function reserveFor({ capacity, pushReserve }: PoolLimits): number {
   return Math.min(pushReserve, Math.floor(capacity / SLOTS_PER_RESERVED_SLOT));
 }
 

@@ -57,7 +57,7 @@ describe('failure cases', () => {
       // ASSERT
       expect(actual.profile).toEqual(shared);
       expect(actual.problems).toEqual([
-        'slotProfiles.shared.cpuPercent ignored: 101 is not a whole number from 1',
+        'slotProfiles.shared.cpuPercent ignored: 101 is not a whole number from 1 to 100',
         'slotProfiles.shared.pushReserve ignored: -1 is not a whole number from 0',
         'slotProfiles.shared.toolMaximum ignored: 1.5 is not a whole number from 1',
         'slotProfiles.shared.testMinimum ignored: "3" is not a whole number from 1',

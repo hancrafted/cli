@@ -62,7 +62,7 @@ describe('success cases', () => {
       const actual = await statusOf(variables);
       // ASSERT
       expect(actual).toEqual([
-        'slot pool: 0 of 12 cpu slots held',
+        'slot pool: 0 of 12 cpu slots held, 2 kept free for pushes',
         'holding: nothing',
         'waiting: nobody',
         'slot profile: shared: cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4',
@@ -77,8 +77,26 @@ describe('success cases', () => {
       // ACT
       const [status, unit] = [await statusOf(variables, config), await runUnit(seed)];
       // ASSERT
-      expect(status[0]).toBe('slot pool: 0 of 15 cpu slots held');
+      expect(status[0]).toBe('slot pool: 0 of 15 cpu slots held, 2 kept free for pushes');
       expect(unit.workers).toBe('--maxWorkers=6');
+    });
+
+    it('keeps the pushReserve of the profile free from a plan that is no push', async () => {
+      // ARRANGE
+      const configFor = (pushReserve: number) =>
+        `{"slotProfiles":{"shared":{"pushReserve":${pushReserve},"testMaximum":12}}}`;
+      const variables = { HANCRAFTED_SLOTS: 'on' };
+      const seedFor = (pushReserve: number): MemorySeed => ({
+        files: { ...files, '/project/harness.config.json': configFor(pushReserve) },
+        cores: 16,
+        variables,
+      });
+      // ACT
+      const runs = [await runUnit(seedFor(0)), await runUnit(seedFor(1)), await runUnit(seedFor(5))];
+      const capped = await statusOf(variables, configFor(5));
+      // ASSERT
+      expect(runs.map((run) => run.workers)).toEqual(['--maxWorkers=12', '--maxWorkers=11', '--maxWorkers=10']);
+      expect(capped[0]).toBe('slot pool: 0 of 12 cpu slots held, 2 kept free for pushes');
     });
 
     it('caps the pool at HANCRAFTED_CPU_SLOTS', async () => {

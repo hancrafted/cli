@@ -80,6 +80,6 @@ export function slotPool(ports: SlotPorts, limits: PoolLimits): SlotPool {
   const context = contextFor(ports, limits);
   return {
     acquire: (request, owner, signal) => acquireLease(context, { request, owner }, signal),
-    snapshot: () => snapshotOf(inspect(context).live, context.capacity),
+    snapshot: () => snapshotOf(inspect(context).live, context),
   };
 }
