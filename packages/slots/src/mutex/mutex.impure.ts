@@ -40,7 +40,8 @@ function generationAt(seat: Seat, number: number): Generation {
   return { kind: 'unreadable' };
 }
 
-const sweptAway = (error: unknown): boolean => error instanceof Error && 'code' in error && error.code === 'ENOENT';
+const failedWith = (error: unknown, code: string): boolean =>
+  error instanceof Error && 'code' in error && error.code === code;
 
 function stage(seat: Seat): AbsolutePath | undefined {
   const { ports, token } = seat;
@@ -52,7 +53,7 @@ function stage(seat: Seat): AbsolutePath | undefined {
     return staging;
   } catch (error) {
     ports.fs.remove(staging);
-    if (sweptAway(error)) return undefined;
+    if (failedWith(error, 'ENOENT')) return undefined;
     throw error;
   }
 }
@@ -97,6 +98,14 @@ async function enter(seat: Seat): Promise<number> {
   }
 }
 
+function discardOrLeaveForNextSweep({ ports }: Seat, trash: AbsolutePath): void {
+  try {
+    ports.fs.remove(trash);
+  } catch (error) {
+    if (!failedWith(error, 'ENOTEMPTY')) throw error;
+  }
+}
+
 function sweep(seat: Seat, holding: number): void {
   const { fs, clock } = seat.ports;
   const now = clock.now();
@@ -104,7 +113,7 @@ function sweep(seat: Seat, holding: number): void {
     const path = inFolder(seat, name);
     if (!mutexLitter({ name, modifiedAt: fs.modifiedAt(path) }, holding, now)) continue;
     const trash = inFolder(seat, trashName(seat.token, name));
-    if (fs.rename(path, trash) === 'renamed') fs.remove(trash);
+    if (fs.rename(path, trash) === 'renamed') discardOrLeaveForNextSweep(seat, trash);
   }
 }
 

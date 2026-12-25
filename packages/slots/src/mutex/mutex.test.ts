@@ -60,6 +60,23 @@ function writingWith(ports: Ports, hook: (path: AbsolutePath) => void): Ports {
   return { ...ports, fs: { ...ports.fs, write } };
 }
 
+type Remove = Ports['fs']['remove'];
+
+function removingWith(ports: Ports, hook: (path: AbsolutePath) => void): Ports {
+  const remove: Remove = (path) => {
+    hook(path);
+    ports.fs.remove(path);
+  };
+  return { ...ports, fs: { ...ports.fs, remove } };
+}
+
+const isTrash = (path: AbsolutePath): boolean => path.startsWith(`${folder}/trash.`);
+
+function released(ports: Ports, generation: number): void {
+  heldBy(ports, generation, { pid: OTHER_PID });
+  releaseGeneration(ports, generation);
+}
+
 const stagingOf = (path: AbsolutePath): AbsolutePath | undefined =>
   /\/staging\.[^/]+\/owner\.json$/.test(path) ? (path.slice(0, -'/owner.json'.length) as AbsolutePath) : undefined;
 
@@ -233,6 +250,37 @@ describe('failure cases', () => {
       const outcome = withMutex(world, root, () => 'done');
       // ASSERT
       await expect(outcome).rejects.toThrow('ENOSPC');
+    });
+
+    it('enters although a late claimer still writes into a swept generation, and leaves the rest to a later entry', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID });
+      released(base, 1);
+      const world = removingWith(base, (path) => {
+        if (isTrash(path)) throw refused('ENOTEMPTY');
+      });
+      // ACT
+      const result = await withMutex(world, root, () => 'done');
+      const leftBehind = names(base).filter((name) => name.startsWith('trash.')).length;
+      await base.clock.sleep(10_001);
+      await withMutex(base, root, () => undefined);
+      // ASSERT
+      expect({ result, leftBehind }).toEqual({ result: 'done', leftBehind: 1 });
+      expect(names(base)).toEqual(['3']);
+    });
+
+    it('rethrows when the disk refuses to remove a swept generation for any other reason, and frees the mutex', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID });
+      released(base, 1);
+      const world = removingWith(base, (path) => {
+        if (isTrash(path)) throw refused('EACCES');
+      });
+      // ACT
+      const outcome = withMutex(world, root, () => 'done');
+      // ASSERT
+      await expect(outcome).rejects.toThrow('EACCES');
+      expect(heldGenerations(base)).toEqual([]);
     });
 
     it('waits for a waiter that claimed the next generation first, though both judged the dead holder', async () => {
