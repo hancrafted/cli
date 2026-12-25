@@ -295,14 +295,18 @@ Three gates failed with the pool on: 2 of 40 `agents` gates at 10 + 10, and 1 of
 
 The defect is older than the profiles. The first campaign did not hit it. After the fix, the pool leaves such a folder for a later cleanup.
 
-The stress tests of the fix found a second, rarer error with the same cause. A rename failed with `ENOENT` when another process made the same folder again at the same moment. It appeared once in 70,893 lock entries. It is fixed too. No gate failed because of it, and the gate rounds above ran before this second fix.
+The stress tests of the fix found a second, rarer error with the same cause. A rename failed with `ENOENT` when another process made the same folder again at the same moment. It appeared once in 70,893 lock entries. It is fixed too. No gate failed because of it. The gate rounds above ran with the first fix only.
 
-The table compares the original lock with the lock after both fixes. In each run, 8 processes took the lock without a pause for 80 s. All 12 runs shared the machine with 24 busy programs, and both versions ran at the same time.
+A review of these two fixes found a third error, `EINVAL`, which macOS can give for the same collision. It appeared 4 times in about 83,000 repeats of the file operations alone, and never in a run of the whole lock. The pool now ignores every error when it gives back an outdated lock folder, because no process waits for that folder.
+
+The table compares the original lock with the lock after the first two fixes. In each run, 8 processes took the lock without a pause for 80 s. All 12 runs shared the machine with 24 busy programs, and both versions ran at the same time.
 
 | Version | Lock entries | `ENOTEMPTY` errors | `ENOENT` errors | Two processes inside at once |
 | --- | ---: | ---: | ---: | ---: |
 | Original lock | 31,664 | 27 | 0 | 0 |
-| After both fixes | 31,894 | 0 | 0 | 0 |
+| After two fixes | 31,894 | 0 | 0 | 0 |
+
+With all three fixes, 6 more runs under the same load gave 30,777 lock entries, no error, and never two processes inside at once.
 
 A direct test of the `ENOENT` race repeated the colliding file operations for 40 s. It produced 1,713 errors before the second fix and none after it.
 
@@ -376,7 +380,7 @@ The levels mean the following:
 | The pool cleans up after itself. | No lease or ticket was left after any round. |
 | Slots of a crashed gate are free again at once. | 40 of 40 crashes, at most 118 ms. |
 | A push overtakes other waiting gates. | 40 of 40 times. |
-| Both known lock errors are fixed. | Side by side under load: 27 errors in 31,664 lock entries before, none in 31,894 after. The direct test of the second error: 1,713 before, none after. |
+| The `ENOTEMPTY` and `ENOENT` lock errors are fixed. | Side by side under load: 27 errors in 31,664 lock entries before, none in 31,894 after. The direct test of `ENOENT`: 1,713 before, none after. |
 | The machine starts programs faster with the pool on. | The 95th percentile of the Node.js start time was at most 0.22 s with the pool on and at least 0.74 s with it off, in every round of the second campaign with 3 + 3 gates or more. |
 | GitHub closes an SSH connection that is idle for 7 minutes or more. | 5 of 5 connections closed. |
 
@@ -384,7 +388,8 @@ The levels mean the following:
 
 | Statement | Evidence | What is missing for proof |
 | --- | --- | --- |
-| No other rare error is left in the lock. | 31,894 lock entries under load and 72 gates with the first fix gave no error. | Tests cannot rule out a rarer race. |
+| The `EINVAL` lock error is fixed. | A test that injects the error fails without the fix and passes with it. | The error never appeared in a run of the whole lock, so there is no rate to compare. |
+| No other rare error is left in the lock. | 30,777 lock entries under load with all fixes, and 72 gates with the first fix, gave no error. | Tests cannot rule out a rarer race. |
 | The pool prevents the failures at 16 + 16 because it limits CPU load. | The slots setting was the only difference, and the failures are time limits at a system load above 560. | The cause of each single failure was not traced. |
 | `agents` costs nothing at 3 + 3. | 6 rounds took 246–280 s, and 3 rounds without the pool took 269–284 s. | The order of the rounds was not random. |
 | Keep-alive messages prevent the push failure. | Idle connections survived 15 and 30 minutes with them. | No real `git push` with a long hook was tested. |

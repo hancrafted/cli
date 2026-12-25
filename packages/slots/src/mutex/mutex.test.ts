@@ -330,6 +330,23 @@ describe('failure cases', () => {
       expect(entered.waitedMilliseconds).toBeGreaterThanOrEqual(200);
     });
 
+    it('enters although the disk refuses to hand back a generation that a newer holder is sweeping', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID, isAlive: (pid) => pid !== DEAD_PID });
+      heldBy(base, 1, { pid: DEAD_PID });
+      let superseded = false;
+      const world = renamingWith(base, (from, to) => {
+        if (from === inFolder('2/owner.json')) throw refused('EINVAL');
+        if (superseded || to !== inFolder(2)) return;
+        superseded = true;
+        released(base, 3);
+      });
+      // ACT
+      const entered = await withMutex(world, root, () => names(base));
+      // ASSERT
+      expect(entered).toEqual(['4']);
+    });
+
     it('frees the mutex when the body throws, and rethrows', async () => {
       // ARRANGE
       const base = fused({ pid: OWN_PID });
