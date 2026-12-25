@@ -5,10 +5,27 @@ export type SchedulePorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'h
 
 export type VerifyPorts = SchedulePorts & { readonly slots: SlotPool };
 
+export interface StepSizes {
+  readonly toolMaximum: number;
+  readonly testMinimum: number;
+  readonly testMaximum: number;
+}
+
+export interface VerifySettings {
+  readonly stepSizes?: StepSizes | undefined;
+  readonly statusNotes?: readonly string[];
+}
+
+export interface CpuBasis {
+  readonly cores: number;
+  readonly stepSizes?: StepSizes | undefined;
+}
+
 export interface Session {
   readonly ports: VerifyPorts;
   readonly cwd: AbsolutePath;
   readonly io: Io;
+  readonly stepSizes?: StepSizes | undefined;
 }
 
 export interface RunContext {
@@ -18,6 +35,7 @@ export interface RunContext {
   readonly checkout: AbsolutePath;
   readonly owner: Omit<LeaseOwner, 'label'>;
   readonly testBudgetMilliseconds: number;
+  readonly stepSizes?: StepSizes | undefined;
 }
 
 export interface StepResult {

@@ -22,7 +22,9 @@ export function slotsEnabled(machine: SlotsMachine, configured: SlotsSetting | u
   return configured === 'on';
 }
 
-export function slotCapacity(variables: Variables, cores: number): number {
+export function slotCapacity(variables: Variables, cores: number, cpuPercent: number): number {
   const requested = Number(variables.HANCRAFTED_CPU_SLOTS);
-  return Number.isInteger(requested) && requested > 0 ? requested : Math.max(cores - 1, 1);
+  if (Number.isInteger(requested) && requested > 0) return requested;
+  const allButOne = Math.max(cores - 1, 1);
+  return Math.min(Math.max(Math.floor((cores * cpuPercent) / 100), 1), allButOne);
 }

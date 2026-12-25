@@ -15,14 +15,15 @@ async function mergeBaseOf(config: VerifyConfig, context: MutationContext): Prom
 }
 
 async function runFallow(args: string[], context: MutationContext): Promise<number> {
-  const { ports, pool, cwd } = context;
+  const { ports, pool, cwd, stepSizes } = context;
   const launcher = ports.proc.which('fallow', cwd);
   if (launcher === undefined) throw new Error('fallow is not installed: run npm install');
   const commonDir = await gitCommonDir(ports, cwd);
   const cache = cacheDirectory(commonDir, ports.machine.continuousIntegration);
   if (cache !== null) ports.fs.makeDirectory(cache as AbsolutePath, false);
   const owner: LeaseOwner = { repo: commonDir ?? cwd, worktree: cwd, label: 'mutation' };
-  const lease = await pool.acquire(cpuRequest('test', ports.machine.cores, 'other'), owner);
+  const request = cpuRequest('test', 'other', { cores: ports.machine.cores, stepSizes });
+  const lease = await pool.acquire(request, owner);
   try {
     const environment = ports.machine.baseEnvironment({
       ...(cache === null ? {} : { FALLOW_CACHE_DIR: cache }),

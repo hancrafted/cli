@@ -135,8 +135,14 @@ async function reclaimedWhileRunning(
   root: AbsolutePath,
   requests = { stalled: cpu(1, 4), successor: cpu(1, 4) },
 ): Promise<{ stalled: Lease; successor: Lease }> {
-  const stalled = await slotPool(processAhead(ports, 0, 100), 4).acquire(requests.stalled, owner);
-  const successor = await slotPool(processAhead(ports, 61_000, 5_000), 4).acquire(requests.successor, owner);
+  const stalled = await slotPool(processAhead(ports, 0, 100), { capacity: 4, pushReserve: 2 }).acquire(
+    requests.stalled,
+    owner,
+  );
+  const successor = await slotPool(processAhead(ports, 61_000, 5_000), { capacity: 4, pushReserve: 2 }).acquire(
+    requests.successor,
+    owner,
+  );
   await until(() => ticketIds(root).includes(stalled.id) || leaseOf(root, stalled.id) !== undefined);
   return { stalled, successor };
 }
@@ -174,8 +180,8 @@ describe('success cases', () => {
     it('makes a second pool on the same directory wait for the first and take the slots it releases', async () => {
       // ARRANGE
       const { ports } = diskPorts();
-      const first = slotPool(ports, 4);
-      const second = slotPool(ports, 4);
+      const first = slotPool(ports, { capacity: 4, pushReserve: 2 });
+      const second = slotPool(ports, { capacity: 4, pushReserve: 2 });
       const held = await first.acquire(cpu(1, 4), owner);
       setTimeout(() => held.release(), 300);
       // ACT
@@ -188,7 +194,7 @@ describe('success cases', () => {
     it('never lets concurrent requests hold more than the capacity at once', async () => {
       // ARRANGE
       const { ports } = diskPorts();
-      const pool = slotPool(ports, 4);
+      const pool = slotPool(ports, { capacity: 4, pushReserve: 2 });
       const capacity = 4;
       let inUse = 0;
       let peak = 0;
@@ -225,7 +231,7 @@ describe('failure cases', () => {
       } as const;
       leaseStore(ports.fs, root).putLease(stale);
       // ACT
-      const lease = await slotPool(ports, 4).acquire(cpu(1, 4), owner);
+      const lease = await slotPool(ports, { capacity: 4, pushReserve: 2 }).acquire(cpu(1, 4), owner);
       // ASSERT
       expect(lease.cpu).toBe(4);
     });
@@ -242,7 +248,7 @@ describe('edge cases', () => {
       const acquiredAt = ports.clock.now();
       writeFileSync(join(generation, 'owner.json'), JSON.stringify({ pid: deadPid(), acquiredAt, token: 'crashed' }));
       // ACT
-      const lease = await slotPool(ports, 4).acquire(cpu(1, 2), owner);
+      const lease = await slotPool(ports, { capacity: 4, pushReserve: 2 }).acquire(cpu(1, 2), owner);
       // ASSERT
       expect(lease.cpu).toBe(2);
     });
@@ -251,9 +257,9 @@ describe('edge cases', () => {
       // ARRANGE
       const { ports, root } = diskPorts();
       const scenario = {
-        holder: { pool: slotPool(processSeeing(ports, 1), 15), cpu: 8 },
-        head: slotPool(processSeeing(ports, 0.05), 15),
-        behind: slotPool(processSeeing(ports, 0.5), 15),
+        holder: { pool: slotPool(processSeeing(ports, 1), { capacity: 15, pushReserve: 2 }), cpu: 8 },
+        head: slotPool(processSeeing(ports, 0.05), { capacity: 15, pushReserve: 2 }),
+        behind: slotPool(processSeeing(ports, 0.5), { capacity: 15, pushReserve: 2 }),
         root,
       };
       // ACT
@@ -267,9 +273,9 @@ describe('edge cases', () => {
       // ARRANGE
       const { ports, root } = diskPorts();
       const scenario = {
-        holder: { pool: slotPool(processSeeing(ports, 1), 15), cpu: 6 },
-        head: slotPool(processSeeing(ports, 1), 4),
-        behind: slotPool(processSeeing(ports, 1), 15),
+        holder: { pool: slotPool(processSeeing(ports, 1), { capacity: 15, pushReserve: 2 }), cpu: 6 },
+        head: slotPool(processSeeing(ports, 1), { capacity: 4, pushReserve: 2 }),
+        behind: slotPool(processSeeing(ports, 1), { capacity: 15, pushReserve: 2 }),
         root,
       };
       // ACT
@@ -282,8 +288,14 @@ describe('edge cases', () => {
     it('re-queues a lease another process reclaimed after a stall instead of writing it back over capacity', async () => {
       // ARRANGE
       const { ports, root } = diskPorts();
-      const stalled = await slotPool(processAhead(ports, 0, 100), 4).acquire(cpu(1, 4), owner);
-      const successor = await slotPool(processAhead(ports, 61_000, 5_000), 4).acquire(cpu(1, 4), owner);
+      const stalled = await slotPool(processAhead(ports, 0, 100), { capacity: 4, pushReserve: 2 }).acquire(
+        cpu(1, 4),
+        owner,
+      );
+      const successor = await slotPool(processAhead(ports, 61_000, 5_000), { capacity: 4, pushReserve: 2 }).acquire(
+        cpu(1, 4),
+        owner,
+      );
       // ACT
       await pause(400);
       const whileBothRun = {
@@ -308,7 +320,10 @@ describe('edge cases', () => {
     it('keeps a heartbeat out while another process holds the admission mutex', async () => {
       // ARRANGE
       const { ports, root } = diskPorts();
-      const lease = await slotPool(processAhead(ports, 0, 100), 4).acquire(cpu(1, 4), owner);
+      const lease = await slotPool(processAhead(ports, 0, 100), { capacity: 4, pushReserve: 2 }).acquire(
+        cpu(1, 4),
+        owner,
+      );
       await pause(250);
       const letGo = holdMutex(ports, root);
       const before = leaseOf(root, lease.id)?.heartbeatAt;
@@ -327,10 +342,13 @@ describe('edge cases', () => {
     it('re-queues a reclaimed lease with its first arrival, so it is served before a ticket filed after it first arrived', async () => {
       // ARRANGE
       const { ports, root } = diskPorts();
-      const stalled = await slotPool(processAhead(ports, 0, 100), 4).acquire(cpu(1, 4), owner);
+      const stalled = await slotPool(processAhead(ports, 0, 100), { capacity: 4, pushReserve: 2 }).acquire(
+        cpu(1, 4),
+        owner,
+      );
       await pause(50);
       const giveUp = new AbortController();
-      const later = slotPool(ports, 4).acquire(cpu(1, 4), owner, giveUp.signal);
+      const later = slotPool(ports, { capacity: 4, pushReserve: 2 }).acquire(cpu(1, 4), owner, giveUp.signal);
       later.catch(() => undefined);
       await filed(root, 1);
       const blocker = 'blocker' as LeaseId;
@@ -400,12 +418,12 @@ describe('edge cases', () => {
       const { ports } = diskPorts();
       const waitedMilliseconds = 30_000;
       const observerAheadMilliseconds = 65_000;
-      const holder = await slotPool(ports, 4).acquire(cpu(4, 4), owner);
+      const holder = await slotPool(ports, { capacity: 4, pushReserve: 2 }).acquire(cpu(4, 4), owner);
       const clock = jumpingClock(ports);
       const waiting = pausing(clock.ports);
       const giveUp = new AbortController();
       const filedAndWaiting = waiting.nextPause();
-      const outcome = slotPool(waiting.ports, 4)
+      const outcome = slotPool(waiting.ports, { capacity: 4, pushReserve: 2 })
         .acquire(cpu(1, 4), owner, giveUp.signal)
         .catch(() => undefined);
       await filedAndWaiting;
@@ -413,7 +431,10 @@ describe('edge cases', () => {
       clock.jump(waitedMilliseconds);
       await triedAgain;
       // ACT
-      const seen = slotPool(processAhead(ports, observerAheadMilliseconds, 5_000), 4).snapshot();
+      const seen = slotPool(processAhead(ports, observerAheadMilliseconds, 5_000), {
+        capacity: 4,
+        pushReserve: 2,
+      }).snapshot();
       giveUp.abort();
       holder.release();
       await outcome;
@@ -424,11 +445,11 @@ describe('edge cases', () => {
     it('removes a lease another process granted to a ticket whose owner then gave up', async () => {
       // ARRANGE
       const { ports, root } = diskPorts();
-      const holder = await slotPool(ports, 4).acquire(cpu(4, 4), owner);
+      const holder = await slotPool(ports, { capacity: 4, pushReserve: 2 }).acquire(cpu(4, 4), owner);
       const waiting = pausing(ports);
       const giveUp = new AbortController();
       const paused = waiting.nextPause();
-      const outcome = slotPool(waiting.ports, 4)
+      const outcome = slotPool(waiting.ports, { capacity: 4, pushReserve: 2 })
         .acquire(cpu(1, 4), owner, giveUp.signal)
         .then(
           () => 'granted',
@@ -463,7 +484,7 @@ describe('edge cases', () => {
       const twoMinutesAgo = new Date(ports.clock.now() - 120_000);
       for (const name of leftovers) utimesSync(join(root, name), twoMinutesAgo, twoMinutesAgo);
       // ACT
-      const lease = await slotPool(ports, 4).acquire(cpu(1, 2), owner);
+      const lease = await slotPool(ports, { capacity: 4, pushReserve: 2 }).acquire(cpu(1, 2), owner);
       lease.release();
       // ASSERT
       expect(leftovers.filter((name) => existsSync(join(root, name)))).toEqual([]);
@@ -473,7 +494,7 @@ describe('edge cases', () => {
     it('leaves no lease or ticket behind and the mutex free once every lease is released', async () => {
       // ARRANGE
       const { ports, root } = diskPorts();
-      const pool = slotPool(ports, 4);
+      const pool = slotPool(ports, { capacity: 4, pushReserve: 2 });
       // ACT
       const lease = await pool.acquire(cpu(1, 2), owner);
       lease.release();

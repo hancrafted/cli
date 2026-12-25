@@ -36,13 +36,13 @@ describe('success cases', () => {
       expect(actual).toEqual(expected);
     });
 
-    it('wires verify to the machine pool when HANCRAFTED_SLOTS is on, which grants a lone test step all cores but one, less the push reserve', async () => {
+    it('wires verify to the machine pool when HANCRAFTED_SLOTS is on, which grants a lone test step the test maximum of the shared profile', async () => {
       // ARRANGE
       const seed: MemorySeed = { variables: { HANCRAFTED_SLOTS: 'on' } };
       // ACT
       const actual = await runUnit(seed);
       // ASSERT
-      expect(actual.workers).toBe('--maxWorkers=6');
+      expect(actual.workers).toBe('--maxWorkers=4');
       expect(actual.touchedSlots).toBe(true);
     });
 
@@ -52,7 +52,33 @@ describe('success cases', () => {
       // ACT
       const actual = await runUnit(seed);
       // ASSERT
-      expect(actual.inherited).toMatch(/^1000-\d+-\d+-1:6$/);
+      expect(actual.inherited).toMatch(/^1000-\d+-\d+-1:4$/);
+    });
+
+    it('prints the profile in use with its numbers under the pool status', async () => {
+      // ARRANGE
+      const variables = { HANCRAFTED_SLOTS: 'on' };
+      // ACT
+      const actual = await statusOf(variables);
+      // ASSERT
+      expect(actual).toEqual([
+        'slot pool: 0 of 12 cpu slots held',
+        'holding: nothing',
+        'waiting: nobody',
+        'slot profile: shared: cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4',
+      ]);
+    });
+
+    it('takes the capacity and the step sizes of the profile HANCRAFTED_SLOT_PROFILE names', async () => {
+      // ARRANGE
+      const config = '{"slotProfiles":{"agents":{"testMaximum":6}}}';
+      const variables = { HANCRAFTED_SLOTS: 'on', HANCRAFTED_SLOT_PROFILE: 'agents' };
+      const seed: MemorySeed = { files: { ...files, '/project/harness.config.json': config }, cores: 16, variables };
+      // ACT
+      const [status, unit] = [await statusOf(variables, config), await runUnit(seed)];
+      // ASSERT
+      expect(status[0]).toBe('slot pool: 0 of 15 cpu slots held');
+      expect(unit.workers).toBe('--maxWorkers=6');
     });
 
     it('caps the pool at HANCRAFTED_CPU_SLOTS', async () => {
@@ -65,6 +91,15 @@ describe('success cases', () => {
     });
   });
 });
+
+async function statusOf(variables: Record<string, string>, config = '{}') {
+  const seeded = { ...files, '/project/harness.config.json': config };
+  const ports = memoryPorts({ files: seeded, cores: 16, variables });
+  const printed: string[] = [];
+  const verify = compose(ports, cwd).find((command) => command.name === 'verify');
+  await verify?.run(['verify', '--status'].slice(1), { ...io, out: (text) => printed.push(text) }, cwd);
+  return printed.join('').trimEnd().split('\n');
+}
 
 async function nestedMutationUnderAFullPool(
   cores: number,
@@ -114,11 +149,11 @@ async function nestedMutationUnderAFullPool(
 
 describe('failure cases', () => {
   describe('compose', () => {
-    it('runs a nested verify mutation at once though the machine pool is full, capped on 8 cores at the 4 its parent holds, below its own ceiling of 7', async () => {
+    it('runs a nested verify mutation at once though the machine pool is full, capped on 8 cores at the 3 its parent holds, below its own ceiling of 4', async () => {
       // ARRANGE
-      const expected = 'parent-1:4';
+      const expected = 'parent-1:3';
       // ACT
-      const actual = await nestedMutationUnderAFullPool(8, 4);
+      const actual = await nestedMutationUnderAFullPool(8, 3);
       // ASSERT
       expect(actual === 'still waiting' ? actual : actual.environment.HANCRAFTED_LEASE).toBe(expected);
     });
@@ -130,6 +165,21 @@ describe('failure cases', () => {
       const actual = new Set(names).size;
       // ASSERT
       expect(actual).toBe(names.length);
+    });
+
+    it('still runs and says why on status when the profile is unknown or holds a bad value', async () => {
+      // ARRANGE
+      const config = '{"slotProfile":"typo","slotProfiles":{"shared":{"testMaximum":0}}}';
+      const variables = { HANCRAFTED_SLOTS: 'off' };
+      // ACT
+      const actual = await statusOf(variables, config);
+      // ASSERT
+      expect(actual).toEqual([
+        'slot pool: off, every request gets its maximum at once',
+        'slot profile: shared (not applied while the pool is off): cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4',
+        '  slotProfiles.shared.testMaximum ignored: 0 is not a whole number from 1',
+        '  slotProfile "typo" is not a slot profile, using shared',
+      ]);
     });
 
     it('runs unbounded and touches no state directory when HANCRAFTED_SLOTS is off', async () => {
