@@ -1,6 +1,6 @@
 import type { AbsolutePath, LeaseId, LeaseOwner, PoolSnapshot } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { describeSnapshot } from './describe-snapshot.pure.ts';
+import { describeSnapshot } from './slot-status.pure.ts';
 
 const owner = (label: string): LeaseOwner => ({
   repo: '/repo' as AbsolutePath,

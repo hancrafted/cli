@@ -74,6 +74,7 @@ export interface Machine {
   readonly cores: number;
   readonly platform: string;
   readonly stateDirectory: AbsolutePath;
+  readonly configDirectory: AbsolutePath;
   cpuTimes(): readonly CpuTimes[];
 }
 

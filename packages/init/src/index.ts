@@ -1,3 +1,4 @@
+export { askChoice } from './prompt/ask.impure.ts';
 import type { Command } from '@hancrafted/kernel';
 import { parseArgs, USAGE } from './command/args.pure.ts';
 import { HELP } from './command/help.pure.ts';

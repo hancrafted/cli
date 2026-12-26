@@ -12,7 +12,28 @@ function makeCtx(importers: readonly string[]) {
 
 const seam = ruleSet.rules['slot-seam'];
 
+const INDEX = 'packages/slots/src/index.ts';
+
+async function indexViolations(source: string) {
+  const { ctx, violations } = fakeRuleContext({ [INDEX]: source });
+  await seam.check(ctx);
+  return violations;
+}
+
 describe('success cases', () => {
+  it('passes an index that exports the pool, the slot command and types', async () => {
+    // ARRANGE
+    const source = [
+      "export { createSlotCommand } from './command/slot-command.impure.ts';",
+      "export { slotPool } from './pool/slot-pool.impure.ts';",
+      "export type { PoolLimits } from './pool/pool.types.ts';",
+    ].join('\n');
+    // ACT
+    const actual = await indexViolations(source);
+    // ASSERT
+    expect(actual).toEqual([]);
+  });
+
   it('passes the composition root, a cli test, a cli slow test and the slots package itself', async () => {
     // ARRANGE
     const { ctx, violations } = makeCtx([
@@ -29,6 +50,22 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('fails a third export of the slots package, listed, starred or declared', async () => {
+    // ARRANGE
+    const sources = [
+      "export { slotCapacity } from './pool/capacity.pure.ts';",
+      "export { slotPool, slotCapacity } from './pool/slot-pool.impure.ts';",
+      "export * from './pool/slot-pool.impure.ts';",
+      'export const limit = 4;',
+      'export {',
+    ];
+    // ACT
+    const actual = await Promise.all(sources.map(indexViolations));
+    // ASSERT
+    expect(actual.map((violations) => violations.length)).toEqual(sources.map(() => 1));
+    expect(actual[0]?.[0]).toMatchObject({ file: INDEX, line: 1 });
+  });
+
   it('fails verify, eval and kernel files that import the pool, with their line', async () => {
     // ARRANGE
     const { ctx, violations } = makeCtx([

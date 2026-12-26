@@ -114,3 +114,13 @@ export function askToApply(): Promise<boolean | undefined> {
     return approved;
   });
 }
+
+export function askChoice(
+  message: string,
+  options: readonly { value: string; label: string }[],
+  initialValue: string,
+): Promise<string | undefined> {
+  return guarded(async () =>
+    orCancel(await select<string>({ message, options: [...options], initialValue }), 'Cancelled: nothing was changed.'),
+  );
+}

@@ -15,6 +15,7 @@ const before = new Set(readdirSync(results));
 const childEnvironment = {
   PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`,
   HOME: homedir(),
+  XDG_CONFIG_HOME: path.join(repoRoot, 'node_modules/.absent-user-settings'),
   TMPDIR: tmpdir(),
 };
 const ROWS_FAILED = 1;

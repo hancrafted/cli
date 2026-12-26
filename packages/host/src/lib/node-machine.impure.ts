@@ -4,7 +4,7 @@ import { cpus, homedir } from 'node:os';
 import type { InterruptSignal, Machine } from '@hancrafted/kernel';
 import { baseEnvironmentOf } from './base-environment.pure.ts';
 import { continuousIntegrationOf } from './continuous-integration.pure.ts';
-import { stateDirectoryOf } from './state-directory.pure.ts';
+import { configDirectoryOf, stateDirectoryOf } from './state-directory.pure.ts';
 
 const INTERRUPT_SIGNALS: readonly InterruptSignal[] = ['SIGINT', 'SIGTERM'];
 
@@ -47,6 +47,7 @@ export function nodeMachine(
     cores: cpus().length,
     platform,
     stateDirectory: stateDirectoryOf({ platform, home, variables }),
+    configDirectory: configDirectoryOf({ platform, home, variables }),
     cpuTimes: () =>
       cpus().map(({ times }) => ({ idle: times.idle, busy: times.user + times.nice + times.sys + times.irq })),
   } satisfies Machine;

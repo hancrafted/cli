@@ -95,6 +95,10 @@ function portCounter(): () => Promise<number> {
   };
 }
 
+function memoryDirectories({ stateDirectory = '/state', configDirectory = '/config' }: MemorySeed) {
+  return { stateDirectory: stateDirectory as AbsolutePath, configDirectory: configDirectory as AbsolutePath };
+}
+
 function memoryMachine(seed: MemorySeed, interrupts: Set<(signal: InterruptSignal) => void>): Machine {
   const variables = seed.variables ?? {};
   const history = seed.cpuTimes ?? [[]];
@@ -116,7 +120,7 @@ function memoryMachine(seed: MemorySeed, interrupts: Set<(signal: InterruptSigna
     },
     cores: seed.cores ?? 4,
     platform: seed.platform ?? 'darwin',
-    stateDirectory: (seed.stateDirectory ?? '/state') as AbsolutePath,
+    ...memoryDirectories(seed),
     cpuTimes() {
       const sample = history[Math.min(samples, history.length - 1)] ?? [];
       samples += 1;
