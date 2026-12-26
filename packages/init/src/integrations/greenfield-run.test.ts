@@ -1,97 +1,24 @@
-import {
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  readlinkSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
+import { lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, ProcessRequest } from '@hancrafted/kernel';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { apply } from '../apply/apply.impure.ts';
-import { assertCanApply } from '../detect/guard.pure.ts';
-import type { Facts } from '../detect/facts.types.ts';
-import type { Action, Answers } from '../plan/plan.types.ts';
-import { summarize } from '../plan/summary.pure.ts';
-import { planHarness } from '../plan/plan-harness.impure.ts';
-import { GREENFIELD, recordingPorts } from '../testing.ts';
+import { sourceTreeRoot } from '@hancrafted/host';
+import type { ProcessRequest } from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
+import type { Answers } from '../plan/plan.types.ts';
+import {
+  calls,
+  cwd,
+  FULL,
+  has,
+  npmInstall,
+  read,
+  readPkg,
+  run,
+  startEachTestInEmptyFolder,
+} from './testing/greenfield-project.impure.ts';
 import { VITEST_RANGE } from './vitest.pure.ts';
 
-type Detector = (cwd: string) => Promise<Facts>;
-
-const greenfield: Detector = async () => GREENFIELD;
-
-const assets = treeAssets(sourceTreeRoot());
-
-let cwd: AbsolutePath;
-
-let calls: ProcessRequest[];
-
-let onRun: ((request: ProcessRequest) => void) | undefined;
-
-const ports = () =>
-  recordingPorts(nodePorts(assets), calls, (request) => {
-    onRun?.(request);
-    return undefined;
-  });
-
-interface RunOpts {
-  detect?: Detector;
-}
-
-async function run(answers: Answers, opts: RunOpts = {}): Promise<{ actions: Action[]; notices: string[] }> {
-  const detector = opts.detect ?? greenfield;
-  const facts = await detector(cwd);
-  assertCanApply(facts);
-  const actions = planHarness(ports(), cwd, { answers, facts, version: '0.2.0' });
-  const { notices } = await apply(actions, {
-    ports: ports(),
-    cwd,
-    defaultBranch: facts.defaultBranch,
-    interrupted: () => false,
-    log: () => undefined,
-  });
-  return { actions, notices };
-}
-
-beforeEach(() => {
-  cwd = mkdtempSync(join(tmpdir(), 'harness-')) as AbsolutePath;
-  calls = [];
-  onRun = undefined;
-});
-
-afterEach(() => {
-  rmSync(cwd, { recursive: true, force: true });
-});
-
-interface PkgShape {
-  name: string;
-  type?: string;
-  version?: string;
-  dependencies?: Record<string, string>;
-  scripts: Record<string, string>;
-}
-
-const read = (relative: string): string => readFileSync(join(cwd, relative), 'utf8');
-
-const has = (relative: string): boolean => existsSync(join(cwd, relative));
-
-const readPkg = (): PkgShape => JSON.parse(read('package.json')) as PkgShape;
-
-const npmInstall = (): ProcessRequest | undefined => calls.find((c) => c.command === 'npm' && c.args[0] === 'install');
-
-const FULL: Answers = {
-  integrations: ['archgate', 'oxlint', 'oxfmt', 'vitest', 'knip', 'fallow', 'verify', 'husky', 'trivy'],
-  oxlint: { rules: ['complexity', 'max-lines-per-function', 'max-params', 'max-depth', 'max-lines'] },
-  husky: { hooks: ['pre-commit', 'pre-push'] },
-};
+startEachTestInEmptyFolder();
 
 describe('success cases', () => {
   describe('run — materialized files', () => {
@@ -184,25 +111,6 @@ describe('success cases', () => {
       expect(staged).toContain('oxlint --fix --no-error-on-unmatched-pattern');
       expect(staged).toContain('oxfmt --write');
       expect(staged).not.toContain('--type-aware');
-    });
-  });
-
-  describe('run — the TypeScript project', () => {
-    it('lets a source file import a sibling by its .ts name, the convention the hancrafted repo uses', async () => {
-      // ARRANGE
-      // ACT
-      await run(FULL, {});
-      // ASSERT
-      const { compilerOptions } = JSON.parse(read('tsconfig.json'));
-      expect(compilerOptions).toMatchObject({ allowImportingTsExtensions: true, noEmit: true });
-    });
-
-    it('marks the package as an ES module, so Node and Vite load the generated .ts configs as ESM', async () => {
-      // ARRANGE
-      // ACT
-      await run(FULL, {});
-      // ASSERT
-      expect(readPkg()).toMatchObject({ type: 'module' });
     });
   });
 
@@ -330,23 +238,6 @@ describe('success cases', () => {
     });
   });
 
-  describe('run — TypeScript policy', () => {
-    const typescriptSpec = (): string | undefined => npmInstall()?.args.find((a) => a.startsWith('typescript'));
-
-    const facts =
-      (over: Partial<Facts>): Detector =>
-      async (dir) => ({ ...(await greenfield(dir)), ...over });
-
-    it('installs TypeScript 6 and plans a notice for an API-dependent tool', async () => {
-      // ARRANGE
-      // ACT
-      const { actions } = await run({ integrations: [] }, { detect: facts({ apiDependentTools: ['ts-jest'] }) });
-      // ASSERT
-      expect(typescriptSpec()).toBe('typescript@6');
-      expect(summarize(actions).find((line) => line.startsWith('warning:'))).toMatch(/ts-jest/);
-    });
-  });
-
   describe('run — archgate harness ADR bundle', () => {
     const CORE = ['HADR-001-adr-content', 'HCODE-003-comments', 'HDEP-002-version-ranges', 'HTEST-002-test-shape'];
 
@@ -450,49 +341,6 @@ describe('success cases', () => {
       expect(actual).toBe(false);
     });
   });
-
-  describe('plan — nothing applied', () => {
-    it('summarizes the plan, and planning writes nothing and runs no command', async () => {
-      // ARRANGE
-      const facts = await greenfield(cwd);
-      // ACT
-      const lines = summarize(planHarness(ports(), cwd, { answers: FULL, facts, version: '0.2.0' }));
-      // ASSERT
-      expect(lines.length).toBeGreaterThan(0);
-      expect(has('package.json')).toBe(false);
-      expect(has('.oxlintrc.json')).toBe(false);
-      expect(has('.archgate/config.json')).toBe(false);
-      expect(calls).toEqual([]);
-    });
-  });
-
-  describe('run — greenfield foundation', () => {
-    const FOUNDATION: Answers = { integrations: [] };
-
-    const detect = async () => ({ ...(await greenfield(cwd)), defaultBranch: 'trunk' });
-
-    it('writes .npmrc with save-prefix=~ before the first dependency install', async () => {
-      // ARRANGE
-      let npmrcAtInstall: string | undefined;
-      onRun = (request) => {
-        if (request.command === 'npm' && request.args[0] === 'install') npmrcAtInstall = read('.npmrc');
-      };
-      // ACT
-      await run(FULL, { detect });
-      // ASSERT
-      expect(npmrcAtInstall).toContain('save-prefix=~');
-    });
-
-    it('writes engines.node and an .nvmrc', async () => {
-      // ARRANGE
-      // ACT
-      await run(FOUNDATION, { detect });
-      // ASSERT
-      const actual = JSON.parse(read('package.json')).engines.node;
-      expect(actual).toBe('>=24 <25 || >=26');
-      expect(read('.nvmrc')).toBe('24\n');
-    });
-  });
 });
 
 describe('failure cases', () => {
@@ -505,22 +353,6 @@ describe('failure cases', () => {
       // ASSERT
       await expect(attempt).rejects.toThrow(/nope/);
       expect(has('.archgate')).toBe(false);
-    });
-  });
-
-  describe('run — greenfield foundation', () => {
-    const FOUNDATION: Answers = { integrations: [] };
-
-    const detect = async () => ({ ...(await greenfield(cwd)), defaultBranch: 'trunk' });
-
-    it('keeps existing .npmrc lines around the managed block', async () => {
-      // ARRANGE
-      writeFileSync(join(cwd, '.npmrc'), 'registry=https://example.test/\n');
-      // ACT
-      await run(FOUNDATION, { detect });
-      // ASSERT
-      expect(read('.npmrc')).toContain('registry=https://example.test/');
-      expect(read('.npmrc')).toContain('save-prefix=~');
     });
   });
 });
@@ -666,32 +498,6 @@ describe('edge cases', () => {
     });
   });
 
-  describe('run — TypeScript policy', () => {
-    const typescriptSpec = (): string | undefined => npmInstall()?.args.find((a) => a.startsWith('typescript'));
-
-    const facts =
-      (over: Partial<Facts>): Detector =>
-      async (dir) => ({ ...(await greenfield(dir)), ...over });
-
-    it('installs TypeScript 7 in a project without an API-dependent tool', async () => {
-      // ARRANGE
-      // ACT
-      await run({ integrations: ['vitest'] }, {});
-      // ASSERT
-      const actual = typescriptSpec();
-      expect(actual).toBe('typescript@7');
-    });
-
-    it('never downgrades an installed newer TypeScript', async () => {
-      // ARRANGE
-      // ACT
-      await run({ integrations: [] }, { detect: facts({ apiDependentTools: ['next'], typescriptMajor: 7 }) });
-      // ASSERT
-      const actual = typescriptSpec();
-      expect(actual).toBeUndefined();
-    });
-  });
-
   describe('run — external commands', () => {
     it('installs pinned archgate and never shells out to `archgate init` (v4 direct-write)', async () => {
       // ARRANGE
@@ -742,42 +548,6 @@ describe('edge cases', () => {
       expect(merged.domains['harness-adr']).toBe('HADR');
       expect(merged.custom).toBe(1);
       expect(read('.archgate/adrs/HADR-001-adr-content.md')).not.toBe('CLOBBERED');
-    });
-  });
-
-  describe('run — greenfield foundation', () => {
-    const FOUNDATION: Answers = { integrations: [] };
-
-    const detect = async () => ({ ...(await greenfield(cwd)), defaultBranch: 'trunk' });
-
-    it('seeds harness.config.json from detected facts', async () => {
-      // ARRANGE
-      // ACT
-      await run(FOUNDATION, { detect });
-      // ASSERT
-      const actual = JSON.parse(read('harness.config.json')).baseBranch;
-      expect(actual).toBe('trunk');
-    });
-
-    it('never overwrites harness.config.json on a later run', async () => {
-      // ARRANGE
-      const mine = '{"baseBranch":"mine"}';
-      writeFileSync(join(cwd, 'harness.config.json'), mine);
-      // ACT
-      await run(FOUNDATION, { detect });
-      // ASSERT
-      expect(read('harness.config.json')).toBe(mine);
-    });
-
-    it('generates npm scripts without POSIX shell code', async () => {
-      // ARRANGE
-      const posix = /\$|`|;|\|\||[^|]\|[^|]|[<>]|^\s*[A-Z_]+=|\b(rm|cp|mv|cat|export|sh|bash|test)\b/;
-      // ACT
-      await run(FULL, { detect });
-      // ASSERT
-      for (const [name, script] of Object.entries(readPkg().scripts)) {
-        expect(script, `script ${name}`).not.toMatch(posix);
-      }
     });
   });
 });

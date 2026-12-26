@@ -268,7 +268,7 @@ All results below come from the second campaign unless the text says otherwise. 
 
 The one failure at 10 + 10 with the pool off was a race inside `mutex-processes.test.ts`, not a time limit. The same race failed one gate with the old pool on. It is fixed. The two failures with `agents` were [the lock defect](#the-lock-defect).
 
-With the pool off at 16 + 16, every CLI gate failed in the setup of `update-command.test.ts`. That setup has a fixed limit of 240 s. 15 of 32 skills gates failed in `setup-husky.test.ts`, at its fixed limit of 30 s. Neither limit grows with `HANCRAFTED_TIMEOUT_SCALE`. Higher limits might let these gates pass without the pool, as they did at 10 + 10. That was not tested.
+With the pool off at 16 + 16, every CLI gate failed in the setup of `update-command.test.ts`, which is now split into eight files. That setup has a fixed limit of 240 s. 15 of 32 skills gates failed in `setup-husky.test.ts`, at its fixed limit of 30 s. Neither limit grows with `HANCRAFTED_TIMEOUT_SCALE`. Higher limits might let these gates pass without the pool, as they did at 10 + 10. That was not tested.
 
 ### Time
 
@@ -445,7 +445,7 @@ The [first measurement](../../architecture/slot-pool-measurement.md) found no fa
 - **Repositories with the pool off do not wait.** Their gates use any core, and the pool only sees the CPU load.
 - **Different versions share one pool.** An older `hancrafted` can still give a test step up to all free slots. Update all repositories on a machine together.
 - **Sleep can release live leases.** After more than 60 s of sleep, the pool can treat running steps as dead. It then runs up to about twice its capacity until the old steps end.
-- **One test file sets the pace.** `update-command.test.ts` takes about two minutes, so a CLI gate cannot get much faster until that file is split.
+- **The unit tests finish on one file.** The markdown `conformance.test.ts` takes about one minute and starts late, so it is the last file to finish.
 
 ## Further reading
 
