@@ -124,6 +124,7 @@
         "**/*.test.ts",
         "scripts/**",
         "packages/eval/skills/*/scripts/**",
+        "packages/init/src/**/testing/**",
         "vitest.config.ts",
         "vitest.slow.config.ts",
         "vitest.live.config.ts",
@@ -166,6 +167,7 @@
         "packages/host/**",
         "packages/cli/src/main.ts",
         "packages/eval/skills/*/scripts/**",
+        "packages/init/src/**/testing/**",
         "scripts/**",
         "packages/markdown/src/packages/foundation/lib/platform/**",
         "**/*.test.ts",
@@ -245,7 +247,14 @@
       "files": ["**/*.test.ts"],
       "rules": {
         "max-lines-per-function": "off",
-        "max-lines": "off"
+        "max-lines": [
+          "error",
+          {
+            "max": 500,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ]
       }
     },
     {

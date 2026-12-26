@@ -137,8 +137,12 @@
         "patterns": ["packages/adr/packs/**"]
       },
       {
+        "name": "init:test:pure",
+        "patterns": ["packages/init/src/**/testing/**/*.pure.ts"]
+      },
+      {
         "name": "init:test",
-        "patterns": ["packages/init/src/**/*.test.ts"]
+        "patterns": ["packages/init/src/**/*.test.ts", "packages/init/src/**/testing/**"]
       },
       {
         "name": "init:pure",
@@ -355,8 +359,21 @@
         "allow": []
       },
       {
+        "from": "init:test:pure",
+        "allow": ["kernel", "host", "host:pure", "adr:contract", "verify:contract", "init", "init:pure", "init:test"]
+      },
+      {
         "from": "init:test",
-        "allow": ["kernel", "host", "host:pure", "adr:contract", "verify:contract", "init", "init:pure"]
+        "allow": [
+          "kernel",
+          "host",
+          "host:pure",
+          "adr:contract",
+          "verify:contract",
+          "init",
+          "init:pure",
+          "init:test:pure"
+        ]
       },
       {
         "from": "init:pure",
@@ -563,6 +580,10 @@
         {
           "from": "adr",
           "callee": ["process.*"]
+        },
+        {
+          "from": "init:test:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
         },
         {
           "from": "init:pure",

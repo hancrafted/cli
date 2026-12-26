@@ -81,7 +81,7 @@ Options:
 
 ## Compliance and Enforcement
 
-1. **Tests:** the dirty tree, stopped run, failing effect, labels and "a repo update cannot read" cases in `update-command.test.ts`; the `npm run prepare` cases of §1.6 to §1.9 in `husky-prepare-effect.test.ts`.
+1. **Tests:** the dirty tree, stopped run, failing effect, labels and "a repo update cannot read" cases in `update-command-*.test.ts`; the `npm run prepare` cases of §1.6 to §1.9 in `husky-prepare-effect.test.ts`.
 2. **Review:** no rule reads this ADR; a new exit path is reviewed against §2.
 
 **Exceptions:** raise a separate ADR; human approval required.
