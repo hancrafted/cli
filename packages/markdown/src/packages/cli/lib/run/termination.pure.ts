@@ -6,6 +6,7 @@ import {
   batchQueryResponse,
   checkResponse,
   configError,
+  indexResponse,
   isConfigError,
   queryResponse,
   serializeResponse,
@@ -21,6 +22,7 @@ import type {
   CommandGathered,
   ConfigOutcome,
   Gathered,
+  IndexGathered,
   QueryGathered,
   Route,
 } from './termination.types.ts';
@@ -142,6 +144,22 @@ function checkTermination(gathered: CheckGathered): Termination {
   });
 }
 
+function indexTermination(gathered: IndexGathered): Termination {
+  return withCorpus(gathered.outcome, (outcome) => {
+    if (outcome.kind === 'unreadable') return cannotReport(unreadableGovernedFile(outcome.path));
+
+    return fromConfigOutcome(
+      outcome,
+      (faults) => responseTermination(indexResponse(gathered, configError(faults))),
+      (result) =>
+        responseTermination(
+          indexResponse(gathered, result),
+          result.refused.length > 0 ? CORPUS_IS_WRONG : NOTHING_WRONG,
+        ),
+    );
+  });
+}
+
 function terminationForCommand(gathered: CommandGathered): Termination {
   switch (gathered.kind) {
     case 'query':
@@ -152,6 +170,8 @@ function terminationForCommand(gathered: CommandGathered): Termination {
       return assessTermination(gathered);
     case 'check':
       return checkTermination(gathered);
+    case 'index':
+      return indexTermination(gathered);
     default:
       return assertNever(gathered);
   }

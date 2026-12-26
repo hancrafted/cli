@@ -73,7 +73,7 @@ the range.
 
 ### 2. Get a config
 
-Nothing generates one for you, and nothing writes to your tree. Either write
+Nothing generates one for you, and only [`mh index`](#index-files) writes to your tree. Either write
 `markdown-harness.config.yaml` at the repo root by hand — [the shape is below](#how-it-works) — or
 install the skill and let your Host harness write it with you:
 
@@ -139,7 +139,7 @@ the flag, and it cannot be combined with `--root` or `--config`. The scope and i
 
 ## What it does today
 
-Four commands, and a `--help` that is the only one not answering in JSON.
+Five commands, and a `--help` that is the only one not answering in JSON.
 
 | command                                | answers                                                           |
 | -------------------------------------- | ----------------------------------------------------------------- |
@@ -150,14 +150,15 @@ Four commands, and a `--help` that is the only one not answering in JSON.
 | `mh query --intents <path>`            | only the Steering content: every node that carries an `intent`    |
 | `mh audit`                             | how every rule fared, so a rule that governs nothing is visible   |
 | `mh assess <path>`                     | what one file is worth believing, at one instant                  |
+| `mh index`                             | writes the document lists of the folders `indexes:` names         |
 | `mh --help`                            | the commands, the flag defaults and the exit-code contract        |
 
-The exit codes are the contract: **0** nothing wrong, **1** the corpus is wrong — `check` alone
-ever exits this — and **2** it could not report at all, which is either a usage error on stderr or a
+The exit codes are the contract: **0** nothing wrong, **1** the corpus is wrong — only
+`check` and a refusing `index` ever exit this — and **2** it could not report at all, which is either a usage error on stderr or a
 rejected config on stdout.
 
 Put a Module's config key in front of a command to run that Module alone — `mh body-structure check`,
-`mh frontmatter assess docs/x.md`. Without one, every Module that implements the command runs. Every
+`mh frontmatter assess docs/x.md`. Without one, every Module that implements the command runs. `mh index` takes no Module. Every
 response names the Modules that ran in a top-level `modules` list, so a clean run scoped to one
 Module is never read as a clean full run, and a scoped `check` exits 1 only for that Module's
 findings. Naming a Module that does not implement the command exits 2 and names the ones that do.
@@ -229,6 +230,43 @@ change the exit code.
 Without paths, `mh check` retains its full-corpus report, counts, exit status and response envelope
 byte for byte; it does not echo paths. Path scoping applies to `check` only; `assess` and `audit`
 retain their own behaviour.
+
+### Index files
+
+`mh index` writes the list of documents into the `index.md` of every folder that the config names. The
+text comes from the frontmatter of the documents, so nobody maintains the list by hand.
+
+```yaml
+indexes:
+  descriptionSource: index.md # optional, this is the default
+  directories: # each folder once, with a trailing slash; `./` is the repo root
+    docs/:
+    docs/decision-records/:
+      entryFields: [type, status]
+```
+
+```markdown
+<!-- indexes:start -->
+
+- [Decision records](decision-records/index.md) - Why it was decided.
+- [Overview](overview.md)
+
+<!-- indexes:end -->
+```
+
+- **What is listed**: the governed documents directly in the folder, and the named folders directly below
+  it, ordered by name. A folder that the config does not name appears nowhere.
+- **What an entry says**: the `title`, else the `name`, else the file name; then the `description`; then the
+  folder's `entryFields` as `(type: adr, status: accepted)`. All of it is copied word for word. A folder's own
+  title and description are read from its `descriptionSource` file.
+- **What changes**: only the lines between the two markers. A missing `index.md` is created with both
+  markers. An existing one without them is refused.
+- **Exit 1**: the answer names each refused file and the cause, and no file was written. Causes are missing or
+  broken markers, a text that would break the list, a value that is not text, a symlink, a file that changed
+  since it was read, and a named folder that does not exist.
+- **Exit 2**: the config is rejected. This includes a config with no `indexes:` section.
+
+`check` does not yet report a stale index.
 
 ## How it works
 
@@ -396,7 +434,8 @@ Pre-1.0. Shapes may still change, and what follows is honest about what is not h
 
 | what exists                                         | and what it means                                      |
 | --------------------------------------------------- | ------------------------------------------------------ |
-| `check`, `query`, `audit`, `assess`, Module scoping | The four commands and the exit-code contract           |
+| `check`, `query`, `audit`, `assess`, Module scoping | The reading commands and the exit-code contract        |
+| `index`                                             | [Index files](#index-files) written from frontmatter   |
 | The config contract and the Conformance suite       | The portable specification, not just an implementation |
 | The pinned OKF revision                             | Vendored byte-identical at [`docs/okf/`](docs/okf/)    |
 | The skill, the gate wiring and the Claude Code hook | Including the activity log that proves the hook ran    |
@@ -408,7 +447,6 @@ Pre-1.0. Shapes may still change, and what follows is honest about what is not h
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | **The OKF Preset**                     | OKF v0.2 as an ordinary shipped config you can adopt, amend or delete                                                                        |
 | **A second Module: folders and files** | Governance over names and structure, not only frontmatter ([#63](https://github.com/hancrafted/markdown-harness/issues/63))                  |
-| **Index generation**                   | The index files OKF §8 reserves, produced rather than hand-maintained                                                                        |
 | **The Contributor path**               | Governance felt through your own Host harness, without ever opening the config                                                               |
 | **A config-authoring web app**         | The one deliberate exception to "no UI" — it configures, it never runs your corpus                                                           |
 | **An importable library surface**      | The core as a module, for tools that are not a CLI                                                                                           |

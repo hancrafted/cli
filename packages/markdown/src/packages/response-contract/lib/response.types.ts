@@ -2,6 +2,7 @@ import type { AssessResult } from './assess.types.ts';
 import type { AuditResult } from './audit.types.ts';
 import type { CheckResult } from './check.types.ts';
 import type { ConfigErrorResult } from './config-error.types.ts';
+import type { IndexResult } from './index-result.types.ts';
 import type { QueryResult } from './query.types.ts';
 
 export interface CheckResponse<TViolation = unknown> {
@@ -49,9 +50,18 @@ export interface AssessResponse {
   result: AssessResult | ConfigErrorResult;
 }
 
+export interface IndexResponse {
+  command: 'index';
+  modules: readonly string[];
+  root: string;
+  config: string;
+  result: IndexResult | ConfigErrorResult;
+}
+
 export type MarkdownHarnessResponse<TRequirements = unknown, TViolation = unknown> =
   | CheckResponse<TViolation>
   | QueryResponse<TRequirements>
   | BatchQueryResponse<TRequirements>
   | AuditResponse
-  | AssessResponse;
+  | AssessResponse
+  | IndexResponse;

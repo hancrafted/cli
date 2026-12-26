@@ -1,0 +1,16 @@
+{
+  "governed": [
+    "docs/Zebra.md",
+    "docs/alpha.md",
+    "docs/decision-records/0001-first.md",
+    "docs/decision-records/0002-second.md",
+    "docs/decision-records/index.md",
+    "docs/overview.md",
+    "docs/research.md",
+    "docs/research/drafts/hidden.md",
+    "docs/research/yaml (v2).md"
+  ],
+  "ungoverned": [
+    "loose.md"
+  ]
+}

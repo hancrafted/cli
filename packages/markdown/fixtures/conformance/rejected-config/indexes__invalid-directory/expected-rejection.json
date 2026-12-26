@@ -1,0 +1,29 @@
+{
+  "error": "CONFIG_REJECTED",
+  "faults": [
+    {
+      "code": "CONFIG_INVALID_VALUE",
+      "location": "indexes.directories.docs"
+    },
+    {
+      "code": "CONFIG_INVALID_VALUE",
+      "location": "indexes.directories./docs/"
+    },
+    {
+      "code": "CONFIG_INVALID_VALUE",
+      "location": "indexes.directories.docs/../other/"
+    },
+    {
+      "code": "CONFIG_INVALID_VALUE",
+      "location": "indexes.directories.../docs/"
+    },
+    {
+      "code": "CONFIG_INVALID_VALUE",
+      "location": "indexes.directories.docs/*/"
+    },
+    {
+      "code": "CONFIG_INVALID_VALUE",
+      "location": "indexes.directories.docs/list/"
+    }
+  ]
+}

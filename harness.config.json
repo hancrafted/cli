@@ -109,6 +109,10 @@
       "globs": ["packages/markdown/src/packages/body-structure-harness/**"],
       "allow": ["kernel", "markdown:contract", "markdown:foundation"]
     },
+    "markdown:indexes": {
+      "globs": ["packages/markdown/src/packages/indexes-harness/**"],
+      "allow": ["kernel", "markdown:contract", "markdown:foundation"]
+    },
     "adr:test": {
       "globs": ["packages/adr/src/**/*.test.ts"],
       "allow": ["kernel", "host", "adr", "adr:contract", "adr:packs"]
@@ -147,7 +151,14 @@
     },
     "markdown": {
       "globs": ["packages/markdown/src/**"],
-      "allow": ["kernel", "markdown:contract", "markdown:foundation", "markdown:frontmatter", "markdown:body-structure"]
+      "allow": [
+        "kernel",
+        "markdown:contract",
+        "markdown:foundation",
+        "markdown:frontmatter",
+        "markdown:body-structure",
+        "markdown:indexes"
+      ]
     },
     "eval:src:test": {
       "globs": ["packages/eval/src/**/*.test.ts"],

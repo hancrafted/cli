@@ -12,6 +12,7 @@ export const USAGE = `usage: ${PROGRAM} [[<module>] check [<path> ...]] [--root 
        ${PROGRAM} [<module>]  query  --batch --intents <path> [<path> ...] [--config <file>]
        ${PROGRAM} [<module>]  audit  [--root <dir>]  [--config <file>]
        ${PROGRAM} [<module>]  assess <path> [--now <iso>] [--config <file>]
+       ${PROGRAM} index  [--root <dir>]  [--config <file>]
        ${PROGRAM} --help
 
   check     every governed file with a violation, and the counts. The default command.
@@ -24,6 +25,9 @@ export const USAGE = `usage: ${PROGRAM} [[<module>] check [<path> ...]] [--root 
             Never exits 1.
   assess    what one file is worth believing, at one instant. Reads the file and
             answers PROCEED, REVIEW or FIX_FILE. Never exits 1.
+  index     write the list of documents into the index.md of every folder that
+            \`indexes:\` names in the config. The only command that writes. Exits 1
+            when it refuses, and then writes nothing.
   --each    check or audit once per subfolder of <dir> that holds its own config.
   <module>  one Module's top-level config key, to run that Module alone. A command
             always follows it. Without one, every Module implementing the command runs.
@@ -80,6 +84,32 @@ Assessing one file:
   \`check\` stays clock-free, so a corpus cannot go red overnight on a tree
   nobody touched.
 
+Writing indexes:
+  \`${PROGRAM} index\` takes the folders from the config and nothing else:
+
+    indexes:
+      descriptionSource: index.md   # optional, this is the default
+      directories:
+        docs/:                      # trailing slash; \`./\` is the root
+        docs/decision-records/:
+          entryFields: [type, status]
+
+  Each named folder gets an index.md listing the governed documents directly in
+  it and the named folders directly below it, ordered by name. Link text is the
+  frontmatter \`title\`, else \`name\`, else the file name. Title, description and
+  \`entryFields\` are copied word for word. A folder's own title and description
+  come from its descriptionSource file.
+  Only the lines between these two markers change, and a missing index.md is
+  created with both:
+
+    <!-- indexes:start -->
+    <!-- indexes:end -->
+
+  The answer lists the files as \`written\`, \`unchanged\` and \`refused\`, each
+  refusal with its path and cause. Any refusal means that no file was written,
+  unless \`written\` names it: the file system can still fail between two files.
+  A config with no \`indexes:\` section is rejected with exit 2.
+
 Checking paths:
   \`${PROGRAM} check <path> [<path> ...]\` accepts files and directories, resolved from
   the current directory like --config. --root still names the full corpus.
@@ -97,8 +127,9 @@ Reading the output:
   to one Module is never mistaken for a clean full run.
 
     0  ran, nothing wrong
-    1  ran, the corpus is wrong — only check ever exits this. A run scoped to
-       one Module exits 1 only for that Module's in-scope findings.
+    1  ran, the corpus is wrong — only check and index ever exit this. A check
+       scoped to one Module exits 1 only for that Module's in-scope findings.
+       An index exits 1 when it refused to write.
     2  could not report at all
 
   Exit 2 has two flavours, told apart by the channel and never by the number: a
@@ -111,7 +142,7 @@ Reading the output:
   worked.
 
 Authoring a config:
-  Nothing generates a config for you, and nothing here writes to your tree.
+  Nothing generates a config for you, and only \`index\` writes to your tree.
   Write \`${DEFAULT_CONFIG}\` at the repo root, then let
   \`${PROGRAM} query <path>\` judge it: a malformed config comes back with a fault
   code and its location inside the file, and a sound one comes back with the

@@ -7,6 +7,9 @@ const PATH_COMMANDS: readonly ReportingCommand[] = ['query', 'assess'];
 
 const VALUE_FLAGS: readonly string[] = ['--root', '--config', '--now'];
 
+const INDEX_COMMAND = 'index';
+const INDEX_FLAGS: readonly string[] = ['--root', '--config'];
+
 const HELP_FLAG = '--help';
 const BATCH_FLAG = '--batch';
 const INTENTS_FLAG = '--intents';
@@ -109,7 +112,7 @@ function resolved(words: readonly string[], modules: readonly ModuleCommands[]):
 
   const known = listed(modules.map((candidate) => candidate.key));
   return refusedFor(
-    `"${first}" is neither a command nor a Module. Commands: ${listed(REPORTING_COMMANDS)}. Modules: ${known}`,
+    `"${first}" is neither a command nor a Module. Commands: ${listed([...REPORTING_COMMANDS, INDEX_COMMAND])}. Modules: ${known}`,
   );
 }
 
@@ -143,6 +146,21 @@ function invocationOf(flags: Map<string, string>, { command, modules, operands }
   };
 }
 
+function indexOf(tokens: Tokens, modules: readonly ModuleCommands[]): ParsedArgv {
+  if (tokens.words.length > 1)
+    return refusedFor(`${INDEX_COMMAND} takes no path: it writes every folder the config names`);
+  if ([...tokens.flags.keys()].some((flag) => !INDEX_FLAGS.includes(flag))) return REFUSED;
+  const invocation: Invocation = {
+    command: INDEX_COMMAND,
+    modules: implementerKeys(modules, 'check'),
+    path: '',
+    root: tokens.flags.get('--root') ?? DEFAULT_ROOT,
+    config: tokens.flags.get('--config') ?? DEFAULT_CONFIG,
+    now: '',
+  };
+  return { kind: 'parsed', invocation };
+}
+
 function helpOf(tokens: Tokens): ParsedArgv {
   if (tokens.flags.size > 1 || tokens.words.length > 0) return REFUSED;
   const invocation: Invocation = {
@@ -156,10 +174,16 @@ function helpOf(tokens: Tokens): ParsedArgv {
   return { kind: 'parsed', invocation };
 }
 
+function unscopedCommand(tokens: Tokens, modules: readonly ModuleCommands[]): ParsedArgv | undefined {
+  if (tokens.flags.has(HELP_FLAG)) return helpOf(tokens);
+  return tokens.words[0] === INDEX_COMMAND ? indexOf(tokens, modules) : undefined;
+}
+
 export function parseArgv(argv: readonly string[], modules: readonly ModuleCommands[]): ParsedArgv {
   const tokens = tokensOf(argv);
   if (tokens === undefined) return REFUSED;
-  if (tokens.flags.has(HELP_FLAG)) return helpOf(tokens);
+  const unscoped = unscopedCommand(tokens, modules);
+  if (unscoped !== undefined) return unscoped;
 
   const resolution = resolved(tokens.words, modules);
   if (resolution.kind === 'refused') return resolution;

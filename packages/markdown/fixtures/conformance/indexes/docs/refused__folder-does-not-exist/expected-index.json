@@ -1,0 +1,34 @@
+{
+  "code": 1,
+  "response": {
+    "command": "index",
+    "modules": [
+      "frontmatter",
+      "body-structure"
+    ],
+    "root": ".",
+    "config": "markdown-harness.config.yaml",
+    "result": {
+      "written": [],
+      "unchanged": [],
+      "refused": [
+        {
+          "path": "Docs/index.md",
+          "cause": "Docs differs only in case from docs, which exists"
+        },
+        {
+          "path": "docs/note.txt/index.md",
+          "cause": "its frontmatter cannot be read"
+        },
+        {
+          "path": "docs/gone/index.md",
+          "cause": "the folder docs/gone/ does not exist"
+        },
+        {
+          "path": "docs/note.txt/index.md",
+          "cause": "docs/note.txt is not a folder"
+        }
+      ]
+    }
+  }
+}

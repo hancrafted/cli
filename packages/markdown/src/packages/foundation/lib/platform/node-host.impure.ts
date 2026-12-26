@@ -20,6 +20,14 @@ export function readHostFile(location: string): HostRead {
   }
 }
 
+export function readHostUtf8(location: string): string | undefined {
+  try {
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(located(location)));
+  } catch {
+    return undefined;
+  }
+}
+
 export function readHostDirectory(location: string): readonly HostEntry[] | undefined {
   try {
     return readdirSync(located(location), { withFileTypes: true }).map((entry) => ({

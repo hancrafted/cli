@@ -1,0 +1,9 @@
+indexes:
+  directories:
+    docs/:
+    docs:
+    /docs/:
+    docs/../other/:
+    ../docs/:
+    docs/*/:
+    docs/list/: [type]

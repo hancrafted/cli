@@ -1,0 +1,13 @@
+{
+  "governed": [
+    "docs/bodies/broken.md",
+    "docs/bracket.md",
+    "docs/code.md",
+    "docs/fields.md",
+    "docs/lines.md",
+    "docs/marker.md",
+    "docs/number.md",
+    "docs/sub/index.md"
+  ],
+  "ungoverned": []
+}

@@ -1,0 +1,38 @@
+{
+  "code": 1,
+  "response": {
+    "command": "index",
+    "modules": [
+      "frontmatter",
+      "body-structure"
+    ],
+    "root": ".",
+    "config": "markdown-harness.config.yaml",
+    "result": {
+      "written": [],
+      "unchanged": [],
+      "refused": [
+        {
+          "path": "docs/fenced/index.md",
+          "cause": "it needs one line <!-- indexes:start --> and below it one line <!-- indexes:end -->, and has neither; add them where the list belongs, each alone on its line and outside any code fence or list"
+        },
+        {
+          "path": "docs/none/index.md",
+          "cause": "it needs one line <!-- indexes:start --> and below it one line <!-- indexes:end -->, and has neither; add them where the list belongs, each alone on its line and outside any code fence or list"
+        },
+        {
+          "path": "docs/one/index.md",
+          "cause": "it needs one line <!-- indexes:start --> and below it one line <!-- indexes:end -->, and has <!-- indexes:start -->; add them where the list belongs, each alone on its line and outside any code fence or list"
+        },
+        {
+          "path": "docs/reversed/index.md",
+          "cause": "it needs one line <!-- indexes:start --> and below it one line <!-- indexes:end -->, and has <!-- indexes:end --> then <!-- indexes:start -->; add them where the list belongs, each alone on its line and outside any code fence or list"
+        },
+        {
+          "path": "docs/twice/index.md",
+          "cause": "it needs one line <!-- indexes:start --> and below it one line <!-- indexes:end -->, and has <!-- indexes:start --> then <!-- indexes:end --> then <!-- indexes:start --> then <!-- indexes:end -->; add them where the list belongs, each alone on its line and outside any code fence or list"
+        }
+      ]
+    }
+  }
+}

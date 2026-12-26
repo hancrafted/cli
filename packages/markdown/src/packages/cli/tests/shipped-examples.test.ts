@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../../foundation/load-config.ts';
 import { frontmatterModule } from '../../frontmatter-harness/module.ts';
-import { MODULE_SET } from '../module-set.ts';
+import { CONFIG_MODULES } from '../module-set.ts';
 
 const README = 'README.md';
 const STARTER_CONFIG = 'skills/markdown-harness/assets/starter-config.yaml';
@@ -26,13 +26,13 @@ function yamlBlocks(markdown: string): string[] {
 }
 
 function configBlocks(markdown: string): string[] {
-  return yamlBlocks(markdown).filter((block) => block.includes('frontmatter:'));
+  return yamlBlocks(markdown).filter((block) => /^(?:frontmatter|indexes):/m.test(block));
 }
 
 function loadFromText(yaml: string, name: string) {
   const path = join(scratch, name);
   writeFileSync(path, yaml);
-  return loadConfig(path, MODULE_SET);
+  return loadConfig(path, CONFIG_MODULES);
 }
 
 describe('success cases', () => {
@@ -42,7 +42,7 @@ describe('success cases', () => {
       const noFaults = 0;
       const atLeastOneRule = 0;
       // ACT
-      const actual = loadConfig(STARTER_CONFIG, MODULE_SET);
+      const actual = loadConfig(STARTER_CONFIG, CONFIG_MODULES);
       // ASSERT
       expect(actual.faults).toHaveLength(noFaults);
       expect(actual.config?.sectionFor(frontmatterModule)?.rules.length).toBeGreaterThan(atLeastOneRule);
