@@ -31,5 +31,6 @@ export function planIndexes(root: string, governed: readonly string[], section: 
       entryFields: section.directories[folder]?.entryFields ?? [],
     });
   });
-  return { files: plans.flatMap((plan) => plan.files), refused: plans.flatMap((plan) => plan.refused) };
+  const refused = new Map(plans.flatMap((plan) => plan.refused).map((one) => [JSON.stringify(one), one]));
+  return { files: plans.flatMap((plan) => plan.files), refused: [...refused.values()] };
 }

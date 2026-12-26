@@ -1,7 +1,7 @@
 import { Lexer } from 'marked';
 import type { Frontmatter } from '../../../foundation/read-corpus.ts';
-import { copiedField, copiedText } from './copied-text.pure.ts';
-import type { CopiedText, EntryOutcome, EntrySource } from './entry.types.ts';
+import { copiedField, copiedText, faultOf } from './copied-text.pure.ts';
+import type { CopiedText, EntryOutcome, EntrySource, TextFault } from './entry.types.ts';
 
 const BREAKS_A_LINK_TARGET = /[\s%#?&:<>()\\`]/g;
 
@@ -18,9 +18,18 @@ function readableFields(frontmatter: Frontmatter): Readonly<Record<string, unkno
 function linkText(source: EntrySource, data: Readonly<Record<string, unknown>>): CopiedText {
   const copied = ['title', 'name'].map((field) => copiedField(data, field));
   return (
-    copied.find(({ text, causes }) => text !== undefined || causes.length > 0) ??
-    copiedText('name on disk', source.fallbackText)
+    copied.find(({ text, faults }) => text !== undefined || faults.length > 0) ??
+    copiedText(undefined, source.fallbackText)
   );
+}
+
+function brokenLink(data: Readonly<Record<string, unknown>>, text: string | undefined): TextFault {
+  const field = ['title', 'name'].find((name) => copiedField(data, name).text === text);
+  return faultOf('INDEXES__LINK_BROKEN', field);
+}
+
+function refusedFor(source: EntrySource, faults: readonly TextFault[]): EntryOutcome {
+  return { kind: 'refused', refusals: faults.map((fault) => ({ path: source.path, ...fault })) };
 }
 
 function linkTo(text: string, target: string): string {
@@ -39,18 +48,18 @@ function fieldList(fields: readonly { readonly field: string; readonly text: str
 
 export function indexEntry(source: EntrySource, entryFields: readonly string[]): EntryOutcome {
   const data = readableFields(source.frontmatter);
-  if (data === undefined) return { kind: 'refused', causes: ['its frontmatter cannot be read'] };
+  if (data === undefined) return refusedFor(source, [{ refusal: 'INDEXES__FRONTMATTER_UNREADABLE' }]);
 
   const linked = linkText(source, data);
   const description = copiedField(data, 'description');
   const fields = entryFields.map((field) => ({ field, ...copiedField(data, field) }));
-  const causes = [linked, description, ...fields].flatMap((copied) => copied.causes);
-  if (causes.length > 0) return { kind: 'refused', causes: [...new Set(causes)] };
+  const faults = [linked, description, ...fields].flatMap((copied) => copied.faults);
+  if (faults.length > 0) return refusedFor(source, faults);
 
   const link = linkTo(linked.text ?? '', source.target);
   const said = description.text === undefined ? '' : ` - ${description.text}`;
   const content = `${link}${said}${fieldList(fields)}`;
   return opensWithLink(content, link)
     ? { kind: 'entry', line: `- ${content}` }
-    : { kind: 'refused', causes: [`its link text "${linked.text}" breaks the link`] };
+    : refusedFor(source, [brokenLink(data, linked.text)]);
 }

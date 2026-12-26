@@ -14,7 +14,5 @@ export function readTarget(root: string, path: string): TargetRead {
   }
 
   const text = readHostUtf8(hostPathOf(root, segments));
-  return text === undefined
-    ? { kind: 'refused', cause: `${path} cannot be read as UTF-8 text` }
-    : { kind: 'text', text };
+  return text === undefined ? { kind: 'refused', path, refusal: 'INDEXES__NOT_UTF8' } : { kind: 'text', text };
 }

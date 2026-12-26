@@ -97,18 +97,21 @@ Writing indexes:
   Each named folder gets an index.md listing the governed documents directly in
   it and the named folders directly below it, ordered by name. Link text is the
   frontmatter \`title\`, else \`name\`, else the file name. Title, description and
-  \`entryFields\` are copied word for word. A folder's own title and description
-  come from its descriptionSource file.
+  \`entryFields\` are copied word for word, without the line break that ends a
+  YAML block scalar. A folder's own title and description come from its
+  descriptionSource file.
   Only the lines between these two markers change, and a missing index.md is
   created with both:
 
     <!-- indexes:start -->
     <!-- indexes:end -->
 
-  The answer lists the files as \`written\`, \`unchanged\` and \`refused\`, each
-  refusal with its path and cause. Any refusal means that no file was written,
-  unless \`written\` names it: the file system can still fail between two files.
-  A config with no \`indexes:\` section is rejected with exit 2.
+  The answer lists the files as \`written\`, \`unchanged\` and \`refused\`. A
+  refusal is { path, refusal, field? }, where refusal is a code; stderr says each
+  one in a sentence. Any refusal means that no file was written, unless
+  \`written\` names it: the file system can still fail between two files.
+  A config with no \`indexes:\` section, or one that names a dot folder or
+  node_modules, is rejected with exit 2.
 
 Checking paths:
   \`${PROGRAM} check <path> [<path> ...]\` accepts files and directories, resolved from

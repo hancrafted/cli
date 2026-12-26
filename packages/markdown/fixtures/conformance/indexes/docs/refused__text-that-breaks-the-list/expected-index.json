@@ -16,41 +16,50 @@
       "refused": [
         {
           "path": "docs/bracket.md",
-          "cause": "its title holds an unbalanced bracket"
+          "refusal": "INDEXES__TEXT_BRACKET",
+          "field": "title"
         },
         {
           "path": "docs/bracket.md",
-          "cause": "its description holds an unbalanced bracket"
+          "refusal": "INDEXES__TEXT_BRACKET",
+          "field": "description"
         },
         {
           "path": "docs/code.md",
-          "cause": "its link text \"a `b\" breaks the link"
+          "refusal": "INDEXES__LINK_BROKEN",
+          "field": "title"
         },
         {
           "path": "docs/fields.md",
-          "cause": "its tags is not text; put it in quotes"
+          "refusal": "INDEXES__TEXT_UNUSABLE",
+          "field": "tags"
         },
         {
           "path": "docs/lines.md",
-          "cause": "its description holds a line break"
+          "refusal": "INDEXES__TEXT_LINE_BREAK",
+          "field": "description"
         },
         {
           "path": "docs/marker.md",
-          "cause": "its description holds an index marker"
+          "refusal": "INDEXES__TEXT_MARKER",
+          "field": "description"
         },
         {
           "path": "docs/number.md",
-          "cause": "its title is not text; put it in quotes"
+          "refusal": "INDEXES__TEXT_UNUSABLE",
+          "field": "title"
         },
         {
           "path": "docs/sub/index.md",
-          "cause": "its description holds an unbalanced bracket"
+          "refusal": "INDEXES__TEXT_BRACKET",
+          "field": "description"
         },
         {
           "path": "docs/bodies/broken.md",
-          "cause": "its frontmatter cannot be read"
+          "refusal": "INDEXES__FRONTMATTER_UNREADABLE"
         }
       ]
     }
-  }
+  },
+  "stderr": "hancrafted markdown index: docs/bracket.md: title: holds an unbalanced square bracket, which would break the list\nhancrafted markdown index: docs/bracket.md: description: holds an unbalanced square bracket, which would break the list\nhancrafted markdown index: docs/code.md: title: breaks the link when used as link text\nhancrafted markdown index: docs/fields.md: tags: is not text; put it in quotes\nhancrafted markdown index: docs/lines.md: description: holds a line break, and an entry is one line\nhancrafted markdown index: docs/marker.md: description: holds an index marker, which may stand only around the list\nhancrafted markdown index: docs/number.md: title: is not text; put it in quotes\nhancrafted markdown index: docs/sub/index.md: description: holds an unbalanced square bracket, which would break the list\nhancrafted markdown index: docs/bodies/broken.md: its frontmatter cannot be read\nhancrafted markdown index: no file was written\n"
 }

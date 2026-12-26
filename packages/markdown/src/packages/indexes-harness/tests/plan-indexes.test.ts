@@ -38,11 +38,10 @@ describe('failure cases', () => {
   it('reports a missing folder instead of a file to write', () => {
     // ARRANGE
     const root = docsWith({});
-    const cause = 'the folder gone/ does not exist';
     // ACT
     const actual = planIndexes(root, [], { directories: { 'gone/': null } });
     // ASSERT
-    expect(actual).toEqual({ files: [], refused: [{ path: 'gone/index.md', cause }] });
+    expect(actual).toEqual({ files: [], refused: [{ path: 'gone', refusal: 'INDEXES__FOLDER_MISSING' }] });
   });
 });
 

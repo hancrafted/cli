@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -145,23 +145,26 @@ async function invocationAnswers(dir: string, expected: Frozen, actual: Frozen):
 
 function filesUnder(dir: string): Record<string, string> {
   if (!existsSync(dir)) return {};
-  const files = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((file) =>
-    statSync(join(dir, file)).isFile(),
-  );
-  return Object.fromEntries(files.map((file) => [file, readFileSync(join(dir, file), 'latin1')]));
+  const found = readdirSync(dir, { recursive: true, encoding: 'utf8' }).flatMap((file) => {
+    const path = join(dir, file);
+    const kind = lstatSync(path);
+    if (kind.isSymbolicLink()) return [[file, `-> ${readlinkSync(path)}`]];
+    return kind.isFile() ? [[file, readFileSync(path, 'latin1')]] : [];
+  });
+  return Object.fromEntries(found);
 }
 
 async function indexAnswers(dir: string, expected: Frozen, actual: Frozen): Promise<void> {
-  const frozen = frozenJson<{ code: number; response: IndexResponse }>(dir, 'expected-index.json');
+  const frozen = frozenJson<{ code: number; response: IndexResponse; stderr?: string }>(dir, 'expected-index.json');
   if (frozen === undefined) return;
   const copy = mkdtempSync(join(tmpdir(), 'markdown-index-'));
   try {
-    cpSync(dir, copy, { recursive: true });
-    const { code, response } = frozen;
+    cpSync(dir, copy, { recursive: true, verbatimSymlinks: true });
+    const { code, response, stderr = '' } = frozen;
     const { written, unchanged } = response.result;
     const settled = { written: [], unchanged: [...(unchanged ?? []), ...(written ?? [])].sort() };
     const tree = { ...filesUnder(dir), ...filesUnder(join(dir, EXPECTED_INDEX_TREE)) };
-    expected.index = { run: { code, stdout: printed(response), stderr: '' }, tree };
+    expected.index = { run: { code, stdout: printed(response), stderr }, tree };
     actual.index = { run: await hancrafted(copy, ['index']), tree: filesUnder(copy) };
     if (code !== 0) return;
     const again = await hancrafted(copy, ['index']);

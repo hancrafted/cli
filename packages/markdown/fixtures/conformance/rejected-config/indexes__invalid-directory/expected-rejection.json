@@ -24,6 +24,18 @@
     {
       "code": "CONFIG_INVALID_VALUE",
       "location": "indexes.directories.docs/list/"
+    },
+    {
+      "code": "CONFIG_INVALID_VALUE",
+      "location": "indexes.directories..hidden/"
+    },
+    {
+      "code": "CONFIG_INVALID_VALUE",
+      "location": "indexes.directories.docs/.drafts/"
+    },
+    {
+      "code": "CONFIG_INVALID_VALUE",
+      "location": "indexes.directories.docs/node_modules/x/"
     }
   ]
 }

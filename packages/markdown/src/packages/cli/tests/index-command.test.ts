@@ -75,11 +75,13 @@ describe('failure cases', () => {
     const kept = '<!-- indexes:start -->\n<!-- indexes:end -->\n';
     const root = repositoryWith({ [CONFIG]: INDEXED, 'real.md': kept, 'docs/sub/a.md': 'a\n' });
     symlinkSync('../real.md', join(root, 'docs/index.md'));
-    const cause = 'docs/index.md is a symlink, and an index is never written through one';
     // ACT
     const { code, stdout } = await answer(root, ['index']);
     // ASSERT
-    expect({ code, refused: refusedIn(stdout) }).toEqual({ code: 1, refused: [{ path: 'docs/index.md', cause }] });
+    expect({ code, refused: refusedIn(stdout) }).toEqual({
+      code: 1,
+      refused: [{ path: 'docs/index.md', refusal: 'INDEXES__SYMLINK' }],
+    });
     expect(readFileSync(join(root, 'real.md'), 'utf8')).toBe(kept);
     expect(existsSync(join(root, 'docs/sub/index.md'))).toBe(false);
   });
@@ -89,15 +91,16 @@ describe('failure cases', () => {
     const root = repositoryWith({ [CONFIG]: INDEXED, 'real/sub/a.md': 'a\n' });
     symlinkSync('real', join(root, 'docs'));
     const entriesBefore = readdirSync(join(root, 'real'), { recursive: true }).length;
-    const cause = 'docs is a symlink, and an index is never written through one';
+    const said = [
+      'hancrafted markdown index: docs: is a symlink, and an index is never written through one',
+      'hancrafted markdown index: no file was written',
+      '',
+    ].join('\n');
     // ACT
-    const { code, stdout } = await answer(root, ['index']);
+    const { code, stdout, stderr } = await answer(root, ['index']);
     // ASSERT
-    expect(code).toBe(1);
-    expect(refusedIn(stdout)).toEqual([
-      { path: 'docs/index.md', cause },
-      { path: 'docs/sub/index.md', cause },
-    ]);
+    expect({ code, stderr }).toEqual({ code: 1, stderr: said });
+    expect(refusedIn(stdout)).toEqual([{ path: 'docs', refusal: 'INDEXES__SYMLINK' }]);
     expect(readdirSync(join(root, 'real'), { recursive: true })).toHaveLength(entriesBefore);
   });
 

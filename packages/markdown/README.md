@@ -257,14 +257,19 @@ indexes:
 - **What is listed**: the governed documents directly in the folder, and the named folders directly below
   it, ordered by name. A folder that the config does not name appears nowhere.
 - **What an entry says**: the `title`, else the `name`, else the file name; then the `description`; then the
-  folder's `entryFields` as `(type: adr, status: accepted)`. All of it is copied word for word. A folder's own
+  folder's `entryFields` as `(type: adr, status: accepted)`. All of it is copied word for word, except the line
+  break that ends a YAML block scalar. A folder's own
   title and description are read from its `descriptionSource` file.
 - **What changes**: only the lines between the two markers. A missing `index.md` is created with both
   markers. An existing one without them is refused.
-- **Exit 1**: the answer names each refused file and the cause, and no file was written. Causes are missing or
-  broken markers, a text that would break the list, a value that is not text, a symlink, a file that changed
-  since it was read, and a named folder that does not exist.
-- **Exit 2**: the config is rejected. This includes a config with no `indexes:` section.
+- **Exit 1**: nothing was written. The answer lists each cause under `refused` as `{ path, refusal, field? }`,
+  where `refusal` is a code such as `INDEXES__MARKERS_MISSING`, and stderr says each one in a sentence. Causes
+  are missing or broken markers, a text that would break the list, a value that is not text, a symlink, a name
+  that differs only in case, a file that is not UTF-8 or whose frontmatter cannot be read, a file that changed
+  since it was read, and a named folder that does not exist. If the file system fails between two files,
+  `written` names the files that were written.
+- **Exit 2**: the config is rejected. This includes a config with no `indexes:` section, and a named folder that
+  the corpus skips: a dot folder or `node_modules`.
 
 `check` does not yet report a stale index.
 

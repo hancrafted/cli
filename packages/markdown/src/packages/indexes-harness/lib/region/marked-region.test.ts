@@ -44,17 +44,21 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   it.each([
-    { what: 'a marker with text after it', text: `${START} text\n\n${END}\n`, seen: END },
-    { what: 'a marker inside a list item', text: `- a\n\n  ${START}\n\n${END}\n`, seen: END },
-    { what: 'a marker with other spacing', text: `<!--indexes:start-->\n\n${END}\n`, seen: END },
-    { what: 'an empty file', text: '', seen: 'neither' },
-  ])('refuses $what', ({ text, seen }) => {
+    { what: 'a marker with text after it', text: `${START} text\n\n${END}\n`, refusal: 'INDEXES__MARKERS_BROKEN' },
+    { what: 'a marker inside a list item', text: `- a\n\n  ${START}\n\n${END}\n`, refusal: 'INDEXES__MARKERS_BROKEN' },
+    {
+      what: 'a marker with other spacing',
+      text: `<!--indexes:start-->\n\n${END}\n`,
+      refusal: 'INDEXES__MARKERS_BROKEN',
+    },
+    { what: 'an empty file', text: '', refusal: 'INDEXES__MARKERS_MISSING' },
+  ])('refuses $what', ({ text, refusal }) => {
     // ARRANGE
-    const found = `and has ${seen};`;
+    const expected = { kind: 'refused', refusal };
     // ACT
     const actual = withRegion(text, [ENTRY]);
     // ASSERT
-    expect(actual).toEqual({ kind: 'refused', cause: expect.stringContaining(found) });
+    expect(actual).toEqual(expected);
   });
 
   it('refuses frontmatter that is never closed', () => {
@@ -63,7 +67,7 @@ describe('failure cases', () => {
     // ACT
     const actual = withRegion(text, [ENTRY]);
     // ASSERT
-    expect(actual).toEqual({ kind: 'refused', cause: 'its frontmatter is never closed' });
+    expect(actual).toEqual({ kind: 'refused', refusal: 'INDEXES__FRONTMATTER_UNCLOSED' });
   });
 });
 

@@ -192,9 +192,11 @@ currently reports.
 
 The `indexes:` section names the folders whose `index.md` lists their documents, and
 `hancrafted markdown index` writes those lists. [`starter-config.yaml`](starter-config.yaml) shows every key.
+A refusal comes back as a code, and stderr says what to change.
 Three points decide whether it works:
 
-- Only governed documents are listed, so a folder needs a rule before its index has entries.
+- Only governed documents are listed, so a folder needs a rule before its index has entries. A dot folder and
+  `node_modules` are skipped, so naming one is a config fault.
 - An `index.md` carries its folder's `title` and `description`, and the index above copies them. A rule that sets
   `frontmatter: forbidden` on `index.md` contradicts that.
 - An existing `index.md` needs both markers, `<!-- indexes:start -->` and `<!-- indexes:end -->`. The command

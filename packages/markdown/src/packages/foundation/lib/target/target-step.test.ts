@@ -30,17 +30,17 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   it.each([
-    { name: 'gone', wanted: 'directory', cause: 'the folder a/gone/ does not exist' },
-    { name: 'linked', wanted: 'directory', cause: 'a/linked is a symlink, and an index is never written through one' },
-    { name: 'INDEX.md', wanted: 'directory', cause: 'a/INDEX.md is not a folder' },
-    { name: 'docs', wanted: 'file', cause: 'a/docs is not a file' },
-  ] as const)('refuses $name as a $wanted', ({ name, wanted, cause }) => {
+    { name: 'gone', wanted: 'directory', refusal: 'INDEXES__FOLDER_MISSING' },
+    { name: 'linked', wanted: 'directory', refusal: 'INDEXES__SYMLINK' },
+    { name: 'INDEX.md', wanted: 'directory', refusal: 'INDEXES__NOT_A_FOLDER' },
+    { name: 'docs', wanted: 'file', refusal: 'INDEXES__NOT_A_FILE' },
+  ] as const)('refuses $name as a $wanted', ({ name, wanted, refusal }) => {
     // ARRANGE
     const question = { at: `a/${name}`, name, wanted };
     // ACT
     const actual = targetStep(ENTRIES, question);
     // ASSERT
-    expect(actual).toEqual({ kind: 'refused', cause });
+    expect(actual).toEqual({ kind: 'refused', path: `a/${name}`, refusal });
   });
 });
 
@@ -48,11 +48,10 @@ describe('edge cases', () => {
   it('refuses a name that differs only in case, which some filesystems open as the same file', () => {
     // ARRANGE
     const question = { at: 'index.md', name: 'index.md', wanted: 'file' } as const;
-    const cause = 'index.md differs only in case from INDEX.md, which exists';
     // ACT
     const actual = targetStep(ENTRIES, question);
     // ASSERT
-    expect(actual).toEqual({ kind: 'refused', cause });
+    expect(actual).toEqual({ kind: 'refused', path: 'index.md', refusal: 'INDEXES__CASE_MISMATCH' });
   });
 
   it('refuses when the folder above cannot be read', () => {
@@ -61,6 +60,6 @@ describe('edge cases', () => {
     // ACT
     const actual = targetStep(undefined, question);
     // ASSERT
-    expect(actual).toEqual({ kind: 'refused', cause: 'the folder that holds a/index.md cannot be read' });
+    expect(actual).toEqual({ kind: 'refused', path: 'a/index.md', refusal: 'INDEXES__FOLDER_UNREADABLE' });
   });
 });

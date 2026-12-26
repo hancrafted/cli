@@ -38,7 +38,7 @@ export type {
 export { isConfigError } from './lib/config-error.pure.ts';
 export type { ConfigFault, ConfigFaultCode } from './lib/config-fault.types.ts';
 export type { ConfigErrorResult } from './lib/config-error.types.ts';
-export type { IndexResult, PathRefusal } from './lib/index-result.types.ts';
+export type { IndexRefusal, IndexRefusalCode, IndexResult } from './lib/index-result.types.ts';
 export { intentsOf } from './lib/intents.pure.ts';
 export type {
   GovernedPath,

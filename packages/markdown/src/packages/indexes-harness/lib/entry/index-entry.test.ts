@@ -33,19 +33,19 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   it.each([
-    ['a [link](b.md) inside', 'its link text "a [link](b.md) inside" breaks the link'],
-    ['ends in a backslash \\', 'its link text "ends in a backslash \\" breaks the link'],
-    ['opens [ only', 'its title holds an unbalanced bracket'],
-    ['two\rlines', 'its title holds a line break'],
-    ['the <!-- indexes:start --> marker', 'its title holds an index marker'],
-    [true, 'its title is not text; put it in quotes'],
-  ])('refuses the title %s', (title, cause) => {
+    ['a [link](b.md) inside', 'INDEXES__LINK_BROKEN'],
+    ['ends in a backslash \\', 'INDEXES__LINK_BROKEN'],
+    ['opens [ only', 'INDEXES__TEXT_BRACKET'],
+    ['two\rlines', 'INDEXES__TEXT_LINE_BREAK'],
+    ['the <!-- indexes:start --> marker', 'INDEXES__TEXT_MARKER'],
+    [true, 'INDEXES__TEXT_UNUSABLE'],
+  ])('refuses the title %s', (title, refusal) => {
     // ARRANGE
     const source = sourceWith({ title, name: 'never used instead' });
     // ACT
     const actual = indexEntry(source, []);
     // ASSERT
-    expect(actual).toEqual({ kind: 'refused', causes: [cause] });
+    expect(actual).toEqual({ kind: 'refused', refusals: [{ path: 'a.md', refusal, field: 'title' }] });
   });
 
   it('refuses a file name that cannot be link text', () => {
@@ -54,11 +54,21 @@ describe('failure cases', () => {
     // ACT
     const actual = indexEntry(source, []);
     // ASSERT
-    expect(actual).toEqual({ kind: 'refused', causes: ['its name on disk holds an unbalanced bracket'] });
+    expect(actual).toEqual({ kind: 'refused', refusals: [{ path: 'a]b.md', refusal: 'INDEXES__TEXT_BRACKET' }] });
   });
 });
 
 describe('edge cases', () => {
+  it('drops the line break that ends a YAML block scalar', () => {
+    // ARRANGE
+    const source = sourceWith({ title: 'A\n', description: 'One folded paragraph.\n\n', type: 'note\r\n' });
+    const line = '- [A](a.md) - One folded paragraph. (type: note)';
+    // ACT
+    const actual = indexEntry(source, ['type']);
+    // ASSERT
+    expect(actual).toEqual({ kind: 'entry', line });
+  });
+
   it('treats an empty value as no value', () => {
     // ARRANGE
     const source = sourceWith({ title: '', name: null, description: ' ', type: '' });

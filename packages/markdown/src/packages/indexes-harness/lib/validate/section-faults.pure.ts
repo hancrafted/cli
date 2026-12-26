@@ -1,4 +1,5 @@
 import { invalidValue, isStringList, unrecognisedKeys } from '../../../foundation/lib/config/selector-faults.pure.ts';
+import { walksInto } from '../../../foundation/lib/tree/corpus-entry.pure.ts';
 import { isFileNameToken, isFolderToken } from '../../../foundation/lib/tree/selector-grammar.pure.ts';
 import { isMapping } from '../../../foundation/lib/yaml/yaml-mapping.pure.ts';
 import type { ConfigFault } from '../../../response-contract/index.ts';
@@ -19,6 +20,11 @@ function isFieldList(written: unknown): boolean {
   return named && new Set(written).size === written.length;
 }
 
+function isIndexableFolder(folder: string): boolean {
+  if (!isFolderToken(folder)) return false;
+  return folder === './' || folder.slice(0, -1).split('/').every(walksInto);
+}
+
 function sourceFaults(section: Record<string, unknown>): readonly ConfigFault[] {
   if (!('descriptionSource' in section)) return [];
   const written = section.descriptionSource;
@@ -27,7 +33,7 @@ function sourceFaults(section: Record<string, unknown>): readonly ConfigFault[] 
 
 function directoryFaults([folder, settings]: [string, unknown]): readonly ConfigFault[] {
   const at = `${DIRECTORIES}.${folder}`;
-  if (!isFolderToken(folder)) return [invalidValue(at)];
+  if (!isIndexableFolder(folder)) return [invalidValue(at)];
   if (settings === null) return [];
   if (!isMapping(settings)) return [invalidValue(at)];
   const fields = 'entryFields' in settings && !isFieldList(settings.entryFields);

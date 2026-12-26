@@ -26,6 +26,7 @@ import type {
   QueryGathered,
   Route,
 } from './termination.types.ts';
+import { refusalSentences } from './refusal-sentence.pure.ts';
 import { unreadableGovernedFile } from './unreadable-file.pure.ts';
 import { CANNOT_REPORT, CORPUS_IS_WRONG, NOTHING_WRONG } from './exit-codes.pure.ts';
 
@@ -151,11 +152,11 @@ function indexTermination(gathered: IndexGathered): Termination {
     return fromConfigOutcome(
       outcome,
       (faults) => responseTermination(indexResponse(gathered, configError(faults))),
-      (result) =>
-        responseTermination(
-          indexResponse(gathered, result),
-          result.refused.length > 0 ? CORPUS_IS_WRONG : NOTHING_WRONG,
-        ),
+      (result) => {
+        const code = result.refused.length > 0 ? CORPUS_IS_WRONG : NOTHING_WRONG;
+        const answer = responseTermination(indexResponse(gathered, result), code);
+        return { ...answer, stderr: refusalSentences(result) };
+      },
     );
   });
 }

@@ -1,6 +1,7 @@
 import type { TargetChange, TargetRead } from '../../../foundation/read-target.ts';
-import type { PathRefusal } from '../../../response-contract/index.ts';
+import type { IndexRefusal } from '../../../response-contract/index.ts';
 import type { EntrySource } from '../entry/entry.types.ts';
+import type { RegionWrite } from '../region/region.types.ts';
 
 export interface FolderMember extends Omit<EntrySource, 'frontmatter'> {
   readonly name: string;
@@ -21,5 +22,9 @@ export interface FolderReading {
 
 export interface IndexPlan {
   readonly files: readonly TargetChange[];
-  readonly refused: readonly PathRefusal[];
+  readonly refused: readonly IndexRefusal[];
 }
+
+export type IndexWrite =
+  | Extract<RegionWrite, { readonly kind: 'replaced' }>
+  | ({ readonly kind: 'refused' } & Readonly<IndexRefusal>);

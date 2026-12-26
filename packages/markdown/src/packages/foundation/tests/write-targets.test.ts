@@ -15,7 +15,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { readTarget } from '../read-target.ts';
 import { writeTargets } from '../write-targets.ts';
 
-const CHANGED = 'it changed since it was read; run the command again';
+const CHANGED = 'INDEXES__CHANGED';
 const roots: string[] = [];
 
 afterAll(() => {
@@ -81,7 +81,7 @@ describe('failure cases', () => {
     // ACT
     const outcome = writeTargets(root, changes);
     // ASSERT
-    expect(outcome).toEqual({ written: [], refused: [{ path: 'notes/index.md', cause: CHANGED }] });
+    expect(outcome).toEqual({ written: [], refused: [{ path: 'notes/index.md', refusal: CHANGED }] });
     expect(contentsOf(root)).toEqual(files);
   });
 
@@ -91,7 +91,7 @@ describe('failure cases', () => {
     // ACT
     const outcome = writeTargets(root, [{ path: 'docs/index.md', before: 'old', after: 'new' }]);
     // ASSERT
-    expect(outcome.refused).toEqual([{ path: 'docs/index.md', cause: CHANGED }]);
+    expect(outcome.refused).toEqual([{ path: 'docs/index.md', refusal: CHANGED }]);
     expect(contentsOf(root)).toEqual({});
   });
 
@@ -100,11 +100,10 @@ describe('failure cases', () => {
     const files = { 'notes/real.md': 'old' };
     const root = treeWith(files);
     symlinkSync('../notes/real.md', join(root, 'docs/index.md'));
-    const cause = 'docs/index.md is a symlink, and an index is never written through one';
     // ACT
     const outcome = writeTargets(root, [{ path: 'docs/index.md', before: 'old', after: 'new' }]);
     // ASSERT
-    expect(outcome.refused).toEqual([{ path: 'docs/index.md', cause }]);
+    expect(outcome.refused).toEqual([{ path: 'docs/index.md', refusal: 'INDEXES__SYMLINK' }]);
     expect(contentsOf(root)).toEqual({ ...files, 'docs/index.md': 'old' });
   });
 
@@ -118,7 +117,7 @@ describe('failure cases', () => {
     const outcome = writeTargets(root, changes);
     chmodSync(join(root, 'notes'), 0o755);
     // ASSERT
-    expect(outcome).toEqual({ written: [], refused: [{ path: 'notes/index.md', cause: 'it cannot be written' }] });
+    expect(outcome).toEqual({ written: [], refused: [{ path: 'notes/index.md', refusal: 'INDEXES__WRITE_FAILED' }] });
     expect(contentsOf(root)).toEqual(files);
   });
 });
@@ -140,6 +139,6 @@ describe('edge cases', () => {
     // ACT
     const actual = readTarget(root, 'docs/index.md');
     // ASSERT
-    expect(actual).toEqual({ kind: 'refused', cause: 'docs/index.md cannot be read as UTF-8 text' });
+    expect(actual).toEqual({ kind: 'refused', path: 'docs/index.md', refusal: 'INDEXES__NOT_UTF8' });
   });
 });

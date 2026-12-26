@@ -14,25 +14,26 @@
       "refused": [
         {
           "path": "docs/fenced/index.md",
-          "cause": "it needs one line <!-- indexes:start --> and below it one line <!-- indexes:end -->, and has neither; add them where the list belongs, each alone on its line and outside any code fence or list"
+          "refusal": "INDEXES__MARKERS_MISSING"
         },
         {
           "path": "docs/none/index.md",
-          "cause": "it needs one line <!-- indexes:start --> and below it one line <!-- indexes:end -->, and has neither; add them where the list belongs, each alone on its line and outside any code fence or list"
+          "refusal": "INDEXES__MARKERS_MISSING"
         },
         {
           "path": "docs/one/index.md",
-          "cause": "it needs one line <!-- indexes:start --> and below it one line <!-- indexes:end -->, and has <!-- indexes:start -->; add them where the list belongs, each alone on its line and outside any code fence or list"
+          "refusal": "INDEXES__MARKERS_BROKEN"
         },
         {
           "path": "docs/reversed/index.md",
-          "cause": "it needs one line <!-- indexes:start --> and below it one line <!-- indexes:end -->, and has <!-- indexes:end --> then <!-- indexes:start -->; add them where the list belongs, each alone on its line and outside any code fence or list"
+          "refusal": "INDEXES__MARKERS_BROKEN"
         },
         {
           "path": "docs/twice/index.md",
-          "cause": "it needs one line <!-- indexes:start --> and below it one line <!-- indexes:end -->, and has <!-- indexes:start --> then <!-- indexes:end --> then <!-- indexes:start --> then <!-- indexes:end -->; add them where the list belongs, each alone on its line and outside any code fence or list"
+          "refusal": "INDEXES__MARKERS_BROKEN"
         }
       ]
     }
-  }
+  },
+  "stderr": "hancrafted markdown index: docs/fenced/index.md: has no index markers; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone on its line and outside any code fence or list\nhancrafted markdown index: docs/none/index.md: has no index markers; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone on its line and outside any code fence or list\nhancrafted markdown index: docs/one/index.md: does not hold one start marker and then one end marker; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone on its line and outside any code fence or list, and remove any other\nhancrafted markdown index: docs/reversed/index.md: does not hold one start marker and then one end marker; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone on its line and outside any code fence or list, and remove any other\nhancrafted markdown index: docs/twice/index.md: does not hold one start marker and then one end marker; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone on its line and outside any code fence or list, and remove any other\nhancrafted markdown index: no file was written\n"
 }

@@ -25,11 +25,6 @@ function topLevelMarkers(body: string): readonly FoundMarker[] {
   return found;
 }
 
-function markerCause(found: readonly FoundMarker[]): string {
-  const seen = found.length === 0 ? 'neither' : found.map(({ marker }) => marker).join(' then ');
-  return `it needs one line ${START_MARKER} and below it one line ${END_MARKER}, and has ${seen}; add them where the list belongs, each alone on its line and outside any code fence or list`;
-}
-
 function regionLines(entries: readonly string[], lineEnd: string): string {
   const list = entries.map((entry) => `${entry}${lineEnd}`).join('');
   return list === '' ? lineEnd : `${lineEnd}${list}${lineEnd}`;
@@ -41,12 +36,13 @@ export function newIndex(entries: readonly string[]): string {
 
 export function withRegion(text: string, entries: readonly string[]): RegionWrite {
   const { frontmatter, body } = parseDocument(text);
-  if (frontmatter.kind === 'unterminated') return { kind: 'refused', cause: 'its frontmatter is never closed' };
+  if (frontmatter.kind === 'unterminated') return { kind: 'refused', refusal: 'INDEXES__FRONTMATTER_UNCLOSED' };
 
   const found = topLevelMarkers(body);
   const [start, end] = found;
   if (found.length !== 2 || start.marker !== START_MARKER || end.marker !== END_MARKER) {
-    return { kind: 'refused', cause: markerCause(found) };
+    const refusal = found.length === 0 ? 'INDEXES__MARKERS_MISSING' : 'INDEXES__MARKERS_BROKEN';
+    return { kind: 'refused', refusal };
   }
 
   const lines = body.match(LINE) ?? [];
