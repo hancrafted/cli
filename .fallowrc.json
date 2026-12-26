@@ -138,11 +138,11 @@
       },
       {
         "name": "init:test:pure",
-        "patterns": ["packages/init/src/update/testing/**/*.pure.ts"]
+        "patterns": ["packages/init/src/**/testing/**/*.pure.ts"]
       },
       {
         "name": "init:test",
-        "patterns": ["packages/init/src/**/*.test.ts", "packages/init/src/update/testing/**"]
+        "patterns": ["packages/init/src/**/*.test.ts", "packages/init/src/**/testing/**"]
       },
       {
         "name": "init:pure",

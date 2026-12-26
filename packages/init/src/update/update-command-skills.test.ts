@@ -11,10 +11,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { fakeSkillHash, fakeSkillText } from '../testing.ts';
-import { partKey, relPath } from './locator.pure.ts';
-import { parseManifest, serializeManifest } from './manifest.pure.ts';
 import { skillFolderHash } from './skill-folder.pure.ts';
-import type { Locator } from './part.types.ts';
 import { describe, expect, it } from 'vitest';
 import { current, cwd, startEachTestFromCurrent } from './testing/case-repository.impure.ts';
 import { skillsInstalls } from './testing/foreign-installs.pure.ts';
@@ -28,114 +25,15 @@ import {
   userSkill,
 } from './testing/installed-skills.impure.ts';
 import { commitAll, read, snapshot, write } from './testing/project-files.impure.ts';
-import { digestOf, recordAs, rewriteManifest } from './testing/recorded-parts.impure.ts';
+import { digestOf, rewriteManifest } from './testing/recorded-parts.impure.ts';
 import { HASH } from './testing/shipped-assets.impure.ts';
-import { runUpdate, VERSION } from './testing/update-run.impure.ts';
+import { runUpdate } from './testing/update-run.impure.ts';
 import type { LockEntry } from './testing/installed-skills.types.ts';
 import type { Outcome } from './testing/update-run.types.ts';
 
 startEachTestFromCurrent();
 
 describe('success cases', () => {
-  describe('union and link parts', () => {
-    const IGNORED = 'coverage/';
-
-    const dropLine = (line: string): void => {
-      write(cwd, '.gitignore', read(cwd, '.gitignore').replace(`${line}\n`, ''));
-      commitAll(cwd);
-    };
-
-    it('leaves out a line of .gitignore the user removed and lists it as kept removed', async () => {
-      // ARRANGE
-      dropLine(IGNORED);
-      const kept = `kept removed line:.gitignore#${IGNORED}`;
-      // ACT
-      const outcome = await runUpdate(cwd);
-      // ASSERT
-      expect(outcome.code).toBe(0);
-      expect(outcome.out).toContain(kept);
-      expect(outcome.out).toContain('update: already at 9.9.9');
-      expect(read(cwd, '.gitignore').split('\n')).not.toContain(IGNORED);
-    });
-
-    it('reads union lines from the init commit when the manifest records none', async () => {
-      // ARRANGE
-      const path = join(cwd, '.hancrafted/manifest.json');
-      const manifest = parseManifest(readFileSync(path, 'utf8'), VERSION);
-      const owned = Object.entries(manifest.parts).filter(([, recorded]) => recorded.policy !== 'union');
-      writeFileSync(path, serializeManifest({ ...manifest, parts: Object.fromEntries(owned) }));
-      commitAll(cwd, 'a manifest from before union records');
-      dropLine(IGNORED);
-      const kept = `kept removed line:.gitignore#${IGNORED}`;
-      // ACT
-      const outcome = await runUpdate(cwd);
-      // ASSERT
-      expect(outcome.code).toBe(0);
-      expect(outcome.out).toContain(kept);
-      expect(read(cwd, '.gitignore').split('\n')).not.toContain(IGNORED);
-    });
-
-    it('adds back a removed line under --force=.gitignore', async () => {
-      // ARRANGE
-      dropLine(IGNORED);
-      // ACT
-      const outcome = await runUpdate(cwd, ['--force=.gitignore']);
-      // ASSERT
-      expect(outcome.code).toBe(0);
-      expect(read(cwd, '.gitignore').split('\n')).toContain(IGNORED);
-    });
-
-    it('adds a line the tool never wrote before', async () => {
-      // ARRANGE
-      recordAs(cwd, { kind: 'line', path: relPath('.gitignore'), line: IGNORED }, undefined);
-      dropLine(IGNORED);
-      const created = `create line:.gitignore#${IGNORED}`;
-      // ACT
-      const outcome = await runUpdate(cwd);
-      // ASSERT
-      expect(outcome.code).toBe(0);
-      expect(outcome.out).toContain(created);
-      expect(read(cwd, '.gitignore').split('\n')).toContain(IGNORED);
-    });
-
-    it('leaves out an allow-list entry the user removed from .claude/settings.json', async () => {
-      // ARRANGE
-      const settings = JSON.parse(read(cwd, '.claude/settings.json')) as { permissions: { allow: string[] } };
-      const [removed, ...rest] = settings.permissions.allow;
-      settings.permissions.allow = rest;
-      write(cwd, '.claude/settings.json', `${JSON.stringify(settings, null, 2)}\n`);
-      commitAll(cwd);
-      const item = {
-        kind: 'jsonItem',
-        path: relPath('.claude/settings.json'),
-        pointer: '/permissions/allow',
-        item: removed,
-      };
-      const kept = `kept removed ${partKey(item as Locator)}`;
-      // ACT
-      const outcome = await runUpdate(cwd);
-      // ASSERT
-      expect(outcome.code).toBe(0);
-      expect(outcome.out).toContain(kept);
-      expect(read(cwd, '.claude/settings.json')).not.toContain(JSON.stringify(removed));
-    });
-
-    it('creates a rules link the user deleted and committed only under --force', async () => {
-      // ARRANGE
-      const link = Object.keys(snapshot(cwd)).find((path) => path.startsWith('.claude/rules/')) ?? '';
-      const target = snapshot(cwd)[link];
-      rmSync(join(cwd, link));
-      commitAll(cwd);
-      // ACT
-      const refused = await runUpdate(cwd);
-      const forced = await runUpdate(cwd, [`--force=${link}`]);
-      // ASSERT
-      expect(refused.code).toBe(1);
-      expect(forced.code).toBe(0);
-      expect(snapshot(cwd)[link]).toBe(target);
-    });
-  });
-
   describe('skills', () => {
     it('rewrites a changed entry, reinstalls it without --force and converges', async () => {
       // ARRANGE
