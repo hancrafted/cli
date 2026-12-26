@@ -1,5 +1,5 @@
 import type { Generation, MutexOwner, MutexPorts } from './mutex.types.ts';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { decodeMutexOwner, highestGeneration, mutexLitter, stagingName, trashName, vacant } from './lock-state.pure.ts';
 
@@ -43,7 +43,10 @@ function generationAt(seat: Seat, number: number): Generation {
 const failedWith = (error: unknown, code: string): boolean =>
   error instanceof Error && 'code' in error && error.code === code;
 
-const isGone = ({ ports }: Seat, path: AbsolutePath): boolean => ports.fs.kindOf(path, false) === undefined;
+function isGone({ ports, folder }: Seat, path: AbsolutePath): boolean {
+  const entries = ports.fs.list(folder);
+  return entries !== undefined && !entries.some(({ name }) => name === basename(path));
+}
 
 function writeOwnerUnlessGone(seat: Seat, staging: AbsolutePath): boolean {
   const { ports, token } = seat;
@@ -87,7 +90,7 @@ function releaseUnlessOutdated(seat: Seat, number: number): void {
   try {
     release(seat, number);
   } catch (error) {
-    if (highest(seat) === number) throw error;
+    if ((highest(seat) ?? number) <= number) throw error;
   }
 }
 
