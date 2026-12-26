@@ -262,49 +262,43 @@ describe('failure cases', () => {
       expect(run).toEqual(expected);
     });
 
-    it('refuses invalid batch invocations without a partial answer', () => {
+    it.each([
+      { args: ['query', '--batch'] },
+      { args: ['query', 'one.md', 'two.md'] },
+      { args: ['query', '--batch', '--batch', 'one.md'] },
+      { args: ['check', '--batch'] },
+      { args: ['audit', '--batch'] },
+      { args: ['assess', '--batch', 'one.md'] },
+      { args: ['--help', '--batch'] },
+      { args: ['query', '--batch', 'one.md', '--root', '.'] },
+      { args: ['query', '--batch', 'one.md', '--now', '2026-01-01T00:00:00Z'] },
+      { args: ['query', '--batch', 'one.md', '--unknown'] },
+      { args: ['query', '--batch', '--config', '--batch', 'one.md'] },
+      { args: ['--batch'] },
+    ])('refuses an invalid batch invocation without a partial answer: $args', ({ args }) => {
       // ARRANGE
-      const invocations = [
-        ['query', '--batch'],
-        ['query', 'one.md', 'two.md'],
-        ['query', '--batch', '--batch', 'one.md'],
-        ['check', '--batch'],
-        ['audit', '--batch'],
-        ['assess', '--batch', 'one.md'],
-        ['--help', '--batch'],
-        ['query', '--batch', 'one.md', '--root', '.'],
-        ['query', '--batch', 'one.md', '--now', '2026-01-01T00:00:00Z'],
-        ['query', '--batch', 'one.md', '--unknown'],
-        ['query', '--batch', '--config', '--batch', 'one.md'],
-        ['--batch'],
-      ];
-      const expected = invocations.map(() => ({ code: 2, stdout: '', lead: USAGE_LEAD }));
+      const expected = { code: 2, stdout: '', lead: USAGE_LEAD };
       // ACT
-      const actual = invocations.map((args) => {
-        const run = mh(...args);
-        return { code: run.code, stdout: run.stdout, lead: run.stderr.slice(0, USAGE_LEAD.length) };
-      });
+      const run = mh(...args);
+      const actual = { code: run.code, stdout: run.stdout, lead: run.stderr.slice(0, USAGE_LEAD.length) };
       // ASSERT
       expect(actual).toEqual(expected);
     });
 
-    it('refuses --intents outside query and when repeated', () => {
+    it.each([
+      { args: ['check', '--intents'] },
+      { args: ['audit', '--intents'] },
+      { args: ['assess', '--intents', 'one.md'] },
+      { args: ['--help', '--intents'] },
+      { args: ['query', '--intents', '--intents', 'one.md'] },
+      { args: ['query', '--intents'] },
+      { args: ['query', '--intents', 'one.md', '--root', '.'] },
+    ])('refuses --intents outside query, repeated or misused: $args', ({ args }) => {
       // ARRANGE
-      const invocations = [
-        ['check', '--intents'],
-        ['audit', '--intents'],
-        ['assess', '--intents', 'one.md'],
-        ['--help', '--intents'],
-        ['query', '--intents', '--intents', 'one.md'],
-        ['query', '--intents'],
-        ['query', '--intents', 'one.md', '--root', '.'],
-      ];
-      const expected = invocations.map(() => ({ code: 2, stdout: '', lead: USAGE_LEAD }));
+      const expected = { code: 2, stdout: '', lead: USAGE_LEAD };
       // ACT
-      const actual = invocations.map((args) => {
-        const run = mh(...args);
-        return { code: run.code, stdout: run.stdout, lead: run.stderr.slice(0, USAGE_LEAD.length) };
-      });
+      const run = mh(...args);
+      const actual = { code: run.code, stdout: run.stdout, lead: run.stderr.slice(0, USAGE_LEAD.length) };
       // ASSERT
       expect(actual).toEqual(expected);
     });
