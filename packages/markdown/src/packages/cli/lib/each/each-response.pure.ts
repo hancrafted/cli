@@ -16,7 +16,7 @@ function governsNothing(response: EachRunResponse['response']): boolean {
 
 function answered(run: EachRun): EachRunResponse {
   const response = run.stdout === '' ? null : (JSON.parse(run.stdout) as EachRunResponse['response']);
-  const empty = run.code === NOTHING_WRONG && governsNothing(response);
+  const empty = governsNothing(response);
   return {
     root: run.root,
     config: run.config,

@@ -1,6 +1,6 @@
 import { END_MARKER, START_MARKER } from '../../../indexes-harness/lib/region/markers.pure.ts';
-import type { IndexRefusal, IndexRefusalCode, IndexResult } from '../../../response-contract/index.ts';
-import { PROGRAM } from '../argv/usage.pure.ts';
+import type { IndexFinding, IndexRefusal, IndexRefusalCode, IndexResult } from '../../../response-contract/index.ts';
+import { DEFAULT_CONFIG, DEFAULT_ROOT, PROGRAM } from '../argv/usage.pure.ts';
 
 const ADD_MARKERS = `add the lines ${START_MARKER} and ${END_MARKER}, in that order, where the list belongs, each alone and unindented on its line, outside any code fence or list`;
 
@@ -37,4 +37,34 @@ export function refusalSentences({ written, refused }: IndexResult): string {
   const lines = refused.map((one) => `${PROGRAM} index: ${subjectOf(one)}: ${CAUSES[one.refusal]}`);
   const untouched = written.length === 0 ? [`${PROGRAM} index: no file was written`] : [];
   return [...lines, ...untouched, ''].join('\n');
+}
+
+const SHELL_SAFE = /^[\w./-]+$/;
+
+function flag(name: string, value: string, standard: string): string {
+  if (value === standard) return '';
+  return ` ${name} ${SHELL_SAFE.test(value) ? value : `'${value.replaceAll("'", `'\\''`)}'`}`;
+}
+
+function findingLines(finding: IndexFinding): readonly string[] {
+  if (finding.state === 'refused') {
+    return finding.refused.map((one) => `its index cannot be built: ${subjectOf(one)}: ${CAUSES[one.refusal]}`);
+  }
+  return [
+    finding.state === 'missing' ? 'its index.md is missing' : 'the list in its index.md does not match its documents',
+  ];
+}
+
+export function findingSentences(
+  findings: readonly IndexFinding[],
+  { root, config }: { readonly root: string; readonly config: string },
+): string {
+  if (findings.length === 0) return '';
+  const says = `${PROGRAM} check:`;
+  const lines = findings.flatMap((finding) =>
+    findingLines(finding).map((line) => `${says} ${finding.folder}: ${line}`),
+  );
+  const first = findings.some(({ state }) => state === 'refused') ? 'fix what cannot be built, then ' : '';
+  const command = `${PROGRAM} index${flag('--root', root, DEFAULT_ROOT)}${flag('--config', config, DEFAULT_CONFIG)}`;
+  return [...lines, `${says} to update the lists, ${first}run: ${command}`, ''].join('\n');
 }

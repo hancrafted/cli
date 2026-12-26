@@ -26,7 +26,7 @@ import type {
   QueryGathered,
   Route,
 } from './termination.types.ts';
-import { refusalSentences } from './refusal-sentence.pure.ts';
+import { findingSentences, refusalSentences } from './refusal-sentence.pure.ts';
 import { unreadableGovernedFile } from './unreadable-file.pure.ts';
 import { CANNOT_REPORT, CORPUS_IS_WRONG, NOTHING_WRONG } from './exit-codes.pure.ts';
 
@@ -138,8 +138,10 @@ function checkTermination(gathered: CheckGathered): Termination {
       outcome,
       (faults) => responseTermination(checkResponse(gathered, configError(faults))),
       (result) => {
-        const wrong = result.summary.invalidFiles > 0;
-        return responseTermination(checkResponse(gathered, result), wrong ? CORPUS_IS_WRONG : NOTHING_WRONG);
+        const { indexes = [], summary } = result;
+        const wrong = summary.invalidFiles > 0 || indexes.length > 0;
+        const answer = responseTermination(checkResponse(gathered, result), wrong ? CORPUS_IS_WRONG : NOTHING_WRONG);
+        return { ...answer, stderr: findingSentences(indexes, gathered) };
       },
     );
   });

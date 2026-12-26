@@ -17,7 +17,8 @@ interface Answer {
 type Frozen = Record<string, unknown>;
 type Invocation = { name: string; args: string[]; code: number; stdout: unknown; stderr: string };
 type IndexResponse = { result: { written?: string[]; unchanged?: string[] } };
-type Check = { result: { summary: { governedFiles: number; invalidFiles: number }; files: { path: string }[] } };
+type CheckSummary = { governedFiles: number; invalidFiles: number; invalidIndexes?: number };
+type Check = { result: { summary: CheckSummary; files: { path: string }[] } };
 
 const EXPECTED_INDEX_TREE = '.expected-index';
 const EXPECTED_FILE = /^expected-.*\.json$/u;
@@ -97,8 +98,9 @@ async function checkAnswers(dir: string, expected: Frozen, actual: Frozen): Prom
   const text = frozenText(dir, 'expected-check.json');
   if (text === undefined) return;
   const run = await hancrafted(dir, []);
-  const invalid = (JSON.parse(text) as Check).result.summary.invalidFiles;
-  expected.check = { code: invalid > 0 ? 1 : 0, stdout: text, stderr: '' };
+  const { invalidFiles, invalidIndexes = 0 } = (JSON.parse(text) as Check).result.summary;
+  const stderr = frozenText(dir, 'expected-check-stderr.txt') ?? '';
+  expected.check = { code: invalidFiles + invalidIndexes > 0 ? 1 : 0, stdout: text, stderr };
   actual.check = run;
 }
 
@@ -169,6 +171,9 @@ async function indexAnswers(dir: string, expected: Frozen, actual: Frozen): Prom
     if (code !== 0) return;
     const again = await hancrafted(copy, ['index']);
     const repeated = (JSON.parse(again.stdout) as IndexResponse).result;
+    const checked = await hancrafted(copy, ['check']);
+    actual.checkAfterIndex = { stderr: checked.stderr, result: (JSON.parse(checked.stdout) as Frozen).result };
+    expected.checkAfterIndex = { stderr: '', result: expect.objectContaining({ indexes: [], uncheckedIndexes: [] }) };
     expected.indexAgain = { code: 0, ...settled, tree };
     actual.indexAgain = {
       code: again.code,

@@ -10,8 +10,25 @@
     "summary": {
       "governedFiles": 1,
       "invalidFiles": 0,
-      "totalViolations": 0
+      "totalViolations": 0,
+      "checkedIndexes": 3,
+      "invalidIndexes": 3
     },
-    "files": []
+    "files": [],
+    "indexes": [
+      {
+        "folder": "docs/skills/",
+        "state": "missing"
+      },
+      {
+        "folder": "docs/skills/empty/",
+        "state": "missing"
+      },
+      {
+        "folder": "docs/skills/writing/",
+        "state": "missing"
+      }
+    ],
+    "uncheckedIndexes": []
   }
 }

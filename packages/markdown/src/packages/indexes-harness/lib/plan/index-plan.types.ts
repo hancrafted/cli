@@ -25,6 +25,11 @@ export interface IndexPlan {
   readonly refused: readonly IndexRefusal[];
 }
 
+export interface FolderPlan extends IndexPlan {
+  readonly folder: string;
+  readonly index: string;
+}
+
 export type IndexWrite =
   | Extract<RegionWrite, { readonly kind: 'replaced' }>
   | ({ readonly kind: 'refused' } & Readonly<IndexRefusal>);

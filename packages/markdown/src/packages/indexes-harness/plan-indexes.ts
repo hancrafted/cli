@@ -5,7 +5,7 @@ import { readTextIn } from '../foundation/read-text.ts';
 import type { IndexRefusal } from '../response-contract/index.ts';
 import { folderIndex } from './lib/plan/folder-index.pure.ts';
 import { indexPathOf, membersOf } from './lib/plan/folder-members.pure.ts';
-import type { IndexPlan } from './lib/plan/index-plan.types.ts';
+import type { FolderPlan, IndexPlan } from './lib/plan/index-plan.types.ts';
 import type { IndexesConfig } from './lib/section/section.types.ts';
 
 const DEFAULT_DESCRIPTION_SOURCE = 'index.md';
@@ -31,21 +31,26 @@ export function linkedTargets(root: string, section: IndexesConfig): readonly In
   );
 }
 
-export function planIndexes(root: string, governed: readonly string[], section: IndexesConfig): IndexPlan {
+export function planFolders(root: string, governed: readonly string[], section: IndexesConfig): readonly FolderPlan[] {
   const named = inTreeOrder(Object.keys(section.directories));
   const descriptionSource = section.descriptionSource ?? DEFAULT_DESCRIPTION_SOURCE;
 
-  const plans = named.map((folder) => {
-    const path = indexPathOf(folder);
-    return folderIndex({
-      path,
-      current: readTarget(root, path),
+  return named.map((folder) => {
+    const index = indexPathOf(folder);
+    const plan = folderIndex({
+      path: index,
+      current: readTarget(root, index),
       sources: membersOf({ folder, named, descriptionSource }, governed).map((member) => ({
         ...member,
         frontmatter: frontmatterAt(root, member.path),
       })),
       entryFields: section.directories[folder]?.entryFields ?? [],
     });
+    return { folder, index, ...plan };
   });
+}
+
+export function planIndexes(root: string, governed: readonly string[], section: IndexesConfig): IndexPlan {
+  const plans = planFolders(root, governed, section);
   return { files: plans.flatMap((plan) => plan.files), refused: eachOnce(plans.flatMap((plan) => plan.refused)) };
 }

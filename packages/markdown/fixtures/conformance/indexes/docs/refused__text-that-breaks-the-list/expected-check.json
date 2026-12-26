@@ -10,8 +10,73 @@
     "summary": {
       "governedFiles": 8,
       "invalidFiles": 0,
-      "totalViolations": 0
+      "totalViolations": 0,
+      "checkedIndexes": 4,
+      "invalidIndexes": 3
     },
-    "files": []
+    "files": [],
+    "indexes": [
+      {
+        "folder": "docs/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "docs/bracket.md",
+            "refusal": "INDEXES__TEXT_BRACKET",
+            "field": "title"
+          },
+          {
+            "path": "docs/bracket.md",
+            "refusal": "INDEXES__TEXT_BRACKET",
+            "field": "description"
+          },
+          {
+            "path": "docs/code.md",
+            "refusal": "INDEXES__LINK_BROKEN",
+            "field": "title"
+          },
+          {
+            "path": "docs/fields.md",
+            "refusal": "INDEXES__TEXT_UNUSABLE",
+            "field": "tags"
+          },
+          {
+            "path": "docs/lines.md",
+            "refusal": "INDEXES__TEXT_LINE_BREAK",
+            "field": "description"
+          },
+          {
+            "path": "docs/marker.md",
+            "refusal": "INDEXES__TEXT_MARKER",
+            "field": "description"
+          },
+          {
+            "path": "docs/number.md",
+            "refusal": "INDEXES__TEXT_UNUSABLE",
+            "field": "title"
+          },
+          {
+            "path": "docs/sub/index.md",
+            "refusal": "INDEXES__TEXT_BRACKET",
+            "field": "description"
+          }
+        ]
+      },
+      {
+        "folder": "docs/bodies/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "docs/bodies/broken.md",
+            "refusal": "INDEXES__FRONTMATTER_UNREADABLE"
+          }
+        ]
+      },
+      {
+        "folder": "docs/fine/",
+        "state": "missing"
+      }
+    ],
+    "uncheckedIndexes": []
   }
 }

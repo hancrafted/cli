@@ -1,6 +1,6 @@
 import type { CheckPath, CheckResult } from './check.types.ts';
 
-function reaches(operand: CheckPath, file: string): boolean {
+export function reaches(operand: CheckPath, file: string): boolean {
   if (file === operand.relative) return true;
   return operand.directory && (operand.relative === '' || file.startsWith(`${operand.relative}/`));
 }

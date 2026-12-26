@@ -1,0 +1,4 @@
+hancrafted markdown check: docs/: its index cannot be built: docs/index.md: is a symlink, and an index is never written through one
+hancrafted markdown check: linked/: its index cannot be built: linked: is a symlink, and an index is never written through one
+hancrafted markdown check: linked/deeper/: its index cannot be built: linked: is a symlink, and an index is never written through one
+hancrafted markdown check: to update the lists, fix what cannot be built, then run: hancrafted markdown index

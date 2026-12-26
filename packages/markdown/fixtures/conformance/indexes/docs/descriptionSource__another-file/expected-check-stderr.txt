@@ -1,0 +1,4 @@
+hancrafted markdown check: docs/skills/: its index.md is missing
+hancrafted markdown check: docs/skills/empty/: its index.md is missing
+hancrafted markdown check: docs/skills/writing/: its index.md is missing
+hancrafted markdown check: to update the lists, run: hancrafted markdown index

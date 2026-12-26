@@ -18,6 +18,8 @@ export const USAGE = `usage: ${PROGRAM} [[<module>] check [<path> ...]] [--root 
   check     every governed file with a violation, and the counts. The default command.
             Paths narrow the report, not evaluation. Exits 1 for in-scope violations.
             Existing paths reaching no governed file are listed as ungoverned.
+            Also exits 1 for a folder under \`indexes:\` whose index.md is missing,
+            stale or cannot be built. Never writes: \`index\` updates the lists.
   query     what the config asks of one path, before anything exists there. Never exits 1.
             --batch returns the batch envelope for one or more paths.
             --intents returns only the Steering content.
@@ -113,6 +115,25 @@ Writing indexes:
   A config with no \`indexes:\` section, or one that names a dot folder or
   node_modules, is rejected with exit 2.
 
+Checking indexes:
+  With an \`indexes:\` section, \`check\` compares every named folder's index.md with
+  what \`index\` would write now, and writes nothing. Text outside the markers
+  never counts. The result then also has:
+
+    indexes            one entry per folder with a finding: { folder, state }.
+                       missing: there is no index.md. stale: its list differs.
+                       refused: it cannot be built, and \`refused\` lists the
+                       causes with the codes of \`index\`.
+    uncheckedIndexes   the named folders whose index this run did not look at
+    summary            checkedIndexes and invalidIndexes. The other three counts
+                       stay about files.
+
+  stderr says each finding in a sentence, then the command that updates the
+  lists. Paths check the index of a folder when they reach its index.md: name
+  that file, or a folder at or above it. A document alone does not. A check
+  scoped to one Module looks at no index, because a list holds the documents
+  that any Module governs. --each checks the indexes of each folder's config.
+
 Checking paths:
   \`${PROGRAM} check <path> [<path> ...]\` accepts files and directories, resolved from
   the current directory like --config. --root still names the full corpus.
@@ -132,6 +153,7 @@ Reading the output:
     0  ran, nothing wrong
     1  ran, the corpus is wrong — only check and index ever exit this. A check
        scoped to one Module exits 1 only for that Module's in-scope findings.
+       A check also exits 1 for a missing, stale or refused index in scope.
        An index exits 1 when it refused to write.
     2  could not report at all
 

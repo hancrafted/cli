@@ -202,6 +202,10 @@ Three points decide whether it works:
 - An existing `index.md` needs both markers, `<!-- indexes:start -->` and `<!-- indexes:end -->`. The command
   creates a missing file with both.
 
+After that, `hancrafted markdown check` exits 1 when an index is missing or no longer matches its documents. It
+never writes; stderr names the command that updates the lists. A check of single documents or of one Module does
+not look at the indexes and lists them under `uncheckedIndexes`.
+
 ## A rule over headings
 
 The steps above write the `frontmatter:` section. A rule over a document's **headings** belongs to the
