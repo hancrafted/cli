@@ -21,5 +21,6 @@ export interface UserSettings {
   readonly path: AbsolutePath;
   readonly found: boolean;
   readonly values: unknown;
+  readonly broken?: string;
   readonly problems: readonly string[];
 }

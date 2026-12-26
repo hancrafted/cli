@@ -1,16 +1,17 @@
 import { createAdrCommand } from '@hancrafted/adr';
 import { createEvalCommand } from '@hancrafted/eval';
-import { createInitCommand, createUpdateCommand } from '@hancrafted/init';
+import { askChoice, createInitCommand, createUpdateCommand } from '@hancrafted/init';
 import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';
 import { createMarkdownCommand } from '@hancrafted/markdown';
-import { slotPool } from '@hancrafted/slots';
+import { createSlotCommand, slotPool } from '@hancrafted/slots';
 import { createVerifyCommand, type VerifySettings } from '@hancrafted/verify';
 import { evalSettingsOf } from './eval-settings.pure.ts';
 import { INHERITED_LEASE_VARIABLE, parseInheritedLease } from './inherited-lease.pure.ts';
 import { leasePool } from './lease-pool.impure.ts';
-import { describeSlotProfile, slotProfileOf } from './slot-profile.pure.ts';
+import { describeSlotProfile, slotChoicesOf, slotProfileOf } from './slot-profile.pure.ts';
 import { readHarnessConfig, readUserSettings } from './slots-setting.impure.ts';
 import { slotCapacity, slotsEnabled, slotsSettingOf } from './slots-setting.pure.ts';
+import { describeSnapshot } from './slot-status.pure.ts';
 import { unboundedPool } from './unbounded-pool.impure.ts';
 import { HANCRAFTED_VERSION } from './version.pure.ts';
 
@@ -18,6 +19,7 @@ interface Context {
   readonly ports: Ports;
   readonly slots: SlotPool;
   readonly verifySettings: VerifySettings;
+  readonly slotSettings: Parameters<typeof createSlotCommand>[1];
 }
 
 type Factories = { readonly [Name in CommandName]: (context: Context) => Command & { readonly name: Name } };
@@ -35,9 +37,15 @@ const FACTORIES: Factories = {
     ...createVerifyCommand({ ...ports, slots }, verifySettings),
     name: 'verify',
   }),
+  slot: ({ ports, slotSettings }) => ({ ...createSlotCommand(ports, slotSettings), name: 'slot' }),
 };
 
-function slotsFor(ports: Ports, cwd: AbsolutePath): Pick<Context, 'slots' | 'verifySettings'> {
+function askSlotProfile(profiles: readonly { name: string; numbers: string }[], current: string) {
+  const options = profiles.map(({ name, numbers }) => ({ value: name, label: `${name}: ${numbers}` }));
+  return askChoice('Which slot profile?', options, current);
+}
+
+function slotsFor(ports: Ports, cwd: AbsolutePath): Omit<Context, 'ports'> {
   const { machine } = ports;
   const config = readHarnessConfig(ports.fs, cwd);
   const enabled = slotsEnabled(machine, slotsSettingOf(config));
@@ -52,8 +60,16 @@ function slotsFor(ports: Ports, cwd: AbsolutePath): Pick<Context, 'slots' | 'ver
     unbounded,
   });
   const stepSizes = enabled ? selection.profile : undefined;
-  const statusNotes = describeSlotProfile(selection, enabled, settings);
-  return { slots, verifySettings: { stepSizes, statusNotes } };
+  const notes = describeSlotProfile(selection, enabled, settings);
+  const status = () => [...describeSnapshot(slots.snapshot()), ...notes];
+  const slotSettings = {
+    status,
+    file: settings.path,
+    choices: () => slotChoicesOf(readUserSettings(ports.fs, machine.configDirectory)),
+    override: machine.variables.HANCRAFTED_SLOT_PROFILE,
+    ask: askSlotProfile,
+  };
+  return { slots, verifySettings: { stepSizes, status }, slotSettings };
 }
 
 export function compose(ports: Ports, cwd: AbsolutePath): readonly Command[] {

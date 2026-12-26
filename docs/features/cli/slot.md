@@ -76,13 +76,21 @@ Turn the pool on for a repository in its `harness.config.json`:
 }
 ```
 
-Choose the profile for all your repositories in `~/.config/hancrafted/config.json`. Without this file, the profile is `shared`:
+Choose the profile for all your repositories. You can do this in any folder:
 
-```json
-{
-	"slotProfile": "agents"
-}
+```bash
+hancrafted slot init
 ```
+
+The command asks for a profile and writes it to `~/.config/hancrafted/config.json`. Without this file, the profile is `shared`. Run the command again to change your choice.
+
+In a script, name the profile. `--check` shows the change and writes nothing:
+
+```bash
+hancrafted slot init --profile=agents
+```
+
+The command changes only `slotProfile` and keeps everything else in the file. It does not turn the pool on.
 
 To override the files for one command, use the environment:
 
@@ -122,15 +130,17 @@ Nothing in a profile is fixed. `slotProfiles` in `~/.config/hancrafted/config.js
 | `testMinimum` | 3 | 3 | Fewest slots that a test step starts with. |
 | `testMaximum` | 4 | 4 | Most slots that a test step asks for. |
 
-A wrong value or a broken file never fails a gate. The pool ignores it, and `hancrafted verify --status` names it.
+A wrong value or a broken file never fails a gate. The pool ignores it, and `hancrafted slot` names it.
 
 ### See who holds slots
 
 Run the status command in a checkout where the pool is on:
 
 ```bash
-hancrafted verify --status
+hancrafted slot
 ```
+
+`hancrafted verify --status` prints the same. Where `slots` is off, both say that the pool is off, even if gates of other repositories hold slots.
 
 An idle pool on a 16-core machine prints:
 

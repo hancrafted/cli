@@ -30,4 +30,4 @@
 | `sourceGlobs`, `jsdocGlobs` | init; you | the files the code ADRs govern, and the files whose exports may carry JSDoc | C12 |
 | `zoneGlobs` | you | the fallow zones; update renders `.fallowrc.json` from them, so a zone edit goes here, never into `.fallowrc.json` | C14, K02 |
 | `adrExemptions` | you, after the operator accepts | an ADR id to the globs it skips. An exemption is an accepted shortcut: a human gate | C21 |
-| `slots` | init | `"off"`; `"on"` or `HANCRAFTED_SLOTS=on` turns the machine-wide CPU pool on | C12, C01 |
+| `slots` | init | `"off"`; `"on"` or `HANCRAFTED_SLOTS=on` turns the machine-wide CPU pool on. Turn it on when several agents run gates on one machine at once. How much of the machine the pool uses is a setting of the user, not a key of this file: `hancrafted slot` prints it and `hancrafted slot init --profile=<name>` sets it | C12, C01 |
