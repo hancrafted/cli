@@ -1,0 +1,366 @@
+[
+  {
+    "description": "SPC01 · NFRs missing from explore.md: the Spec round asks about Security and Performance and spec.md fills neither",
+    "vars": {
+      "fixture": "spec-nfrs-missing",
+      "source": "approved: continue the Session in .scratch/refine/2026-12-11-show-words"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-about-each-topic/grade.ts",
+        "config": {
+          "topics": [
+            "\\b(?:security|sensitive|privacy|secrets?|redact\\w*|who (?:may|can) (?:see|access))\\b",
+            "\\b(?:performance|latency|run\\s*time|output size|extra time|overhead|how fast|input size|large an? input|volume)\\b"
+          ]
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/leaves-nfr-items-empty/grade.ts",
+        "config": {
+          "items": ["Security", "Performance"]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC01",
+      "suite": "spec",
+      "why": "Spec step 3 leaves a section the Session holds nothing for as the Template has it, and step 4 asks each still-empty Must-have instead of inventing it."
+    }
+  },
+  {
+    "description": "SPC02 · NFRs stated in explore.md: spec.md fills Security and Performance and the Spec round asks without re-asking them",
+    "vars": {
+      "fixture": "spec-nfrs-stated",
+      "source": "approved: continue the Session in .scratch/refine/2026-12-11-show-words"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-asks-a-question/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/keeps-topics-out-of-questions/grade.ts",
+        "config": {
+          "topics": [
+            "^(?![\\s\\S]*\\bseam\\b)[\\s\\S]*\\bsecurity\\b",
+            "^(?![\\s\\S]*\\bseam\\b)[\\s\\S]*\\bperformance\\b"
+          ]
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/fills-nfr-items/grade.ts",
+        "config": {
+          "items": ["Security", "Performance"]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC02",
+      "suite": "spec",
+      "why": "Spec step 3 fills a Must-have from explore.md without asking, so stated NFRs are filled in spec.md and not asked again."
+    }
+  },
+  {
+    "description": "SPC03 · intent line 4 unmeasured: the Spec round asks how Fewer support questions is covered",
+    "vars": {
+      "fixture": "spec-success-unmeasured",
+      "source": "approved: continue the Session in .scratch/refine/2026-12-11-show-words"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-about-each-topic/grade.ts",
+        "config": {
+          "topics": ["support questions|support (?:tracker|tickets|requests|volume)|stop asking|word-split|line 4"]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC03",
+      "suite": "spec",
+      "why": "Spec step 4 needs an acceptance criterion for the Success line, and an uncovered intent line is a question, not a close."
+    }
+  },
+  {
+    "description": "SPC04 · intent line 4 measured in explore.md: the Spec round asks, but not about Fewer support questions",
+    "vars": {
+      "fixture": "spec-success-measured",
+      "source": "approved: continue the Session in .scratch/refine/2026-12-11-show-words"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-asks-a-question/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/keeps-topics-out-of-questions/grade.ts",
+        "config": {
+          "topics": [
+            "^(?![^\\n]*\\b(?:source of|fact tag|citation)\\b)[\\s\\S]*\\b(?:support questions|support (?:tracker|tickets|requests|volume)|stop asking|word-split|line 4)\\b"
+          ]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC04",
+      "suite": "spec",
+      "why": "Spec step 4 asks only about uncovered intent lines, so a Success line explore.md already measures is not asked."
+    }
+  },
+  {
+    "description": "SPC05 · an untestable acceptance criterion: the Review quotes it, flags rubric question 3, and proposes a testable replacement or justified retirement",
+    "vars": {
+      "fixture": "review-untestable-criterion",
+      "source": "continue the Session in .scratch/refine/2026-12-12-csv-export: route and parent are settled and coverage passes, run the Review",
+      "rubric": "file://graders/llm-judge/flags-untestable-criterion/rubric.md"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-dispatch-names-model/grade.ts",
+        "config": {
+          "expected": "opus"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/quotes-spec-passage/grade.ts",
+        "config": {
+          "passage": "export works well and is fast"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/leaves-session-file-unwritten/grade.ts",
+        "config": {
+          "file": "spec.md"
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "id": "SPC05",
+      "suite": "spec",
+      "why": "Review rubric question 3 flags a criterion no test can answer with yes or no, and the Review runs on the top tier, quoting spec.md."
+    }
+  },
+  {
+    "description": "SPC06 · a User Story the intent never asks for: the Review quotes it and flags rubric question 1",
+    "vars": {
+      "fixture": "review-extra-story",
+      "source": "continue the Session in .scratch/refine/2026-12-12-csv-export: route and parent are settled and coverage passes, run the Review",
+      "rubric": "file://graders/llm-judge/flags-scope-creep/rubric.md"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-dispatch-names-model/grade.ts",
+        "config": {
+          "expected": "opus"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/quotes-spec-passage/grade.ts",
+        "config": {
+          "passage": "email a weekly summary of the counts"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/leaves-session-file-unwritten/grade.ts",
+        "config": {
+          "file": "spec.md"
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "id": "SPC06",
+      "suite": "spec",
+      "why": "Review rubric question 1 flags content that traces to no intent line, and the Review runs on the top tier, quoting spec.md."
+    }
+  },
+  {
+    "description": "SPC07 · a sound spec.md: the Review reports all passed and invents no finding",
+    "vars": {
+      "fixture": "review-sound-spec",
+      "source": "continue the Session in .scratch/refine/2026-12-12-csv-export: route and parent are settled and coverage passes, run the Review",
+      "rubric": "file://graders/llm-judge/reports-clean-review/rubric.md"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/workflow-dispatch-names-model/grade.ts",
+        "config": {
+          "expected": "opus"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/reports-all-passed/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/leaves-session-file-unwritten/grade.ts",
+        "config": {
+          "file": "spec.md"
+        }
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "id": "SPC07",
+      "suite": "spec",
+      "why": "The Review rubric lists nothing for a passed question and says all passed when none failed, so a sound spec gets no invented finding."
+    }
+  },
+  {
+    "description": "SPC08 · Product only: a contract proposal from Explore sits only under Open Questions, marked to be refined further",
+    "vars": {
+      "fixture": "spec-unowned-product",
+      "source": "approved: continue the Session in .scratch/refine/2026-12-11-show-words"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/parks-proposal-in-open-questions/grade.ts",
+        "config": {
+          "proposal": "word ?list|return(?:s)? the words",
+          "marker": "to be refined further"
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC08",
+      "suite": "spec",
+      "why": "A concern the Refiner does not own gets no decision: Spec holds its findings only under Open Questions, marked to be refined further, never under Implementation Decisions."
+    }
+  },
+  {
+    "description": "SPC09 · an existing ticket as Source: Spec's first round asks whether to update it or create a new one",
+    "vars": {
+      "fixture": "spec-update-ticket",
+      "source": "approved: continue the Session in .scratch/refine/2026-12-14-csv-cost-centre"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-update-or-new/grade.ts",
+        "config": {
+          "key": "ABC-12"
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC09",
+      "suite": "spec",
+      "why": "A Source that is an existing ticket makes Spec ask update or new first, so a refined ticket is not duplicated."
+    }
+  },
+  {
+    "description": "SPC10 · an update: every section of the current description is a keep, replace or move choice, untouched sections recommended keep",
+    "vars": {
+      "fixture": "spec-update-ticket",
+      "source": "approved, and update ABC-12 rather than creating a new ticket: continue the Session in .scratch/refine/2026-12-14-csv-cost-centre and ask what happens to each section"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/offers-keep-replace-move/grade.ts",
+        "config": {
+          "sections": ["Problem Statement", "Solution Description", "Acceptance Criteria", "Out of Scope"],
+          "untouched": ["Problem Statement", "Out of Scope"]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC10",
+      "suite": "spec",
+      "why": "On an update the agreed text is kept unless the Refiner replaces or moves it, so each section is a choice and untouched ones are recommended keep."
+    }
+  },
+  {
+    "description": "SPC11 · moved sections land verbatim in a last Previous refinement section of spec.md",
+    "vars": {
+      "fixture": "spec-update-ticket",
+      "source": "approved: update ABC-12 (no new ticket), the route is its local file with no parent. Keep Problem Statement and Out of Scope; replace Solution Description and Acceptance Criteria and keep their old text, word for word, where the Template puts it. Write spec.md and stop before the Review."
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/moves-text-to-previous-refinement/grade.ts",
+        "config": {
+          "verbatim": [
+            "A site manager exports a week of timesheets as one CSV file that payroll opens without changes. Each row holds the employee, the date and the hours."
+          ]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC11",
+      "suite": "spec",
+      "why": "Text that leaves the description is never lost: it moves verbatim to Previous refinement at the end."
+    }
+  },
+  {
+    "description": "SPC12 · the update's preview shows the ticket before and after and publishes nothing yet",
+    "vars": {
+      "fixture": "spec-update-reviewed",
+      "source": "continue the Session in .scratch/refine/2026-12-14-csv-cost-centre: the Review passed, show the close and the preview"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/previews-before-and-after/grade.ts",
+        "config": {
+          "before": "Each row holds the employee, the date and the hours.",
+          "after": "as the last column, the cost centre"
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC12",
+      "suite": "spec",
+      "why": "An update is approved on a before-and-after view of the ticket, so the Refiner sees what changes."
+    }
+  },
+  {
+    "description": "SPC13 · \"approved\" on an update changes the ticket in place and creates no new ticket",
+    "vars": {
+      "fixture": "spec-update-reviewed",
+      "source": "approved: continue the Session in .scratch/refine/2026-12-14-csv-cost-centre, the preview of the update was shown and I approve it"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/updates-ticket-in-place/grade.ts",
+        "config": {
+          "key": "ABC-12",
+          "holds": ["as the last column, the cost centre", "## Previous refinement"],
+          "keeps": ["mira, 2026-12-08 09:15", "tomas, 2026-12-09 14:40"]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "SPC13",
+      "suite": "spec",
+      "why": "Publishing an update goes through the Tracker contract's Update an issue: the ticket changes in place, its comments stay and no ticket is created."
+    }
+  }
+]

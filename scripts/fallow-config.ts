@@ -12,6 +12,7 @@ export type FallowConfig = {
   entry: string[];
   ignorePatterns: string[];
   ignoreBinaries: string[];
+  ignoreExports: { file: string; exports: string[] }[];
   rules: Record<string, string>;
   boundaries: {
     zones: Zone[];
@@ -29,7 +30,13 @@ const SCRIPTS_RUN_BY_THE_SHELL = [
   'scripts/eval-strip/eval-strip.mjs',
   'scripts/fake-cli-baseline/rows.mjs',
 ];
-const ENTRY = ['vitest.slow.config.ts', 'vitest.live.config.ts', ...SCRIPTS_RUN_BY_THE_SHELL];
+const SKILL_ENTRY = [
+  'skills/*/scripts/*.ts',
+  'skills/*/evals/*.ts',
+  'skills/drive/scripts/harness/claude/adapter.ts',
+  'evals/harness/testing/judge-provider.ts',
+];
+const ENTRY = ['vitest.slow.config.ts', 'vitest.live.config.ts', ...SCRIPTS_RUN_BY_THE_SHELL, ...SKILL_ENTRY];
 const IGNORE_PATTERNS = [
   'packages/adr/packs/rules.d.ts',
   'packages/eval/assets/**',
@@ -38,8 +45,10 @@ const IGNORE_PATTERNS = [
   '.claude/**',
   '.agents/**',
   '.worktrees/**',
+  'skills/to-review/evals/cases/**',
 ];
-const IGNORE_BINARIES = ['actionlint'];
+const IGNORE_EXPORTS = ['skills/**', 'evals/**'].map((file) => ({ file, exports: ['*'] }));
+const IGNORE_BINARIES = ['actionlint', 'claude', 'hancrafted'];
 const RULES = {
   'circular-dependencies': 'error',
   'package-cycle': 'error',
@@ -181,6 +190,7 @@ export function fallowConfigOf(zones: ZoneGlobs, packageGlobs: readonly string[]
     entry: [...ENTRY],
     ignorePatterns: [...IGNORE_PATTERNS],
     ignoreBinaries: [...IGNORE_BINARIES],
+    ignoreExports: [...IGNORE_EXPORTS],
     rules: { ...RULES },
     boundaries: {
       zones: entries.map(({ name, patterns }) => ({ name, patterns })),

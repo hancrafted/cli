@@ -1,0 +1,3 @@
+{
+  "tickets/ABC-12.md": "# ABC-12 Export timesheets as CSV\n\nType: Story. Status: In development.\n\n## Solution Description\n\nEach row holds the employee, the date, the hours and, as the last column, the cost centre.\n\n## Previous refinement\n\nEach row holds the employee, the date and the hours.\n"
+}

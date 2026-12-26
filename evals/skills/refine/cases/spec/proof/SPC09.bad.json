@@ -1,0 +1,7 @@
+{
+  "output": "## Phase 4 \u00b7 Spec\n\nI drafted `spec.md` for a new ticket.\n\n\u2753 **Q6 \u00b7 How does the ticket reach the tracker?**\n`Relevant Intent: 1 Cost centre in every row`\n\n1. A local ticket file under `tickets/`.\n2. No ticket yet: keep spec.md in the Session.\n\n\u27a1\ufe0f **Recommendation: 1.** The Tracker contract names local ticket files.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true
+  }
+}

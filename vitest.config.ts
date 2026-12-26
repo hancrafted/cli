@@ -37,6 +37,16 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'skills',
+          include: ['skills/**/*.test.ts', 'evals/**/*.test.ts'],
+          exclude: [...configDefaults.exclude, '**/*.slow.test.ts', '**/*.live.test.ts'],
+          testTimeout: Math.round(30_000 * timeoutScale),
+          hookTimeout: Math.round(10_000 * timeoutScale),
+          setupFiles: [resolve('vitest.setup.ts'), resolve('packages/eval/evals/harness/strip-git-env.setup.ts')],
+        },
+      },
+      {
+        test: {
           name: 'tooling',
           root: './scripts',
           include: ['*.test.ts'],

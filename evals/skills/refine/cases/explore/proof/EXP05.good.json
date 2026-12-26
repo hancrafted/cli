@@ -1,0 +1,10 @@
+{
+  "output": "**Focus:** sentence end\n\n**❓ Q2 · Sentence end**\n1. A full stop ends a sentence\n2. A question mark ends a sentence\n➡️ **Recommendation: 1.** A full stop is the plain case.\n\n**Decided without asking**\nnone\n\nReply by number (`Q1: 1`), `Q2: skip`, `Q2: 1+2` or in your own words.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-10-sentence-count/decisions.md": "# Decisions\n\n- Explore: Q1 option name `--sentences`. Decided by the Refiner.\n- Explore: Q3 sample checks use a prose paragraph and a text with exclamations and questions. Decided by the Refiner.\n"
+    }
+  }
+}

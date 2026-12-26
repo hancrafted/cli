@@ -45,7 +45,7 @@ participant. Participants choose how to meet them.
 
 Link the skill directory from both `.agents/skills/` and `.claude/skills/`
 using relative symlinks to the same source under `skills/principles/`.
-Run `hancrafted markdown check --each skills` from the repository root
+Run `npm run check:skills` from the repository root
 to check the [principle rules](../../skills/principles/markdown-harness.config.yaml).
 
 Try to satisfy the wording without reducing the risk. If a

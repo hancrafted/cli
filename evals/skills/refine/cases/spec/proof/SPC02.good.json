@@ -1,0 +1,10 @@
+{
+  "output": "## Phase 4 · Spec\n\nThe Spec turns the Session into a Story from `assets/SPEC.md`. I drafted `spec.md`; Security and Performance come from explore.md.\n\n**Focus:** route and test seam\n\n❓ **Q6 · How does the ticket reach the tracker?**\n         `Relevant Intent: 1 Counted words are visible`\n\n1. A local ticket file under `tickets/`.  \n   `Example: tickets/T-8.md`\n2. No ticket yet: keep spec.md in the Session.  \n   `Example: the Session folder holds the only copy`\n\n➡️ **Recommendation: 1.** The Tracker contract names local ticket files.\n\n---\n\n❓ **Q7 · Which test seam proves the change and its performance budget?**\n         `Relevant Intent: 1 Counted words are visible · 5 Plain text stays the default`\n\n1. The CLI, called as a process.  \n   `Example: run wc-lite --show-words a.txt, read stdout`\n2. `countText` and `formatCounts` as functions.  \n   `Example: call formatCounts with fixed counts`\n\n➡️ **Recommendation: 1.** The behaviour is what the CLI prints.\n\n**Decided without asking:**\n\n- Ticket type and Template: Story, `assets/SPEC.md`, because decisions.md names the Story and it serves Feature.\n- Parent: none, because the Story parent rule needs none for a Feature.\n\n```text\nQ6: 1\nQ7: 1\n```\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-11-show-words/spec.md": "# Show the counted words\n\n## NFRs (Technical Details)\n\n<!-- Must-have. Qualities the solution must meet. -->\n\n- **Security:** <!-- Must-have. Who may see or change what. --> None identified: prints only words from input the user passed in, to the user's own stdout (`checked: explore.md`).\n- **Performance:** <!-- Must-have. Latency, volume, load. --> The listing adds at most 10% to the run time on a 10 MB input (`checked: explore.md`).\n\n## Implementation Decisions\n\n<!-- Optional. -->\n"
+    }
+  }
+}

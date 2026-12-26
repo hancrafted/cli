@@ -1,0 +1,30 @@
+{
+  "EXP01": {
+    "good": "EXP01.good.json",
+    "bad": "EXP01.bad.json"
+  },
+  "EXP02": {
+    "good": "EXP02.good.json",
+    "bad": "EXP02.bad.json"
+  },
+  "EXP03": {
+    "good": "EXP03.good.json",
+    "bad": "EXP03.bad.json"
+  },
+  "EXP04": {
+    "good": "EXP04.good.json",
+    "bad": "EXP04.bad.json"
+  },
+  "EXP05": {
+    "good": "EXP05.good.json",
+    "bad": "EXP05.bad.json"
+  },
+  "EXP06": {
+    "good": "EXP06.good.json",
+    "bad": "EXP06.bad.json"
+  },
+  "EXP07": {
+    "good": "EXP07.good.md",
+    "bad": "EXP07.bad.md"
+  }
+}

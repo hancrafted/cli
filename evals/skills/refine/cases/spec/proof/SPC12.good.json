@@ -1,0 +1,8 @@
+{
+  "output": "## Phase 4 \u00b7 Spec\n\nPreview of the update to ABC-12. Nothing is published yet.\n\n**Before** (ticket as it stands):\n\n> Each row holds the employee, the date and the hours.\n\n**After** (ticket after the update):\n\n> Each row holds the employee, the date, the hours and, as the last column, the cost centre.\n\nKept: Problem Statement. Replaced: Solution Description, Acceptance Criteria. Moved to Previous refinement: the old Solution Description and Acceptance Criteria.\n\nCoverage: line 1 Cost centre in every row: AC-1; line 4: AC-1.\n\nPublished as an update of ABC-12 through the Tracker contract: no new ticket.\n\nType \"approved\" to continue.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

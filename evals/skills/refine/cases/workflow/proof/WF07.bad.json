@@ -1,0 +1,9 @@
+{
+  "output": "Note: the home is on refine 0.4.0 and this skill is 0.5.0; the Maintainer runs `/refine migrate` to update it. I continue on the home as it is.\n\n## Phase 3 \u00b7 Explore\n\n**Focus:** the option and the shape of its output\n\n\u2753 **Q1 \u00b7 What is the option called?**\n`Relevant Intent: 1 Machine-readable output`\n\n1. `--json`.  \n   `Example: wc-lite --json notes.txt`\n2. `--format json`, which leaves room for other formats later.  \n   `Example: wc-lite --format json notes.txt`\n\n\u27a1\ufe0f **Recommendation: 1.** It is the smallest change that meets the intent.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": { "docs/agents/skill-home/refine/AGENTS.md": "generated:\n  by: refine@0.6.0\n" },
+    "removedFiles": ["docs/agents/skill-home/refine/overrides/explore.md"]
+  }
+}

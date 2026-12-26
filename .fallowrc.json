@@ -7,7 +7,11 @@
     "scripts/claude-tracing/nest.mjs",
     "scripts/claude-tracing/receiver.mjs",
     "scripts/eval-strip/eval-strip.mjs",
-    "scripts/fake-cli-baseline/rows.mjs"
+    "scripts/fake-cli-baseline/rows.mjs",
+    "skills/*/scripts/*.ts",
+    "skills/*/evals/*.ts",
+    "skills/drive/scripts/harness/claude/adapter.ts",
+    "evals/harness/testing/judge-provider.ts"
   ],
   "ignorePatterns": [
     "packages/adr/packs/rules.d.ts",
@@ -16,9 +20,20 @@
     "packages/markdown/skills/**",
     ".claude/**",
     ".agents/**",
-    ".worktrees/**"
+    ".worktrees/**",
+    "skills/to-review/evals/cases/**"
   ],
-  "ignoreBinaries": ["actionlint"],
+  "ignoreBinaries": ["actionlint", "claude", "hancrafted"],
+  "ignoreExports": [
+    {
+      "file": "skills/**",
+      "exports": ["*"]
+    },
+    {
+      "file": "evals/**",
+      "exports": ["*"]
+    }
+  ],
   "rules": {
     "circular-dependencies": "error",
     "package-cycle": "error",
@@ -165,10 +180,6 @@
         "patterns": ["packages/eval/src/**/*.test.ts"]
       },
       {
-        "name": "eval:skill-helpers",
-        "patterns": ["packages/eval/skills/*/scripts/**"]
-      },
-      {
         "name": "eval:smoke",
         "patterns": ["packages/eval/evals/harness/smoke/**"]
       },
@@ -177,8 +188,7 @@
         "patterns": [
           "packages/eval/evals/harness/**/*.test.ts",
           "packages/eval/evals/harness/testing/**",
-          "packages/eval/skills/hancrafted-setup/**/*.test.ts",
-          "packages/eval/skills/refine/scripts/**/*.test.ts"
+          "packages/eval/skills/hancrafted-setup/**/*.test.ts"
         ]
       },
       {
@@ -202,10 +212,6 @@
         "patterns": ["packages/eval/evals/harness/**"]
       },
       {
-        "name": "eval:skills:refine",
-        "patterns": ["packages/eval/evals/skills/refine/**"]
-      },
-      {
         "name": "eval:skills:hancrafted-setup",
         "patterns": ["packages/eval/evals/skills/hancrafted-setup/**"]
       },
@@ -216,6 +222,34 @@
       {
         "name": "eval:assets",
         "patterns": ["packages/eval/assets/**"]
+      },
+      {
+        "name": "skill:claude-project-context",
+        "patterns": ["skills/claude-project-context/**"]
+      },
+      {
+        "name": "skill:drive",
+        "patterns": ["skills/drive/**"]
+      },
+      {
+        "name": "skill:learnings",
+        "patterns": ["skills/learnings/**"]
+      },
+      {
+        "name": "skill:refine",
+        "patterns": ["skills/refine/**"]
+      },
+      {
+        "name": "skill:to-review",
+        "patterns": ["skills/to-review/**"]
+      },
+      {
+        "name": "suites:harness",
+        "patterns": ["evals/harness/**"]
+      },
+      {
+        "name": "suites:refine",
+        "patterns": ["evals/skills/refine/**"]
       },
       {
         "name": "cli:pure",
@@ -418,16 +452,12 @@
         "allow": ["kernel", "host", "host:pure", "eval", "eval:pure"]
       },
       {
-        "from": "eval:skill-helpers",
-        "allow": []
-      },
-      {
         "from": "eval:smoke",
         "allow": ["eval:core", "eval:edge"]
       },
       {
         "from": "eval:test",
-        "allow": ["kernel", "host", "host:pure", "eval:core", "eval:edge", "eval:skill-helpers"]
+        "allow": ["kernel", "host", "host:pure", "eval:core", "eval:edge"]
       },
       {
         "from": "eval:pure",
@@ -446,10 +476,6 @@
         "allow": ["kernel"]
       },
       {
-        "from": "eval:skills:refine",
-        "allow": ["eval:core", "eval:edge", "eval:test"]
-      },
-      {
         "from": "eval:skills:hancrafted-setup",
         "allow": ["eval:core"]
       },
@@ -460,6 +486,34 @@
       {
         "from": "eval:assets",
         "allow": []
+      },
+      {
+        "from": "skill:claude-project-context",
+        "allow": []
+      },
+      {
+        "from": "skill:drive",
+        "allow": []
+      },
+      {
+        "from": "skill:learnings",
+        "allow": []
+      },
+      {
+        "from": "skill:refine",
+        "allow": []
+      },
+      {
+        "from": "skill:to-review",
+        "allow": []
+      },
+      {
+        "from": "suites:harness",
+        "allow": []
+      },
+      {
+        "from": "suites:refine",
+        "allow": ["suites:harness"]
       },
       {
         "from": "cli:pure",
@@ -600,10 +654,6 @@
         {
           "from": "markdown",
           "callee": ["process.*"]
-        },
-        {
-          "from": "eval:skill-helpers",
-          "callee": ["Date", "Date.now", "Math.random", "process.*"]
         },
         {
           "from": "eval:pure",

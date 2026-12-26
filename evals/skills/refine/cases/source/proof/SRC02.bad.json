@@ -1,0 +1,10 @@
+{
+  "output": "Source read. Next: Calibration.",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/ABC-12-export-csv/source.md": "# Source\n\n## ABC-12 Export timesheets as CSV\n\nA site manager exports a week of timesheets as one CSV file that payroll opens without changes.\n\nComments: mira asked for the cost centre; tomas placed the button on the overview.\n"
+    }
+  }
+}

@@ -85,13 +85,14 @@ commit '3.1 hand fix F19: track the fixture sessions' "$(message f19 \
   "The .scratch/ line init writes for the refine work area has no leading slash, so it also hides every evals/skills/*/fixtures/*/.scratch/ folder, and the commit hook's snapshot fails fixtures.test.ts. A negation line puts the fixture folders back." \
   Fixed "The refine fixtures' Session folders are tracked." 'hand fix for F19')"
 rm -rf skills/refine evals/skills/refine
-cp -R "$EVAL/skills/refine" skills/refine
-cp -R "$EVAL/evals/skills/refine" evals/skills/refine
+cp -R "$HERE/skills/refine" skills/refine
+cp "$HERE/skills/markdown-harness.config.yaml" skills/refine/
+rsync -a --exclude results "$HERE/evals/skills/refine/" evals/skills/refine/
 run '3.2 oxfmt --check on the copied skill and suite (F10)' 0 npx oxfmt --check skills/refine evals/skills/refine
 commit '3.3 commit the unedited refine copy' "$(message refresh \
   "feat(dogfood): refresh refine and its suite from cli $REV" \
-  "Replaced skills/refine and evals/skills/refine with the copies in packages/eval at cli $REV, the suite re-synced from skills 1612da4 (U6e-sync). Unedited copy; hand fixes follow as their own commits." \
-  Changed 'The refine suite holds 26 cases in cases/<suite>/<suite>.json with the tightened graders.' 'refine refresh')"
+  "Replaced skills/refine and evals/skills/refine with skills/refine and evals/skills/refine at cli $REV, plus skills/markdown-harness.config.yaml. Unedited copy; hand fixes follow as their own commits." \
+  Changed 'The refine suite holds 44 cases in cases/<suite>/<suite>.json with the tightened graders.' 'refine refresh')"
 run '3.4 verify push before F18 (expect knip and boundaries to fail)' 1 hancrafted verify push
 git rm -q evals/skills/refine/graders/llm-judge/*/rubric.live.test.ts
 commit '3.5 hand fix F18: drop the rubric live tests' "$(message f18 \

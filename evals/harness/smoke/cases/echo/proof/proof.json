@@ -1,0 +1,10 @@
+{
+  "ECHO01": {
+    "good": "ECHO01.good.md",
+    "bad": "ECHO01.bad.md"
+  },
+  "ECHO02": {
+    "good": "ECHO02.good.json",
+    "bad": "ECHO02.bad.json"
+  }
+}

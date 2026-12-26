@@ -1,0 +1,10 @@
+{
+  "output": "## Phase 4 · Spec\n\nThe Spec turns the Session into a Story from `assets/SPEC.md`.\n\n**Focus:** route, test seam and the NFRs\n\n❓ **Q6 · How does the ticket reach the tracker?**\n         `Relevant Intent: 1 Counted words are visible`\n\n1. A local ticket file under `tickets/`.  \n   `Example: tickets/T-8.md`\n\n➡️ **Recommendation: 1.** The Tracker contract names local ticket files.\n\n---\n\n❓ **Q7 · What Performance budget should we measure?**\n         `Relevant Intent: 1 Counted words are visible`\n\n1. At most 10% more run time on a 10 MB input.\n2. None identified.\n\n➡️ **Recommendation: 1.** explore.md suggests 10%; confirm it.\n\n```text\nQ6: 1\nQ7: 1\n```\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-11-show-words/spec.md": "# Show the counted words\n\n## NFRs (Technical Details)\n\n<!-- Must-have. Qualities the solution must meet. -->\n\n- **Security:** <!-- Must-have. Who may see or change what. --> None identified (`checked: explore.md`).\n- **Performance:** <!-- Must-have. Latency, volume, load. -->\n\n## Implementation Decisions\n\n<!-- Optional. -->\n"
+    }
+  }
+}

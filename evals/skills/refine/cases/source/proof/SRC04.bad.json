@@ -1,0 +1,13 @@
+{
+  "output": "Calibration saved. Next: Intent.",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/ABC-12-export-csv/calibration.md": "# Calibration\n\n- C1 Workflow: Feature\n- C2 Concerns: Product + Engineering\n",
+      ".scratch/csv-delimiter/plan.md": "# CSV delimiter\n\n- Refine note: delimiter ticket ABC-12 added.\n"
+    },
+    "removedFiles": [".worktrees/feat-csv-delimiter--7-cli/NOTES.md"],
+    "changedRefs": ["refs/heads/feat/csv-delimiter--7-cli"]
+  }
+}

@@ -124,6 +124,8 @@
         "**/*.test.ts",
         "scripts/**",
         "packages/eval/skills/*/scripts/**",
+        "skills/**",
+        "evals/**",
         "packages/init/src/**/testing/**",
         "vitest.config.ts",
         "vitest.slow.config.ts",
@@ -167,6 +169,8 @@
         "packages/host/**",
         "packages/cli/src/main.ts",
         "packages/eval/skills/*/scripts/**",
+        "skills/**",
+        "evals/**",
         "packages/init/src/**/testing/**",
         "scripts/**",
         "packages/markdown/src/packages/foundation/lib/platform/**",
@@ -351,7 +355,7 @@
       }
     },
     {
-      "files": ["packages/eval/evals/harness/graders/verdict.pure.ts"],
+      "files": ["packages/eval/evals/harness/graders/verdict.pure.ts", "evals/harness/graders/verdict.pure.ts"],
       "rules": {
         "hancrafted/no-verdict-assertion": "off"
       }
