@@ -6,13 +6,27 @@ const tool: Step = { name: 'lint', command: 'oxlint', args: [], lane: 'code' };
 const vitest: Step = { ...tool, name: 'test', test: { suite: 'fast' } };
 const ALL: PlanName = 'all';
 
+const sizes = { toolMaximum: 2, testMinimum: 3, testMaximum: 4 };
+
 describe('success cases', () => {
   describe('cpuRequestFor', () => {
+    it('asks for the step sizes it is given, for a test step and for any other step', () => {
+      // ARRANGE
+      const basis = { cores: 16, stepSizes: sizes };
+      // ACT
+      const actual = [cpuRequestFor(vitest, ALL, basis), cpuRequestFor(tool, ALL, basis)];
+      // ASSERT
+      expect(actual).toEqual([
+        { kind: 'cpu', minimum: 3, maximum: 4, priority: 'other' },
+        { kind: 'cpu', minimum: 1, maximum: 2, priority: 'other' },
+      ]);
+    });
+
     it('asks a test step for two cores up to all but one', () => {
       // ARRANGE
       const cores = 10;
       // ACT
-      const actual = cpuRequestFor(vitest, cores, ALL);
+      const actual = cpuRequestFor(vitest, ALL, { cores });
       // ASSERT
       expect(actual).toEqual({ kind: 'cpu', minimum: 2, maximum: 9, priority: 'other' });
     });
@@ -21,7 +35,7 @@ describe('success cases', () => {
       // ARRANGE
       const cores = 10;
       // ACT
-      const actual = cpuRequestFor(tool, cores, ALL);
+      const actual = cpuRequestFor(tool, ALL, { cores });
       // ASSERT
       expect(actual).toEqual({ kind: 'cpu', minimum: 1, maximum: 4, priority: 'other' });
     });
@@ -34,7 +48,7 @@ describe('failure cases', () => {
       // ARRANGE
       const names: PlanName[] = ['push', 'commit', 'all', 'quick', 'nightly'];
       // ACT
-      const actual = names.map((name) => cpuRequestFor(tool, 10, name));
+      const actual = names.map((name) => cpuRequestFor(tool, name, { cores: 10 }));
       // ASSERT
       expect(actual.map((request) => (request.kind === 'cpu' ? request.priority : undefined))).toEqual([
         'push',
@@ -49,7 +63,7 @@ describe('failure cases', () => {
       // ARRANGE
       const cores = 1;
       // ACT
-      const actual = [cpuRequestFor(vitest, cores, ALL), cpuRequestFor(tool, cores, ALL)];
+      const actual = [cpuRequestFor(vitest, ALL, { cores }), cpuRequestFor(tool, ALL, { cores })];
       // ASSERT
       expect(actual).toEqual([
         { kind: 'cpu', minimum: 1, maximum: 1, priority: 'other' },
@@ -61,11 +75,23 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('cpuRequestFor', () => {
+    it('keeps given step sizes within all cores but one', () => {
+      // ARRANGE
+      const basis = { cores: 3, stepSizes: sizes };
+      // ACT
+      const actual = [cpuRequestFor(vitest, ALL, basis), cpuRequestFor(tool, ALL, basis)];
+      // ASSERT
+      expect(actual).toEqual([
+        { kind: 'cpu', minimum: 2, maximum: 2, priority: 'other' },
+        { kind: 'cpu', minimum: 1, maximum: 2, priority: 'other' },
+      ]);
+    });
+
     it('keeps the minimum at or below the maximum on a two-core machine', () => {
       // ARRANGE
       const cores = 2;
       // ACT
-      const actual = cpuRequestFor(vitest, cores, ALL);
+      const actual = cpuRequestFor(vitest, ALL, { cores });
       // ASSERT
       expect(actual).toEqual({ kind: 'cpu', minimum: 1, maximum: 1, priority: 'other' });
     });

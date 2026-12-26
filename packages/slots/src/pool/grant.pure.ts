@@ -1,6 +1,6 @@
 import type { SlotPriority, SlotRequest } from '@hancrafted/kernel';
 import type { Holding, LeaseRecord, TicketRecord } from '../store/records.types.ts';
-import type { Conditions, Grant, Standing } from './pool.types.ts';
+import type { Conditions, Grant, PoolLimits, Standing } from './pool.types.ts';
 
 interface Free {
   readonly cpu: number;
@@ -20,7 +20,7 @@ export function serviceOrder(left: TicketRecord, right: TicketRecord): number {
   return (
     classRank(left.request) - classRank(right.request) ||
     left.createdAt - right.createdAt ||
-    left.id.localeCompare(right.id)
+    left.id.localeCompare(right.id, undefined, { numeric: true })
   );
 }
 
@@ -33,28 +33,28 @@ function take(free: Free, holding: Holding): Free {
   return { ...free, cpu: free.cpu - holding.cpu, idleCores: free.idleCores - holding.cpu };
 }
 
-const PUSH_RESERVE_CEILING = 2;
 const SLOTS_PER_RESERVED_SLOT = 6;
 
-function pushReserve(capacity: number): number {
-  return Math.min(PUSH_RESERVE_CEILING, Math.floor(capacity / SLOTS_PER_RESERVED_SLOT));
+export function reserveFor({ capacity, pushReserve }: PoolLimits): number {
+  return Math.min(pushReserve, Math.floor(capacity / SLOTS_PER_RESERVED_SLOT));
 }
 
 function priorityOf(request: SlotRequest): SlotPriority {
   return request.priority ?? 'other';
 }
 
-function cpuStartable(request: SlotRequest, free: Free, capacity: number): Holding | undefined {
+function cpuStartable(request: SlotRequest, free: Free, conditions: Conditions): Holding | undefined {
+  const { capacity } = conditions;
   const push = priorityOf(request) === 'push';
-  const reserved = push ? 0 : pushReserve(capacity);
+  const reserved = push ? 0 : reserveFor(conditions);
   const minimum = Math.max(Math.min(request.minimum, request.maximum, capacity - reserved), MINIMUM_CPU);
   const ceiling = push || free.cpu === capacity ? Math.max(free.idleCores, minimum) : free.idleCores;
-  const cpu = Math.min(request.maximum, free.cpu - reserved, ceiling);
-  return cpu >= minimum ? { kind: 'cpu', cpu } : undefined;
+  const cpu = Math.min(request.maximum, free.cpu - reserved);
+  return Math.min(cpu, ceiling) >= minimum ? { kind: 'cpu', cpu } : undefined;
 }
 
-function startable(request: SlotRequest, free: Free, capacity: number): Holding | undefined {
-  return free.cpuTicketWaits ? undefined : cpuStartable(request, free, capacity);
+function startable(request: SlotRequest, free: Free, conditions: Conditions): Holding | undefined {
+  return free.cpuTicketWaits ? undefined : cpuStartable(request, free, conditions);
 }
 
 export function heldAs(request: SlotRequest, holding: Holding): SlotRequest {
@@ -65,7 +65,7 @@ export function decide(standing: Standing, conditions: Conditions): Grant[] {
   let free = freeAfter(standing.leases, conditions);
   const grants: Grant[] = [];
   for (const ticket of [...standing.queue].sort(serviceOrder)) {
-    const holding = startable(ticket.request, free, conditions.capacity);
+    const holding = startable(ticket.request, free, conditions);
     if (holding === undefined) free = { ...free, cpuTicketWaits: true };
     else {
       grants.push({ ticket, holding });

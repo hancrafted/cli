@@ -49,6 +49,28 @@ function errorCode(error: unknown): string {
   return error instanceof Error && 'code' in error ? String(error.code) : 'UNKNOWN';
 }
 
+const onlySourceCanBeMissing = (from: string, to: string): boolean => dirname(from) === dirname(to);
+
+const sourceWasMissing = (from: string, to: string): boolean =>
+  onlySourceCanBeMissing(from, to) || lstatSync(from, { throwIfNoEntry: false }) === undefined;
+
+type Rename = (from: string, to: string) => void;
+
+export function renameThrough(rename: Rename): Fs['rename'] {
+  return (from, to) => {
+    if (lstatSync(to, { throwIfNoEntry: false }) !== undefined) return 'exists';
+    try {
+      rename(from, to);
+      return 'renamed';
+    } catch (error) {
+      const code = errorCode(error);
+      if (code === 'ENOTEMPTY' || code === 'EEXIST') return 'exists';
+      if (code === 'ENOENT' && sourceWasMissing(from, to)) return 'missing';
+      throw error;
+    }
+  };
+}
+
 export const nodeFs = {
   read(path) {
     try {
@@ -132,16 +154,5 @@ export const nodeFs = {
   remove(path) {
     rmSync(path, { recursive: true, force: true });
   },
-  rename(from, to) {
-    if (lstatSync(to, { throwIfNoEntry: false }) !== undefined) return 'exists';
-    try {
-      renameSync(from, to);
-      return 'renamed';
-    } catch (error) {
-      const code = errorCode(error);
-      if (code === 'ENOTEMPTY' || code === 'EEXIST') return 'exists';
-      if (code === 'ENOENT' && lstatSync(from, { throwIfNoEntry: false }) === undefined) return 'missing';
-      throw error;
-    }
-  },
+  rename: renameThrough(renameSync),
 } satisfies Fs;

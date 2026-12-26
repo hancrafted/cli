@@ -40,7 +40,8 @@ function generationAt(seat: Seat, number: number): Generation {
   return { kind: 'unreadable' };
 }
 
-const sweptAway = (error: unknown): boolean => error instanceof Error && 'code' in error && error.code === 'ENOENT';
+const failedWith = (error: unknown, code: string): boolean =>
+  error instanceof Error && 'code' in error && error.code === code;
 
 function stage(seat: Seat): AbsolutePath | undefined {
   const { ports, token } = seat;
@@ -52,7 +53,7 @@ function stage(seat: Seat): AbsolutePath | undefined {
     return staging;
   } catch (error) {
     ports.fs.remove(staging);
-    if (sweptAway(error)) return undefined;
+    if (failedWith(error, 'ENOENT')) return undefined;
     throw error;
   }
 }
@@ -68,6 +69,14 @@ function claim(seat: Seat, number: number): boolean {
 function release(seat: Seat, number: number): void {
   const path = inFolder(seat, number);
   seat.ports.fs.rename(join(path, OWNER_FILE) as AbsolutePath, join(path, RELEASED_FILE) as AbsolutePath);
+}
+
+function handBackLostClaim(seat: Seat, number: number): void {
+  try {
+    release(seat, number);
+  } catch (error) {
+    if (highest(seat) === number) throw error;
+  }
 }
 
 interface Watch {
@@ -93,7 +102,15 @@ async function enter(seat: Seat): Promise<number> {
     const next = (watch.generation ?? 0) + 1;
     if (!claim(seat, next)) continue;
     if (highest(seat) === next) return next;
-    release(seat, next);
+    handBackLostClaim(seat, next);
+  }
+}
+
+function discardOrLeaveForNextSweep({ ports }: Seat, trash: AbsolutePath): void {
+  try {
+    ports.fs.remove(trash);
+  } catch (error) {
+    if (!failedWith(error, 'ENOTEMPTY')) throw error;
   }
 }
 
@@ -104,7 +121,7 @@ function sweep(seat: Seat, holding: number): void {
     const path = inFolder(seat, name);
     if (!mutexLitter({ name, modifiedAt: fs.modifiedAt(path) }, holding, now)) continue;
     const trash = inFolder(seat, trashName(seat.token, name));
-    if (fs.rename(path, trash) === 'renamed') fs.remove(trash);
+    if (fs.rename(path, trash) === 'renamed') discardOrLeaveForNextSweep(seat, trash);
   }
 }
 

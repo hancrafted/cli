@@ -139,7 +139,8 @@ function admit(context: PoolContext, ticket: TicketRecord, idle: number): LeaseR
   const granted = standing.leases.find((record) => record.id === ticket.id);
   if (granted !== undefined) return granted;
   const queue = filedQueue(context, standing.queue, ticket);
-  const conditions = { capacity: context.capacity, cores: context.ports.machine.cores, idle };
+  const { capacity, pushReserve, ports } = context;
+  const conditions = { capacity, pushReserve, cores: ports.machine.cores, idle };
   const records = apply(context, decide({ leases: standing.leases, queue }, conditions));
   if (records.some((record) => record.id !== ticket.id)) for (const wake of [...context.sleepers]) wake();
   return records.find((record) => record.id === ticket.id);

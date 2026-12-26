@@ -7,6 +7,7 @@ export interface PoolContext {
   readonly ports: SlotPorts;
   readonly root: AbsolutePath;
   readonly capacity: number;
+  readonly pushReserve: number;
   readonly store: LeaseStore;
   readonly idle: () => Promise<number>;
   readonly sleepers: Set<() => void>;

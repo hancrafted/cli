@@ -2,9 +2,9 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, inject, it } from 'vitest';
 
-const WORKER_DEADLINE_MILLISECONDS = 4_000;
+const WORKER_DEADLINE_MILLISECONDS = Math.round(30_000 * inject('timeoutScale'));
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
@@ -87,7 +87,8 @@ function start(
 
 const exited = (child: ChildProcess) => new Promise<number | null>((done) => child.on('exit', (code) => done(code)));
 
-const lines = (path: string): string[] => (existsSync(path) ? readFileSync(path, 'utf8').trim().split('\n') : []);
+const lines = (path: string): string[] =>
+  existsSync(path) ? readFileSync(path, 'utf8').split('\n').filter(Boolean) : [];
 
 async function outcome(scene: Race, children: readonly ChildProcess[]) {
   const codes = await Promise.all(children.map(exited));

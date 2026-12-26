@@ -29,6 +29,7 @@ export interface Lease {
 export interface PoolSnapshot {
   readonly bounded: boolean;
   readonly capacity: number;
+  readonly pushReserve?: number;
   readonly holders: readonly {
     readonly id: LeaseId;
     readonly owner: LeaseOwner;

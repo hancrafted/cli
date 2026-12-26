@@ -30,6 +30,25 @@ function setup(seed: MemorySeed = {}, fallowCode = 0, slots: SlotPool = pool) {
 
 describe('success cases', () => {
   describe('runMutation', () => {
+    it('asks for its slots with the test step sizes it is given', async () => {
+      // ARRANGE
+      const asked: SlotRequest[] = [];
+      const recording: SlotPool = {
+        ...pool,
+        acquire: (request, owner) => {
+          asked.push(request);
+          return pool.acquire(request, owner);
+        },
+      };
+      const { ports } = setup({ cores: 16 });
+      const io: Io = { out: () => undefined, err: () => undefined, readStdin: async () => '' };
+      const stepSizes = { toolMaximum: 2, testMinimum: 3, testMaximum: 4 };
+      // ACT
+      await runMutation(true, { ports, pool: recording, cwd, io, stepSizes });
+      // ASSERT
+      expect(asked).toEqual([{ kind: 'cpu', minimum: 3, maximum: 4, priority: 'other' }]);
+    });
+
     it('runs the fallow in node_modules/.bin with its cache under the git common directory, streaming its output', async () => {
       // ARRANGE
       const { ports, run } = setup();

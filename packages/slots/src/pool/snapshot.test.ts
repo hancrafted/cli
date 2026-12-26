@@ -3,6 +3,8 @@ import { at, cpu, leaseRecord, owner, ticketRecord } from '../fixtures/records.p
 import type { LeaseRecord, TicketRecord } from '../store/records.types.ts';
 import { snapshotOf } from './snapshot.pure.ts';
 
+const limits = { capacity: 8, pushReserve: 2 };
+
 const lease = (id: string, grantedAt: number, holding: LeaseRecord['holding']): LeaseRecord =>
   leaseRecord({ id, holding, grantedAt: at(grantedAt) });
 
@@ -15,7 +17,7 @@ describe('success cases', () => {
       // ARRANGE
       const leases = [lease('later', 20, { kind: 'cpu', cpu: 1 }), lease('earlier', 10, { kind: 'cpu', cpu: 3 })];
       // ACT
-      const actual = snapshotOf({ leases, queue: [] }, 8);
+      const actual = snapshotOf({ leases, queue: [] }, limits);
       // ASSERT
       expect(actual.holders).toEqual([
         { id: 'earlier', owner, cpu: 3 },
@@ -27,7 +29,7 @@ describe('success cases', () => {
       // ARRANGE
       const queue = [ticket('second', 2), ticket('first', 1)];
       // ACT
-      const actual = snapshotOf({ leases: [], queue }, 8);
+      const actual = snapshotOf({ leases: [], queue }, limits);
       // ASSERT
       expect(actual.waiting.map((waiter) => waiter.owner.label)).toEqual(['first', 'second']);
       expect(actual.waiting[0]?.request).toEqual({ kind: 'cpu', minimum: 1, maximum: 2 });
@@ -45,7 +47,7 @@ describe('failure cases', () => {
         request: { kind: 'cpu', minimum: 1, maximum: 2, priority: 'push' },
       };
       // ACT
-      const actual = snapshotOf({ leases: [], queue: [other, push] }, 8);
+      const actual = snapshotOf({ leases: [], queue: [other, push] }, limits);
       // ASSERT
       expect(actual.waiting.map((waiter) => waiter.owner.label)).toEqual(['push', 'other']);
     });
@@ -54,9 +56,9 @@ describe('failure cases', () => {
       // ARRANGE
       const standing = { leases: [], queue: [] };
       // ACT
-      const actual = snapshotOf(standing, 8);
+      const actual = snapshotOf(standing, limits);
       // ASSERT
-      expect(actual).toEqual({ bounded: true, capacity: 8, holders: [], waiting: [] });
+      expect(actual).toEqual({ bounded: true, capacity: 8, pushReserve: 1, holders: [], waiting: [] });
     });
   });
 });
@@ -67,7 +69,7 @@ describe('edge cases', () => {
       // ARRANGE
       const leases = [lease('b', 1, { kind: 'cpu', cpu: 1 }), lease('a', 1, { kind: 'cpu', cpu: 1 })];
       // ACT
-      const actual = snapshotOf({ leases, queue: [] }, 2);
+      const actual = snapshotOf({ leases, queue: [] }, limits);
       // ASSERT
       expect(actual.holders.map((holder) => holder.id)).toEqual(['a', 'b']);
       expect(leases.map((held) => held.id)).toEqual(['b', 'a']);

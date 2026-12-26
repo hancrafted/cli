@@ -110,6 +110,16 @@ describe('success cases', () => {
       expect(pool.events).toEqual(['acquire verify:lint 1-4', 'release verify:lint']);
     });
 
+    it('asks for the slots of the test steps of a phase before the slots of its other steps', async () => {
+      // ARRANGE
+      const { pool, run } = setup();
+      // ACT
+      await run(plan([step('lint'), testStep('unit'), step('knip'), testStep('slow')]));
+      // ASSERT
+      const asked = pool.events.filter((event) => event.startsWith('acquire')).map((event) => event.split(' ')[1]);
+      expect(asked).toEqual(['verify:unit', 'verify:slow', 'verify:lint', 'verify:knip']);
+    });
+
     it('gives a test step its lease cpu as the worker count and the load as a timeout scale, not as a timeout', async () => {
       // ARRANGE
       const { ports, run } = setup({}, handPool(5, 2));
@@ -324,6 +334,16 @@ describe('failure cases', () => {
       expect(passed).toBe(true);
       expect(ranCommands(ports.ran())).toEqual([]);
       expect(printed).toContain('○ knip skipped (no "knip" script in package.json)\n');
+    });
+
+    it('names the failed steps of a phase in plan order, though its test steps ask first', async () => {
+      // ARRANGE
+      const respond = () => ({ code: 1, stdout: '', stderr: '', milliseconds: 0 });
+      const { printed, run } = setup({ respond });
+      // ACT
+      await run(plan([step('lint'), testStep('unit')]));
+      // ASSERT
+      expect(printed.at(-1)).toBe('✖ verify: FAIL in lint, unit\n');
     });
 
     it('stops after the first phase with a failure and names the failed steps', async () => {

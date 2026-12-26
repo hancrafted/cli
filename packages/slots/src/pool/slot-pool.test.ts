@@ -24,7 +24,7 @@ function machine(seed: MemorySeed = {}) {
   const store = leaseStore(base.fs, root);
   const poolFor = (pid: number, capacity: number, onSleep: () => void = () => undefined): SlotPool => {
     alive.add(pid);
-    return slotPool(watched({ ...base, proc: { ...base.proc, pid } }, onSleep), capacity);
+    return slotPool(watched({ ...base, proc: { ...base.proc, pid } }, onSleep), { capacity, pushReserve: 2 });
   };
   const after_ = (milliseconds: number, action: () => void) => after(base.clock, milliseconds, action);
   return { base, store, alive, poolFor, after: after_ };
@@ -57,7 +57,7 @@ function refusingRecords(world: ReturnType<typeof machine>, pid: number) {
   };
   world.alive.add(pid);
   const ports = watched({ ...world.base, fs, proc: { ...world.base.proc, pid } }, () => undefined);
-  const pool = slotPool(ports, 4);
+  const pool = slotPool(ports, { capacity: 4, pushReserve: 2 });
   return { pool, state };
 }
 
@@ -89,6 +89,7 @@ describe('success cases', () => {
       expect(pool.snapshot()).toEqual({
         bounded: true,
         capacity: 4,
+        pushReserve: 0,
         holders: [{ id: lease.id, owner, cpu: 4 }],
         waiting: [],
       });
@@ -127,14 +128,14 @@ describe('success cases', () => {
       expect(waiter.cpu).toBe(4);
     });
 
-    it('scales the timeout and the grant by the machine load it measures when it acquires', async () => {
+    it('scales the timeout by the machine load it measures when it acquires, and starts a lone request at its full size', async () => {
       // ARRANGE
       const world = machine({ cpuTimes: quarterIdle });
       const pool = world.poolFor(11, 8);
       // ACT
       const lease = await pool.acquire(cpu(1, 8), owner);
       // ASSERT
-      expect(lease.cpu).toBe(2);
+      expect(lease.cpu).toBe(7);
       expect(lease.timeoutScale).toBeCloseTo(1 / 0.25 / 1.5, 5);
     });
 
@@ -484,14 +485,14 @@ describe('edge cases', () => {
       expect([test.cpu, push.cpu]).toEqual([13, 2]);
     });
 
-    it('grants a lone request its minimum even when outside load leaves no idle core', async () => {
+    it('starts a lone request even when outside load leaves no idle core', async () => {
       // ARRANGE
       const world = machine({ cpuTimes: saturated });
       const pool = world.poolFor(11, 8);
       // ACT
       const lease = await pool.acquire(cpu(2, 8), owner);
       // ASSERT
-      expect(lease.cpu).toBe(2);
+      expect(lease.cpu).toBe(7);
     });
   });
 });

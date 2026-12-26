@@ -30,4 +30,6 @@
 | `sourceGlobs`, `jsdocGlobs` | init; you | the files the code ADRs govern, and the files whose exports may carry JSDoc | C12 |
 | `zoneGlobs` | you | the fallow zones; update renders `.fallowrc.json` from them, so a zone edit goes here, never into `.fallowrc.json` | C14, K02 |
 | `adrExemptions` | you, after the operator accepts | an ADR id to the globs it skips. An exemption is an accepted shortcut: a human gate | C21 |
-| `slots` | init | `"off"`; `HANCRAFTED_SLOTS=on` turns the machine-wide CPU pool on | C12, C01 |
+| `slots` | init | `"off"`; `"on"` or `HANCRAFTED_SLOTS=on` turns the machine-wide CPU pool on | C12, C01 |
+| `slotProfile` | you | the slot profile the pool uses: `"shared"` (default, a human also works on the machine), `"agents"` (only agents), or a name in `slotProfiles`. Use one profile in every repository on a machine: a repository on `agents` also uses the cores that `shared` keeps free. `HANCRAFTED_SLOT_PROFILE` wins over it. An unknown name means `shared` | C12 |
+| `slotProfiles` | you | `{ "<name>": { cpuPercent?, pushReserve?, toolMaximum?, testMinimum?, testMaximum? } }`, whole numbers. A built-in name changes only the fields it gives; a new name takes the rest from `shared`. The pool keeps at most a sixth of its slots free for pushes, whatever `pushReserve` says, and no step gets more slots than the pool has. A bad value is ignored; `verify --status` names it and prints the slots kept free | C12 |

@@ -11,6 +11,9 @@ const files = {
   '/project/node_modules/.bin/vitest': '#!/bin/sh',
   '/project/node_modules/.bin/archgate': '#!/bin/sh',
   '/project/node_modules/.bin/tsc': '#!/bin/sh',
+  '/project/harness.config.json': JSON.stringify({
+    slotProfiles: { roomy: { cpuPercent: 100, toolMaximum: 64, testMaximum: 64 } },
+  }),
 };
 const DEMAND = 64;
 
@@ -40,7 +43,8 @@ async function run(argv: string[], variables: Record<string, string>) {
 }
 
 const unbounded = { HANCRAFTED_SLOTS: 'off' };
-const pooled = { HANCRAFTED_SLOTS: 'on', HANCRAFTED_CPU_SLOTS: String(DEMAND) };
+const roomy = { HANCRAFTED_SLOTS: 'on', HANCRAFTED_SLOT_PROFILE: 'roomy' };
+const pooled = { ...roomy, HANCRAFTED_CPU_SLOTS: String(DEMAND) };
 
 describe('success cases', () => {
   describe('verify with the pool off and on', () => {
@@ -86,7 +90,7 @@ describe('edge cases', () => {
   describe('verify with the pool off and on', () => {
     it('gives a lone test step the same workers however small the pool is, as long as it holds the request and the push reserve', async () => {
       // ARRANGE
-      const nineSlots = { HANCRAFTED_SLOTS: 'on', HANCRAFTED_CPU_SLOTS: '9' };
+      const nineSlots = { ...roomy, HANCRAFTED_CPU_SLOTS: '9' };
       // ACT
       const [off, on] = [await run(['unit'], unbounded), await run(['unit'], nineSlots)];
       // ASSERT

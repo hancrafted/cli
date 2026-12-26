@@ -108,7 +108,7 @@ interface Peaks {
 }
 
 async function sampleWhile(work: Promise<unknown>, ports: Ports): Promise<Peaks> {
-  const pool = slotPool(ports, CAPACITY);
+  const pool = slotPool(ports, { capacity: CAPACITY, pushReserve: 2 });
   const peaks: Peaks = { cpu: 0, holders: 0, waiting: 0 };
   let finished = false;
   void work.finally(() => {
@@ -168,7 +168,7 @@ describe('failure cases', () => {
           stdio: 'ignore',
         });
         cleanups.push(() => holder.pid !== undefined && killGroup(holder.pid));
-        const pool = slotPool(ports, 1);
+        const pool = slotPool(ports, { capacity: 1, pushReserve: 2 });
         while (pool.snapshot().holders.length === 0) await pause(SAMPLE_MILLISECONDS);
         const waiter = verifyUnit(ports, short, 1);
         await pause(500);

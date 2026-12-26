@@ -6,6 +6,7 @@ import { attempt, inspect, withdraw } from './admission.impure.ts';
 import type { PoolContext, SlotPorts } from './admission.types.ts';
 import { loadMeter } from './load-meter.impure.ts';
 import type { TicketRecord } from '../store/records.types.ts';
+import type { PoolLimits } from './pool.types.ts';
 import { snapshotOf } from './snapshot.pure.ts';
 
 const POLL_MILLISECONDS = 250;
@@ -17,7 +18,7 @@ interface Want {
 
 let poolsCreated = 0;
 
-function contextFor(ports: SlotPorts, capacity: number): PoolContext {
+function contextFor(ports: SlotPorts, { capacity, pushReserve }: PoolLimits): PoolContext {
   const root = join(ports.machine.stateDirectory, 'slots') as AbsolutePath;
   poolsCreated += 1;
   const instance = poolsCreated;
@@ -26,6 +27,7 @@ function contextFor(ports: SlotPorts, capacity: number): PoolContext {
     ports,
     root,
     capacity: Math.max(Math.floor(capacity), 1),
+    pushReserve,
     store: leaseStore(ports.fs, root),
     idle: loadMeter(ports),
     sleepers: new Set(),
@@ -74,10 +76,10 @@ async function acquireLease(context: PoolContext, want: Want, signal: AbortSigna
   }
 }
 
-export function slotPool(ports: SlotPorts, capacity: number): SlotPool {
-  const context = contextFor(ports, capacity);
+export function slotPool(ports: SlotPorts, limits: PoolLimits): SlotPool {
+  const context = contextFor(ports, limits);
   return {
     acquire: (request, owner, signal) => acquireLease(context, { request, owner }, signal),
-    snapshot: () => snapshotOf(inspect(context).live, context.capacity),
+    snapshot: () => snapshotOf(inspect(context).live, context),
   };
 }

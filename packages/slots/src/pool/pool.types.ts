@@ -10,8 +10,14 @@ export interface Grant {
   readonly holding: Holding;
 }
 
+export interface PoolLimits {
+  readonly capacity: number;
+  readonly pushReserve: number;
+}
+
 export interface Conditions {
   readonly capacity: number;
+  readonly pushReserve: number;
   readonly cores: number;
   readonly idle: number;
 }

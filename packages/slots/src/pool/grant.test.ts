@@ -7,6 +7,7 @@ import type { Conditions, Standing } from './pool.types.ts';
 
 const conditions = (overrides: Partial<Conditions> = {}): Conditions => ({
   capacity: 8,
+  pushReserve: 2,
   cores: 8,
   idle: 1,
   ...overrides,
@@ -43,14 +44,26 @@ describe('success cases', () => {
       expect(actual).toEqual({ kind: 'cpu', cpu: 3 });
     });
 
-    it('grants no more than the cores the machine has idle, so outside load counts', () => {
+    it('gives a request that starts its full size although fewer cores than that are idle', () => {
       // ARRANGE
-      const queue = [ticket('a', cpu(1, 8))];
+      const queue = [ticket('a', cpu(3, 6))];
       const busy = conditions({ idle: 0.5 });
       // ACT
       const actual = verdict({ leases: [holding(1)], queue }, 'a', busy);
       // ASSERT
-      expect(actual).toEqual({ kind: 'cpu', cpu: 4 });
+      expect(actual).toEqual({ kind: 'cpu', cpu: 6 });
+    });
+
+    it('leaves as many slots to push as the configured reserve says, at most one per six slots', () => {
+      // ARRANGE
+      const queue = [ticket('a', cpu(1, 15))];
+      const reserves = [0, 1, 2, 9];
+      // ACT
+      const actual = reserves.map((pushReserve) =>
+        verdict({ leases: [], queue }, 'a', conditions({ capacity: 15, cores: 16, pushReserve })),
+      );
+      // ASSERT
+      expect(actual).toEqual([15, 14, 13, 13].map((cpus) => ({ kind: 'cpu', cpu: cpus })));
     });
 
     it('serves a push ticket before an earlier commit ticket, and a commit ticket before an earlier other ticket', () => {
@@ -162,6 +175,25 @@ describe('edge cases', () => {
       expect(actual).toBe('wait');
     });
 
+    it('serves tickets of one millisecond in the order their ids count up, so the tenth follows the ninth', () => {
+      // ARRANGE
+      const queue = [ticket('7-1000-1-10', cpu(5, 8), 1), ticket('7-1000-1-9', cpu(5, 8), 1)];
+      // ACT
+      const actual = decide({ leases: [], queue }, conditions());
+      // ASSERT
+      expect(actual.map((grant) => grant.ticket.id)).toEqual(['7-1000-1-9']);
+    });
+
+    it('counts the full size of a started ticket against the idle cores left for the next one', () => {
+      // ARRANGE
+      const queue = [ticket('first', cpu(1, 4), 1), ticket('second', cpu(1, 4), 2)];
+      const loaded = conditions({ capacity: 15, cores: 16, idle: 0.25 });
+      // ACT
+      const actual = decide({ leases: [holding(1)], queue }, loaded);
+      // ASSERT
+      expect(actual.map((grant) => [grant.ticket.id, grant.holding])).toEqual([['first', { kind: 'cpu', cpu: 4 }]]);
+    });
+
     it('orders tickets by arrival, then by id', () => {
       // ARRANGE
       const queue = [ticket('b', cpu(5, 8), 1), ticket('a', cpu(5, 8), 1)];
@@ -198,8 +230,8 @@ describe('edge cases', () => {
       const whileHeld = ['push', 'other'].map((id) => verdict({ leases: [holding(1)], queue }, id, loaded));
       const onceEmpty = ['push', 'other'].map((id) => verdict({ leases: [], queue }, id, loaded));
       // ASSERT
-      expect(whileHeld).toEqual([{ kind: 'cpu', cpu: 2 }, 'wait']);
-      expect(onceEmpty).toEqual([{ kind: 'cpu', cpu: 2 }, 'wait']);
+      expect(whileHeld).toEqual([{ kind: 'cpu', cpu: 6 }, 'wait']);
+      expect(onceEmpty).toEqual([{ kind: 'cpu', cpu: 7 }, 'wait']);
     });
 
     it('leaves the push reserve free: a lone other request on 15 slots gets 13 of them', () => {
@@ -242,14 +274,14 @@ describe('edge cases', () => {
       expect(actual).toEqual({ kind: 'cpu', cpu: 5 });
     });
 
-    it('grants a lone request its minimum when load alone would make it wait, since waiting cannot help', () => {
+    it('starts a lone request when load alone would make it wait, since waiting cannot help', () => {
       // ARRANGE
       const queue = [ticket('a', cpu(2, 8))];
       const saturated = conditions({ idle: 0 });
       // ACT
       const actual = verdict({ leases: [], queue }, 'a', saturated);
       // ASSERT
-      expect(actual).toEqual({ kind: 'cpu', cpu: 2 });
+      expect(actual).toEqual({ kind: 'cpu', cpu: 7 });
     });
 
     it('clamps a minimum above the capacity or the maximum so the request can ever start', () => {

@@ -48,13 +48,25 @@ describe('success cases', () => {
   });
 
   describe('slotCapacity', () => {
-    it('is all cores but one, and HANCRAFTED_CPU_SLOTS overrides it', () => {
+    it('is the percent of the cores, never all of them, on 1, 2, 4, 8 and 16 cores', () => {
       // ARRANGE
-      const cores = 16;
+      const cores = [1, 2, 4, 8, 16];
       // ACT
-      const actual = [slotCapacity({}, cores), slotCapacity({ HANCRAFTED_CPU_SLOTS: '5' }, cores)];
+      const actual = [75, 100].map((cpuPercent) => cores.map((count) => slotCapacity({}, count, cpuPercent)));
       // ASSERT
-      expect(actual).toEqual([15, 5]);
+      expect(actual).toEqual([
+        [1, 1, 3, 6, 12],
+        [1, 1, 3, 7, 15],
+      ]);
+    });
+
+    it('lets HANCRAFTED_CPU_SLOTS override the percent', () => {
+      // ARRANGE
+      const variables = { HANCRAFTED_CPU_SLOTS: '14' };
+      // ACT
+      const actual = slotCapacity(variables, 16, 75);
+      // ASSERT
+      expect(actual).toBe(14);
     });
   });
 
@@ -134,16 +146,16 @@ describe('edge cases', () => {
       // ARRANGE
       const overrides = ['0', '-2', '2.5', 'many', ''];
       // ACT
-      const actual = overrides.map((value) => slotCapacity({ HANCRAFTED_CPU_SLOTS: value }, 8));
+      const actual = overrides.map((value) => slotCapacity({ HANCRAFTED_CPU_SLOTS: value }, 8, 100));
       // ASSERT
       expect(actual).toEqual([7, 7, 7, 7, 7]);
     });
 
-    it('keeps one slot on a single-core machine', () => {
+    it('keeps one slot when the percent of the cores is below one', () => {
       // ARRANGE
-      const cores = 1;
+      const cores = 4;
       // ACT
-      const actual = slotCapacity({}, cores);
+      const actual = slotCapacity({}, cores, 1);
       // ASSERT
       expect(actual).toBe(1);
     });

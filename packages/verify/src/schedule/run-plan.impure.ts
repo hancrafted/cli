@@ -31,10 +31,11 @@ interface Scope {
 type Exec = (lease: Lease) => Promise<StepRun>;
 
 async function underLease(step: Step, { plan, context }: Scope, exec: Exec): Promise<StepRun> {
-  const request: SlotRequest = cpuRequestFor(step, context.ports.machine.cores, plan.name);
+  const { ports, stepSizes } = context;
+  const request: SlotRequest = cpuRequestFor(step, plan.name, { cores: ports.machine.cores, stepSizes });
   const owner = { ...context.owner, label: `${plan.label}:${step.name}` };
   const lease: Lease = await context.pool.acquire(request, owner);
-  const pinned = plan.audience === 'ci' && context.ports.machine.continuousIntegration;
+  const pinned = plan.audience === 'ci' && ports.machine.continuousIntegration;
   try {
     return await exec(pinned ? { ...lease, timeoutScale: 1 } : lease);
   } finally {
@@ -76,11 +77,17 @@ function failLost(outcome: Outcome, since: number, scope: Scope): Outcome {
   return { step, run: failed };
 }
 
+async function runTestStepsFirst(phase: readonly Step[], scope: Scope): Promise<Outcome[]> {
+  const asking = [...phase].sort((a, b) => Number(a.test === undefined) - Number(b.test === undefined));
+  const ran = await Promise.all(
+    asking.map((step) => runStep(step, scope, (lease) => execStep(step, lease, scope.context))),
+  );
+  return ran.sort((a, b) => phase.indexOf(a.step) - phase.indexOf(b.step));
+}
+
 async function runPhase(phase: readonly Step[], scope: Scope): Promise<Outcome[]> {
   const since = scope.context.ports.clock.now();
-  const ran = await Promise.all(
-    phase.map((step) => runStep(step, scope, (lease) => execStep(step, lease, scope.context))),
-  );
+  const ran = await runTestStepsFirst(phase, scope);
   const rerun = await Promise.all(ran.map((outcome) => rerunLost(outcome, since, scope)));
   return rerun.map((outcome) => failLost(outcome, since, scope));
 }

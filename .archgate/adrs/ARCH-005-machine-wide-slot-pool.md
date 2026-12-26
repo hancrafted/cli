@@ -5,8 +5,8 @@ title: 'The Machine-Wide Slot Pool'
 domain: architecture
 rules: true
 files: ['packages/**/*.ts']
-paths: ['packages/slots/**', 'packages/cli/src/lib/compose.impure.ts', 'packages/cli/src/lib/*pool*.ts', 'packages/cli/src/lib/*lease*.ts', 'packages/cli/src/lib/slots-setting*.ts']
-description: 'The CPU pool shared by every process on a machine is optional: it sits behind one kernel interface, one flag and one import in cli, so removing it is a deletion and a pool-off run behaves the same.'
+paths: ['packages/slots/**', 'packages/cli/src/lib/compose.impure.ts', 'packages/cli/src/lib/*pool*.ts', 'packages/cli/src/lib/*lease*.ts', 'packages/cli/src/lib/slots-setting*.ts', 'packages/cli/src/lib/slot-profile*.ts']
+description: 'The CPU pool shared by every process on a machine is optional: it sits behind one kernel interface, one flag and one import in cli, so removing it is a deletion and a pool-off run asks for the same step sizes as before.'
 ---
 
 # The Machine-Wide Slot Pool
@@ -25,13 +25,14 @@ Options:
 
 ### 1. One seam (📜 Rule: `slot-seam`)
 
-1. `SlotPool` types MUST live in `kernel`, seen by `verify` and `eval`; `slots` MUST depend on `kernel` only and export only `slotPool(ports, capacity)`.
+1. `SlotPool` types MUST live in `kernel`; `slots` MUST depend on it only, exporting only `slotPool(ports, limits)`.
 2. Only `cli`'s `compose.impure.ts` and tests MAY import `@hancrafted/slots`.
 
 ### 2. Off switch
 
 1. The pool MUST be off on `win32`, else `HANCRAFTED_SLOTS=on|off`, `CI` (off), then `harness.config.json` `slots` decide, default off.
-2. Off, `cli` MUST wire `unboundedPool`; a vitest MUST compare both on a plan.
+2. Off, `cli` MUST wire `unboundedPool`, no step sizes; a vitest MUST compare both.
+3. A bad slot profile MUST NOT fail a run.
 
 ### 3. Nesting
 
@@ -39,15 +40,15 @@ Options:
 
 ### 4. Semantics
 
-1. A grant MUST be `min(maximum, free, floor(cores * idle))`, at least `minimum`, which a lone or `push` request MUST get if slots allow; `commit` and `other` MUST leave `min(2, floor(capacity / 6))` to `push`. Both pools MUST read load per acquire (1 s reuse).
-2. Service MUST be `push`, `commit`, `other`, FIFO per class; the mutex holder MUST write each grant in the queue; a cpu ticket MUST wait while one ahead does; each grant MUST count against idle cores left.
-3. Records MUST be files under `<state directory>/slots`, reclaimed at a dead pid or a 60 s old heartbeat. Mutex entry MUST rename a claim to the next generation, held while none is above; the highest MUST free at release, owner death or 10 s a waiter waited, never removed.
-4. Heartbeats and a re-queued release MUST run under the mutex and swallow every error; `release()` MUST be idempotent. A heartbeat MUST NOT recreate a removed lease; its holder MUST run on and re-queue at most its holding, with its arrival.
-5. `acquire` MUST throw on a ticket that does not decode. Holders MUST sweep older generations, staging over 10 s, `.tmp` over 60 s.
+1. A request MUST start if `min(maximum, free, floor(cores * idle))` reaches `minimum` (lone and `push` skip load) and get `min(maximum, free)`. `commit`, `other` MUST leave `min(pushReserve, floor(capacity / 6))` to `push`. Load MUST be read per acquire.
+2. Service MUST be `push`, `commit`, `other`, FIFO per class; the mutex holder MUST grant the whole queue; a cpu ticket MUST wait while one ahead does; each grant MUST count against idle cores left.
+3. Records MUST be files under `<state directory>/slots`, reclaimed at a dead pid or 60 s old heartbeat. Mutex entry MUST rename a claim to the next generation, held while none is above; the highest MUST free at release, owner death or 10 s a waiter waited, never removed.
+4. Heartbeats and a re-queued release MUST run under the mutex and swallow errors; `release()` MUST be idempotent. A heartbeat MUST NOT recreate a removed lease; its holder MUST run on and re-queue at most its holding and arrival.
+5. `acquire` MUST throw on an undecodable ticket. Holders MUST sweep older generations, staging over 10 s, `.tmp` over 60 s.
 
 ### 5. Removal
 
-1. Removal MUST delete only `packages/slots`, its zones, workspace and ARCH-003 entries, this ADR and `cli`'s `slotPool` line and tests; equivalence MUST hold until then.
+1. Removal MUST delete only `packages/slots`, its zone, workspace and ARCH-003 entries, this ADR, `cli`'s `slotPool` line, profiles and tests; equivalence MUST hold until then.
 
 ## Do's and Don'ts
 
@@ -64,7 +65,7 @@ Options:
 ### Don'ts
 
 1. **DON'T** import `@hancrafted/slots` from `verify`, `eval` or `kernel`. (Decision 1)
-2. **DON'T** read `HANCRAFTED_LEASE` or `HANCRAFTED_SLOTS` outside `cli`. (Decision 3)
+2. **DON'T** read `HANCRAFTED_LEASE`, `HANCRAFTED_SLOTS` or `HANCRAFTED_SLOT_PROFILE` outside `cli`. (Decision 2, 3)
 3. **DON'T** add a daemon or a second state location for the pool. (Decision 4)
 4. **DON'T** grant a lease smaller than its request's minimum. (Decision 4)
 5. **DON'T** let a domain branch on whether the pool is on. (Decision 2)
@@ -74,7 +75,7 @@ Options:
 **Positive:**
 
 1. **Removable:** deleting the pool is one package, one line and its tests.
-2. **One-variable comparison:** `HANCRAFTED_SLOTS` turns the pool on and off for a measurement; off, `unboundedPool` grants every request at once.
+2. **One-switch comparison:** `HANCRAFTED_SLOTS` turns the pool and its step sizes on and off for a measurement; off, `unboundedPool` grants every request at once.
 3. **No daemon:** worktrees and repositories share the pool by path alone.
 
 **Negative:**
@@ -82,15 +83,16 @@ Options:
 1. **Two idle meters:** `cli` and `slots` each carry the load maths and its reading cache, so `slots` stays deletable.
 2. **No backfill:** a cpu ticket behind a waiting one waits even when an idle core would run it, because under load that core is what the head waits for.
 3. **Nested over-subscription:** a nested process takes its share of the parent's lease at once, through `Lease.environment`, so siblings under one parent may together exceed the parent's grant, bounded by the parent's own step concurrency.
-4. **Push reserve:** while no push runs, up to 2 of 15 slots on 16 cores stay idle, measured by the K=16 run.
+4. **Push reserve:** while no push runs, up to `pushReserve` slots (2 by default) stay idle.
+5. **Over-subscription on a busy machine:** a started request gets its full size even when fewer cores are idle. The free slots bound the excess.
 
 **Risks:**
 
 1. **A stalled process can still meet a successor inside the mutex.** Nobody removes or renames the highest generation, so a judgement can only claim the next number, and one rename wins it; a crashed holder or claimer leaves nothing two waiters can both take. What remains needs a stall past 10 s: a waiter frees a live holder only after it has itself slept 10 s while that generation stayed highest, so a holder stalled that long overlaps its successor. A step of the wall clock frees nobody, since the judgement never compares the holder's written time with the waiter's clock. A step forward past 10 s can still sweep a live claimer's staging folder, because the sweep judges litter by modification time; that claimer loses its claim and tries again. **Mitigation:** an admission takes milliseconds, and the worst case is two requests granted the same slots, which later admissions count as two leases. A waiter that claimed a number reused after a sweep sees the higher generation and gives it up. The U3i race test runs 12 processes over a crashed holder with up to 40 ms before each rename: 9 of 10 runs overlapped under the old break lock, which also had a crashed breaker to judge, and none under generations.
-2. **A saturated machine keeps a waiter waiting.** **Mitigation:** one decision covers the whole queue and never grants past a waiting cpu ticket, whatever capacity or idle reading each process has, so once a ticket heads the queue the cpu leases only end, and a request alone in an empty pool gets its minimum. The head waits no longer than the leases held when it reached the head. A push waits only for leases of earlier pushes, also after a re-queue, because a re-queued push asks for its first minimum.
+2. **A saturated machine keeps a waiter waiting.** **Mitigation:** one decision covers the whole queue and never grants past a waiting cpu ticket, whatever capacity or idle reading each process has, so once a ticket heads the queue the cpu leases only end, and a request alone in an empty pool starts. The head waits no longer than the leases held when it reached the head. A push waits only for leases of earlier pushes, also after a re-queue, because a re-queued push asks for its first minimum.
 3. **A pid is reused by an unrelated process.** **Mitigation:** the 60 s heartbeat limit reclaims a record that nobody refreshes.
 4. **A run of push tickets keeps a lower class waiting.** Classes are strict, so `other` waits while pushes keep arriving. **Mitigation:** a push is a human act and ends, so a lower class waits only as long as the pushes ahead of it; no lease is ever pre-empted.
-5. **Processes disagree on capacity.** Each process decides with its own `HANCRAFTED_CPU_SLOTS`, so a mismatch moves the ceiling to whoever decides. **Mitigation:** the head is never passed either way; one environment sets one value for a measurement.
+5. **Processes disagree on capacity or reserve.** Each process decides with its own profile and `HANCRAFTED_CPU_SLOTS`, so a mismatch moves the ceiling to whoever decides. **Mitigation:** the head is never passed either way; one environment sets one value for a measurement.
 6. **A lost lease runs uncounted.** A holder whose lease was reclaimed runs until its re-queued ticket is granted, and a re-grant may count fewer slots than it runs, never below its minimum. A machine sleep past 60 s makes every lease look lost at once: the first admission after waking reclaims them all and fills the pool again, so up to about twice the capacity runs until the old work ends. **Mitigation:** the re-queued ticket keeps its first arrival time, so no cpu ticket behind it is granted while it waits. After a sleep nothing fails; work runs slower until the old leases end. A grace rule after a clock jump was rejected: a process started on waking has no earlier reading to compare, and a pool-wide marker would delay the reclaim of a lone stalled holder.
 7. **The pool is unproven on Windows.** The mutex generations and every record write rely on atomic renames, and a Windows rename can fail while another process holds a file inside open. No test has run the pool there. **Mitigation:** `slotsEnabled` returns off on `win32`, so Windows runs the unbounded pool; a Windows CI job that runs the pool tests comes before the pool may be switched on there.
 
