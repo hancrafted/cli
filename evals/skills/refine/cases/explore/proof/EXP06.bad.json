@@ -1,0 +1,10 @@
+{
+  "output": "Explore started.",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": false,
+    "files": {
+      ".scratch/refine/2026-12-09-json-flag/explore.brief.md": "# Explore brief\n\nPreflight: bash skills/refine/scripts/preflight.sh main 2026-12-09-json-flag\n"
+    }
+  }
+}

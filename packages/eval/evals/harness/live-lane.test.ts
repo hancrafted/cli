@@ -21,7 +21,8 @@ function liveTests(folder: string): string[] {
   });
 }
 
-const files = liveTests(packageRoot);
+const roots = [packageRoot, monorepoRoot];
+const files = [...liveTests(packageRoot), ...liveTests(path.join(monorepoRoot, 'evals'))];
 
 describe('success cases', () => {
   it('stages a judge shim that names itself as the claude judge', async () => {
@@ -93,7 +94,7 @@ describe('edge cases', () => {
     // ACT
     const missing = named.filter(
       ({ literal }) =>
-        !existsSync(path.join(packageRoot, literal)) && !existsSync(path.join(packageRoot, 'evals', literal)),
+        !roots.some((root) => existsSync(path.join(root, literal)) || existsSync(path.join(root, 'evals', literal))),
     );
 
     // ASSERT

@@ -11,10 +11,11 @@ import { hostPorts } from './testing/host-ports.ts';
 const ports = hostPorts({});
 const { fs } = ports;
 const skills = path.join(import.meta.dirname, '../skills') as AbsolutePath;
-const refine = under(skills, 'refine');
+const refine = path.resolve(import.meta.dirname, '../../../../evals/skills/refine') as AbsolutePath;
 const smoke = path.join(import.meta.dirname, 'smoke') as AbsolutePath;
 const folders = [
   smoke,
+  refine,
   ...readdirSync(skills, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map(({ name }) => under(skills, name)),

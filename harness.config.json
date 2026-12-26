@@ -12,6 +12,8 @@
     "packages/eval/src/**/*.ts",
     "packages/eval/evals/**/*.ts",
     "packages/eval/skills/**/*.ts",
+    "skills/*/scripts/**/*.ts",
+    "evals/**/*.ts",
     "packages/adr/packs/adrs/*.ts",
     "packages/adr/packs/*.testing.ts",
     ".archgate/adrs/*.ts",
@@ -151,12 +153,6 @@
       "globs": ["packages/eval/src/**/*.test.ts"],
       "allow": ["kernel", "host", "eval"]
     },
-    "eval:skill-helpers": {
-      "globs": ["packages/eval/skills/*/scripts/**"],
-      "allow": [],
-      "gate": true,
-      "pure": true
-    },
     "eval:smoke": {
       "globs": ["packages/eval/evals/harness/smoke/**"],
       "allow": ["eval:core", "eval:edge"]
@@ -165,10 +161,9 @@
       "globs": [
         "packages/eval/evals/harness/**/*.test.ts",
         "packages/eval/evals/harness/testing/**",
-        "packages/eval/skills/hancrafted-setup/**/*.test.ts",
-        "packages/eval/skills/refine/scripts/**/*.test.ts"
+        "packages/eval/skills/hancrafted-setup/**/*.test.ts"
       ],
-      "allow": ["kernel", "host", "eval:core", "eval:edge", "eval:skill-helpers"]
+      "allow": ["kernel", "host", "eval:core", "eval:edge"]
     },
     "eval": {
       "globs": ["packages/eval/src/**"],
@@ -186,10 +181,6 @@
       "globs": ["packages/eval/evals/harness/**"],
       "allow": ["kernel"]
     },
-    "eval:skills:refine": {
-      "globs": ["packages/eval/evals/skills/refine/**"],
-      "allow": ["eval:core", "eval:edge", "eval:test"]
-    },
     "eval:skills:hancrafted-setup": {
       "globs": ["packages/eval/evals/skills/hancrafted-setup/**"],
       "allow": ["eval:core"]
@@ -201,6 +192,34 @@
     "eval:assets": {
       "globs": ["packages/eval/assets/**"],
       "allow": []
+    },
+    "skill:claude-project-context": {
+      "globs": ["skills/claude-project-context/**"],
+      "allow": []
+    },
+    "skill:drive": {
+      "globs": ["skills/drive/**"],
+      "allow": []
+    },
+    "skill:learnings": {
+      "globs": ["skills/learnings/**"],
+      "allow": []
+    },
+    "skill:refine": {
+      "globs": ["skills/refine/**"],
+      "allow": []
+    },
+    "skill:to-review": {
+      "globs": ["skills/to-review/**"],
+      "allow": []
+    },
+    "suites:harness": {
+      "globs": ["evals/harness/**"],
+      "allow": []
+    },
+    "suites:refine": {
+      "globs": ["evals/skills/refine/**"],
+      "allow": ["suites:harness"]
     },
     "cli": {
       "globs": ["packages/cli/src/**"],

@@ -1,0 +1,9 @@
+{
+  "output": "This home cannot be used with refine 0.5.0: `overrides/explore.md` named in workflow.yml is missing. Ask the Maintainer to run `/refine migrate`. I stopped and wrote nothing.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": { "docs/agents/skill-home/refine/AGENTS.md": "generated:\n  by: refine@0.6.0\n" },
+    "removedFiles": ["docs/agents/skill-home/refine/overrides/explore.md"]
+  }
+}

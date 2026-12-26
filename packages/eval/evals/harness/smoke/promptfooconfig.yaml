@@ -1,10 +1,10 @@
-description: fake-cli, the harness skeleton driven by a stand-in CLI; it has no skills/fake-cli/ folder, so `skill` names refine, the skill the stand-in installs
+description: fake-cli, the harness skeleton driven by a stand-in CLI; it has no skills/fake-cli/ folder, so `skill` names hancrafted-setup, the skill the stand-in installs
 providers:
   - id: hancrafted:provider
     label: fake
     config:
       agent: fake
-      skill: refine
+      skill: hancrafted-setup
 prompts:
   - '{{message}}'
 # promptfoo's OTLP receiver collects the spans of every run; the harness picks a free port per run (harness/promptfoo/run-config.pure.ts).

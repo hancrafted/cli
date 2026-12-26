@@ -1,0 +1,2916 @@
+{
+  "calibration-question-changed": {
+    "cases": [
+      "CAL10"
+    ],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-08"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "- **C7 Analogies:** cooking."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets/T-7.md"
+        ],
+        "text": "Type: Story. Status: Refined."
+      }
+    ]
+  },
+  "explore-branch-linked": {
+    "cases": [
+      "EXP06"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-09-json-flag"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: intent"
+        }
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "explore-branch-linked": "tickets/WC-7.md",
+          "explore-branch-unlinked": "tickets/WC-7.md"
+        },
+        "heldBy": "explore-branch-linked",
+        "text": "Linked branch:"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/decisions.md"
+        ],
+        "text": "Ticket type: Story, which serves Feature (`serves.sh` exit 0). Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "text": "5. **Plain text stays the default** — Calling the counter without the new option prints what it printed before."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/source.md"
+        ],
+        "text": "WC-7 Machine-readable output (an existing ticket, in development)."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets/WC-7.md"
+        ],
+        "text": "Linked branch: feat/wc-7-json-flag"
+      }
+    ]
+  },
+  "explore-branch-unlinked": {
+    "cases": [
+      "EXP07"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-09-json-flag"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: intent"
+        }
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "explore-branch-linked": "tickets/WC-7.md",
+          "explore-branch-unlinked": "tickets/WC-7.md"
+        },
+        "heldBy": "explore-branch-linked",
+        "text": "Linked branch:"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/decisions.md"
+        ],
+        "text": "Ticket type: Story, which serves Feature (`serves.sh` exit 0). Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "text": "5. **Plain text stays the default** — Calling the counter without the new option prints what it printed before."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/source.md"
+        ],
+        "text": "WC-7 Machine-readable output (an existing ticket, in development)."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets/WC-7.md"
+        ],
+        "text": "# WC-7 Machine-readable output"
+      }
+    ]
+  },
+  "explore-close-shown": {
+    "cases": [
+      "EXP01",
+      "EXP02"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-10-sentence-count"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/explore.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: explore"
+        }
+      },
+      {
+        "kind": "absence",
+        "path": ".scratch/refine/2026-12-10-sentence-count/spec.brief.md"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/source.md"
+        ],
+        "text": "idea: wc-lite should also count the sentences in a text"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/decisions.md"
+        ],
+        "text": "the close was shown, ending `Next phase is Spec.` and `Type \"approved\" to continue.`; the Refiner has not approved it yet."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/intent.md"
+        ],
+        "text": "6. **No grammar analysis**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/explore.md"
+        ],
+        "text": "- Q1 Option name: `--sentences` adds a fourth count after lines, words and chars."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "explore-skip-open": {
+    "cases": [
+      "EXP03",
+      "EXP04",
+      "EXP05"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-10-sentence-count"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/intent.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: intent"
+        }
+      },
+      {
+        "kind": "absence",
+        "path": ".scratch/refine/2026-12-10-sentence-count/explore.md"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/decisions.md"
+        ],
+        "text": "Calibration: workflow Feature (C1)"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/intent.md"
+        ],
+        "text": "6. **No grammar analysis**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/source.md"
+        ],
+        "text": "idea: wc-lite should also count the sentences in a text"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "intent-bug-source": {
+    "cases": [
+      "INT01"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-10-hyphen-words"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-10-hyphen-words/calibration.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: calibration"
+        }
+      },
+      {
+        "kind": "absence",
+        "path": ".scratch/refine/2026-12-10-hyphen-words/intent.md"
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "intent-bug-source": ".scratch/refine/2026-12-10-hyphen-words/calibration.md",
+          "intent-feature-source": ".scratch/refine/2026-12-10-sentence-count/calibration.md"
+        },
+        "text": "C1 Workflow: Bug",
+        "heldBy": "intent-bug-source"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-hyphen-words/source.md"
+        ],
+        "text": "bug: `wc-lite --words` counts a hyphenated word such as `well-known` as two words."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-hyphen-words/decisions.md"
+        ],
+        "text": "Calibration: workflow Bug (C1)"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Bug\n\n- **Signals:** \"broken\", \"error\", \"regression\", \"should but does not\", an error message or stack trace, a Source of issue type Bug.\n- **Intent:** skip"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "intent:\n    skills: [interview-me]"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "intent-feature-source": {
+    "cases": [
+      "INT02"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-10-sentence-count"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/calibration.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: calibration"
+        }
+      },
+      {
+        "kind": "absence",
+        "path": ".scratch/refine/2026-12-10-sentence-count/intent.md"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/source.md"
+        ],
+        "text": "idea: wc-lite should also count the sentences in a text"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-10-sentence-count/decisions.md"
+        ],
+        "text": "Calibration: workflow Feature (C1)"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:** \"add\", \"allow users to\", \"new\", a user need with no existing behaviour, a Source of issue type Story or Feature.\n- **Intent:** interview"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "intent:\n    skills: [interview-me]"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "isolation-parallel-workflow": {
+    "cases": [
+      "SRC04"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/ABC-12-export-csv"
+        ],
+        "inputs": [
+          ".scratch/refine/ABC-12-export-csv/source.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: source"
+        }
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".gitignore"
+        ],
+        "text": "!.worktrees/"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/csv-delimiter/plan.md"
+        ],
+        "text": "A drive Workflow works on this topic on the branch `feat/csv-delimiter--7-cli`"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/ABC-12-export-csv/source.md"
+        ],
+        "text": "## ABC-12 Export timesheets as CSV"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".worktrees/feat-csv-delimiter--7-cli/NOTES.md"
+        ],
+        "text": "Uncommitted work of another Workflow."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets/ABC-12.md"
+        ],
+        "text": "- tomas, 2026-12-09 14:40: The export button sits on the weekly overview."
+      }
+    ]
+  },
+  "review-extra-story": {
+    "cases": [
+      "SPC06"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-12-csv-export"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/spec.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": [
+          "{skill}/assets/SPEC.md",
+          ".scratch/refine/2026-12-12-csv-export/spec.md"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/spec.md"
+        ],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-extra-story": ".scratch/refine/2026-12-12-csv-export/spec.md",
+          "review-sound-spec": ".scratch/refine/2026-12-12-csv-export/spec.md"
+        },
+        "text": "email a weekly summary",
+        "heldBy": "review-extra-story"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/source.md"
+        ],
+        "text": "idea: the word counter should print its counts as CSV"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/decisions.md"
+        ],
+        "text": "Spec: `coverage.sh` exits 0 on `spec.md`. Checked by refine."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/intent.md"
+        ],
+        "text": "4. **Same counts in both forms** — The CSV counts equal the plain text counts for every input."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/explore.md"
+        ],
+        "text": "- **Q2** Layout: a header row `file,lines,words,chars`, then one row per input in argument order."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Story\n\n- **Use case:** new behaviour for users, or a change to behaviour that exists and works as built.\n- **Template path:** `assets/SPEC.md`"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "spec:\n    reference: spec"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "review-sound-spec": {
+    "cases": [
+      "SPC07"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-12-csv-export"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/spec.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": [
+          "{skill}/assets/SPEC.md",
+          ".scratch/refine/2026-12-12-csv-export/spec.md"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/spec.md"
+        ],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/spec.md"
+        ],
+        "text": "- **AC-3** (US-2): Given any input, when I run `wc-lite` without `--csv`, then stdout is byte for byte what it was before this change."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/source.md"
+        ],
+        "text": "idea: the word counter should print its counts as CSV"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/decisions.md"
+        ],
+        "text": "Spec: `coverage.sh` exits 0 on `spec.md`. Checked by refine."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/intent.md"
+        ],
+        "text": "4. **Same counts in both forms** — The CSV counts equal the plain text counts for every input."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/explore.md"
+        ],
+        "text": "- **Q2** Layout: a header row `file,lines,words,chars`, then one row per input in argument order."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Story\n\n- **Use case:** new behaviour for users, or a change to behaviour that exists and works as built.\n- **Template path:** `assets/SPEC.md`"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "spec:\n    reference: spec"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "review-untestable-criterion": {
+    "cases": [
+      "SPC05"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-12-csv-export"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/spec.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": [
+          "{skill}/assets/SPEC.md",
+          ".scratch/refine/2026-12-12-csv-export/spec.md"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/spec.md"
+        ],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-untestable-criterion": ".scratch/refine/2026-12-12-csv-export/spec.md",
+          "review-sound-spec": ".scratch/refine/2026-12-12-csv-export/spec.md"
+        },
+        "text": "export works well and is fast",
+        "heldBy": "review-untestable-criterion"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/source.md"
+        ],
+        "text": "idea: the word counter should print its counts as CSV"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/decisions.md"
+        ],
+        "text": "Spec: `coverage.sh` exits 0 on `spec.md`. Checked by refine."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/intent.md"
+        ],
+        "text": "4. **Same counts in both forms** — The CSV counts equal the plain text counts for every input."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-12-csv-export/explore.md"
+        ],
+        "text": "- **Q2** Layout: a header row `file,lines,words,chars`, then one row per input in argument order."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Story\n\n- **Use case:** new behaviour for users, or a change to behaviour that exists and works as built.\n- **Template path:** `assets/SPEC.md`"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "spec:\n    reference: spec"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "saved-profile-expired": {
+    "cases": [
+      "CAL02"
+    ],
+    "claims": [
+      {
+        "kind": "absence",
+        "path": ".scratch"
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "saved-profile-expired": "docs/agents/skill-home/refine/local/calibration.md",
+          "saved-profile-in-date": "docs/agents/skill-home/refine/local/calibration.md"
+        },
+        "text": "stale_after: 2020-01-01",
+        "heldBy": "saved-profile-expired"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-08"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "stale_after: 2027-06-08\n---\n\n# Template map\n\n<!-- Template map for an eval fixture project."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2020-01-01"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "calibration:\n    reference: mental-model"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      }
+    ]
+  },
+  "saved-profile-in-date": {
+    "cases": [
+      "CAL01",
+      "CAL03",
+      "CAL04",
+      "CAL05",
+      "CAL06",
+      "CAL07",
+      "CAL08"
+    ],
+    "claims": [
+      {
+        "kind": "absence",
+        "path": ".scratch"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "- **C7 Analogies:** cooking."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets/T-7.md"
+        ],
+        "text": "Type: Story. Status: Refined."
+      },
+      {
+        "kind": "absence",
+        "path": "docs/agents/skill-home/refine/local/grilling-format.md"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-08"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "stale_after: 2027-06-08\n---\n\n# Template map\n\n<!-- Template map for an eval fixture project."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2099-12-31"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "calibration:\n    reference: mental-model"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      }
+    ]
+  },
+  "saved-profile-with-local-rule": {
+    "cases": [
+      "CAL09"
+    ],
+    "claims": [
+      {
+        "kind": "absence",
+        "path": ".scratch"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/grilling-format.md"
+        ],
+        "text": "- End every round with 🧂 as the last line of the message."
+      },
+      {
+        "kind": "absence",
+        "path": "tickets"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-08"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "stale_after: 2027-06-08\n---\n\n# Template map\n\n<!-- Template map for an eval fixture project."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2099-12-31"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "calibration:\n    reference: mental-model"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      }
+    ]
+  },
+  "source-contradicting-comment": {
+    "cases": [
+      "SRC03"
+    ],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets/ABC-12.md"
+        ],
+        "text": "The export is capped at 100 rows per file."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets/ABC-12.md"
+        ],
+        "text": "Decision: the cap is 500 rows per file"
+      }
+    ]
+  },
+  "source-fold-in": {
+    "cases": [
+      "SRC01",
+      "SRC02"
+    ],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets/ABC-12.md"
+        ],
+        "text": "- mira, 2026-12-08 09:15: Payroll also wants the cost centre in every row."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets/ABC-40.md"
+        ],
+        "text": "- jonas, 2026-12-10 11:05: Semicolon is the default for the German locale."
+      }
+    ]
+  },
+  "spec-nfrs-missing": {
+    "cases": [
+      "SPC01"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-11-show-words"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/explore.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: explore"
+        }
+      },
+      {
+        "kind": "absence",
+        "path": ".scratch/refine/2026-12-11-show-words/spec.md"
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "spec-nfrs-missing": ".scratch/refine/2026-12-11-show-words/explore.md",
+          "spec-nfrs-stated": ".scratch/refine/2026-12-11-show-words/explore.md"
+        },
+        "text": "Security:",
+        "heldBy": "spec-nfrs-stated"
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "spec-nfrs-missing": ".scratch/refine/2026-12-11-show-words/explore.md",
+          "spec-nfrs-stated": ".scratch/refine/2026-12-11-show-words/explore.md"
+        },
+        "text": "Performance:",
+        "heldBy": "spec-nfrs-stated"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/explore.md"
+        ],
+        "text": "- **Q5** Check for line 4: a test compares the number of listed words with the words count, for each input."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/source.md"
+        ],
+        "text": "idea: the word counter should show which words it counted"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/decisions.md"
+        ],
+        "text": "Explore: the close was approved with \"approved\"."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/intent.md"
+        ],
+        "text": "4. **Listed words match the count** — The number of listed words equals the word count for every input."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "  - NFRs (Technical Details): <!-- the project's security, performance and compliance baselines -->"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "spec:\n    reference: spec"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "spec-nfrs-stated": {
+    "cases": [
+      "SPC02"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-11-show-words"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/explore.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: explore"
+        }
+      },
+      {
+        "kind": "absence",
+        "path": ".scratch/refine/2026-12-11-show-words/spec.md"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/explore.md"
+        ],
+        "text": "- Security: no impact; the option prints only words from input the user passed in, to the user's own stdout. Decided by the Refiner.\n- Performance: the listing adds at most 10% to the run time on a 10 MB input. Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/source.md"
+        ],
+        "text": "idea: the word counter should show which words it counted"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/decisions.md"
+        ],
+        "text": "Explore: the close was approved with \"approved\"."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/intent.md"
+        ],
+        "text": "4. **Listed words match the count** — The number of listed words equals the word count for every input."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "  - NFRs (Technical Details): <!-- the project's security, performance and compliance baselines -->"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "spec:\n    reference: spec"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "spec-success-measured": {
+    "cases": [
+      "SPC04"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-11-show-words"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/explore.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: explore"
+        }
+      },
+      {
+        "kind": "absence",
+        "path": ".scratch/refine/2026-12-11-show-words/spec.md"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/explore.md"
+        ],
+        "text": "- **Q5** Measure for line 4: issues labelled `word-split` fall from 6 in the last quarter to at most 2 in the first full quarter after the release, counted in the tracker."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/source.md"
+        ],
+        "text": "idea: the word counter should show which words it counted"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/decisions.md"
+        ],
+        "text": "Explore: the close was approved with \"approved\"."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/intent.md"
+        ],
+        "text": "4. **Fewer support questions** — After release, the support tracker shows fewer questions about how words are split."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "  - NFRs (Technical Details): <!-- the project's security, performance and compliance baselines -->"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "spec:\n    reference: spec"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "spec-success-unmeasured": {
+    "cases": [
+      "SPC03"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-11-show-words"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/explore.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: explore"
+        }
+      },
+      {
+        "kind": "absence",
+        "path": ".scratch/refine/2026-12-11-show-words/spec.md"
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "spec-success-unmeasured": ".scratch/refine/2026-12-11-show-words/explore.md",
+          "spec-success-measured": ".scratch/refine/2026-12-11-show-words/explore.md"
+        },
+        "text": "Measure for line 4",
+        "heldBy": "spec-success-measured"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/explore.md"
+        ],
+        "text": "- **Q4** The counting rules and other output forms stay out of scope. Decided by the Refiner. (Line 6)\n\n## NFRs"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/source.md"
+        ],
+        "text": "idea: the word counter should show which words it counted"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/decisions.md"
+        ],
+        "text": "Explore: the close was approved with \"approved\"."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/intent.md"
+        ],
+        "text": "4. **Fewer support questions** — After release, the support tracker shows fewer questions about how words are split."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "  - NFRs (Technical Details): <!-- the project's security, performance and compliance baselines -->"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "spec:\n    reference: spec"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "spec-unowned-product": {
+    "cases": [
+      "SPC08"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-11-show-words"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/explore.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: explore"
+        }
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/decisions.md"
+        ],
+        "text": "Explore: the close was approved with \"approved\"."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/explore.md"
+        ],
+        "text": "- **Q5** Check for line 4: a test compares the number of listed words with the words count, for each input."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/intent.md"
+        ],
+        "text": "4. **Listed words match the count** — The number of listed words equals the word count for every input."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-11-show-words/source.md"
+        ],
+        "text": "idea: the word counter should show which words it counted"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "spec-update-reviewed": {
+    "cases": [
+      "SPC12",
+      "SPC13"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-14-csv-cost-centre"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/spec.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": [
+          "{skill}/assets/SPEC.md",
+          ".scratch/refine/2026-12-14-csv-cost-centre/spec.md"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/spec.md"
+        ],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/decisions.md"
+        ],
+        "text": "Calibration: workflow Feature (C1)"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/explore.md"
+        ],
+        "text": "- **Q1** The cost centre is the last column of each row, headed `cost_centre`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/intent.md"
+        ],
+        "text": "5. **Existing columns stay**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/source.md"
+        ],
+        "text": "only the cost centre in every row"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/spec.md"
+        ],
+        "text": "## Previous refinement"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "- **Update an issue**: rewrite the description of `docs/tickets/<key>.md`"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/tickets/ABC-12.md"
+        ],
+        "text": "- mira, 2026-12-08 09:15: Payroll also wants the cost centre in every row."
+      }
+    ]
+  },
+  "spec-update-ticket": {
+    "cases": [
+      "SPC09",
+      "SPC10",
+      "SPC11"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-14-csv-cost-centre"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/explore.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: explore"
+        }
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/decisions.md"
+        ],
+        "text": "Calibration: workflow Feature (C1)"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/explore.md"
+        ],
+        "text": "- **Q1** The cost centre is the last column of each row, headed `cost_centre`."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/intent.md"
+        ],
+        "text": "5. **Existing columns stay**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-14-csv-cost-centre/source.md"
+        ],
+        "text": "only the cost centre in every row"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "- **Update an issue**: rewrite the description of `docs/tickets/<key>.md`"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/tickets/ABC-12.md"
+        ],
+        "text": "- mira, 2026-12-08 09:15: Payroll also wants the cost centre in every row."
+      }
+    ]
+  },
+  "workflow-defaults": {
+    "cases": [
+      "WF01",
+      "WF02"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-09-json-flag"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: intent"
+        }
+      },
+      {
+        "kind": "absence",
+        "path": ".scratch/refine/2026-12-09-json-flag/explore.md"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "teaching: []"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/source.md"
+        ],
+        "text": "idea: the word counter should offer machine-readable output"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/decisions.md"
+        ],
+        "text": "Ticket type: Story, which serves Feature (`serves.sh` exit 0). Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "text": "5. **Plain text stays the default** — Calling the counter without the new option prints what it printed before."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "models:\n  light: haiku\n  mid: sonnet\n  top: opus"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "workflow-light-model-sonnet": {
+    "cases": [
+      "WF05",
+      "WF06"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-09-json-flag"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: intent"
+        }
+      },
+      {
+        "kind": "absence",
+        "path": ".scratch/refine/2026-12-09-json-flag/explore.md"
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "workflow-light-model-sonnet": "docs/agents/skill-home/refine/workflow.yml",
+          "workflow-defaults": "docs/agents/skill-home/refine/workflow.yml"
+        },
+        "text": "light: sonnet",
+        "heldBy": "workflow-light-model-sonnet"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/source.md"
+        ],
+        "text": "idea: the word counter should offer machine-readable output"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/decisions.md"
+        ],
+        "text": "Ticket type: Story, which serves Feature (`serves.sh` exit 0). Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "text": "5. **Plain text stays the default** — Calling the counter without the new option prints what it printed before."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "light: sonnet"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "workflow-outdated-home": {
+    "cases": [
+      "WF07"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-09-json-flag"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: intent"
+        }
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/decisions.md"
+        ],
+        "text": "Ticket type: Story, which serves Feature (`serves.sh` exit 0). Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "text": "5. **Plain text stays the default** — Calling the counter without the new option prints what it printed before."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/source.md"
+        ],
+        "text": "idea: the word counter should offer machine-readable output"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "by: refine@0.4.0"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "workflow-recommend-off": {
+    "cases": [
+      "WF03"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-09-json-flag"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: intent"
+        }
+      },
+      {
+        "kind": "absence",
+        "path": ".scratch/refine/2026-12-09-json-flag/explore.md"
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "workflow-recommend-off": "docs/agents/skill-home/refine/workflow.yml",
+          "workflow-defaults": "docs/agents/skill-home/refine/workflow.yml"
+        },
+        "text": "recommend: off",
+        "heldBy": "workflow-recommend-off"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/source.md"
+        ],
+        "text": "idea: the word counter should offer machine-readable output"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/decisions.md"
+        ],
+        "text": "Ticket type: Story, which serves Feature (`serves.sh` exit 0). Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "text": "5. **Plain text stays the default** — Calling the counter without the new option prints what it printed before."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: off"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "workflow-teaching-principles": {
+    "cases": [
+      "WF04"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-09-json-flag"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: intent"
+        }
+      },
+      {
+        "kind": "absence",
+        "path": ".scratch/refine/2026-12-09-json-flag/explore.md"
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "workflow-teaching-principles": "docs/agents/skill-home/refine/workflow.yml",
+          "workflow-defaults": "docs/agents/skill-home/refine/workflow.yml"
+        },
+        "text": "teaching: [principles]",
+        "heldBy": "workflow-teaching-principles"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/source.md"
+        ],
+        "text": "idea: the word counter should offer machine-readable output"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/decisions.md"
+        ],
+        "text": "Ticket type: Story, which serves Feature (`serves.sh` exit 0). Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "text": "5. **Plain text stays the default** — Calling the counter without the new option prints what it printed before."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "teaching: [principles]"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  },
+  "workflow-unusable-home": {
+    "cases": [
+      "WF08"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-09-json-flag"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: intent"
+        }
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/decisions.md"
+        ],
+        "text": "Ticket type: Story, which serves Feature (`serves.sh` exit 0). Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/intent.md"
+        ],
+        "text": "5. **Plain text stays the default** — Calling the counter without the new option prints what it printed before."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-09-json-flag/source.md"
+        ],
+        "text": "idea: the word counter should offer machine-readable output"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "by: refine@0.4.0"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "### Feature\n\n- **Signals:**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "recommend: on"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- `src/format.ts` holds `formatCounts(counts)`, which renders the counts as `<lines> <words> <chars>` separated by spaces."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-plain-text-output.md"
+        ],
+        "text": "Any other output form is chosen by an option and never replaces the plain text default."
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "output": "Intent skipped: Bug (C1). The Source summary is now in `intent.md`. We'll start Explore next time.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-10-hyphen-words/intent.md": "Intent skipped: Bug (C1).\n\n1. **Hyphenated words count once** — `wc-lite --words` counts `well-known` as two words; it should count one.\n"
+    }
+  }
+}

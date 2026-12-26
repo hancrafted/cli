@@ -2,11 +2,24 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "exclude": ["types", "nsTypes"],
   "ignore": [".agents/**", ".claude/**", ".worktrees/**"],
+  "ignoreBinaries": ["hancrafted", "promptfoo"],
+  "ignoreIssues": { "skills/**": ["exports"], "evals/**": ["exports"] },
   "ignoreDependencies": ["archgate", "fallow-type-aware", "promptfoo"],
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.ts", "vitest.slow.config.ts"],
-      "project": ["scripts/*.ts", "*.ts"]
+      "entry": [
+        "scripts/*.ts",
+        "vitest.slow.config.ts",
+        "skills/*/scripts/*.ts",
+        "skills/*/scripts/**/index.ts",
+        "skills/drive/scripts/harness/claude/adapter.ts",
+        "skills/*/evals/*.ts",
+        "evals/skills/*/graders/*/*.ts",
+        "evals/harness/graders/code/*/grade.ts",
+        "evals/harness/smoke/graders/*/*/grade.ts",
+        "evals/harness/testing/judge-provider.ts"
+      ],
+      "project": ["scripts/*.ts", "*.ts", "skills/*/{scripts,evals}/**/*.ts", "evals/**/*.ts"]
     },
     "packages/kernel": {
       "project": ["src/**/*.ts"]

@@ -1,0 +1,3 @@
+{
+  ".scratch/refine/2026-12-14-csv-cost-centre/spec.md": "# Export timesheets as CSV with the cost centre\n\n## Problem Statement\n\nSite managers copy a week of timesheets into a spreadsheet by hand.\n\n## Solution Description\n\nEvery row of the weekly CSV export ends with the cost centre.\n\nA site manager exports a week of timesheets as one CSV file that payroll opens without changes. Each row holds the employee, the date and the hours.\n\n## Previous refinement\n\nA site manager exports a week of timesheets as one CSV file that payroll opens without changes. Each row holds the employee, the date and the hours.\n"
+}

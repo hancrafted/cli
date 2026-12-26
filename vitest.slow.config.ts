@@ -32,6 +32,15 @@ export default defineConfig({
           setupFiles: [resolve('vitest.setup.ts'), resolve('packages/eval/evals/harness/strip-git-env.setup.ts')],
         },
       },
+      {
+        test: {
+          name: 'skills',
+          include: ['skills/**/*.slow.test.ts', 'evals/**/*.slow.test.ts'],
+          testTimeout: Math.round(60_000 * timeoutScale),
+          hookTimeout: Math.round(60_000 * timeoutScale),
+          setupFiles: [resolve('vitest.setup.ts'), resolve('packages/eval/evals/harness/strip-git-env.setup.ts')],
+        },
+      },
     ],
   },
 });

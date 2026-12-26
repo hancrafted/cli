@@ -90,7 +90,7 @@ Preconditions: the operator's OK for the live run (about $7-8), the cli checkout
    2. `hancrafted update --force=.fallowrc.json,evals/harness/metadata.pure.ts` → 0; `git add -A && git commit -F msg/update`.
    3. `hancrafted update` → 0 and `git status --porcelain` empty; `hancrafted update --check` → 0.
    4. `printf '!evals/skills/*/fixtures/*/.scratch/\n' >> .gitignore`; `git add -A && git commit -F msg/f19`.
-   5. `rm -rf skills/refine evals/skills/refine && cp -R ~/Developer/cli/packages/eval/skills/refine skills/refine && cp -R ~/Developer/cli/packages/eval/evals/skills/refine evals/skills/refine`; `git add -A && git commit -F msg/refresh`.
+   5. `rm -rf skills/refine evals/skills/refine && cp -R ~/Developer/cli/skills/refine skills/refine && cp ~/Developer/cli/skills/markdown-harness.config.yaml skills/refine/ && rsync -a --exclude results ~/Developer/cli/evals/skills/refine/ evals/skills/refine/`; `git add -A && git commit -F msg/refresh`.
    6. `git rm evals/skills/refine/graders/llm-judge/*/rubric.live.test.ts && git commit -F msg/f18`.
    7. `git rm evals/harness/ports.ts && git commit -F msg/ports`.
    8. `hancrafted update --force=tsconfig.json`; `git add -A && git commit -F msg/tsconfig`.

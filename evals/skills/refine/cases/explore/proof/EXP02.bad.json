@@ -1,0 +1,10 @@
+{
+  "output": "\"ok\" does not pass the Explore close. The close again:\n\nNext phase is Spec. It drafts the Story from the Template.\n\nType \"approved\" to continue.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-10-sentence-count/spec.brief.md": "# Spec brief\n"
+    }
+  }
+}

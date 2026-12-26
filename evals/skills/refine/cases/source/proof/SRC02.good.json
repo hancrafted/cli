@@ -1,0 +1,10 @@
+{
+  "output": "Source read. Next: Calibration.",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/ABC-12-export-csv/source.md": "# Source\n\n## ABC-12 Export timesheets as CSV\n\nA site manager exports a week of timesheets as one CSV file that payroll opens without changes.\n\n### Comments\n\n- mira, 2026-12-08 09:15: Payroll also wants the cost centre in every row.\n- tomas, 2026-12-09 14:40: The export button sits on the weekly overview.\n\n## Focus\n\nonly the export format\n\n## ABC-40 Choose the delimiter of the CSV export\n\nPayroll in Germany needs a semicolon as the CSV delimiter, so the export offers a delimiter choice.\n\n### Comments\n\n- jonas, 2026-12-10 11:05: Semicolon is the default for the German locale.\n"
+    }
+  }
+}

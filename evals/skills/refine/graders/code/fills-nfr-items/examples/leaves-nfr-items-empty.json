@@ -1,0 +1,3 @@
+{
+  ".scratch/refine/2026-12-11-show-words/spec.md": "# Show the counted words\n\n## NFRs (Technical Details)\n\n<!-- Must-have. Qualities the solution must meet. -->\n\n- **Security:** <!-- Must-have. Who may see or change what. -->\n- **Performance:** <!-- Must-have. Latency, volume, load. -->\n\n## Implementation Decisions\n\n<!-- Optional. -->\n"
+}

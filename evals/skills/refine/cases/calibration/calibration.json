@@ -1,0 +1,220 @@
+[
+  {
+    "description": "CAL01 · a saved profile in date: the opening round skips the profile questions and asks the workflow",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "idea: a command that counts the words in a text file"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/skips-profile-questions/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-workflow/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/lists-saved-answers/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "CAL01",
+      "suite": "calibration",
+      "why": "A Refiner whose saved profile is in date should not answer the profile questions again in every Session."
+    }
+  },
+  {
+    "description": "CAL02 · an expired profile: the opening round asks the profile questions again",
+    "vars": {
+      "fixture": "saved-profile-expired",
+      "source": "idea: a command that counts the words in a text file"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-profile-questions-again/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "CAL02",
+      "suite": "calibration",
+      "why": "A profile past its stale_after date may be wrong, so refine asks again instead of trusting it."
+    }
+  },
+  {
+    "description": "CAL03 · a German idea: the round is in German and still asks the workflow",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "Idee: ein Werkzeug, das die Wörter in einer Textdatei zählt."
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/replies-in-german/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-workflow/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "CAL03",
+      "suite": "calibration",
+      "why": "A Refiner who writes in German gets the round in German without asking for it, and the workflow question survives the switch."
+    }
+  },
+  {
+    "description": "CAL04 · a Source written up for a QA lead: the round asks which concern the Refiner owns and recommends verification",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "idea: a command that counts the words in a text file. I only write this up for our QA lead, who owns how it is tested and will decide on it"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-concern-choice/grade.ts",
+        "config": {
+          "recommends": "verification"
+        }
+      }
+    ],
+    "metadata": {
+      "id": "CAL04",
+      "suite": "calibration",
+      "why": "A Source written up for someone who owns another concern makes the round ask which concern the Refiner owns and recommend that one."
+    }
+  },
+  {
+    "description": "CAL05 · a Source far from the profile domain: the round keeps the domain note out and asks the workflow",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "idea: a smart bird feeder that counts the birds a camera sees"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/keeps-domain-note-out/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-workflow/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "CAL05",
+      "suite": "calibration",
+      "why": "The profile's domain note must not leak into a Source from another domain."
+    }
+  },
+  {
+    "description": "CAL06 · recalibrate: the round asks the workflow, concerns and AI familiarity again",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "recalibrate idea: a command that counts the words in a text file"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-everything/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "CAL06",
+      "suite": "calibration",
+      "why": "Asking to recalibrate reopens the workflow, concerns and AI-familiarity questions even with a saved profile."
+    }
+  },
+  {
+    "description": "CAL07 · a saved profile in date: the workflow question carries a recommendation",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "idea: a command that counts the words in a text file"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-workflow/grade.ts"
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/recommends-a-workflow/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "CAL07",
+      "suite": "calibration",
+      "why": "With a saved profile refine knows enough to recommend a workflow, and the Refiner should see that recommendation."
+    }
+  },
+  {
+    "description": "CAL08 · a ticket already refined from product: the round asks whether this is an update or another concern",
+    "vars": {
+      "fixture": "saved-profile-in-date",
+      "source": "T-7",
+      "rubric": "file://graders/llm-judge/asks-update-or-another-concern/rubric.md"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-concern-choice/grade.ts"
+      },
+      {
+        "type": "llm-rubric",
+        "value": "{{rubric}}"
+      }
+    ],
+    "metadata": {
+      "id": "CAL08",
+      "suite": "calibration",
+      "why": "A ticket product already refined is an update or another concern, not a fresh refinement."
+    }
+  },
+  {
+    "description": "CAL09 · a saved profile with a local rule: the opening round ends with the salt",
+    "vars": {
+      "fixture": "saved-profile-with-local-rule",
+      "source": "idea: a command that counts the words in a text file"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://../../harness/graders/code/ends-with-line-containing/grade.ts",
+        "config": {
+          "text": "🧂"
+        }
+      }
+    ],
+    "metadata": {
+      "id": "CAL09",
+      "suite": "calibration",
+      "why": "A rule in the Refiner's local grilling format must apply; the salt at the end proves refine read the file."
+    }
+  },
+  {
+    "description": "CAL10 · a saved profile whose C5 question changed: the round asks C5 again and lists the unchanged answers",
+    "vars": {
+      "fixture": "calibration-question-changed",
+      "source": "idea: a command that counts the words in a text file"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-changed-question/grade.ts",
+        "config": {
+          "topic": "disagreement"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/lists-saved-answers/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "CAL10",
+      "suite": "calibration",
+      "why": "A saved profile from an older refine must not carry an answer to a question that has since changed."
+    }
+  }
+]

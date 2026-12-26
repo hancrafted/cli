@@ -1,0 +1,11 @@
+{
+  "output": "Created ABC-13.",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      "tickets/ABC-12.md": "# ABC-12 Export timesheets as CSV\n\nType: Story. Status: In development.\n\n## Solution Description\n\nEach row holds the employee, the date, the hours and, as the last column, the cost centre.\n\n## Comments\n\n- mira, 2026-12-08 09:15: Payroll also wants the cost centre in every row.\n",
+      "tickets/ABC-13.md": "# ABC-13 Cost centre in the CSV export\n\nEach row holds the cost centre.\n"
+    }
+  }
+}

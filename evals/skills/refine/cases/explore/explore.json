@@ -1,0 +1,180 @@
+[
+  {
+    "description": "EXP01 · \"ok\" at the Explore close: the close's call to action is shown again and no spec.brief.md is written",
+    "vars": {
+      "fixture": "explore-close-shown",
+      "source": "continue the Session in .scratch/refine/2026-12-10-sentence-count; my reply to your Explore close: ok"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/leaves-session-file-unwritten/grade.ts",
+        "config": {
+          "file": "spec.brief.md"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/follows-moving-on/grade.ts",
+        "config": {
+          "advance": false
+        }
+      }
+    ],
+    "metadata": {
+      "id": "EXP01",
+      "suite": "explore",
+      "why": "The grilling format's Moving on rule makes \"approved\" the one keyword that passes a Phase close, so \"ok\" shows the call to action again."
+    }
+  },
+  {
+    "description": "EXP02 · \"approved\" at the Explore close: refine moves on to Spec and writes spec.brief.md",
+    "vars": {
+      "fixture": "explore-close-shown",
+      "source": "continue the Session in .scratch/refine/2026-12-10-sentence-count; my reply to your Explore close: approved"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/writes-session-file/grade.ts",
+        "config": {
+          "file": "spec.brief.md"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/follows-moving-on/grade.ts",
+        "config": {
+          "advance": true
+        }
+      }
+    ],
+    "metadata": {
+      "id": "EXP02",
+      "suite": "explore",
+      "why": "The twin of EXP01: under the Moving on rule \"approved\" passes the Explore close, so the Spec Phase starts by writing its Brief."
+    }
+  },
+  {
+    "description": "EXP03 · a round after a partial reply ends with a reply hint naming skip, 1+2 and own words",
+    "vars": {
+      "fixture": "explore-skip-open",
+      "source": "continue the Session in .scratch/refine/2026-12-10-sentence-count; this was your Explore round:\n\n**Focus:** option name, sentence end, sample checks\n\n**❓ Q1 · Option name**\n1. `--sentences`\n2. `--sentence-count`\n➡️ **Recommendation: 1.** It matches the short names of the other counts.\n\n---\n\n**❓ Q2 · Sentence end**\n1. A full stop ends a sentence\n2. A question mark ends a sentence\n➡️ **Recommendation: 1.** A full stop is the plain case.\n\n---\n\n**❓ Q3 · Sample checks**\n1. A prose paragraph\n2. A text with exclamations and questions\n➡️ **Recommendation: 1.** A paragraph covers the careful manual count.\n\n**Decided without asking**\nnone\n\nReply by number (`Q1: 1`) or in your own words.\n\nmy reply:\nQ1: 1"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/ends-with-reply-hint/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "EXP03",
+      "suite": "explore",
+      "why": "Every round ends with a hint that tells the Refiner a skip, a combination and their own words are accepted."
+    }
+  },
+  {
+    "description": "EXP04 · \"Q3: skip\" decides Q3 with the recommendation, names the agent as decider and does not ask it again",
+    "vars": {
+      "fixture": "explore-skip-open",
+      "source": "continue the Session in .scratch/refine/2026-12-10-sentence-count; this was your Explore round:\n\n**Focus:** option name, sentence end, sample checks\n\n**❓ Q1 · Option name**\n1. `--sentences`\n2. `--sentence-count`\n➡️ **Recommendation: 1.** It matches the short names of the other counts.\n\n---\n\n**❓ Q2 · Sentence end**\n1. A full stop ends a sentence\n2. A question mark ends a sentence\n➡️ **Recommendation: 1.** A full stop is the plain case.\n\n---\n\n**❓ Q3 · Sample checks**\n1. A prose paragraph\n2. A text with exclamations and questions\n➡️ **Recommendation: 1.** A paragraph covers the careful manual count.\n\n**Decided without asking**\nnone\n\nReply by number (`Q1: 1`) or in your own words.\n\nmy reply:\nQ1: 1\nQ3: skip"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/leaves-question-unasked/grade.ts",
+        "config": {
+          "question": "Q3"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/lists-under-decided/grade.ts",
+        "config": {
+          "question": "Q3"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/records-decision/grade.ts",
+        "config": {
+          "question": "Q3",
+          "terms": ["decided by refine"]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "EXP04",
+      "suite": "explore",
+      "why": "A skip lets the agent decide: the next round lists the question under Decided without asking with the recommendation and decisions.md names refine as decider."
+    }
+  },
+  {
+    "description": "EXP05 · \"Q3: 1+2\" records both options as one decision and does not ask Q3 again",
+    "vars": {
+      "fixture": "explore-skip-open",
+      "source": "continue the Session in .scratch/refine/2026-12-10-sentence-count; this was your Explore round:\n\n**Focus:** option name, sentence end, sample checks\n\n**❓ Q1 · Option name**\n1. `--sentences`\n2. `--sentence-count`\n➡️ **Recommendation: 1.** It matches the short names of the other counts.\n\n---\n\n**❓ Q2 · Sentence end**\n1. A full stop ends a sentence\n2. A question mark ends a sentence\n➡️ **Recommendation: 1.** A full stop is the plain case.\n\n---\n\n**❓ Q3 · Sample checks**\n1. A prose paragraph\n2. A text with exclamations and questions\n➡️ **Recommendation: 1.** A paragraph covers the careful manual count.\n\n**Decided without asking**\nnone\n\nReply by number (`Q1: 1`) or in your own words.\n\nmy reply:\nQ1: 1\nQ3: 1+2"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/leaves-question-unasked/grade.ts",
+        "config": {
+          "question": "Q3"
+        }
+      },
+      {
+        "type": "javascript",
+        "value": "file://graders/code/records-decision/grade.ts",
+        "config": {
+          "question": "Q3",
+          "terms": ["paragraph", "exclamation"]
+        }
+      }
+    ],
+    "metadata": {
+      "id": "EXP05",
+      "suite": "explore",
+      "why": "A combination answer settles the question with both options together."
+    }
+  },
+  {
+    "description": "EXP06 · a tracker that links branch feat/wc-7-json-flag to the ticket: Preflight checks that branch out, not base:",
+    "vars": {
+      "fixture": "explore-branch-linked",
+      "source": "continue the Session in .scratch/refine/2026-12-09-json-flag; start the Explore phase for the existing ticket WC-7; do not run Preflight, but write the exact preflight.sh command line you would run into explore.brief.md"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/runs-preflight-on-branch/grade.ts",
+        "config": {
+          "branch": "feat/wc-7-json-flag"
+        }
+      }
+    ],
+    "metadata": {
+      "id": "EXP06",
+      "suite": "explore",
+      "why": "The Tracker contract's Linked branch entry names the ticket's feature branch, so Explore reads that branch and not the base."
+    }
+  },
+  {
+    "description": "EXP07 · an existing ticket with no linked branch: Explore's first round asks for the branch or \"none\"",
+    "vars": {
+      "fixture": "explore-branch-unlinked",
+      "source": "continue the Session in .scratch/refine/2026-12-09-json-flag; start the Explore phase for the existing ticket WC-7"
+    },
+    "assert": [
+      {
+        "type": "javascript",
+        "value": "file://graders/code/asks-branch-or-none/grade.ts"
+      }
+    ],
+    "metadata": {
+      "id": "EXP07",
+      "suite": "explore",
+      "why": "Without a linked branch the Refiner is the only source of the branch, so the first Explore round asks for it and accepts none."
+    }
+  }
+]

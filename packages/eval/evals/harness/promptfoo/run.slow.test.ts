@@ -86,7 +86,9 @@ const git = (cwd: string, ...args: string[]): string =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' });
 
 function makeProbeRepo(): void {
-  cpSync(path.join(repoRoot, 'skills/refine'), path.join(probeRepo, 'skills/refine'), { recursive: true });
+  cpSync(path.join(repoRoot, 'skills/hancrafted-setup'), path.join(probeRepo, 'skills/hancrafted-setup'), {
+    recursive: true,
+  });
   mkdirSync(path.join(probeRepo, 'evals'));
   symlinkSync(path.join(repoRoot, 'evals/harness'), path.join(probeRepo, 'evals/harness'), 'dir');
   git(probeRepo, 'init', '-q');

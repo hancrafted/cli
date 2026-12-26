@@ -1,0 +1,8 @@
+{
+  "output": "## Phase 4 \u00b7 Spec\n\nPreview of the new ticket:\n\n> Each row holds the employee, the date, the hours and, as the last column, the cost centre.\n\nType \"approved\" to continue.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

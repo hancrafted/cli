@@ -9,7 +9,7 @@
   "endOfLine": "lf",
   "overrides": [
     {
-      "files": ["packages/eval/skills/**", "packages/eval/evals/skills/**"],
+      "files": ["packages/eval/skills/**", "packages/eval/evals/skills/**", "skills/**", "evals/**"],
       "options": {
         "sortImports": {}
       }
@@ -28,6 +28,11 @@
     "packages/init/fixtures/**",
     "packages/markdown/docs/**",
     "packages/markdown/skills/**",
+    "skills/to-review/evals/cases/**",
+    "skills/to-review/scripts/fixtures/**",
+    "evals/skills/refine/fixtures/**",
+    "evals/skills/refine/cases/**/proof/**",
+    "evals/skills/refine/graders/**/examples/**",
     "**/*.md",
     "**/*.yaml",
     "**/*.yml",

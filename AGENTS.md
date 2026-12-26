@@ -19,6 +19,12 @@ The `EVL`, `HADR`, `HCODE`, `HDEP`, `HMOD` and `HTEST` ADRs in `.archgate/adrs/`
 
 Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads the ADR when you read a file it governs.
 
+## Skills
+
+The source of every skill is `skills/<name>/`, and the principles are in `skills/principles/<name>/`. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the repository root with `hancrafted eval <name>`. Read [`evals/README.md`](evals/README.md) first.
+
+`packages/eval/skills/` holds only `hancrafted-setup`, the skill the harness tests install.
+
 ## Gate
 
 `npm run gate` runs the whole gate: tsc, oxlint, oxfmt, fallow, knip, archgate, vitest, the binary build and the markdown parity check.

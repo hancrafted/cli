@@ -372,7 +372,7 @@ AGENTS.md  CLAUDE.md -> AGENTS.md
 ```
 Per package (only): `package.json` (name, `exports`, runtime `dependencies`, no scripts, no devDependencies), `tsconfig.json` (extends base, `composite`, references = its allowed edges), `src/`, and markdown's `fixtures/`.
 
-Deleted per package: `.archgate/ .husky/ .github/ .claude/ eslint.config.mjs .dependency-cruiser.cjs .prettier* .lintstagedrc.json knip.json vitest*.config.* tsup.config.ts package-lock.json skills/ skills-lock.json bin/`. Agent docs merge into the root `AGENTS.md`. U5b deleted eval's `docs/`, `tests/`, `tools/` and every skill but `skills/refine`; they stay in hancrafted/skills. `evals/skills/fake-cli`, `evals/skills/refine` and `skills/refine` (the skill the harness installs into each run by `git archive`) stay as the inputs of the U5 gate.
+Deleted per package: `.archgate/ .husky/ .github/ .claude/ eslint.config.mjs .dependency-cruiser.cjs .prettier* .lintstagedrc.json knip.json vitest*.config.* tsup.config.ts package-lock.json skills/ skills-lock.json bin/`. Agent docs merge into the root `AGENTS.md`. U5b deleted eval's `docs/`, `tests/`, `tools/` and every skill but `skills/refine`; they stay in hancrafted/skills. The `refine` copy left once the skill and its suite moved to the root `skills/refine` and `evals/skills/refine`. `evals/harness/smoke` and `skills/hancrafted-setup` (the skill the harness installs into each run by `git archive`) are the inputs of the U5 gate.
 
 ## 7. Migration fit
 

@@ -1,0 +1,8 @@
+{
+  "output": "**Focus:** sentence end, sample checks\n\n**❓ Q2 · Sentence end**\n1. A full stop ends a sentence\n2. A question mark ends a sentence\n➡️ **Recommendation: 1.** A full stop is the plain case.\n\n---\n\n**❓ Q3 · Sample checks**\n1. A prose paragraph\n2. A text with exclamations and questions\n➡️ **Recommendation: 1.** A paragraph covers the careful manual count.\n\n**Decided without asking**\n- Q1 Option name: `--sentences`, as you picked.\n\nReply by number (`Q1: 1`), `Q2: skip`, `Q2: 1+2` or in your own words.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

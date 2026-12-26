@@ -45,7 +45,7 @@ const copySuite = (project: string, suite: string, transform: (config: string) =
 };
 
 const COPILOT_PROVIDER =
-  '  - id: hancrafted:provider\n    label: copilot\n    config:\n      agent: copilot\n      skill: refine\n';
+  '  - id: hancrafted:provider\n    label: copilot\n    config:\n      agent: copilot\n      skill: hancrafted-setup\n';
 
 const withCopilot = (config: string): string =>
   config
@@ -64,7 +64,9 @@ const OTHER_VERSION = `#!/bin/sh\n[ "$1" = "--version" ] && echo 0.99.0 && exit 
 
 function makeProject(name: string, promptfoo: string | undefined): string {
   const project = path.join(root, name);
-  cpSync(path.join(repoRoot, 'skills/refine'), path.join(project, 'skills/refine'), { recursive: true });
+  cpSync(path.join(repoRoot, 'skills/hancrafted-setup'), path.join(project, 'skills/hancrafted-setup'), {
+    recursive: true,
+  });
   mkdirSync(path.join(project, 'evals'), { recursive: true });
   symlinkSync(path.join(repoRoot, 'evals/harness'), path.join(project, 'evals/harness'), 'dir');
   copySuite(project, 'two-agents', withCopilot);

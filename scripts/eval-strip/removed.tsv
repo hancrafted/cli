@@ -41,4 +41,3 @@ evals/skills/fake-cli/graders/code/wrote-result/grade.test.ts	U6j	moved to evals
 evals/skills/fake-cli/graders/code/wrote-result/grade.ts	U6j	moved to evals/harness/smoke/graders/code/wrote-result/grade.ts
 evals/skills/fake-cli/promptfooconfig.yaml	U6j	moved to evals/harness/smoke/promptfooconfig.yaml
 evals/skills/layout.test.ts	U6j	moved to EVL pack and evals/harness/proofs.test.ts
-evals/skills/refine/fixtures.test.ts	U6j	moved to EVL pack and evals/harness/proofs.test.ts
