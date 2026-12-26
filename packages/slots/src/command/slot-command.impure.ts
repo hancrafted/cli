@@ -1,4 +1,4 @@
-import { dirname, isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute } from 'node:path';
 import type { AbsolutePath, Command, ExitCode, Fs, Io, Ports } from '@hancrafted/kernel';
 import { parseArgs, USAGE } from './args.pure.ts';
 import type { SlotChoices, SlotCommandSettings, SlotInit, SlotPreview } from './slot-command.types.ts';
@@ -27,8 +27,8 @@ function fail({ io }: Run, message: string, code: ExitCode): ExitCode {
 function writeTarget(fs: Fs, file: AbsolutePath): AbsolutePath {
   let target = file;
   for (let link = fs.readLink(target); link !== undefined; link = fs.readLink(target)) {
-    const folder = dirname(target) as AbsolutePath;
-    target = (isAbsolute(link) ? link : join(fs.realPath(folder) ?? folder, link)) as AbsolutePath;
+    const unresolved = isAbsolute(link) ? link : `${dirname(target)}/${link}`;
+    target = unresolved as AbsolutePath;
   }
   return target;
 }

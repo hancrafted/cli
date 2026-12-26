@@ -84,13 +84,13 @@ hancrafted slot init
 
 The command asks for a profile and writes it to `~/.config/hancrafted/config.json`. Without this file, the profile is `shared`. Run the command again to change your choice.
 
-In a script, name the profile. `--check` shows the change and writes nothing:
+In a script, name the profile:
 
 ```bash
 hancrafted slot init --profile=agents
 ```
 
-The command changes only `slotProfile` and keeps everything else in the file. It does not turn the pool on.
+Add `--check` to see the change without writing it. The command changes only `slotProfile` and keeps your other settings. It writes the file again as formatted JSON. It does not turn the pool on.
 
 To override the files for one command, use the environment:
 

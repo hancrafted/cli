@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AbsolutePath } from '@hancrafted/kernel';
-import { slotProfileOf, userSettingsOf } from './slot-profile.pure.ts';
+import { slotChoicesOf, slotProfileOf, userSettingsOf } from './slot-profile.pure.ts';
 
 const shared = { cpuPercent: 75, pushReserve: 2, toolMaximum: 2, testMinimum: 3, testMaximum: 4 };
 const agents = { ...shared, cpuPercent: 100 };
@@ -56,6 +56,20 @@ describe('success cases', () => {
       const actual = userSettingsOf(path, file);
       // ASSERT
       expect(actual).toEqual({ path, found: true, values: { slotProfile: 'agents' }, problems: [] });
+    });
+  });
+
+  describe('slotChoicesOf', () => {
+    it('names the profile the file chooses as the current one', () => {
+      // ARRANGE
+      const settings = userSettingsOf('/config.json' as AbsolutePath, {
+        kind: 'text',
+        text: '{"slotProfile":"agents"}',
+      });
+      // ACT
+      const actual = slotChoicesOf(settings);
+      // ASSERT
+      expect(actual).toMatchObject({ kind: 'usable', current: 'agents' });
     });
   });
 });

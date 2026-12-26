@@ -20,7 +20,12 @@ const repoRoot = path.resolve(import.meta.dirname, '../../..');
 const hancrafted = cliRunner({ node: process.execPath, main: path.resolve(repoRoot, '../cli/src/main.ts') });
 const standIn = path.join(repoRoot, 'assets/fake-cli.sh');
 const realPromptfoo = path.resolve(repoRoot, '../../node_modules/.bin/promptfoo');
-const environment = { PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`, HOME: homedir(), TMPDIR: tmpdir() };
+const environment = {
+  PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`,
+  HOME: homedir(),
+  XDG_CONFIG_HOME: path.join(repoRoot, 'node_modules/.absent-user-settings'),
+  TMPDIR: tmpdir(),
+};
 const SETUP_TIMEOUT_MILLISECONDS = Math.round(120_000 * inject('timeoutScale'));
 
 const root = mkdtempSync(path.join(tmpdir(), 'adopter-route-'));

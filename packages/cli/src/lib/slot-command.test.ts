@@ -132,6 +132,28 @@ describe('success cases', () => {
         [0, true, links[1], { slotProfile: 'agents' }],
       ]);
     });
+
+    it('changes the file the system resolves, through links that are chained, absolute or climb out of a linked folder', async () => {
+      // ARRANGE
+      const settings = '{"kept":1}';
+      // ACT
+      const actual = await inTemporaryConfig(async (folder, ports) => {
+        const config = join(folder, 'config');
+        const target = join(folder, 'dotfiles/slots.json');
+        const beside = join(config, 'slots.json');
+        mkdirSync(config);
+        mkdirSync(join(folder, 'dotfiles/linked'), { recursive: true });
+        writeFileSync(target, settings);
+        writeFileSync(beside, 'unrelated');
+        symlinkSync(join(folder, 'dotfiles/linked'), join(config, 'climb'));
+        symlinkSync('climb/../slots.json', join(config, 'second'));
+        symlinkSync(join(config, 'second'), join(config, 'config.json'));
+        const { code } = await invoke(ports, 'slot', ['init', '--profile=agents']);
+        return [code, JSON.parse(readFileSync(target, 'utf8')), readFileSync(beside, 'utf8')];
+      });
+      // ASSERT
+      expect(actual).toEqual([0, { kept: 1, slotProfile: 'agents' }, 'unrelated']);
+    });
   });
 });
 
@@ -190,6 +212,7 @@ describe('failure cases', () => {
       const actual = await invoke({ ...ports, fs }, 'slot', ['init', '--profile=agents']);
       // ASSERT
       expect(actual.err).toBe(`slot init: cannot write ${USER_FILE}: EACCES: denied\n`);
+      expect(actual.out).toBe('');
       expect(actual.code).toBe(1);
     });
 
