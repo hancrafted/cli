@@ -38,7 +38,7 @@ Three exit codes, and the distinction between the last two is the point:
 | 1    | the corpus is wrong — the violations are listed on stdout | **fail**         |
 | 2    | it could not report at all — usually a rejected config    | **fail**         |
 
-`check` is the only command that ever exits 1. Exit 2 is not a stricter 1: **nothing was checked**,
+`check` is the only command in a gate that exits 1. Exit 2 is not a stricter 1: **nothing was checked**,
 so a 2 that is allowed to pass is a gate that has silently stopped running. Measured against 0.0.2:
 
 ```
