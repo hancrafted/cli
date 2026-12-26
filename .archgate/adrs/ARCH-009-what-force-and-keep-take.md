@@ -70,7 +70,7 @@ Options:
 
 ## Compliance and Enforcement
 
-1. **Tests:** `args.test.ts`, the `--force`, `--keep`, union, seed and reshaped cases in `update-command.test.ts`.
+1. **Tests:** `args.test.ts`, the `--force`, `--keep`, union, seed and reshaped cases in `update-command-*.test.ts`.
 2. **Review:** no rule reads this ADR; a change to a flag's reach is reviewed against §1.
 
 **Exceptions:** raise a separate ADR; human approval required.

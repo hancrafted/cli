@@ -75,7 +75,7 @@ Options:
 
 ## Compliance and Enforcement
 
-1. **Tests:** `devdeps.test.ts`, `semver-range.test.ts`, the install cases in `apply.test.ts`, `vitest-versions.test.ts`, the vite cases in `init-existing.test.ts`, `skill-install.test.ts`, `skill-folder.test.ts`, and the dev dependency and skills cases in `update-command.test.ts`.
+1. **Tests:** `devdeps.test.ts`, `semver-range.test.ts`, the install cases in `apply.test.ts`, `vitest-versions.test.ts`, the vite cases in `init-existing.test.ts`, `skill-install.test.ts`, `skill-folder.test.ts`, and the dev dependency and skills cases in `update-command-*.test.ts`.
 2. **Build plan:** `locale-parity` runs `scripts/locale-parity.ts` against the compiled binary.
 3. **Review:** no rule reads this ADR.
 

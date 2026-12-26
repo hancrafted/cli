@@ -90,7 +90,7 @@ Options:
 ## Compliance and Enforcement
 
 1. **Rule** `decide-vocabulary-matches-adr` (archgate, error): the policies in `part.types.ts`, the decisions, conflict reasons and provenances in `decide.types.ts`, against §1.
-2. **Tests:** `decide.test.ts`, `reconcile` through `update-command.test.ts`, `conflicts.test.ts`.
+2. **Tests:** `decide.test.ts`, `reconcile` through `update-command-*.test.ts`, `conflicts.test.ts`.
 3. **Review:** every change to the table.
 
 **Exceptions:** raise a separate ADR; human approval required.

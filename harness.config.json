@@ -136,7 +136,7 @@
       "allow": []
     },
     "init:test": {
-      "globs": ["packages/init/src/**/*.test.ts"],
+      "globs": ["packages/init/src/**/*.test.ts", "packages/init/src/update/testing/**"],
       "allow": ["kernel", "host", "adr:contract", "verify:contract", "init"]
     },
     "init": {
