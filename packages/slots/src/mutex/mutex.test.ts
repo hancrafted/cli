@@ -347,6 +347,122 @@ describe('failure cases', () => {
       expect(entered).toEqual(['4']);
     });
 
+    it('keeps the result of the body although the disk refuses to release a generation a newer holder took over', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID });
+      const world = renamingWith(base, (from) => {
+        if (from === inFolder('1/owner.json')) throw refused('EACCES');
+      });
+      // ACT
+      const result = await withMutex(world, root, () => {
+        heldBy(base, 2, { pid: OTHER_PID });
+        return 'done';
+      });
+      // ASSERT
+      expect(result).toBe('done');
+    });
+
+    it('rethrows when the disk refuses to release the newest generation, which others wait for', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID });
+      const world = renamingWith(base, (from) => {
+        if (from === inFolder('1/owner.json')) throw refused('EINVAL');
+      });
+      // ACT
+      const outcome = withMutex(world, root, () => 'done');
+      // ASSERT
+      await expect(outcome).rejects.toThrow('EINVAL');
+    });
+
+    it('tries again when the disk refuses its owner file because its staging directory is being swept', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID });
+      let swept = 0;
+      const world = writingWith(base, (path) => {
+        const staging = stagingOf(path);
+        if (staging === undefined || swept > 0) return;
+        swept += 1;
+        base.fs.remove(staging);
+        throw refused('EINVAL');
+      });
+      // ACT
+      const result = await withMutex(world, root, () => 'done');
+      // ASSERT
+      expect({ result, swept }).toEqual({ result: 'done', swept: 1 });
+    });
+
+    it('enters although another sweeper takes an old generation away during the move to the trash', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID });
+      released(base, 1);
+      const world = renamingWith(base, (from) => {
+        if (from !== inFolder(1)) return;
+        base.fs.remove(from);
+        throw refused('EINVAL');
+      });
+      // ACT
+      const result = await withMutex(world, root, () => 'done');
+      // ASSERT
+      expect(result).toBe('done');
+    });
+
+    it('rethrows when the disk refuses to move an old generation that is still there', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID });
+      released(base, 1);
+      const world = renamingWith(base, (from) => {
+        if (from === inFolder(1)) throw refused('EACCES');
+      });
+      // ACT
+      const outcome = withMutex(world, root, () => 'done');
+      // ASSERT
+      await expect(outcome).rejects.toThrow('EACCES');
+    });
+
+    it('rethrows a failed release when the mutex folder cannot be listed, since nothing shows a newer holder', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID });
+      let unreadable = false;
+      const list: Ports['fs']['list'] = (path) => (unreadable ? undefined : base.fs.list(path));
+      const listing: Ports = { ...base, fs: { ...base.fs, list } };
+      const world = renamingWith(listing, (from) => {
+        if (from === inFolder('1/owner.json')) throw refused('EACCES');
+      });
+      // ACT
+      const outcome = withMutex(world, root, () => {
+        unreadable = true;
+      });
+      // ASSERT
+      await expect(outcome).rejects.toThrow('EACCES');
+    });
+
+    it('rethrows a refused owner file when the staging directory is still listed but cannot be examined', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID });
+      const kindOf: Ports['fs']['kindOf'] = () => undefined;
+      const world = writingWith({ ...base, fs: { ...base.fs, kindOf } }, (path) => {
+        if (stagingOf(path) !== undefined) throw refused('EIO');
+      });
+      // ACT
+      const outcome = withMutex(world, root, () => 'done');
+      // ASSERT
+      await expect(outcome).rejects.toThrow('EIO');
+    });
+
+    it('rethrows when the disk refuses the staging directory itself, instead of trying forever', async () => {
+      // ARRANGE
+      const base = fused({ pid: OWN_PID });
+      const makeDirectory: Ports['fs']['makeDirectory'] = (path, exclusive) => {
+        if (path.startsWith(inFolder('staging.'))) throw refused('EACCES');
+        return base.fs.makeDirectory(path, exclusive);
+      };
+      const world: Ports = { ...base, fs: { ...base.fs, makeDirectory } };
+      // ACT
+      const outcome = withMutex(world, root, () => 'done');
+      // ASSERT
+      await expect(outcome).rejects.toThrow('EACCES');
+    });
+
     it('frees the mutex when the body throws, and rethrows', async () => {
       // ARRANGE
       const base = fused({ pid: OWN_PID });
