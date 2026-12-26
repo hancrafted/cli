@@ -71,14 +71,6 @@ function release(seat: Seat, number: number): void {
   seat.ports.fs.rename(join(path, OWNER_FILE) as AbsolutePath, join(path, RELEASED_FILE) as AbsolutePath);
 }
 
-function handBackLostClaim(seat: Seat, number: number): void {
-  try {
-    release(seat, number);
-  } catch (error) {
-    if (highest(seat) === number) throw error;
-  }
-}
-
 interface Watch {
   generation: number | undefined;
   waitedMilliseconds: number;
@@ -102,7 +94,6 @@ async function enter(seat: Seat): Promise<number> {
     const next = (watch.generation ?? 0) + 1;
     if (!claim(seat, next)) continue;
     if (highest(seat) === next) return next;
-    handBackLostClaim(seat, next);
   }
 }
 

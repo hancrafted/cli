@@ -330,7 +330,7 @@ describe('failure cases', () => {
       expect(entered.waitedMilliseconds).toBeGreaterThanOrEqual(200);
     });
 
-    it('enters although the disk refuses to hand back a generation that a newer holder is sweeping', async () => {
+    it('enters after a lost claim although the disk refuses a rename inside the generation it lost', async () => {
       // ARRANGE
       const base = fused({ pid: OWN_PID, isAlive: (pid) => pid !== DEAD_PID });
       heldBy(base, 1, { pid: DEAD_PID });

@@ -297,7 +297,7 @@ The defect is older than the profiles. The first campaign did not hit it. After 
 
 The stress tests of the fix found a second, rarer error with the same cause. A rename failed with `ENOENT` when another process made the same folder again at the same moment. It appeared once in 70,893 lock entries. It is fixed too. No gate failed because of it. The gate rounds above ran with the first fix only.
 
-A review of these two fixes found a third error, `EINVAL`, which macOS can give for the same collision. It appeared 4 times in about 83,000 repeats of the file operations alone, and never in a run of the whole lock. The pool now ignores every error when it gives back an outdated lock folder, because no process waits for that folder.
+A review of these two fixes found a third error, `EINVAL`, which macOS can give for the same collision. It appeared 4 times in about 83,000 repeats of the file operations alone, and never in a run of the whole lock. In the runs below, the pool ignored every error when it gave back an outdated lock folder. It now leaves that folder alone instead, because no process waits for it, and the next holder deletes it.
 
 The table compares the original lock with the lock after the first two fixes. In each run, 8 processes took the lock without a pause for 80 s. All 12 runs shared the machine with 24 busy programs, and both versions ran at the same time.
 
