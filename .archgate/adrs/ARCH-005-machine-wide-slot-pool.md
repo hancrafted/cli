@@ -32,7 +32,7 @@ Options:
 
 1. The pool MUST be off on `win32`, else `HANCRAFTED_SLOTS=on|off`, `CI` (off), then `harness.config.json` `slots` decide, default off.
 2. Off, `cli` MUST wire `unboundedPool`, no step sizes; a vitest MUST compare both.
-3. A bad slot profile MUST NOT fail a run.
+3. The slot profile MUST come from the user's `config.json`, never from a repository; a bad one MUST NOT fail a run.
 
 ### 3. Nesting
 

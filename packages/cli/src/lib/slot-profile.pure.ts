@@ -1,4 +1,5 @@
-import type { ResolvedSlotProfile, SlotProfile, SlotProfileSelection } from './slot-profile.types.ts';
+import type { AbsolutePath, FsRead } from '@hancrafted/kernel';
+import type { ResolvedSlotProfile, SlotProfile, SlotProfileSelection, UserSettings } from './slot-profile.types.ts';
 
 const DEFAULT_NAME = 'shared';
 
@@ -17,6 +18,26 @@ const RANGES: Readonly<Record<keyof SlotProfile, { readonly least: number; reado
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function parsed(text: string): { readonly values: unknown } | undefined {
+  try {
+    return { values: JSON.parse(text) };
+  } catch {
+    return undefined;
+  }
+}
+
+export function userSettingsOf(path: AbsolutePath, file: FsRead): UserSettings {
+  const none = { path, values: undefined };
+  if (file.kind === 'missing') return { ...none, found: false, problems: [] };
+  const ignored = (reason: string) => ({ ...none, found: true, problems: [`${path} ignored: ${reason}`] });
+  if (file.kind === 'failed') return ignored(`it cannot be read (${file.code})`);
+  const json = parsed(file.text);
+  if (json === undefined) return ignored('it is not valid JSON');
+  return isRecord(json.values)
+    ? { path, found: true, values: json.values, problems: [] }
+    : ignored('it is not an object');
+}
 
 function fieldProblem(field: string, value: unknown): string | undefined {
   if (!Object.hasOwn(RANGES, field)) return 'it is not a profile field';
@@ -75,9 +96,15 @@ export function slotProfileOf(config: unknown, forced: string | undefined): Slot
   return { name, profile, problems: known ? problems : [...problems, unknown] };
 }
 
-export function describeSlotProfile({ name, profile, problems }: SlotProfileSelection, applied: boolean): string[] {
+export function describeSlotProfile(
+  { name, profile, problems }: SlotProfileSelection,
+  applied: boolean,
+  settings: UserSettings,
+): string[] {
   const fields = Object.keys(RANGES) as (keyof SlotProfile)[];
   const numbers = fields.map((field) => `${field} ${profile[field]}`).join(', ');
   const idle = applied ? '' : ' (not applied while the pool is off)';
-  return [`slot profile: ${name}${idle}: ${numbers}`, ...problems.map((problem) => `  ${problem}`)];
+  const reported = [...settings.problems, ...problems].map((problem) => `  ${problem}`);
+  const absent = settings.found ? '' : ' (not found, using defaults)';
+  return [`slot profile: ${name}${idle}: ${numbers}`, ...reported, `slot settings: ${settings.path}${absent}`];
 }

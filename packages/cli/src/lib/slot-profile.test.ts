@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { slotProfileOf } from './slot-profile.pure.ts';
+import type { AbsolutePath } from '@hancrafted/kernel';
+import { slotProfileOf, userSettingsOf } from './slot-profile.pure.ts';
 
 const shared = { cpuPercent: 75, pushReserve: 2, toolMaximum: 2, testMinimum: 3, testMaximum: 4 };
 const agents = { ...shared, cpuPercent: 100 };
+const path = '/config/config.json' as AbsolutePath;
 
 describe('success cases', () => {
   describe('slotProfileOf', () => {
@@ -45,9 +47,42 @@ describe('success cases', () => {
       expect(actual).toEqual(['agents', 'shared']);
     });
   });
+
+  describe('userSettingsOf', () => {
+    it('hands on the object the file holds', () => {
+      // ARRANGE
+      const file = { kind: 'text', text: '{"slotProfile":"agents"}' } as const;
+      // ACT
+      const actual = userSettingsOf(path, file);
+      // ASSERT
+      expect(actual).toEqual({ path, found: true, values: { slotProfile: 'agents' }, problems: [] });
+    });
+  });
 });
 
 describe('failure cases', () => {
+  describe('userSettingsOf', () => {
+    it('gives no values and names the file when it cannot be read or holds no JSON object', () => {
+      // ARRANGE
+      const files = [
+        { kind: 'failed', code: 'EACCES' } as const,
+        { kind: 'text', text: '{"slotProfile":' } as const,
+        { kind: 'text', text: '["agents"]' } as const,
+        { kind: 'text', text: 'null' } as const,
+      ];
+      // ACT
+      const actual = files.map((file) => userSettingsOf(path, file));
+      // ASSERT
+      expect(actual.map((settings) => settings.values)).toEqual(Array(files.length).fill(undefined));
+      expect(actual.flatMap((settings) => settings.problems)).toEqual([
+        '/config/config.json ignored: it cannot be read (EACCES)',
+        '/config/config.json ignored: it is not valid JSON',
+        '/config/config.json ignored: it is not an object',
+        '/config/config.json ignored: it is not an object',
+      ]);
+    });
+  });
+
   describe('slotProfileOf', () => {
     it('keeps the base value of a field that is no whole number in its range, and says so', () => {
       // ARRANGE
@@ -103,6 +138,17 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('userSettingsOf', () => {
+    it('reads a missing file as no values and no problem', () => {
+      // ARRANGE
+      const file = { kind: 'missing' } as const;
+      // ACT
+      const actual = userSettingsOf(path, file);
+      // ASSERT
+      expect(actual).toEqual({ path, found: false, values: undefined, problems: [] });
+    });
+  });
+
   describe('slotProfileOf', () => {
     it('lowers a testMinimum above testMaximum to testMaximum, and says so', () => {
       // ARRANGE

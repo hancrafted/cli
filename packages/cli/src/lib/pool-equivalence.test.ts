@@ -11,7 +11,7 @@ const files = {
   '/project/node_modules/.bin/vitest': '#!/bin/sh',
   '/project/node_modules/.bin/archgate': '#!/bin/sh',
   '/project/node_modules/.bin/tsc': '#!/bin/sh',
-  '/project/harness.config.json': JSON.stringify({
+  '/config/config.json': JSON.stringify({
     slotProfiles: { roomy: { cpuPercent: 100, toolMaximum: 64, testMaximum: 64 } },
   }),
 };
