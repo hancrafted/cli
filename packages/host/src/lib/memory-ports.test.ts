@@ -62,6 +62,15 @@ describe('success cases', () => {
       expect(actual).toEqual(['darwin', 'win32']);
     });
 
+    it('keeps its settings under /config unless the seed names another folder', () => {
+      // ARRANGE
+      const seeded = memoryPorts({ configDirectory: '/elsewhere' });
+      // ACT
+      const actual = [memoryPorts().machine.configDirectory, seeded.machine.configDirectory];
+      // ASSERT
+      expect(actual).toEqual(['/config', '/elsewhere']);
+    });
+
     it('lets a response write a file the code under test then reads', async () => {
       // ARRANGE
       const respond = (_request: unknown, files: { write(path: string, text: string): void }) => {

@@ -52,7 +52,7 @@ A **slot profile** is a named set of numbers that tells the pool how much of the
 | One gate at a time | `slots: "off"` | Nothing competes for the CPU, and a single gate is about 5% faster. |
 | CI | nothing to set | The pool turns itself off when `CI` is set. |
 
-`shared` is the default. Use the same profile in every repository on a machine, because all of them share one pool.
+`shared` is the default. `slots` is a setting of each repository. The profile is your own setting and applies to all your repositories, because they share one pool.
 
 The number of slots follows from the number of cores. Only the 16-core row was measured. The other rows are calculated.
 
@@ -68,16 +68,31 @@ The number of slots follows from the number of cores. Only the 16-core row was m
 
 ### Turn it on and choose a profile
 
-Set `slots` and `slotProfile` in `harness.config.json`:
+Turn the pool on for a repository in its `harness.config.json`:
 
 ```json
 {
-	"slots": "on",
-	"slotProfile": "agents"
+	"slots": "on"
 }
 ```
 
-To override the file for one command, use the environment:
+Choose the profile for all your repositories. You can do this in any folder:
+
+```bash
+hancrafted slot init
+```
+
+The command asks for a profile and writes it to `~/.config/hancrafted/config.json`. Without this file, the profile is `shared`. Run the command again to change your choice.
+
+In a script, name the profile:
+
+```bash
+hancrafted slot init --profile=agents
+```
+
+Add `--check` to see the change without writing it. The command changes only `slotProfile` and keeps your other settings. It writes the file again as formatted JSON. It does not turn the pool on.
+
+To override the files for one command, use the environment:
 
 ```bash
 HANCRAFTED_SLOTS=on HANCRAFTED_SLOT_PROFILE=shared hancrafted verify all
@@ -96,11 +111,10 @@ The first rule that applies decides whether the pool is on:
 
 ### Change a profile or add one
 
-Nothing in a profile is fixed. `slotProfiles` in `harness.config.json` changes a built-in profile or adds a new one. A new profile takes every field that you leave out from `shared`.
+Nothing in a profile is fixed. `slotProfiles` in `~/.config/hancrafted/config.json` changes a built-in profile or adds a new one. A new profile takes every field that you leave out from `shared`.
 
 ```json
 {
-	"slots": "on",
 	"slotProfile": "quiet",
 	"slotProfiles": {
 		"quiet": { "cpuPercent": 50 }
@@ -116,15 +130,17 @@ Nothing in a profile is fixed. `slotProfiles` in `harness.config.json` changes a
 | `testMinimum` | 3 | 3 | Fewest slots that a test step starts with. |
 | `testMaximum` | 4 | 4 | Most slots that a test step asks for. |
 
-A wrong value never fails a gate. The pool ignores the value, and `hancrafted verify --status` names it.
+A wrong value or a broken file never fails a gate. The pool ignores it, and `hancrafted slot` names it.
 
 ### See who holds slots
 
 Run the status command in a checkout where the pool is on:
 
 ```bash
-hancrafted verify --status
+hancrafted slot
 ```
+
+`hancrafted verify --status` prints the same. Where `slots` is off, both say that the pool is off, even if gates of other repositories hold slots.
 
 An idle pool on a 16-core machine prints:
 
@@ -133,6 +149,7 @@ slot pool: 0 of 12 cpu slots held, 2 kept free for pushes
 holding: nothing
 waiting: nobody
 slot profile: shared: cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4
+slot settings: /Users/you/.config/hancrafted/config.json (not found, using defaults)
 ```
 
 When gates run, each holder and each waiter gets one line with its CPU slots, its step and its worktree.
@@ -142,11 +159,12 @@ When gates run, each holder and each waiter gets one line with its CPU slots, it
 | Setting | Where | Default | Effect |
 | --- | --- | --- | --- |
 | `slots` | `harness.config.json` | `"off"` | Turns the pool on or off for the repository. |
-| `slotProfile` | `harness.config.json` | `"shared"` | Chooses the profile. |
-| `slotProfiles` | `harness.config.json` | not set | Changes or adds profiles. |
+| `slotProfile` | `~/.config/hancrafted/config.json` | `"shared"` | Chooses the profile for all your repositories. |
+| `slotProfiles` | `~/.config/hancrafted/config.json` | not set | Changes or adds profiles. |
 | `HANCRAFTED_SLOTS` | environment | not set | `on` or `off`. Overrides the file and `CI`. |
 | `HANCRAFTED_SLOT_PROFILE` | environment | not set | Overrides `slotProfile`. |
 | `HANCRAFTED_CPU_SLOTS` | environment | from the profile | Sets the number of slots. Use the same value in every process that shares the pool. |
+| `XDG_CONFIG_HOME` | environment | `~/.config` | Moves your settings file to `$XDG_CONFIG_HOME/hancrafted/config.json`. |
 | `HANCRAFTED_STATE_DIRECTORY` | environment | user cache folder | Moves the shared state. Processes with different folders do not share a pool. |
 
 ## How it works
@@ -421,7 +439,8 @@ The [first measurement](../../architecture/slot-pool-measurement.md) found no fa
 ## Known limits
 
 - **A slot is a count, not a limit.** A tool step with 2 slots can still use more cores.
-- **`shared` needs every repository to agree.** If one repository uses `agents`, its gates can fill the cores that `shared` leaves free.
+- **Environment overrides can disagree.** If one process runs with `HANCRAFTED_SLOT_PROFILE=agents`, it can fill the cores that `shared` leaves free. Repositories cannot disagree, because the profile is one setting for each user.
+- **Repositories with the pool off do not wait.** Their gates use any core, and the pool only sees the CPU load.
 - **Different versions share one pool.** An older `hancrafted` can still give a test step up to all free slots. Update all repositories on a machine together.
 - **Sleep can release live leases.** After more than 60 s of sleep, the pool can treat running steps as dead. It then runs up to about twice its capacity until the old steps end.
 - **One test file sets the pace.** `update-command.test.ts` takes about two minutes, so a CLI gate cannot get much faster until that file is split.

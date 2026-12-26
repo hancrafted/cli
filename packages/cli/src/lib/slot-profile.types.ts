@@ -1,3 +1,5 @@
+import type { AbsolutePath } from '@hancrafted/kernel';
+
 export interface SlotProfile {
   readonly cpuPercent: number;
   readonly pushReserve: number;
@@ -13,4 +15,12 @@ export interface ResolvedSlotProfile {
 
 export interface SlotProfileSelection extends ResolvedSlotProfile {
   readonly name: string;
+}
+
+export interface UserSettings {
+  readonly path: AbsolutePath;
+  readonly found: boolean;
+  readonly values: unknown;
+  readonly broken?: string;
+  readonly problems: readonly string[];
 }

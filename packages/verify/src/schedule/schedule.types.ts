@@ -13,7 +13,7 @@ export interface StepSizes {
 
 export interface VerifySettings {
   readonly stepSizes?: StepSizes | undefined;
-  readonly statusNotes?: readonly string[];
+  readonly status?: () => readonly string[];
 }
 
 export interface CpuBasis {

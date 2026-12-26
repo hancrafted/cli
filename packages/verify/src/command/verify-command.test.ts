@@ -103,14 +103,17 @@ describe('success cases', () => {
       }
     });
 
-    it('prints the pool snapshot with --status and runs nothing', async () => {
+    it('prints the status it was handed with --status and runs nothing', async () => {
       // ARRANGE
-      const { ports, out, run } = setup();
+      const { ports } = setup();
+      const printed: string[] = [];
+      const io = { out: (text: string) => printed.push(text), err: () => undefined, readStdin: async () => '' };
+      const command = createVerifyCommand({ ...ports, slots: grantingPool() }, { status: () => ['one', 'two'] });
       // ACT
-      const code = await run(['--status']);
+      const code = await command.run(['--status'], io, '/project' as AbsolutePath);
       // ASSERT
       expect(code).toBe(0);
-      expect(out.join('')).toBe('slot pool: 0 of 4 cpu slots held\nholding: nothing\nwaiting: nobody\n');
+      expect(printed.join('')).toBe('one\ntwo\n');
       expect(ports.ran()).toEqual([]);
     });
 

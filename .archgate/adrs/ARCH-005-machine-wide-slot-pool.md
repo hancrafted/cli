@@ -25,14 +25,14 @@ Options:
 
 ### 1. One seam (📜 Rule: `slot-seam`)
 
-1. `SlotPool` types MUST live in `kernel`; `slots` MUST depend on it only, exporting only `slotPool(ports, limits)`.
+1. `SlotPool` types MUST live in `kernel`; `slots` MUST depend on it only, exporting only `slotPool(ports, limits)` and `createSlotCommand(ports, settings)`, the `slot` command.
 2. Only `cli`'s `compose.impure.ts` and tests MAY import `@hancrafted/slots`.
 
 ### 2. Off switch
 
 1. The pool MUST be off on `win32`, else `HANCRAFTED_SLOTS=on|off`, `CI` (off), then `harness.config.json` `slots` decide, default off.
 2. Off, `cli` MUST wire `unboundedPool`, no step sizes; a vitest MUST compare both.
-3. A bad slot profile MUST NOT fail a run.
+3. The slot profile MUST come from the user's `config.json`, never from a repository; a bad one MUST NOT fail a run.
 
 ### 3. Nesting
 
@@ -48,7 +48,7 @@ Options:
 
 ### 5. Removal
 
-1. Removal MUST delete only `packages/slots`, its zone, workspace and ARCH-003 entries, this ADR, `cli`'s `slotPool` line, profiles and tests; equivalence MUST hold until then.
+1. Removal MUST delete only `packages/slots`, its zone, workspace and ARCH-003 entries, this ADR, `cli`'s `slotPool` and `slot` command lines, the `slot` command name, `init`'s `askChoice`, profiles and tests; equivalence MUST hold until then.
 
 ## Do's and Don'ts
 
@@ -98,7 +98,7 @@ Options:
 
 ## Compliance and Enforcement
 
-1. **Rule** `slot-seam` (archgate, error): every `@hancrafted/slots` import outside `packages/slots`.
+1. **Rule** `slot-seam` (archgate, error): every `@hancrafted/slots` import outside `packages/slots`, and every other value export of its `index.ts`.
 2. **fallow** zones and ARCH-003: `slots` is allowed in no zone but `cli`'s, and `slots` itself reaches only `kernel`.
 3. **knip:** an import of `@hancrafted/slots` without a manifest entry fails.
 4. **vitest:** the pool-off and pool-on equivalence test, the slow-lane capacity test that samples the sum of lease cpu across processes at a fixed idle reading, the real-directory tests of a passed head, a reclaimed live lease and crash leftovers, and the multi-process mutex race test.

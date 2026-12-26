@@ -102,6 +102,15 @@ describe('failure cases', () => {
       // ASSERT
       expect(actual).toBe('D:\\Local\\hancrafted');
     });
+
+    it('derives the config directory from the platform it reports, not from the host it runs on', () => {
+      // ARRANGE
+      const machine = nodeMachine({ APPDATA: 'D:\\Roaming' }, 'win32', 'C:\\Users\\han');
+      // ACT
+      const actual = machine.configDirectory;
+      // ASSERT
+      expect(actual).toBe('D:\\Roaming\\hancrafted');
+    });
   });
 });
 

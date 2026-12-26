@@ -26,6 +26,7 @@ The binary decides every part it can and refuses the rest with a line and a diff
 - `agent-docs` on a repo with a GitHub remote, or a printed `gh label create`: labels are a public write.
 - `"type": "commonjs"` with JavaScript files in the repo: converting the project is the operator's call.
 - An `adrExemptions` glob: an accepted shortcut needs the operator's yes.
+- The slot profile (`hancrafted slot init`): it applies to every repository of the operator, so the operator names it.
 - `eval-manual` secrets, a push, or anything that spends paid model runs.
 
 ## Route
@@ -101,6 +102,8 @@ _Done when:_ the adopt write run exited 0, `.hancrafted/manifest.json` is commit
 ### 10. Settle harness.config.json
 
 After any route, and whenever the binary is newer than `hancraftedVersion`, compare `harness.config.json` with the one `hancrafted init render <dir>` writes, and set each missing or repo-specific key by [references/config-fields.md](references/config-fields.md). Run `hancrafted update` after a change to `integrations`, `ciBinary` or `zoneGlobs`, and commit both.
+
+With `slots` on, run `hancrafted slot`. When it says the settings file is not found, ask the operator who uses the machine: `shared` keeps a quarter of the cores free for a human, `agents` uses all but one. Set the answer with `hancrafted slot init --profile=<name>`. Leave an existing file as it is unless the operator asks for a change.
 
 _Done when:_ every key the render holds is present or absent with a reason, and `hancrafted update --check` exits 0.
 
