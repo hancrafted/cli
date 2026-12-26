@@ -299,6 +299,8 @@ The stress tests of the fix found a second, rarer error with the same cause. A r
 
 A review of these two fixes found a third error, `EINVAL`, which macOS can give for the same collision. It appeared 4 times in about 83,000 repeats of the file operations alone, and never in a run of the whole lock. The pool now ignores every error when it gives back an outdated lock folder, because no process waits for that folder.
 
+An independent review of that fix found three more places in the lock where the same collision could stop a gate: the final release after a stall of more than 10 s, the write of the owner file, and the move of an old folder to the trash. All three are fixed. After a failed operation, the pool checks whether the folder is outdated or gone, and goes on if it is. A direct test of the owner file race gave 9 `EINVAL` errors in about 443,000 repeats, and the folder was gone each time. The whole lock then ran 114,436 entries on Node.js and Bun without an error, and never with two processes inside at once.
+
 The table compares the original lock with the lock after the first two fixes. In each run, 8 processes took the lock without a pause for 80 s. All 12 runs shared the machine with 24 busy programs, and both versions ran at the same time.
 
 | Version | Lock entries | `ENOTEMPTY` errors | `ENOENT` errors | Two processes inside at once |
@@ -388,7 +390,7 @@ The levels mean the following:
 
 | Statement | Evidence | What is missing for proof |
 | --- | --- | --- |
-| The `EINVAL` lock error is fixed. | A test that injects the error fails without the fix and passes with it. | The error never appeared in a run of the whole lock, so there is no rate to compare. |
+| The `EINVAL` lock error is fixed in every place known to give it. | For each place, a test that injects the error fails without the fix and passes with it. | The error never appeared in a run of the whole lock, so there is no rate to compare. |
 | No other rare error is left in the lock. | 30,777 lock entries under load with all fixes, and 72 gates with the first fix, gave no error. | Tests cannot rule out a rarer race. |
 | The pool prevents the failures at 16 + 16 because it limits CPU load. | The slots setting was the only difference, and the failures are time limits at a system load above 560. | The cause of each single failure was not traced. |
 | `agents` costs nothing at 3 + 3. | 6 rounds took 246–280 s, and 3 rounds without the pool took 269–284 s. | The order of the rounds was not random. |

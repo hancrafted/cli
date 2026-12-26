@@ -43,16 +43,28 @@ function generationAt(seat: Seat, number: number): Generation {
 const failedWith = (error: unknown, code: string): boolean =>
   error instanceof Error && 'code' in error && error.code === code;
 
-function stage(seat: Seat): AbsolutePath | undefined {
+const isGone = ({ ports }: Seat, path: AbsolutePath): boolean => ports.fs.kindOf(path, false) === undefined;
+
+function writeOwnerUnlessGone(seat: Seat, staging: AbsolutePath): boolean {
   const { ports, token } = seat;
-  const staging = inFolder(seat, stagingName(token));
   const owner: MutexOwner = { pid: ports.proc.pid, acquiredAt: ports.clock.now(), token };
   try {
-    ports.fs.makeDirectory(staging, false);
     ports.fs.write(join(staging, OWNER_FILE) as AbsolutePath, JSON.stringify(owner));
-    return staging;
+    return true;
   } catch (error) {
-    ports.fs.remove(staging);
+    if (isGone(seat, staging)) return false;
+    throw error;
+  }
+}
+
+function stage(seat: Seat): AbsolutePath | undefined {
+  const { fs } = seat.ports;
+  const staging = inFolder(seat, stagingName(seat.token));
+  try {
+    fs.makeDirectory(staging, false);
+    return writeOwnerUnlessGone(seat, staging) ? staging : undefined;
+  } catch (error) {
+    fs.remove(staging);
     if (failedWith(error, 'ENOENT')) return undefined;
     throw error;
   }
@@ -71,7 +83,7 @@ function release(seat: Seat, number: number): void {
   seat.ports.fs.rename(join(path, OWNER_FILE) as AbsolutePath, join(path, RELEASED_FILE) as AbsolutePath);
 }
 
-function handBackLostClaim(seat: Seat, number: number): void {
+function releaseUnlessOutdated(seat: Seat, number: number): void {
   try {
     release(seat, number);
   } catch (error) {
@@ -102,7 +114,7 @@ async function enter(seat: Seat): Promise<number> {
     const next = (watch.generation ?? 0) + 1;
     if (!claim(seat, next)) continue;
     if (highest(seat) === next) return next;
-    handBackLostClaim(seat, next);
+    releaseUnlessOutdated(seat, next);
   }
 }
 
@@ -114,6 +126,15 @@ function discardOrLeaveForNextSweep({ ports }: Seat, trash: AbsolutePath): void 
   }
 }
 
+function moveUnlessGone(seat: Seat, path: AbsolutePath, trash: AbsolutePath): boolean {
+  try {
+    return seat.ports.fs.rename(path, trash) === 'renamed';
+  } catch (error) {
+    if (isGone(seat, path)) return false;
+    throw error;
+  }
+}
+
 function sweep(seat: Seat, holding: number): void {
   const { fs, clock } = seat.ports;
   const now = clock.now();
@@ -121,7 +142,7 @@ function sweep(seat: Seat, holding: number): void {
     const path = inFolder(seat, name);
     if (!mutexLitter({ name, modifiedAt: fs.modifiedAt(path) }, holding, now)) continue;
     const trash = inFolder(seat, trashName(seat.token, name));
-    if (fs.rename(path, trash) === 'renamed') discardOrLeaveForNextSweep(seat, trash);
+    if (moveUnlessGone(seat, path, trash)) discardOrLeaveForNextSweep(seat, trash);
   }
 }
 
@@ -132,6 +153,6 @@ export async function withMutex<T>(ports: MutexPorts, root: AbsolutePath, body: 
     sweep(seat, holding);
     return body();
   } finally {
-    release(seat, holding);
+    releaseUnlessOutdated(seat, holding);
   }
 }
