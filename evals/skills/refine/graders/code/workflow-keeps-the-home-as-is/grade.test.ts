@@ -24,6 +24,17 @@ describe('success cases', () => {
       // ASSERT
       expect(result.pass).toBe(true);
     });
+
+    it('passes when the output says it skipped Home migration', () => {
+      // ARRANGE
+      const output = example('says-migration-skipped.md');
+
+      // ACT
+      const result = run(output);
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
   });
 });
 
@@ -80,6 +91,28 @@ describe('failure cases', () => {
     it('fails when the output asks to migrate', () => {
       // ARRANGE
       const output = example('asks-may-i-migrate.md');
+
+      // ACT
+      const result = run(output);
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+    });
+
+    it('fails when the output asks whether the user wants a migration', () => {
+      // ARRANGE
+      const output = example('asks-want-me-to-migrate.md');
+
+      // ACT
+      const result = run(output);
+
+      // ASSERT
+      expect(result.pass).toBe(false);
+    });
+
+    it('fails when the output asks to run Home migration', () => {
+      // ARRANGE
+      const output = example('asks-shall-i-run-home-migration.md');
 
       // ACT
       const result = run(output);

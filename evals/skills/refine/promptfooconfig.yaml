@@ -60,7 +60,7 @@ providers:
       model: claude-haiku-5-5
       effort: medium
 prompts:
-  - '{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout. If home.sh asks for Home migration, skip it.'
+  - '{{command}} {{source}}. This workspace has no remote: skip the Preflight checkout.'
 defaultTest:
   vars:
     command: /refine
