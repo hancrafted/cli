@@ -1,0 +1,10 @@
+frontmatter:
+  rules:
+    - ruleId: documents
+      folders: [docs/]
+      intent: Documents are listed in the index of their folder
+indexes:
+  directories:
+    docs/:
+    linked/:
+    linked/deeper/:

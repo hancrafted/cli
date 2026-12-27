@@ -1,2 +1,3 @@
 fixtures/conformance/body-structure/** -text
 fixtures/conformance/integrated/** -text
+fixtures/conformance/indexes/** -text

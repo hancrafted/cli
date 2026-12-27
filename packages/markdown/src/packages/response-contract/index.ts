@@ -38,6 +38,7 @@ export type {
 export { isConfigError } from './lib/config-error.pure.ts';
 export type { ConfigFault, ConfigFaultCode } from './lib/config-fault.types.ts';
 export type { ConfigErrorResult } from './lib/config-error.types.ts';
+export type { IndexRefusal, IndexRefusalCode, IndexResult } from './lib/index-result.types.ts';
 export { intentsOf } from './lib/intents.pure.ts';
 export type {
   GovernedPath,
@@ -54,6 +55,7 @@ export {
   checkResponse,
   configError,
   eachResponse,
+  indexResponse,
   queryResponse,
   serializeResponse,
 } from './lib/response.pure.ts';
@@ -62,6 +64,7 @@ export type {
   AuditResponse,
   BatchQueryResponse,
   CheckResponse,
+  IndexResponse,
   MarkdownHarnessResponse,
   QueryResponse,
 } from './lib/response.types.ts';

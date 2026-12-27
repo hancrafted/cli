@@ -1,0 +1,4 @@
+{
+  "governed": ["docs/elsewhere.md", "docs/index.md"],
+  "ungoverned": ["linked/deeper/index.md", "linked/index.md", "real/deeper/index.md", "real/index.md"]
+}

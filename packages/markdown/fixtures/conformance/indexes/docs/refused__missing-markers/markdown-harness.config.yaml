@@ -1,0 +1,14 @@
+frontmatter:
+  rules:
+    - ruleId: documents
+      folders: [docs/]
+      intent: Documents are listed in the index of their folder
+indexes:
+  directories:
+    docs/:
+    docs/fenced/:
+    docs/indented/:
+    docs/one/:
+    docs/none/:
+    docs/reversed/:
+    docs/twice/:

@@ -1,0 +1,8 @@
+{
+  "governed": [
+    "docs/a.md",
+    "docs/index.md",
+    "notes/index.md"
+  ],
+  "ungoverned": []
+}

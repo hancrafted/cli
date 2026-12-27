@@ -338,7 +338,7 @@ describe('failure cases', () => {
       // ARRANGE
       const expected = { code: 2, stdout: '' };
       const reason =
-        '"frontmater" is neither a command nor a Module. Commands: check, query, audit, assess. Modules: frontmatter, body-structure';
+        '"frontmater" is neither a command nor a Module. Commands: check, query, audit, assess, index. Modules: frontmatter, body-structure';
       // ACT
       const run = mh('frontmater', 'check', '--root', CORPUS_ROOT, '--config', CONFIG);
       // ASSERT

@@ -1,0 +1,12 @@
+indexes:
+  directories:
+    a/:
+      entryFields: type
+    b/:
+      entryFields: []
+    c/:
+      entryFields: [type, type]
+    d/:
+      entryFields: [" "]
+    e/:
+      entryFields: ["a]b"]

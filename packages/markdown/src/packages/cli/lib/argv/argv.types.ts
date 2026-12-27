@@ -2,7 +2,7 @@ import type { REPORTING_COMMANDS } from './reporting-commands.pure.ts';
 
 export type ReportingCommand = (typeof REPORTING_COMMANDS)[number];
 
-export type Command = ReportingCommand | 'help';
+export type Command = ReportingCommand | 'index' | 'help';
 
 export interface ModuleCommands {
   readonly key: string;

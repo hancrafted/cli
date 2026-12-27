@@ -1,0 +1,21 @@
+{
+  "code": 0,
+  "response": {
+    "command": "index",
+    "modules": [
+      "frontmatter",
+      "body-structure"
+    ],
+    "root": ".",
+    "config": "markdown-harness.config.yaml",
+    "result": {
+      "written": [
+        "docs/skills/index.md",
+        "docs/skills/empty/index.md",
+        "docs/skills/writing/index.md"
+      ],
+      "unchanged": [],
+      "refused": []
+    }
+  }
+}

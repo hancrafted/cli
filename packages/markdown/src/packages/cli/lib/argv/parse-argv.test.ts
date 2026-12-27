@@ -137,7 +137,7 @@ describe('failure cases', () => {
     it('refuses an unknown word, naming the commands and the Modules', () => {
       // ARRANGE
       const reason =
-        '"frontmater" is neither a command nor a Module. Commands: check, query, audit, assess. Modules: frontmatter, body-structure';
+        '"frontmater" is neither a command nor a Module. Commands: check, query, audit, assess, index. Modules: frontmatter, body-structure';
       const expected = { kind: 'refused', reason };
       // ACT
       const actual = parseArgv(['frontmater', CHECK], MODULES);

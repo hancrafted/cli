@@ -1,0 +1,27 @@
+{
+  "code": 1,
+  "response": {
+    "command": "index",
+    "modules": [
+      "frontmatter",
+      "body-structure"
+    ],
+    "root": ".",
+    "config": "markdown-harness.config.yaml",
+    "result": {
+      "written": [],
+      "unchanged": [],
+      "refused": [
+        {
+          "path": "docs/index.md",
+          "refusal": "INDEXES__SYMLINK"
+        },
+        {
+          "path": "linked",
+          "refusal": "INDEXES__SYMLINK"
+        }
+      ]
+    }
+  },
+  "stderr": "hancrafted markdown index: docs/index.md: is a symlink, and an index is never written through one\nhancrafted markdown index: linked: is a symlink, and an index is never written through one\nhancrafted markdown index: no file was written\n"
+}

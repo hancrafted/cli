@@ -4,12 +4,14 @@ import type { AuditResult } from './audit.types.ts';
 import type { CheckResult } from './check.types.ts';
 import type { ConfigErrorResult } from './config-error.types.ts';
 import type { EachResponse } from './each.types.ts';
+import type { IndexResult } from './index-result.types.ts';
 import type { QueryResult } from './query.types.ts';
 import type {
   AssessResponse,
   AuditResponse,
   BatchQueryResponse,
   CheckResponse,
+  IndexResponse,
   MarkdownHarnessResponse,
   QueryResponse,
 } from './response.types.ts';
@@ -56,6 +58,14 @@ export function assessResponse(
 ): AssessResponse {
   const { modules, path, now, config } = invocation;
   return { command: 'assess', modules, path, now, config, result };
+}
+
+export function indexResponse(
+  invocation: Pick<IndexResponse, 'modules' | 'root' | 'config'>,
+  result: IndexResult | ConfigErrorResult,
+): IndexResponse {
+  const { modules, root, config } = invocation;
+  return { command: 'index', modules, root, config, result };
 }
 
 export function eachResponse<TViolation>(

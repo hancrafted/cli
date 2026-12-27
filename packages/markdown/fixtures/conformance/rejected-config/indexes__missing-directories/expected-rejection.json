@@ -1,0 +1,13 @@
+{
+  "error": "CONFIG_REJECTED",
+  "faults": [
+    {
+      "code": "CONFIG_INVALID_VALUE",
+      "location": "indexes.descriptionSource"
+    },
+    {
+      "code": "CONFIG_INVALID_VALUE",
+      "location": "indexes.directories"
+    }
+  ]
+}

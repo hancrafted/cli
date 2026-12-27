@@ -35,7 +35,10 @@ frontmatter:
   # specific rules go first and the broadest goes last. Reversed, a narrow rule
   # silently governs zero files — `hancrafted markdown audit` is what makes that visible.
   rules:
-    # ── 1. A rule that forbids frontmatter outright ───────────────────────────
+    # ── 1. A rule for index files, and one that forbids frontmatter outright ──
+    # An `index.md` carries the title and description of its own folder: the
+    # index of the folder above copies them (see `indexes:` at the end).
+    #
     # `fileNames` on its own matches the basename ANYWHERE in the corpus — the
     # corpus root included, and folders created after you wrote this config.
     # An absent axis means every, which is the only spelling "all" has: there is
@@ -45,7 +48,12 @@ frontmatter:
     # key — there is nothing to constrain on a file that must carry none.
     - ruleId: index-files
       fileNames: [index.md]
-      intent: An index lists what is in a directory, and carries no frontmatter of its own
+      intent: An index says what its folder is for, and the index above copies that sentence
+      fields:
+        description: { presence: required }
+    - ruleId: agent-instructions
+      fileNames: [AGENTS.md]
+      intent: Agent instructions are loaded whole, so frontmatter would only be noise in them
       frontmatter: forbidden
 
     # ── 2. A rule that governs a path in order to ask nothing of it ───────────
@@ -60,9 +68,8 @@ frontmatter:
     # nothing. That is the difference between "exempt" and "ungoverned" — this
     # exemption is written down, and `hancrafted markdown audit` will show it winning.
     #
-    # Not `frontmatter: forbidden`, which is what rule 1 can say because §8 says
-    # index files carry none. §9 says no such thing about `log.md`, so forbidding
-    # it here would be this config over-claiming on OKF's behalf.
+    # Not `frontmatter: forbidden`: §9 says no such thing about `log.md`, so
+    # forbidding it here would be this config over-claiming on OKF's behalf.
     - ruleId: log-files
       fileNames: [log.md]
       intent: An update history is not a concept document, and OKF asks nothing of its frontmatter
@@ -167,3 +174,19 @@ frontmatter:
       intent: Every document under docs/ still has to say what it is
       fields:
         type: { presence: required }
+
+# ── Index files ───────────────────────────────────────────────────────────────
+# `hancrafted markdown index` writes the list of documents into the `index.md` of
+# every folder named here, between two marker comments. This section has no rules
+# and no order: name each folder once, with its trailing slash.
+indexes:
+  # The file that a folder's own title and description are read from. This is the
+  # default.
+  descriptionSource: index.md
+  directories:
+    # Nothing after the colon means all defaults.
+    docs/:
+    docs/research/:
+    docs/reference/:
+      # Fields copied into each entry after the description.
+      entryFields: [type, status]
