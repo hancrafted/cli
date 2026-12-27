@@ -5,7 +5,7 @@ import { loadConfig } from '../../../foundation/load-config.ts';
 import { normalisePath } from '../../../foundation/lib/tree/path-shape.pure.ts';
 import { writeTargets } from '../../../foundation/write-targets.ts';
 import { indexesModule } from '../../../indexes-harness/module.ts';
-import { planIndexes } from '../../../indexes-harness/plan-indexes.ts';
+import { linkedTargets, planIndexes } from '../../../indexes-harness/plan-indexes.ts';
 import type { ConfigFault } from '../../../response-contract/index.ts';
 import { scopedCheck } from '../../../response-contract/index.ts';
 import { CONFIG_MODULES, MODULE_SET } from '../../module-set.ts';
@@ -113,9 +113,17 @@ function gatherCheck(invocation: Invocation): CheckGathered {
   return { kind: 'check', modules: keysOf(checking), root, config, paths, outcome };
 }
 
+function withoutCorpus(root: string, config: string): IndexGathered['outcome'] {
+  const cfg = gatherConfig(config);
+  const section = cfg.kind === 'rejected' ? undefined : cfg.result.sectionFor(indexesModule);
+  const refused = section === undefined ? [] : linkedTargets(root, section);
+  if (refused.length === 0) return { kind: 'no-root' };
+  return { kind: 'answered', result: { written: [], unchanged: [], refused } };
+}
+
 function gatherIndex(invocation: Invocation): IndexGathered {
   const { root, config, modules } = invocation;
-  const outcome = withCorpusGuard(listMarkdownFiles(root), (files): Exclude<IndexGathered['outcome'], NoRoot> => {
+  const walked = withCorpusGuard(listMarkdownFiles(root), (files): Exclude<IndexGathered['outcome'], NoRoot> => {
     const cfg = gatherConfig(config);
     if (cfg.kind === 'rejected') return cfg;
     const section = cfg.result.sectionFor(indexesModule);
@@ -134,6 +142,7 @@ function gatherIndex(invocation: Invocation): IndexGathered {
     );
     return { kind: 'answered', result: { written, unchanged, refused } };
   });
+  const outcome = walked.kind === 'no-root' ? withoutCorpus(root, config) : walked;
   return { kind: 'index', modules, root, config, outcome };
 }
 

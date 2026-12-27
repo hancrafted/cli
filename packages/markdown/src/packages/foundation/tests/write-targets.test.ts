@@ -7,6 +7,7 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -105,6 +106,20 @@ describe('failure cases', () => {
     // ASSERT
     expect(outcome.refused).toEqual([{ path: 'docs/index.md', refusal: 'INDEXES__SYMLINK' }]);
     expect(contentsOf(root)).toEqual({ ...files, 'docs/index.md': 'old' });
+  });
+
+  it('puts no temporary file behind a folder that became a symlink since it was read', () => {
+    // ARRANGE
+    const root = treeWith({ 'notes/index.md': 'old' });
+    const behind = join(root, 'notes');
+    symlinkSync('notes', join(root, 'linked'));
+    const untouched = new Date(0);
+    utimesSync(behind, untouched, untouched);
+    // ACT
+    const outcome = writeTargets(root, [{ path: 'linked/index.md', before: 'old', after: 'new' }]);
+    // ASSERT
+    expect(outcome.refused).toEqual([{ path: 'linked', refusal: 'INDEXES__SYMLINK' }]);
+    expect(statSync(behind).mtime).toEqual(untouched);
   });
 
   it('refuses a folder it cannot write to, and leaves the other files alone', () => {

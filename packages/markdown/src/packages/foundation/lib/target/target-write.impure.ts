@@ -16,16 +16,19 @@ function writeFailed(path: string): IndexRefusal {
   return { path, refusal: 'INDEXES__WRITE_FAILED' };
 }
 
+function driftOf(root: string, { path, before }: TargetChange): IndexRefusal | undefined {
+  return driftRefusal(path, before, readTarget(root, path));
+}
+
 function staged(root: string, change: TargetChange): Staged {
-  const location = hostPathOf(root, [change.path]);
-  const temporary = stageHostSibling(location, change.after);
-  const drift = driftRefusal(change.path, change.before, readTarget(root, change.path));
-  return {
-    path: change.path,
-    location,
-    temporary,
-    refusal: drift ?? (temporary === undefined ? writeFailed(change.path) : undefined),
-  };
+  const { path, after } = change;
+  const location = hostPathOf(root, [path]);
+  const drift = driftOf(root, change);
+  if (drift !== undefined) return { path, location, temporary: undefined, refusal: drift };
+
+  const temporary = stageHostSibling(location, after);
+  const failed = temporary === undefined ? writeFailed(path) : undefined;
+  return { path, location, temporary, refusal: driftOf(root, change) ?? failed };
 }
 
 function renamed({ temporary, location }: Staged): boolean {

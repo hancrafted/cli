@@ -2,6 +2,7 @@ import { inTreeOrder } from '../foundation/lib/tree/tree-path.pure.ts';
 import { parseDocument, type Frontmatter } from '../foundation/read-corpus.ts';
 import { readTarget } from '../foundation/read-target.ts';
 import { readTextIn } from '../foundation/read-text.ts';
+import type { IndexRefusal } from '../response-contract/index.ts';
 import { folderIndex } from './lib/plan/folder-index.pure.ts';
 import { indexPathOf, membersOf } from './lib/plan/folder-members.pure.ts';
 import type { IndexPlan } from './lib/plan/index-plan.types.ts';
@@ -13,6 +14,21 @@ function frontmatterAt(root: string, path: string): Frontmatter {
   const found = readTextIn(root, path);
   if (found.kind === 'text') return parseDocument(found.text).frontmatter;
   return { kind: found.kind === 'absent' ? 'absent' : 'unparseable' };
+}
+
+function eachOnce(refusals: readonly IndexRefusal[]): readonly IndexRefusal[] {
+  return [...new Map(refusals.map((one) => [JSON.stringify(one), one])).values()];
+}
+
+export function linkedTargets(root: string, section: IndexesConfig): readonly IndexRefusal[] {
+  const targets = inTreeOrder(Object.keys(section.directories)).map((folder) => readTarget(root, indexPathOf(folder)));
+  return eachOnce(
+    targets.flatMap((target) =>
+      target.kind === 'refused' && target.refusal === 'INDEXES__SYMLINK'
+        ? [{ path: target.path, refusal: target.refusal }]
+        : [],
+    ),
+  );
 }
 
 export function planIndexes(root: string, governed: readonly string[], section: IndexesConfig): IndexPlan {
@@ -31,6 +47,5 @@ export function planIndexes(root: string, governed: readonly string[], section: 
       entryFields: section.directories[folder]?.entryFields ?? [],
     });
   });
-  const refused = new Map(plans.flatMap((plan) => plan.refused).map((one) => [JSON.stringify(one), one]));
-  return { files: plans.flatMap((plan) => plan.files), refused: [...refused.values()] };
+  return { files: plans.flatMap((plan) => plan.files), refused: eachOnce(plans.flatMap((plan) => plan.refused)) };
 }

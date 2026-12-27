@@ -51,6 +51,8 @@ describe('failure cases', () => {
       text: `<!--indexes:start-->\n\n${END}\n`,
       refusal: 'INDEXES__MARKERS_BROKEN',
     },
+    { what: 'an indented start marker', text: `   ${START}\n${END}\n`, refusal: 'INDEXES__MARKERS_BROKEN' },
+    { what: 'an indented end marker', text: `${START}\n  ${END}\n`, refusal: 'INDEXES__MARKERS_BROKEN' },
     { what: 'an empty file', text: '', refusal: 'INDEXES__MARKERS_MISSING' },
   ])('refuses $what', ({ text, refusal }) => {
     // ARRANGE
@@ -81,12 +83,12 @@ describe('edge cases', () => {
     expect(actual).toBe(expected);
   });
 
-  it('accepts indented markers with trailing spaces and keeps their lines', () => {
+  it('accepts markers with trailing spaces and keeps their lines', () => {
     // ARRANGE
-    const text = `  ${START}  \n   ${END} `;
+    const text = `${START}  \n${END} `;
     // ACT
     const actual = withRegion(text, []);
     // ASSERT
-    expect(actual).toEqual({ kind: 'replaced', text: `  ${START}  \n\n   ${END} ` });
+    expect(actual).toEqual({ kind: 'replaced', text: `${START}  \n\n${END} ` });
   });
 });

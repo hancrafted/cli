@@ -105,6 +105,48 @@ describe('failure cases', () => {
   });
 
   it.each([
+    { what: 'an index', link: 'docs/index.md', behind: 'real.md' },
+    { what: 'a named folder', link: 'docs/sub', behind: 'real' },
+    { what: 'a folder above every named one', link: 'docs', behind: 'real' },
+  ])('refuses $what that is a symlink out of the root, and names it', async ({ link, behind }) => {
+    // ARRANGE
+    const outside = repositoryWith({ 'real.md': 'kept\n', 'real/sub/a.md': 'a\n' });
+    const root = repositoryWith({ [CONFIG]: INDEXED });
+    mkdirSync(dirname(join(root, link)), { recursive: true });
+    symlinkSync(join(outside, behind), join(root, link));
+    const entriesBefore = readdirSync(outside, { recursive: true });
+    // ACT
+    const { code, stdout, stderr } = await answer(root, ['index']);
+    // ASSERT
+    expect({ code, refused: stdout && refusedIn(stdout) }).toEqual({
+      code: 1,
+      refused: [{ path: link, refusal: 'INDEXES__SYMLINK' }],
+    });
+    expect(stderr).toContain(`${link}: is a symlink`);
+    expect(readdirSync(outside, { recursive: true })).toEqual(entriesBefore);
+  });
+
+  it.each([
+    { what: 'check on a target that leaves the root', link: 'docs/index.md', argv: ['check'] },
+    { what: 'index on a link that is no target', link: 'other', argv: ['index'] },
+    {
+      what: 'index on a root that does not exist',
+      link: 'other',
+      argv: ['index', '--root', 'gone', '--config', CONFIG],
+    },
+  ])('keeps the usage error of $what', async ({ link, argv }) => {
+    // ARRANGE
+    const outside = repositoryWith({ 'a.md': 'a\n' });
+    const root = repositoryWith({ [CONFIG]: INDEXED, 'docs/sub/a.md': 'a\n' });
+    symlinkSync(outside, join(root, link));
+    // ACT
+    const { code, stdout, stderr } = await answer(root, argv);
+    // ASSERT
+    expect({ code, stdout }).toEqual({ code: 2, stdout: '' });
+    expect(stderr).toMatch(/^usage: hancrafted markdown/);
+  });
+
+  it.each([
     { argv: ['index', 'docs/'], reason: 'index takes no path: it writes every folder the config names' },
     { argv: ['index', '--each', 'docs'], reason: '--each runs check or audit, never index' },
     { argv: ['frontmatter', 'index'], reason: 'usage: hancrafted markdown' },

@@ -2,7 +2,7 @@ import { END_MARKER, START_MARKER } from '../../../indexes-harness/lib/region/ma
 import type { IndexRefusal, IndexRefusalCode, IndexResult } from '../../../response-contract/index.ts';
 import { PROGRAM } from '../argv/usage.pure.ts';
 
-const ADD_MARKERS = `add the lines ${START_MARKER} and ${END_MARKER}, in that order, where the list belongs, each alone on its line and outside any code fence or list`;
+const ADD_MARKERS = `add the lines ${START_MARKER} and ${END_MARKER}, in that order, where the list belongs, each alone and unindented on its line, outside any code fence or list`;
 
 const CAUSES: Readonly<Record<IndexRefusalCode, string>> = {
   INDEXES__FOLDER_MISSING: 'this folder does not exist; create it or take it out of indexes.directories',

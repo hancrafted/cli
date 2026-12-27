@@ -7,6 +7,7 @@ indexes:
   directories:
     docs/:
     docs/fenced/:
+    docs/indented/:
     docs/one/:
     docs/none/:
     docs/reversed/:

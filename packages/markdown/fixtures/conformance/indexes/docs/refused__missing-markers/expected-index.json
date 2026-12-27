@@ -17,6 +17,10 @@
           "refusal": "INDEXES__MARKERS_MISSING"
         },
         {
+          "path": "docs/indented/index.md",
+          "refusal": "INDEXES__MARKERS_BROKEN"
+        },
+        {
           "path": "docs/none/index.md",
           "refusal": "INDEXES__MARKERS_MISSING"
         },
@@ -35,5 +39,5 @@
       ]
     }
   },
-  "stderr": "hancrafted markdown index: docs/fenced/index.md: has no index markers; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone on its line and outside any code fence or list\nhancrafted markdown index: docs/none/index.md: has no index markers; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone on its line and outside any code fence or list\nhancrafted markdown index: docs/one/index.md: does not hold one start marker and then one end marker; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone on its line and outside any code fence or list, and remove any other\nhancrafted markdown index: docs/reversed/index.md: does not hold one start marker and then one end marker; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone on its line and outside any code fence or list, and remove any other\nhancrafted markdown index: docs/twice/index.md: does not hold one start marker and then one end marker; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone on its line and outside any code fence or list, and remove any other\nhancrafted markdown index: no file was written\n"
+  "stderr": "hancrafted markdown index: docs/fenced/index.md: has no index markers; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone and unindented on its line, outside any code fence or list\nhancrafted markdown index: docs/indented/index.md: does not hold one start marker and then one end marker; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone and unindented on its line, outside any code fence or list, and remove any other\nhancrafted markdown index: docs/none/index.md: has no index markers; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone and unindented on its line, outside any code fence or list\nhancrafted markdown index: docs/one/index.md: does not hold one start marker and then one end marker; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone and unindented on its line, outside any code fence or list, and remove any other\nhancrafted markdown index: docs/reversed/index.md: does not hold one start marker and then one end marker; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone and unindented on its line, outside any code fence or list, and remove any other\nhancrafted markdown index: docs/twice/index.md: does not hold one start marker and then one end marker; add the lines <!-- indexes:start --> and <!-- indexes:end -->, in that order, where the list belongs, each alone and unindented on its line, outside any code fence or list, and remove any other\nhancrafted markdown index: no file was written\n"
 }

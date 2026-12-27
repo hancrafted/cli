@@ -4,6 +4,7 @@
   ],
   "ungoverned": [
     "docs/fenced/index.md",
+    "docs/indented/index.md",
     "docs/none/index.md",
     "docs/one/index.md",
     "docs/reversed/index.md",

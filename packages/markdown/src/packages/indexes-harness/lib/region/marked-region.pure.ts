@@ -18,8 +18,8 @@ function topLevelMarkers(body: string): readonly FoundMarker[] {
   const found: FoundMarker[] = [];
   let line = 0;
   for (const token of Lexer.lex(body)) {
-    const marker = token.raw.trim();
-    if (token.type === 'html' && isMarker(marker)) found.push({ marker, line });
+    const marker = token.raw.trimEnd();
+    if (token.type === 'html' && isMarker(marker.trimStart())) found.push({ marker, line });
     line += lineBreaksIn(token.raw);
   }
   return found;
