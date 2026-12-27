@@ -10,8 +10,53 @@
     "summary": {
       "governedFiles": 1,
       "invalidFiles": 0,
-      "totalViolations": 0
+      "totalViolations": 0,
+      "checkedIndexes": 4,
+      "invalidIndexes": 4
     },
-    "files": []
+    "files": [],
+    "indexes": [
+      {
+        "folder": "Docs/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "Docs",
+            "refusal": "INDEXES__CASE_MISMATCH"
+          }
+        ]
+      },
+      {
+        "folder": "docs/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "docs/note.txt/index.md",
+            "refusal": "INDEXES__FRONTMATTER_UNREADABLE"
+          }
+        ]
+      },
+      {
+        "folder": "docs/gone/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "docs/gone",
+            "refusal": "INDEXES__FOLDER_MISSING"
+          }
+        ]
+      },
+      {
+        "folder": "docs/note.txt/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "docs/note.txt",
+            "refusal": "INDEXES__NOT_A_FOLDER"
+          }
+        ]
+      }
+    ],
+    "uncheckedIndexes": []
   }
 }

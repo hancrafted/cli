@@ -1,0 +1,11 @@
+frontmatter:
+  rules:
+    - ruleId: documents
+      folders: [current/, old/, plain/]
+      intent: Documents are listed in the index of their folder
+indexes:
+  directories:
+    current/:
+    gone/:
+    old/:
+    plain/:

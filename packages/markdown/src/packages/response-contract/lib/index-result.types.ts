@@ -24,6 +24,10 @@ export interface IndexRefusal {
   field?: string;
 }
 
+export type IndexFinding =
+  | { folder: string; state: 'missing' | 'stale' }
+  | { folder: string; state: 'refused'; refused: readonly IndexRefusal[] };
+
 export interface IndexResult {
   written: readonly string[];
   unchanged: readonly string[];

@@ -1,0 +1,8 @@
+hancrafted markdown check: added/: the list in its index.md does not match its documents
+hancrafted markdown check: described/: the list in its index.md does not match its documents
+hancrafted markdown check: edited/: the list in its index.md does not match its documents
+hancrafted markdown check: fields/: the list in its index.md does not match its documents
+hancrafted markdown check: parent/: the list in its index.md does not match its documents
+hancrafted markdown check: removed/: the list in its index.md does not match its documents
+hancrafted markdown check: retitled/: the list in its index.md does not match its documents
+hancrafted markdown check: to update the lists, run: hancrafted markdown index

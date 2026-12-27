@@ -24,7 +24,7 @@ export type {
   SelectorRef,
 } from './lib/audit.types.ts';
 export type { EachResponse, EachRunResponse } from './lib/each.types.ts';
-export { scopedCheck } from './lib/check-scope.pure.ts';
+export { reaches, scopedCheck } from './lib/check-scope.pure.ts';
 export type {
   CheckPath,
   CheckResult,
@@ -38,7 +38,7 @@ export type {
 export { isConfigError } from './lib/config-error.pure.ts';
 export type { ConfigFault, ConfigFaultCode } from './lib/config-fault.types.ts';
 export type { ConfigErrorResult } from './lib/config-error.types.ts';
-export type { IndexRefusal, IndexRefusalCode, IndexResult } from './lib/index-result.types.ts';
+export type { IndexFinding, IndexRefusal, IndexRefusalCode, IndexResult } from './lib/index-result.types.ts';
 export { intentsOf } from './lib/intents.pure.ts';
 export type {
   GovernedPath,

@@ -143,7 +143,7 @@ Five commands, and a `--help` that is the only one not answering in JSON.
 
 | command                                | answers                                                           |
 | -------------------------------------- | ----------------------------------------------------------------- |
-| `mh check`                             | every governed file's violations, and the counts. The default     |
+| `mh check`                             | violations, counts, and missing or stale indexes. The default     |
 | `mh check <path> [<path> ...]`         | only governed files at or under the paths, plus ungoverned inputs |
 | `mh query <path>`                      | what the config asks of a path, before the file exists            |
 | `mh query --batch <path> [<path> ...]` | ordered answers in a batch envelope                               |
@@ -161,7 +161,8 @@ Put a Module's config key in front of a command to run that Module alone — `mh
 `mh frontmatter assess docs/x.md`. Without one, every Module that implements the command runs. `mh index` takes no Module. Every
 response names the Modules that ran in a top-level `modules` list, so a clean run scoped to one
 Module is never read as a clean full run, and a scoped `check` exits 1 only for that Module's
-findings. Naming a Module that does not implement the command exits 2 and names the ones that do.
+findings and [looks at no index](#checking-the-indexes). Naming a Module that does not implement
+the command exits 2 and names the ones that do.
 
 And around them:
 
@@ -218,9 +219,11 @@ That includes an existing ungoverned file and a directory with no governed file 
 the selected Modules. These inputs are not passes, do not contribute to summary counts, and do not
 change the exit code.
 
-- **Exit 1**: at least one in-scope governed file has a violation in a selected Module. Violations
-  elsewhere in the corpus do not affect a scoped check's exit status.
-- **Exit 0**: no in-scope governed file has a violation, including when every input is ungoverned.
+- **Exit 1**: at least one in-scope governed file has a violation in a selected Module, or an in-scope
+  [index](#checking-the-indexes) is missing, stale or refused. Violations elsewhere in the corpus do
+  not affect a scoped check's exit status.
+- **Exit 0**: no in-scope governed file has a violation and no in-scope index has a finding,
+  including when every input is ungoverned.
   Read the ungoverned list before treating this as evidence that your files passed.
 - **Exit 2, usage error**: an input does not exist or lies outside the corpus root. Stderr contains
   the synopsis and one line naming the path; stdout is empty.
@@ -271,7 +274,49 @@ indexes:
 - **Exit 2**: the config is rejected. This includes a config with no `indexes:` section, and a named folder that
   the corpus skips: a dot folder or `node_modules`.
 
-`check` does not yet report a stale index.
+#### Checking the indexes
+
+With an `indexes:` section, `mh check` compares each named folder's `index.md` with what `mh index` would write
+now. It never writes, not even a temporary file. A folder with a finding makes it exit 1:
+
+```json
+{
+  "summary": {
+    "governedFiles": 2,
+    "invalidFiles": 0,
+    "totalViolations": 0,
+    "checkedIndexes": 4,
+    "invalidIndexes": 3
+  },
+  "files": [],
+  "indexes": [
+    {
+      "folder": "gone/",
+      "state": "refused",
+      "refused": [{ "path": "gone", "refusal": "INDEXES__FOLDER_MISSING" }]
+    },
+    { "folder": "new/", "state": "missing" },
+    { "folder": "old/", "state": "stale" }
+  ],
+  "uncheckedIndexes": []
+}
+```
+
+- **`state`**: `missing` means that there is no `index.md`. `stale` means that its list differs from what
+  `mh index` would write. `refused` means that the index cannot be built; `refused` lists the causes with the codes
+  of `mh index`. The other folders are still checked. Text outside the markers is never compared.
+- **How to fix it**: run `mh index`. stderr says each finding in a sentence and ends with the exact command,
+  including `--root` and `--config`. Fix the `refused` causes first, because `mh index` writes nothing until then.
+- **Counts**: `checkedIndexes` and `invalidIndexes` count folders. The other three counts stay about files.
+- **`uncheckedIndexes`**: the named folders whose index this run did not look at. Read it before you treat a
+  scoped exit 0 as proof that every index is current.
+- **With paths**: an index is checked when a path reaches a file that it reads: its `index.md`, a governed
+  document directly in the folder, or the `descriptionSource` file of a named folder directly below it. So
+  `mh check docs/new.md` checks the index of `docs/`, and leaves the folders beside it unchecked.
+- **With one Module**: no index is checked, because a list holds the documents that any Module governs.
+- **With `--each`**: each folder's own config names its indexes, and they are checked in that folder's run.
+
+Without an `indexes:` section, the answer has none of these keys.
 
 ## How it works
 

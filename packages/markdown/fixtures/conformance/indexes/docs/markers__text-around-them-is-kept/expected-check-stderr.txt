@@ -1,0 +1,2 @@
+hancrafted markdown check: docs/: the list in its index.md does not match its documents
+hancrafted markdown check: to update the lists, run: hancrafted markdown index

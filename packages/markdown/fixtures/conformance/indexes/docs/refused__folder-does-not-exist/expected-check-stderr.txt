@@ -1,0 +1,5 @@
+hancrafted markdown check: Docs/: its index cannot be built: Docs: differs only in case from a name that exists; rename one of the two to match
+hancrafted markdown check: docs/: its index cannot be built: docs/note.txt/index.md: its frontmatter cannot be read
+hancrafted markdown check: docs/gone/: its index cannot be built: docs/gone: this folder does not exist; create it or take it out of indexes.directories
+hancrafted markdown check: docs/note.txt/: its index cannot be built: docs/note.txt: is not a folder
+hancrafted markdown check: to update the lists, fix what cannot be built, then run: hancrafted markdown index

@@ -1,0 +1,16 @@
+frontmatter:
+  rules:
+    - ruleId: documents
+      folders: [added/, described/, edited/, fields/, parent/, removed/, retitled/, parent/child/]
+      intent: Documents are listed in the index of their folder
+indexes:
+  directories:
+    added/:
+    described/:
+    edited/:
+    fields/:
+      entryFields: [status]
+    parent/:
+    removed/:
+    retitled/:
+    parent/child/:

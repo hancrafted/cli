@@ -1,7 +1,11 @@
+import type { IndexFinding } from './index-result.types.ts';
+
 export interface CheckResult<TViolation = unknown> {
   summary: CheckSummary;
   files: readonly FileViolations<TViolation>[];
   ungovernedPaths?: readonly string[];
+  indexes?: readonly IndexFinding[];
+  uncheckedIndexes?: readonly string[];
 }
 
 export interface CheckPath {
@@ -14,6 +18,8 @@ export interface CheckSummary {
   governedFiles: number;
   invalidFiles: number;
   totalViolations: number;
+  checkedIndexes?: number;
+  invalidIndexes?: number;
 }
 
 export interface FileViolations<TViolation = unknown> {
