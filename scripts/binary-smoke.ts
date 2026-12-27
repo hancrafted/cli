@@ -18,6 +18,7 @@ import { snapshotTree } from './tree-snapshot.ts';
 
 const PACKS = 'packages/adr/packs';
 const SHIPPED_ADRS = 27;
+const UNRELEASED = /hdoc|harness-doc/i;
 const repository = process.cwd();
 const source = resolve(process.argv[2] ?? 'dist/hancrafted');
 const problems: string[] = [];
@@ -58,10 +59,28 @@ function checkPacksList(binary: string, cwd: string): void {
   for (const pack of ['core (required)', 'hmod (optional)', 'evl (optional)']) {
     if (!listed.stdout.includes(pack)) problems.push(`adr packs list: no line for ${pack}`);
   }
+  for (const args of [
+    ['adr', 'packs', 'list'],
+    ['adr', '--help'],
+    ['init', '--help'],
+    ['update', '--help'],
+  ]) {
+    const answer = run(binary, args, cwd);
+    if (UNRELEASED.test(answer.stdout + answer.stderr)) problems.push(`${args.join(' ')}: offers the unreleased pack`);
+  }
+}
+
+function unreleasedIn(target: string): string[] {
+  const written = ['.archgate/adrs', '.claude/rules'].flatMap((folder) =>
+    readdirSync(join(target, folder)).map((file) => `${folder}/${file}`),
+  );
+  const config = '.archgate/config.json';
+  const registered = UNRELEASED.test(readFileSync(join(target, config), 'utf8')) ? [config] : [];
+  return [...written.filter((path) => UNRELEASED.test(path)), ...registered];
 }
 
 function checkSyncedFiles(target: string): void {
-  const files = readdirSync(join(repository, PACKS, 'adrs'));
+  const files = readdirSync(join(repository, PACKS, 'adrs')).filter((file) => !UNRELEASED.test(file));
   for (const file of files) {
     const written = join(target, '.archgate', 'adrs', file);
     if (!sameBytes(join(repository, PACKS, 'adrs', file), written))
@@ -73,6 +92,7 @@ function checkSyncedFiles(target: string): void {
   const link = join(target, '.claude', 'rules', 'hmod-001-source-layout.md');
   if (!lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink())
     problems.push(`adr sync: ${link} is not a symlink`);
+  problems.push(...unreleasedIn(target).map((path) => `adr sync: delivered ${path} of the unreleased pack`));
 }
 
 const SEMVER_LINE = /^\d+\.\d+\.\d+\n$/;
@@ -153,7 +173,8 @@ function initProblems(fromBinary: Installed, fromSource: Installed): string[] {
   const exit = fromBinary.code === 0 ? [] : [`exit ${fromBinary.code}: ${fromBinary.stderr.trim()}`];
   const commands = fromBinary.calls === fromSource.calls ? [] : ['binary and source ran different commands'];
   const installs = fromBinary.calls.includes('npm install --save-dev') ? [] : ['no dependency install ran'];
-  return [...exit, ...missing, ...differ, ...commands, ...installs].map((line) => `init --yes: ${line}`);
+  const held = [...fromBinary.tree.keys()].filter((path) => UNRELEASED.test(path)).map((path) => `delivered ${path}`);
+  return [...exit, ...missing, ...differ, ...commands, ...installs, ...held].map((line) => `init --yes: ${line}`);
 }
 
 function checkInit(binary: string): void {

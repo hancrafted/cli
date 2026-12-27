@@ -48,49 +48,54 @@ import asset44 from '../../adr/packs/adrs/HDEP-002-version-ranges.md' with { typ
 import asset45 from '../../adr/packs/adrs/HDEP-002-version-ranges.rules.test.ts' with { type: 'file' };
 import asset46 from '../../adr/packs/adrs/HDEP-002-version-ranges.rules.ts' with { type: 'file' };
 import asset47 from '../../adr/packs/adrs/HDEP-003-dependency-graph-base.md' with { type: 'file' };
-import asset48 from '../../adr/packs/adrs/HMOD-001-source-layout.md' with { type: 'file' };
-import asset49 from '../../adr/packs/adrs/HMOD-001-source-layout.rules.test.ts' with { type: 'file' };
-import asset50 from '../../adr/packs/adrs/HMOD-001-source-layout.rules.ts' with { type: 'file' };
-import asset51 from '../../adr/packs/adrs/HMOD-002-file-classifiers-and-names.md' with { type: 'file' };
-import asset52 from '../../adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts' with { type: 'file' };
-import asset53 from '../../adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.ts' with { type: 'file' };
-import asset54 from '../../adr/packs/adrs/HMOD-003-types-classifier.md' with { type: 'file' };
-import asset55 from '../../adr/packs/adrs/HMOD-003-types-classifier.rules.test.ts' with { type: 'file' };
-import asset56 from '../../adr/packs/adrs/HMOD-003-types-classifier.rules.ts' with { type: 'file' };
-import asset57 from '../../adr/packs/adrs/HMOD-004-pure-classifier.md' with { type: 'file' };
-import asset58 from '../../adr/packs/adrs/HMOD-004-pure-classifier.rules.test.ts' with { type: 'file' };
-import asset59 from '../../adr/packs/adrs/HMOD-004-pure-classifier.rules.ts' with { type: 'file' };
-import asset60 from '../../adr/packs/adrs/HMOD-005-impure-classifier.md' with { type: 'file' };
-import asset61 from '../../adr/packs/adrs/HMOD-006-package-boundaries.md' with { type: 'file' };
-import asset62 from '../../adr/packs/adrs/HTEST-001-test-determinism.md' with { type: 'file' };
-import asset63 from '../../adr/packs/adrs/HTEST-001-test-determinism.rules.test.ts' with { type: 'file' };
-import asset64 from '../../adr/packs/adrs/HTEST-001-test-determinism.rules.ts' with { type: 'file' };
-import asset65 from '../../adr/packs/adrs/HTEST-002-test-shape.md' with { type: 'file' };
-import asset66 from '../../adr/packs/adrs/HTEST-002-test-shape.rules.test.ts' with { type: 'file' };
-import asset67 from '../../adr/packs/adrs/HTEST-002-test-shape.rules.ts' with { type: 'file' };
-import asset68 from '../../adr/packs/adrs/HTEST-003-test-lanes.md' with { type: 'file' };
-import asset69 from '../../adr/packs/packs.json' with { type: 'file' };
-import asset70 from '../../adr/packs/rule-context.testing.ts' with { type: 'file' };
-import asset71 from '../../adr/packs/rules.d.ts' with { type: 'file' };
-import asset72 from '../../eval/assets/exchange.mjs' with { type: 'file' };
-import asset73 from '../../eval/assets/fake-cli.sh' with { type: 'file' };
-import asset74 from '../../eval/assets/judge.mjs' with { type: 'file' };
-import asset75 from '../../eval/assets/provider.mjs' with { type: 'file' };
-import asset76 from '../../init/assets/agent-docs/domain.md' with { type: 'file' };
-import asset77 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
-import asset78 from '../../init/assets/agent-docs/issue-tracker.md' with { type: 'file' };
-import asset79 from '../../init/assets/agent-docs/triage-labels.md' with { type: 'file' };
-import asset80 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md.asset' with { type: 'file' };
-import asset81 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-the-last-line.md.asset' with { type: 'file' };
-import asset82 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset' with { type: 'file' };
-import asset83 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset' with { type: 'file' };
-import asset84 from '../../init/assets/grader-kit/graders/grader.types.ts.asset' with { type: 'file' };
-import asset85 from '../../init/assets/grader-kit/graders/verdict.pure.ts.asset' with { type: 'file' };
-import asset86 from '../../init/assets/grader-kit/guards.pure.ts.asset' with { type: 'file' };
-import asset87 from '../../init/assets/grader-kit/human-rating.md.asset' with { type: 'file' };
-import asset88 from '../../init/assets/grader-kit/metadata.pure.ts.asset' with { type: 'file' };
-import asset89 from '../../init/assets/grader-kit/tool-call.types.ts.asset' with { type: 'file' };
-import asset90 from '../../init/assets/skills-lock.json' with { type: 'file' };
+import asset48 from '../../adr/packs/adrs/HDOC-001-document-folders.md' with { type: 'file' };
+import asset49 from '../../adr/packs/adrs/HDOC-001-document-folders.rules.test.ts' with { type: 'file' };
+import asset50 from '../../adr/packs/adrs/HDOC-001-document-folders.rules.ts' with { type: 'file' };
+import asset51 from '../../adr/packs/adrs/HDOC-002-document-types-and-fields.md' with { type: 'file' };
+import asset52 from '../../adr/packs/adrs/HDOC-003-decision-records.md' with { type: 'file' };
+import asset53 from '../../adr/packs/adrs/HMOD-001-source-layout.md' with { type: 'file' };
+import asset54 from '../../adr/packs/adrs/HMOD-001-source-layout.rules.test.ts' with { type: 'file' };
+import asset55 from '../../adr/packs/adrs/HMOD-001-source-layout.rules.ts' with { type: 'file' };
+import asset56 from '../../adr/packs/adrs/HMOD-002-file-classifiers-and-names.md' with { type: 'file' };
+import asset57 from '../../adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts' with { type: 'file' };
+import asset58 from '../../adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.ts' with { type: 'file' };
+import asset59 from '../../adr/packs/adrs/HMOD-003-types-classifier.md' with { type: 'file' };
+import asset60 from '../../adr/packs/adrs/HMOD-003-types-classifier.rules.test.ts' with { type: 'file' };
+import asset61 from '../../adr/packs/adrs/HMOD-003-types-classifier.rules.ts' with { type: 'file' };
+import asset62 from '../../adr/packs/adrs/HMOD-004-pure-classifier.md' with { type: 'file' };
+import asset63 from '../../adr/packs/adrs/HMOD-004-pure-classifier.rules.test.ts' with { type: 'file' };
+import asset64 from '../../adr/packs/adrs/HMOD-004-pure-classifier.rules.ts' with { type: 'file' };
+import asset65 from '../../adr/packs/adrs/HMOD-005-impure-classifier.md' with { type: 'file' };
+import asset66 from '../../adr/packs/adrs/HMOD-006-package-boundaries.md' with { type: 'file' };
+import asset67 from '../../adr/packs/adrs/HTEST-001-test-determinism.md' with { type: 'file' };
+import asset68 from '../../adr/packs/adrs/HTEST-001-test-determinism.rules.test.ts' with { type: 'file' };
+import asset69 from '../../adr/packs/adrs/HTEST-001-test-determinism.rules.ts' with { type: 'file' };
+import asset70 from '../../adr/packs/adrs/HTEST-002-test-shape.md' with { type: 'file' };
+import asset71 from '../../adr/packs/adrs/HTEST-002-test-shape.rules.test.ts' with { type: 'file' };
+import asset72 from '../../adr/packs/adrs/HTEST-002-test-shape.rules.ts' with { type: 'file' };
+import asset73 from '../../adr/packs/adrs/HTEST-003-test-lanes.md' with { type: 'file' };
+import asset74 from '../../adr/packs/packs.json' with { type: 'file' };
+import asset75 from '../../adr/packs/rule-context.testing.ts' with { type: 'file' };
+import asset76 from '../../adr/packs/rules.d.ts' with { type: 'file' };
+import asset77 from '../../eval/assets/exchange.mjs' with { type: 'file' };
+import asset78 from '../../eval/assets/fake-cli.sh' with { type: 'file' };
+import asset79 from '../../eval/assets/judge.mjs' with { type: 'file' };
+import asset80 from '../../eval/assets/provider.mjs' with { type: 'file' };
+import asset81 from '../../init/assets/agent-docs/domain.md' with { type: 'file' };
+import asset82 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
+import asset83 from '../../init/assets/agent-docs/issue-tracker.md' with { type: 'file' };
+import asset84 from '../../init/assets/agent-docs/triage-labels.md' with { type: 'file' };
+import asset85 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md.asset' with { type: 'file' };
+import asset86 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-the-last-line.md.asset' with { type: 'file' };
+import asset87 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset' with { type: 'file' };
+import asset88 from '../../init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset' with { type: 'file' };
+import asset89 from '../../init/assets/grader-kit/graders/grader.types.ts.asset' with { type: 'file' };
+import asset90 from '../../init/assets/grader-kit/graders/verdict.pure.ts.asset' with { type: 'file' };
+import asset91 from '../../init/assets/grader-kit/guards.pure.ts.asset' with { type: 'file' };
+import asset92 from '../../init/assets/grader-kit/human-rating.md.asset' with { type: 'file' };
+import asset93 from '../../init/assets/grader-kit/metadata.pure.ts.asset' with { type: 'file' };
+import asset94 from '../../init/assets/grader-kit/tool-call.types.ts.asset' with { type: 'file' };
+import asset95 from '../../init/assets/skills-lock.json' with { type: 'file' };
 
 export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/EVL-001-skill-eval-layout.md': asset0,
@@ -141,47 +146,52 @@ export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/HDEP-002-version-ranges.rules.test.ts': asset45,
   'packages/adr/packs/adrs/HDEP-002-version-ranges.rules.ts': asset46,
   'packages/adr/packs/adrs/HDEP-003-dependency-graph-base.md': asset47,
-  'packages/adr/packs/adrs/HMOD-001-source-layout.md': asset48,
-  'packages/adr/packs/adrs/HMOD-001-source-layout.rules.test.ts': asset49,
-  'packages/adr/packs/adrs/HMOD-001-source-layout.rules.ts': asset50,
-  'packages/adr/packs/adrs/HMOD-002-file-classifiers-and-names.md': asset51,
-  'packages/adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts': asset52,
-  'packages/adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.ts': asset53,
-  'packages/adr/packs/adrs/HMOD-003-types-classifier.md': asset54,
-  'packages/adr/packs/adrs/HMOD-003-types-classifier.rules.test.ts': asset55,
-  'packages/adr/packs/adrs/HMOD-003-types-classifier.rules.ts': asset56,
-  'packages/adr/packs/adrs/HMOD-004-pure-classifier.md': asset57,
-  'packages/adr/packs/adrs/HMOD-004-pure-classifier.rules.test.ts': asset58,
-  'packages/adr/packs/adrs/HMOD-004-pure-classifier.rules.ts': asset59,
-  'packages/adr/packs/adrs/HMOD-005-impure-classifier.md': asset60,
-  'packages/adr/packs/adrs/HMOD-006-package-boundaries.md': asset61,
-  'packages/adr/packs/adrs/HTEST-001-test-determinism.md': asset62,
-  'packages/adr/packs/adrs/HTEST-001-test-determinism.rules.test.ts': asset63,
-  'packages/adr/packs/adrs/HTEST-001-test-determinism.rules.ts': asset64,
-  'packages/adr/packs/adrs/HTEST-002-test-shape.md': asset65,
-  'packages/adr/packs/adrs/HTEST-002-test-shape.rules.test.ts': asset66,
-  'packages/adr/packs/adrs/HTEST-002-test-shape.rules.ts': asset67,
-  'packages/adr/packs/adrs/HTEST-003-test-lanes.md': asset68,
-  'packages/adr/packs/packs.json': asset69,
-  'packages/adr/packs/rule-context.testing.ts': asset70,
-  'packages/adr/packs/rules.d.ts': asset71,
-  'packages/eval/assets/exchange.mjs': asset72,
-  'packages/eval/assets/fake-cli.sh': asset73,
-  'packages/eval/assets/judge.mjs': asset74,
-  'packages/eval/assets/provider.mjs': asset75,
-  'packages/init/assets/agent-docs/domain.md': asset76,
-  'packages/init/assets/agent-docs/grilling-voice.md': asset77,
-  'packages/init/assets/agent-docs/issue-tracker.md': asset78,
-  'packages/init/assets/agent-docs/triage-labels.md': asset79,
-  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md.asset': asset80,
-  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-the-last-line.md.asset': asset81,
-  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset': asset82,
-  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset': asset83,
-  'packages/init/assets/grader-kit/graders/grader.types.ts.asset': asset84,
-  'packages/init/assets/grader-kit/graders/verdict.pure.ts.asset': asset85,
-  'packages/init/assets/grader-kit/guards.pure.ts.asset': asset86,
-  'packages/init/assets/grader-kit/human-rating.md.asset': asset87,
-  'packages/init/assets/grader-kit/metadata.pure.ts.asset': asset88,
-  'packages/init/assets/grader-kit/tool-call.types.ts.asset': asset89,
-  'packages/init/assets/skills-lock.json': asset90,
+  'packages/adr/packs/adrs/HDOC-001-document-folders.md': asset48,
+  'packages/adr/packs/adrs/HDOC-001-document-folders.rules.test.ts': asset49,
+  'packages/adr/packs/adrs/HDOC-001-document-folders.rules.ts': asset50,
+  'packages/adr/packs/adrs/HDOC-002-document-types-and-fields.md': asset51,
+  'packages/adr/packs/adrs/HDOC-003-decision-records.md': asset52,
+  'packages/adr/packs/adrs/HMOD-001-source-layout.md': asset53,
+  'packages/adr/packs/adrs/HMOD-001-source-layout.rules.test.ts': asset54,
+  'packages/adr/packs/adrs/HMOD-001-source-layout.rules.ts': asset55,
+  'packages/adr/packs/adrs/HMOD-002-file-classifiers-and-names.md': asset56,
+  'packages/adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts': asset57,
+  'packages/adr/packs/adrs/HMOD-002-file-classifiers-and-names.rules.ts': asset58,
+  'packages/adr/packs/adrs/HMOD-003-types-classifier.md': asset59,
+  'packages/adr/packs/adrs/HMOD-003-types-classifier.rules.test.ts': asset60,
+  'packages/adr/packs/adrs/HMOD-003-types-classifier.rules.ts': asset61,
+  'packages/adr/packs/adrs/HMOD-004-pure-classifier.md': asset62,
+  'packages/adr/packs/adrs/HMOD-004-pure-classifier.rules.test.ts': asset63,
+  'packages/adr/packs/adrs/HMOD-004-pure-classifier.rules.ts': asset64,
+  'packages/adr/packs/adrs/HMOD-005-impure-classifier.md': asset65,
+  'packages/adr/packs/adrs/HMOD-006-package-boundaries.md': asset66,
+  'packages/adr/packs/adrs/HTEST-001-test-determinism.md': asset67,
+  'packages/adr/packs/adrs/HTEST-001-test-determinism.rules.test.ts': asset68,
+  'packages/adr/packs/adrs/HTEST-001-test-determinism.rules.ts': asset69,
+  'packages/adr/packs/adrs/HTEST-002-test-shape.md': asset70,
+  'packages/adr/packs/adrs/HTEST-002-test-shape.rules.test.ts': asset71,
+  'packages/adr/packs/adrs/HTEST-002-test-shape.rules.ts': asset72,
+  'packages/adr/packs/adrs/HTEST-003-test-lanes.md': asset73,
+  'packages/adr/packs/packs.json': asset74,
+  'packages/adr/packs/rule-context.testing.ts': asset75,
+  'packages/adr/packs/rules.d.ts': asset76,
+  'packages/eval/assets/exchange.mjs': asset77,
+  'packages/eval/assets/fake-cli.sh': asset78,
+  'packages/eval/assets/judge.mjs': asset79,
+  'packages/eval/assets/provider.mjs': asset80,
+  'packages/init/assets/agent-docs/domain.md': asset81,
+  'packages/init/assets/agent-docs/grilling-voice.md': asset82,
+  'packages/init/assets/agent-docs/issue-tracker.md': asset83,
+  'packages/init/assets/agent-docs/triage-labels.md': asset84,
+  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-an-earlier-line.md.asset': asset85,
+  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/examples/marks-the-last-line.md.asset': asset86,
+  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.test.ts.asset': asset87,
+  'packages/init/assets/grader-kit/graders/code/ends-with-line-containing/grade.ts.asset': asset88,
+  'packages/init/assets/grader-kit/graders/grader.types.ts.asset': asset89,
+  'packages/init/assets/grader-kit/graders/verdict.pure.ts.asset': asset90,
+  'packages/init/assets/grader-kit/guards.pure.ts.asset': asset91,
+  'packages/init/assets/grader-kit/human-rating.md.asset': asset92,
+  'packages/init/assets/grader-kit/metadata.pure.ts.asset': asset93,
+  'packages/init/assets/grader-kit/tool-call.types.ts.asset': asset94,
+  'packages/init/assets/skills-lock.json': asset95,
 };

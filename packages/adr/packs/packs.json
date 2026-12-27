@@ -5,7 +5,8 @@
     "harness-dep": "HDEP",
     "harness-test": "HTEST",
     "harness-module": "HMOD",
-    "harness-eval": "EVL"
+    "harness-eval": "EVL",
+    "harness-doc": "HDOC"
   },
   "packs": [
     {
@@ -43,6 +44,13 @@
       "label": "EVL skill evals (layout, cases, fixtures and graders)",
       "optional": true,
       "adrs": ["EVL-001", "EVL-002", "EVL-003", "EVL-004"]
+    },
+    {
+      "id": "hdoc",
+      "label": "HDOC documents (folders, types and fields, decision records)",
+      "optional": true,
+      "unreleased": true,
+      "adrs": ["HDOC-001", "HDOC-002", "HDOC-003"]
     }
   ],
   "history": [
