@@ -45,6 +45,7 @@ Options:
 1. Once the root `markdown-harness.config.yaml` names a `docs/` folder or any folder below it, it MUST name each folder there that holds a document of a kind, in the `folders:` of a `frontmatter:` rule and under `indexes:`.
 2. `indexes:` MUST also name every folder above it, up to `docs/`, because each of them leads to the next one. A `frontmatter:` rule MUST cover the `index.md` of each.
 3. A `docs/` folder that the config does not name at all is not adopted yet and passes, so that a project can move one domain at a time.
+4. An entry of `docsFolders` MUST cover each docs folder that the config names: a path with `docs/` or a kind folder in it. Without that entry, the rules of this ADR do not read the folder.
 
 ## Do's and Don'ts
 
@@ -52,7 +53,7 @@ Options:
 
 1. **DO** choose the folder by the question that the document answers. (Decision 1)
 2. **DO** create a kind folder in the change that adds its first document. (Decision 2, 📜 Rule: `doc-folder-first-document`)
-3. **DO** add a new folder to `frontmatter:` and `indexes:` in the same change. (Decision 3, 📜 Rule: `doc-folder-configured`)
+3. **DO** add a new folder to `frontmatter:` and `indexes:` in the same change, and to `docsFolders` when no entry covers it. (Decision 3, 📜 Rule: `doc-folder-configured`)
 4. **DO** run `hancrafted markdown index` after you add, move or describe a document. (Decision 3)
 
 ### Don'ts

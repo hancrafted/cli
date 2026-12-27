@@ -106,6 +106,20 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('fails each docs folder that the config names and docsFolders does not cover, and no other folder', async () => {
+    // ARRANGE
+    const { ctx, violations } = fakeRuleContext({
+      ...configOf(['./', 'skills/', 'docs/agents/', 'guides/reports/'], ['packages/shop/docs/']),
+      'harness.config.json': '{ "docsFolders": ["docs/"] }',
+      'packages/shop/docs/product/cart.md': '#',
+    });
+    // ACT
+    await configured.check(ctx);
+    // ASSERT
+    expect(violations.map(({ message }) => message.split(' ')[0])).toEqual(['packages/shop/docs/', 'guides/reports/']);
+    expect(filesOf(violations)).toEqual([CONFIG, CONFIG]);
+  });
+
   it.each([
     { from: 'a config that lists other docs folders', config: '{ "docsFolders": ["guides/"] }', found: 'guides/' },
     { from: 'a config without the list', config: '{}', found: 'docs/' },

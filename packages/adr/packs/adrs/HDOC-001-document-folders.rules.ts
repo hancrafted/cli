@@ -26,9 +26,17 @@ async function docsFolders(ctx: RuleContext): Promise<string[]> {
 
 const escaped = (text: string): string => text.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
 
-function kindFolderPattern(folders: readonly string[]): RegExp {
-  const roots = folders.map((folder) => folder.split('*').map(escaped).join('[^/]*')).join('|');
-  return new RegExp(`^((?:${roots}))(?:product|decision-records|reports)/`);
+const rootsPattern = (folders: readonly string[]): string =>
+  `^((?:${folders.map((folder) => folder.split('*').map(escaped).join('[^/]*')).join('|')}))`;
+
+const kindFolderPattern = (folders: readonly string[]): RegExp =>
+  new RegExp(`${rootsPattern(folders)}(?:product|decision-records|reports)/`);
+
+const DOCS_FOLDER = /(?:^|\/)(?:docs|product|decision-records|reports)\//;
+
+function uncoveredFolders(named: readonly string[], folders: readonly string[]): string[] {
+  const covered = new RegExp(rootsPattern(folders));
+  return [...new Set(named)].filter((folder) => DOCS_FOLDER.test(folder) && !covered.test(folder));
 }
 
 interface KindFolder {
@@ -101,11 +109,17 @@ export default {
     },
     'doc-folder-configured': {
       description:
-        'Once the root markdown config names a docs/ folder or anything below it, it names every folder there that holds a document of a kind in a frontmatter rule for documents, and names it and every folder above it, up to docs/, under indexes: and in a rule that reaches index.md.',
+        'Once the root markdown config names a docs/ folder or anything below it, it names every folder there that holds a document of a kind in a frontmatter rule for documents, and names it and every folder above it, up to docs/, under indexes: and in a rule that reaches index.md. docsFolders covers every docs folder that the config names.',
       severity: 'error',
       async check(ctx) {
         const { documents, indexes, indexed } = await configuredFolders(ctx);
         const named = [...indexes, ...documents, ...indexed].map(String);
+        for (const folder of uncoveredFolders(named, await docsFolders(ctx))) {
+          ctx.report.violation({
+            message: `${folder} is named here, but no entry of "${FOLDERS_KEY}" in ${HARNESS_CONFIG} covers it, so its documents are not checked (HDOC-001 [doc-folder-configured]).`,
+            file: MARKDOWN_CONFIG,
+          });
+        }
         for (const [folder, { names, root }] of await kindFolders(ctx)) {
           const document = firstDocument(names);
           const steps = pathDownTo(folder, root);
