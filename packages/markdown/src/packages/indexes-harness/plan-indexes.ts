@@ -37,16 +37,14 @@ export function planFolders(root: string, governed: readonly string[], section: 
 
   return named.map((folder) => {
     const index = indexPathOf(folder);
+    const members = membersOf({ folder, named, descriptionSource }, governed);
     const plan = folderIndex({
       path: index,
       current: readTarget(root, index),
-      sources: membersOf({ folder, named, descriptionSource }, governed).map((member) => ({
-        ...member,
-        frontmatter: frontmatterAt(root, member.path),
-      })),
+      sources: members.map((member) => ({ ...member, frontmatter: frontmatterAt(root, member.path) })),
       entryFields: section.directories[folder]?.entryFields ?? [],
     });
-    return { folder, index, ...plan };
+    return { folder, reads: [index, ...members.map((member) => member.path)], ...plan };
   });
 }
 

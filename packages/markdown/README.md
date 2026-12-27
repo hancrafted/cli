@@ -310,8 +310,9 @@ now. It never writes, not even a temporary file. A folder with a finding makes i
 - **Counts**: `checkedIndexes` and `invalidIndexes` count folders. The other three counts stay about files.
 - **`uncheckedIndexes`**: the named folders whose index this run did not look at. Read it before you treat a
   scoped exit 0 as proof that every index is current.
-- **With paths**: an index is checked when a path reaches its `index.md`, so name that file, or a folder at or
-  above it. `mh check docs/new.md` alone does not check the index of `docs/`.
+- **With paths**: an index is checked when a path reaches a file that it reads: its `index.md`, a governed
+  document directly in the folder, or the `descriptionSource` file of a named folder directly below it. So
+  `mh check docs/new.md` checks the index of `docs/`, and leaves the folders beside it unchecked.
 - **With one Module**: no index is checked, because a list holds the documents that any Module governs.
 - **With `--each`**: each folder's own config names its indexes, and they are checked in that folder's run.
 

@@ -27,7 +27,7 @@ export interface IndexPlan {
 
 export interface FolderPlan extends IndexPlan {
   readonly folder: string;
-  readonly index: string;
+  readonly reads: readonly string[];
 }
 
 export type IndexWrite =

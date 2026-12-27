@@ -129,8 +129,9 @@ Checking indexes:
                        stay about files.
 
   stderr says each finding in a sentence, then the command that updates the
-  lists. Paths check the index of a folder when they reach its index.md: name
-  that file, or a folder at or above it. A document alone does not. A check
+  lists. Paths check the index of a folder when they reach a file that it reads:
+  its index.md, a governed document directly in the folder, or the
+  descriptionSource file of a named folder directly below it. A check
   scoped to one Module looks at no index, because a list holds the documents
   that any Module governs. --each checks the indexes of each folder's config.
 

@@ -203,8 +203,8 @@ Three points decide whether it works:
   creates a missing file with both.
 
 After that, `hancrafted markdown check` exits 1 when an index is missing or no longer matches its documents. It
-never writes; stderr names the command that updates the lists. A check of single documents or of one Module does
-not look at the indexes and lists them under `uncheckedIndexes`.
+never writes; stderr names the command that updates the lists. A check with paths looks only at the indexes that
+read a file the paths reach, and a check of one Module looks at none. The rest are under `uncheckedIndexes`.
 
 ## A rule over headings
 

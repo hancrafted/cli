@@ -1,12 +1,12 @@
 [
   {
-    "name": "a document does not bring the index of its folder into scope, and the answer says so",
+    "name": "a document brings the index of its folder into scope, and a sibling folder stays unchecked",
     "args": [
       "check",
       "docs/a.md"
     ],
-    "code": 0,
-    "stderr": "",
+    "code": 1,
+    "stderr": "hancrafted markdown check: docs/: the list in its index.md does not match its documents\nhancrafted markdown check: to update the lists, run: hancrafted markdown index\n",
     "stdout": {
       "command": "check",
       "modules": [
@@ -23,7 +23,90 @@
           "governedFiles": 1,
           "invalidFiles": 0,
           "totalViolations": 0,
-          "checkedIndexes": 0,
+          "checkedIndexes": 1,
+          "invalidIndexes": 1
+        },
+        "files": [],
+        "ungovernedPaths": [],
+        "indexes": [
+          {
+            "folder": "docs/",
+            "state": "stale"
+          }
+        ],
+        "uncheckedIndexes": [
+          "docs/sub/",
+          "other/"
+        ]
+      }
+    }
+  },
+  {
+    "name": "a child folder's description source brings the index above into scope",
+    "args": [
+      "check",
+      "docs/sub/index.md"
+    ],
+    "code": 1,
+    "stderr": "hancrafted markdown check: docs/: the list in its index.md does not match its documents\nhancrafted markdown check: to update the lists, run: hancrafted markdown index\n",
+    "stdout": {
+      "command": "check",
+      "modules": [
+        "frontmatter",
+        "body-structure"
+      ],
+      "root": ".",
+      "config": "markdown-harness.config.yaml",
+      "paths": [
+        "docs/sub/index.md"
+      ],
+      "result": {
+        "summary": {
+          "governedFiles": 1,
+          "invalidFiles": 0,
+          "totalViolations": 0,
+          "checkedIndexes": 2,
+          "invalidIndexes": 1
+        },
+        "files": [],
+        "ungovernedPaths": [],
+        "indexes": [
+          {
+            "folder": "docs/",
+            "state": "stale"
+          }
+        ],
+        "uncheckedIndexes": [
+          "other/"
+        ]
+      }
+    }
+  },
+  {
+    "name": "a document the folder above does not read leaves it unchecked",
+    "args": [
+      "check",
+      "docs/sub/b.md"
+    ],
+    "code": 0,
+    "stderr": "",
+    "stdout": {
+      "command": "check",
+      "modules": [
+        "frontmatter",
+        "body-structure"
+      ],
+      "root": ".",
+      "config": "markdown-harness.config.yaml",
+      "paths": [
+        "docs/sub/b.md"
+      ],
+      "result": {
+        "summary": {
+          "governedFiles": 1,
+          "invalidFiles": 0,
+          "totalViolations": 0,
+          "checkedIndexes": 1,
           "invalidIndexes": 0
         },
         "files": [],
@@ -31,7 +114,6 @@
         "indexes": [],
         "uncheckedIndexes": [
           "docs/",
-          "docs/sub/",
           "other/"
         ]
       }
@@ -121,13 +203,13 @@
     }
   },
   {
-    "name": "a stale index above the folder is unchecked, not passed",
+    "name": "a folder whose index.md the folder above reads brings both into scope",
     "args": [
       "check",
       "docs/sub"
     ],
-    "code": 0,
-    "stderr": "",
+    "code": 1,
+    "stderr": "hancrafted markdown check: docs/: the list in its index.md does not match its documents\nhancrafted markdown check: to update the lists, run: hancrafted markdown index\n",
     "stdout": {
       "command": "check",
       "modules": [
@@ -144,14 +226,18 @@
           "governedFiles": 2,
           "invalidFiles": 0,
           "totalViolations": 0,
-          "checkedIndexes": 1,
-          "invalidIndexes": 0
+          "checkedIndexes": 2,
+          "invalidIndexes": 1
         },
         "files": [],
         "ungovernedPaths": [],
-        "indexes": [],
+        "indexes": [
+          {
+            "folder": "docs/",
+            "state": "stale"
+          }
+        ],
         "uncheckedIndexes": [
-          "docs/",
           "other/"
         ]
       }

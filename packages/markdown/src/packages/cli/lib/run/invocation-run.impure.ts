@@ -96,8 +96,8 @@ function wholeVerdict(invocation: Invocation, files: readonly string[], config: 
 
 function indexesInScope({ modules }: Invocation, scope: readonly CheckPath[] | undefined) {
   const runsEveryModule = keysOf(implementing(MODULE_SET, 'check')).every((key) => modules.includes(key));
-  return ({ index }: FolderPlan) =>
-    runsEveryModule && (scope === undefined || scope.some((operand) => reaches(operand, index)));
+  return ({ reads }: FolderPlan) =>
+    runsEveryModule && (scope === undefined || reads.some((file) => scope.some((operand) => reaches(operand, file))));
 }
 
 function gatherCheck(invocation: Invocation): CheckGathered {
