@@ -1,0 +1,101 @@
+# Governs the knowledge folders of this repository. The first rule that matches a path wins, and folders
+# carry no recursion. HDOC-001 fails the gate when a folder that holds a document is missing here.
+#
+# To add a domain, name its docs folders in the rules below and, once they exist, under `indexes:`.
+frontmatter:
+  rules:
+    - ruleId: index
+      folders:
+        - docs/product/
+        - docs/decision-records/
+        - docs/reports/
+        - packages/slots/docs/
+        - packages/slots/docs/product/
+        - packages/slots/docs/decision-records/
+        - packages/slots/docs/reports/
+      fileNames: [index.md]
+      intent: >-
+        An index is one step on the way from AGENTS.md to a document. Write its title, its description and any
+        text outside the markers by hand, and let `hancrafted markdown index` write the list.
+      fields:
+        title:
+          presence: required
+          intent: Name what the folder is about in words that differ from its neighbours. The index above copies it.
+        description:
+          presence: required
+          intent: >-
+            Say what the folder holds and when to open it, so that an agent can decide without opening it.
+            The index above, or AGENTS.md, copies it word for word.
+        type:
+          presence: required
+          allowed:
+            - { value: index, intent: The entry page of a folder. It lists documents and decides nothing. }
+
+    - ruleId: product
+      folders:
+        - docs/product/
+        - packages/slots/docs/product/
+      intent: >-
+        A product document says what something does today, for whom, why, and how to use it. Correct it when the
+        product changes. Put measurements in reports/ and the choice between options in decision-records/.
+      fields:
+        title: &title
+          presence: required
+          intent: Name the subject the way someone who looks for it would. The index copies it.
+        description: &description
+          presence: required
+          intent: >-
+            Say which question the document answers, or when to read it. The index copies it word for word, and an
+            agent decides from it alone whether to open the document.
+        type:
+          presence: required
+          allowed:
+            - { value: product, intent: 'What it does, for whom, why, and how to use it.' }
+
+    - ruleId: decision-record
+      folders:
+        - docs/decision-records/
+        - packages/slots/docs/decision-records/
+      intent: >-
+        A decision record says what was decided, why, and what was rejected. Write an ADR instead when a rule can
+        enforce the decision or the decision is meant to ship. Change the record when the decision changes, and
+        delete it when the decision no longer holds.
+      fields:
+        title: *title
+        description: *description
+        type:
+          presence: required
+          allowed:
+            - { value: product-decision, intent: A choice about what users of the product get. }
+            - { value: technical-decision, intent: A choice about how it is built that no rule can enforce. }
+        status:
+          presence: required
+          intent: Only a decision that holds today is kept, so there is no value for a replaced or obsolete one.
+          allowed:
+            - { value: accepted, intent: The decision was made and holds today. }
+
+    - ruleId: report
+      folders:
+        - docs/reports/
+        - packages/slots/docs/reports/
+      intent: >-
+        A report says what was measured or tried, and with what result. It stays true for its date only, so nobody
+        corrects it when the product changes. Put what holds today in product/.
+      fields:
+        title: *title
+        description: *description
+        type:
+          presence: required
+          allowed:
+            - { value: report, intent: 'What was measured or tried, with a date.' }
+        date:
+          presence: required
+          pattern: ^\d{4}-\d{2}-\d{2}$
+          intent: The day of the last measurement or trial in the report, as YYYY-MM-DD.
+
+indexes:
+  directories:
+    packages/slots/docs/:
+    packages/slots/docs/product/:
+    packages/slots/docs/reports/:
+      entryFields: [date]

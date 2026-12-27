@@ -1,14 +1,11 @@
-# Slot pool
+---
+title: Slot pool load tests
+description: What 1 to 16 parallel gates per repository measured with the pool on and off, how the profile values were chosen, the lock defect, and how far each result can be trusted.
+type: report
+date: 2026-12-25
+---
 
-The slot pool is one CPU budget that every `hancrafted` process on a machine shares, across repositories and worktrees. A gate step waits for free CPU slots before it starts, so parallel gates queue instead of overloading the machine.
-
-| | |
-| --- | --- |
-| **Status** | On in this repository and in `hancrafted/skills`. Off by default everywhere else. |
-| **Used by** | `hancrafted verify` and `hancrafted eval` |
-| **Platforms** | macOS and Linux. Always off on Windows. |
-| **Tested on** | One 16-core Mac, 24 and 25 December 2026 |
-| **Code** | [`packages/slots`](../../../packages/slots/src) |
+# Slot pool load tests
 
 > [!IMPORTANT]
 > **Result.** With 16 gates per repository at the same time, 128 of 128 gates passed with the pool on. With the pool off, 17 of 64 passed, and none of the 32 CLI gates did. The failing tests have time limits that do not grow with the load.
@@ -19,221 +16,23 @@ The slot pool is one CPU budget that every `hancrafted` process on a machine sha
 
 ## Contents
 
-- [Why it exists](#why-it-exists)
-- [Recommended settings](#recommended-settings)
-- [Use it](#use-it)
-- [How it works](#how-it-works)
-- [Long pushes to GitHub](#long-pushes-to-github)
 - [Measurements](#measurements)
+  - [Setup](#setup)
+  - [Gates that passed](#gates-that-passed)
+  - [Time](#time)
+  - [Load and responsiveness](#load-and-responsiveness)
+  - [How the profile values were chosen](#how-the-profile-values-were-chosen)
+  - [The lock defect](#the-lock-defect)
+  - [Crashes and order](#crashes-and-order)
+  - [The first campaign](#the-first-campaign)
+  - [Rounds that do not count](#rounds-that-do-not-count)
 - [Proof and signals](#proof-and-signals)
-- [Known limits](#known-limits)
+  - [Proof](#proof)
+  - [Strong signals](#strong-signals)
+  - [Weak signals](#weak-signals)
+  - [Not tested](#not-tested)
+  - [Decision](#decision)
 - [Further reading](#further-reading)
-
-## Why it exists
-
-Several agents often work at once, each in its own worktree or repository, and each one runs the full gate. Without coordination, every gate starts one test worker for each core but one. Sixteen gates on a 16-core machine then start up to 240 test workers.
-
-The tests become slow, and some reach a time limit. The gate reports a failure although the code is correct.
-
-With the pool on, you can expect the following:
-
-- **No failures from overload.** A gate waits for CPU instead of running into a time limit.
-- **A responsive machine.** Other programs still get CPU time.
-- **Longer rounds.** A gate can wait for a slot, and some cores stay free on purpose.
-
-## Recommended settings
-
-A **slot profile** is a named set of numbers that tells the pool how much of the machine to use. Choose the profile by who uses the machine:
-
-| Who uses the machine | Setting | Why |
-| --- | --- | --- |
-| You work on it while agents run gates | `slots: "on"`, profile `shared` | Leaves a quarter of the cores outside the pool. With 3 gates per repository, about 7 of 16 cores stayed idle. |
-| Only agents use it | `slots: "on"`, profile `agents` | Uses all cores but one. With 3 gates per repository, it was as fast as no pool. |
-| One gate at a time | `slots: "off"` | Nothing competes for the CPU, and a single gate is about 5% faster. |
-| CI | nothing to set | The pool turns itself off when `CI` is set. |
-
-`shared` is the default. `slots` is a setting of each repository. The profile is your own setting and applies to all your repositories, because they share one pool.
-
-The number of slots follows from the number of cores. Only the 16-core row was measured. The other rows are calculated.
-
-| Cores | `shared`: slots, of which kept free for pushes | `agents`: slots, of which kept free for pushes |
-| ---: | ---: | ---: |
-| 8 | 6, 1 | 7, 1 |
-| 10 | 7, 1 | 9, 1 |
-| 12 | 9, 1 | 11, 1 |
-| **16** | **12, 2** | **15, 2** |
-| 24 | 18, 2 | 23, 2 |
-
-## Use it
-
-### Turn it on and choose a profile
-
-Turn the pool on for a repository in its `harness.config.json`:
-
-```json
-{
-	"slots": "on"
-}
-```
-
-Choose the profile for all your repositories. You can do this in any folder:
-
-```bash
-hancrafted slot init
-```
-
-The command asks for a profile and writes it to `~/.config/hancrafted/config.json`. Without this file, the profile is `shared`. Run the command again to change your choice.
-
-In a script, name the profile:
-
-```bash
-hancrafted slot init --profile=agents
-```
-
-Add `--check` to see the change without writing it. The command changes only `slotProfile` and keeps your other settings. It writes the file again as formatted JSON. It does not turn the pool on.
-
-To override the files for one command, use the environment:
-
-```bash
-HANCRAFTED_SLOTS=on HANCRAFTED_SLOT_PROFILE=shared hancrafted verify all
-```
-
-The first rule that applies decides whether the pool is on:
-
-1. On Windows, the pool is off.
-2. `HANCRAFTED_SLOTS=on` or `HANCRAFTED_SLOTS=off` decides.
-3. When `CI` is set, the pool is off.
-4. `slots` in `harness.config.json` decides.
-5. Otherwise, the pool is off.
-
-> [!NOTE]
-> Rule 3 means that a green CI run says nothing about the pool.
-
-### Change a profile or add one
-
-Nothing in a profile is fixed. `slotProfiles` in `~/.config/hancrafted/config.json` changes a built-in profile or adds a new one. A new profile takes every field that you leave out from `shared`.
-
-```json
-{
-	"slotProfile": "quiet",
-	"slotProfiles": {
-		"quiet": { "cpuPercent": 50 }
-	}
-}
-```
-
-| Field | `shared` | `agents` | Effect |
-| --- | ---: | ---: | --- |
-| `cpuPercent` | 75 | 100 | Share of the cores that become slots. At least one core always stays outside the pool. |
-| `pushReserve` | 2 | 2 | Slots kept free for `verify push`. The pool never keeps more than a sixth of its slots free. |
-| `toolMaximum` | 2 | 2 | Most slots that a tool step, such as lint, asks for. |
-| `testMinimum` | 3 | 3 | Fewest slots that a test step starts with. |
-| `testMaximum` | 4 | 4 | Most slots that a test step asks for. |
-
-A wrong value or a broken file never fails a gate. The pool ignores it, and `hancrafted slot` names it.
-
-### See who holds slots
-
-Run the status command in a checkout where the pool is on:
-
-```bash
-hancrafted slot
-```
-
-`hancrafted verify --status` prints the same. Where `slots` is off, both say that the pool is off, even if gates of other repositories hold slots.
-
-An idle pool on a 16-core machine prints:
-
-```text
-slot pool: 0 of 12 cpu slots held, 2 kept free for pushes
-holding: nothing
-waiting: nobody
-slot profile: shared: cpuPercent 75, pushReserve 2, toolMaximum 2, testMinimum 3, testMaximum 4
-slot settings: /Users/you/.config/hancrafted/config.json (not found, using defaults)
-```
-
-When gates run, each holder and each waiter gets one line with its CPU slots, its step and its worktree.
-
-### Settings
-
-| Setting | Where | Default | Effect |
-| --- | --- | --- | --- |
-| `slots` | `harness.config.json` | `"off"` | Turns the pool on or off for the repository. |
-| `slotProfile` | `~/.config/hancrafted/config.json` | `"shared"` | Chooses the profile for all your repositories. |
-| `slotProfiles` | `~/.config/hancrafted/config.json` | not set | Changes or adds profiles. |
-| `HANCRAFTED_SLOTS` | environment | not set | `on` or `off`. Overrides the file and `CI`. |
-| `HANCRAFTED_SLOT_PROFILE` | environment | not set | Overrides `slotProfile`. |
-| `HANCRAFTED_CPU_SLOTS` | environment | from the profile | Sets the number of slots. Use the same value in every process that shares the pool. |
-| `XDG_CONFIG_HOME` | environment | `~/.config` | Moves your settings file to `$XDG_CONFIG_HOME/hancrafted/config.json`. |
-| `HANCRAFTED_STATE_DIRECTORY` | environment | user cache folder | Moves the shared state. Processes with different folders do not share a pool. |
-
-## How it works
-
-```mermaid
-flowchart LR
-	A[Gate step] --> B[File a ticket]
-	B --> C{Enough free slots<br/>and idle CPU?}
-	C -- no --> D[Wait]
-	D --> C
-	C -- yes --> E[Hold a lease]
-	E --> F[Run the step]
-	F --> G[Release the slots]
-```
-
-### Terms
-
-| Term | Meaning |
-| --- | --- |
-| **Slot** | The right to use about one CPU core. The pool counts slots. It does not limit what a step really uses. |
-| **Capacity** | All slots of the machine. The profile sets it. |
-| **Ticket** | A request that waits for slots. |
-| **Lease** | The slots that a running step holds. |
-
-### Rules
-
-- **Size.** A tool step asks for 1 slot up to `toolMaximum`. A test step asks for `testMinimum` to `testMaximum`. An eval agent call asks for 1.
-- **Start.** A step starts when its minimum fits into the free slots and into the idle cores. The idle cores include load from programs outside `hancrafted`. If nobody holds a slot, the first step in the queue starts even on a busy machine.
-- **Grant.** A step that starts gets its maximum, or all slots that are free for it if there are fewer.
-- **Tests first.** Within one phase of a gate, the test step asks for slots before the tool steps, because it takes the longest.
-- **Order.** `verify push` goes before `verify commit`, and both go before everything else. Within a class, the oldest ticket goes first.
-- **Push reserve.** Up to 2 slots stay free for `verify push`. Other plans never use them.
-- **Fixed size.** A lease never grows. Vitest gets the size as `--maxWorkers`.
-- **Time limits.** Each test step gets `HANCRAFTED_TIMEOUT_SCALE`, a factor that grows with the load at the start of the step. The generated Vitest configurations multiply their limits by it. This also happens with the pool off.
-- **Crashes.** The next process to use the pool frees the slots of a dead process. It also frees a lease that sent no heartbeat for 60 s.
-
-### Shared state
-
-The pool has no background service. It keeps one JSON file for each ticket and lease in `slots/` inside the state folder:
-
-- macOS: `~/Library/Caches/hancrafted/slots`
-- Linux: `$XDG_CACHE_HOME/hancrafted/slots`, or `~/.cache/hancrafted/slots`
-
-A file-based lock allows one process at a time to change these files. The [architecture sketch](../../architecture/sketch.md) explains the lock and the reasons for each rule.
-
-## Long pushes to GitHub
-
-The pool does not solve one problem that long gates cause. Git opens the SSH connection before it runs the pre-push hook. If the hook runs for a long time, the connection is idle, and GitHub closes it. The push then fails although the checks passed.
-
-The table shows how long an idle SSH connection to GitHub survived on 25 December 2026, with one connection for each time:
-
-| Idle time | Default SSH settings | With keep-alive messages |
-| --- | --- | --- |
-| 300 s | survived | not tested |
-| 420 s, 600 s, 720 s | closed | not tested |
-| 900 s, 1800 s | closed | survived |
-
-A single gate is well below the limit. A push that waits next to many other gates can pass it: with 10 pushes per repository, a CLI push took about 20 minutes.
-
-Use one of these two ways to avoid the failure:
-
-- Run `hancrafted verify push` before `git push`. The run leaves a pass stamp, so the push skips the checks for the same commit.
-- Keep the connection open:
-
-  ```bash
-  git config --global core.sshCommand "ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=10"
-  ```
-
-If a push already failed this way, push again. The stamp also applies then.
 
 ## Measurements
 
@@ -436,21 +235,12 @@ The levels mean the following:
 
 [Issue 14](https://github.com/hancrafted/cli/issues/14) asked for a measurement with 16 gates at once before deciding what happens to the pool. The result supports keeping it: on in repositories where many agents work, and off by default elsewhere, because a few gates at a time pass without it.
 
-The [first measurement](../../architecture/slot-pool-measurement.md) found no failure that the pool prevented with up to 8 gates of one repository. The second campaign agrees: the pool prevents failures only under heavier load.
-
-## Known limits
-
-- **A slot is a count, not a limit.** A tool step with 2 slots can still use more cores.
-- **Environment overrides can disagree.** If one process runs with `HANCRAFTED_SLOT_PROFILE=agents`, it can fill the cores that `shared` leaves free. Repositories cannot disagree, because the profile is one setting for each user.
-- **Repositories with the pool off do not wait.** Their gates use any core, and the pool only sees the CPU load.
-- **Different versions share one pool.** An older `hancrafted` can still give a test step up to all free slots. Update all repositories on a machine together.
-- **Sleep can release live leases.** After more than 60 s of sleep, the pool can treat running steps as dead. It then runs up to about twice its capacity until the old steps end.
-- **The unit tests finish on one file.** The markdown `conformance.test.ts` takes about one minute and starts late, so it is the last file to finish.
+The [first measurement](../../../../docs/architecture/slot-pool-measurement.md) found no failure that the pool prevented with up to 8 gates of one repository. The second campaign agrees: the pool prevents failures only under heavier load.
 
 ## Further reading
 
-- [Architecture sketch](../../architecture/sketch.md): the design of the pool and the reason for each rule
-- [First pool measurement](../../architecture/slot-pool-measurement.md): up to 8 parallel gates of one repository
+- [Architecture sketch](../../../../docs/architecture/sketch.md): the design of the pool and the reason for each rule
+- [First pool measurement](../../../../docs/architecture/slot-pool-measurement.md): up to 8 parallel gates of one repository
 - [Pull request 30](https://github.com/hancrafted/cli/pull/30): turned the pool on in this repository
 - [Skills pull request 262](https://github.com/hancrafted/skills/pull/262): turned the pool on in the skills repository
 
