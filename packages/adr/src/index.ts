@@ -3,6 +3,7 @@ import { HELP, parseArgs, USAGE } from './command/args.pure.ts';
 import { runAdr } from './command/adr-command.impure.ts';
 import type { AdrPorts } from './command/session.types.ts';
 
+export { releasedAssets } from './catalog/catalog.impure.ts';
 export type { AdrPorts } from './command/session.types.ts';
 
 export function createAdrCommand(ports: AdrPorts): Command {

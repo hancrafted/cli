@@ -1,7 +1,7 @@
 import type { AssetId, Assets } from '@hancrafted/kernel';
-import { ADRS_FOLDER, adrMembers, describeAdr, unlistedFiles, unrecordedStems } from './adr-files.pure.ts';
+import { ADRS_FOLDER, adrMembers, describeAdr, stemOf, unlistedFiles, unrecordedStems } from './adr-files.pure.ts';
 import type { Catalog, CatalogAdr, CatalogFile, PackManifest } from './catalog.types.ts';
-import { MANIFEST_FILE, parseManifest } from './manifest.pure.ts';
+import { MANIFEST_FILE, parseManifest, releasedOnly } from './manifest.pure.ts';
 import { PACKS_ROOT } from './pack-sources.pure.ts';
 
 const packFile = (relative: string): AssetId => `${PACKS_ROOT}/${relative}` as AssetId;
@@ -22,17 +22,43 @@ function readAdrs(assets: Assets, manifest: PackManifest, listing: readonly stri
   );
 }
 
+const unreleasedAdrs = ({ packs }: PackManifest): string[] =>
+  packs.filter((pack) => pack.unreleased === true).flatMap((pack) => pack.adrs);
+
+const isOneOf = (ids: readonly string[], file: string): boolean => ids.some((id) => file.startsWith(`${id}-`));
+
+const manifestIn = (assets: Assets): PackManifest => parseManifest(JSON.parse(assets.text(packFile(MANIFEST_FILE))));
+
+export function releasedAssets(assets: Assets): Assets {
+  const folder = packFile(`${ADRS_FOLDER}/`);
+  const held = unreleasedAdrs(manifestIn(assets)).map((id) => `${folder}${id}`);
+  return { text: (id) => assets.text(id), list: (prefix) => assets.list(prefix).filter((id) => !isOneOf(held, id)) };
+}
+
+function assertHistory(manifest: PackManifest, adrs: readonly CatalogAdr[]): void {
+  const unreleased = unreleasedAdrs(manifest);
+  const held = adrs.filter((adr) => unreleased.includes(adr.id));
+  const unrecorded = unrecordedStems(
+    manifest.history,
+    adrs.filter((adr) => !held.includes(adr)),
+  );
+  if (unrecorded.length > 0)
+    throw new Error(`${MANIFEST_FILE}: "history" does not list the shipped ${unrecorded.join(', ')}`);
+  const early = held.map((adr) => stemOf(adr.doc)).filter((stem) => manifest.history.includes(stem));
+  if (early.length > 0) throw new Error(`${MANIFEST_FILE}: "history" lists the unreleased ${early.join(', ')}`);
+}
+
 export function readCatalog(assets: Assets): Catalog {
-  const manifest = parseManifest(JSON.parse(assets.text(packFile(MANIFEST_FILE))));
+  const every = manifestIn(assets);
   const folder = packFile(`${ADRS_FOLDER}/`);
   const listing = assets.list(folder).map((id) => id.slice(folder.length));
+  const unreleased = unreleasedAdrs(every);
+  const manifest = listing.some((file) => isOneOf(unreleased, file)) ? every : releasedOnly(every);
   const adrs = readAdrs(assets, manifest, listing);
   const unlisted = unlistedFiles(listing, adrs);
   if (unlisted.length > 0)
     throw new Error(`${PACKS_ROOT}/${ADRS_FOLDER} holds files no pack lists: ${unlisted.join(', ')}`);
-  const unrecorded = unrecordedStems(manifest.history, adrs);
-  if (unrecorded.length > 0)
-    throw new Error(`${MANIFEST_FILE}: "history" does not list the shipped ${unrecorded.join(', ')}`);
+  assertHistory(manifest, adrs);
   const supportingFiles = manifest.supportingFiles.map((relative) => fileAt(assets, relative));
   const seededFiles = manifest.seededFiles.map((relative) => fileAt(assets, relative));
   return { manifest, adrs, supportingFiles, seededFiles };

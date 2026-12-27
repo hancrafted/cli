@@ -1,0 +1,1 @@
+../../.archgate/adrs/HDOC-002-document-types-and-fields.md

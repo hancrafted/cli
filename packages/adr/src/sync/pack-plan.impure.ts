@@ -12,7 +12,7 @@ export function planPacks(assets: Assets, chosen: readonly string[]): PackPlan {
   }
   const ids = new Set(selection.packs.map((pack) => pack.id));
   return {
-    optional: catalog.manifest.packs.filter((pack) => pack.optional),
+    optional: catalog.manifest.packs.filter((pack) => pack.optional && pack.unreleased !== true),
     selected: selection.packs,
     adrs: catalog.adrs.filter((adr) => ids.has(adr.pack)),
     desired: desire(catalog, selection.packs),

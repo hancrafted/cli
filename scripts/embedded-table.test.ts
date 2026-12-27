@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeDrift, embeddedIds, GENERATED_FILE, renderEmbedded } from './embedded-table.ts';
+import { describeDrift, embeddedIds, GENERATED_FILE, listAssets, renderEmbedded } from './embedded-table.ts';
 
 const IDS = ['packages/adr/packs/adrs/HADR-001-a.md', 'packages/adr/packs/packs.json'];
 
@@ -42,6 +42,18 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('listAssets', () => {
+    it('leaves out the ADRs of an unreleased pack, so the binary has none to deliver', () => {
+      // ARRANGE
+      const root = process.cwd();
+      // ACT
+      const actual = listAssets(root);
+      // ASSERT
+      expect(actual).toContain('packages/adr/packs/adrs/HADR-001-adr-content.md');
+      expect(actual.filter((id) => id.includes('HDOC'))).toEqual([]);
+    });
+  });
+
   describe('describeDrift', () => {
     it('names an asset on disk that the table lacks', () => {
       // ARRANGE
@@ -53,13 +65,13 @@ describe('failure cases', () => {
       expect(actual).toEqual(['not in the table: packages/adr/packs/HCODE-007-x.md']);
     });
 
-    it('names an asset in the table that is no longer on disk', () => {
+    it('names an asset in the table that is gone from disk or is now held back', () => {
       // ARRANGE
       const generated = renderEmbedded(IDS);
       // ACT
       const actual = describeDrift(generated, IDS.slice(0, 1));
       // ASSERT
-      expect(actual).toEqual([`not on disk: ${IDS[1]}`]);
+      expect(actual).toEqual([`not to embed: ${IDS[1]}`]);
     });
 
     it('names the missing file when there is no table at all', () => {
