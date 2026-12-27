@@ -12,14 +12,15 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import type { AbsolutePath, ExitCode, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Assets, ExitCode, Io } from '@hancrafted/kernel';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createAdrCommand } from '../index.ts';
 import { PACK_IDS } from '../contract.ts';
-import { readCatalog } from './catalog.impure.ts';
+import { readCatalog, releasedAssets } from './catalog.impure.ts';
 import { stemOf } from './adr-files.pure.ts';
 
-const assets = treeAssets(sourceTreeRoot());
+const sources = treeAssets(sourceTreeRoot());
+const assets = releasedAssets(sources);
 const SHIPPED_ADRS = 27;
 const CORE_ADRS = 17;
 const UNRELEASED_PACK = 'hdoc';
@@ -63,7 +64,7 @@ describe('success cases', () => {
 
     it('has the pack ids the contract names', () => {
       // ARRANGE
-      const catalog = readCatalog(assets, { unreleased: true });
+      const catalog = readCatalog(sources);
       // ACT
       const actual = catalog.manifest.packs.map((pack) => pack.id);
       // ASSERT
@@ -72,10 +73,9 @@ describe('success cases', () => {
 
     it('holds the document conventions back: only the repository that has the pack sources sees them', () => {
       // ARRANGE
-      const packsOf = (unreleased: boolean) =>
-        readCatalog(assets, { unreleased }).manifest.packs.map((pack) => pack.id);
+      const packsOf = (from: Assets) => readCatalog(from).manifest.packs.map((pack) => pack.id);
       // ACT
-      const [adopters, here] = [packsOf(false), packsOf(true)];
+      const [adopters, here] = [packsOf(assets), packsOf(sources)];
       // ASSERT
       expect(here.filter((id) => !adopters.includes(id))).toEqual([UNRELEASED_PACK]);
       const offered = readCatalog(assets);
@@ -89,7 +89,7 @@ describe('success cases', () => {
 
     it('has every rules test build its RuleContext with the shared stand-in', () => {
       // ARRANGE
-      const catalog = readCatalog(assets, { unreleased: true });
+      const catalog = readCatalog(sources);
       const tests = catalog.adrs.flatMap((adr) => adr.files).filter((file) => file.path.endsWith('.rules.test.ts'));
       // ACT
       const handBuilt = tests.filter((file) => !file.text.includes(SHARED_STAND_IN_IMPORT)).map((file) => file.path);

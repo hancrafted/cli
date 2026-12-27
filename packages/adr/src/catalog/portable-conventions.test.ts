@@ -17,7 +17,7 @@ const ownNamesIn = (path: string, text: string): string[] =>
     return found === undefined ? [] : [`${path}:${index + 1} names ${found}`];
   });
 
-const conventions = readCatalog(treeAssets(root), { unreleased: true }).adrs.filter((adr) => adr.pack === CONVENTIONS);
+const conventions = readCatalog(treeAssets(root)).adrs.filter((adr) => adr.pack === CONVENTIONS);
 
 describe('success cases', () => {
   it.each(conventions)('$doc and its rules name nothing that belongs to this repository', ({ files }) => {

@@ -4,12 +4,8 @@ import { badPackMessages, selectPacks } from '../catalog/manifest.pure.ts';
 import { desire } from './desire.pure.ts';
 import type { PackPlan } from './sync.types.ts';
 
-export function planPacks(
-  assets: Assets,
-  chosen: readonly string[],
-  { unreleased = false }: { unreleased?: boolean } = {},
-): PackPlan {
-  const catalog = readCatalog(assets, { unreleased });
+export function planPacks(assets: Assets, chosen: readonly string[]): PackPlan {
+  const catalog = readCatalog(assets);
   const selection = selectPacks(catalog.manifest, chosen);
   if (selection.kind === 'unknown') {
     throw new Error(badPackMessages(catalog.manifest, selection).join('; '));

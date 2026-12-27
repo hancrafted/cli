@@ -6,7 +6,7 @@ import { cwd, startEachTestFromCurrent, useCopyOf, useEmptyRepository } from './
 import { PACK_ADR_ASSET } from './testing/older-binaries.impure.ts';
 import { commitAll, commitIfChanged, read, snapshot, write } from './testing/project-files.impure.ts';
 import { manifestOf, recordAs, recordIn } from './testing/recorded-parts.impure.ts';
-import { CURRENT } from './testing/shipped-assets.impure.ts';
+import { CURRENT, CURRENT_ASSETS } from './testing/shipped-assets.impure.ts';
 import { drive, NEXT, runUpdate } from './testing/update-run.impure.ts';
 
 const PACK_ADR_FILE = '.archgate/adrs/HCODE-005-naming.md';
@@ -312,6 +312,24 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('an unreleased pack that adrPacks names, under a binary that does not carry it', () => {
+    it.each([
+      ['a repo without the pack sources', () => undefined],
+      ['a repo that tracks a file where the pack catalog is', holdPackSources],
+    ])('is refused in %s, and nothing is written', async (_name, arrange) => {
+      // ARRANGE
+      choosePacks(cwd, (chosen) => [...chosen, 'hdoc']);
+      arrange();
+      const list = (prefix: string) => CURRENT_ASSETS.list(prefix).filter((id) => !id.includes('/HDOC-'));
+      // ACT
+      const outcome = await runUpdate(cwd, [], { assets: { ...CURRENT_ASSETS, list } });
+      // ASSERT
+      expect(outcome.code).not.toBe(0);
+      expect(outcome.err).toContain('unknown optional ADR pack "hdoc"');
+      expect(outcome.writes).toEqual([]);
+    });
+  });
+
   describe('a pack catalog that is not committed', () => {
     it('does not make the repo hold the pack sources, so an edited pack ADR is still a conflict', async () => {
       // ARRANGE

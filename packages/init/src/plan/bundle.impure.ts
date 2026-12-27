@@ -14,12 +14,11 @@ interface RecordsRequest {
   assets: Assets;
   fs: Fs;
   cwd: AbsolutePath;
-  chosenPacks: readonly string[];
 }
 
-function everyRecordAdrSyncMayTouch({ assets, fs, cwd, chosenPacks }: RecordsRequest): AdrSyncRecords {
-  const ids = [...optionalPacks(assets).map(({ id }) => id), ...chosenPacks];
-  const every = planPacks(assets, ids, { unreleased: true }).desired;
+function everyRecordAdrSyncMayTouch({ assets, fs, cwd }: RecordsRequest): AdrSyncRecords {
+  const ids = optionalPacks(assets).map(({ id }) => id);
+  const every = planPacks(assets, ids).desired;
   const removed = planSync(every, observe(fs, cwd, every)).changes.flatMap((change) =>
     change.kind === 'delete' || change.kind === 'unlink' ? [change.path] : [],
   );
@@ -54,8 +53,8 @@ export function loadBundle(
       .map((id) => [id.slice(GRADER_KIT_ASSETS.length, -KIT_SUFFIX.length), assets.text(id)]),
   );
   return {
-    packs: planPacks(assets, chosenPacks, { unreleased: packSource === 'repository' }),
-    adrSyncRecords: ADR_SYNC_RECORDS[packSource]({ assets, fs, cwd, chosenPacks }),
+    packs: planPacks(assets, chosenPacks),
+    adrSyncRecords: ADR_SYNC_RECORDS[packSource]({ assets, fs, cwd }),
     agentDocs,
     graderKit,
     skillsLock: assets.text(assetOf('skills-lock.json')),

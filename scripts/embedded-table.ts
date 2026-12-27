@@ -1,10 +1,15 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
-export const ASSET_ROOTS = ['packages/adr/packs', 'packages/eval/assets', 'packages/init/assets'] as const;
+const PACKS_ROOT = 'packages/adr/packs';
+export const ASSET_ROOTS = [PACKS_ROOT, 'packages/eval/assets', 'packages/init/assets'] as const;
 export const GENERATED_FILE = 'packages/cli/src/embedded.generated.ts';
 
 const GENERATED_FOLDER = posix.dirname(GENERATED_FILE);
+interface PackMarks {
+  readonly packs: readonly { readonly unreleased?: true; readonly adrs: readonly string[] }[];
+}
+
 const TABLE_ENTRY = /^ {2}'([^']+)': asset\d+,$/gm;
 
 const byCodePoint = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
@@ -18,8 +23,18 @@ function assetsUnder(root: string, directory: string): string[] {
     });
 }
 
+function unreleasedPrefixes(root: string): string[] {
+  const { packs } = JSON.parse(readFileSync(posix.join(root, PACKS_ROOT, 'packs.json'), 'utf8')) as PackMarks;
+  return packs
+    .filter((pack) => pack.unreleased === true)
+    .flatMap((pack) => pack.adrs.map((adr) => `${PACKS_ROOT}/adrs/${adr}-`));
+}
+
 export function listAssets(root: string): string[] {
-  return ASSET_ROOTS.flatMap((assetRoot) => assetsUnder(root, assetRoot)).sort(byCodePoint);
+  const held = unreleasedPrefixes(root);
+  return ASSET_ROOTS.flatMap((assetRoot) => assetsUnder(root, assetRoot))
+    .filter((id) => !held.some((prefix) => id.startsWith(prefix)))
+    .sort(byCodePoint);
 }
 
 export function renderEmbedded(ids: readonly string[]): string {
@@ -48,6 +63,6 @@ export function describeDrift(current: string | undefined, expected: readonly st
   const embedded = new Set(embeddedIds(current));
   const wanted = new Set(expected);
   const added = expected.filter((id) => !embedded.has(id)).map((id) => `not in the table: ${id}`);
-  const removed = [...embedded].filter((id) => !wanted.has(id)).map((id) => `not on disk: ${id}`);
+  const removed = [...embedded].filter((id) => !wanted.has(id)).map((id) => `not to embed: ${id}`);
   return [...added, ...removed];
 }

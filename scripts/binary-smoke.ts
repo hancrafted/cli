@@ -79,6 +79,14 @@ function unreleasedIn(target: string): string[] {
   return [...written.filter((path) => UNRELEASED.test(path)), ...registered];
 }
 
+function checkUnreleasedRefused(binary: string, cwd: string): void {
+  mkdirSync(join(cwd, PACKS), { recursive: true });
+  writeFileSync(join(cwd, PACKS, 'packs.json'), 'x\n');
+  const refused = run(binary, ['adr', 'sync', '--pack', 'hdoc'], cwd);
+  if (refused.code !== 2 || !refused.stderr.includes('unknown optional ADR pack "hdoc"'))
+    problems.push(`adr sync --pack hdoc beside a planted packs.json: exit ${refused.code}: ${refused.stderr.trim()}`);
+}
+
 function checkSyncedFiles(target: string): void {
   const files = readdirSync(join(repository, PACKS, 'adrs')).filter((file) => !UNRELEASED.test(file));
   for (const file of files) {
@@ -206,6 +214,7 @@ function smoke(): void {
     expectExit('adr sync', run(binary, ['adr', 'sync', ...packs], target));
     checkSyncedFiles(target);
     expectExit('adr sync --check', run(binary, ['adr', 'sync', '--check', ...packs], target));
+    checkUnreleasedRefused(binary, target);
     checkInit(binary);
   } finally {
     rmSync(home, { recursive: true, force: true });

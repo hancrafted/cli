@@ -14,7 +14,7 @@ Open the index of the matching domain, then the index of the kind you need, then
 
 <!-- domains:end -->
 
-Before you write a document, run `hancrafted markdown query <path>` for its required fields; `"governance": "invisible"` means that no rule covers the path. After you add, move or describe one, run `hancrafted markdown index`, then `npm run gen:agents`. A new folder needs entries in `markdown-harness.config.yaml`, and a new domain also in `docsGlobs`. Here `hancrafted` means `node packages/cli/src/main.ts`. HDOC-001 to HDOC-003 hold the conventions.
+Before you write a document, run `hancrafted markdown query <path>` for its required fields; `"governance": "invisible"` means that no rule covers the path. After you add, move or describe one, run `hancrafted markdown index`, then `npm run gen:agents`. A new folder needs entries in `markdown-harness.config.yaml`, and a new domain also in `docsGlobs`. In this repository, run every `hancrafted` command as `node packages/cli/src/main.ts`, because an installed release can be older than the config and refuse it. HDOC-001 to HDOC-003 hold the conventions.
 
 ## Principles
 
@@ -27,7 +27,7 @@ The repository has two kinds of decision record. Check the frontmatter `type` va
 - An ADR has `type: adr` and lives in [`.archgate/adrs/`](.archgate/adrs/). An ADR constrains how the code is built. `npx archgate check` enforces the ADRs that have a `.rules.ts` file.
 - A design-ADR has `type: design-adr` and lives in [`packages/markdown/docs/design-adr/`](packages/markdown/docs/design-adr/). A design-ADR records a product decision about the markdown command and constrains nothing.
 
-The `EVL`, `HADR`, `HCODE`, `HDEP`, `HDOC`, `HMOD` and `HTEST` ADRs in `.archgate/adrs/` are synced copies of `packages/adr/packs/`. Do not edit them there: edit the pack, run `node packages/cli/src/main.ts adr sync`, and commit the result. `adr sync --check` in the gate fails a hand edit. This repository tracks the pack sources, so `hancrafted update` leaves these files, their `.claude/rules` links and the pack domains in `.archgate/config.json` to `adr sync` and does not record them in `.hancrafted/manifest.json`. The `HDOC` pack is `unreleased` in `packs.json`: only a repository with the pack sources can name it in `adrPacks`. Repository decisions use the `ARCH` and `MD` domains. Create or edit an ADR with the `archgate:adr-author` skill.
+The `EVL`, `HADR`, `HCODE`, `HDEP`, `HDOC`, `HMOD` and `HTEST` ADRs in `.archgate/adrs/` are synced copies of `packages/adr/packs/`. Do not edit them there: edit the pack, run `node packages/cli/src/main.ts adr sync`, and commit the result. `adr sync --check` in the gate fails a hand edit. This repository tracks the pack sources, so `hancrafted update` leaves these files, their `.claude/rules` links and the pack domains in `.archgate/config.json` to `adr sync` and does not record them in `.hancrafted/manifest.json`. The `HDOC` pack is `unreleased` in `packs.json`: the binary does not carry it, so only this repository, run from its own source, can name it in `adrPacks`. Repository decisions use the `ARCH` and `MD` domains. Create or edit an ADR with the `archgate:adr-author` skill.
 
 Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads the ADR when you read a file it governs.
 

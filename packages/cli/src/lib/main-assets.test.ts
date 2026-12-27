@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nodePorts, sourceTreeRoot } from '@hancrafted/host';
@@ -13,10 +13,14 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-async function runMain(args: string[]) {
+function scratchProject(): AbsolutePath {
   const cwd = mkdtempSync(join(tmpdir(), 'main-assets-')) as AbsolutePath;
   cleanups.push(() => rmSync(cwd, { recursive: true, force: true }));
   mkdirSync(join(cwd, '.git'));
+  return cwd;
+}
+
+async function runMain(args: string[], cwd = scratchProject()) {
   const environment = ports.machine.baseEnvironment();
   return ports.proc.run({ command: process.execPath, args: [ENTRY, ...args], cwd, environment, output: 'capture' });
 }
@@ -33,6 +37,15 @@ describe('success cases', () => {
       expect(actual.stdout).toContain('core (required)');
       expect(actual.stdout).toContain('  HADR-001  ADR Content');
     });
+
+    it('lists the unreleased pack in the repository that holds its sources', async () => {
+      // ARRANGE
+      const args = ['adr', 'packs', 'list'];
+      // ACT
+      const actual = await runMain(args, sourceTreeRoot());
+      // ASSERT
+      expect(actual.stdout).toContain('hdoc (optional, unreleased)');
+    });
   });
 });
 
@@ -46,6 +59,19 @@ describe('failure cases', () => {
       // ASSERT
       expect(actual.code).toBe(2);
       expect(actual.stderr).toContain('usage: hancrafted adr');
+    });
+
+    it('refuses the unreleased pack in another repository, even one with a file where the pack catalog is', async () => {
+      // ARRANGE
+      const cwd = scratchProject();
+      mkdirSync(join(cwd, 'packages/adr/packs'), { recursive: true });
+      writeFileSync(join(cwd, 'packages/adr/packs/packs.json'), 'x\n');
+      // ACT
+      const actual = await runMain(['adr', 'sync', '--pack', 'hdoc'], cwd);
+      // ASSERT
+      expect(actual.code).toBe(2);
+      expect(actual.stderr).toContain('unknown optional ADR pack "hdoc"');
+      expect(existsSync(join(cwd, '.archgate'))).toBe(false);
     });
   });
 });

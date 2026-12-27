@@ -1,10 +1,16 @@
 import type { AbsolutePath, Assets } from '@hancrafted/kernel';
+import { releasedAssets } from '@hancrafted/adr';
 import { embeddedAssets, nodeIo, nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
 import { compose } from './lib/compose.impure.ts';
 import { execute } from './lib/execute.impure.ts';
 
+function assetsOfTree(root: AbsolutePath): Assets {
+  const assets = treeAssets(root);
+  return process.cwd() === root ? assets : releasedAssets(assets);
+}
+
 async function assetsOfThisRuntime(): Promise<Assets> {
-  if (process.versions.bun === undefined) return treeAssets(sourceTreeRoot());
+  if (process.versions.bun === undefined) return assetsOfTree(sourceTreeRoot());
   const { EMBEDDED } = await import('./embedded.generated.ts');
   return embeddedAssets(EMBEDDED);
 }
