@@ -29,11 +29,17 @@ function assertReserved(adrs: readonly string[], where: string, prefixes: Readon
   }
 }
 
+function unreleasedMark(id: string, unreleased: unknown): Pick<Pack, 'unreleased'> {
+  if (unreleased === undefined) return {};
+  if (unreleased !== true) fail(`pack "${id}" sets "unreleased" to a value other than true`);
+  return { unreleased };
+}
+
 function packHeader(raw: Record<string, unknown>): Omit<Pack, 'adrs'> {
-  const { id, label, optional } = raw;
+  const { id, label, optional, unreleased } = raw;
   if (typeof id !== 'string' || !isPackId(id)) fail(`every pack needs an "id" from ${PACK_IDS.join(', ')}`);
   if (typeof label !== 'string' || typeof optional !== 'boolean') fail(`pack "${id}" needs "label" and "optional"`);
-  return { id, label, optional };
+  return { id, label, optional, ...unreleasedMark(id, unreleased) };
 }
 
 function parsePack(raw: unknown, prefixes: ReadonlySet<string>): Pack {
@@ -80,10 +86,25 @@ export function parseManifest(raw: unknown): PackManifest {
   return { domains, packs, history: raw.history, supportingFiles: raw.supportingFiles, seededFiles };
 }
 
+export function releasedOnly(manifest: PackManifest): PackManifest {
+  const packs = manifest.packs.filter((pack) => pack.unreleased !== true);
+  const released = domainsOf(manifest, packs);
+  const held = domainsOf(
+    manifest,
+    manifest.packs.filter((pack) => pack.unreleased === true),
+  );
+  const domains = Object.fromEntries(
+    Object.entries(manifest.domains).filter(([name]) => !Object.hasOwn(held, name) || Object.hasOwn(released, name)),
+  );
+  return { ...manifest, packs, domains };
+}
+
+const isChoice = (pack: Pack): boolean => pack.optional && pack.unreleased !== true;
+
 export function selectPacks(manifest: PackManifest, chosen: readonly string[]): Selection {
-  const rejected = chosen.filter((id) => !manifest.packs.some((pack) => pack.optional && pack.id === id));
+  const rejected = chosen.filter((id) => !manifest.packs.some((pack) => isChoice(pack) && pack.id === id));
   if (rejected.length === 0) {
-    return { kind: 'selected', packs: manifest.packs.filter((pack) => !pack.optional || chosen.includes(pack.id)) };
+    return { kind: 'selected', packs: manifest.packs.filter((pack) => !isChoice(pack) || chosen.includes(pack.id)) };
   }
   const requiredIds = new Set<string>(manifest.packs.filter((pack) => !pack.optional).map((pack) => pack.id));
   const unique = [...new Set(rejected)];
@@ -95,7 +116,7 @@ export function selectPacks(manifest: PackManifest, chosen: readonly string[]): 
 }
 
 export function badPackMessages(manifest: PackManifest, selection: Extract<Selection, { kind: 'unknown' }>): string[] {
-  const optional = manifest.packs.filter((pack) => pack.optional).map((pack) => pack.id);
+  const optional = manifest.packs.filter(isChoice).map((pack) => pack.id);
   const quoted = (ids: readonly string[]): string => ids.map((id) => `"${id}"`).join(', ');
   return [
     ...(selection.ids.length === 0

@@ -2,10 +2,12 @@ import type { ExitCode, Io } from '@hancrafted/kernel';
 import { runArchgate } from '../check/archgate.impure.ts';
 import { readCatalog } from '../catalog/catalog.impure.ts';
 import { describePacks } from '../catalog/describe-packs.pure.ts';
+import type { Catalog } from '../catalog/catalog.types.ts';
+import { PACK_CATALOG } from '../catalog/pack-sources.pure.ts';
 import { badPackMessages, selectPacks } from '../catalog/manifest.pure.ts';
 import { desire } from '../sync/desire.pure.ts';
 import { applyChange } from '../sync/apply.impure.ts';
-import { observe } from '../sync/observe.impure.ts';
+import { absolute, observe } from '../sync/observe.impure.ts';
 import { planSync } from '../sync/plan.pure.ts';
 import { choiceRecord } from '../sync/pack-choice.pure.ts';
 import { readProjectConfig } from '../sync/project-packs.impure.ts';
@@ -24,8 +26,12 @@ import type { Session } from './session.types.ts';
 type SyncArgs = Extract<AdrArgs, { kind: 'sync' }>;
 type RunnableArgs = Exclude<AdrArgs, { kind: 'usage' | 'help' }>;
 
-function listPacks({ ports, io }: Session): ExitCode {
-  io.out(`${describePacks(readCatalog(ports.assets)).join('\n')}\n`);
+function catalogFor({ ports, cwd }: Session): Catalog {
+  return readCatalog(ports.assets, { unreleased: ports.fs.kindOf(absolute(cwd, PACK_CATALOG), false) === 'file' });
+}
+
+function listPacks(session: Session): ExitCode {
+  session.io.out(`${describePacks(catalogFor(session)).join('\n')}\n`);
   return 0;
 }
 
@@ -86,7 +92,7 @@ function applyChosen(args: SyncArgs, { desired, selected, record }: Chosen, { po
 function sync(args: SyncArgs, session: Session): ExitCode {
   const { ports, cwd, io } = session;
   if (refusesOutsideProject(session)) return 2;
-  const catalog = readCatalog(ports.assets);
+  const catalog = catalogFor(session);
   const config = readProjectConfig(ports.fs, cwd);
   const selection = selectPacks(catalog.manifest, [...config.packs, ...args.packs]);
   if (selection.kind === 'unknown') {
