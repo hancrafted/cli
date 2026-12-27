@@ -49,6 +49,8 @@
   "docsGlobs": [
     "*.md",
     "docs/**/*.md",
+    "packages/*/docs/**/*.md",
+    "markdown-harness.config.yaml",
     ".audit/hancrafted-monorepo.*.md",
     "skills/principles/**/*.md",
     "skills/principles/markdown-harness.config.yaml",

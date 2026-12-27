@@ -1,0 +1,46 @@
+import { globSync, readFileSync, writeFileSync } from 'node:fs';
+import { describeDrift, indexLine, withBlock, type Block } from './agents-blocks.ts';
+
+const TARGET_FILE = 'AGENTS.md';
+const DOMAIN_INDEXES = 'packages/*/docs/index.md';
+
+function lineOf(path: string): string {
+  try {
+    return indexLine(path, readFileSync(path, 'utf8'));
+  } catch (error) {
+    throw new Error(`${path} ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+}
+
+const domainLines = (): string[] => globSync(DOMAIN_INDEXES).sort().map(lineOf);
+
+const BLOCKS: Readonly<Record<string, () => string[]>> = { domains: domainLines };
+
+function check(current: string, expected: string, blocks: readonly Block[]): number {
+  if (current === expected) return 0;
+  const drift = blocks.flatMap((block) => describeDrift(current, block).map((line) => `${block.name} ${line}`));
+  for (const line of drift.length > 0 ? drift : ['a generated block differs in blank lines or order'])
+    console.error(`${TARGET_FILE}: ${line}`);
+  console.error(`${TARGET_FILE} is out of date: run npm run gen:agents`);
+  return 1;
+}
+
+function generate(expected: string, blocks: readonly Block[]): number {
+  writeFileSync(TARGET_FILE, expected);
+  for (const { name, lines } of blocks) console.log(`${TARGET_FILE}: ${lines.length} line(s) in ${name}`);
+  return 0;
+}
+
+function main(): number {
+  try {
+    const blocks = Object.entries(BLOCKS).map(([name, linesOf]): Block => ({ name, lines: linesOf() }));
+    const current = readFileSync(TARGET_FILE, 'utf8');
+    const expected = blocks.reduce(withBlock, current);
+    return process.argv.includes('--check') ? check(current, expected, blocks) : generate(expected, blocks);
+  } catch (error) {
+    console.error(`${TARGET_FILE}: ${error instanceof Error ? error.message : String(error)}`);
+    return 1;
+  }
+}
+
+process.exitCode = main();
