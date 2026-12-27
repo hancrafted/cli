@@ -1,6 +1,6 @@
 ---
 title: Slot pool domain
-description: The CPU budget that all `hancrafted` processes on one machine share. Open it to turn the pool on, to change how gate steps wait for CPU, or to see what the pool gains and costs.
+description: The CPU budget that all `hancrafted` processes on one machine share. Open it to use or change the pool, when a push fails after a green gate, or to see what the pool gains and costs.
 type: index
 ---
 
