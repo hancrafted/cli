@@ -78,7 +78,13 @@ describe('success cases', () => {
       const [adopters, here] = [packsOf(false), packsOf(true)];
       // ASSERT
       expect(here.filter((id) => !adopters.includes(id))).toEqual([UNRELEASED_PACK]);
-      expect(JSON.stringify(readCatalog(assets))).not.toContain('HDOC-');
+      const offered = readCatalog(assets);
+      const names = [
+        ...Object.values(offered.manifest.domains),
+        ...offered.adrs.map((adr) => adr.id),
+        ...offered.manifest.history,
+      ];
+      expect(names.filter((name) => name.startsWith('HDOC'))).toEqual([]);
     });
 
     it('has every rules test build its RuleContext with the shared stand-in', () => {

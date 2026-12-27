@@ -1,4 +1,4 @@
-import { retiredStems } from '../catalog/adr-files.pure.ts';
+import { retiredStems, stemOf } from '../catalog/adr-files.pure.ts';
 import { domainsOf } from '../catalog/manifest.pure.ts';
 import type { Catalog, CatalogFile, Pack } from '../catalog/catalog.types.ts';
 import type { Desired, DesiredFile } from './sync.types.ts';
@@ -10,6 +10,10 @@ export const RULES_FOLDER = '.claude/rules';
 
 export const linkPathOf = (doc: string): string => `${RULES_FOLDER}/${doc.toLowerCase()}`;
 const linkTargetOf = (doc: string): string => `../../${ADRS_TARGET}/${doc}`;
+
+function unrecordedStems({ manifest, adrs }: Catalog): string[] {
+  return adrs.map((adr) => stemOf(adr.doc)).filter((stem) => !manifest.history.includes(stem));
+}
 
 export function desire(catalog: Catalog, packs: readonly Pack[]): Desired {
   const chosen = new Set(packs.map((pack) => pack.id));
@@ -25,6 +29,6 @@ export function desire(catalog: Catalog, packs: readonly Pack[]): Desired {
       .filter((adr) => adr.scoped)
       .map((adr) => ({ path: linkPathOf(adr.doc), target: linkTargetOf(adr.doc) })),
     unscopedLinks: adrs.filter((adr) => !adr.scoped).map((adr) => linkPathOf(adr.doc)),
-    retire: { stems: retiredStems(catalog.manifest.history, adrs) },
+    retire: { stems: retiredStems([...catalog.manifest.history, ...unrecordedStems(catalog)], adrs) },
   };
 }

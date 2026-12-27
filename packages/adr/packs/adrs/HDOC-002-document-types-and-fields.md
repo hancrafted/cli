@@ -4,8 +4,8 @@ id: HDOC-002
 title: 'Document Types and Fields'
 domain: harness-doc
 rules: false
-files: ['docs/**', 'packages/*/docs/**', 'markdown-harness.config.yaml']
-paths: ['docs/**/*.md', 'packages/*/docs/**/*.md', 'markdown-harness.config.yaml']
+files: ['**/docs/**', 'markdown-harness.config.yaml']
+paths: ['**/docs/index.md', '**/docs/product/**/*.md', '**/docs/decision-records/**/*.md', '**/docs/reports/**/*.md', 'markdown-harness.config.yaml']
 description: 'The five document types and the frontmatter that each one requires: title, description and type everywhere, a date on a report, a status on a decision record.'
 ---
 

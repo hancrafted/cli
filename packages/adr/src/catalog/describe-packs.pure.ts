@@ -1,8 +1,8 @@
 import type { Catalog, Pack } from './catalog.types.ts';
 
 function statusOf(pack: Pack): string {
-  if (pack.unreleased === true) return 'unreleased, synced only where the pack sources are';
-  return pack.optional ? 'optional' : 'required';
+  const choice = pack.optional ? 'optional' : 'required';
+  return pack.unreleased === true ? `${choice}, unreleased` : choice;
 }
 
 export function describePacks({ manifest, adrs }: Catalog): string[] {

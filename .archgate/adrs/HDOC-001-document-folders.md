@@ -4,8 +4,8 @@ id: HDOC-001
 title: 'Document Folders'
 domain: harness-doc
 rules: true
-files: ['docs/**', 'packages/*/docs/**', 'markdown-harness.config.yaml']
-paths: ['docs/**/*.md', 'packages/*/docs/**/*.md', 'markdown-harness.config.yaml']
+files: ['**/docs/**', 'markdown-harness.config.yaml', 'harness.config.json']
+paths: ['**/docs/index.md', '**/docs/product/**/*.md', '**/docs/decision-records/**/*.md', '**/docs/reports/**/*.md', 'markdown-harness.config.yaml']
 description: 'The path of a document says what kind it is: product, decision-records or reports, in the root docs/ or in the docs/ of its domain. A folder starts with its first document and is named in the markdown config.'
 ---
 
@@ -34,6 +34,7 @@ Options:
    - `reports/`: what was measured or tried, with a date.
 3. The root `docs/` MAY also hold `vision/`, which agents always read, and `agents/`, which tools and skills read by a fixed path.
 4. A text that answers questions of two kinds MUST be cut into one document for each kind.
+5. `docsFolders` in `harness.config.json` MUST list the docs folders, each with a trailing slash; `*` stands for one folder name. The rules of this ADR read the list, and read only `docs/` without it.
 
 ### 2. First document (📜 Rule: `doc-folder-first-document`)
 

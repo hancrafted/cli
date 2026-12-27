@@ -99,12 +99,10 @@ export function releasedOnly(manifest: PackManifest): PackManifest {
   return { ...manifest, packs, domains };
 }
 
-const isChoice = (pack: Pack): boolean => pack.optional && pack.unreleased !== true;
-
 export function selectPacks(manifest: PackManifest, chosen: readonly string[]): Selection {
-  const rejected = chosen.filter((id) => !manifest.packs.some((pack) => isChoice(pack) && pack.id === id));
+  const rejected = chosen.filter((id) => !manifest.packs.some((pack) => pack.optional && pack.id === id));
   if (rejected.length === 0) {
-    return { kind: 'selected', packs: manifest.packs.filter((pack) => !isChoice(pack) || chosen.includes(pack.id)) };
+    return { kind: 'selected', packs: manifest.packs.filter((pack) => !pack.optional || chosen.includes(pack.id)) };
   }
   const requiredIds = new Set<string>(manifest.packs.filter((pack) => !pack.optional).map((pack) => pack.id));
   const unique = [...new Set(rejected)];
@@ -116,7 +114,7 @@ export function selectPacks(manifest: PackManifest, chosen: readonly string[]): 
 }
 
 export function badPackMessages(manifest: PackManifest, selection: Extract<Selection, { kind: 'unknown' }>): string[] {
-  const optional = manifest.packs.filter(isChoice).map((pack) => pack.id);
+  const optional = manifest.packs.filter((pack) => pack.optional).map((pack) => pack.id);
   const quoted = (ids: readonly string[]): string => ids.map((id) => `"${id}"`).join(', ');
   return [
     ...(selection.ids.length === 0

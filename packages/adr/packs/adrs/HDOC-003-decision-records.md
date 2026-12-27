@@ -35,7 +35,6 @@ Options:
 
 1. When a decision changes, its record MUST change with it. When it no longer holds, the record MUST be deleted. The version history keeps the old text.
 2. The `status` of a decision record MUST be `accepted`. There MUST NOT be a value for a replaced, rejected or obsolete decision.
-3. A record MUST name the options that were rejected and why, so that nobody proposes them again.
 
 ## Do's and Don'ts
 

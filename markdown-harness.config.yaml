@@ -1,7 +1,8 @@
 # Governs the knowledge folders of this repository. The first rule that matches a path wins, and folders
 # carry no recursion. HDOC-001 fails the gate when a folder that holds a document is missing here.
 #
-# To add a domain, name its docs folders in the rules below and, once they exist, under `indexes:`.
+# To add a domain, name its docs folders in the rules below and, once they exist, under `indexes:`, and add its
+# documents to `docsGlobs` in harness.config.json.
 frontmatter:
   rules:
     - ruleId: index
@@ -57,7 +58,7 @@ frontmatter:
         - docs/decision-records/
         - packages/slots/docs/decision-records/
       intent: >-
-        A decision record says what was decided, why, and what was rejected. Write an ADR instead when a rule can
+        A decision record says what was decided and why. Write an ADR instead when a rule can
         enforce the decision or the decision is meant to ship. Change the record when the decision changes, and
         delete it when the decision no longer holds.
       fields:

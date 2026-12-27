@@ -184,6 +184,17 @@ describe('success cases', () => {
       expect(snapshot(cwd)[CONFIG_JSON]).toBe(before[CONFIG_JSON]);
     });
 
+    it('accepts an unreleased pack that adrPacks names, and writes none of its files', async () => {
+      // ARRANGE
+      choosePacks(cwd, (chosen) => [...chosen, 'hdoc']);
+      holdPackSources();
+      // ACT
+      const outcome = await runUpdate(cwd);
+      // ASSERT
+      expect(outcome.code).toBe(0);
+      expect(Object.keys(snapshot(cwd)).filter((path) => path.toLowerCase().includes('hdoc'))).toEqual([]);
+    });
+
     it('keeps a domain adr sync carries for a project ADR after its pack was dropped', async () => {
       // ARRANGE
       await deliveredEvlThenDropped(cwd);

@@ -1,7 +1,8 @@
 /// <reference path="../rules.d.ts" />
 
-const DOCUMENT_GLOBS = ['docs/**/*.md', 'packages/*/docs/**/*.md'];
-const KIND_FOLDER_RE = /^((?:packages\/[^/]+\/)?docs\/)(?:product|decision-records|reports)\//;
+const HARNESS_CONFIG = 'harness.config.json';
+const FOLDERS_KEY = 'docsFolders';
+const ROOT_DOCS = ['docs/'];
 const MARKDOWN_CONFIG = 'markdown-harness.config.yaml';
 const INDEX = 'index.md';
 
@@ -15,22 +16,45 @@ function listOf(value: YamlValue | undefined): YamlValue[] {
   return Array.isArray(value) ? value : [];
 }
 
-async function kindFolders(ctx: RuleContext): Promise<Map<string, string[]>> {
-  const found = (await Promise.all(DOCUMENT_GLOBS.map((glob) => ctx.glob(glob)))).flat();
-  const folders = new Map<string, string[]>();
+async function docsFolders(ctx: RuleContext): Promise<string[]> {
+  if ((await ctx.glob(HARNESS_CONFIG)).length === 0) return ROOT_DOCS;
+  const folders = (await ctx.readJSON(HARNESS_CONFIG)) as Record<string, unknown>;
+  const value = folders[FOLDERS_KEY] ?? ROOT_DOCS;
+  if (Array.isArray(value) && value.every((item) => typeof item === 'string' && item.endsWith('/'))) return value;
+  throw new Error(`${HARNESS_CONFIG}: "${FOLDERS_KEY}" must be a list of folders, each with a trailing slash`);
+}
+
+const escaped = (text: string): string => text.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+
+function kindFolderPattern(folders: readonly string[]): RegExp {
+  const roots = folders.map((folder) => folder.split('*').map(escaped).join('[^/]*')).join('|');
+  return new RegExp(`^((?:${roots}))(?:product|decision-records|reports)/`);
+}
+
+interface KindFolder {
+  readonly names: string[];
+  readonly root: string;
+}
+
+async function kindFolders(ctx: RuleContext): Promise<Map<string, KindFolder>> {
+  const roots = await docsFolders(ctx);
+  const pattern = kindFolderPattern(roots);
+  const found = (await Promise.all(roots.map((root) => ctx.glob(`${root}**/*.md`)))).flat();
+  const folders = new Map<string, KindFolder>();
   for (const file of [...new Set(found)].sort()) {
-    if (!KIND_FOLDER_RE.test(file)) continue;
+    const root = pattern.exec(file)?.[1];
+    if (root === undefined) continue;
     const cut = file.lastIndexOf('/') + 1;
     const folder = file.slice(0, cut);
-    folders.set(folder, [...(folders.get(folder) ?? []), file.slice(cut)]);
+    const names = [...(folders.get(folder)?.names ?? []), file.slice(cut)];
+    folders.set(folder, { names, root });
   }
   return folders;
 }
 
 const firstDocument = (names: readonly string[]): string | undefined => names.find((name) => name !== INDEX);
 
-function pathDownTo(folder: string): string[] {
-  const root = KIND_FOLDER_RE.exec(folder)?.[1] ?? '';
+function pathDownTo(folder: string, root: string): string[] {
   const steps = folder.slice(root.length).split('/').slice(0, -1);
   return [root, ...steps.map((_, index) => `${root}${steps.slice(0, index + 1).join('/')}/`)];
 }
@@ -67,7 +91,7 @@ export default {
         const folders = await kindFolders(ctx);
         for (const folder of folders.keys()) {
           const below = [...folders].filter(([other]) => other.startsWith(folder));
-          if (below.some(([, names]) => firstDocument(names) !== undefined)) continue;
+          if (below.some(([, { names }]) => firstDocument(names) !== undefined)) continue;
           ctx.report.violation({
             message: `${folder} holds an index and no document. Add its first document or delete the folder (HDOC-001 [doc-folder-first-document]).`,
             file: `${folder}${INDEX}`,
@@ -82,9 +106,9 @@ export default {
       async check(ctx) {
         const { documents, indexes, indexed } = await configuredFolders(ctx);
         const named = [...indexes, ...documents, ...indexed].map(String);
-        for (const [folder, names] of await kindFolders(ctx)) {
+        for (const [folder, { names, root }] of await kindFolders(ctx)) {
           const document = firstDocument(names);
-          const steps = pathDownTo(folder);
+          const steps = pathDownTo(folder, root);
           const adopted = named.some((token) => token.startsWith(steps[0] ?? ''));
           if (document === undefined || !adopted) continue;
           const missing = [

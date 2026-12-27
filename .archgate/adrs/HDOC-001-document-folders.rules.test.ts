@@ -9,7 +9,10 @@ const configured = ruleSet.rules['doc-folder-configured'];
 const CONFIG = 'markdown-harness.config.yaml';
 const filesOf = (violations: Reported[]): string[] => violations.map((violation) => violation.file ?? '');
 
+const HARNESS = { 'harness.config.json': '{ "docsFolders": ["docs/", "packages/*/docs/"] }' };
+
 const configOf = (folders: string[], directories: string[]): Record<string, string> => ({
+  ...HARNESS,
   [CONFIG]: JSON.stringify({
     frontmatter: {
       rules: [
@@ -21,7 +24,10 @@ const configOf = (folders: string[], directories: string[]): Record<string, stri
   }),
 });
 
-const documents = (...paths: string[]): Record<string, string> => Object.fromEntries(paths.map((path) => [path, '#']));
+const documents = (...paths: string[]): Record<string, string> => ({
+  ...HARNESS,
+  ...Object.fromEntries(paths.map((path) => [path, '#'])),
+});
 
 describe('success cases', () => {
   it('passes a domain and a root folder whose folders the config names on the whole way down', async () => {
@@ -100,6 +106,32 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each([
+    { from: 'a config that lists other docs folders', config: '{ "docsFolders": ["guides/"] }', found: 'guides/' },
+    { from: 'a config without the list', config: '{}', found: 'docs/' },
+  ])('reads the docs folders of $from and no others', async ({ config, found }) => {
+    // ARRANGE
+    const { ctx, violations } = fakeRuleContext({
+      'harness.config.json': config,
+      'docs/product/index.md': '#',
+      'guides/product/index.md': '#',
+      'packages/shop/docs/product/index.md': '#',
+    });
+    // ACT
+    await first.check(ctx);
+    // ASSERT
+    expect(filesOf(violations)).toEqual([`${found}product/index.md`]);
+  });
+
+  it('refuses a list of docs folders without trailing slashes', async () => {
+    // ARRANGE
+    const { ctx } = fakeRuleContext({ 'harness.config.json': '{ "docsFolders": ["docs"] }' });
+    // ACT
+    const actual = first.check(ctx);
+    // ASSERT
+    await expect(actual).rejects.toThrow('"docsFolders" must be a list of folders');
+  });
+
   it('passes a domain that the config does not name at all beside one that it names', async () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({
