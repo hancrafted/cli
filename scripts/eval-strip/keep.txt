@@ -12,3 +12,4 @@ package.json	run time	type module, the workspace entry, the runtime and tool dep
 .gitignore	run time	keeps run results and the promptfoo store out of git
 .gitattributes	run time	keeps the assets' fake-cli.sh LF so bash runs it on Windows checkouts
 LICENSE	legal	MIT licence of the copied skills code
+GLOSSARY.md	run time	the glossary of the eval domain, named in GLOSSARY-MAP.md (issue 46)
