@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 const SCRIPT = join(process.cwd(), 'scripts/check-links.ts');
 const GUIDE = 'docs/guide.md';
-const TARGET = '# First part\n\n## `--each` and more\n\n## Limits\n\n## Limits\n';
+const TARGET =
+  '# First part\n\n## `--each` and more\n\n## Limits\n\n## Limits\n\n## [Über](https://example.com) _uns_\n\n<a id="mark"></a>\n\nSetext\n---\n';
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
@@ -14,9 +15,16 @@ afterEach(() => {
 });
 
 function checkLinks(guide: string, ...patterns: readonly string[]): { code: number | null; lines: string[] } {
-  const root = mkdtempSync(join(tmpdir(), 'check-links-'));
-  cleanups.push(() => rmSync(root, { recursive: true, force: true }));
-  for (const [path, text] of Object.entries({ [GUIDE]: guide, 'packages/shop/target.md': TARGET })) {
+  const parent = mkdtempSync(join(tmpdir(), 'check-links-'));
+  cleanups.push(() => rmSync(parent, { recursive: true, force: true }));
+  const root = join(parent, 'repository');
+  mkdirSync(root);
+  writeFileSync(join(parent, 'outside.md'), '');
+  for (const [path, text] of Object.entries({
+    [GUIDE]: guide,
+    'packages/shop/target.md': TARGET,
+    'packages/shop/two words (new).md': '',
+  })) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
@@ -33,6 +41,13 @@ describe('success cases', () => {
       ['the second of two equal headings', '[a](../packages/shop/target.md#limits-1)'],
       ['a heading of the same document', '# Here\n\n[a](#here)'],
       ['a reference', '[a][b]\n\n[b]: ../packages/shop/target.md'],
+      ['a reference in angle brackets', '[a][b]\n\n  [b]: <../packages/shop/target.md>'],
+      ['a file whose name has a space and parentheses', '[a](<../packages/shop/two words (new).md>)'],
+      ['an encoded heading with a link and emphasis', '[a](../packages/shop/target.md#%C3%BCber-uns)'],
+      ['a setext heading', '[a](../packages/shop/target.md#setext)'],
+      ['an HTML anchor', '[a](../packages/shop/target.md#mark)'],
+      ['a file with a query', '[a](../packages/shop/target.md?plain=1)'],
+      ['a file named from the root', '[a](/packages/shop/target.md)'],
     ])('accepts a link to %s that exists', (_name, guide) => {
       // ARRANGE
       const pattern = 'docs/**/*.md';
@@ -51,6 +66,10 @@ describe('failure cases', () => {
       ['a heading', '[a](../packages/shop/target.md#gone)', '../packages/shop/target.md#gone'],
       ['a reference', '[a][b]\n\n[b]: gone.md', 'gone.md'],
       ['an HTML link', '<a href="gone.md">a</a>', 'gone.md'],
+      ['an HTML image', "<img src='gone.png'>", 'gone.png'],
+      ['a file with this case', '[a](../packages/shop/Target.md)', '../packages/shop/Target.md'],
+      ['a file inside the repository', '[a](../../outside.md)', '../../outside.md'],
+      ['a file with a bare percent sign', '[a](50%.md)', '50%.md'],
     ])('names the document and the link when %s does not exist', (_name, guide, target) => {
       // ARRANGE
       const pattern = GUIDE;
@@ -84,7 +103,10 @@ describe('edge cases', () => {
   describe('check-links.ts', () => {
     it.each([
       ['an external address', '[a](https://example.com/gone.md) and [b](mailto:a@example.com)'],
-      ['a code span', '`[a](gone.md)`'],
+      ['a code span', '`[a](gone.md)` and ``[a](gone.md)``'],
+      ['an HTML comment', '<!-- [a](gone.md) <a href="gone.md">a</a> -->'],
+      ['an indented block', 'Text.\n\n    [a](gone.md)'],
+      ['a fence inside a longer fence', '````markdown\n```\n[a](gone.md)\n```\n[a](gone.md)\n````'],
       ['a fenced block', '```markdown\n[a](gone.md)\n```'],
     ])('leaves out %s', (_name, guide) => {
       // ARRANGE

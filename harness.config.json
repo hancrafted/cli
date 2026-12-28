@@ -55,8 +55,12 @@
     ".audit/hancrafted-monorepo.*.md",
     "skills/principles/**/*.md",
     "skills/principles/markdown-harness.config.yaml",
+    "skills/playbook/**/*.md",
+    "skills/playbook/markdown-harness.config.yaml",
     ".agents/skills/principle-*",
-    ".claude/skills/principle-*"
+    ".agents/skills/playbook-*",
+    ".claude/skills/principle-*",
+    ".claude/skills/playbook-*"
   ],
   "zoneGlobs": {
     "kernel": {

@@ -9,7 +9,7 @@ status: accepted
 
 [The open list](../reports/plans-and-open-questions-of-markdown-harness.md#deliberately-open) had listed the report format and the config filename as deliberately open.
 Building `--query` — the first command end to end — closed both, and neither closure was a fresh
-design choice: `docs/evals/ablation/implementation-spec.md` §2 and §4 already fixed them, and the
+design choice: `docs/evals/ablation/implementation-spec.md` (no longer in this repository) §2 and §4 already fixed them, and the
 open list was recording this repo's own uncertainty rather than the specification's. What follows is
 therefore a record of what the specification already said plus the two things implementing it
 settled that the specification did not.
@@ -36,7 +36,7 @@ which reads no better on a type.
 **`report-contract` as the Package name.** Rejected because the frozen type names in §4 all say
 `Response` — `CheckResponse`, `QueryResponse`, `AuditResponse`, `MarkdownHarnessResponse`. Naming the
 Package after a word the payload never uses would put a translation step between the specification and
-the source. `architecture.md`'s own phrase is "the report format", so `CONTEXT.md` binds that phrase
+the source. The phrase in the [tenets](../product/tenets-of-the-markdown-command.md) is "the report format", so `CONTEXT.md` binds that phrase
 to this Package rather than renaming either side.
 
 **A stored `message` beside each violation and each fault.** Rejected because it holds one fact twice.

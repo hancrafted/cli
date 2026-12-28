@@ -46,8 +46,17 @@ function fieldOf(frontmatter: unknown, field: string): string {
   return value;
 }
 
+const frontmatterOf = (text: string): unknown => parse(/^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? '');
+
+export function skillLine(path: string, text: string): string {
+  const frontmatter = frontmatterOf(text);
+  const name = fieldOf(frontmatter, 'name');
+  if (!path.endsWith(`/${name}/SKILL.md`)) throw new Error(`has the "name" ${name}, which is not its folder`);
+  return `- \`${name}\` - ${fieldOf(frontmatter, 'description')}`;
+}
+
 export function indexLine(path: string, text: string): string {
-  const frontmatter: unknown = parse(/^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? '');
+  const frontmatter = frontmatterOf(text);
   const title = fieldOf(frontmatter, 'title');
   if (/[[\]]/.test(title)) throw new Error('has a "title" with a square bracket, which breaks its link');
   return `- [${title}](${path}) - ${fieldOf(frontmatter, 'description')}`;

@@ -7,6 +7,9 @@ status: accepted
 
 # Tenets for building the markdown command
 
+Written when the command was its own project, `markdown-harness`, and not reviewed since; the review was due in
+September 2026. Where it differs from the [README](../../README.md), the README is newer.
+
 The numbers are those of the former architecture vision. The other tenets are in
 [Tenets of the markdown command](../product/tenets-of-the-markdown-command.md).
 

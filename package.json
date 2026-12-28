@@ -62,6 +62,7 @@
     "fallow": "~3.51.0",
     "fallow-type-aware": "~3.51.0",
     "knip": "~6.29.0",
+    "marked": "~18.0.14",
     "oxfmt": "~0.81.0",
     "oxlint": "~1.96.0",
     "oxlint-tsgolint": "~7.0.2009",

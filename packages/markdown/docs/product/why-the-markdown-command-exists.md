@@ -6,6 +6,9 @@ type: product
 
 # Why the markdown command exists
 
+Written when the command was its own project, `markdown-harness`, and not reviewed since; the review was due in
+September 2026. Where it differs from the [README](../../README.md), the README is newer.
+
 Why `markdown-harness` exists, who it serves, and what it will never become.
 
 ## Deriving a decision from this
