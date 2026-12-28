@@ -16,14 +16,28 @@ fail() {
   echo "check:skills: $1" >&2
   status=1
 }
-for skill in skills/principles/*/SKILL.md skills/playbook/*/SKILL.md; do
-  folder=$(dirname "$skill")
+frontmatter() {
+  awk 'NR > 1 && /^---$/ { exit } NR > 1' "$1"
+}
+for folder in skills/principles/*/ skills/playbook/*/; do
+  folder=${folder%/}
+  [ -f "$folder/SKILL.md" ] || fail "$folder has no SKILL.md"
   for links in .agents/skills .claude/skills; do
     link=$links/$(basename "$folder")
     [ "$(readlink "$link")" = "../../$folder" ] || fail "$link is not a link to ../../$folder"
   done
 done
+for link in .agents/skills/* .claude/skills/*; do
+  [ -f "$link/SKILL.md" ] || fail "$link leads to no SKILL.md"
+done
+for id in $(sed -n 's/^# \(PRIN[0-9][0-9]*\)_.*/\1/p' skills/principles/*/SKILL.md | sort | uniq -d); do
+  fail "two principles share the ID $id"
+done
 for skill in skills/playbook/*/SKILL.md; do
-  grep -q '^  internal: true$' "$skill" || fail "$skill has no \"internal: true\" under metadata"
+  frontmatter "$skill" | grep -q '^  internal: true$' || fail "$skill has no \"internal: true\" under metadata"
+  grep -q IRREVERSIBLE "$skill" || continue
+  frontmatter "$skill" | grep -q '^disable-model-invocation: true$' ||
+    fail "$skill has an IRREVERSIBLE step, but no \"disable-model-invocation: true\""
+  grep -q '^## Human gates$' "$skill" || fail "$skill has an IRREVERSIBLE step, but no \"## Human gates\""
 done
 exit $status
