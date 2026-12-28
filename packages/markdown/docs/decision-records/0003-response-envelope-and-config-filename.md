@@ -36,7 +36,7 @@ which reads no better on a type.
 **`report-contract` as the Package name.** Rejected because the frozen type names in §4 all say
 `Response` — `CheckResponse`, `QueryResponse`, `AuditResponse`, `MarkdownHarnessResponse`. Naming the
 Package after a word the payload never uses would put a translation step between the specification and
-the source. The phrase in the [tenets](../product/tenets-of-the-markdown-command.md) is "the report format", so `CONTEXT.md` binds that phrase
+the source. The phrase in the [tenets](../product/tenets-of-the-markdown-command.md) is "the report format", so `GLOSSARY.md` binds that phrase
 to this Package rather than renaming either side.
 
 **A stored `message` beside each violation and each fault.** Rejected because it holds one fact twice.

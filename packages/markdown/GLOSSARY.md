@@ -1,3 +1,9 @@
+---
+title: Markdown glossary
+description: The words of the markdown command. Read it before you name a concept of `hancrafted markdown`.
+type: glossary
+---
+
 # markdown-harness
 
 Reads one config, checks every governed markdown file, and answers "what governs this path?"
@@ -13,7 +19,7 @@ writes it live in `HDOC-001` and `HDOC-003`, and the promise and the tenets live
 ### Decision records
 
 Two decision-record systems run side by side. The frontmatter `type` **value** is the
-discriminator — `adr` or `design-adr` — and it is the only signal that survives a file being
+discriminator — `adr`, `product-decision` or `technical-decision` — and it is the only signal that survives a file being
 moved, quoted, or pasted out of context. Check the value rather than inferring from the
 directory, and never from the presence of `type` itself: both kinds carry it.
 
@@ -31,7 +37,7 @@ _Avoid_: rule, policy, standard, guideline, best practice
 
 **design-ADR**:
 A design decision record owned by the Matt Pocock engineering skills, opening
-`type: design-adr`. It records reasoning; it constrains nothing.
+`type: product-decision` or `type: technical-decision`. It records reasoning; it constrains nothing.
 _Avoid_: ADR, design ADR (unhyphenated), Pocock ADR
 
 **ADR rule**:
@@ -526,8 +532,8 @@ _Avoid_: sample data, mock, stub, dummy data
 
 **corpus**:
 An adopter's own tree of real documents, never this repo's own synthetic material.
-A tier root under `fixtures/conformance/`, and `fixtures/llm-wiki/`, are synthetic repo roots, not
-corpora. `fixtures/conformance/` itself is neither: it holds corpus tiers. A corpus is
+A tier root under `fixtures/conformance/` is a synthetic repo root, not a
+corpus. `fixtures/conformance/` itself is neither: it holds corpus tiers. A corpus is
 bounded by its root: a symlink whose target resolves outside the root is not part of it, and a tree
 holding one is refused rather than read, because a verdict that depends on bytes outside the root is
 a verdict the caller never asked for.

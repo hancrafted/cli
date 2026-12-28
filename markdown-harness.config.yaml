@@ -2,7 +2,8 @@
 # carry no recursion. HDOC-001 fails the gate when a folder that holds a document is missing here.
 #
 # To add a domain, name its docs folders in the rules below and, once they exist, under `indexes:`, and add its
-# documents to `docsGlobs` in harness.config.json.
+# documents to `docsGlobs` in harness.config.json. A domain also has a GLOSSARY.md, named in the glossary rule
+# and linked from GLOSSARY-MAP.md.
 frontmatter:
   rules:
     - ruleId: index
@@ -100,6 +101,27 @@ frontmatter:
           presence: required
           pattern: ^\d{4}-\d{2}-\d{2}$
           intent: The day of the last measurement or trial in the report, as YYYY-MM-DD.
+
+    - ruleId: glossary
+      folders:
+        - ./
+        - packages/markdown/
+        - packages/adr/
+        - packages/init/
+        - packages/verify/
+        - packages/eval/
+        - packages/slots/
+      fileNames: [GLOSSARY.md, GLOSSARY-MAP.md]
+      intent: >-
+        A glossary names the words of its area, and the map says where each one is. Only propose a term, at the end
+        of a session; write it after the Maintainer accepted it.
+      fields:
+        title: *title
+        description: *description
+        type:
+          presence: required
+          allowed:
+            - { value: glossary, intent: 'The accepted words of one area, or the map of these glossaries.' }
 
 body-structure:
   rules:

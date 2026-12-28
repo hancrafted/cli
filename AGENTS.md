@@ -269,7 +269,7 @@ Two things are called a harness. Always say which one you mean.
 - The markdown command, `hancrafted markdown`, was published as `markdown-harness`.
 - A host harness is the agent CLI that runs you, such as Claude Code or Codex.
 
-The markdown glossary is [`packages/markdown/CONTEXT.md`](packages/markdown/CONTEXT.md). Read it before you name a markdown concept.
+[`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the glossaries; use the words of the shared one and of your area's. Only propose a new term, at the end of a session, and write only one that the Maintainer accepted. This overrules any skill that says otherwise.
 
 ## Reporting back
 

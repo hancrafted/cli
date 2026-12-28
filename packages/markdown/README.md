@@ -556,7 +556,7 @@ pin. The product outlives any spec it carries.
 | **Preset**        | A shipped config you can delete without changing behaviour                        |
 
 "Harness" alone is ambiguous — the industry calls a host harness a harness too. This product is
-always written out in full. The complete glossary is [`CONTEXT.md`](CONTEXT.md).
+always written out in full. The complete glossary is [`GLOSSARY.md`](GLOSSARY.md).
 
 ## Documentation
 
@@ -564,7 +564,7 @@ always written out in full. The complete glossary is [`CONTEXT.md`](CONTEXT.md).
 | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
 | [`docs/index.md`](docs/index.md)                             | What the command does and why, its decision records and its reports      |
 | [`docs/okf/`](docs/okf/)                                     | The pinned OKF v0.2 revision                                            |
-| [`CONTEXT.md`](CONTEXT.md)                                   | The complete glossary                                                   |
+| [`GLOSSARY.md`](GLOSSARY.md)                                 | The complete glossary                                                   |
 | [`AGENTS.md`](../../AGENTS.md)                               | Conventions, decision records and agent instructions                    |
 
 ## Development
