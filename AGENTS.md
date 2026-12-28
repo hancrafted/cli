@@ -265,7 +265,7 @@ Any check can pass over nothing. Before you trust a check that passed, break wha
 
 Run live evals, the judge included, on GitHub Copilot by default. Run them on Claude only when the user asks for it: Claude has a weekly and a 5-hour usage limit. Offline checks and stand-in CLIs run anywhere.
 
-`npm run check:visions-live -- <host harness>...` asks a host harness for the last tenet, in a folder that holds only this file, three times. Run it after a change to the visions block; it uses paid requests, and the same rule about Claude applies.
+`npm run check:visions-live -- <host harness>...` asks a host harness for the last tenet, three times. `--check subagent` asks a subagent for the last tenet of each vision and for a principle, and `--check document` asks for a fact that only one document holds. Run the first two after a change to the visions, the principles or the start hooks, and the third after a change to an index. They use paid requests, and the same rule about Claude applies.
 
 ## Words
 
