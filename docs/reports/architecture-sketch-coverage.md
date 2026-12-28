@@ -10,7 +10,7 @@ date: 2026-12-28
 The architecture sketch was written before this repository was built. This report compares each of its statements with the ADRs, the visions and the code on 2026-12-28.
 
 > [!IMPORTANT]
-> **Result.** The sketch has 9 headings and 210 statements below them. The table covers all of them in 196 rows: 2 are held by a tenet, 70 by an ADR and 54 by the code, 37 are history, and 33 are gaps.
+> **Result.** The sketch has 9 headings and 210 statements below them. The table covers all of them in 196 rows: 2 are held by a tenet, 69 by an ADR and 54 by the code, 37 are history, and 34 are gaps.
 >
 > The Maintainer decides on the nine proposals. They are only proposed, and no ADR file exists for any of them. The sketch can retire without a loss once each proposal is accepted or rejected.
 
@@ -59,7 +59,7 @@ The audit log in `.audit/` has some of the missing reasons. It does not count as
 | §1 Where the CPU scheduler lives | The pool is in `slots`, keeps one file per lease in the state directory, and `verify` and `eval` reach it only through the kernel interface. It shares out CPU slots and nothing else. | gap | ARCH-005 §1 and §4.3. Why it has no lease for a port or another single resource goes to [Proposal 5](#proposal-5-what-the-architecture-leaves-out). | `packages/kernel/src/lib/slots.types.ts:41-44`; each eval run picks its own port, `packages/eval/evals/harness/promptfoo/run.ts:140` |
 | §1 code block 2 | The complete list of allowed edges. | ADR | ARCH-003 §1 and §2 | `harness.config.json:60`, `.fallowrc.json:282-285` |
 | §1 "Each package has at most" | A package has at most two public files, `index.ts` and `contract.ts`. | ADR | HMOD-001 §2, ARCH-003 §1.3 | **Differs:** HMOD-001 §2.2 replaced the limit of two. A Package may have several narrow entry points, and only a barrel is forbidden. No check counts them. `host` exports `testing.ts`, and `packages/adr/src/contract.ts:1-10` exports functions and not only types and constants. |
-| §1 "Never: domain → host (a" | No domain imports `host` or another domain, and a step that needs another command runs it as a process. | ADR | ARCH-002 §2.3, ARCH-003 §1 | Steps are commands: `packages/verify/src/plan/plans.pure.ts:174-191` |
+| §1 "Never: domain → host (a" | No domain imports `host` or another domain, and a step that needs another command runs it as a process, so that the slot pool counts each lease in one way. | gap | ARCH-002 §2.3, ARCH-003 §1 and Do 2 hold the rule. The reason goes to [Proposal 5](#proposal-5-what-the-architecture-leaves-out). | Steps are commands: `packages/verify/src/plan/plans.pure.ts:174-191` |
 | 2. Core types and signatures | The contracts between the packages. | code | `packages/kernel/src/lib/` | `packages/kernel/src/lib/ports.types.ts:90-97` |
 | §2 code block 1 | The kernel types: brands, `Io`, `Command`, and the ports. | code | `packages/kernel/src/lib/` | `packages/kernel/src/lib/brand.types.ts:1-7`, `packages/kernel/src/lib/command.types.ts:3-15`. **Differs:** `tee` output and `Machine.home` do not exist, `symlink` is `link`, `realpath` is `realPath`, and the sketch lacks the `slot` command, `Clock.repeat`, `Machine.configDirectory`, `Machine.freeLoopbackPort` and `Lease.environment`. |
 | §2 code block 1, the exit codes | 0 is success, 1 a failed gate, 2 a usage error, 3 a fault of the environment, and 130 and 143 a stop by a signal. | gap | The type holds only the numbers. ARCH-012 §2 defines them for `update`, and the README of markdown for its own command. The common meaning goes to [Proposal 8](#proposal-8-what-the-exit-codes-mean). | `packages/kernel/src/lib/brand.types.ts:7`, `packages/markdown/README.md:156`. **Differs:** `verify` and `eval` return 1 for every unexpected error and never 3, `packages/verify/src/command/verify-command.impure.ts:41-48` and `packages/eval/src/index.ts:69-74`. |
@@ -75,7 +75,7 @@ The audit log in `.audit/` has some of the missing reasons. It does not count as
 | §2 Grant | A request starts when its minimum fits into the free slots and the idle cores, and otherwise waits. It then gets its full size, because a lease never grows. | gap | ARCH-005 §4.1 holds the rule and its Negative 5 the price. The reason for the full size goes to [Proposal 9](#proposal-9-why-the-slot-pool-works-as-it-does). | `packages/slots/src/pool/grant.pure.ts:46-54`, `packages/slots/src/pool/load-meter.impure.ts:4-6` |
 | §2 The push reserve | Other work leaves some slots free for a push. | ADR | ARCH-005 §4.1 | `packages/slots/src/pool/grant.pure.ts:36-40` |
 | §2 The valve | A request starts on an empty pool whatever the outside load is, because waiting there can free nothing and a gate that hangs is worse than a slow one. | gap | ARCH-005 §4.1 holds the rule ("lone"). The reason goes to [Proposal 4](#proposal-4-what-a-verify-run-proves). | `packages/slots/src/pool/grant.pure.ts:51`. A test name holds half of the reason: `packages/slots/src/pool/grant.test.ts:277`. |
-| §2 Admission | A mutex of numbered generations guards every decision, and a live holder is never removed. It replaced a second lock that could let two processes in. | gap | ARCH-005 §4.3, §4.5 and Risk 1 hold the mutex. Why the second lock failed goes to [Proposal 9](#proposal-9-why-the-slot-pool-works-as-it-does). | `packages/slots/src/mutex/mutex.impure.ts:108-122`. Outside the sketch, only the audit log has the comparison: `.audit/hancrafted-monorepo.tsv:292`. |
+| §2 Admission | A mutex of numbered generations guards every decision, and a live holder is never removed. It replaced a second lock that could let two processes in. | gap | ARCH-005 §4.3, §4.5 and Risk 1 hold the mutex. Why the second lock failed goes to [Proposal 9](#proposal-9-why-the-slot-pool-works-as-it-does). | `packages/slots/src/mutex/mutex.impure.ts:108-122`. ARCH-005 Risk 1 has the comparison of both locks. |
 | §2 One decision per admission | The mutex holder grants for the whole queue. | ADR | ARCH-005 §4.2 and §4.5 | `packages/slots/src/pool/admission.impure.ts:137-147` |
 | §2 Lost leases | A holder that lost its lease keeps running and queues again, and a coordination error never fails a run. | ADR | ARCH-005 §4.4 and Risk 6 | `packages/slots/src/pool/admission.impure.ts:52-81` |
 | §2 Priority | A push comes before a commit and a commit before other work, first in, first out, with no backfill. | ADR | ARCH-005 §4.2, Negative 2 and Risk 4; `packages/slots/docs/product/how-the-slot-pool-works.md` for the tests that come first | `packages/slots/src/pool/grant.pure.ts:13-25`, `packages/verify/src/plan/plans.pure.ts:155-165` |
@@ -362,6 +362,7 @@ Every proposal has the status **proposed**.
 | A lease for a port or another single resource in the pool | Each eval run picks its own free port, so runs share nothing. |
 | A process for the packs in `init` | `init` calls a function of `adr/contract`. A run of `adr sync` would be one command in the plan, and `init render` could not list its files. |
 | One writer for `init` and `update` | `init` writes through `update` only with `--keep`. One writer would move the hook setup and the line-ending pass into `update` and change every new project. The price is that a project with `--keep` gets its hooks from its own `prepare` script. |
+| A direct call from one domain to the command of another | The step runs as a process, so the slot pool counts each lease in one way. |
 | A package for test tools | `host` exports the ports in memory for tests. |
 | New numbers for existing ADRs | Every project that has the packs would have to retire its old files. |
 
@@ -424,7 +425,7 @@ The following MUST stay where it is while its reason holds:
 
 ### Proposal 8: What the exit codes mean
 
-**Context.** A script or a CI job reads the exit code of every command. The type `ExitCode` allows six numbers and does not say what they mean. ARCH-012 defines them for `update` only. The commands already differ: `init`, `adr` and `update` return 3 when the machine is at fault. `verify` and `eval` return 1 for every unexpected error, `packages/verify/src/command/verify-command.impure.ts:41-48` and `packages/eval/src/index.ts:69-74`, and `slot init` returns 1 when it cannot write its file, `packages/slots/src/command/slot-command.impure.ts:42-45`. So a failed gate and a broken machine look the same. Three options exist: leave it to each command, write a new ADR, or add the meaning to the contract in ARCH-001.
+**Context.** A script or a CI job reads the exit code of every command. The type `ExitCode` allows six numbers and does not say what they mean. ARCH-012 defines them for `update` only. The commands already differ: `init`, `adr` and `update` return 3 when the machine is at fault. `verify` and `eval` return 1 for every unexpected error, `packages/verify/src/command/verify-command.impure.ts:41-48` and `packages/eval/src/index.ts:69-74`, and `slot init` returns 1 when it cannot write its file, `packages/slots/src/command/slot-command.impure.ts:42-45`. `markdown` calls its codes a contract, `packages/markdown/README.md:156`, and knows no 3: `markdown check` returns 2 when it cannot read a file, and `markdown index` returns 1 when it cannot write one. So a failed gate and a broken machine look the same. Three options exist: leave it to each command, write a new ADR, or add the meaning to the contract in ARCH-001.
 
 **Decision.** ARCH-001 §2 gets two more items:
 
@@ -442,19 +443,19 @@ The following MUST stay where it is while its reason holds:
 
 **Enforcement.** The type `ExitCode` enforces the numbers. No archgate rule can judge the meaning. One test for each command can: a port that throws must give 3.
 
-**Consequences.** CI can tell a failed gate from a broken machine. The price is a small change in `verify`, `eval` and `slot`, and a script that compares the code of `verify` with 1 must accept 3 too. A Git hook stops on both.
+**Consequences.** CI can tell a failed gate from a broken machine. The price is a small change in `verify`, `eval` and `slot`, a change to the published contract of `markdown`, and a script that compares the code of `verify` with 1 must accept 3 too. A Git hook stops on both.
 
-**Recommendation: accept,** as a change to ARCH-001 and not as a new ADR, because the codes are part of the same contract. The three commands change together with it.
+**Recommendation: accept,** as a change to ARCH-001 and not as a new ADR, because the codes are part of the same contract. The four commands change together with it. The Maintainer can also exempt `markdown`, because other projects may already rely on its codes.
 
 ### Proposal 9: Why the slot pool works as it does
 
 **Context.** ARCH-005 holds the rules of the pool and most of their reasons. It has about 11,000 of the 12,000 characters that HADR-001 allows, so the last reasons do not fit well. `packages/slots/docs/product/how-the-slot-pool-works.md` sends its reader to the sketch for them. That link leads nowhere when the sketch retires.
 
-**Decision.** One record keeps the reasons that only the sketch has:
+**Decision.** One record keeps the reasons that have no other home:
 
 1. A request that starts MUST get its full size and not only the idle cores. The idle reading covers the last seconds and includes the steps of the same run that just ended. A lease never grows, so a size cut by that reading would stay small.
 2. The profile of a user MUST be in the config folder and not in the state folder. The state folder is a cache, and a cleaner may empty it.
-3. The lock MUST stay one folder of numbered generations. The version before it broke an old lock with the help of a second lock. When a process crashed while it held the second lock, two waiters could both judge it old and both enter. In a test with 12 processes this failed in 9 of 10 runs, and the generations failed in none of 60.
+3. The lock MUST stay one folder of numbered generations. The version before it broke an old lock with the help of a second lock. When a process crashed while it held the second lock, two waiters could both judge it old and both enter. Risk 1 of ARCH-005 has the measurement.
 
 **Enforcement.** No archgate rule can enforce this. The tests of the pool check the behaviour, `packages/slots/src/mutex/mutex-processes.test.ts` for the lock.
 
