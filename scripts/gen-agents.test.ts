@@ -49,12 +49,26 @@ Do it.
 
 Do it.
 `;
-const EMPTY =
-  '# Guide\n\nBy hand.\n\n<!-- visions:start -->\n<!-- visions:end -->\n\n<!-- domains:start -->\n<!-- domains:end -->\n\nMore by hand.\n';
-const FILLED = EMPTY.replace('visions:start -->\n', `visions:start -->\n\n${VISIONS_TEXT}\n`).replace(
-  'domains:start -->\n',
-  `domains:start -->\n\n${SHOP_LINE}\n\n`,
-);
+const PRINCIPLE = 'skills/principles/principle-ask/SKILL.md';
+const PRINCIPLE_LINE = '- `principle-ask` - Use when it is unclear. Ask `first`.';
+const PLAYBOOK = 'skills/playbook/playbook-sell/SKILL.md';
+const PLAYBOOK_LINE = '- `playbook-sell` - Sells a cart. Use when asked.';
+const SKILLS: Readonly<Record<string, string>> = {
+  [PRINCIPLE]: '---\nname: principle-ask\ndescription: >-\n  Use when it is unclear.\n  Ask `first`.\n---\n',
+  [PLAYBOOK]: '---\nname: playbook-sell\ndescription: Sells a cart. Use when asked.\n---\n',
+};
+const blockOf = (name: string, text: string): string => `<!-- ${name}:start -->\n${text}<!-- ${name}:end -->\n\n`;
+const guideOf = (texts: Readonly<Record<string, string>>): string =>
+  `# Guide\n\nBy hand.\n\n${Object.entries(texts)
+    .map(([name, text]) => blockOf(name, text))
+    .join('')}More by hand.\n`;
+const EMPTY = guideOf({ visions: '', domains: '', principles: '', playbooks: '' });
+const FILLED = guideOf({
+  visions: `\n${VISIONS_TEXT}\n`,
+  domains: `\n${SHOP_LINE}\n\n`,
+  principles: `\n${PRINCIPLE_LINE}\n\n`,
+  playbooks: `\n${PLAYBOOK_LINE}\n\n`,
+});
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
@@ -69,7 +83,7 @@ const SHOP_INDEX = indexOf('Shop', "'Carts and `orders`: open it to sell.'");
 function workspace(files: Readonly<Record<string, string>>): string {
   const directory = mkdtempSync(join(tmpdir(), 'gen-agents-'));
   cleanups.push(() => rmSync(directory, { recursive: true, force: true }));
-  for (const [path, text] of Object.entries({ ...VISIONS, ...files })) {
+  for (const [path, text] of Object.entries({ ...VISIONS, ...SKILLS, ...files })) {
     mkdirSync(dirname(join(directory, path)), { recursive: true });
     writeFileSync(join(directory, path), text);
   }
@@ -82,7 +96,7 @@ function run(directory: string, ...args: string[]): { code: number | null; err: 
 }
 
 describe('success cases', () => {
-  it('writes the full visions one heading level deeper and the line of each domain index, keeps the rest, and --check then accepts it', () => {
+  it('writes the full visions one heading level deeper and the line of each domain index and skill, keeps the rest, and --check then accepts it', () => {
     // ARRANGE
     const directory = workspace({ 'AGENTS.md': EMPTY, [SHOP]: SHOP_INDEX });
     // ACT
@@ -180,6 +194,38 @@ describe('failure cases', () => {
     expect(actual.err).toContain(message);
     expect(actual.err).toContain(REGENERATE);
     expect(actual.text).toBe(FILLED);
+  });
+
+  it.each([
+    ['principle', PRINCIPLE, 'unclear', PRINCIPLE_LINE],
+    ['playbook', PLAYBOOK, 'cart', PLAYBOOK_LINE],
+  ])('--check fails on a %s whose description changed, names both lines and changes nothing', (...row) => {
+    // ARRANGE
+    const [, path, word, line] = row;
+    const skill = SKILLS[path].replace(word, 'new');
+    const directory = workspace({ 'AGENTS.md': FILLED, [SHOP]: SHOP_INDEX, [path]: skill });
+    // ACT
+    const actual = run(directory, '--check');
+    // ASSERT
+    expect(actual.code).toBe(1);
+    expect(actual.err).toContain(`is missing: ${line.replace(word, 'new')}`);
+    expect(actual.err).toContain(`is out of date: ${line}`);
+    expect(actual.text).toBe(FILLED);
+  });
+
+  it.each([
+    ['the name of another folder', SKILLS[PRINCIPLE].replace('principle-ask', 'principle-tell'), 'not its folder'],
+    ['no description', '---\nname: principle-ask\n---\n', 'has no "description"'],
+  ])('writes nothing for a skill with %s, and names the skill', (_name, skill, message) => {
+    // ARRANGE
+    const directory = workspace({ 'AGENTS.md': EMPTY, [PRINCIPLE]: skill });
+    // ACT
+    const actual = run(directory);
+    // ASSERT
+    expect(actual.code).toBe(1);
+    expect(actual.err).toContain(`${PRINCIPLE} has`);
+    expect(actual.err).toContain(message);
+    expect(actual.text).toBe(EMPTY);
   });
 
   it('--check fails on a line whose index is gone', () => {

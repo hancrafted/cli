@@ -53,11 +53,10 @@ body-structure:
           level: 1
           pattern: '^PRIN[0-9]{2}_[a-z0-9]+(-[a-z0-9]+)*$'
           intent: >-
-            Match the full ID in docs/vision/principles.md. Preserve existing IDs.
-            For a new principle, take the next two-digit number, add the skill slug
-            after an underscore, and link the index entry to this SKILL.md.
-            Fail if the index assigns this ID to a different principle or the
-            entry does not link back to this skill.
+            The full ID of the principle. Preserve existing IDs.
+            For a new principle, take the next two-digit number and add the skill slug
+            after an underscore.
+            Fail if another principle has this ID.
         - purpose: heading
           level: 2
           allowed:
@@ -66,7 +65,6 @@ body-structure:
                 In at most two short sentences, tell a non-specialist what can go
                 wrong when success depends on one participant's skill, care, or
                 memory. Name the consequence for someone relying on the result.
-                Keep the wording identical in docs/vision/principles.md.
                 Fail if the only failure is noncompliance with the proposed solution
                 or if the reader must infer why the failure matters.
           mayHold: [prose]
@@ -77,8 +75,7 @@ body-structure:
               intent: >-
                 In at most two short sentences, explain what participants change
                 to prevent or detect that failure. Would the obligation still make
-                sense outside software? Keep the wording identical in
-                docs/vision/principles.md.
+                sense outside software?
                 Fail if the solution merely asks participants to be more careful
                 or requires a software-specific workflow to reduce the risk.
           mayHold: [prose]

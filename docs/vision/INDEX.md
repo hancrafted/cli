@@ -3,7 +3,6 @@
 - [product.md](product.md) What this repository builds and the six product tenets (PV-01 to PV-06). Read it before you decide what to build, what to automate or how far to trust a result.
 - [software-architecture.md](software-architecture.md) How code is designed here and the six architecture tenets (SA-01 to SA-06). Read it before you design a module or write an ADR.
 - [information-architecture.md](information-architecture.md) How knowledge is arranged so that agents find it, and the eight tenets for it (IA-01 to IA-08). Read it before you name, place or write a document.
-- [principles.md](principles.md) Read before starting work. Each principle links to the skill that explains how to apply it.
 
 ## Writing a tenet
 
@@ -15,7 +14,7 @@ Below the heading, write the rule in plain words, then an example where it helps
 
 ### Collaboration principles
 
-Use the document prefix, a sequential two-digit number, an underscore,
+Use the prefix `PRIN`, a sequential two-digit number, an underscore,
 and a short kebab-case name. Give each independent decision its own number.
 Write the problem and solution in at most two short sentences each.
 A non-specialist should understand why the work matters and how it helps.
@@ -25,8 +24,7 @@ Before adding or updating a principle, run
 `skills/principles/`, replacing `<slug>` with the skill slug. The query
 returns guidance for each section even before the file exists.
 
-In `principles.md`, use `## PRIN01_principle-name`. Write the problem
-and solution, then link to `../../skills/principles/principle-<slug>/SKILL.md`.
+Write the problem and the solution.
 
 1. **Problem.** What can go wrong when success depends on one person's
    or agent's skill, care, or memory?
@@ -38,9 +36,7 @@ folder and skill name. Set `user-invocable: false`. Describe when to apply
 the skill in at most 1,024 characters. Name the decisions or failure modes
 that distinguish it from neighbouring principles.
 
-Use the full principle ID as the skill heading. Keep the Problem and
-Solution sections identical to the text in `principles.md` so the skill
-can stand alone when installed elsewhere. Write Invariants and
+Use the full principle ID as the skill heading. Write Invariants and
 Behaviour as separate numbered lists, each starting at 1. Both bind every
 participant. Participants choose how to meet them.
 
@@ -54,7 +50,8 @@ participant. Participants choose how to meet them.
 
 Link the skill directory from both `.agents/skills/` and `.claude/skills/`
 using relative symlinks to the same source under `skills/principles/`.
-Run `npm run check:skills` from the repository root
+`AGENTS.md` lists each principle by name and description, so run
+`npm run gen:agents` after a change. Run `npm run check:skills` from the repository root
 to check the [principle rules](../../skills/principles/markdown-harness.config.yaml).
 
 Try to satisfy the wording without reducing the risk. If a
