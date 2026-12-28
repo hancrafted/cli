@@ -14,6 +14,7 @@ All notable changes to the refine skill are documented in this file. The format 
 
 - Every Session, a resumed one included, opens with the home check: `home.sh`, then `paths.sh`, each alone in its own call, before it reads the Session folder. GitHub Copilot skipped both and continued on an unusable home.
 - The reply to the Refiner opens with the `Note:` line of an outdated home, and the `Next:` line of `home.sh` says so. Agents read the note and left it out of the reply.
+- On an update, Spec recommends keep for a section whose text stays true and complete once the change ships; the intent's User and Why now lines alone are no reason to replace it. "A section the change does not touch" left that open, and GitHub Copilot recommended replacing a Problem Statement that still held.
 
 ## [0.6.0] - 2026-12-16
 
