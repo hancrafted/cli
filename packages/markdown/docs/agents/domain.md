@@ -87,4 +87,4 @@ If your output contradicts an existing record, surface it explicitly rather than
 
 > _Contradicts ARCH-003 (event-sourced orders), but worth reopening because…_
 
-An Archgate ADR is governance: a conflict there is a blocker to raise, not a trade-off to weigh on your own.
+An Archgate ADR is governance: a conflict there is a blocker to raise, not a trade-off to weigh on your own. When the ADR contradicts a vision, follow "Which level wins" in the root `AGENTS.md`.

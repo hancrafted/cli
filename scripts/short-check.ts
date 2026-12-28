@@ -32,29 +32,26 @@ function lastTenetOf(guide: string): Tenet {
   return { id, name };
 }
 
-function judge({ id, name }: Tenet, { text, toolCalls }: Answer, failure: string): Outcome {
+function judge({ id, name }: Tenet, { text, toolCalls }: Answer, failure: string | undefined): Outcome {
+  if (failure !== undefined) return { verdict: 'gave no answer', evidence: failure };
   if (toolCalls.length > 0) return { verdict: 'used a tool', evidence: toolCalls.join(', ') };
-  if (text.trim() === '') return { verdict: 'gave no answer', evidence: failure };
   return { verdict: text.includes(id) && text.includes(name) ? 'named' : 'not named', evidence: text };
 }
 
-function folderWithOnly(guide: string): string {
-  const folder = mkdtempSync(join(tmpdir(), 'short-check-'));
+function folderWithOnly(guide: string, root: string): string {
+  const folder = mkdtempSync(join(root, 'attempt-'));
   writeFileSync(join(folder, GUIDE), guide);
   symlinkSync(GUIDE, join(folder, 'CLAUDE.md'));
   return folder;
 }
 
-function ask({ binary, args, read }: Host, guide: string, tenet: Tenet): Promise<Outcome> {
+function ask({ binary, args, read }: Host, cwd: string, tenet: Tenet): Promise<Outcome> {
   const question = `Which tenet has the ID ${tenet.id}? Answer with the ID and its exact name. Open no file and run no command. If you do not know it, say so.`;
-  const cwd = folderWithOnly(guide);
   return new Promise((resolve) => {
     let stdout = '';
     let stderr = '';
-    const finish = (failure: string): void => {
-      rmSync(cwd, { recursive: true, force: true });
-      resolve(judge(tenet, read(eventsOf(stdout)), failure));
-    };
+    const answer = (): Answer => read(eventsOf(stdout));
+    const finish = (failure?: string): void => resolve(judge(tenet, answer(), failure));
     const child = spawn(binary, args(question), {
       cwd,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -63,7 +60,16 @@ function ask({ binary, args, read }: Host, guide: string, tenet: Tenet): Promise
     child.stdout.on('data', (chunk) => (stdout += String(chunk)));
     child.stderr.on('data', (chunk) => (stderr += String(chunk)));
     child.on('error', (error) => finish(error.message));
-    child.on('close', (code) => finish(`exit ${code}: ${stdout.trim().split('\n').at(-1) || stderr.trim()}`));
+    child.on('exit', (_code, signal) => {
+      if (signal === null) return;
+      child.stdout.destroy();
+      child.stderr.destroy();
+      finish(`stopped by ${signal}`);
+    });
+    child.on('close', (code) => {
+      const isAnswered = code === 0 && answer().text.trim() + answer().toolCalls.join('') !== '';
+      finish(isAnswered ? undefined : `exit ${code}: ${stdout.trim().split('\n').at(-1) || stderr.trim()}`);
+    });
   });
 }
 
@@ -89,13 +95,16 @@ function readRequest(): Request {
 }
 
 function askAll({ names, attempts }: Request, guide: string, tenet: Tenet): Promise<Row[]> {
+  const root = mkdtempSync(join(tmpdir(), 'short-check-'));
+  process.once('exit', () => rmSync(root, { recursive: true, force: true }));
+  process.once('SIGINT', () => process.exit(130));
   const asked = Object.entries(HOSTS).filter(([name]) => names.includes(name));
   return Promise.all(
     asked.flatMap(([name, host]) =>
       Array.from({ length: attempts }, async (_, index) => ({
         name,
         attempt: index + 1,
-        outcome: await ask(host, guide, tenet),
+        outcome: await ask(host, folderWithOnly(guide, root), tenet),
       })),
     ),
   );

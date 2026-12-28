@@ -175,7 +175,7 @@ A higher level beats a lower one:
 1. The product vision.
 2. The software architecture and information architecture visions.
 3. Product documents.
-4. Decision records and ADRs.
+4. Decision records and ADRs. A design-ADR counts as a decision record.
 5. Code.
 
 When two levels contradict each other, follow the higher one for your own change, report the conflict with the ID of the tenet, and leave the rest to the Maintainer.
@@ -203,7 +203,7 @@ Read the [collaboration principles](docs/vision/principles.md) before starting w
 The repository has two kinds of decision record. Check the frontmatter `type` value to tell them apart.
 
 - An ADR has `type: adr` and lives in [`.archgate/adrs/`](.archgate/adrs/). An ADR constrains how the code is built. `npx archgate check` enforces the ADRs that have a `.rules.ts` file.
-- A design-ADR has `type: design-adr` and lives in [`packages/markdown/docs/design-adr/`](packages/markdown/docs/design-adr/). A design-ADR records a product decision about the markdown command and constrains nothing.
+- A design-ADR has `type: design-adr` and lives in [`packages/markdown/docs/design-adr/`](packages/markdown/docs/design-adr/). A design-ADR records a product decision about the markdown command, and no rule enforces it.
 
 The `EVL`, `HADR`, `HCODE`, `HDEP`, `HDOC`, `HMOD` and `HTEST` ADRs in `.archgate/adrs/` are synced copies of `packages/adr/packs/`. Do not edit them there: edit the pack, run `node packages/cli/src/main.ts adr sync`, and commit the result. `adr sync --check` in the gate fails a hand edit. This repository tracks the pack sources, so `hancrafted update` leaves these files, their `.claude/rules` links and the pack domains in `.archgate/config.json` to `adr sync` and does not record them in `.hancrafted/manifest.json`. The `HDOC` pack is `unreleased` in `packs.json`: the binary does not carry it, so only this repository, run from its own source, can name it in `adrPacks`. Repository decisions use the `ARCH` and `MD` domains. Create or edit an ADR with the `archgate:adr-author` skill.
 

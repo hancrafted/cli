@@ -44,6 +44,7 @@ const NAMES = Object.keys(ANSWER_OF);
 interface StandIn {
   readonly withVisions: string;
   readonly without: string;
+  readonly code?: number;
 }
 
 function run(host: string, standIn: StandIn, ...args: string[]): { code: number | null; out: string; err: string } {
@@ -56,7 +57,7 @@ function run(host: string, standIn: StandIn, ...args: string[]): { code: number 
   const binary = join(root, 'bin', ANSWER_OF[host]?.binary ?? host);
   writeFileSync(
     binary,
-    `#!/bin/sh\nif grep -q 'IA-02' CLAUDE.md; then cat '${root}/with'; else cat '${root}/without'; fi\n`,
+    `#!/bin/sh\nif grep -q 'IA-02' CLAUDE.md; then cat '${root}/with'; else cat '${root}/without'; fi\nexit ${standIn.code ?? 0}\n`,
   );
   chmodSync(binary, 0o755);
   const result = spawnSync(process.execPath, [SCRIPT, host, ...args], {
@@ -105,6 +106,21 @@ describe('failure cases', () => {
     expect(actual.code).toBe(1);
     expect(actual.out).toContain(verdict);
   });
+
+  it.each([[[]], [['--without-visions']]])(
+    'fails when the host harness reports an error, with the options %j',
+    (options) => {
+      // ARRANGE
+      const refusal = line({ type: 'result', is_error: true, result: 'Not logged in' });
+      const standIn = { withVisions: refusal, without: refusal, code: 1 };
+      const verdict = '| FAIL | gave no answer |';
+      // ACT
+      const actual = run('claude', standIn, '--attempts', '1', ...options);
+      // ASSERT
+      expect(actual.code).toBe(1);
+      expect(actual.out).toContain(verdict);
+    },
+  );
 
   it.each([
     ['names another tenet', ANSWER_OF['copilot']?.answer('IA-02 · Point') ?? '', '| FAIL | not named |'],

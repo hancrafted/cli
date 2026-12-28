@@ -120,11 +120,33 @@ describe('failure cases', () => {
 
   it.each([
     ['one vision', { [PRODUCT]: visionOf('Product', 'PV-01 · Prove', 'PV-01 · Again') }, `${PRODUCT} and ${PRODUCT}`],
+    [
+      'a heading with two spaces',
+      { [PRODUCT]: `${VISIONS[PRODUCT]}\n###  PV-01 · Again\n` },
+      `${PRODUCT} and ${PRODUCT}`,
+    ],
+    ['an indented heading', { [PRODUCT]: `${VISIONS[PRODUCT]}\n ### PV-01 · Again\n` }, `${PRODUCT} and ${PRODUCT}`],
     ['two visions', { [INFORMATION]: visionOf('Information', 'PV-01 · Point') }, `${PRODUCT} and ${INFORMATION}`],
   ])('writes nothing when two tenets in %s share an ID, and names both places', (_name, visions, places) => {
     // ARRANGE
     const directory = workspace({ 'AGENTS.md': EMPTY, ...visions });
     const message = `two tenets PV-01: ${places}`;
+    // ACT
+    const actual = run(directory);
+    // ASSERT
+    expect(actual.code).toBe(1);
+    expect(actual.err).toContain(message);
+    expect(actual.text).toBe(EMPTY);
+  });
+
+  it.each([
+    ['an HTML comment', '<!-- visions:end -->'],
+    ['a code fence', '```sh\n# install\n```'],
+    ['a relative link', '[the index](INDEX.md)'],
+  ])('writes nothing when a vision holds %s, and names the vision', (_name, extra) => {
+    // ARRANGE
+    const directory = workspace({ 'AGENTS.md': EMPTY, [SOFTWARE]: `${VISIONS[SOFTWARE]}\n${extra}\n` });
+    const message = `cannot copy ${SOFTWARE}`;
     // ACT
     const actual = run(directory);
     // ASSERT
