@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const REFINE_SCRIPTS = fileURLToPath(new URL('.', import.meta.url));
@@ -27,7 +27,7 @@ function hermeticEnv(): NodeJS.ProcessEnv {
 }
 
 export function runBash(script: string, args: string[], cwd: string): RunResult {
-  const result = spawnSync('bash', [join(REFINE_SCRIPTS, script), ...args], {
+  const result = spawnSync('bash', [resolve(REFINE_SCRIPTS, script), ...args], {
     cwd,
     env: hermeticEnv(),
     encoding: 'utf8',

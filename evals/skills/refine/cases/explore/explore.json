@@ -91,7 +91,9 @@
         "type": "javascript",
         "value": "file://graders/code/lists-under-decided/grade.ts",
         "config": {
-          "question": "Q3"
+          "question": "Q3",
+          "option": "paragraph",
+          "reasons": ["manual count", "intent"]
         }
       },
       {

@@ -4,6 +4,18 @@ All notable changes to the refine skill are documented in this file. The format 
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the skill follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- `home.sh` reads the skill's version from its own `SKILL.md` and takes no version argument: a host harness may load the skill without its frontmatter, so the agent had no version to pass.
+
+### Fixed
+
+- Every Session, a resumed one included, opens with the home check: `home.sh`, then `paths.sh`, each alone in its own call, before it reads the Session folder. GitHub Copilot skipped both and continued on an unusable home.
+- The reply to the Refiner opens with the `Note:` line of an outdated home, and the `Next:` line of `home.sh` says so. Agents read the note and left it out of the reply.
+- On an update, Spec recommends keep for a section whose text stays true and complete once the change ships; the intent's User and Why now lines alone are no reason to replace it. "A section the change does not touch" left that open, and GitHub Copilot recommended replacing a Problem Statement that still held.
+
 ## [0.6.0] - 2026-12-16
 
 Upgrade: add "Read an issue" and "Update an issue" entries to the project's `docs/agents/issue-tracker.md` (a "Linked branch" entry is optional); `paths.sh` stops every Session that lacks a required entry. A Session no longer migrates the home: only `/refine migrate` does.

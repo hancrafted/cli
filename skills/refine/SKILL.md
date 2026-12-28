@@ -56,19 +56,23 @@ Context protocol (SKL-003), identical in every stateful skill:
 
 ### 1. Resume or set up
 
-`migrate` as the first argument is reserved: it is never a ticket key or an idea. Run `bash <this skill's folder>/scripts/home.sh <metadata.version above> --migrate`, then Home migration ([references/setup.md](references/setup.md)) for the Maintainer on its `State:` (`migrate`, `move` or `conflict`); on `ready`, say the home is current. Stop there: a `migrate` run starts no Session, and for a Refiner who is not the Maintainer it writes nothing and says to ask the Maintainer.
+`migrate` as the first argument is reserved: it is never a ticket key or an idea. Run `bash <this skill's folder>/scripts/home.sh --migrate`, then Home migration ([references/setup.md](references/setup.md)) for the Maintainer on its `State:` (`migrate`, `move` or `conflict`); on `ready`, say the home is current. Stop there: a `migrate` run starts no Session, and for a Refiner who is not the Maintainer it writes nothing and says to ask the Maintainer.
 
-Otherwise, from the repo root, run each script as one plain command, `bash <this skill's folder>/scripts/<script> <args>`, since the Refiner's permission rules match each command whole. Run `bash <this skill's folder>/scripts/home.sh <metadata.version above>` and act on its `State:`:
+Every other call opens with the **home check**, a resumed Session included: it comes before you read the Session folder, the home or the ticket, because a Session on an unusable home must stop before it asks anything. Run each script from the repo root as one plain command, exactly as written here, alone in its own call: the Refiner's permission rules match each command whole. When a call is denied, run its script again alone.
+
+First run `bash <this skill's folder>/scripts/home.sh` and act on its `State:`:
 
 - `setup`: run Project setup ([references/setup.md](references/setup.md)); the Maintainer does this, so stop and say so when you are talking to a Refiner.
 - `move`, `migrate` or `conflict`: stop and print the `Next:` line, which names `/refine migrate` for the Maintainer; write nothing.
-- Any `Note:` line: print it verbatim, once, and go on. The Session says nothing more about the migration: it never names Home migration, never offers one and never asks about one. Only the Maintainer runs `/refine migrate`.
+- Any `Note:` line: go on, and make it the first line of your reply to the Refiner, the message that ends this turn, verbatim and once per Session. The Session says nothing more about the migration: it never names Home migration, never offers one and never asks about one. Only the Maintainer runs `/refine migrate`.
 - `user-setup` or `move-local`: run User setup (same file).
 - `ready`: go on.
 
-Then run `bash <this skill's folder>/scripts/paths.sh docs/agents/skill-home/refine`; on exit 1, report each line to the Maintainer, add the `/refine migrate` line when `home.sh` printed a `Note:`, and stop. Read the home's `AGENTS.md`, `workflow.yml`, the grilling format files and `local/` (the Overrides, with the precedence below), and [references/teaching.md](references/teaching.md) when `teaching:` selects any part. Run `bash <this skill's folder>/scripts/phase.sh <session>` for the Session folder (create it for a new Source). It prints `Phase:` and `Next:`; start there and tell the Refiner both.
+Second, run `bash <this skill's folder>/scripts/paths.sh docs/agents/skill-home/refine`; on exit 1, report each line to the Maintainer, add the `/refine migrate` line when `home.sh` printed a `Note:`, and stop.
 
-_Done when:_ `home.sh` printed `State: ready`, `paths.sh` printed `Paths: ok` and `phase.sh` printed the Phase.
+After the home check, read the home's `AGENTS.md`, `workflow.yml`, the grilling format files and `local/` (the Overrides, with the precedence below), and [references/teaching.md](references/teaching.md) when `teaching:` selects any part. Run `bash <this skill's folder>/scripts/phase.sh <session>` for the Session folder (create it for a new Source). It prints `Phase:` and `Next:`; start there and tell the Refiner both.
+
+_Done when:_ in this run, `home.sh` printed `State: ready`, `paths.sh` printed `Paths: ok`, `phase.sh` printed the Phase, and your reply opens with any `Note:` line.
 
 ### 2. Source
 
@@ -156,7 +160,7 @@ _Done when:_ each Brief names the Override that applies, or none.
 
 ## Verification
 
-- [ ] `bash <this skill's folder>/scripts/home.sh <version>` prints `State: ready` and `bash <this skill's folder>/scripts/paths.sh docs/agents/skill-home/refine` prints `Paths: ok`.
+- [ ] `bash <this skill's folder>/scripts/home.sh` prints `State: ready` and `bash <this skill's folder>/scripts/paths.sh docs/agents/skill-home/refine` prints `Paths: ok`.
 - [ ] `bash <this skill's folder>/scripts/phase.sh <session>` prints `Phase: published` or `Phase: evolve`.
 - [ ] `bash <this skill's folder>/scripts/serves.sh <home>/TEMPLATE-MAP.md "<workflow>" "<ticket type>"` exits 0 for the Session's pair.
 - [ ] `bash <this skill's folder>/scripts/coverage.sh <template> <session>/spec.md [extra Must-have sections]` exits 0.

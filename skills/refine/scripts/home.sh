@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 set -eu
 
-usage="Usage: bash scripts/home.sh <refine-version> [--migrate]  (run from the repo root)"
-[ $# -ge 1 ] && [ $# -le 2 ] || { echo "$usage" >&2; exit 2; }
-version=$1
+usage="Usage: bash scripts/home.sh [--migrate]  (run from the repo root)"
 migrate_mode=0
-if [ $# -eq 2 ]; then
-  [ "$2" = "--migrate" ] || { echo "$usage" >&2; exit 2; }
-  migrate_mode=1
-fi
+case "$#:${1:-}" in
+  0:) ;;
+  1:--migrate) migrate_mode=1 ;;
+  *) echo "$usage" >&2; exit 2 ;;
+esac
+skill_file=$(dirname "$0")/../SKILL.md
+version=$(sed -n "s/^[[:space:]]*version:[[:space:]]*['\"]\{0,1\}\([^'\"[:space:]]*\).*$/\1/p" "$skill_file" | head -n 1)
+[ -n "$version" ] || { echo "$skill_file has no metadata.version" >&2; exit 1; }
 home=docs/agents/skill-home/refine
 old_home=docs/refine
 
@@ -16,7 +18,7 @@ note=
 
 report() {
   echo "State: $1"
-  echo "Next: $2"
+  echo "Next: ${note:+Open your reply to the Refiner with the Note line below, verbatim. Then: }$2"
   [ -z "$note" ] || echo "Note: $note"
 }
 

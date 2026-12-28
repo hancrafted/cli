@@ -1,6 +1,9 @@
+import { copyFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-import { makeDir, runBash, writeTree } from './test-helpers.ts';
+import { makeDir, REFINE_SCRIPTS, runBash, type RunResult, writeTree } from './test-helpers.ts';
 
 const VERSION = '0.5.0';
 const HOME = 'docs/agents/skill-home/refine';
@@ -26,13 +29,26 @@ function repo(files: Record<string, string>): string {
   return dir;
 }
 
+function installedHomeScript(skillText: string): string {
+  const skill = makeDir('skill');
+  writeTree(skill, { 'SKILL.md': skillText, 'scripts/README.md': 'x\n' });
+  const script = join(skill, 'scripts/home.sh');
+  copyFileSync(join(REFINE_SCRIPTS, 'home.sh'), script);
+  return script;
+}
+
+const SKILL_TEXT = `---\nname: refine\nmetadata:\n  version: '${VERSION}'\n---\n\n# Refine\n`;
+
+const runHome = (args: string[], dir: string, skillText = SKILL_TEXT): RunResult =>
+  runBash(installedHomeScript(skillText), args, dir);
+
 describe('success cases', () => {
   it('asks for Project setup when no home exists', () => {
     // ARRANGE
     const dir = repo({ 'README.md': 'x\n' });
     const expected = 'State: setup\n';
     // ACT
-    const result = runBash('home.sh', [VERSION], dir);
+    const result = runHome([], dir);
     // ASSERT
     expect(result.code).toBe(0);
     expect(result.stdout).toContain(expected);
@@ -44,7 +60,7 @@ describe('success cases', () => {
     const dir = repo({ [`${OLD_HOME}/README.md`]: contract('0.2.0'), [`${OLD_HOME}/workflow.yml`]: 'base: main\n' });
     const expected = 'State: move\n';
     // ACT
-    const result = runBash('home.sh', [VERSION], dir);
+    const result = runHome([], dir);
     // ASSERT
     expect(result.stdout).toContain(expected);
     expect(result.stdout).toMatch(/^Next: Stop.*\/refine migrate/m);
@@ -56,7 +72,7 @@ describe('success cases', () => {
     const dir = repo({ [`${HOME}/AGENTS.md`]: contract('0.2.9'), [`${HOME}/local/calibration.md`]: 'x\n' });
     const expected = 'State: ready\n';
     // ACT
-    const result = runBash('home.sh', [VERSION], dir);
+    const result = runHome([], dir);
     // ASSERT
     expect(result.code).toBe(0);
     expect(result.stdout).toContain(expected);
@@ -69,7 +85,7 @@ describe('success cases', () => {
     const dir = repo({ [`${HOME}/AGENTS.md`]: contract('0.2.9') });
     const expected = 'State: user-setup\n';
     // ACT
-    const result = runBash('home.sh', [VERSION], dir);
+    const result = runHome([], dir);
     // ASSERT
     expect(result.stdout).toContain(expected);
     expect(result.stdout).toMatch(/^Note: .*\/refine migrate/m);
@@ -80,7 +96,7 @@ describe('success cases', () => {
     const dir = repo({ [`${HOME}/AGENTS.md`]: contract(VERSION) });
     const expected = 'State: user-setup\n';
     // ACT
-    const result = runBash('home.sh', [VERSION], dir);
+    const result = runHome([], dir);
     // ASSERT
     expect(result.stdout).toContain(expected);
     expect(result.stdout).toMatch(/^Next: .*User setup/m);
@@ -91,7 +107,7 @@ describe('success cases', () => {
     const dir = repo({ [`${HOME}/AGENTS.md`]: contract('0.2.9'), [`${HOME}/local/calibration.md`]: 'x\n' });
     const expected = 'State: migrate\n';
     // ACT
-    const result = runBash('home.sh', [VERSION, '--migrate'], dir);
+    const result = runHome(['--migrate'], dir);
     // ASSERT
     expect(result.code).toBe(0);
     expect(result.stdout).toContain(expected);
@@ -103,32 +119,52 @@ describe('success cases', () => {
     const dir = repo({ [`${HOME}/AGENTS.md`]: contract(VERSION), [`${HOME}/local/calibration.md`]: 'x\n' });
     const expected = 'State: ready\n';
     // ACT
-    const result = runBash('home.sh', [VERSION, '--migrate'], dir);
+    const result = runHome(['--migrate'], dir);
     // ASSERT
     expect(result.stdout).toContain(expected);
+  });
+
+  it('names the version of its own SKILL.md in the note', () => {
+    // ARRANGE
+    const dir = repo({ [`${HOME}/AGENTS.md`]: contract('0.2.9'), [`${HOME}/local/calibration.md`]: 'x\n' });
+    const expected = 'the home is on refine@0.2.9 and this skill is refine@0.5.0;';
+    // ACT
+    const result = runHome([], dir);
+    // ASSERT
+    expect(result.stdout).toContain(expected);
+  });
+
+  it('tells the agent in the Next line to open its reply with the note', () => {
+    // ARRANGE
+    const dir = repo({ [`${HOME}/AGENTS.md`]: contract('0.2.9'), [`${HOME}/local/calibration.md`]: 'x\n' });
+    const expected = /^Next: Open your reply to the Refiner with the Note line below, verbatim\. .*start the Session$/m;
+    // ACT
+    const result = runHome([], dir);
+    // ASSERT
+    expect(result.stdout).toMatch(expected);
   });
 
   it('names /refine migrate in the Next line', () => {
     // ARRANGE
     const dir = repo({ [`${HOME}/AGENTS.md`]: contract(VERSION), [`${OLD_HOME}/README.md`]: contract('0.2.0') });
     // ACT
-    const result = runBash('home.sh', [VERSION], dir);
+    const result = runHome([], dir);
     // ASSERT
     expect(result.stdout).toMatch(/^Next: .*\/refine migrate/m);
   });
 });
 
 describe('failure cases', () => {
-  it('refuses a call without a version', () => {
+  it('stops when its own SKILL.md states no version', () => {
     // ARRANGE
-    const dir = repo({});
-    const expected = 'Usage';
-    const usageExit = 2;
+    const dir = repo({ [`${HOME}/AGENTS.md`]: contract(VERSION), [`${HOME}/local/calibration.md`]: 'x\n' });
+    const skillText = '---\nname: refine\n---\n\n# Refine\n';
     // ACT
-    const result = runBash('home.sh', [], dir);
+    const result = runHome([], dir, skillText);
     // ASSERT
-    expect(result.code).toBe(usageExit);
-    expect(result.stderr).toContain(expected);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('no metadata.version');
+    expect(result.stdout).toBe('');
   });
 
   it('stops when the old and the new home both hold a contract', () => {
@@ -136,7 +172,7 @@ describe('failure cases', () => {
     const dir = repo({ [`${HOME}/AGENTS.md`]: contract(VERSION), [`${OLD_HOME}/README.md`]: contract('0.2.0') });
     const expected = 'State: conflict\n';
     // ACT
-    const result = runBash('home.sh', [VERSION], dir);
+    const result = runHome([], dir);
     // ASSERT
     expect(result.code).toBe(1);
     expect(result.stdout).toContain(expected);
@@ -147,18 +183,18 @@ describe('failure cases', () => {
     const dir = repo({ [`${HOME}/workflow.yml`]: 'base: main\n', [`${OLD_HOME}/README.md`]: contract('0.2.0') });
     const expected = 'State: conflict\n';
     // ACT
-    const result = runBash('home.sh', [VERSION], dir);
+    const result = runHome([], dir);
     // ASSERT
     expect(result.code).toBe(1);
     expect(result.stdout).toContain(expected);
   });
 
-  it('refuses an unknown second argument', () => {
+  it('refuses an unknown argument', () => {
     // ARRANGE
     const dir = repo({});
     const usageExit = 2;
     // ACT
-    const result = runBash('home.sh', [VERSION, '--other'], dir);
+    const result = runHome(['--other'], dir);
     // ASSERT
     expect(result.code).toBe(usageExit);
     expect(result.stderr).toContain('Usage');
@@ -171,10 +207,10 @@ describe('edge cases', () => {
     const dir = repo({ [`${HOME}/AGENTS.md`]: contract(VERSION), [`${HOME}/local/calibration.md`]: 'x\n' });
     const expected = 'State: ready\n';
     // ACT
-    const result = runBash('home.sh', [VERSION], dir);
+    const result = runHome([], dir);
     // ASSERT
     expect(result.stdout).toContain(expected);
-    expect(result.stdout).not.toMatch(/^Note:/m);
+    expect(result.stdout).not.toMatch(/Note/);
   });
 
   it('moves a local folder the old home left behind', () => {
@@ -183,7 +219,7 @@ describe('edge cases', () => {
     const expected = 'State: move-local\n';
     const command = `mv ${OLD_HOME}/local ${HOME}/local`;
     // ACT
-    const result = runBash('home.sh', [VERSION], dir);
+    const result = runHome([], dir);
     // ASSERT
     expect(result.stdout).toContain(expected);
     expect(result.stdout).toContain(command);
@@ -195,7 +231,7 @@ describe('edge cases', () => {
     const dir = repo({ [`${HOME}/AGENTS.md`]: quoted, [`${HOME}/local/calibration.md`]: 'x\n' });
     const expected = 'State: ready\n';
     // ACT
-    const result = runBash('home.sh', [VERSION], dir);
+    const result = runHome([], dir);
     // ASSERT
     expect(result.stdout).toContain(expected);
   });
@@ -209,7 +245,7 @@ describe('edge cases', () => {
     });
     const expected = 'State: migrate\n';
     // ACT
-    const result = runBash('home.sh', [VERSION], dir);
+    const result = runHome([], dir);
     // ASSERT
     expect(result.stdout).toContain(expected);
     expect(result.stdout).toMatch(/^Next: Stop.*\/refine migrate/m);
@@ -225,7 +261,7 @@ describe('edge cases', () => {
     });
     const expected = 'State: ready\n';
     // ACT
-    const result = runBash('home.sh', [VERSION], dir);
+    const result = runHome([], dir);
     // ASSERT
     expect(result.stdout).toContain(expected);
   });
@@ -235,8 +271,8 @@ describe('edge cases', () => {
     const setup = repo({ 'README.md': 'x\n' });
     const move = repo({ [`${OLD_HOME}/README.md`]: contract('0.2.0') });
     // ACT
-    const setupResult = runBash('home.sh', [VERSION, '--migrate'], setup);
-    const moveResult = runBash('home.sh', [VERSION, '--migrate'], move);
+    const setupResult = runHome(['--migrate'], setup);
+    const moveResult = runHome(['--migrate'], move);
     // ASSERT
     expect(setupResult.stdout).toContain('State: setup\n');
     expect(moveResult.stdout).toContain('State: move\n');

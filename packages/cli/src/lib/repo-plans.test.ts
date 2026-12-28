@@ -1,15 +1,26 @@
 import { resolve } from 'node:path';
 import { nodePorts } from '@hancrafted/host';
-import type { AbsolutePath, Io } from '@hancrafted/kernel';
+import type { AbsolutePath, Io, Ports } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { compose } from './compose.impure.ts';
 
 const repository = resolve(process.cwd(), '..', '..') as AbsolutePath;
 
+function portsWithOneCodeChange(): Ports {
+  const ports = nodePorts();
+  const run: Ports['proc']['run'] = async ({ args }) => ({
+    code: 0,
+    stdout: args[0] === 'diff' ? 'packages/cli/src/main.ts' : 'abc',
+    stderr: '',
+    milliseconds: 0,
+  });
+  return { ...ports, proc: { ...ports.proc, run } };
+}
+
 async function phasesOf(plan: string): Promise<string[][]> {
   const printed: string[] = [];
   const io: Io = { out: (text) => printed.push(text), err: () => undefined, readStdin: async () => '' };
-  const verify = compose(nodePorts(), repository).find((command) => command.name === 'verify');
+  const verify = compose(portsWithOneCodeChange(), repository).find((command) => command.name === 'verify');
   await verify?.run([plan, '--dry-run'], io, repository);
   return printed
     .join('')

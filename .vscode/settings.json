@@ -1,0 +1,25 @@
+{
+  "html-related-links.include": {
+    "json": [
+      {
+        "find": "(file://([^\"]+))",
+        "filePath": "../../$2",
+        "rangeGroup": "$1"
+      }
+    ],
+    "jsonc": [
+      {
+        "find": "(file://([^\"]+))",
+        "filePath": "../../$2",
+        "rangeGroup": "$1"
+      }
+    ],
+    "yaml": [
+      {
+        "find": "(file://([^\\s'\"]+))",
+        "filePath": "$2",
+        "rangeGroup": "$1"
+      }
+    ]
+  }
+}

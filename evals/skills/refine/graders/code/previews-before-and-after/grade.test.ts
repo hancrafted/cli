@@ -24,6 +24,17 @@ describe('success cases', () => {
       // ASSERT
       expect(result.pass).toBe(true);
     });
+
+    it('passes when an earlier message says before in prose', () => {
+      // ARRANGE
+      const output = example('says-before-in-prose.md');
+
+      // ACT
+      const result = grade(output, { config, metadata: { files: {} } });
+
+      // ASSERT
+      expect(result.pass).toBe(true);
+    });
   });
 });
 
