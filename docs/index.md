@@ -6,7 +6,7 @@ type: index
 
 # Documents about the whole repository
 
-A document about one domain is in the `docs/` folder of its package. The folders that are not in the list below have not moved to this layout yet.
+A document about one domain is in the `docs/` folder of its package. `docs/vision/` and `docs/agents/` keep their own place, as HDOC-001 §1.3 allows. The other folders that are not in the list below have not moved to this layout yet.
 
 <!-- indexes:start -->
 
