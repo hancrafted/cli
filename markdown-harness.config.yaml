@@ -11,6 +11,10 @@ frontmatter:
         - docs/product/
         - docs/decision-records/
         - docs/reports/
+        - packages/markdown/docs/
+        - packages/markdown/docs/product/
+        - packages/markdown/docs/decision-records/
+        - packages/markdown/docs/reports/
         - packages/slots/docs/
         - packages/slots/docs/product/
         - packages/slots/docs/decision-records/
@@ -36,6 +40,7 @@ frontmatter:
     - ruleId: product
       folders:
         - docs/product/
+        - packages/markdown/docs/product/
         - packages/slots/docs/product/
       intent: >-
         A product document says what something does today, for whom, why, and how to use it. Correct it when the
@@ -57,6 +62,7 @@ frontmatter:
     - ruleId: decision-record
       folders:
         - docs/decision-records/
+        - packages/markdown/docs/decision-records/
         - packages/slots/docs/decision-records/
       intent: >-
         A decision record says what was decided and why. Write an ADR instead when a rule can
@@ -79,6 +85,7 @@ frontmatter:
     - ruleId: report
       folders:
         - docs/reports/
+        - packages/markdown/docs/reports/
         - packages/slots/docs/reports/
       intent: >-
         A report says what was measured or tried, and with what result. It stays true for its date only, so nobody
@@ -129,6 +136,12 @@ indexes:
   directories:
     docs/:
     docs/reports/:
+      entryFields: [date]
+    packages/markdown/docs/:
+    packages/markdown/docs/product/:
+    packages/markdown/docs/decision-records/:
+      entryFields: [type]
+    packages/markdown/docs/reports/:
       entryFields: [date]
     packages/slots/docs/:
     packages/slots/docs/product/:

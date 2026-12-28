@@ -5,8 +5,8 @@ for an agent about to write one. `frontmatter-harness` is the first module; OKF 
 preset config rather than as behaviour.
 
 Glossary only. Definitions live here; the mechanics of where each record lives and who
-writes it live in `docs/agents/domain.md`, and the promise and the tenets live in
-`docs/vision/`.
+writes it live in `HDOC-001` and `HDOC-003`, and the promise and the tenets live in
+`docs/product/`.
 
 ## Language
 
@@ -93,7 +93,7 @@ repo also has Interface-level contracts)
 **response contract**:
 The shape of everything `mh` writes to stdout: one envelope per command, discriminated on
 `command`, plus the result shapes each envelope carries. It lives in the `response-contract`
-Package. This is what `docs/vision/architecture.md` calls **the report format**; the Package is
+Package. This is what `docs/product/tenets-of-the-markdown-command.md` calls **the report format**; the Package is
 named for the frozen type names — `QueryResponse`, `CheckResponse`, `AuditResponse` — rather than
 for the prose, so the phrase is bound here instead of either side being renamed. Portable on the
 same terms as the config contract, and it stores no prose of ours: a code, the value found and the
@@ -119,7 +119,7 @@ cannot rename, so the table states what each one is rather than banning any of t
 | --------------------------- | -------------------------------------------------------------------------- |
 | **Core**, capitalised       | the role above — every Package that is not a Module                        |
 | `foundation`                | the one Package the Modules share — its own entry is below                 |
-| a deterministic core        | `docs/vision/architecture.md` tenet 1 — the deterministic half of the tool |
+| a deterministic core        | `docs/product/tenets-of-the-markdown-command.md` tenet 1 — the deterministic half of the tool |
 | a Functional Core           | `HMOD-005-impure-classifier` — the pure middle of one call                 |
 | a core rule                 | ESLint's own word for a rule it ships                                      |
 | `dependencyTypes: ['core']` | dependency-cruiser's word for a Node platform builtin                      |
@@ -420,7 +420,7 @@ _Avoid_: author, owner, signer
 **Guarantee**:
 What `markdown-harness` promises, as distinct from the trust it aims at. Four tiers of
 decreasing strength — Conformance, Signal, Detection, Reviewability — set out in
-`docs/vision/product.md`. Full trust is explicitly not offered, and only the first tier is
+`docs/product/why-the-markdown-command-exists.md`. Full trust is explicitly not offered, and only the first tier is
 unconditional.
 _Avoid_: Floor, baseline, unrelaxable, promise, SLA
 

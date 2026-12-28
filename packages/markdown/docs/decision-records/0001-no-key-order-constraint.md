@@ -1,5 +1,7 @@
 ---
-type: design-adr
+title: 'The config language does not constrain frontmatter key order'
+description: 'Why the config cannot demand an order of frontmatter keys: what a fixed first key would gain, measured, and why that is not worth it.'
+type: product-decision
 status: accepted
 ---
 
@@ -88,5 +90,5 @@ This records reasoning only, and it stays reasoning. An earlier draft assigned p
 `ARCH-002-config-language` ADR; under
 design-ADR 0002 (git history)
 that ADR will not exist, because the config language is a product contract rather than an ADR
-Discipline. The contract lives in `src/packages/config-contract/` and the fixture corpus. Points 1–3 bind
+Discipline. The contract lives in `src/packages/response-contract/` and the fixture corpus. Points 1–3 bind
 whoever implements the fast-classify path, from here.

@@ -1,5 +1,7 @@
 ---
-type: design-adr
+title: 'The config''s top level is one key per Module, and a Module-wide default lives inside its Module'
+description: 'Where a new config key belongs: one top-level key for each Module, `rules:` for what varies by path, and why a default is replaced and never merged.'
+type: product-decision
 status: accepted
 ---
 
