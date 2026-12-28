@@ -5,6 +5,8 @@ export interface Block {
   readonly lines: readonly string[];
 }
 
+export const SUBAGENT_PARTS = ['visions', 'principles'];
+
 const startOf = (name: string): string => `<!-- ${name}:start -->`;
 const endOf = (name: string): string => `<!-- ${name}:end -->`;
 
@@ -17,13 +19,15 @@ function placeOf(text: string, name: string): { from: number; to: number } {
   return { from, to: from + inside.length };
 }
 
-function linesIn(text: string, name: string): string[] {
+export function textIn(text: string, name: string): string {
   const { from, to } = placeOf(text, name);
-  return text
-    .slice(from, to)
+  return text.slice(from, to).trim();
+}
+
+const linesIn = (text: string, name: string): string[] =>
+  textIn(text, name)
     .split('\n')
     .filter((line) => line.trim() !== '');
-}
 
 export function withBlock(text: string, { name, lines }: Block): string {
   const { from, to } = placeOf(text, name);

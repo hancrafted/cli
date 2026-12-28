@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "subagentStart": [
+      {
+        "type": "command",
+        "matcher": "(?!general-purpose$).*",
+        "command": "node scripts/subagent-context.ts copilot visions principles",
+        "cwd": "."
+      }
+    ]
+  }
+}

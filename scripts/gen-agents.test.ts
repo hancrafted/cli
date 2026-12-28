@@ -12,6 +12,7 @@ const PRODUCT = 'docs/vision/product.md';
 const SOFTWARE = 'docs/vision/software-architecture.md';
 const INFORMATION = 'docs/vision/information-architecture.md';
 const SIZE_LIMIT_BYTES = 24_000;
+const PART_LIMIT_CHARACTERS = 10_000;
 
 const visionOf = (title: string, ...tenets: string[]): string =>
   `---\ntype: vision\ntitle: ${title}\n---\n\n# ${title}\n\n## Tenets\n${tenets.map((tenet) => `\n### ${tenet}\n\nDo it.\n`).join('')}`;
@@ -79,6 +80,11 @@ const indexOf = (title: string, description: string): string =>
   `---\ntitle: ${title}\ndescription: ${description}\ntype: index\n---\n\n# ${title}\n`;
 
 const SHOP_INDEX = indexOf('Shop', "'Carts and `orders`: open it to sell.'");
+
+const principleOfSize = (sizeCharacters: number): string => {
+  const line = '- `principle-ask` - ';
+  return `---\nname: principle-ask\ndescription: ${'é'.repeat(sizeCharacters - line.length)}\n---\n`;
+};
 
 function workspace(files: Readonly<Record<string, string>>): string {
   const directory = mkdtempSync(join(tmpdir(), 'gen-agents-'));
@@ -182,6 +188,21 @@ describe('failure cases', () => {
   });
 
   it.each([
+    ['visions', { [PRODUCT]: `${VISIONS[PRODUCT]}\n${'x'.repeat(PART_LIMIT_CHARACTERS)}\n` }],
+    ['principles', { [PRINCIPLE]: principleOfSize(PART_LIMIT_CHARACTERS + 1) }],
+  ])('writes nothing when the %s are too long for a Claude Code subagent, and names them', (part, files) => {
+    // ARRANGE
+    const directory = workspace({ 'AGENTS.md': EMPTY, ...files });
+    const message = new RegExp(`has 10\\d{3} characters in ${part}, and Claude Code`);
+    // ACT
+    const actual = run(directory);
+    // ASSERT
+    expect(actual.code).toBe(1);
+    expect(actual.err).toMatch(message);
+    expect(actual.text).toBe(EMPTY);
+  });
+
+  it.each([
     ['a changed description', indexOf('Shop', 'Something else.'), 'is missing: - [Shop](packages/shop/docs/index.md)'],
     ['a changed title', indexOf('Store', 'x'), 'is out of date: - [Shop](packages/shop/docs/index.md)'],
   ])('--check fails on %s, names the index and changes nothing', (_name, index, message) => {
@@ -272,6 +293,16 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('accepts a part with exactly as many characters as Claude Code gives a subagent, although it has more bytes', () => {
+    // ARRANGE
+    const directory = workspace({ 'AGENTS.md': EMPTY, [PRINCIPLE]: principleOfSize(PART_LIMIT_CHARACTERS) });
+    // ACT
+    const actual = run(directory);
+    // ASSERT
+    expect(actual.code).toBe(0);
+    expect(actual.err).toBe('');
+  });
+
   it('--check accepts a guide one byte below the size limit', () => {
     // ARRANGE
     const text = FILLED + 'x'.repeat(SIZE_LIMIT_BYTES - 1 - Buffer.byteLength(FILLED));
