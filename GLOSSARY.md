@@ -1,0 +1,43 @@
+---
+title: Shared glossary
+description: The words that all domains share, such as Factory Workflow and Quality Gate. Read it before you name one of these concepts.
+type: glossary
+---
+
+# Shared glossary
+
+The words of the Agentic Factory that no single domain owns.
+
+## Language
+
+**Agentic Factory**:
+the CLI, the skills and the workflows that together produce a verified result for a complex task, on one machine or spread over several through an issue tracker such as GitHub. Analogous to a plant with its machines, manuals and production routings.
+_Avoid_: platform, framework
+
+**Factory Workflow**:
+the stages and jobs that lead from a complex task to a verified result. A job in it can be a workflow itself. Analogous to a production routing.
+_Avoid_: pipeline, process
+
+**Workflow Stage**:
+a group of jobs in a **Factory Workflow** that belong together. Analogous to a section of a production line.
+_Avoid_: phase, step
+
+**Workflow Job**:
+the unit of work that one agent takes. It has a contract, a state and gates. Analogous to an operation in a production routing.
+_Avoid_: task, assignment
+
+**Job Contract**:
+what a **Workflow Job** needs and what it must deliver, written down so that another agent can check it. Analogous to a technical drawing with its tolerances.
+_Avoid_: agreement, brief
+
+**Quality Gate**:
+a check that a result must pass before the work goes on. A command, an agent or a person decides it. Analogous to an inspection between two operations.
+_Avoid_: checkpoint, approval step
+
+**Trust Ladder**:
+how far one kind of **Workflow Job** can do without the expensive layers of checking, above all without human review (PV-05). Analogous to inspecting fewer parts once a production process has proven itself.
+_Avoid_: autonomy level, maturity level
+
+**Tenet**:
+a rule in a vision, with an ID, that guides people and agents when they make a decision.
+_Avoid_: principle, guideline
