@@ -1,31 +1,40 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
-import { describeDrift, indexLine, withBlock, type Block } from './agents-blocks.ts';
+import { describeDrift, indexLine, skillLine, withBlock, type Block } from './agents-blocks.ts';
 import { visionLines, type Vision } from './agents-visions.ts';
 
 const TARGET_FILE = 'AGENTS.md';
 const TARGET_LIMIT_BYTES = 24_000;
 const DOMAIN_INDEXES = 'packages/*/docs/index.md';
+const PRINCIPLES = 'skills/principles/*/SKILL.md';
+const PLAYBOOKS = 'skills/playbook/*/SKILL.md';
 const VISIONS = [
   'docs/vision/product.md',
   'docs/vision/software-architecture.md',
   'docs/vision/information-architecture.md',
 ];
 
-function lineOf(path: string): string {
+type LineOf = (path: string, text: string) => string;
+
+function lineFrom(path: string, lineOf: LineOf): string {
   try {
-    return indexLine(path, readFileSync(path, 'utf8'));
+    return lineOf(path, readFileSync(path, 'utf8'));
   } catch (error) {
     throw new Error(`${path} ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }
 }
 
-const domainLines = (): string[] => globSync(DOMAIN_INDEXES).sort().map(lineOf);
+const linesFrom = (glob: string, lineOf: LineOf) => (): string[] =>
+  globSync(glob)
+    .sort()
+    .map((path) => lineFrom(path, lineOf));
 
 const readVision = (path: string): Vision => ({ path, text: readFileSync(path, 'utf8') });
 
 const BLOCKS: Readonly<Record<string, () => string[]>> = {
   visions: () => visionLines(VISIONS.map(readVision)),
-  domains: domainLines,
+  domains: linesFrom(DOMAIN_INDEXES, indexLine),
+  principles: linesFrom(PRINCIPLES, skillLine),
+  playbooks: linesFrom(PLAYBOOKS, skillLine),
 };
 
 function assertFits(text: string): void {

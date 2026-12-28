@@ -1,6 +1,25 @@
-# U6i live re-run: refine-dogfood and the U6h rehearsal, by an agent using only the skill
+---
+name: playbook-setup-skill-live-run
+description: Runs an agent that has only the `hancrafted-setup` skill on scratch clones of two repositories, and checks that it reaches the end state that was reached by hand. It spends paid model runs. Use when the Maintainer asks for a live run of the setup skill, or how to judge one.
+disable-model-invocation: false
+metadata:
+  internal: true
+---
+
+# Live run of the setup skill
+
+## Overview
 
 Goal: show that an agent given only the `hancrafted-setup` skill reaches the same end state that the U6e rehearsal (refine-dogfood) and the U6h rehearsal (the skills repo) reached by hand. This is the part of the U6i gate that needs a live agent. The operator runs it; nothing in U6i ran it.
+
+## When to Use
+
+- The Maintainer asks for a live run of the `hancrafted-setup` skill, or for a check of its result.
+- NOT for: a change to the skill that the offline suite in the gate can judge.
+
+## Human gates
+
+- Before an agent session or an `EVALS_LIVE` run starts: each one spends paid model runs, so the Maintainer approves it and names the host harness.
 
 ## Rules for the run
 
@@ -102,3 +121,12 @@ EVALS_LIVE=1 hancrafted eval hancrafted-setup --repo packages/eval -- --filter-p
 ```
 
 The run goes to the operator as a GitHub Copilot run: the filter picks the `copilot` provider of `promptfooconfig.yaml`, and the `claude` provider stays for a run the operator chooses. Expect 15 rows (5 cases × 3 repeats × 1 provider); read the row count before the pass rates.
+
+## Verification
+
+- [ ] Each check of the tables has a row in `exits.tsv`, and each row that differs from the expected value is reported as a finding.
+- [ ] `~/Developer/refine-dogfood`, `~/Developer/skills` and `~/.local/bin` are unchanged.
+
+### 1. Learn
+
+When the run had a human correction or a failed step and `/learnings` is available, ask "Record learnings from this run?" and on yes run `/learnings` for skill `playbook-setup-skill-live-run`. A clean run asks nothing.
