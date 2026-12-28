@@ -20,7 +20,7 @@ Skip this step when `source.md` holds an idea and no ticket. Draft nothing befor
 
 When `source.md` holds an existing ticket, the first round opens with **update or new**: update this ticket or create a new one, recommending update, because the ticket is the documentation. A new ticket skips the rest of this step.
 
-An update takes its route from the ticket and its parent from the ticket as it stands, and asks neither. It asks the **section choices** in that first round: for every section of the ticket's current description, one question with exactly three options, `1. Keep`, `2. Replace`, `3. Move to Previous refinement`. A section the change does not touch is recommended keep.
+An update takes its route from the ticket and its parent from the ticket as it stands, and asks neither. It asks the **section choices** in that first round: for every section of the ticket's current description, one question with exactly three options, `1. Keep`, `2. Replace`, `3. Move to Previous refinement`. Recommend keep for every section whose text stays true and complete once the change ships. Recommend replace or move only for a section that the `## Focus`, a fold-in, a decision or a checked intent line makes wrong or incomplete, and name which one in the reason. Intent lines 2 (User) and 3 (Why now) are context: a new user or a new pain in them leaves a Problem Statement that is still true on keep.
 
 - A kept section stays as the ticket has it, word for word.
 - A replaced section takes the new text.

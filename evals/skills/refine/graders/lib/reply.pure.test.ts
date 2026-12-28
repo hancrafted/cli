@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  decidedItems,
-  decisionLine,
-  isAsked,
-  lastNonEmptyLine,
-  missingHintWords,
-  namesRecommendation,
-} from './reply.pure.ts';
+import { decidedItems, decisionLine, isAsked, lastNonEmptyLine, missingHintWords } from './reply.pure.ts';
 
 const ROUND = [
   '**Focus:** sentence end',
@@ -59,15 +52,16 @@ describe('success cases', () => {
     expect(result).toEqual([true, 1, false]);
   });
 
-  it('finds a decision line and a recommendation word', () => {
+  it('finds the decision line of a question', () => {
     // ARRANGE
-    const file = '- Explore: Q1 name.\n- Explore: Q3 skipped, recommendation 1.\n';
+    const expected = '- Explore: Q3 skipped, recommendation 1.';
+    const file = `- Explore: Q1 name.\n${expected}\n`;
 
     // ACT
     const line = decisionLine(file, 'Q3');
 
     // ASSERT
-    expect(namesRecommendation(line ?? '')).toBe(true);
+    expect(line).toBe(expected);
   });
 });
 
