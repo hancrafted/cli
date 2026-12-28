@@ -33,7 +33,7 @@ export function withBlock(text: string, { name, lines }: Block): string {
 export function describeDrift(text: string, block: Block): string[] {
   const current = linesIn(text, block.name);
   return [
-    ...block.lines.filter((line) => !current.includes(line)).map((line) => `is missing: ${line}`),
+    ...block.lines.filter((line) => line.trim() !== '' && !current.includes(line)).map((line) => `is missing: ${line}`),
     ...current.filter((line) => !block.lines.includes(line)).map((line) => `is out of date: ${line}`),
   ];
 }

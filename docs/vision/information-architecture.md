@@ -51,9 +51,9 @@ Example: the same questions run before and after a new index format, and the res
 
 ### IA-07 · Speak the ubiquitous language
 
-Every agent reads the GLOSSARY.md of the area it works in, and uses exactly those words in documents, code and conversation.
+Every agent reads the GLOSSARY.md of the area it works in, and uses exactly those words in documents, code and conversation. A term has two words when one word alone would block an everyday word.
 
-Example: when the glossary says "job", nobody calls it a task or a step.
+Example: the glossary says "Quality Gate", so "gate" stays free for `npm run gate`.
 
 ### IA-08 · Follow the Open Knowledge Format
 

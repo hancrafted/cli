@@ -1,8 +1,15 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { describeDrift, indexLine, withBlock, type Block } from './agents-blocks.ts';
+import { visionLines, type Vision } from './agents-visions.ts';
 
 const TARGET_FILE = 'AGENTS.md';
+const TARGET_LIMIT_BYTES = 24_000;
 const DOMAIN_INDEXES = 'packages/*/docs/index.md';
+const VISIONS = [
+  'docs/vision/product.md',
+  'docs/vision/software-architecture.md',
+  'docs/vision/information-architecture.md',
+];
 
 function lineOf(path: string): string {
   try {
@@ -14,7 +21,18 @@ function lineOf(path: string): string {
 
 const domainLines = (): string[] => globSync(DOMAIN_INDEXES).sort().map(lineOf);
 
-const BLOCKS: Readonly<Record<string, () => string[]>> = { domains: domainLines };
+const readVision = (path: string): Vision => ({ path, text: readFileSync(path, 'utf8') });
+
+const BLOCKS: Readonly<Record<string, () => string[]>> = {
+  visions: () => visionLines(VISIONS.map(readVision)),
+  domains: domainLines,
+};
+
+function assertFits(text: string): void {
+  const sizeBytes = Buffer.byteLength(text);
+  if (sizeBytes >= TARGET_LIMIT_BYTES)
+    throw new Error(`has ${sizeBytes} bytes, and Antigravity cuts it off at ${TARGET_LIMIT_BYTES}`);
+}
 
 function check(current: string, expected: string, blocks: readonly Block[]): number {
   if (current === expected) return 0;
@@ -36,6 +54,7 @@ function main(): number {
     const blocks = Object.entries(BLOCKS).map(([name, linesOf]): Block => ({ name, lines: linesOf() }));
     const current = readFileSync(TARGET_FILE, 'utf8');
     const expected = blocks.reduce(withBlock, current);
+    assertFits(expected);
     return process.argv.includes('--check') ? check(current, expected, blocks) : generate(expected, blocks);
   } catch (error) {
     console.error(`${TARGET_FILE}: ${error instanceof Error ? error.message : String(error)}`);

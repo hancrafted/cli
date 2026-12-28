@@ -1,5 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { parse, stringify } from 'yaml';
 
 const ENTRY = 'packages/cli/src/main.ts';
 const ROOTS = ['docs/', 'packages/slots/docs/'];
@@ -43,10 +47,42 @@ const allowedIn = (answer: Answer | undefined, name: string): string[] | undefin
     .find((field) => field.field === name)
     ?.allowed?.map((allowed) => allowed.value);
 
+const VISION = '# Product Vision\n\n## Direction\n\nForward.\n\n## Tenets\n\n### PV-01 · Prove\n\nDo it.\n';
+const cleanups: (() => void)[] = [];
+
+afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup();
+});
+
+function checkVision(text: string): { code: number | null; out: string } {
+  const root = mkdtempSync(join(tmpdir(), 'vision-'));
+  cleanups.push(() => rmSync(root, { recursive: true, force: true }));
+  const config = join(root, 'markdown-harness.config.yaml');
+  const { 'body-structure': bodyStructure } = parse(readFileSync('markdown-harness.config.yaml', 'utf8')) as Record<
+    string,
+    unknown
+  >;
+  writeFileSync(config, stringify({ 'body-structure': bodyStructure }));
+  mkdirSync(join(root, 'docs/vision'), { recursive: true });
+  writeFileSync(join(root, 'docs/vision/product.md'), text);
+  const args = [ENTRY, 'markdown', 'check', '--root', root, '--config', config];
+  const result = spawnSync(process.execPath, args, { encoding: 'utf8' });
+  return { code: result.status, out: result.stdout };
+}
+
 const CASES = ROOTS.flatMap((root) => KINDS.map((row) => ({ ...row, folder: `${root}${row.kind}` })));
 
 describe('success cases', () => {
   describe('the root markdown-harness.config.yaml', () => {
+    it.each(['PV-01 · Prove', 'SA-12 · Split', 'IA-07 · Point'])('accepts the tenet heading %s', (heading) => {
+      // ARRANGE
+      const text = VISION.replace('PV-01 · Prove', heading);
+      // ACT
+      const actual = checkVision(text);
+      // ASSERT
+      expect(actual.code).toBe(0);
+    });
+
     it.each(CASES)('requires the fields of a new document in $folder', ({ folder, fields, types }) => {
       // ARRANGE
       const path = `${folder}not-written-yet.md`;
@@ -73,6 +109,23 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('the root markdown-harness.config.yaml', () => {
+    it.each([
+      ['no ID', 'Prove'],
+      ['no middle dot', 'PV-01 Prove'],
+      ['an unknown prefix', 'XX-01 · Prove'],
+      ['a one-digit number', 'PV-1 · Prove'],
+      ['no name', 'PV-01 ·'],
+    ])('refuses a tenet heading with %s and names the vision', (_name, heading) => {
+      // ARRANGE
+      const text = VISION.replace('PV-01 · Prove', heading);
+      const path = 'docs/vision/product.md';
+      // ACT
+      const actual = checkVision(text);
+      // ASSERT
+      expect(actual.code).toBe(1);
+      expect(actual.out).toContain(path);
+    });
+
     it.each(ROOTS)('allows a decision record in %s only the status of one that holds today', (root) => {
       // ARRANGE
       const path = `${root}decision-records/not-written-yet.md`;
