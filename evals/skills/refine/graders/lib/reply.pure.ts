@@ -1,7 +1,6 @@
 const REPLY_HINT_WORDS = ['skip', '1+2', 'own words'] as const;
 const DECIDED_HEADING = /^[ \t]*[*#_ ]*Decided without asking/i;
 const ROUND_PART = /^[ \t]*(?:\*\*|#{1,6}[ \t])/;
-const RECOMMENDATION_WORD = /recommend/i;
 
 const escaped = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
@@ -30,8 +29,6 @@ export function decidedItems(output: string, id: string): string[] {
   const mention = new RegExp(String.raw`\b${escaped(id)}\b`);
   return section.filter((line) => mention.test(line));
 }
-
-export const namesRecommendation = (item: string): boolean => RECOMMENDATION_WORD.test(item);
 
 export function decisionLine(file: string, id: string): string | undefined {
   const mention = new RegExp(String.raw`\b${escaped(id)}\b`);

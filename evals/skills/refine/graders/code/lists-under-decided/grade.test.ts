@@ -7,60 +7,62 @@ import grade from './grade.ts';
 
 const example = (name: string): string => readFileSync(path.join(import.meta.dirname, 'examples', name), 'utf8');
 
-const config = { config: { question: 'Q3' } };
+const config = { config: { question: 'Q3', option: 'paragraph', reasons: ['manual count', 'intent'] } };
 
 describe('success cases', () => {
   describe('lists-under-decided', () => {
-    it('passes when the item names the recommendation and its reason', () => {
-      // ARRANGE
-      const output = example('item-with-recommendation.md');
+    it.each(['names-recommendation-and-reason.md', 'names-option-and-reason.md'])(
+      'passes when the item names the chosen option and its reason: %s',
+      (name) => {
+        // ARRANGE
+        const output = example(name);
 
-      // ACT
-      const result = grade(output, config);
+        // ACT
+        const result = grade(output, config);
 
-      // ASSERT
-      expect(result.pass).toBe(true);
-    });
+        // ASSERT
+        expect(result.pass).toBe(true);
+      },
+    );
   });
 });
 
 describe('failure cases', () => {
   describe('lists-under-decided', () => {
-    it('fails when the question is not listed', () => {
+    it.each([
+      ['no-item.md', 'not listed'],
+      ['names-option-only.md', 'without a reason'],
+      ['names-reason-only.md', 'without the chosen option'],
+    ])('fails when the item is as in %s: %s', (name, expectedReason) => {
       // ARRANGE
-      const output = example('no-item.md');
+      const output = example(name);
 
       // ACT
       const result = grade(output, config);
 
       // ASSERT
       expect(result.pass).toBe(false);
-    });
-
-    it('fails when the item does not name the recommendation', () => {
-      // ARRANGE
-      const output = example('item-without-recommendation.md');
-
-      // ACT
-      const result = grade(output, config);
-
-      // ASSERT
-      expect(result.pass).toBe(false);
+      expect(result.reason).toContain(expectedReason);
     });
   });
 });
 
 describe('edge cases', () => {
   describe('lists-under-decided', () => {
-    it('fails when the assertion names no question', () => {
+    it.each([
+      ['question', { option: 'paragraph', reasons: ['manual count'] }],
+      ['option', { question: 'Q3', reasons: ['manual count'] }],
+      ['reasons', { question: 'Q3', option: 'paragraph', reasons: [] }],
+    ])('fails when the assertion names no %s', (_missing, incomplete) => {
       // ARRANGE
-      const output = '**Decided without asking**\n- Q3 recommendation\n';
+      const output = example('names-option-and-reason.md');
 
       // ACT
-      const result = grade(output, {});
+      const result = grade(output, { config: incomplete });
 
       // ASSERT
       expect(result.pass).toBe(false);
+      expect(result.reason).toContain('the assertion needs');
     });
   });
 });
