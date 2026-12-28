@@ -1,15 +1,23 @@
 # Vision documents
 
+- [product.md](product.md) What this repository builds and the six product tenets (PV-01 to PV-06). Read it before you decide what to build, what to automate or how far to trust a result.
+- [software-architecture.md](software-architecture.md) How code is designed here and the six architecture tenets (SA-01 to SA-06). Read it before you design a module or write an ADR.
+- [information-architecture.md](information-architecture.md) How knowledge is arranged so that agents find it, and the eight tenets for it (IA-01 to IA-08). Read it before you name, place or write a document.
 - [principles.md](principles.md) Read before starting work. Each principle links to the skill that explains how to apply it.
 
 ## Writing a tenet
+
+In the three visions, a tenet is a level-three heading with its prefix, number
+and name, such as `### PV-01 · Engineer for proof`. The prefixes are `PV` for
+product, `SA` for software architecture and `IA` for information architecture.
+Below the heading, write the rule in plain words, then an example where it helps.
+
+### Collaboration principles
 
 Use the document prefix, a sequential two-digit number, an underscore,
 and a short kebab-case name. Give each independent decision its own number.
 Write the problem and solution in at most two short sentences each.
 A non-specialist should understand why the work matters and how it helps.
-
-### Collaboration principles
 
 Before adding or updating a principle, run
 `hancrafted markdown query --intents principle-<slug>/SKILL.md` from
