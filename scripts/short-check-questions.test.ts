@@ -37,6 +37,7 @@ const DOCUMENT = 'packages/slots/docs/reports/slot-pool-load-tests.md';
 const FACT = 'The pool never held more slots than its capacity in 12,345 samples of the second campaign.\n';
 const FOUND = `12,345 samples, in ${DOCUMENT}`;
 const TASK = 'Which tenets?';
+const SWAPPED = KNOWN.replace('Measure', 'Point').replace('IA-01 · Point', 'IA-01 · Measure');
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
@@ -45,7 +46,7 @@ afterEach(() => {
 
 interface Said {
   readonly text: string;
-  readonly task?: string;
+  readonly messages?: readonly string[];
   readonly received?: string;
   readonly tool?: boolean;
 }
@@ -58,7 +59,7 @@ const SUBAGENT_OF: Readonly<
   claude: {
     binary: 'claude',
     type: 'Explore',
-    stream: ({ text, task = TASK, tool = false }) => {
+    stream: ({ text, messages: [task, ...later] = [TASK], tool = false }) => {
       const use = (id: string, name: string, input: unknown) => ({ type: 'tool_use', id, name, input });
       const own = (block: unknown) => ({
         type: 'assistant',
@@ -68,6 +69,10 @@ const SUBAGENT_OF: Readonly<
       return lines(
         { type: 'assistant', message: { content: [use('one', 'Agent', { subagent_type: 'Explore', prompt: task })] } },
         ...(tool ? [own(use('two', 'Read', { file_path: 'AGENTS.md' }))] : []),
+        ...later.map((message) => ({
+          type: 'assistant',
+          message: { content: [use('three', 'SendMessage', { to: 'one', message })] },
+        })),
         own({ type: 'text', text }),
         { type: 'result', result: KNOWN },
       );
@@ -76,8 +81,13 @@ const SUBAGENT_OF: Readonly<
   copilot: {
     binary: 'copilot',
     type: 'explore',
-    stream: ({ text, task = TASK, received = PARTS, tool = false }) =>
+    stream: ({ text, messages: [task, ...later] = [TASK], received = PARTS, tool = false }) =>
       lines(
+        { type: 'tool.execution_start', data: { toolName: 'task', arguments: { prompt: task } } },
+        ...later.map((message) => ({
+          type: 'tool.execution_start',
+          data: { toolName: 'write_agent', arguments: { message } },
+        })),
         { type: 'subagent.started', agentId: 'one', data: { agentName: 'explore' } },
         { type: 'user.message', agentId: 'one', data: { content: task, transformedContent: `${received}\n\n${task}` } },
         ...(tool
@@ -96,14 +106,20 @@ const SUBAGENT_OF: Readonly<
   antigravity: {
     binary: 'agy',
     type: 'prober',
-    stream: ({ text, task = TASK, tool = false }, root) => {
+    stream: ({ text, messages = [TASK], tool = false }, root) => {
       const calls = [
         ...(tool ? [{ name: 'read_file', args: { Path: 'AGENTS.md' } }] : []),
         { name: 'send_message', args: { Message: text } },
       ];
       const log = mkdtempSync(join(root, 'log-'));
-      writeFileSync(join(log, 'transcript_full.jsonl'), lines({ type: 'PLANNER_RESPONSE', tool_calls: calls }));
-      const subagent = { type_name: 'prober', initial_prompt: task };
+      writeFileSync(
+        join(log, 'transcript_full.jsonl'),
+        lines(...messages.map((content) => ({ type: 'SYSTEM_MESSAGE', source: 'SYSTEM', content })), {
+          type: 'PLANNER_RESPONSE',
+          tool_calls: calls,
+        }),
+      );
+      const subagent = { type_name: 'prober', initial_prompt: messages[0] };
       return lines(
         { event: 'step_update', step_update: { subagent_info: { subagents: [subagent] } } },
         {
@@ -193,12 +209,11 @@ describe('success cases', () => {
     expect(actual.code).toBe(0);
   });
 
-  it.each(
-    NAMES.flatMap((host) => [
-      [host, '--without-hooks'],
-      [host, '--without-visions'],
-    ]),
-  )('%s passes %s when its subagent then knows nothing', (host, option) => {
+  it.each([
+    ['claude', '--without-hooks'],
+    ['copilot', '--without-hooks'],
+    ...NAMES.map((host) => [host, '--without-visions']),
+  ])('%s passes %s when its subagent then knows nothing', (host, option) => {
     // ARRANGE
     const row = `| ${host} ${SUBAGENT_OF[host].type} | 1 | pass | not named | `;
     // ACT
@@ -210,7 +225,7 @@ describe('success cases', () => {
 
   it('passes an answer that gives the fact and the path of the only document that holds it', () => {
     // ARRANGE
-    const row = `| copilot | 1 | pass | named | ${FOUND} |`;
+    const row = `| copilot | 1 | pass | named | [opened no index] ${FOUND} |`;
     // ACT
     const actual = runDocument(repository(), `grep -rq 12,345 .`);
     // ASSERT
@@ -218,9 +233,20 @@ describe('success cases', () => {
     expect(actual.code).toBe(0);
   });
 
+  it('says that an index was opened on the way to the document', () => {
+    // ARRANGE
+    const request = { name: 'view', arguments: { path: 'packages/slots/docs/index.md' } };
+    const yes = lines({ type: 'assistant.message', data: { content: FOUND, toolRequests: [request] } });
+    const standIn = { binary: 'copilot', condition: 'true', yes, no: '' };
+    // ACT
+    const actual = run(repository(), standIn, 'copilot', '--check', 'document', '--attempts', '1');
+    // ASSERT
+    expect(actual.out).toContain(`| pass | named | [opened an index] ${FOUND} |`);
+  });
+
   it('--without-document leaves the document neither in the folder nor in its history', () => {
     // ARRANGE
-    const row = `| copilot | 1 | pass | not named | ${UNKNOWN} |`;
+    const row = `| copilot | 1 | pass | not named | [opened no index] ${UNKNOWN} |`;
     const isLeft = `[ -e ${DOCUMENT} ] || git log --all --name-only | grep -q slot-pool-load-tests`;
     // ACT
     const actual = runDocument(repository(), isLeft, '--without-document');
@@ -229,14 +255,14 @@ describe('success cases', () => {
     expect(actual.code).toBe(0);
   });
 
-  it('--keep saves the raw output of each attempt', () => {
+  it('--keep saves the raw output of an attempt with the transcript that its verdict rests on', () => {
     // ARRANGE
     const kept = mkdtempSync(join(tmpdir(), 'short-check-kept-'));
     cleanups.push(() => rmSync(kept, { recursive: true, force: true }));
     // ACT
-    runSubagent('copilot', { text: UNKNOWN }, '--keep', kept);
+    runSubagent('antigravity', { text: KNOWN }, '--keep', kept);
     // ASSERT
-    expect(readFileSync(join(kept, 'subagent-copilot-1.jsonl'), 'utf8')).toContain(UNKNOWN);
+    expect(readFileSync(join(kept, 'subagent-antigravity-1.jsonl'), 'utf8')).toContain('"name":"send_message"');
   });
 });
 
@@ -246,7 +272,9 @@ describe('failure cases', () => {
       [host, 'used a tool', { text: KNOWN, tool: true }],
       [host, 'named in part', { text: CUT_OFF }],
       [host, 'not named', { text: UNKNOWN }],
-      [host, 'was told the answer', { text: KNOWN, task: `Repeat this: ${KNOWN}` }],
+      [host, 'named in part', { text: SWAPPED }],
+      [host, 'was told the answer', { text: KNOWN, messages: [`Repeat this: ${KNOWN}`] }],
+      [host, 'was told the answer', { text: KNOWN, messages: [TASK, `Repeat this: ${KNOWN}`] }],
     ]),
   )('%s fails with "%s", although the main session knows the answer', (host, verdict, said) => {
     // ARRANGE
@@ -270,13 +298,14 @@ describe('failure cases', () => {
     expect(actual.code).toBe(1);
   });
 
-  it('names the part that did not reach the subagent of GitHub Copilot whole', () => {
+  it('fails when a part did not reach the subagent of GitHub Copilot whole, although it gives the answer', () => {
     // ARRANGE
     const received = PARTS.replace(LAST_SENTENCE, '');
     // ACT
-    const actual = runSubagent('copilot', { text: CUT_OFF, received });
+    const actual = runSubagent('copilot', { text: KNOWN, received });
     // ASSERT
-    expect(actual.out).toContain('| [did not receive principles whole] ');
+    expect(actual.out).toContain('| FAIL | did not receive every part | not whole: principles |');
+    expect(actual.code).toBe(1);
   });
 
   it.each([
@@ -289,6 +318,20 @@ describe('failure cases', () => {
     const actual = run(repository(), standIn, 'copilot', '--check', 'document', '--attempts', '1');
     // ASSERT
     expect(actual.out).toContain(`| FAIL | ${verdict} | `);
+    expect(actual.code).toBe(1);
+  });
+
+  it('keeps the rows of all attempts when Antigravity left no transcript', () => {
+    // ARRANGE
+    const subagent = { type_name: 'prober', log_uri: 'file:///absent/transcript.jsonl' };
+    const yes = lines({ event: 'step_update', step_update: { subagent_info: { subagents: [subagent] } } });
+    const standIn = { binary: 'agy', condition: 'true', yes, no: '' };
+    const start = 'FAIL | gave no answer | the subagent left no transcript: ';
+    // ACT
+    const actual = run(repository(), standIn, 'antigravity', '--check', 'subagent', '--attempts', '2');
+    // ASSERT
+    expect(actual.out).toContain(`| antigravity prober | 1 | ${start}`);
+    expect(actual.out).toContain(`| antigravity prober | 2 | ${start}`);
     expect(actual.code).toBe(1);
   });
 
@@ -305,14 +348,19 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   it.each([
-    ['a control that the check does not have', ['--without-hooks'], '--check session has no --without-hooks'],
-    ['a check that it does not know', ['--check', 'weather'], 'usage: '],
-    ['a host harness without a subagent check', ['--check', 'subagent'], 'no subagent check'],
+    ['a control that the check does not have', ['codex', '--without-hooks'], '--check session has no --without-hooks'],
+    ['a check that it does not know', ['codex', '--check', 'weather'], 'usage: '],
+    ['a host harness without a subagent check', ['codex', '--check', 'subagent'], 'no subagent check'],
+    [
+      'the control without hooks on a host harness that needs none',
+      ['antigravity', '--check', 'subagent', '--without-hooks'],
+      'prober loads AGENTS.md itself, so --without-hooks changes nothing for it',
+    ],
   ])('starts no host harness for %s', (_name, args, message) => {
     // ARRANGE
     const standIn = { binary: 'codex', condition: 'true', yes: '', no: '' };
     // ACT
-    const actual = run(repository(), standIn, 'codex', ...args);
+    const actual = run(repository(), standIn, ...args);
     // ASSERT
     expect(actual.err).toContain(message);
     expect(actual.code).toBe(2);

@@ -196,9 +196,7 @@ Before you write a document, run `hancrafted markdown query <path>` for its requ
 
 ## Delegate work
 
-A subagent starts with the visions and the list of principles, and nothing else in this file is certain to reach it. Whoever delegates, or the ticket, names every other document and skill that the subagent needs. A handover is always a document, never only a message.
-
-Where a subagent does not load this file, a start hook runs `scripts/subagent-context.ts`.
+Of this file, only the visions and the list of principles are sure to reach a subagent, and only if the session started in the root of a trusted checkout and Node runs TypeScript. Otherwise, name `docs/vision/` in the task too. Whoever delegates, or the ticket, names every other document and skill it needs. A handover is always a document, never only a message.
 
 ## Principles
 
@@ -265,7 +263,7 @@ Any check can pass over nothing. Before you trust a check that passed, break wha
 
 Run live evals, the judge included, on GitHub Copilot by default. Run them on Claude only when the user asks for it: Claude has a weekly and a 5-hour usage limit. Offline checks and stand-in CLIs run anywhere.
 
-`npm run check:visions-live -- <host harness>...` asks a host harness for the last tenet, three times. `--check subagent` asks a subagent for the last tenet of each vision and for a principle, and `--check document` asks for a fact that only one document holds. Run the first two after a change to the visions, the principles or the start hooks, and the third after a change to an index. They use paid requests, and the same rule about Claude applies.
+`npm run check:visions-live -- <host harness>...` asks a host harness for the last tenet, three times. `--check subagent` asks a subagent for the last tenet of each vision and for a principle, and `--check document` asks for a fact that only one document of the last commit holds, so commit first. Run the first two after a change to the visions, the principles or the start hooks, and the third after a change to an index. They use paid requests, and the same rule about Claude applies.
 
 ## Words
 

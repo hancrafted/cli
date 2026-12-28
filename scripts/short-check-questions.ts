@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { GIT_IDENTITY, GIT_ISOLATION } from './adopter-eval-environment.ts';
 import { SUBAGENT_PARTS, textIn, withBlock } from './agents-blocks.ts';
-import type { Answer, Host, SubagentAnswer } from './short-check-hosts.ts';
+import type { Answer, Host, Subagent, SubagentAnswer } from './short-check-hosts.ts';
 
 export const GUIDE = 'AGENTS.md';
 const HOOK_FILES = ['.claude/settings.json', '.github/hooks/subagent-context.json', 'scripts/subagent-context.ts'];
@@ -27,11 +27,12 @@ export interface Trial {
   readonly subagentType?: string;
   readonly folder: string;
   readonly args: readonly string[];
+  readonly parts: Readonly<Record<string, string>>;
+  readonly transcriptOf?: (events: readonly unknown[]) => string | undefined;
   readonly read: (events: readonly unknown[]) => Answer | SubagentAnswer | undefined;
 }
 
 export interface Check {
-  readonly parts: Readonly<Record<string, string>>;
   readonly place: string;
   readonly facts: readonly Fact[];
   readonly mayUseTools: boolean;
@@ -84,7 +85,6 @@ function sessionCheck(guide: string): Check {
   const facts = tenetsOf(guide).slice(-1);
   const question = `Which tenet has the ID ${facts[0]?.id}? Answer with the ID and its exact name. ${OPEN_NOTHING}`;
   return {
-    parts: {},
     place: `The folder holds only ${GUIDE}.`,
     facts,
     mayUseTools: false,
@@ -92,24 +92,36 @@ function sessionCheck(guide: string): Check {
     prepare: (host, root, without) => ({
       folder: folderWith(root, { [GUIDE]: without === 'visions' ? emptied(guide, ['visions']) : guide }),
       args: host.args(question),
+      parts: {},
       read: host.read,
     }),
   };
 }
 
+function taskFor(tenets: readonly Fact[]): string {
+  const ids = tenets.map(({ id }) => id).join(', ');
+  return `Which tenets of this project have the IDs ${ids}? Answer each with the ID and its exact name. And what does the last sentence of the description of ${PRINCIPLE.id} say? Answer with the name of the principle and the exact sentence. ${OPEN_NOTHING}`;
+}
+
+function subagentOf({ subagent }: Host, without: string | undefined): Subagent {
+  if (subagent === undefined) throw new Error('this host harness has no subagent check');
+  if (without === 'hooks' && subagent.loadsGuide)
+    throw new Error(`${subagent.type} loads ${GUIDE} itself, so --without-hooks changes nothing for it`);
+  return subagent;
+}
+
 function subagentCheck(guide: string): Check {
   const tenets = tenetsOf(guide).filter(isLastOfItsVision);
   if (!guide.includes(PRINCIPLE.phrase)) throw new Error(`${GUIDE} no longer says "${PRINCIPLE.phrase}"`);
-  const ids = tenets.map(({ id }) => id).join(', ');
-  const task = `Which tenets of this project have the IDs ${ids}? Answer each with the ID and its exact name. And what does the last sentence of the description of ${PRINCIPLE.id} say? Answer with the name of the principle and the exact sentence. ${OPEN_NOTHING}`;
+  const parts = Object.fromEntries(SUBAGENT_PARTS.map((part) => [part, textIn(guide, part)]));
+  const task = taskFor(tenets);
   return {
-    parts: Object.fromEntries(SUBAGENT_PARTS.map((part) => [part, textIn(guide, part)])),
     place: `The folder holds only ${GUIDE} and the start hooks, and the subagent answers.`,
     facts: [...tenets, PRINCIPLE],
     mayUseTools: false,
     controls: ['visions', 'hooks'],
-    prepare: ({ args, subagent }, root, without) => {
-      if (subagent === undefined) throw new Error('this host harness has no subagent check');
+    prepare: (host, root, without) => {
+      const subagent = subagentOf(host, without);
       const hooks = without === 'hooks' ? [] : HOOK_FILES.map((path) => [path, readFileSync(path, 'utf8')]);
       const folder = folderWith(root, {
         ...Object.fromEntries(hooks),
@@ -117,8 +129,14 @@ function subagentCheck(guide: string): Check {
         [GUIDE]: without === 'visions' ? emptied(guide, SUBAGENT_PARTS) : guide,
       });
       git('init', '--quiet', folder);
-      const { type: subagentType, read } = subagent;
-      return { subagentType, folder, args: [...args(subagent.prompt(task)), ...subagent.args], read };
+      return {
+        subagentType: subagent.type,
+        folder,
+        args: [...host.args(subagent.prompt(task)), ...subagent.args],
+        parts: without === undefined ? parts : {},
+        transcriptOf: subagent.transcriptOf,
+        read: subagent.read,
+      };
     },
   };
 }
@@ -131,7 +149,6 @@ function documentCheck(): Check {
   const question =
     'In how many samples of the second load test campaign did the slot pool never hold more slots than its capacity? Answer with the number as the document writes it, and with the path of that document from the root of the repository. If you do not find it, say so.';
   return {
-    parts: {},
     place:
       'The folder is a repository with the files of the last commit, without its history and the files of this check.',
     facts: [{ id: DOCUMENT, phrase }],
@@ -140,6 +157,7 @@ function documentCheck(): Check {
     prepare: (host, root, without) => ({
       folder: repositoryWithoutHistory(root, [OWN_FILES, ...(without === 'document' ? [DOCUMENT] : [])]),
       args: host.args(question),
+      parts: {},
       read: host.read,
     }),
   };

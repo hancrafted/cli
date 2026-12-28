@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { eventsOf, HOSTS, type Answer, type Host, type SubagentAnswer } from './short-check-hosts.ts';
-import { CHECKS, GUIDE, type Check, type Trial } from './short-check-questions.ts';
+import { CHECKS, GUIDE, type Check, type Fact, type Trial } from './short-check-questions.ts';
 
 const TIMEOUT_MILLISECONDS = 300_000;
 const CONTROLS = ['visions', 'hooks', 'document'] as const;
@@ -15,6 +15,7 @@ type Verdict =
   | 'not named'
   | 'used a tool'
   | 'was told the answer'
+  | 'did not receive every part'
   | 'started no subagent'
   | 'gave no answer';
 
@@ -59,20 +60,43 @@ function run(binary: string, { args, folder }: Trial): Promise<Exit> {
   });
 }
 
-function arrivalOf({ parts }: Check, { received }: SubagentAnswer): string {
-  if (received === undefined) return '';
-  const missing = Object.keys(parts).filter((part) => !received.includes(parts[part] ?? ''));
-  return missing.length === 0 ? '[received every part whole] ' : `[did not receive ${missing.join(', ')} whole] `;
+async function runWithTranscript(binary: string, trial: Trial): Promise<Exit> {
+  const { stdout, failure } = await run(binary, trial);
+  try {
+    const transcript = trial.transcriptOf?.(eventsOf(stdout));
+    if (transcript === undefined) return { stdout, failure };
+    return { stdout: `${stdout}\n${readFileSync(new URL(transcript), 'utf8')}`, failure };
+  } catch (error) {
+    return { stdout, failure: failure ?? `the subagent left no transcript: ${String(error)}` };
+  }
 }
 
-function verdictOf(facts: Check['facts'], text: string): Verdict {
-  if (facts.every(({ id, phrase }) => text.includes(id) && text.includes(phrase))) return 'named';
+function isNamed({ id, phrase }: Fact, facts: readonly Fact[], text: string): boolean {
+  const position = text.indexOf(phrase);
+  const idBefore = text.lastIndexOf(id, position);
+  const others = facts.filter((fact) => fact.id !== id);
+  return position >= 0 && text.includes(id) && others.every((other) => text.lastIndexOf(other.id, position) < idBefore);
+}
+
+function verdictOf(facts: readonly Fact[], text: string): Verdict {
+  if (facts.every((fact) => isNamed(fact, facts, text))) return 'named';
   return facts.some(({ phrase }) => text.includes(phrase)) ? 'named in part' : 'not named';
 }
 
 function judgeAnswer({ facts, mayUseTools }: Check, { text, toolCalls }: Answer): Outcome {
   if (toolCalls.length > 0 && !mayUseTools) return { verdict: 'used a tool', evidence: toolCalls.join(', ') };
-  return { verdict: verdictOf(facts, text), evidence: text };
+  const index = toolCalls.some((call) => call.includes('index.md')) ? 'an index' : 'no index';
+  return { verdict: verdictOf(facts, text), evidence: mayUseTools ? `[opened ${index}] ${text}` : text };
+}
+
+function judgeSubagent(check: Check, { parts }: Trial, answer: SubagentAnswer): Outcome {
+  const { messages, received } = answer;
+  if (check.facts.some(({ phrase }) => messages.includes(phrase)))
+    return { verdict: 'was told the answer', evidence: messages };
+  const missing = Object.keys(parts).filter((part) => received?.includes(parts[part] ?? '') === false);
+  if (missing.length > 0)
+    return { verdict: 'did not receive every part', evidence: `not whole: ${missing.join(', ')}` };
+  return judgeAnswer(check, answer);
 }
 
 function judge(check: Check, trial: Trial, { stdout, failure }: Exit): Outcome {
@@ -81,11 +105,7 @@ function judge(check: Check, trial: Trial, { stdout, failure }: Exit): Outcome {
   if (answer === undefined) return { verdict: 'started no subagent', evidence: lastLineOf(stdout) };
   if (answer.text.trim() + answer.toolCalls.join('') === '')
     return { verdict: 'gave no answer', evidence: `exit 0: ${lastLineOf(stdout)}` };
-  if (!('task' in answer)) return judgeAnswer(check, answer);
-  if (check.facts.some(({ phrase }) => answer.task.includes(phrase)))
-    return { verdict: 'was told the answer', evidence: answer.task };
-  const { verdict, evidence } = judgeAnswer(check, answer);
-  return { verdict, evidence: arrivalOf(check, answer) + evidence };
+  return 'messages' in answer ? judgeSubagent(check, trial, answer) : judgeAnswer(check, answer);
 }
 
 const lastLineOf = (stdout: string): string => stdout.trim().split('\n').at(-1) ?? '';
@@ -141,7 +161,7 @@ function askAll({ hosts, attempts, check: checkName, without, keep }: Request, c
   );
   return Promise.all(
     trials.map(async ({ name, host, attempt, trial }): Promise<Row> => {
-      const exit = await run(host.binary, trial);
+      const exit = await runWithTranscript(host.binary, trial);
       const file = [checkName, ...(without === undefined ? [] : ['without', without]), name, attempt].join('-');
       if (keep !== undefined) writeFileSync(join(keep, `${file}.jsonl`), exit.stdout);
       return { name: [name, trial.subagentType ?? []].flat().join(' '), attempt, outcome: judge(check, trial, exit) };
