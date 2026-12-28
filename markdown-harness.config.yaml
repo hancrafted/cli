@@ -7,6 +7,7 @@ frontmatter:
   rules:
     - ruleId: index
       folders:
+        - docs/
         - docs/product/
         - docs/decision-records/
         - docs/reports/
@@ -126,6 +127,9 @@ body-structure:
 
 indexes:
   directories:
+    docs/:
+    docs/reports/:
+      entryFields: [date]
     packages/slots/docs/:
     packages/slots/docs/product/:
     packages/slots/docs/reports/:

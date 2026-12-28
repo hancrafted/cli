@@ -93,7 +93,7 @@ describe('success cases', () => {
       expect(allowedIn(answer, 'type')).toEqual(types);
     });
 
-    it.each(['packages/slots/docs/', ...CASES.map(({ folder }) => folder)])(
+    it.each([...ROOTS, ...CASES.map(({ folder }) => folder)])(
       'requires a title, a description and a type of the index of %s',
       (folder) => {
         // ARRANGE
