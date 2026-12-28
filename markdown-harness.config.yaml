@@ -94,6 +94,36 @@ frontmatter:
           pattern: ^\d{4}-\d{2}-\d{2}$
           intent: The day of the last measurement or trial in the report, as YYYY-MM-DD.
 
+body-structure:
+  rules:
+    - ruleId: vision
+      folders: [docs/vision/]
+      fileNames: [product.md, software-architecture.md, information-architecture.md]
+      undefinedHeadings: forbid
+      intent: >-
+        A vision states its direction and then its tenets, so that an agent can name the exact tenet it follows or
+        breaks. AGENTS.md copies the whole text, so run `npm run gen:agents` after a change.
+      headings:
+        - { purpose: heading, level: 1, pattern: ' Vision$', intent: 'The name of the vision, such as Product Vision.' }
+        - purpose: heading
+          level: 2
+          allowed: [{ title: Direction, intent: 'Where this is heading, in a few sentences.' }]
+          mayHold: [prose]
+        - purpose: enumeration
+          level: 2
+          minCount: 1
+          intent: A group of tenets.
+          mayHold: [prose]
+          headings:
+            - purpose: enumeration
+              level: 3
+              pattern: '^(PV|SA|IA)-[0-9]{2} · \S'
+              minCount: 1
+              mayHold: [prose, ordered-list]
+              intent: >-
+                One tenet: its ID, a middle dot between spaces, and its name. Below it the rule in plain words, then
+                an example where it helps. `npm run gen:agents` refuses an ID that two tenets share.
+
 indexes:
   directories:
     packages/slots/docs/:

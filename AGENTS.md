@@ -4,6 +4,184 @@
 
 This repository builds one binary from npm workspaces under `packages/`. Read [`docs/architecture/sketch.md`](docs/architecture/sketch.md) before you add a package, a dependency edge, a port or a command.
 
+The three visions below are generated from [`docs/vision/`](docs/vision/INDEX.md). To change one, edit its file there and run `npm run gen:agents`.
+
+<!-- visions:start -->
+
+## Product Vision
+
+### Direction
+
+This repository builds an Agentic Factory: Factory Workflows for any kind of task, starting with software, knowledge work and content. The CLI is its universal machine, and one install makes a computer ready to work. The skills are the manuals for operating and tuning that machine. Each repository that uses the factory brings its own Factory Workflows, Job Contracts and content, and this repository is one of them. Agents run on subscriptions first; an API key is a setting per agent. This is the direction: not every part exists yet.
+
+### First-class citizens
+
+Verification, evals and observability are first-class citizens in this factory.
+
+#### PV-01 · Engineer for proof
+
+Before the work starts, decide what would prove the intended outcome, so that an independent agent or person can check it. A green check proves nothing when it tests something else.
+
+Example: the goal is that a user can log in. The proof is a recorded login in the browser, not a passing unit test.
+
+#### PV-02 · Make evals easy to add
+
+Adding an eval must be as simple as adding a unit test to a pure function. An eval case must be easy for a person to review, because evals are how a Workflow Job climbs the Trust Ladder.
+
+#### PV-03 · Observe every run and improve by numbers
+
+Observability, monitoring and tracing are built in, so that we can measure whether a change to code or context really helps: quality first, then tokens and duration.
+
+Example: a shorter AGENTS.md saves tokens but fewer tasks succeed, so it is not an improvement.
+
+### How we decide
+
+#### PV-04 · Automate what pays
+
+A step becomes a command when that costs less to build, run and maintain than an agent that is accurate enough for the Workflow Job. Leases, job states and the enforcement of Quality Gates are always code, because one mistake there damages other Workflow Jobs.
+
+Example: a command would need 10,000 lines of code and 20 minutes per run. An agent needs 2 minutes and reaches pass^5 in its eval, so it passes all five of five runs. The agent does it.
+
+#### PV-05 · Trust is earned on a ladder
+
+We engineer every Workflow Job to need no human review and as little prose as possible. Five layers create trust, from the cheapest to the most expensive:
+
+1. Codebase: a good design makes mistakes hard.
+2. Static analysis: types, lints and tests catch mistakes in the code.
+3. Verification: evals, commands and LLM judges check whether the result works.
+4. Prose: rules and skills guide the agent, and another agent reviews its work.
+5. Human review.
+
+The more complex or critical a Workflow Job is, the more layers it needs. It climbs the Trust Ladder when the cheaper layers prove that they catch what a more expensive one caught, and a person then switches that one off. It goes back down when the numbers get worse or the model changes. The idea comes from Lauren Tan.
+
+Example: a new button colour needs only the first three layers. A larger feature adds a review by another agent, and a change to the login still adds a human review.
+
+#### PV-06 · Every feature can be consumed individually
+
+A maintainer can use one feature without setting up everything else: with the CLI, and in some cases without it. What agents share, such as ticket leases, stays in the CLI. A hash shows whether a delivered file can be updated safely.
+
+Example: a project uses only the markdown checks and never sets up evals or Factory Workflows.
+
+## Software Architecture Vision
+
+### Direction
+
+These tenets guide a design where no ADR decides, above all when a new ADR is written. ADRs hold the rules that can be enforced, and no ADR contradicts a tenet. The aim is that every feature can be used, changed and checked on its own, as PV-06 asks.
+
+### First-class citizens
+
+The hexagon, files that archgate can govern, and domain-driven design are first-class citizens in this architecture.
+
+#### SA-01 · Build a hexagon
+
+Decisions are in pure functions at the core, and effects are in a thin shell around it (functional core, imperative shell). The core depends on contracts and never on a concrete tool (dependency inversion), so the parts stay loosely coupled. Together this is the hexagonal architecture that the CLI has today.
+
+Example: a pure function decides whether a lease has expired. The shell reads the lease from GitHub or from a local folder and passes it in. The decision stays the same when the store changes.
+
+#### SA-02 · Organise files so that archgate can govern them
+
+An ADR rule finds its files by a pattern, so a file name says what the file holds: `.pure` for decisions, `.impure` for effects, `.types` for contracts and `.test` for tests. `archgate:developer` is the default agent profile for code, because it reads the ADRs that apply before it writes.
+
+Example: one rule for all `.pure` files forbids reading the clock. It covers every new pure file without a change to the rule.
+
+#### SA-03 · Design by domain
+
+Code, documents and words belong to the domain they serve, not to a technical layer. Each domain has its own model, and domains meet only through contracts. This is domain-driven design.
+
+Example: everything about evals, its glossary included, is in `packages/eval/`, and nothing in there imports the markdown domain.
+
+### How we decide
+
+#### SA-04 · Prefer deep modules
+
+A module does a lot behind a small interface. Whoever uses it learns the interface and never needs to know the inside.
+
+Example: `hancrafted markdown check` is one command. Reading the config, matching the rules and comparing the indexes stay hidden behind it.
+
+#### SA-05 · Run verification regularly
+
+An agent checks its work after every small step and not only at the end, because a mistake is cheap to fix while the change is small.
+
+Example: the quick checks run after each change, and the whole gate runs before the work is handed over.
+
+#### SA-06 · Name the pattern and its price
+
+A spec and its implementation say which known architectural pattern they use, how it works with what is already around it, and what it costs. Where plain code is enough, they say that instead.
+
+Example: "Adapter: GitHub and the local folder share one contract. Price: every new store operation is built twice."
+
+## Information Architecture Vision
+
+### Direction
+
+Information architecture (IA) serves to maintain this repository as a knowledge base that is easy to read, easy to navigate and makes relevant context easy to discover. Names, labels, folder structure and context all work towards that, for agents and people alike. An agent is like a freelancer with amnesia: it is onboarded from zero in every session.
+
+### Tenets
+
+#### IA-01 · Disclose progressively
+
+An agent first sees a short description of what exists, and then opens only what its task needs. Only what every task needs is always loaded: the visions and the list of principles.
+
+Example: AGENTS.md leads to a domain, and the domain's index leads to one document. `hancrafted markdown index` writes these indexes, and `hancrafted markdown check` fails when one is out of date.
+
+#### IA-02 · Keep a single source of truth
+
+Every fact has one home. Other places point to it or are generated from it.
+
+Example: code speaks for itself, so prose comments are forbidden in it. Only markers are allowed, such as a pointer to the decision behind a line.
+
+#### IA-03 · Give each area its own context
+
+The repository is cut into areas, so that a subagent can work in one of them with only the documents of that area.
+
+Example: a subagent that changes the slot pool reads the documents in `packages/slots/` and none about evals.
+
+#### IA-04 · Use descriptive names
+
+Files, folders, interfaces, classes, variables and functions have names that say what they are. A name may be long when that makes it easier to read.
+
+Example: `retryDelayMilliseconds` instead of `delay`.
+
+#### IA-05 · Produce tangible artifacts
+
+An agent delivers its work as something that another agent or a command can check, not as a message in a chat.
+
+Example: an orchestrator writes a handoff document. The markdown command checks it before a subagent reads it.
+
+#### IA-06 · Measure how knowledge is found
+
+A change to names, folders or context is good only when agents find the right document more often or with fewer tokens.
+
+Example: the same questions run before and after a new index format, and the results decide whether it stays.
+
+#### IA-07 · Speak the ubiquitous language
+
+Every agent reads the GLOSSARY.md of the area it works in, and uses exactly those words in documents, code and conversation. A term has two words when one word alone would block an everyday word.
+
+Example: the glossary says "Quality Gate", so "gate" stays free for `npm run gate`.
+
+#### IA-08 · Follow the Open Knowledge Format
+
+Markdown files follow the conventions of Google's Open Knowledge Format (OKF) where possible. A deviation is a decision and is written down.
+
+Example: our index files carry a title and a description of their own, although OKF does not allow that below the root.
+
+<!-- visions:end -->
+
+## Which level wins
+
+A higher level beats a lower one:
+
+1. The product vision.
+2. The software architecture and information architecture visions.
+3. Product documents.
+4. Decision records and ADRs.
+5. Code.
+
+When two levels contradict each other, follow the higher one for your own change, report the conflict with the ID of the tenet, and leave the rest to the Maintainer.
+
+A document can name a deviation as a deviation and give its reason. Follow such a deviation and do not report it. An ADR that merely contradicts a tenet is not one: report it.
+
 ## Find what governs your task
 
 Open the index of the matching domain, then the index of the kind you need, then the one document: `product/` holds today, `decision-records/` says why, `reports/` what was measured on a date. A domain without a line has not moved yet: search its package and `docs/`.

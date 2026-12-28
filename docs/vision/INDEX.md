@@ -11,6 +11,7 @@ In the three visions, a tenet is a level-three heading with its prefix, number
 and name, such as `### PV-01 · Engineer for proof`. The prefixes are `PV` for
 product, `SA` for software architecture and `IA` for information architecture.
 Below the heading, write the rule in plain words, then an example where it helps.
+`AGENTS.md` holds a copy of the three visions, so run `npm run gen:agents` after a change.
 
 ### Collaboration principles
 
