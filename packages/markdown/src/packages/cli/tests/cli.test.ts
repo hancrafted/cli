@@ -419,7 +419,7 @@ describe('edge cases', () => {
       // ARRANGE
       const empty = '';
       // ACT
-      const run = mh('check', 'audit');
+      const run = mh('check', 'audit', '--config', CONFIG);
       // ASSERT
       expect(run.stdout).toBe(empty);
     });

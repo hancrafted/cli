@@ -1,12 +1,13 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
 
 const ENTRY = 'packages/cli/src/main.ts';
-const ROOTS = ['docs/', 'packages/slots/docs/'];
+const DOMAINS = ['packages/markdown/docs/', 'packages/slots/docs/'];
+const ROOTS = ['docs/', ...DOMAINS];
 const COMMON = ['description', 'title', 'type'];
 const KINDS = [
   { kind: 'product/', fields: COMMON, types: ['product'] },
@@ -54,21 +55,30 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-function checkVision(text: string): { code: number | null; out: string } {
-  const root = mkdtempSync(join(tmpdir(), 'vision-'));
+function checkOnly(config: unknown, path: string, text: string): { code: number | null; out: string } {
+  const root = mkdtempSync(join(tmpdir(), 'knowledge-config-'));
   cleanups.push(() => rmSync(root, { recursive: true, force: true }));
-  const config = join(root, 'markdown-harness.config.yaml');
-  const { 'body-structure': bodyStructure } = parse(readFileSync('markdown-harness.config.yaml', 'utf8')) as Record<
-    string,
-    unknown
-  >;
-  writeFileSync(config, stringify({ 'body-structure': bodyStructure }));
-  mkdirSync(join(root, 'docs/vision'), { recursive: true });
-  writeFileSync(join(root, 'docs/vision/product.md'), text);
-  const args = [ENTRY, 'markdown', 'check', '--root', root, '--config', config];
+  const configFile = join(root, 'markdown-harness.config.yaml');
+  writeFileSync(configFile, stringify(config));
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), text);
+  const args = [ENTRY, 'markdown', 'check', '--root', root, '--config', configFile];
   const result = spawnSync(process.execPath, args, { encoding: 'utf8' });
   return { code: result.status, out: result.stdout };
 }
+
+const configAt = (path: string): Record<string, unknown> =>
+  parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+
+const checkVision = (text: string): { code: number | null; out: string } =>
+  checkOnly(
+    { 'body-structure': configAt('markdown-harness.config.yaml')['body-structure'] },
+    'docs/vision/product.md',
+    text,
+  );
+
+const checkAdr = (path: string, status: string): { code: number | null; out: string } =>
+  checkOnly(configAt('.archgate/markdown-harness.config.yaml'), path, `---\ntype: adr\n${status}---\n\n# Decision\n`);
 
 const CASES = ROOTS.flatMap((root) => KINDS.map((row) => ({ ...row, folder: `${root}${row.kind}` })));
 
@@ -93,7 +103,7 @@ describe('success cases', () => {
       expect(allowedIn(answer, 'type')).toEqual(types);
     });
 
-    it.each(['packages/slots/docs/', ...CASES.map(({ folder }) => folder)])(
+    it.each([...DOMAINS, ...CASES.map(({ folder }) => folder)])(
       'requires a title, a description and a type of the index of %s',
       (folder) => {
         // ARRANGE
@@ -104,6 +114,18 @@ describe('success cases', () => {
         expect(requiredIn(answer)).toEqual(COMMON);
       },
     );
+  });
+
+  describe('.archgate/markdown-harness.config.yaml', () => {
+    it.each(['', 'status: accepted\n'])('accepts an ADR with the status line "%s"', (status) => {
+      // ARRANGE
+      const path = 'adrs/ARCH-001-example.md';
+      // ACT
+      const actual = checkAdr(path, status);
+      // ASSERT
+      expect(actual.code).toBe(0);
+      expect(actual.out).toContain('"governedFiles": 1');
+    });
   });
 });
 
@@ -134,6 +156,21 @@ describe('failure cases', () => {
       // ASSERT
       expect(allowedIn(answer, 'status')).toEqual(['accepted']);
     });
+  });
+
+  describe('.archgate/markdown-harness.config.yaml', () => {
+    it.each(['superseded', 'obsolete', 'deprecated', 'proposed'])(
+      'refuses an ADR that is %s and names it',
+      (status) => {
+        // ARRANGE
+        const path = 'adrs/ARCH-001-example.md';
+        // ACT
+        const actual = checkAdr(path, `status: ${status}\n`);
+        // ASSERT
+        expect(actual.code).toBe(1);
+        expect(actual.out).toContain(path);
+      },
+    );
   });
 });
 

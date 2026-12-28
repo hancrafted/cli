@@ -1,0 +1,15 @@
+# Governs the ADRs. The markdown command never enters a dot-directory, so check:docs runs it a second time with
+# --root .archgate and this file. HADR-002 checks every other frontmatter key.
+frontmatter:
+  rules:
+    - ruleId: adr
+      folders: [adrs/]
+      intent: >-
+        An ADR in this folder holds today. Change it when its decision changes, and delete it when the decision no
+        longer holds, because the version history keeps the old text.
+      fields:
+        status:
+          presence: optional
+          intent: Leave it out. There is no value for a replaced or obsolete decision.
+          allowed:
+            - { value: accepted, intent: The decision was made and holds today. }

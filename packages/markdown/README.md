@@ -135,7 +135,7 @@ that ships inside a folder governs it wherever it is copied. One JSON document a
 `runs` holds each folder's own response, `ungoverned` lists subfolders with no config. A folder whose
 config governs no file fails and prints one stderr line naming it, and a `<dir>` that does not exist exits 2. Only `check` and `audit` accept
 the flag, and it cannot be combined with `--root` or `--config`. The scope and its limits are recorded in
-[design-ADR 0012](docs/design-adr/0012-each-envelope-and-folder-config.md).
+[design-ADR 0012](docs/decision-records/0012-each-envelope-and-folder-config.md).
 
 ## What it does today
 
@@ -489,9 +489,9 @@ Pre-1.0. Shapes may still change, and what follows is honest about what is not h
 | The config contract and the Conformance suite       | The portable specification, not just an implementation |
 | The pinned OKF revision                             | Vendored byte-identical at [`docs/okf/`](docs/okf/)    |
 | The skill, the gate wiring and the Claude Code hook | Including the activity log that proves the hook ran    |
-| Product and architecture vision                     | [`docs/vision/`](docs/vision/)                         |
+| Product documents and decision records              | [`docs/index.md`](docs/index.md)                       |
 
-**On the horizon** — from [`docs/vision/product.md`](docs/vision/product.md). Anything here can move.
+**On the horizon** — from [why the markdown command exists](docs/product/why-the-markdown-command-exists.md). Anything here can move.
 
 | idea                                   | what it would give you                                                                                                                       |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -562,8 +562,7 @@ always written out in full. The complete glossary is [`CONTEXT.md`](CONTEXT.md).
 
 | where                                                        | what is in it                                                           |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| [`docs/vision/product.md`](docs/vision/product.md)           | The promise, the two roles, the boundaries, the horizons                |
-| [`docs/vision/architecture.md`](docs/vision/architecture.md) | The tenets, and the decisions that are cheap now and expensive later    |
+| [`docs/index.md`](docs/index.md)                             | What the command does and why, its decision records and its reports      |
 | [`docs/okf/`](docs/okf/)                                     | The pinned OKF v0.2 revision                                            |
 | [`CONTEXT.md`](CONTEXT.md)                                   | The complete glossary                                                   |
 | [`AGENTS.md`](../../AGENTS.md)                               | Conventions, decision records and agent instructions                    |

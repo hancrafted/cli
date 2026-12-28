@@ -1,5 +1,7 @@
 ---
-type: design-adr
+title: 'Audit and Assessment preserve Module-local meaning before Core composes them'
+description: 'Why the answers of audit and assess keep one block for each Module instead of one merged table or one winning action.'
+type: product-decision
 status: accepted
 ---
 

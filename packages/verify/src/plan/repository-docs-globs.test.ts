@@ -8,9 +8,9 @@ const { docsGlobs } = JSON.parse(readFileSync(new URL('../../../../harness.confi
 
 describe('success cases', () => {
   describe('the docsGlobs of this repository', () => {
-    it('lets a change to the slots documents alone skip the tests', () => {
+    it.each(['markdown', 'slots'])('lets a change to the %s documents alone skip the tests', (domain) => {
       // ARRANGE
-      const paths = ['packages/slots/docs/index.md', 'packages/slots/docs/product/slot-pool.md'];
+      const paths = [`packages/${domain}/docs/index.md`, `packages/${domain}/docs/product/any.md`];
       // ACT
       const actual = changeKind(paths, docsGlobs);
       // ASSERT

@@ -1,5 +1,7 @@
 ---
-type: design-adr
+title: '`--each` answers a typed `each` envelope, and each folder carries its own config'
+description: 'How `--each` runs one config for each subfolder: its answer, its exit codes, when a folder fails, and which alternatives were rejected.'
+type: product-decision
 status: accepted
 ---
 
@@ -64,6 +66,6 @@ wrong.
 
 ## Consequences
 
-1. `docs/vision/architecture.md` and 0003 stay true for every invocation without `--each`; their outputs do
+1. [The tenets](../product/tenets-of-the-markdown-command.md) and 0003 stay true for every invocation without `--each`; their outputs do
    not change.
 2. A caller reads `command` first and finds `each` beside the four it already knew.
