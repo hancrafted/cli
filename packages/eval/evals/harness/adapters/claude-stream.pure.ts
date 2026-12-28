@@ -6,7 +6,10 @@ interface StreamEvent {
   readonly type?: string;
   readonly is_error?: boolean;
   readonly result?: string;
-  readonly message?: { readonly content?: readonly { type?: string; name?: string; input?: unknown }[] };
+  readonly parent_tool_use_id?: string | null;
+  readonly message?: {
+    readonly content?: readonly { type?: string; name?: string; input?: unknown; text?: string }[];
+  };
 }
 
 const isStreamEvent = (value: unknown): value is StreamEvent => isRecord(value);
@@ -27,12 +30,30 @@ const toolCallsOf = (event: StreamEvent): ToolCall[] =>
       )
     : [];
 
+const mainThreadTextsOf = (event: StreamEvent): string[] =>
+  event.type === 'assistant' && typeof event.parent_tool_use_id !== 'string'
+    ? (event.message?.content ?? []).flatMap((block) =>
+        block.type === 'text' && typeof block.text === 'string' ? [block.text.trim()] : [],
+      )
+    : [];
+
+function everyMessage(events: readonly StreamEvent[], finalMessage: string): string {
+  const messages = events.flatMap(mainThreadTextsOf);
+  const complete = messages.at(-1) === finalMessage.trim() ? messages : [...messages, finalMessage.trim()];
+  return complete.filter((message) => message !== '').join('\n\n');
+}
+
+function outputOf(events: readonly StreamEvent[]): string {
+  const result = events.findLast((event) => event.type === 'result');
+  if (result === undefined) return '';
+  const finalMessage = result.result ?? '';
+  return result.is_error ? `error: ${finalMessage}` : everyMessage(events, finalMessage);
+}
+
 export function parseClaudeStream(stdout: string): ParsedRun {
   const events = stdout
     .split('\n')
     .map(parseLine)
     .filter((event): event is StreamEvent => event !== undefined);
-  const result = events.filter((event) => event.type === 'result').at(-1);
-  const output = result?.is_error ? `error: ${result.result ?? ''}` : (result?.result ?? '');
-  return { output, toolCalls: events.flatMap(toolCallsOf) };
+  return { output: outputOf(events), toolCalls: events.flatMap(toolCallsOf) };
 }

@@ -23,6 +23,21 @@ describe('success cases', () => {
       toolCalls: [{ name: 'Agent', input: { model: 'haiku' } }],
     });
   });
+
+  it('keeps every message of the run in order, the last one once', () => {
+    // ARRANGE
+    const stdout = [
+      line({ type: 'assistant', message: { content: [{ type: 'text', text: 'Note: older home.' }] } }),
+      line({ type: 'assistant', message: { content: [{ type: 'text', text: 'Which concern?' }] } }),
+      line({ type: 'result', is_error: false, result: 'Which concern?' }),
+    ].join('\n');
+
+    // ACT
+    const parsed = parseClaudeStream(stdout);
+
+    // ASSERT
+    expect(parsed.output).toBe('Note: older home.\n\nWhich concern?');
+  });
 });
 
 describe('failure cases', () => {
@@ -77,5 +92,38 @@ describe('edge cases', () => {
 
     // ASSERT
     expect(parsed.toolCalls.map(({ name }) => name)).toEqual(['Read', 'Bash']);
+  });
+
+  it('leaves the text of subagent turns out of the output', () => {
+    // ARRANGE
+    const stdout = [
+      line({
+        type: 'assistant',
+        parent_tool_use_id: 't0',
+        message: { content: [{ type: 'text', text: 'docs report' }] },
+      }),
+      line({ type: 'assistant', message: { content: [{ type: 'text', text: 'Which concern?' }] } }),
+      line({ type: 'result', is_error: false, result: 'Which concern?' }),
+    ].join('\n');
+
+    // ACT
+    const parsed = parseClaudeStream(stdout);
+
+    // ASSERT
+    expect(parsed.output).toBe('Which concern?');
+  });
+
+  it('adds the result when no message holds it', () => {
+    // ARRANGE
+    const stdout = [
+      line({ type: 'assistant', message: { content: [{ type: 'text', text: 'Working.' }] } }),
+      line({ type: 'result', is_error: false, result: 'Which concern?' }),
+    ].join('\n');
+
+    // ACT
+    const parsed = parseClaudeStream(stdout);
+
+    // ASSERT
+    expect(parsed.output).toBe('Working.\n\nWhich concern?');
   });
 });
