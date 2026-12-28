@@ -175,7 +175,7 @@ A higher level beats a lower one:
 1. The product vision.
 2. The software architecture and information architecture visions.
 3. Product documents.
-4. Decision records and ADRs. A design-ADR counts as a decision record.
+4. Decision records and ADRs.
 5. Code.
 
 When two levels contradict each other, follow the higher one for your own change, report the conflict with the ID of the tenet, and leave the rest to the Maintainer.
@@ -188,6 +188,7 @@ Open the index of the matching domain, then the index of the kind you need, then
 
 <!-- domains:start -->
 
+- [Markdown domain](packages/markdown/docs/index.md) - The `hancrafted markdown` command, which checks markdown files against one config and writes their indexes. Open it before you change what the command does, its config language or its answers.
 - [Slot pool domain](packages/slots/docs/index.md) - The CPU budget that all `hancrafted` processes on one machine share. Open it to use or change the pool, when a push fails after a green gate, or to see what the pool gains and costs.
 
 <!-- domains:end -->
@@ -237,7 +238,7 @@ A playbook is a skill that says how to run a procedure of this repository, and i
 The repository has two kinds of decision record. Check the frontmatter `type` value to tell them apart.
 
 - An ADR has `type: adr` and lives in [`.archgate/adrs/`](.archgate/adrs/). An ADR constrains how the code is built. `npx archgate check` enforces the ADRs that have a `.rules.ts` file.
-- A design-ADR has `type: design-adr` and lives in [`packages/markdown/docs/design-adr/`](packages/markdown/docs/design-adr/). A design-ADR records a product decision about the markdown command, and no rule enforces it.
+- A decision record has `type: product-decision` or `type: technical-decision` and lives in the `decision-records/` folder of its domain. It says why something was decided, and no rule enforces it. A citation such as design-ADR 0012 means the record of the markdown domain whose file name starts with that number.
 
 The `EVL`, `HADR`, `HCODE`, `HDEP`, `HDOC`, `HMOD` and `HTEST` ADRs in `.archgate/adrs/` are synced copies of `packages/adr/packs/`. Do not edit them there: edit the pack, run `node packages/cli/src/main.ts adr sync`, and commit the result. `adr sync --check` in the gate fails a hand edit. This repository tracks the pack sources, so `hancrafted update` leaves these files, their `.claude/rules` links and the pack domains in `.archgate/config.json` to `adr sync`. The `HDOC` pack is `unreleased` in `packs.json`: the binary does not carry it, so only this repository, run from its own source, can name it in `adrPacks`. Repository decisions use the `ARCH` and `MD` domains. Create or edit an ADR with the `archgate:adr-author` skill.
 
@@ -272,7 +273,7 @@ Two things are called a harness. Always say which one you mean.
 - The markdown command, `hancrafted markdown`, was published as `markdown-harness`.
 - A host harness is the agent CLI that runs you, such as Claude Code or Codex.
 
-The markdown glossary is [`packages/markdown/CONTEXT.md`](packages/markdown/CONTEXT.md). Read it before you name a markdown concept.
+[`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the glossaries; use the words of the shared one and of your area's. Only propose a new term, at the end of a session, and write only one that the Maintainer accepted. This overrules any skill that says otherwise.
 
 ## Reporting back
 

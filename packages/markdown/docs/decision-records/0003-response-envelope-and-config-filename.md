@@ -1,13 +1,15 @@
 ---
-type: design-adr
+title: 'The response envelope is a union on `command`, and the config is one file at the repo root'
+description: 'The shape of every JSON answer, one envelope per command, and why there is exactly one config file, read from the current directory.'
+type: product-decision
 status: accepted
 ---
 
 # The response envelope is a union on `command`, and the config is one file at the repo root
 
-`docs/vision/architecture.md` listed the report format and the config filename as deliberately open.
+[The open list](../reports/plans-and-open-questions-of-markdown-harness.md#deliberately-open) had listed the report format and the config filename as deliberately open.
 Building `--query` — the first command end to end — closed both, and neither closure was a fresh
-design choice: `docs/evals/ablation/implementation-spec.md` §2 and §4 already fixed them, and the
+design choice: `docs/evals/ablation/implementation-spec.md` (no longer in this repository) §2 and §4 already fixed them, and the
 open list was recording this repo's own uncertainty rather than the specification's. What follows is
 therefore a record of what the specification already said plus the two things implementing it
 settled that the specification did not.
@@ -34,7 +36,7 @@ which reads no better on a type.
 **`report-contract` as the Package name.** Rejected because the frozen type names in §4 all say
 `Response` — `CheckResponse`, `QueryResponse`, `AuditResponse`, `MarkdownHarnessResponse`. Naming the
 Package after a word the payload never uses would put a translation step between the specification and
-the source. `architecture.md`'s own phrase is "the report format", so `CONTEXT.md` binds that phrase
+the source. The phrase in the [tenets](../product/tenets-of-the-markdown-command.md) is "the report format", so `GLOSSARY.md` binds that phrase
 to this Package rather than renaming either side.
 
 **A stored `message` beside each violation and each fault.** Rejected because it holds one fact twice.
@@ -80,5 +82,5 @@ current directory, **never** `--root`. Bare `mh` therefore reads the config wher
 5. **`CheckResult` and `AuditResult` arrived with the phases that implemented them, and `CheckSummary.governedFiles` settled as a union across Modules.** Declaring them earlier would have put unused exports in the entry point, which `knip` reports and which would have been speculative in the precise sense `ARCH-004` warns about. When #162 nested findings under Modules, `governedFiles` was settled as the union across Modules rather than a sum of tallies, computed in `cli` where all Modules are visible.
 6. **`AuditResult` stays in `response-contract`.** #189 made it the composed wire shape: its ordered `ModuleAuditResult[]` distinguishes duplicate rule ids and carries the top-level Module key. `ModuleAudit` remains the per-Module contribution that `cli` composes, but the public result belongs with the envelope rather than a Module.
 
-Both items are struck from `architecture.md`'s Deliberately-open list in the same change that records
+Both items are struck from [the Deliberately-open list](../reports/plans-and-open-questions-of-markdown-harness.md#deliberately-open) in the same change that records
 this, so the list and this file cannot disagree about what is still open.

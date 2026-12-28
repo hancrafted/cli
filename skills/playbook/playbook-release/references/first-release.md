@@ -55,3 +55,11 @@ Turn these on before the first tag, so the first release is already protected:
 Check: `gh api repos/hancrafted/cli/immutable-releases` reports enabled; `gh api repos/hancrafted/cli/rulesets` lists the tag ruleset.
 
 Rollback: each setting can be turned off again; immutability does not apply retroactively to releases already published.
+
+## Rollback summary
+
+| step | can fail | rollback | irreversible |
+|---|---|---|---|
+| 2 push main | rejected (remote moved past `480edf3a`, or no lease) | re-read step 1, never force without the lease | **yes, exposure** |
+| 3 default branch | wrong branch | `gh repo edit --default-branch` | no |
+| 5 settings | misconfigured | toggle back | no |

@@ -35,6 +35,8 @@ echo "$V"
 
 Steps 1b, 2, 3 and 5 ran once, for 0.3.0, and are in [first-release.md](references/first-release.md). A later release runs the gate and `update --check` of step 1, then steps 4 and 6 to 9.
 
+A local branch from before the history rewrite of 2026-12-18 still holds the old history: never push or merge one. Never force-push `main` again once others may have fetched it.
+
 A fresh clone needs the public identity before its first commit:
 
 ```sh
@@ -138,10 +140,7 @@ Rollback: install.sh changes only `~/.local/bin/hancrafted`; remove that file.
 | step | can fail | rollback | irreversible |
 |---|---|---|---|
 | 1 pre-flight | yes | fix locally | no |
-| 2 push main | rejected (remote moved past `480edf3a`, or no lease) | re-read step 1, never force without the lease | **yes, exposure** |
-| 3 default branch | wrong branch | `gh repo edit --default-branch` | no |
 | 4 ci.yml | red | fix forward on main | no |
-| 5 settings | misconfigured | toggle back | no |
 | 6 tag | wrong commit | delete tag before publish | **yes after step 8** |
 | 7 release.yml | a job fails | delete draft, fix, retag or rerun | no |
 | 8 publish | wrong assets | none once immutable; next patch | **yes** |

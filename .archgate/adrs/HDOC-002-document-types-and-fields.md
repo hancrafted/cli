@@ -4,9 +4,9 @@ id: HDOC-002
 title: 'Document Types and Fields'
 domain: harness-doc
 rules: false
-files: ['**/docs/**', 'markdown-harness.config.yaml']
-paths: ['**/docs/index.md', '**/docs/product/**/*.md', '**/docs/decision-records/**/*.md', '**/docs/reports/**/*.md', 'markdown-harness.config.yaml']
-description: 'The five document types and the frontmatter that each one requires: title, description and type everywhere, a date on a report, a status on a decision record.'
+files: ['**/docs/**', 'GLOSSARY*.md', 'packages/*/GLOSSARY.md', 'markdown-harness.config.yaml']
+paths: ['**/docs/index.md', '**/docs/product/**/*.md', '**/docs/decision-records/**/*.md', '**/docs/reports/**/*.md', 'GLOSSARY*.md', 'packages/*/GLOSSARY.md', 'markdown-harness.config.yaml']
+description: 'The six document types and the frontmatter that each one requires: title, description and type everywhere, a date on a report, a status on a decision record.'
 ---
 
 # Document Types and Fields
@@ -25,7 +25,7 @@ Options:
 
 ### 1. Fields of every document
 
-1. Every document in a knowledge folder MUST have a `title`, a `description` and a `type`, and so MUST every `index.md`.
+1. Every document in a knowledge folder, glossaries and their map included, MUST have a `title`, a `description` and a `type`, and so MUST every `index.md`.
 2. `description` MUST let an agent decide whether to open the document. It names the question that the document answers, or when to read it.
 
 ### 2. Types
@@ -38,11 +38,19 @@ Options:
    | `product` | `product/` | none |
    | `product-decision`, `technical-decision` | `decision-records/` | `status` |
    | `report` | `reports/` | `date` |
+   | `glossary` | the root or a domain's folder, as `GLOSSARY.md` or `GLOSSARY-MAP.md` | none |
 
 2. `date` MUST be the day of the last measurement or trial, as `YYYY-MM-DD`.
 3. HDOC-003 names the values of `status`.
 
-### 3. Where the fields are enforced
+### 3. Glossaries
+
+1. The root `GLOSSARY.md` holds the words that all domains share, and each domain has one `GLOSSARY.md` in its own folder, also when it has no entry yet.
+2. The root `GLOSSARY-MAP.md` MUST link each of them.
+3. An entry is the term, one or two sentences on what it is, and the words to avoid.
+4. A glossary MUST hold only terms that the Maintainer accepted. An agent MUST only propose a term, at the end of a session. This overrules any skill that says otherwise.
+
+### 4. Where the fields are enforced
 
 1. The `frontmatter:` rules of the root `markdown-harness.config.yaml` MUST state these fields. Each rule and each field that a writer fills in MUST carry an `intent` that says what to write there.
 2. An `index.md` MUST carry its title and description by hand, and MUST leave its list to `hancrafted markdown index`.
@@ -51,15 +59,17 @@ Options:
 
 ### Do's
 
-1. **DO** run `hancrafted markdown query <path>` before you write a document. It answers for a path that does not exist yet. (Decision 3)
+1. **DO** run `hancrafted markdown query <path>` before you write a document. It answers for a path that does not exist yet. (Decision 4)
 2. **DO** write the description for a reader who has not opened the document. (Decision 1)
 3. **DO** set `date` to the day of the measurement, not the day of the text. (Decision 2)
+4. **DO** give a new domain its `GLOSSARY.md` and its line in the map in the change that adds the domain. (Decision 3)
 
 ### Don'ts
 
 1. **DON'T** repeat the title as the description. (Decision 1)
 2. **DON'T** add a type for a single document. (Decision 2)
-3. **DON'T** edit the list between the markers of an `index.md`. (Decision 3)
+3. **DON'T** edit the list between the markers of an `index.md`. (Decision 4)
+4. **DON'T** write a term into a glossary that the Maintainer has not accepted. (Decision 3)
 
 ## Consequences
 
@@ -80,7 +90,7 @@ Options:
 
 1. **Markdown check** on the root config: fields, types, the date format and stale lists. This ADR has no rules file, because a rule here would repeat that check.
 2. **HDOC-001** fails a folder that the config leaves out.
-3. **Review:** the quality of titles and descriptions.
+3. **Review:** the quality of titles and descriptions, and that each new glossary term was accepted.
 
 **Exceptions:** raise a separate ADR; human approval required.
 
@@ -88,4 +98,4 @@ Options:
 
 - [HDOC-001 Document Folders](./HDOC-001-document-folders.md)
 - [HDOC-003 Decision Records](./HDOC-003-decision-records.md)
-- [Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format) — the source of `type`, `title` and `description`. It allows no frontmatter in an index below the root; section 3 departs from it on purpose, so that a folder describes itself.
+- [Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format) — the source of `type`, `title` and `description`. It allows no frontmatter in an index below the root; section 4 departs from it on purpose, so that a folder describes itself.
