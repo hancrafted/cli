@@ -98,4 +98,4 @@ Options:
 
 - [HDOC-001 Document Folders](./HDOC-001-document-folders.md)
 - [HDOC-003 Decision Records](./HDOC-003-decision-records.md)
-- [Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format) — the source of `type`, `title` and `description`. It allows no frontmatter in an index below the root; section 3 departs from it on purpose, so that a folder describes itself.
+- [Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format) — the source of `type`, `title` and `description`. It allows no frontmatter in an index below the root; section 4 departs from it on purpose, so that a folder describes itself.

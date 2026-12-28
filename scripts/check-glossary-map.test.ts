@@ -9,6 +9,7 @@ const MAP = '- [Shared](GLOSSARY.md)\n- [Shop](packages/shop/GLOSSARY.md)\n';
 const TREE = {
   'GLOSSARY-MAP.md': MAP,
   'GLOSSARY.md': '',
+  'markdown-harness.config.yaml': 'folders:\n  - ./\n  - packages/shop/\n',
   'packages/shop/package.json': '{}',
   'packages/shop/GLOSSARY.md': '',
   'packages/kernel/package.json': '{}',
@@ -45,7 +46,7 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('check-glossary-map.ts', () => {
-    it('names a domain that has no glossary and no line in the map', () => {
+    it('names a domain that has no glossary, no line in the map and no folder in the config', () => {
       // ARRANGE
       const tree = { ...TREE, 'packages/cart/package.json': '{}' };
       // ACT
@@ -56,15 +57,25 @@ describe('failure cases', () => {
         lines: [
           'packages/cart/GLOSSARY.md: does not exist',
           'GLOSSARY-MAP.md: does not link packages/cart/GLOSSARY.md',
+          'markdown-harness.config.yaml: the glossary rule does not list packages/cart/',
         ],
       });
+    });
+
+    it('does not count a path that is no entry of the list as a link', () => {
+      // ARRANGE
+      const map = '- [Shared](GLOSSARY.md)\n<!-- [Shop](packages/shop/GLOSSARY.md) -->\n';
+      // ACT
+      const actual = checkMap({ ...TREE, 'GLOSSARY-MAP.md': map });
+      // ASSERT
+      expect(actual).toEqual({ code: 1, lines: ['GLOSSARY-MAP.md: does not link packages/shop/GLOSSARY.md'] });
     });
   });
 });
 
 describe('edge cases', () => {
   describe('check-glossary-map.ts', () => {
-    it('fails every glossary as unlinked when the map is gone', () => {
+    it('fails every glossary as unlinked when the map is empty', () => {
       // ARRANGE
       const tree = { ...TREE, 'GLOSSARY-MAP.md': '' };
       // ACT
