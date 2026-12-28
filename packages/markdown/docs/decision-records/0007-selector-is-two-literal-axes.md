@@ -1,5 +1,7 @@
 ---
-type: design-adr
+title: 'A selector is two literal axes — folders and file names — and carries no glob'
+description: 'Why a rule names folders and file names literally, without a glob and without recursion, and how that selection works on every file system.'
+type: product-decision
 status: accepted
 ---
 
@@ -23,7 +25,7 @@ first-match-wins asks only "does this Rule select this file", so the selector pr
 ships. The same draft named a third key, `folderTrees:`, for recursive selection; recursion was cut
 too, so a subtree is now an enumeration its author maintains. The mandatory slash survives both
 cuts on its own merit — it is what stops `docs/vision/` prefix-matching `docs/visionary/`, closing
-the Jekyll defect tenet 5 names, and it keeps one folder spelled one way.
+the Jekyll defect [tenet 5](../product/tenets-of-the-markdown-command.md#5-one-config-ordered-rules-first-match-wins-nothing-merges) names, and it keeps one folder spelled one way.
 
 **Something had to carry the corpus file extension, and `--query` is where it shows.** `.md` used
 to be spelled inside every glob. For `--check` and `--audit` that was already redundant: the tree
@@ -54,5 +56,5 @@ runtime floor `>=24.16.0 <25 || >=26.1.0` was measured for that matcher and is n
 code needs; it is held unchanged here because widening it moves the refusal text, `engines` and the
 smoke matrix together. One residue is accepted knowingly: an interior wildcard such as
 `docs/*/drafts/**` has no exact translation, and none exists in this repo, in either corpus, or on
-any ticket. This is the config language, so its home is `src/packages/config-contract/`, the
+any ticket. This is the config language, so its home is `src/packages/response-contract/`, the
 fixture corpus and this record — never an archgate ADR.

@@ -1,15 +1,12 @@
 ---
-type: vision
-stale_after: 2026-09-16T00:00:00Z
+title: Why the markdown command exists
+description: 'The promise behind the markdown command, whom it serves, what it guarantees and what it will never do. Read it before you add a feature to the command or move one of its boundaries.'
+type: product
 ---
 
-# Product vision
+# Why the markdown command exists
 
 Why `markdown-harness` exists, who it serves, and what it will never become.
-
-**Not a decision record.** Decisions live in `.archgate/adrs/` (governance) and `docs/design-adr/`
-(design). This holds the reasoning those decisions get derived _from_ — including decisions nobody
-has discussed yet.
 
 ## Deriving a decision from this
 
@@ -23,7 +20,7 @@ absence **is** the finding: report it rather than picking the plausible answer.
 3. **Does it survive the boundaries?** Each boundary below states what the product does instead. If
    the proposal needs a boundary moved, that is a vision change and belongs in a conversation, not a
    commit.
-4. **Which horizon is it for?** Work aimed past the current horizon competes with work aimed at it.
+4. **Which [horizon](../reports/plans-and-open-questions-of-markdown-harness.md#horizons) is it for?** Work aimed past the current horizon competes with work aimed at it.
 
 ## The promise
 
@@ -131,15 +128,3 @@ Each row states what the product does **instead**. Moving a boundary is a vision
 **One exception, deliberate.** A small standalone web app for _authoring the config_ is on the
 roadmap, because a config file is a fair thing to find daunting and the Operator role should not
 require YAML fluency forever. It configures; it never runs the corpus and never renders a chat.
-
-## Horizons
-
-| when             | what success looks like                                                                                                                 |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **2026-09-15**   | A company presentation slot. `init`, `check`, `steer` demonstrable, and one document warning an agent that has never heard of this tool |
-| **Oct–Nov 2026** | Three to four workshops. Participants run it on their own files and produce feedback that changes the product                           |
-| **~2027-09**     | One knowledge base trusted continuously for a year without degrading                                                                    |
-
-The twelve-month measure is deliberately not adoption. Adoption is a lagging indicator that can be
-true while the thesis is false; a corpus you have relied on for a year cannot. Credibility for the
-enablement work — and for its author — is the payoff, not the metric.

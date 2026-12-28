@@ -1,5 +1,7 @@
 ---
-type: design-adr
+title: 'Claim is what one candidate Rule asks of one path'
+description: 'What the word claim means in the code and in the answer of `query`, and which older meaning it replaced.'
+type: technical-decision
 status: accepted
 ---
 

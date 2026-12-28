@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
 
 const ENTRY = 'packages/cli/src/main.ts';
-const ROOTS = ['docs/', 'packages/slots/docs/'];
+const DOMAINS = ['packages/markdown/docs/', 'packages/slots/docs/'];
+const ROOTS = ['docs/', ...DOMAINS];
 const COMMON = ['description', 'title', 'type'];
 const KINDS = [
   { kind: 'product/', fields: COMMON, types: ['product'] },
@@ -93,7 +94,7 @@ describe('success cases', () => {
       expect(allowedIn(answer, 'type')).toEqual(types);
     });
 
-    it.each(['packages/slots/docs/', ...CASES.map(({ folder }) => folder)])(
+    it.each([...DOMAINS, ...CASES.map(({ folder }) => folder)])(
       'requires a title, a description and a type of the index of %s',
       (folder) => {
         // ARRANGE
