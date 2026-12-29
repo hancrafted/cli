@@ -52,6 +52,10 @@ interface Platform {
 
 const MAC: Platform = { system: 'Darwin', machine: 'arm64' };
 
+const LINUX: Platform = { system: 'Linux', machine: 'x86_64' };
+
+const LINUX_ASSET = 'hancrafted-linux-x64';
+
 interface Run {
   code: number | null;
   stdout: string;
@@ -108,12 +112,21 @@ afterEach(() => {
   rmSync(scratch, { recursive: true, force: true });
 });
 
-function publish(folder: string, bytes: string, sum: string = sumOf(bytes)): void {
+interface Published {
+  asset: string;
+  bytes: string;
+  sum?: string;
+}
+
+function publishAsset(folder: string, { asset, bytes, sum = sumOf(bytes) }: Published): void {
   const directory = join(releaseFolder(), folder);
   mkdirSync(directory, { recursive: true });
-  writeFileSync(join(directory, ASSET), bytes);
-  writeFileSync(join(directory, `${ASSET}.sha256`), `${sum}  ${ASSET}\n`);
+  writeFileSync(join(directory, asset), bytes);
+  writeFileSync(join(directory, `${asset}.sha256`), `${sum}  ${asset}\n`);
 }
+
+const publish = (folder: string, bytes: string, sum?: string): void =>
+  publishAsset(folder, { asset: ASSET, bytes, sum });
 
 interface Setup {
   platform?: Platform;
@@ -225,6 +238,22 @@ describe('success cases', () => {
       // ASSERT
       expect(run.code).toBe(0);
       expect(readFileSync(installedBinary(), 'utf8')).toBe(binaryPrinting(VERSION));
+    });
+  });
+
+  describe('the asset for the platform', () => {
+    it.each([
+      ['macOS on arm64', MAC, 'darwin build'],
+      ['Linux on x86_64', LINUX, 'linux build'],
+    ])('installs the build for %s from a release that holds both', (_name, platform, expected) => {
+      // ARRANGE
+      publish(`download/v${VERSION}`, binaryPrinting('darwin build'));
+      publishAsset(`download/v${VERSION}`, { asset: LINUX_ASSET, bytes: binaryPrinting('linux build') });
+      // ACT
+      const run = install([VERSION], { platform });
+      // ASSERT
+      expect(run.code).toBe(0);
+      expect(readFileSync(installedBinary(), 'utf8')).toBe(binaryPrinting(expected));
     });
   });
 
@@ -428,20 +457,21 @@ describe('failure cases', () => {
     });
   });
 
-  describe('a platform other than macOS on arm64', () => {
+  describe('a platform without a build', () => {
     it.each([
-      ['Linux on x86_64', { system: 'Linux', machine: 'x86_64' }],
-      ['Linux on arm64', { system: 'Linux', machine: 'arm64' }],
-      ['macOS on x86_64', { system: 'Darwin', machine: 'x86_64' }],
-    ])('refuses %s with a message and installs nothing', (_name, platform) => {
+      ['Linux on arm64', { system: 'Linux', machine: 'aarch64' }, 'Linux on x64'],
+      ['macOS on x86_64', { system: 'Darwin', machine: 'x86_64' }, 'macOS on Apple silicon'],
+      ['Git Bash on Windows', { system: 'MINGW64_NT-10.0-26100', machine: 'x86_64' }, 'install.ps1 | iex'],
+    ])('refuses %s, says what to use and downloads nothing', (_name, platform, advice) => {
       // ARRANGE
-      const refusal = 'macOS on Apple silicon';
       publish(`download/v${VERSION}`, binaryPrinting(VERSION));
+      publishAsset(`download/v${VERSION}`, { asset: LINUX_ASSET, bytes: binaryPrinting(VERSION) });
       // ACT
       const run = install([VERSION], { platform });
       // ASSERT
       expect(run.code).not.toBe(0);
-      expect(run.stderr).toContain(refusal);
+      expect(run.stderr).toContain(advice);
+      expect(curlCalls()).toEqual([]);
       expect(existsSync(installedBinary())).toBe(false);
     });
   });

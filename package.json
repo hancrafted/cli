@@ -36,6 +36,7 @@
     "gen:fallowrc": "node scripts/gen-fallowrc.ts",
     "gen:fallowrc:check": "node scripts/gen-fallowrc.ts --check",
     "smoke:bin": "node scripts/binary-smoke.ts",
+    "smoke:install": "node scripts/install-smoke.ts",
     "smoke:adopter": "node scripts/adopter-eval.ts",
     "smoke:update": "node scripts/update-e2e.ts",
     "freeze:init-fixture": "node scripts/freeze-init-fixture.ts",

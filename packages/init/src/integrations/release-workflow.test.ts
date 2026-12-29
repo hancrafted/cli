@@ -107,10 +107,13 @@ const ASSETS = [
   'dist/hancrafted-darwin-arm64.sha256',
   'dist/hancrafted-linux-x64',
   'dist/hancrafted-linux-x64.sha256',
+  'dist/hancrafted-windows-x64.exe',
+  'dist/hancrafted-windows-x64.exe.sha256',
   'scripts/install.sh',
+  'scripts/install.ps1',
 ];
 
-const ATTESTED = [ASSETS[0], ASSETS[2], ASSETS[4]];
+const ATTESTED = ASSETS.filter((asset) => !asset.endsWith('.sha256'));
 
 const scratch: string[] = [];
 
@@ -145,6 +148,7 @@ const binaryPrinting = (version: string): string => `#!/bin/sh\necho ${version}\
 const SMOKE_BINARIES: Record<string, string> = {
   'build-linux': 'hancrafted-linux-x64',
   'build-darwin': 'hancrafted-darwin-arm64',
+  'build-windows': 'hancrafted-windows-x64.exe',
 };
 
 const smoke = (id: string, tag: string, printed: string): number | null =>
@@ -183,6 +187,7 @@ describe('success cases', () => {
         verify: { contents: 'read' },
         'build-linux': { contents: 'read' },
         'build-darwin': { contents: 'read' },
+        'build-windows': { contents: 'read' },
         publish: { contents: 'write', 'id-token': 'write', attestations: 'write' },
       };
       // ACT
@@ -191,13 +196,14 @@ describe('success cases', () => {
       expect(actual).toEqual(expected);
     });
 
-    it('builds only after verify and publishes only after both builds', () => {
+    it('builds only after verify and publishes only after every build', () => {
       // ARRANGE
       const expected = {
         verify: [],
         'build-linux': ['verify'],
         'build-darwin': ['verify'],
-        publish: ['build-linux', 'build-darwin'],
+        'build-windows': ['verify'],
+        publish: ['build-linux', 'build-darwin', 'build-windows'],
       };
       // ACT
       const needs = Object.fromEntries(Object.entries(workflow.jobs).map(([id, job]) => [id, needsOf(job)]));
@@ -280,6 +286,20 @@ describe('success cases', () => {
       expect(runs).toContain('shasum -a 256 hancrafted-darwin-arm64 > hancrafted-darwin-arm64.sha256');
     });
 
+    it('builds the windows asset natively from bytes as committed, runs it and writes its sum', () => {
+      // ARRANGE
+      const job = workflow.jobs['build-windows'];
+      const windowsRunner = 'windows-latest';
+      // ACT
+      const runs = runsOf(job);
+      // ASSERT
+      expect(job['runs-on']).toBe(windowsRunner);
+      expect(job.steps[0].run).toContain('core.autocrlf false');
+      expect(runs).toContain('npm run build:bin:windows-x64');
+      expect(runs).toContain('dist/hancrafted-windows-x64.exe --version');
+      expect(runs).toContain('sha256sum hancrafted-windows-x64.exe > hancrafted-windows-x64.exe.sha256');
+    });
+
     it('verifies the darwin code signature after the build and before the sum', () => {
       // ARRANGE
       const job = workflow.jobs['build-darwin'];
@@ -291,21 +311,18 @@ describe('success cases', () => {
       expect(verified).toBeLessThan(runs.indexOf('shasum -a 256'));
     });
 
-    it.each(['build-linux', 'build-darwin'])(
-      '%s compares the smoke run version with the version without the v',
-      (id) => {
-        // ARRANGE
-        const job = workflow.jobs[id];
-        // ACT
-        const smoke = stepRunning(job, '--version');
-        // ASSERT
-        expect(smoke.env?.TAG).toBe(TAG_FROM_REF);
-        expect(smoke.run).toContain('${TAG#v}');
-        expect(smoke.run).not.toContain('${{');
-      },
-    );
+    it.each(Object.keys(SMOKE_BINARIES))('%s compares the smoke run version with the version without the v', (id) => {
+      // ARRANGE
+      const job = workflow.jobs[id];
+      // ACT
+      const smoke = stepRunning(job, '--version');
+      // ASSERT
+      expect(smoke.env?.TAG).toBe(TAG_FROM_REF);
+      expect(smoke.run).toContain('${TAG#v}');
+      expect(smoke.run).not.toContain('${{');
+    });
 
-    it.each(['build-linux', 'build-darwin'])('%s uploads the binary and its sum', (id) => {
+    it.each(Object.keys(SMOKE_BINARIES))('%s uploads the binary and its sum', (id) => {
       // ARRANGE
       const job = workflow.jobs[id];
       // ACT
@@ -349,11 +366,12 @@ describe('success cases', () => {
       expect(check).toBeGreaterThanOrEqual(0);
       expect(job.steps[check].run).toContain('shasum -a 256 -c hancrafted-linux-x64.sha256');
       expect(job.steps[check].run).toContain('shasum -a 256 -c hancrafted-darwin-arm64.sha256');
+      expect(job.steps[check].run).toContain('shasum -a 256 -c hancrafted-windows-x64.exe.sha256');
       expect(check).toBeLessThan(attest);
       expect(attest).toBeLessThan(release);
     });
 
-    it('attests both binaries and install.sh', () => {
+    it('attests every binary and both installers', () => {
       // ARRANGE
       const job = workflow.jobs.publish;
       // ACT
@@ -365,7 +383,7 @@ describe('success cases', () => {
       expect(subjects).toEqual(ATTESTED);
     });
 
-    it('creates a draft release for the tag with the five assets through gh and the workflow token', () => {
+    it('creates a draft release for the tag with every asset through gh and the workflow token', () => {
       // ARRANGE
       const job = workflow.jobs.publish;
       const expectedEnv = { GH_TOKEN: '${{ github.token }}', TAG: TAG_FROM_REF };
@@ -550,7 +568,7 @@ describe('failure cases', () => {
   describe('the permissions', () => {
     it('gives no build or verify job the right to write', () => {
       // ARRANGE
-      const readOnly = ['verify', 'build-linux', 'build-darwin'];
+      const readOnly = ['verify', ...Object.keys(SMOKE_BINARIES)];
       // ACT
       const writers = readOnly.filter((id) =>
         Object.values(workflow.jobs[id].permissions ?? {}).some((level) => level === 'write'),
