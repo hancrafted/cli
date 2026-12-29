@@ -69,6 +69,15 @@ describe('edge cases', () => {
     expect(actual).toEqual(expected);
   });
 
+  it('lets no agent listen but Antigravity, whose own language server it cannot start without', () => {
+    // ARRANGE
+    const expected = ['antigravity'];
+    // ACT
+    const actual = described.filter(([, a]) => a.listens === true).map(([agent]) => agent);
+    // ASSERT
+    expect(actual).toEqual(expected);
+  });
+
   it('gives Codex no keychain at all', () => {
     // ARRANGE
     const codex = AGENT_ACCESS.codex;

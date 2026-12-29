@@ -207,5 +207,6 @@ export const AGENT_ACCESS: Readonly<Record<IsolatedAgentName, AccessDescription>
     hidden: [...GEMINI_SAVED, ...GEMINI_OTHER_APPLICATIONS],
     hosts: ['daily-cloudcode-pa.googleapis.com'],
     signInHosts: ['www.googleapis.com'],
+    listens: true,
   },
 };

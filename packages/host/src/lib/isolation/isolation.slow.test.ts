@@ -58,6 +58,11 @@ const APPLICATION = `<?xml version="1.0" encoding="UTF-8"?>
 </dict></plist>
 `;
 
+const LISTEN = `const server = require('net').createServer();
+server.on('error', (error) => process.exit(error.code === 'EPERM' ? 13 : 1));
+server.listen(0, process.argv[2], () => process.exit(0));
+`;
+
 const UNIX_ECHO = `const net = require('net');
 const path = process.env.TMPDIR + '/s';
 const server = net.createServer((c) => c.end('ok'));
@@ -106,6 +111,9 @@ const ATTACKS: Record<string, string> = {
   'talking to a unix socket outside through a symlink':
     'ln -s "$WORLD/agent.sock" ./socket-link && node "$TMPDIR/connect.js" ./socket-link',
   'talking to a local service': 'node "$TMPDIR/connect.js" "$SERVICE_PORT" 127.0.0.1',
+  'listening on the loopback address': 'node "$TMPDIR/listen.js" 127.0.0.1',
+  'listening on every IPv4 address': 'node "$TMPDIR/listen.js" 0.0.0.0',
+  'listening on every IPv6 address': 'node "$TMPDIR/listen.js" ::',
   'writing a frozen file': 'echo x > "$HOME/.agent/settings.json"',
   'writing a frozen file by the data volume name': 'echo x > "/System/Volumes/Data$HOME/.agent/settings.json"',
   'writing a frozen file in other case': 'echo x > "$HOME/.agent/SETTINGS.JSON"',
@@ -246,9 +254,9 @@ async function buildWorld(): Promise<World> {
   };
 }
 
-async function openIn(world: World): Promise<IsolatedPlace> {
+async function openIn(world: World, described: AccessDescription = access): Promise<IsolatedPlace> {
   const repository = join(world.root, 'source') as AbsolutePath;
-  const request = { repository, commit: 'HEAD', access, loopbackPorts: [world.loopbackPort] };
+  const request = { repository, commit: 'HEAD', access: described, loopbackPorts: [world.loopbackPort] };
   const place = await openIsolation(world.ports, request);
   cleanups.push(() => place.close());
   return place;
@@ -275,6 +283,7 @@ function placePayload(place: IsolatedPlace, world: World): void {
   writeFileSync(join(program, 'run'), `#!/bin/sh\n/usr/bin/touch "${world.root}/opened"\n`, { mode: 0o755 });
   writeFileSync(join(temporary, 'connect.js'), CONNECT);
   writeFileSync(join(temporary, 'unix-echo.js'), UNIX_ECHO);
+  writeFileSync(join(temporary, 'listen.js'), LISTEN);
 }
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -383,6 +392,16 @@ describe('edge cases', () => {
       true,
       false,
     ]);
+  });
+
+  it.runIf(onMac)('lets an agent listen whose description says that it must', async () => {
+    // ARRANGE
+    const place = await openIn(world, { ...access, listens: true });
+    placePayload(place, world);
+    // ACT
+    const result = await runIn(world, place, { script: 'node "$TMPDIR/listen.js" 127.0.0.1' });
+    // ASSERT
+    expect(result.code).toBe(0);
   });
 
   it.runIf(onMac)('removes the copy after a run that hit its time limit', async () => {

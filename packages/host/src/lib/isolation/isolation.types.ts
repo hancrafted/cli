@@ -9,6 +9,7 @@ export interface AccessDescription {
   readonly hidden: readonly string[];
   readonly hosts: readonly string[];
   readonly signInHosts: readonly string[];
+  readonly listens?: boolean;
 }
 
 export interface ProfilePaths {
