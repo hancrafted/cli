@@ -64,7 +64,7 @@ Every question also takes:
 
 ## Language
 
-- **Session language**: rounds, summaries and closes use the language Calibration inferred from the Refiner's messages.
+- **Session language**: rounds, summaries and closes use the language Calibration inferred from the Refiner's messages. The English wording in these references is a pattern: translate each question's heading, options and examples. Ids, keywords and workflow names stay as written.
 - **Artifact language**: `spec.md`, the ticket and the Session files Spec copies from (`intent.md`, `explore.md`, `decisions.md`) use `language.artifacts` from `workflow.yml`; with no key, the Session language.
 - **Foreign Source**: quote a Source in another language as written, with a translation in brackets: `Zeiterfassung exportieren [Export timekeeping]`.
 - Plain words; established terms stay exact. Explain each term the Refiner may not know in a short clause the first time it appears in a round.
