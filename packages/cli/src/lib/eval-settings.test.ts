@@ -15,13 +15,24 @@ describe('success cases', () => {
 
   it('carries the stand-in binaries each CLI is named by', () => {
     // ARRANGE
-    const variables = { EVALS_CLAUDE_BIN: '/bin/c', EVALS_COPILOT_BIN: '/bin/p' };
+    const variables = {
+      EVALS_CLAUDE_BIN: '/bin/c',
+      EVALS_COPILOT_BIN: '/bin/p',
+      EVALS_ANTIGRAVITY_BIN: '/bin/a',
+      EVALS_CODEX_BIN: '/bin/x',
+    };
 
     // ACT
     const settings = evalSettingsOf(variables);
 
     // ASSERT
-    expect(settings).toEqual({ live: false, claudeBinary: '/bin/c', copilotBinary: '/bin/p' });
+    expect(settings).toEqual({
+      live: false,
+      claudeBinary: '/bin/c',
+      copilotBinary: '/bin/p',
+      antigravityBinary: '/bin/a',
+      codexBinary: '/bin/x',
+    });
   });
 });
 

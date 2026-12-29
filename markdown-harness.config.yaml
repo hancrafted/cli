@@ -168,6 +168,19 @@ frontmatter:
           allowed:
             - { value: glossary, intent: 'The accepted words of one area, or the map of these glossaries.' }
 
+    - ruleId: vision
+      folders: [docs/vision/]
+      intent: >-
+        A document that every agent reads in full in every session. AGENTS.md lists each one, so run
+        `npm run gen:agents` after a change to its title or description.
+      fields:
+        title: *title
+        description: *description
+        type:
+          presence: required
+          allowed:
+            - { value: vision, intent: 'Tenets or principles that hold in every session.' }
+
 body-structure:
   rules:
     - ruleId: vision
@@ -176,7 +189,7 @@ body-structure:
       undefinedHeadings: forbid
       intent: >-
         A vision states its direction and then its tenets, so that an agent can name the exact tenet it follows or
-        breaks. AGENTS.md copies the whole text, so run `npm run gen:agents` after a change.
+        breaks. Every agent reads the whole text in every session, so keep it short.
       headings:
         - { purpose: heading, level: 1, pattern: ' Vision$', intent: 'The name of the vision, such as Product Vision.' }
         - purpose: heading
@@ -201,6 +214,7 @@ body-structure:
 indexes:
   directories:
     docs/:
+    docs/product/:
     docs/decision-records/:
       entryFields: [type]
     docs/reports/:

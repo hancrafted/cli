@@ -1,0 +1,14 @@
+---
+title: How this repository works today
+description: What to run after a change, where the source of a generated file is, and how to write a tenet or a principle. Open it before you change a document, an ADR, a skill or a config.
+type: index
+---
+
+# How this repository works today
+
+<!-- indexes:start -->
+
+- [Change this repository](change-this-repository.md) - Which file is the source of each generated one, what to run after a change to a document, an ADR, a skill, a zone or a vision, and how the live check of the visions works.
+- [Write a tenet or a principle](write-a-tenet-or-a-principle.md) - The form of a tenet in a vision and of a collaboration principle, with the questions that a principle must answer. Read it before you add or change one of them.
+
+<!-- indexes:end -->

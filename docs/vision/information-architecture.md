@@ -1,7 +1,7 @@
 ---
 type: vision
 title: Information Architecture Vision
-description: How knowledge is arranged so that agents find it, and the eight tenets for it (IA-01 to IA-08). Read it before you name, place or write a document.
+description: How knowledge is arranged so that agents find it, and the IA tenets for it. They guide how to name, place and write a document.
 status: draft
 ---
 
@@ -15,7 +15,7 @@ Information architecture (IA) serves to maintain this repository as a knowledge 
 
 ### IA-01 · Disclose progressively
 
-An agent first sees a short description of what exists, and then opens only what its task needs. Only what every task needs is always loaded: the visions and the list of principles.
+An agent first sees a short description of what exists, and then opens only what its task needs. Only what every task needs is read in every session: the visions and the list of principles.
 
 Example: AGENTS.md leads to a domain, and the domain's index leads to one document. `hancrafted markdown index` writes these indexes, and `hancrafted markdown check` fails when one is out of date.
 

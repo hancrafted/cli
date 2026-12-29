@@ -1,11 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const SCRIPT = 'scripts/subagent-context.ts';
-const PART_LIMIT_CHARACTERS = 10_000;
+const NAMES = ['product', 'software-architecture', 'information-architecture', 'principles'];
 
 interface Hook {
   readonly command: string;
@@ -22,40 +22,27 @@ const [copilotStart] = copilot.hooks.subagentStart;
 const CLAUDE_COMMANDS = claudeStart?.hooks.map(({ command }) => command) ?? [];
 const COPILOT_COMMAND = copilotStart?.command ?? '';
 
-const GUIDE = `# Guide
-
-<!-- visions:start -->
-
-## Visions
-
-#### PV-01 · Prove it for $1 & "more"
-
-<!-- visions:end -->
-
-By hand.
-
-<!-- principles:start -->
-
-- \`principle-ask\` - Ask first.
-
-<!-- principles:end -->
-`;
-const VISIONS = '## Visions\n\n#### PV-01 · Prove it for $1 & "more"';
-const PRINCIPLES = '- `principle-ask` - Ask first.';
+const textOf = (name: string): string => `# ${name}\n\n### PV-01 · Prove it for $1 & "more"`;
+const fileOf = (name: string): string => `---\ntitle: ${name}\n---\n\n${textOf(name)}\n`;
+const missing = (name: string): string =>
+  `docs/vision/${name}.md is missing or empty, so you started without it. Say so in your answer.`;
 const cleanups: (() => void)[] = [];
 
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-function project(guide?: string): string {
+function project(files: Readonly<Record<string, string>>): string {
   const folder = mkdtempSync(join(tmpdir(), 'subagent context-'));
   cleanups.push(() => rmSync(folder, { recursive: true, force: true }));
   mkdirSync(join(folder, 'scripts'));
+  mkdirSync(join(folder, 'docs/vision'), { recursive: true });
   cpSync(SCRIPT, join(folder, SCRIPT));
-  if (guide !== undefined) writeFileSync(join(folder, 'AGENTS.md'), guide);
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(folder, `docs/vision/${name}.md`), text);
   return folder;
 }
+
+const ALL = Object.fromEntries(NAMES.map((name) => [name, fileOf(name)]));
 
 function run(command: string, folder: string, cwd = folder): { code: number | null; out: string } {
   const env = { ...process.env, CLAUDE_PROJECT_DIR: folder };
@@ -67,43 +54,37 @@ const forClaude = (additionalContext: string): string =>
   `${JSON.stringify({ hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext } })}\n`;
 const forCopilot = (additionalContext: string): string => `${JSON.stringify({ additionalContext })}\n`;
 
-function between(name: string): string {
-  const guide = readFileSync('AGENTS.md', 'utf8');
-  const start = `<!-- ${name}:start -->`;
-  return guide.slice(guide.indexOf(start) + start.length, guide.indexOf(`<!-- ${name}:end -->`)).trim();
-}
-
 describe('success cases', () => {
-  it('gives a Claude Code subagent each part through a hook of its own, and nothing else of the guide', () => {
+  it('gives a Claude Code subagent each file without its frontmatter, through a hook of its own', () => {
     // ARRANGE
-    const folder = project(GUIDE);
-    const expected = [VISIONS, PRINCIPLES].map((text) => ({ code: 0, out: forClaude(text) }));
+    const folder = project(ALL);
+    const expected = NAMES.map((name) => ({ code: 0, out: forClaude(textOf(name)) }));
     // ACT
     const actual = CLAUDE_COMMANDS.map((command) => run(command, folder, tmpdir()));
     // ASSERT
     expect(actual).toEqual(expected);
   });
 
-  it('gives a GitHub Copilot subagent both parts through one hook', () => {
+  it('gives a GitHub Copilot subagent all files through one hook', () => {
     // ARRANGE
-    const folder = project(GUIDE);
-    const expected = { code: 0, out: forCopilot(`${VISIONS}\n\n${PRINCIPLES}`) };
+    const folder = project(ALL);
+    const expected = { code: 0, out: forCopilot(NAMES.map(textOf).join('\n\n')) };
     // ACT
     const actual = run(COPILOT_COMMAND, folder);
     // ASSERT
     expect(actual).toEqual(expected);
   });
 
-  it('delivers the visions and the principles of this repository unchanged', () => {
+  it('delivers every file that docs/vision/ of this repository holds', () => {
     // ARRANGE
-    const [visions, principles] = [between('visions'), between('principles')];
+    const names = globSync('docs/vision/*.md').map((path) => basename(path, '.md'));
     // ACT
-    const actual = [...CLAUDE_COMMANDS, COPILOT_COMMAND].map((command) => run(command, process.cwd()).out);
+    const actual = run(COPILOT_COMMAND, process.cwd()).out;
     // ASSERT
-    expect(actual).toEqual([forClaude(visions), forClaude(principles), forCopilot(`${visions}\n\n${principles}`)]);
-    expect(visions).toContain('#### PV-01 · ');
-    expect(principles).toContain('- `principle-');
-    expect(Math.max(visions.length, principles.length)).toBeLessThanOrEqual(PART_LIMIT_CHARACTERS);
+    expect(names.toSorted()).toEqual(NAMES.toSorted());
+    expect(actual).toContain('### PV-01 · ');
+    expect(actual).toContain('- `principle-');
+    expect(actual).not.toContain('is missing or empty');
   });
 
   it('starts for the subagents that do not load the guide', () => {
@@ -121,37 +102,26 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   it.each([
-    ['is missing', PRINCIPLES],
-    ['is empty', '<!-- visions:start -->\n\n<!-- visions:end -->\n'],
-  ])('tells the subagent when a block %s, and does not fail', (_name, guide) => {
+    ['is missing', {}],
+    ['is empty', { product: '---\ntitle: Product\n---\n' }],
+  ])('tells the subagent when a file %s, and does not fail', (_name, files) => {
     // ARRANGE
-    const folder = project(guide);
-    const message = 'AGENTS.md has no text in a visions block, so you started without it. Say so in your answer.';
+    const folder = project(files);
     // ACT
     const actual = run(CLAUDE_COMMANDS[0] ?? '', folder);
     // ASSERT
-    expect(actual).toEqual({ code: 0, out: forClaude(message) });
-  });
-
-  it('fails and prints nothing when there is no guide', () => {
-    // ARRANGE
-    const folder = project();
-    // ACT
-    const actual = run(COPILOT_COMMAND, folder);
-    // ASSERT
-    expect(actual).toEqual({ code: 1, out: '' });
+    expect(actual).toEqual({ code: 0, out: forClaude(missing('product')) });
   });
 });
 
 describe('edge cases', () => {
-  it('still delivers the principles when the visions are missing', () => {
+  it('still delivers the other files when one is missing', () => {
     // ARRANGE
-    const folder = project(GUIDE.replaceAll('visions', 'sights'));
+    const folder = project({ ...ALL, product: '' });
+    const expected = [missing('product'), ...NAMES.slice(1).map(textOf)].join('\n\n');
     // ACT
     const actual = run(COPILOT_COMMAND, folder);
     // ASSERT
-    expect(actual.code).toBe(0);
-    expect(actual.out).toContain('no text in a visions block');
-    expect(actual.out).toContain('Ask first.');
+    expect(actual).toEqual({ code: 0, out: forCopilot(expected) });
   });
 });

@@ -5,8 +5,6 @@ export interface Block {
   readonly lines: readonly string[];
 }
 
-export const SUBAGENT_PARTS = ['visions', 'principles'];
-
 const startOf = (name: string): string => `<!-- ${name}:start -->`;
 const endOf = (name: string): string => `<!-- ${name}:end -->`;
 

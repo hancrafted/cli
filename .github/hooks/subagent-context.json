@@ -5,7 +5,7 @@
       {
         "type": "command",
         "matcher": "(?!general-purpose$).*",
-        "command": "node scripts/subagent-context.ts copilot visions principles",
+        "command": "node scripts/subagent-context.ts copilot product software-architecture information-architecture principles",
         "cwd": "."
       }
     ]

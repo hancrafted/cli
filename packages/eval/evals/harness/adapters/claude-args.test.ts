@@ -9,6 +9,7 @@ const context: ArgsContext = {
   root: '/w',
   model: 'claude-opus-5-5',
   effort: undefined,
+  contextWindow: undefined,
   scripts: [],
 };
 
@@ -42,6 +43,17 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('fails when a context window the provider sets does not move the compaction point', () => {
+    // ARRANGE
+    const contextWindow = 1_000_000;
+
+    // ACT
+    const args = claudeSpec.args({ ...context, contextWindow });
+
+    // ASSERT
+    expect(valueOf(args, '--autocompact')).toBe('1000000');
+  });
+
   it('keeps --session-id, which Claude accepts', () => {
     // ARRANGE
     const sessionId = 'session-1';

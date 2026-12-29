@@ -1,7 +1,7 @@
 ---
 type: vision
 title: Product Vision
-description: What this repository builds and the seven product tenets (PV-01 to PV-07). Read it before you decide what to build, what to automate or how far to trust a result.
+description: What this repository builds and the PV tenets for it. They guide what to build, what to automate and how far to trust a result.
 status: draft
 ---
 

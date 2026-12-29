@@ -10,6 +10,7 @@ const FAKE_CLI_NAME = 'fake-cli';
 export const fakeSpec = (script: string): CliSpec => ({
   binaryName: 'bash',
   efforts: [],
+  contextWindows: [],
   binary: () => undefined,
   skillDir: '.claude/skills',
   toolCallsObserved: true,

@@ -26,6 +26,7 @@ Evidence 2026-12-09: `claude -p` (Claude Code 2.1.332) and `copilot -p` (Copilot
 
 - Claude: AGENT `claude_code.interaction` → LLM `claude_code.llm_request` and TOOL spans; tokens and model yes; prompt text and request bodies go to the logs signal only, so LLM spans hold no model input. `OTEL_RESOURCE_ATTRIBUTES` copy onto every span.
 - Copilot: AGENT `invoke_agent`, LLM `chat <model>` with system prompt, input and output messages; tool and setup timing spans show as UNKNOWN. Resource attributes do not show as span attributes.
+- Antigravity and Codex: the harness turns on no export, so a run stores only promptfoo's own spans for them.
 - Claude spans carry `user.email` and account ids.
 - `OTEL_LOG_RAW_API_BODIES` stays off: whole prompts, and Phoenix takes no logs. The harness drops it with every other `OTEL_*` variable of the shell.
 

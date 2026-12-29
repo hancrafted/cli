@@ -9,6 +9,7 @@ const context: ArgsContext = {
   root: '/w',
   model: 'claude-opus-5.5',
   effort: undefined,
+  contextWindow: undefined,
   scripts: [],
 };
 
@@ -42,6 +43,17 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('fails when a 1M context window does not select the long-context tier', () => {
+    // ARRANGE
+    const contextWindow = 1_000_000;
+
+    // ACT
+    const args = copilotSpec.args({ ...context, contextWindow });
+
+    // ASSERT
+    expect(valueOf(args, '--context')).toBe('long_context');
+  });
+
   it('leaves --session-id out, since Copilot refuses it beside --trust-folder', () => {
     // ARRANGE
     const [trusted, refused] = ['--trust-folder', '--session-id'];
