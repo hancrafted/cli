@@ -159,9 +159,61 @@ jobs:
             dist/hancrafted-darwin-arm64.sha256
           if-no-files-found: error
 
+  build-windows:
+    name: build windows-x64
+    needs: verify
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out bytes and symlinks as committed
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.symlinks true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install dependencies
+        run: npm ci --omit=dev --ignore-scripts
+      - name: Set up bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.3.14
+          no-cache: true
+      - name: Build the windows-x64 binary
+        run: npm run build:bin:windows-x64
+      - name: Run the binary and check its version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          actual=$(dist/hancrafted-windows-x64.exe --version)
+          if [ "$actual" != "${TAG#v}" ]; then
+            echo "::error::dist/hancrafted-windows-x64.exe reports version $actual, and the tag $TAG names ${TAG#v}"
+            exit 1
+          fi
+      - name: Write the sha256 sum
+        run: cd dist && sha256sum hancrafted-windows-x64.exe > hancrafted-windows-x64.exe.sha256
+      - name: Upload the binary and its sum
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hancrafted-windows-x64
+          path: |
+            dist/hancrafted-windows-x64.exe
+            dist/hancrafted-windows-x64.exe.sha256
+          if-no-files-found: error
+
   publish:
     name: publish draft release
-    needs: [build-linux, build-darwin]
+    needs: [build-linux, build-darwin, build-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -172,7 +224,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Download both builds
+      - name: Download the builds
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: hancrafted-*
@@ -183,13 +235,16 @@ jobs:
           cd dist
           shasum -a 256 -c hancrafted-linux-x64.sha256
           shasum -a 256 -c hancrafted-darwin-arm64.sha256
-      - name: Attest the binaries and the installer
+          shasum -a 256 -c hancrafted-windows-x64.exe.sha256
+      - name: Attest the binaries and the installers
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             dist/hancrafted-darwin-arm64
             dist/hancrafted-linux-x64
+            dist/hancrafted-windows-x64.exe
             scripts/install.sh
+            scripts/install.ps1
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -200,4 +255,7 @@ jobs:
             dist/hancrafted-darwin-arm64.sha256 \
             dist/hancrafted-linux-x64 \
             dist/hancrafted-linux-x64.sha256 \
-            scripts/install.sh
+            dist/hancrafted-windows-x64.exe \
+            dist/hancrafted-windows-x64.exe.sha256 \
+            scripts/install.sh \
+            scripts/install.ps1

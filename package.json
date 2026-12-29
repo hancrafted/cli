@@ -41,6 +41,7 @@
     "gen:agents:check": "node scripts/gen-agents.ts --check",
     "check:visions-live": "node scripts/short-check.ts",
     "smoke:bin": "node scripts/binary-smoke.ts",
+    "smoke:install": "node scripts/install-smoke.ts",
     "smoke:adopter": "node scripts/adopter-eval.ts",
     "smoke:update": "node scripts/update-e2e.ts",
     "freeze:init-fixture": "node scripts/freeze-init-fixture.ts",

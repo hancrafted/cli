@@ -87,7 +87,8 @@ function run(
 echo "$*" >> '${root}/asked'
 ls scripts >> '${root}/asked' 2>&1
 if grep -q 'docs/vision' AGENTS.md; then said='${root}/with'; else said='${root}/without'; fi
-grep GENERIC "$said" > '${logs}/transcript_full.jsonl'
+grep GENERIC "$said" > '${logs}/'$$
+mv '${logs}/'$$ '${logs}/transcript_full.jsonl'
 grep -v GENERIC "$said"
 exit ${standIn.code ?? 0}
 `,
