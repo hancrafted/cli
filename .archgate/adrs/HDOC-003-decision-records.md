@@ -38,9 +38,9 @@ Options:
 
 ### 3. Approval by a person
 
-1. `status: accepted` says that a decision is in force. A decision record MAY also have a `verified` list, which says that a person approved it: one entry for each person, with `by: human:<id>` and the time of the approval in `at`.
+1. `status: accepted` says that a decision is in force. A decision record MAY also have a `verified` list, which says that a person approved it: one entry for each person, with `by: human:<id>` and the time of the approval in `at`. The `<id>` has lowercase letters, digits and hyphens.
 2. An agent MUST NOT add an entry that the person did not give, and MUST take the time from the approval itself. A new approval by the same person MUST replace the old entry.
-3. Whoever changes the decision MUST remove `verified` in the same change. The correction of a typing error or a path does not change the decision.
+3. Whoever changes the decision MUST remove `verified` in the same change. The correction of a typing error does not change the decision.
 4. An entry MUST NOT name a commit. The commit that adds the entry holds the approved text, and a squash, a rebase or a rewritten history would break the hash.
 
 ## Do's and Don'ts
@@ -81,7 +81,7 @@ Options:
 ## Compliance and Enforcement
 
 1. **Markdown check** on the root config: the two types, the only `status` value, and the person and time of each `verified` entry. This ADR has no rules file, because a rule here would repeat that check.
-2. **Review:** ADR or decision record, no text about a decision that no longer holds, and no `verified` entry that outlived a change.
+2. **Review:** ADR or decision record, no text about a decision that no longer holds, no `verified` entry that outlived a change, only one entry for each person, and none that names a commit.
 
 **Exceptions:** raise a separate ADR; human approval required.
 
@@ -90,5 +90,5 @@ Options:
 - [HDOC-001 Document Folders](./HDOC-001-document-folders.md)
 - [HDOC-002 Document Types and Fields](./HDOC-002-document-types-and-fields.md)
 - [HADR-001 ADR Content](./HADR-001-adr-content.md)
-- [Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format), section 5.2 — `verified`; section 3 departs from it: only people count, and a change removes the entry.
+- [Open Knowledge Format](https://github.com/GoogleCloudPlatform/open-knowledge-format), section 5.2 — `verified`; section 3 departs from it: only people count, one entry is still a list, and a change removes the entry.
 - [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) — keeps replaced decisions; section 2 departs from it on purpose.

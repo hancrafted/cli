@@ -19,6 +19,13 @@ fail() {
 frontmatter() {
   awk 'NR > 1 && /^---$/ { exit } NR > 1' "$1"
 }
+hidden_in_codex() {
+  [ -f "$1" ] && node --input-type=module -e "
+    import { readFileSync } from 'node:fs';
+    import { parse } from 'yaml';
+    process.exit(parse(readFileSync(process.argv[1], 'utf8'))?.policy?.allow_implicit_invocation === false ? 0 : 1);
+  " "$1" 2>/dev/null
+}
 for folder in skills/principles/*/ skills/playbook/*/; do
   folder=${folder%/}
   [ -f "$folder/SKILL.md" ] || fail "$folder has no SKILL.md"
@@ -36,8 +43,8 @@ done
 for skill in skills/playbook/*/SKILL.md; do
   frontmatter "$skill" | grep -q '^  internal: true$' || fail "$skill has no \"internal: true\" under metadata"
   if frontmatter "$skill" | grep -q '^disable-model-invocation: true$'; then
-    grep -qs '^  allow_implicit_invocation: false$' "$(dirname "$skill")/agents/openai.yaml" ||
-      fail "$skill is hidden from the model, but not in Codex: agents/openai.yaml has no \"allow_implicit_invocation: false\""
+    hidden_in_codex "$(dirname "$skill")/agents/openai.yaml" ||
+      fail "$skill is hidden from the model, but not in Codex: agents/openai.yaml has no \"allow_implicit_invocation: false\" under \"policy\""
   fi
   grep -q IRREVERSIBLE "$skill" || continue
   frontmatter "$skill" | grep -q '^disable-model-invocation: true$' ||

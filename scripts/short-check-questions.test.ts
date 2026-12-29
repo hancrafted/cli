@@ -147,7 +147,7 @@ const SUBAGENT_OF: Readonly<
         join(day, `rollout-2026-12-29T10-00-00-${id}.jsonl`),
         lines(
           message('user', received),
-          ...(tool ? [item({ type: 'function_call', name: 'exec', arguments: 'cat AGENTS.md' })] : []),
+          ...(tool ? [item({ type: 'custom_tool_call', name: 'exec', input: 'cat AGENTS.md' })] : []),
           message('assistant', text),
         ),
       );
@@ -269,18 +269,32 @@ describe('success cases', () => {
     expect(actual.out).toContain(`| pass | named | [opened an index] ${FOUND} |`);
   });
 
-  it('says that Codex opened an index, which it reads with a command', () => {
+  it.each(['cat packages/slots/docs/index.md', 'cat packages/slots/docs/{index,reports/index}.md'])(
+    'says that Codex opened an index with the command %s',
+    (command) => {
+      // ARRANGE
+      const read = { type: 'command_execution', command };
+      const yes = lines(
+        { type: 'item.completed', item: read },
+        { type: 'item.completed', item: { type: 'agent_message', text: FOUND } },
+      );
+      const standIn = { binary: 'codex', condition: 'true', yes, no: '' };
+      // ACT
+      const actual = run(repository(), standIn, 'codex', '--check', 'document', '--attempts', '1');
+      // ASSERT
+      expect(actual.out).toContain('| pass | named | [opened an index] ');
+    },
+  );
+
+  it('lets Codex save no session for a question that it answers itself', () => {
     // ARRANGE
-    const read = { type: 'command_execution', command: 'cat packages/slots/docs/index.md' };
-    const yes = lines(
-      { type: 'item.completed', item: read },
-      { type: 'item.completed', item: { type: 'agent_message', text: FOUND } },
-    );
-    const standIn = { binary: 'codex', condition: 'true', yes, no: '' };
+    const answer = (text: string) => lines({ type: 'item.completed', item: { type: 'agent_message', text } });
+    const condition = 'echo "$*" | grep -q -- --ephemeral';
+    const standIn = { binary: 'codex', condition, yes: answer(FOUND), no: answer(UNKNOWN) };
     // ACT
     const actual = run(repository(), standIn, 'codex', '--check', 'document', '--attempts', '1');
     // ASSERT
-    expect(actual.out).toContain('| pass | named | [opened an index] ');
+    expect(actual.out).toContain('| pass | named | ');
   });
 
   it('says of Codex that nobody can read what its subagent was told', () => {
@@ -344,6 +358,29 @@ describe('failure cases', () => {
     const actual = runSubagent(host, { text: KNOWN, messages });
     // ASSERT
     expect(actual.out).toContain(row);
+    expect(actual.code).toBe(1);
+  });
+
+  it.each([
+    ['said', { type: 'agent_message', text: KNOWN }],
+    ['read', { type: 'command_execution', command: 'cat AGENTS.md', aggregated_output: GUIDE }],
+  ])('codex fails when the main session %s the answer before it started the subagent', (_name, item) => {
+    // ARRANGE
+    const root = repository();
+    const { binary, stream } = SUBAGENT_OF['codex'];
+    const yes = lines({ type: 'item.completed', item }) + stream({ text: KNOWN }, root);
+    // ACT
+    const actual = run(
+      root,
+      { binary, condition: 'true', yes, no: '' },
+      'codex',
+      '--check',
+      'subagent',
+      '--attempts',
+      '1',
+    );
+    // ASSERT
+    expect(actual.out).toContain('| 1 | FAIL | was told the answer | ');
     expect(actual.code).toBe(1);
   });
 

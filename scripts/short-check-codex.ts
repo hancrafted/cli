@@ -5,11 +5,10 @@ import { pathToFileURL } from 'node:url';
 import { at, callOf, listAt, textAt, typed } from './short-check-events.ts';
 import type { SubagentAnswer } from './short-check-hosts.ts';
 
+const startsSubagent = (event: unknown): boolean => at(event, 'item', 'tool') === 'spawn_agent';
+
 export function codexTranscriptOf(events: readonly unknown[]): string | undefined {
-  const [id] = events
-    .map((event) => at(event, 'item'))
-    .filter((item) => at(item, 'tool') === 'spawn_agent')
-    .flatMap((item) => listAt(item, 'receiver_thread_ids'));
+  const [id] = events.filter(startsSubagent).flatMap((event) => listAt(event, 'item', 'receiver_thread_ids'));
   if (typeof id !== 'string') return undefined;
   const sessions = join(process.env['CODEX_HOME'] ?? join(homedir(), '.codex'), 'sessions');
   const [file = `no-session-of-${id}`] = globSync(`*/*/*/rollout-*-${id}.jsonl`, { cwd: sessions });
@@ -26,7 +25,8 @@ export function readCodexSubagent(events: readonly unknown[]): SubagentAnswer | 
       .map((block) => textAt(block, 'text'))
       .join('\n');
   return {
-    messages: undefined,
+    messages: JSON.stringify(events.slice(0, events.findIndex(startsSubagent))),
+    isTaskHidden: true,
     received: textOf('user'),
     text: textOf('assistant'),
     toolCalls: items

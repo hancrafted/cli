@@ -11,7 +11,8 @@ export interface Answer {
 }
 
 export interface SubagentAnswer extends Answer {
-  readonly messages: string | undefined;
+  readonly messages: string;
+  readonly isTaskHidden?: boolean;
   readonly received?: string;
 }
 

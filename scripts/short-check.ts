@@ -8,6 +8,7 @@ import { HOSTS, type Answer, type Host, type SubagentAnswer } from './short-chec
 import { CHECKS, GUIDE, type Check, type Fact, type Trial } from './short-check-questions.ts';
 
 const TIMEOUT_MILLISECONDS = 300_000;
+const INDEX_PATH = /\bindex\b[^\s'"]*\.md/;
 const CONTROLS = ['visions', 'hooks', 'document'] as const;
 
 type Verdict =
@@ -86,19 +87,19 @@ function verdictOf(facts: readonly Fact[], text: string): Verdict {
 
 function judgeAnswer({ facts, mayUseTools }: Check, { text, toolCalls }: Answer): Outcome {
   if (toolCalls.length > 0 && !mayUseTools) return { verdict: 'used a tool', evidence: toolCalls.join(', ') };
-  const index = toolCalls.some((call) => call.includes('index.md')) ? 'an index' : 'no index';
+  const index = toolCalls.some((call) => INDEX_PATH.test(call)) ? 'an index' : 'no index';
   return { verdict: verdictOf(facts, text), evidence: mayUseTools ? `[opened ${index}] ${text}` : text };
 }
 
 function judgeSubagent(check: Check, { parts }: Trial, answer: SubagentAnswer): Outcome {
-  const { messages, received } = answer;
-  if (messages !== undefined && check.facts.some(({ phrase }) => messages.includes(phrase)))
+  const { messages, received, isTaskHidden = false } = answer;
+  if (check.facts.some(({ phrase }) => messages.includes(phrase)))
     return { verdict: 'was told the answer', evidence: messages };
   const missing = Object.keys(parts).filter((part) => received?.includes(parts[part] ?? '') === false);
   if (missing.length > 0)
     return { verdict: 'did not receive every part', evidence: `not whole: ${missing.join(', ')}` };
   const outcome = judgeAnswer(check, answer);
-  return messages === undefined ? { ...outcome, evidence: `[its task is unreadable] ${outcome.evidence}` } : outcome;
+  return isTaskHidden ? { ...outcome, evidence: `[its task is unreadable] ${outcome.evidence}` } : outcome;
 }
 
 function judge(check: Check, trial: Trial, { stdout, failure }: Exit): Outcome {
