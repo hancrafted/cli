@@ -63,6 +63,16 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('check-glossaries.ts', () => {
+    it('names a glossary of a skill whose folder the config does not govern', () => {
+      // ARRANGE
+      const tree = { ...TREE, 'skills/sell/GLOSSARY.md': '' };
+      const line = 'markdown-harness.config.yaml: the glossary rule does not list skills/sell/';
+      // ACT
+      const actual = checkGlossaries(tree);
+      // ASSERT
+      expect(actual).toEqual({ code: 1, lines: [line] });
+    });
+
     it('asks for the shared glossary even without any domain', () => {
       // ARRANGE
       const tree = { 'packages/kernel/package.json': '{}' };

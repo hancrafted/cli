@@ -56,7 +56,7 @@ git fetch origin && git switch -c "chore/release-$NEW" origin/main
 git grep -n -F "$OLD" -- ':!.audit' ':!package-lock.json' ':!**/reports/**'
 ```
 
-1. Replace the number in each file of that list, except `.hancrafted/manifest.json`. For 0.3.3 these were `harness.config.json`, `version.pure.ts` and `version.test.ts` in `packages/cli/src/lib/`, `README.md`, `packages/init/README.md` and `packages/init/skills/harness-update/SKILL.md`. Leave a line alone that names the old version on purpose, as this playbook does.
+1. Replace the number in each file of that list, except `.hancrafted/manifest.json`. For 0.3.3 these were `harness.config.json`, `version.pure.ts` and `version.test.ts` in `packages/cli/src/lib/`, `README.md`, `packages/init/README.md` and `packages/init/skills/harness-update/SKILL.md`. Leave a line alone that names the old version on purpose, as this playbook does. The first release after 0.3.3 also makes the sentence "No release has a Windows binary yet" in `packages/init/README.md` false: rewrite it here, and name Windows as supported there once step 9 is green, as [decision record 0002](../../../docs/decision-records/0002-platforms-with-a-release.md) asks.
 2. Commit, then run `node packages/cli/src/main.ts update`. It writes the number into `.hancrafted/manifest.json`. Commit that too.
 3. Run `npm run gate`, push the branch and open a pull request to `main` that lists what the release ships. The Maintainer merges it.
 
@@ -154,8 +154,9 @@ Expect: the install prints `$V` and the PATH line; both verifications pass.
 Publishing the release also starts `install.yml`, which installs it with the README command on Linux and Windows, sets up a project and tries the git hooks:
 
 ```sh
-gh run list --repo hancrafted/cli --workflow install.yml --event release --limit 1
-gh run watch --repo hancrafted/cli "$(gh run list --repo hancrafted/cli --workflow install.yml --event release --limit 1 --json databaseId --jq '.[0].databaseId')" --exit-status
+SHA=$(git rev-parse "v$V^{commit}")
+gh run list --repo hancrafted/cli --workflow install.yml --event release --commit "$SHA"   # wait until it is listed
+gh run watch --repo hancrafted/cli "$(gh run list --repo hancrafted/cli --workflow install.yml --event release --commit "$SHA" --json databaseId --jq '.[0].databaseId')" --exit-status
 ```
 
 Expect: both jobs green.

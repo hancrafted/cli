@@ -3,7 +3,7 @@
 #
 # To add a domain, name its docs folders in the rules below and, once they exist, under `indexes:`, and add its
 # documents to `docsGlobs` in harness.config.json. A domain also has a GLOSSARY.md, named in the glossary rule
-# and listed in GLOSSARY-MAP.md by `npm run gen:agents`.
+# and listed in GLOSSARY-MAP.md by `npm run gen:agents`. So has a skill with words of its own.
 frontmatter:
   rules:
     - ruleId: index
@@ -156,6 +156,9 @@ frontmatter:
         - packages/verify/
         - packages/eval/
         - packages/slots/
+        - skills/drive/
+        - skills/learnings/
+        - skills/refine/
       fileNames: [GLOSSARY.md, GLOSSARY-MAP.md]
       intent: >-
         A glossary names the words of its area, and the map says where each one is. Write a term only

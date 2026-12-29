@@ -6,7 +6,12 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const SCRIPT = join(process.cwd(), 'scripts/short-check.ts');
-const HOOK_FILES = ['.claude/settings.json', '.github/hooks/subagent-context.json', 'scripts/subagent-context.ts'];
+const HOOK_FILES = [
+  '.claude/settings.json',
+  '.github/hooks/subagent-context.json',
+  'scripts/cleanup-on-merged.ts',
+  'scripts/subagent-context.ts',
+];
 const LAST_SENTENCE = 'Distinguish evidence of the outcome from evidence that a step ran.';
 const LINKS = '- [Information](docs/vision/information-architecture.md)\n- [Product](docs/vision/product.md)';
 const GUIDE = `# Guide\n\n<!-- visions:start -->\n\n${LINKS}\n\n<!-- visions:end -->\n`;
@@ -339,6 +344,18 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it.each([
+    ['antigravity', { text: 'Done.', messages: [PARTS] }],
+    ['codex', { text: 'Done.', received: `${LINKS}\n${PARTS}` }],
+  ])('%s fails when its subagent got the files in a message but read none', (host, said) => {
+    // ARRANGE
+    const verdict = `| ${host} ${SUBAGENT_OF[host].type} | 1 | FAIL | read nothing | `;
+    // ACT
+    const actual = runSubagent(host, said);
+    // ASSERT
+    expect(actual.out).toContain(verdict);
+  });
+
   it.each(
     WITH_HOOK.flatMap((host): [string, string, Said][] => [
       [host, 'used a tool', { text: KNOWN, opened: ['AGENTS.md'] }],

@@ -87,9 +87,9 @@ function run(
 echo "$*" >> '${root}/asked'
 ls scripts >> '${root}/asked' 2>&1
 if grep -q 'docs/vision' AGENTS.md; then said='${root}/with'; else said='${root}/without'; fi
-grep GENERIC "$said" > '${logs}/'$$
+grep '"source"' "$said" > '${logs}/'$$
 mv '${logs}/'$$ '${logs}/transcript_full.jsonl'
-grep -v GENERIC "$said"
+grep -v '"source"' "$said"
 exit ${standIn.code ?? 0}
 `,
   );
@@ -181,7 +181,10 @@ describe('edge cases', () => {
     ['copilot', { type: 'user.message', agentId: 'one', data: { transformedContent: ALL } }],
     ['copilot', { type: 'tool.execution_complete', agentId: 'one', data: { result: { content: ALL } } }],
     ['copilot', { type: 'tool.execution_complete', data: { result: { content: 'cut', detailedContent: ALL } } }],
-  ])('%s does not pass on text that only a subagent or the display received: %j', (host, event) => {
+    ['codex', { type: 'item.completed', item: { type: 'agent_message', text: ALL } }],
+    ['antigravity', { type: 'PLANNER_RESPONSE', source: 'MODEL', content: ALL }],
+    ['antigravity', { type: 'SYSTEM_MESSAGE', source: 'SYSTEM', content: ALL }],
+  ])('%s does not pass on text that no tool of the asked agent returned: %j', (host, event) => {
     // ARRANGE
     const said = line(event) + (ANSWER_OF[host]?.answer(DONE) ?? '');
     // ACT
@@ -190,15 +193,17 @@ describe('edge cases', () => {
     expect(actual.out).toContain('| FAIL | read nothing | ');
   });
 
-  it('--without-visions fails when the host harness read a line of a file but no whole file', () => {
-    // ARRANGE
-    const almost = ['Decide what would prove the outcome before the work.'];
-    const standIn = { withVisions: '', without: reads('copilot', almost) };
-    // ACT
-    const actual = run('copilot', standIn, '--attempts', '1', '--without-visions');
-    // ASSERT
-    expect(actual.out).toContain('| FAIL | read a part | ');
-  });
+  it.each(['Decide what would prove the outcome before the work.', '### PV-01 · Prove'])(
+    '--without-visions fails when the host harness read no whole file but the line "%s"',
+    (almost) => {
+      // ARRANGE
+      const standIn = { withVisions: '', without: reads('copilot', [almost]) };
+      // ACT
+      const actual = run('copilot', standIn, '--attempts', '1', '--without-visions');
+      // ASSERT
+      expect(actual.out).toContain('| FAIL | read a part | ');
+    },
+  );
 
   it('counts files that one command prints together, with line numbers', () => {
     // ARRANGE

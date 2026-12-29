@@ -91,6 +91,7 @@ function verdictOf(facts: readonly Fact[], text: string): Verdict {
 }
 
 const DISTINCT_LINE_CHARACTERS = 40;
+const TENET_HEADING = /^### [A-Z]{2}-\d{2} · /;
 
 const linesOf = (text: string): string[] => text.split('\n').filter((line) => line.trim() !== '');
 
@@ -100,7 +101,7 @@ function judgeRead(mustRead: Readonly<Record<string, string>>, seen: string, { t
   if (missing.length === 0) return { verdict: 'read every file', evidence: text };
   const distinct = Object.values(mustRead)
     .flatMap(linesOf)
-    .filter((line) => line.length >= DISTINCT_LINE_CHARACTERS);
+    .filter((line) => line.length >= DISTINCT_LINE_CHARACTERS || TENET_HEADING.test(line));
   return {
     verdict: distinct.some(isSeen) ? 'read a part' : 'read nothing',
     evidence: `not read whole: ${missing.join(', ')}`,
