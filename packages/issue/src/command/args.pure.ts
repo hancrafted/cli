@@ -1,0 +1,63 @@
+import type { IssueArgs, TriageAgent, Words } from './args.types.ts';
+import { wordsOf } from './words.pure.ts';
+
+export const USAGE =
+  'usage: hancrafted issue triage <ticket> [--tickets <file.json>] [--config <file>] [--agent copilot|claude] [--model <name>] [--effort <level>] [--json]';
+
+export const HELP = `${USAGE}
+
+Prints a proposal of labels for one waiting ticket and writes nothing.
+
+  --tickets <file.json>  Read the ticket from a file instead of from GitHub. The file holds the array that
+                         gh issue list --json number,title,body,labels,state,author,updatedAt,comments prints.
+  --config <file>        The config of triage. Default: issue-triage.config.yaml in the working directory.
+  --agent <name>         copilot (default) or claude.
+  --model <name>         The model of the agent. Default: the default of the agent.
+  --effort <level>       The effort of the agent.
+  --json                 Print one JSON object.
+
+Exit codes: 0 a valid proposal, 1 refused or failed, 2 usage or config error.
+`;
+
+const HELP_FLAGS: readonly string[] = ['--help', '-h'];
+
+const AGENTS: readonly TriageAgent[] = ['copilot', 'claude'];
+
+const DIGITS = /^[0-9]+$/;
+
+const usage = (reason: string): IssueArgs => ({ kind: 'usage', reason });
+
+const isAgent = (name: string): name is TriageAgent => AGENTS.some((agent) => agent === name);
+
+function ticketProblem(tickets: readonly string[]): string | undefined {
+  if (tickets.length !== 1) return 'triage needs one ticket';
+  return DIGITS.test(tickets[0] ?? '') ? undefined : `a ticket is a number, not ${JSON.stringify(tickets[0])}`;
+}
+
+function triageOf({ positionals, options, json }: Words): IssueArgs {
+  const [, ...tickets] = positionals;
+  const problem = ticketProblem(tickets);
+  if (problem !== undefined) return usage(problem);
+  const agent = options['--agent'] ?? 'copilot';
+  if (!isAgent(agent)) return usage(`only copilot and claude run isolated, not ${agent}`);
+  const args = {
+    ticket: tickets[0] ?? '',
+    agent,
+    json,
+    tickets: options['--tickets'],
+    config: options['--config'],
+    model: options['--model'],
+    effort: options['--effort'],
+  };
+  return { kind: 'triage', args };
+}
+
+export function parseArgs(argv: readonly string[]): IssueArgs {
+  if (argv.some((argument) => HELP_FLAGS.includes(argument))) return { kind: 'help' };
+  const words = wordsOf(argv);
+  if (typeof words === 'string') return usage(words);
+  const [subcommand] = words.positionals;
+  if (subcommand === 'refine') return usage('refine is a reserved name: it has no command yet');
+  if (subcommand !== 'triage') return usage('name the subcommand: triage');
+  return triageOf(words);
+}

@@ -2,6 +2,7 @@ import { createAdrCommand } from '@hancrafted/adr';
 import { agentLaunchSettingsOf, createEvalCommand, type EvalSettings } from '@hancrafted/eval';
 import { hostAgentHarness } from '@hancrafted/host';
 import { askChoice, createInitCommand, createUpdateCommand } from '@hancrafted/init';
+import { createIssueCommand } from '@hancrafted/issue';
 import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';
 import { createMarkdownCommand } from '@hancrafted/markdown';
 import { createSlotCommand, slotPool } from '@hancrafted/slots';
@@ -30,6 +31,11 @@ function evalCommand(ports: Ports, slots: SlotPool, settings: EvalSettings) {
   return createEvalCommand({ ...ports, slots, agentHarness }, settings);
 }
 
+function issueCommand(ports: Ports) {
+  const standIns = agentLaunchSettingsOf({ ...evalSettingsOf(ports.machine.variables), live: true });
+  return createIssueCommand({ ...ports, agentHarness: hostAgentHarness(ports, standIns) });
+}
+
 const FACTORIES: Factories = {
   markdown: () => ({ ...createMarkdownCommand(), name: 'markdown' }),
   init: ({ ports }) => ({ ...createInitCommand(ports, { version: HANCRAFTED_VERSION }), name: 'init' }),
@@ -41,6 +47,7 @@ const FACTORIES: Factories = {
     name: 'verify',
   }),
   slot: ({ ports, slotSettings }) => ({ ...createSlotCommand(ports, slotSettings), name: 'slot' }),
+  issue: ({ ports }) => ({ ...issueCommand(ports), name: 'issue' }),
 };
 
 function askSlotProfile(profiles: readonly { name: string; numbers: string }[], current: string) {
