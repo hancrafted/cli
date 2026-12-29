@@ -35,6 +35,7 @@ export type {
   AgentTask,
   AgentTrace,
   AgentTraits,
+  AgentUsage,
   IsolatedAgentName,
   IsolatedRepositoryPlace,
   ToolCall,

@@ -24,7 +24,7 @@ const ISOLATED_RESTRICTIONS = [
 ];
 
 function copilotArgs(context: ArgsContext, placeFlags: readonly string[]): string[] {
-  const { message, root, model, effort, contextWindow } = context;
+  const { message, root, model, effort, contextWindow, usageReport } = context;
   return [
     '-p',
     message,
@@ -39,6 +39,7 @@ function copilotArgs(context: ArgsContext, placeFlags: readonly string[]): strin
     ...(model === undefined ? [] : ['--model', model]),
     ...(effort === undefined ? [] : ['--reasoning-effort', effort]),
     ...(contextWindow === undefined ? [] : ['--context', 'long_context']),
+    ...(usageReport === undefined ? [] : ['--usage-output-file', usageReport]),
   ];
 }
 
@@ -48,6 +49,7 @@ export const copilotSpec: CliSpec = {
   contextWindows: [1_000_000],
   skillDir: '.github/skills',
   toolCallsObserved: true,
+  usageReportName: 'usage.json',
   traceEnvironment: (_receiver, traceContent) => ({
     COPILOT_OTEL_ENABLED: '1',
     COPILOT_OTEL_EXPORTER_TYPE: 'otlp-http',

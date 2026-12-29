@@ -1,11 +1,14 @@
-import type { ToolCall } from '@hancrafted/kernel';
+import type { AgentUsage, ToolCall } from '@hancrafted/kernel';
 import type { ParsedRun } from './agent-cli.types.ts';
+import { numberIn, recordsIn, sumOf, usageOf } from './agent-usage.pure.ts';
 import { isRecord } from './guards.pure.ts';
 
 interface StreamEvent {
   readonly type?: string;
   readonly is_error?: boolean;
   readonly result?: string;
+  readonly total_cost_usd?: unknown;
+  readonly modelUsage?: unknown;
   readonly parent_tool_use_id?: string | null;
   readonly message?: {
     readonly content?: readonly { type?: string; name?: string; input?: unknown; text?: string }[];
@@ -50,10 +53,22 @@ function outputOf(events: readonly StreamEvent[]): string {
   return result.is_error ? `error: ${finalMessage}` : everyMessage(events, finalMessage);
 }
 
+function claudeUsage(events: readonly StreamEvent[]): { readonly usage?: AgentUsage } {
+  const result = events.findLast((event) => event.type === 'result');
+  const models = recordsIn(result?.modelUsage);
+  if (models.length === 0) return {};
+  return usageOf({
+    inputTokens: sumOf(models, 'inputTokens', 'cacheReadInputTokens', 'cacheCreationInputTokens'),
+    cachedInputTokens: sumOf(models, 'cacheReadInputTokens'),
+    outputTokens: sumOf(models, 'outputTokens'),
+    costDollars: numberIn(result?.total_cost_usd),
+  });
+}
+
 export function parseClaudeStream(stdout: string): ParsedRun {
   const events = stdout
     .split('\n')
     .map(parseLine)
     .filter((event): event is StreamEvent => event !== undefined);
-  return { output: outputOf(events), toolCalls: events.flatMap(toolCallsOf) };
+  return { output: outputOf(events), toolCalls: events.flatMap(toolCallsOf), ...claudeUsage(events) };
 }

@@ -35,5 +35,6 @@ export async function launchCli(ports: LaunchPorts, launch: Launch): Promise<Cli
     stderr: result.stderr,
     exitCode: result.code ?? -1,
     timedOut: result.timedOut === true,
+    milliseconds: result.milliseconds,
   };
 }

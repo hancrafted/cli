@@ -1,6 +1,7 @@
-import type { ToolCall } from '@hancrafted/kernel';
+import type { AgentUsage, ToolCall } from '@hancrafted/kernel';
 import type { ParsedRun } from './agent-cli.types.ts';
-import { jsonLines, recordAt, textAt } from './json-lines.pure.ts';
+import { numberIn, recordsIn, sumOf, usageOf } from './agent-usage.pure.ts';
+import { jsonLines, jsonRecord, recordAt, textAt } from './json-lines.pure.ts';
 import type { JsonRecord } from './json-lines.types.ts';
 
 const toolCallsOf = (events: readonly JsonRecord[]): ToolCall[] =>
@@ -24,7 +25,19 @@ function outputOf(events: readonly JsonRecord[]): string {
   return `error: ${textAt(recordAt(failure, 'data'), 'message')}`;
 }
 
-export function parseCopilotStream(stdout: string): ParsedRun {
+function copilotUsage(events: readonly JsonRecord[], usageReport = ''): { readonly usage?: AgentUsage } {
+  const report = jsonRecord(usageReport) ?? {};
+  const models = recordsIn(report.modelMetrics).map((model) => recordAt(model, 'usage'));
+  const end = events.findLast((event) => event.type === 'result') ?? {};
+  return usageOf({
+    inputTokens: sumOf(models, 'inputTokens'),
+    cachedInputTokens: sumOf(models, 'cacheReadTokens'),
+    outputTokens: sumOf(models, 'outputTokens'),
+    premiumRequests: numberIn(report.totalPremiumRequestCost) ?? numberIn(recordAt(end, 'usage').premiumRequests),
+  });
+}
+
+export function parseCopilotStream(stdout: string, usageReport?: string): ParsedRun {
   const events = jsonLines(stdout);
-  return { output: outputOf(events), toolCalls: toolCallsOf(events) };
+  return { output: outputOf(events), toolCalls: toolCallsOf(events), ...copilotUsage(events, usageReport) };
 }

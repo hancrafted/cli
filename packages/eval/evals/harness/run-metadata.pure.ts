@@ -1,3 +1,4 @@
+import type { AgentUsage } from '@hancrafted/kernel';
 import { isRecord } from './guards.pure.ts';
 import type { RunMetadata } from './metadata.pure.ts';
 import type { AgentResult } from './ports.ts';
@@ -10,6 +11,8 @@ export interface SkillCall {
 
 export interface PromptfooMetadata extends RunMetadata {
   readonly skillCalls: readonly SkillCall[];
+  readonly milliseconds?: number;
+  readonly usage?: AgentUsage;
 }
 
 const skillCallsOf = (toolCalls: readonly ToolCall[]): SkillCall[] =>
@@ -28,6 +31,8 @@ export const runMetadata = ({
   exitCode,
   stderr,
   timedOut,
+  milliseconds,
+  usage,
 }: AgentResult): PromptfooMetadata => ({
   toolCalls,
   skillCalls: skillCallsOf(toolCalls),
@@ -38,6 +43,8 @@ export const runMetadata = ({
   exitCode,
   stderr,
   timedOut,
+  ...(milliseconds === undefined ? {} : { milliseconds }),
+  ...(usage === undefined ? {} : { usage }),
 });
 
 export function changedFiles(
