@@ -90,6 +90,7 @@ describe('success cases', () => {
       root: folder,
       model: 'haiku',
       effort: undefined,
+      contextWindow: undefined,
       scripts: [],
     });
 

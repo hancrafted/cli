@@ -46,6 +46,22 @@ describe('success cases', () => {
     expect(config.effort).toBe(expected);
   });
 
+  it.each([
+    { agent: 'copilot', contextWindow: 1_000_000 },
+    { agent: 'claude', contextWindow: 1_000_000 },
+    { agent: 'codex', effort: 'medium', contextWindow: 872_000 },
+    { agent: 'antigravity', effort: 'medium' },
+  ])('passes when %j comes back as written', (value) => {
+    // ARRANGE
+    const expected = value;
+
+    // ACT
+    const config = parseProviderConfig(value);
+
+    // ASSERT
+    expect(config).toEqual(expected);
+  });
+
   it('lets the fake agent run without EVALS_LIVE', () => {
     // ARRANGE
     const settings = { live: false };
@@ -79,6 +95,10 @@ describe('failure cases', () => {
     { agent: 'copilot', effort: 3 },
     { agent: 'claude', effort: 'minimal' },
     { agent: 'fake', effort: 'low' },
+    { agent: 'codex', effort: 'minimal' },
+    { agent: 'codex', contextWindow: 1_000_000 },
+    { agent: 'antigravity', contextWindow: 1_000_000 },
+    { agent: 'claude', contextWindow: '1000000' },
   ])('refuses %j', (value) => {
     // ARRANGE
     const refusal = /provider config/;
@@ -90,16 +110,19 @@ describe('failure cases', () => {
     expect(parse).toThrow(refusal);
   });
 
-  it.each(['claude', 'copilot'] as const)('refuses %s without EVALS_LIVE=1, naming the opt-in', (agent) => {
-    // ARRANGE
-    const refusal = /EVALS_LIVE=1/;
+  it.each(['claude', 'copilot', 'antigravity', 'codex'] as const)(
+    'refuses %s without EVALS_LIVE=1, naming the opt-in',
+    (agent) => {
+      // ARRANGE
+      const refusal = /EVALS_LIVE=1/;
 
-    // ACT
-    const choose = () => binaryFor(agent, { live: false });
+      // ACT
+      const choose = () => binaryFor(agent, { live: false });
 
-    // ASSERT
-    expect(choose).toThrow(refusal);
-  });
+      // ASSERT
+      expect(choose).toThrow(refusal);
+    },
+  );
 });
 
 describe('edge cases', () => {

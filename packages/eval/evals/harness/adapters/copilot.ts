@@ -24,6 +24,7 @@ const scopedTools = (): string[] => [
 export const copilotSpec: CliSpec = {
   binaryName: 'copilot',
   efforts: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+  contextWindows: [1_000_000],
   binary: (settings) => binaryFromSettings('copilot', settings.copilotBinary, settings),
   skillDir: '.github/skills',
   toolCallsObserved: false,
@@ -32,7 +33,7 @@ export const copilotSpec: CliSpec = {
     COPILOT_OTEL_EXPORTER_TYPE: 'otlp-http',
     OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT: traceContent ? 'SPAN_ONLY' : 'NO_CONTENT',
   }),
-  args: ({ message, root, model, effort }) => [
+  args: ({ message, root, model, effort, contextWindow }) => [
     '-p',
     message,
     '--silent',
@@ -43,6 +44,7 @@ export const copilotSpec: CliSpec = {
     ...DENIED_GIT.map((command) => `--deny-tool=shell(${command})`),
     ...(model === undefined ? [] : ['--model', model]),
     ...(effort === undefined ? [] : ['--reasoning-effort', effort]),
+    ...(contextWindow === undefined ? [] : ['--context', 'long_context']),
   ],
   parse: (stdout) => ({ output: stdout.trim(), toolCalls: [] }),
 };
