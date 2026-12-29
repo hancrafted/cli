@@ -1,7 +1,8 @@
 name: Windows
 
-# Runs the compiled Windows binary, offline, on every pull request. A failure shows red but does not block the
-# merge: the gate job in ci.yml does not need this one. Keep it out of the required checks until it has proved stable.
+# Runs the compiled Windows binary, offline, on every pull request, and installs it with install.ps1. A failure shows
+# red but does not block the merge: the gate job in ci.yml does not need this one. Keep it out of the required checks
+# until it has proved stable. install.yml sets up a real project with it every night.
 on:
   pull_request:
 
@@ -41,3 +42,5 @@ jobs:
         run: npm run -s build:bin:windows-x64
       - name: Run the binary from an empty folder
         run: npm run -s smoke:bin -- dist/hancrafted-windows-x64.exe
+      - name: Install the binary with the PowerShell installer
+        run: npm run -s smoke:install -- dist/hancrafted-windows-x64.exe

@@ -3,7 +3,6 @@ set -eu
 
 main() {
   base="${HANCRAFTED_RELEASE_BASE:-https://github.com/hancrafted/cli/releases}"
-  asset="hancrafted-darwin-arm64"
 
   fail() {
     printf 'hancrafted install: %s\n' "$1" >&2
@@ -12,9 +11,16 @@ main() {
 
   system=$(uname -s)
   machine=$(uname -m)
-  if [ "$system" != "Darwin" ] || [ "$machine" != "arm64" ]; then
-    fail "this installer ships hancrafted for macOS on Apple silicon (Darwin arm64), and this machine is $system $machine. Nothing was installed."
-  fi
+  case "$system $machine" in
+    "Darwin arm64") asset="hancrafted-darwin-arm64" ;;
+    "Linux x86_64") asset="hancrafted-linux-x64" ;;
+    MINGW*|MSYS*|CYGWIN*)
+      fail "on Windows, run the PowerShell installer instead: irm $base/latest/download/install.ps1 | iex. Nothing was installed."
+      ;;
+    *)
+      fail "this installer ships hancrafted for macOS on Apple silicon (Darwin arm64) and Linux on x64 (Linux x86_64), and this machine is $system $machine. Nothing was installed."
+      ;;
+  esac
 
   [ -n "${HOME:-}" ] || fail "HOME is not set."
 

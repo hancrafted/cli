@@ -31,6 +31,7 @@ import { MANIFEST_PATH } from '../update/manifest.pure.ts';
 import { show } from '../update/print-report.impure.ts';
 import { writeAll } from '../update/write-all.impure.ts';
 import { commentCharConflicts } from './comment-char.pure.ts';
+import { hooksOffWarnings } from './hooks-off.impure.ts';
 import { hooksPathConflicts, hooksPathNotes, huskyFolderConflicts } from './hooks-path.pure.ts';
 import { judge } from './judge.impure.ts';
 import { judgedInstalls } from './judged-installs.pure.ts';
@@ -84,7 +85,7 @@ async function applyPlan(chosen: Chosen, planned: Planned, session: Session): Pr
   const { answers } = chosen;
   const { io } = session;
   const notices = await applyOrRestore(planned, chosen, session);
-  for (const message of notices) io.out(`warning: ${message}\n`);
+  for (const message of [...notices, ...(await hooksOffWarnings(chosen, session))]) io.out(`warning: ${message}\n`);
   for (const note of closingNotes(answers)) io.out(`${note}\n`);
   io.out('Done. Review the changes and commit when ready.\n');
 }
