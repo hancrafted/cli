@@ -16,10 +16,9 @@ export interface AgentTraits {
   readonly refusal?: string;
 }
 
-export type AgentPlace = {
-  readonly kind: 'folder';
-  readonly root: AbsolutePath;
-};
+export type AgentPlace =
+  | { readonly kind: 'folder'; readonly root: AbsolutePath }
+  | { readonly kind: 'isolated'; readonly repository: AbsolutePath; readonly commit: string };
 
 export interface AgentTrace {
   readonly traceparent: string;
@@ -47,6 +46,7 @@ export interface AgentAnswer {
   readonly exitCode: number;
   readonly stderr: string;
   readonly timedOut: boolean;
+  readonly refusedConnections?: readonly string[];
 }
 
 export interface AgentQuestion {
@@ -57,7 +57,7 @@ export interface AgentQuestion {
   readonly timeoutMilliseconds?: number;
 }
 
-export type AgentReply = Omit<AgentAnswer, 'toolCalls'>;
+export type AgentReply = Omit<AgentAnswer, 'toolCalls' | 'refusedConnections'>;
 
 export interface AgentLaunchSettings {
   readonly binaries?: Readonly<Partial<Record<AgentName, string>>>;

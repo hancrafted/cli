@@ -1,4 +1,5 @@
-import type { CliSpec } from './agent-cli.types.ts';
+import { AGENT_ACCESS } from '../isolation/agent-access.pure.ts';
+import type { ArgsContext, CliSpec } from './agent-cli.types.ts';
 import { parseAntigravityStream } from './antigravity-stream.pure.ts';
 import { DENIED_GIT } from './git-permissions.pure.ts';
 
@@ -20,14 +21,8 @@ const SANDBOX_HOOKS = {
   },
 };
 
-export const antigravitySpec: CliSpec = {
-  binaryName: 'agy',
-  efforts: ['none', 'low', 'medium', 'high', 'xhigh', 'max'],
-  contextWindows: [],
-  skillDir: '.agents/skills',
-  workspaceFiles: { '.agents/hooks.json': JSON.stringify(SANDBOX_HOOKS) },
-  toolCallsObserved: true,
-  args: ({ message, model, effort }) => [
+function antigravityArgs({ message, model, effort }: ArgsContext): string[] {
+  return [
     '-p',
     message,
     '--output-format',
@@ -40,6 +35,21 @@ export const antigravitySpec: CliSpec = {
     JSON.stringify(SANDBOXED_SETTINGS),
     ...(model === undefined ? [] : ['--model', model]),
     ...(effort === undefined ? [] : ['--effort', effort]),
-  ],
+  ];
+}
+
+export const antigravitySpec: CliSpec = {
+  binaryName: 'agy',
+  efforts: ['none', 'low', 'medium', 'high', 'xhigh', 'max'],
+  contextWindows: [],
+  skillDir: '.agents/skills',
+  workspaceFiles: { '.agents/hooks.json': JSON.stringify(SANDBOX_HOOKS) },
+  toolCallsObserved: true,
+  args: antigravityArgs,
   parse: parseAntigravityStream,
+  isolated: {
+    access: AGENT_ACCESS.antigravity,
+    environment: { AGY_CLI_DISABLE_AUTO_UPDATE: 'true', ANTIGRAVITY_DISABLE_TELEMETRY: 'true' },
+    args: antigravityArgs,
+  },
 };

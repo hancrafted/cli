@@ -4,6 +4,7 @@ import type {
   AgentAnswer,
   AgentLaunchSettings,
   AgentName,
+  AgentPlace,
   AgentQuestion,
   AgentReply,
   Agents,
@@ -12,7 +13,9 @@ import type {
   AgentTraits,
   AssetId,
 } from '@hancrafted/kernel';
-import type { AgentsPorts, CliSpec } from './agent-cli.types.ts';
+import { openIsolation } from '../isolation/isolation.impure.ts';
+import type { IsolatedPlace } from '../isolation/isolation.types.ts';
+import type { AgentsPorts, ArgsContext, CliResult, CliSpec, Launch } from './agent-cli.types.ts';
 import { antigravitySpec } from './antigravity.pure.ts';
 import { binaryFor, refusalFor } from './binary-choice.pure.ts';
 import { claudeSpec } from './claude.pure.ts';
@@ -58,9 +61,9 @@ export function traceVariables(spec: CliSpec, trace: AgentTrace | undefined): Re
   };
 }
 
-function installedScripts(ports: AgentsPorts, spec: CliSpec, task: AgentTask): string[] {
+function installedScripts(ports: AgentsPorts, { spec, task }: Start, root: AbsolutePath): string[] {
   if (task.skill === undefined) return [];
-  const folder = path.join(task.place.root, spec.skillDir, task.skill, 'scripts') as AbsolutePath;
+  const folder = path.join(root, spec.skillDir, task.skill, 'scripts') as AbsolutePath;
   return (ports.fs.list(folder) ?? [])
     .map((entry) => entry.name)
     .filter((name) => name.endsWith('.sh'))
@@ -75,31 +78,90 @@ function writeWorkspaceFiles(ports: AgentsPorts, spec: CliSpec, root: AbsolutePa
   }
 }
 
-function argumentsOf(ports: AgentsPorts, spec: CliSpec, task: AgentTask): string[] {
-  return spec.args({
-    skill: task.skill,
-    message: task.message,
-    sessionId: ports.machine.randomId(),
-    root: task.place.root,
-    model: task.model,
-    effort: task.effort,
-    contextWindow: task.contextWindow,
-    scripts: installedScripts(ports, spec, task),
+function throughSymlink(ports: AgentsPorts, root: AbsolutePath, relative: string): boolean {
+  const names = relative.split('/');
+  return names.some((_name, index) => {
+    const step = path.join(root, ...names.slice(0, index + 1)) as AbsolutePath;
+    return ports.fs.kindOf(step, false) === 'symlink';
   });
 }
 
-async function run(ports: AgentsPorts, settings: AgentLaunchSettings, task: AgentTask): Promise<AgentAnswer> {
+function writeIntoCopy(ports: AgentsPorts, spec: CliSpec, root: AbsolutePath): void {
+  const linked = Object.keys(spec.workspaceFiles ?? {}).find((relative) => throughSymlink(ports, root, relative));
+  if (linked !== undefined) throw new Error(`cannot isolate: the commit holds a symlink on the way to ${linked}`);
+  writeWorkspaceFiles(ports, spec, root);
+}
+
+interface Start {
+  readonly spec: CliSpec;
+  readonly command: string;
+  readonly task: AgentTask;
+}
+
+const argsContext = (ports: AgentsPorts, start: Start, root: AbsolutePath): ArgsContext => ({
+  skill: start.task.skill,
+  message: start.task.message,
+  sessionId: ports.machine.randomId(),
+  root,
+  model: start.task.model,
+  effort: start.task.effort,
+  contextWindow: start.task.contextWindow,
+  scripts: installedScripts(ports, start, root),
+});
+
+const launchOf = ({ spec, task }: Start): Pick<Launch, 'environment' | 'timeoutMilliseconds'> => ({
+  environment: { ...task.environment, ...traceVariables(spec, task.trace) },
+  timeoutMilliseconds: task.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS,
+});
+
+const answerOf = (spec: CliSpec, { stdout, ...ended }: CliResult): AgentAnswer => ({ ...spec.parse(stdout), ...ended });
+
+async function runInFolder(ports: AgentsPorts, start: Start, root: AbsolutePath): Promise<AgentAnswer> {
+  const { spec, command } = start;
+  writeWorkspaceFiles(ports, spec, root);
+  const args = spec.args(argsContext(ports, start, root));
+  return answerOf(spec, await launchCli(ports, { ...launchOf(start), command, args, cwd: root }));
+}
+
+async function runInCopy(ports: AgentsPorts, start: Start, copy: IsolatedPlace): Promise<AgentAnswer> {
+  const { spec, command } = start;
+  writeIntoCopy(ports, spec, copy.root);
+  const launch = launchOf(start);
+  const result = await launchCli(ports, {
+    ...launch,
+    ...copy.wrap(command, spec.isolated.args(argsContext(ports, start, copy.root))),
+    cwd: copy.root,
+    environment: { ...launch.environment, ...spec.isolated.environment },
+    isolation: copy.environment,
+  });
+  return { ...answerOf(spec, result), refusedConnections: copy.refusedConnections() };
+}
+
+async function runIsolated(
+  ports: AgentsPorts,
+  start: Start,
+  { repository, commit }: Extract<AgentPlace, { kind: 'isolated' }>,
+): Promise<AgentAnswer> {
+  const { trace } = start.task;
+  const copy = await openIsolation(ports, {
+    repository,
+    commit,
+    access: start.spec.isolated.access,
+    loopbackPorts: trace === undefined ? [] : [trace.receiverPort],
+  });
+  try {
+    return await runInCopy(ports, start, copy);
+  } finally {
+    await copy.close();
+  }
+}
+
+function run(ports: AgentsPorts, settings: AgentLaunchSettings, task: AgentTask): Promise<AgentAnswer> {
   const binary = binaryFor(task.agent, settings);
   const spec = specOf(task.agent, () => ports.assets.text(FAKE_CLI_ASSET));
-  writeWorkspaceFiles(ports, spec, task.place.root);
-  const { stdout, exitCode, stderr, timedOut } = await launchCli(ports, {
-    command: binary ?? spec.binaryName,
-    args: argumentsOf(ports, spec, task),
-    cwd: task.place.root,
-    environment: { ...task.environment, ...traceVariables(spec, task.trace) },
-    timeoutMilliseconds: task.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS,
-  });
-  return { ...spec.parse(stdout), exitCode, stderr, timedOut };
+  const start = { spec, command: binary ?? spec.binaryName, task };
+  const { place } = task;
+  return place.kind === 'folder' ? runInFolder(ports, start, place.root) : runIsolated(ports, start, place);
 }
 
 async function ask(ports: AgentsPorts, settings: AgentLaunchSettings, question: AgentQuestion): Promise<AgentReply> {

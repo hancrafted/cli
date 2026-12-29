@@ -1,4 +1,5 @@
-import type { CliSpec } from './agent-cli.types.ts';
+import { AGENT_ACCESS } from '../isolation/agent-access.pure.ts';
+import type { ArgsContext, CliSpec } from './agent-cli.types.ts';
 import { parseClaudeStream } from './claude-stream.pure.ts';
 import { DENIED_GIT, READ_ONLY_GIT } from './git-permissions.pure.ts';
 
@@ -29,6 +30,39 @@ const allowedTools = (root: string, skill: string | undefined, scripts: readonly
 
 const DISALLOWED_TOOLS = DENIED_COMMANDS.map((command) => `Bash(${command}:*)`).join(',');
 
+const TOOLS_THAT_ACT_BEYOND_THE_RUN = ['CronCreate', 'RemoteTrigger', 'WebSearch'];
+
+const ISOLATED_SETTINGS = {
+  disableRemoteControl: true,
+  disableClaudeAiConnectors: true,
+  autoMemoryEnabled: false,
+  enableArtifact: false,
+};
+
+function claudeArgs(context: ArgsContext, alsoDenied: readonly string[] = []): string[] {
+  const { skill, message, sessionId, root, model, effort, contextWindow, scripts } = context;
+  return [
+    '-p',
+    message,
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--session-id',
+    sessionId,
+    '--permission-mode',
+    'acceptEdits',
+    '--allowedTools',
+    allowedTools(root, skill, scripts),
+    '--disallowedTools',
+    [DISALLOWED_TOOLS, ...alsoDenied].join(','),
+    '--setting-sources',
+    'project,local',
+    ...(model === undefined ? [] : ['--model', model]),
+    ...(effort === undefined ? [] : ['--effort', effort]),
+    ...(contextWindow === undefined ? [] : ['--autocompact', String(contextWindow)]),
+  ];
+}
+
 export const claudeSpec: CliSpec = {
   binaryName: 'claude',
   efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
@@ -48,27 +82,26 @@ export const claudeSpec: CliSpec = {
       OTEL_LOG_TOOL_CONTENT: content,
     };
   },
-  args: ({ skill, message, sessionId, root, model, effort, contextWindow, scripts }) => [
-    '-p',
-    message,
-    '--output-format',
-    'stream-json',
-    '--verbose',
-    '--session-id',
-    sessionId,
-    '--permission-mode',
-    'acceptEdits',
-    '--allowedTools',
-    allowedTools(root, skill, scripts),
-    '--disallowedTools',
-    DISALLOWED_TOOLS,
-    '--setting-sources',
-    'project,local',
-    ...(model === undefined ? [] : ['--model', model]),
-    ...(effort === undefined ? [] : ['--effort', effort]),
-    ...(contextWindow === undefined ? [] : ['--autocompact', String(contextWindow)]),
-  ],
+  args: (context) => claudeArgs(context),
   parse: parseClaudeStream,
+  isolated: {
+    access: AGENT_ACCESS.claude,
+    environment: {
+      CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+      CLAUDE_CODE_DISABLE_CRON: '1',
+      CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL: '1',
+      CLAUDE_CODE_SKIP_PROMPT_HISTORY: '1',
+      ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
+    },
+    args: (context) => [
+      ...claudeArgs(context, TOOLS_THAT_ACT_BEYOND_THE_RUN),
+      '--no-session-persistence',
+      '--strict-mcp-config',
+      '--no-chrome',
+      '--settings',
+      JSON.stringify(ISOLATED_SETTINGS),
+    ],
+  },
 };
 
 export const claudeJudgeArgs = (prompt: string, model: string | undefined): string[] => [

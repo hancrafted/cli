@@ -1,4 +1,5 @@
 import type { AbsolutePath, AgentAnswer, AgentTraits, Ports } from '@hancrafted/kernel';
+import type { AccessDescription, IsolatedEnvironment, IsolationPorts } from '../isolation/isolation.types.ts';
 
 export type ParsedRun = Pick<AgentAnswer, 'output' | 'toolCalls'>;
 
@@ -13,6 +14,12 @@ export interface ArgsContext {
   readonly scripts: readonly string[];
 }
 
+export interface IsolatedLaunch {
+  readonly access: AccessDescription;
+  readonly environment: Readonly<Record<string, string>>;
+  args(context: ArgsContext): string[];
+}
+
 export interface CliSpec extends Pick<AgentTraits, 'efforts' | 'contextWindows' | 'toolCallsObserved'> {
   readonly binaryName: string;
   readonly skillDir: string;
@@ -20,6 +27,7 @@ export interface CliSpec extends Pick<AgentTraits, 'efforts' | 'contextWindows' 
   traceEnvironment?(receiver: string, traceContent: boolean): Readonly<Record<string, string>>;
   args(context: ArgsContext): string[];
   parse(stdout: string): ParsedRun;
+  readonly isolated: IsolatedLaunch;
 }
 
 export interface CliResult {
@@ -34,6 +42,7 @@ export interface Launch {
   readonly args: readonly string[];
   readonly cwd: AbsolutePath;
   readonly environment?: Readonly<Record<string, string>>;
+  readonly isolation?: IsolatedEnvironment;
   readonly timeoutMilliseconds: number;
 }
 
@@ -41,7 +50,7 @@ export type LaunchPorts = Pick<Ports, 'proc' | 'machine'>;
 
 export type JudgePorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
 
-export type AgentsPorts = Pick<Ports, 'fs' | 'proc' | 'machine' | 'assets'>;
+export type AgentsPorts = Pick<Ports, 'fs' | 'proc' | 'machine' | 'assets'> & Pick<IsolationPorts, 'dial'>;
 
 export interface JudgeOptions {
   readonly binary?: string;
