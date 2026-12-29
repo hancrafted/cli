@@ -2,16 +2,13 @@ name: Install
 
 # Installs hancrafted with the command the README gives, on every platform it is released for, then sets up a real
 # project with it. Nightly it installs a build of main, and after a release it installs that release. A nightly or
-# release failure files one `needs-triage` issue. No gate needs this workflow, so it never blocks a merge.
+# release failure files one `needs-triage` issue. It takes minutes and waits for a macOS runner, so it does not run on
+# pull requests: windows.yml installs the Windows binary there. Start it by hand to test a branch.
 on:
   schedule:
     - cron: '0 3 * * *'
   release:
     types: [published]
-  pull_request:
-    paths:
-      - '.github/workflows/install.yml'
-      - 'scripts/install*'
   workflow_dispatch:
 
 permissions:
@@ -19,7 +16,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 defaults:
   run:
