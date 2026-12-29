@@ -31,11 +31,19 @@ const fields = () => ({
   },
 });
 
+const parts = () => ({
+  labels: { fields: ['type', 'domain'], step: 1 },
+  concern: { fields: ['concern'], step: 1 },
+  closing: { moves: ['done'], step: 1 },
+  ready: { moves: ['ready-for-agent'], step: 1, after: ['labels'] },
+});
+
 export const configDocument = () => ({
   tracker: { kind: 'github', repository: 'octocat/tools' },
   waiting: 'needs-triage',
   states: states(),
   fields: fields(),
+  parts: parts(),
   writes: { comment: true, labels: true, close: true, description: false },
 });
 

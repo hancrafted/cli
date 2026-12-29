@@ -1,4 +1,4 @@
-import { filledText, mapOf, objectOf, oneOf, textMatching, trueOrFalse } from './shape.pure.ts';
+import { dateTime, filledText, listOf, mapOf, objectOf, oneOf, step, textMatching, trueOrFalse } from './shape.pure.ts';
 
 const REPOSITORY = /^[A-Za-z0-9_][\w.-]*\/[\w.-]+$/;
 
@@ -26,11 +26,17 @@ const writes = objectOf({
   required: { comment: trueOrFalse, labels: trueOrFalse, close: trueOrFalse, description: trueOrFalse },
 });
 
+const part = objectOf({
+  required: { step },
+  optional: { fields: listOf(filledText), moves: listOf(filledText), since: dateTime, after: listOf(filledText) },
+});
+
 export const configShape = objectOf({
   required: {
     waiting: filledText,
     states: mapOf(state, { filled: true }),
     fields: mapOf(field, { filled: true }),
+    parts: mapOf(part, { filled: true }),
     writes,
   },
   optional: { tracker },

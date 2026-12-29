@@ -101,6 +101,56 @@ describe('failure cases', () => {
     ['a missing write right', set('writes.description', undefined), 'writes.description: must be true or false'],
     ['an empty meaning', set('fields.type.meaning', ' '), 'fields.type.meaning: must be a text that is not empty'],
     ['no field at all', set('fields', {}), 'fields: must not be empty'],
+    ['no parts', set('parts', undefined), 'parts: must be a map'],
+    ['a step that is neither 1 nor 2', set('parts.labels.step', 3), 'parts.labels.step: must be 1 or 2'],
+    ['an unknown key of a part', set('parts.labels.owner', 'me'), 'parts.labels: unknown key "owner"'],
+    [
+      'a part with a field that does not exist',
+      set('parts.concern.fields', ['concern', 'priority']),
+      'parts.concern.fields[1]: there is no field "priority"',
+    ],
+    [
+      'a part with a move to a state that does not exist',
+      set('parts.closing.moves', ['shipped']),
+      'parts.closing.moves[0]: there is no state "shipped"',
+    ],
+    [
+      'a part after a part that does not exist',
+      set('parts.ready.after', ['sorting']),
+      'parts.ready.after[0]: there is no part "sorting"',
+    ],
+    ['a field in no part', set('parts.concern.fields', []), 'fields.concern: is in no part'],
+    [
+      'a field in two parts',
+      set('parts.concern.fields', ['concern', 'type']),
+      'parts.concern.fields[1]: the field "type" is already in parts.labels',
+    ],
+    [
+      'a state in two parts',
+      set('parts.ready.moves', ['done']),
+      'parts.ready.moves[0]: the state "done" is already in parts.closing',
+    ],
+    ['step 2 without since', set('parts.labels.step', 2), 'parts.labels.since: step 2 needs since'],
+    [
+      'since on step 1',
+      set('parts.labels.since', '2026-12-30T10:00:00Z'),
+      'parts.labels.since: only step 2 takes since',
+    ],
+    [
+      'a since that is no date and time',
+      set('parts.labels', { fields: ['type', 'domain'], step: 2, since: '30.12.2026' }),
+      'parts.labels.since: must be an ISO date and time, such as 2026-12-30T10:00:00Z',
+    ],
+    [
+      'a since of a day that does not exist',
+      set('parts.labels', { fields: ['type', 'domain'], step: 2, since: '2026-02-30T10:00:00Z' }),
+      'parts.labels.since: must be an ISO date and time, such as 2026-12-30T10:00:00Z',
+    ],
+    [
+      'the switch of ready while type and domains are on their first step',
+      set('parts.ready', { moves: ['ready-for-agent'], step: 2, since: '2026-12-30T10:00:00Z', after: ['labels'] }),
+      'parts.ready.step: it cannot be 2 while parts.labels is on step 1',
+    ],
   ];
 
   it.each(REFUSED)('refuses %s', (_name, change, expected) => {
@@ -114,6 +164,19 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('accepts a part on step 2 with its since, and a part after it on step 2', () => {
+    // ARRANGE
+    const since = '2026-12-30T10:00:00+01:00';
+    const change: Change = (document) =>
+      set('parts.ready', { moves: ['ready-for-agent'], step: 2, since, after: ['labels'] })(
+        set('parts.labels', { fields: ['type', 'domain'], step: 2, since })(document) as Record<string, unknown>,
+      );
+    // ACT
+    const problems = problemsOf(change);
+    // ASSERT
+    expect(problems).toEqual([]);
+  });
+
   it('lists every problem, not only the first', () => {
     // ARRANGE
     const expected = ['config: unknown key "colour"', 'waiting: there is no state "inbox"'];
