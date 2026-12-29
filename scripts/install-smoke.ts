@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -21,12 +21,15 @@ interface Expected {
   version: string;
 }
 
+const writtenAt = (path: string): number | undefined => statSync(path, { throwIfNoEntry: false })?.mtimeMs;
+
 async function installs(label: string, machine: Machine, { line, version }: Expected): Promise<void> {
-  rmSync(machine.binary, { force: true });
+  const before = writtenAt(machine.binary);
   const ran = await runOn(withoutBin(machine), platform.shell(line));
   const answer = await runOn(machine, [machine.binary, '--version']);
   const reported = answer.output.trim() === version && ran.output.includes(`installed hancrafted ${version}`);
-  if (ran.code !== 0 || !reported || !ran.output.includes('is not on your PATH'))
+  const replaced = writtenAt(machine.binary) !== before;
+  if (ran.code !== 0 || !reported || !replaced || !ran.output.includes('is not on your PATH'))
     return void problems.push(describeRun(`${label}: ${line}`, ran), describeRun('--version', answer));
   console.log(`install smoke: ${label}: ${line}`);
 }
@@ -51,7 +54,7 @@ async function localRelease(home: string, binary: string): Promise<void> {
   await withLocalRelease(release, async (base) => {
     const machine = cleanMachine(home, { HANCRAFTED_RELEASE_BASE: base });
     await installs('latest', machine, { line: platform.line(latestScripts(base)), version });
-    await installs('pinned', machine, { line: platform.line(latestScripts(base), version), version });
+    await installs('pinned, over the first', machine, { line: platform.line(latestScripts(base), version), version });
     if (problems.length > 0) return;
     await refuses(machine, base, { version: BROKEN_VERSION, reason: 'sha256 mismatch' });
     await refuses(machine, base, { version: '1.2', reason: 'is not a semantic version' });

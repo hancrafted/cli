@@ -5,6 +5,7 @@ param([string] $Version)
 
   $ErrorActionPreference = 'Stop'
   $asset = 'hancrafted-windows-x64.exe'
+  $moveAttempts = 10
   $base = 'https://github.com/hancrafted/cli/releases'
   if ($env:HANCRAFTED_RELEASE_BASE) { $base = $env:HANCRAFTED_RELEASE_BASE }
 
@@ -80,10 +81,16 @@ param([string] $Version)
 
     [void] [System.IO.Directory]::CreateDirectory($folder)
     Copy-Item -LiteralPath $download -Destination $staged
-    try {
-      Move-Item -LiteralPath $staged -Destination $target -Force
-    } catch {
-      Stop-Install "could not replace $target. Close every running hancrafted and run the installer again. $_"
+    for ($attempt = 1; $attempt -le $moveAttempts; $attempt++) {
+      try {
+        Move-Item -LiteralPath $staged -Destination $target -Force
+        break
+      } catch {
+        if ($attempt -eq $moveAttempts) {
+          Stop-Install "could not replace $target. Close every running hancrafted and run the installer again. $_"
+        }
+        Start-Sleep -Milliseconds 500
+      }
     }
   } finally {
     Remove-Item -LiteralPath $staged -Force -ErrorAction SilentlyContinue
