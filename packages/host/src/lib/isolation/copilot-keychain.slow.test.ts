@@ -9,6 +9,10 @@ import { nodePorts } from '../node-ports.impure.ts';
 import { AGENT_ACCESS } from './agent-access.pure.ts';
 import { openIsolation } from './isolation.impure.ts';
 
+const SECURITY = '/usr/bin/security';
+
+const OSASCRIPT = '/usr/bin/osascript';
+
 const onMac = process.platform === 'darwin';
 
 const SETUP_MILLISECONDS = 120_000;
@@ -121,14 +125,12 @@ const cleanups: (() => unknown)[] = [];
 const keychainFile = (home: string, name = 'work'): string => join(home, `Library/Keychains/${name}.keychain-db`);
 
 const keychainSettings = (): string[] =>
-  ['list-keychains', 'default-keychain'].map((question) =>
-    spawnSync('/usr/bin/security', [question]).stdout.toString(),
-  );
+  ['list-keychains', 'default-keychain'].map((question) => spawnSync(SECURITY, [question]).stdout.toString());
 
 function homeWithKeychains(home: string): string {
   const env = nodeMachine().baseEnvironment({ HOME: home });
-  const security = (...args: string[]) => execFileSync('/usr/bin/security', args, { env, stdio: 'ignore' });
-  const readers = ['-T', '/usr/bin/security', '-T', '/usr/bin/osascript'];
+  const security = (...args: string[]) => execFileSync(SECURITY, args, { env, stdio: 'ignore' });
+  const readers = ['-T', SECURITY, '-T', OSASCRIPT];
   mkdirSync(join(home, 'Library/Keychains'), { recursive: true });
   for (const [name, service] of Object.entries({ login: 'in-login', work: 'sign-in' })) {
     const file = keychainFile(home, name);
@@ -240,7 +242,7 @@ describe('failure cases', () => {
     // ARRANGE
     const expected = ['unlocked', 'genuine'];
     const script = (text: string, ...args: string[]) =>
-      execFileSync('/usr/bin/osascript', ['-l', 'JavaScript', '-e', text, ...args], { encoding: 'utf8' }).trim();
+      execFileSync(OSASCRIPT, ['-l', 'JavaScript', '-e', text, ...args], { encoding: 'utf8' }).trim();
     const file = keychainFile(attackedHome);
     // ACT
     const actual = [script(LOCK_STATE, file), script(READ_WITH_FRAMEWORK, file, 'sign-in')];

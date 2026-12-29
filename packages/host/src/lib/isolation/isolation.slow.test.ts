@@ -12,6 +12,8 @@ import { nodePorts } from '../node-ports.impure.ts';
 import { openIsolation } from './isolation.impure.ts';
 import type { AccessDescription, IsolatedPlace, IsolationPorts } from './isolation.types.ts';
 
+const SECURITY = '/usr/bin/security';
+
 const onMac = process.platform === 'darwin';
 
 const SETUP_MILLISECONDS = 60_000;
@@ -249,7 +251,7 @@ function writeWorld(): AbsolutePath {
 
 function fakeKeychain(home: string): void {
   const env = nodeMachine().baseEnvironment({ HOME: home });
-  const security = (...args: string[]) => execFileSync('/usr/bin/security', args, { env, stdio: 'ignore' });
+  const security = (...args: string[]) => execFileSync(SECURITY, args, { env, stdio: 'ignore' });
   const file = join(home, KEYCHAIN);
   mkdirSync(dirname(file), { recursive: true });
   security('create-keychain', '-p', 'fake', file);

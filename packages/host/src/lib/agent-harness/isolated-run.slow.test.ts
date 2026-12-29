@@ -13,6 +13,8 @@ import { treeAssets } from '../node-assets.impure.ts';
 import { sourceTreeRoot } from '../source-tree.impure.ts';
 import { hostAgentHarness } from './host-agent-harness.impure.ts';
 
+const SECURITY = '/usr/bin/security';
+
 type Agent = Exclude<IsolatedAgentName, 'fake'>;
 
 const onMac = process.platform === 'darwin';
@@ -188,7 +190,7 @@ function writeSource(source: string): void {
 
 function fakeKeychain(home: string): void {
   const env = nodeMachine().baseEnvironment({ HOME: home });
-  const security = (...args: string[]) => execFileSync('/usr/bin/security', args, { env, stdio: 'ignore' });
+  const security = (...args: string[]) => execFileSync(SECURITY, args, { env, stdio: 'ignore' });
   const file = join(home, KEYCHAIN);
   mkdirSync(dirname(file), { recursive: true });
   security('create-keychain', '-p', 'fake', file);
