@@ -21,31 +21,29 @@ interface PlatformShape {
   binaryName: string;
   stubSuffix: string;
   boundsSlots: boolean;
-  stubScript: (tool: string, exitVariable: string) => string;
+  stubScript: (tool: string) => string;
 }
 
 const POSIX: PlatformShape = {
   binaryName: 'hancrafted',
   stubSuffix: '',
   boundsSlots: true,
-  stubScript: (tool, exitVariable) => `#!/bin/sh\necho "${tool} $*" >> "$STUB_LOG"\nexit "\${${exitVariable}:-0}"\n`,
+  stubScript: (tool) => `#!/bin/sh\necho "${tool} $*" >> "$STUB_LOG"\nexit "\${STUB_EXIT:-0}"\n`,
 };
 
 const WINDOWS: PlatformShape = {
   binaryName: 'hancrafted.exe',
   stubSuffix: '.cmd',
   boundsSlots: false,
-  stubScript: (tool, exitVariable) =>
-    [`@>>"%STUB_LOG%" echo ${tool} %*`, `@if defined ${exitVariable} exit /b %${exitVariable}%`, '@exit /b 0', ''].join(
-      '\r\n',
-    ),
+  stubScript: (tool) =>
+    [`@>>"%STUB_LOG%" echo ${tool} %*`, '@if defined STUB_EXIT exit /b %STUB_EXIT%', '@exit /b 0', ''].join('\r\n'),
 };
 
 export const platformShape = process.platform === 'win32' ? WINDOWS : POSIX;
 
-export function writeStubTool(folder: string, tool: string, exitVariable = 'STUB_EXIT'): void {
+export function writeStubTool(folder: string, tool: string): void {
   const path = join(folder, `${tool}${platformShape.stubSuffix}`);
-  writeFileSync(path, platformShape.stubScript(tool, exitVariable));
+  writeFileSync(path, platformShape.stubScript(tool));
   chmodSync(path, 0o755);
 }
 

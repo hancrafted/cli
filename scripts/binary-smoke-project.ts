@@ -56,7 +56,6 @@ function tinyProject(cwd: string, environment: NodeJS.ProcessEnv): string[] {
   mkdirSync(bin, { recursive: true });
   writeFileSync(join(cwd, 'package.json'), JSON.stringify(TINY_PACKAGE));
   writeStubTool(bin, 'vitest');
-  writeStubTool(bin, 'tsc', 'STUB_TSC_EXIT');
   const init = invoke({ command: 'git', args: ['init', '--quiet'], cwd, env: environment });
   return init.code === 0 ? [] : [`git init: exit ${init.code}: ${init.stderr.trim()}`];
 }
