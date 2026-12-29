@@ -163,9 +163,9 @@ Only the scripts for the integrations you selected are added. The `verify*` scri
 
 `hancrafted verify [quick|commit|all|push|static|unit|nightly|build] [--dry-run | --skippable]` runs a plan of checks. A step
 whose script or tool the project lacks is skipped and named, never failed. tsc is also skipped and
-named when it has nothing to check: git lists no `.ts`, `.mts`, `.cts` or `.tsx` file and
-`tsc --listFilesOnly` reports only TS18003, as in a fresh init repository. Pre-commit runs `commit`,
-pre-push runs `push`.
+named when it has nothing to check: git lists no `.ts`, `.mts`, `.cts` or `.tsx` file, and either no
+`tsconfig.json` exists in the folder or above it, or `tsc --listFilesOnly` reports only TS18003, as in
+a fresh init repository. Pre-commit runs `commit`, pre-push runs `push`.
 
 | Plan      | Steps                                                                                                                                                                                                                                                                                            |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

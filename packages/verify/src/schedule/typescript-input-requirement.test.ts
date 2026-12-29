@@ -29,6 +29,7 @@ const FAILED = '✖ typecheck';
 const NO_INPUTS = 'TS18003';
 const UNREADABLE_BASE = 'TS5083';
 const SYNTAX_ERROR = 'TS1005';
+const TSC_HELP = 'COMMON COMMANDS';
 const INIT_TSCONFIG = { compilerOptions: { strict: true, noEmit: true }, include: ['src', '*.ts', '*.mts'] };
 
 let root: string;
@@ -138,6 +139,16 @@ describe('failure cases', () => {
       },
     );
 
+    it('runs and fails when a .ts file has no tsconfig, since nothing would typecheck it', async () => {
+      // ARRANGE
+      write('src/index.ts', 'export const x = 1;\n');
+      // ACT
+      const outcome = await verify();
+      // ASSERT
+      expect(outcome.passed).toBe(false);
+      expect(outcome.out).toContain(FAILED);
+    });
+
     it('runs and fails when a tsconfig with no input extends a missing base, since tsc reports more than TS18003', async () => {
       // ARRANGE
       tsconfig({ extends: './missing-base.json', include: ['src'] });
@@ -164,6 +175,32 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('the typecheck step of verify', () => {
+    it('skips typecheck in a project with no tsconfig and no TypeScript file, since tsc would print its help and fail', async () => {
+      // ARRANGE
+      write('src/index.js', 'export const answer = 42;\n');
+      // ACT
+      const outcome = await verify();
+      // ASSERT
+      expect(outcome.passed).toBe(true);
+      expect(outcome.out).toContain(SKIPPED);
+      expect(outcome.out).not.toMatch(RAN);
+    });
+
+    it('typechecks against a tsconfig in a folder above the project, since tsc looks for one there', async () => {
+      // ARRANGE
+      write(
+        '../tsconfig.json',
+        '{ "compilerOptions": { "allowJs": true, "checkJs": true }, "include": ["project/src"] }\n',
+      );
+      write('src/index.js', 'export const answer = 42;\nanswer.nope();\n');
+      // ACT
+      const outcome = await verify();
+      // ASSERT
+      expect(outcome.passed).toBe(false);
+      expect(outcome.out).toContain(FAILED);
+      expect(outcome.out).not.toContain(TSC_HELP);
+    });
+
     it('skips typecheck, naming why, in a fresh init project with no TypeScript file, since tsc would exit with TS18003', async () => {
       // ARRANGE
       tsconfig(INIT_TSCONFIG);
