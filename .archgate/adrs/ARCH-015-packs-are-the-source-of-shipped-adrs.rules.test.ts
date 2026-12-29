@@ -51,13 +51,16 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('fails a history entry whose file is gone, and passes the old GEN entries', async () => {
+  it('fails a history entry whose file is gone, and passes only the two old GEN entries', async () => {
     // ARRANGE
-    const history = ['GEN-001-adr', 'ARCH-099-gone'];
+    const history = ['GEN-001-adr', 'GEN-003-own', 'ARCH-099-gone'];
     // ACT
     const actual = await messages([], history);
     // ASSERT
-    expect(actual).toEqual([expect.stringContaining("names 'ARCH-099-gone'")]);
+    expect(actual).toEqual([
+      expect.stringContaining("names 'GEN-003-own'"),
+      expect.stringContaining("names 'ARCH-099-gone'"),
+    ]);
   });
 
   it('fails the exception too when the history names it', async () => {

@@ -10,7 +10,7 @@ const SUFFIX = '(ARCH-002 [kernel-types-only])';
 const TYPE_FILES = 'packages/kernel/src/**/*.types.ts';
 const PACKAGE_FILES = 'packages/*/{src,evals}/**/*.ts';
 const DECLARATION_START_RE = /^(?=export )/m;
-const INTERFACE_RE = /^export (?:interface (\w+)|type (\w+) = \{)/;
+const INTERFACE_RE = /^export (?:interface (\w+)|type (\w+)(?:<[^;{]*>)?\s*=\s*(?:Readonly<\s*)?\{)/;
 const KERNEL_IMPORT_RE = /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'@hancrafted\/kernel'/g;
 const TEST_FILE_RE = /\.test\.ts$/;
 const IMPLEMENTING_PACKAGE = 'host';
@@ -74,7 +74,7 @@ export default {
     },
     'kernel-interface-users': {
       description:
-        'An exported interface of kernel is implemented in host, is part of another kernel type, or is imported by at least two packages.',
+        'An exported interface or object type of kernel is implemented in host, is part of another kernel type, or is imported by at least two packages.',
       severity: 'error',
       async check(ctx) {
         const interfaces = await kernelInterfaces(ctx);

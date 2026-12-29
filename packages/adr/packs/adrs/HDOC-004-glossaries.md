@@ -53,7 +53,7 @@ Options:
 
 **Risks:**
 
-1. **Two glossaries define the same word.** **Mitigation:** a word that a second domain needs in the same sense moves to the root glossary, and review reads both.
+1. **Two glossaries define the same word.** **Mitigation:** review compares a new term with the root glossary and the map.
 
 ## Compliance and Enforcement
 

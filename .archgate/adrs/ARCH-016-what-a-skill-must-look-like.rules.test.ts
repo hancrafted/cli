@@ -99,12 +99,32 @@ describe('failure cases', () => {
 describe('edge cases', () => {
   it('fails a reference that is not Markdown and that nothing links', async () => {
     // ARRANGE
-    const files = { [DRAW]: '# Draw', 'skills/draw/references/colours.yaml': '' };
+    const files = {
+      [DRAW]: '# Draw',
+      'skills/draw/references/colours.yaml': '',
+      'skills/draw/references/.DS_Store': '',
+    };
     // ACT
     const actual = await violationsOf('skill-links-references', files);
     // ASSERT
     expect(actual).toEqual(['skills/draw/references/colours.yaml']);
   });
+
+  it.each(['- Unless it is late.', 'Unless it is late.'])(
+    'fails a protocol with the line %j below it',
+    async (line) => {
+      // ARRANGE
+      const files = {
+        'skills/a/SKILL.md': stateful('Read.', 'Write.'),
+        'skills/b/SKILL.md': stateful('Read.', 'Write.'),
+        'skills/c/SKILL.md': stateful('Read.', `Write.\n${line}`),
+      };
+      // ACT
+      const actual = await violationsOf('skill-context-protocol', files);
+      // ASSERT
+      expect(actual).toEqual(['skills/c/SKILL.md']);
+    },
+  );
 
   it('fails a single stateful skill without a protocol', async () => {
     // ARRANGE

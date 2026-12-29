@@ -11,7 +11,7 @@ for an agent about to write one. `frontmatter-harness` is the first module; OKF 
 preset config rather than as behaviour.
 
 Glossary only. Definitions live here; the mechanics of where each record lives and who
-writes it live in `HDOC-001`, `HDOC-003` and `HDOC-004`, and the promise and the tenets live in
+writes it live in `HDOC-001`, `HDOC-003` and `HDOC-005`, and the promise and the tenets live in
 `docs/product/`.
 
 ## Language

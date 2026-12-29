@@ -123,6 +123,8 @@ describe('failure cases', () => {
   it.each([
     ['an interface', 'export interface Pool {}\n'],
     ['an object type', 'export type Pool = { size: number };\n'],
+    ['a generic object type', 'export type Pool<Unit> = { size: Unit };\n'],
+    ['a readonly object type', 'export type Pool =\n  Readonly<{ size: number }>;\n'],
     ['an interface that only names itself', 'export interface Pool { parent: Pool }\n'],
   ])('fails %s without a user', async (_name, source) => {
     // ARRANGE

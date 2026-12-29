@@ -8,9 +8,10 @@ const CHARACTERS_PER_TOKEN = 4;
 
 const FENCED_BLOCK_RE = /^[ \t]*(```|~~~)[\s\S]*?^[ \t]*\1.*$/gm;
 const LINK_RE = /\]\(([^)\s#]+)[^)]*\)/g;
+const HIDDEN_FILE_RE = /\/\.[^/]+$/;
 const FRONTMATTER_RE = /^---\n([\s\S]*?)\n---\n/;
 const STATEFUL_RE = /^ +state: *(['"]?)stateful\1 *(?:#.*)?$/m;
-const PROTOCOL_RE = /^Context protocol.*\n\n((?:(?:\d+\. |[ \t]+\S).*\n|\n(?=\d+\. |[ \t]+\S))+)/m;
+const PROTOCOL_RE = /^Context protocol.*\n\n((?:.*\S.*\n|\n(?=\d+\. |[ \t]+\S))+)/m;
 
 interface Skill {
   file: string;
@@ -63,7 +64,7 @@ export default {
         for (const skill of await skillsOf(ctx)) {
           const linked = linkedFiles(skill);
           for (const file of (await ctx.glob(`${skill.folder}/references/**/*`)).sort()) {
-            if (linked.has(file)) continue;
+            if (linked.has(file) || HIDDEN_FILE_RE.test(file)) continue;
             ctx.report.violation({
               message: `'${skill.file}' does not link '${file}'. Link it there or delete it (ARCH-016 [skill-links-references]).`,
               file,

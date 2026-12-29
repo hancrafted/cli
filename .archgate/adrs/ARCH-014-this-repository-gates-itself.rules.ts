@@ -14,7 +14,7 @@ const CONFIG = 'harness.config.json';
 const RELEASE_DOWNLOAD_RE = /releases\/(?:latest\/)?download|gh release download/;
 const RUN_RE = /^\s*(?:- )?run:\s*(.+?)\s*$/;
 const BLOCK_SCALAR_RE = /^[|>]/;
-const INSTALL_RE = /^npm ci(?: --\S+)*$/;
+const INSTALL_RE = /^npm ci(?: --[\w=.-]+)*$/;
 
 const SELF_GATE = '(ARCH-014 [self-gate])';
 const ONE_WAY_IN = '(ARCH-014 [checks-enter-a-plan])';

@@ -73,6 +73,15 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('checks-enter-a-plan fails a check that is chained to an install', async () => {
+    // ARRANGE
+    const changed = { [CI]: `${REPOSITORY[CI]}\n${workflow('npm ci --ignore-scripts&&tsc --noEmit')}` };
+    // ACT
+    const actual = await messages('checks-enter-a-plan', changed);
+    // ASSERT
+    expect(actual).toHaveLength(1);
+  });
+
   it('checks-enter-a-plan passes an install with a flag', async () => {
     // ARRANGE
     const changed = { [CI]: `${REPOSITORY[CI]}\n${workflow('npm ci --ignore-scripts')}` };
