@@ -20,6 +20,17 @@ hancrafted eval export refine a1b2c3d4             # a run id, or its results fo
 
 The spans appear in the Phoenix project named for the skill. Phoenix takes OTLP protobuf only, so `replay.ts` encodes with `@opentelemetry/otlp-transformer`. It posts the spans in requests of at most 100 spans each. Phoenix need not run during an eval. `phoenix.sh stop` stops the instance that `start` began; data stays in `~/.phoenix`.
 
+The export adds the text of each run from `promptfoo.json`, matched by `traceId` (`run-content.pure.ts`). It does so with or without `--trace-content`, for any stored run:
+
+| Span | Input | Output |
+| --- | --- | --- |
+| promptfoo's provider span, named for the provider's label | the prompt of the skill run | its reply, or its error when it gave none |
+| `grader provider agent:<cli>-judge` | the judge's full prompt, as messages | the verdict, score and reason |
+
+- A row with more than one judge gets no judge text, since nothing in the stored run says which span belongs to which judge.
+- A run folder without `promptfoo.json` is exported without the text.
+- Phoenix keeps the first copy of a span. To add the text to a run it already holds, delete that run's traces in Phoenix, then export again.
+
 ## What each CLI exports
 
 Evidence 2026-12-09: `claude -p` (Claude Code 2.1.332) and `copilot -p` (Copilot CLI 1.0.123) into Phoenix 22.2.0.

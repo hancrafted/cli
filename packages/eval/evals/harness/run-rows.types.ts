@@ -11,10 +11,18 @@ export interface Span {
 
 export type Outcome = 'pass' | 'fail' | 'not-graded';
 
+export interface Judgement {
+  readonly prompt: string;
+  readonly pass: boolean;
+  readonly score?: number;
+  readonly reason?: string;
+}
+
 export interface GraderResult {
   readonly name: string;
   readonly outcome: Outcome;
   readonly informational: boolean;
+  readonly judgement?: Judgement;
 }
 
 export interface RunRow {
