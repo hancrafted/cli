@@ -255,3 +255,5 @@ indexes:
     packages/eval/docs/:
     packages/eval/docs/reports/:
       entryFields: [date]
+    packages/issue/docs/:
+    packages/issue/docs/product/:

@@ -6,7 +6,7 @@ type: product
 
 # Run an agent in isolation
 
-`agentHarness.run` with the place `{ kind: 'isolated', repository, commit }` starts Copilot or Claude in a throwaway copy of that commit. It works on macOS only, because it needs `sandbox-exec`. On another platform it refuses before anything starts. No command of `hancrafted` uses this place yet.
+`agentHarness.run` with the place `{ kind: 'isolated', repository, commit }` starts Copilot or Claude in a throwaway copy of that commit. It works on macOS only, because it needs `sandbox-exec`. On another platform it refuses before anything starts. [`hancrafted issue triage`](../../packages/issue/docs/product/triage-a-ticket.md) runs its agent in this place.
 
 Both CLIs work in this mode. On 2026-12-29 the live check passed once with Copilot 1.0.129 and once with Claude Code 2.1.332: each read a file of the copy, changed nothing in the source repository, brought back no secret of another checkout, and was refused by the proxy when it called the tracker.
 
