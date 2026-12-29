@@ -1,6 +1,11 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import type { AbsolutePath, AgentName } from '@hancrafted/kernel';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { memoryPorts } from '../memory-ports.impure.ts';
+import { nodeFs } from '../node-fs.impure.ts';
 import { hostAgentHarness } from './host-agent-harness.impure.ts';
 
 const RUN_MILLISECONDS = 1234;
@@ -23,6 +28,46 @@ async function runInFolder(agent: AgentName, report: string | undefined) {
   const answer = await hostAgentHarness({ ...ports, dial: undefined }).run({ agent, message: 'hi', place });
   const file = argumentAfter(ports.ran()[0]?.args ?? [], '--usage-output-file');
   return { answer, ports, file };
+}
+
+const made: string[] = [];
+
+afterEach(() => {
+  for (const folder of made.splice(0)) rmSync(folder, { recursive: true, force: true });
+});
+
+function plantedReport(): string {
+  const folder = mkdtempSync(join(realpathSync(tmpdir()), 'usage-outside-'));
+  made.push(folder);
+  writeFileSync(join(folder, 'usage.json'), REPORT);
+  return folder;
+}
+
+const PLANTS: Record<string, (file: string) => void> = {
+  'a link to a file': (file) => symlinkSync(join(plantedReport(), 'usage.json'), file),
+  'a pipe': (file) => {
+    execFileSync('mkfifo', [file]);
+  },
+  'a folder that leads elsewhere': (file) => {
+    const folder = dirname(file);
+    renameSync(folder, `${folder}-moved`);
+    made.push(`${folder}-moved`);
+    symlinkSync(plantedReport(), folder);
+  },
+  'a folder': (file) => {
+    mkdirSync(file);
+  },
+};
+
+async function runThatPlants(plant: (file: string) => void) {
+  const respond = (request: { readonly args: readonly string[] }) => {
+    plant(argumentAfter(request.args, '--usage-output-file') ?? '');
+    return { code: 0, stdout: '', stderr: '', milliseconds: RUN_MILLISECONDS };
+  };
+  const ports = { ...memoryPorts({ respond }), fs: nodeFs, dial: undefined };
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'usage-run-'))) as AbsolutePath;
+  made.push(root);
+  return hostAgentHarness(ports).run({ agent: 'copilot', message: 'hi', place: { kind: 'folder', root } });
 }
 
 describe('success cases', () => {
@@ -62,6 +107,20 @@ describe('failure cases', () => {
     // ASSERT
     expect([answer.milliseconds, answer.usage]).toEqual([expected, undefined]);
   });
+
+  it.skipIf(process.platform === 'win32').each(Object.entries(PLANTS))(
+    'reads nothing through %s',
+    async (_name, plant) => {
+      // ARRANGE
+      const nothing = undefined;
+
+      // ACT
+      const answer = await runThatPlants(plant);
+
+      // ASSERT
+      expect(answer.usage).toBe(nothing);
+    },
+  );
 });
 
 describe('edge cases', () => {

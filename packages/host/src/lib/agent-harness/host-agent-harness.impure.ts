@@ -101,8 +101,11 @@ interface RunPaths {
 const usageReportIn = (spec: CliSpec, folder: AbsolutePath): AbsolutePath | undefined =>
   spec.usageReportName === undefined ? undefined : (path.join(folder, spec.usageReportName) as AbsolutePath);
 
-function textOfFile(ports: AgentHarnessPorts, file: AbsolutePath | undefined): string | undefined {
-  if (file === undefined) return undefined;
+const isPlainFile = ({ fs }: AgentHarnessPorts, file: AbsolutePath): boolean =>
+  fs.kindOf(file, false) === 'file' && fs.realPath(file) === file;
+
+function textOfReport(ports: AgentHarnessPorts, file: AbsolutePath | undefined): string | undefined {
+  if (file === undefined || !isPlainFile(ports, file)) return undefined;
   const read = ports.fs.read(file);
   return read.kind === 'text' ? read.text : undefined;
 }
@@ -129,15 +132,21 @@ const answerOf = (spec: CliSpec, { stdout, ...ended }: CliResult, reportText: st
   ...ended,
 });
 
+function usageFolder(ports: AgentHarnessPorts, spec: CliSpec): AbsolutePath | undefined {
+  if (spec.usageReportName === undefined) return undefined;
+  const made = ports.fs.makeTemporaryDirectory('agent-usage-');
+  return ports.fs.realPath(made) ?? made;
+}
+
 async function runInFolder(ports: AgentHarnessPorts, start: Start, root: AbsolutePath): Promise<AgentAnswer> {
   const { spec, command } = start;
   writeWorkspaceFiles(ports, spec, root);
-  const folder = spec.usageReportName === undefined ? undefined : ports.fs.makeTemporaryDirectory('agent-usage-');
+  const folder = usageFolder(ports, spec);
   try {
     const usageReport = folder === undefined ? undefined : usageReportIn(spec, folder);
     const args = spec.args(argsContext(ports, start, { root, usageReport }));
     const result = await launchCli(ports, { ...launchOf(start), command, args, cwd: root });
-    return answerOf(spec, result, textOfFile(ports, usageReport));
+    return answerOf(spec, result, textOfReport(ports, usageReport));
   } finally {
     if (folder !== undefined) ports.fs.remove(folder);
   }
@@ -168,7 +177,7 @@ async function runInCopy(
     isolation: environmentIn(copy, isolated, signIn),
   });
   const answer = {
-    ...answerOf(spec, result, textOfFile(ports, usageReport)),
+    ...answerOf(spec, result, textOfReport(ports, usageReport)),
     refusedConnections: copy.refusedConnections(),
   };
   return withoutTokens(answer, Object.values(signIn));
