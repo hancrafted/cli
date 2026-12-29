@@ -3,6 +3,7 @@
   "entry": [
     "vitest.slow.config.ts",
     "vitest.live.config.ts",
+    "scripts/subagent-context.ts",
     "scripts/claude-stand-in.mjs",
     "scripts/claude-tracing/nest.mjs",
     "scripts/claude-tracing/receiver.mjs",

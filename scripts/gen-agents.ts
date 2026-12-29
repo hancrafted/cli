@@ -1,9 +1,10 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
-import { describeDrift, indexLine, skillLine, withBlock, type Block } from './agents-blocks.ts';
+import { describeDrift, indexLine, skillLine, SUBAGENT_PARTS, textIn, withBlock, type Block } from './agents-blocks.ts';
 import { visionLines, type Vision } from './agents-visions.ts';
 
 const TARGET_FILE = 'AGENTS.md';
 const TARGET_LIMIT_BYTES = 24_000;
+const SUBAGENT_PART_LIMIT_CHARACTERS = 10_000;
 const DOMAIN_INDEXES = 'packages/*/docs/index.md';
 const PRINCIPLES = 'skills/principles/*/SKILL.md';
 const PLAYBOOKS = 'skills/playbook/*/SKILL.md';
@@ -37,10 +38,19 @@ const BLOCKS: Readonly<Record<string, () => string[]>> = {
   playbooks: linesFrom(PLAYBOOKS, skillLine),
 };
 
+function assertReachesSubagents(text: string, part: string): void {
+  const sizeCharacters = textIn(text, part).length;
+  if (sizeCharacters > SUBAGENT_PART_LIMIT_CHARACTERS)
+    throw new Error(
+      `has ${sizeCharacters} characters in ${part}, and Claude Code gives a subagent only a preview above ${SUBAGENT_PART_LIMIT_CHARACTERS}`,
+    );
+}
+
 function assertFits(text: string): void {
   const sizeBytes = Buffer.byteLength(text);
   if (sizeBytes >= TARGET_LIMIT_BYTES)
     throw new Error(`has ${sizeBytes} bytes, and Antigravity cuts it off at ${TARGET_LIMIT_BYTES}`);
+  for (const part of SUBAGENT_PARTS) assertReachesSubagents(text, part);
 }
 
 function check(current: string, expected: string, blocks: readonly Block[]): number {

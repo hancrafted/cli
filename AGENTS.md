@@ -195,6 +195,10 @@ Open the index of the matching domain, then the index of the kind you need, then
 
 Before you write a document, run `hancrafted markdown query <path>` for its required fields; `"governance": "invisible"` means that no rule covers the path. After you add, move or describe one, run `hancrafted markdown index`, then `npm run gen:agents`. A new folder needs entries in `markdown-harness.config.yaml`, and a new domain also in `docsGlobs`. In this repository, run every `hancrafted` command as `node packages/cli/src/main.ts`, because an installed release can be older than the config and refuse it. HDOC-001 to HDOC-003 hold the conventions.
 
+## Delegate work
+
+Of this file, only the visions and the list of principles are sure to reach a subagent, and only if the session started in the root of a trusted checkout and Node runs TypeScript. Otherwise, name this file in the task too. Whoever delegates, or the ticket, names every other document and skill it needs. A handover is always a document, never only a message.
+
 ## Principles
 
 **Raise the floor on trust.** Anyone who accepts a result should know what they can rely on, regardless of who did the work. Participants can choose how to meet an obligation. They cannot waive it.
@@ -236,7 +240,7 @@ The repository has two kinds of decision record. Check the frontmatter `type` va
 - An ADR has `type: adr` and lives in [`.archgate/adrs/`](.archgate/adrs/). An ADR constrains how the code is built. `npx archgate check` enforces the ADRs that have a `.rules.ts` file.
 - A decision record has `type: product-decision` or `type: technical-decision` and lives in the `decision-records/` folder of its domain. It says why something was decided, and no rule enforces it. A citation such as design-ADR 0012 means the record of the markdown domain whose file name starts with that number.
 
-The `EVL`, `HADR`, `HCODE`, `HDEP`, `HDOC`, `HMOD` and `HTEST` ADRs in `.archgate/adrs/` are synced copies of `packages/adr/packs/`. Do not edit them there: edit the pack, run `node packages/cli/src/main.ts adr sync`, and commit the result. `adr sync --check` in the gate fails a hand edit. This repository tracks the pack sources, so `hancrafted update` leaves these files, their `.claude/rules` links and the pack domains in `.archgate/config.json` to `adr sync` and does not record them in `.hancrafted/manifest.json`. The `HDOC` pack is `unreleased` in `packs.json`: the binary does not carry it, so only this repository, run from its own source, can name it in `adrPacks`. Repository decisions use the `ARCH` and `MD` domains. Create or edit an ADR with the `archgate:adr-author` skill.
+The `EVL`, `HADR`, `HCODE`, `HDEP`, `HDOC`, `HMOD` and `HTEST` ADRs in `.archgate/adrs/` are synced copies of `packages/adr/packs/`. Do not edit them there: edit the pack, run `node packages/cli/src/main.ts adr sync`, and commit the result. `adr sync --check` in the gate fails a hand edit. This repository tracks the pack sources, so `hancrafted update` leaves these files, their `.claude/rules` links and the pack domains in `.archgate/config.json` to `adr sync`. The `HDOC` pack is `unreleased` in `packs.json`: the binary does not carry it, so only this repository, run from its own source, can name it in `adrPacks`. Repository decisions use the `ARCH` and `MD` domains. Create or edit an ADR with the `archgate:adr-author` skill.
 
 Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads the ADR when you read a file it governs.
 
@@ -260,7 +264,7 @@ Any check can pass over nothing. Before you trust a check that passed, break wha
 
 Run live evals, the judge included, on GitHub Copilot by default. Run them on Claude only when the user asks for it: Claude has a weekly and a 5-hour usage limit. Offline checks and stand-in CLIs run anywhere.
 
-`npm run check:visions-live -- <host harness>...` asks a host harness for the last tenet, in a folder that holds only this file, three times. Run it after a change to the visions block; it uses paid requests, and the same rule about Claude applies.
+`npm run check:visions-live -- <host harness>...` asks a host harness for the last tenet, three times. `--check subagent` asks a subagent for the last tenet of each vision and for a principle, and `--check document` asks for a fact that only one document of the last commit holds, so commit first. Run the first two after a change to the visions, the principles or the start hooks, and the third after a change to an index. They use paid requests, and the same rule about Claude applies.
 
 ## Words
 
