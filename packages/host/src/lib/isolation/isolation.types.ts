@@ -2,9 +2,7 @@ import type { Socket } from 'node:net';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 
 export interface AccessDescription {
-  readonly state: readonly string[];
-  readonly frozen: readonly string[];
-  readonly hidden: readonly string[];
+  readonly reads: readonly string[];
   readonly hosts: readonly string[];
   readonly signInHosts: readonly string[];
 }
@@ -50,6 +48,7 @@ export interface SourceRepository {
 
 export interface IsolatedPlace {
   readonly root: AbsolutePath;
+  readonly temporary: AbsolutePath;
   readonly environment: IsolatedEnvironment;
   wrap(command: string, args: readonly string[]): { command: string; args: readonly string[] };
   refusedConnections(): readonly string[];

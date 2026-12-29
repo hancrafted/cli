@@ -2,6 +2,7 @@ import type {
   AbsolutePath,
   AgentName,
   AgentTask,
+  FsRead,
   IsolatedAgentName,
   ProcessRequest,
   ProcessResult,
@@ -62,24 +63,34 @@ interface Ran {
 
 interface Setup {
   readonly platform?: string;
+  readonly authType?: string;
   readonly result?: ProcessResult | Error;
 }
 
-function answerTo(request: ProcessRequest): ProcessResult {
+const accountAnswer = (authType: string): string => {
+  const result = { authType, host: 'https://github.com', login: 'octocat' };
+  const text = JSON.stringify({ jsonrpc: '2.0', id: 1, result });
+  return `Content-Length: ${text.length}\r\n\r\n${text}`;
+};
+
+function answerTo(request: ProcessRequest, authType: string): ProcessResult {
+  if (request.args[0] === '--headless') return { ...ENDED, stdout: accountAnswer(authType) };
   if (request.command !== 'git') return ENDED;
   if (request.args.includes('--git-common-dir')) return { ...ENDED, stdout: `${REPOSITORY}/.git\n` };
   if (request.args[0] === 'worktree') return { ...ENDED, stdout: `worktree ${REPOSITORY}\n` };
   return { ...ENDED, stdout: 'abc\n' };
 }
 
-function world({ platform = 'darwin', result = ENDED }: Setup = {}) {
+function world({ platform = 'darwin', result = ENDED, authType = 'user' }: Setup = {}) {
   const launches: ProcessRequest[] = [];
+  const accountFiles: FsRead[] = [];
   const ports = memoryPorts({
     platform,
     variables: OUTSIDE,
     respond: (request) => {
-      if (request.command !== SANDBOX_EXEC) return answerTo(request);
+      if (request.command !== SANDBOX_EXEC) return answerTo(request, authType);
       launches.push(request);
+      accountFiles.push(ports.fs.read(`${request.environment.COPILOT_HOME}/config.json` as AbsolutePath));
       if (result instanceof Error) throw result;
       return result;
     },
@@ -90,7 +101,7 @@ function world({ platform = 'darwin', result = ENDED }: Setup = {}) {
     const [, profile = '', command = '', ...args] = request.args;
     return { request, profile, command, args };
   };
-  return { ports, launches, launched, agentHarness: hostAgentHarness(ports) };
+  return { ports, launches, launched, accountFiles, agentHarness: hostAgentHarness(ports) };
 }
 
 type TaskDetails = Partial<Omit<AgentTask, 'agent' | 'place'>>;
@@ -168,6 +179,31 @@ describe('success cases', () => {
     });
   });
 
+  it('tells Copilot in a folder of the copy which account is signed in, and asks from the source repository', async () => {
+    // ARRANGE
+    const account = { host: 'https://github.com', login: 'octocat' };
+    // ACT
+    const { ran, ports, accountFiles } = await start('copilot');
+    const question = ports.ran().find((request) => request.args[0] === '--headless');
+    const { COPILOT_HOME, COPILOT_CACHE_HOME, TMPDIR } = ran.request.environment;
+    // ASSERT
+    expect(accountFiles).toEqual([
+      { kind: 'text', text: JSON.stringify({ loggedInUsers: [account], lastLoggedInUser: account }) },
+    ]);
+    expect([COPILOT_HOME, COPILOT_CACHE_HOME]).toEqual([`${TMPDIR}/copilot`, `${TMPDIR}/copilot-cache`]);
+    expect([question?.command, question?.cwd]).toEqual(['copilot', REPOSITORY]);
+    expect(Object.keys(question?.environment ?? {})).not.toContain('GH_TOKEN');
+  });
+
+  it('asks Claude for no account, because it signs in without one', async () => {
+    // ARRANGE
+    const asked = '--headless';
+    // ACT
+    const { ports } = await start('claude');
+    // ASSERT
+    expect(ports.ran().filter((request) => request.args.includes(asked))).toEqual([]);
+  });
+
   it('lets Claude run bash in the copy, with every ban it has in a folder', async () => {
     // ARRANGE
     const folder = { kind: 'folder' as const, root: '/w' as AbsolutePath };
@@ -198,12 +234,12 @@ describe('success cases', () => {
 
   it.each(AGENTS)('gives %s the proxy, a temporary folder in the copy and no tracker variable', async (agent) => {
     // ARRANGE
-    const absent = Object.keys(OUTSIDE).filter((name) => name !== 'HOME' && name !== 'PATH');
+    const absent = Object.entries(OUTSIDE).filter(([name]) => name !== 'HOME' && name !== 'PATH');
     // ACT
     const { ran } = await start(agent);
     const { environment, cwd } = ran.request;
     // ASSERT
-    expect(absent.filter((name) => name in environment)).toEqual([]);
+    expect(absent.filter(([name, value]) => environment[name] === value)).toEqual([]);
     expect(environment.HTTPS_PROXY).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
     expect([environment.TMPDIR, environment.PATH]).toEqual([`${cwd}/.iso-tmp`, '/usr/bin']);
   });
@@ -260,6 +296,18 @@ describe('failure cases', () => {
     const { ran } = await start(agent, { model: 'a-model', skill: 'refine' });
     // ASSERT
     expect(ran.args.filter((argument) => LOOSENING.includes(argument))).toEqual(expected);
+  });
+
+  it('starts no Copilot that names no account of the keychain, and removes the copy', async () => {
+    // ARRANGE
+    const made = world({ authType: 'env' });
+    // ACT
+    const actual = made.agentHarness.run({ agent: 'copilot', message: 'hi', place: PLACE });
+    // ASSERT
+    await expect(actual).rejects.toThrow(
+      'cannot run copilot isolated: it names no account that is signed in through the keychain',
+    );
+    expect([made.launches, made.ports.fs.list('/tmp' as AbsolutePath) ?? []]).toEqual([[], []]);
   });
 
   it('refuses another platform before anything starts', async () => {

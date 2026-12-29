@@ -5,9 +5,6 @@ const described = Object.entries(AGENT_ACCESS);
 
 const TRACKER = /(^|\.)github\.com$/;
 
-const isInside = (entry: string, roots: readonly string[]): boolean =>
-  roots.some((root) => entry === root || entry.startsWith(`${root}/`));
-
 describe('success cases', () => {
   it('describes Copilot and Claude, the agents that run isolated', () => {
     // ARRANGE
@@ -17,27 +14,20 @@ describe('success cases', () => {
     // ASSERT
     expect(actual).toEqual(agents);
   });
-
-  it('names every frozen and hidden path inside the state of its agent', () => {
-    // ARRANGE
-    const entries = described.flatMap(([, access]) =>
-      [...access.frozen, ...access.hidden].map((entry) => ({ entry, state: access.state })),
-    );
-    // ACT
-    const actual = entries.filter(({ entry, state }) => !isInside(entry, state)).map(({ entry }) => entry);
-    // ASSERT
-    expect(actual).toEqual([]);
-  });
 });
 
 describe('failure cases', () => {
-  it('lets no agent write the keychains it may read', () => {
+  it('opens below the home folder only the login keychain, so no credential file, setting or folder with code', () => {
     // ARRANGE
-    const keychains = 'Library/Keychains';
+    const keychain = 'Library/Keychains/login.keychain-db';
+    const expected = [
+      ['claude', [keychain]],
+      ['copilot', [keychain]],
+    ];
     // ACT
-    const actual = described.filter(([, a]) => a.state.includes(keychains) && !a.frozen.includes(keychains));
+    const actual = described.map(([agent, access]) => [agent, access.reads]);
     // ASSERT
-    expect(actual).toEqual([]);
+    expect(actual).toEqual(expected);
   });
 
   it('opens a tracker host to no agent but Copilot, and to Copilot only to sign in', () => {
@@ -54,6 +44,15 @@ describe('failure cases', () => {
     ]);
     // ASSERT
     expect(actual).toEqual(expected);
+  });
+
+  it('opens no host to Claude where it could trade its sign-in for a new one, which it could not save', () => {
+    // ARRANGE
+    const expected = ['api.anthropic.com'];
+    // ACT
+    const { hosts, signInHosts } = AGENT_ACCESS.claude;
+    // ASSERT
+    expect([...hosts, ...signInHosts]).toEqual(expected);
   });
 });
 

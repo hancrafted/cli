@@ -13,14 +13,12 @@ const paths: ProfilePaths = {
 };
 
 const access: AccessDescription = {
-  state: ['.agent', 'Library/Keychains'],
-  frozen: ['.agent/settings.json', '.agent/deep/hooks'],
-  hidden: ['.agent/history', '.agent/*.sqlite*'],
+  reads: ['.agent/opened.json', 'Library/Keychains/login.keychain-db'],
   hosts: ['model.invalid'],
   signInHosts: [],
 };
 
-const EMPTY: AccessDescription = { state: [], frozen: [], hidden: [], hosts: [], signInHosts: [] };
+const EMPTY: AccessDescription = { reads: [], hosts: [], signInHosts: [] };
 
 const WITHOUT_FILTER =
   /^\((allow|deny) (network-outbound|file-write\*|file-write-unlink|file-read-data file-read-xattr)\)$/;
@@ -40,32 +38,22 @@ describe('success cases', () => {
     expect(actual).toEqual(first);
   });
 
-  it('closes the personal folders to reading and opens the copy and the state after them', () => {
+  it('closes the personal folders to reading, and opens after them the copy and what the description names', () => {
     // ARRANGE
-    const opened =
-      '(allow file-read-data file-read-xattr file-write* (subpath "/private/var/folders/aa/T/iso-1/copy") (subpath "/Users/someone/.agent") (subpath "/Users/someone/Library/Keychains"))';
+    const opened = [
+      '(allow file-read-data file-read-xattr (subpath "/Users/someone/.agent/opened.json") (subpath "/Users/someone/Library/Keychains/login.keychain-db"))',
+      '(allow file-read-data file-read-xattr file-write* (subpath "/private/var/folders/aa/T/iso-1/copy"))',
+    ];
     const lines = linesOf(sandboxProfile(access, paths));
     // ACT
     const denied = lines.findIndex(
-      (line) => line.startsWith('(deny file-read-data') && line.includes('"/Users/someone"'),
+      (line) => line.startsWith('(deny file-read-data') && line.includes('(subpath "/Users/someone")'),
     );
-    const allowed = lines.indexOf(opened);
     // ASSERT
-    expect([denied >= 0, allowed > denied]).toEqual([true, true]);
-  });
-
-  it('forbids writing what is frozen, and moving what is frozen or hidden through a folder above it', () => {
-    // ARRANGE
-    const profile = sandboxProfile(access, paths);
-    // ACT
-    const frozen = lineStarting(profile, '(deny file-write* (subpath "/Users/someone/.agent/settings.json")');
-    const moved = lineStarting(profile, '(deny file-write-unlink (subpath "/Users/someone/.agent/history")').join();
-    // ASSERT
-    expect(frozen).toEqual([
-      '(deny file-write* (subpath "/Users/someone/.agent/settings.json") (subpath "/Users/someone/.agent/deep/hooks"))',
-    ]);
-    expect(moved).toContain('(literal "/Users/someone/.agent")');
-    expect(moved).toContain('(literal "/Users/someone/.agent/deep")');
+    expect(denied).toBeGreaterThan(0);
+    expect(lines.slice(denied).filter((line) => line.startsWith('(allow file-read-data file-read-xattr'))).toEqual(
+      opened,
+    );
   });
 
   it('opens the network to the named loopback ports only', () => {
@@ -88,6 +76,17 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('opens nothing for writing but the copy and the devices of a shell', () => {
+    // ARRANGE
+    const copy = '(allow file-read-data file-read-xattr file-write* (subpath "/private/var/folders/aa/T/iso-1/copy"))';
+    // ACT
+    const actual = linesOf(sandboxProfile(access, paths)).filter(
+      (line) => line.startsWith('(allow') && line.includes('file-write') && !line.includes('/dev/'),
+    );
+    // ASSERT
+    expect(actual).toEqual([copy]);
+  });
+
   it('lets no agent listen on IP', () => {
     // ARRANGE
     const none: string[] = [];
@@ -127,27 +126,18 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('turns a wildcard in a last segment into a pattern that keeps the dots of the folder literal', () => {
-    // ARRANGE
-    const pattern = '(regex "^/Users/someone/\\\\.agent/[^/]*\\\\.sqlite[^/]*(/|$)")';
-    // ACT
-    const actual = sandboxProfile(access, paths);
-    // ASSERT
-    expect(actual).toContain(pattern);
-  });
-
   it('keeps an absolute entry as it is, which a resolved symlink is', () => {
     // ARRANGE
-    const linked = { ...access, state: ['/opt/elsewhere/agent'] };
+    const linked = { ...access, reads: ['/opt/elsewhere/agent'] };
     // ACT
     const actual = sandboxProfile(linked, paths);
     // ASSERT
     expect(actual).toContain('(subpath "/opt/elsewhere/agent")');
   });
 
-  it('reaches the keychain services only for a state that holds the keychains', () => {
+  it('reaches the keychain service only for a description that opens a keychain', () => {
     // ARRANGE
-    const without = { ...access, state: ['.agent'] };
+    const without = { ...access, reads: ['.agent'] };
     // ACT
     const actual = [access, without].map((entry) => sandboxProfile(entry, paths).includes('com.apple.SecurityServer'));
     // ASSERT

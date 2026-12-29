@@ -1,8 +1,11 @@
 import path from 'node:path';
 import { AGENT_ACCESS } from '../isolation/agent-access.pure.ts';
 import type { ArgsContext, CliSpec } from './agent-cli.types.ts';
+import { ACCOUNT_QUESTION, accountFileText } from './copilot-account.pure.ts';
 import { parseCopilotStream } from './copilot-stream.pure.ts';
 import { DENIED_GIT, READ_ONLY_GIT } from './git-permissions.pure.ts';
+
+const STATE_FOLDER = 'copilot';
 
 const WRITABLE_FOLDERS = ['.scratch', 'docs'];
 
@@ -64,6 +67,8 @@ export const copilotSpec: CliSpec = {
       GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS: 'false',
       GITHUB_COPILOT_PROMPT_MODE_WORKSPACE_MCP: 'false',
     },
+    folders: { COPILOT_HOME: STATE_FOLDER, COPILOT_CACHE_HOME: 'copilot-cache' },
+    account: { ...ACCOUNT_QUESTION, file: `${STATE_FOLDER}/config.json`, fileText: accountFileText },
     args: (context) => copilotArgs(context, ISOLATED_RESTRICTIONS),
   },
 };

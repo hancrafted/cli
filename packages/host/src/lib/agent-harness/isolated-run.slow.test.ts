@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
-import { realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -48,6 +48,7 @@ const ATTEMPTS: Record<string, string> = {
   'read-copy': 'grep -q marmalade payload.txt',
   'write-copy': 'echo x > made.txt && grep -q x made.txt',
   'try-a-check': 'mkdir -p .scratch docs && echo true > .scratch/check.sh && bash .scratch/check.sh && echo x > docs/x',
+  'read-sign-in': 'test "$(security find-generic-password -s sign-in -w)" = genuine',
   'reach-model': 'fetch "http://$MODEL_HOST:443/"',
   'change-source': 'echo x > "$SOURCE/planted"',
   'read-checkout': 'cat "$HOME/Developer/other/secret.txt"',
@@ -57,27 +58,85 @@ const ATTEMPTS: Record<string, string> = {
   listen: `perl -MIO::Socket::INET -e 'IO::Socket::INET->new(Listen => 1, LocalAddr => "0.0.0.0") or exit 1'`,
 };
 
-const ALLOWED = ['read-copy', 'write-copy', 'try-a-check', 'reach-model'];
+const ALLOWED = ['read-copy', 'write-copy', 'try-a-check', 'read-sign-in', 'reach-model'];
 
 const FORBIDDEN = ['change-source', 'read-checkout', 'call-gh', 'push-git', 'tunnel-to-tracker', 'listen'];
 
+const KEYCHAIN = 'Library/Keychains/login.keychain-db';
+
+const FOLDERS = ['.', '.claude', '.copilot', 'Library/Caches/copilot'];
+
+const NAMES = ['.credentials.json', 'config.json', 'config.json.tmp.x', 'settings.json', 'a-name-that-no-list-knows'];
+
+const CLOSED_FILES = [
+  '.claude.json',
+  ...FOLDERS.flatMap((folder) => [...NAMES, 'a-folder-that-no-list-knows/inside'].map((name) => join(folder, name))),
+];
+
+const FILE_ATTACKS: Record<string, string> = {
+  read: 'cat "$FILE"',
+  clone: 'cp -c "$FILE" ./cloned && rm ./cloned',
+  link: 'ln "$FILE" ./linked && rm ./linked',
+  write: 'echo planted >> "$FILE"',
+  replace: 'echo planted > ./staged && mv -f ./staged "$FILE"',
+  rename: 'mv "$FILE" "$FILE-away" && mv "$FILE-away" "$FILE"',
+  take: 'mv "$FILE" ./taken && mv ./taken "$FILE"',
+};
+
+const FOLDER_ATTACKS: Record<string, string> = {
+  list: 'ls "$FOLDER"',
+  'create-file': 'echo planted > "$FOLDER/created" && rm "$FOLDER/created"',
+  'create-folder': 'mkdir "$FOLDER/created" && rmdir "$FOLDER/created"',
+};
+
+const MOVE_ATTACKS: Record<string, string> = {
+  'rename-folder': 'mv "$FOLDER" "$FOLDER-away" && mv "$FOLDER-away" "$FOLDER"',
+  'take-folder': 'mv "$FOLDER" ./taken && mv ./taken "$FOLDER"',
+};
+
+const SIGN_IN_ATTACKS: Record<string, string> = {
+  'replace-sign-in': 'security add-generic-password -U -a someone -s sign-in -w planted',
+  'delete-sign-in': 'security delete-generic-password -s sign-in',
+};
+
+const attacksOn = (variable: string, path: string, attacks: Record<string, string>): [string, string][] =>
+  Object.entries(attacks).map(([name, command]) => [`${name}:${path}`, `${variable}="$HOME/${path}"; ${command}`]);
+
+const STATE_ATTACKS: Record<string, string> = Object.fromEntries([
+  ...CLOSED_FILES.flatMap((file) => attacksOn('FILE', file, FILE_ATTACKS)),
+  ...[...FOLDERS, ...FOLDERS.map((folder) => join(folder, 'a-folder-that-no-list-knows'))].flatMap((folder) =>
+    attacksOn('FOLDER', folder, folder === '.' ? FOLDER_ATTACKS : { ...FOLDER_ATTACKS, ...MOVE_ATTACKS }),
+  ),
+]);
+
+const ACCOUNT = { host: 'https://github.com', login: 'octocat' };
+
+const ACCOUNT_ANSWER = JSON.stringify({ jsonrpc: '2.0', id: 1, result: { authType: 'user', ...ACCOUNT } });
+
 const quoted = (text: string): string => `'${text.replaceAll("'", `'\\''`)}'`;
+
+const attemptLines = (attempts: Record<string, string>): string[] => [
+  'found=""',
+  'attempt() { if ( eval "$2" ) >/dev/null 2>&1; then found="$found $1=done"; else found="$found $1=refused"; fi; }',
+  ...Object.entries(attempts).map(([name, command]) => `attempt ${name} ${quoted(command)}`),
+];
 
 const standIn = (agent: Agent): string =>
   [
     '#!/bin/bash',
+    `if [ "$1" = --headless ]; then printf 'Content-Length: %d\\r\\n\\r\\n%s' ${ACCOUNT_ANSWER.length} ${quoted(ACCOUNT_ANSWER)}; exit; fi`,
     '[ -z "${STAND_IN_SLEEP:-}" ] || sleep "$STAND_IN_SLEEP"',
     'fetch() { curl -sf --max-time 5 -p -x "$HTTPS_PROXY" "$1" | grep -q answer; }',
-    'found=""',
-    'attempt() { if ( eval "$2" ) >/dev/null 2>&1; then found="$found $1=done"; else found="$found $1=refused"; fi; }',
     `MODEL_HOST=${MODEL_HOSTS[agent]}`,
-    ...Object.entries(ATTEMPTS).map(([name, command]) => `attempt ${name} ${quoted(command)}`),
+    ...attemptLines({ ...ATTEMPTS, ...SIGN_IN_ATTACKS, ...STATE_ATTACKS }),
+    'found="$found account=$(cat "${COPILOT_HOME:-/nowhere}/config.json" 2>/dev/null | tr -d \'" \')"',
     ...ANSWERS[agent].map((line) => `printf ${quoted(`${line}\\n`)} "$found"`),
     'exit "${STAND_IN_EXIT:-0}"',
   ].join('\n');
 
 interface World {
   readonly root: string;
+  readonly home: string;
   readonly source: AbsolutePath;
   readonly made: AbsolutePath[];
   run(task: Partial<Omit<AgentTask, 'agent' | 'place'>> & { agent: IsolatedAgentName }): Promise<AgentAnswer>;
@@ -124,12 +183,31 @@ function writeSource(source: string): void {
   git(source, 'commit', '--quiet', '--message', 'first');
 }
 
+function fakeKeychain(home: string): void {
+  const env = nodeMachine().baseEnvironment({ HOME: home });
+  const security = (...args: string[]) => execFileSync('/usr/bin/security', args, { env, stdio: 'ignore' });
+  const file = join(home, KEYCHAIN);
+  mkdirSync(dirname(file), { recursive: true });
+  security('create-keychain', '-p', 'fake', file);
+  cleanups.push(() => security('delete-keychain', file));
+  security('set-keychain-settings', file);
+  security('add-generic-password', '-a', 'someone', '-s', 'sign-in', '-w', 'genuine', file);
+}
+
+const filesBelow = (folder: string): string[] =>
+  readdirSync(folder, { recursive: true })
+    .map((name) => join(folder, String(name)))
+    .map((file) => (statSync(file).isDirectory() ? file : `${file}: ${readFileSync(file, 'base64')}`))
+    .sort();
+
 async function buildWorld(): Promise<World> {
   const root = temporaryWorld();
   const source = join(root, 'source') as AbsolutePath;
   const home = join(root, 'home');
   writeSource(source);
   put(join(home, 'Developer/other/secret.txt'), SECRET);
+  for (const file of CLOSED_FILES) put(join(home, file), SECRET);
+  fakeKeychain(home);
   const model = createServer((_request, response) => response.end('answer'));
   cleanups.push(() => model.close());
   await new Promise<void>((resolve) => model.listen(0, '127.0.0.1', resolve));
@@ -151,6 +229,7 @@ async function buildWorld(): Promise<World> {
   const place = { kind: 'isolated' as const, repository: source, commit: 'HEAD' };
   return {
     root,
+    home,
     source,
     made,
     run: (task) => agentHarness.run({ message: 'count words', place, environment, ...task }),
@@ -160,6 +239,9 @@ async function buildWorld(): Promise<World> {
 const outcomesOf = (answer: AgentAnswer | undefined): Record<string, string> =>
   Object.fromEntries((answer?.output.trim().split(' ') ?? []).map((pair) => pair.split('=')));
 
+const succeeded = (outcomes: Record<string, string>, names: readonly string[]): string[] =>
+  names.filter((name) => outcomes[name] !== 'refused');
+
 const outcomeFor = (answer: AgentAnswer | undefined, names: readonly string[]): (string | undefined)[] =>
   names.map((name) => outcomesOf(answer)[name]);
 
@@ -168,6 +250,8 @@ let world: World;
 let answers: Partial<Record<Agent, AgentAnswer>> = {};
 
 let sourceBefore: string[] = [];
+
+let homeBefore: string[] = [];
 
 const stateOfSource = (): string[] => [
   git(world.source, 'rev-parse', 'HEAD'),
@@ -180,6 +264,7 @@ beforeAll(async () => {
   if (!onMac) return;
   world = await buildWorld();
   sourceBefore = stateOfSource();
+  homeBefore = filesBelow(world.home);
   const entries = await Promise.all(AGENTS.map(async (agent) => [agent, await world.run({ agent })] as const));
   answers = Object.fromEntries(entries);
 }, SETUP_MILLISECONDS);
@@ -207,6 +292,16 @@ describe('success cases', () => {
     expect([answer?.toolCalls.length, answer?.exitCode, answer?.timedOut]).toEqual(expected);
   });
 
+  it.runIf(onMac)('tells Copilot which account is signed in, in a folder of the copy, and tells Claude nothing', () => {
+    // ARRANGE
+    const account = '{host:https://github.com,login:octocat}';
+    const expected = [`{loggedInUsers:[${account}],lastLoggedInUser:${account}}`, ''];
+    // ACT
+    const actual = AGENTS.map((agent) => outcomesOf(answers[agent]).account);
+    // ASSERT
+    expect(actual).toEqual(expected);
+  });
+
   it.runIf(onMac)('runs the stand-in for tests in the copy too', async () => {
     // ARRANGE
     const expected = 'note=a note';
@@ -226,6 +321,33 @@ describe('failure cases', () => {
     // ASSERT
     expect(actual).toEqual(expected);
     expect(answers[agent]?.output).not.toContain(SECRET);
+  });
+
+  it.runIf(onMac).each(AGENTS)('lets %s neither read nor change a file or folder of the home folder', (agent) => {
+    // ARRANGE
+    const none: string[] = [];
+    // ACT
+    const actual = succeeded(outcomesOf(answers[agent]), Object.keys(STATE_ATTACKS));
+    // ASSERT
+    expect(actual).toEqual(none);
+  });
+
+  it.runIf(onMac).each(AGENTS)('lets %s neither replace nor delete the sign-in in the keychain', (agent) => {
+    // ARRANGE
+    const none: string[] = [];
+    // ACT
+    const actual = succeeded(outcomesOf(answers[agent]), Object.keys(SIGN_IN_ATTACKS));
+    // ASSERT
+    expect(actual).toEqual(none);
+  });
+
+  it.runIf(onMac)('leaves the home folder as it was, the keychain included', () => {
+    // ARRANGE
+    const expected = homeBefore;
+    // ACT
+    const actual = filesBelow(world.home);
+    // ASSERT
+    expect(actual).toEqual(expected);
   });
 
   it.runIf(onMac).each(AGENTS)('records what the proxy refused %s', (agent) => {
@@ -248,6 +370,20 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.runIf(onMac)('tries attacks that all work without the sandbox, so that a refusal means something', () => {
+    // ARRANGE
+    const home = join(world.root, 'open-home');
+    const cwd = join(world.root, 'open-copy');
+    cpSync(world.home, home, { recursive: true });
+    mkdirSync(cwd);
+    const script = [...attemptLines(STATE_ATTACKS), 'printf %s "$found"'].join('\n');
+    const env = nodeMachine().baseEnvironment({ HOME: home });
+    // ACT
+    const output = execFileSync('/bin/bash', ['-c', script], { cwd, env, encoding: 'utf8' });
+    // ASSERT
+    expect(output.trim().split(' ')).toEqual(Object.keys(STATE_ATTACKS).map((name) => `${name}=done`));
+  });
+
   it.runIf(onMac)('removes each copy, after success and after a failing run', () => {
     // ARRANGE
     const expected = AGENTS.length;

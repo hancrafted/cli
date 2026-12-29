@@ -3,7 +3,7 @@ import { parseClaudeStream } from './claude-stream.pure.ts';
 
 const FAKE_CLI_NAME = 'fake-cli';
 
-const NOTHING_TO_REACH = { state: [], frozen: [], hidden: [], hosts: [], signInHosts: [] };
+const NOTHING_TO_REACH = { reads: [], hosts: [], signInHosts: [] };
 
 const argsOf = (script: string, { message, sessionId }: ArgsContext): string[] => [
   '-c',
@@ -26,5 +26,5 @@ export const fakeSpec = (script: string): CliSpec => ({
   traceEnvironment: (_receiver, traceContent) => ({ FAKE_CLI_TRACE_CONTENT: traceContent ? '1' : '0' }),
   args: (context) => argsOf(script, context),
   parse: parseClaudeStream,
-  isolated: { access: NOTHING_TO_REACH, environment: {}, args: (context) => argsOf(script, context) },
+  isolated: { access: NOTHING_TO_REACH, environment: {}, folders: {}, args: (context) => argsOf(script, context) },
 });

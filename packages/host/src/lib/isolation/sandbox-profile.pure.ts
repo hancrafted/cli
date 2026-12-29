@@ -1,4 +1,4 @@
-import { basename, dirname, isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import type { AccessDescription, ProfilePaths } from './isolation.types.ts';
 
 const READ_CLOSED = [
@@ -22,7 +22,7 @@ const MACH_SERVICES = [
   'com.apple.trustd.agent',
 ];
 
-const KEYCHAIN_SERVICES = ['com.apple.SecurityServer', 'com.apple.securityd.xpc'];
+const KEYCHAIN_SERVICE = 'com.apple.SecurityServer';
 
 const PROCESS_RULES = [
   '(version 1)',
@@ -51,28 +51,12 @@ function quoted(text: string): string {
   return `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 }
 
-const escaped = (text: string): string => text.replaceAll(/[$()*+.?[\\\]^{|}]/g, '\\$&');
-
 const subpath = (path: string): string => `(subpath ${quoted(path)})`;
 
 const literal = (path: string): string => `(literal ${quoted(path)})`;
 
-function entryFilter(path: string): string {
-  const name = basename(path);
-  if (!name.includes('*')) return subpath(path);
-  const pattern = name.split('*').map(escaped).join('[^/]*');
-  return `(regex ${quoted(`^${escaped(dirname(path))}/${pattern}(/|$)`)})`;
-}
-
 function rule(action: string, filters: readonly string[]): string[] {
   return filters.length === 0 ? [] : [`(${action} ${filters.join(' ')})`];
-}
-
-function foldersDownTo(path: string, roots: readonly string[]): string[] {
-  const root = roots.find((candidate) => path.startsWith(`${candidate}/`));
-  if (root === undefined) return [];
-  const folder = dirname(path);
-  return folder === root ? [] : [folder, ...foldersDownTo(folder, roots)];
 }
 
 function foldersAbove(path: string): string[] {
@@ -80,9 +64,9 @@ function foldersAbove(path: string): string[] {
   return folder === path ? [] : [folder, ...foldersAbove(folder)];
 }
 
-function machRule(state: readonly string[]): string[] {
-  const keychain = state.some((entry) => entry.endsWith('Library/Keychains'));
-  const names = keychain ? [...MACH_SERVICES, ...KEYCHAIN_SERVICES] : MACH_SERVICES;
+function machRule(reads: readonly string[]): string[] {
+  const keychain = reads.some((entry) => entry.includes('Library/Keychains/'));
+  const names = keychain ? [...MACH_SERVICES, KEYCHAIN_SERVICE] : MACH_SERVICES;
   return rule(
     'allow mach-lookup',
     names.map((name) => `(global-name ${quoted(name)})`),
@@ -100,19 +84,13 @@ function networkRules(paths: ProfilePaths): string[] {
 }
 
 function fileRules(access: AccessDescription, paths: ProfilePaths): string[] {
-  const at = (entry: string): string => (isAbsolute(entry) ? entry : join(paths.home, entry));
-  const state = access.state.map(at);
-  const frozen = access.frozen.map(at);
-  const hidden = access.hidden.map(at);
-  const anchors = [...new Set([...state, ...[...frozen, ...hidden].flatMap((path) => foldersDownTo(path, state))])];
+  const reads = access.reads.map((entry) => (isAbsolute(entry) ? entry : join(paths.home, entry)));
   return [
     '(allow file-read*)',
     ...rule('deny file-read-data file-read-xattr', [...READ_CLOSED, paths.home].map(subpath)),
     ...rule('allow file-read-data', foldersAbove(paths.root).map(literal)),
-    ...rule('allow file-read-data file-read-xattr file-write*', [paths.root, ...state].map(subpath)),
-    ...rule('deny file-read-data file-read-xattr', hidden.map(entryFilter)),
-    ...rule('deny file-write*', frozen.map(entryFilter)),
-    ...rule('deny file-write-unlink', [...hidden.map(entryFilter), ...anchors.map(literal)]),
+    ...rule('allow file-read-data file-read-xattr', reads.map(subpath)),
+    ...rule('allow file-read-data file-read-xattr file-write*', [subpath(paths.root)]),
   ];
 }
 
@@ -130,7 +108,7 @@ function copyRules({ root, sources }: ProfilePaths): string[] {
 export function sandboxProfile(access: AccessDescription, paths: ProfilePaths): string {
   const lines = [
     ...PROCESS_RULES,
-    ...machRule(access.state),
+    ...machRule(access.reads),
     ...networkRules(paths),
     ...fileRules(access, paths),
     ...copyRules(paths),

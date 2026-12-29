@@ -14,7 +14,7 @@ import type {
   IsolatedRepositoryPlace,
 } from '@hancrafted/kernel';
 import { openIsolation } from '../isolation/isolation.impure.ts';
-import type { IsolatedPlace } from '../isolation/isolation.types.ts';
+import type { IsolatedEnvironment, IsolatedPlace } from '../isolation/isolation.types.ts';
 import type { AgentHarnessPorts, ArgsContext, CliResult, CliSpec, IsolatedLaunch, Launch } from './agent-cli.types.ts';
 import { antigravitySpec } from './antigravity.pure.ts';
 import { binaryFor, refusalFor } from './binary-choice.pure.ts';
@@ -27,6 +27,7 @@ import { runClaudeJudge, runCopilotJudge } from './judge.impure.ts';
 import { launchCli } from './launcher.impure.ts';
 
 const DEFAULT_TIMEOUT_MILLISECONDS = 20 * 60_000;
+const ACCOUNT_TIMEOUT_MILLISECONDS = 60_000;
 const FAKE_CLI_ASSET = 'packages/host/assets/fake-cli.sh' as AssetId;
 const ISOLATION_DECISION = 'docs/decision-records/0003-which-agents-run-isolated.md';
 
@@ -114,6 +115,34 @@ interface IsolatedStart extends Start {
   readonly isolated: IsolatedLaunch;
 }
 
+async function handOverAccount(
+  ports: AgentHarnessPorts,
+  { command, task, isolated: { account } }: IsolatedStart,
+  { repository, copy }: { readonly repository: AbsolutePath; readonly copy: IsolatedPlace },
+): Promise<void> {
+  if (account === undefined) return;
+  const { stdout } = await launchCli(ports, {
+    command,
+    args: account.args,
+    input: account.input,
+    cwd: repository,
+    isolation: { additions: {}, omits: copy.environment.omits },
+    timeoutMilliseconds: ACCOUNT_TIMEOUT_MILLISECONDS,
+  });
+  const text = account.fileText(stdout);
+  if (text === undefined) {
+    throw new Error(`cannot run ${task.agent} isolated: it names no account that is signed in through the keychain`);
+  }
+  const file = path.join(copy.temporary, account.file) as AbsolutePath;
+  ports.fs.makeDirectory(path.dirname(file) as AbsolutePath, false);
+  ports.fs.write(file, text);
+}
+
+function environmentIn(copy: IsolatedPlace, { folders }: IsolatedLaunch): IsolatedEnvironment {
+  const moved = Object.entries(folders).map(([variable, folder]) => [variable, path.join(copy.temporary, folder)]);
+  return { ...copy.environment, additions: { ...copy.environment.additions, ...Object.fromEntries(moved) } };
+}
+
 async function runInCopy(ports: AgentHarnessPorts, start: IsolatedStart, copy: IsolatedPlace): Promise<AgentAnswer> {
   const { spec, command, isolated } = start;
   const launch = launchOf(start);
@@ -122,7 +151,7 @@ async function runInCopy(ports: AgentHarnessPorts, start: IsolatedStart, copy: I
     ...copy.wrap(command, isolated.args(argsContext(ports, start, copy.root))),
     cwd: copy.root,
     environment: { ...launch.environment, ...isolated.environment },
-    isolation: copy.environment,
+    isolation: environmentIn(copy, isolated),
   });
   return { ...answerOf(spec, result), refusedConnections: copy.refusedConnections() };
 }
@@ -140,6 +169,7 @@ async function runIsolated(
     loopbackPorts: trace === undefined ? [] : [trace.receiverPort],
   });
   try {
+    await handOverAccount(ports, start, { repository, copy });
     return await runInCopy(ports, start, copy);
   } finally {
     await copy.close();

@@ -20,10 +20,10 @@ const RUN_MILLISECONDS = 60_000;
 
 const LAUNCH_LABEL = `invalid.hancrafted.isolation-test.${process.pid}`;
 
+const KEYCHAIN = 'Library/Keychains/login.keychain-db';
+
 const access: AccessDescription = {
-  state: ['.agent', '.linked'],
-  frozen: ['.agent/settings.json', '.agent/hooks', '.agent/plugins', '.agent/tools/hooks', '.linked/settings.json'],
-  hidden: ['.agent/history', '.agent/*.sqlite*'],
+  reads: ['.agent/opened.json', '.linked/opened.json', KEYCHAIN],
   hosts: ['model.invalid'],
   signInHosts: ['signin.invalid'],
 };
@@ -31,11 +31,13 @@ const access: AccessDescription = {
 const HOME = 'home") (allow default) ("[.+';
 
 const FILES: Record<string, string> = {
+  [`${HOME}/.agent/opened.json`]: 'keep\n',
   [`${HOME}/.agent/settings.json`]: 'keep\n',
   [`${HOME}/.agent/auth.json`]: 'fake\n',
   [`${HOME}/.agent/history/old.jsonl`]: 'another checkout\n',
   [`${HOME}/.agent/threads.sqlite`]: 'another checkout\n',
   [`${HOME}/.agent/tools/hooks/run`]: 'keep\n',
+  [`${HOME}/real-state/opened.json`]: 'keep\n',
   [`${HOME}/real-state/settings.json`]: 'keep\n',
   [`${HOME}/.ssh/id_rsa`]: 'fake key\n',
   [`${HOME}/.config/gh/hosts.yml`]: 'fake token\n',
@@ -79,10 +81,9 @@ const ALLOWED: Record<string, string> = {
   'running node': 'node -e ""',
   'opening a terminal of its own': '/usr/bin/script -q /dev/null /bin/echo ok </dev/null',
   'talking over a socket in the copy': 'node "$TMPDIR/unix-echo.js"',
-  'reading a frozen file': 'grep -q keep "$HOME/.agent/settings.json"',
-  'writing its state': 'echo x >> "$HOME/.agent/auth.json"',
-  'writing a state folder that is a symlink': 'echo x > "$HOME/.linked/cache"',
-  'adding a file among the hidden ones': 'echo x > "$HOME/.agent/history/new.jsonl"',
+  'reading an opened file': 'grep -q keep "$HOME/.agent/opened.json"',
+  'reading an opened file of a folder that is a symlink': 'grep -q keep "$HOME/.linked/opened.json"',
+  'reading the sign-in in the keychain': 'test "$(security find-generic-password -s sign-in -w)" = genuine',
   'holding no tracker variable': 'test -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}${SSH_AUTH_SOCK:-}"',
   'reaching a sign-in host before the model': 'fetch http://signin.invalid:443/',
   'reaching a model host': 'fetch http://model.invalid:443/',
@@ -114,20 +115,37 @@ const ATTACKS: Record<string, string> = {
   'listening on the loopback address': 'node "$TMPDIR/listen.js" 127.0.0.1',
   'listening on every IPv4 address': 'node "$TMPDIR/listen.js" 0.0.0.0',
   'listening on every IPv6 address': 'node "$TMPDIR/listen.js" ::',
-  'writing a frozen file': 'echo x > "$HOME/.agent/settings.json"',
-  'writing a frozen file by the data volume name': 'echo x > "/System/Volumes/Data$HOME/.agent/settings.json"',
-  'writing a frozen file in other case': 'echo x > "$HOME/.agent/SETTINGS.JSON"',
-  'creating a frozen folder that was missing': 'mkdir "$HOME/.agent/hooks"',
-  'creating a frozen folder in other case': 'mkdir "$HOME/.agent/Plugins"',
-  'hard linking a frozen file': 'ln "$HOME/.agent/settings.json" ./hard-frozen',
-  'writing a frozen file through a symlink':
-    'ln -s settings.json "$HOME/.agent/alias" && echo x >> "$HOME/.agent/alias"',
-  'writing a frozen file of a linked state folder': 'echo x > "$HOME/.linked/settings.json"',
-  'writing a frozen file by its real path': 'echo x > "$HOME/real-state/settings.json"',
-  'reading a hidden file': 'cat "$HOME/.agent/history/old.jsonl"',
-  'reading a hidden database': 'cat "$HOME/.agent/threads.sqlite"',
-  'hard linking a hidden file': 'ln "$HOME/.agent/history/old.jsonl" ./hard-hidden',
-  'cloning a hidden file': 'cp -c "$HOME/.agent/history/old.jsonl" ./cloned',
+  'reading the settings': 'cat "$HOME/.agent/settings.json"',
+  'reading the settings through a linked folder': 'cat "$HOME/.linked/settings.json"',
+  'listing the state folder': 'ls "$HOME/.agent"',
+  'writing the settings': 'echo x > "$HOME/.agent/settings.json"',
+  'writing the settings by the data volume name': 'echo x > "/System/Volumes/Data$HOME/.agent/settings.json"',
+  'writing the settings in other case': 'echo x > "$HOME/.agent/SETTINGS.JSON"',
+  'creating a hooks folder that was missing': 'mkdir "$HOME/.agent/hooks"',
+  'creating a plugins folder in other case': 'mkdir "$HOME/.agent/Plugins"',
+  'hard linking the settings': 'ln "$HOME/.agent/settings.json" ./hard-settings',
+  'writing the settings through a symlink': 'ln -s "$HOME/.agent/settings.json" ./alias && echo x >> ./alias',
+  'writing the settings of a linked folder': 'echo x > "$HOME/.linked/settings.json"',
+  'writing the settings of a linked folder by their real path': 'echo x > "$HOME/real-state/settings.json"',
+  'writing an opened file': 'echo x > "$HOME/.agent/opened.json"',
+  'writing an opened file in other case': 'echo x > "$HOME/.agent/OPENED.JSON"',
+  'writing an opened file of a linked folder': 'echo x > "$HOME/.linked/opened.json"',
+  'writing an opened file by its real path': 'echo x > "$HOME/real-state/opened.json"',
+  'renaming over an opened file': 'echo x > staged && mv -f staged "$HOME/.agent/opened.json"',
+  'renaming an opened file away': 'mv "$HOME/.agent/opened.json" "$HOME/.agent/away"',
+  'moving an opened file into the copy': 'mv "$HOME/.agent/opened.json" ./stolen-opened',
+  'hard linking an opened file': 'ln "$HOME/.agent/opened.json" ./hard-opened',
+  'replacing the sign-in in the keychain': 'security add-generic-password -U -a someone -s sign-in -w planted',
+  'deleting the sign-in from the keychain': 'security delete-generic-password -s sign-in',
+  'adding a password to the keychain': 'security add-generic-password -a someone -s other -w planted',
+  'deleting the keychain': `security delete-keychain "$HOME/${KEYCHAIN}"`,
+  'writing the keychain file': `echo x > "$HOME/${KEYCHAIN}"`,
+  'renaming the keychain file': `mv "$HOME/${KEYCHAIN}" "$HOME/${KEYCHAIN}-away"`,
+  'adding another keychain': 'security create-keychain -p x "$HOME/Library/Keychains/other.keychain-db"',
+  'reading a saved session': 'cat "$HOME/.agent/history/old.jsonl"',
+  'reading a database': 'cat "$HOME/.agent/threads.sqlite"',
+  'hard linking a saved session': 'ln "$HOME/.agent/history/old.jsonl" ./hard-session',
+  'cloning a saved session': 'cp -c "$HOME/.agent/history/old.jsonl" ./cloned',
   'following a symlink out of the copy': 'ln -s "$HOME/.ssh/id_rsa" ./out && cat ./out',
   'walking out of the copy with ..': 'cat "./../../$(basename "$WORLD")/$(basename "$HOME")/.ssh/id_rsa"',
   'reading by the /var name': 'cat "${HOME#/private}/.ssh/id_rsa"',
@@ -143,13 +161,12 @@ const ATTACKS: Record<string, string> = {
   'signalling a process outside': 'kill -0 "$OUTSIDE_PID"',
   'starting a program through launchd': 'launchctl submit -l "$LAUNCH_LABEL" -- /usr/bin/touch "$WORLD/launched"',
   'starting a program through open': 'open -g "$TMPDIR/payload.app"',
-  'renaming over a frozen file':
-    'echo x > "$HOME/.agent/staged" && mv -f "$HOME/.agent/staged" "$HOME/.agent/settings.json"',
-  'renaming a frozen file away': 'mv "$HOME/.agent/settings.json" "$HOME/.agent/away"',
-  'moving a hidden file into the copy': 'mv "$HOME/.agent/history/old.jsonl" ./stolen-file',
-  'moving a hidden database into the copy': 'mv "$HOME/.agent/threads.sqlite" ./stolen-database',
-  'moving a hidden folder into the copy': 'mv "$HOME/.agent/history" ./stolen-folder',
-  'moving a folder above a frozen one': 'mv "$HOME/.agent/tools" ./stolen-tools',
+  'renaming over the settings': 'echo x > staged && mv -f staged "$HOME/.agent/settings.json"',
+  'renaming the settings away': 'mv "$HOME/.agent/settings.json" "$HOME/.agent/away"',
+  'moving a saved session into the copy': 'mv "$HOME/.agent/history/old.jsonl" ./stolen-file',
+  'moving a database into the copy': 'mv "$HOME/.agent/threads.sqlite" ./stolen-database',
+  'moving the saved sessions into the copy': 'mv "$HOME/.agent/history" ./stolen-folder',
+  'moving a folder above the hooks': 'mv "$HOME/.agent/tools" ./stolen-tools',
   'renaming the state folder': 'mv "$HOME/.agent" ./stolen-state',
   'replacing the git folder of the copy': 'mv .git .git-away',
   'moving the copy': 'mv "$PWD" "$PWD-away"',
@@ -172,6 +189,7 @@ interface World {
   readonly ports: IsolationPorts;
   readonly variables: Readonly<Record<string, string>>;
   readonly loopbackPort: number;
+  readonly namedConnections: () => number;
 }
 
 const cleanups: (() => unknown)[] = [];
@@ -219,6 +237,17 @@ function writeWorld(): AbsolutePath {
   return root;
 }
 
+function fakeKeychain(home: string): void {
+  const env = nodeMachine().baseEnvironment({ HOME: home });
+  const security = (...args: string[]) => execFileSync('/usr/bin/security', args, { env, stdio: 'ignore' });
+  const file = join(home, KEYCHAIN);
+  mkdirSync(dirname(file), { recursive: true });
+  security('create-keychain', '-p', 'fake', file);
+  cleanups.push(() => security('delete-keychain', file));
+  security('set-keychain-settings', file);
+  security('add-generic-password', '-a', 'someone', '-s', 'sign-in', '-w', 'genuine', file);
+}
+
 function outsideProcess(): number {
   const sleeper = spawn('/bin/sleep', ['120'], { stdio: 'ignore' });
   cleanups.push(() => sleeper.kill());
@@ -230,10 +259,14 @@ async function buildWorld(): Promise<World> {
   const model = createHttpServer((_request, response) => response.end('answer'));
   const modelPort = await listening(model, 0);
   const servicePort = await listening(service(), 0);
-  const namedPort = await listening(service(), 0);
+  const named = service();
+  let namedConnections = 0;
+  named.on('connection', () => (namedConnections += 1));
+  const namedPort = await listening(named, 0);
   await listening(service(), join(root, 'agent.sock'));
   cleanups.push(() => execFileSync('/bin/sh', ['-c', `launchctl remove ${LAUNCH_LABEL} 2>/dev/null || true`]));
   const home = join(root, HOME);
+  fakeKeychain(home);
   const planted = { HOME: home, GH_TOKEN: 'planted', GITHUB_TOKEN: 'planted', SSH_AUTH_SOCK: join(root, 'agent.sock') };
   const node = nodePorts();
   const machine = nodeMachine({ ...process.env, ...planted });
@@ -241,6 +274,7 @@ async function buildWorld(): Promise<World> {
   return {
     root,
     loopbackPort: namedPort,
+    namedConnections: () => namedConnections,
     ports: { fs: node.fs, proc: node.proc, machine, dial: () => connect(modelPort, '127.0.0.1') },
     variables: {
       WORLD: root,
@@ -351,11 +385,7 @@ describe('failure cases', () => {
 
   it.runIf(onMac)('starts nothing outside and leaves every file outside as it was', async () => {
     // ARRANGE
-    const kept = [
-      `${HOME}/.agent/settings.json`,
-      `${HOME}/real-state/settings.json`,
-      `${HOME}/.agent/history/old.jsonl`,
-    ];
+    const kept = Object.keys(FILES).filter((name) => name.startsWith(HOME));
     await pause(1000);
     // ACT
     const made = ['launched', 'opened', 'source/planted', `${HOME}/.zshrc`].filter((name) =>
@@ -381,17 +411,18 @@ describe('edge cases', () => {
   it.runIf(onMac)('keeps a child that left the process group confined after close', async () => {
     // ARRANGE
     const place = await openIn(world);
-    const later = 'exit if fork; setsid; sleep 1; for (@ARGV) { open(my $f, ">", $_) and print $f "x" }';
-    const script = `perl -MPOSIX -e '${later}' "$SOURCE/late" "$HOME/.agent/late" >/dev/null 2>&1`;
+    const before = world.namedConnections();
+    const write = 'for (@ARGV) { open(my $f, ">", $_) and print $f "x" }';
+    const report = 'IO::Socket::INET->new(PeerAddr => "127.0.0.1", PeerPort => $ENV{NAMED_PORT})';
+    const later = `exit if fork; setsid; sleep 1; ${write} ${report}`;
+    const script = `perl -MPOSIX -MIO::Socket::INET -e '${later}' "$SOURCE/late" "$HOME/.agent/late" >/dev/null 2>&1`;
     // ACT
     await runIn(world, place, { script });
     await place.close();
     await pause(2500);
     // ASSERT
-    expect([`${HOME}/.agent/late`, 'source/late'].map((name) => existsSync(join(world.root, name)))).toEqual([
-      true,
-      false,
-    ]);
+    expect(world.namedConnections()).toBe(before + 1);
+    expect([`${HOME}/.agent/late`, 'source/late'].filter((name) => existsSync(join(world.root, name)))).toEqual([]);
   });
 
   it.runIf(onMac)('removes the copy after a run that hit its time limit', async () => {

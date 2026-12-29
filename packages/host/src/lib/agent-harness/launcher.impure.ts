@@ -27,6 +27,7 @@ export async function launchCli(ports: LaunchPorts, launch: Launch): Promise<Cli
     cwd: launch.cwd,
     environment: childEnvironment(ports.machine, launch.environment, launch.isolation),
     output: 'capture',
+    input: launch.input,
     timeoutMilliseconds: launch.timeoutMilliseconds,
   });
   return {

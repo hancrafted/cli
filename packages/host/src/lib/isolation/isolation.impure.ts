@@ -36,11 +36,8 @@ function realOf(ports: IsolationPorts, path: string): string {
 }
 
 function located(ports: IsolationPorts, access: AccessDescription, home: AbsolutePath): AccessDescription {
-  const both = (entries: readonly string[]): string[] => {
-    const literal = entries.map((entry) => join(home, entry));
-    return [...new Set([...literal, ...literal.map((path) => realOf(ports, path))])];
-  };
-  return { ...access, state: both(access.state), frozen: both(access.frozen), hidden: both(access.hidden) };
+  const literal = access.reads.map((entry) => join(home, entry));
+  return { ...access, reads: [...new Set([...literal, ...literal.map((path) => realOf(ports, path))])] };
 }
 
 function homeOf(ports: IsolationPorts): AbsolutePath {
@@ -87,6 +84,7 @@ function place(ports: IsolationPorts, request: IsolationRequest, prepared: Prepa
   let closed: Promise<void> | undefined;
   return {
     root,
+    temporary,
     environment: isolationEnvironment(temporary, proxy.port, searchPath),
     wrap: (command, args) => ({ command: SANDBOX_EXEC, args: ['-p', profile, command, ...args] }),
     refusedConnections: () => proxy.refusedConnections(),

@@ -107,6 +107,7 @@ export const claudeSpec: CliSpec = {
       CLAUDE_CODE_SKIP_PROMPT_HISTORY: '1',
       ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
     },
+    folders: {},
     args: (context) => [
       ...claudeArgs(context, IN_ISOLATION),
       '--no-session-persistence',

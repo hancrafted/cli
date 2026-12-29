@@ -14,9 +14,21 @@ export interface ArgsContext {
   readonly scripts: readonly string[];
 }
 
+export interface AccountQuestion {
+  readonly args: readonly string[];
+  readonly input: string;
+}
+
+export interface AccountHandover extends AccountQuestion {
+  readonly file: string;
+  fileText(answer: string): string | undefined;
+}
+
 export interface IsolatedLaunch {
   readonly access: AccessDescription;
   readonly environment: Readonly<Record<string, string>>;
+  readonly folders: Readonly<Record<string, string>>;
+  readonly account?: AccountHandover;
   args(context: ArgsContext): string[];
 }
 
@@ -43,6 +55,7 @@ export interface Launch {
   readonly cwd: AbsolutePath;
   readonly environment?: Readonly<Record<string, string>>;
   readonly isolation?: IsolatedEnvironment;
+  readonly input?: string;
   readonly timeoutMilliseconds: number;
 }
 
