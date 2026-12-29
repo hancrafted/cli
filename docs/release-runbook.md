@@ -151,14 +151,22 @@ cd "$(mktemp -d)" && curl -fsSLO "https://github.com/hancrafted/cli/releases/dow
 
 Expect: the install prints `$V` and the PATH line; both verifications pass.
 
-Publishing the release also starts `install.yml`, which installs it with the README command on macOS, Linux and Windows, sets up a project and tries the git hooks:
+Publishing the release also starts `install.yml`, which installs it with the README command on Linux and Windows, sets up a project and tries the git hooks:
 
 ```sh
 gh run list --repo hancrafted/cli --workflow install.yml --event release --limit 1
 gh run watch --repo hancrafted/cli "$(gh run list --repo hancrafted/cli --workflow install.yml --event release --limit 1 --json databaseId --jq '.[0].databaseId')" --exit-status
 ```
 
-Expect: all three jobs green.
+Expect: both jobs green.
+
+It leaves out macOS, because GitHub often has no free macOS runner. Run the same check on your Mac, from `~/Developer/cli`:
+
+```sh
+npm run smoke:install -- --published "v$V" --project
+```
+
+Expect: `install smoke: passed`.
 
 Scratch adopter CI: in a scratch repository you own, `hancrafted init --yes` with github-ci, push it to a throwaway GitHub repository, and watch its CI: the "Install hancrafted" step downloads `hancrafted-linux-x64`, checks it against `hancrafted-linux-x64.sha256`, and installs. Delete the throwaway repository afterwards.
 

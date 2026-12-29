@@ -55,7 +55,7 @@ If you downloaded the binary with a browser from the [release page](https://gith
 
 The CI that `hancrafted init` writes downloads `hancrafted-linux-x64` and checks it against its `.sha256` file from the same release before it installs it.
 
-The [Install workflow](.github/workflows/install.yml) runs these commands on all three platforms every night and after each release.
+The [Install workflow](.github/workflows/install.yml) runs these commands on Linux and Windows every night and after each release. The [release runbook](docs/release-runbook.md) runs them on macOS.
 
 ## License
 
