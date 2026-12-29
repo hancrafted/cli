@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { antigravitySpec } from './antigravity.ts';
 import { claudeSpec } from './claude.ts';
+import { codexSpec } from './codex.ts';
 import { copilotSpec } from './copilot.ts';
 import { fakeSpec } from './fake.ts';
 
 describe('success cases', () => {
-  it('lets a grader trust an empty tool-call list from Claude and the stream-json stand-in', () => {
+  it('lets a grader trust an empty tool-call list from each CLI that streams its tool calls', () => {
     // ARRANGE
-    const specs = [claudeSpec, fakeSpec('echo')];
+    const specs = [claudeSpec, antigravitySpec, codexSpec, fakeSpec('echo')];
 
     // ACT
     const observed = specs.map((spec) => spec.toolCallsObserved);
 
     // ASSERT
-    expect(observed).toEqual([true, true]);
+    expect(observed).toEqual([true, true, true, true]);
   });
 });
 

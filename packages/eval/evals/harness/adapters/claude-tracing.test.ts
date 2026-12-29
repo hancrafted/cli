@@ -9,6 +9,7 @@ const context = {
   root: '/w',
   model: undefined,
   effort: undefined,
+  contextWindow: undefined,
   scripts: [],
 };
 

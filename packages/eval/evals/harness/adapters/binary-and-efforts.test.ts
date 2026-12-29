@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { antigravitySpec } from './antigravity.ts';
 import { claudeSpec } from './claude.ts';
+import { codexSpec } from './codex.ts';
 import { copilotSpec } from './copilot.ts';
 import { fakeSpec } from './fake.ts';
 
@@ -19,6 +21,8 @@ describe('success cases', () => {
   it.each([
     ['claude', claudeSpec, { live: false, claudeBinary: '/bin/double' }],
     ['copilot', copilotSpec, { live: false, copilotBinary: '/bin/double' }],
+    ['antigravity', antigravitySpec, { live: false, antigravityBinary: '/bin/double' }],
+    ['codex', codexSpec, { live: false, codexBinary: '/bin/double' }],
   ])('runs the binary the settings name for %s, without the live opt-in', (_name, spec, settings) => {
     // ARRANGE
     const expected = '/bin/double';
@@ -32,16 +36,19 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it.each([claudeSpec, copilotSpec])('refuses the real $binaryName CLI without the opt-in', (spec) => {
-    // ARRANGE
-    const refusal = /EVALS_LIVE=1/;
+  it.each([claudeSpec, copilotSpec, antigravitySpec, codexSpec])(
+    'refuses the real $binaryName CLI without the opt-in',
+    (spec) => {
+      // ARRANGE
+      const refusal = /EVALS_LIVE=1/;
 
-    // ACT
-    const choose = () => spec.binary({ live: false });
+      // ACT
+      const choose = () => spec.binary({ live: false });
 
-    // ASSERT
-    expect(choose).toThrow(refusal);
-  });
+      // ASSERT
+      expect(choose).toThrow(refusal);
+    },
+  );
 });
 
 describe('edge cases', () => {

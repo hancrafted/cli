@@ -1,6 +1,8 @@
 import path from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
+import { antigravityAgent } from '../adapters/antigravity.ts';
 import { claudeAgent } from '../adapters/claude.ts';
+import { codexAgent } from '../adapters/codex.ts';
 import { copilotAgent } from '../adapters/copilot.ts';
 import { fakeAgent } from '../adapters/fake.ts';
 import type { AgentOptions, AgentPorts } from '../cli-agent.ts';
@@ -17,6 +19,8 @@ import type { CallContext, LeasedCall, ProviderCall, ProviderResult } from './sh
 const FACTORIES: Record<AgentName, (ports: AgentPorts, options: AgentOptions) => Agent> = {
   claude: claudeAgent,
   copilot: copilotAgent,
+  antigravity: antigravityAgent,
+  codex: codexAgent,
   fake: fakeAgent,
 };
 
@@ -54,6 +58,7 @@ async function live(
     binary: binaryFor(config.agent, settings),
     model: config.model,
     effort: config.effort,
+    contextWindow: config.contextWindow,
     runId: call.run.runId,
     receiverPort: call.run.receiverPort,
     traceContent: call.run.traceContent === true,
