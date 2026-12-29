@@ -1,12 +1,9 @@
 import type { Outcome } from '../triage/outcome.types.ts';
 import type { Choice, Proposal } from '../triage/proposal.types.ts';
 import type { TriageArgs } from './args.types.ts';
-
-const UNPRINTABLE = /[\p{Cc}\p{Cf}]/gu;
+import { printable } from './printable.pure.ts';
 
 const NOTHING_WRITTEN = 'Nothing was written.';
-
-const printable = (text: string): string => text.replace(UNPRINTABLE, ' ');
 
 const hostsOf = (connections: readonly string[]): readonly string[] => [
   ...new Set(connections.map((connection) => printable(connection.replace(/^CONNECT /, '')))),
