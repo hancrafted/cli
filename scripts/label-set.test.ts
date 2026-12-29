@@ -26,7 +26,12 @@ const issue = (number: number, changes: Partial<IssueExport> = {}): IssueExport 
 
 const source = (number: number) => `Source: https://github.com/hancrafted/skills/issues/${number}`;
 
-const commit = (sha: string, message: string, files: Commit['files'] = []): Commit => ({ sha, message, files });
+const commit = (sha: string, message: string, files: Commit['files'] = []): Commit => ({
+  sha,
+  message,
+  files,
+  skills: ['commit', 'refine'],
+});
 
 const file = (path: string, lines: number) => ({ path, lines });
 
@@ -121,6 +126,18 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it.each(['package-lock.json', 'a/skills-lock.json', 'pnpm-lock.yaml', 'bun.lockb', 'a/uv.lock'])(
+    'counts no line of the lock file %s',
+    (path) => {
+      // ARRANGE
+      const raw = `\x1eabc\x1ffix: a\n\x1f\n300\t100\t${path}\0`;
+      // ACT
+      const actual = parseLog(raw);
+      // ASSERT
+      expect(actual[0]?.files).toEqual([file(path, 0)]);
+    },
+  );
+
   it('leaves out the tickets that someone already saw', () => {
     // ARRANGE
     const rules = { ...RULES, excluded: new Set(['skills#1']) };
@@ -162,9 +179,9 @@ describe('edge cases', () => {
     ['no changed line', [file('skills/a', 0)], exactly('none')],
   ])('gives %s', (_what, files, expected) => {
     // ARRANGE
-    const given = files;
+    const given = commit('a', 'fix: a', files);
     // ACT
-    const actual = domainsOf('skills', given);
+    const actual = domainsOf('skills', [given]);
     // ASSERT
     expect(actual).toEqual(expected);
   });
@@ -178,10 +195,42 @@ describe('edge cases', () => {
     ['scripts/a.mjs', ['none']],
   ])('maps %s of markdown-harness to %j', (path, expected) => {
     // ARRANGE
-    const files = [file(path, 1)];
+    const given = commit('a', 'fix: a', [file(path, 1)]);
     // ACT
-    const actual = domainsOf('markdown-harness', files);
+    const actual = domainsOf('markdown-harness', [given]);
     // ASSERT
     expect(actual.must).toEqual(expected);
+  });
+
+  it.each([
+    ['skills/commit/SKILL.md', 'skills'],
+    ['evals/skills/drive/cases.yaml', 'skills'],
+    ['evals/refine/cases/a.ts', 'skills'],
+    ['evals/drive/cases/a.ts', 'eval'],
+    ['evals/harness/launcher.ts', 'eval'],
+    ['evals/core/judge.ts', 'eval'],
+    ['evals/agents/claude.ts', 'eval'],
+    ['evals/runners/promptfoo/cli.ts', 'eval'],
+    ['evals/fixtures/fake-cli/fake-cli.sh', 'eval'],
+    ['evals/tracing/tracing.sh', 'eval'],
+    ['evals/README.md', 'none'],
+    ['package.json', 'none'],
+  ])('maps %s of skills to %s when the commit holds the skills commit and refine', (path, expected) => {
+    // ARRANGE
+    const given = commit('a', 'fix: a', [file(path, 1)]);
+    // ACT
+    const actual = domainsOf('skills', [given]);
+    // ASSERT
+    expect(actual.must).toEqual([expected]);
+  });
+
+  it('reads the skills of each commit on its own', () => {
+    // ARRANGE
+    const files = [file('evals/refine/cases/a.ts', 50)];
+    const given = [commit('a', 'fix: a', files), { ...commit('b', 'fix: b', files), skills: [] }];
+    // ACT
+    const actual = domainsOf('skills', given);
+    // ASSERT
+    expect(actual.may).toEqual(['eval', 'skills']);
   });
 });

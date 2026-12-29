@@ -9,7 +9,10 @@ export interface Commit {
   readonly sha: string;
   readonly message: string;
   readonly files: readonly FileChange[];
+  readonly skills: readonly string[];
 }
+
+export type LoggedCommit = Omit<Commit, 'skills'>;
 
 export interface IssueExport {
   readonly number: number;
@@ -50,11 +53,6 @@ const NONE: Expectation = { must: ['none'], may: ['none'] };
 
 const LOCK_FILE = /(?:^|\/)(?:package-lock\.json|skills-lock\.json|pnpm-lock\.yaml|bun\.lockb?|[^/]+\.lock)$/;
 
-const SKILLS_DOMAINS: readonly (readonly [RegExp, string])[] = [
-  [/^(?:skills|evals\/skills)\//, 'skills'],
-  [/^evals\/(?:harness|graders|scripts|tracing)\//, 'eval'],
-];
-
 const MARKDOWN_HARNESS_OUTSIDE = /^(?:\.[^/]*\/|scripts\/|node_modules(?:\/|$))|^[^/]+$/;
 
 const SOURCE_LINE = /^Source:.*$/gm;
@@ -63,9 +61,16 @@ const TICKET_REFERENCE = /(?:hancrafted\/([\w-]+)\/issues\/|(?:^|[\s(,])#)(\d+)/
 
 const HEADER_TYPE = /^(\w+)(?:\([^)]*\))?!?:/;
 
-function domainOf(repo: Repo, path: string): string | undefined {
-  if (repo === 'markdown-harness') return MARKDOWN_HARNESS_OUTSIDE.test(path) ? undefined : 'markdown';
-  return SKILLS_DOMAINS.find(([pattern]) => pattern.test(path))?.[1];
+function domainInSkills(path: string, skills: Commit['skills']): string | undefined {
+  const [top, folder = '', ...below] = path.split('/');
+  if (top === 'skills') return 'skills';
+  if (top !== 'evals' || below.length === 0) return undefined;
+  return folder === 'skills' || skills.includes(folder) ? 'skills' : 'eval';
+}
+
+function domainOf(repo: Repo, path: string, skills: Commit['skills']): string | undefined {
+  if (repo === 'skills') return domainInSkills(path, skills);
+  return MARKDOWN_HARNESS_OUTSIDE.test(path) ? undefined : 'markdown';
 }
 
 function changedLines(added: string, deleted: string, path: string): number {
@@ -73,11 +78,12 @@ function changedLines(added: string, deleted: string, path: string): number {
   return Number(added) + Number(deleted);
 }
 
-export function domainsOf(repo: Repo, files: readonly FileChange[]): Expectation {
+export function domainsOf(repo: Repo, commits: readonly Commit[]): Expectation {
+  const files = commits.flatMap((commit) => commit.files.map((file) => ({ ...file, skills: commit.skills })));
   const total = files.reduce((sum, file) => sum + file.lines, 0);
   const counted = new Map<string, number>();
-  for (const { path, lines } of files) {
-    const domain = domainOf(repo, path);
+  for (const { path, lines, skills } of files) {
+    const domain = domainOf(repo, path, skills);
     if (domain !== undefined) counted.set(domain, (counted.get(domain) ?? 0) + lines);
   }
   const ranked = [...counted].toSorted(([a, x], [b, y]) => y - x || a.localeCompare(b));
@@ -167,16 +173,13 @@ export function caseOf({ repo, issue, commits }: Candidate, position: number) {
     },
     expected: {
       type: { must: [type], may: [type] },
-      domain: domainsOf(
-        repo,
-        commits.flatMap((commit) => commit.files),
-      ),
+      domain: domainsOf(repo, commits),
     },
     source: { url: issue.url, commits: commits.map((commit) => commit.sha).toSorted() },
   };
 }
 
-export function parseLog(raw: string): readonly Commit[] {
+export function parseLog(raw: string): readonly LoggedCommit[] {
   return raw
     .split('\x1e')
     .slice(1)

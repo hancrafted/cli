@@ -363,8 +363,8 @@
           "may": ["feature"]
         },
         "domain": {
-          "must": ["none"],
-          "may": ["none"]
+          "must": ["skills"],
+          "may": ["skills"]
         }
       },
       "source": {
@@ -1050,8 +1050,8 @@
           "may": ["maintenance"]
         },
         "domain": {
-          "must": ["none"],
-          "may": ["none"]
+          "must": ["eval"],
+          "may": ["eval", "skills"]
         }
       },
       "source": {
