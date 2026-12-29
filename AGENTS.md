@@ -203,7 +203,7 @@ Before you write a document, run `hancrafted markdown query <path>` for its requ
 
 ## Delegate work
 
-Of this file, only the visions and the list of principles are sure to reach a subagent, and only if the session started in the root of a trusted checkout and Node runs TypeScript. Otherwise, name this file in the task too. Whoever delegates, or the ticket, names every other document and skill it needs. A handover is always a document, never only a message.
+Of this file, only the visions and the list of principles are sure to reach a subagent, and only if the session started in the root of a trusted checkout and Node runs TypeScript. Antigravity's `browser` and `image-generator` never receive them. Where they may be missing, name this file in the task too. Whoever delegates, or the ticket, names every other document and skill it needs. A handover is always a document, never only a message.
 
 ## Principles
 

@@ -35,6 +35,10 @@ for id in $(sed -n 's/^# \(PRIN[0-9][0-9]*\)_.*/\1/p' skills/principles/*/SKILL.
 done
 for skill in skills/playbook/*/SKILL.md; do
   frontmatter "$skill" | grep -q '^  internal: true$' || fail "$skill has no \"internal: true\" under metadata"
+  if frontmatter "$skill" | grep -q '^disable-model-invocation: true$'; then
+    grep -qs '^  allow_implicit_invocation: false$' "$(dirname "$skill")/agents/openai.yaml" ||
+      fail "$skill is hidden from the model, but not in Codex: agents/openai.yaml has no \"allow_implicit_invocation: false\""
+  fi
   grep -q IRREVERSIBLE "$skill" || continue
   frontmatter "$skill" | grep -q '^disable-model-invocation: true$' ||
     fail "$skill has an IRREVERSIBLE step, but no \"disable-model-invocation: true\""
