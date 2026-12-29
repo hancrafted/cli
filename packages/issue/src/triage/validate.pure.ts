@@ -1,11 +1,14 @@
 import type { FieldConfig, TriageConfig } from '../config/config.types.ts';
 import { isRecord } from '../config/shape.pure.ts';
+import { collapsed, visibleText } from '../text/visible-text.pure.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import type { Choice, Proposal, Validation } from './proposal.types.ts';
 
 const NONE = 'none';
 
 const CHOICE_KEYS: readonly string[] = ['value', 'reason', 'quote'];
+
+const SHORTEST_QUOTE_CHARACTER_COUNT = 8;
 
 const ANSWER_SHAPE = 'answer: must be an object with the key "fields"';
 
@@ -15,9 +18,7 @@ interface Named {
   readonly sources: readonly string[];
 }
 
-const collapsed = (text: string): string => text.replace(/\s+/g, ' ').trim();
-
-const filled = (value: unknown): value is string => typeof value === 'string' && collapsed(value) !== '';
+const filled = (value: unknown): value is string => typeof value === 'string' && visibleText(value) !== '';
 
 const unknownKeys = (value: object, known: readonly string[], path: string): readonly string[] =>
   Object.keys(value)
@@ -31,8 +32,13 @@ const isAllowed = (field: FieldConfig, value: unknown): boolean =>
 function quoteProblems(quote: unknown, { path, sources }: Named): readonly string[] {
   if (!filled(quote)) return [`${path}.quote: must be a text that is not empty`];
   const wanted = collapsed(quote);
-  if (sources.some((source) => source.includes(wanted))) return [];
-  return [`${path}.quote: is not in the title, the body or a comment of the ticket`];
+  if (!sources.some((source) => source.includes(wanted))) {
+    return [`${path}.quote: is not in the title, the body or a comment of the ticket`];
+  }
+  if (sources.includes(wanted) || Array.from(visibleText(quote)).length >= SHORTEST_QUOTE_CHARACTER_COUNT) return [];
+  return [
+    `${path}.quote: must have at least ${SHORTEST_QUOTE_CHARACTER_COUNT} characters, or be the whole title, body or comment`,
+  ];
 }
 
 function choiceProblems(choice: unknown, named: Named): readonly string[] {
@@ -65,6 +71,9 @@ function setProblems(values: readonly unknown[], { path, field }: Named): readon
 function fieldProblems(choices: unknown, named: Named): readonly string[] {
   if (choices === undefined) return [`${named.path}: missing`];
   if (!Array.isArray(choices)) return [`${named.path}: must be a list of choices`];
+  if (choices.length > Object.keys(named.field.values).length + 1) {
+    return [`${named.path}: ${choices.length} choices are more than the field has values`];
+  }
   const values = choices.map((choice) => (isRecord(choice) ? choice.value : choice));
   const each = choices.flatMap((choice, index) =>
     choiceProblems(choice, { ...named, path: `${named.path}[${index}]` }),
@@ -92,10 +101,7 @@ function answeredProblems(
 }
 
 function proposalOf(answered: Readonly<Record<string, unknown>>, config: TriageConfig): Proposal {
-  const fields = Object.keys(config.fields).map((name) => {
-    const choices = answered[name] as readonly Choice[];
-    return [name, choices.map(({ value, reason, quote }) => ({ value, reason, quote }))] as const;
-  });
+  const fields = Object.keys(config.fields).map((name) => [name, answered[name] as readonly Choice[]] as const);
   return { fields: Object.fromEntries(fields) };
 }
 

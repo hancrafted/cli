@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, inject, it } from 'vitest';
 import { parseConfig } from '../config/parse-config.pure.ts';
 import type { TriageConfig } from '../config/config.types.ts';
 import { configDocument, goodAnswer, waitingTicket } from '../fixtures/triage-fixtures.pure.ts';
@@ -7,6 +7,12 @@ import { validateProposal } from './validate.pure.ts';
 const config = configDocument() as TriageConfig;
 
 type Answer = { fields: Record<string, unknown> } & Record<string, unknown>;
+
+type Refused = readonly [string, (answer: Answer) => unknown, string];
+
+const ONE_SECOND = Math.round(1000 * inject('timeoutScale'));
+
+const TOO_SHORT = 'fields.type[0].quote: must have at least 8 characters, or be the whole title, body or comment';
 
 const choice = { value: 'bug', reason: 'because', quote: 'broken link' };
 
@@ -39,6 +45,23 @@ describe('success cases', () => {
   });
 
   it.each([
+    ['of 8 characters', {}, 'a broken'],
+    ['of 8 characters with a line break', {}, '`:\nit pa'],
+    ['that is the whole title', { title: 'hangs' }, 'hangs'],
+    ['that is the whole body', { body: ' slow ' }, 'slow'],
+    ['that is a whole comment', { comments: [{ author: 'a', writtenAt: '', text: 'no' }] }, 'no'],
+  ])('accepts a quote %s', (_which, changes, quote) => {
+    // ARRANGE
+    const answer = {
+      fields: { type: [{ ...choice, quote }], domain: [{ ...choice, value: 'none', quote }], concern: [] },
+    };
+    // ACT
+    const actual = validateProposal(answer, config, waitingTicket(changes));
+    // ASSERT
+    expect(actual).toEqual({ kind: 'accepted', proposal: answer });
+  });
+
+  it.each([
     ['the title', 'accepts a broken link'],
     ['the body, with other white space', 'it passes, although the link'],
     ['the body, across a line break', 'markdown check`: it passes'],
@@ -54,7 +77,15 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  const REFUSED: readonly (readonly [string, (answer: Answer) => unknown, string])[] = [
+  const INVISIBLE: readonly (readonly [string, string])[] = [
+    ['a zero-width space', '\u200b'],
+    ['control characters', '\u0000 \u001b\u0085'],
+    ['bidirectional marks', '\u202e\u2066'],
+    ['a filler that shows nothing', '\u3164\ufe0f'],
+    ['a blank braille pattern', '\u2800'],
+    ['an annotation mark', '\ufff9'],
+  ];
+  const REFUSED: readonly Refused[] = [
     ['an answer that is no object', () => ['type'], 'answer: must be an object with the key "fields"'],
     ['a state', (a) => ({ ...a, state: 'done' }), 'answer: unknown key "state"'],
     ['an answer without fields', () => ({}), 'answer: must be an object with the key "fields"'],
@@ -132,6 +163,24 @@ describe('failure cases', () => {
       withField('type', [{ ...choice, reason: '  ' }]),
       'fields.type[0].reason: must be a text that is not empty',
     ],
+    ...INVISIBLE.flatMap(([name, text]): readonly Refused[] => [
+      [
+        `a reason of ${name}`,
+        withField('type', [{ ...choice, reason: text }]),
+        'fields.type[0].reason: must be a text that is not empty',
+      ],
+      [
+        `a quote of ${name}`,
+        withField('type', [{ ...choice, quote: text }]),
+        'fields.type[0].quote: must be a text that is not empty',
+      ],
+    ]),
+    [
+      'a reason that is no text',
+      withField('type', [{ ...choice, reason: ['because'] }]),
+      'fields.type[0].reason: must be a text that is not empty',
+    ],
+    ['a quote of 7 characters', withField('type', [{ ...choice, quote: 'a  broke' }]), TOO_SHORT],
     [
       'an empty quote',
       withField('type', [{ ...choice, quote: ' \n ' }]),
@@ -160,6 +209,48 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('judges an answer with half a million different choices in under a second', { timeout: ONE_SECOND }, () => {
+    // ARRANGE
+    const choices = Array.from({ length: 500_000 }, (_, index) => ({ value: `v${index}` }));
+    const problems = ['fields.type: 500000 choices are more than the field has values'];
+    // ACT
+    const actual = validate(withField('type', choices));
+    // ASSERT
+    expect(actual).toEqual({ kind: 'refused', problems });
+  });
+
+  it.each([
+    ['no character that nobody sees', `link${'\u200b'.repeat(8)}`],
+    ['an emoji as one character', '\u{1f525}'.repeat(7)],
+  ])('counts %s towards the length of a quote', (_what, quote) => {
+    // ARRANGE
+    const fields = { ...goodAnswer().fields, type: [{ ...choice, quote }] };
+    // ACT
+    const actual = validateProposal({ fields }, config, waitingTicket({ body: `${quote} ${waitingTicket().body}` }));
+    // ASSERT
+    expect(actual).toEqual({ kind: 'refused', problems: [TOO_SHORT] });
+  });
+
+  it('does not say that "none" can stand alone where the field does not allow it', () => {
+    // ARRANGE
+    const none = { ...choice, value: 'none' };
+    const problems = ['fields.concern[0].value: the field has no value "none"'];
+    // ACT
+    const actual = validate(withField('concern', [none, { ...choice, value: 'security' }]));
+    // ASSERT
+    expect(actual).toEqual({ kind: 'refused', problems });
+  });
+
+  it('reports a missing field that has the name of an object key as missing', () => {
+    // ARRANGE
+    const { fields, ...rest } = configDocument();
+    const odd = { ...rest, fields: { ...fields, toString: fields.type } } as unknown as TriageConfig;
+    // ACT
+    const actual = validateProposal(goodAnswer(), odd, waitingTicket());
+    // ASSERT
+    expect(actual).toEqual({ kind: 'refused', problems: ['fields.toString: missing'] });
+  });
+
   it('lists every problem, not only the first', () => {
     // ARRANGE
     const problems = ['answer: unknown key "state"', 'fields.concern: missing'];

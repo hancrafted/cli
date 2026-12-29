@@ -12,16 +12,21 @@ interface Run {
 
 const failed = (problem: string): Judged => ({ kind: 'failed', problems: [problem] });
 
-function endedBadly({ exitCode, stderr, output }: AgentAnswer): string {
-  const detail = stderr.trim() || (output.startsWith('error: ') ? output : '');
-  return `run the agent: the agent ended with code ${exitCode}${detail === '' ? '' : `: ${detail}`}`;
+const withDetail = (problem: string, detail: string): string => (detail === '' ? problem : `${problem}: ${detail}`);
+
+function runProblem({ timedOut, exitCode, failure, stderr }: AgentAnswer, limitMinutes: number): string | undefined {
+  if (timedOut) return `the agent did not end within ${limitMinutes} minutes`;
+  if (exitCode !== 0) return withDetail(`the agent ended with code ${exitCode}`, failure ?? stderr.trim());
+  return failure === undefined ? undefined : `the agent failed: ${failure}`;
 }
 
 export function judgeRun({ answer, limitMinutes }: Run, config: TriageConfig, ticket: Ticket): Judged {
-  if (answer.timedOut) return failed(`run the agent: the agent did not end within ${limitMinutes} minutes`);
-  if (answer.exitCode !== 0) return failed(endedBadly(answer));
+  const problem = runProblem(answer, limitMinutes);
+  if (problem !== undefined) return failed(`run the agent: ${problem}`);
   const object = lastJsonObject(answer.output);
-  if (object === undefined) return failed('read the answer: the answer holds no JSON object');
+  if (object === undefined) {
+    return failed(withDetail('read the answer: the answer holds no JSON object', answer.stderr.trim()));
+  }
   const validation = validateProposal(object, config, ticket);
   return validation.kind === 'accepted'
     ? { kind: 'proposed', proposal: validation.proposal }

@@ -1,6 +1,8 @@
 import type { FieldConfig } from '../config/config.types.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
 
+const FRONTMATTER = /^---\n.*?\n---\n+/s;
+
 interface Parts {
   readonly skill: string;
   readonly fields: Readonly<Record<string, FieldConfig>>;
@@ -20,7 +22,7 @@ const ticketAsData = ({ title, body, comments }: Ticket) => ({
 
 export function triageMessage({ skill, fields, ticket }: Parts): string {
   return [
-    skill,
+    skill.replace(FRONTMATTER, ''),
     '## Fields',
     '',
     'The next line is the fields as one JSON value.',

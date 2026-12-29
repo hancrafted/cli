@@ -40,13 +40,13 @@ _Done when:_ each field has its values.
 
 ### 4. Give the evidence
 
-For each choice, `none` included, write a `reason` of one sentence and a `quote`. Copy the quote word for word from the title, the body or one comment. Do not shorten it with dots, join two places or correct it. A short quote of a few words is enough.
+For each choice, `none` included, write a `reason` of one sentence and a `quote`. Copy the quote word for word from the title, the body or one comment. Do not shorten it with dots, join two places or correct it. A quote of a few words is enough, but it needs at least 8 characters, or the whole title, body or comment when that is shorter.
 
 _Done when:_ each choice has a reason and a quote that the ticket holds.
 
 ### 5. Answer with one JSON object
 
-End your answer with one JSON object and nothing after it. It has the single key `fields`, and each field of the config is a key below it with a list of choices:
+End your answer with one JSON object and nothing after it. Write no other braces in your answer. It has the single key `fields`, and each field of the config is a key below it with a list of choices:
 
 ```json
 {
