@@ -77,4 +77,4 @@ One binary built with `bun build --compile` removes the runtime floor and the in
 
 - [ARCH-002 Ports in Kernel, Adapters in Host](./ARCH-002-ports-in-kernel-adapters-in-host.md)
 - [ARCH-003 Workspace Package Graph](./ARCH-003-workspace-package-graph.md)
-- [Architecture sketch §1 and §2](../../docs/architecture/sketch.md)
+- [Architecture sketch §1 and §2](../../docs/reports/architecture-sketch.md)

@@ -1,6 +1,6 @@
 # hancrafted
 
-One binary, `hancrafted`, that sets up and checks a TypeScript project's dev harness: `init`, `update`, `verify`, `adr`, `markdown` and `eval`. Read [`AGENTS.md`](AGENTS.md) and [`docs/architecture/sketch.md`](docs/architecture/sketch.md) before you change the code.
+One binary, `hancrafted`, that sets up and checks a TypeScript project's dev harness: `init`, `update`, `verify`, `adr`, `markdown` and `eval`. Read [`AGENTS.md`](AGENTS.md) before you change the code.
 
 ## Install
 

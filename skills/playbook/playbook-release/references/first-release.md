@@ -16,7 +16,7 @@ Check before continuing: remote `main` is exactly `480edf3a` with 0 files.
 
 ## 1b. Rewrite the history (done 2026-12-18)
 
-The history was rewritten once, before the first public push. The audit notes name older commits by their old ids; `docs/history-rewrite-map.txt` maps each old id to the new one. A local branch from before the rewrite still holds the old history: never push or merge one.
+The history was rewritten once, before the first public push. The audit notes name older commits by their old ids; `docs/reports/history-rewrite-map.txt` maps each old id to the new one. A local branch from before the rewrite still holds the old history: never push or merge one.
 
 ## 2. Push main — **IRREVERSIBLE**
 

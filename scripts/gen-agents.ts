@@ -1,11 +1,22 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
-import { describeDrift, indexLine, skillLine, SUBAGENT_PARTS, textIn, withBlock, type Block } from './agents-blocks.ts';
+import {
+  adrLine,
+  describeDrift,
+  indexLine,
+  skillLine,
+  SUBAGENT_PARTS,
+  textIn,
+  withBlock,
+  type Block,
+} from './agents-blocks.ts';
 import { visionLines, type Vision } from './agents-visions.ts';
 
-const TARGET_FILE = 'AGENTS.md';
-const TARGET_LIMIT_BYTES = 24_000;
+const GUIDE = 'AGENTS.md';
+const ADR_INDEX = '.archgate/index.md';
+const GUIDE_LIMIT_BYTES = 24_000;
 const SUBAGENT_PART_LIMIT_CHARACTERS = 10_000;
-const DOMAIN_INDEXES = 'packages/*/docs/index.md';
+const INDEXES = ['packages/*/docs/index.md', 'docs/index.md', ADR_INDEX];
+const ADRS = '.archgate/adrs/*.md';
 const PRINCIPLES = 'skills/principles/*/SKILL.md';
 const PLAYBOOKS = 'skills/playbook/*/SKILL.md';
 const VISIONS = [
@@ -24,19 +35,27 @@ function lineFrom(path: string, lineOf: LineOf): string {
   }
 }
 
-const linesFrom = (glob: string, lineOf: LineOf) => (): string[] =>
-  globSync(glob)
-    .sort()
-    .map((path) => lineFrom(path, lineOf));
+const linesFrom = (globs: readonly string[], lineOf: LineOf) => (): string[] =>
+  globs.flatMap((glob) => globSync(glob).sort()).map((path) => lineFrom(path, lineOf));
 
 const readVision = (path: string): Vision => ({ path, text: readFileSync(path, 'utf8') });
 
-const BLOCKS: Readonly<Record<string, () => string[]>> = {
-  visions: () => visionLines(VISIONS.map(readVision)),
-  domains: linesFrom(DOMAIN_INDEXES, indexLine),
-  principles: linesFrom(PRINCIPLES, skillLine),
-  playbooks: linesFrom(PLAYBOOKS, skillLine),
+const TARGETS: Readonly<Record<string, Readonly<Record<string, () => string[]>>>> = {
+  [ADR_INDEX]: { adrs: linesFrom([ADRS], adrLine) },
+  [GUIDE]: {
+    visions: () => visionLines(VISIONS.map(readVision)),
+    domains: linesFrom(INDEXES, indexLine),
+    principles: linesFrom([PRINCIPLES], skillLine),
+    playbooks: linesFrom([PLAYBOOKS], skillLine),
+  },
 };
+
+interface Target {
+  readonly file: string;
+  readonly current: string;
+  readonly expected: string;
+  readonly blocks: readonly Block[];
+}
 
 function assertReachesSubagents(text: string, part: string): void {
   const sizeCharacters = textIn(text, part).length;
@@ -48,35 +67,44 @@ function assertReachesSubagents(text: string, part: string): void {
 
 function assertFits(text: string): void {
   const sizeBytes = Buffer.byteLength(text);
-  if (sizeBytes >= TARGET_LIMIT_BYTES)
-    throw new Error(`has ${sizeBytes} bytes, and Antigravity cuts it off at ${TARGET_LIMIT_BYTES}`);
+  if (sizeBytes >= GUIDE_LIMIT_BYTES)
+    throw new Error(`has ${sizeBytes} bytes, and Antigravity cuts it off at ${GUIDE_LIMIT_BYTES}`);
   for (const part of SUBAGENT_PARTS) assertReachesSubagents(text, part);
 }
 
-function check(current: string, expected: string, blocks: readonly Block[]): number {
+function targetOf(file: string): Target {
+  try {
+    const blocks = Object.entries(TARGETS[file] ?? {}).map(([name, linesOf]): Block => ({ name, lines: linesOf() }));
+    const current = readFileSync(file, 'utf8');
+    const expected = blocks.reduce(withBlock, current);
+    if (file === GUIDE) assertFits(expected);
+    return { file, current, expected, blocks };
+  } catch (error) {
+    throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+  }
+}
+
+function check({ file, current, expected, blocks }: Target): number {
   if (current === expected) return 0;
   const drift = blocks.flatMap((block) => describeDrift(current, block).map((line) => `${block.name} ${line}`));
   for (const line of drift.length > 0 ? drift : ['a generated block differs in blank lines or order'])
-    console.error(`${TARGET_FILE}: ${line}`);
-  console.error(`${TARGET_FILE} is out of date: run npm run gen:agents`);
+    console.error(`${file}: ${line}`);
+  console.error(`${file} is out of date: run npm run gen:agents`);
   return 1;
 }
 
-function generate(expected: string, blocks: readonly Block[]): number {
-  writeFileSync(TARGET_FILE, expected);
-  for (const { name, lines } of blocks) console.log(`${TARGET_FILE}: ${lines.length} line(s) in ${name}`);
+function generate({ file, expected, blocks }: Target): number {
+  writeFileSync(file, expected);
+  for (const { name, lines } of blocks) console.log(`${file}: ${lines.length} line(s) in ${name}`);
   return 0;
 }
 
 function main(): number {
   try {
-    const blocks = Object.entries(BLOCKS).map(([name, linesOf]): Block => ({ name, lines: linesOf() }));
-    const current = readFileSync(TARGET_FILE, 'utf8');
-    const expected = blocks.reduce(withBlock, current);
-    assertFits(expected);
-    return process.argv.includes('--check') ? check(current, expected, blocks) : generate(expected, blocks);
+    const targets = Object.keys(TARGETS).map(targetOf);
+    return Math.max(...targets.map(process.argv.includes('--check') ? check : generate));
   } catch (error) {
-    console.error(`${TARGET_FILE}: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(error instanceof Error ? error.message : String(error));
     return 1;
   }
 }

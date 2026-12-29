@@ -2,7 +2,7 @@
 
 `CLAUDE.md` is a symlink to this file. Edit `AGENTS.md`.
 
-This repository builds one binary from npm workspaces under `packages/`. Read [`docs/architecture/sketch.md`](docs/architecture/sketch.md) before you add a package, a dependency edge, a port or a command.
+This repository builds one binary from npm workspaces under `packages/`. Read ARCH-001 to ARCH-003 before you add a package, a dependency edge, a port or a command.
 
 The three visions below are generated from [`docs/vision/`](docs/vision/INDEX.md). To change one, edit its file there and run `npm run gen:agents`.
 
@@ -184,12 +184,18 @@ A document can name a deviation as a deviation and give its reason. Follow such 
 
 ## Find what governs your task
 
-Open the index of the matching domain, then the index of the kind you need, then the one document: `product/` holds today, `decision-records/` says why, `reports/` what was measured on a date. A domain without a line has not moved yet: search its package and `docs/`.
+Open the index of the matching domain, then the index of the kind you need, then the one document: `product/` holds today, `decision-records/` says why, `reports/` what was measured on a date. Where a domain has no document yet, its index names the code and the ADRs.
 
 <!-- domains:start -->
 
+- [ADR domain](packages/adr/docs/index.md) - The `hancrafted adr` command and the ADR packs that it installs and checks. Open it before you change a pack, the sync or the check.
+- [Eval domain](packages/eval/docs/index.md) - The `hancrafted eval` command, which runs the evals of a skill. Open it before you change the runner, an adapter or a grader contract, or when a run gives no result.
+- [Init domain](packages/init/docs/index.md) - The `hancrafted init` and `hancrafted update` commands, which set up a project and keep it current. Open it before you change what they write, or when one of them reports a conflict.
 - [Markdown domain](packages/markdown/docs/index.md) - The `hancrafted markdown` command, which checks markdown files against one config and writes their indexes. Open it before you change what the command does, its config language or its answers.
 - [Slot pool domain](packages/slots/docs/index.md) - The CPU budget that all `hancrafted` processes on one machine share. Open it to use or change the pool, when a push fails after a green gate, or to see what the pool gains and costs.
+- [Verify domain](packages/verify/docs/index.md) - The `hancrafted verify` command, which runs the gate and the git hooks. Open it before you change a plan, a step or a hook, or when one behaves in a way you did not expect.
+- [Documents about the whole repository](docs/index.md) - What concerns more than one domain of this repository. Open it when no single domain holds the answer.
+- [All ADRs](.archgate/index.md) - The rules for architecture, code, tests, dependencies, documents, evals and `hancrafted update`, one line for each ADR. Open it before you design a change or write a new ADR.
 
 <!-- domains:end -->
 
@@ -237,7 +243,7 @@ A playbook is a skill that says how to run a procedure of this repository, and i
 
 The repository has two kinds of decision record. Check the frontmatter `type` value to tell them apart.
 
-- An ADR has `type: adr` and lives in [`.archgate/adrs/`](.archgate/adrs/). An ADR constrains how the code is built. `npx archgate check` enforces the ADRs that have a `.rules.ts` file.
+- An ADR has `type: adr` and lives in [`.archgate/adrs/`](.archgate/adrs/). An ADR constrains how the code is built. `npx archgate check` enforces the ADRs that have a `.rules.ts` file. After you add, rename or describe one, run `npm run gen:agents`, which writes the list in [`.archgate/index.md`](.archgate/index.md).
 - A decision record has `type: product-decision` or `type: technical-decision` and lives in the `decision-records/` folder of its domain. It says why something was decided, and no rule enforces it. A citation such as design-ADR 0012 means the record of the markdown domain whose file name starts with that number.
 
 The `EVL`, `HADR`, `HCODE`, `HDEP`, `HDOC`, `HMOD` and `HTEST` ADRs in `.archgate/adrs/` are synced copies of `packages/adr/packs/`. Do not edit them there: edit the pack, run `node packages/cli/src/main.ts adr sync`, and commit the result. `adr sync --check` in the gate fails a hand edit. This repository tracks the pack sources, so `hancrafted update` leaves these files, their `.claude/rules` links and the pack domains in `.archgate/config.json` to `adr sync`. The `HDOC` pack is `unreleased` in `packs.json`: the binary does not carry it, so only this repository, run from its own source, can name it in `adrPacks`. Repository decisions use the `ARCH` and `MD` domains. Create or edit an ADR with the `archgate:adr-author` skill.

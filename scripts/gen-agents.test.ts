@@ -58,6 +58,13 @@ const SKILLS: Readonly<Record<string, string>> = {
   [PRINCIPLE]: '---\nname: principle-ask\ndescription: >-\n  Use when it is unclear.\n  Ask `first`.\n---\n',
   [PLAYBOOK]: '---\nname: playbook-sell\ndescription: Sells a cart. Use when asked.\n---\n',
 };
+const ROOT = 'docs/index.md';
+const ROOT_LINE = '- [Root](docs/index.md) - Everything else.';
+const ADR_INDEX = '.archgate/index.md';
+const ADR_INDEX_LINE = '- [ADRs](.archgate/index.md) - All rules.';
+const ADR = '.archgate/adrs/ARCH-001-carts.md';
+const ADR_TEXT = "---\ntype: adr\nid: ARCH-001\ntitle: 'Carts'\ndescription: 'One cart: no more.'\n---\n\n# Carts\n";
+const ADR_LINE = '- [ARCH-001 Carts](adrs/ARCH-001-carts.md) - One cart: no more.';
 const blockOf = (name: string, text: string): string => `<!-- ${name}:start -->\n${text}<!-- ${name}:end -->\n\n`;
 const guideOf = (texts: Readonly<Record<string, string>>): string =>
   `# Guide\n\nBy hand.\n\n${Object.entries(texts)
@@ -66,7 +73,7 @@ const guideOf = (texts: Readonly<Record<string, string>>): string =>
 const EMPTY = guideOf({ visions: '', domains: '', principles: '', playbooks: '' });
 const FILLED = guideOf({
   visions: `\n${VISIONS_TEXT}\n`,
-  domains: `\n${SHOP_LINE}\n\n`,
+  domains: `\n${SHOP_LINE}\n${ROOT_LINE}\n${ADR_INDEX_LINE}\n\n`,
   principles: `\n${PRINCIPLE_LINE}\n\n`,
   playbooks: `\n${PLAYBOOK_LINE}\n\n`,
 });
@@ -80,6 +87,9 @@ const indexOf = (title: string, description: string): string =>
   `---\ntitle: ${title}\ndescription: ${description}\ntype: index\n---\n\n# ${title}\n`;
 
 const SHOP_INDEX = indexOf('Shop', "'Carts and `orders`: open it to sell.'");
+const adrIndexOf = (lines: string): string => `${indexOf('ADRs', 'All rules.')}\n${blockOf('adrs', lines)}By hand.\n`;
+const ADR_INDEX_FILLED = adrIndexOf(`\n${ADR_LINE}\n\n`);
+const INDEXES = { [ROOT]: indexOf('Root', 'Everything else.'), [ADR_INDEX]: ADR_INDEX_FILLED, [ADR]: ADR_TEXT };
 
 const principleOfSize = (sizeCharacters: number): string => {
   const line = '- `principle-ask` - ';
@@ -89,7 +99,7 @@ const principleOfSize = (sizeCharacters: number): string => {
 function workspace(files: Readonly<Record<string, string>>): string {
   const directory = mkdtempSync(join(tmpdir(), 'gen-agents-'));
   cleanups.push(() => rmSync(directory, { recursive: true, force: true }));
-  for (const [path, text] of Object.entries({ ...VISIONS, ...SKILLS, ...files })) {
+  for (const [path, text] of Object.entries({ ...VISIONS, ...SKILLS, ...INDEXES, ...files })) {
     mkdirSync(dirname(join(directory, path)), { recursive: true });
     writeFileSync(join(directory, path), text);
   }
@@ -102,7 +112,7 @@ function run(directory: string, ...args: string[]): { code: number | null; err: 
 }
 
 describe('success cases', () => {
-  it('writes the full visions one heading level deeper and the line of each domain index and skill, keeps the rest, and --check then accepts it', () => {
+  it('writes the full visions one heading level deeper and the line of each index and skill, keeps the rest, and --check then accepts it', () => {
     // ARRANGE
     const directory = workspace({ 'AGENTS.md': EMPTY, [SHOP]: SHOP_INDEX });
     // ACT
@@ -120,6 +130,16 @@ describe('success cases', () => {
     const written = run(directory);
     // ASSERT
     expect(written.text).toBe(FILLED);
+  });
+
+  it('writes the line of each ADR into the ADR index and keeps the rest', () => {
+    // ARRANGE
+    const directory = workspace({ 'AGENTS.md': EMPTY, [SHOP]: SHOP_INDEX, [ADR_INDEX]: adrIndexOf('') });
+    // ACT
+    const written = run(directory);
+    // ASSERT
+    expect(written.code).toBe(0);
+    expect(readFileSync(join(directory, ADR_INDEX), 'utf8')).toBe(ADR_INDEX_FILLED);
   });
 });
 
@@ -215,6 +235,21 @@ describe('failure cases', () => {
     expect(actual.err).toContain(message);
     expect(actual.err).toContain(REGENERATE);
     expect(actual.text).toBe(FILLED);
+  });
+
+  it.each([
+    ['was added', '.archgate/adrs/ARCH-002-orders.md', ADR_TEXT.replace('001', '002'), 'ARCH-002 Carts'],
+    ['was renamed', ADR, ADR_TEXT.replace("title: 'Carts'", "title: 'Orders'"), 'ARCH-001 Orders'],
+  ])('--check fails on an ADR that %s without regenerating, and names it', (...row) => {
+    // ARRANGE
+    const [, path, text, name] = row;
+    const directory = workspace({ 'AGENTS.md': FILLED, [SHOP]: SHOP_INDEX, [path]: text });
+    // ACT
+    const actual = run(directory, '--check');
+    // ASSERT
+    expect(actual.code).toBe(1);
+    expect(actual.err).toContain(`${ADR_INDEX}: adrs is missing: - [${name}]`);
+    expect(actual.err).toContain(REGENERATE);
   });
 
   it.each([
@@ -315,7 +350,7 @@ describe('edge cases', () => {
 
   it('--check fails when only the blank lines of the block were edited', () => {
     // ARRANGE
-    const edited = FILLED.replace(`${SHOP_LINE}\n\n`, `${SHOP_LINE}\n`);
+    const edited = FILLED.replace(`${ADR_INDEX_LINE}\n\n`, `${ADR_INDEX_LINE}\n`);
     const directory = workspace({ 'AGENTS.md': edited, [SHOP]: SHOP_INDEX });
     // ACT
     const actual = run(directory, '--check');

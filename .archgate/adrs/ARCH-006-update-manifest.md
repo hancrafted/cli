@@ -90,4 +90,4 @@ What update does with a recorded digest is ARCH-008. This ADR fixes only the rec
 - [ARCH-008 Update Ownership Policies and the Decision Table](./ARCH-008-update-ownership-policies-and-decision-table.md)
 - [ARCH-010 Update Installed State](./ARCH-010-update-installed-state.md)
 - [ARCH-011 Update on Older Repos](./ARCH-011-update-on-older-repos.md)
-- [Architecture sketch §1 and §2](../../docs/architecture/sketch.md)
+- [Architecture sketch §1 and §2](../../docs/reports/architecture-sketch.md)

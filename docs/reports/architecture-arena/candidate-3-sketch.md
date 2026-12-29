@@ -1,3 +1,10 @@
+---
+title: 'Candidate 3: twelve packages around a capacity pool'
+description: The design that came last, with packages of their own for git, assets and test helpers.
+type: report
+date: 2026-12-12
+---
+
 # hancrafted architecture sketch (candidate 3: kernel + ports + brokerless capacity pool)
 
 Thesis: one tiny `kernel` owns the command contract and the shared ports. A single `host` package is the only place Node builtins appear. Every domain is a package that exports `createXCommand(deps)`. One `cli` package is the only composition root. The machine-wide CPU scheduler is its own package, `capacity`, because verify, eval and mutation all consume it.

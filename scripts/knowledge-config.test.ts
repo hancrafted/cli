@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
 
 const ENTRY = 'packages/cli/src/main.ts';
-const DOMAINS = ['packages/markdown/docs/', 'packages/slots/docs/'];
+const DOMAINS = ['markdown', 'slots', 'adr', 'init', 'verify', 'eval'].map((name) => `packages/${name}/docs/`);
 const ROOTS = ['docs/', ...DOMAINS];
 const COMMON = ['description', 'title', 'type'];
 const KINDS = [
@@ -130,6 +130,18 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('the index of all ADRs', () => {
+    it.each(COMMON)('needs a %s', (field) => {
+      // ARRANGE
+      const text = readFileSync('.archgate/index.md', 'utf8').replace(new RegExp(`^${field}: .*\n`, 'm'), '');
+      // ACT
+      const actual = checkOnly(configAt('.archgate/markdown-harness.config.yaml'), 'index.md', text);
+      // ASSERT
+      expect(actual.code).toBe(1);
+      expect(actual.out).toContain('index.md');
+    });
+  });
+
   describe('the root markdown-harness.config.yaml', () => {
     it.each([
       ['no ID', 'Prove'],
@@ -178,7 +190,7 @@ describe('edge cases', () => {
   describe('the root markdown-harness.config.yaml', () => {
     it('leaves a document outside the knowledge folders ungoverned', () => {
       // ARRANGE
-      const paths = ['docs/architecture/sketch.md', 'README.md'];
+      const paths = ['docs/agents/issue-tracker.md', 'README.md'];
       // ACT
       const actual = query(paths).map((answer) => answer.governance);
       // ASSERT

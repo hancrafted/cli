@@ -1,3 +1,10 @@
+---
+title: 'Candidate 3: rejected alternatives'
+description: What the author of candidate 3 considered and rejected, such as one shared package and a scheduler inside verify.
+type: report
+date: 2026-12-12
+---
+
 # Rationale: alternatives considered and rejected
 
 Goal: one binary, clean boundaries, dependency inversion, with enforcement defined before more code moves.

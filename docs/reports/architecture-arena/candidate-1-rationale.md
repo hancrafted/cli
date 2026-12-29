@@ -1,3 +1,10 @@
+---
+title: 'Candidate 1: rejected alternatives'
+description: What the author of candidate 1 considered and rejected, such as a single package, a Git port and a scheduler daemon.
+type: report
+date: 2026-12-12
+---
+
 # Rationale: alternatives considered and rejected
 
 **One npm package with `src/packages/<p>/` instead of workspaces.** This was the runner-up. HMOD would apply verbatim, there would be one package.json and no project references, and fallow zones would carry every boundary. I rejected it for three reasons. Runtime deps can't be scoped per domain: promptfoo/OTel belong to eval and marked/yaml to markdown, and "only eval may import @opentelemetry" would become a hand-written rule. The imported history already sits at `packages/<name>/`, where `git log --follow` works today. And tsgo -b project references give incremental per-package typechecks. The cost of workspaces is two boundary levels: workspace packages and the HMOD modules inside them. HMOD-001's `packageGlob` rewrite pays that cost once, and targets that are monorepos benefit too.

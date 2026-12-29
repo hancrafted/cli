@@ -1,6 +1,13 @@
+---
+title: Subtraction audit of the three imported packages
+description: What was kept, cut or merged when the markdown command, the harness installer and the eval harness became one repository, with the evidence for each part. Read it when you wonder why something is gone.
+type: report
+date: 2026-12-12
+---
+
 # Subtraction audit (U-1)
 
-Read-only audit of the three imported packages before U1, applying Subtract Before You Add: user-visible behavior keeps parity, internal architecture survives only with a reason. One subagent per package marked every module, script, integration, ADR and tooling config keep / cut / merge / extract with evidence (callers, `git log` change counts, what breaks). The per-package tables follow the summary. The slot-pool premise spike is reported separately in [slot-premise-spike.md](slot-premise-spike.md).
+Read-only audit of the three imported packages before U1, applying Subtract Before You Add: user-visible behavior keeps parity, internal architecture survives only with a reason. One subagent per package marked every module, script, integration, ADR and tooling config keep / cut / merge / extract with evidence (callers, `git log` change counts, what breaks). The per-package tables follow the summary. The slot-pool premise spike is reported separately in [slot-premise-spike.md](../../packages/slots/docs/reports/slot-premise-spike.md).
 
 ## Cross-cutting decisions
 
@@ -30,7 +37,7 @@ Unverified across the audit: archgate running rule tests outside `.archgate/`; b
 
 ## Package: packages/init (typescript-ai-harness)
 
-Scope: read-only audit of `~/Developer/cli/packages/init` against `docs/architecture/sketch.md`. Verdicts: **keep** (moves as-is or re-shelled on ports), **cut** (delete, nothing replaces it), **merge** (folds into another unit), **extract** (leaves init for another package or for data files).
+Scope: read-only audit of `~/Developer/cli/packages/init` against `docs/reports/architecture-sketch.md`. Verdicts: **keep** (moves as-is or re-shelled on ports), **cut** (delete, nothing replaces it), **merge** (folds into another unit), **extract** (leaves init for another package or for data files).
 
 Churn note: `git log --oneline --follow` counts below come from the imported history (192 commits on `packages/init`). Every file's last change is 2026-12-01, because 64 commits landed that day (an oxfmt/comment-strip/refactor sweep). So the last-change date tells you nothing here. Use the count.
 

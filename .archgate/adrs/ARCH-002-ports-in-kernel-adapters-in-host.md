@@ -74,4 +74,4 @@ Interfaces only help if they live where every domain can import them without pul
 - [ARCH-003 Workspace Package Graph](./ARCH-003-workspace-package-graph.md)
 - [HMOD-002 File Classifiers and Names](./HMOD-002-file-classifiers-and-names.md)
 - [HMOD-003 The Types Classifier](./HMOD-003-types-classifier.md)
-- [Architecture sketch §2 and §3](../../docs/architecture/sketch.md)
+- [Architecture sketch §2 and §3](../../docs/reports/architecture-sketch.md)

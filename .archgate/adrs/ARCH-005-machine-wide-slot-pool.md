@@ -111,4 +111,4 @@ Options:
 - [ARCH-002 Ports in Kernel, Adapters in Host](./ARCH-002-ports-in-kernel-adapters-in-host.md)
 - [ARCH-003 Workspace Package Graph](./ARCH-003-workspace-package-graph.md)
 - [HTEST-003 Test Lanes](./HTEST-003-test-lanes.md)
-- [Architecture sketch §2](../../docs/architecture/sketch.md)
+- [Architecture sketch §2](../../docs/reports/architecture-sketch.md)

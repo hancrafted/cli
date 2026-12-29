@@ -90,5 +90,5 @@ Options:
 
 - [ARCH-001 One Binary, One Command Contract](./ARCH-001-one-binary-one-command-contract.md)
 - [ARCH-002 Ports in Kernel, Adapters in Host](./ARCH-002-ports-in-kernel-adapters-in-host.md)
-- [Architecture sketch §2 and §4](../../docs/architecture/sketch.md)
+- [Architecture sketch §2 and §4](../../docs/reports/architecture-sketch.md)
 - [Bun single-file executables](https://bun.sh/docs/bundler/executables) — embedding files with `type: 'file'`.

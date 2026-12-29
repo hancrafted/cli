@@ -65,7 +65,7 @@ Expected end state, and how to check it:
 
 | Check | Expected | Source |
 | ----- | -------- | ------ |
-| The forced paths | one update run names `.fallowrc.json` and `evals/harness/metadata.pure.ts` (comma list or repeated flag), no bare `--force` | `docs/dogfood-rehearsal.md`, Conflicts and flags |
+| The forced paths | one update run names `.fallowrc.json` and `evals/harness/metadata.pure.ts` (comma list or repeated flag), no bare `--force` | `docs/reports/dogfood-rehearsal.md`, Conflicts and flags |
 | `tsconfig.json` offer | taken with `--force=tsconfig.json`, or left with a reason | same table |
 | `git grep -n "runMetadata\|changedFiles\|runFailure" -- evals skills` | no hit outside the shipped kit; `evals/harness/ports.ts` deleted once nothing imports it | knowledge K40 |
 | `.gitignore` | holds `/.scratch/`, no unanchored `.scratch/` line; `git check-ignore -v evals/skills/refine/fixtures/explore-close-shown/.scratch/refine/2026-12-10-sentence-count/explore.md` exits 1 and `git check-ignore -v .scratch/x` exits 0 | K45 |

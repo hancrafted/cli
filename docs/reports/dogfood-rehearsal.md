@@ -1,3 +1,10 @@
+---
+title: Rehearsal of an update on a real project
+description: 'How `hancrafted update` and a fresh copy of the refine evals went on a clone of refine-dogfood: every exit code, the conflicts and their flags, and the defects found.'
+type: report
+date: 2026-12-15
+---
+
 # U6e rehearsal: update and refresh refine-dogfood with the current binary
 
 Goal: bring a scratch clone of `~/Developer/refine-dogfood` to the binary at cli 251638df with `hancrafted update`, refresh the refine skill and its 26-case suite from `packages/eval`, apply only the hand fixes still needed, and prove the offline predicates, so the operator can apply the same sequence to the real repo and then run the approved live eval.

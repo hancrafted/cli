@@ -78,4 +78,4 @@ Imports and manifests drift on their own. fallow zones see imports but not `pack
 - [ARCH-002 Ports in Kernel, Adapters in Host](./ARCH-002-ports-in-kernel-adapters-in-host.md)
 - [HDEP-003 Dependency Graph Base](./HDEP-003-dependency-graph-base.md)
 - [HMOD-006 Package Boundaries](./HMOD-006-package-boundaries.md)
-- [Architecture sketch §1](../../docs/architecture/sketch.md)
+- [Architecture sketch §1](../../docs/reports/architecture-sketch.md)
