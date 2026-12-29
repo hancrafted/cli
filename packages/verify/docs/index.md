@@ -6,7 +6,7 @@ type: index
 
 # Verify domain
 
-This domain has no documents of its own yet. The [README of `init`](../../init/README.md#the-verify-subcommand-local-ci-for-several-agents) explains
+The [README of `init`](../../init/README.md#the-verify-subcommand-local-ci-for-several-agents) explains
 the plans, the hooks, the build lock and long pushes, and
 [HTEST-003](../../../.archgate/adrs/HTEST-003-test-lanes.md) holds the test lanes. The code is in
 [`packages/verify/src`](../src), and the steps of each plan are in [`plans.pure.ts`](../src/plan/plans.pure.ts) and in `extraVerifySteps` of
@@ -14,5 +14,7 @@ the plans, the hooks, the build lock and long pushes, and
 waits.
 
 <!-- indexes:start -->
+
+- [Decisions about verify](decision-records/index.md) - Why `hancrafted verify` checks what it checks and fails when it cannot be sure. Open it before you simplify a plan, a hook, the pass stamp or the build lock.
 
 <!-- indexes:end -->

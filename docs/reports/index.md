@@ -1,6 +1,6 @@
 ---
 title: What was examined across the repository
-description: How this repository was designed, cut down and tried out, by date. Open it for the reason behind an old choice, or to see which proposals for ADRs wait for a decision.
+description: How this repository was designed, cut down and tried out, by date. Open it for the reason behind an old choice.
 type: index
 ---
 

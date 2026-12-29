@@ -10,6 +10,7 @@ A document about one domain is in the `docs/` folder of its package. `docs/visio
 
 <!-- indexes:start -->
 
-- [What was examined across the repository](reports/index.md) - How this repository was designed, cut down and tried out, by date. Open it for the reason behind an old choice, or to see which proposals for ADRs wait for a decision.
+- [Decisions about the whole repository](decision-records/index.md) - What the architecture leaves out on purpose and which platforms get a release. Open it before you add a shared abstraction or a package, or name a platform as supported.
+- [What was examined across the repository](reports/index.md) - How this repository was designed, cut down and tried out, by date. Open it for the reason behind an old choice.
 
 <!-- indexes:end -->

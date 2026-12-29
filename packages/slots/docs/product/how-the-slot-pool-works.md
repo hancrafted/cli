@@ -45,4 +45,4 @@ The pool has no background service. It keeps one JSON file for each ticket and l
 - macOS: `~/Library/Caches/hancrafted/slots`
 - Linux: `$XDG_CACHE_HOME/hancrafted/slots`, or `~/.cache/hancrafted/slots`
 
-A file-based lock allows one process at a time to change these files. The [architecture sketch](../../../../docs/reports/architecture-sketch.md) explains the lock and the reasons for each rule.
+A file-based lock allows one process at a time to change these files. [ARCH-005](../../../../.archgate/adrs/ARCH-005-machine-wide-slot-pool.md) holds the rules, and [Why the slot pool works as it does](../decision-records/0001-why-the-slot-pool-works-as-it-does.md) the reasons that do not fit there.

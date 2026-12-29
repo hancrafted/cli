@@ -201,6 +201,8 @@ body-structure:
 indexes:
   directories:
     docs/:
+    docs/decision-records/:
+      entryFields: [type]
     docs/reports/:
       entryFields: [date]
     docs/reports/architecture-arena/:
@@ -212,6 +214,8 @@ indexes:
       entryFields: [date]
     packages/slots/docs/:
     packages/slots/docs/product/:
+    packages/slots/docs/decision-records/:
+      entryFields: [type]
     packages/slots/docs/reports/:
       entryFields: [date]
     packages/adr/docs/:
@@ -221,6 +225,8 @@ indexes:
     packages/init/docs/reports/:
       entryFields: [date]
     packages/verify/docs/:
+    packages/verify/docs/decision-records/:
+      entryFields: [type]
     packages/eval/docs/:
     packages/eval/docs/reports/:
       entryFields: [date]
