@@ -14,6 +14,21 @@ version=$(sed -n "s/^[[:space:]]*version:[[:space:]]*['\"]\{0,1\}\([^'\"[:space:
 home=docs/agents/skill-home/refine
 old_home=docs/refine
 
+main_checkout_of_linked_worktree() {
+  git_dir=$(git rev-parse --git-dir 2>/dev/null) || return 0
+  common_dir=$(git rev-parse --git-common-dir 2>/dev/null) || return 0
+  [ "$git_dir" != "$common_dir" ] || return 0
+  [ -z "$(git rev-parse --show-prefix)" ] || return 0
+  main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+  [ "$(git -C "$main" rev-parse --is-inside-work-tree 2>/dev/null)" = true ] || return 0
+  [ -d "$main/$home" ] || [ ! -f "$main/$old_home/README.md" ] || return 0
+  echo "$main"
+}
+
+main_checkout=$(main_checkout_of_linked_worktree)
+own_local=$home/local
+saved_local=${main_checkout:+$main_checkout/}$home/local
+
 note=
 
 report() {
@@ -30,13 +45,22 @@ report_changed_questions() {
 
 report_local_files() {
   found=0
-  for file in "$home/local/calibration.md" "$home/local/grilling-format.md"; do
+  for name in calibration.md grilling-format.md; do
+    file=$own_local/$name
+    [ -f "$file" ] || file=$saved_local/$name
     [ -f "$file" ] || continue
     echo "Local: $file"
-    [ "${file##*/}" != calibration.md ] || report_changed_questions "$file"
+    [ "$name" != calibration.md ] || report_changed_questions "$file"
     found=1
   done
   [ "$found" -eq 1 ] || echo "Local: none"
+}
+
+report_save_folder() {
+  [ -n "$main_checkout" ] || return 0
+  echo "Save to: $saved_local/"
+  [ ! -f "$own_local/calibration.md" ] ||
+    echo "Hidden: $own_local/calibration.md in this worktree hides a profile saved there; tell the Refiner before you save one"
 }
 
 recorded_version() {
@@ -64,12 +88,15 @@ else
   if [ "$migrate_mode" -eq 1 ] && [ "$recorded" != "$version" ]; then
     note=
     report migrate "Run Home migration (references/setup.md): $home/AGENTS.md records refine@$recorded and this skill is refine@$version"
-  elif [ ! -d "$home/local" ] && [ -d "$old_home/local" ]; then
-    report move-local "Run User setup: mv $old_home/local $home/local"
-  elif [ ! -d "$home/local" ]; then
-    report user-setup "Run User setup: create $home/local/"
+  elif [ ! -d "$own_local" ] && [ -d "$old_home/local" ]; then
+    report move-local "Run User setup: mv $old_home/local $own_local"
+  elif [ ! -d "$own_local" ] && [ ! -d "$saved_local" ] && [ -d "${main_checkout:-.}/$old_home/local" ]; then
+    report user-setup "Run User setup: mv \"$main_checkout/$old_home/local\" \"$saved_local\""
+  elif [ ! -d "$own_local" ] && [ ! -d "$saved_local" ]; then
+    report user-setup "Run User setup: create $saved_local/"
   else
     report ready "Read $home/AGENTS.md and each Local file below, then start the Session"
     report_local_files
+    report_save_folder
   fi
 fi

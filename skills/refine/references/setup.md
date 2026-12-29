@@ -63,9 +63,9 @@ Run it when `home.sh` prints `State: user-setup` or `State: move-local`, in bash
 
 ### 1. Create or move the user home
 
-For `move-local` (the Maintainer moved the home, and the old `docs/refine/local/` is still in this clone), run the `mv` command `home.sh` printed. Otherwise run `mkdir -p docs/agents/skill-home/refine/local`. When the folder is not covered by `.gitignore`, tell the Refiner to ask the Maintainer to run Home migration or Project setup again, and write nothing there.
+For `move-local` (the Maintainer moved the home, and the old `docs/refine/local/` is still in this clone), or when the `Next:` line of `user-setup` names an `mv` command, run the `mv` command `home.sh` printed. Otherwise run `mkdir -p "<folder>"` with the folder the `Next:` line names: in a linked git worktree it is in the main checkout, so the files survive when the worktree is removed. When the folder is not covered by `.gitignore` (the check below prints nothing), undo it (`rmdir`, or the `mv` reversed), tell the Refiner to ask the Maintainer to run Home migration or Project setup again, and write nothing there.
 
-_Done when:_ `docs/agents/skill-home/refine/local/` exists and `git check-ignore docs/agents/skill-home/refine/local/` prints it.
+_Done when:_ the folder exists and `git -C "<folder>" check-ignore .` prints `.`.
 
 ## Home migration
 
