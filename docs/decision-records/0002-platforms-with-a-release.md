@@ -23,7 +23,7 @@ Options:
 
 1. A release has a binary for macOS on Apple silicon, for people, and one for Linux x64, for CI.
 2. Windows x64 is the next platform. Every pull request builds and smoke-checks its binary, and no release contains it yet.
-3. A document calls a platform supported only when a release contains its binary and a CI job has run that binary on the platform.
+3. A document calls a platform supported only when a release contains its binary and a CI job has run that binary on the platform. CI runs the tests only on Linux, so a rule that asks for the tests would rule out macOS as well.
 4. The slot pool stays off on Windows until a CI job runs its tests there, as [ARCH-005](../../.archgate/adrs/ARCH-005-machine-wide-slot-pool.md) says.
 
 ## Consequences

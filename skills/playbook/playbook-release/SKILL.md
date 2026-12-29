@@ -56,8 +56,8 @@ git fetch origin && git switch -c "chore/release-$NEW" origin/main
 git grep -n -F "$OLD" -- ':!.audit' ':!package-lock.json' ':!**/reports/**'
 ```
 
-1. Replace the number in each file of that list, except `harness.config.json` and `.hancrafted/manifest.json`. For 0.3.3 these were `version.pure.ts` and `version.test.ts` in `packages/cli/src/lib/`, `README.md`, `packages/init/README.md` and `packages/init/skills/harness-update/SKILL.md`. Leave a line alone that names the old version on purpose, as this playbook does.
-2. Commit, then run `node packages/cli/src/main.ts update`. It writes the number into the other two files. Commit them too.
+1. Replace the number in each file of that list, except `.hancrafted/manifest.json`. For 0.3.3 these were `harness.config.json`, `version.pure.ts` and `version.test.ts` in `packages/cli/src/lib/`, `README.md`, `packages/init/README.md` and `packages/init/skills/harness-update/SKILL.md`. Leave a line alone that names the old version on purpose, as this playbook does.
+2. Commit, then run `node packages/cli/src/main.ts update`. It writes the number into `.hancrafted/manifest.json`. Commit that too.
 3. Run `npm run gate`, push the branch and open a pull request to `main` that lists what the release ships. The Maintainer merges it.
 
 Check: `node packages/cli/src/main.ts update --check` ends with `already at` and the new version, and the list above names only lines that keep the old one.

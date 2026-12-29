@@ -61,6 +61,10 @@ describe('success cases', () => {
       'two packages use',
       { 'packages/eval/src/a.ts': imports('Pool'), 'packages/verify/src/b.ts': imports('Fs, Pool') },
     ],
+    [
+      'an eval harness also uses',
+      { 'packages/eval/evals/harness/a.ts': imports('Pool'), 'packages/verify/src/b.ts': imports('Pool') },
+    ],
     ['host implements', { 'packages/host/src/pool.ts': imports('Pool') }],
   ])('passes an interface that %s', async (_name, users) => {
     // ARRANGE
@@ -116,9 +120,13 @@ describe('failure cases', () => {
     expect(actual).toEqual([expect.stringContaining("'Pool' is in kernel, but it has one user, 'eval'")]);
   });
 
-  it('fails an interface without a user', async () => {
+  it.each([
+    ['an interface', 'export interface Pool {}\n'],
+    ['an object type', 'export type Pool = { size: number };\n'],
+    ['an interface that only names itself', 'export interface Pool { parent: Pool }\n'],
+  ])('fails %s without a user', async (_name, source) => {
     // ARRANGE
-    const files = { [KERNEL]: 'export interface Pool {}\n' };
+    const files = { [KERNEL]: source };
     // ACT
     const actual = await interfaceMessages(files);
     // ASSERT

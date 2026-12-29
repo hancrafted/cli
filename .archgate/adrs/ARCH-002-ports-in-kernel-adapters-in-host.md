@@ -6,7 +6,7 @@ domain: architecture
 rules: true
 files: ['packages/kernel/**', 'packages/host/**']
 paths: ['packages/kernel/**', 'packages/host/**']
-description: 'kernel holds types only: the Command contract, port interfaces and branded primitives. host holds the Node adapters that implement them. An interface enters kernel when a second package or a Node builtin needs it.'
+description: 'kernel holds types only: the Command contract, port interfaces and branded primitives. host holds the Node adapters that implement them. An interface enters kernel when a second package needs it or when it needs a Node builtin.'
 ---
 
 # Ports in Kernel, Adapters in Host
@@ -32,7 +32,7 @@ Interfaces only help if they live where every domain can import them without pul
 
 ### 3. What enters kernel, and what an adapter proves (📜 Rule: `kernel-interface-users`)
 
-1. An interface that only one package uses MUST stay in that package. It moves to `kernel` when a second package needs it, or when it needs a Node builtin.
+1. An interface that only one package uses MUST stay in that package. It moves to `kernel` when a second package needs it, or when it needs a Node builtin. A type that is part of another `kernel` type stays with it.
 2. Every port with more than one adapter MUST have one shared set of tests that runs against each adapter.
 3. A request to run a process MUST name its environment. It MUST NOT inherit the environment of the running process without saying so, because `GIT_DIR` and similar variables of a hook would point a command at the wrong repository.
 4. A read of the file system port MUST answer with a value for a missing or unreadable file. A write MAY throw.
@@ -74,7 +74,7 @@ Interfaces only help if they live where every domain can import them without pul
 ## Compliance and Enforcement
 
 1. **Rule** `kernel-types-only` (archgate, error): every file of `packages/kernel/src`.
-2. **Rule** `kernel-interface-users` (archgate, error): each exported interface of `kernel` that `host` does not implement.
+2. **Rule** `kernel-interface-users` (archgate, error): each exported interface and object type of `kernel`. It passes one that `host` imports, that two packages import, or that is part of another `kernel` type.
 3. **Types:** `ProcessRequest` requires an environment.
 4. **oxlint** `no-restricted-imports`: builtins outside `host` and declared gates.
 5. **fallow** zones: `kernel` allows nothing; domains do not allow `host` (ARCH-003).

@@ -86,16 +86,26 @@ describe('failure cases', () => {
     const files = {
       'skills/a/SKILL.md': stateful('Read.', 'Write.'),
       'skills/b/SKILL.md': stateful('Read.'),
-      'skills/c/SKILL.md': '---\nmetadata:\n  state: stateful\n---\n',
+      'skills/c/SKILL.md': '---\nmetadata:\n  state: "stateful"\n---\n',
+      'skills/d/SKILL.md': stateful('Read.', 'Write.\n   Unless it is late.'),
     };
     // ACT
     const actual = await violationsOf('skill-context-protocol', files);
     // ASSERT
-    expect(actual).toEqual(['skills/b/SKILL.md', 'skills/c/SKILL.md']);
+    expect(actual).toEqual(['skills/b/SKILL.md', 'skills/c/SKILL.md', 'skills/d/SKILL.md']);
   });
 });
 
 describe('edge cases', () => {
+  it('fails a reference that is not Markdown and that nothing links', async () => {
+    // ARRANGE
+    const files = { [DRAW]: '# Draw', 'skills/draw/references/colours.yaml': '' };
+    // ACT
+    const actual = await violationsOf('skill-links-references', files);
+    // ASSERT
+    expect(actual).toEqual(['skills/draw/references/colours.yaml']);
+  });
+
   it('fails a single stateful skill without a protocol', async () => {
     // ARRANGE
     const files = { [DRAW]: '---\nmetadata:\n  state: stateful\n---\n' };

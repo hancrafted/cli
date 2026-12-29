@@ -13,7 +13,7 @@ folder above.
 <!-- adrs:start -->
 
 - [ARCH-001 One Binary, One Command Contract](adrs/ARCH-001-one-binary-one-command-contract.md) - One compiled binary, every command behind the kernel Command contract, and packages/cli as the only composition root.
-- [ARCH-002 Ports in Kernel, Adapters in Host](adrs/ARCH-002-ports-in-kernel-adapters-in-host.md) - kernel holds types only: the Command contract, port interfaces and branded primitives. host holds the Node adapters that implement them. An interface enters kernel when a second package or a Node builtin needs it.
+- [ARCH-002 Ports in Kernel, Adapters in Host](adrs/ARCH-002-ports-in-kernel-adapters-in-host.md) - kernel holds types only: the Command contract, port interfaces and branded primitives. host holds the Node adapters that implement them. An interface enters kernel when a second package needs it or when it needs a Node builtin.
 - [ARCH-003 Workspace Package Graph](adrs/ARCH-003-workspace-package-graph.md) - The workspace packages and the only dependency edges allowed between them, carried by zoneGlobs, enforced on imports by fallow zones and on manifests by a rule.
 - [ARCH-004 Embedded Assets Through the Generated Manifest](adrs/ARCH-004-embedded-assets-through-the-generated-manifest.md) - Assets reach code through the kernel Assets port; the compiled binary embeds them through a generated table; no file outside host reads its own location, which the binary does not have.
 - [ARCH-005 The Machine-Wide Slot Pool](adrs/ARCH-005-machine-wide-slot-pool.md) - The CPU pool shared by every process on a machine is optional: it sits behind one kernel interface, one flag and one import in cli, so removing it is a deletion and a pool-off run asks for the same step sizes as before.

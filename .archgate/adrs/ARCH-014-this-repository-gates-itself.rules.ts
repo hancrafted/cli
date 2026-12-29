@@ -14,7 +14,7 @@ const CONFIG = 'harness.config.json';
 const RELEASE_DOWNLOAD_RE = /releases\/(?:latest\/)?download|gh release download/;
 const RUN_RE = /^\s*(?:- )?run:\s*(.+?)\s*$/;
 const BLOCK_SCALAR_RE = /^[|>]/;
-const INSTALL = 'npm ci';
+const INSTALL_RE = /^npm ci(?: --\S+)*$/;
 
 const SELF_GATE = '(ARCH-014 [self-gate])';
 const ONE_WAY_IN = '(ARCH-014 [checks-enter-a-plan])';
@@ -95,13 +95,9 @@ export default {
       description: 'A one-line run: of ci.yml installs dependencies, builds the binary or runs a plan of verify.',
       severity: 'error',
       async check(ctx) {
-        const allowed = new Set([
-          INSTALL,
-          await binaryCommand(ctx),
-          ...CI_PLANS.map((plan) => `hancrafted verify ${plan}`),
-        ]);
+        const allowed = new Set([await binaryCommand(ctx), ...CI_PLANS.map((plan) => `hancrafted verify ${plan}`)]);
         for (const { command, line } of runsOf(await textOf(ctx, CI))) {
-          if (allowed.has(command)) continue;
+          if (allowed.has(command) || INSTALL_RE.test(command)) continue;
           ctx.report.violation({
             message: `CI runs '${command}' as a step of its own. Add the check to extraVerifySteps in ${CONFIG} ${ONE_WAY_IN}.`,
             file: CI,

@@ -46,11 +46,20 @@ describe('failure cases', () => {
     // ACT
     const actual = await messages(adrs, history);
     // ASSERT
-    expect(actual).toEqual([expect.stringContaining("'ARCH-001' belongs to this repository")]);
+    expect(actual).toEqual([expect.stringContaining("names 'ARCH-001-binary', which no pack may ship")]);
   });
 });
 
 describe('edge cases', () => {
+  it('fails a history entry whose file is gone, and passes the old GEN entries', async () => {
+    // ARRANGE
+    const history = ['GEN-001-adr', 'ARCH-099-gone'];
+    // ACT
+    const actual = await messages([], history);
+    // ASSERT
+    expect(actual).toEqual([expect.stringContaining("names 'ARCH-099-gone'")]);
+  });
+
   it('fails the exception too when the history names it', async () => {
     // ARRANGE
     const adrs = ['HCODE-006-debt'];

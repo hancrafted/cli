@@ -29,7 +29,7 @@ Options:
 
 ### 2. References (📜 Rule: `skill-links-references`)
 
-1. A `SKILL.md` MUST link each Markdown file in its `references/` folder, so that an agent reaches it in one step.
+1. A `SKILL.md` MUST link each file in its `references/` folder, so that an agent reaches it in one step.
 
 ### 3. Frontmatter and sections
 

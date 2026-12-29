@@ -70,7 +70,7 @@ The release workflow is outside this decision.
 
 1. **Rule** `self-gate` (archgate, error): both hooks, the script `gate`, `ciBinary` and the plans in `ci.yml`.
 2. **Rule** `checks-enter-a-plan` (archgate, error): each one-line `run:` of `ci.yml` installs, builds the binary or runs a plan.
-3. **Review:** the inline scripts of `ci.yml`, and that a workflow for another platform repeats a step of a plan.
+3. **Review:** what the rule does not read: scripts of several lines and steps in braces in `ci.yml`, and each other workflow. One for another platform repeats a step of a plan.
 
 **Exceptions:** raise a separate ADR; human approval required.
 

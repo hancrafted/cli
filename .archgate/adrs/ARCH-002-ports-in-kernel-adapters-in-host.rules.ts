@@ -8,8 +8,9 @@ const SUFFIX = '(ARCH-002 [kernel-types-only])';
 
 // decision: ARCH-002 §3
 const TYPE_FILES = 'packages/kernel/src/**/*.types.ts';
-const PACKAGE_FILES = 'packages/*/src/**/*.ts';
-const INTERFACE_RE = /^export interface (\w+)/gm;
+const PACKAGE_FILES = 'packages/*/{src,evals}/**/*.ts';
+const DECLARATION_START_RE = /^(?=export )/m;
+const INTERFACE_RE = /^export (?:interface (\w+)|type (\w+) = \{)/;
 const KERNEL_IMPORT_RE = /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'@hancrafted\/kernel'/g;
 const TEST_FILE_RE = /\.test\.ts$/;
 const IMPLEMENTING_PACKAGE = 'host';
@@ -35,14 +36,16 @@ interface KernelInterface {
 async function kernelInterfaces(ctx: RuleContext): Promise<KernelInterface[]> {
   const files = (await ctx.glob(TYPE_FILES)).sort();
   const sources = await Promise.all(files.map(async (file) => ({ file, source: await ctx.readFile(file) })));
-  const words = sources.flatMap(({ source }) => source.match(/\w+/g) ?? []);
-  return sources.flatMap(({ file, source }) =>
-    [...source.matchAll(INTERFACE_RE)].map(([, name]) => ({
-      name,
-      file,
-      isPartOfAnother: words.filter((word) => word === name).length > 1,
-    })),
+  const declarations = sources.flatMap(({ file, source }) =>
+    source.split(DECLARATION_START_RE).map((text) => ({ file, text, words: new Set(text.match(/\w+/g)) })),
   );
+  return declarations.flatMap((declaration) => {
+    const match = INTERFACE_RE.exec(declaration.text);
+    if (match === null) return [];
+    const name = match[1] ?? match[2];
+    const others = declarations.filter((other) => other !== declaration);
+    return [{ name, file: declaration.file, isPartOfAnother: others.some(({ words }) => words.has(name)) }];
+  });
 }
 
 export default {

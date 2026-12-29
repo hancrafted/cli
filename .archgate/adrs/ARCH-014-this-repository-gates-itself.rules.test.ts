@@ -73,6 +73,15 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('checks-enter-a-plan passes an install with a flag', async () => {
+    // ARRANGE
+    const changed = { [CI]: `${REPOSITORY[CI]}\n${workflow('npm ci --ignore-scripts')}` };
+    // ACT
+    const actual = await messages('checks-enter-a-plan', changed);
+    // ASSERT
+    expect(actual).toEqual([]);
+  });
+
   it('self-gate fails when the hooks and the workflow are gone', async () => {
     // ARRANGE
     const { ctx, violations } = fakeRuleContext({

@@ -31,7 +31,7 @@ Options:
 ### 2. ADRs of this repository stay apart (📜 Rule: `pack-domains`)
 
 1. An ADR of this repository MUST NOT be in a pack or in the `history` of `packs.json`.
-2. It MUST use a domain that no pack uses. HCODE-006 is the one exception.
+2. It MUST use a domain that no pack uses. HCODE-006 is the one exception. `GEN` in `history` is the former domain of two shipped ADRs.
 
 ### 3. A pack that is not ready
 
