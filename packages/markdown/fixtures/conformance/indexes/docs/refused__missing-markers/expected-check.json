@@ -1,0 +1,86 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 0,
+      "totalViolations": 0,
+      "checkedIndexes": 7,
+      "invalidIndexes": 7
+    },
+    "files": [],
+    "indexes": [
+      {
+        "folder": "docs/",
+        "state": "missing"
+      },
+      {
+        "folder": "docs/fenced/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "docs/fenced/index.md",
+            "refusal": "INDEXES__MARKERS_MISSING"
+          }
+        ]
+      },
+      {
+        "folder": "docs/indented/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "docs/indented/index.md",
+            "refusal": "INDEXES__MARKERS_BROKEN"
+          }
+        ]
+      },
+      {
+        "folder": "docs/none/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "docs/none/index.md",
+            "refusal": "INDEXES__MARKERS_MISSING"
+          }
+        ]
+      },
+      {
+        "folder": "docs/one/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "docs/one/index.md",
+            "refusal": "INDEXES__MARKERS_BROKEN"
+          }
+        ]
+      },
+      {
+        "folder": "docs/reversed/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "docs/reversed/index.md",
+            "refusal": "INDEXES__MARKERS_BROKEN"
+          }
+        ]
+      },
+      {
+        "folder": "docs/twice/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "docs/twice/index.md",
+            "refusal": "INDEXES__MARKERS_BROKEN"
+          }
+        ]
+      }
+    ],
+    "uncheckedIndexes": []
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "error": "CONFIG_REJECTED",
+  "faults": [
+    {
+      "code": "CONFIG_UNRECOGNISED_KEY",
+      "location": "indexes.rules"
+    },
+    {
+      "code": "CONFIG_UNRECOGNISED_KEY",
+      "location": "indexes.directories.docs/.descriptionSource"
+    },
+    {
+      "code": "CONFIG_UNRECOGNISED_KEY",
+      "location": "indexes.directories.docs/.excludeFiles"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 2,
+      "invalidFiles": 0,
+      "totalViolations": 0,
+      "checkedIndexes": 3,
+      "invalidIndexes": 3
+    },
+    "files": [],
+    "indexes": [
+      {
+        "folder": "docs/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "docs/index.md",
+            "refusal": "INDEXES__SYMLINK"
+          }
+        ]
+      },
+      {
+        "folder": "linked/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "linked",
+            "refusal": "INDEXES__SYMLINK"
+          }
+        ]
+      },
+      {
+        "folder": "linked/deeper/",
+        "state": "refused",
+        "refused": [
+          {
+            "path": "linked",
+            "refusal": "INDEXES__SYMLINK"
+          }
+        ]
+      }
+    ],
+    "uncheckedIndexes": []
+  }
+}

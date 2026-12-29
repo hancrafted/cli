@@ -1,0 +1,38 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 9,
+      "invalidFiles": 0,
+      "totalViolations": 0,
+      "checkedIndexes": 4,
+      "invalidIndexes": 4
+    },
+    "files": [],
+    "indexes": [
+      {
+        "folder": "./",
+        "state": "missing"
+      },
+      {
+        "folder": "docs/",
+        "state": "missing"
+      },
+      {
+        "folder": "docs/decision-records/",
+        "state": "stale"
+      },
+      {
+        "folder": "docs/research/",
+        "state": "missing"
+      }
+    ],
+    "uncheckedIndexes": []
+  }
+}

@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-016-what-a-skill-must-look-like.md

@@ -1,0 +1,35 @@
+{
+  "code": 1,
+  "response": {
+    "command": "index",
+    "modules": [
+      "frontmatter",
+      "body-structure"
+    ],
+    "root": ".",
+    "config": "markdown-harness.config.yaml",
+    "result": {
+      "written": [],
+      "unchanged": [],
+      "refused": [
+        {
+          "path": "Docs",
+          "refusal": "INDEXES__CASE_MISMATCH"
+        },
+        {
+          "path": "docs/note.txt/index.md",
+          "refusal": "INDEXES__FRONTMATTER_UNREADABLE"
+        },
+        {
+          "path": "docs/gone",
+          "refusal": "INDEXES__FOLDER_MISSING"
+        },
+        {
+          "path": "docs/note.txt",
+          "refusal": "INDEXES__NOT_A_FOLDER"
+        }
+      ]
+    }
+  },
+  "stderr": "hancrafted markdown index: Docs: differs only in case from a name that exists; rename one of the two to match\nhancrafted markdown index: docs/note.txt/index.md: its frontmatter cannot be read\nhancrafted markdown index: docs/gone: this folder does not exist; create it or take it out of indexes.directories\nhancrafted markdown index: docs/note.txt: is not a folder\nhancrafted markdown index: no file was written\n"
+}

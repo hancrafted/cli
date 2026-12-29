@@ -1,6 +1,7 @@
 ---
 type: glossary
 title: Refine
+description: The words of `/refine`, such as Refiner, Session and Brief. Read it before you run or change the skill.
 stale_after: 2027-02-07T00:00:00Z
 ---
 

@@ -1,0 +1,21 @@
+{
+  "code": 2,
+  "response": {
+    "command": "index",
+    "modules": [
+      "frontmatter",
+      "body-structure"
+    ],
+    "root": ".",
+    "config": "markdown-harness.config.yaml",
+    "result": {
+      "error": "CONFIG_REJECTED",
+      "faults": [
+        {
+          "code": "CONFIG_NO_MODULE_SECTION",
+          "location": "indexes"
+        }
+      ]
+    }
+  }
+}

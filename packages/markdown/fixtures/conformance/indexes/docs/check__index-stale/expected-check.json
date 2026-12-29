@@ -1,0 +1,50 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 15,
+      "invalidFiles": 0,
+      "totalViolations": 0,
+      "checkedIndexes": 8,
+      "invalidIndexes": 7
+    },
+    "files": [],
+    "indexes": [
+      {
+        "folder": "added/",
+        "state": "stale"
+      },
+      {
+        "folder": "described/",
+        "state": "stale"
+      },
+      {
+        "folder": "edited/",
+        "state": "stale"
+      },
+      {
+        "folder": "fields/",
+        "state": "stale"
+      },
+      {
+        "folder": "parent/",
+        "state": "stale"
+      },
+      {
+        "folder": "removed/",
+        "state": "stale"
+      },
+      {
+        "folder": "retitled/",
+        "state": "stale"
+      }
+    ],
+    "uncheckedIndexes": []
+  }
+}

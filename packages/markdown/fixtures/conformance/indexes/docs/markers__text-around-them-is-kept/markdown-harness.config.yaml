@@ -1,0 +1,9 @@
+frontmatter:
+  rules:
+    - ruleId: documents
+      folders: [docs/, notes/]
+      intent: Documents are listed in the index of their folder
+indexes:
+  directories:
+    docs/:
+    notes/:

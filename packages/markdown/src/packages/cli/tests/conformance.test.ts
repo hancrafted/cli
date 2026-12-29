@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -15,8 +16,11 @@ interface Answer {
 }
 type Frozen = Record<string, unknown>;
 type Invocation = { name: string; args: string[]; code: number; stdout: unknown; stderr: string };
-type Check = { result: { summary: { governedFiles: number; invalidFiles: number }; files: { path: string }[] } };
+type IndexResponse = { result: { written?: string[]; unchanged?: string[] } };
+type CheckSummary = { governedFiles: number; invalidFiles: number; invalidIndexes?: number };
+type Check = { result: { summary: CheckSummary; files: { path: string }[] } };
 
+const EXPECTED_INDEX_TREE = '.expected-index';
 const EXPECTED_FILE = /^expected-.*\.json$/u;
 const CASE_MARKERS = (file: string): boolean =>
   EXPECTED_FILE.test(basename(file)) || basename(file) === 'markdown-harness.config.yaml';
@@ -38,6 +42,7 @@ const EXPECTED_FILES_BY_KIND = {
       'expected-assess.json',
       'expected-batch-query.json',
       'expected-check-paths.json',
+      'expected-index.json',
     ],
   },
   rejected: { required: ['expected-rejection.json', 'expected-check-response.json'], optional: [] },
@@ -85,7 +90,7 @@ const printed = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n
 
 function markdownCases(dir: string): string[] {
   return readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .filter((file) => file.endsWith('.md'))
+    .filter((file) => file.endsWith('.md') && !file.startsWith(EXPECTED_INDEX_TREE))
     .sort();
 }
 
@@ -93,8 +98,9 @@ async function checkAnswers(dir: string, expected: Frozen, actual: Frozen): Prom
   const text = frozenText(dir, 'expected-check.json');
   if (text === undefined) return;
   const run = await hancrafted(dir, []);
-  const invalid = (JSON.parse(text) as Check).result.summary.invalidFiles;
-  expected.check = { code: invalid > 0 ? 1 : 0, stdout: text, stderr: '' };
+  const { invalidFiles, invalidIndexes = 0 } = (JSON.parse(text) as Check).result.summary;
+  const stderr = frozenText(dir, 'expected-check-stderr.txt') ?? '';
+  expected.check = { code: invalidFiles + invalidIndexes > 0 ? 1 : 0, stdout: text, stderr };
   actual.check = run;
 }
 
@@ -139,6 +145,47 @@ async function invocationAnswers(dir: string, expected: Frozen, actual: Frozen):
   }
 }
 
+function filesUnder(dir: string): Record<string, string> {
+  if (!existsSync(dir)) return {};
+  const found = readdirSync(dir, { recursive: true, encoding: 'utf8' }).flatMap((file) => {
+    const path = join(dir, file);
+    const kind = lstatSync(path);
+    if (kind.isSymbolicLink()) return [[file, `-> ${readlinkSync(path)}`]];
+    return kind.isFile() ? [[file, readFileSync(path, 'latin1')]] : [];
+  });
+  return Object.fromEntries(found);
+}
+
+async function indexAnswers(dir: string, expected: Frozen, actual: Frozen): Promise<void> {
+  const frozen = frozenJson<{ code: number; response: IndexResponse; stderr?: string }>(dir, 'expected-index.json');
+  if (frozen === undefined) return;
+  const copy = mkdtempSync(join(tmpdir(), 'markdown-index-'));
+  try {
+    cpSync(dir, copy, { recursive: true, verbatimSymlinks: true });
+    const { code, response, stderr = '' } = frozen;
+    const { written, unchanged } = response.result;
+    const settled = { written: [], unchanged: [...(unchanged ?? []), ...(written ?? [])].sort() };
+    const tree = { ...filesUnder(dir), ...filesUnder(join(dir, EXPECTED_INDEX_TREE)) };
+    expected.index = { run: { code, stdout: printed(response), stderr }, tree };
+    actual.index = { run: await hancrafted(copy, ['index']), tree: filesUnder(copy) };
+    if (code !== 0) return;
+    const again = await hancrafted(copy, ['index']);
+    const repeated = (JSON.parse(again.stdout) as IndexResponse).result;
+    const checked = await hancrafted(copy, ['check']);
+    actual.checkAfterIndex = { stderr: checked.stderr, result: (JSON.parse(checked.stdout) as Frozen).result };
+    expected.checkAfterIndex = { stderr: '', result: expect.objectContaining({ indexes: [], uncheckedIndexes: [] }) };
+    expected.indexAgain = { code: 0, ...settled, tree };
+    actual.indexAgain = {
+      code: again.code,
+      written: repeated.written,
+      unchanged: [...(repeated.unchanged ?? [])].sort(),
+      tree: filesUnder(copy),
+    };
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
+}
+
 async function governanceAnswers(dir: string, expected: Frozen, actual: Frozen): Promise<void> {
   const check = frozenJson<Check>(dir, 'expected-check.json');
   if (check === undefined) return;
@@ -177,6 +224,7 @@ async function answersOf(folder: string): Promise<{ expected: Frozen; actual: Fr
     queryAnswers,
     invocationAnswers,
     governanceAnswers,
+    indexAnswers,
   ]) {
     await answers(dir, expected, actual);
   }

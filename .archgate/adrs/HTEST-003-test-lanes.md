@@ -6,7 +6,7 @@ domain: harness-test
 rules: false
 files: ['**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'vitest*.config.*']
 paths: ['**/*.test.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', 'vitest*.config.*']
-description: 'Tests run in lanes chosen by file suffix: a fast lane with a 3 s budget per test, measured inside a CPU lease, a .slow lane for changed code and nightly, and a .build lane after a build, and a .live lane that only an explicit opt-in runs.'
+description: 'Tests run in lanes chosen by file suffix: a fast lane with a budget per test, 3 s by default, measured inside a CPU lease, a .slow lane for changed code and nightly, and a .build lane after a build, and a .live lane that only an explicit opt-in runs.'
 ---
 
 # Test Lanes
@@ -19,14 +19,14 @@ Agents run tests at every step, often several agents on one machine. A suite wit
 
 ### 1. Lanes by suffix
 
-1. `*.test.ts` is the fast lane: it runs in every plan of `verify`, and each test MUST finish within 3 s on CI.
+1. `*.test.ts` is the fast lane: it runs in every plan of `verify`, and each test MUST finish within the budget on CI.
 2. `*.slow.test.ts` holds a test that does seconds of real work or reads the live repository; it runs at push for code changed since the merge-base with the default branch, and in full nightly.
 3. `*.build.test.ts` checks built output; it runs after `build`.
 4. `*.live.test.ts` holds a test that calls a real paid agent or API; it runs only in its own config, never in a `verify` plan, and that config MUST refuse to start unless an explicit opt-in variable is set.
 
 ### 2. The budget
 
-1. The fast-lane budget MUST be checked and name each fast test over 3 s.
+1. The fast-lane budget is `testBudgetMilliseconds` in `harness.config.json`, 3 s by default. It MUST be checked and name each fast test over it.
 2. The budget MUST be measured inside a lease: `verify` runs a test step under a CPU lease, caps the test workers at the lease's CPUs, multiplies the budget by the lease's timeout scale, and exports that scale as `HANCRAFTED_TIMEOUT_SCALE` for the project's test timeout to multiply. Load from other runs on the machine then stretches the budget instead of failing a test.
 3. A breach MUST fail the CI plans and MAY warn in the plans a developer runs, since a wall-clock budget cannot tell a slow test from a busy machine.
 4. A test over budget MUST move to `*.slow.test.ts` or get faster.

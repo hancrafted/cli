@@ -29,11 +29,17 @@ function assertReserved(adrs: readonly string[], where: string, prefixes: Readon
   }
 }
 
+function unreleasedMark(id: string, unreleased: unknown): Pick<Pack, 'unreleased'> {
+  if (unreleased === undefined) return {};
+  if (unreleased !== true) fail(`pack "${id}" sets "unreleased" to a value other than true`);
+  return { unreleased };
+}
+
 function packHeader(raw: Record<string, unknown>): Omit<Pack, 'adrs'> {
-  const { id, label, optional } = raw;
+  const { id, label, optional, unreleased } = raw;
   if (typeof id !== 'string' || !isPackId(id)) fail(`every pack needs an "id" from ${PACK_IDS.join(', ')}`);
   if (typeof label !== 'string' || typeof optional !== 'boolean') fail(`pack "${id}" needs "label" and "optional"`);
-  return { id, label, optional };
+  return { id, label, optional, ...unreleasedMark(id, unreleased) };
 }
 
 function parsePack(raw: unknown, prefixes: ReadonlySet<string>): Pack {
@@ -78,6 +84,19 @@ export function parseManifest(raw: unknown): PackManifest {
   const seededFiles = raw.seededFiles ?? [];
   if (!isStringList(seededFiles)) fail('"seededFiles" must be a list of paths');
   return { domains, packs, history: raw.history, supportingFiles: raw.supportingFiles, seededFiles };
+}
+
+export function releasedOnly(manifest: PackManifest): PackManifest {
+  const packs = manifest.packs.filter((pack) => pack.unreleased !== true);
+  const released = domainsOf(manifest, packs);
+  const held = domainsOf(
+    manifest,
+    manifest.packs.filter((pack) => pack.unreleased === true),
+  );
+  const domains = Object.fromEntries(
+    Object.entries(manifest.domains).filter(([name]) => !Object.hasOwn(held, name) || Object.hasOwn(released, name)),
+  );
+  return { ...manifest, packs, domains };
 }
 
 export function selectPacks(manifest: PackManifest, chosen: readonly string[]): Selection {

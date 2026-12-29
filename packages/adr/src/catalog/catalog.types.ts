@@ -4,6 +4,7 @@ export interface Pack {
   readonly id: PackId;
   readonly label: string;
   readonly optional: boolean;
+  readonly unreleased?: true;
   readonly adrs: readonly string[];
 }
 

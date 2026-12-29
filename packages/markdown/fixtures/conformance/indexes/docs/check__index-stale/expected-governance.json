@@ -1,0 +1,20 @@
+{
+  "governed": [
+    "added/a.md",
+    "added/b.md",
+    "added/index.md",
+    "described/a.md",
+    "described/index.md",
+    "edited/a.md",
+    "edited/index.md",
+    "fields/a.md",
+    "fields/index.md",
+    "parent/child/index.md",
+    "parent/index.md",
+    "removed/a.md",
+    "removed/index.md",
+    "retitled/a.md",
+    "retitled/index.md"
+  ],
+  "ungoverned": []
+}

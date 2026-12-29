@@ -1,5 +1,5 @@
 import type { Unreadable } from '../../../foundation/read-corpus.ts';
-import type { AssessResult, AuditResult, ConfigFault } from '../../../response-contract/index.ts';
+import type { AssessResult, AuditResult, ConfigFault, IndexResult } from '../../../response-contract/index.ts';
 import type { Invocation } from '../argv/argv.types.ts';
 import type { DeclaredCheckResult, DeclaredQueryView } from './declared-module.types.ts';
 
@@ -59,6 +59,14 @@ export interface CheckGathered {
     | ConfigOutcome<DeclaredCheckResult>;
 }
 
-export type CommandGathered = QueryGathered | AuditGathered | AssessGathered | CheckGathered;
+export interface IndexGathered {
+  readonly kind: 'index';
+  readonly modules: readonly string[];
+  readonly root: string;
+  readonly config: string;
+  readonly outcome: { readonly kind: 'no-root' } | Unreadable | ConfigOutcome<IndexResult>;
+}
+
+export type CommandGathered = QueryGathered | AuditGathered | AssessGathered | CheckGathered | IndexGathered;
 
 export type Gathered = Refusal | { readonly kind: 'help' } | CommandGathered;

@@ -3,7 +3,7 @@ name: Install
 # Installs hancrafted with the command the README gives, on Linux and Windows, then sets up a real project with it.
 # Nightly it installs a build of main, and after a release it installs that release. A nightly or release failure files
 # one `needs-triage` issue. macOS is left out: GitHub often has no free macOS runner, and the maintainers build on macOS
-# and run the same check there (docs/release-runbook.md, step 9). It takes minutes, so it does not run on pull requests:
+# and run the same check there (skills/playbook/playbook-release/SKILL.md, step 9). It takes minutes, so it does not run on pull requests:
 # windows.yml installs the Windows binary there. Start it by hand to test a branch.
 on:
   schedule:

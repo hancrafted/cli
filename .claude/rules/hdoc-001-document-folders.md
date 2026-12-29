@@ -1,0 +1,1 @@
+../../.archgate/adrs/HDOC-001-document-folders.md

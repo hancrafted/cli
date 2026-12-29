@@ -10,11 +10,15 @@ const AGENT_DOCS = ['issue-tracker', 'triage-labels', 'domain', 'grilling-voice'
 
 const assetOf = (relative: string): AssetId => `${ASSETS}/${relative}` as AssetId;
 
-function everyRecordAdrSyncMayTouch(assets: Assets, fs: Fs, cwd: AbsolutePath): AdrSyncRecords {
-  const every = planPacks(
-    assets,
-    optionalPacks(assets).map(({ id }) => id),
-  ).desired;
+interface RecordsRequest {
+  assets: Assets;
+  fs: Fs;
+  cwd: AbsolutePath;
+}
+
+function everyRecordAdrSyncMayTouch({ assets, fs, cwd }: RecordsRequest): AdrSyncRecords {
+  const ids = optionalPacks(assets).map(({ id }) => id);
+  const every = planPacks(assets, ids).desired;
   const removed = planSync(every, observe(fs, cwd, every)).changes.flatMap((change) =>
     change.kind === 'delete' || change.kind === 'unlink' ? [change.path] : [],
   );
@@ -30,7 +34,7 @@ function everyRecordAdrSyncMayTouch(assets: Assets, fs: Fs, cwd: AbsolutePath): 
   };
 }
 
-const ADR_SYNC_RECORDS: Readonly<Record<PackSource, (assets: Assets, fs: Fs, cwd: AbsolutePath) => AdrSyncRecords>> = {
+const ADR_SYNC_RECORDS: Readonly<Record<PackSource, (request: RecordsRequest) => AdrSyncRecords>> = {
   binary: () => ({ paths: [], domains: [] }),
   repository: everyRecordAdrSyncMayTouch,
 };
@@ -50,7 +54,7 @@ export function loadBundle(
   );
   return {
     packs: planPacks(assets, chosenPacks),
-    adrSyncRecords: ADR_SYNC_RECORDS[packSource](assets, fs, cwd),
+    adrSyncRecords: ADR_SYNC_RECORDS[packSource]({ assets, fs, cwd }),
     agentDocs,
     graderKit,
     skillsLock: assets.text(assetOf('skills-lock.json')),

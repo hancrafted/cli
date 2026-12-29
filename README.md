@@ -1,6 +1,6 @@
 # hancrafted
 
-One binary, `hancrafted`, that sets up and checks a TypeScript project's dev harness: `init`, `update`, `verify`, `adr`, `markdown` and `eval`. Read [`AGENTS.md`](AGENTS.md) and [`docs/architecture/sketch.md`](docs/architecture/sketch.md) before you change the code.
+One binary, `hancrafted`, that sets up and checks a TypeScript project's dev harness: `init`, `update`, `verify`, `adr`, `markdown` and `eval`. Read [`AGENTS.md`](AGENTS.md) before you change the code.
 
 ## Install
 
@@ -55,7 +55,7 @@ If you downloaded the binary with a browser from the [release page](https://gith
 
 The CI that `hancrafted init` writes downloads `hancrafted-linux-x64` and checks it against its `.sha256` file from the same release before it installs it.
 
-The [Install workflow](.github/workflows/install.yml) runs these commands on Linux and Windows every night and after each release. The [release runbook](docs/release-runbook.md) runs them on macOS.
+The [Install workflow](.github/workflows/install.yml) runs these commands on Linux and Windows every night and after each release. The [release playbook](skills/playbook/playbook-release/SKILL.md) runs them on macOS.
 
 ## License
 

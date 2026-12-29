@@ -2,58 +2,70 @@
 
 `CLAUDE.md` is a symlink to this file. Edit `AGENTS.md`.
 
-This repository builds one binary from npm workspaces under `packages/`. Read [`docs/architecture/sketch.md`](docs/architecture/sketch.md) before you add a package, a dependency edge, a port or a command.
+This repository builds one binary from npm workspaces under `packages/`.
 
-## Principles
+## Read first
 
-Read the [collaboration principles](docs/vision/principles.md) before starting work. Apply each linked skill when its description matches the task. If the host harness cannot load a skill, read its linked `SKILL.md` directly.
+Before you start any task, read each of these files in full. They hold in every session, also for a small task or a question.
 
-## Decisions
+<!-- visions:start -->
 
-The repository has two kinds of decision record. Check the frontmatter `type` value to tell them apart.
+- [Information Architecture Vision](docs/vision/information-architecture.md) - How knowledge is arranged so that agents find it, and the IA tenets for it. They guide how to name, place and write a document.
+- [Collaboration Principles](docs/vision/principles.md) - The principles for working together so that a result can be trusted, each with the moment to apply it.
+- [Product Vision](docs/vision/product.md) - What this repository builds and the PV tenets for it. They guide what to build, what to automate and how far to trust a result.
+- [Software Architecture Vision](docs/vision/software-architecture.md) - How code is designed here and the SA tenets for it. They guide each design where no ADR decides.
 
-- An ADR has `type: adr` and lives in [`.archgate/adrs/`](.archgate/adrs/). An ADR constrains how the code is built. `npx archgate check` enforces the ADRs that have a `.rules.ts` file.
-- A design-ADR has `type: design-adr` and lives in [`packages/markdown/docs/design-adr/`](packages/markdown/docs/design-adr/). A design-ADR records a product decision about the markdown command and constrains nothing.
+<!-- visions:end -->
 
-The `EVL`, `HADR`, `HCODE`, `HDEP`, `HMOD` and `HTEST` ADRs in `.archgate/adrs/` are synced copies of `packages/adr/packs/`. Do not edit them there: edit the pack, run `node packages/cli/src/main.ts adr sync`, and commit the result. `adr sync --check` in the gate fails a hand edit. This repository tracks the pack sources, so `hancrafted update` leaves these files, their `.claude/rules` links and the pack domains in `.archgate/config.json` to `adr sync` and does not record them in `.hancrafted/manifest.json`. Repository decisions use the `ARCH` and `MD` domains. Create or edit an ADR with the `archgate:adr-author` skill.
+## Which level wins
 
-Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads the ADR when you read a file it governs.
+A higher level beats a lower one:
 
-## Skills
+1. The product vision.
+2. The software architecture and information architecture visions.
+3. Product documents.
+4. Decision records and ADRs.
+5. Code.
 
-The source of every skill is `skills/<name>/`, and the principles are in `skills/principles/<name>/`. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the repository root with `hancrafted eval <name>`. Read [`evals/README.md`](evals/README.md) first.
+When two levels contradict each other, follow the higher one for your own change, report the conflict with the ID of the tenet, and leave the rest to the Maintainer.
 
-`packages/eval/skills/` holds only `hancrafted-setup`, the skill the harness tests install.
+A document can name a deviation as a deviation and give its reason. Follow such a deviation and do not report it. An ADR that merely contradicts a tenet is not one: report it.
 
-## Gate
+## Find what governs your task
 
-`npm run gate` runs the whole gate: tsc, oxlint, oxfmt, fallow, knip, archgate, vitest, the binary build and the markdown parity check.
+Open the index of the matching domain, then the index of the kind you need, then the one document: `product/` holds today, `decision-records/` says why, `reports/` what was measured on a date. Where a domain has no document yet, its index names the code and the ADRs.
 
-Any check can pass over nothing. Before you trust a check that passed, break what it guards and watch it fail.
+<!-- domains:start -->
 
-`harness.config.json` holds the values the ADR rules read: the source globs, the package glob, the zones and their allowed edges, and any exemption. An exemption names the unit that removes it in `adrExemptionUnits`, and that unit must be open in `.audit/hancrafted-monorepo.todo.md` (HCODE-006). The audit log `.audit/hancrafted-monorepo.tsv` records why.
+- [ADR domain](packages/adr/docs/index.md) - The `hancrafted adr` command and the ADR packs that it installs and checks. Open it before you change a pack, the sync or the check.
+- [Eval domain](packages/eval/docs/index.md) - The `hancrafted eval` command, which runs the evals of a skill. Open it before you change the runner, an adapter or a grader contract, or when a run gives no result.
+- [Init domain](packages/init/docs/index.md) - The `hancrafted init` and `hancrafted update` commands, which set up a project and keep it current. Open it before you change what they write, or when one of them reports a conflict.
+- [Markdown domain](packages/markdown/docs/index.md) - The `hancrafted markdown` command, which checks markdown files against one config and writes their indexes. Open it before you change what the command does, its config language or its answers.
+- [Slot pool domain](packages/slots/docs/index.md) - The CPU budget that all `hancrafted` processes on one machine share. Open it to use or change the pool, when a push fails after a green gate, or to see what the pool gains and costs.
+- [Verify domain](packages/verify/docs/index.md) - The `hancrafted verify` command, which runs the gate and the git hooks. Open it before you change a plan, a step or a hook, or when one behaves in a way you did not expect.
+- [Documents about the whole repository](docs/index.md) - What concerns more than one domain of this repository. Open it when no single domain holds the answer.
+- [All ADRs](.archgate/index.md) - The rules for architecture, code, tests, dependencies, documents, evals and `hancrafted update`, one line for each ADR. Open it before you design a change or write a new ADR.
 
-`.fallowrc.json` is generated from `zoneGlobs` and `packageGlob`: change the zones in `harness.config.json`, run `npm run gen:fallowrc`, and the gate fails a hand edit. A narrower zone is listed before a broader one, since fallow takes the first zone that matches.
+<!-- domains:end -->
 
-## Evals
+Use the words of the shared glossary and of your area's; [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists them. IA-07 says how a new term is approved, and it overrules any skill that says otherwise. Always say which harness you mean: the markdown command `hancrafted markdown`, once published as `markdown-harness`, or the host harness that runs you, such as Claude Code or Codex.
 
-Run live evals, the judge included, on GitHub Copilot by default. Run them on Claude only when the user asks for it: Claude has a weekly and a 5-hour usage limit. Offline checks and stand-in CLIs run anywhere.
+## Work in this repository
 
-## Words
+- **Changes:** read [Change this repository](docs/product/change-this-repository.md) before you touch a document, an ADR, a skill or a config, or add a package, a dependency edge, a port or a command. It names the source of each generated file and the command to run afterwards.
+- **Commands:** run every `hancrafted` command as `node packages/cli/src/main.ts`, because an installed release can be older than the config and refuse it.
+- **Checks:** `npm run gate` runs the whole gate. Any check can pass over nothing: before you trust one that passed, break what it guards and watch it fail.
+- **Evals:** run live evals, the judge included, on GitHub Copilot, and on Claude only when the user asks for it, because Claude has a weekly and a 5-hour usage limit. Offline checks and stand-in CLIs run anywhere. Read [`evals/README.md`](evals/README.md) first.
+- **Delegation:** the task or the ticket names this file and every other document and skill that a subagent needs, because not every subagent receives them. A handover is always a document, never only a message.
+- **Commits:** write the message with the [`commit`](.agents/skills/commit/SKILL.md) skill. `Source:` is the only trailer an agent writes: no `Co-authored-by` line and no "Generated with" line, whatever agent writes it.
+- **Reports:** answer in notes, not prose: keep nouns, numbers and paths, and drop filler, such as `gate green; 3 files changed; HCODE-003 on render.pure.ts`. Documents, commit messages and issue bodies stay in full sentences.
 
-Two things are called a harness. Always say which one you mean.
+## Playbooks
 
-- The markdown command, `hancrafted markdown`, was published as `markdown-harness`.
-- A host harness is the agent CLI that runs you, such as Claude Code or Codex.
+A playbook is a skill that says how to run a procedure of this repository, and its text is in `skills/playbook/<name>/SKILL.md`. When only the Maintainer starts one, name it to the Maintainer and do not run its steps yourself.
 
-The markdown glossary is [`packages/markdown/CONTEXT.md`](packages/markdown/CONTEXT.md). Read it before you name a markdown concept.
+<!-- playbooks:start -->
 
-## Reporting back
+- `playbook-release` - Releases a new version of the hancrafted CLI, from the version number and the tag to the published binaries. Only the Maintainer starts it, because a pushed tag and a published release cannot be undone. Use when the Maintainer calls this playbook by name.
 
-Answer in notes, not prose. Keep nouns, numbers and paths, and drop filler. For example, write `gate green; 3 files changed; HCODE-003 on render.pure.ts`. Documents, commit messages and issue bodies stay in full sentences.
-
-## Commits
-
-Write a commit message with the [`commit`](.agents/skills/commit/SKILL.md) skill. The `.husky/commit-msg` hook runs the skill's gate, which requires a Conventional Commits header, a Keep a Changelog body and a `Source:` trailer.
-
-`Source:` is the only trailer an agent writes: no `Co-authored-by` line and no "Generated with" line, whatever agent writes it. The history is published as is.
+<!-- playbooks:end -->

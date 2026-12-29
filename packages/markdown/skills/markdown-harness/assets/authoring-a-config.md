@@ -188,6 +188,24 @@ paths, plus any ungoverned input. A governed file's verdict equals its verdict i
 _Done when_ the user has approved the change, the file is written, and they know what `hancrafted markdown check`
 currently reports.
 
+## Index files
+
+The `indexes:` section names the folders whose `index.md` lists their documents, and
+`hancrafted markdown index` writes those lists. [`starter-config.yaml`](starter-config.yaml) shows every key.
+A refusal comes back as a code, and stderr says what to change.
+Three points decide whether it works:
+
+- Only governed documents are listed, so a folder needs a rule before its index has entries. A dot folder and
+  `node_modules` are skipped, so naming one is a config fault.
+- An `index.md` carries its folder's `title` and `description`, and the index above copies them. A rule that sets
+  `frontmatter: forbidden` on `index.md` contradicts that.
+- An existing `index.md` needs both markers, `<!-- indexes:start -->` and `<!-- indexes:end -->`. The command
+  creates a missing file with both.
+
+After that, `hancrafted markdown check` exits 1 when an index is missing or no longer matches its documents. It
+never writes; stderr names the command that updates the lists. A check with paths looks only at the indexes that
+read a file the paths reach, and a check of one Module looks at none. The rest are under `uncheckedIndexes`.
+
 ## A rule over headings
 
 The steps above write the `frontmatter:` section. A rule over a document's **headings** belongs to the

@@ -1,0 +1,81 @@
+---
+type: adr
+id: ARCH-015
+title: 'Packs Are the Source of Shipped ADRs'
+domain: architecture
+rules: true
+files: ['packages/adr/packs/**', '.archgate/adrs/*.md']
+paths: ['packages/adr/packs/**', '.archgate/adrs/*.md']
+description: 'A shipped ADR, its rule and its test live in packages/adr/packs, adr sync writes the copy in .archgate/adrs, and an ADR of this repository never uses a domain of a pack.'
+---
+
+# Packs Are the Source of Shipped ADRs
+
+## Context
+
+Some ADRs here ship to other projects, and this repository also follows them itself. So each of them exists twice, and one of the two must be the source.
+
+Options:
+
+1. **The repository is the source and a script collects the packs.** An ADR that is meant for this repository only can then ship by accident.
+2. **One copy and a link to it.** No drift, but this repository would not test the way in which other projects get the ADRs.
+3. **The pack is the source and this repository syncs it.** The repository is its own first user. Chosen.
+
+## Decision
+
+### 1. The pack is the source
+
+1. The source of a shipped ADR, of its rule and of its test MUST be in `packages/adr/packs/`.
+2. The copies in `.archgate/adrs/` MUST be written by `adr sync` and committed. They MUST NOT be edited by hand.
+
+### 2. ADRs of this repository stay apart (📜 Rule: `pack-domains`)
+
+1. An ADR of this repository MUST NOT be in a pack or in the `history` of `packs.json`.
+2. It MUST use a domain that no pack uses. HCODE-006 is the one exception. `GEN` in `history` is the former domain of two shipped ADRs.
+
+### 3. A pack that is not ready
+
+1. A pack that is not ready MUST carry `"unreleased": true`, and its ADRs MUST NOT be in `history`.
+2. To release it, remove the mark and add its ADRs to `history` in the same change.
+
+## Do's and Don'ts
+
+### Do's
+
+1. **DO** edit the file in `packages/adr/packs/adrs/` and run `node packages/cli/src/main.ts adr sync`. (Decision 1)
+2. **DO** give a decision about this repository the domain `ARCH` or `MD`. (Decision 2, 📜 Rule: `pack-domains`)
+3. **DO** commit the pack and the synced copy together. (Decision 1)
+
+### Don'ts
+
+1. **DON'T** edit a synced copy. (Decision 1)
+2. **DON'T** add an ADR of this repository to `history`: `adr sync` deletes a file with that name in other projects. (Decision 2)
+
+## Consequences
+
+**Positive:**
+
+1. **One place to edit.**
+2. **Tested here first:** each change of a pack applies to this repository before it ships.
+
+**Negative:**
+
+1. **Each change appears twice in a diff.**
+
+**Risks:**
+
+1. **A wrong entry in `history` deletes a file in other projects.** **Mitigation:** the rule `pack-domains` and the tests of the catalog refuse it.
+
+## Compliance and Enforcement
+
+1. **`adr sync --check`** is a step of the gate and fails when a copy differs from its pack.
+2. **Rule** `pack-domains` (archgate, error): the ADRs in `.archgate/adrs/` against `packs.json`.
+3. **vitest:** the catalog refuses an unreleased ADR in `history` and never ships HCODE-006.
+
+**Exceptions:** raise a separate ADR; human approval required.
+
+## References
+
+- [ARCH-014 This Repository Gates Itself](./ARCH-014-this-repository-gates-itself.md)
+- [HADR-002 ADR Layout and Frontmatter](./HADR-002-adr-layout-and-frontmatter.md)
+- [HDOC-003 Decision Records](./HDOC-003-decision-records.md)

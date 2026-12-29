@@ -32,9 +32,9 @@ Options:
 ### 2. One manifest
 
 1. The table MUST be `packages/cli/src/embedded.generated.ts`, written by `scripts/gen-embedded.ts` with one `import ... with { type: 'file' }` per asset, and MUST NOT be edited by hand.
-2. `npm run gen:embedded:check` MUST fail on a file the roots hold and the table lacks, or the reverse, and MUST run in the verify plans `static`, `all` and `push`.
+2. The table MUST leave out the ADR files of a pack that `packs.json` marks `unreleased`. `npm run gen:embedded:check` MUST fail on any other file the roots hold and the table lacks, or the reverse, and MUST run in the verify plans `static`, `all` and `push`.
 3. `scripts/binary-smoke.ts` MUST run the compiled binary from an empty folder in the verify plans `all`, `push` and `build`.
-4. `packages/cli/src/main.ts` MUST choose `embeddedAssets` when `process.versions.bun` is set and `treeAssets` otherwise, and MUST import the table dynamically, since node cannot load a `type: 'file'` import.
+4. `packages/cli/src/main.ts` MUST choose `embeddedAssets` when `process.versions.bun` is set and `treeAssets` otherwise, wrapped in `releasedAssets` unless the working folder is the source tree, and MUST import the table dynamically, since node cannot load a `type: 'file'` import.
 
 ### 3. No self-relative read (📜 Rule: `no-self-relative-reads`)
 
@@ -80,7 +80,7 @@ Options:
 ## Compliance and Enforcement
 
 1. **Rule** `no-self-relative-reads` (archgate, error): every `.ts` file of a workspace package and of `scripts/`, except `packages/host`, test files and the pack assets.
-2. **gen-embedded `--check`** (verify): the table equals the tree.
+2. **gen-embedded `--check`** (verify): the table equals the tree without the files of an unreleased pack.
 3. **Binary smoke** (verify): the compiled binary runs from an empty folder.
 4. **Review:** a new asset root, and any change to the table that is not generator output.
 
@@ -90,5 +90,5 @@ Options:
 
 - [ARCH-001 One Binary, One Command Contract](./ARCH-001-one-binary-one-command-contract.md)
 - [ARCH-002 Ports in Kernel, Adapters in Host](./ARCH-002-ports-in-kernel-adapters-in-host.md)
-- [Architecture sketch §2 and §4](../../docs/architecture/sketch.md)
+- [Architecture sketch §2 and §4](../../docs/reports/architecture-sketch.md)
 - [Bun single-file executables](https://bun.sh/docs/bundler/executables) — embedding files with `type: 'file'`.

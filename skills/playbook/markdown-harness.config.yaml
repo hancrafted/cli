@@ -1,0 +1,30 @@
+# What a playbook needs beyond a skill. Its other keys and its body follow ../markdown-harness.config.yaml.
+frontmatter:
+  rules:
+    - ruleId: playbook-discovery
+      fileNames: [SKILL.md]
+      intent: >-
+        A playbook says how to run a procedure of this repository. AGENTS.md lists it by name and description,
+        so run `npm run gen:agents` after a change to either.
+      fields:
+        name:
+          presence: required
+          pattern: '^playbook-[a-z0-9]+(-[a-z0-9]+)*$'
+          intent: Match the folder name and say which procedure it is, as in playbook-release.
+        disable-model-invocation:
+          presence: required
+          allowed:
+            - value: true
+              intent: >-
+                The playbook has a step that cannot be undone, so only the Maintainer starts it. Claude Code,
+                GitHub Copilot and Antigravity honour the key. Codex does not, so set
+                `allow_implicit_invocation: false` under `policy:` in `agents/openai.yaml` beside this file. AGENTS.md
+                still lists the playbook, so say in the description and under Human gates as well that only the
+                Maintainer starts it.
+            - value: false
+              intent: Every step can be undone, so an agent may load the playbook when a task matches.
+        metadata:
+          presence: required
+          intent: >-
+            Set `internal: true`. The playbook belongs to this repository, and `npx skills add` leaves an internal
+            skill out when it installs this repository's skills somewhere else.

@@ -35,10 +35,10 @@ Three exit codes, and the distinction between the last two is the point:
 | exit | meaning                                                   | the build should |
 | ---- | --------------------------------------------------------- | ---------------- |
 | 0    | nothing wrong                                             | pass             |
-| 1    | the corpus is wrong — the violations are listed on stdout | **fail**         |
+| 1    | the corpus is wrong — the findings are listed on stdout   | **fail**         |
 | 2    | it could not report at all — usually a rejected config    | **fail**         |
 
-`check` is the only command that ever exits 1. Exit 2 is not a stricter 1: **nothing was checked**,
+`check` is the only command in a gate that exits 1. Exit 2 is not a stricter 1: **nothing was checked**,
 so a 2 that is allowed to pass is a gate that has silently stopped running. Measured against 0.0.2:
 
 ```
@@ -47,6 +47,9 @@ frontmatter.rules: []              exit 2    CONFIG_EMPTY_RULE_LIST
 rules that match no file           exit 0    governedFiles: 0
 one governed file in violation     exit 1
 ```
+
+With an `indexes:` section, `check` also exits 1 for a missing or stale `index.md` and never writes one.
+`hancrafted markdown index` updates the lists.
 
 `&&` already does the right thing with both, because the shell stops on any non-zero status. So the
 work here is refusing two temptations rather than adding anything:

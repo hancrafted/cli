@@ -24,6 +24,7 @@ export type FallowConfig = {
 
 const SCHEMA = './node_modules/fallow/schema.json';
 const SCRIPTS_RUN_BY_THE_SHELL = [
+  'scripts/subagent-context.ts',
   'scripts/claude-stand-in.mjs',
   'scripts/claude-tracing/nest.mjs',
   'scripts/claude-tracing/receiver.mjs',

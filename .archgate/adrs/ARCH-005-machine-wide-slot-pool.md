@@ -13,7 +13,7 @@ description: 'The CPU pool shared by every process on a machine is optional: it 
 
 ## Context
 
-Several agents run `verify` at once on one machine, each with its own test workers. Without a shared limit they take every core together and each run slows the others, so timeouts that hold on an idle machine fail under load. A pool that grants CPU slots across processes aims to fix that. Measured with 4 and 8 concurrent runs, it prevented no failure once `verify` stopped lowering the project test timeout, and it lengthened the makespan by 14 to 25 %. The pool is therefore off by default, cheap to switch on and cheap to delete, until a run at 16 concurrent runs says otherwise.
+Several agents run `verify` at once on one machine, each with its own test workers. Without a shared limit they take every core together and each run slows the others, so timeouts that hold on an idle machine fail under load. A pool that grants CPU slots across processes aims to fix that. Measured with 16 concurrent gates in each of two repositories, 128 of 128 gates passed with the pool and 17 of 64 without it; the tests that failed have time limits that do not grow with the load. With 10 or fewer per repository, 106 of 107 passed without it, and the pool lengthened a run of 10 by about 12 to 23 %. The pool is therefore off by default, for projects that never reach that load, cheap to switch on and cheap to delete.
 
 Options:
 
@@ -111,4 +111,5 @@ Options:
 - [ARCH-002 Ports in Kernel, Adapters in Host](./ARCH-002-ports-in-kernel-adapters-in-host.md)
 - [ARCH-003 Workspace Package Graph](./ARCH-003-workspace-package-graph.md)
 - [HTEST-003 Test Lanes](./HTEST-003-test-lanes.md)
-- [Architecture sketch §2](../../docs/architecture/sketch.md)
+- [Slot pool load tests](../../packages/slots/docs/reports/slot-pool-load-tests.md)
+- [Architecture sketch §2](../../docs/reports/architecture-sketch.md)

@@ -3,7 +3,7 @@
 // decision: ARCH-003 §2
 const DEP_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 
-// spec: docs/architecture/sketch.md#1-package-graph
+// spec: docs/reports/architecture-sketch.md#1-package-graph
 const SKETCH_EDGES: Readonly<Record<string, readonly string[]>> = {
   kernel: [],
   host: ['kernel'],

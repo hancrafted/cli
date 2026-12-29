@@ -3,6 +3,7 @@
   "entry": [
     "vitest.slow.config.ts",
     "vitest.live.config.ts",
+    "scripts/subagent-context.ts",
     "scripts/claude-stand-in.mjs",
     "scripts/claude-tracing/nest.mjs",
     "scripts/claude-tracing/receiver.mjs",
@@ -120,6 +121,14 @@
       {
         "name": "markdown:body-structure",
         "patterns": ["packages/markdown/src/packages/body-structure-harness/**"]
+      },
+      {
+        "name": "markdown:indexes:pure",
+        "patterns": ["packages/markdown/src/packages/indexes-harness/**/*.pure.ts"]
+      },
+      {
+        "name": "markdown:indexes",
+        "patterns": ["packages/markdown/src/packages/indexes-harness/**"]
       },
       {
         "name": "adr:test",
@@ -374,6 +383,28 @@
         ]
       },
       {
+        "from": "markdown:indexes:pure",
+        "allow": [
+          "kernel",
+          "markdown:contract",
+          "markdown:contract:pure",
+          "markdown:foundation",
+          "markdown:foundation:pure",
+          "markdown:indexes"
+        ]
+      },
+      {
+        "from": "markdown:indexes",
+        "allow": [
+          "kernel",
+          "markdown:contract",
+          "markdown:contract:pure",
+          "markdown:foundation",
+          "markdown:foundation:pure",
+          "markdown:indexes:pure"
+        ]
+      },
+      {
         "from": "adr:test",
         "allow": ["kernel", "host", "host:pure", "adr", "adr:pure", "adr:contract", "adr:packs"]
       },
@@ -430,6 +461,8 @@
           "markdown:frontmatter:pure",
           "markdown:body-structure",
           "markdown:body-structure:pure",
+          "markdown:indexes",
+          "markdown:indexes:pure",
           "markdown"
         ]
       },
@@ -445,6 +478,8 @@
           "markdown:frontmatter:pure",
           "markdown:body-structure",
           "markdown:body-structure:pure",
+          "markdown:indexes",
+          "markdown:indexes:pure",
           "markdown:pure"
         ]
       },
@@ -622,6 +657,14 @@
         },
         {
           "from": "markdown:body-structure",
+          "callee": ["process.*"]
+        },
+        {
+          "from": "markdown:indexes:pure",
+          "callee": ["Date", "Date.now", "Math.random", "process.*"]
+        },
+        {
+          "from": "markdown:indexes",
           "callee": ["process.*"]
         },
         {

@@ -6,6 +6,7 @@ import {
   batchQueryResponse,
   checkResponse,
   configError,
+  indexResponse,
   isConfigError,
   queryResponse,
   serializeResponse,
@@ -21,9 +22,11 @@ import type {
   CommandGathered,
   ConfigOutcome,
   Gathered,
+  IndexGathered,
   QueryGathered,
   Route,
 } from './termination.types.ts';
+import { findingSentences, refusalSentences } from './refusal-sentence.pure.ts';
 import { unreadableGovernedFile } from './unreadable-file.pure.ts';
 import { CANNOT_REPORT, CORPUS_IS_WRONG, NOTHING_WRONG } from './exit-codes.pure.ts';
 
@@ -135,8 +138,26 @@ function checkTermination(gathered: CheckGathered): Termination {
       outcome,
       (faults) => responseTermination(checkResponse(gathered, configError(faults))),
       (result) => {
-        const wrong = result.summary.invalidFiles > 0;
-        return responseTermination(checkResponse(gathered, result), wrong ? CORPUS_IS_WRONG : NOTHING_WRONG);
+        const { indexes = [], summary } = result;
+        const wrong = summary.invalidFiles > 0 || indexes.length > 0;
+        const answer = responseTermination(checkResponse(gathered, result), wrong ? CORPUS_IS_WRONG : NOTHING_WRONG);
+        return { ...answer, stderr: findingSentences(indexes, gathered) };
+      },
+    );
+  });
+}
+
+function indexTermination(gathered: IndexGathered): Termination {
+  return withCorpus(gathered.outcome, (outcome) => {
+    if (outcome.kind === 'unreadable') return cannotReport(unreadableGovernedFile(outcome.path));
+
+    return fromConfigOutcome(
+      outcome,
+      (faults) => responseTermination(indexResponse(gathered, configError(faults))),
+      (result) => {
+        const code = result.refused.length > 0 ? CORPUS_IS_WRONG : NOTHING_WRONG;
+        const answer = responseTermination(indexResponse(gathered, result), code);
+        return { ...answer, stderr: refusalSentences(result) };
       },
     );
   });
@@ -152,6 +173,8 @@ function terminationForCommand(gathered: CommandGathered): Termination {
       return assessTermination(gathered);
     case 'check':
       return checkTermination(gathered);
+    case 'index':
+      return indexTermination(gathered);
     default:
       return assertNever(gathered);
   }

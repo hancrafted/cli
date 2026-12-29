@@ -1,0 +1,21 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": ".",
+  "config": "markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 3,
+      "invalidFiles": 0,
+      "totalViolations": 0,
+      "checkedIndexes": 2,
+      "invalidIndexes": 0
+    },
+    "files": [],
+    "indexes": [],
+    "uncheckedIndexes": []
+  }
+}

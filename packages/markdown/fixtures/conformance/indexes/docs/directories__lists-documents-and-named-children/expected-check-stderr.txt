@@ -1,0 +1,5 @@
+hancrafted markdown check: ./: its index.md is missing
+hancrafted markdown check: docs/: its index.md is missing
+hancrafted markdown check: docs/decision-records/: the list in its index.md does not match its documents
+hancrafted markdown check: docs/research/: its index.md is missing
+hancrafted markdown check: to update the lists, run: hancrafted markdown index

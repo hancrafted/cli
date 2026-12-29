@@ -1,4 +1,4 @@
-# Authored skills follow SKL-001 Decision 1: the Agent Skills specification plus Claude Code's documented keys. The skills root excludes installed agent copies.
+# Authored skills follow ARCH-016 §3: the Agent Skills specification plus Claude Code's documented keys. The skills root excludes installed agent copies.
 frontmatter:
   rules:
     - ruleId: agentskills-spec
@@ -19,7 +19,7 @@ frontmatter:
         compatibility: { maxLength: 500, intent: 'Environment requirements, only when the skill has any.' }
         metadata: { intent: 'A map of string keys to string values that the spec does not define.' }
         allowed-tools: { intent: 'Space-separated pre-approved tools. Experimental in the spec.' }
-        # Claude Code's documented keys (SKL-001 Decision 1.1). Declaring a field is what allows its key.
+        # Claude Code's documented keys (ARCH-016 §3). Declaring a field is what allows its key.
         when_to_use: { intent: 'Extra trigger context appended to the description in the skill listing.' }
         argument-hint: { intent: 'The arguments the slash command expects, shown in autocomplete.' }
         arguments: { intent: 'Named positional arguments for substitution in the body.' }
@@ -35,13 +35,13 @@ frontmatter:
         paths: { intent: 'Globs that limit when the skill loads automatically.' }
         shell: { intent: 'The shell used for inline commands in the body.' }
 
-# SKL-002 Decision 3: one body frame, adopted from Addy Osmani's skill anatomy. The rule is closed, so a heading outside the frame or the process middle fails.
+# ARCH-016 §3: one body frame, adopted from Addy Osmani's skill anatomy. The rule is closed, so a heading outside the frame or the process middle fails.
 body-structure:
   rules:
     - ruleId: skill-body-frame
       fileNames: [SKILL.md]
       undefinedHeadings: forbid
-      intent: "An agent finds each part of a skill at the same place in every skill: what it is for, when to load it, the state it keeps, where it stops for a human, the steps, the excuses to refuse, the signs of drift and the evidence that ends the run. SKL-002 governs what goes inside each part. Why each heading exists, and where this frame departs from Addy Osmani's: see docs/skills/skill-anatomy.md."
+      intent: "An agent finds each part of a skill at the same place in every skill: what it is for, when to load it, the state it keeps, where it stops for a human, the steps, the excuses to refuse, the signs of drift and the evidence that ends the run."
       headings:
         - purpose: heading
           level: 1
@@ -74,7 +74,7 @@ body-structure:
             [
               {
                 title: Context,
-                intent: 'Stateful skills only (SKL-003): every home the skill reads or writes, and the context protocol block.',
+                intent: 'Stateful skills only (ARCH-016 §4): every home the skill reads or writes, and the context protocol block.',
               },
             ]
         - purpose: heading
@@ -85,7 +85,7 @@ body-structure:
             [
               {
                 title: Human gates,
-                intent: 'Every point where the agent stops and waits for a human, one `<trigger>: <reason>` item each (SKL-002 Decision 2). Present whenever the skill stops anywhere.',
+                intent: 'Every point where the agent stops and waits for a human, one `<trigger>: <reason>` item each (ARCH-016 §3). Present whenever the skill stops anywhere.',
               },
             ]
         - purpose: enumeration
@@ -113,7 +113,7 @@ body-structure:
             [
               {
                 title: Common Rationalizations,
-                intent: 'A two-column table of excuses an agent gave for skipping a step, quoted, and the fact that refutes each. Add a row only for an excuse a run actually produced, citing its incident (SKL-002 Decision 3.2). Optional until the skill has a learning.',
+                intent: 'A two-column table of excuses an agent gave for skipping a step, quoted, and the fact that refutes each. Add a row only for an excuse a run actually produced, citing its incident (ARCH-016 §3). Optional until the skill has a learning.',
               },
             ]
         - purpose: heading

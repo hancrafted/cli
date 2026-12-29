@@ -1,0 +1,10 @@
+{
+  "governed": [
+    "current/a.md",
+    "current/index.md",
+    "old/a.md",
+    "old/index.md",
+    "plain/index.md"
+  ],
+  "ungoverned": []
+}

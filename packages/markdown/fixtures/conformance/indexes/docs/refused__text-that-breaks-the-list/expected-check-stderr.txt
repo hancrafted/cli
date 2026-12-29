@@ -1,0 +1,11 @@
+hancrafted markdown check: docs/: its index cannot be built: docs/bracket.md: title: holds an unbalanced square bracket, which would break the list
+hancrafted markdown check: docs/: its index cannot be built: docs/bracket.md: description: holds an unbalanced square bracket, which would break the list
+hancrafted markdown check: docs/: its index cannot be built: docs/code.md: title: breaks the link when used as link text
+hancrafted markdown check: docs/: its index cannot be built: docs/fields.md: tags: is not text; put it in quotes
+hancrafted markdown check: docs/: its index cannot be built: docs/lines.md: description: holds a line break, and an entry is one line
+hancrafted markdown check: docs/: its index cannot be built: docs/marker.md: description: holds an index marker, which may stand only around the list
+hancrafted markdown check: docs/: its index cannot be built: docs/number.md: title: is not text; put it in quotes
+hancrafted markdown check: docs/: its index cannot be built: docs/sub/index.md: description: holds an unbalanced square bracket, which would break the list
+hancrafted markdown check: docs/bodies/: its index cannot be built: docs/bodies/broken.md: its frontmatter cannot be read
+hancrafted markdown check: docs/fine/: its index.md is missing
+hancrafted markdown check: to update the lists, fix what cannot be built, then run: hancrafted markdown index

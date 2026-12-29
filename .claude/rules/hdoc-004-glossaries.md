@@ -1,0 +1,1 @@
+../../.archgate/adrs/HDOC-004-glossaries.md

@@ -1,0 +1,22 @@
+{
+  "code": 0,
+  "response": {
+    "command": "index",
+    "modules": [
+      "frontmatter",
+      "body-structure"
+    ],
+    "root": ".",
+    "config": "markdown-harness.config.yaml",
+    "result": {
+      "written": [
+        "index.md",
+        "docs/index.md",
+        "docs/decision-records/index.md",
+        "docs/research/index.md"
+      ],
+      "unchanged": [],
+      "refused": []
+    }
+  }
+}

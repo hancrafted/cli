@@ -1,0 +1,31 @@
+# Governs the ADRs. The markdown command never enters a dot-directory, so check:docs runs it a second time with
+# --root .archgate and this file. HADR-002 checks every other frontmatter key.
+frontmatter:
+  rules:
+    - ruleId: index
+      folders: [./]
+      fileNames: [index.md]
+      intent: >-
+        The index of all ADRs. Write its title, its description and any text outside the markers by hand, and let
+        `npm run gen:agents` write the list.
+      fields:
+        title: { presence: required, intent: AGENTS.md copies it. }
+        description:
+          presence: required
+          intent: Say what the ADRs decide and when to open the index. AGENTS.md copies it word for word.
+        type:
+          presence: required
+          allowed:
+            - { value: index, intent: It lists the ADRs and decides nothing. }
+
+    - ruleId: adr
+      folders: [adrs/]
+      intent: >-
+        An ADR in this folder holds today. Change it when its decision changes, and delete it when the decision no
+        longer holds, because the version history keeps the old text.
+      fields:
+        status:
+          presence: optional
+          intent: Leave it out. There is no value for a replaced or obsolete decision.
+          allowed:
+            - { value: accepted, intent: The decision was made and holds today. }

@@ -1,11 +1,13 @@
 ---
-type: decision-record
 title: 'Architecture tool: fallow for boundaries and mutation'
+description: Why the harness installs fallow for package boundaries, cycles, purity and mutation testing and not dependency-cruiser with a mutator, with the measured comparison and the gaps of fallow.
+type: product-decision
+status: accepted
+verified:
+  - { by: human:han, at: 2026-12-29T09:08:07Z }
 ---
 
 # Architecture tool: fallow for boundaries and mutation
-
-Status: proposed. A human must approve this decision (ticket #93).
 
 ## Context
 

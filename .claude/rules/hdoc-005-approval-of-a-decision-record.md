@@ -1,0 +1,1 @@
+../../.archgate/adrs/HDOC-005-approval-of-a-decision-record.md
