@@ -1,8 +1,10 @@
-# Vision documents
+---
+title: Write a tenet or a principle
+description: The form of a tenet in a vision and of a collaboration principle, with the questions that a principle must answer. Read it before you add or change one of them.
+type: product
+---
 
-- [product.md](product.md) What this repository builds and the seven product tenets (PV-01 to PV-07). Read it before you decide what to build, what to automate or how far to trust a result.
-- [software-architecture.md](software-architecture.md) How code is designed here and the six architecture tenets (SA-01 to SA-06). Read it before you design a module or write an ADR.
-- [information-architecture.md](information-architecture.md) How knowledge is arranged so that agents find it, and the eight tenets for it (IA-01 to IA-08). Read it before you name, place or write a document.
+# Write a tenet or a principle
 
 ## Writing a tenet
 
@@ -10,9 +12,10 @@ In the three visions, a tenet is a level-three heading with its prefix, number
 and name, such as `### PV-01 · Engineer for proof`. The prefixes are `PV` for
 product, `SA` for software architecture and `IA` for information architecture.
 Below the heading, write the rule in plain words, then an example where it helps.
-`AGENTS.md` holds a copy of the three visions, so run `npm run gen:agents` after a change.
+Every agent reads the visions in every session, so keep a tenet short. `npm run gen:agents` refuses an
+ID that two tenets share.
 
-### Collaboration principles
+## Writing a collaboration principle
 
 Use the prefix `PRIN`, a sequential two-digit number, an underscore,
 and a short kebab-case name. Give each independent decision its own number.
@@ -50,11 +53,11 @@ participant. Participants choose how to meet them.
 
 Link the skill directory from both `.agents/skills/` and `.claude/skills/`
 using relative symlinks to the same source under `skills/principles/`.
-`AGENTS.md` lists each principle by name and description, so run
+[`docs/vision/principles.md`](../vision/principles.md) lists each principle by name and description, so run
 `npm run gen:agents` after a change. Run `npm run check:skills` from the repository root
 to check the [principle rules](../../skills/principles/markdown-harness.config.yaml).
 
-Try to satisfy the wording without reducing the risk. If a
+Before you finish, try to satisfy the wording without reducing the risk. If a
 completed form could pass in place of an actual decision, strengthen the
 behaviour. Then try a different method in another domain. If it achieves
 the same protection but fails the wording, remove the prescribed method.

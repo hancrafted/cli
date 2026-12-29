@@ -1,29 +1,17 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
-import {
-  adrLine,
-  describeDrift,
-  indexLine,
-  skillLine,
-  SUBAGENT_PARTS,
-  textIn,
-  withBlock,
-  type Block,
-} from './agents-blocks.ts';
-import { visionLines, type Vision } from './agents-visions.ts';
+import { adrLine, describeDrift, indexLine, skillLine, withBlock, type Block } from './agents-blocks.ts';
+import { refuseSharedIds } from './agents-visions.ts';
 
 const GUIDE = 'AGENTS.md';
 const ADR_INDEX = '.archgate/index.md';
 const GUIDE_LIMIT_BYTES = 24_000;
-const SUBAGENT_PART_LIMIT_CHARACTERS = 10_000;
+const SUBAGENT_HOOK_LIMIT_CHARACTERS = 10_000;
 const INDEXES = ['packages/*/docs/index.md', 'docs/index.md', ADR_INDEX];
 const ADRS = '.archgate/adrs/*.md';
 const PRINCIPLES = 'skills/principles/*/SKILL.md';
 const PLAYBOOKS = 'skills/playbook/*/SKILL.md';
-const VISIONS = [
-  'docs/vision/product.md',
-  'docs/vision/software-architecture.md',
-  'docs/vision/information-architecture.md',
-];
+const VISIONS = 'docs/vision/*.md';
+const PRINCIPLES_PAGE = 'docs/vision/principles.md';
 
 type LineOf = (path: string, text: string) => string;
 
@@ -38,14 +26,26 @@ function lineFrom(path: string, lineOf: LineOf): string {
 const linesFrom = (globs: readonly string[], lineOf: LineOf) => (): string[] =>
   globs.flatMap((glob) => globSync(glob).sort()).map((path) => lineFrom(path, lineOf));
 
-const readVision = (path: string): Vision => ({ path, text: readFileSync(path, 'utf8') });
+function assertReachesSubagents(path: string, text: string): void {
+  if (text.length > SUBAGENT_HOOK_LIMIT_CHARACTERS)
+    throw new Error(
+      `${path} has ${text.length} characters, and Claude Code gives a subagent only a preview above ${SUBAGENT_HOOK_LIMIT_CHARACTERS}`,
+    );
+}
+
+function visionLines(): string[] {
+  const visions = globSync(VISIONS).map((path) => ({ path, text: readFileSync(path, 'utf8') }));
+  refuseSharedIds(visions);
+  for (const { path, text } of visions) assertReachesSubagents(path, text);
+  return linesFrom([VISIONS], indexLine)();
+}
 
 const TARGETS: Readonly<Record<string, Readonly<Record<string, () => string[]>>>> = {
   [ADR_INDEX]: { adrs: linesFrom([ADRS], adrLine) },
+  [PRINCIPLES_PAGE]: { principles: linesFrom([PRINCIPLES], skillLine) },
   [GUIDE]: {
-    visions: () => visionLines(VISIONS.map(readVision)),
+    visions: visionLines,
     domains: linesFrom(INDEXES, indexLine),
-    principles: linesFrom([PRINCIPLES], skillLine),
     playbooks: linesFrom([PLAYBOOKS], skillLine),
   },
 };
@@ -57,19 +57,10 @@ interface Target {
   readonly blocks: readonly Block[];
 }
 
-function assertReachesSubagents(text: string, part: string): void {
-  const sizeCharacters = textIn(text, part).length;
-  if (sizeCharacters > SUBAGENT_PART_LIMIT_CHARACTERS)
-    throw new Error(
-      `has ${sizeCharacters} characters in ${part}, and Claude Code gives a subagent only a preview above ${SUBAGENT_PART_LIMIT_CHARACTERS}`,
-    );
-}
-
 function assertFits(text: string): void {
   const sizeBytes = Buffer.byteLength(text);
   if (sizeBytes >= GUIDE_LIMIT_BYTES)
     throw new Error(`has ${sizeBytes} bytes, and Antigravity cuts it off at ${GUIDE_LIMIT_BYTES}`);
-  for (const part of SUBAGENT_PARTS) assertReachesSubagents(text, part);
 }
 
 function targetOf(file: string): Target {
@@ -78,6 +69,7 @@ function targetOf(file: string): Target {
     const current = readFileSync(file, 'utf8');
     const expected = blocks.reduce(withBlock, current);
     if (file === GUIDE) assertFits(expected);
+    if (file === PRINCIPLES_PAGE) assertReachesSubagents(file, expected);
     return { file, current, expected, blocks };
   } catch (error) {
     throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });

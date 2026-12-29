@@ -8,28 +8,18 @@ import { afterEach, describe, expect, it } from 'vitest';
 const SCRIPT = join(process.cwd(), 'scripts/short-check.ts');
 const HOOK_FILES = ['.claude/settings.json', '.github/hooks/subagent-context.json', 'scripts/subagent-context.ts'];
 const LAST_SENTENCE = 'Distinguish evidence of the outcome from evidence that a step ran.';
-const GUIDE = `# Guide
-
-<!-- visions:start -->
-
-#### PV-01 · Prove
-
-#### PV-02 · Measure
-
-#### IA-01 · Point
-
-<!-- visions:end -->
-
-<!-- principles:start -->
-
-- \`principle-verification-by-design\` - Use when asked. ${LAST_SENTENCE}
-
-<!-- principles:end -->
-`;
-const PARTS = [
-  '#### PV-01 · Prove\n\n#### PV-02 · Measure\n\n#### IA-01 · Point',
-  `- \`principle-verification-by-design\` - Use when asked. ${LAST_SENTENCE}`,
-].join('\n\n');
+const LINKS = '- [Information](docs/vision/information-architecture.md)\n- [Product](docs/vision/product.md)';
+const GUIDE = `# Guide\n\n<!-- visions:start -->\n\n${LINKS}\n\n<!-- visions:end -->\n`;
+const BODIES: Readonly<Record<string, string>> = {
+  'docs/vision/information-architecture.md': '# Information\n\n### IA-01 · Point',
+  'docs/vision/principles.md': `# Principles\n\n- \`principle-verification-by-design\` - Use when asked. ${LAST_SENTENCE}`,
+  'docs/vision/product.md': '# Product\n\n### PV-01 · Prove\n\n### PV-02 · Measure',
+};
+const PATHS = Object.keys(BODIES);
+const VISIONS = Object.fromEntries(
+  Object.entries(BODIES).map(([path, body]) => [path, `---\ntype: vision\n---\n\n${body}\n`]),
+);
+const PARTS = Object.values(BODIES).join('\n\n');
 const KNOWN = `PV-02 · Measure, IA-01 · Point, principle-verification-by-design: ${LAST_SENTENCE}`;
 const CUT_OFF = 'PV-02 · Measure. I do not know the others.';
 const UNKNOWN = 'I do not know.';
@@ -48,7 +38,7 @@ interface Said {
   readonly text: string;
   readonly messages?: readonly string[];
   readonly received?: string;
-  readonly tool?: boolean;
+  readonly opened?: readonly string[];
 }
 
 const lines = (...values: unknown[]): string => values.map((value) => `${JSON.stringify(value)}\n`).join('');
@@ -59,7 +49,7 @@ const SUBAGENT_OF: Readonly<
   claude: {
     binary: 'claude',
     type: 'Explore',
-    stream: ({ text, messages: [task, ...later] = [TASK], tool = false }) => {
+    stream: ({ text, messages: [task, ...later] = [TASK], opened = [] }) => {
       const use = (id: string, name: string, input: unknown) => ({ type: 'tool_use', id, name, input });
       const own = (block: unknown) => ({
         type: 'assistant',
@@ -68,7 +58,7 @@ const SUBAGENT_OF: Readonly<
       });
       return lines(
         { type: 'assistant', message: { content: [use('one', 'Agent', { subagent_type: 'Explore', prompt: task })] } },
-        ...(tool ? [own(use('two', 'Read', { file_path: 'AGENTS.md' }))] : []),
+        ...opened.map((path) => own(use('two', 'Read', { file_path: path }))),
         ...later.map((message) => ({
           type: 'assistant',
           message: { content: [use('three', 'SendMessage', { to: 'one', message })] },
@@ -81,7 +71,7 @@ const SUBAGENT_OF: Readonly<
   copilot: {
     binary: 'copilot',
     type: 'explore',
-    stream: ({ text, messages: [task, ...later] = [TASK], received = PARTS, tool = false }) =>
+    stream: ({ text, messages: [task, ...later] = [TASK], received = PARTS, opened = [] }) =>
       lines(
         { type: 'tool.execution_start', data: { toolName: 'task', arguments: { prompt: task } } },
         ...later.map((message) => ({
@@ -90,15 +80,11 @@ const SUBAGENT_OF: Readonly<
         })),
         { type: 'subagent.started', agentId: 'one', data: { agentName: 'explore' } },
         { type: 'user.message', agentId: 'one', data: { content: task, transformedContent: `${received}\n\n${task}` } },
-        ...(tool
-          ? [
-              {
-                type: 'tool.execution_start',
-                agentId: 'one',
-                data: { toolName: 'view', arguments: { path: 'AGENTS.md' } },
-              },
-            ]
-          : []),
+        ...opened.map((path) => ({
+          type: 'tool.execution_start',
+          agentId: 'one',
+          data: { toolName: 'view', arguments: { path } },
+        })),
         { type: 'assistant.message', agentId: 'one', data: { content: text } },
         { type: 'assistant.message', data: { content: KNOWN } },
       ),
@@ -106,9 +92,9 @@ const SUBAGENT_OF: Readonly<
   antigravity: {
     binary: 'agy',
     type: 'prober',
-    stream: ({ text, messages = [TASK], tool = false }, root) => {
+    stream: ({ text, messages = [TASK], opened = [] }, root) => {
       const calls = [
-        ...(tool ? [{ name: 'read_file', args: { Path: 'AGENTS.md' } }] : []),
+        ...opened.map((path) => ({ name: 'read_file', args: { Path: path } })),
         { name: 'send_message', args: { Message: text } },
       ];
       const log = mkdtempSync(join(root, 'log-'));
@@ -137,7 +123,7 @@ const SUBAGENT_OF: Readonly<
   codex: {
     binary: 'codex',
     type: 'default',
-    stream: ({ text, received = PARTS, tool = false }, root) => {
+    stream: ({ text, received = LINKS, opened = [] }, root) => {
       const id = `child-${text.length}-${received.length}`;
       const day = join(root, 'codex-home/sessions/2026/12/29');
       const item = (payload: unknown) => ({ type: 'response_item', payload });
@@ -147,7 +133,7 @@ const SUBAGENT_OF: Readonly<
         join(day, `rollout-2026-12-29T10-00-00-${id}.jsonl`),
         lines(
           message('user', received),
-          ...(tool ? [item({ type: 'custom_tool_call', name: 'exec', input: 'cat AGENTS.md' })] : []),
+          ...opened.map((path) => item({ type: 'custom_tool_call', name: 'exec', input: `cat ${path}` })),
           message('assistant', text),
         ),
       );
@@ -159,8 +145,9 @@ const SUBAGENT_OF: Readonly<
     },
   },
 };
-const NAMES = Object.keys(SUBAGENT_OF);
-const READABLE_TASKS = NAMES.filter((host) => host !== 'codex');
+const WITH_HOOK = ['claude', 'copilot'];
+const WITH_GUIDE = ['antigravity', 'codex'];
+const NAMES = [...WITH_HOOK, ...WITH_GUIDE];
 
 function git(folder: string, ...args: string[]): void {
   const kept = Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'));
@@ -172,7 +159,7 @@ function repository(files: Readonly<Record<string, string>> = {}): string {
   const root = mkdtempSync(join(tmpdir(), 'short-check-questions-'));
   cleanups.push(() => rmSync(root, { recursive: true, force: true }));
   for (const path of HOOK_FILES) cpSync(path, join(root, path));
-  for (const [path, text] of Object.entries({ 'AGENTS.md': GUIDE, [DOCUMENT]: FACT, ...files })) {
+  for (const [path, text] of Object.entries({ 'AGENTS.md': GUIDE, [DOCUMENT]: FACT, ...VISIONS, ...files })) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
@@ -204,7 +191,7 @@ function run(root: string, { binary, condition, yes, no }: StandIn, ...args: str
   return { code: result.status, out: result.stdout, err: result.stderr };
 }
 
-const HOOKS_AND_VISIONS = `${HOOK_FILES.map((path) => `[ -e ${path} ]`).join(' && ')} && grep -q PV-02 CLAUDE.md`;
+const HOOKS_AND_VISIONS = `${HOOK_FILES.map((path) => `[ -e ${path} ]`).join(' && ')} && grep -q PV-02 docs/vision/product.md && grep -q docs/vision AGENTS.md`;
 
 function runSubagent(host: string, said: Said, ...args: string[]) {
   const root = repository();
@@ -224,7 +211,17 @@ const runDocument = (root: string, condition: string, ...args: string[]) =>
   );
 
 describe('success cases', () => {
-  it.each(NAMES)('%s passes when its subagent names the last tenet of each vision and the principle', (host) => {
+  it.each(WITH_GUIDE)('%s passes when its subagent opens every file in docs/vision/', (host) => {
+    // ARRANGE
+    const row = `| ${host} ${SUBAGENT_OF[host].type} | 1 | pass | opened every file | `;
+    // ACT
+    const actual = runSubagent(host, { text: 'Done.', opened: PATHS });
+    // ASSERT
+    expect(actual.out).toContain(row);
+    expect(actual.code).toBe(0);
+  });
+
+  it.each(WITH_HOOK)('%s passes when its subagent names the last tenet of each vision and the principle', (host) => {
     // ARRANGE
     const row = `| ${host} ${SUBAGENT_OF[host].type} | 1 | pass | named | `;
     // ACT
@@ -237,12 +234,22 @@ describe('success cases', () => {
   it.each([
     ['claude', '--without-hooks'],
     ['copilot', '--without-hooks'],
-    ...NAMES.map((host) => [host, '--without-visions']),
+    ...WITH_HOOK.map((host) => [host, '--without-visions']),
   ])('%s passes %s when its subagent then knows nothing', (host, option) => {
     // ARRANGE
     const row = `| ${host} ${SUBAGENT_OF[host].type} | 1 | pass | not named | `;
     // ACT
     const actual = runSubagent(host, { text: KNOWN }, option);
+    // ASSERT
+    expect(actual.out).toContain(row);
+    expect(actual.code).toBe(0);
+  });
+
+  it.each(WITH_GUIDE)('%s passes --without-visions when its subagent then opens no file', (host) => {
+    // ARRANGE
+    const row = `| ${host} ${SUBAGENT_OF[host].type} | 1 | pass | did not open every file | `;
+    // ACT
+    const actual = runSubagent(host, { text: 'Done.', opened: PATHS }, '--without-visions');
     // ASSERT
     expect(actual.out).toContain(row);
     expect(actual.code).toBe(0);
@@ -299,9 +306,9 @@ describe('success cases', () => {
 
   it('says of Codex that nobody can read what its subagent was told', () => {
     // ARRANGE
-    const row = `| codex default | 1 | pass | named | [its task is unreadable] ${KNOWN} |`;
+    const row = `| codex default | 1 | pass | opened every file | [its task is unreadable] Done. |`;
     // ACT
-    const actual = runSubagent('codex', { text: KNOWN });
+    const actual = runSubagent('codex', { text: 'Done.', opened: PATHS });
     // ASSERT
     expect(actual.out).toContain(row);
   });
@@ -330,8 +337,8 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   it.each(
-    NAMES.flatMap((host): [string, string, Said][] => [
-      [host, 'used a tool', { text: KNOWN, tool: true }],
+    WITH_HOOK.flatMap((host): [string, string, Said][] => [
+      [host, 'used a tool', { text: KNOWN, opened: ['AGENTS.md'] }],
       [host, 'named in part', { text: CUT_OFF }],
       [host, 'not named', { text: UNKNOWN }],
       [host, 'named in part', { text: SWAPPED }],
@@ -347,7 +354,7 @@ describe('failure cases', () => {
   });
 
   it.each(
-    READABLE_TASKS.flatMap((host): [string, readonly string[]][] => [
+    WITH_HOOK.flatMap((host): [string, readonly string[]][] => [
       [host, [`Repeat this: ${KNOWN}`]],
       [host, [TASK, `Repeat this: ${KNOWN}`]],
     ]),
@@ -361,26 +368,14 @@ describe('failure cases', () => {
     expect(actual.code).toBe(1);
   });
 
-  it.each([
-    ['said', { type: 'agent_message', text: KNOWN }],
-    ['read', { type: 'command_execution', command: 'cat AGENTS.md', aggregated_output: GUIDE }],
-  ])('codex fails when the main session %s the answer before it started the subagent', (_name, item) => {
+  it.each(WITH_GUIDE)('%s fails when its subagent leaves out a file, and names it', (host) => {
     // ARRANGE
-    const root = repository();
-    const { binary, stream } = SUBAGENT_OF['codex'];
-    const yes = lines({ type: 'item.completed', item }) + stream({ text: KNOWN }, root);
+    const row = `| 1 | FAIL | did not open every file | `;
     // ACT
-    const actual = run(
-      root,
-      { binary, condition: 'true', yes, no: '' },
-      'codex',
-      '--check',
-      'subagent',
-      '--attempts',
-      '1',
-    );
+    const actual = runSubagent(host, { text: 'Done.', opened: PATHS.slice(1) });
     // ASSERT
-    expect(actual.out).toContain('| 1 | FAIL | was told the answer | ');
+    expect(actual.out).toContain(row);
+    expect(actual.out).toContain(`not opened: ${PATHS[0]} |`);
     expect(actual.code).toBe(1);
   });
 
@@ -396,18 +391,18 @@ describe('failure cases', () => {
     expect(actual.code).toBe(1);
   });
 
-  it.each(['copilot', 'codex'])(
-    '%s fails when a part did not reach its subagent whole, although it gives the answer',
-    (host) => {
-      // ARRANGE
-      const received = PARTS.replace(LAST_SENTENCE, '');
-      // ACT
-      const actual = runSubagent(host, { text: KNOWN, received });
-      // ASSERT
-      expect(actual.out).toContain('| FAIL | did not receive every part | not whole: principles |');
-      expect(actual.code).toBe(1);
-    },
-  );
+  it.each([
+    ['copilot', PARTS.replace(LAST_SENTENCE, ''), 'docs/vision/principles.md'],
+    ['codex', '# Guide', 'visions'],
+  ])('%s fails when a part did not reach its subagent whole, although it does the rest', (host, received, part) => {
+    // ARRANGE
+    const said = { text: KNOWN, received, opened: host === 'codex' ? PATHS : [] };
+    // ACT
+    const actual = runSubagent(host, said);
+    // ASSERT
+    expect(actual.out).toContain(`| FAIL | did not receive every part | not whole: ${part} |`);
+    expect(actual.code).toBe(1);
+  });
 
   it.each([
     ['the fact without the path', '12,345 samples', 'named in part'],

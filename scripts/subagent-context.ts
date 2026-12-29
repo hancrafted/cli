@@ -1,13 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
-const [hostHarness, ...parts] = process.argv.slice(2);
-const guide = readFileSync('AGENTS.md', 'utf8');
+const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n/;
+const [hostHarness, ...names] = process.argv.slice(2);
 
-function textOf(part: string): string {
-  const [, text = ''] = guide.split(new RegExp(`<!-- ${part}:(?:start|end) -->`));
-  return text.trim() || `AGENTS.md has no text in a ${part} block, so you started without it. Say so in your answer.`;
+function textOf(name: string): string {
+  const path = `docs/vision/${name}.md`;
+  const text = existsSync(path) ? readFileSync(path, 'utf8').replace(FRONTMATTER, '').trim() : '';
+  return text || `${path} is missing or empty, so you started without it. Say so in your answer.`;
 }
 
-const additionalContext = parts.map(textOf).join('\n\n');
+const additionalContext = names.map(textOf).join('\n\n');
 const hookSpecificOutput = { hookEventName: 'SubagentStart', additionalContext };
 console.log(JSON.stringify(hostHarness === 'claude' ? { hookSpecificOutput } : { additionalContext }));

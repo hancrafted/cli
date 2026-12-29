@@ -1,7 +1,7 @@
 ---
 type: vision
 title: Software Architecture Vision
-description: How code is designed here and the six architecture tenets (SA-01 to SA-06). Read it before you design a module or write an ADR.
+description: How code is designed here and the six architecture tenets (SA-01 to SA-06). They guide each design where no ADR decides.
 status: draft
 ---
 

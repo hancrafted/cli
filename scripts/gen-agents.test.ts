@@ -12,44 +12,23 @@ const PRODUCT = 'docs/vision/product.md';
 const SOFTWARE = 'docs/vision/software-architecture.md';
 const INFORMATION = 'docs/vision/information-architecture.md';
 const SIZE_LIMIT_BYTES = 24_000;
-const PART_LIMIT_CHARACTERS = 10_000;
+const HOOK_LIMIT_CHARACTERS = 10_000;
 
 const visionOf = (title: string, ...tenets: string[]): string =>
-  `---\ntype: vision\ntitle: ${title}\n---\n\n# ${title}\n\n## Tenets\n${tenets.map((tenet) => `\n### ${tenet}\n\nDo it.\n`).join('')}`;
+  `---\ntype: vision\ntitle: ${title}\ndescription: What ${title} says.\n---\n\n# ${title}\n\n## Tenets\n${tenets.map((tenet) => `\n### ${tenet}\n\nDo it.\n`).join('')}`;
 
 const VISIONS = {
   [PRODUCT]: visionOf('Product', 'PV-01 · Prove', 'PV-02 · Measure'),
   [SOFTWARE]: visionOf('Software', 'SA-01 · Split'),
   [INFORMATION]: visionOf('Information', 'IA-01 · Point'),
 };
-const VISIONS_TEXT = `## Product
-
-### Tenets
-
-#### PV-01 · Prove
-
-Do it.
-
-#### PV-02 · Measure
-
-Do it.
-
-## Software
-
-### Tenets
-
-#### SA-01 · Split
-
-Do it.
-
-## Information
-
-### Tenets
-
-#### IA-01 · Point
-
-Do it.
-`;
+const PRINCIPLES_PAGE = 'docs/vision/principles.md';
+const VISION_LINES = [
+  '- [Information](docs/vision/information-architecture.md) - What Information says.',
+  '- [Principles](docs/vision/principles.md) - Ten of them.',
+  '- [Product](docs/vision/product.md) - What Product says.',
+  '- [Software](docs/vision/software-architecture.md) - What Software says.',
+].join('\n');
 const PRINCIPLE = 'skills/principles/principle-ask/SKILL.md';
 const PRINCIPLE_LINE = '- `principle-ask` - Use when it is unclear. Ask `first`.';
 const PLAYBOOK = 'skills/playbook/playbook-sell/SKILL.md';
@@ -70,11 +49,10 @@ const guideOf = (texts: Readonly<Record<string, string>>): string =>
   `# Guide\n\nBy hand.\n\n${Object.entries(texts)
     .map(([name, text]) => blockOf(name, text))
     .join('')}More by hand.\n`;
-const EMPTY = guideOf({ visions: '', domains: '', principles: '', playbooks: '' });
+const EMPTY = guideOf({ visions: '', domains: '', playbooks: '' });
 const FILLED = guideOf({
-  visions: `\n${VISIONS_TEXT}\n`,
+  visions: `\n${VISION_LINES}\n\n`,
   domains: `\n${SHOP_LINE}\n${ROOT_LINE}\n${ADR_INDEX_LINE}\n\n`,
-  principles: `\n${PRINCIPLE_LINE}\n\n`,
   playbooks: `\n${PLAYBOOK_LINE}\n\n`,
 });
 const cleanups: (() => void)[] = [];
@@ -89,11 +67,14 @@ const indexOf = (title: string, description: string): string =>
 const SHOP_INDEX = indexOf('Shop', "'Carts and `orders`: open it to sell.'");
 const adrIndexOf = (lines: string): string => `${indexOf('ADRs', 'All rules.')}\n${blockOf('adrs', lines)}By hand.\n`;
 const ADR_INDEX_FILLED = adrIndexOf(`\n${ADR_LINE}\n\n`);
-const INDEXES = { [ROOT]: indexOf('Root', 'Everything else.'), [ADR_INDEX]: ADR_INDEX_FILLED, [ADR]: ADR_TEXT };
-
-const principleOfSize = (sizeCharacters: number): string => {
-  const line = '- `principle-ask` - ';
-  return `---\nname: principle-ask\ndescription: ${'é'.repeat(sizeCharacters - line.length)}\n---\n`;
+const pageOf = (lines: string): string =>
+  `---\ntitle: Principles\ndescription: Ten of them.\n---\n\n${blockOf('principles', lines)}By hand.\n`;
+const PAGE_FILLED = pageOf(`\n${PRINCIPLE_LINE}\n\n`);
+const INDEXES = {
+  [ROOT]: indexOf('Root', 'Everything else.'),
+  [ADR_INDEX]: ADR_INDEX_FILLED,
+  [ADR]: ADR_TEXT,
+  [PRINCIPLES_PAGE]: PAGE_FILLED,
 };
 
 function workspace(files: Readonly<Record<string, string>>): string {
@@ -112,7 +93,7 @@ function run(directory: string, ...args: string[]): { code: number | null; err: 
 }
 
 describe('success cases', () => {
-  it('writes the full visions one heading level deeper and the line of each index and skill, keeps the rest, and --check then accepts it', () => {
+  it('writes the line of each vision, index and playbook, keeps the rest, and --check then accepts it', () => {
     // ARRANGE
     const directory = workspace({ 'AGENTS.md': EMPTY, [SHOP]: SHOP_INDEX });
     // ACT
@@ -132,28 +113,30 @@ describe('success cases', () => {
     expect(written.text).toBe(FILLED);
   });
 
-  it('writes the line of each ADR into the ADR index and keeps the rest', () => {
+  it.each([
+    [ADR_INDEX, adrIndexOf(''), ADR_INDEX_FILLED],
+    [PRINCIPLES_PAGE, pageOf(''), PAGE_FILLED],
+  ])('writes its own list into %s and keeps the rest', (page, empty, filled) => {
     // ARRANGE
-    const directory = workspace({ 'AGENTS.md': EMPTY, [SHOP]: SHOP_INDEX, [ADR_INDEX]: adrIndexOf('') });
+    const directory = workspace({ 'AGENTS.md': EMPTY, [SHOP]: SHOP_INDEX, [page]: empty });
     // ACT
     const written = run(directory);
     // ASSERT
     expect(written.code).toBe(0);
-    expect(readFileSync(join(directory, ADR_INDEX), 'utf8')).toBe(ADR_INDEX_FILLED);
+    expect(readFileSync(join(directory, page), 'utf8')).toBe(filled);
   });
 });
 
 describe('failure cases', () => {
-  it('--check fails on a vision that was edited without regenerating, names the line and changes nothing', () => {
+  it('--check fails on a vision whose description changed, names the line and changes nothing', () => {
     // ARRANGE
-    const edited = VISIONS[SOFTWARE].replace('Do it.', 'Do it twice.');
+    const edited = VISIONS[SOFTWARE].replace('What Software says.', 'Something else.');
     const directory = workspace({ 'AGENTS.md': FILLED, [SHOP]: SHOP_INDEX, [SOFTWARE]: edited });
-    const message = 'visions is missing: Do it twice.';
     // ACT
     const actual = run(directory, '--check');
     // ASSERT
     expect(actual.code).toBe(1);
-    expect(actual.err).toContain(message);
+    expect(actual.err).toContain(`visions is missing: - [Software](${SOFTWARE}) - Something else.`);
     expect(actual.err).toContain(REGENERATE);
     expect(actual.text).toBe(FILLED);
   });
@@ -166,27 +149,11 @@ describe('failure cases', () => {
       `${PRODUCT} and ${PRODUCT}`,
     ],
     ['an indented heading', { [PRODUCT]: `${VISIONS[PRODUCT]}\n ### PV-01 · Again\n` }, `${PRODUCT} and ${PRODUCT}`],
-    ['two visions', { [INFORMATION]: visionOf('Information', 'PV-01 · Point') }, `${PRODUCT} and ${INFORMATION}`],
+    ['two visions', { [INFORMATION]: visionOf('Information', 'PV-01 · Point') }, `${INFORMATION} and ${PRODUCT}`],
   ])('writes nothing when two tenets in %s share an ID, and names both places', (_name, visions, places) => {
     // ARRANGE
     const directory = workspace({ 'AGENTS.md': EMPTY, ...visions });
     const message = `two tenets PV-01: ${places}`;
-    // ACT
-    const actual = run(directory);
-    // ASSERT
-    expect(actual.code).toBe(1);
-    expect(actual.err).toContain(message);
-    expect(actual.text).toBe(EMPTY);
-  });
-
-  it.each([
-    ['an HTML comment', '<!-- visions:end -->'],
-    ['a code fence', '```sh\n# install\n```'],
-    ['a relative link', '[the index](INDEX.md)'],
-  ])('writes nothing when a vision holds %s, and names the vision', (_name, extra) => {
-    // ARRANGE
-    const directory = workspace({ 'AGENTS.md': EMPTY, [SOFTWARE]: `${VISIONS[SOFTWARE]}\n${extra}\n` });
-    const message = `cannot copy ${SOFTWARE}`;
     // ACT
     const actual = run(directory);
     // ASSERT
@@ -207,18 +174,27 @@ describe('failure cases', () => {
     expect(actual.err).toContain(message);
   });
 
-  it.each([
-    ['visions', { [PRODUCT]: `${VISIONS[PRODUCT]}\n${'x'.repeat(PART_LIMIT_CHARACTERS)}\n` }],
-    ['principles', { [PRINCIPLE]: principleOfSize(PART_LIMIT_CHARACTERS + 1) }],
-  ])('writes nothing when the %s are too long for a Claude Code subagent, and names them', (part, files) => {
+  it('writes nothing when a vision is too long for a Claude Code subagent, and names it', () => {
     // ARRANGE
-    const directory = workspace({ 'AGENTS.md': EMPTY, ...files });
-    const message = new RegExp(`has 10\\d{3} characters in ${part}, and Claude Code`);
+    const long = VISIONS[PRODUCT].padEnd(HOOK_LIMIT_CHARACTERS + 1, 'x');
+    const directory = workspace({ 'AGENTS.md': EMPTY, [PRODUCT]: long });
     // ACT
     const actual = run(directory);
     // ASSERT
     expect(actual.code).toBe(1);
-    expect(actual.err).toMatch(message);
+    expect(actual.err).toContain(`${PRODUCT} has ${HOOK_LIMIT_CHARACTERS + 1} characters, and Claude Code`);
+    expect(actual.text).toBe(EMPTY);
+  });
+
+  it('writes nothing when the list of principles is too long for a Claude Code subagent', () => {
+    // ARRANGE
+    const skill = SKILLS[PRINCIPLE].replace('first', 'x'.repeat(HOOK_LIMIT_CHARACTERS));
+    const directory = workspace({ 'AGENTS.md': EMPTY, [PRINCIPLE]: skill });
+    // ACT
+    const actual = run(directory);
+    // ASSERT
+    expect(actual.code).toBe(1);
+    expect(actual.err).toContain(`${PRINCIPLES_PAGE} has 10`);
     expect(actual.text).toBe(EMPTY);
   });
 
@@ -328,9 +304,9 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('accepts a part with exactly as many characters as Claude Code gives a subagent, although it has more bytes', () => {
+  it('accepts a vision with exactly as many characters as Claude Code gives a subagent, although it has more bytes', () => {
     // ARRANGE
-    const directory = workspace({ 'AGENTS.md': EMPTY, [PRINCIPLE]: principleOfSize(PART_LIMIT_CHARACTERS) });
+    const directory = workspace({ 'AGENTS.md': EMPTY, [PRODUCT]: VISIONS[PRODUCT].padEnd(HOOK_LIMIT_CHARACTERS, 'é') });
     // ACT
     const actual = run(directory);
     // ASSERT
