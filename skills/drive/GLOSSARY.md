@@ -7,7 +7,7 @@ stale_after: 2027-02-17T00:00:00Z
 
 # Drive
 
-The words of `/drive`: one Orchestrator works with the Operator and hands execution to Subagents, then hardens the repo from what went wrong. This glossary ships with the skill, so the words mean the same in every repo that installs it. A repo that also uses one of these words for something else says so in its own glossary map.
+The words of `/drive`: one Orchestrator works with the Operator and hands execution to Subagents, then hardens the repo from what went wrong. This glossary ships with the skill, so the words mean the same in every repo that installs it.
 
 ## Process
 

@@ -38,7 +38,7 @@ Options:
    | `product` | `product/` | none |
    | `product-decision`, `technical-decision` | `decision-records/` | `status` |
    | `report` | `reports/` | `date` |
-   | `glossary` | the root or a domain's folder, as `GLOSSARY.md` or `GLOSSARY-MAP.md` | none |
+   | `glossary` | the root or a domain's folder, as `GLOSSARY.md` or `GLOSSARY-MAP.md`, or a skill's folder, as `GLOSSARY.md` | none |
    | `vision` | `docs/vision/` | none |
 
 2. `date` MUST be the day of the last measurement or trial, as `YYYY-MM-DD`.
