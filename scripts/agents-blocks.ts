@@ -65,3 +65,8 @@ export function indexLine(path: string, text: string): string {
   if (/[[\]]/.test(title)) throw new Error('has a "title" with a square bracket, which breaks its link');
   return `- [${title}](${path}) - ${fieldOf(frontmatter, 'description')}`;
 }
+
+export function adrLine(path: string, text: string): string {
+  const id = fieldOf(frontmatterOf(text), 'id');
+  return indexLine(path.replace('.archgate/', ''), text).replace('- [', `- [${id} `);
+}

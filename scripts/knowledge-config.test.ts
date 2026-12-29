@@ -130,6 +130,18 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  describe('the index of all ADRs', () => {
+    it.each(COMMON)('needs a %s', (field) => {
+      // ARRANGE
+      const text = readFileSync('.archgate/index.md', 'utf8').replace(new RegExp(`^${field}: .*\n`, 'm'), '');
+      // ACT
+      const actual = checkOnly(configAt('.archgate/markdown-harness.config.yaml'), 'index.md', text);
+      // ASSERT
+      expect(actual.code).toBe(1);
+      expect(actual.out).toContain('index.md');
+    });
+  });
+
   describe('the root markdown-harness.config.yaml', () => {
     it.each([
       ['no ID', 'Prove'],
