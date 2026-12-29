@@ -29,6 +29,7 @@ describe('success cases', () => {
     };
     const expected = {
       toolCalls: result.toolCalls,
+      skillCalls: [],
       toolCallsObserved: true,
       files: result.files,
       removedFiles: ['old.md'],
@@ -44,6 +45,24 @@ describe('success cases', () => {
     // ASSERT
     expect(metadata).toEqual(expected);
   });
+
+  it.each(['Skill', 'skill'])(
+    "lists each %s call by the skill's name, for promptfoo's skill-used assertion",
+    (tool) => {
+      // ARRANGE
+      const input = { skill: 'cleanup' };
+      const toolCalls = [
+        { name: tool, input },
+        { name: 'Bash', input: { command: 'ls' } },
+      ];
+
+      // ACT
+      const { skillCalls } = runMetadata({ ...ok, toolCalls });
+
+      // ASSERT
+      expect(skillCalls).toEqual([{ name: 'cleanup', input }]);
+    },
+  );
 
   it('names no failure for a run that exited cleanly with output', () => {
     // ARRANGE

@@ -1,5 +1,23 @@
+import { isRecord } from './guards.pure.ts';
 import type { RunMetadata } from './metadata.pure.ts';
 import type { AgentResult } from './ports.ts';
+import type { ToolCall } from './tool-call.types.ts';
+
+export interface SkillCall {
+  readonly name: string;
+  readonly input: unknown;
+}
+
+export interface PromptfooMetadata extends RunMetadata {
+  readonly skillCalls: readonly SkillCall[];
+}
+
+const skillCallsOf = (toolCalls: readonly ToolCall[]): SkillCall[] =>
+  toolCalls.flatMap(({ name, input }) =>
+    name.toLowerCase() === 'skill' && isRecord(input) && typeof input.skill === 'string'
+      ? [{ name: input.skill, input }]
+      : [],
+  );
 
 export const runMetadata = ({
   toolCalls,
@@ -10,8 +28,9 @@ export const runMetadata = ({
   exitCode,
   stderr,
   timedOut,
-}: AgentResult): RunMetadata => ({
+}: AgentResult): PromptfooMetadata => ({
   toolCalls,
+  skillCalls: skillCallsOf(toolCalls),
   toolCallsObserved,
   files,
   removedFiles,

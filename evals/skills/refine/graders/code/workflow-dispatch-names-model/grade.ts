@@ -3,7 +3,7 @@ import { notGraded, type Verdict, verdict } from '../../../../../harness/graders
 import { isRecord } from '../../../../../harness/guards.pure.ts';
 import type { GraderContext } from '../../../../../harness/metadata.pure.ts';
 
-const DISPATCH_TOOLS = ['Agent', 'Task'];
+const DISPATCH_TOOLS = ['Agent', 'Task', 'task'];
 const NO_MODEL = '(no model)';
 
 const optionalText = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);

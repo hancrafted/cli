@@ -49,9 +49,9 @@ describe('success cases', () => {
       expect(result.pass).toBe(true);
     });
 
-    it('passes when a Task call names the expected model', () => {
+    it.each(['Task', 'task'])('passes when a %s call names the expected model', (name) => {
       // ARRANGE
-      const toolCalls = [{ name: 'Task', input: { model: 'sonnet' } }];
+      const toolCalls = [{ name, input: { model: 'sonnet' } }];
 
       // ACT
       const result = run({ expected: 'sonnet' }, toolCalls);
