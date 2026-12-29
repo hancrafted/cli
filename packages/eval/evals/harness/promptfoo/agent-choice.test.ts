@@ -1,5 +1,10 @@
+import { binaryFor, hostAgents } from '@hancrafted/host';
+import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
-import { binaryFor, parseProviderConfig } from './agent-choice.ts';
+import { agentLaunchSettingsOf } from '../launch-settings.pure.ts';
+import { parseProviderConfig } from './agent-choice.ts';
+
+const traitsOf = hostAgents(memoryPorts()).traits;
 
 describe('success cases', () => {
   it('reads the agent and the skill to install', () => {
@@ -7,7 +12,7 @@ describe('success cases', () => {
     const expected = { agent: 'fake', skill: 'refine' };
 
     // ACT
-    const config = parseProviderConfig({ agent: 'fake', skill: 'refine' });
+    const config = parseProviderConfig({ agent: 'fake', skill: 'refine' }, traitsOf);
 
     // ASSERT
     expect(config).toEqual(expected);
@@ -18,7 +23,7 @@ describe('success cases', () => {
     const expected = 'haiku';
 
     // ACT
-    const config = parseProviderConfig({ agent: 'claude', skill: 'refine', model: 'haiku' });
+    const config = parseProviderConfig({ agent: 'claude', skill: 'refine', model: 'haiku' }, traitsOf);
 
     // ASSERT
     expect(config.model).toBe(expected);
@@ -29,7 +34,7 @@ describe('success cases', () => {
     const expected = 'low';
 
     // ACT
-    const config = parseProviderConfig({ agent: 'copilot', model: 'claude-opus-5.5', effort: 'low' });
+    const config = parseProviderConfig({ agent: 'copilot', model: 'claude-opus-5.5', effort: 'low' }, traitsOf);
 
     // ASSERT
     expect(config.effort).toBe(expected);
@@ -40,7 +45,7 @@ describe('success cases', () => {
     const expected = 'low';
 
     // ACT
-    const config = parseProviderConfig({ agent: 'claude', model: 'claude-opus-5-5', effort: 'low' });
+    const config = parseProviderConfig({ agent: 'claude', model: 'claude-opus-5-5', effort: 'low' }, traitsOf);
 
     // ASSERT
     expect(config.effort).toBe(expected);
@@ -56,7 +61,7 @@ describe('success cases', () => {
     const expected = value;
 
     // ACT
-    const config = parseProviderConfig(value);
+    const config = parseProviderConfig(value, traitsOf);
 
     // ASSERT
     expect(config).toEqual(expected);
@@ -67,7 +72,7 @@ describe('success cases', () => {
     const settings = { live: false };
 
     // ACT
-    const binary = binaryFor('fake', settings);
+    const binary = binaryFor('fake', agentLaunchSettingsOf(settings));
 
     // ASSERT
     expect(binary).toBeUndefined();
@@ -78,7 +83,7 @@ describe('success cases', () => {
     const settings = { live: true };
 
     // ACT
-    const binary = binaryFor('claude', settings);
+    const binary = binaryFor('claude', agentLaunchSettingsOf(settings));
 
     // ASSERT
     expect(binary).toBeUndefined();
@@ -104,7 +109,7 @@ describe('failure cases', () => {
     const refusal = /provider config/;
 
     // ACT
-    const parse = () => parseProviderConfig(value);
+    const parse = () => parseProviderConfig(value, traitsOf);
 
     // ASSERT
     expect(parse).toThrow(refusal);
@@ -117,7 +122,7 @@ describe('failure cases', () => {
       const refusal = /EVALS_LIVE=1/;
 
       // ACT
-      const choose = () => binaryFor(agent, { live: false });
+      const choose = () => binaryFor(agent, agentLaunchSettingsOf({ live: false }));
 
       // ASSERT
       expect(choose).toThrow(refusal);
@@ -131,7 +136,7 @@ describe('edge cases', () => {
     const expected = { agent: 'fake' };
 
     // ACT
-    const config = parseProviderConfig({ agent: 'fake' });
+    const config = parseProviderConfig({ agent: 'fake' }, traitsOf);
 
     // ASSERT
     expect(config).toEqual(expected);
@@ -142,7 +147,7 @@ describe('edge cases', () => {
     const expected = '/bin/double';
 
     // ACT
-    const binary = binaryFor('copilot', { live: false, copilotBinary: expected });
+    const binary = binaryFor('copilot', agentLaunchSettingsOf({ live: false, copilotBinary: expected }));
 
     // ASSERT
     expect(binary).toBe(expected);

@@ -8,6 +8,7 @@ import { parseJudgeCall, parseProviderCall } from '../evals/harness/promptfoo/sh
 import { underAgentSlot } from './lib/agent-slot.impure.ts';
 import type { EvalPorts, EvalSettings } from './lib/eval-ports.types.ts';
 
+export { agentLaunchSettingsOf } from '../evals/harness/launch-settings.pure.ts';
 export type { EvalPorts, EvalSettings } from './lib/eval-ports.types.ts';
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -34,7 +35,7 @@ async function perform({ ports, settings, io, cwd }: Performance, invocation: In
       return answerOnStdout(io, (text) => {
         const call = parseProviderCall(text);
         const answer = (leaseEnvironment: Lease['environment']) =>
-          answerProviderCall(ports, settings, { call, leaseEnvironment });
+          answerProviderCall(ports, { call, leaseEnvironment });
         return call.run.regradeFrom
           ? answer({})
           : underAgentSlot({ slots: ports.slots, cwd, label: 'eval:agent' }, answer);

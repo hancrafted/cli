@@ -8,6 +8,16 @@ export default defineConfig({
     projects: [
       {
         test: {
+          name: 'host',
+          root: './packages/host',
+          include: ['src/**/*.live.test.ts'],
+          testTimeout: 300_000,
+          env: { PACKAGE_ROOT: resolve('packages', 'host') },
+          setupFiles: [resolve('vitest.setup.ts')],
+        },
+      },
+      {
+        test: {
           name: 'eval',
           root: './packages/eval',
           include: ['evals/**/*.live.test.ts', 'skills/**/*.live.test.ts'],

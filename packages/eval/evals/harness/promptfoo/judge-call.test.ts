@@ -1,5 +1,6 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
+import { withAgents } from '../testing/agents.ts';
 import { answerJudgeCall } from './judge-call.ts';
 
 const REPLY = '{"pass": true, "score": 1, "reason": "stand-in"}';
@@ -16,7 +17,11 @@ describe('success cases', () => {
     const expectedArgs = ['-p', 'grade this', '--silent', '--no-ask-user', '--model', 'claude-sonnet-5.5'];
 
     // ACT
-    const result = await answerJudgeCall(ports, { live: false, ...BINARIES, judgeAgent: 'copilot' }, leased);
+    const result = await answerJudgeCall(
+      withAgents(ports, { live: false, ...BINARIES, judgeAgent: 'copilot' }),
+      { live: false, ...BINARIES, judgeAgent: 'copilot' },
+      leased,
+    );
 
     // ASSERT
     expect(result).toEqual({ output: REPLY });
@@ -30,7 +35,7 @@ describe('success cases', () => {
     const ports = portsReplying();
 
     // ACT
-    await answerJudgeCall(ports, { live: false, ...BINARIES }, leased);
+    await answerJudgeCall(withAgents(ports, { live: false, ...BINARIES }), { live: false, ...BINARIES }, leased);
 
     // ASSERT
     expect(ports.ran().map(({ command }) => command)).toEqual([BINARIES.claudeBinary]);
@@ -42,7 +47,11 @@ describe('success cases', () => {
     const expected = ['copilot'];
 
     // ACT
-    await answerJudgeCall(ports, { live: true, judgeAgent: 'copilot' }, leased);
+    await answerJudgeCall(
+      withAgents(ports, { live: true, judgeAgent: 'copilot' }),
+      { live: true, judgeAgent: 'copilot' },
+      leased,
+    );
 
     // ASSERT
     expect(ports.ran().map(({ command }) => command)).toEqual(expected);
@@ -56,7 +65,7 @@ describe('failure cases', () => {
     const settings = { live: false, claudeBinary: BINARIES.claudeBinary, judgeAgent: 'copilot' };
 
     // ACT
-    const answer = answerJudgeCall(ports, settings, leased);
+    const answer = answerJudgeCall(withAgents(ports, settings), settings, leased);
 
     // ASSERT
     await expect(answer).rejects.toThrow(/real copilot CLI .*EVALS_LIVE=1/);
@@ -68,7 +77,11 @@ describe('failure cases', () => {
     const ports = portsReplying();
 
     // ACT
-    const answer = answerJudgeCall(ports, { live: true, judgeAgent: 'gemini' }, leased);
+    const answer = answerJudgeCall(
+      withAgents(ports, { live: true, judgeAgent: 'gemini' }),
+      { live: true, judgeAgent: 'gemini' },
+      leased,
+    );
 
     // ASSERT
     await expect(answer).rejects.toThrow(/EVALS_JUDGE_AGENT/);
@@ -83,7 +96,11 @@ describe('failure cases', () => {
     const ports = portsReplying(ending);
 
     // ACT
-    const result = await answerJudgeCall(ports, { live: true, judgeAgent: 'copilot' }, leased);
+    const result = await answerJudgeCall(
+      withAgents(ports, { live: true, judgeAgent: 'copilot' }),
+      { live: true, judgeAgent: 'copilot' },
+      leased,
+    );
 
     // ASSERT
     expect(result).toEqual({ error: expected });
@@ -96,7 +113,11 @@ describe('edge cases', () => {
     const ports = portsReplying();
 
     // ACT
-    await answerJudgeCall(ports, { live: true, judgeAgent: 'copilot' }, leased);
+    await answerJudgeCall(
+      withAgents(ports, { live: true, judgeAgent: 'copilot' }),
+      { live: true, judgeAgent: 'copilot' },
+      leased,
+    );
 
     // ASSERT
     const folder = ports.ran()[0]?.cwd;

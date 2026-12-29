@@ -70,6 +70,18 @@ async function evalProjectTakes(config: string, files: readonly string[]): Promi
   }
 }
 
+async function fastPackageProjectsTaking(file: string): Promise<string[]> {
+  const vitest = await createVitest('test', { watch: false, root: repository, config: 'vitest.config.ts' });
+  try {
+    return vitest.projects
+      .filter((project) => WORKSPACES.includes(project.name))
+      .filter((project) => project.matchesTestGlob(join(repository, 'packages', project.name, file)))
+      .map((project) => project.name);
+  } finally {
+    await vitest.close();
+  }
+}
+
 afterEach(() => {
   if (original === undefined) delete process.env[SCALE_VARIABLE];
   else process.env[SCALE_VARIABLE] = original;
@@ -171,6 +183,17 @@ describe('failure cases', () => {
       const actual = await evalProjectTakes('vitest.config.ts', files);
       // ASSERT
       expect(actual).toEqual([false, false, false, false]);
+    });
+  });
+
+  describe('the package projects of the fast config', () => {
+    it('take no live test file, which would start a real agent CLI in the gate', async () => {
+      // ARRANGE
+      const file = 'src/lib/a.live.test.ts';
+      // ACT
+      const actual = await fastPackageProjectsTaking(file);
+      // ASSERT
+      expect(actual).toEqual([]);
     });
   });
 

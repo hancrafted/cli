@@ -14,7 +14,7 @@ export default defineConfig({
           name,
           root: `./packages/${name}`,
           include: ['src/**/*.test.ts'],
-          exclude: [...configDefaults.exclude, 'src/**/*.slow.test.ts'],
+          exclude: [...configDefaults.exclude, 'src/**/*.slow.test.ts', 'src/**/*.live.test.ts'],
           testTimeout: Math.round(30_000 * timeoutScale),
           hookTimeout: Math.round(10_000 * timeoutScale),
           env: { PACKAGE_ROOT: resolve('packages', name) },

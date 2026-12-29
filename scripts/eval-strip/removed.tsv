@@ -41,3 +41,21 @@ evals/skills/fake-cli/graders/code/wrote-result/grade.test.ts	U6j	moved to evals
 evals/skills/fake-cli/graders/code/wrote-result/grade.ts	U6j	moved to evals/harness/smoke/graders/code/wrote-result/grade.ts
 evals/skills/fake-cli/promptfooconfig.yaml	U6j	moved to evals/harness/smoke/promptfooconfig.yaml
 evals/skills/layout.test.ts	U6j	moved to EVL pack and evals/harness/proofs.test.ts
+evals/harness/adapters/binary-and-efforts.test.ts	issue-86	moved to packages/host/src/lib/agents/binary-and-efforts.test.ts: any command starts an agent through the Agents port
+evals/harness/adapters/claude-args.test.ts	issue-86	moved to packages/host/src/lib/agents/claude-args.test.ts: any command starts an agent through the Agents port
+evals/harness/adapters/claude-judge.slow.test.ts	issue-86	moved to packages/host/src/lib/agents/claude-judge.slow.test.ts: any command starts an agent through the Agents port
+evals/harness/adapters/claude-judge.test.ts	issue-86	moved to packages/host/src/lib/agents/claude-judge.test.ts: any command starts an agent through the Agents port
+evals/harness/adapters/claude-stream.pure.test.ts	issue-86	moved to packages/host/src/lib/agents/claude-stream.pure.test.ts: any command starts an agent through the Agents port
+evals/harness/adapters/claude-stream.pure.ts	issue-86	moved to packages/host/src/lib/agents/claude-stream.pure.ts: any command starts an agent through the Agents port
+evals/harness/adapters/claude.ts	issue-86	moved to packages/host/src/lib/agents/claude.pure.ts: any command starts an agent through the Agents port
+evals/harness/adapters/copilot-args.test.ts	issue-86	moved to packages/host/src/lib/agents/copilot-args.test.ts: any command starts an agent through the Agents port
+evals/harness/adapters/copilot.ts	issue-86	moved to packages/host/src/lib/agents/copilot.pure.ts: any command starts an agent through the Agents port
+evals/harness/adapters/fake.slow.test.ts	issue-86	became evals/harness/workspace-agent.slow.test.ts
+evals/harness/adapters/fake.ts	issue-86	moved to packages/host/src/lib/agents/fake.pure.ts: any command starts an agent through the Agents port
+evals/harness/adapters/tool-calls-observed.test.ts	issue-86	moved to packages/host/src/lib/agents/tool-calls-observed.test.ts: any command starts an agent through the Agents port
+evals/harness/cli-agent.ts	issue-86	the launching part moved to packages/host/src/lib/agents/; the rest is evals/harness/workspace-agent.ts
+evals/harness/launcher.slow.test.ts	issue-86	moved to packages/host/src/lib/agents/launcher.slow.test.ts: any command starts an agent through the Agents port
+evals/harness/launcher.test.ts	issue-86	moved to packages/host/src/lib/agents/launcher.test.ts: any command starts an agent through the Agents port
+evals/harness/launcher.ts	issue-86	moved to packages/host/src/lib/agents/launcher.impure.ts: any command starts an agent through the Agents port
+evals/harness/traces/export-environment.pure.test.ts	issue-86	moved to packages/host/src/lib/agents/export-environment.pure.test.ts: any command starts an agent through the Agents port
+evals/harness/traces/export-environment.pure.ts	issue-86	moved to packages/host/src/lib/agents/export-environment.pure.ts: any command starts an agent through the Agents port

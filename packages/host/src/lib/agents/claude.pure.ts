@@ -1,0 +1,85 @@
+import type { CliSpec } from './agent-cli.types.ts';
+import { parseClaudeStream } from './claude-stream.pure.ts';
+import { DENIED_GIT, READ_ONLY_GIT } from './git-permissions.pure.ts';
+
+const DENIED_COMMANDS = [...DENIED_GIT, 'git -C', 'git --git-dir', 'git --work-tree'];
+
+const scriptRules = (root: string, skill: string, script: string): string[] =>
+  [`.claude/skills/${skill}/scripts/${script}`, `${root}/.claude/skills/${skill}/scripts/${script}`].map(
+    (scriptPath) => `Bash(bash ${scriptPath}:*)`,
+  );
+
+const allowedTools = (root: string, skill: string | undefined, scripts: readonly string[]): string =>
+  [
+    'Read',
+    'Write',
+    'Edit',
+    'Glob',
+    'Grep',
+    'Agent',
+    'Task',
+    'Skill',
+    ...(skill === undefined ? [] : scripts.flatMap((script) => scriptRules(root, skill, script))),
+    ...READ_ONLY_GIT.map((subcommand) => `Bash(git ${subcommand}:*)`),
+    'Bash(ls:*)',
+    'Bash(mkdir:*)',
+    'Bash(date:*)',
+    'Bash(test:*)',
+  ].join(',');
+
+const DISALLOWED_TOOLS = DENIED_COMMANDS.map((command) => `Bash(${command}:*)`).join(',');
+
+export const claudeSpec: CliSpec = {
+  binaryName: 'claude',
+  efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+  contextWindows: [1_000_000],
+  skillDir: '.claude/skills',
+  toolCallsObserved: true,
+  traceEnvironment: (receiver, traceContent) => {
+    const content = traceContent ? '1' : '0';
+    return {
+      ENABLE_BETA_TRACING_DETAILED: '1',
+      BETA_TRACING_ENDPOINT: receiver,
+      OTEL_METRICS_EXPORTER: 'none',
+      OTEL_LOGS_EXPORTER: 'none',
+      OTEL_LOG_USER_PROMPTS: content,
+      OTEL_LOG_ASSISTANT_RESPONSES: content,
+      OTEL_LOG_TOOL_DETAILS: content,
+      OTEL_LOG_TOOL_CONTENT: content,
+    };
+  },
+  args: ({ skill, message, sessionId, root, model, effort, contextWindow, scripts }) => [
+    '-p',
+    message,
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--session-id',
+    sessionId,
+    '--permission-mode',
+    'acceptEdits',
+    '--allowedTools',
+    allowedTools(root, skill, scripts),
+    '--disallowedTools',
+    DISALLOWED_TOOLS,
+    '--setting-sources',
+    'project,local',
+    ...(model === undefined ? [] : ['--model', model]),
+    ...(effort === undefined ? [] : ['--effort', effort]),
+    ...(contextWindow === undefined ? [] : ['--autocompact', String(contextWindow)]),
+  ],
+  parse: parseClaudeStream,
+};
+
+export const claudeJudgeArgs = (prompt: string, model: string | undefined): string[] => [
+  '-p',
+  prompt,
+  '--output-format',
+  'text',
+  '--tools',
+  '',
+  '--no-session-persistence',
+  '--setting-sources',
+  'project',
+  ...(model === undefined ? [] : ['--model', model]),
+];

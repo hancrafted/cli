@@ -1,0 +1,25 @@
+import type { CliSpec } from './agent-cli.types.ts';
+import { parseClaudeStream } from './claude-stream.pure.ts';
+
+const FAKE_CLI_NAME = 'fake-cli';
+
+export const fakeSpec = (script: string): CliSpec => ({
+  binaryName: 'bash',
+  efforts: [],
+  contextWindows: [],
+  skillDir: '.claude/skills',
+  toolCallsObserved: true,
+  traceEnvironment: (_receiver, traceContent) => ({ FAKE_CLI_TRACE_CONTENT: traceContent ? '1' : '0' }),
+  args: ({ message, sessionId }) => [
+    '-c',
+    script,
+    FAKE_CLI_NAME,
+    '-p',
+    message,
+    '--session-id',
+    sessionId,
+    '--output-format',
+    'stream-json',
+  ],
+  parse: parseClaudeStream,
+});

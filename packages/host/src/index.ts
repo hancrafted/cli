@@ -1,3 +1,5 @@
+export { binaryFor } from './lib/agents/binary-choice.pure.ts';
+export { hostAgents } from './lib/agents/host-agents.impure.ts';
 export { embeddedAssets } from './lib/embedded-assets.impure.ts';
 export { treeAssets } from './lib/node-assets.impure.ts';
 export { nodeIo } from './lib/node-io.impure.ts';

@@ -1,9 +1,8 @@
-import type { AbsolutePath } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentName } from '@hancrafted/kernel';
 import { ancestors, under } from '../absolute.pure.ts';
 import { capturingKeys, captureWarning, unreadableSettingsWarning } from '../copilot-capture.pure.ts';
 import { isGitVariable } from '../git-environment.ts';
 import type { AgentSettings } from '../settings.types.ts';
-import { binaryFor, type AgentName } from './agent-choice.ts';
 import type { Args } from './cli-args.pure.ts';
 import { judgeAgentFrom, type JudgeAgentName } from './judge-config.pure.ts';
 import { missingPromptfoo, versionOf, versionWarning } from './promptfoo-version.pure.ts';
@@ -85,7 +84,10 @@ export async function checkTooling(
 ): Promise<Tooling> {
   const judgeAgent = judgeAgentFrom(settings.judgeAgent);
   const chosen = providersToRun(run.providers, run.args.passthrough);
-  for (const { agent } of chosen) binaryFor(agent, settings);
+  for (const { agent } of chosen) {
+    const { refusal } = ports.agents.traits(agent);
+    if (refusal !== undefined) throw new Error(refusal);
+  }
   const promptfoo = findPromptfoo(ports, run.repo);
   const versionNotice = await installedVersionWarning(ports, promptfoo, run.repo);
   const agents = chosen.map(({ agent }) => agent);

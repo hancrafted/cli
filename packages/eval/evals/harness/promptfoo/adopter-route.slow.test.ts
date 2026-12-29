@@ -18,7 +18,7 @@ import { PROMPTFOO_BUILT_AGAINST, PROMPTFOO_INSTALL } from './promptfoo-version.
 
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
 const hancrafted = cliRunner({ node: process.execPath, main: path.resolve(repoRoot, '../cli/src/main.ts') });
-const standIn = path.join(repoRoot, 'assets/fake-cli.sh');
+const standIn = path.join(repoRoot, '../host/assets/fake-cli.sh');
 const realPromptfoo = path.resolve(repoRoot, '../../node_modules/.bin/promptfoo');
 const environment = {
   PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin`,

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { hostPorts } from '../testing/host-ports.ts';
+import { withAgents } from '../testing/agents.ts';
 import { answerJudgeCall } from './judge-call.ts';
 
 const scratch = mkdtempSync(path.join(tmpdir(), 'judge-call-test-'));
@@ -29,7 +30,7 @@ describe('success cases', () => {
     const expectedArgs = ['-p', 'grade this output', '--tools', '', '--model', 'sonnet'];
 
     // ACT
-    const result = await answerJudgeCall(portsWith(), settings, {
+    const result = await answerJudgeCall(withAgents(portsWith(), settings), settings, {
       call: call({ model: 'sonnet' }),
       leaseEnvironment: {},
     });
@@ -46,7 +47,7 @@ describe('success cases', () => {
     const ports = portsWith();
 
     // ACT
-    await answerJudgeCall(ports, settings, { call: call(), leaseEnvironment: {} });
+    await answerJudgeCall(withAgents(ports, settings), settings, { call: call(), leaseEnvironment: {} });
 
     // ASSERT
     const [folder = ''] = readFileSync(log, 'utf8').split('\n');
@@ -60,7 +61,11 @@ describe('failure cases', () => {
     const refusal = /EVALS_LIVE=1/;
 
     // ACT
-    const start = answerJudgeCall(portsWith(), { live: false }, { call: call(), leaseEnvironment: {} });
+    const start = answerJudgeCall(
+      withAgents(portsWith(), { live: false }),
+      { live: false },
+      { call: call(), leaseEnvironment: {} },
+    );
 
     // ASSERT
     await expect(start).rejects.toThrow(refusal);
@@ -71,7 +76,7 @@ describe('failure cases', () => {
     const ports = portsWith({ JUDGE_EXIT: '3' });
 
     // ACT
-    const result = await answerJudgeCall(ports, settings, { call: call(), leaseEnvironment: {} });
+    const result = await answerJudgeCall(withAgents(ports, settings), settings, { call: call(), leaseEnvironment: {} });
 
     // ASSERT
     expect(result).toEqual({ error: expect.stringContaining('exit 3') });
@@ -84,7 +89,7 @@ describe('edge cases', () => {
     const ports = portsWith();
 
     // ACT
-    await answerJudgeCall(ports, settings, { call: call(), leaseEnvironment: {} });
+    await answerJudgeCall(withAgents(ports, settings), settings, { call: call(), leaseEnvironment: {} });
 
     // ASSERT
     const [, ...args] = readFileSync(log, 'utf8').trimEnd().split('\n');
@@ -96,7 +101,10 @@ describe('edge cases', () => {
     const refusal = /judge config/;
 
     // ACT
-    const answer = answerJudgeCall(portsWith(), settings, { call: call({ model: 3 }), leaseEnvironment: {} });
+    const answer = answerJudgeCall(withAgents(portsWith(), settings), settings, {
+      call: call({ model: 3 }),
+      leaseEnvironment: {},
+    });
 
     // ASSERT
     await expect(answer).rejects.toThrow(refusal);
