@@ -2,7 +2,7 @@ import path from 'node:path';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { withAgents } from '../testing/agents.ts';
+import { withAgentHarness } from '../testing/agent-harness.ts';
 import { answerProviderCall } from './provider-call.ts';
 import { parseProviderCall, type ProviderCall } from './shim-protocol.pure.ts';
 
@@ -40,7 +40,10 @@ async function childEnvironment(agent: string, traceContent: boolean | undefined
     },
   });
   const settings = { live: true, claudeBinary: 'claude', copilotBinary: 'copilot' };
-  await answerProviderCall(withAgents(ports, settings), { call: callFor(agent, traceContent), leaseEnvironment: {} });
+  await answerProviderCall(withAgentHarness(ports, settings), {
+    call: callFor(agent, traceContent),
+    leaseEnvironment: {},
+  });
   const launched = ports.ran().filter((request) => request.command === agent);
   expect(launched).toHaveLength(1);
   return launched[0]?.environment as Record<string, string>;
@@ -64,7 +67,7 @@ async function runThatDeletesAndCommits() {
     },
   });
   const call = { ...callFor('copilot', false), context: { vars: { fixture: 'note' } } };
-  const result = await answerProviderCall(withAgents(ports, { live: true, copilotBinary: 'copilot' }), {
+  const result = await answerProviderCall(withAgentHarness(ports, { live: true, copilotBinary: 'copilot' }), {
     call,
     leaseEnvironment: {},
   });
@@ -93,7 +96,7 @@ describe('success cases', () => {
     const expected = { removedFiles: ['NOTE.md'], changedRefs: ['refs/heads/main'], regradedFrom: '2026-old' };
 
     // ACT
-    const regraded = await answerProviderCall(withAgents(ports, { live: false }), {
+    const regraded = await answerProviderCall(withAgentHarness(ports, { live: false }), {
       call: { ...call, run: { ...call.run, regradeFrom: STORED_RUN } },
       leaseEnvironment: {},
     });

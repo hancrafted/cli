@@ -1,4 +1,4 @@
-import type { AbsolutePath, Agents, ExitCode, InterruptSignal, Io, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentHarness, ExitCode, InterruptSignal, Io, Ports } from '@hancrafted/kernel';
 import { assetId, inside, relativeTo, under } from '../absolute.pure.ts';
 import { isGitVariable } from '../git-environment.ts';
 import { passReport, reportMarkdown } from '../report.pure.ts';
@@ -14,7 +14,9 @@ import type { RunContext } from './shim-protocol.pure.ts';
 import { withoutGraderExplanations } from './spans.pure.ts';
 import { CONFIG_FILE, suiteFolderIn } from './suite-folder.ts';
 
-export type RunPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'assets'> & { readonly agents: Agents };
+export type RunPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'assets'> & {
+  readonly agentHarness: AgentHarness;
+};
 
 const SHIM_ASSETS = {
   'provider.mjs': assetId('packages/eval/assets/provider.mjs'),
@@ -148,7 +150,7 @@ function runContextOf(ports: RunPorts, target: Target, { sha, regradeFrom, ...ru
 
 async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared> {
   const { ports, io, cwd, settings } = surroundings;
-  const { traits: traitsOf } = ports.agents;
+  const { traits: traitsOf } = ports.agentHarness;
   const target = targetOf(ports, cwd, args);
   const configText = configTextOf(ports, target);
   const configured = prepareConfig(configText, { shims: { provider: '', judge: '' }, receiverPort: 0, traitsOf });

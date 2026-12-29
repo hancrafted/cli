@@ -11,7 +11,7 @@ import { nodeMachine } from '../node-machine.impure.ts';
 import { nodePorts } from '../node-ports.impure.ts';
 import { treeAssets } from '../node-assets.impure.ts';
 import { sourceTreeRoot } from '../source-tree.impure.ts';
-import { hostAgents } from './host-agents.impure.ts';
+import { hostAgentHarness } from './host-agent-harness.impure.ts';
 
 type Agent = Exclude<IsolatedAgentName, 'fake'>;
 
@@ -146,14 +146,14 @@ async function buildWorld(): Promise<World> {
   };
   const machine = nodeMachine({ ...process.env, HOME: home, GH_TOKEN: 'planted', GITHUB_TOKEN: 'planted' });
   const binaries = Object.fromEntries(AGENTS.map((agent) => [agent, `./stand-in-${agent}.sh`]));
-  const agents = hostAgents({ ...node, fs, machine, dial: () => connect(port, '127.0.0.1') }, { binaries });
+  const agentHarness = hostAgentHarness({ ...node, fs, machine, dial: () => connect(port, '127.0.0.1') }, { binaries });
   const environment = { SOURCE: source, STAND_IN_EXIT: String(EXIT_CODE) };
   const place = { kind: 'isolated' as const, repository: source, commit: 'HEAD' };
   return {
     root,
     source,
     made,
-    run: (task) => agents.run({ message: 'count words', place, environment, ...task }),
+    run: (task) => agentHarness.run({ message: 'count words', place, environment, ...task }),
   };
 }
 

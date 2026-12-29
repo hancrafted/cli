@@ -1,10 +1,10 @@
-import { hostAgents } from '@hancrafted/host';
+import { hostAgentHarness } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { prepareConfig } from './run-config.pure.ts';
 
-const traitsOf = hostAgents(memoryPorts()).traits;
+const traitsOf = hostAgentHarness(memoryPorts()).traits;
 const SHIMS = { provider: '/run/provider.mjs', judge: '/run/judge.mjs' };
 
 const WITH_TRACING = `providers:

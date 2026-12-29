@@ -6,7 +6,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { launchCli } from './launcher.impure.ts';
-import { traceVariables } from './host-agents.impure.ts';
+import { traceVariables } from './host-agent-harness.impure.ts';
 import { hostPorts } from './variable-ports.impure.ts';
 import { claudeSpec } from './claude.pure.ts';
 import { contentLeaks, logRecordsFromPost, nestingUnder, spansFromPost } from './claude-span-nesting.pure.ts';

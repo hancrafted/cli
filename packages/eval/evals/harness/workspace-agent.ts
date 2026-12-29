@@ -1,10 +1,10 @@
-import type { AbsolutePath, AgentName, Agents, AgentTraits, Lease, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentName, AgentHarness, AgentTraits, Lease, Ports } from '@hancrafted/kernel';
 import { under } from './absolute.pure.ts';
 import type { Agent, AgentRequest, AgentResult } from './ports.ts';
 import { changedFiles, changedRefs, removedFiles } from './run-metadata.pure.ts';
 import { createWorkspace, type Workspace } from './workspace.ts';
 
-export type WorkspaceAgentPorts = Pick<Ports, 'fs' | 'proc' | 'machine'> & { readonly agents: Agents };
+export type WorkspaceAgentPorts = Pick<Ports, 'fs' | 'proc' | 'machine'> & { readonly agentHarness: AgentHarness };
 
 export interface WorkspaceAgentOptions {
   readonly agent: AgentName;
@@ -62,7 +62,7 @@ async function observedRun(
 ): Promise<AgentResult> {
   writeAgentFiles(ports.fs, workspace.root, traits.files);
   const before = await takeState(workspace);
-  const answer = await ports.agents.run(taskOf(options, request, workspace.root));
+  const answer = await ports.agentHarness.run(taskOf(options, request, workspace.root));
   const after = await takeState(workspace);
   return {
     ...answer,
@@ -74,7 +74,7 @@ async function observedRun(
 }
 
 export function workspaceAgent(ports: WorkspaceAgentPorts, options: WorkspaceAgentOptions): Agent {
-  const traits = ports.agents.traits(options.agent);
+  const traits = ports.agentHarness.traits(options.agent);
   if (traits.refusal !== undefined) throw new Error(traits.refusal);
   return {
     async run(request): Promise<AgentResult> {

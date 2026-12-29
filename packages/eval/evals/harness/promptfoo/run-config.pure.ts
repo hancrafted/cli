@@ -1,5 +1,5 @@
 import { isNode, parseDocument, visit, type Document, type YAMLMap } from 'yaml';
-import type { AgentName, Agents } from '@hancrafted/kernel';
+import type { AgentName, AgentHarness } from '@hancrafted/kernel';
 import { parseProviderConfig } from './agent-choice.ts';
 
 const FILE_PREFIX = 'file://';
@@ -16,7 +16,7 @@ export interface Shims {
 export interface ConfigInputs {
   readonly shims: Shims;
   readonly receiverPort: number;
-  readonly traitsOf: Agents['traits'];
+  readonly traitsOf: AgentHarness['traits'];
 }
 
 export interface ConfiguredProvider {

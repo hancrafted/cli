@@ -1,10 +1,10 @@
-import { binaryFor, hostAgents } from '@hancrafted/host';
+import { binaryFor, hostAgentHarness } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
 import { agentLaunchSettingsOf } from '../launch-settings.pure.ts';
 import { parseProviderConfig } from './agent-choice.ts';
 
-const traitsOf = hostAgents(memoryPorts()).traits;
+const traitsOf = hostAgentHarness(memoryPorts()).traits;
 
 describe('success cases', () => {
   it('reads the agent and the skill to install', () => {

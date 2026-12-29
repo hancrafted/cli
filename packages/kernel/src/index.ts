@@ -32,11 +32,11 @@ export type {
   AgentPlace,
   AgentQuestion,
   AgentReply,
-  Agents,
+  AgentHarness,
   AgentTask,
   AgentTrace,
   AgentTraits,
   IsolatedAgentName,
   IsolatedRepositoryPlace,
   ToolCall,
-} from './lib/agents.types.ts';
+} from './lib/agent-harness.types.ts';

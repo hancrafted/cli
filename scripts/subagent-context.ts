@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n/;
-const [hostHarness, ...names] = process.argv.slice(2);
+const [agentHarness, ...names] = process.argv.slice(2);
 
 function textOf(name: string): string {
   const path = `docs/vision/${name}.md`;
@@ -11,4 +11,4 @@ function textOf(name: string): string {
 
 const additionalContext = names.map(textOf).join('\n\n');
 const hookSpecificOutput = { hookEventName: 'SubagentStart', additionalContext };
-console.log(JSON.stringify(hostHarness === 'claude' ? { hookSpecificOutput } : { additionalContext }));
+console.log(JSON.stringify(agentHarness === 'claude' ? { hookSpecificOutput } : { additionalContext }));

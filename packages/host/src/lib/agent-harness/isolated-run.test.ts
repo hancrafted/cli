@@ -8,7 +8,7 @@ import type {
 } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { memoryPorts } from '../memory-ports.impure.ts';
-import { hostAgents } from './host-agents.impure.ts';
+import { hostAgentHarness } from './host-agent-harness.impure.ts';
 
 type Agent = Exclude<IsolatedAgentName, 'fake'>;
 
@@ -90,14 +90,14 @@ function world({ platform = 'darwin', result = ENDED }: Setup = {}) {
     const [, profile = '', command = '', ...args] = request.args;
     return { request, profile, command, args };
   };
-  return { ports, launches, launched, agents: hostAgents(ports) };
+  return { ports, launches, launched, agentHarness: hostAgentHarness(ports) };
 }
 
 type TaskDetails = Partial<Omit<AgentTask, 'agent' | 'place'>>;
 
 async function start(agent: Agent, task: TaskDetails = {}, setup: Setup = {}) {
   const made = world(setup);
-  const answer = await made.agents.run({ agent, message: 'count words', place: PLACE, ...task });
+  const answer = await made.agentHarness.run({ agent, message: 'count words', place: PLACE, ...task });
   return { ...made, answer, ran: made.launched() };
 }
 
@@ -173,7 +173,7 @@ describe('success cases', () => {
     const folder = { kind: 'folder' as const, root: '/w' as AbsolutePath };
     const made = world();
     // ACT
-    await made.agents.run({ agent: 'claude', message: 'hi', place: folder });
+    await made.agentHarness.run({ agent: 'claude', message: 'hi', place: folder });
     const plain = made.ports.ran().at(-1)?.args ?? [];
     const { ran } = await start('claude');
     const banned = valueOf(plain, '--disallowedTools') ?? 'none';
@@ -213,7 +213,7 @@ describe('success cases', () => {
     const folder = { kind: 'folder' as const, root: '/w' as AbsolutePath };
     // ACT
     const isolated = await start('claude');
-    const plain = await world().agents.run({ agent: 'claude', message: 'hi', place: folder });
+    const plain = await world().agentHarness.run({ agent: 'claude', message: 'hi', place: folder });
     // ASSERT
     expect(isolated.answer.refusedConnections).toEqual([]);
     expect(plain).not.toHaveProperty('refusedConnections');
@@ -234,7 +234,7 @@ describe('success cases', () => {
     const made = world();
     const ports = { ...made.ports, assets: { ...made.ports.assets, text: () => 'true' } };
     // ACT
-    await hostAgents(ports).run({ agent: 'fake', message: 'hi', place: PLACE });
+    await hostAgentHarness(ports).run({ agent: 'fake', message: 'hi', place: PLACE });
     const { command, profile } = made.launched();
     // ASSERT
     expect(command).toBe('bash');
@@ -266,7 +266,7 @@ describe('failure cases', () => {
     // ARRANGE
     const made = world({ platform: 'linux' });
     // ACT
-    const actual = made.agents.run({ agent: 'claude', message: 'hi', place: PLACE });
+    const actual = made.agentHarness.run({ agent: 'claude', message: 'hi', place: PLACE });
     // ASSERT
     await expect(actual).rejects.toThrow('cannot isolate an agent on linux');
     expect(made.ports.ran()).toEqual([]);
@@ -292,7 +292,7 @@ describe('failure cases', () => {
     const reason = `cannot run ${agent} isolated: its own command sandbox cannot start inside ours`;
     // ACT
     // @ts-expect-error
-    const actual = made.agents.run({ agent, message: 'hi', place: PLACE });
+    const actual = made.agentHarness.run({ agent, message: 'hi', place: PLACE });
     // ASSERT
     await expect(actual).rejects.toThrow(`${reason} (docs/decision-records/0003-which-agents-run-isolated.md)`);
     expect([made.ports.ran(), made.launches]).toEqual([[], []]);
@@ -317,7 +317,7 @@ describe('edge cases', () => {
     // ARRANGE
     const made = world({ result: new Error('no such binary') });
     // ACT
-    const actual = made.agents.run({ agent: 'copilot', message: 'hi', place: PLACE });
+    const actual = made.agentHarness.run({ agent: 'copilot', message: 'hi', place: PLACE });
     // ASSERT
     await expect(actual).rejects.toThrow('no such binary');
     expect(made.ports.fs.kindOf(made.launched().request.cwd, false)).toBeUndefined();

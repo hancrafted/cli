@@ -94,7 +94,7 @@ technical person, comfortable with a terminal and git. In a workshop, that is th
 workshop.
 
 **The Contributor** writes documents and never sees the config. They are governed by it, steered by
-it, and warned by it — through their own host harness, in their own words. Making this role work
+it, and warned by it — through their own agent harness, in their own words. Making this role work
 without a terminal is what "non-technical" means here.
 
 Priority for v1 is engineer-adjacent: the Operator's path is built first and built well, because a
@@ -117,16 +117,16 @@ room full of people being asked to adopt it.
 
 Each row states what the product does **instead**. Moving a boundary is a vision change.
 
-| the product does not           | it does this instead                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------- |
-| Run a model or hold an API key | Delegates judgment to the host harness, on the user's own auth and bill               |
-| Run as a service or phone home | Runs on the user's machine, against files the user can read                           |
-| Index into a vector store      | Treats the markdown tree as the corpus; retrieval belongs to the host harness         |
-| Act as a host harness          | Supplies governance and steering; the host harness supplies tools, permissions, model |
-| Sit on the consumption path    | Puts the signal in the file, so a reader needs nothing installed                      |
-| Rewrite prose                  | Supplies the metadata, structure and steering that make someone else's rewrite better |
-| Implement a spec as behaviour  | Ships specs as Presets — deleting one changes only which Rules run                    |
-| Ship a chat UI or a TUI        | Treats the host harness as the interface                                              |
+| the product does not           | it does this instead                                                                   |
+| ------------------------------ | -------------------------------------------------------------------------------------- |
+| Run a model or hold an API key | Delegates judgment to the agent harness, on the user's own auth and bill               |
+| Run as a service or phone home | Runs on the user's machine, against files the user can read                            |
+| Index into a vector store      | Treats the markdown tree as the corpus; retrieval belongs to the agent harness         |
+| Act as an agent harness        | Supplies governance and steering; the agent harness supplies tools, permissions, model |
+| Sit on the consumption path    | Puts the signal in the file, so a reader needs nothing installed                       |
+| Rewrite prose                  | Supplies the metadata, structure and steering that make someone else's rewrite better  |
+| Implement a spec as behaviour  | Ships specs as Presets — deleting one changes only which Rules run                     |
+| Ship a chat UI or a TUI        | Treats the agent harness as the interface                                              |
 
 **One exception, deliberate.** A small standalone web app for _authoring the config_ is on the
 roadmap, because a config file is a fair thing to find daunting and the Operator role should not

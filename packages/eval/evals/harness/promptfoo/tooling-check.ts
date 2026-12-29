@@ -85,7 +85,7 @@ export async function checkTooling(
   const judgeAgent = judgeAgentFrom(settings.judgeAgent);
   const chosen = providersToRun(run.providers, run.args.passthrough);
   for (const { agent } of chosen) {
-    const { refusal } = ports.agents.traits(agent);
+    const { refusal } = ports.agentHarness.traits(agent);
     if (refusal !== undefined) throw new Error(refusal);
   }
   const promptfoo = findPromptfoo(ports, run.repo);

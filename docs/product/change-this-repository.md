@@ -55,7 +55,7 @@ The source of a skill of this repository is `skills/<name>/`, and the principles
 
 The hooks run only when the session started in the root of a trusted checkout and Node runs TypeScript. Claude Code gives a subagent only a preview of a hook text above 10,000 characters, so each file has a hook of its own. `npm run gen:agents` refuses a longer file, and a file in `docs/vision/` that a hook does not name: add a new one to `.claude/settings.json` and `.github/hooks/subagent-context.json` first.
 
-`npm run check:visions-live -- <host harness>...` checks this with real agents, three times each. Commit first, because an agent with an ordinary task works in a copy of the last commit. A file counts as read only when every line of its text, without the frontmatter and blank lines, reached the agent. The check does not see whether the agent read it before the work.
+`npm run check:visions-live -- <agent harness>...` checks this with real agents, three times each. Commit first, because an agent with an ordinary task works in a copy of the last commit. A file counts as read only when every line of its text, without the frontmatter and blank lines, reached the agent. The check does not see whether the agent read it before the work.
 
 | Option | What it checks | Run it after a change to |
 | --- | --- | --- |

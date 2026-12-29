@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { AbsolutePath } from '@hancrafted/kernel';
-import { withAgents } from './testing/agents.ts';
+import { withAgentHarness } from './testing/agent-harness.ts';
 import { hostPorts } from './testing/host-ports.ts';
 import { workspaceAgent, type WorkspaceAgentOptions } from './workspace-agent.ts';
 
@@ -15,7 +15,7 @@ const ports = hostPorts(variables);
 const RECEIVER_PORT = 49_321;
 
 const fakeAgent = (given: ReturnType<typeof hostPorts>, options: Omit<WorkspaceAgentOptions, 'agent'>) =>
-  workspaceAgent(withAgents(given), { ...options, agent: 'fake' });
+  workspaceAgent(withAgentHarness(given), { ...options, agent: 'fake' });
 
 const git = (cwd: string, ...args: string[]): string =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();

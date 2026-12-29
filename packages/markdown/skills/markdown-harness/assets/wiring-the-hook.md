@@ -87,7 +87,7 @@ however correctly it is wired.** Measured 2026-09-09: a session made zero `Read`
 file through `Bash`, and then explained confidently how the hook works. The hook could not have run
 once.
 
-That is a property of the host harness's tool choice, not something this hook can fix. It is also
+That is a property of the agent harness's tool choice, not something this hook can fix. It is also
 why the demo asks the user to say "read this file" in a fresh session rather than leaving the tool
 choice open.
 

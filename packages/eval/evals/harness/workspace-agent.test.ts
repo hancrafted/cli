@@ -1,7 +1,7 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { withAgents } from './testing/agents.ts';
+import { withAgentHarness } from './testing/agent-harness.ts';
 import { workspaceAgent } from './workspace-agent.ts';
 
 async function runInMemory() {
@@ -12,7 +12,11 @@ async function runInMemory() {
     },
   });
   const options = { agent: 'antigravity' as const, repo: '/repo' as AbsolutePath, receiverPort: 49_321 };
-  const result = await workspaceAgent(withAgents(ports), options).run({ message: 'hi', skill: 'refine', ref: 'HEAD' });
+  const result = await workspaceAgent(withAgentHarness(ports), options).run({
+    message: 'hi',
+    skill: 'refine',
+    ref: 'HEAD',
+  });
   return { result };
 }
 

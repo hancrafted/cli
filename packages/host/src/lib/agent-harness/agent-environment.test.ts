@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { CliSpec } from './agent-cli.types.ts';
 import { claudeSpec } from './claude.pure.ts';
 import { copilotSpec } from './copilot.pure.ts';
-import { hostAgents } from './host-agents.impure.ts';
+import { hostAgentHarness } from './host-agent-harness.impure.ts';
 
 const RECEIVER_PORT = 49_321;
 const RECEIVER = 'http://127.0.0.1:49321';
@@ -83,7 +83,7 @@ async function spawnEnvironment(
     traceparent === undefined
       ? undefined
       : { traceparent, runId: RUN_ID, receiverPort: RECEIVER_PORT, content: traceContent };
-  await hostAgents(ports).run({
+  await hostAgentHarness(ports).run({
     agent: spec.binaryName as AgentName,
     message: 'hi',
     skill: 'refine',

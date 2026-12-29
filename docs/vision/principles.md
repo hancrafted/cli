@@ -10,7 +10,7 @@ description: The principles for working together so that a result can be trusted
 
 **Invariants** state what a mechanical check can establish. **Behaviour** states how participants must exercise judgment. Both are obligations. If the evidence falls short, say what remains unverified. Do not accept the result until it meets the standard. Where judgment is necessary, verify who made the decision, which criteria they used, and what evidence they considered. A record of the decision cannot replace that judgment.
 
-Each principle is a skill. Apply it when its description matches the task. If the host harness cannot load it, read `skills/principles/<name>/SKILL.md`.
+Each principle is a skill. Apply it when its description matches the task. If the agent harness cannot load it, read `skills/principles/<name>/SKILL.md`.
 
 <!-- principles:start -->
 

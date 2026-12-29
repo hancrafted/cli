@@ -1,4 +1,4 @@
-import type { AgentName, Agents } from '@hancrafted/kernel';
+import type { AgentName, AgentHarness } from '@hancrafted/kernel';
 import { isRecord } from '../guards.pure.ts';
 
 const AGENTS: readonly AgentName[] = ['claude', 'copilot', 'antigravity', 'codex', 'fake'];
@@ -11,7 +11,7 @@ export interface ProviderConfig {
   readonly contextWindow?: number;
 }
 
-type TraitsOf = Agents['traits'];
+type TraitsOf = AgentHarness['traits'];
 
 const isAgentName = (value: unknown): value is AgentName => AGENTS.some((name) => name === value);
 

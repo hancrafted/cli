@@ -1,4 +1,4 @@
-import { hostAgents } from '@hancrafted/host';
+import { hostAgentHarness } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Lease, LeaseId, ProcessRequest, SlotPool } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
@@ -51,8 +51,8 @@ const providerCall = (regradeFrom?: string) =>
 const judgeCall = JSON.stringify({ options: { config: { model: 'sonnet' } }, prompt: 'grade' });
 
 function commandOn(pool: SlotPool, ports = memoryPorts()) {
-  const agents = hostAgents(ports, { binaries: { claude: 'claude-stand-in' } });
-  return createEvalCommand({ ...ports, slots: pool, agents }, { live: false, claudeBinary: 'claude-stand-in' });
+  const agentHarness = hostAgentHarness(ports, { binaries: { claude: 'claude-stand-in' } });
+  return createEvalCommand({ ...ports, slots: pool, agentHarness }, { live: false, claudeBinary: 'claude-stand-in' });
 }
 
 const SILENT_RESULT = { code: 0, stdout: '', stderr: '', milliseconds: 0 };

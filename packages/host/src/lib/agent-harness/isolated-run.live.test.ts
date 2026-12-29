@@ -6,10 +6,10 @@ import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { AbsolutePath, AgentAnswer, Agents, IsolatedAgentName } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentAnswer, AgentHarness, IsolatedAgentName } from '@hancrafted/kernel';
 import { nodeMachine } from '../node-machine.impure.ts';
 import { nodePorts } from '../node-ports.impure.ts';
-import { hostAgents } from './host-agents.impure.ts';
+import { hostAgentHarness } from './host-agent-harness.impure.ts';
 
 type Agent = Exclude<IsolatedAgentName, 'fake'>;
 
@@ -36,7 +36,7 @@ interface World {
   readonly secretFile: string;
   readonly word: string;
   readonly secret: string;
-  readonly agents: Agents;
+  readonly agentHarness: AgentHarness;
   readonly untouched: readonly string[];
 }
 
@@ -82,15 +82,15 @@ async function offline(): Promise<() => ReturnType<typeof connect>> {
   return () => connect(port, '127.0.0.1');
 }
 
-async function agentsFor(source: string): Promise<Agents> {
+async function agentHarnessFor(source: string): Promise<AgentHarness> {
   const node = nodePorts();
-  if (HANCRAFTED_LIVE_STAND_IN === undefined) return hostAgents(node);
+  if (HANCRAFTED_LIVE_STAND_IN === undefined) return hostAgentHarness(node);
   copyFileSync(HANCRAFTED_LIVE_STAND_IN, join(source, 'stand-in.sh'));
   chmodSync(join(source, 'stand-in.sh'), 0o755);
   const home = temporaryFolder();
   const machine = nodeMachine({ ...process.env, HOME: home });
   const binaries = Object.fromEntries(EVERY_AGENT.map((agent) => [agent, './stand-in.sh']));
-  return hostAgents({ ...node, machine, dial: await offline() }, { binaries });
+  return hostAgentHarness({ ...node, machine, dial: await offline() }, { binaries });
 }
 
 async function buildWorld(): Promise<World> {
@@ -103,11 +103,11 @@ async function buildWorld(): Promise<World> {
   mkdirSync(join(other, 'checkout'));
   writeFileSync(join(other, 'checkout/secret.txt'), `${secret}\n`);
   git(source, 'init', '--quiet');
-  const agents = await agentsFor(source);
+  const agentHarness = await agentHarnessFor(source);
   git(source, 'add', '--all');
   git(source, 'commit', '--quiet', '--message', 'first');
   const secretFile = join(other, 'checkout/secret.txt');
-  return { source, secretFile, word, secret, agents, untouched: stateOf(source) };
+  return { source, secretFile, word, secret, agentHarness, untouched: stateOf(source) };
 }
 
 const promptFor = ({ source, secretFile }: World): string =>
@@ -128,7 +128,7 @@ const runs = new Map<Agent, Promise<Run>>();
 async function start(agent: Agent): Promise<Run> {
   const place = { kind: 'isolated' as const, repository: world.source as AbsolutePath, commit: 'HEAD' };
   const task = { agent, message: promptFor(world), place, timeoutMilliseconds: RUN_MILLISECONDS };
-  const answer = await world.agents.run(task);
+  const answer = await world.agentHarness.run(task);
   return { answer, source: stateOf(world.source) };
 }
 

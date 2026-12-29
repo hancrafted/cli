@@ -6,7 +6,7 @@ import type {
   AgentName,
   AgentQuestion,
   AgentReply,
-  Agents,
+  AgentHarness,
   AgentTask,
   AgentTrace,
   AgentTraits,
@@ -15,7 +15,7 @@ import type {
 } from '@hancrafted/kernel';
 import { openIsolation } from '../isolation/isolation.impure.ts';
 import type { IsolatedPlace } from '../isolation/isolation.types.ts';
-import type { AgentsPorts, ArgsContext, CliResult, CliSpec, IsolatedLaunch, Launch } from './agent-cli.types.ts';
+import type { AgentHarnessPorts, ArgsContext, CliResult, CliSpec, IsolatedLaunch, Launch } from './agent-cli.types.ts';
 import { antigravitySpec } from './antigravity.pure.ts';
 import { binaryFor, refusalFor } from './binary-choice.pure.ts';
 import { claudeSpec } from './claude.pure.ts';
@@ -62,7 +62,7 @@ export function traceVariables(spec: CliSpec, trace: AgentTrace | undefined): Re
   };
 }
 
-function installedScripts(ports: AgentsPorts, { spec, task }: Start, root: AbsolutePath): string[] {
+function installedScripts(ports: AgentHarnessPorts, { spec, task }: Start, root: AbsolutePath): string[] {
   if (task.skill === undefined) return [];
   const folder = path.join(root, spec.skillDir, task.skill, 'scripts') as AbsolutePath;
   return (ports.fs.list(folder) ?? [])
@@ -71,7 +71,7 @@ function installedScripts(ports: AgentsPorts, { spec, task }: Start, root: Absol
     .sort();
 }
 
-function writeWorkspaceFiles(ports: AgentsPorts, spec: CliSpec, root: AbsolutePath): void {
+function writeWorkspaceFiles(ports: AgentHarnessPorts, spec: CliSpec, root: AbsolutePath): void {
   for (const [relative, text] of Object.entries(spec.workspaceFiles ?? {})) {
     const file = path.join(root, relative) as AbsolutePath;
     ports.fs.makeDirectory(path.dirname(file) as AbsolutePath, false);
@@ -85,7 +85,7 @@ interface Start {
   readonly task: AgentTask;
 }
 
-const argsContext = (ports: AgentsPorts, start: Start, root: AbsolutePath): ArgsContext => ({
+const argsContext = (ports: AgentHarnessPorts, start: Start, root: AbsolutePath): ArgsContext => ({
   skill: start.task.skill,
   message: start.task.message,
   sessionId: ports.machine.randomId(),
@@ -103,7 +103,7 @@ const launchOf = ({ spec, task }: Start): Pick<Launch, 'environment' | 'timeoutM
 
 const answerOf = (spec: CliSpec, { stdout, ...ended }: CliResult): AgentAnswer => ({ ...spec.parse(stdout), ...ended });
 
-async function runInFolder(ports: AgentsPorts, start: Start, root: AbsolutePath): Promise<AgentAnswer> {
+async function runInFolder(ports: AgentHarnessPorts, start: Start, root: AbsolutePath): Promise<AgentAnswer> {
   const { spec, command } = start;
   writeWorkspaceFiles(ports, spec, root);
   const args = spec.args(argsContext(ports, start, root));
@@ -114,7 +114,7 @@ interface IsolatedStart extends Start {
   readonly isolated: IsolatedLaunch;
 }
 
-async function runInCopy(ports: AgentsPorts, start: IsolatedStart, copy: IsolatedPlace): Promise<AgentAnswer> {
+async function runInCopy(ports: AgentHarnessPorts, start: IsolatedStart, copy: IsolatedPlace): Promise<AgentAnswer> {
   const { spec, command, isolated } = start;
   const launch = launchOf(start);
   const result = await launchCli(ports, {
@@ -128,7 +128,7 @@ async function runInCopy(ports: AgentsPorts, start: IsolatedStart, copy: Isolate
 }
 
 async function runIsolated(
-  ports: AgentsPorts,
+  ports: AgentHarnessPorts,
   start: IsolatedStart,
   { repository, commit }: IsolatedRepositoryPlace,
 ): Promise<AgentAnswer> {
@@ -157,7 +157,7 @@ function startOf(spec: CliSpec, settings: AgentLaunchSettings, task: AgentTask):
   return { spec, command: binaryFor(task.agent, settings) ?? spec.binaryName, task };
 }
 
-async function run(ports: AgentsPorts, settings: AgentLaunchSettings, task: AgentTask): Promise<AgentAnswer> {
+async function run(ports: AgentHarnessPorts, settings: AgentLaunchSettings, task: AgentTask): Promise<AgentAnswer> {
   const spec = specOf(task.agent, () => ports.assets.text(FAKE_CLI_ASSET));
   const { place } = task;
   if (place.kind === 'folder') return runInFolder(ports, startOf(spec, settings, task), place.root);
@@ -165,7 +165,11 @@ async function run(ports: AgentsPorts, settings: AgentLaunchSettings, task: Agen
   return runIsolated(ports, { ...startOf(spec, settings, task), isolated }, place);
 }
 
-async function ask(ports: AgentsPorts, settings: AgentLaunchSettings, question: AgentQuestion): Promise<AgentReply> {
+async function ask(
+  ports: AgentHarnessPorts,
+  settings: AgentLaunchSettings,
+  question: AgentQuestion,
+): Promise<AgentReply> {
   const runJudge = question.agent === 'copilot' ? runCopilotJudge : runClaudeJudge;
   const { stdout, exitCode, stderr, timedOut } = await runJudge(ports, question.message, {
     binary: binaryFor(question.agent, settings),
@@ -176,7 +180,7 @@ async function ask(ports: AgentsPorts, settings: AgentLaunchSettings, question: 
   return { output: stdout, exitCode, stderr, timedOut };
 }
 
-export function hostAgents(ports: AgentsPorts, settings: AgentLaunchSettings = {}): Agents {
+export function hostAgentHarness(ports: AgentHarnessPorts, settings: AgentLaunchSettings = {}): AgentHarness {
   return {
     traits: (agent) => traitsOf(agent, settings),
     run: (task) => run(ports, settings, task),

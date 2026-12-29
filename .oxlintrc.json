@@ -318,7 +318,7 @@
                   "@github/copilot",
                   "@github/copilot-*"
                 ],
-                "message": "The harness core depends on ports: promptfoo and Phoenix are reached only from harness/promptfoo and harness/phoenix, the agent CLIs only through the Agents port"
+                "message": "The harness core depends on ports: promptfoo and Phoenix are reached only from harness/promptfoo and harness/phoenix, the agent CLIs only through the AgentHarness port"
               }
             ]
           }
@@ -342,7 +342,7 @@
                   "@github/copilot",
                   "@github/copilot-*"
                 ],
-                "message": "The harness core depends on ports: promptfoo and Phoenix are reached only from harness/promptfoo and harness/phoenix, the agent CLIs only through the Agents port"
+                "message": "The harness core depends on ports: promptfoo and Phoenix are reached only from harness/promptfoo and harness/phoenix, the agent CLIs only through the AgentHarness port"
               }
             ]
           }

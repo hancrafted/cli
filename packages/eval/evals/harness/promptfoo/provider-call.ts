@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { AbsolutePath, Agents, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentHarness, Ports } from '@hancrafted/kernel';
 import { fixtureFolder } from '../fixture-folder.ts';
 import { isRecord } from '../guards.pure.ts';
 import { runFailure, runMetadata } from '../run-metadata.pure.ts';
@@ -12,12 +12,12 @@ import type { CallContext, LeasedCall, ProviderCall, ProviderResult } from './sh
 const caseIdOf = (context: CallContext): string | undefined => context.test?.metadata?.id;
 
 function replayed(
-  ports: Pick<Ports, 'fs'> & { readonly agents: Agents },
+  ports: Pick<Ports, 'fs'> & { readonly agentHarness: AgentHarness },
   call: ProviderCall,
   regradeFrom: AbsolutePath,
 ): ProviderResult {
   const { label } = call.options;
-  const config = parseProviderConfig(call.options.config, ports.agents.traits);
+  const config = parseProviderConfig(call.options.config, ports.agentHarness.traits);
   const vars = isRecord(call.context.vars) ? call.context.vars : {};
   const key: CaseKey = {
     provider: label ?? `agent:${config.agent}`,
@@ -38,7 +38,7 @@ async function live(
   ports: WorkspaceAgentPorts,
   { call, leaseEnvironment }: LeasedCall<ProviderCall>,
 ): Promise<ProviderResult> {
-  const config = parseProviderConfig(call.options.config, ports.agents.traits);
+  const config = parseProviderConfig(call.options.config, ports.agentHarness.traits);
   const skillFolder = call.run.skillFolder as AbsolutePath;
   const vars = isRecord(call.context.vars) ? call.context.vars : {};
   const agent = workspaceAgent(ports, {

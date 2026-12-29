@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { memoryPorts } from '../memory-ports.impure.ts';
 import type { ArgsContext } from './agent-cli.types.ts';
 import { antigravitySpec } from './antigravity.pure.ts';
-import { hostAgents } from './host-agents.impure.ts';
+import { hostAgentHarness } from './host-agent-harness.impure.ts';
 
 const context: ArgsContext = {
   skill: 'refine',
@@ -35,7 +35,7 @@ async function runInMemory() {
     },
   });
   const place = { kind: 'folder' as const, root: '/w' as AbsolutePath };
-  await hostAgents(ports).run({ agent: 'antigravity', message: 'hi', skill: 'refine', place });
+  await hostAgentHarness(ports).run({ agent: 'antigravity', message: 'hi', skill: 'refine', place });
   return { seen };
 }
 

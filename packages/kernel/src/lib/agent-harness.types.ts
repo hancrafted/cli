@@ -79,7 +79,7 @@ export interface AgentLaunchSettings {
   readonly realCliRemedy?: string;
 }
 
-export interface Agents {
+export interface AgentHarness {
   readonly traits: (agent: AgentName) => AgentTraits;
   run(task: AgentTask): Promise<AgentAnswer>;
   ask(question: AgentQuestion): Promise<AgentReply>;
