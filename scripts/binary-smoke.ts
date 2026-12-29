@@ -1,6 +1,4 @@
-import { spawnSync } from 'node:child_process';
 import {
-  chmodSync,
   copyFileSync,
   lstatSync,
   mkdirSync,
@@ -11,7 +9,9 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
+import { projectProblems } from './binary-smoke-project.ts';
+import { invoke, platformShape, run, withoutVariables, withToolsOnPath, writeStubTool } from './binary-smoke-tools.ts';
 import { treeDifferences } from './parity-init-diff.ts';
 import { commandProblems, verifyCommands } from './sign-binary.ts';
 import { snapshotTree } from './tree-snapshot.ts';
@@ -21,20 +21,6 @@ const SHIPPED_ADRS = 27;
 const repository = process.cwd();
 const source = resolve(process.argv[2] ?? 'dist/hancrafted');
 const problems: string[] = [];
-
-interface Invocation {
-  command: string;
-  args: readonly string[];
-  cwd: string;
-  env?: NodeJS.ProcessEnv;
-}
-
-function invoke({ command, args, cwd, env = process.env }: Invocation) {
-  const result = spawnSync(command, args, { cwd, encoding: 'utf8', env });
-  return { code: result.status, stdout: result.stdout, stderr: result.stderr };
-}
-
-const run = (command: string, args: readonly string[], cwd: string) => invoke({ command, args, cwd });
 
 function expectExit(label: string, result: ReturnType<typeof run>): void {
   if (result.code !== 0)
@@ -103,19 +89,14 @@ function checkEval(binary: string, cwd: string): void {
   expectExit('eval --help', help);
   if (!help.stdout.startsWith(EVAL_USAGE_LEAD)) problems.push(`eval --help: does not open with '${EVAL_USAGE_LEAD}'`);
   const missing = run(binary, ['eval', 'fake-cli'], cwd);
-  if (missing.code !== 1 || !missing.stderr.includes('no evals/skills/fake-cli/promptfooconfig.yaml'))
+  if (
+    missing.code !== 1 ||
+    !missing.stderr.replaceAll('\\', '/').includes('no evals/skills/fake-cli/promptfooconfig.yaml')
+  )
     problems.push(`eval fake-cli in an empty folder: exit ${missing.code}: ${missing.stderr.trim()}`);
 }
 
 const STUBBED_TOOLS = ['npm', 'npx', 'gh', 'node'];
-
-function recordingTools(folder: string): void {
-  for (const tool of STUBBED_TOOLS) {
-    const path = join(folder, tool);
-    writeFileSync(path, `#!/bin/sh\necho "${tool} $*" >> "$STUB_LOG"\n`);
-    chmodSync(path, 0o755);
-  }
-}
 
 interface Installed {
   tree: ReturnType<typeof snapshotTree>;
@@ -130,7 +111,7 @@ function installInto(command: string, args: readonly string[], tools: string): I
   mkdirSync(target);
   const log = join(parent, 'calls.log');
   writeFileSync(log, '');
-  const env = { ...process.env, PATH: `${tools}${delimiter}${process.env.PATH ?? ''}`, STUB_LOG: log };
+  const env = { ...withToolsOnPath(tools, withoutVariables('STUB_', process.env)), STUB_LOG: log };
   try {
     const result = invoke({ command, args, cwd: target, env });
     const tree = snapshotTree(target, ['.git']);
@@ -157,10 +138,9 @@ function initProblems(fromBinary: Installed, fromSource: Installed): string[] {
 }
 
 function checkInit(binary: string): void {
-  if (process.platform === 'win32') return;
   const tools = mkdtempSync(join(tmpdir(), 'binary-smoke-tools-'));
   try {
-    recordingTools(tools);
+    for (const tool of STUBBED_TOOLS) writeStubTool(tools, tool);
     const entry = join(repository, 'packages/cli/src/main.ts');
     const fromBinary = installInto(binary, ['init', '--yes'], tools);
     const fromSource = installInto(process.execPath, [entry, 'init', '--yes'], tools);
@@ -175,7 +155,7 @@ function smoke(): void {
   const target = mkdtempSync(join(tmpdir(), 'binary-smoke-target-'));
   try {
     problems.push(...commandProblems(verifyCommands(process.platform, source)));
-    const binary = join(home, 'hancrafted');
+    const binary = join(home, platformShape.binaryName);
     copyFileSync(source, binary);
     checkSurface(binary, target);
     checkPacksList(binary, target);
@@ -186,6 +166,7 @@ function smoke(): void {
     checkSyncedFiles(target);
     expectExit('adr sync --check', run(binary, ['adr', 'sync', '--check', ...packs], target));
     checkInit(binary);
+    problems.push(...projectProblems(binary));
   } finally {
     rmSync(home, { recursive: true, force: true });
     rmSync(target, { recursive: true, force: true });
