@@ -112,11 +112,11 @@ gh run list --repo hancrafted/cli --workflow release.yml --commit "$SHA"   # wai
 gh run watch --repo hancrafted/cli "$(gh run list --repo hancrafted/cli --workflow release.yml --commit "$SHA" --json databaseId --jq '.[0].databaseId')" --exit-status
 ```
 
-Expect: verify (tag equals `v` + HANCRAFTED_VERSION, the tagged commit is on `main`, then the gate), build-linux and build-darwin (each smoke-runs `--version` and writes its `.sha256`), publish (sums re-checked, attestations, draft release).
+Expect: verify (tag equals `v` + HANCRAFTED_VERSION, the tagged commit is on `main`, then the gate), build-linux, build-darwin and build-windows (each smoke-runs `--version` and writes its `.sha256`), publish (sums re-checked, attestations, draft release).
 
 If verify fails on the tag check, the tag does not match the version constant: delete the tag (step 6 rollback), fix, retag.
 
-Check: `gh release view "v$V" --repo hancrafted/cli --json isDraft,assets --jq '.isDraft, [.assets[].name]'` → `true` and the five assets: `hancrafted-darwin-arm64`, `hancrafted-darwin-arm64.sha256`, `hancrafted-linux-x64`, `hancrafted-linux-x64.sha256`, `install.sh`.
+Check: `gh release view "v$V" --repo hancrafted/cli --json isDraft,assets --jq '.isDraft, [.assets[].name]'` → `true` and the eight assets: `hancrafted-darwin-arm64`, `hancrafted-linux-x64` and `hancrafted-windows-x64.exe`, each with its `.sha256`, then `install.sh` and `install.ps1`.
 
 Rollback: delete the draft (`gh release delete "v$V" --repo hancrafted/cli --yes`, which keeps the tag) and rerun the workflow (`gh run rerun <id>`).
 
@@ -127,9 +127,10 @@ Inspect first, from a scratch folder:
 ```sh
 cd "$(mktemp -d)"
 gh release download "v$V" --repo hancrafted/cli
-shasum -a 256 -c hancrafted-darwin-arm64.sha256 hancrafted-linux-x64.sha256
+shasum -a 256 -c hancrafted-darwin-arm64.sha256 hancrafted-linux-x64.sha256 hancrafted-windows-x64.exe.sha256
 gh attestation verify hancrafted-darwin-arm64 --repo hancrafted/cli
 gh attestation verify hancrafted-linux-x64 --repo hancrafted/cli
+gh attestation verify hancrafted-windows-x64.exe --repo hancrafted/cli
 ```
 
 Then:
@@ -150,9 +151,18 @@ cd "$(mktemp -d)" && curl -fsSLO "https://github.com/hancrafted/cli/releases/dow
 
 Expect: the install prints `$V` and the PATH line; both verifications pass.
 
+Publishing the release also starts `install.yml`, which installs it with the README command on macOS, Linux and Windows, sets up a project and tries the git hooks:
+
+```sh
+gh run list --repo hancrafted/cli --workflow install.yml --event release --limit 1
+gh run watch --repo hancrafted/cli "$(gh run list --repo hancrafted/cli --workflow install.yml --event release --limit 1 --json databaseId --jq '.[0].databaseId')" --exit-status
+```
+
+Expect: all three jobs green.
+
 Scratch adopter CI: in a scratch repository you own, `hancrafted init --yes` with github-ci, push it to a throwaway GitHub repository, and watch its CI: the "Install hancrafted" step downloads `hancrafted-linux-x64`, checks it against `hancrafted-linux-x64.sha256`, and installs. Delete the throwaway repository afterwards.
 
-Rollback: install.sh changes only `~/.local/bin/hancrafted`; remove that file.
+Rollback: install.sh changes only `~/.local/bin/hancrafted`, and install.ps1 only `%USERPROFILE%\.local\bin\hancrafted.exe`; remove that file.
 
 ## 10. Rollback summary
 
