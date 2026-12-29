@@ -122,7 +122,7 @@ describe('success cases', () => {
     expect(actual.out.split('\n').filter((row) => row.startsWith(`| ${host}`))).toEqual(rows);
   });
 
-  it('--without-visions passes when the host harness then reads none of the files', () => {
+  it('--without-visions passes when the agent harness then reads none of the files', () => {
     // ARRANGE
     const row = `| copilot | 1 | pass | read nothing | not read whole: ${PATHS.join(', ')} |`;
     // ACT
@@ -146,7 +146,7 @@ describe('failure cases', () => {
   });
 
   it.each([[[]], [['--without-visions']]])(
-    'fails when the host harness reports an error, with the options %j',
+    'fails when the agent harness reports an error, with the options %j',
     (options) => {
       // ARRANGE
       const refusal = line({ type: 'result', is_error: true, result: 'Not logged in' });
@@ -160,7 +160,7 @@ describe('failure cases', () => {
     },
   );
 
-  it('fails when the host harness prints nothing that it can read', () => {
+  it('fails when the agent harness prints nothing that it can read', () => {
     // ARRANGE
     const standIn = { withVisions: 'not signed in\n', without: '' };
     // ACT
@@ -194,7 +194,7 @@ describe('edge cases', () => {
   });
 
   it.each(['Decide what would prove the outcome before the work.', '### PV-01 · Prove'])(
-    '--without-visions fails when the host harness read no whole file but the line "%s"',
+    '--without-visions fails when the agent harness read no whole file but the line "%s"',
     (almost) => {
       // ARRANGE
       const standIn = { withVisions: '', without: reads('copilot', [almost]) };
@@ -231,7 +231,7 @@ describe('edge cases', () => {
     expect(actual.out).toContain('| FAIL | read nothing | ');
   });
 
-  it('--without-visions fails when the host harness still reads one of the files', () => {
+  it('--without-visions fails when the agent harness still reads one of the files', () => {
     // ARRANGE
     const standIn = { withVisions: '', without: reads('copilot', Object.values(BODIES).slice(0, 1)) };
     // ACT
@@ -251,7 +251,7 @@ describe('edge cases', () => {
     expect(actual.asked).not.toMatch(/vision|principle|short-check/i);
   });
 
-  it('starts no host harness for a name it does not know, and lists the known ones', () => {
+  it('starts no agent harness for a name it does not know, and lists the known ones', () => {
     // ARRANGE
     const known = 'claude, copilot, codex, antigravity';
     // ACT

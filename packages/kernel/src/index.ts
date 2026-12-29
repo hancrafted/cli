@@ -25,3 +25,17 @@ export type {
   SlotPriority,
   SlotRequest,
 } from './lib/slots.types.ts';
+export type {
+  AgentAnswer,
+  AgentLaunchSettings,
+  AgentName,
+  AgentQuestion,
+  AgentReply,
+  AgentHarness,
+  AgentTask,
+  AgentTrace,
+  AgentTraits,
+  IsolatedAgentName,
+  IsolatedRepositoryPlace,
+  ToolCall,
+} from './lib/agent-harness.types.ts';

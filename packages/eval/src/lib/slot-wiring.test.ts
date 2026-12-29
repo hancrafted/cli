@@ -1,3 +1,4 @@
+import { hostAgentHarness } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath, Io, Lease, LeaseId, ProcessRequest, SlotPool } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
@@ -5,7 +6,7 @@ import { createEvalCommand } from '../index.ts';
 
 const cwd = '/work/repo' as AbsolutePath;
 const slotEnvironment = { HANCRAFTED_LEASE: 'lease-1:1' };
-const FAKE_CLI_ASSET = 'packages/eval/assets/fake-cli.sh';
+const FAKE_CLI_ASSET = 'packages/host/assets/fake-cli.sh';
 
 function recordingPool(): { pool: SlotPool; events: string[] } {
   const events: string[] = [];
@@ -50,7 +51,8 @@ const providerCall = (regradeFrom?: string) =>
 const judgeCall = JSON.stringify({ options: { config: { model: 'sonnet' } }, prompt: 'grade' });
 
 function commandOn(pool: SlotPool, ports = memoryPorts()) {
-  return createEvalCommand({ ...ports, slots: pool }, { live: false, claudeBinary: 'claude-stand-in' });
+  const agentHarness = hostAgentHarness(ports, { binaries: { claude: 'claude-stand-in' } });
+  return createEvalCommand({ ...ports, slots: pool, agentHarness }, { live: false, claudeBinary: 'claude-stand-in' });
 }
 
 const SILENT_RESULT = { code: 0, stdout: '', stderr: '', milliseconds: 0 };

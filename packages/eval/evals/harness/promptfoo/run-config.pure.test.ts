@@ -1,7 +1,10 @@
+import { hostAgentHarness } from '@hancrafted/host';
+import { memoryPorts } from '@hancrafted/host/testing';
 import { parse } from 'yaml';
 import { describe, expect, it } from 'vitest';
 import { prepareConfig } from './run-config.pure.ts';
 
+const traitsOf = hostAgentHarness(memoryPorts()).traits;
 const SHIMS = { provider: '/run/provider.mjs', judge: '/run/judge.mjs' };
 
 const WITH_TRACING = `providers:
@@ -22,7 +25,7 @@ describe('success cases', () => {
     const receiverPort = 49_321;
 
     // ACT
-    const prepared = prepareConfig(WITH_TRACING, { shims: SHIMS, receiverPort });
+    const prepared = prepareConfig(WITH_TRACING, { shims: SHIMS, receiverPort, traitsOf });
 
     // ASSERT
     const config = parse(prepared.text);
@@ -39,7 +42,7 @@ describe('success cases', () => {
     );
 
     // ACT
-    const prepared = prepareConfig(named, { shims: SHIMS, receiverPort: 49_321 });
+    const prepared = prepareConfig(named, { shims: SHIMS, receiverPort: 49_321, traitsOf });
 
     // ASSERT
     expect(prepared.providers).toEqual([{ agent: 'fake', label: 'claude', id: 'file:///run/provider.mjs' }]);
@@ -51,7 +54,7 @@ describe('success cases', () => {
     const judged = `${WITH_TRACING}defaultTest:\n  options:\n    provider:\n      id: hancrafted:judge\n`;
 
     // ACT
-    const prepared = prepareConfig(judged, { shims: SHIMS, receiverPort: 49_321 });
+    const prepared = prepareConfig(judged, { shims: SHIMS, receiverPort: 49_321, traitsOf });
 
     // ASSERT
     expect(parse(prepared.text).defaultTest.options.provider.id).toBe('file:///run/judge.mjs');
@@ -62,7 +65,7 @@ describe('success cases', () => {
     const legacy = `${WITH_TRACING}defaultTest:\n  options:\n    provider:\n      id: file://../../harness/promptfoo/judge-provider.ts\n`;
 
     // ACT
-    const prepared = prepareConfig(legacy, { shims: SHIMS, receiverPort: 49_321 });
+    const prepared = prepareConfig(legacy, { shims: SHIMS, receiverPort: 49_321, traitsOf });
 
     // ASSERT
     const config = parse(prepared.text);
@@ -75,7 +78,7 @@ describe('success cases', () => {
     const fixed = WITH_TRACING.replace('host: 127.0.0.1', 'host: 127.0.0.1\n      port: 4318');
 
     // ACT
-    const prepared = prepareConfig(fixed, { shims: SHIMS, receiverPort: 49_322 });
+    const prepared = prepareConfig(fixed, { shims: SHIMS, receiverPort: 49_322, traitsOf });
 
     // ASSERT
     expect(parse(prepared.text).tracing.otlp.http.port).toBe(49_322);
@@ -88,7 +91,7 @@ describe('failure cases', () => {
     const untraced = 'providers:\n  - id: file://../../harness/promptfoo/provider.ts\n    config:\n      agent: fake\n';
 
     // ACT
-    const prepared = prepareConfig(untraced, { shims: SHIMS, receiverPort: 49_321 });
+    const prepared = prepareConfig(untraced, { shims: SHIMS, receiverPort: 49_321, traitsOf });
 
     // ASSERT
     expect(parse(prepared.text)).not.toHaveProperty('tracing');
@@ -101,7 +104,9 @@ describe('edge cases', () => {
     const ports = [49_321, 49_322];
 
     // ACT
-    const texts = ports.map((receiverPort) => prepareConfig(WITH_TRACING, { shims: SHIMS, receiverPort }).text);
+    const texts = ports.map(
+      (receiverPort) => prepareConfig(WITH_TRACING, { shims: SHIMS, receiverPort, traitsOf }).text,
+    );
 
     // ASSERT
     expect(texts[0]).not.toBe(texts[1]);

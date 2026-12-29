@@ -30,10 +30,10 @@ Run all five. A "no" on 3 or 4 is a stop, not a trade-off.
 
 ## Tenets
 
-### 1. A deterministic core, providing steering that assists the host harness
+### 1. A deterministic core, providing steering that assists the agent harness
 
 The core never guesses: every check is a comparison a human could reproduce by hand. It does not own
-governance — a host harness has rules, permissions and hooks of its own — so this contributes
+governance — an agent harness has rules, permissions and hooks of its own — so this contributes
 steering to governance that already exists rather than replacing it.
 
 ### 2. The file carries the signal
@@ -98,7 +98,7 @@ quietly stops being true — which is the failure mode the product exists to pre
 
 ### 11. Integration is layered
 
-The floor asks a host harness for nothing but the ability to read a file. Every additional guarantee
+The floor asks an agent harness for nothing but the ability to read a file. Every additional guarantee
 — steering at write time, usage observation, enforcement — is an optional, host-specific layer whose
 absence leaves the floor intact. This is what keeps a Claude Desktop user and a Claude Code user
 inside the same product, and it is why no single integration mechanism gets to be load-bearing.

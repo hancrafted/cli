@@ -1,4 +1,4 @@
-import type { AbsolutePath, ExitCode, InterruptSignal, Io, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentHarness, ExitCode, InterruptSignal, Io, Ports } from '@hancrafted/kernel';
 import { assetId, inside, relativeTo, under } from '../absolute.pure.ts';
 import { isGitVariable } from '../git-environment.ts';
 import { passReport, reportMarkdown } from '../report.pure.ts';
@@ -14,7 +14,9 @@ import type { RunContext } from './shim-protocol.pure.ts';
 import { withoutGraderExplanations } from './spans.pure.ts';
 import { CONFIG_FILE, suiteFolderIn } from './suite-folder.ts';
 
-export type RunPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'assets'>;
+export type RunPorts = Pick<Ports, 'fs' | 'proc' | 'clock' | 'machine' | 'assets'> & {
+  readonly agentHarness: AgentHarness;
+};
 
 const SHIM_ASSETS = {
   'provider.mjs': assetId('packages/eval/assets/provider.mjs'),
@@ -126,11 +128,32 @@ function configTextOf(ports: RunPorts, { config }: Target): string {
   return read.text;
 }
 
+interface Scored {
+  readonly sha: string;
+  readonly runId: string;
+  readonly receiverPort: number;
+  readonly traceContent: boolean;
+  readonly judgeAgent: string;
+  readonly regradeFrom: RunFolder | undefined;
+}
+
+function runContextOf(ports: RunPorts, target: Target, { sha, regradeFrom, ...run }: Scored): RunContext {
+  return {
+    repo: target.repo,
+    skillFolder: target.skillFolder,
+    ref: sha,
+    ...run,
+    ...(regradeFrom === undefined ? {} : { regradeFrom: regradeFrom.promptfoo }),
+    self: ports.proc.self,
+  };
+}
+
 async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared> {
   const { ports, io, cwd, settings } = surroundings;
+  const { traits: traitsOf } = ports.agentHarness;
   const target = targetOf(ports, cwd, args);
   const configText = configTextOf(ports, target);
-  const configured = prepareConfig(configText, { shims: { provider: '', judge: '' }, receiverPort: 0 });
+  const configured = prepareConfig(configText, { shims: { provider: '', judge: '' }, receiverPort: 0, traitsOf });
   const tooling = await checkTooling(ports, settings, { repo: target.repo, providers: configured.providers, args });
   const results = resultsFolder(ports.fs, target.skillFolder);
   const regradeFrom = args.regrade ? results.latestRun() : undefined;
@@ -140,18 +163,9 @@ async function prepare(surroundings: Surroundings, args: Args): Promise<Prepared
   const receiverPort = await ports.machine.freeLoopbackPort();
   const run = results.createRun(new Date(ports.clock.now()), runId);
   io.out(`${args.skill} at ${args.ref} (${sha.slice(0, 7)}), results in ${relativeTo(target.repo, run.path)}\n`);
-  const context = {
-    repo: target.repo,
-    skillFolder: target.skillFolder,
-    ref: sha,
-    runId,
-    receiverPort,
-    traceContent: args.traceContent,
-    judgeAgent: tooling.judgeAgent,
-    ...(regradeFrom === undefined ? {} : { regradeFrom: regradeFrom.promptfoo }),
-    self: ports.proc.self,
-  };
-  const prepared = prepareConfig(configText, { shims: writeShims(ports, run, context), receiverPort });
+  const scored = { sha, runId, receiverPort, judgeAgent: tooling.judgeAgent, regradeFrom };
+  const context = runContextOf(ports, target, { ...scored, traceContent: args.traceContent });
+  const prepared = prepareConfig(configText, { shims: writeShims(ports, run, context), receiverPort, traitsOf });
   const transient = under(target.skillFolder, `promptfooconfig.run-${runId}.yaml`);
   ports.fs.write(transient, prepared.text);
   return { target, run, regradeFrom, sha, transient, ...tooling };

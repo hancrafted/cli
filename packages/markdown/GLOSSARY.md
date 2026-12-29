@@ -64,12 +64,6 @@ constrained by having to work against a repo it has never seen, from a dependenc
 can upgrade — not by having to survive being copied.
 _Avoid_: the harness, framework, tool, plugin, template
 
-**Host harness**:
-The agentic CLI that runs the agent and owns the model, the tools, the permissions and the
-session — Claude Code, Codex, Antigravity. It carries governance of its own, so
-`markdown-harness` contributes steering to it rather than replacing it.
-_Avoid_: the harness, agent host, agent runtime, wrapper, IDE
-
 **Operator**:
 The person who installs `markdown-harness`, writes the config, and decides what a corpus must
 guarantee. Technical, and the only role that opens the config.
@@ -77,7 +71,7 @@ _Avoid_: admin, maintainer, owner, power user
 
 **Contributor**:
 The person who writes documents and never opens the config — governed, steered and warned
-through their own Host harness. Making this role work without a terminal is what
+through their own Agent harness. Making this role work without a terminal is what
 "non-technical" means here.
 _Avoid_: user, author, end user, consumer
 

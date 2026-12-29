@@ -1,5 +1,6 @@
 import { createAdrCommand } from '@hancrafted/adr';
-import { createEvalCommand } from '@hancrafted/eval';
+import { agentLaunchSettingsOf, createEvalCommand, type EvalSettings } from '@hancrafted/eval';
+import { hostAgentHarness } from '@hancrafted/host';
 import { askChoice, createInitCommand, createUpdateCommand } from '@hancrafted/init';
 import type { AbsolutePath, Command, CommandName, Ports, SlotPool } from '@hancrafted/kernel';
 import { createMarkdownCommand } from '@hancrafted/markdown';
@@ -24,14 +25,16 @@ interface Context {
 
 type Factories = { readonly [Name in CommandName]: (context: Context) => Command & { readonly name: Name } };
 
+function evalCommand(ports: Ports, slots: SlotPool, settings: EvalSettings) {
+  const agentHarness = hostAgentHarness(ports, agentLaunchSettingsOf(settings));
+  return createEvalCommand({ ...ports, slots, agentHarness }, settings);
+}
+
 const FACTORIES: Factories = {
   markdown: () => ({ ...createMarkdownCommand(), name: 'markdown' }),
   init: ({ ports }) => ({ ...createInitCommand(ports, { version: HANCRAFTED_VERSION }), name: 'init' }),
   update: ({ ports }) => ({ ...createUpdateCommand(ports, { version: HANCRAFTED_VERSION }), name: 'update' }),
-  eval: ({ ports, slots }) => ({
-    ...createEvalCommand({ ...ports, slots }, evalSettingsOf(ports.machine.variables)),
-    name: 'eval',
-  }),
+  eval: ({ ports, slots }) => ({ ...evalCommand(ports, slots, evalSettingsOf(ports.machine.variables)), name: 'eval' }),
   adr: ({ ports }) => ({ ...createAdrCommand(ports), name: 'adr' }),
   verify: ({ ports, slots, verifySettings }) => ({
     ...createVerifyCommand({ ...ports, slots }, verifySettings),

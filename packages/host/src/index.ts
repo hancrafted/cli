@@ -1,3 +1,4 @@
+export { hostAgentHarness } from './lib/agent-harness/host-agent-harness.impure.ts';
 export { embeddedAssets } from './lib/embedded-assets.impure.ts';
 export { treeAssets } from './lib/node-assets.impure.ts';
 export { nodeIo } from './lib/node-io.impure.ts';

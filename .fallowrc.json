@@ -211,11 +211,7 @@
       },
       {
         "name": "eval:edge",
-        "patterns": [
-          "packages/eval/evals/harness/adapters/**",
-          "packages/eval/evals/harness/promptfoo/**",
-          "packages/eval/evals/harness/phoenix/**"
-        ]
+        "patterns": ["packages/eval/evals/harness/promptfoo/**", "packages/eval/evals/harness/phoenix/**"]
       },
       {
         "name": "eval:core",
@@ -570,6 +566,7 @@
           "adr:packs",
           "eval",
           "eval:pure",
+          "eval:core",
           "eval:assets",
           "cli"
         ]
@@ -593,6 +590,7 @@
           "adr:packs",
           "eval",
           "eval:pure",
+          "eval:core",
           "eval:assets",
           "cli:pure"
         ]

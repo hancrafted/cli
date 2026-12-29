@@ -48,7 +48,7 @@ Open the index of the matching domain, then the index of the kind you need, then
 
 <!-- domains:end -->
 
-Use the words of the shared glossary and of your area's; [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists them. IA-07 says how a new term is approved, and it overrules any skill that says otherwise. Always say which harness you mean: the markdown command `hancrafted markdown`, once published as `markdown-harness`, or the host harness that runs you, such as Claude Code or Codex.
+Use the words of the shared glossary and of your area's; [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists them. IA-07 says how a new term is approved, and it overrules any skill that says otherwise. Always say which harness you mean: the markdown command `hancrafted markdown`, once published as `markdown-harness`, or the agent harness that runs you, such as Claude Code or Codex.
 
 ## Work in this repository
 
