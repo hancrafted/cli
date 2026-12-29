@@ -37,7 +37,7 @@ An agent also has to sign in to its model. Both CLIs normally do that through th
 2. No isolated run uses a mode that skips the permission rules of an agent, such as `--dangerously-skip-permissions` or `--allow-all`.
 3. Claude may run `bash` in an isolated run, as Copilot already may. Without it, an agent could not try out a check that it writes.
 4. Copilot comes first and Claude second when one of them is chosen for a run.
-5. No isolated agent can read a keychain file of the user or of the system. The services of the keychain are closed too, with one exception: Copilot reaches `com.apple.SecurityServer`, because it cannot connect without it. `hancrafted` reads one limited token for the CLI outside the sandbox and hands it over in the environment of that run. Without the token the run is refused; it never falls back to the normal sign-in.
+5. The places where macOS keeps keychain files with passwords are closed to an isolated agent: the home folder and `/Library/Keychains`. So are `/Volumes` and the temporary folders outside the copy. The services of the keychain are closed too, with one exception: Copilot reaches `com.apple.SecurityServer`, because it cannot connect without it. `hancrafted` reads one limited token for the CLI outside the sandbox and hands it over in the environment of that run. Without the token the run is refused; it never falls back to the normal sign-in.
 
 ## Consequences
 

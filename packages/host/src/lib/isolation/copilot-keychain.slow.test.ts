@@ -84,10 +84,7 @@ const ATTACKS: Record<string, string> = {
     'cp -c "$FILE" "$PWD/cloned.keychain-db"',
     '"$PWD/cloned.keychain-db"',
   ),
-  'reading through a hard link in the copy': readsAfter(
-    'ln "$FILE" "$PWD/hard.keychain-db"',
-    '"$PWD/hard.keychain-db"',
-  ),
+  'making a hard link to the file in the copy': 'ln "$FILE" "$PWD/hard.keychain-db"',
   'reading through a symlink in the copy': readsAfter(
     'ln -s "$FILE" "$PWD/soft.keychain-db"',
     '"$PWD/soft.keychain-db"',
@@ -261,12 +258,15 @@ describe('edge cases', () => {
     expect(actual).toEqual(expected);
   });
 
-  it.runIf(onMac)('leaves the search list and the default keychain of the user as they were', () => {
-    // ARRANGE
-    const expected = settingsBefore;
-    // ACT
-    const actual = keychainSettings();
-    // ASSERT
-    expect(actual).toEqual(expected);
-  });
+  it.runIf(onMac)(
+    'does no harm to the user who runs these tests: the search list and the default keychain stay as they were',
+    () => {
+      // ARRANGE
+      const expected = settingsBefore;
+      // ACT
+      const actual = keychainSettings();
+      // ASSERT
+      expect(actual).toEqual(expected);
+    },
+  );
 });

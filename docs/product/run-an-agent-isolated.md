@@ -92,7 +92,8 @@ The answer of an isolated run lists the refused connections in `refusedConnectio
 - With a name that it knows or guesses, an agent sees the size and the times of a closed file, but not the content. It cannot list a folder.
 - A model host accepts any key, so a process inside can send data to another account on the same host.
 - A model host can also serve other features of the signed-in account. The token of the CLI may be able to use them.
-- Copilot can perhaps lock your keychains, or make macOS ask for a password. Neither was tried. Do not type a password into a dialog that you did not expect while an isolated Copilot runs.
+- A keychain file that you keep outside the closed folders, for example below `/opt`, can be read. While it is unlocked, an isolated Copilot can read its passwords too.
+- Copilot can perhaps lock all your keychains at once, or make macOS ask for a password. Neither was tried. Do not type a password into a dialog that you did not expect while an isolated Copilot runs.
 - A process that leaves its process group outlives the run. It stays inside the sandbox.
 - The hooks in the settings of the repository run for Claude, inside the sandbox.
 
