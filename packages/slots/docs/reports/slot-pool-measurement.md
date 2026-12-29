@@ -1,3 +1,10 @@
+---
+title: First measurement of the slot pool
+description: What up to 8 parallel gates of one repository showed with the pool on and off, and why the pool became off by default. The load tests that came later go up to 16 gates.
+type: report
+date: 2026-12-13
+---
+
 # Slot pool measurement (U2c)
 
 Question: does the machine-wide slot pool (`@hancrafted/slots`, `HANCRAFTED_SLOTS=on|off`) earn its place? The operator's criterion, in order: (1) gate failures caused by CPU contention, meaning a step that fails when runs overlap but passes alone, above all in the slow lane and the hook plans; (2) wall time; (3) machine responsiveness. A longer wall time is acceptable if it brings contention failures to zero.

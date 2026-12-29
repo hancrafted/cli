@@ -1,3 +1,10 @@
+---
+title: Verdict of the architecture arena
+description: The scores of the three candidate designs, why candidate 1 became the base, and what was taken from the other two.
+type: report
+date: 2026-12-12
+---
+
 # Judge verdict: hancrafted base architecture
 
 Goal: pick the base architecture for the `hancrafted` monorepo (one binary absorbing three repos, clean dependency inversion, one root `.archgate`).

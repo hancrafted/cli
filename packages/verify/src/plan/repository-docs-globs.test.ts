@@ -8,20 +8,23 @@ const { docsGlobs } = JSON.parse(readFileSync(new URL('../../../../harness.confi
 
 describe('success cases', () => {
   describe('the docsGlobs of this repository', () => {
-    it.each(['markdown', 'slots'])('lets a change to the %s documents alone skip the tests', (domain) => {
-      // ARRANGE
-      const paths = [`packages/${domain}/docs/index.md`, `packages/${domain}/docs/product/any.md`];
-      // ACT
-      const actual = changeKind(paths, docsGlobs);
-      // ASSERT
-      expect(actual.docsOnly).toBe(true);
-    });
+    it.each(['markdown', 'slots', 'adr', 'init', 'verify', 'eval'])(
+      'lets a change to the %s documents alone skip the tests',
+      (domain) => {
+        // ARRANGE
+        const paths = [`packages/${domain}/docs/index.md`, `packages/${domain}/docs/decision-records/any.md`];
+        // ACT
+        const actual = changeKind(paths, docsGlobs);
+        // ASSERT
+        expect(actual.docsOnly).toBe(true);
+      },
+    );
   });
 });
 
 describe('failure cases', () => {
   describe('the docsGlobs of this repository', () => {
-    it.each(['packages/init/docs/setup-knowledge.md', 'markdown-harness.config.yaml'])(
+    it.each(['packages/init/docs/reports/setup-knowledge.md', 'markdown-harness.config.yaml'])(
       'runs the tests for a change to %s, which tests read',
       (path) => {
         // ARRANGE

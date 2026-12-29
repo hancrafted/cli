@@ -1,3 +1,10 @@
+---
+title: 'Candidate 1: nine packages with a types-only kernel'
+description: The design that won and became the base of the architecture sketch.
+type: report
+date: 2026-12-12
+---
+
 # hancrafted monorepo: architect sketch (candidate 1)
 
 Goal: one `hancrafted` binary (bun --compile, darwin-arm64) that absorbs markdown-harness, typescript-ai-harness and the skills eval harness, with the package graph, ports, ADRs and tooling fixed before more code moves.

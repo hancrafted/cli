@@ -240,7 +240,7 @@ repo (so a staged change can never commit a red tree).
 
 ## Development
 
-This package is a workspace of the `hancrafted` monorepo; see `docs/architecture/sketch.md` at its root. The plan builders (`src/integrations`) are pure and return an `Action[]`. `src/apply` runs the actions over the `Fs` and `Proc` ports, and `src/prompt` is the only code that asks questions. `hancrafted init render <dir>` renders the harness without side effects, and `scripts/parity-init.ts` compares that render with the one `typescript-ai-harness` made, every difference listed with its reason in `scripts/parity-init.allowlist.json`.
+This package is a workspace of the `hancrafted` monorepo; see `AGENTS.md` at its root. The plan builders (`src/integrations`) are pure and return an `Action[]`. `src/apply` runs the actions over the `Fs` and `Proc` ports, and `src/prompt` is the only code that asks questions. `hancrafted init render <dir>` renders the harness without side effects, and `scripts/parity-init.ts` compares that render with the one `typescript-ai-harness` made, every difference listed with its reason in `scripts/parity-init.allowlist.json`.
 
 ## License
 

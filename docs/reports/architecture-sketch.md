@@ -1,6 +1,13 @@
+---
+title: Architecture sketch of the monorepo
+description: 'The design that this repository was built from, with later changes and who accepted them in section 8. It is history: the ADRs and the code say what holds. Read it for a reason that no ADR gives.'
+type: report
+date: 2026-12-27
+---
+
 # hancrafted monorepo: architecture sketch
 
-Status: **draft for the operator's review.** Nothing below is implemented yet. Synthesized from a three-way arena (base: candidate 1; grafts from candidates 2 and 3; see `docs/architecture/arena/` and §8). Changes after acceptance are recorded in §8 with who accepted them.
+Status: **draft for the operator's review.** Nothing below is implemented yet. Synthesized from a three-way arena (base: candidate 1; grafts from candidates 2 and 3; see `docs/reports/architecture-arena/` and §8). Changes after acceptance are recorded in §8 with who accepted them.
 
 Goal: one `hancrafted` binary (bun --compile, darwin-arm64) that absorbs markdown-harness, typescript-ai-harness and the skills eval harness, with the package graph, ports, ADRs and tooling fixed before more code moves.
 
@@ -220,10 +227,10 @@ Pool semantics.
 - **Tickets** are one file per waiter, ordered by class and then by creation time. A ticket whose pid is dead is deleted by whoever next holds the mutex, so a crashed waiter never blocks the queue.
 - **Nesting.** Each child gets `HANCRAFTED_LEASE=<id>:<cpu>`. A process that has this variable never touches the pool: its `acquire` returns `min(request.maximum, parent cpu)` at once. Siblings under one parent may together exceed the parent's grant; that over-subscription is bounded by the parent's own step concurrency and is measured in U2, not assumed away.
 
-**Slot pool isolation** (operator decision after the U-1 spike was stopped; see `slot-premise-spike.md`).
+**Slot pool isolation** (operator decision after the U-1 spike was stopped; see `packages/slots/docs/reports/slot-premise-spike.md`).
 - **One seam.** `SlotRequest`, `Lease`, `LeaseOwner`, `SlotPool` live in `kernel/src/slots.types.ts`. verify and eval depend on that interface only. `@hancrafted/slots` is imported by `cli/src/compose.ts` and nothing else (rule 21).
 - **Off switch.** `slotsEnabled` returns off on `win32` first, even when `HANCRAFTED_SLOTS=on`; elsewhere `HANCRAFTED_SLOTS=on|off` wins, then `CI` set means off, then `harness.config.json` `slots` (`"on"`, `"off"`, `true` or `false`), and with none of them the pool is **off**. Off, `compose` wires `unboundedPool`: about 10 lines in `cli`, granting every request its `maximum` at once with `timeoutScale` from today's `load.ts` idle maths. That is today's behaviour minus the per-repo test lock. Default: **off**.
-- **Default off** (operator decision after the U2c measurement, `slot-pool-measurement.md`). Once verify's `--testTimeout` override is fixed, the pool prevented no failure at K≤8 concurrent verifies and cost 14 to 25 % of the makespan; its one gain is responsiveness (p95 of `node -e 0` at 200 to 400 ms instead of 0.7 to 2.4 s). The package stays behind the flag, and the default is revisited after a K=16 run. `HANCRAFTED_SLOTS=on` or `slots` on in `harness.config.json` turns it on; `CI` still forces it off unless `HANCRAFTED_SLOTS=on`, and Windows always does.
+- **Default off** (operator decision after the U2c measurement, `packages/slots/docs/reports/slot-pool-measurement.md`). Once verify's `--testTimeout` override is fixed, the pool prevented no failure at K≤8 concurrent verifies and cost 14 to 25 % of the makespan; its one gain is responsiveness (p95 of `node -e 0` at 200 to 400 ms instead of 0.7 to 2.4 s). The package stays behind the flag, and the default is revisited after a K=16 run. `HANCRAFTED_SLOTS=on` or `slots` on in `harness.config.json` turns it on; `CI` still forces it off unless `HANCRAFTED_SLOTS=on`, and Windows always does.
 - **Windows is off** (operator decision). The mutex generations and every record write rely on atomic renames, and a Windows rename can fail while another process holds a file inside open; no test has run the pool there, so a Windows gate could fail on the pool instead of on its own checks. The platform comes from `Machine.platform`, so the rule is tested on darwin. A Windows CI job that runs the pool tests lands before release (U7); until it is green the pool stays off there.
 - **Types stay honest.** `execStep` still needs a `Lease`, so the type-level guarantee holds either way. Only who grants it changes.
 - **Removal.** Delete `packages/slots`, its zone, ARCH-005 and one line in `compose`; nothing else references it. Rule 22 keeps both paths proven equivalent until then.
@@ -386,7 +393,7 @@ Order (fits the existing U1..U7): U1 root toolchain + kernel/host + markdown (ow
 
 ## 8. Arena synthesis and open items
 
-Base: candidate 1 (Opus). Cross-judge (Fable, other family than the parent) scored C1 24/30, C2 22, C3 16 and agreed on the base. My own criterion-by-criterion read agreed. Inputs and verdict: `docs/architecture/arena/`.
+Base: candidate 1 (Opus). Cross-judge (Fable, other family than the parent) scored C1 24/30, C2 22, C3 16 and agreed on the base. My own criterion-by-criterion read agreed. Inputs and verdict: `docs/reports/architecture-arena/`.
 
 Grafts:
 - From C2: narrow `createXCommand(ports: XPorts)` factories instead of one `CommandContext` bag; markdown keeps its declared gate and paths in U1; load-aware grant `floor(cores × idle)` with below-minimum = wait; `CI=1` bypass; the rule "a port with one consumer lives with that consumer"; fallow `requireAllFiles`.
@@ -411,7 +418,7 @@ Decisions for the operator:
 - ~~B. markdown's comment lines~~: resolved by the audit, codemod in U1, no exemption.
 - C. **Decided (operator): release targets are macOS (darwin-arm64) and Windows (windows-x64) first.** Consequences: the Windows branches stay (the audit's Windows cut is reversed); `Proc`, `Fs` and `Machine.stateDirectory` need Windows behaviour (`%LOCALAPPDATA%\hancrafted`, `.cmd` shims, process-group kill); `slots`' mkdir mutex and pid liveness need a Windows check. Decided in U3 (operator): ship a linux-x64 binary as a CI target, so the CI `init` generates stays on `ubuntu-latest`.
 
-U-1 revisions (2026-12-12): ADR direction reversed (packs in `packages/adr/packs`, repo syncs like a target); `slots` kept as designed but isolated behind kernel's `SlotPool`, an on/off flag and a one-line removal; audit cuts folded into §5 and §7 (`subtraction-audit.md`). The slot premise spike was stopped by the operator after one round (`slot-premise-spike.md`); its pool-on/off comparison moves to U2. Accepted by: operator (slots isolation, in chat); ADR reversal and cuts pending the operator's review of this diff.
+U-1 revisions (2026-12-12): ADR direction reversed (packs in `packages/adr/packs`, repo syncs like a target); `slots` kept as designed but isolated behind kernel's `SlotPool`, an on/off flag and a one-line removal; audit cuts folded into §5 and §7 (`subtraction-audit.md`). The slot premise spike was stopped by the operator after one round (`packages/slots/docs/reports/slot-premise-spike.md`); its pool-on/off comparison moves to U2. Accepted by: operator (slots isolation, in chat); ADR reversal and cuts pending the operator's review of this diff.
 
 U3a (2026-12-13): the embedded-assets path and the `adr` command, as built. Accepted by: pending the operator's review of this diff.
 - **Assets port.** `Ports.assets` joins `fs`, `proc`, `clock` and `machine`. host holds `treeAssets(root)`, `embeddedAssets(table)` and `sourceTreeRoot()`; `nodePorts(assets = embeddedAssets({}))` takes the adapter, `memoryPorts({ assets })` seeds one table. One contract suite (`assets.contract.test.ts`) runs tree, embedded and memory. An unknown id throws; `list` skips dot files in the tree and sorts by code point.

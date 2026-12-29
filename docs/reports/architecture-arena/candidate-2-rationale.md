@@ -1,3 +1,10 @@
+---
+title: 'Candidate 2: rejected alternatives'
+description: What the author of candidate 2 considered and rejected, such as a port for every effect.
+type: report
+date: 2026-12-12
+---
+
 # Rationale (candidate 2)
 
 Chosen shape: functional core / imperative shell per domain, three shared ports in a types-only `kernel`,

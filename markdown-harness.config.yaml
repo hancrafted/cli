@@ -12,6 +12,7 @@ frontmatter:
         - docs/product/
         - docs/decision-records/
         - docs/reports/
+        - docs/reports/architecture-arena/
         - packages/markdown/docs/
         - packages/markdown/docs/product/
         - packages/markdown/docs/decision-records/
@@ -20,6 +21,22 @@ frontmatter:
         - packages/slots/docs/product/
         - packages/slots/docs/decision-records/
         - packages/slots/docs/reports/
+        - packages/adr/docs/
+        - packages/adr/docs/product/
+        - packages/adr/docs/decision-records/
+        - packages/adr/docs/reports/
+        - packages/init/docs/
+        - packages/init/docs/product/
+        - packages/init/docs/decision-records/
+        - packages/init/docs/reports/
+        - packages/verify/docs/
+        - packages/verify/docs/product/
+        - packages/verify/docs/decision-records/
+        - packages/verify/docs/reports/
+        - packages/eval/docs/
+        - packages/eval/docs/product/
+        - packages/eval/docs/decision-records/
+        - packages/eval/docs/reports/
       fileNames: [index.md]
       intent: >-
         An index is one step on the way from AGENTS.md to a document. Write its title, its description and any
@@ -43,6 +60,10 @@ frontmatter:
         - docs/product/
         - packages/markdown/docs/product/
         - packages/slots/docs/product/
+        - packages/adr/docs/product/
+        - packages/init/docs/product/
+        - packages/verify/docs/product/
+        - packages/eval/docs/product/
       intent: >-
         A product document says what something does today, for whom, why, and how to use it. Correct it when the
         product changes. Put measurements in reports/ and the choice between options in decision-records/.
@@ -65,6 +86,10 @@ frontmatter:
         - docs/decision-records/
         - packages/markdown/docs/decision-records/
         - packages/slots/docs/decision-records/
+        - packages/adr/docs/decision-records/
+        - packages/init/docs/decision-records/
+        - packages/verify/docs/decision-records/
+        - packages/eval/docs/decision-records/
       intent: >-
         A decision record says what was decided and why. Write an ADR instead when a rule can
         enforce the decision or the decision is meant to ship. Change the record when the decision changes, and
@@ -86,8 +111,13 @@ frontmatter:
     - ruleId: report
       folders:
         - docs/reports/
+        - docs/reports/architecture-arena/
         - packages/markdown/docs/reports/
         - packages/slots/docs/reports/
+        - packages/adr/docs/reports/
+        - packages/init/docs/reports/
+        - packages/verify/docs/reports/
+        - packages/eval/docs/reports/
       intent: >-
         A report says what was measured or tried, and with what result. It stays true for its date only, so nobody
         corrects it when the product changes. Put what holds today in product/.
@@ -159,6 +189,7 @@ indexes:
     docs/:
     docs/reports/:
       entryFields: [date]
+    docs/reports/architecture-arena/:
     packages/markdown/docs/:
     packages/markdown/docs/product/:
     packages/markdown/docs/decision-records/:
@@ -168,4 +199,14 @@ indexes:
     packages/slots/docs/:
     packages/slots/docs/product/:
     packages/slots/docs/reports/:
+      entryFields: [date]
+    packages/adr/docs/:
+    packages/init/docs/:
+    packages/init/docs/decision-records/:
+      entryFields: [type]
+    packages/init/docs/reports/:
+      entryFields: [date]
+    packages/verify/docs/:
+    packages/eval/docs/:
+    packages/eval/docs/reports/:
       entryFields: [date]

@@ -1,3 +1,10 @@
+---
+title: Task and facts for the architecture arena
+description: The goal, the decisions already made and the facts about the three old repositories that every candidate design started from.
+type: report
+date: 2026-12-12
+---
+
 # Grounding: hancrafted monorepo architecture
 
 ## Goal (operator's words, paraphrased)

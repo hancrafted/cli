@@ -235,12 +235,12 @@ The levels mean the following:
 
 [Issue 14](https://github.com/hancrafted/cli/issues/14) asked for a measurement with 16 gates at once before deciding what happens to the pool. The result supports keeping it: on in repositories where many agents work, and off by default elsewhere, because a few gates at a time pass without it.
 
-The [first measurement](../../../../docs/architecture/slot-pool-measurement.md) found no failure that the pool prevented with up to 8 gates of one repository. The second campaign agrees: the pool prevents failures only under heavier load.
+The [first measurement](slot-pool-measurement.md) found no failure that the pool prevented with up to 8 gates of one repository. The second campaign agrees: the pool prevents failures only under heavier load.
 
 ## Further reading
 
-- [Architecture sketch](../../../../docs/architecture/sketch.md): the design of the pool and the reason for each rule
-- [First pool measurement](../../../../docs/architecture/slot-pool-measurement.md): up to 8 parallel gates of one repository
+- [Architecture sketch](../../../../docs/reports/architecture-sketch.md): the design of the pool and the reason for each rule
+- [First pool measurement](slot-pool-measurement.md): up to 8 parallel gates of one repository
 - [Pull request 30](https://github.com/hancrafted/cli/pull/30): turned the pool on in this repository
 - [Skills pull request 262](https://github.com/hancrafted/skills/pull/262): turned the pool on in the skills repository
 

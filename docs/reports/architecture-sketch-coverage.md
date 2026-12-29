@@ -1,6 +1,6 @@
 ---
 title: Coverage of the architecture sketch
-description: Where each statement of the architecture sketch lives today, which ones have no home yet, and the proposals that would give them one. Open it before you retire the sketch or decide on a proposal.
+description: Where each statement of the architecture sketch lives today, which ones have no home yet, and the proposals that would give them one. Open it before you decide on a proposal or delete the sketch.
 type: report
 date: 2026-12-28
 ---
@@ -36,11 +36,11 @@ The sketch has nine headings, but one heading holds up to 68 statements. So the 
 
 The audit log in `.audit/` has some of the missing reasons. It does not count as a home, because it is sorted by date and nothing leads from the code to it.
 
-**Differs** marks a place where the sketch contradicts the code of today. Line numbers are those of commit `f3ccf48f`.
+**Differs** marks a place where the sketch contradicts the code of today. Line numbers are those of commit `f3ccf48f`. Some files have moved since then, and the paths here are the new ones.
 
 | Section | What it says | Status | Where it lives now | Evidence |
 | --- | --- | --- | --- | --- |
-| hancrafted monorepo: architecture sketch | The title of the document. | history | Git keeps the sketch. | `docs/architecture/sketch.md` |
+| hancrafted monorepo: architecture sketch | The title of the document. | history | Git keeps the sketch. | `docs/reports/architecture-sketch.md` |
 | §0 "Status: draft for the operator's" | The sketch is a draft and nothing is implemented. | history | No home needed. | **Differs:** all nine packages exist, `package.json:4-14`. |
 | §0 "Goal: one hancrafted binary (bun" | One binary takes over the markdown command, the init command and the eval harness. | ADR | ARCH-001 §1 | `packages/cli/src/main.ts:18-20`. **Differs:** a linux-x64 binary is built too, `package.json:24`. |
 | §0 "Measured inputs (this checkout): markdown" | Line, import and test counts at the time of the import. | history | This report and git. | The counts describe December 2026 and nothing reads them. |
@@ -161,14 +161,14 @@ The audit log in `.audit/` has some of the missing reasons. It does not count as
 | 7. Migration fit | How much of the imported code survives. | history | Git and `.audit/` | The migration is over. |
 | §7 "Survival percentages are estimates from" | The percentages are estimates. | history | No home needed. | The migration is over. |
 | §7 markdown | Which markdown files move unchanged. | history | Git | The package kept its layout, `harness.config.json:101-118`. |
-| §7 markdown, the cuts | What was deleted from markdown. | history | `docs/architecture/subtraction-audit.md` | The assess hook became a flag of the command: `packages/markdown/src/packages/cli/lib/run/assess-hook.pure.ts:18` |
+| §7 markdown, the cuts | What was deleted from markdown. | history | `docs/reports/subtraction-audit.md` | The assess hook became a flag of the command: `packages/markdown/src/packages/cli/lib/run/assess-hook.pure.ts:18` |
 | §7 init | Which init files survive and which move to `verify`, `adr` and `host`. | history | Git | `packages/verify/src/plan/plans.pure.ts:148` |
-| §7 init, the cuts | What was deleted from init: installing itself, scripts at apply time, the test lock. | history | `docs/architecture/subtraction-audit.md` | `hancraftedVersion` replaced installing itself: `harness.config.json:477` |
+| §7 init, the cuts | What was deleted from init: installing itself, scripts at apply time, the test lock. | history | `docs/reports/subtraction-audit.md` | `hancraftedVersion` replaced installing itself: `harness.config.json:477` |
 | §7 eval | Which eval files survive. | history | Git and `scripts/eval-strip/keep.txt` | `harness.config.json:444`. **Differs:** the skills and suites that the sketch leaves in `hancrafted/skills` are in `skills/` and `evals/skills/` now. |
-| §7 eval, the cuts | What was deleted from eval, with `traces.json` and the `Agent` port on the list. | history | `docs/architecture/subtraction-audit.md` | **Differs:** both still exist, `packages/eval/evals/harness/ports.ts:24-26` and `packages/eval/evals/README.md:33`. `hancrafted eval view` was not built; `package.json:47` has a script instead. |
+| §7 eval, the cuts | What was deleted from eval, with `traces.json` and the `Agent` port on the list. | history | `docs/reports/subtraction-audit.md` | **Differs:** both still exist, `packages/eval/evals/harness/ports.ts:24-26` and `packages/eval/evals/README.md:33`. `hancrafted eval view` was not built; `package.json:47` has a script instead. |
 | §7 "Order (fits the existing U1..U7):" | The order of the work. | history | `.audit/hancrafted-monorepo.todo.md` | The units are done. |
-| 8. Arena synthesis and open items | How the design was chosen and what changed later. | history | `docs/architecture/arena/` | The parts that still hold are in the rows below. |
-| §8 "Base: candidate 1 (Opus). Cross-judge" | Which candidate won and with what score. | history | `docs/architecture/arena/` | The files are in this repository. |
+| 8. Arena synthesis and open items | How the design was chosen and what changed later. | history | `docs/reports/architecture-arena/` | The parts that still hold are in the rows below. |
+| §8 "Base: candidate 1 (Opus). Cross-judge" | Which candidate won and with what score. | history | `docs/reports/architecture-arena/` | The files are in this repository. |
 | §8 From C2 | Narrow factories, the markdown gate, the load-aware grant, the CI bypass and the rule for a port with one consumer. | ADR | ARCH-001, ARCH-002, ARCH-005 | Only the rule for a port is open, see the row "Rule: .pure.ts takes data and". |
 | §8 From C3 | The smoke test of the binary, the lease owner and `contract.ts`. | ADR | ARCH-003 §1.3, ARCH-004 §2.3; the code has the lease owner | `packages/kernel/src/lib/slots.types.ts:14-19` |
 | §8 Judge fixes to C1 | Small corrections to the ports and the pool. | code | `packages/kernel/src/lib/ports.types.ts` | `packages/kernel/src/lib/ports.types.ts:69` |
@@ -212,7 +212,7 @@ The audit log in `.audit/` has some of the missing reasons. It does not count as
 | §8 U3e: Exemption left | One exemption for markdown is left. | history | Git | **Differs:** none is left, `harness.config.json:37`. |
 | §8 U3f | The root files of markdown moved into a Package. | history | The rows below | ARCH-001 §2.1 |
 | §8 U3f: Where the three files went | The factory and two tests are in the Package `cli`. | code | `packages/markdown` | `packages/markdown/src/packages/cli/index.ts:5` |
-| §8 U3f: Why cli | The Package `cli` owns the command surface. | code | `packages/markdown/CONTEXT.md` | `packages/markdown/CONTEXT.md:106-108`, `packages/markdown/CONTEXT.md:145` |
+| §8 U3f: Why cli | The Package `cli` owns the command surface. | code | `packages/markdown/GLOSSARY.md` | `packages/markdown/GLOSSARY.md:106-108`, `packages/markdown/GLOSSARY.md:145` |
 | §8 U3f: ARCH-001 | The ADR names the path of markdown as the one exception. | ADR | ARCH-001 §2.1 | `.archgate/adrs/ARCH-001-one-binary-one-command-contract.md:27` |
 | §8 U3f: Exemptions | No exemption is left. | code | `harness.config.json` | `harness.config.json:37` |
 | §8 U3f: Proof | Test counts before and after the move. | history | Git | The numbers describe one day. |
@@ -474,7 +474,7 @@ These places name the sketch and must change when it moves or goes away:
 - The References of ARCH-001 to ARCH-006, and the last sentence about exceptions in ARCH-001.
 - `.archgate/adrs/ARCH-003-workspace-package-graph.rules.ts:6`: a `spec:` marker points to a heading of the sketch. The rule `pointer-targets` of HCODE-004 fails when that heading is gone.
 - `scripts/knowledge-config.test.ts:144`: a test uses the path of the sketch as its example of a document that no rule covers. It needs another example.
-- `docs/architecture/slot-premise-spike.md` and `docs/architecture/subtraction-audit.md`.
+- `packages/slots/docs/reports/slot-premise-spike.md` and `docs/reports/subtraction-audit.md`.
 - `docs/index.md` and `docs/reports/index.md`: they repeat the description of this report.
 
 The audit log and the list of units in `.audit/` name the sketch too. They are history and can stay as they are.

@@ -2,7 +2,7 @@
 
 `CLAUDE.md` is a symlink to this file. Edit `AGENTS.md`.
 
-This repository builds one binary from npm workspaces under `packages/`. Read [`docs/architecture/sketch.md`](docs/architecture/sketch.md) before you add a package, a dependency edge, a port or a command.
+This repository builds one binary from npm workspaces under `packages/`. Read ARCH-001 to ARCH-003 before you add a package, a dependency edge, a port or a command.
 
 The three visions below are generated from [`docs/vision/`](docs/vision/INDEX.md). To change one, edit its file there and run `npm run gen:agents`.
 
@@ -188,8 +188,12 @@ Open the index of the matching domain, then the index of the kind you need, then
 
 <!-- domains:start -->
 
+- [ADR domain](packages/adr/docs/index.md) - The `hancrafted adr` command and the ADR packs that it installs and checks. Open it before you change a pack, the sync or the check.
+- [Eval domain](packages/eval/docs/index.md) - The `hancrafted eval` command, which runs the evals of a skill. Open it before you change the runner, an adapter or a grader contract, or when a run gives no result.
+- [Init domain](packages/init/docs/index.md) - The `hancrafted init` and `hancrafted update` commands, which set up a project and keep it current. Open it before you change what they write, or when one of them reports a conflict.
 - [Markdown domain](packages/markdown/docs/index.md) - The `hancrafted markdown` command, which checks markdown files against one config and writes their indexes. Open it before you change what the command does, its config language or its answers.
 - [Slot pool domain](packages/slots/docs/index.md) - The CPU budget that all `hancrafted` processes on one machine share. Open it to use or change the pool, when a push fails after a green gate, or to see what the pool gains and costs.
+- [Verify domain](packages/verify/docs/index.md) - The `hancrafted verify` command, which runs the gate and the git hooks. Open it before you change a plan, a step or a hook, or when one behaves in a way you did not expect.
 
 <!-- domains:end -->
 

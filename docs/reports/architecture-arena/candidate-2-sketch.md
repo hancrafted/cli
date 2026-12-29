@@ -1,3 +1,10 @@
+---
+title: 'Candidate 2: ten packages in three layers'
+description: The runner-up, with three shared ports and direct file access in each domain.
+type: report
+date: 2026-12-12
+---
+
 # hancrafted monorepo: architecture sketch (candidate 2)
 
 Shape in one line: **ten workspace packages in three layers; domains are functional-core/imperative-shell and

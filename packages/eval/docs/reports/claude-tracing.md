@@ -1,3 +1,10 @@
+---
+title: Why Claude Code lost its first trace span
+description: The start-up race in Claude Code that dropped the traces of an eval run, and the proof that beta tracing avoids it. Read it before you change how the Claude adapter exports traces.
+type: report
+date: 2026-12-14
+---
+
 # U5g: why the Claude SessionStart delay was needed
 
 The two-second SessionStart hook (D1) hid a start-up race in Claude Code 2.1.332. Under a claude.ai login, the CLI holds its OpenTelemetry init until the remote managed settings fetch settles, and a headless run starts its first interaction before that. The adapter now uses the CLI's beta tracing, which a headless run initialises before the first prompt, and the hook is gone.
