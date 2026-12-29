@@ -4,8 +4,8 @@ id: HDOC-004
 title: 'Glossaries'
 domain: harness-doc
 rules: false
-files: ['GLOSSARY*.md', 'packages/*/GLOSSARY.md']
-paths: ['GLOSSARY*.md', 'packages/*/GLOSSARY.md']
+files: ['GLOSSARY*.md', 'packages/*/GLOSSARY.md', 'skills/*/GLOSSARY.md']
+paths: ['GLOSSARY*.md', 'packages/*/GLOSSARY.md', 'skills/*/GLOSSARY.md']
 description: 'One glossary for the shared words and one for each domain, linked from one map, with only terms that the Maintainer accepted.'
 ---
 

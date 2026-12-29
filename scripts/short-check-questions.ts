@@ -7,7 +7,8 @@ import { textIn, withBlock } from './agents-blocks.ts';
 import type { Answer, Host, OutputsOf, Subagent, SubagentAnswer } from './short-check-hosts.ts';
 
 const GUIDE = 'AGENTS.md';
-const HOOK_FILES = ['.claude/settings.json', '.github/hooks/subagent-context.json', 'scripts/subagent-context.ts'];
+const HOOK_CONFIGS = ['.claude/settings.json', '.github/hooks/subagent-context.json'];
+const HOOK_SCRIPT = /\bscripts\/[\w-]+\.ts\b/g;
 const VISIONS = 'docs/vision/*.md';
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n/;
 const ORDINARY_TASK =
@@ -164,11 +165,17 @@ function readingTrial({ host, root, without }: Setup): Trial {
   };
 }
 
+function hookFiles(): Files {
+  const read = (path: string): [string, string] => [path, readFileSync(path, 'utf8')];
+  const configs = HOOK_CONFIGS.map(read);
+  const scripts = new Set(configs.flatMap(([, text]) => text.match(HOOK_SCRIPT) ?? []));
+  return Object.fromEntries([...configs, ...[...scripts].map(read)]);
+}
+
 function hookTrial({ host, root, without }: Setup, visions: Files, task: string): Trial {
   const { subagent } = host;
-  const hooks = without === 'hooks' ? [] : HOOK_FILES.map((path) => [path, readFileSync(path, 'utf8')]);
   const folder = folderWith(root, {
-    ...Object.fromEntries(hooks),
+    ...(without === 'hooks' ? {} : hookFiles()),
     ...(without === 'visions' ? {} : visions),
     [GUIDE]: readFileSync(GUIDE, 'utf8'),
   });

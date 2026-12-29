@@ -12,9 +12,10 @@ const linesOf = (path: string): string[] => (existsSync(path) ? readFileSync(pat
 const governed = new Set(linesOf(CONFIG).map((line) => line.trim()));
 const glossaries = ['GLOSSARY.md', ...domains.map((domain) => `packages/${domain}/GLOSSARY.md`)];
 
-const ungoverned = domains
-  .filter((domain) => !governed.has(`- packages/${domain}/`))
-  .map((domain) => `${CONFIG}: the glossary rule does not list packages/${domain}/`);
+const skills = globSync('skills/**/GLOSSARY.md').map(dirname).toSorted();
+const ungoverned = [...domains.map((domain) => `packages/${domain}`), ...skills]
+  .filter((folder) => !governed.has(`- ${folder}/`))
+  .map((folder) => `${CONFIG}: the glossary rule does not list ${folder}/`);
 const missing = glossaries.filter((glossary) => !existsSync(glossary)).map((glossary) => `${glossary}: does not exist`);
 const problems = [...missing, ...ungoverned];
 for (const problem of problems) console.error(problem);

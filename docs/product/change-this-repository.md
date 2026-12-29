@@ -37,7 +37,7 @@ Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads 
 
 ## Skills
 
-The source of every skill is `skills/<name>/`, and the principles and playbooks have a folder of their own there. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the root with `hancrafted eval <name>`. `packages/eval/skills/` holds only `hancrafted-setup`, the skill that the harness tests install.
+The source of a skill of this repository is `skills/<name>/`, and the principles and playbooks have a folder of their own there. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the root with `hancrafted eval <name>`. A skill that belongs to a package is in `packages/<name>/skills/`: `harness-update` in `init`, `markdown-harness` in `markdown`, and `hancrafted-setup`, which the harness tests install, in `eval`.
 
 ## Gate and exemptions
 
@@ -55,7 +55,7 @@ The source of every skill is `skills/<name>/`, and the principles and playbooks 
 
 The hooks run only when the session started in the root of a trusted checkout and Node runs TypeScript. Claude Code gives a subagent only a preview of a hook text above 10,000 characters, so each file has a hook of its own. `npm run gen:agents` refuses a longer file, and a file in `docs/vision/` that a hook does not name: add a new one to `.claude/settings.json` and `.github/hooks/subagent-context.json` first.
 
-`npm run check:visions-live -- <host harness>...` checks this with real agents, three times each. Commit first, because an agent with an ordinary task works in a copy of the last commit. A file counts as read only when every line of it reached the agent. The check does not see whether the agent read it before the work.
+`npm run check:visions-live -- <host harness>...` checks this with real agents, three times each. Commit first, because an agent with an ordinary task works in a copy of the last commit. A file counts as read only when every line of its text, without the frontmatter and blank lines, reached the agent. The check does not see whether the agent read it before the work.
 
 | Option | What it checks | Run it after a change to |
 | --- | --- | --- |

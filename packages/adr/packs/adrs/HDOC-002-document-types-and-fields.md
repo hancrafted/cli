@@ -4,8 +4,8 @@ id: HDOC-002
 title: 'Document Types and Fields'
 domain: harness-doc
 rules: false
-files: ['**/docs/**', 'GLOSSARY*.md', 'packages/*/GLOSSARY.md', 'markdown-harness.config.yaml']
-paths: ['**/docs/index.md', '**/docs/product/**/*.md', '**/docs/decision-records/**/*.md', '**/docs/reports/**/*.md', 'GLOSSARY*.md', 'packages/*/GLOSSARY.md', 'markdown-harness.config.yaml']
+files: ['**/docs/**', 'GLOSSARY*.md', 'packages/*/GLOSSARY.md', 'skills/*/GLOSSARY.md', 'markdown-harness.config.yaml']
+paths: ['**/docs/index.md', '**/docs/product/**/*.md', '**/docs/decision-records/**/*.md', '**/docs/reports/**/*.md', 'GLOSSARY*.md', 'packages/*/GLOSSARY.md', 'skills/*/GLOSSARY.md', 'markdown-harness.config.yaml']
 description: 'The six document types and the frontmatter that each one requires: title, description and type everywhere, a date on a report, a status on a decision record.'
 ---
 

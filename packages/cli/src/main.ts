@@ -6,7 +6,7 @@ import { execute } from './lib/execute.impure.ts';
 
 function assetsOfTree(root: AbsolutePath): Assets {
   const assets = treeAssets(root);
-  return process.cwd() === root ? assets : releasedAssets(assets);
+  return workingDirectory() === root ? assets : releasedAssets(assets);
 }
 
 async function assetsOfThisRuntime(): Promise<Assets> {
