@@ -1,7 +1,7 @@
 ---
 type: vision
 title: Product Vision
-description: What this repository builds and the six product tenets (PV-01 to PV-06). Read it before you decide what to build, what to automate or how far to trust a result.
+description: What this repository builds and the seven product tenets (PV-01 to PV-07). Read it before you decide what to build, what to automate or how far to trust a result.
 status: draft
 ---
 
@@ -58,3 +58,9 @@ Example: a new button colour needs only the first three layers. A larger feature
 A maintainer can use one feature without setting up everything else: with the CLI, and in some cases without it. What agents share, such as ticket leases, stays in the CLI. A hash shows whether a delivered file can be updated safely.
 
 Example: a project uses only the markdown checks and never sets up evals or Factory Workflows.
+
+### PV-07 · Decide before the execution starts
+
+New terms, ADRs and decision records that the work needs are settled before the execution starts. The Maintainer approves them together in one round, so that the execution does not have to wait for a person. A decision that only comes up during the work goes into the report and waits for the next round.
+
+Example: a plan for ticket leases brings one new term and one ADR. The Maintainer approves both with the plan, and the agent then works through the night without a question.

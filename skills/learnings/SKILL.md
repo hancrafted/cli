@@ -28,7 +28,7 @@ Home this skill reads or writes:
 
 - `docs/agents/skill-home/learnings/`: the skill home, written only by learnings; its `AGENTS.md` is the store's contract and lists the skills whose learning is off.
 
-Context protocol (SKL-003), identical in every stateful skill:
+Context protocol, identical in every stateful skill:
 
 1. Before reading or writing a home, read its `AGENTS.md`: it is the home's contract.
 2. When `AGENTS.md` is missing, setup has not run: run the skill's setup, ask its questions once and write `AGENTS.md`.

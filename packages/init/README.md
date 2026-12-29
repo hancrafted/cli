@@ -24,7 +24,7 @@ hooks, and applies everything in a single pass.
 
 ## Requirements
 
-- The **`hancrafted`** binary on your `PATH` (macOS, Linux or Windows build). Nothing else is installed to run it.
+- The **`hancrafted`** binary on your `PATH` (a release has one for macOS on Apple silicon and one for Linux x64). Nothing else is installed to run it.
 - **Node.js** 24+ and **npm** in the project (the tool assumes npm for installs and hooks).
 - **git** — run init in a git repository whose working tree is clean (everything committed), or in an empty folder, where init runs `git init`. Anywhere else it stops before any change.
 
@@ -163,9 +163,9 @@ Only the scripts for the integrations you selected are added. The `verify*` scri
 
 `hancrafted verify [quick|commit|all|push|static|unit|nightly|build] [--dry-run | --skippable]` runs a plan of checks. A step
 whose script or tool the project lacks is skipped and named, never failed. tsc is also skipped and
-named when it has nothing to check: git lists no `.ts`, `.mts`, `.cts` or `.tsx` file and
-`tsc --listFilesOnly` reports only TS18003, as in a fresh init repository. Pre-commit runs `commit`,
-pre-push runs `push`.
+named when it has nothing to check: git lists no `.ts`, `.mts`, `.cts` or `.tsx` file, and either no
+`tsconfig.json` exists in the folder or above it, or `tsc --listFilesOnly` reports only TS18003, as in
+a fresh init repository. Pre-commit runs `commit`, pre-push runs `push`.
 
 | Plan      | Steps                                                                                                                                                                                                                                                                                            |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -210,8 +210,9 @@ repo (so a staged change can never commit a red tree).
 - **Distribution.** The `hancrafted` binary, built with `bun build --compile` from the monorepo. The harness it installs pins the binary version in `harness.config.json` (`hancraftedVersion`), and the generated CI downloads the linux-x64 binary at that version from the GitHub release (a network error, an attempt longer than 90 seconds, HTTP 429 or HTTP 5xx is tried again after 2, 5 and 15 seconds, each with a `::warning::`, before the step fails naming the address and the cause), checks it against the `.sha256` file the same release publishes, and fails the step on a mismatch or a missing sum before it writes the binary. A repo that builds the binary itself sets `ciBinary` in `harness.config.json`: `{ "command": "<one-line shell command>", "path": "<repo-relative file the command writes>" }` (no absolute path, no `..`). Every rendered workflow (ci, nightly, eval) then gets a `binary` job that sets up node, installs dependencies, sets up bun (`oven-sh/setup-bun` pinned by commit SHA, bun 1.3.14), runs the command and uploads the file as the `hancrafted-binary` artifact; the other jobs need it, download it and install it through `HANCRAFTED_BINARY`, and no job downloads a release. The command must leave a linux-x64 binary, as the runner is ubuntu-latest. Without the key the jobs download the release at `hancraftedVersion`. A bad `ciBinary` stops `update` with exit 2. `ci.yml` stays a tool file, so adding or removing the key makes `update` replace it.
 - **Existing projects.** A recorded manifest stops init and points to `hancrafted update`. Another toolchain is left in place; the project's own files are judged as above. Bringing ADRs of the project into the HADR shape, removing ESLint or Prettier, and settling what the new gates flag remain hand steps (`skills/harness-update`).
 - **Known limits.** 0.3.3 supports GitHub (or no remote), npm, husky and Node `>=24 <25 || >=26`,
-  on Windows, Linux and macOS. pnpm, yarn, bun, GitLab and Bitbucket stop with a message. The
-  skills setup needs network access and `sh` (Git Bash on Windows). TypeScript 7 is the default;
+  on macOS and Linux. No release has a Windows binary yet
+  ([platforms](../../docs/decision-records/0002-platforms-with-a-release.md)). pnpm, yarn, bun, GitLab and Bitbucket stop with a message. The
+  skills setup needs network access and `sh`. TypeScript 7 is the default;
   a project with a tool that needs the compiler API (ts-jest, typedoc, vue-tsc, Angular, Next,
   tsup `dts`) gets TypeScript 6 and a notice. HMOD (module structure) is opt-in.
 - **Harness ADR packs.** The archgate integration copies the harness ADRs from this repo's

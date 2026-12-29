@@ -16,9 +16,11 @@ frontmatter:
           allowed:
             - value: true
               intent: >-
-                The playbook has a step that cannot be undone, so only the Maintainer starts it. Claude Code and
-                GitHub Copilot honour the key. Antigravity and Codex have none like it in SKILL.md, so say in the
-                description and under Human gates as well that only the Maintainer starts it.
+                The playbook has a step that cannot be undone, so only the Maintainer starts it. Claude Code,
+                GitHub Copilot and Antigravity honour the key. Codex does not, so set
+                `allow_implicit_invocation: false` under `policy:` in `agents/openai.yaml` beside this file. AGENTS.md
+                still lists the playbook, so say in the description and under Human gates as well that only the
+                Maintainer starts it.
             - value: false
               intent: Every step can be undone, so an agent may load the playbook when a task matches.
         metadata:

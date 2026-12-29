@@ -13,7 +13,7 @@ const KINDS = [
   { kind: 'product/', fields: COMMON, types: ['product'] },
   {
     kind: 'decision-records/',
-    fields: [...COMMON, 'status'],
+    fields: [...COMMON, 'status', 'verified[].by', 'verified[].at'],
     types: ['product-decision', 'technical-decision'],
   },
   { kind: 'reports/', fields: [...COMMON, 'date'], types: ['report'] },
@@ -77,6 +77,16 @@ const checkVision = (text: string): { code: number | null; out: string } =>
     text,
   );
 
+const recordWith = (approval: string): string =>
+  `---\ntitle: Example\ndescription: An example.\ntype: product-decision\nstatus: accepted\n${approval}\n---\n\n# Example\n`;
+
+const checkRecord = (text: string): { code: number | null; out: string } =>
+  checkOnly(
+    { frontmatter: configAt('markdown-harness.config.yaml')['frontmatter'] },
+    'docs/decision-records/example.md',
+    text,
+  );
+
 const checkAdr = (path: string, status: string): { code: number | null; out: string } =>
   checkOnly(configAt('.archgate/markdown-harness.config.yaml'), path, `---\ntype: adr\n${status}---\n\n# Decision\n`);
 
@@ -114,6 +124,18 @@ describe('success cases', () => {
         expect(requiredIn(answer)).toEqual(COMMON);
       },
     );
+
+    it.each([
+      ['no approval', ''],
+      ['the approval of a person', 'verified: [{ by: "human:han", at: 2026-12-29T09:08:07Z }]'],
+    ])('accepts a decision record with %s', (_name, approval) => {
+      // ARRANGE
+      const text = recordWith(approval);
+      // ACT
+      const actual = checkRecord(text);
+      // ASSERT
+      expect(actual.code).toBe(0);
+    });
   });
 
   describe('.archgate/markdown-harness.config.yaml', () => {
@@ -167,6 +189,22 @@ describe('failure cases', () => {
       const [answer] = query([path]);
       // ASSERT
       expect(allowedIn(answer, 'status')).toEqual(['accepted']);
+    });
+
+    it.each([
+      ['an empty list', 'verified: []', 'verified'],
+      ['no person', 'verified: [{ at: 2026-12-29T09:08:07Z }]', 'verified[0].by'],
+      ['an agent', 'verified: [{ by: "agent:builder", at: 2026-12-29T09:08:07Z }]', 'verified[0].by'],
+      ['no time', 'verified: [{ by: "human:han" }]', 'verified[0].at'],
+      ['a time that is only a word', 'verified: [{ by: "human:han", at: today }]', 'verified[0].at'],
+    ])('refuses a decision record whose approval has %s and names the field', (_name, approval, field) => {
+      // ARRANGE
+      const text = recordWith(approval);
+      // ACT
+      const actual = checkRecord(text);
+      // ASSERT
+      expect(actual.code).toBe(1);
+      expect(actual.out).toContain(`"${field}"`);
     });
   });
 

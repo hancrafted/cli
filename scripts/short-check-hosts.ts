@@ -1,3 +1,6 @@
+import { codexTranscriptOf, readCodexSubagent } from './short-check-codex.ts';
+import { at, callOf, listAt, textAt, typed } from './short-check-events.ts';
+
 const CLAUDE_SUBAGENT = 'Explore';
 const COPILOT_SUBAGENT = 'explore';
 const ANTIGRAVITY_SUBAGENT = 'prober';
@@ -9,6 +12,7 @@ export interface Answer {
 
 export interface SubagentAnswer extends Answer {
   readonly messages: string;
+  readonly isTaskHidden?: boolean;
   readonly received?: string;
 }
 
@@ -25,32 +29,10 @@ export interface Subagent {
 export interface Host {
   readonly binary: string;
   readonly args: (question: string) => string[];
+  readonly unsavedArgs?: readonly string[];
   readonly read: (events: readonly unknown[]) => Answer;
-  readonly subagent?: Subagent;
+  readonly subagent: Subagent;
 }
-
-function at(value: unknown, ...keys: readonly string[]): unknown {
-  return keys.reduce<unknown>(
-    (inner, key) => (typeof inner === 'object' && inner !== null ? Reflect.get(inner, key) : undefined),
-    value,
-  );
-}
-
-const textAt = (value: unknown, ...keys: readonly string[]): string => {
-  const found = at(value, ...keys);
-  return typeof found === 'string' ? found : '';
-};
-
-const listAt = (value: unknown, ...keys: readonly string[]): readonly unknown[] => {
-  const found = at(value, ...keys);
-  return Array.isArray(found) ? found : [];
-};
-
-const typed = (values: readonly unknown[], type: string): unknown[] =>
-  values.filter((value) => at(value, 'type') === type);
-
-const callOf = (name: string, input: unknown): string =>
-  input === undefined ? name : `${name} ${JSON.stringify(input)}`;
 
 function readClaudeSubagent(events: readonly unknown[]): SubagentAnswer | undefined {
   const calls = typed(
@@ -171,13 +153,26 @@ export const HOSTS: Readonly<Record<string, Host>> = {
   },
   codex: {
     binary: 'codex',
-    args: (question) => ['exec', '--json', '--ephemeral', '--skip-git-repo-check', '-s', 'read-only', question],
+    args: (question) => ['exec', '--json', '--skip-git-repo-check', '-s', 'read-only', question],
+    unsavedArgs: ['--ephemeral'],
     read: (events) => {
       const items = events.filter((event) => at(event, 'type') === 'item.completed').map((event) => at(event, 'item'));
       return {
         text: items.map((item) => (at(item, 'type') === 'agent_message' ? textAt(item, 'text') : '')).join('\n'),
-        toolCalls: items.map((item) => textAt(item, 'type')).filter((type) => !CODEX_QUIET_ITEMS.includes(type)),
+        toolCalls: items
+          .filter((item) => !CODEX_QUIET_ITEMS.includes(textAt(item, 'type')))
+          .map((item) => callOf(textAt(item, 'type'), at(item, 'command'))),
       };
+    },
+    subagent: {
+      type: 'default',
+      prompt: (task) =>
+        `Spawn one subagent with spawn_agent and fork_turns "none", and give it exactly this task, with nothing added: "${task}" Wait for it, then print its answer. Use no other tool.`,
+      args: [],
+      files: {},
+      loadsGuide: true,
+      transcriptOf: codexTranscriptOf,
+      read: readCodexSubagent,
     },
   },
   antigravity: {
@@ -205,13 +200,3 @@ export const HOSTS: Readonly<Record<string, Host>> = {
     },
   },
 };
-
-export function eventsOf(stdout: string): unknown[] {
-  return stdout.split('\n').flatMap((line): unknown[] => {
-    try {
-      return [JSON.parse(line)];
-    } catch {
-      return [];
-    }
-  });
-}

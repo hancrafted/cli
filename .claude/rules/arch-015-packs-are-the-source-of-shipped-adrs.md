@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-015-packs-are-the-source-of-shipped-adrs.md

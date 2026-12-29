@@ -30,7 +30,7 @@ Homes this skill reads or writes:
 
 Session state is not a home: it lives in `.scratch/refine/<key>-<slug>/` (`<date>-<slug>` for an idea), written by you.
 
-Context protocol (SKL-003), identical in every stateful skill:
+Context protocol, identical in every stateful skill:
 
 1. Before reading or writing a home, read its `AGENTS.md`: it is the home's contract.
 2. When `AGENTS.md` is missing, setup has not run: run the skill's setup, ask its questions once and write `AGENTS.md`.

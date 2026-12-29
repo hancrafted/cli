@@ -77,5 +77,6 @@ Options:
 
 - [HDOC-001 Document Folders](./HDOC-001-document-folders.md)
 - [HDOC-002 Document Types and Fields](./HDOC-002-document-types-and-fields.md)
+- [HDOC-005 Approval of a Decision Record](./HDOC-005-approval-of-a-decision-record.md)
 - [HADR-001 ADR Content](./HADR-001-adr-content.md)
 - [Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) — keeps replaced decisions; section 2 departs from it on purpose.

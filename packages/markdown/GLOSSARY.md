@@ -11,20 +11,20 @@ for an agent about to write one. `frontmatter-harness` is the first module; OKF 
 preset config rather than as behaviour.
 
 Glossary only. Definitions live here; the mechanics of where each record lives and who
-writes it live in `HDOC-001` and `HDOC-003`, and the promise and the tenets live in
+writes it live in `HDOC-001`, `HDOC-003` and `HDOC-005`, and the promise and the tenets live in
 `docs/product/`.
 
 ## Language
 
 ### Decision records
 
-Two decision-record systems run side by side. The frontmatter `type` **value** is the
+Two kinds of record run side by side. The frontmatter `type` **value** is the
 discriminator — `adr`, `product-decision` or `technical-decision` — and it is the only signal that survives a file being
 moved, quoted, or pasted out of context. Check the value rather than inferring from the
 directory, and never from the presence of `type` itself: both kinds carry it.
 
 **ADR**:
-A governance decision record owned by Archgate, opening `type: adr`. It constrains how
+A governance record owned by Archgate, opening `type: adr`. It constrains how
 `markdown-harness` is built, never what an adopter's files must look like.
 _Avoid_: architecture decision record; bare "decision record" when either kind could be meant
 
@@ -32,13 +32,14 @@ _Avoid_: architecture decision record; bare "decision record" when either kind c
 One universal constraint on how `markdown-harness` is written, at an altitude no future
 feature can invalidate. An ADR carries one or more, grouped **by the glob they need** rather
 than by topic. The altitude test decides membership: if the next feature could make the
-record wrong, it was written at the wrong altitude and belongs in a design-ADR.
+record wrong, it was written at the wrong altitude and belongs in a decision record.
 _Avoid_: rule, policy, standard, guideline, best practice
 
-**design-ADR**:
-A design decision record owned by the Matt Pocock engineering skills, opening
-`type: product-decision` or `type: technical-decision`. It records reasoning; it constrains nothing.
-_Avoid_: ADR, design ADR (unhyphenated), Pocock ADR
+**Decision record**:
+Why something was decided, in the `decision-records/` folder of its domain, opening
+`type: product-decision` or `type: technical-decision`. No rule enforces it. Older text calls it a
+design-ADR.
+_Avoid_: ADR, design ADR
 
 **ADR rule**:
 A deterministic check in an ADR's companion `.rules.ts`, tied to the numbered decision it
@@ -215,7 +216,7 @@ senses of the word are now live at once, and denying one of them is no longer en
 | `markdown-harness`       | the product — see its own entry above                                         |
 
 Qualify whenever more than one could be meant. The npm sense is what
-the retired compiled-entry design-ADR calls the artefact, and it contains
+the retired compiled-entry decision record calls the artefact, and it contains
 every Package at once rather than corresponding to any.
 _Avoid_: module (collides in both directions), library, workspace, folder; bare "package" where the
 npm sense and this one could both be read

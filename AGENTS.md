@@ -62,6 +62,12 @@ A maintainer can use one feature without setting up everything else: with the CL
 
 Example: a project uses only the markdown checks and never sets up evals or Factory Workflows.
 
+#### PV-07 · Decide before the execution starts
+
+New terms, ADRs and decision records that the work needs are settled before the execution starts. The Maintainer approves them together in one round, so that the execution does not have to wait for a person. A decision that only comes up during the work goes into the report and waits for the next round.
+
+Example: a plan for ticket leases brings one new term and one ADR. The Maintainer approves both with the plan, and the agent then works through the night without a question.
+
 ## Software Architecture Vision
 
 ### Direction
@@ -158,6 +164,8 @@ Example: the same questions run before and after a new index format, and the res
 
 Every agent reads the GLOSSARY.md of the area it works in, and uses exactly those words in documents, code and conversation. A term has two words when one word alone would block an everyday word.
 
+A new term is approved before the execution starts (PV-07). During the execution an agent invents no word: it describes a missing concept in plain words and proposes a term in its report.
+
 Example: the glossary says "Quality Gate", so "gate" stays free for `npm run gate`.
 
 #### IA-08 · Follow the Open Knowledge Format
@@ -199,11 +207,11 @@ Open the index of the matching domain, then the index of the kind you need, then
 
 <!-- domains:end -->
 
-Before you write a document, run `hancrafted markdown query <path>` for its required fields; `"governance": "invisible"` means that no rule covers the path. After you add, move or describe one, run `hancrafted markdown index`, then `npm run gen:agents`. A new folder needs entries in `markdown-harness.config.yaml`, and a new domain also in `docsGlobs`. In this repository, run every `hancrafted` command as `node packages/cli/src/main.ts`, because an installed release can be older than the config and refuse it. HDOC-001 to HDOC-003 hold the conventions.
+Before you write a document, run `hancrafted markdown query <path>` for its required fields; `"governance": "invisible"` means that no rule covers the path. After you add, move or describe one, run `hancrafted markdown index`, then `npm run gen:agents`. A new folder needs entries in `markdown-harness.config.yaml`, and a new domain also in `docsGlobs`. In this repository, run every `hancrafted` command as `node packages/cli/src/main.ts`, because an installed release can be older than the config and refuse it. HDOC-001 to HDOC-005 hold the conventions.
 
 ## Delegate work
 
-Of this file, only the visions and the list of principles are sure to reach a subagent, and only if the session started in the root of a trusted checkout and Node runs TypeScript. Otherwise, name this file in the task too. Whoever delegates, or the ticket, names every other document and skill it needs. A handover is always a document, never only a message.
+Of this file, only the visions and the list of principles are sure to reach a subagent, and only if the session started in the root of a trusted checkout and Node runs TypeScript. Antigravity's `browser` and `image-generator` never receive them. Where they may be missing, name this file in the task too. Whoever delegates, or the ticket, names every other document and skill it needs. A handover is always a document, never only a message.
 
 ## Principles
 
@@ -234,14 +242,13 @@ A playbook is a skill that says how to run a procedure of this repository, and i
 
 <!-- playbooks:start -->
 
-- `playbook-release` - Releases a new version of the hancrafted CLI, from the pre-flight and the tag to the published binaries. Only the Maintainer starts it, because a pushed tag and a published release cannot be undone. Use when the Maintainer calls this playbook by name.
-- `playbook-setup-skill-live-run` - Runs an agent that has only the `hancrafted-setup` skill on scratch clones of two repositories, and checks that it reaches the end state that was reached by hand. It spends paid model runs. Use when the Maintainer asks for a live run of the setup skill, or how to judge one.
+- `playbook-release` - Releases a new version of the hancrafted CLI, from the version number and the tag to the published binaries. Only the Maintainer starts it, because a pushed tag and a published release cannot be undone. Use when the Maintainer calls this playbook by name.
 
 <!-- playbooks:end -->
 
 ## Decisions
 
-The repository has two kinds of decision record. Check the frontmatter `type` value to tell them apart.
+The repository records decisions in two ways. Check the frontmatter `type` value to tell them apart.
 
 - An ADR has `type: adr` and lives in [`.archgate/adrs/`](.archgate/adrs/). An ADR constrains how the code is built. `npx archgate check` enforces the ADRs that have a `.rules.ts` file. After you add, rename or describe one, run `npm run gen:agents`, which writes the list in [`.archgate/index.md`](.archgate/index.md).
 - A decision record has `type: product-decision` or `type: technical-decision` and lives in the `decision-records/` folder of its domain. It says why something was decided, and no rule enforces it. A citation such as design-ADR 0012 means the record of the markdown domain whose file name starts with that number.
@@ -279,7 +286,7 @@ Two things are called a harness. Always say which one you mean.
 - The markdown command, `hancrafted markdown`, was published as `markdown-harness`.
 - A host harness is the agent CLI that runs you, such as Claude Code or Codex.
 
-[`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the glossaries; use the words of the shared one and of your area's. Only propose a new term, at the end of a session, and write only one that the Maintainer accepted. This overrules any skill that says otherwise.
+[`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the glossaries; use the words of the shared one and of your area's. IA-07 says how a new term is approved, and it overrules any skill that says otherwise.
 
 ## Reporting back
 

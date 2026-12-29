@@ -13,6 +13,8 @@ The architecture sketch was written before this repository was built. This repor
 > **Result.** The sketch has 9 headings and 210 statements below them. The table covers all of them in 196 rows: 2 are held by a tenet, 69 by an ADR and 54 by the code, 37 are history, and 34 are gaps.
 >
 > The Maintainer decides on the nine proposals. They are only proposed, and no ADR file exists for any of them. The sketch can retire without a loss once each proposal is accepted or rejected.
+>
+> **Added on 2026-12-29:** the Maintainer accepted the nine proposals, number 6 with another answer for Windows. Numbers 1, 2 and 7 are ARCH-014, ARCH-015 and ARCH-016, and number 3 is section 3 of ARCH-002. Numbers 4, 5, 6 and 9 are decision records of `verify`, of the whole repository and of the slot pool. Number 8 is [a ticket](https://github.com/hancrafted/cli/issues/70). The text below is the state before that.
 
 ## Contents
 

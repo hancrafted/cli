@@ -107,6 +107,20 @@ frontmatter:
           intent: Only a decision that holds today is kept, so there is no value for a replaced or obsolete one.
           allowed:
             - { value: accepted, intent: The decision was made and holds today. }
+        verified:
+          presence: optional
+          minItems: 1
+          intent: >-
+            Which person approved the decision, and when, as a list of `{ by, at }`. Add an entry only for an
+            approval that the person gave, and remove the field when the decision changes.
+        'verified[].by':
+          presence: required
+          pattern: ^human:[a-z0-9-]+$
+          intent: 'The person who approved, as human:<id>.'
+        'verified[].at':
+          presence: required
+          format: datetime
+          intent: The time of the approval as an ISO 8601 datetime, taken from the approval and not invented.
 
     - ruleId: report
       folders:
@@ -144,8 +158,8 @@ frontmatter:
         - packages/slots/
       fileNames: [GLOSSARY.md, GLOSSARY-MAP.md]
       intent: >-
-        A glossary names the words of its area, and the map says where each one is. Only propose a term, at the end
-        of a session; write it after the Maintainer accepted it.
+        A glossary names the words of its area, and the map says where each one is. Write a term only
+        after the Maintainer accepted it; IA-07 says when it is proposed.
       fields:
         title: *title
         description: *description
@@ -187,6 +201,8 @@ body-structure:
 indexes:
   directories:
     docs/:
+    docs/decision-records/:
+      entryFields: [type]
     docs/reports/:
       entryFields: [date]
     docs/reports/architecture-arena/:
@@ -198,6 +214,8 @@ indexes:
       entryFields: [date]
     packages/slots/docs/:
     packages/slots/docs/product/:
+    packages/slots/docs/decision-records/:
+      entryFields: [type]
     packages/slots/docs/reports/:
       entryFields: [date]
     packages/adr/docs/:
@@ -207,6 +225,8 @@ indexes:
     packages/init/docs/reports/:
       entryFields: [date]
     packages/verify/docs/:
+    packages/verify/docs/decision-records/:
+      entryFields: [type]
     packages/eval/docs/:
     packages/eval/docs/reports/:
       entryFields: [date]
