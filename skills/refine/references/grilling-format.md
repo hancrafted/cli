@@ -113,12 +113,16 @@ Concern routing lives in `concerns:` of `workflow.yml`. Classify each candidate 
 
 ## Reply hint
 
-Every round, the first and each one after a partial reply, ends with this plain line, copied verbatim as its last line: ``Reply by number (`Q1: 1`), `Q2: skip`, `Q2: 1+2` or in your own words.`` Use the exact text: never reword, shorten or replace it with a hint of your own. It names `skip`, a combination and the Refiner's own words.
+Every round, the first and each one after a partial reply, ends the message with this plain line, copied verbatim: ``Reply by number (`Q1: 1`), `Q2: skip`, `Q2: 1+2` or in your own words.`` Use the exact text: never reword, shorten or replace it with a hint of your own. It names `skip`, a combination and the Refiner's own words. The first round of a Session puts a fenced example reply, one answer per line, above it, so that round ends like this:
 
-The first round of a Session puts a fenced example reply, one answer per line, directly above that line:
-
+````markdown
 ```text
 Q1: 1
 Q2: 2
 Q3: closed orders, but only this year
 ```
+
+Reply by number (`Q1: 1`), `Q2: skip`, `Q2: 1+2` or in your own words.
+````
+
+Your turn ends with the reply hint, also in a run where nobody can answer: it already tells the Refiner that the Session waits for them, and it stands in for any report of what you wrote or why you stopped. Put a note about the Session folder or the workspace above the focus line. The next Phase and `Type "approved" to continue.` belong to the Phase's close, a later message.

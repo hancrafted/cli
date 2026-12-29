@@ -1,8 +1,8 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { codexTranscriptOf, readCodexSubagent } from './short-check-codex.ts';
-import { at, callOf, listAt, textAt, typed } from './short-check-events.ts';
+import { codexSubagentOutputsOf, codexTranscriptOf, readCodexSubagent } from './short-check-codex.ts';
+import { at, callOf, listAt, stringsIn, textAt, typed } from './short-check-events.ts';
 
 const CLAUDE_SUBAGENT = 'Explore';
 const COPILOT_SUBAGENT = 'explore';
@@ -19,6 +19,8 @@ export interface SubagentAnswer extends Answer {
   readonly received?: string;
 }
 
+export type OutputsOf = (events: readonly unknown[]) => string[];
+
 export interface Subagent {
   readonly type: string;
   readonly prompt: (task: string) => string;
@@ -26,6 +28,7 @@ export interface Subagent {
   readonly files: Readonly<Record<string, string>>;
   readonly loadsGuide: boolean;
   readonly transcriptOf?: (events: readonly unknown[]) => string | undefined;
+  readonly outputsOf?: OutputsOf;
   readonly read: (events: readonly unknown[]) => SubagentAnswer | undefined;
 }
 
@@ -34,6 +37,7 @@ export interface Host {
   readonly args: (question: string) => string[];
   readonly unsavedArgs?: readonly string[];
   readonly transcriptOf?: (events: readonly unknown[]) => string | undefined;
+  readonly outputsOf: OutputsOf;
   readonly read: (events: readonly unknown[]) => Answer;
   readonly subagent: Subagent;
 }
@@ -107,12 +111,34 @@ function readAntigravitySubagent(events: readonly unknown[]): SubagentAnswer | u
   };
 }
 
+const claudeOutputsOf: OutputsOf = (events) =>
+  typed(
+    typed(events, 'user')
+      .filter((event) => typeof at(event, 'parent_tool_use_id') !== 'string')
+      .flatMap((event) => listAt(event, 'message', 'content')),
+    'tool_result',
+  ).flatMap((block) => stringsIn(at(block, 'content')));
+
+const copilotOutputsOf: OutputsOf = (events) =>
+  typed(events, 'tool.execution_complete')
+    .filter((event) => at(event, 'agentId') === undefined)
+    .map((event) => textAt(event, 'data', 'result', 'content'));
+
+const antigravityOutputsOf: OutputsOf = (events) =>
+  events
+    .filter((event) => at(event, 'source') === 'MODEL' && at(event, 'type') !== 'PLANNER_RESPONSE')
+    .map((event) => textAt(event, 'content'));
+
+const codexSessionOutputsOf: OutputsOf = (events) =>
+  typed(events, 'item.completed').map((event) => textAt(event, 'item', 'aggregated_output'));
+
 const CODEX_QUIET_ITEMS = ['agent_message', 'reasoning', 'error'];
 const ANTIGRAVITY_QUIET_STEPS = ['user_input', 'system_message', 'agent_response'];
 
 export const HOSTS: Readonly<Record<string, Host>> = {
   claude: {
     binary: 'claude',
+    outputsOf: claudeOutputsOf,
     args: (question) => [
       ...['-p', question, '--model', 'sonnet', '--output-format', 'stream-json', '--verbose'],
       ...['--no-session-persistence', '--setting-sources', 'project'],
@@ -136,6 +162,7 @@ export const HOSTS: Readonly<Record<string, Host>> = {
   },
   copilot: {
     binary: 'copilot',
+    outputsOf: copilotOutputsOf,
     args: (question) => [
       ...['-p', question, '--model', 'gpt-6.3-astra', '--output-format', 'json'],
       ...['--no-ask-user', '--disable-builtin-mcps'],
@@ -164,6 +191,7 @@ export const HOSTS: Readonly<Record<string, Host>> = {
   },
   codex: {
     binary: 'codex',
+    outputsOf: codexSessionOutputsOf,
     args: (question) => ['exec', '--json', '--skip-git-repo-check', '-s', 'read-only', question],
     unsavedArgs: ['--ephemeral'],
     read: (events) => {
@@ -183,11 +211,13 @@ export const HOSTS: Readonly<Record<string, Host>> = {
       files: {},
       loadsGuide: true,
       transcriptOf: codexTranscriptOf,
+      outputsOf: codexSubagentOutputsOf,
       read: readCodexSubagent,
     },
   },
   antigravity: {
     binary: 'agy',
+    outputsOf: antigravityOutputsOf,
     transcriptOf: antigravitySessionTranscriptOf,
     args: (question) => ['-p', question, '--sandbox', '--output-format', 'stream-json'],
     read: (events) => ({
@@ -208,6 +238,7 @@ export const HOSTS: Readonly<Record<string, Host>> = {
       },
       loadsGuide: true,
       transcriptOf: antigravityTranscriptOf,
+      outputsOf: antigravityOutputsOf,
       read: readAntigravitySubagent,
     },
   },

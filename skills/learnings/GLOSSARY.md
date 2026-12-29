@@ -1,6 +1,7 @@
 ---
 type: glossary
 title: Learnings
+description: The words of the learnings skill, such as Store, Record and Failure mode. Read it before you record a learning or change the skill.
 stale_after: 2027-02-20T00:00:00Z
 ---
 

@@ -70,7 +70,21 @@ const ADR_INDEX_FILLED = adrIndexOf(`\n${ADR_LINE}\n\n`);
 const pageOf = (lines: string): string =>
   `---\ntitle: Principles\ndescription: Ten of them.\n---\n\n${blockOf('principles', lines)}By hand.\n`;
 const PAGE_FILLED = pageOf(`\n${PRINCIPLE_LINE}\n\n`);
+const MAP = 'GLOSSARY-MAP.md';
+const GLOSSARY_FILES = {
+  'GLOSSARY.md': '---\ntitle: Shared\ndescription: Words of all.\n---\n',
+  'packages/shop/GLOSSARY.md': '---\ntitle: Shop words\ndescription: Words of the shop.\n---\n',
+  'skills/drive/GLOSSARY.md': '---\ntitle: Drive\ndescription: Words of the skill.\n---\n',
+};
+const mapOf = (domains: string, skills: string): string =>
+  `# Map\n\n${blockOf('glossaries', domains)}By hand.\n\n${blockOf('skill-glossaries', skills)}`;
+const MAP_FILLED = mapOf(
+  '\n- [Shared](GLOSSARY.md) - Words of all.\n- [Shop words](packages/shop/GLOSSARY.md) - Words of the shop.\n\n',
+  '\n- [Drive](skills/drive/GLOSSARY.md) - Words of the skill.\n\n',
+);
 const INDEXES = {
+  ...GLOSSARY_FILES,
+  [MAP]: MAP_FILLED,
   [ROOT]: indexOf('Root', 'Everything else.'),
   [ADR_INDEX]: ADR_INDEX_FILLED,
   [ADR]: ADR_TEXT,
@@ -125,6 +139,7 @@ describe('success cases', () => {
   it.each([
     [ADR_INDEX, adrIndexOf(''), ADR_INDEX_FILLED],
     [PRINCIPLES_PAGE, pageOf(''), PAGE_FILLED],
+    [MAP, mapOf('', ''), MAP_FILLED],
   ])('writes its own list into %s and keeps the rest', (page, empty, filled) => {
     // ARRANGE
     const directory = workspace({ 'AGENTS.md': EMPTY, [SHOP]: SHOP_INDEX, [page]: empty });
@@ -210,6 +225,21 @@ describe('failure cases', () => {
       expect(err).toContain(message);
       expect(text).toBe(EMPTY);
     }
+  });
+
+  it.each([
+    ['packages/cart/GLOSSARY.md', 'glossaries'],
+    ['skills/refine/GLOSSARY.md', 'skill-glossaries'],
+    ['skills/playbook/playbook-release/GLOSSARY.md', 'skill-glossaries'],
+  ])('--check fails when the map does not list %s', (path, block) => {
+    // ARRANGE
+    const text = '---\ntitle: New\ndescription: New words.\n---\n';
+    const directory = workspace({ 'AGENTS.md': FILLED, [SHOP]: SHOP_INDEX, [path]: text });
+    // ACT
+    const actual = run(directory, '--check');
+    // ASSERT
+    expect(actual.code).toBe(1);
+    expect(actual.err).toContain(`${MAP}: ${block} is missing: - [New](${path}) - New words.`);
   });
 
   it('writes nothing when a vision is too long for a Claude Code subagent, and names it', () => {

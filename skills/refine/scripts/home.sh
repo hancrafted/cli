@@ -22,6 +22,23 @@ report() {
   [ -z "$note" ] || echo "Note: $note"
 }
 
+report_changed_questions() {
+  skill=$(dirname "$0")/..
+  bash "$skill/scripts/profile.sh" changed "$skill/references/mental-model.md" "$1" |
+    sed -e 's/^C/Ask again: C/' -e 's/^Profile: current$/Ask again: none, unless its stale_after has passed/'
+}
+
+report_local_files() {
+  found=0
+  for file in "$home/local/calibration.md" "$home/local/grilling-format.md"; do
+    [ -f "$file" ] || continue
+    echo "Local: $file"
+    [ "${file##*/}" != calibration.md ] || report_changed_questions "$file"
+    found=1
+  done
+  [ "$found" -eq 1 ] || echo "Local: none"
+}
+
 recorded_version() {
   sed -n "s/^[[:space:]]*by:[[:space:]]*['\"]\{0,1\}refine@\([^'\"[:space:]]*\).*$/\1/p" "$1" | head -n 1
 }
@@ -52,6 +69,7 @@ else
   elif [ ! -d "$home/local" ]; then
     report user-setup "Run User setup: create $home/local/"
   else
-    report ready "Read $home/AGENTS.md and start the Session"
+    report ready "Read $home/AGENTS.md and each Local file below, then start the Session"
+    report_local_files
   fi
 fi

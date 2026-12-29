@@ -25,7 +25,7 @@
     "build:bin:windows-x64": "bun build --compile --target=bun-windows-x64 packages/cli/src/main.ts --outfile dist/hancrafted-windows-x64.exe",
     "check:linux-asset": "node scripts/linux-asset-check.ts",
     "check:locale-parity": "node scripts/locale-parity.ts",
-    "check:docs": "node packages/cli/src/main.ts markdown check && node packages/cli/src/main.ts markdown check --root .archgate --config .archgate/markdown-harness.config.yaml && npm run -s check:links && node scripts/check-glossary-map.ts && npm run -s gen:agents:check",
+    "check:docs": "node packages/cli/src/main.ts markdown check && node packages/cli/src/main.ts markdown check --root .archgate --config .archgate/markdown-harness.config.yaml && npm run -s check:links && node scripts/check-glossaries.ts && npm run -s gen:agents:check",
     "check:links": "node scripts/check-links.ts AGENTS.md README.md .archgate/index.md 'docs/**/*.md' 'packages/*/docs/**/*.md' 'GLOSSARY*.md' 'packages/*/{GLOSSARY,README}.md' packages/eval/evals/README.md evals/README.md",
     "check:skills": "sh scripts/check-skills.sh",
     "parity:markdown": "node scripts/parity-markdown.ts",

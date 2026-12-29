@@ -16,6 +16,8 @@ All notable changes to the refine skill are documented in this file. The format 
 - The reply to the Refiner opens with the `Note:` line of an outdated home, and the `Next:` line of `home.sh` says so. Agents read the note and left it out of the reply.
 - On an update, Spec recommends keep for a section whose text stays true and complete once the change ships; the intent's User and Why now lines alone are no reason to replace it. "A section the change does not touch" left that open, and GitHub Copilot recommended replacing a Problem Statement that still held.
 - A round asks its questions in the Session language: heading, options and examples are translated. Agents copied the English C1 heading, and sometimes its options, into a German round.
+- `home.sh` names the saved profile and the local grilling format it finds, or prints `Local: none`, and names each saved question to ask again. GitHub Copilot sometimes took both files for missing and asked every profile question again, or skipped `profile.sh` and missed a changed question.
+- The grilling format shows how a round ends, the example reply above the reply hint, and keeps the next Phase and "approved" for the close. GitHub Copilot put the example below the hint, or added a line about "approved" after it.
 
 ## [0.6.0] - 2026-12-16
 

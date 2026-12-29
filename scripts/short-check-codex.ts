@@ -2,7 +2,7 @@ import { globSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { at, callOf, listAt, textAt, typed } from './short-check-events.ts';
+import { at, callOf, listAt, stringsIn, textAt, typed } from './short-check-events.ts';
 import type { SubagentAnswer } from './short-check-hosts.ts';
 
 const startsSubagent = (event: unknown): boolean => at(event, 'item', 'tool') === 'spawn_agent';
@@ -14,6 +14,11 @@ export function codexTranscriptOf(events: readonly unknown[]): string | undefine
   const [file = `no-session-of-${id}`] = globSync(`*/*/*/rollout-*-${id}.jsonl`, { cwd: sessions });
   return pathToFileURL(join(sessions, file)).href;
 }
+
+export const codexSubagentOutputsOf = (events: readonly unknown[]): string[] =>
+  typed(events, 'response_item')
+    .filter((event) => textAt(event, 'payload', 'type').endsWith('_call_output'))
+    .flatMap((event) => stringsIn(at(event, 'payload', 'output')));
 
 export function readCodexSubagent(events: readonly unknown[]): SubagentAnswer | undefined {
   if (codexTranscriptOf(events) === undefined) return undefined;

@@ -11,9 +11,11 @@ const LAST_SENTENCE = 'Distinguish evidence of the outcome from evidence that a 
 const LINKS = '- [Information](docs/vision/information-architecture.md)\n- [Product](docs/vision/product.md)';
 const GUIDE = `# Guide\n\n<!-- visions:start -->\n\n${LINKS}\n\n<!-- visions:end -->\n`;
 const BODIES: Readonly<Record<string, string>> = {
-  'docs/vision/information-architecture.md': '# Information\n\n### IA-01 · Point',
+  'docs/vision/information-architecture.md':
+    '# Information\n\n### IA-01 · Point\n\nEvery other place points to the one home of a fact.',
   'docs/vision/principles.md': `# Principles\n\n- \`principle-verification-by-design\` - Use when asked. ${LAST_SENTENCE}`,
-  'docs/vision/product.md': '# Product\n\n### PV-01 · Prove\n\n### PV-02 · Measure',
+  'docs/vision/product.md':
+    '# Product\n\n### PV-01 · Prove\n\n### PV-02 · Measure\n\nA change counts only when the numbers of the run get better.',
 };
 const PATHS = Object.keys(BODIES);
 const VISIONS = Object.fromEntries(
@@ -102,7 +104,7 @@ const SUBAGENT_OF: Readonly<
         join(log, 'transcript_full.jsonl'),
         lines(
           ...messages.map((content) => ({ type: 'SYSTEM_MESSAGE', source: 'SYSTEM', content })),
-          ...opened.map((path) => ({ type: 'TOOL_RESPONSE', content: BODIES[path] })),
+          ...opened.map((path) => ({ type: 'GENERIC', source: 'MODEL', content: BODIES[path] })),
           { type: 'PLANNER_RESPONSE', tool_calls: calls },
         ),
       );
@@ -248,7 +250,7 @@ describe('success cases', () => {
 
   it.each(WITH_GUIDE)('%s passes --without-visions when its subagent then opens no file', (host) => {
     // ARRANGE
-    const row = `| ${host} ${SUBAGENT_OF[host].type} | 1 | pass | read no whole file | `;
+    const row = `| ${host} ${SUBAGENT_OF[host].type} | 1 | pass | read nothing | `;
     // ACT
     const actual = runSubagent(host, { text: 'Done.', opened: PATHS }, '--without-visions');
     // ASSERT
@@ -371,7 +373,7 @@ describe('failure cases', () => {
 
   it.each(WITH_GUIDE)('%s fails when its subagent leaves out a file, and names it', (host) => {
     // ARRANGE
-    const row = `| 1 | FAIL | did not read every file | `;
+    const row = `| 1 | FAIL | read a part | `;
     // ACT
     const actual = runSubagent(host, { text: 'Done.', opened: PATHS.slice(1) });
     // ASSERT
@@ -390,7 +392,7 @@ describe('failure cases', () => {
     // ACT
     const actual = run(root, standIn, 'codex', '--check', 'subagent', '--attempts', '1');
     // ASSERT
-    expect(actual.out).toContain('| FAIL | read no whole file | ');
+    expect(actual.out).toContain('| FAIL | read nothing | ');
   });
 
   it.each(NAMES)('%s fails when it starts no subagent of the type', (host) => {

@@ -1,6 +1,7 @@
 ---
 type: glossary
 title: Drive
+description: The words of `/drive`, such as Orchestrator, Operator and Integration branch. Read it before you run or change the skill.
 stale_after: 2027-02-17T00:00:00Z
 ---
 
