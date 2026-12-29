@@ -9,6 +9,7 @@ describe('success cases', () => {
     ['in a code fence', 'Here it is:\n```json\n{"a":{"b":1}}\n```\n'],
     ['after another object', 'The config says {"a":0}. My answer: {"a":{"b":1}}'],
     ['after a pair of braces that holds no object', 'I looked at {name}.\n{"a":{"b":1}}'],
+    ['before a pair of braces that holds no object', '{"a":{"b":1}}\nI looked at {name}.'],
     ['before closing words', '{"a":{"b":1}} Done }'],
   ])('takes the last JSON object %s', (_how, output) => {
     // ARRANGE
@@ -62,7 +63,7 @@ describe('edge cases', () => {
     // ARRANGE
     const expected = { quote: 'a } and a { and a " mark' };
     // ACT
-    const actual = lastJsonObject(`${JSON.stringify(expected)}`);
+    const actual = lastJsonObject(`${JSON.stringify(expected)}\nDone.`);
     // ASSERT
     expect(actual).toEqual(expected);
   });
