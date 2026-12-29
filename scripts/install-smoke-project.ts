@@ -70,11 +70,13 @@ async function refusedCommit(run: (command: Command) => Promise<Ran>, { label, m
   return [];
 }
 
-async function setUp(machine: Machine, run: (command: Command) => Promise<Ran>): Promise<void> {
+async function setUp(machine: Machine, folder: string): Promise<void> {
+  const run = (command: Command): Promise<Ran> => runOn(machine, command, { cwd: folder });
   await mustPass('git init', run(['git', 'init', '--quiet', '--initial-branch=main']));
   await mustPass('git user.name', run(['git', 'config', 'user.name', 'adopter']));
   await mustPass('git user.email', run(['git', 'config', 'user.email', 'adopter@localhost']));
-  await mustPass('init --yes', run([machine.binary, 'init', '--yes']));
+  await mustPass('init --yes', runOn(machine, [machine.binary, 'init', '--yes'], { cwd: folder, live: true }));
+  await mustPass('init pointed git at the hooks', run(['git', 'config', '--get', 'core.hooksPath']));
 }
 
 async function hookProblems(folder: string, run: (command: Command) => Promise<Ran>): Promise<string[]> {
@@ -98,9 +100,9 @@ async function hookProblems(folder: string, run: (command: Command) => Promise<R
 export async function projectProblems(machine: Machine): Promise<string[]> {
   const folder = join(machine.home, 'project');
   mkdirSync(folder);
-  const run = (command: Command): Promise<Ran> => runOn(machine, command, folder);
+  const run = (command: Command): Promise<Ran> => runOn(machine, command, { cwd: folder });
   try {
-    await setUp(machine, run);
+    await setUp(machine, folder);
     mkdirSync(join(folder, 'src'), { recursive: true });
     writeFileSync(join(folder, 'src', 'greeting.ts'), GOOD_SOURCE);
     writeFileSync(join(folder, 'src', 'greeting.test.ts'), GOOD_TEST);

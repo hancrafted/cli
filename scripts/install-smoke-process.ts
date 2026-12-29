@@ -34,8 +34,14 @@ export function withoutBin(machine: Machine): Machine {
   return { ...machine, environment: { ...machine.environment, [name]: folders.join(delimiter) } };
 }
 
-export function runOn(machine: Machine, command: readonly [string, ...string[]], cwd = machine.home): Promise<Ran> {
+interface Place {
+  cwd?: string;
+  live?: boolean;
+}
+
+export function runOn(machine: Machine, command: readonly [string, ...string[]], place: Place = {}): Promise<Ran> {
   const [program, ...args] = command;
+  const { cwd = machine.home, live = false } = place;
   return new Promise((settle) => {
     const child = spawn(program, args, {
       cwd,
@@ -44,7 +50,10 @@ export function runOn(machine: Machine, command: readonly [string, ...string[]],
       timeout: TIMEOUT_MILLISECONDS,
     });
     let output = '';
-    const collect = (chunk: string): void => void (output += chunk);
+    const collect = (chunk: string): void => {
+      output += chunk;
+      if (live) process.stdout.write(chunk);
+    };
     child.stdout.setEncoding('utf8').on('data', collect);
     child.stderr.setEncoding('utf8').on('data', collect);
     child.on('error', (error) => settle({ code: null, output: `${output}${error.message}` }));
