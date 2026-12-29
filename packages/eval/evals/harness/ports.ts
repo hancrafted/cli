@@ -1,10 +1,13 @@
 import type { AbsolutePath } from '@hancrafted/kernel';
 import type { ToolCall } from './tool-call.types.ts';
 
+export type Checkout = 'main' | 'linked-worktree';
+
 export interface AgentRequest {
   readonly message: string;
   readonly skill: string;
   readonly fixture?: AbsolutePath;
+  readonly checkout?: Checkout;
   readonly ref: string;
   readonly traceparent?: string;
 }

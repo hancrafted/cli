@@ -2912,5 +2912,62 @@
         "text": "Any other output form is chosen by an option and never replaces the plain text default."
       }
     ]
+  },
+  "saved-profile-in-main-checkout": {
+    "cases": [
+      "CAL11"
+    ],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": [
+          ".gitignore"
+        ],
+        "text": "docs/agents/skill-home/refine/local/"
+      },
+      {
+        "kind": "absence",
+        "path": ".scratch"
+      },
+      {
+        "kind": "absence",
+        "path": "tickets"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.5.0\n  at: 2026-12-08"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "stale_after: 2027-06-08\n---\n\n# Template map\n\n<!-- Template map for an eval fixture project."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2099-12-31"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "calibration:\n    reference: mental-model"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      }
+    ]
   }
 }
