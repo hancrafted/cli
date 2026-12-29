@@ -51,6 +51,7 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(parsed.output).toBe('error: usage limit reached');
+    expect(parsed.failure).toBe('usage limit reached');
   });
 
   it('fails when a run stopped before its turn ended has output', () => {

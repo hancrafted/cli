@@ -54,6 +54,7 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(parsed.output).toBe('error: quota exhausted');
+    expect(parsed.failure).toBe('quota exhausted');
   });
 
   it('fails when a run that a refused permission ended has output', () => {

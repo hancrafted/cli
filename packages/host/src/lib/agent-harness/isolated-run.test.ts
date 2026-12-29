@@ -427,6 +427,28 @@ describe('failure cases', () => {
     ]);
   });
 
+  it.each([
+    [
+      'starts with "-"',
+      '---\nname: triage\n---',
+      'the message starts with "-", and an agent CLI can take that for an option',
+    ],
+    ['is too long', `${'x'.repeat(899_999)}é`, 'the message has 900001 bytes, and an agent CLI takes at most 900000'],
+  ])('refuses a message that %s before anything starts, wherever it goes', async (_how, message, reason) => {
+    // ARRANGE
+    const made = world();
+    const place = { kind: 'folder' as const, root: '/w' as AbsolutePath };
+    // ACT
+    const runs = await Promise.allSettled([
+      made.agentHarness.run({ agent: 'claude', message, place: PLACE }),
+      made.agentHarness.run({ agent: 'codex', message, place }),
+      made.agentHarness.ask({ agent: 'claude', message }),
+    ]);
+    // ASSERT
+    expect(runs).toEqual(runs.map(() => ({ status: 'rejected', reason: new Error(reason) })));
+    expect(made.ports.ran()).toEqual([]);
+  });
+
   it.each(REFUSED)('refuses an isolated run of %s before anything is created, and says why', async (agent) => {
     // ARRANGE
     const made = world();
@@ -441,6 +463,15 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('passes on a message of the longest size', async () => {
+    // ARRANGE
+    const message = 'x'.repeat(900_000);
+    // ACT
+    const { ran } = await start('copilot', { message });
+    // ASSERT
+    expect(valueOf(ran.args, '-p')).toBe(message);
+  });
+
   it.each([
     ['success', ENDED],
     ['a failing run', { ...ENDED, code: 1 }],

@@ -86,6 +86,8 @@ Copilot asks `api.github.com` who the token belongs to and which model host serv
 
 The answer of an isolated run lists the refused connections in `refusedConnections`. A host that a CLI needs and does not have shows there.
 
+The answer also holds `failure` when the agent reported an error itself, such as a used-up quota. A CLI can end with code 0 after such an error, so check both. A message that starts with `-` or has more than 900,000 bytes is refused before anything starts, because it goes to the CLI as an argument.
+
 ## What it does not protect
 
 - A process inside can read the environment of other processes of the same user, `hancrafted` itself included. No sandbox rule closes this: rules on `sysctl-read` and `process-info*` were tried. Do not export a token in a shell while an isolated agent runs.
