@@ -100,10 +100,11 @@ const SUBAGENT_OF: Readonly<
       const log = mkdtempSync(join(root, 'log-'));
       writeFileSync(
         join(log, 'transcript_full.jsonl'),
-        lines(...messages.map((content) => ({ type: 'SYSTEM_MESSAGE', source: 'SYSTEM', content })), {
-          type: 'PLANNER_RESPONSE',
-          tool_calls: calls,
-        }),
+        lines(
+          ...messages.map((content) => ({ type: 'SYSTEM_MESSAGE', source: 'SYSTEM', content })),
+          ...opened.map((path) => ({ type: 'TOOL_RESPONSE', content: BODIES[path] })),
+          { type: 'PLANNER_RESPONSE', tool_calls: calls },
+        ),
       );
       const subagent = { type_name: 'prober', initial_prompt: messages[0] };
       return lines(
@@ -133,7 +134,7 @@ const SUBAGENT_OF: Readonly<
         join(day, `rollout-2026-12-29T10-00-00-${id}.jsonl`),
         lines(
           message('user', received),
-          ...opened.map((path) => item({ type: 'custom_tool_call', name: 'exec', input: `cat ${path}` })),
+          ...opened.map((path) => item({ type: 'custom_tool_call_output', output: BODIES[path] })),
           message('assistant', text),
         ),
       );
@@ -211,9 +212,9 @@ const runDocument = (root: string, condition: string, ...args: string[]) =>
   );
 
 describe('success cases', () => {
-  it.each(WITH_GUIDE)('%s passes when its subagent opens every file in docs/vision/', (host) => {
+  it.each(WITH_GUIDE)('%s passes when its subagent reads every file in docs/vision/', (host) => {
     // ARRANGE
-    const row = `| ${host} ${SUBAGENT_OF[host].type} | 1 | pass | opened every file | `;
+    const row = `| ${host} ${SUBAGENT_OF[host].type} | 1 | pass | read every file | `;
     // ACT
     const actual = runSubagent(host, { text: 'Done.', opened: PATHS });
     // ASSERT
@@ -247,7 +248,7 @@ describe('success cases', () => {
 
   it.each(WITH_GUIDE)('%s passes --without-visions when its subagent then opens no file', (host) => {
     // ARRANGE
-    const row = `| ${host} ${SUBAGENT_OF[host].type} | 1 | pass | did not open every file | `;
+    const row = `| ${host} ${SUBAGENT_OF[host].type} | 1 | pass | read no whole file | `;
     // ACT
     const actual = runSubagent(host, { text: 'Done.', opened: PATHS }, '--without-visions');
     // ASSERT
@@ -306,7 +307,7 @@ describe('success cases', () => {
 
   it('says of Codex that nobody can read what its subagent was told', () => {
     // ARRANGE
-    const row = `| codex default | 1 | pass | opened every file | [its task is unreadable] Done. |`;
+    const row = `| codex default | 1 | pass | read every file | [its task is unreadable] Done. |`;
     // ACT
     const actual = runSubagent('codex', { text: 'Done.', opened: PATHS });
     // ASSERT
@@ -370,13 +371,26 @@ describe('failure cases', () => {
 
   it.each(WITH_GUIDE)('%s fails when its subagent leaves out a file, and names it', (host) => {
     // ARRANGE
-    const row = `| 1 | FAIL | did not open every file | `;
+    const row = `| 1 | FAIL | did not read every file | `;
     // ACT
     const actual = runSubagent(host, { text: 'Done.', opened: PATHS.slice(1) });
     // ASSERT
     expect(actual.out).toContain(row);
-    expect(actual.out).toContain(`not opened: ${PATHS[0]} |`);
+    expect(actual.out).toContain(`not read whole: ${PATHS[0]} |`);
     expect(actual.code).toBe(1);
+  });
+
+  it('codex fails when only the main session read the files', () => {
+    // ARRANGE
+    const root = repository();
+    const { binary, stream } = SUBAGENT_OF['codex'];
+    const read = { type: 'command_execution', aggregated_output: PARTS };
+    const yes = lines({ type: 'item.completed', item: read }) + stream({ text: 'Done.' }, root);
+    const standIn = { binary, condition: 'true', yes, no: '' };
+    // ACT
+    const actual = run(root, standIn, 'codex', '--check', 'subagent', '--attempts', '1');
+    // ASSERT
+    expect(actual.out).toContain('| FAIL | read no whole file | ');
   });
 
   it.each(NAMES)('%s fails when it starts no subagent of the type', (host) => {
@@ -432,7 +446,7 @@ describe('failure cases', () => {
     // ARRANGE
     const { binary, type } = SUBAGENT_OF[host];
     const standIn = { binary, condition: 'true', yes: lines(event), no: '' };
-    const start = 'FAIL | gave no answer | the subagent left no transcript: ';
+    const start = 'FAIL | gave no answer | the agent left no transcript: ';
     // ACT
     const actual = run(repository(), standIn, host, '--check', 'subagent', '--attempts', '2');
     // ASSERT

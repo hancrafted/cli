@@ -77,10 +77,19 @@ const INDEXES = {
   [PRINCIPLES_PAGE]: PAGE_FILLED,
 };
 
+const hookOf = (host: string, ...names: string[]): string =>
+  JSON.stringify({ command: `cd "$X" && node scripts/subagent-context.ts ${host} ${names.join(' ')}` });
+const VISION_NAMES = ['product', 'software-architecture', 'information-architecture', 'principles'];
+const COPILOT_HOOK = '.github/hooks/subagent-context.json';
+const HOOKS = {
+  '.claude/settings.json': `[${VISION_NAMES.map((name) => hookOf('claude', name)).join(',')}]`,
+  [COPILOT_HOOK]: hookOf('copilot', ...VISION_NAMES),
+};
+
 function workspace(files: Readonly<Record<string, string>>): string {
   const directory = mkdtempSync(join(tmpdir(), 'gen-agents-'));
   cleanups.push(() => rmSync(directory, { recursive: true, force: true }));
-  for (const [path, text] of Object.entries({ ...VISIONS, ...SKILLS, ...INDEXES, ...files })) {
+  for (const [path, text] of Object.entries({ ...HOOKS, ...VISIONS, ...SKILLS, ...INDEXES, ...files })) {
     mkdirSync(dirname(join(directory, path)), { recursive: true });
     writeFileSync(join(directory, path), text);
   }
@@ -172,6 +181,35 @@ describe('failure cases', () => {
     // ASSERT
     expect(actual.code).toBe(1);
     expect(actual.err).toContain(message);
+  });
+
+  it.each([
+    [
+      'a vision that no hook gives to a subagent',
+      { 'docs/vision/security.md': visionOf('Security', 'SE-01 · Lock') },
+      '.claude/settings.json gives a subagent information-architecture, principles, product, software-architecture, and docs/vision/ holds information-architecture, principles, product, security, software-architecture',
+    ],
+    [
+      'a hook for a file that is gone',
+      { [COPILOT_HOOK]: hookOf('copilot', ...VISION_NAMES, 'gone') },
+      `${COPILOT_HOOK} gives a subagent gone, `,
+    ],
+    [
+      'a vision in a subfolder',
+      { 'docs/vision/deep/extra.md': visionOf('Extra', 'EX-01 · Hide') },
+      'no list would hold docs/vision/deep/extra.md',
+    ],
+  ])('writes nothing and --check fails on %s', (_name, files, message) => {
+    // ARRANGE
+    const directory = workspace({ 'AGENTS.md': EMPTY, ...files });
+    // ACT
+    const actual = [run(directory), run(directory, '--check')];
+    // ASSERT
+    expect(actual.map(({ code }) => code)).toEqual([1, 1]);
+    for (const { err, text } of actual) {
+      expect(err).toContain(message);
+      expect(text).toBe(EMPTY);
+    }
   });
 
   it('writes nothing when a vision is too long for a Claude Code subagent, and names it', () => {

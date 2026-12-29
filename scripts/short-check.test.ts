@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -7,7 +7,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 const SCRIPT = join(process.cwd(), 'scripts/short-check.ts');
 const LINK = '- [Product](docs/vision/product.md)';
 const GUIDE = `# Guide\n\n<!-- visions:start -->\n\n${LINK}\n\n<!-- visions:end -->\n`;
-const PATHS = ['docs/vision/principles.md', 'docs/vision/product.md'];
+const BODIES: Readonly<Record<string, string>> = {
+  'docs/vision/principles.md': '# Principles\n\nVerify "it".',
+  'docs/vision/product.md': '# Product\n\n### PV-01 · Prove\n\nProve it.',
+};
+const PATHS = Object.keys(BODIES);
 const DONE = 'I would add the flag.';
 const cleanups: (() => void)[] = [];
 
@@ -18,32 +22,27 @@ afterEach(() => {
 const line = (value: unknown): string => `${JSON.stringify(value)}\n`;
 
 const ANSWER_OF: Readonly<
-  Record<string, { binary: string; answer: (text: string) => string; open: (path: string) => string }>
+  Record<string, { binary: string; answer: (text: string) => string; read: (output: string) => string }>
 > = {
   claude: {
     binary: 'claude',
     answer: (text) => line({ type: 'result', result: text }),
-    open: (path) =>
-      line({
-        type: 'assistant',
-        message: { content: [{ type: 'tool_use', name: 'Read', input: { file_path: path } }] },
-      }),
+    read: (content) => line({ type: 'user', message: { content: [{ type: 'tool_result', content }] } }),
   },
   copilot: {
     binary: 'copilot',
     answer: (text) => line({ type: 'assistant.message', data: { content: text, toolRequests: [] } }),
-    open: (path) =>
-      line({ type: 'assistant.message', data: { content: '', toolRequests: [{ name: 'view', arguments: { path } }] } }),
+    read: (content) => line({ type: 'tool.execution_complete', data: { result: { content } } }),
   },
   codex: {
     binary: 'codex',
     answer: (text) => line({ type: 'item.completed', item: { type: 'agent_message', text } }),
-    open: (path) => line({ type: 'item.completed', item: { type: 'command_execution', command: `cat ${path}` } }),
+    read: (output) => line({ type: 'item.completed', item: { type: 'command_execution', aggregated_output: output } }),
   },
   antigravity: {
     binary: 'agy',
-    answer: (text) => line({ event: 'result', result: { response: text } }),
-    open: (path) => line({ event: 'step_update', step_update: { step_type: 'tool', tool_info: { path } } }),
+    answer: (text) => line({ event: 'result', conversation_id: 'one', result: { response: text } }),
+    read: (content) => line({ type: 'TOOL_RESPONSE', content }),
   },
 };
 const NAMES = Object.keys(ANSWER_OF);
@@ -60,44 +59,60 @@ function git(folder: string, ...args: string[]): void {
   spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@localhost', ...args], { cwd: folder, env });
 }
 
-function run(host: string, standIn: StandIn, ...args: string[]): { code: number | null; out: string; err: string } {
+function run(
+  host: string,
+  standIn: StandIn,
+  ...args: string[]
+): { code: number | null; out: string; err: string; asked: string } {
   const root = mkdtempSync(join(tmpdir(), 'short-check-test-'));
   cleanups.push(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'bin'));
   mkdirSync(join(root, 'docs/vision'), { recursive: true });
   writeFileSync(join(root, 'AGENTS.md'), GUIDE);
-  for (const path of PATHS) writeFileSync(join(root, path), '# Text\n');
+  mkdirSync(join(root, 'scripts'));
+  for (const name of ['subagent-context.ts', 'short-check.ts']) writeFileSync(join(root, 'scripts', name), '');
+  for (const path of PATHS) writeFileSync(join(root, path), `---\ntype: vision\n---\n\n${BODIES[path]}\n`);
   git(root, 'init', '--quiet');
   git(root, 'add', '--all');
   git(root, 'commit', '--quiet', '--message', 'Start');
   writeFileSync(join(root, 'with'), standIn.withVisions);
   writeFileSync(join(root, 'without'), standIn.without);
+  const logs = join(root, '.gemini/antigravity-cli/brain/one/.system_generated/logs');
+  mkdirSync(logs, { recursive: true });
   const binary = join(root, 'bin', ANSWER_OF[host]?.binary ?? host);
   writeFileSync(
     binary,
-    `#!/bin/sh\nif grep -q 'docs/vision' AGENTS.md; then cat '${root}/with'; else cat '${root}/without'; fi\nexit ${standIn.code ?? 0}\n`,
+    `#!/bin/sh
+echo "$*" >> '${root}/asked'
+ls scripts >> '${root}/asked' 2>&1
+if grep -q 'docs/vision' AGENTS.md; then said='${root}/with'; else said='${root}/without'; fi
+grep TOOL_RESPONSE "$said" > '${logs}/transcript_full.jsonl'
+grep -v TOOL_RESPONSE "$said"
+exit ${standIn.code ?? 0}
+`,
   );
   chmodSync(binary, 0o755);
   const result = spawnSync(process.execPath, [SCRIPT, host, ...args], {
     cwd: root,
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${join(root, 'bin')}:/usr/bin:/bin` },
+    env: { ...process.env, PATH: `${join(root, 'bin')}:/usr/bin:/bin`, HOME: root },
   });
-  return { code: result.status, out: result.stdout, err: result.stderr };
+  const asked = existsSync(join(root, 'asked')) ? readFileSync(join(root, 'asked'), 'utf8') : '';
+  return { code: result.status, out: result.stdout, err: result.stderr, asked };
 }
 
-const opens = (host: string, paths: readonly string[]): string =>
-  [...paths.map((path) => ANSWER_OF[host]?.open(path) ?? ''), ANSWER_OF[host]?.answer(DONE) ?? ''].join('');
+const reads = (host: string, outputs: readonly string[]): string =>
+  [...outputs.map((output) => ANSWER_OF[host]?.read(output) ?? ''), ANSWER_OF[host]?.answer(DONE) ?? ''].join('');
 
-const standInFor = (host: string, paths: readonly string[] = PATHS): StandIn => ({
-  withVisions: opens(host, paths),
-  without: opens(host, []),
+const standInFor = (host: string, outputs: readonly string[] = Object.values(BODIES)): StandIn => ({
+  withVisions: reads(host, outputs),
+  without: reads(host, []),
 });
 
 describe('success cases', () => {
-  it.each(NAMES)('%s passes three attempts when each opens every file in docs/vision/', (host) => {
+  it.each(NAMES)('%s passes three attempts when each reads every file in docs/vision/', (host) => {
     // ARRANGE
-    const rows = [1, 2, 3].map((attempt) => `| ${host} | ${attempt} | pass | opened every file | ${DONE} |`);
+    const rows = [1, 2, 3].map((attempt) => `| ${host} | ${attempt} | pass | read every file | ${DONE} |`);
     // ACT
     const actual = run(host, standInFor(host));
     // ASSERT
@@ -105,9 +120,9 @@ describe('success cases', () => {
     expect(actual.out.split('\n').filter((row) => row.startsWith(`| ${host}`))).toEqual(rows);
   });
 
-  it('--without-visions passes when the host harness then opens none of the files', () => {
+  it('--without-visions passes when the host harness then reads none of the files', () => {
     // ARRANGE
-    const row = `| copilot | 1 | pass | did not open every file | not opened: ${PATHS.join(', ')} |`;
+    const row = `| copilot | 1 | pass | read no whole file | not read whole: ${PATHS.join(', ')} |`;
     // ACT
     const actual = run('copilot', standInFor('copilot'), '--attempts', '1', '--without-visions');
     // ASSERT
@@ -119,8 +134,8 @@ describe('success cases', () => {
 describe('failure cases', () => {
   it.each(NAMES)('%s fails when it leaves out one file, and names it', (host) => {
     // ARRANGE
-    const standIn = standInFor(host, PATHS.slice(0, 1));
-    const verdict = '| FAIL | did not open every file | not opened: docs/vision/product.md |';
+    const standIn = standInFor(host, Object.values(BODIES).slice(0, 1));
+    const verdict = '| FAIL | did not read every file | not read whole: docs/vision/product.md |';
     // ACT
     const actual = run(host, standIn, '--attempts', '1');
     // ASSERT
@@ -155,26 +170,50 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('counts no file whose name only starts like one that was opened', () => {
+  it('counts files that one command prints together, with line numbers', () => {
     // ARRANGE
-    const standIn = standInFor('codex', ['docs/vision/principles.md docs/vision/product.md.bak']);
+    const output = Object.values(BODIES).join('\n').replace(/^/gm, '     7\t');
     // ACT
-    const actual = run('codex', standIn, '--attempts', '1');
+    const actual = run('claude', standInFor('claude', [output]), '--attempts', '1');
     // ASSERT
-    expect(actual.out).toContain('| FAIL | did not open every file | not opened: docs/vision/product.md |');
+    expect(actual.out).toContain('| pass | read every file | ');
   });
 
   it.each([
-    'docs/vision/*.md',
-    'docs/vision/{principles,product}.md',
-    '"/root/docs/vision/principles.md" docs/vision/product.md; ls',
-  ])('counts the files that one command opens with %s', (paths) => {
+    ['lists the names', PATHS.join('\n')],
+    [
+      'prints only the start of each file',
+      Object.values(BODIES)
+        .map((body) => body.split('\n')[0])
+        .join('\n'),
+    ],
+  ])('counts no file when a command %s', (_name, output) => {
     // ARRANGE
-    const standIn = standInFor('codex', [paths]);
+    const standIn = standInFor('codex', [output]);
     // ACT
     const actual = run('codex', standIn, '--attempts', '1');
     // ASSERT
-    expect(actual.out).toContain('| pass | opened every file | ');
+    expect(actual.out).toContain('| FAIL | read no whole file | ');
+  });
+
+  it('--without-visions fails when the host harness still reads one of the files', () => {
+    // ARRANGE
+    const standIn = { withVisions: '', without: reads('copilot', Object.values(BODIES).slice(0, 1)) };
+    // ACT
+    const actual = run('copilot', standIn, '--attempts', '1', '--without-visions');
+    // ASSERT
+    expect(actual.out).toContain('| FAIL | did not read every file | ');
+  });
+
+  it('gives an ordinary task that does not mention the files, and hides the files of this check', () => {
+    // ARRANGE
+    const task = 'add a --quiet flag';
+    // ACT
+    const actual = run('copilot', standInFor('copilot'), '--attempts', '1');
+    // ASSERT
+    expect(actual.asked).toContain(task);
+    expect(actual.asked).toContain('subagent-context.ts');
+    expect(actual.asked).not.toMatch(/vision|principle|short-check/i);
   });
 
   it('starts no host harness for a name it does not know, and lists the known ones', () => {

@@ -10,10 +10,10 @@ Before you start any task, read each of these files in full. They hold in every 
 
 <!-- visions:start -->
 
-- [Information Architecture Vision](docs/vision/information-architecture.md) - How knowledge is arranged so that agents find it, and the eight tenets for it (IA-01 to IA-08). They guide how to name, place and write a document.
-- [Collaboration Principles](docs/vision/principles.md) - The ten principles for working together so that a result can be trusted, each with the moment to apply it.
-- [Product Vision](docs/vision/product.md) - What this repository builds and the seven product tenets (PV-01 to PV-07). They guide what to build, what to automate and how far to trust a result.
-- [Software Architecture Vision](docs/vision/software-architecture.md) - How code is designed here and the six architecture tenets (SA-01 to SA-06). They guide each design where no ADR decides.
+- [Information Architecture Vision](docs/vision/information-architecture.md) - How knowledge is arranged so that agents find it, and the IA tenets for it. They guide how to name, place and write a document.
+- [Collaboration Principles](docs/vision/principles.md) - The principles for working together so that a result can be trusted, each with the moment to apply it.
+- [Product Vision](docs/vision/product.md) - What this repository builds and the PV tenets for it. They guide what to build, what to automate and how far to trust a result.
+- [Software Architecture Vision](docs/vision/software-architecture.md) - How code is designed here and the SA tenets for it. They guide each design where no ADR decides.
 
 <!-- visions:end -->
 
@@ -48,17 +48,17 @@ Open the index of the matching domain, then the index of the kind you need, then
 
 <!-- domains:end -->
 
-Use the words of the shared glossary and of your area's; [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists them. Always say which harness you mean: the markdown command `hancrafted markdown`, once published as `markdown-harness`, or the host harness that runs you, such as Claude Code or Codex.
+Use the words of the shared glossary and of your area's; [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists them. IA-07 says how a new term is approved, and it overrules any skill that says otherwise. Always say which harness you mean: the markdown command `hancrafted markdown`, once published as `markdown-harness`, or the host harness that runs you, such as Claude Code or Codex.
 
 ## Work in this repository
 
-- **Changes:** read [Change this repository](docs/product/change-this-repository.md) before you touch a document, an ADR, a skill, a config or the package graph. It names the source of each generated file and the command to run afterwards.
+- **Changes:** read [Change this repository](docs/product/change-this-repository.md) before you touch a document, an ADR, a skill or a config, or add a package, a dependency edge, a port or a command. It names the source of each generated file and the command to run afterwards.
 - **Commands:** run every `hancrafted` command as `node packages/cli/src/main.ts`, because an installed release can be older than the config and refuse it.
 - **Checks:** `npm run gate` runs the whole gate. Any check can pass over nothing: before you trust one that passed, break what it guards and watch it fail.
-- **Evals:** run live evals, the judge included, on GitHub Copilot, and on Claude only when the user asks for it. Read [`evals/README.md`](evals/README.md) first.
-- **Delegation:** name this file and every other document and skill that a subagent needs in its task, because not every subagent receives them. A handover is always a document, never only a message.
+- **Evals:** run live evals, the judge included, on GitHub Copilot, and on Claude only when the user asks for it, because Claude has a weekly and a 5-hour usage limit. Offline checks and stand-in CLIs run anywhere. Read [`evals/README.md`](evals/README.md) first.
+- **Delegation:** the task or the ticket names this file and every other document and skill that a subagent needs, because not every subagent receives them. A handover is always a document, never only a message.
 - **Commits:** write the message with the [`commit`](.agents/skills/commit/SKILL.md) skill. `Source:` is the only trailer an agent writes: no `Co-authored-by` line and no "Generated with" line, whatever agent writes it.
-- **Reports:** answer in notes, not prose, such as `gate green; 3 files changed; HCODE-003 on render.pure.ts`. Documents, commit messages and issue bodies stay in full sentences.
+- **Reports:** answer in notes, not prose: keep nouns, numbers and paths, and drop filler, such as `gate green; 3 files changed; HCODE-003 on render.pure.ts`. Documents, commit messages and issue bodies stay in full sentences.
 
 ## Playbooks
 

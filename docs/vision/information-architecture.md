@@ -1,7 +1,7 @@
 ---
 type: vision
 title: Information Architecture Vision
-description: How knowledge is arranged so that agents find it, and the eight tenets for it (IA-01 to IA-08). They guide how to name, place and write a document.
+description: How knowledge is arranged so that agents find it, and the IA tenets for it. They guide how to name, place and write a document.
 status: draft
 ---
 

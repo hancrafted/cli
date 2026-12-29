@@ -1,4 +1,5 @@
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { adrLine, describeDrift, indexLine, skillLine, withBlock, type Block } from './agents-blocks.ts';
 import { refuseSharedIds } from './agents-visions.ts';
 
@@ -11,6 +12,8 @@ const ADRS = '.archgate/adrs/*.md';
 const PRINCIPLES = 'skills/principles/*/SKILL.md';
 const PLAYBOOKS = 'skills/playbook/*/SKILL.md';
 const VISIONS = 'docs/vision/*.md';
+const HOOKS = ['.claude/settings.json', '.github/hooks/subagent-context.json'];
+const HOOK_CALL = /subagent-context\.ts (?:claude|copilot)((?: [\w-]+)+)/g;
 const PRINCIPLES_PAGE = 'docs/vision/principles.md';
 
 type LineOf = (path: string, text: string) => string;
@@ -33,9 +36,22 @@ function assertReachesSubagents(path: string, text: string): void {
     );
 }
 
+function assertHooksDeliver(paths: readonly string[]): void {
+  const deep = globSync('docs/vision/*/**/*.md');
+  if (deep.length > 0) throw new Error(`docs/vision/ has no subfolders, and no list would hold ${deep.join(', ')}`);
+  const names = paths.map((path) => basename(path, '.md')).toSorted();
+  for (const file of HOOKS) {
+    const calls = [...readFileSync(file, 'utf8').matchAll(HOOK_CALL)];
+    const delivered = calls.flatMap(([, list = '']) => list.trim().split(' ')).toSorted();
+    if (delivered.join() !== names.join())
+      throw new Error(`${file} gives a subagent ${delivered.join(', ')}, and docs/vision/ holds ${names.join(', ')}`);
+  }
+}
+
 function visionLines(): string[] {
   const visions = globSync(VISIONS).map((path) => ({ path, text: readFileSync(path, 'utf8') }));
   refuseSharedIds(visions);
+  assertHooksDeliver(visions.map(({ path }) => path));
   for (const { path, text } of visions) assertReachesSubagents(path, text);
   return linesFrom([VISIONS], indexLine)();
 }

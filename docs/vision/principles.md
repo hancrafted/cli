@@ -1,7 +1,7 @@
 ---
 type: vision
 title: Collaboration Principles
-description: The ten principles for working together so that a result can be trusted, each with the moment to apply it.
+description: The principles for working together so that a result can be trusted, each with the moment to apply it.
 ---
 
 # Collaboration Principles

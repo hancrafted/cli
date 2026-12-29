@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, matchesGlob } from 'node:path';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { eventsOf } from './short-check-events.ts';
 import { HOSTS, type Answer, type Host, type SubagentAnswer } from './short-check-hosts.ts';
@@ -15,8 +15,9 @@ type Verdict =
   | 'named'
   | 'named in part'
   | 'not named'
-  | 'opened every file'
-  | 'did not open every file'
+  | 'read every file'
+  | 'did not read every file'
+  | 'read no whole file'
   | 'used a tool'
   | 'was told the answer'
   | 'did not receive every part'
@@ -36,6 +37,7 @@ interface Row {
 
 interface Exit {
   readonly stdout: string;
+  readonly transcript?: string;
   readonly failure?: string;
 }
 
@@ -67,11 +69,12 @@ function run(binary: string, { args, folder }: Trial): Promise<Exit> {
 async function runWithTranscript(binary: string, trial: Trial): Promise<Exit> {
   const { stdout, failure } = await run(binary, trial);
   try {
-    const transcript = trial.transcriptOf?.(eventsOf(stdout));
-    if (transcript === undefined) return { stdout, failure };
-    return { stdout: `${stdout}\n${readFileSync(new URL(transcript), 'utf8')}`, failure };
+    const url = trial.transcriptOf?.(eventsOf(stdout));
+    if (url === undefined) return { stdout, failure };
+    const transcript = readFileSync(new URL(url), 'utf8');
+    return { stdout: `${stdout}\n${transcript}`, transcript, failure };
   } catch (error) {
-    return { stdout, failure: failure ?? `the subagent left no transcript: ${String(error)}` };
+    return { stdout, failure: failure ?? `the agent left no transcript: ${String(error)}` };
   }
 }
 
@@ -87,52 +90,64 @@ function verdictOf(facts: readonly Fact[], text: string): Verdict {
   return facts.some(({ phrase }) => text.includes(phrase)) ? 'named in part' : 'not named';
 }
 
-const PATH_END = /[\s"'\\;|&)]/;
+const stringsIn = (value: unknown): string[] => {
+  if (typeof value === 'string') return [value];
+  return typeof value === 'object' && value !== null ? Object.values(value).flatMap(stringsIn) : [];
+};
 
-function isOpened(path: string, toolCalls: readonly string[]): boolean {
-  const folder = `${dirname(path)}/`;
-  const patterns = toolCalls.flatMap((call) =>
-    call
-      .split(folder)
-      .slice(1)
-      .map((rest) => folder + rest.split(PATH_END, 1).join('')),
-  );
-  return patterns.some((pattern) => matchesGlob(path, pattern));
+const isReadWhole = (text: string, seen: string): boolean =>
+  text.split('\n').every((line) => line.trim() === '' || seen.includes(line));
+
+function judgeRead(mustRead: Readonly<Record<string, string>>, seen: string, { text }: Answer): Outcome {
+  const paths = Object.keys(mustRead);
+  const missing = paths.filter((path) => !isReadWhole(mustRead[path] ?? '', seen));
+  if (missing.length === 0) return { verdict: 'read every file', evidence: text };
+  const verdict = missing.length === paths.length ? 'read no whole file' : 'did not read every file';
+  return { verdict, evidence: `not read whole: ${missing.join(', ')}` };
 }
 
-function judgeOpened(mustOpen: readonly string[], { text, toolCalls }: Answer): Outcome {
-  const missing = mustOpen.filter((path) => !isOpened(path, toolCalls));
-  if (missing.length === 0) return { verdict: 'opened every file', evidence: text };
-  return { verdict: 'did not open every file', evidence: `not opened: ${missing.join(', ')}` };
-}
-
-function judgeAnswer({ facts, mayUseTools }: Check, { mustOpen }: Trial, answer: Answer): Outcome {
+function judgeAnswer({ facts, mayUseTools }: Check, answer: Answer): Outcome {
   const { text, toolCalls } = answer;
-  if (mustOpen !== undefined) return judgeOpened(mustOpen, answer);
   if (toolCalls.length > 0 && !mayUseTools) return { verdict: 'used a tool', evidence: toolCalls.join(', ') };
   const index = toolCalls.some((call) => INDEX_PATH.test(call)) ? 'an index' : 'no index';
   return { verdict: verdictOf(facts, text), evidence: mayUseTools ? `[opened ${index}] ${text}` : text };
 }
 
-function judgeSubagent(check: Check, trial: Trial, answer: SubagentAnswer): Outcome {
-  const { parts, mustOpen } = trial;
-  const { messages, received, isTaskHidden = false } = answer;
-  if (mustOpen === undefined && check.facts.some(({ phrase }) => messages.includes(phrase)))
+function judgeSubagent(answer: SubagentAnswer, { facts }: Check, { parts, mustRead }: Trial): Outcome | undefined {
+  const { messages, received } = answer;
+  if (mustRead === undefined && facts.some(({ phrase }) => messages.includes(phrase)))
     return { verdict: 'was told the answer', evidence: messages };
   const missing = Object.keys(parts).filter((part) => received?.includes(parts[part] ?? '') === false);
-  if (missing.length > 0)
-    return { verdict: 'did not receive every part', evidence: `not whole: ${missing.join(', ')}` };
-  const outcome = judgeAnswer(check, trial, answer);
-  return isTaskHidden ? { ...outcome, evidence: `[its task is unreadable] ${outcome.evidence}` } : outcome;
+  if (missing.length === 0) return undefined;
+  return { verdict: 'did not receive every part', evidence: `not whole: ${missing.join(', ')}` };
 }
 
-function judge(check: Check, trial: Trial, { stdout, failure }: Exit): Outcome {
+const markedIfHidden = (outcome: Outcome, answer: Answer | SubagentAnswer): Outcome =>
+  'isTaskHidden' in answer && answer.isTaskHidden
+    ? { ...outcome, evidence: `[its task is unreadable] ${outcome.evidence}` }
+    : outcome;
+
+interface Evidence {
+  readonly check: Check;
+  readonly trial: Trial;
+  readonly seen: string;
+}
+
+function judgeAny({ check, trial, seen }: Evidence, answer: Answer | SubagentAnswer): Outcome {
+  const refusal = 'messages' in answer ? judgeSubagent(answer, check, trial) : undefined;
+  if (refusal !== undefined) return refusal;
+  const outcome = trial.mustRead === undefined ? judgeAnswer(check, answer) : judgeRead(trial.mustRead, seen, answer);
+  return markedIfHidden(outcome, answer);
+}
+
+function judge(check: Check, trial: Trial, { stdout, transcript, failure }: Exit): Outcome {
   if (failure !== undefined) return { verdict: 'gave no answer', evidence: failure };
   const answer = trial.read(eventsOf(stdout));
   if (answer === undefined) return { verdict: 'started no subagent', evidence: lastLineOf(stdout) };
   if (answer.text.trim() + answer.toolCalls.join('') === '')
     return { verdict: 'gave no answer', evidence: `exit 0: ${lastLineOf(stdout)}` };
-  return 'messages' in answer ? judgeSubagent(check, trial, answer) : judgeAnswer(check, trial, answer);
+  const seen = stringsIn(eventsOf(transcript ?? stdout)).join('\n');
+  return judgeAny({ check, trial, seen }, answer);
 }
 
 const lastLineOf = (stdout: string): string => stdout.trim().split('\n').at(-1) ?? '';
@@ -197,8 +212,8 @@ function askAll({ hosts, attempts, check: checkName, without, keep }: Request, c
 }
 
 function expectedVerdicts(without: string | undefined): Verdict[] {
-  if (without === undefined) return ['named', 'opened every file'];
-  return without === 'hooks' ? ['not named', 'used a tool'] : ['not named', 'did not open every file'];
+  if (without === undefined) return ['named', 'read every file'];
+  return without === 'hooks' ? ['not named', 'used a tool'] : ['not named', 'read no whole file'];
 }
 
 function checkFor({ check: name, without }: Request): Check {

@@ -11,9 +11,11 @@ The gate fails when a generated file is out of date, and names the command that 
 | You change | Then |
 | --- | --- |
 | a document: add, move or describe it | run `hancrafted markdown index`, then `npm run gen:agents` |
-| a vision, or the name or description of a principle, a playbook or an ADR | run `npm run gen:agents` |
+| a vision, a principle, a playbook or an ADR: add, remove or describe it | run `npm run gen:agents` |
 | a shipped ADR | edit it in `packages/adr/packs/`, run `hancrafted adr sync`, then `npm run gen:agents` |
 | `zoneGlobs` or `packageGlob` in `harness.config.json` | run `npm run gen:fallowrc` |
+| an asset that the binary carries, below `packages/adr/packs/`, `packages/eval/assets/` or `packages/init/assets/`: add or remove it | run `npm run gen:embedded` |
+| a file of the grader kit, listed in `packages/eval/evals/harness/grader-kit.json` | run `npm run gen:grader-kit` |
 | a package, a dependency edge, a port or a command | read ARCH-001 to ARCH-003 first |
 
 In this repository, `hancrafted` means `node packages/cli/src/main.ts`.
@@ -35,7 +37,7 @@ Every ADR with `paths:` has a symlink in `.claude/rules/`, so Claude Code loads 
 
 ## Skills
 
-The source of every skill is `skills/<name>/`, and the principles and playbooks have a folder of their own there. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders. The eval suites are in `evals/skills/<name>/`: run one from the root with `hancrafted eval <name>`. `packages/eval/skills/` holds only `hancrafted-setup`, the skill that the harness tests install.
+The source of every skill is `skills/<name>/`, and the principles and playbooks have a folder of their own there. `.agents/skills/` and `.claude/skills/` hold only relative symlinks to those folders, so edit the source. The eval suites are in `evals/skills/<name>/`: run one from the root with `hancrafted eval <name>`. `packages/eval/skills/` holds only `hancrafted-setup`, the skill that the harness tests install.
 
 ## Gate and exemptions
 
@@ -47,18 +49,18 @@ The source of every skill is `skills/<name>/`, and the principles and playbooks 
 
 | Subagent | What it starts with |
 | --- | --- |
-| Claude Code `Explore` and `Plan`, and the built-in ones of GitHub Copilot except `general-purpose` | the visions and the principles, through a start hook that runs `scripts/subagent-context.ts` |
+| Claude Code `Explore` and `Plan`, and every one of GitHub Copilot except `general-purpose` | the visions and the principles, through a start hook that runs `scripts/subagent-context.ts` |
 | Antigravity `browser` and `image-generator` | nothing of this repository |
 | any other | `AGENTS.md`, which tells it to read the visions and the principles |
 
-The hooks run only when the session started in the root of a trusted checkout and Node runs TypeScript. Claude Code gives a subagent only a preview of a hook text above 10,000 characters, so each file has a hook of its own, and `npm run gen:agents` refuses a longer one.
+The hooks run only when the session started in the root of a trusted checkout and Node runs TypeScript. Claude Code gives a subagent only a preview of a hook text above 10,000 characters, so each file has a hook of its own. `npm run gen:agents` refuses a longer file, and a file in `docs/vision/` that a hook does not name: add a new one to `.claude/settings.json` and `.github/hooks/subagent-context.json` first.
 
-`npm run check:visions-live -- <host harness>...` checks this with real agents, three times each. It reads the last commit, so commit first.
+`npm run check:visions-live -- <host harness>...` checks this with real agents, three times each. Commit first, because an agent with an ordinary task works in a copy of the last commit. A file counts as read only when every line of it reached the agent. The check does not see whether the agent read it before the work.
 
 | Option | What it checks | Run it after a change to |
 | --- | --- | --- |
-| none | an agent with an ordinary task opens each file in `docs/vision/` | `AGENTS.md` or `docs/vision/` |
-| `--check subagent` | a subagent received the files or opens them | the same, or the start hooks |
+| none | an agent with an ordinary task reads each file in `docs/vision/` | `AGENTS.md` or `docs/vision/` |
+| `--check subagent` | a subagent received the files or reads them | the same, or the start hooks |
 | `--check document` | an agent finds a fact that only one document holds | an index |
 
 It uses paid requests, and Claude only when the user asks for it.

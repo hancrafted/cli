@@ -6,7 +6,7 @@ import { GIT_IDENTITY, GIT_ISOLATION } from './adopter-eval-environment.ts';
 import { textIn, withBlock } from './agents-blocks.ts';
 import type { Answer, Host, Subagent, SubagentAnswer } from './short-check-hosts.ts';
 
-export const GUIDE = 'AGENTS.md';
+const GUIDE = 'AGENTS.md';
 const HOOK_FILES = ['.claude/settings.json', '.github/hooks/subagent-context.json', 'scripts/subagent-context.ts'];
 const VISIONS = 'docs/vision/*.md';
 const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n/;
@@ -29,12 +29,14 @@ export interface Fact {
   readonly phrase: string;
 }
 
+type Files = Readonly<Record<string, string>>;
+
 export interface Trial {
   readonly subagentType?: string;
   readonly folder: string;
   readonly args: readonly string[];
   readonly parts: Readonly<Record<string, string>>;
-  readonly mustOpen?: readonly string[];
+  readonly mustRead?: Files;
   readonly transcriptOf?: (events: readonly unknown[]) => string | undefined;
   readonly read: (events: readonly unknown[]) => Answer | SubagentAnswer | undefined;
 }
@@ -47,13 +49,16 @@ export interface Check {
   readonly prepare: (host: Host, root: string, without: string | undefined) => Trial;
 }
 
-type Files = Readonly<Record<string, string>>;
+const bodyOf = (text: string): string => text.replace(FRONTMATTER, '').trim();
 
-function readVisions(): Files {
-  const paths = globSync(VISIONS).sort();
+function readVisions(folder = '.'): Files {
+  const paths = globSync(VISIONS, { cwd: folder }).sort();
   if (paths.length === 0) throw new Error(`no file matches ${VISIONS}`);
-  return Object.fromEntries(paths.map((path) => [path, readFileSync(path, 'utf8')]));
+  return Object.fromEntries(paths.map((path) => [path, readFileSync(join(folder, path), 'utf8')]));
 }
+
+const bodiesOf = (visions: Files): Files =>
+  Object.fromEntries(Object.entries(visions).map(([path, text]) => [path, bodyOf(text)]));
 
 function tenetsOf(visions: Files): Fact[] {
   const text = Object.values(visions).join('\n');
@@ -105,19 +110,23 @@ function repositoryFor(root: string, without: string | undefined, files: Files =
   return folder;
 }
 
-function sessionCheck(visions: Files): Check {
+function sessionCheck(): Check {
   return {
     place: `${COMMITTED} The task does not mention ${VISIONS}.`,
     facts: [],
     mayUseTools: true,
     controls: ['visions'],
-    prepare: (host, root, without) => ({
-      folder: repositoryFor(root, without),
-      args: [...host.args(ORDINARY_TASK), ...(host.unsavedArgs ?? [])],
-      parts: {},
-      mustOpen: Object.keys(visions),
-      read: host.read,
-    }),
+    prepare: (host, root, without) => {
+      const folder = repositoryFor(root, without);
+      return {
+        folder,
+        args: [...host.args(ORDINARY_TASK), ...(host.unsavedArgs ?? [])],
+        parts: {},
+        mustRead: bodiesOf(readVisions(folder)),
+        transcriptOf: host.transcriptOf,
+        read: host.read,
+      };
+    },
   };
 }
 
@@ -138,7 +147,7 @@ interface Setup {
   readonly without: string | undefined;
 }
 
-function readingTrial({ host, root, without }: Setup, visions: Files): Trial {
+function readingTrial({ host, root, without }: Setup): Trial {
   const { subagent } = host;
   const folder = repositoryFor(root, without, subagent.files);
   return {
@@ -146,7 +155,7 @@ function readingTrial({ host, root, without }: Setup, visions: Files): Trial {
     folder,
     args: [...host.args(subagent.prompt(ORDINARY_TASK)), ...subagent.args],
     parts: without === undefined ? { visions: textIn(readFileSync(join(folder, GUIDE), 'utf8'), 'visions') } : {},
-    mustOpen: Object.keys(visions),
+    mustRead: bodiesOf(readVisions(folder)),
     transcriptOf: subagent.transcriptOf,
     read: subagent.read,
   };
@@ -161,12 +170,11 @@ function hookTrial({ host, root, without }: Setup, visions: Files, task: string)
     [GUIDE]: readFileSync(GUIDE, 'utf8'),
   });
   git('init', '--quiet', folder);
-  const bodies = Object.entries(visions).map(([path, text]) => [path, text.replace(FRONTMATTER, '').trim()]);
   return {
     subagentType: subagent.type,
     folder,
     args: [...host.args(subagent.prompt(task)), ...subagent.args],
-    parts: without === undefined ? Object.fromEntries(bodies) : {},
+    parts: without === undefined ? bodiesOf(visions) : {},
     transcriptOf: subagent.transcriptOf,
     read: subagent.read,
   };
@@ -184,7 +192,7 @@ function subagentCheck(visions: Files): Check {
     controls: ['visions', 'hooks'],
     prepare: (host, root, without) =>
       subagentOf(host, without).loadsGuide
-        ? readingTrial({ host, root, without }, visions)
+        ? readingTrial({ host, root, without })
         : hookTrial({ host, root, without }, visions, task),
   };
 }

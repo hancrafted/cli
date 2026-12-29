@@ -1,3 +1,6 @@
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { codexTranscriptOf, readCodexSubagent } from './short-check-codex.ts';
 import { at, callOf, listAt, textAt, typed } from './short-check-events.ts';
 
@@ -30,6 +33,7 @@ export interface Host {
   readonly binary: string;
   readonly args: (question: string) => string[];
   readonly unsavedArgs?: readonly string[];
+  readonly transcriptOf?: (events: readonly unknown[]) => string | undefined;
   readonly read: (events: readonly unknown[]) => Answer;
   readonly subagent: Subagent;
 }
@@ -77,6 +81,13 @@ function antigravityTranscriptOf(events: readonly unknown[]): string | undefined
     .flatMap((event) => listAt(event, 'step_update', 'subagent_info', 'subagents'))
     .find((subagent) => at(subagent, 'type_name') === ANTIGRAVITY_SUBAGENT && textAt(subagent, 'log_uri') !== '');
   return start === undefined ? undefined : new URL('transcript_full.jsonl', textAt(start, 'log_uri')).href;
+}
+
+function antigravitySessionTranscriptOf(events: readonly unknown[]): string | undefined {
+  const id = events.map((event) => textAt(event, 'conversation_id')).find((found) => found !== '');
+  if (id === undefined) return undefined;
+  const logs = join(homedir(), '.gemini/antigravity-cli/brain', id, '.system_generated/logs');
+  return pathToFileURL(join(logs, 'transcript_full.jsonl')).href;
 }
 
 function readAntigravitySubagent(events: readonly unknown[]): SubagentAnswer | undefined {
@@ -177,6 +188,7 @@ export const HOSTS: Readonly<Record<string, Host>> = {
   },
   antigravity: {
     binary: 'agy',
+    transcriptOf: antigravitySessionTranscriptOf,
     args: (question) => ['-p', question, '--sandbox', '--output-format', 'stream-json'],
     read: (events) => ({
       text: events.map((event) => textAt(event, 'result', 'response')).join(''),
