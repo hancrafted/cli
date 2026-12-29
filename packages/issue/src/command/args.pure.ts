@@ -9,7 +9,8 @@ export const HELP = `${USAGE}
 Prints a proposal of labels for one waiting ticket and writes nothing.
 
   --tickets <file.json>  Read the ticket from a file instead of from GitHub. The file holds the array that
-                         gh issue list --json number,title,body,labels,state,author,updatedAt,comments prints.
+                         gh issue list --limit 10000 --json number,title,body,labels,state,author,updatedAt,comments
+                         prints. Without --limit it prints 30 tickets at most.
   --config <file>        The config of triage. Default: issue-triage.config.yaml in the working directory.
   --agent <name>         copilot (default) or claude.
   --model <name>         The model of the agent. Default: the default of the agent.

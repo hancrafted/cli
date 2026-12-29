@@ -1,6 +1,6 @@
 import { filledText, mapOf, objectOf, oneOf, textMatching, trueOrFalse } from './shape.pure.ts';
 
-const REPOSITORY = /^[A-Za-z0-9_][\w.-]*\/[\w.-]+$/;
+const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 
 const tracker = objectOf({
   required: { kind: oneOf('github'), repository: textMatching(REPOSITORY, 'must be owner/name') },

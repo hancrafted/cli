@@ -1,4 +1,7 @@
+import { visibleText } from '../text/visible-text.pure.ts';
 import type { Check, Keys } from './shape.types.ts';
+
+const CONTROL_OR_BIDIRECTIONAL = /[\p{Cc}\p{Bidi_Control}]/u;
 
 export const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -6,8 +9,7 @@ export const isRecord = (value: unknown): value is Readonly<Record<string, unkno
 export const entriesOf = (value: unknown): readonly (readonly [string, unknown])[] =>
   isRecord(value) ? Object.entries(value) : [];
 
-export const valueAt = (value: unknown, key: string): unknown =>
-  isRecord(value) && Object.hasOwn(value, key) ? value[key] : undefined;
+export const valueAt = (value: unknown, key: string): unknown => (isRecord(value) ? value[key] : undefined);
 
 const problem = (path: string, text: string): string => `${path === '' ? 'config' : path}: ${text}`;
 
@@ -43,13 +45,23 @@ export const listOf =
       ? value.flatMap((item, index) => check(item, `${path}[${index}]`))
       : [problem(path, 'must be a list')];
 
+const nameProblems = (names: readonly string[], path: string): readonly string[] =>
+  names
+    .filter((name) => visibleText(name) === '' || CONTROL_OR_BIDIRECTIONAL.test(name))
+    .map((name) =>
+      problem(path, `the name ${JSON.stringify(name)} is blank or holds a control or bidirectional character`),
+    );
+
 export const mapOf =
   (check: Check, { filled = false } = {}): Check =>
   (value, path) => {
     if (!isRecord(value)) return [problem(path, 'must be a map')];
     const entries = Object.entries(value);
     if (filled && entries.length === 0) return [problem(path, 'must not be empty')];
-    return entries.flatMap(([key, item]) => check(item, inside(path, key)));
+    return [
+      ...nameProblems(Object.keys(value), path),
+      ...entries.flatMap(([key, item]) => check(item, inside(path, key))),
+    ];
   };
 
 export const objectOf =
