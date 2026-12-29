@@ -6,7 +6,7 @@ type: index
 
 # Init domain
 
-The code is in [`packages/init/src`](../src), and the [README](../README.md) explains `init`.
+The code is in [`packages/init/src`](../src), and the [README](../README.md) explains `init` and `verify`.
 [ARCH-006](../../../.archgate/adrs/ARCH-006-update-manifest.md) to
 [ARCH-013](../../../.archgate/adrs/ARCH-013-update-adopt.md) hold the rules of `update`.
 

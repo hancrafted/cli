@@ -1,6 +1,6 @@
 ---
 title: Setup and update knowledge
-description: 'Every situation in which `hancrafted init` or `hancrafted update` needed a judgment: the signal, what to do and why. The `hancrafted-setup` skill is compiled from it. Append an entry when you meet a new one.'
+description: 'Every situation in which `hancrafted init` or `hancrafted update` needed a judgment: the signal, what to do and why. The `hancrafted-setup` skill is compiled from it. Append an entry when you meet a new one, and set `date`.'
 type: report
 date: 2026-12-22
 ---

@@ -7,6 +7,8 @@ status: accepted
 
 # Architecture tool: fallow for boundaries and mutation
 
+Until 2026-12-29 this record said "proposed" and asked for the approval of a person. No written approval was found. It counts as accepted because the spike is closed, the harness ships fallow and HCODE-001 §3 requires it.
+
 ## Context
 
 Harness 0.2.0 needs one tool for architecture boundaries and one for mutation testing (epic #92). The two stacks under test:

@@ -10,6 +10,6 @@ A report describes its date. The code and the ADRs say what holds today.
 
 <!-- indexes:start -->
 
-- [Setup and update knowledge](setup-knowledge.md) - Every situation in which `hancrafted init` or `hancrafted update` needed a judgment: the signal, what to do and why. The `hancrafted-setup` skill is compiled from it. Append an entry when you meet a new one. (date: 2026-12-22)
+- [Setup and update knowledge](setup-knowledge.md) - Every situation in which `hancrafted init` or `hancrafted update` needed a judgment: the signal, what to do and why. The `hancrafted-setup` skill is compiled from it. Append an entry when you meet a new one, and set `date`. (date: 2026-12-22)
 
 <!-- indexes:end -->
