@@ -22,6 +22,7 @@ interface PhoenixSpan {
   readonly name: string;
   readonly parent_id: string | null;
   readonly context: { readonly trace_id: string; readonly span_id: string };
+  readonly attributes: Readonly<Record<string, unknown>>;
 }
 
 const projectExists = async (): Promise<boolean> =>
@@ -70,5 +71,6 @@ describe('success cases', () => {
     const provider = spans.find((span) => span.name === 'fake');
     const cli = spans.find((span) => span.name === 'fake_cli.interaction');
     expect(cli?.parent_id).toBe(provider?.context.span_id);
+    expect(JSON.stringify(provider?.attributes)).toContain('input.value');
   });
 });

@@ -57,6 +57,29 @@ describe('success cases', () => {
     expect(row?.graders).toEqual(expected);
   });
 
+  it('reads the prompt and the answer of a judge, and none for a grader that asked no judge', () => {
+    // ARRANGE
+    const prompt = '[{"role":"user","content":"grade this"}]';
+    const judged = { pass: false, score: 0, reason: 'asks nothing', metadata: { renderedGradingPrompt: prompt } };
+    const stored = savedRow({
+      gradingResult: {
+        componentResults: [
+          { ...judged, assertion: { type: 'llm-rubric', metric: 'is-calm' } },
+          { pass: true, reason: 'fine', assertion: { type: 'javascript', value: 'file://g.ts' } },
+        ],
+      },
+    });
+
+    // ACT
+    const [row] = rowsFromOutput(output(stored));
+
+    // ASSERT
+    expect(row?.graders.map(({ judgement }) => judgement)).toEqual([
+      { prompt, pass: false, score: 0, reason: 'asks nothing' },
+      undefined,
+    ]);
+  });
+
   it('names an llm-rubric grader by the rubric its test case var points at, a file grader by its folder', () => {
     // ARRANGE
     const rubric = 'file:///checkout/evals/skills/refine/graders/llm-judge/asks-update/rubric.md';

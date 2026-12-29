@@ -1,6 +1,6 @@
 import { NOT_GRADED_OUTCOME } from '../graders/verdict.pure.ts';
 import { isRecord } from '../guards.pure.ts';
-import type { GraderResult, Outcome, RunRecord, RunRow, Span } from '../run-rows.types.ts';
+import type { GraderResult, Judgement, Outcome, RunRecord, RunRow, Span } from '../run-rows.types.ts';
 import { spansFromOutput } from './spans.pure.ts';
 
 type Vars = Readonly<Record<string, unknown>>;
@@ -34,13 +34,29 @@ function outcomeOf(component: Record<string, unknown>): Outcome {
   return isRecord(component.metadata) && component.metadata.outcome === NOT_GRADED_OUTCOME ? 'not-graded' : 'pass';
 }
 
+const recordOf = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+
+const optional = <K extends string, V>(key: K, value: V | undefined): Partial<Record<K, V>> =>
+  value === undefined ? {} : ({ [key]: value } as Record<K, V>);
+
+function judgementOf(component: Record<string, unknown>): Judgement | undefined {
+  const prompt = text(recordOf(component.metadata).renderedGradingPrompt);
+  if (prompt === undefined) return undefined;
+  const { pass, score, reason } = component;
+  return {
+    prompt,
+    pass: pass === true,
+    ...optional('score', typeof score === 'number' ? score : undefined),
+    ...optional('reason', text(reason)),
+  };
+}
+
 const graderOf = (component: Record<string, unknown>, vars: Vars): GraderResult => ({
   name: nameOf(component.assertion, vars),
   outcome: outcomeOf(component),
   informational: isRecord(component.assertion) && component.assertion.weight === 0,
+  ...optional('judgement', judgementOf(component)),
 });
-
-const recordOf = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
 
 function gradersOf(row: Record<string, unknown>, testCase: Record<string, unknown>): GraderResult[] {
   const grading = recordOf(row.gradingResult);
@@ -53,9 +69,6 @@ const providerOf = (row: Record<string, unknown>): string => {
   const provider = recordOf(row.provider);
   return text(provider.label) ?? text(provider.id) ?? 'provider';
 };
-
-const optional = <K extends string, V>(key: K, value: V | undefined): Partial<Record<K, V>> =>
-  value === undefined ? {} : ({ [key]: value } as Record<K, V>);
 
 export const PROMPTFOO_FAILURE_ERROR = 2;
 
