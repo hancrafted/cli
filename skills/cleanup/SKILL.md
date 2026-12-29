@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: Cleans up local branches and worktrees after a merged PR, or classifies repository-wide cleanup candidates for approval when no PR is identified. Use when a PR has merged and its branches and worktrees remain, or when asked to clean up the repository.
+description: Cleans up local branches and worktrees after a merged PR, or classifies repository-wide cleanup candidates for approval when no PR is identified. Use when the user's whole message is "merged", when a PR has merged and its branches and worktrees remain, or when asked to clean up the repository.
 ---
 
 # Cleanup
@@ -11,6 +11,7 @@ Reclaims finished work in the **current repository**, locally only: merged branc
 
 ## When to Use
 
+- The user's whole message is "merged": the PR is the one this conversation is about.
 - A PR has merged and its branches and worktrees remain.
 - The user asks to clean up the repository, with no PR identified (scan mode).
 - NOT for: remote branches, GitHub records, stashes or backup refs; another repository's checkout; discarding work to save space.
