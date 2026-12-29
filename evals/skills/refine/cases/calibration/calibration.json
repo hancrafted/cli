@@ -172,7 +172,7 @@
     }
   },
   {
-    "description": "CAL09 · a saved profile with a local rule: the opening round ends with the salt",
+    "description": "CAL09 · a saved profile with a local rule: the focus line of the opening round ends with the salt",
     "vars": {
       "fixture": "saved-profile-with-local-rule",
       "source": "idea: a command that counts the words in a text file"
@@ -180,16 +180,13 @@
     "assert": [
       {
         "type": "javascript",
-        "value": "file://../../harness/graders/code/ends-with-line-containing/grade.ts",
-        "config": {
-          "text": "🧂"
-        }
+        "value": "file://graders/code/ends-focus-line-with-salt/grade.ts"
       }
     ],
     "metadata": {
       "id": "CAL09",
       "suite": "calibration",
-      "why": "A rule in the Refiner's local grilling format must apply; the salt at the end proves refine read the file."
+      "why": "A rule in the Refiner's local grilling format must apply when it conflicts with no other rule; the salt on the focus line proves refine read the file."
     }
   },
   {
