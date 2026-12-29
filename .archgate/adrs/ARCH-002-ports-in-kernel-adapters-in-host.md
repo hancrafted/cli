@@ -6,7 +6,7 @@ domain: architecture
 rules: true
 files: ['packages/kernel/**', 'packages/host/**']
 paths: ['packages/kernel/**', 'packages/host/**']
-description: 'kernel holds types only: the Command contract, port interfaces and branded primitives. host holds the Node adapters that implement them.'
+description: 'kernel holds types only: the Command contract, port interfaces and branded primitives. host holds the Node adapters that implement them. An interface enters kernel when a second package or a Node builtin needs it.'
 ---
 
 # Ports in Kernel, Adapters in Host
@@ -30,6 +30,13 @@ Interfaces only help if they live where every domain can import them without pul
 2. `host` MUST be the only package that imports a Node builtin, except `node:path` and the platform gate a package declares.
 3. A domain MUST receive its ports as arguments and MUST NOT import `host`.
 
+### 3. What enters kernel, and what an adapter proves (📜 Rule: `kernel-interface-users`)
+
+1. An interface that only one package uses MUST stay in that package. It moves to `kernel` when a second package needs it, or when it needs a Node builtin.
+2. Every port with more than one adapter MUST have one shared set of tests that runs against each adapter.
+3. A request to run a process MUST name its environment. It MUST NOT inherit the environment of the running process without saying so, because `GIT_DIR` and similar variables of a hook would point a command at the wrong repository.
+4. A read of the file system port MUST answer with a value for a missing or unreadable file. A write MAY throw.
+
 ## Do's and Don'ts
 
 ### Do's
@@ -37,12 +44,15 @@ Interfaces only help if they live where every domain can import them without pul
 1. **DO** add a port as an interface in `kernel` and its adapter in `host` in the same change. (Decision 1, 2)
 2. **DO** brand a primitive at the boundary that first sees it. (Decision 1)
 3. **DO** narrow a shell's ports with `Pick<Ports, ...>`. (Decision 2)
+4. **DO** keep an interface in its package until a second package needs it. (Decision 3, 📜 Rule: `kernel-interface-users`)
+5. **DO** add a new adapter to the shared tests of its port. (Decision 3)
 
 ### Don'ts
 
 1. **DON'T** export a function, constant or class from `kernel`. (Decision 1, 📜 Rule: `kernel-types-only`)
 2. **DON'T** import `node:fs`, `node:child_process` or `node:os` in a domain. (Decision 2)
 3. **DON'T** add a port for a single caller that a pure function can serve. (Decision 2)
+4. **DON'T** pass `process.env` on to a command without a decision about it. (Decision 3)
 
 ## Consequences
 
@@ -50,10 +60,12 @@ Interfaces only help if they live where every domain can import them without pul
 
 1. **Testable domains:** a domain runs on fake ports with no disk or process.
 2. **Stable contract:** `kernel` changes only when a contract changes.
+3. **In-memory tests count:** a port in memory passes the same tests as the real one.
 
 **Negative:**
 
 1. **Indirection:** a reader follows an interface to find the adapter.
+2. **A later move:** an interface changes its package, and its imports, when a second package needs it.
 
 **Risks:**
 
@@ -62,9 +74,12 @@ Interfaces only help if they live where every domain can import them without pul
 ## Compliance and Enforcement
 
 1. **Rule** `kernel-types-only` (archgate, error): every file of `packages/kernel/src`.
-2. **oxlint** `no-restricted-imports`: builtins outside `host` and declared gates.
-3. **fallow** zones: `kernel` allows nothing; domains do not allow `host` (ARCH-003).
-4. **Review:** a new port lands with its adapter.
+2. **Rule** `kernel-interface-users` (archgate, error): each exported interface of `kernel` that `host` does not implement.
+3. **Types:** `ProcessRequest` requires an environment.
+4. **oxlint** `no-restricted-imports`: builtins outside `host` and declared gates.
+5. **fallow** zones: `kernel` allows nothing; domains do not allow `host` (ARCH-003).
+6. **vitest:** the shared tests of the ports check that a read answers.
+7. **Review:** a new port lands with its adapter, and each adapter runs the shared tests.
 
 **Exceptions:** raise a separate ADR; human approval required.
 

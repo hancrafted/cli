@@ -1,0 +1,1 @@
+../../.archgate/adrs/ARCH-014-this-repository-gates-itself.md

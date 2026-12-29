@@ -6,6 +6,45 @@ const KERNEL_FILE_RE = /^packages\/kernel\/src\/(?:index\.ts|(?:[^/]+\/)*[^/]+\.
 
 const SUFFIX = '(ARCH-002 [kernel-types-only])';
 
+// decision: ARCH-002 §3
+const TYPE_FILES = 'packages/kernel/src/**/*.types.ts';
+const PACKAGE_FILES = 'packages/*/src/**/*.ts';
+const INTERFACE_RE = /^export interface (\w+)/gm;
+const KERNEL_IMPORT_RE = /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'@hancrafted\/kernel'/g;
+const TEST_FILE_RE = /\.test\.ts$/;
+const IMPLEMENTING_PACKAGE = 'host';
+
+async function usersOfKernel(ctx: RuleContext): Promise<Map<string, Set<string>>> {
+  const users = new Map<string, Set<string>>();
+  for (const file of await ctx.glob(PACKAGE_FILES)) {
+    if (TEST_FILE_RE.test(file)) continue;
+    const [, owner] = file.split('/');
+    for (const [, names] of (await ctx.readFile(file)).matchAll(KERNEL_IMPORT_RE)) {
+      for (const name of names.match(/\w+/g) ?? []) users.set(name, (users.get(name) ?? new Set()).add(owner));
+    }
+  }
+  return users;
+}
+
+interface KernelInterface {
+  name: string;
+  file: string;
+  isPartOfAnother: boolean;
+}
+
+async function kernelInterfaces(ctx: RuleContext): Promise<KernelInterface[]> {
+  const files = (await ctx.glob(TYPE_FILES)).sort();
+  const sources = await Promise.all(files.map(async (file) => ({ file, source: await ctx.readFile(file) })));
+  const words = sources.flatMap(({ source }) => source.match(/\w+/g) ?? []);
+  return sources.flatMap(({ file, source }) =>
+    [...source.matchAll(INTERFACE_RE)].map(([, name]) => ({
+      name,
+      file,
+      isPartOfAnother: words.filter((word) => word === name).length > 1,
+    })),
+  );
+}
+
 export default {
   rules: {
     'kernel-types-only': {
@@ -25,6 +64,23 @@ export default {
           if (body.length === 0) continue;
           ctx.report.violation({
             message: `'${file}' holds runtime code (${body.map((node) => node.type).join(', ')}) once its types are erased. kernel holds types only ${SUFFIX}.`,
+            file,
+          });
+        }
+      },
+    },
+    'kernel-interface-users': {
+      description:
+        'An exported interface of kernel is implemented in host, is part of another kernel type, or is imported by at least two packages.',
+      severity: 'error',
+      async check(ctx) {
+        const interfaces = await kernelInterfaces(ctx);
+        const users = await usersOfKernel(ctx);
+        for (const { name, file, isPartOfAnother } of interfaces) {
+          const packages = [...(users.get(name) ?? [])];
+          if (isPartOfAnother || packages.length > 1 || packages.includes(IMPLEMENTING_PACKAGE)) continue;
+          ctx.report.violation({
+            message: `'${name}' is in kernel, but it has ${packages.length === 0 ? 'no user' : `one user, '${packages[0]}'`}. Keep it in its package until a second one needs it (ARCH-002 [kernel-interface-users]).`,
             file,
           });
         }
