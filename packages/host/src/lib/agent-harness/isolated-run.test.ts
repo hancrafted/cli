@@ -305,6 +305,22 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it.each([
+    { agent: 'copilot' as const, services: ['com.apple.SecurityServer'] },
+    { agent: 'claude' as const, services: [] },
+    { agent: 'fake' as const, services: [] },
+  ])('opens to $agent of the keychain only the services $services, and no file', async ({ agent, services }) => {
+    // ARRANGE
+    const made = world();
+    const ports = { ...made.ports, assets: { ...made.ports.assets, text: () => 'true' } };
+    // ACT
+    await hostAgentHarness(ports).run({ agent, message: 'hi', place: PLACE });
+    const { profile } = made.launched();
+    // ASSERT
+    expect(profile.match(/com\.apple\.security[^"]*/gi) ?? []).toEqual(services);
+    expect(profile).toMatch(/\(deny file-read-data file-read-xattr [^\n]*\(subpath "\/Library\/Keychains"\)/);
+  });
+
   it.each(AGENTS)('gives %s no argument that turns off its permissions or its own sandbox', async (agent) => {
     // ARRANGE
     const expected: string[] = [];

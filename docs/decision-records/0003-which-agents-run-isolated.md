@@ -1,6 +1,6 @@
 ---
 title: Which agents run isolated, and with which protection
-description: Why only Copilot and Claude can run in a throwaway copy of a repository, why their permission rules stay on, why they sign in with a limited token and not through the keychain, and what Copilot, Codex and Antigravity still need. Read it before you let another agent run isolated, open the keychain or loosen a permission.
+description: Why only Copilot and Claude can run in a throwaway copy of a repository, why their permission rules stay on, why they sign in with a limited token and not through the keychain, why one keychain service is open for Copilot, and what Codex and Antigravity still need. Read it before you let another agent run isolated, open more of the keychain or loosen a permission.
 type: technical-decision
 status: accepted
 ---
@@ -37,7 +37,7 @@ An agent also has to sign in to its model. Both CLIs normally do that through th
 2. No isolated run uses a mode that skips the permission rules of an agent, such as `--dangerously-skip-permissions` or `--allow-all`.
 3. Claude may run `bash` in an isolated run, as Copilot already may. Without it, an agent could not try out a check that it writes.
 4. Copilot comes first and Claude second when one of them is chosen for a run.
-5. The keychain is closed to an isolated agent, its file and its services. `hancrafted` reads one limited token for the CLI outside the sandbox and hands it over in the environment of that run. Without the token the run is refused; it never falls back to the normal sign-in.
+5. No isolated agent can read a keychain file of the user or of the system. The services of the keychain are closed too, with one exception: Copilot reaches `com.apple.SecurityServer`, because it cannot connect without it. `hancrafted` reads one limited token for the CLI outside the sandbox and hands it over in the environment of that run. Without the token the run is refused; it never falls back to the normal sign-in.
 
 ## Consequences
 
@@ -45,15 +45,34 @@ Two layers hold back an isolated agent, but they are not equally strong. A permi
 
 An isolated agent can still leak its own token. Whoever has it can make model requests on the subscription of the Maintainer, until it is revoked.
 
-Triage depends on two agents. When neither is available, it cannot run. Today only Claude gets as far as its model host.
+For Copilot, the closed files alone keep the passwords of the keychain safe. For Claude, the closed services are a second barrier. So a change that opens a folder with a keychain file is worse for Copilot than for Claude.
 
-## What Copilot needs
+Triage depends on two agents. When neither is available, it cannot run.
 
-This is open. Copilot 1.0.129 cannot open an HTTPS connection without the service `com.apple.SecurityServer`, and decision 5 closes it. This was measured on 2026-12-29, with every model host closed:
+## Why one keychain service is open for Copilot
 
-- With the service closed, the connection to `api.github.com` ends during the TLS handshake. A certificate file in `SSL_CERT_FILE`, `NODE_EXTRA_CA_CERTS` or `CURL_CA_BUNDLE` does not change that.
-- With only this service open, GitHub accepts the token, and Copilot goes on to the model host of its plan.
-- With the service open and the keychain file closed, `security` could not read a password from a test keychain. Other uses of the service were not tried.
+To read a password, a process needs two things: the keychain file, which it reads itself, and the service `com.apple.SecurityServer`, which decrypts. Copilot 1.0.129 needs the same service for each HTTPS connection. With the service closed, its connection to `api.github.com` ends during the TLS handshake, and a certificate file in `SSL_CERT_FILE`, `NODE_EXTRA_CA_CERTS` or `CURL_CA_BUNDLE` does not change that.
+
+Options:
+
+1. **Keep the service closed.** Copilot then cannot run isolated.
+2. **Open the service for every agent.** Claude does not need it.
+3. **Open the service for Copilot alone, and close every folder with keychain files for both.** Chosen.
+
+A search of the Mac of the measurement found readable keychain files outside the home folder in two places: `/Library/Keychains`, which is now closed, and `/System/Library`, which holds only the public root certificates and stays readable.
+
+This was measured on 2026-12-29 with macOS 27.2.1, with every model host closed:
+
+- Copilot signs in and goes on to the model host of its plan, where the proxy refuses it. Without the service it ends with "could not be validated" before that.
+- Claude reaches its model host as before.
+- Inside the profile of Copilot, no attempt read, changed or locked a keychain with a made-up password, although the keychain was unlocked. `packages/host/src/lib/isolation/copilot-keychain.slow.test.ts` holds the attempts. Each of them works outside the sandbox.
+- An agent can create a keychain in its own copy and read it. That gives it no password of the user.
+
+These points are open:
+
+- **Locking.** An agent cannot lock a keychain that it names, because it cannot open the file. macOS also has a call that locks all keychains at once and names no file. It was not tried, because it would lock the real ones. It would reveal no password, but macOS would ask the user to unlock the keychain again.
+- **The data protection keychain.** It holds the passwords of iCloud, among others, and has no file that the tests could stand in for. Its service `com.apple.securityd.xpc` stays closed for every agent. Reading from it was not tried.
+- **A password dialog.** An agent can perhaps make macOS ask for the password of a keychain that the agent made. This was not tried.
 
 ## What Codex and Antigravity would need
 

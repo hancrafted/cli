@@ -1,9 +1,12 @@
 import type { Socket } from 'node:net';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 
+export type AgentSystemService = 'com.apple.SecurityServer';
+
 export interface AccessDescription {
   readonly hosts: readonly string[];
   readonly signInHosts: readonly string[];
+  readonly systemServices?: readonly AgentSystemService[];
 }
 
 export interface ProfilePaths {
@@ -11,6 +14,7 @@ export interface ProfilePaths {
   readonly root: AbsolutePath;
   readonly sources: readonly AbsolutePath[];
   readonly loopbackPorts: readonly number[];
+  readonly systemServices: readonly AgentSystemService[];
 }
 
 export type ConnectionVerdict =

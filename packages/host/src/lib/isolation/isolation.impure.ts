@@ -73,7 +73,8 @@ function place(ports: IsolationPorts, request: IsolationRequest, prepared: Prepa
   const root = at(base, 'copy');
   const temporary = temporaryFolder(ports, root);
   const loopbackPorts = [proxy.port, ...(request.loopbackPorts ?? [])];
-  const paths = { home, root, sources: source.locations, loopbackPorts };
+  const systemServices = request.access.systemServices ?? [];
+  const paths = { home, root, sources: source.locations, loopbackPorts, systemServices };
   const profile = sandboxProfile(paths);
   let closed: Promise<void> | undefined;
   return {

@@ -2,6 +2,7 @@ import { dirname, join } from 'node:path';
 import type { ProfilePaths } from './isolation.types.ts';
 
 const READ_CLOSED = [
+  '/Library/Keychains',
   '/Users',
   '/Volumes',
   '/private/tmp',
@@ -97,7 +98,7 @@ export function sandboxProfile(paths: ProfilePaths): string {
     ...PROCESS_RULES,
     ...rule(
       'allow mach-lookup',
-      MACH_SERVICES.map((name) => `(global-name ${quoted(name)})`),
+      [...MACH_SERVICES, ...paths.systemServices].map((name) => `(global-name ${quoted(name)})`),
     ),
     ...networkRules(paths),
     ...fileRules(paths),

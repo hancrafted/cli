@@ -8,7 +8,7 @@ type: product
 
 `agentHarness.run` with the place `{ kind: 'isolated', repository, commit }` starts Copilot or Claude in a throwaway copy of that commit. It works on macOS only, because it needs `sandbox-exec`. On another platform it refuses before anything starts. No command of `hancrafted` uses this place yet.
 
-**Copilot cannot work here yet.** Copilot 1.0.129 makes its HTTPS connections with a macOS library that needs the service `com.apple.SecurityServer`. This service belongs to the keychain, so the sandbox closes it, and Copilot ends with "Authentication token found but could not be validated". The token is not the reason. [The decision record](../decision-records/0003-which-agents-run-isolated.md#what-copilot-needs) says what is open. Claude signs in and reaches its model host.
+Both CLIs sign in and get as far as their model host. This was tried with the model hosts closed, so no model has answered in this mode yet.
 
 A run of Codex or Antigravity in this place is refused before anything is created. [Which agents run isolated](../decision-records/0003-which-agents-run-isolated.md) gives the reason and what the two would need. Both still run in a prepared folder.
 
@@ -28,7 +28,9 @@ The sandbox rules are tried with stand-in scripts. What rests on an option of a 
 
 - The copy holds the files of the commit and one commit of its own, with no history and no remote. The copy is removed after the run, also after a failure or a timeout.
 - The source repository and each of its worktrees cannot be read or written.
-- Everything below the home folder is closed for reading content and for writing, the state of the CLI and the keychain included. The services of the keychain are closed too, and so are temporary folders outside the copy.
+- Everything below the home folder is closed for reading content and for writing, the state of the CLI and the keychain included. Temporary folders outside the copy are closed too.
+- The keychain files of the system in `/Library/Keychains` are closed.
+- The services of the keychain are closed, except `com.apple.SecurityServer` for Copilot, which cannot connect without it. Without a keychain file, this service gave no password in any attempt. [The decision record](../decision-records/0003-which-agents-run-isolated.md#why-one-keychain-service-is-open-for-copilot) names the attempts and what was not tried.
 - From the shell, the agent gets only `HOME`, `PATH`, `USER`, `LOGNAME`, `SHELL`, `TERM`, `TZ`, `LANG` and the `LC_` variables. An API key that you exported is not among them. It also gets what the caller of the run and `hancrafted` set.
 - The only way to the network is a proxy that opens port 443 of the hosts below.
 - No agent can open a listening IP socket.
@@ -90,6 +92,7 @@ The answer of an isolated run lists the refused connections in `refusedConnectio
 - With a name that it knows or guesses, an agent sees the size and the times of a closed file, but not the content. It cannot list a folder.
 - A model host accepts any key, so a process inside can send data to another account on the same host.
 - A model host can also serve other features of the signed-in account. The token of the CLI may be able to use them.
+- Copilot can perhaps lock your keychains, or make macOS ask for a password. Neither was tried. Do not type a password into a dialog that you did not expect while an isolated Copilot runs.
 - A process that leaves its process group outlives the run. It stays inside the sandbox.
 - The hooks in the settings of the repository run for Claude, inside the sandbox.
 

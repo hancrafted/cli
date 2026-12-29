@@ -10,6 +10,7 @@ const paths: ProfilePaths = {
   root: path('/private/var/folders/aa/T/iso-1/copy'),
   sources: [path('/Users/someone/project')],
   loopbackPorts: [5000],
+  systemServices: [],
 };
 
 const WITHOUT_FILTER =
@@ -54,6 +55,15 @@ describe('success cases', () => {
     const actual = lineStarting(sandboxProfile(two), '(allow network-outbound (remote ip');
     // ASSERT
     expect(actual).toEqual(['(allow network-outbound (remote ip "localhost:5000") (remote ip "localhost:5001"))']);
+  });
+
+  it('opens a system service that the agent needs, beside those of every agent', () => {
+    // ARRANGE
+    const opened = '(global-name "com.apple.trustd.agent") (global-name "com.apple.SecurityServer"))';
+    // ACT
+    const actual = sandboxProfile({ ...paths, systemServices: ['com.apple.SecurityServer'] });
+    // ASSERT
+    expect(lineStarting(actual, '(allow mach-lookup').map((line) => line.endsWith(opened))).toEqual([true]);
   });
 
   it('has the sources as the last word on files', () => {
@@ -117,7 +127,7 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('names the system services it reaches, and none of the keychain is among them', () => {
+  it('names the system services that every agent reaches, and none of the keychain is among them', () => {
     // ARRANGE
     const services = [
       'com.apple.FSEvents',

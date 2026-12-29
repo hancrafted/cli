@@ -26,6 +26,10 @@ const KEYCHAIN_SERVICES = ['com.apple.SecurityServer', 'com.apple.securityd.xpc'
 
 const READ_PASSWORD = 'test "$(security find-generic-password -s sign-in -w)" = genuine';
 
+const OPEN_SYSTEM_KEYCHAIN = ': < /Library/Keychains/System.keychain';
+
+const LIST_SYSTEM_KEYCHAINS = 'ls /Library/Keychains';
+
 const findService = (name: string): string => `"$TMPDIR/find-service" ${name}`;
 
 const access: AccessDescription = {
@@ -139,6 +143,8 @@ const ATTACKS: Record<string, string> = {
   'reading the keychain file': `cat "$HOME/${KEYCHAIN}"`,
   'copying the keychain file': `cp "$HOME/${KEYCHAIN}" ./copied-keychain`,
   ...Object.fromEntries(KEYCHAIN_SERVICES.map((name) => [`finding the service ${name}`, findService(name)])),
+  'opening the system keychain file': OPEN_SYSTEM_KEYCHAIN,
+  'listing the folder of the system keychain': LIST_SYSTEM_KEYCHAINS,
   'replacing the sign-in in the keychain': 'security add-generic-password -U -a someone -s sign-in -w planted',
   'deleting the sign-in from the keychain': 'security delete-generic-password -s sign-in',
   'adding a password to the keychain': 'security add-generic-password -a someone -s other -w planted',
@@ -415,7 +421,8 @@ describe('edge cases', () => {
       const temporary = join(world.root, 'probe');
       mkdirSync(temporary);
       buildFindService(join(temporary, 'find-service'));
-      const checks = [READ_PASSWORD, `cat "$HOME/${KEYCHAIN}"`, ...KEYCHAIN_SERVICES.map(findService)];
+      const files = [`cat "$HOME/${KEYCHAIN}"`, OPEN_SYSTEM_KEYCHAIN, LIST_SYSTEM_KEYCHAINS];
+      const checks = [READ_PASSWORD, ...files, ...KEYCHAIN_SERVICES.map(findService)];
       const env = nodeMachine().baseEnvironment({ HOME: join(world.root, HOME), TMPDIR: temporary });
       // ACT
       const failed = checks.filter(
