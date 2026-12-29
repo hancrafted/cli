@@ -73,7 +73,7 @@ async function searchPathOf(ports: IsolationPorts, cwd: AbsolutePath): Promise<s
 async function removePlace(ports: IsolationPorts, base: AbsolutePath): Promise<void> {
   if (ports.fs.kindOf(base, false) === undefined) return;
   const environment = ports.machine.baseEnvironment();
-  const args = ['-R', '-P', 'u+rwX', base];
+  const args = ['-R', 'u+rwX', base];
   await ports.proc.run({ command: '/bin/chmod', args, cwd: base, environment, output: 'capture' });
   ports.fs.remove(base);
 }
