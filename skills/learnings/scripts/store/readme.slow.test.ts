@@ -3,16 +3,17 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { LEARNINGS_README } from './write.pure.ts';
+import { LEARNINGS_README, renderLearningsReadme } from './write.pure.ts';
 
 const README = fileURLToPath(new URL('../../../../docs/agents/skill-home/learnings/AGENTS.md', import.meta.url));
 
 describe('success cases', () => {
-  it.skipIf(!existsSync(README))('has the home AGENTS.md equal the template in write.pure.ts', () => {
+  it.skipIf(!existsSync(README))('has the home AGENTS.md equal the template of the day it was written', () => {
     // ARRANGE
     const onDisk = readFileSync(README, 'utf8');
+    const writtenOn = /^ {2}at: (\d{4}-\d{2}-\d{2})$/m.exec(onDisk)?.[1] ?? 'no date';
     // ACT
-    const template = LEARNINGS_README;
+    const template = renderLearningsReadme(writtenOn);
     // ASSERT
     expect(onDisk).toBe(template);
   });
