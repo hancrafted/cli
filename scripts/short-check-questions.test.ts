@@ -134,8 +134,33 @@ const SUBAGENT_OF: Readonly<
       );
     },
   },
+  codex: {
+    binary: 'codex',
+    type: 'default',
+    stream: ({ text, received = PARTS, tool = false }, root) => {
+      const id = `child-${text.length}-${received.length}`;
+      const day = join(root, 'codex-home/sessions/2026/12/29');
+      const item = (payload: unknown) => ({ type: 'response_item', payload });
+      const message = (role: string, said: string) => item({ type: 'message', role, content: [{ text: said }] });
+      mkdirSync(day, { recursive: true });
+      writeFileSync(
+        join(day, `rollout-2026-12-29T10-00-00-${id}.jsonl`),
+        lines(
+          message('user', received),
+          ...(tool ? [item({ type: 'function_call', name: 'exec', arguments: 'cat AGENTS.md' })] : []),
+          message('assistant', text),
+        ),
+      );
+      const start = { type: 'collab_tool_call', tool: 'spawn_agent', receiver_thread_ids: [id], prompt: null };
+      return lines(
+        { type: 'item.completed', item: start },
+        { type: 'item.completed', item: { type: 'agent_message', text: KNOWN } },
+      );
+    },
+  },
 };
 const NAMES = Object.keys(SUBAGENT_OF);
+const READABLE_TASKS = NAMES.filter((host) => host !== 'codex');
 
 function git(folder: string, ...args: string[]): void {
   const kept = Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'));
@@ -174,7 +199,7 @@ function run(root: string, { binary, condition, yes, no }: StandIn, ...args: str
   const result = spawnSync(process.execPath, [SCRIPT, ...args], {
     cwd: root,
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${join(root, 'bin')}:/usr/bin:/bin` },
+    env: { ...process.env, PATH: `${join(root, 'bin')}:/usr/bin:/bin`, CODEX_HOME: join(root, 'codex-home') },
   });
   return { code: result.status, out: result.stdout, err: result.stderr };
 }
@@ -244,6 +269,29 @@ describe('success cases', () => {
     expect(actual.out).toContain(`| pass | named | [opened an index] ${FOUND} |`);
   });
 
+  it('says that Codex opened an index, which it reads with a command', () => {
+    // ARRANGE
+    const read = { type: 'command_execution', command: 'cat packages/slots/docs/index.md' };
+    const yes = lines(
+      { type: 'item.completed', item: read },
+      { type: 'item.completed', item: { type: 'agent_message', text: FOUND } },
+    );
+    const standIn = { binary: 'codex', condition: 'true', yes, no: '' };
+    // ACT
+    const actual = run(repository(), standIn, 'codex', '--check', 'document', '--attempts', '1');
+    // ASSERT
+    expect(actual.out).toContain('| pass | named | [opened an index] ');
+  });
+
+  it('says of Codex that nobody can read what its subagent was told', () => {
+    // ARRANGE
+    const row = `| codex default | 1 | pass | named | [its task is unreadable] ${KNOWN} |`;
+    // ACT
+    const actual = runSubagent('codex', { text: KNOWN });
+    // ASSERT
+    expect(actual.out).toContain(row);
+  });
+
   it('--without-document leaves the document neither in the folder nor in its history', () => {
     // ARRANGE
     const row = `| copilot | 1 | pass | not named | [opened no index] ${UNKNOWN} |`;
@@ -273,14 +321,27 @@ describe('failure cases', () => {
       [host, 'named in part', { text: CUT_OFF }],
       [host, 'not named', { text: UNKNOWN }],
       [host, 'named in part', { text: SWAPPED }],
-      [host, 'was told the answer', { text: KNOWN, messages: [`Repeat this: ${KNOWN}`] }],
-      [host, 'was told the answer', { text: KNOWN, messages: [TASK, `Repeat this: ${KNOWN}`] }],
     ]),
   )('%s fails with "%s", although the main session knows the answer', (host, verdict, said) => {
     // ARRANGE
     const row = `| 1 | FAIL | ${verdict} | `;
     // ACT
     const actual = runSubagent(host, said);
+    // ASSERT
+    expect(actual.out).toContain(row);
+    expect(actual.code).toBe(1);
+  });
+
+  it.each(
+    READABLE_TASKS.flatMap((host): [string, readonly string[]][] => [
+      [host, [`Repeat this: ${KNOWN}`]],
+      [host, [TASK, `Repeat this: ${KNOWN}`]],
+    ]),
+  )('%s fails when the main session told its subagent the answer in %j', (host, messages) => {
+    // ARRANGE
+    const row = '| 1 | FAIL | was told the answer | ';
+    // ACT
+    const actual = runSubagent(host, { text: KNOWN, messages });
     // ASSERT
     expect(actual.out).toContain(row);
     expect(actual.code).toBe(1);
@@ -298,15 +359,18 @@ describe('failure cases', () => {
     expect(actual.code).toBe(1);
   });
 
-  it('fails when a part did not reach the subagent of GitHub Copilot whole, although it gives the answer', () => {
-    // ARRANGE
-    const received = PARTS.replace(LAST_SENTENCE, '');
-    // ACT
-    const actual = runSubagent('copilot', { text: KNOWN, received });
-    // ASSERT
-    expect(actual.out).toContain('| FAIL | did not receive every part | not whole: principles |');
-    expect(actual.code).toBe(1);
-  });
+  it.each(['copilot', 'codex'])(
+    '%s fails when a part did not reach its subagent whole, although it gives the answer',
+    (host) => {
+      // ARRANGE
+      const received = PARTS.replace(LAST_SENTENCE, '');
+      // ACT
+      const actual = runSubagent(host, { text: KNOWN, received });
+      // ASSERT
+      expect(actual.out).toContain('| FAIL | did not receive every part | not whole: principles |');
+      expect(actual.code).toBe(1);
+    },
+  );
 
   it.each([
     ['the fact without the path', '12,345 samples', 'named in part'],
@@ -321,17 +385,27 @@ describe('failure cases', () => {
     expect(actual.code).toBe(1);
   });
 
-  it('keeps the rows of all attempts when Antigravity left no transcript', () => {
+  it.each([
+    [
+      'antigravity',
+      {
+        event: 'step_update',
+        step_update: {
+          subagent_info: { subagents: [{ type_name: 'prober', log_uri: 'file:///absent/transcript.jsonl' }] },
+        },
+      },
+    ],
+    ['codex', { type: 'item.completed', item: { tool: 'spawn_agent', receiver_thread_ids: ['absent'] } }],
+  ])('keeps the rows of all attempts when the subagent of %s left no transcript', (host, event) => {
     // ARRANGE
-    const subagent = { type_name: 'prober', log_uri: 'file:///absent/transcript.jsonl' };
-    const yes = lines({ event: 'step_update', step_update: { subagent_info: { subagents: [subagent] } } });
-    const standIn = { binary: 'agy', condition: 'true', yes, no: '' };
+    const { binary, type } = SUBAGENT_OF[host];
+    const standIn = { binary, condition: 'true', yes: lines(event), no: '' };
     const start = 'FAIL | gave no answer | the subagent left no transcript: ';
     // ACT
-    const actual = run(repository(), standIn, 'antigravity', '--check', 'subagent', '--attempts', '2');
+    const actual = run(repository(), standIn, host, '--check', 'subagent', '--attempts', '2');
     // ASSERT
-    expect(actual.out).toContain(`| antigravity prober | 1 | ${start}`);
-    expect(actual.out).toContain(`| antigravity prober | 2 | ${start}`);
+    expect(actual.out).toContain(`| ${host} ${type} | 1 | ${start}`);
+    expect(actual.out).toContain(`| ${host} ${type} | 2 | ${start}`);
     expect(actual.code).toBe(1);
   });
 
@@ -350,7 +424,6 @@ describe('edge cases', () => {
   it.each([
     ['a control that the check does not have', ['codex', '--without-hooks'], '--check session has no --without-hooks'],
     ['a check that it does not know', ['codex', '--check', 'weather'], 'usage: '],
-    ['a host harness without a subagent check', ['codex', '--check', 'subagent'], 'no subagent check'],
     [
       'the control without hooks on a host harness that needs none',
       ['antigravity', '--check', 'subagent', '--without-hooks'],

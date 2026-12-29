@@ -91,7 +91,7 @@ function sessionCheck(guide: string): Check {
     controls: ['visions'],
     prepare: (host, root, without) => ({
       folder: folderWith(root, { [GUIDE]: without === 'visions' ? emptied(guide, ['visions']) : guide }),
-      args: host.args(question),
+      args: [...host.args(question), ...(host.unsavedArgs ?? [])],
       parts: {},
       read: host.read,
     }),
@@ -104,7 +104,6 @@ function taskFor(tenets: readonly Fact[]): string {
 }
 
 function subagentOf({ subagent }: Host, without: string | undefined): Subagent {
-  if (subagent === undefined) throw new Error('this host harness has no subagent check');
   if (without === 'hooks' && subagent.loadsGuide)
     throw new Error(`${subagent.type} loads ${GUIDE} itself, so --without-hooks changes nothing for it`);
   return subagent;
@@ -156,7 +155,7 @@ function documentCheck(): Check {
     controls: ['document'],
     prepare: (host, root, without) => ({
       folder: repositoryWithoutHistory(root, [OWN_FILES, ...(without === 'document' ? [DOCUMENT] : [])]),
-      args: host.args(question),
+      args: [...host.args(question), ...(host.unsavedArgs ?? [])],
       parts: {},
       read: host.read,
     }),

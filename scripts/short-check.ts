@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { eventsOf, HOSTS, type Answer, type Host, type SubagentAnswer } from './short-check-hosts.ts';
+import { eventsOf } from './short-check-events.ts';
+import { HOSTS, type Answer, type Host, type SubagentAnswer } from './short-check-hosts.ts';
 import { CHECKS, GUIDE, type Check, type Fact, type Trial } from './short-check-questions.ts';
 
 const TIMEOUT_MILLISECONDS = 300_000;
@@ -91,12 +92,13 @@ function judgeAnswer({ facts, mayUseTools }: Check, { text, toolCalls }: Answer)
 
 function judgeSubagent(check: Check, { parts }: Trial, answer: SubagentAnswer): Outcome {
   const { messages, received } = answer;
-  if (check.facts.some(({ phrase }) => messages.includes(phrase)))
+  if (messages !== undefined && check.facts.some(({ phrase }) => messages.includes(phrase)))
     return { verdict: 'was told the answer', evidence: messages };
   const missing = Object.keys(parts).filter((part) => received?.includes(parts[part] ?? '') === false);
   if (missing.length > 0)
     return { verdict: 'did not receive every part', evidence: `not whole: ${missing.join(', ')}` };
-  return judgeAnswer(check, answer);
+  const outcome = judgeAnswer(check, answer);
+  return messages === undefined ? { ...outcome, evidence: `[its task is unreadable] ${outcome.evidence}` } : outcome;
 }
 
 function judge(check: Check, trial: Trial, { stdout, failure }: Exit): Outcome {
