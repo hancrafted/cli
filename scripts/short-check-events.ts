@@ -18,6 +18,11 @@ export const listAt = (value: unknown, ...keys: readonly string[]): readonly unk
 export const typed = (values: readonly unknown[], type: string): unknown[] =>
   values.filter((value) => at(value, 'type') === type);
 
+export const stringsIn = (value: unknown): string[] => {
+  if (typeof value === 'string') return [value];
+  return typeof value === 'object' && value !== null ? Object.values(value).flatMap(stringsIn) : [];
+};
+
 export const callOf = (name: string, input: unknown): string =>
   input === undefined ? name : `${name} ${JSON.stringify(input)}`;
 

@@ -230,6 +230,7 @@ describe('failure cases', () => {
   it.each([
     ['packages/cart/GLOSSARY.md', 'glossaries'],
     ['skills/refine/GLOSSARY.md', 'skill-glossaries'],
+    ['skills/playbook/playbook-release/GLOSSARY.md', 'skill-glossaries'],
   ])('--check fails when the map does not list %s', (path, block) => {
     // ARRANGE
     const text = '---\ntitle: New\ndescription: New words.\n---\n';

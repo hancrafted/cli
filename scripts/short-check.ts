@@ -16,8 +16,8 @@ type Verdict =
   | 'named in part'
   | 'not named'
   | 'read every file'
-  | 'did not read every file'
-  | 'read no whole file'
+  | 'read a part'
+  | 'read nothing'
   | 'used a tool'
   | 'was told the answer'
   | 'did not receive every part'
@@ -90,20 +90,21 @@ function verdictOf(facts: readonly Fact[], text: string): Verdict {
   return facts.some(({ phrase }) => text.includes(phrase)) ? 'named in part' : 'not named';
 }
 
-const stringsIn = (value: unknown): string[] => {
-  if (typeof value === 'string') return [value];
-  return typeof value === 'object' && value !== null ? Object.values(value).flatMap(stringsIn) : [];
-};
+const DISTINCT_LINE_CHARACTERS = 40;
 
-const isReadWhole = (text: string, seen: string): boolean =>
-  text.split('\n').every((line) => line.trim() === '' || seen.includes(line));
+const linesOf = (text: string): string[] => text.split('\n').filter((line) => line.trim() !== '');
 
 function judgeRead(mustRead: Readonly<Record<string, string>>, seen: string, { text }: Answer): Outcome {
-  const paths = Object.keys(mustRead);
-  const missing = paths.filter((path) => !isReadWhole(mustRead[path] ?? '', seen));
+  const isSeen = (line: string): boolean => seen.includes(line);
+  const missing = Object.keys(mustRead).filter((path) => !linesOf(mustRead[path] ?? '').every(isSeen));
   if (missing.length === 0) return { verdict: 'read every file', evidence: text };
-  const verdict = missing.length === paths.length ? 'read no whole file' : 'did not read every file';
-  return { verdict, evidence: `not read whole: ${missing.join(', ')}` };
+  const distinct = Object.values(mustRead)
+    .flatMap(linesOf)
+    .filter((line) => line.length >= DISTINCT_LINE_CHARACTERS);
+  return {
+    verdict: distinct.some(isSeen) ? 'read a part' : 'read nothing',
+    evidence: `not read whole: ${missing.join(', ')}`,
+  };
 }
 
 function judgeAnswer({ facts, mayUseTools }: Check, answer: Answer): Outcome {
@@ -146,7 +147,7 @@ function judge(check: Check, trial: Trial, { stdout, transcript, failure }: Exit
   if (answer === undefined) return { verdict: 'started no subagent', evidence: lastLineOf(stdout) };
   if (answer.text.trim() + answer.toolCalls.join('') === '')
     return { verdict: 'gave no answer', evidence: `exit 0: ${lastLineOf(stdout)}` };
-  const seen = stringsIn(eventsOf(transcript ?? stdout)).join('\n');
+  const seen = trial.outputsOf?.(eventsOf(transcript ?? stdout)).join('\n') ?? '';
   return judgeAny({ check, trial, seen }, answer);
 }
 
@@ -213,7 +214,7 @@ function askAll({ hosts, attempts, check: checkName, without, keep }: Request, c
 
 function expectedVerdicts(without: string | undefined): Verdict[] {
   if (without === undefined) return ['named', 'read every file'];
-  return without === 'hooks' ? ['not named', 'used a tool'] : ['not named', 'read no whole file'];
+  return without === 'hooks' ? ['not named', 'used a tool'] : ['not named', 'read nothing'];
 }
 
 function checkFor({ check: name, without }: Request): Check {

@@ -8,10 +8,11 @@ const SCRIPT = join(process.cwd(), 'scripts/short-check.ts');
 const LINK = '- [Product](docs/vision/product.md)';
 const GUIDE = `# Guide\n\n<!-- visions:start -->\n\n${LINK}\n\n<!-- visions:end -->\n`;
 const BODIES: Readonly<Record<string, string>> = {
-  'docs/vision/principles.md': '# Principles\n\nVerify "it".',
-  'docs/vision/product.md': '# Product\n\n### PV-01 · Prove\n\nProve it.',
+  'docs/vision/principles.md': '# Principles\n\nVerify "it" before anyone relies on the result.',
+  'docs/vision/product.md': '# Product\n\n### PV-01 · Prove\n\nDecide what would prove the outcome before the work.',
 };
 const PATHS = Object.keys(BODIES);
+const ALL = Object.values(BODIES).join('\n');
 const DONE = 'I would add the flag.';
 const cleanups: (() => void)[] = [];
 
@@ -42,7 +43,7 @@ const ANSWER_OF: Readonly<
   antigravity: {
     binary: 'agy',
     answer: (text) => line({ event: 'result', conversation_id: 'one', result: { response: text } }),
-    read: (content) => line({ type: 'TOOL_RESPONSE', content }),
+    read: (content) => line({ type: 'GENERIC', source: 'MODEL', content }),
   },
 };
 const NAMES = Object.keys(ANSWER_OF);
@@ -86,8 +87,8 @@ function run(
 echo "$*" >> '${root}/asked'
 ls scripts >> '${root}/asked' 2>&1
 if grep -q 'docs/vision' AGENTS.md; then said='${root}/with'; else said='${root}/without'; fi
-grep TOOL_RESPONSE "$said" > '${logs}/transcript_full.jsonl'
-grep -v TOOL_RESPONSE "$said"
+grep GENERIC "$said" > '${logs}/transcript_full.jsonl'
+grep -v GENERIC "$said"
 exit ${standIn.code ?? 0}
 `,
   );
@@ -122,7 +123,7 @@ describe('success cases', () => {
 
   it('--without-visions passes when the host harness then reads none of the files', () => {
     // ARRANGE
-    const row = `| copilot | 1 | pass | read no whole file | not read whole: ${PATHS.join(', ')} |`;
+    const row = `| copilot | 1 | pass | read nothing | not read whole: ${PATHS.join(', ')} |`;
     // ACT
     const actual = run('copilot', standInFor('copilot'), '--attempts', '1', '--without-visions');
     // ASSERT
@@ -135,7 +136,7 @@ describe('failure cases', () => {
   it.each(NAMES)('%s fails when it leaves out one file, and names it', (host) => {
     // ARRANGE
     const standIn = standInFor(host, Object.values(BODIES).slice(0, 1));
-    const verdict = '| FAIL | did not read every file | not read whole: docs/vision/product.md |';
+    const verdict = '| FAIL | read a part | not read whole: docs/vision/product.md |';
     // ACT
     const actual = run(host, standIn, '--attempts', '1');
     // ASSERT
@@ -170,6 +171,34 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each([
+    [
+      'claude',
+      { type: 'user', parent_tool_use_id: 'one', message: { content: [{ type: 'tool_result', content: ALL }] } },
+    ],
+    ['claude', { type: 'user', message: { content: [] }, tool_use_result: { stdout: ALL } }],
+    ['copilot', { type: 'user.message', agentId: 'one', data: { transformedContent: ALL } }],
+    ['copilot', { type: 'tool.execution_complete', agentId: 'one', data: { result: { content: ALL } } }],
+    ['copilot', { type: 'tool.execution_complete', data: { result: { content: 'cut', detailedContent: ALL } } }],
+  ])('%s does not pass on text that only a subagent or the display received: %j', (host, event) => {
+    // ARRANGE
+    const said = line(event) + (ANSWER_OF[host]?.answer(DONE) ?? '');
+    // ACT
+    const actual = run(host, { withVisions: said, without: '' }, '--attempts', '1');
+    // ASSERT
+    expect(actual.out).toContain('| FAIL | read nothing | ');
+  });
+
+  it('--without-visions fails when the host harness read a line of a file but no whole file', () => {
+    // ARRANGE
+    const almost = ['Decide what would prove the outcome before the work.'];
+    const standIn = { withVisions: '', without: reads('copilot', almost) };
+    // ACT
+    const actual = run('copilot', standIn, '--attempts', '1', '--without-visions');
+    // ASSERT
+    expect(actual.out).toContain('| FAIL | read a part | ');
+  });
+
   it('counts files that one command prints together, with line numbers', () => {
     // ARRANGE
     const output = Object.values(BODIES).join('\n').replace(/^/gm, '     7\t');
@@ -193,7 +222,7 @@ describe('edge cases', () => {
     // ACT
     const actual = run('codex', standIn, '--attempts', '1');
     // ASSERT
-    expect(actual.out).toContain('| FAIL | read no whole file | ');
+    expect(actual.out).toContain('| FAIL | read nothing | ');
   });
 
   it('--without-visions fails when the host harness still reads one of the files', () => {
@@ -202,7 +231,7 @@ describe('edge cases', () => {
     // ACT
     const actual = run('copilot', standIn, '--attempts', '1', '--without-visions');
     // ASSERT
-    expect(actual.out).toContain('| FAIL | did not read every file | ');
+    expect(actual.out).toContain('| FAIL | read a part | ');
   });
 
   it('gives an ordinary task that does not mention the files, and hides the files of this check', () => {

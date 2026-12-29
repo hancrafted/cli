@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { GIT_IDENTITY, GIT_ISOLATION } from './adopter-eval-environment.ts';
 import { textIn, withBlock } from './agents-blocks.ts';
-import type { Answer, Host, Subagent, SubagentAnswer } from './short-check-hosts.ts';
+import type { Answer, Host, OutputsOf, Subagent, SubagentAnswer } from './short-check-hosts.ts';
 
 const GUIDE = 'AGENTS.md';
 const HOOK_FILES = ['.claude/settings.json', '.github/hooks/subagent-context.json', 'scripts/subagent-context.ts'];
@@ -37,6 +37,7 @@ export interface Trial {
   readonly args: readonly string[];
   readonly parts: Readonly<Record<string, string>>;
   readonly mustRead?: Files;
+  readonly outputsOf?: OutputsOf;
   readonly transcriptOf?: (events: readonly unknown[]) => string | undefined;
   readonly read: (events: readonly unknown[]) => Answer | SubagentAnswer | undefined;
 }
@@ -124,6 +125,7 @@ function sessionCheck(): Check {
         parts: {},
         mustRead: bodiesOf(readVisions(folder)),
         transcriptOf: host.transcriptOf,
+        outputsOf: host.outputsOf,
         read: host.read,
       };
     },
@@ -157,6 +159,7 @@ function readingTrial({ host, root, without }: Setup): Trial {
     parts: without === undefined ? { visions: textIn(readFileSync(join(folder, GUIDE), 'utf8'), 'visions') } : {},
     mustRead: bodiesOf(readVisions(folder)),
     transcriptOf: subagent.transcriptOf,
+    outputsOf: subagent.outputsOf,
     read: subagent.read,
   };
 }
