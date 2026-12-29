@@ -22,6 +22,7 @@
     "boundaries": "fallow architecture",
     "build:bin": "bun build --compile packages/cli/src/main.ts --outfile dist/hancrafted && node scripts/sign-binary.ts dist/hancrafted",
     "build:bin:linux-x64": "bun build --compile --target=bun-linux-x64 packages/cli/src/main.ts --outfile dist/hancrafted-linux-x64",
+    "build:bin:windows-x64": "bun build --compile --target=bun-windows-x64 packages/cli/src/main.ts --outfile dist/hancrafted-windows-x64.exe",
     "check:linux-asset": "node scripts/linux-asset-check.ts",
     "check:locale-parity": "node scripts/locale-parity.ts",
     "check:skills": "sh scripts/check-skills.sh",
