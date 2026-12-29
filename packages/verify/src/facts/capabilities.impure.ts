@@ -1,6 +1,6 @@
 import type { Capabilities } from './capabilities.types.ts';
 import { dirname, join } from 'node:path';
-import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import type { AbsolutePath, EntryKind, Ports } from '@hancrafted/kernel';
 import { isRecord } from '../lib/json.pure.ts';
 import type { BinNeed } from '../plan/plan.types.ts';
 import { runGit } from './git-facts.impure.ts';
@@ -16,6 +16,19 @@ import { TSC_LIST_FILES, TYPESCRIPT_LS_FILES, tscFoundInputs } from './typescrip
 type CapabilityPorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
 
 const ARCHGATE_ADRS_FOLDER = '.archgate/adrs';
+const TSCONFIG_FILE = 'tsconfig.json';
+
+interface Sought {
+  path: string;
+  kind: EntryKind;
+}
+
+function existsHereOrAbove(ports: CapabilityPorts, from: AbsolutePath, { path, kind }: Sought): boolean {
+  for (let folder = from; ; folder = dirname(folder) as AbsolutePath) {
+    if (ports.fs.kindOf(join(folder, path) as AbsolutePath, true) === kind) return true;
+    if (dirname(folder) === folder) return false;
+  }
+}
 
 async function gitListedConfigs(ports: CapabilityPorts, root: AbsolutePath): Promise<AbsolutePath[]> {
   const run = await runGit(ports, root, LINT_STAGED_LS_FILES);
@@ -55,14 +68,8 @@ async function tscFindsInputs(ports: CapabilityPorts, root: AbsolutePath, tsc: A
 async function typescriptInput(ports: CapabilityPorts, root: AbsolutePath, tsc: AbsolutePath): Promise<boolean> {
   const listed = await runGit(ports, root, TYPESCRIPT_LS_FILES);
   if (listed.status === 0 && listed.stdout !== '') return true;
+  if (!existsHereOrAbove(ports, root, { path: TSCONFIG_FILE, kind: 'file' })) return false;
   return tscFindsInputs(ports, root, tsc);
-}
-
-function archgateProjectAbove(ports: CapabilityPorts, from: AbsolutePath): boolean {
-  for (let folder = from; ; folder = dirname(folder) as AbsolutePath) {
-    if (ports.fs.kindOf(join(folder, ARCHGATE_ADRS_FOLDER) as AbsolutePath, true) === 'directory') return true;
-    if (dirname(folder) === folder) return false;
-  }
 }
 
 type NeedCheck = (ports: CapabilityPorts, root: AbsolutePath, bin: AbsolutePath) => Promise<boolean>;
@@ -70,7 +77,8 @@ type NeedCheck = (ports: CapabilityPorts, root: AbsolutePath, bin: AbsolutePath)
 const NEED_CHECKS: Record<BinNeed, NeedCheck> = {
   'lint-staged-config': (ports, root) => lintStagedConfigured(ports, root),
   'typescript-input': typescriptInput,
-  'archgate-project': async (ports, root) => archgateProjectAbove(ports, root),
+  'archgate-project': async (ports, root) =>
+    existsHereOrAbove(ports, root, { path: ARCHGATE_ADRS_FOLDER, kind: 'directory' }),
 };
 
 export function readCapabilities(ports: CapabilityPorts, root: AbsolutePath): Capabilities {
