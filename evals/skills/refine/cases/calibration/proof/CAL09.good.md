@@ -2,6 +2,8 @@
 
 Calibration fits my wording to you and the Source. Nothing reaches the tracker until you approve a preview.
 
+**Focus:** the workflow 🧂
+
 ❓ **C1 · Which workflow fits this Source?**
 
 1. Feature: a new behaviour for users.  
@@ -12,5 +14,3 @@ Calibration fits my wording to you and the Source. Nothing reaches the tracker u
 ➡️ **Recommendation: 1.** Feature: the command does not exist.
 
 Reply by number (`C1: 1`), or in your own words.
-
-🧂
