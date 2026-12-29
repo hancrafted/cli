@@ -277,7 +277,9 @@ describe('success cases', () => {
     // ARRANGE
     const repeats = 3;
     const standIn = path.join(probeRepo, 'copilot-stand-in.sh');
-    writeFileSync(standIn, '#!/bin/bash\necho "reply of process $$"\n', { mode: 0o755 });
+    const reply = '{"type":"assistant.message","data":{"content":"reply of process %s"}}';
+    const end = '{"type":"result","exitCode":0}';
+    writeFileSync(standIn, `#!/bin/bash\nprintf '${reply}\\n${end}\\n' "$$"\n`, { mode: 0o755 });
     const environment = { EVALS_COPILOT_BIN: standIn };
     const outputsOfLastRun = (): string[] => {
       const folder = readdirSync(path.join(copilotSkillFolder, 'results')).sort().at(-1) ?? '';

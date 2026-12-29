@@ -6,6 +6,12 @@ import { answerProviderCall } from './provider-call.ts';
 import { parseProviderCall, type ProviderCall } from './shim-protocol.pure.ts';
 
 const TRACEPARENT = '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01';
+const COPILOT_REPLY = [
+  { type: 'assistant.message', data: { content: 'done' } },
+  { type: 'result', exitCode: 0 },
+]
+  .map((event) => JSON.stringify(event))
+  .join('\n');
 const SILENT = { code: 0, stdout: '', stderr: '', milliseconds: 0 };
 
 const callFor = (agent: string, traceContent: boolean | undefined): ProviderCall => ({
@@ -51,7 +57,7 @@ async function runThatDeletesAndCommits() {
       if (request.command === 'copilot') {
         files.remove(`${request.cwd}/NOTE.md`);
         commit = 'bbb';
-        return { ...SILENT, stdout: 'done' };
+        return { ...SILENT, stdout: COPILOT_REPLY };
       }
       return request.args[0] === 'for-each-ref' ? { ...SILENT, stdout: `refs/heads/main ${commit}\n` } : SILENT;
     },

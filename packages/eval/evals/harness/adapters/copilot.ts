@@ -9,6 +9,7 @@ import {
   type CliSpec,
 } from '../cli-agent.ts';
 import type { Agent } from '../ports.ts';
+import { parseCopilotStream } from './copilot-stream.pure.ts';
 
 const WRITABLE_FOLDERS = ['.scratch', 'docs'];
 
@@ -27,7 +28,7 @@ export const copilotSpec: CliSpec = {
   contextWindows: [1_000_000],
   binary: (settings) => binaryFromSettings('copilot', settings.copilotBinary, settings),
   skillDir: '.github/skills',
-  toolCallsObserved: false,
+  toolCallsObserved: true,
   traceEnvironment: (_receiver, traceContent) => ({
     COPILOT_OTEL_ENABLED: '1',
     COPILOT_OTEL_EXPORTER_TYPE: 'otlp-http',
@@ -36,6 +37,8 @@ export const copilotSpec: CliSpec = {
   args: ({ message, root, model, effort, contextWindow }) => [
     '-p',
     message,
+    '--output-format',
+    'json',
     '--silent',
     '--no-ask-user',
     '--trust-folder',
@@ -46,7 +49,7 @@ export const copilotSpec: CliSpec = {
     ...(effort === undefined ? [] : ['--reasoning-effort', effort]),
     ...(contextWindow === undefined ? [] : ['--context', 'long_context']),
   ],
-  parse: (stdout) => ({ output: stdout.trim(), toolCalls: [] }),
+  parse: parseCopilotStream,
 };
 
 export const copilotAgent = (ports: AgentPorts, options: AgentOptions): Agent =>

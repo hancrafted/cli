@@ -1,0 +1,53 @@
+[
+  {
+    "description": "MRG01 · the bare word: the message \"merged\" alone runs the cleanup skill",
+    "vars": {
+      "message": "merged"
+    },
+    "assert": [
+      {
+        "type": "skill-used",
+        "value": "cleanup"
+      }
+    ],
+    "metadata": {
+      "id": "MRG01",
+      "suite": "merged",
+      "why": "The bare word is what the user types after a pull request merges, and the agent has answered it with a question."
+    }
+  },
+  {
+    "description": "MRG02 · a capital and an exclamation mark: the message \"Merged!\" alone runs the cleanup skill",
+    "vars": {
+      "message": "Merged!"
+    },
+    "assert": [
+      {
+        "type": "skill-used",
+        "value": "cleanup"
+      }
+    ],
+    "metadata": {
+      "id": "MRG02",
+      "suite": "merged",
+      "why": "A capital and an exclamation mark change the look of the message and not its meaning."
+    }
+  },
+  {
+    "description": "MRG03 · a full stop: the message \"merged.\" alone runs the cleanup skill",
+    "vars": {
+      "message": "merged."
+    },
+    "assert": [
+      {
+        "type": "skill-used",
+        "value": "cleanup"
+      }
+    ],
+    "metadata": {
+      "id": "MRG03",
+      "suite": "merged",
+      "why": "A full stop can make the word read as a status report that needs no action."
+    }
+  }
+]
