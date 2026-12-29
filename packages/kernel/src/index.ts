@@ -29,7 +29,6 @@ export type {
   AgentAnswer,
   AgentLaunchSettings,
   AgentName,
-  AgentPlace,
   AgentQuestion,
   AgentReply,
   AgentHarness,

@@ -29,8 +29,6 @@ export interface IsolatedRepositoryPlace {
   readonly commit: string;
 }
 
-export type AgentPlace = FolderPlace | IsolatedRepositoryPlace;
-
 type AgentAtPlace =
   | { readonly agent: AgentName; readonly place: FolderPlace }
   | { readonly agent: IsolatedAgentName; readonly place: IsolatedRepositoryPlace };
@@ -69,7 +67,6 @@ export interface AgentQuestion {
   readonly message: string;
   readonly model?: string;
   readonly environment?: Readonly<Record<string, string>>;
-  readonly timeoutMilliseconds?: number;
 }
 
 export type AgentReply = Omit<AgentAnswer, 'toolCalls' | 'refusedConnections'>;

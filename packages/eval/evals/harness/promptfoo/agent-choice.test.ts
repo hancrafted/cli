@@ -1,10 +1,14 @@
-import { binaryFor, hostAgentHarness } from '@hancrafted/host';
+import { hostAgentHarness } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
+import type { AgentName } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { agentLaunchSettingsOf } from '../launch-settings.pure.ts';
+import type { AgentSettings } from '../settings.types.ts';
 import { parseProviderConfig } from './agent-choice.ts';
 
 const traitsOf = hostAgentHarness(memoryPorts()).traits;
+const refusalUnder = (settings: AgentSettings, agent: AgentName) =>
+  hostAgentHarness(memoryPorts(), agentLaunchSettingsOf(settings)).traits(agent).refusal;
 
 describe('success cases', () => {
   it('reads the agent and the skill to install', () => {
@@ -67,27 +71,19 @@ describe('success cases', () => {
     expect(config).toEqual(expected);
   });
 
-  it('lets the fake agent run without EVALS_LIVE', () => {
-    // ARRANGE
-    const settings = { live: false };
+  it.each(['claude', 'copilot', 'antigravity', 'codex'] as const)(
+    'runs the real %s CLI under EVALS_LIVE=1',
+    (agent) => {
+      // ARRANGE
+      const settings = { live: true };
 
-    // ACT
-    const binary = binaryFor('fake', agentLaunchSettingsOf(settings));
+      // ACT
+      const refused = refusalUnder(settings, agent);
 
-    // ASSERT
-    expect(binary).toBeUndefined();
-  });
-
-  it('runs a real CLI under EVALS_LIVE=1', () => {
-    // ARRANGE
-    const settings = { live: true };
-
-    // ACT
-    const binary = binaryFor('claude', agentLaunchSettingsOf(settings));
-
-    // ASSERT
-    expect(binary).toBeUndefined();
-  });
+      // ASSERT
+      expect(refused).toBeUndefined();
+    },
+  );
 });
 
 describe('failure cases', () => {
@@ -122,10 +118,10 @@ describe('failure cases', () => {
       const refusal = /EVALS_LIVE=1/;
 
       // ACT
-      const choose = () => binaryFor(agent, agentLaunchSettingsOf({ live: false }));
+      const refused = refusalUnder({ live: false }, agent);
 
       // ASSERT
-      expect(choose).toThrow(refusal);
+      expect(refused).toMatch(refusal);
     },
   );
 });
@@ -142,14 +138,30 @@ describe('edge cases', () => {
     expect(config).toEqual(expected);
   });
 
-  it('runs a binary the settings name without the live opt-in, so a test double stands in', () => {
+  it.each([
+    ['claude', 'claudeBinary'],
+    ['copilot', 'copilotBinary'],
+    ['antigravity', 'antigravityBinary'],
+    ['codex', 'codexBinary'],
+  ] as const)('lets %s run without the live opt-in when %s names a test double', (agent, setting) => {
     // ARRANGE
-    const expected = '/bin/double';
+    const settings = { live: false, [setting]: '/bin/double' };
 
     // ACT
-    const binary = binaryFor('copilot', agentLaunchSettingsOf({ live: false, copilotBinary: expected }));
+    const refused = refusalUnder(settings, agent);
 
     // ASSERT
-    expect(binary).toBe(expected);
+    expect(refused).toBeUndefined();
+  });
+
+  it('lets the fake agent run without EVALS_LIVE', () => {
+    // ARRANGE
+    const settings = { live: false };
+
+    // ACT
+    const refused = refusalUnder(settings, 'fake');
+
+    // ASSERT
+    expect(refused).toBeUndefined();
   });
 });

@@ -4,8 +4,6 @@ import type {
   AgentAnswer,
   AgentLaunchSettings,
   AgentName,
-  AgentQuestion,
-  AgentReply,
   AgentHarness,
   AgentTask,
   AgentTrace,
@@ -23,7 +21,7 @@ import { codexSpec } from './codex.pure.ts';
 import { copilotSpec } from './copilot.pure.ts';
 import { exportEnvironment, receiverEndpoint } from './export-environment.pure.ts';
 import { fakeSpec } from './fake.pure.ts';
-import { runClaudeJudge, runCopilotJudge } from './judge.impure.ts';
+import { runJudge } from './judge.impure.ts';
 import { launchCli } from './launcher.impure.ts';
 
 const DEFAULT_TIMEOUT_MILLISECONDS = 20 * 60_000;
@@ -195,25 +193,10 @@ async function run(ports: AgentHarnessPorts, settings: AgentLaunchSettings, task
   return runIsolated(ports, { ...startOf(spec, settings, task), isolated }, place);
 }
 
-async function ask(
-  ports: AgentHarnessPorts,
-  settings: AgentLaunchSettings,
-  question: AgentQuestion,
-): Promise<AgentReply> {
-  const runJudge = question.agent === 'copilot' ? runCopilotJudge : runClaudeJudge;
-  const { stdout, exitCode, stderr, timedOut } = await runJudge(ports, question.message, {
-    binary: binaryFor(question.agent, settings),
-    model: question.model,
-    leaseEnvironment: question.environment,
-    timeoutMilliseconds: question.timeoutMilliseconds,
-  });
-  return { output: stdout, exitCode, stderr, timedOut };
-}
-
 export function hostAgentHarness(ports: AgentHarnessPorts, settings: AgentLaunchSettings = {}): AgentHarness {
   return {
     traits: (agent) => traitsOf(agent, settings),
     run: (task) => run(ports, settings, task),
-    ask: (question) => ask(ports, settings, question),
+    ask: async (question) => runJudge(ports, question, binaryFor(question.agent, settings)),
   };
 }

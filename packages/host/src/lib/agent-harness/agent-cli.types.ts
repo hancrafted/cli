@@ -64,10 +64,3 @@ export type LaunchPorts = Pick<Ports, 'proc' | 'machine'>;
 export type JudgePorts = Pick<Ports, 'fs' | 'proc' | 'machine'>;
 
 export type AgentHarnessPorts = Pick<Ports, 'fs' | 'proc' | 'machine' | 'assets'> & Pick<IsolationPorts, 'dial'>;
-
-export interface JudgeOptions {
-  readonly binary?: string;
-  readonly model?: string;
-  readonly timeoutMilliseconds?: number;
-  readonly leaseEnvironment?: Readonly<Record<string, string>>;
-}
