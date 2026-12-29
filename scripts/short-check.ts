@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, matchesGlob } from 'node:path';
 import { parseArgs } from 'node:util';
 import { eventsOf } from './short-check-events.ts';
 import { HOSTS, type Answer, type Host, type SubagentAnswer } from './short-check-hosts.ts';
@@ -87,9 +87,17 @@ function verdictOf(facts: readonly Fact[], text: string): Verdict {
   return facts.some(({ phrase }) => text.includes(phrase)) ? 'named in part' : 'not named';
 }
 
+const PATH_END = /[\s"'\\;|&)]/;
+
 function isOpened(path: string, toolCalls: readonly string[]): boolean {
-  const all = `${dirname(path)}/*`;
-  return toolCalls.some((call) => call.includes(path) || call.includes(all));
+  const folder = `${dirname(path)}/`;
+  const patterns = toolCalls.flatMap((call) =>
+    call
+      .split(folder)
+      .slice(1)
+      .map((rest) => folder + rest.split(PATH_END, 1).join('')),
+  );
+  return patterns.some((pattern) => matchesGlob(path, pattern));
 }
 
 function judgeOpened(mustOpen: readonly string[], { text, toolCalls }: Answer): Outcome {

@@ -155,9 +155,22 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('counts a command that opens the whole folder', () => {
+  it('counts no file whose name only starts like one that was opened', () => {
     // ARRANGE
-    const standIn = standInFor('codex', ['docs/vision/*.md']);
+    const standIn = standInFor('codex', ['docs/vision/principles.md docs/vision/product.md.bak']);
+    // ACT
+    const actual = run('codex', standIn, '--attempts', '1');
+    // ASSERT
+    expect(actual.out).toContain('| FAIL | did not open every file | not opened: docs/vision/product.md |');
+  });
+
+  it.each([
+    'docs/vision/*.md',
+    'docs/vision/{principles,product}.md',
+    '"/root/docs/vision/principles.md" docs/vision/product.md; ls',
+  ])('counts the files that one command opens with %s', (paths) => {
+    // ARRANGE
+    const standIn = standInFor('codex', [paths]);
     // ACT
     const actual = run('codex', standIn, '--attempts', '1');
     // ASSERT
