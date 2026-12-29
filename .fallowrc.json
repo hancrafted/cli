@@ -6,6 +6,7 @@
     "scripts/claude-stand-in.mjs",
     "scripts/claude-tracing/nest.mjs",
     "scripts/claude-tracing/receiver.mjs",
+    "scripts/cleanup-on-merged.ts",
     "scripts/eval-strip/eval-strip.mjs",
     "scripts/fake-cli-baseline/rows.mjs",
     "skills/*/scripts/*.ts",
