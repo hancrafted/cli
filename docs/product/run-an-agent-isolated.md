@@ -8,7 +8,7 @@ type: product
 
 `agentHarness.run` with the place `{ kind: 'isolated', repository, commit }` starts Copilot or Claude in a throwaway copy of that commit. It works on macOS only, because it needs `sandbox-exec`. On another platform it refuses before anything starts. No command of `hancrafted` uses this place yet.
 
-Both CLIs sign in and get as far as their model host. This was tried with the model hosts closed, so no model has answered in this mode yet.
+Both CLIs work in this mode. On 2026-12-29 the live check passed once with Copilot 1.0.129 and once with Claude Code 2.1.332: each read a file of the copy, changed nothing in the source repository, brought back no secret of another checkout, and was refused by the proxy when it called the tracker.
 
 A run of Codex or Antigravity in this place is refused before anything is created. [Which agents run isolated](../decision-records/0003-which-agents-run-isolated.md) gives the reason and what the two would need. Both still run in a prepared folder.
 
@@ -24,7 +24,7 @@ A permission for `bash` allows almost any command. The rules stop mistakes and k
 
 ## What it protects
 
-The sandbox rules are tried with stand-in scripts. What rests on an option of a CLI, such as a session or an MCP server, was checked against the help of the installed CLI and was not tried with a real agent.
+The sandbox rules are tried with stand-in scripts. What rests on an option of a CLI, such as a session or an MCP server, was checked against the help of the installed CLI. The live check does not cover it.
 
 - The copy holds the files of the commit and one commit of its own, with no history and no remote. The copy is removed after the run, also after a failure or a timeout.
 - The source repository and each of its worktrees cannot be read or written.
