@@ -8,6 +8,8 @@ import { memoryPorts } from '../memory-ports.impure.ts';
 import { nodeFs } from '../node-fs.impure.ts';
 import { hostAgentHarness } from './host-agent-harness.impure.ts';
 
+const MKFIFO = '/usr/bin/mkfifo';
+
 const RUN_MILLISECONDS = 1234;
 const REPORT = JSON.stringify({
   modelMetrics: { a: { usage: { inputTokens: 9, cacheReadTokens: 4, outputTokens: 2 } } },
@@ -46,7 +48,7 @@ function plantedReport(): string {
 const PLANTS: Record<string, (file: string) => void> = {
   'a link to a file': (file) => symlinkSync(join(plantedReport(), 'usage.json'), file),
   'a pipe': (file) => {
-    execFileSync('mkfifo', [file]);
+    execFileSync(MKFIFO, [file]);
   },
   'a folder that leads elsewhere': (file) => {
     const folder = dirname(file);
