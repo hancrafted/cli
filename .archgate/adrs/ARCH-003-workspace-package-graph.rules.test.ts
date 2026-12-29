@@ -32,6 +32,26 @@ function repo(overrides: Record<string, unknown> = {}) {
 }
 
 describe('success cases', () => {
+  it('lets cli depend on issue, and issue on kernel alone', async () => {
+    // ARRANGE
+    const { ctx, violations } = repo({
+      'package.json': { workspaces: [...root.workspaces, 'packages/issue'] },
+      'harness.config.json': {
+        zoneGlobs: {
+          ...zoneGlobs,
+          issue: { globs: ['packages/issue/src/**'], allow: ['kernel'] },
+          cli: { globs: ['packages/cli/src/**'], allow: ['kernel', 'host', 'issue'] },
+        },
+      },
+      'packages/issue/package.json': manifest('@x/issue', { '@x/kernel': '*' }),
+      'packages/cli/package.json': manifest('@x/cli', { '@x/kernel': '*', '@x/issue': '*' }),
+    });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations).toEqual([]);
+  });
+
   it('passes allowed edges, folding a module zone such as cli:pure into its package', async () => {
     // ARRANGE
     const { ctx, violations } = repo();
@@ -67,6 +87,21 @@ const withTestZone = (allow: string[]) => ({
 });
 
 describe('failure cases', () => {
+  it('reports an issue package that reaches host outside its tests', async () => {
+    // ARRANGE
+    const { ctx, violations } = repo({
+      'package.json': { workspaces: [...root.workspaces, 'packages/issue'] },
+      'harness.config.json': {
+        zoneGlobs: { ...zoneGlobs, issue: { globs: ['packages/issue/src/**'], allow: ['kernel', 'host'] } },
+      },
+      'packages/issue/package.json': manifest('@x/issue', { '@x/kernel': '*' }),
+    });
+    // ACT
+    await edges.check(ctx);
+    // ASSERT
+    expect(violations.map(({ file }) => file)).toEqual(['harness.config.json']);
+  });
+
   it('fails a test zone that reaches a package outside its package edges, other than host', async () => {
     // ARRANGE
     const { ctx, violations } = repo({ 'harness.config.json': withTestZone(['kernel', 'cli']) });

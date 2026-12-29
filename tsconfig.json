@@ -13,6 +13,7 @@
     "packages/adr/src",
     "packages/init/src",
     "packages/cli/src",
+    "packages/issue/src",
     "packages/eval/evals",
     "packages/eval/skills",
     "evals",

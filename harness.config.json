@@ -10,6 +10,7 @@
     "packages/init/src/**/*.ts",
     "packages/cli/src/**/*.ts",
     "packages/eval/src/**/*.ts",
+    "packages/issue/src/**/*.ts",
     "packages/eval/evals/**/*.ts",
     "packages/eval/skills/**/*.ts",
     "skills/*/scripts/**/*.ts",
@@ -28,6 +29,7 @@
     "packages/eval/src",
     "packages/host/src",
     "packages/init/src",
+    "packages/issue/src",
     "packages/kernel/src",
     "packages/slots/src",
     "packages/verify/src",
@@ -57,6 +59,7 @@
     "packages/init/docs/decision-records/**/*.md",
     "packages/verify/docs/**/*.md",
     "packages/eval/docs/**/*.md",
+    "packages/issue/docs/**/*.md",
     ".audit/hancrafted-monorepo.*.md",
     "skills/principles/**/*.md",
     "skills/principles/markdown-harness.config.yaml",
@@ -240,6 +243,14 @@
       "globs": ["evals/skills/refine/**"],
       "allow": ["suites:harness"]
     },
+    "issue:test": {
+      "globs": ["packages/issue/src/**/*.test.ts"],
+      "allow": ["kernel", "host", "issue"]
+    },
+    "issue": {
+      "globs": ["packages/issue/src/**"],
+      "allow": ["kernel"]
+    },
     "cli": {
       "globs": ["packages/cli/src/**"],
       "allow": [
@@ -250,6 +261,7 @@
         "init",
         "slots",
         "verify",
+        "issue",
         "adr:packs",
         "eval",
         "eval:core",
