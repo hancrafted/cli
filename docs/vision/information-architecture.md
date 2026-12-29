@@ -15,7 +15,7 @@ Information architecture (IA) serves to maintain this repository as a knowledge 
 
 ### IA-01 · Disclose progressively
 
-An agent first sees a short description of what exists, and then opens only what its task needs. Only what every task needs is always loaded: the visions and the list of principles.
+An agent first sees a short description of what exists, and then opens only what its task needs. Only what every task needs is read in every session: the visions and the list of principles.
 
 Example: AGENTS.md leads to a domain, and the domain's index leads to one document. `hancrafted markdown index` writes these indexes, and `hancrafted markdown check` fails when one is out of date.
 

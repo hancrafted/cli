@@ -39,6 +39,7 @@ Options:
    | `product-decision`, `technical-decision` | `decision-records/` | `status` |
    | `report` | `reports/` | `date` |
    | `glossary` | the root or a domain's folder, as `GLOSSARY.md` or `GLOSSARY-MAP.md` | none |
+   | `vision` | `docs/vision/` | none |
 
 2. `date` MUST be the day of the last measurement or trial, as `YYYY-MM-DD`.
 3. HDOC-003 names the values of `status`.
