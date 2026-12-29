@@ -1,4 +1,3 @@
-import { AGENT_ACCESS } from '../isolation/agent-access.pure.ts';
 import type { ArgsContext, CliSpec } from './agent-cli.types.ts';
 import { parseAntigravityStream } from './antigravity-stream.pure.ts';
 import { DENIED_GIT } from './git-permissions.pure.ts';
@@ -47,9 +46,4 @@ export const antigravitySpec: CliSpec = {
   toolCallsObserved: true,
   args: antigravityArgs,
   parse: parseAntigravityStream,
-  isolated: {
-    access: AGENT_ACCESS.antigravity,
-    environment: { AGY_CLI_DISABLE_AUTO_UPDATE: 'true', ANTIGRAVITY_DISABLE_TELEMETRY: 'true' },
-    args: antigravityArgs,
-  },
 };

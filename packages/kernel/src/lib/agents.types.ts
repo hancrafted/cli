@@ -2,6 +2,8 @@ import type { AbsolutePath } from './brand.types.ts';
 
 export type AgentName = 'claude' | 'copilot' | 'antigravity' | 'codex' | 'fake';
 
+export type IsolatedAgentName = Extract<AgentName, 'claude' | 'copilot' | 'fake'>;
+
 export interface ToolCall {
   readonly name: string;
   readonly input: unknown;
@@ -16,9 +18,22 @@ export interface AgentTraits {
   readonly refusal?: string;
 }
 
-export type AgentPlace =
-  | { readonly kind: 'folder'; readonly root: AbsolutePath }
-  | { readonly kind: 'isolated'; readonly repository: AbsolutePath; readonly commit: string };
+export interface FolderPlace {
+  readonly kind: 'folder';
+  readonly root: AbsolutePath;
+}
+
+export interface IsolatedRepositoryPlace {
+  readonly kind: 'isolated';
+  readonly repository: AbsolutePath;
+  readonly commit: string;
+}
+
+export type AgentPlace = FolderPlace | IsolatedRepositoryPlace;
+
+type AgentAtPlace =
+  | { readonly agent: AgentName; readonly place: FolderPlace }
+  | { readonly agent: IsolatedAgentName; readonly place: IsolatedRepositoryPlace };
 
 export interface AgentTrace {
   readonly traceparent: string;
@@ -27,11 +42,9 @@ export interface AgentTrace {
   readonly content?: boolean;
 }
 
-export interface AgentTask {
-  readonly agent: AgentName;
+interface AgentTaskDetails {
   readonly message: string;
   readonly skill?: string;
-  readonly place: AgentPlace;
   readonly model?: string;
   readonly effort?: string;
   readonly contextWindow?: number;
@@ -39,6 +52,8 @@ export interface AgentTask {
   readonly environment?: Readonly<Record<string, string>>;
   readonly timeoutMilliseconds?: number;
 }
+
+export type AgentTask = AgentTaskDetails & AgentAtPlace;
 
 export interface AgentAnswer {
   readonly output: string;

@@ -394,16 +394,6 @@ describe('edge cases', () => {
     ]);
   });
 
-  it.runIf(onMac)('lets an agent listen whose description says that it must', async () => {
-    // ARRANGE
-    const place = await openIn(world, { ...access, listens: true });
-    placePayload(place, world);
-    // ACT
-    const result = await runIn(world, place, { script: 'node "$TMPDIR/listen.js" 127.0.0.1' });
-    // ASSERT
-    expect(result.code).toBe(0);
-  });
-
   it.runIf(onMac)('removes the copy after a run that hit its time limit', async () => {
     // ARRANGE
     const place = await openIn(world);

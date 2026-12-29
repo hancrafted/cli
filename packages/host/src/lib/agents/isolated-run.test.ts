@@ -1,14 +1,20 @@
-import path from 'node:path';
-import type { AbsolutePath, AgentName, AgentTask, Fs, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
+import type {
+  AbsolutePath,
+  AgentName,
+  AgentTask,
+  IsolatedAgentName,
+  ProcessRequest,
+  ProcessResult,
+} from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { memoryPorts } from '../memory-ports.impure.ts';
 import { hostAgents } from './host-agents.impure.ts';
 
-type Agent = Exclude<AgentName, 'fake'>;
+type Agent = Exclude<IsolatedAgentName, 'fake'>;
 
-const AGENTS: readonly Agent[] = ['claude', 'copilot', 'codex', 'antigravity'];
+const AGENTS: readonly Agent[] = ['copilot', 'claude'];
 
-const BINARIES: Record<Agent, string> = { claude: 'claude', copilot: 'copilot', codex: 'codex', antigravity: 'agy' };
+const REFUSED: readonly Exclude<AgentName, IsolatedAgentName>[] = ['codex', 'antigravity'];
 
 const SANDBOX_EXEC = '/usr/bin/sandbox-exec';
 
@@ -27,7 +33,6 @@ const OUTSIDE = {
   GIT_DIR: '/repository/.git',
   CLAUDECODE: '1',
   CLAUDE_CONFIG_DIR: '/elsewhere',
-  CODEX_HOME: '/elsewhere',
   COPILOT_HOME: '/elsewhere',
   OTEL_EXPORTER_OTLP_ENDPOINT: 'http://elsewhere',
 };
@@ -58,13 +63,6 @@ interface Ran {
 interface Setup {
   readonly platform?: string;
   readonly result?: ProcessResult | Error;
-  readonly linkedInCopy?: string;
-}
-
-function linkInto(fs: Fs, root: AbsolutePath, relative: string): void {
-  const link = path.join(root, relative) as AbsolutePath;
-  fs.makeDirectory(path.dirname(link) as AbsolutePath, false);
-  fs.link(`${HOME}/.zshrc`, link);
 }
 
 function answerTo(request: ProcessRequest): ProcessResult {
@@ -74,13 +72,12 @@ function answerTo(request: ProcessRequest): ProcessResult {
   return { ...ENDED, stdout: 'abc\n' };
 }
 
-function world({ platform = 'darwin', result = ENDED, linkedInCopy }: Setup = {}) {
+function world({ platform = 'darwin', result = ENDED }: Setup = {}) {
   const launches: ProcessRequest[] = [];
   const ports = memoryPorts({
     platform,
     variables: OUTSIDE,
     respond: (request) => {
-      if (request.command === 'tar' && linkedInCopy !== undefined) linkInto(ports.fs, request.cwd, linkedInCopy);
       if (request.command !== SANDBOX_EXEC) return answerTo(request);
       launches.push(request);
       if (result instanceof Error) throw result;
@@ -96,7 +93,9 @@ function world({ platform = 'darwin', result = ENDED, linkedInCopy }: Setup = {}
   return { ports, launches, launched, agents: hostAgents(ports) };
 }
 
-async function start(agent: Agent, task: Partial<AgentTask> = {}, setup: Setup = {}) {
+type TaskDetails = Partial<Omit<AgentTask, 'agent' | 'place'>>;
+
+async function start(agent: Agent, task: TaskDetails = {}, setup: Setup = {}) {
   const made = world(setup);
   const answer = await made.agents.run({ agent, message: 'count words', place: PLACE, ...task });
   return { ...made, answer, ran: made.launched() };
@@ -113,7 +112,7 @@ const missing = (args: readonly string[], expected: readonly string[]): string[]
 describe('success cases', () => {
   it.each(AGENTS)('starts %s under sandbox-exec, in the copy', async (agent) => {
     // ARRANGE
-    const expected = BINARIES[agent];
+    const expected = agent;
     // ACT
     const { ran } = await start(agent);
     // ASSERT
@@ -169,38 +168,32 @@ describe('success cases', () => {
     });
   });
 
-  it('starts Codex with its own sandbox, without daemon, remote plugins, history or update check', async () => {
+  it('lets Claude run bash in the copy, with every ban it has in a folder', async () => {
     // ARRANGE
-    const added = [
-      '--no-daemon',
-      '--no-read-memories',
-      'remote_plugin',
-      'shell_snapshot',
-      'analytics.enabled=false',
-      'check_for_update_on_startup=false',
-      'feedback.enabled=false',
-      'history.persistence="none"',
-    ];
-    // ACT
-    const { ran } = await start('codex');
-    // ASSERT
-    expect(missing(ran.args, added)).toEqual([]);
-    expect([valueOf(ran.args, '--sandbox'), ran.args.at(-1)]).toEqual(['workspace-write', 'count words']);
-    expect(ran.args.indexOf('--no-daemon')).toBeLessThan(ran.args.indexOf('exec'));
-  });
-
-  it('starts Antigravity with its own sandbox, the hook that guards it, and no update or telemetry', async () => {
-    // ARRANGE
+    const folder = { kind: 'folder' as const, root: '/w' as AbsolutePath };
     const made = world();
     // ACT
-    await made.agents.run({ agent: 'antigravity', message: 'count words', place: PLACE });
-    const { args, request } = made.launched();
+    await made.agents.run({ agent: 'claude', message: 'hi', place: folder });
+    const plain = made.ports.ran().at(-1)?.args ?? [];
+    const { ran } = await start('claude');
+    const banned = valueOf(plain, '--disallowedTools') ?? 'none';
     // ASSERT
-    expect(args).toContain('--sandbox');
-    expect(request.environment).toMatchObject({
-      AGY_CLI_DISABLE_AUTO_UPDATE: 'true',
-      ANTIGRAVITY_DISABLE_TELEMETRY: 'true',
-    });
+    expect(valueOf(ran.args, '--allowedTools')?.split(',')).toContain('Bash(bash:*)');
+    expect(valueOf(plain, '--allowedTools')?.split(',')).not.toContain('Bash(bash:*)');
+    expect(valueOf(ran.args, '--disallowedTools')).toBe(`${banned},CronCreate,RemoteTrigger,WebSearch`);
+  });
+
+  it('lets Copilot run bash and write where a check goes, in the copy and nowhere wider', async () => {
+    // ARRANGE
+    const writable = ['.scratch', 'docs'];
+    // ACT
+    const { ran } = await start('copilot');
+    const allowed = ran.args.filter((argument) => argument.startsWith('--allow-tool='));
+    // ASSERT
+    expect(allowed).toContain('--allow-tool=shell(bash:*)');
+    expect(allowed.filter((argument) => argument.includes('write'))).toEqual(
+      writable.map((folder) => `--allow-tool=write(${ran.request.cwd}/${folder}/**)`),
+    );
   });
 
   it.each(AGENTS)('gives %s the proxy, a temporary folder in the copy and no tracker variable', async (agent) => {
@@ -249,13 +242,13 @@ describe('success cases', () => {
     expect(profile).not.toContain('Keychains');
   });
 
-  it('allows listening to Antigravity and to no other agent', async () => {
+  it.each(AGENTS)('allows %s no listening socket on IP', async (agent) => {
     // ARRANGE
     const rule = '(allow network-bind network-inbound (local ip';
     // ACT
-    const runs = await Promise.all(AGENTS.map((agent) => start(agent)));
+    const { ran } = await start(agent);
     // ASSERT
-    expect(AGENTS.filter((_agent, index) => runs[index]?.ran.profile.includes(rule))).toEqual(['antigravity']);
+    expect(ran.profile).not.toContain(rule);
   });
 });
 
@@ -293,21 +286,17 @@ describe('failure cases', () => {
     ]);
   });
 
-  it.each(['.agents', '.agents/hooks.json'])(
-    'writes nothing through a symlink that the commit holds at %s',
-    async (at) => {
-      // ARRANGE
-      const made = world({ linkedInCopy: at });
-      // ACT
-      const actual = made.agents.run({ agent: 'antigravity', message: 'hi', place: PLACE });
-      // ASSERT
-      await expect(actual).rejects.toThrow('the commit holds a symlink on the way to .agents/hooks.json');
-      expect([made.launches, made.ports.fs.kindOf('/home/someone/.zshrc' as AbsolutePath, false)]).toEqual([
-        [],
-        undefined,
-      ]);
-    },
-  );
+  it.each(REFUSED)('refuses an isolated run of %s before anything is created, and says why', async (agent) => {
+    // ARRANGE
+    const made = world();
+    const reason = `cannot run ${agent} isolated: its own command sandbox cannot start inside ours`;
+    // ACT
+    // @ts-expect-error
+    const actual = made.agents.run({ agent, message: 'hi', place: PLACE });
+    // ASSERT
+    await expect(actual).rejects.toThrow(`${reason} (docs/decision-records/0003-which-agents-run-isolated.md)`);
+    expect([made.ports.ran(), made.launches]).toEqual([[], []]);
+  });
 });
 
 describe('edge cases', () => {
@@ -319,7 +308,7 @@ describe('edge cases', () => {
     // ARRANGE
     const setup = { result };
     // ACT
-    const { ran, ports } = await start('codex', {}, setup);
+    const { ran, ports } = await start('claude', {}, setup);
     // ASSERT
     expect(ports.fs.kindOf(ran.request.cwd, false)).toBeUndefined();
   });

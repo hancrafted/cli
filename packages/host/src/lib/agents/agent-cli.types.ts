@@ -27,7 +27,7 @@ export interface CliSpec extends Pick<AgentTraits, 'efforts' | 'contextWindows' 
   traceEnvironment?(receiver: string, traceContent: boolean): Readonly<Record<string, string>>;
   args(context: ArgsContext): string[];
   parse(stdout: string): ParsedRun;
-  readonly isolated: IsolatedLaunch;
+  readonly isolated?: IsolatedLaunch;
 }
 
 export interface CliResult {

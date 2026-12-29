@@ -54,7 +54,6 @@ function temporaryFolder(ports: IsolationPorts, root: AbsolutePath): AbsolutePat
   if (ports.fs.makeDirectory(temporary, true) === 'exists') {
     throw new Error(`cannot isolate: the commit already holds ${TEMPORARY_FOLDER}`);
   }
-  ports.fs.makeDirectory(at(temporary, 'codex-sqlite'), false);
   ports.fs.makeDirectory(at(root, '.git', 'info'), false);
   ports.fs.write(at(root, '.git', 'info', 'exclude'), `${TEMPORARY_FOLDER}/\n`);
   return temporary;

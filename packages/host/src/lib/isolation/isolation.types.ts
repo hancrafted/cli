@@ -1,15 +1,12 @@
 import type { Socket } from 'node:net';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 
-export type IsolatedAgentName = 'claude' | 'copilot' | 'codex' | 'antigravity';
-
 export interface AccessDescription {
   readonly state: readonly string[];
   readonly frozen: readonly string[];
   readonly hidden: readonly string[];
   readonly hosts: readonly string[];
   readonly signInHosts: readonly string[];
-  readonly listens?: boolean;
 }
 
 export interface ProfilePaths {

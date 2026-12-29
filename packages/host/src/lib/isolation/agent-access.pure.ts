@@ -1,4 +1,5 @@
-import type { AccessDescription, IsolatedAgentName } from './isolation.types.ts';
+import type { IsolatedAgentName } from '@hancrafted/kernel';
+import type { AccessDescription } from './isolation.types.ts';
 
 const KEYCHAINS = 'Library/Keychains';
 
@@ -57,40 +58,6 @@ const CLAUDE_SAVED = inside('.claude', [
   'uploads',
 ]);
 
-const CODEX_SETTINGS = inside('.codex', [
-  '.env',
-  '.hook-trust',
-  'AGENTS.md',
-  'AGENTS.override.md',
-  'agents',
-  'automations',
-  'bin',
-  'config.toml',
-  'hooks',
-  'hooks.json',
-  'instructions.md',
-  'managed_config.toml',
-  'packages',
-  'plugins',
-  'prompts',
-  'rules',
-  'skills',
-  'vendor_imports',
-]);
-
-const CODEX_SOURCED_AT_START = inside('.codex', ['memories', 'shell_snapshots']);
-
-const CODEX_SAVED = inside('.codex', [
-  '*.sqlite*',
-  'app-server-control',
-  'app-server-daemon',
-  'archived_sessions',
-  'history.jsonl',
-  'log',
-  'session_index.jsonl',
-  'sessions',
-]);
-
 const COPILOT_SETTINGS = [
   ...inside('.copilot', [
     'agents',
@@ -139,47 +106,7 @@ const COPILOT_SAVED = inside('.copilot', [
   'telemetry',
 ]);
 
-const GEMINI_SETTINGS = [
-  ...inside('.gemini', ['.env', 'AGENTS.md', 'GEMINI.md', 'bin', 'config', 'extensions', 'sandbox', 'settings.json']),
-  ...inside('.gemini/antigravity-cli', [
-    'bin',
-    'builtin',
-    'daemon',
-    'mcp',
-    'persistent_terminals',
-    'plugin_cli_shims',
-    'plugin_data',
-    'settings.json',
-    'skills',
-    'updater',
-  ]),
-];
-
-const GEMINI_OTHER_APPLICATIONS = ['.gemini/antigravity', '.gemini/antigravity-ide'];
-
-const GEMINI_SAVED = [
-  '.gemini/config/projects',
-  ...inside('.gemini/antigravity-cli', [
-    'annotations',
-    'brain',
-    'browser_recordings',
-    'cli.log',
-    'conversation_summaries.db*',
-    'conversations',
-    'crashes',
-    'history.jsonl',
-    'implicit',
-    'jetbox_summaries_proto.pb',
-    'jetski_state.pbtxt',
-    'knowledge',
-    'log',
-    'media_cas',
-    'presence',
-    'scratch',
-  ]),
-];
-
-export const AGENT_ACCESS: Readonly<Record<IsolatedAgentName, AccessDescription>> = {
+export const AGENT_ACCESS: Readonly<Record<Exclude<IsolatedAgentName, 'fake'>, AccessDescription>> = {
   claude: {
     state: ['.claude', '.claude.json', KEYCHAINS],
     frozen: [KEYCHAINS, '.claude.json', ...CLAUDE_SETTINGS, ...CLAUDE_SOURCED_AT_START],
@@ -193,20 +120,5 @@ export const AGENT_ACCESS: Readonly<Record<IsolatedAgentName, AccessDescription>
     hidden: [...COPILOT_SAVED, ...COPILOT_LIVE_TOKENS],
     hosts: ['api.individual.githubcopilot.com', 'api.business.githubcopilot.com', 'api.enterprise.githubcopilot.com'],
     signInHosts: ['api.github.com'],
-  },
-  codex: {
-    state: ['.codex'],
-    frozen: [...CODEX_SETTINGS, ...CODEX_SOURCED_AT_START],
-    hidden: [...CODEX_SAVED, ...CODEX_SOURCED_AT_START],
-    hosts: ['chatgpt.com'],
-    signInHosts: [],
-  },
-  antigravity: {
-    state: ['.gemini', KEYCHAINS],
-    frozen: [KEYCHAINS, ...GEMINI_SETTINGS, ...GEMINI_OTHER_APPLICATIONS],
-    hidden: [...GEMINI_SAVED, ...GEMINI_OTHER_APPLICATIONS],
-    hosts: ['daily-cloudcode-pa.googleapis.com'],
-    signInHosts: ['www.googleapis.com'],
-    listens: true,
   },
 };

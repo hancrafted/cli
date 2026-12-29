@@ -36,5 +36,7 @@ export type {
   AgentTask,
   AgentTrace,
   AgentTraits,
+  IsolatedAgentName,
+  IsolatedRepositoryPlace,
   ToolCall,
 } from './lib/agents.types.ts';

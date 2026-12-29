@@ -4,7 +4,6 @@ import type {
   AgentAnswer,
   AgentLaunchSettings,
   AgentName,
-  AgentPlace,
   AgentQuestion,
   AgentReply,
   Agents,
@@ -12,10 +11,11 @@ import type {
   AgentTrace,
   AgentTraits,
   AssetId,
+  IsolatedRepositoryPlace,
 } from '@hancrafted/kernel';
 import { openIsolation } from '../isolation/isolation.impure.ts';
 import type { IsolatedPlace } from '../isolation/isolation.types.ts';
-import type { AgentsPorts, ArgsContext, CliResult, CliSpec, Launch } from './agent-cli.types.ts';
+import type { AgentsPorts, ArgsContext, CliResult, CliSpec, IsolatedLaunch, Launch } from './agent-cli.types.ts';
 import { antigravitySpec } from './antigravity.pure.ts';
 import { binaryFor, refusalFor } from './binary-choice.pure.ts';
 import { claudeSpec } from './claude.pure.ts';
@@ -28,6 +28,7 @@ import { launchCli } from './launcher.impure.ts';
 
 const DEFAULT_TIMEOUT_MILLISECONDS = 20 * 60_000;
 const FAKE_CLI_ASSET = 'packages/host/assets/fake-cli.sh' as AssetId;
+const ISOLATION_DECISION = 'docs/decision-records/0003-which-agents-run-isolated.md';
 
 const SPECS: Record<Exclude<AgentName, 'fake'>, CliSpec> = {
   claude: claudeSpec,
@@ -78,20 +79,6 @@ function writeWorkspaceFiles(ports: AgentsPorts, spec: CliSpec, root: AbsolutePa
   }
 }
 
-function throughSymlink(ports: AgentsPorts, root: AbsolutePath, relative: string): boolean {
-  const names = relative.split('/');
-  return names.some((_name, index) => {
-    const step = path.join(root, ...names.slice(0, index + 1)) as AbsolutePath;
-    return ports.fs.kindOf(step, false) === 'symlink';
-  });
-}
-
-function writeIntoCopy(ports: AgentsPorts, spec: CliSpec, root: AbsolutePath): void {
-  const linked = Object.keys(spec.workspaceFiles ?? {}).find((relative) => throughSymlink(ports, root, relative));
-  if (linked !== undefined) throw new Error(`cannot isolate: the commit holds a symlink on the way to ${linked}`);
-  writeWorkspaceFiles(ports, spec, root);
-}
-
 interface Start {
   readonly spec: CliSpec;
   readonly command: string;
@@ -123,15 +110,18 @@ async function runInFolder(ports: AgentsPorts, start: Start, root: AbsolutePath)
   return answerOf(spec, await launchCli(ports, { ...launchOf(start), command, args, cwd: root }));
 }
 
-async function runInCopy(ports: AgentsPorts, start: Start, copy: IsolatedPlace): Promise<AgentAnswer> {
-  const { spec, command } = start;
-  writeIntoCopy(ports, spec, copy.root);
+interface IsolatedStart extends Start {
+  readonly isolated: IsolatedLaunch;
+}
+
+async function runInCopy(ports: AgentsPorts, start: IsolatedStart, copy: IsolatedPlace): Promise<AgentAnswer> {
+  const { spec, command, isolated } = start;
   const launch = launchOf(start);
   const result = await launchCli(ports, {
     ...launch,
-    ...copy.wrap(command, spec.isolated.args(argsContext(ports, start, copy.root))),
+    ...copy.wrap(command, isolated.args(argsContext(ports, start, copy.root))),
     cwd: copy.root,
-    environment: { ...launch.environment, ...spec.isolated.environment },
+    environment: { ...launch.environment, ...isolated.environment },
     isolation: copy.environment,
   });
   return { ...answerOf(spec, result), refusedConnections: copy.refusedConnections() };
@@ -139,14 +129,14 @@ async function runInCopy(ports: AgentsPorts, start: Start, copy: IsolatedPlace):
 
 async function runIsolated(
   ports: AgentsPorts,
-  start: Start,
-  { repository, commit }: Extract<AgentPlace, { kind: 'isolated' }>,
+  start: IsolatedStart,
+  { repository, commit }: IsolatedRepositoryPlace,
 ): Promise<AgentAnswer> {
   const { trace } = start.task;
   const copy = await openIsolation(ports, {
     repository,
     commit,
-    access: start.spec.isolated.access,
+    access: start.isolated.access,
     loopbackPorts: trace === undefined ? [] : [trace.receiverPort],
   });
   try {
@@ -156,12 +146,23 @@ async function runIsolated(
   }
 }
 
-function run(ports: AgentsPorts, settings: AgentLaunchSettings, task: AgentTask): Promise<AgentAnswer> {
-  const binary = binaryFor(task.agent, settings);
+function isolatedLaunchOf(agent: AgentName, spec: CliSpec): IsolatedLaunch {
+  if (spec.isolated !== undefined) return spec.isolated;
+  throw new Error(
+    `cannot run ${agent} isolated: its own command sandbox cannot start inside ours (${ISOLATION_DECISION})`,
+  );
+}
+
+function startOf(spec: CliSpec, settings: AgentLaunchSettings, task: AgentTask): Start {
+  return { spec, command: binaryFor(task.agent, settings) ?? spec.binaryName, task };
+}
+
+async function run(ports: AgentsPorts, settings: AgentLaunchSettings, task: AgentTask): Promise<AgentAnswer> {
   const spec = specOf(task.agent, () => ports.assets.text(FAKE_CLI_ASSET));
-  const start = { spec, command: binary ?? spec.binaryName, task };
   const { place } = task;
-  return place.kind === 'folder' ? runInFolder(ports, start, place.root) : runIsolated(ports, start, place);
+  if (place.kind === 'folder') return runInFolder(ports, startOf(spec, settings, task), place.root);
+  const isolated = isolatedLaunchOf(task.agent, spec);
+  return runIsolated(ports, { ...startOf(spec, settings, task), isolated }, place);
 }
 
 async function ask(ports: AgentsPorts, settings: AgentLaunchSettings, question: AgentQuestion): Promise<AgentReply> {

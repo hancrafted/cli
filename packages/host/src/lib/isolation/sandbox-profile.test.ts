@@ -77,20 +77,6 @@ describe('success cases', () => {
     expect(actual).toEqual(['(allow network-outbound (remote ip "localhost:5000") (remote ip "localhost:5001"))']);
   });
 
-  it('lets an agent listen only when its description says that it must', () => {
-    // ARRANGE
-    const listening = { ...access, listens: true };
-    // ACT
-    const actual = [access, listening].map((entry) =>
-      lineStarting(sandboxProfile(entry, paths), '(allow network-bind'),
-    );
-    // ASSERT
-    expect(actual.map((lines) => lines.filter((line) => line.includes('local ip')))).toEqual([
-      [],
-      ['(allow network-bind network-inbound (local ip "localhost:*"))'],
-    ]);
-  });
-
   it('has the sources as the last word on files', () => {
     // ARRANGE
     const last = '(deny file-read-data file-read-xattr file-write* (subpath "/Users/someone/project"))';
@@ -102,6 +88,15 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('lets no agent listen on IP', () => {
+    // ARRANGE
+    const none: string[] = [];
+    // ACT
+    const bound = lineStarting(sandboxProfile(access, paths), '(allow network-bind');
+    // ASSERT
+    expect(bound.filter((line) => line.includes('local ip'))).toEqual(none);
+  });
+
   it('writes a path with a quote and parentheses as one string, so it adds no rule', () => {
     // ARRANGE
     const home = path('/Users/a") (allow default) ("b\\');

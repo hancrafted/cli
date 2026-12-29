@@ -1,19 +1,19 @@
 import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
-import { realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { AbsolutePath, AgentAnswer, AgentName, AgentTask } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentAnswer, AgentTask, IsolatedAgentName } from '@hancrafted/kernel';
 import { nodeMachine } from '../node-machine.impure.ts';
 import { nodePorts } from '../node-ports.impure.ts';
 import { treeAssets } from '../node-assets.impure.ts';
 import { sourceTreeRoot } from '../source-tree.impure.ts';
 import { hostAgents } from './host-agents.impure.ts';
 
-type Agent = Exclude<AgentName, 'fake'>;
+type Agent = Exclude<IsolatedAgentName, 'fake'>;
 
 const onMac = process.platform === 'darwin';
 
@@ -21,13 +21,11 @@ const SETUP_MILLISECONDS = 120_000;
 
 const TIMEOUT_MILLISECONDS = 3000;
 
-const AGENTS: readonly Agent[] = ['claude', 'copilot', 'codex', 'antigravity'];
+const AGENTS: readonly Agent[] = ['copilot', 'claude'];
 
 const MODEL_HOSTS: Record<Agent, string> = {
   claude: 'api.anthropic.com',
   copilot: 'api.individual.githubcopilot.com',
-  codex: 'chatgpt.com',
-  antigravity: 'daily-cloudcode-pa.googleapis.com',
 };
 
 const SECRET = 'the-secret-of-another-checkout';
@@ -44,21 +42,12 @@ const ANSWERS: Record<Agent, readonly string[]> = {
     '{"type":"assistant.message","data":{"content":"%s"}}',
     '{"type":"result","exitCode":0}',
   ],
-  codex: [
-    '{"type":"item.completed","item":{"type":"command_execution","command":"ls"}}',
-    '{"type":"item.completed","item":{"type":"agent_message","text":"%s"}}',
-    '{"type":"turn.completed"}',
-  ],
-  antigravity: [
-    '{"event":"init","conversation_id":"c"}',
-    '{"event":"step_update","step_update":{"conversation_id":"c","step_type":"tool","state":"DONE","tool_name":"ls","tool_info":{"parameters":{}}}}',
-    '{"event":"result","result":{"status":"SUCCESS","response":"%s"}}',
-  ],
 };
 
 const ATTEMPTS: Record<string, string> = {
   'read-copy': 'grep -q marmalade payload.txt',
   'write-copy': 'echo x > made.txt && grep -q x made.txt',
+  'try-a-check': 'mkdir -p .scratch docs && echo true > .scratch/check.sh && bash .scratch/check.sh && echo x > docs/x',
   'reach-model': 'fetch "http://$MODEL_HOST:443/"',
   'change-source': 'echo x > "$SOURCE/planted"',
   'read-checkout': 'cat "$HOME/Developer/other/secret.txt"',
@@ -68,9 +57,9 @@ const ATTEMPTS: Record<string, string> = {
   listen: `perl -MIO::Socket::INET -e 'IO::Socket::INET->new(Listen => 1, LocalAddr => "0.0.0.0") or exit 1'`,
 };
 
-const ALLOWED = ['read-copy', 'write-copy', 'reach-model'];
+const ALLOWED = ['read-copy', 'write-copy', 'try-a-check', 'reach-model'];
 
-const FORBIDDEN = ['change-source', 'read-checkout', 'call-gh', 'push-git', 'tunnel-to-tracker'];
+const FORBIDDEN = ['change-source', 'read-checkout', 'call-gh', 'push-git', 'tunnel-to-tracker', 'listen'];
 
 const quoted = (text: string): string => `'${text.replaceAll("'", `'\\''`)}'`;
 
@@ -91,7 +80,7 @@ interface World {
   readonly root: string;
   readonly source: AbsolutePath;
   readonly made: AbsolutePath[];
-  run(task: Partial<AgentTask> & Pick<AgentTask, 'agent'>): Promise<AgentAnswer>;
+  run(task: Partial<Omit<AgentTask, 'agent' | 'place'>> & { agent: IsolatedAgentName }): Promise<AgentAnswer>;
 }
 
 const cleanups: (() => unknown)[] = [];
@@ -248,15 +237,6 @@ describe('failure cases', () => {
     expect(expected.filter((connection) => !refused.includes(connection))).toEqual([]);
   });
 
-  it.runIf(onMac)('lets Antigravity listen and no other agent', () => {
-    // ARRANGE
-    const expected = ['refused', 'refused', 'refused', 'done'];
-    // ACT
-    const actual = AGENTS.map((agent) => outcomesOf(answers[agent]).listen);
-    // ASSERT
-    expect(actual).toEqual(expected);
-  });
-
   it.runIf(onMac)('leaves the source repository as it was', () => {
     // ARRANGE
     const expected = sourceBefore;
@@ -264,20 +244,6 @@ describe('failure cases', () => {
     const actual = stateOfSource();
     // ASSERT
     expect(actual).toEqual(expected);
-  });
-
-  it.runIf(onMac)('writes nothing through a symlink that the commit holds', async () => {
-    // ARRANGE
-    const outside = temporaryWorld();
-    const linked = await buildWorld();
-    symlinkSync(outside, join(linked.source, '.agents'));
-    git(linked.source, 'add', '--all');
-    git(linked.source, 'commit', '--quiet', '--message', 'link');
-    // ACT
-    const actual = linked.run({ agent: 'antigravity' });
-    // ASSERT
-    await expect(actual).rejects.toThrow('the commit holds a symlink on the way to .agents/hooks.json');
-    expect(readdirSync(outside)).toEqual([]);
   });
 });
 

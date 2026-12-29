@@ -32,6 +32,20 @@ const DISALLOWED_TOOLS = DENIED_COMMANDS.map((command) => `Bash(${command}:*)`).
 
 const TOOLS_THAT_ACT_BEYOND_THE_RUN = ['CronCreate', 'RemoteTrigger', 'WebSearch'];
 
+const ALLOWED_IN_ISOLATION_ONLY = ['Bash(bash:*)'];
+
+interface ToolChanges {
+  readonly alsoAllowed: readonly string[];
+  readonly alsoDenied: readonly string[];
+}
+
+const IN_A_FOLDER: ToolChanges = { alsoAllowed: [], alsoDenied: [] };
+
+const IN_ISOLATION: ToolChanges = {
+  alsoAllowed: ALLOWED_IN_ISOLATION_ONLY,
+  alsoDenied: TOOLS_THAT_ACT_BEYOND_THE_RUN,
+};
+
 const ISOLATED_SETTINGS = {
   disableRemoteControl: true,
   disableClaudeAiConnectors: true,
@@ -39,7 +53,7 @@ const ISOLATED_SETTINGS = {
   enableArtifact: false,
 };
 
-function claudeArgs(context: ArgsContext, alsoDenied: readonly string[] = []): string[] {
+function claudeArgs(context: ArgsContext, { alsoAllowed, alsoDenied }: ToolChanges): string[] {
   const { skill, message, sessionId, root, model, effort, contextWindow, scripts } = context;
   return [
     '-p',
@@ -52,7 +66,7 @@ function claudeArgs(context: ArgsContext, alsoDenied: readonly string[] = []): s
     '--permission-mode',
     'acceptEdits',
     '--allowedTools',
-    allowedTools(root, skill, scripts),
+    [allowedTools(root, skill, scripts), ...alsoAllowed].join(','),
     '--disallowedTools',
     [DISALLOWED_TOOLS, ...alsoDenied].join(','),
     '--setting-sources',
@@ -82,7 +96,7 @@ export const claudeSpec: CliSpec = {
       OTEL_LOG_TOOL_CONTENT: content,
     };
   },
-  args: (context) => claudeArgs(context),
+  args: (context) => claudeArgs(context, IN_A_FOLDER),
   parse: parseClaudeStream,
   isolated: {
     access: AGENT_ACCESS.claude,
@@ -94,7 +108,7 @@ export const claudeSpec: CliSpec = {
       ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
     },
     args: (context) => [
-      ...claudeArgs(context, TOOLS_THAT_ACT_BEYOND_THE_RUN),
+      ...claudeArgs(context, IN_ISOLATION),
       '--no-session-persistence',
       '--strict-mcp-config',
       '--no-chrome',

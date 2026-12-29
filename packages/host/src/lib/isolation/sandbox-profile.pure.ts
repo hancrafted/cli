@@ -89,13 +89,10 @@ function machRule(state: readonly string[]): string[] {
   );
 }
 
-const LISTEN_ON_IP = '(allow network-bind network-inbound (local ip "localhost:*"))';
-
-function networkRules(access: AccessDescription, paths: ProfilePaths): string[] {
+function networkRules(paths: ProfilePaths): string[] {
   const unix = `(local unix-socket ${subpath(paths.root)})`;
   const ports = paths.loopbackPorts.map((port) => `(remote ip "localhost:${port}")`);
   return [
-    ...(access.listens === true ? [LISTEN_ON_IP] : []),
     ...rule('allow network-outbound', ports),
     `(allow network-bind network-inbound ${unix})`,
     `(allow network-outbound (remote unix-socket ${subpath(paths.root)}))`,
@@ -134,7 +131,7 @@ export function sandboxProfile(access: AccessDescription, paths: ProfilePaths): 
   const lines = [
     ...PROCESS_RULES,
     ...machRule(access.state),
-    ...networkRules(access, paths),
+    ...networkRules(paths),
     ...fileRules(access, paths),
     ...copyRules(paths),
   ];

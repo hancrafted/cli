@@ -9,9 +9,9 @@ const isInside = (entry: string, roots: readonly string[]): boolean =>
   roots.some((root) => entry === root || entry.startsWith(`${root}/`));
 
 describe('success cases', () => {
-  it('describes the four agents', () => {
+  it('describes Copilot and Claude, the agents that run isolated', () => {
     // ARRANGE
-    const agents = ['antigravity', 'claude', 'codex', 'copilot'];
+    const agents = ['claude', 'copilot'];
     // ACT
     const actual = Object.keys(AGENT_ACCESS).sort();
     // ASSERT
@@ -45,8 +45,6 @@ describe('failure cases', () => {
     const expected = [
       ['claude', [], []],
       ['copilot', [], ['api.github.com']],
-      ['codex', [], []],
-      ['antigravity', [], []],
     ];
     // ACT
     const actual = described.map(([agent, access]) => [
@@ -67,23 +65,5 @@ describe('edge cases', () => {
     const actual = AGENT_ACCESS.copilot.hosts;
     // ASSERT
     expect(actual).toEqual(expected);
-  });
-
-  it('lets no agent listen but Antigravity, whose own language server it cannot start without', () => {
-    // ARRANGE
-    const expected = ['antigravity'];
-    // ACT
-    const actual = described.filter(([, a]) => a.listens === true).map(([agent]) => agent);
-    // ASSERT
-    expect(actual).toEqual(expected);
-  });
-
-  it('gives Codex no keychain at all', () => {
-    // ARRANGE
-    const codex = AGENT_ACCESS.codex;
-    // ACT
-    const actual = codex.state;
-    // ASSERT
-    expect(actual).toEqual(['.codex']);
   });
 });

@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import type { IsolatedEnvironment } from './isolation.types.ts';
 
 const OMITTED: ReadonlySet<string> = new Set([
@@ -12,7 +11,6 @@ const OMITTED: ReadonlySet<string> = new Set([
   'SSH_ASKPASS',
   'CLAUDECODE',
   'CLAUDE_CONFIG_DIR',
-  'CODEX_HOME',
   'COPILOT_HOME',
 ]);
 
@@ -32,7 +30,6 @@ export function isolationEnvironment(temporary: string, proxyPort: number, searc
       TMP: temporary,
       TEMP: temporary,
       CLAUDE_CODE_TMPDIR: temporary,
-      CODEX_SQLITE_HOME: join(temporary, 'codex-sqlite'),
       GIT_CONFIG_GLOBAL: '/dev/null',
       GIT_CONFIG_NOSYSTEM: '1',
       GIT_TERMINAL_PROMPT: '0',
