@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AbsolutePath } from '@hancrafted/kernel';
-import type { AccessDescription, ProfilePaths } from './isolation.types.ts';
+import type { ProfilePaths } from './isolation.types.ts';
 import { sandboxProfile } from './sandbox-profile.pure.ts';
 
 const path = (text: string) => text as AbsolutePath;
@@ -11,14 +11,6 @@ const paths: ProfilePaths = {
   sources: [path('/Users/someone/project')],
   loopbackPorts: [5000],
 };
-
-const access: AccessDescription = {
-  reads: ['.agent/opened.json', 'Library/Keychains/login.keychain-db'],
-  hosts: ['model.invalid'],
-  signInHosts: [],
-};
-
-const EMPTY: AccessDescription = { reads: [], hosts: [], signInHosts: [] };
 
 const WITHOUT_FILTER =
   /^\((allow|deny) (network-outbound|file-write\*|file-write-unlink|file-read-data file-read-xattr)\)$/;
@@ -33,18 +25,17 @@ describe('success cases', () => {
     // ARRANGE
     const first = ['(version 1)', '(deny default)'];
     // ACT
-    const actual = linesOf(sandboxProfile(access, paths)).slice(0, 2);
+    const actual = linesOf(sandboxProfile(paths)).slice(0, 2);
     // ASSERT
     expect(actual).toEqual(first);
   });
 
-  it('closes the personal folders to reading, and opens after them the copy and what the description names', () => {
+  it('closes the personal folders to reading, and opens after them only the copy', () => {
     // ARRANGE
     const opened = [
-      '(allow file-read-data file-read-xattr (subpath "/Users/someone/.agent/opened.json") (subpath "/Users/someone/Library/Keychains/login.keychain-db"))',
       '(allow file-read-data file-read-xattr file-write* (subpath "/private/var/folders/aa/T/iso-1/copy"))',
     ];
-    const lines = linesOf(sandboxProfile(access, paths));
+    const lines = linesOf(sandboxProfile(paths));
     // ACT
     const denied = lines.findIndex(
       (line) => line.startsWith('(deny file-read-data') && line.includes('(subpath "/Users/someone")'),
@@ -60,7 +51,7 @@ describe('success cases', () => {
     // ARRANGE
     const two = { ...paths, loopbackPorts: [5000, 5001] };
     // ACT
-    const actual = lineStarting(sandboxProfile(access, two), '(allow network-outbound (remote ip');
+    const actual = lineStarting(sandboxProfile(two), '(allow network-outbound (remote ip');
     // ASSERT
     expect(actual).toEqual(['(allow network-outbound (remote ip "localhost:5000") (remote ip "localhost:5001"))']);
   });
@@ -69,7 +60,7 @@ describe('success cases', () => {
     // ARRANGE
     const last = '(deny file-read-data file-read-xattr file-write* (subpath "/Users/someone/project"))';
     // ACT
-    const actual = linesOf(sandboxProfile(access, paths)).at(-1);
+    const actual = linesOf(sandboxProfile(paths)).at(-1);
     // ASSERT
     expect(actual).toBe(last);
   });
@@ -80,7 +71,7 @@ describe('failure cases', () => {
     // ARRANGE
     const copy = '(allow file-read-data file-read-xattr file-write* (subpath "/private/var/folders/aa/T/iso-1/copy"))';
     // ACT
-    const actual = linesOf(sandboxProfile(access, paths)).filter(
+    const actual = linesOf(sandboxProfile(paths)).filter(
       (line) => line.startsWith('(allow') && line.includes('file-write') && !line.includes('/dev/'),
     );
     // ASSERT
@@ -91,7 +82,7 @@ describe('failure cases', () => {
     // ARRANGE
     const none: string[] = [];
     // ACT
-    const bound = lineStarting(sandboxProfile(access, paths), '(allow network-bind');
+    const bound = lineStarting(sandboxProfile(paths), '(allow network-bind');
     // ASSERT
     expect(bound.filter((line) => line.includes('local ip'))).toEqual(none);
   });
@@ -100,7 +91,7 @@ describe('failure cases', () => {
     // ARRANGE
     const home = path('/Users/a") (allow default) ("b\\');
     // ACT
-    const actual = sandboxProfile(access, { ...paths, home });
+    const actual = sandboxProfile({ ...paths, home });
     // ASSERT
     expect(actual).toContain('(subpath "/Users/a\\") (allow default) (\\"b\\\\")');
     expect(lineStarting(actual, '(allow default)')).toEqual([]);
@@ -110,7 +101,7 @@ describe('failure cases', () => {
     // ARRANGE
     const home = path('/Users/a\n(allow default)');
     // ACT
-    const actual = () => sandboxProfile(access, { ...paths, home });
+    const actual = () => sandboxProfile({ ...paths, home });
     // ASSERT
     expect(actual).toThrow(/control character/);
   });
@@ -119,28 +110,29 @@ describe('failure cases', () => {
     // ARRANGE
     const bare = { ...paths, sources: [], loopbackPorts: [] };
     // ACT
-    const actual = linesOf(sandboxProfile(EMPTY, bare)).filter((line) => WITHOUT_FILTER.test(line));
+    const actual = linesOf(sandboxProfile(bare)).filter((line) => WITHOUT_FILTER.test(line));
     // ASSERT
     expect(actual).toEqual([]);
   });
 });
 
 describe('edge cases', () => {
-  it('keeps an absolute entry as it is, which a resolved symlink is', () => {
+  it('names the system services it reaches, and none of the keychain is among them', () => {
     // ARRANGE
-    const linked = { ...access, reads: ['/opt/elsewhere/agent'] };
+    const services = [
+      'com.apple.FSEvents',
+      'com.apple.SystemConfiguration.DNSConfiguration',
+      'com.apple.SystemConfiguration.configd',
+      'com.apple.bsd.dirhelper',
+      'com.apple.system.notification_center',
+      'com.apple.system.opendirectoryd.libinfo',
+      'com.apple.system.opendirectoryd.membership',
+      'com.apple.trustd',
+      'com.apple.trustd.agent',
+    ];
     // ACT
-    const actual = sandboxProfile(linked, paths);
+    const actual = lineStarting(sandboxProfile(paths), '(allow mach-lookup');
     // ASSERT
-    expect(actual).toContain('(subpath "/opt/elsewhere/agent")');
-  });
-
-  it('reaches the keychain service only for a description that opens a keychain', () => {
-    // ARRANGE
-    const without = { ...access, reads: ['.agent'] };
-    // ACT
-    const actual = [access, without].map((entry) => sandboxProfile(entry, paths).includes('com.apple.SecurityServer'));
-    // ASSERT
-    expect(actual).toEqual([true, false]);
+    expect(actual).toEqual([`(allow mach-lookup ${services.map((name) => `(global-name "${name}")`).join(' ')})`]);
   });
 });

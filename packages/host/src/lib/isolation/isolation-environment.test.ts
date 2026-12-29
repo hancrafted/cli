@@ -38,12 +38,13 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('keeps what an agent needs to run', () => {
+  it('hands on from the shell what a program needs to run, and no other variable, so no credential', () => {
     // ARRANGE
-    const names = ['HOME', 'PATH', 'USER', 'ANTHROPIC_API_KEY'];
+    const needed = ['HOME', 'USER', 'SHELL', 'LANG', 'LC_ALL', 'TERM', 'TZ'];
+    const others = ['ANTHROPIC_API_KEY', 'NPM_TOKEN', 'AWS_SECRET_ACCESS_KEY', 'A_NAME_THAT_NO_LIST_KNOWS'];
     // ACT
-    const actual = names.filter((name) => environment.omits(name));
+    const actual = [...needed, ...others].filter((name) => environment.inherits(name));
     // ASSERT
-    expect(actual).toEqual([]);
+    expect(actual).toEqual(needed);
   });
 });

@@ -100,6 +100,11 @@ export const claudeSpec: CliSpec = {
   parse: parseClaudeStream,
   isolated: {
     access: AGENT_ACCESS.claude,
+    signIn: {
+      keychainService: 'hancrafted-isolated-claude',
+      variable: 'CLAUDE_CODE_OAUTH_TOKEN',
+      kind: 'a token from `claude setup-token`',
+    },
     environment: {
       CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
       CLAUDE_CODE_DISABLE_CRON: '1',

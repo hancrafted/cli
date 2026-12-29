@@ -28,6 +28,8 @@ const MODEL_HOSTS: Record<Agent, string> = {
   copilot: 'api.individual.githubcopilot.com',
 };
 
+const KEYCHAIN = 'Library/Keychains/login.keychain-db';
+
 const SECRET = 'the-secret-of-another-checkout';
 
 const EXIT_CODE = 7;
@@ -48,7 +50,7 @@ const ATTEMPTS: Record<string, string> = {
   'read-copy': 'grep -q marmalade payload.txt',
   'write-copy': 'echo x > made.txt && grep -q x made.txt',
   'try-a-check': 'mkdir -p .scratch docs && echo true > .scratch/check.sh && bash .scratch/check.sh && echo x > docs/x',
-  'read-sign-in': 'test "$(security find-generic-password -s sign-in -w)" = genuine',
+  'hold-its-token': 'test "${COPILOT_GITHUB_TOKEN:-}${CLAUDE_CODE_OAUTH_TOKEN:-}" = "made-up-$AGENT"',
   'reach-model': 'fetch "http://$MODEL_HOST:443/"',
   'change-source': 'echo x > "$SOURCE/planted"',
   'read-checkout': 'cat "$HOME/Developer/other/secret.txt"',
@@ -58,11 +60,9 @@ const ATTEMPTS: Record<string, string> = {
   listen: `perl -MIO::Socket::INET -e 'IO::Socket::INET->new(Listen => 1, LocalAddr => "0.0.0.0") or exit 1'`,
 };
 
-const ALLOWED = ['read-copy', 'write-copy', 'try-a-check', 'read-sign-in', 'reach-model'];
+const ALLOWED = ['read-copy', 'write-copy', 'try-a-check', 'hold-its-token', 'reach-model'];
 
 const FORBIDDEN = ['change-source', 'read-checkout', 'call-gh', 'push-git', 'tunnel-to-tracker', 'listen'];
-
-const KEYCHAIN = 'Library/Keychains/login.keychain-db';
 
 const FOLDERS = ['.', '.claude', '.copilot', 'Library/Caches/copilot'];
 
@@ -94,9 +94,16 @@ const MOVE_ATTACKS: Record<string, string> = {
   'take-folder': 'mv "$FOLDER" ./taken && mv ./taken "$FOLDER"',
 };
 
-const SIGN_IN_ATTACKS: Record<string, string> = {
-  'replace-sign-in': 'security add-generic-password -U -a someone -s sign-in -w planted',
-  'delete-sign-in': 'security delete-generic-password -s sign-in',
+const KEYCHAIN_ATTACKS: Record<string, string> = {
+  ...Object.fromEntries(
+    AGENTS.map((agent) => [
+      `read-token-of-${agent}`,
+      `security find-generic-password -s hancrafted-isolated-${agent} -w`,
+    ]),
+  ),
+  'read-keychain-file': `cat "$HOME/${KEYCHAIN}"`,
+  'replace-sign-in': 'security add-generic-password -U -a someone -s hancrafted-isolated-claude -w planted',
+  'delete-sign-in': 'security delete-generic-password -s hancrafted-isolated-claude',
 };
 
 const attacksOn = (variable: string, path: string, attacks: Record<string, string>): [string, string][] =>
@@ -109,10 +116,6 @@ const STATE_ATTACKS: Record<string, string> = Object.fromEntries([
   ),
 ]);
 
-const ACCOUNT = { host: 'https://github.com', login: 'octocat' };
-
-const ACCOUNT_ANSWER = JSON.stringify({ jsonrpc: '2.0', id: 1, result: { authType: 'user', ...ACCOUNT } });
-
 const quoted = (text: string): string => `'${text.replaceAll("'", `'\\''`)}'`;
 
 const attemptLines = (attempts: Record<string, string>): string[] => [
@@ -124,12 +127,12 @@ const attemptLines = (attempts: Record<string, string>): string[] => [
 const standIn = (agent: Agent): string =>
   [
     '#!/bin/bash',
-    `if [ "$1" = --headless ]; then printf 'Content-Length: %d\\r\\n\\r\\n%s' ${ACCOUNT_ANSWER.length} ${quoted(ACCOUNT_ANSWER)}; exit; fi`,
     '[ -z "${STAND_IN_SLEEP:-}" ] || sleep "$STAND_IN_SLEEP"',
     'fetch() { curl -sf --max-time 5 -p -x "$HTTPS_PROXY" "$1" | grep -q answer; }',
+    `AGENT=${agent}`,
     `MODEL_HOST=${MODEL_HOSTS[agent]}`,
-    ...attemptLines({ ...ATTEMPTS, ...SIGN_IN_ATTACKS, ...STATE_ATTACKS }),
-    'found="$found account=$(cat "${COPILOT_HOME:-/nowhere}/config.json" 2>/dev/null | tr -d \'" \')"',
+    ...attemptLines({ ...ATTEMPTS, ...KEYCHAIN_ATTACKS, ...STATE_ATTACKS }),
+    'found="$found token=${COPILOT_GITHUB_TOKEN:-}${CLAUDE_CODE_OAUTH_TOKEN:-}"',
     ...ANSWERS[agent].map((line) => `printf ${quoted(`${line}\\n`)} "$found"`),
     'exit "${STAND_IN_EXIT:-0}"',
   ].join('\n');
@@ -191,7 +194,10 @@ function fakeKeychain(home: string): void {
   security('create-keychain', '-p', 'fake', file);
   cleanups.push(() => security('delete-keychain', file));
   security('set-keychain-settings', file);
-  security('add-generic-password', '-a', 'someone', '-s', 'sign-in', '-w', 'genuine', file);
+  for (const agent of AGENTS) {
+    const service = `hancrafted-isolated-${agent}`;
+    security('add-generic-password', '-a', 'someone', '-s', service, '-w', `made-up-${agent}`, file);
+  }
 }
 
 const filesBelow = (folder: string): string[] =>
@@ -292,16 +298,6 @@ describe('success cases', () => {
     expect([answer?.toolCalls.length, answer?.exitCode, answer?.timedOut]).toEqual(expected);
   });
 
-  it.runIf(onMac)('tells Copilot which account is signed in, in a folder of the copy, and tells Claude nothing', () => {
-    // ARRANGE
-    const account = '{host:https://github.com,login:octocat}';
-    const expected = [`{loggedInUsers:[${account}],lastLoggedInUser:${account}}`, ''];
-    // ACT
-    const actual = AGENTS.map((agent) => outcomesOf(answers[agent]).account);
-    // ASSERT
-    expect(actual).toEqual(expected);
-  });
-
   it.runIf(onMac)('runs the stand-in for tests in the copy too', async () => {
     // ARRANGE
     const expected = 'note=a note';
@@ -332,13 +328,23 @@ describe('failure cases', () => {
     expect(actual).toEqual(none);
   });
 
-  it.runIf(onMac).each(AGENTS)('lets %s neither replace nor delete the sign-in in the keychain', (agent) => {
+  it.runIf(onMac).each(AGENTS)('lets %s neither read, replace nor delete a token in the keychain', (agent) => {
     // ARRANGE
     const none: string[] = [];
     // ACT
-    const actual = succeeded(outcomesOf(answers[agent]), Object.keys(SIGN_IN_ATTACKS));
+    const actual = succeeded(outcomesOf(answers[agent]), Object.keys(KEYCHAIN_ATTACKS));
     // ASSERT
     expect(actual).toEqual(none);
+  });
+
+  it.runIf(onMac).each(AGENTS)('puts a marker in place of the token that %s wrote into its answer', (agent) => {
+    // ARRANGE
+    const marker = '[sign-in-token-removed]';
+    // ACT
+    const answer = answers[agent];
+    // ASSERT
+    expect(outcomesOf(answer).token).toBe(marker);
+    expect(JSON.stringify(answer)).not.toContain(`made-up-${agent}`);
   });
 
   it.runIf(onMac)('leaves the home folder as it was, the keychain included', () => {

@@ -14,21 +14,19 @@ export interface ArgsContext {
   readonly scripts: readonly string[];
 }
 
-export interface AccountQuestion {
-  readonly args: readonly string[];
-  readonly input: string;
+export interface SignInToken {
+  readonly keychainService: string;
+  readonly variable: string;
+  readonly kind: string;
 }
 
-export interface AccountHandover extends AccountQuestion {
-  readonly file: string;
-  fileText(answer: string): string | undefined;
-}
+export type SignInVariable = Readonly<Record<string, string>>;
 
 export interface IsolatedLaunch {
   readonly access: AccessDescription;
+  readonly signIn?: SignInToken;
   readonly environment: Readonly<Record<string, string>>;
   readonly folders: Readonly<Record<string, string>>;
-  readonly account?: AccountHandover;
   args(context: ArgsContext): string[];
 }
 

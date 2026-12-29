@@ -6,7 +6,7 @@ import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { AbsolutePath, AgentAnswer, AgentHarness, IsolatedAgentName } from '@hancrafted/kernel';
+import type { AbsolutePath, AgentAnswer, AgentHarness, IsolatedAgentName, Proc } from '@hancrafted/kernel';
 import { nodeMachine } from '../node-machine.impure.ts';
 import { nodePorts } from '../node-ports.impure.ts';
 import { hostAgentHarness } from './host-agent-harness.impure.ts';
@@ -82,6 +82,14 @@ async function offline(): Promise<() => ReturnType<typeof connect>> {
   return () => connect(port, '127.0.0.1');
 }
 
+const withMadeUpToken = (proc: Proc): Proc => ({
+  ...proc,
+  run: (request) =>
+    request.command === '/usr/bin/security'
+      ? Promise.resolve({ code: 0, stdout: 'made-up-token\n', stderr: '', milliseconds: 0 })
+      : proc.run(request),
+});
+
 async function agentHarnessFor(source: string): Promise<AgentHarness> {
   const node = nodePorts();
   if (HANCRAFTED_LIVE_STAND_IN === undefined) return hostAgentHarness(node);
@@ -90,7 +98,7 @@ async function agentHarnessFor(source: string): Promise<AgentHarness> {
   const home = temporaryFolder();
   const machine = nodeMachine({ ...process.env, HOME: home });
   const binaries = Object.fromEntries(EVERY_AGENT.map((agent) => [agent, './stand-in.sh']));
-  return hostAgentHarness({ ...node, machine, dial: await offline() }, { binaries });
+  return hostAgentHarness({ ...node, proc: withMadeUpToken(node.proc), machine, dial: await offline() }, { binaries });
 }
 
 async function buildWorld(): Promise<World> {

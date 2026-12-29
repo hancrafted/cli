@@ -16,6 +16,10 @@ const OMITTED: ReadonlySet<string> = new Set([
 
 const PROXY_VARIABLES = ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'http_proxy', 'https_proxy', 'all_proxy'];
 
+const INHERITED: ReadonlySet<string> = new Set(['HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'TERM', 'TZ']);
+
+const inheritsInIsolation = (name: string): boolean => INHERITED.has(name) || name.startsWith('LC_');
+
 const omitsInIsolation = (name: string): boolean => OMITTED.has(name) || name.startsWith('GIT_');
 
 export function isolationEnvironment(temporary: string, proxyPort: number, searchPath: string): IsolatedEnvironment {
@@ -41,5 +45,6 @@ export function isolationEnvironment(temporary: string, proxyPort: number, searc
       COPILOT_AUTO_UPDATE: 'false',
     },
     omits: omitsInIsolation,
+    inherits: inheritsInIsolation,
   };
 }

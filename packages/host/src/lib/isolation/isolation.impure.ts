@@ -2,7 +2,6 @@ import { basename, dirname, join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { isolationEnvironment } from './isolation-environment.pure.ts';
 import type {
-  AccessDescription,
   IsolatedPlace,
   IsolationPorts,
   IsolationRequest,
@@ -33,11 +32,6 @@ function realOf(ports: IsolationPorts, path: string): string {
   const real = ports.fs.realPath(path as AbsolutePath);
   if (real !== undefined || dirname(path) === path) return real ?? path;
   return join(realOf(ports, dirname(path)), basename(path));
-}
-
-function located(ports: IsolationPorts, access: AccessDescription, home: AbsolutePath): AccessDescription {
-  const literal = access.reads.map((entry) => join(home, entry));
-  return { ...access, reads: [...new Set([...literal, ...literal.map((path) => realOf(ports, path))])] };
 }
 
 function homeOf(ports: IsolationPorts): AbsolutePath {
@@ -80,7 +74,7 @@ function place(ports: IsolationPorts, request: IsolationRequest, prepared: Prepa
   const temporary = temporaryFolder(ports, root);
   const loopbackPorts = [proxy.port, ...(request.loopbackPorts ?? [])];
   const paths = { home, root, sources: source.locations, loopbackPorts };
-  const profile = sandboxProfile(located(ports, request.access, home), paths);
+  const profile = sandboxProfile(paths);
   let closed: Promise<void> | undefined;
   return {
     root,
@@ -95,12 +89,13 @@ function place(ports: IsolationPorts, request: IsolationRequest, prepared: Prepa
   };
 }
 
+export function refuseOtherPlatform({ machine }: Pick<IsolationPorts, 'machine'>): void {
+  if (machine.platform === 'darwin') return;
+  throw new Error(`cannot isolate an agent on ${machine.platform}: isolation needs sandbox-exec, which only macOS has`);
+}
+
 export async function openIsolation(ports: IsolationPorts, request: IsolationRequest): Promise<IsolatedPlace> {
-  if (ports.machine.platform !== 'darwin') {
-    throw new Error(
-      `cannot isolate an agent on ${ports.machine.platform}: isolation needs sandbox-exec, which only macOS has`,
-    );
-  }
+  refuseOtherPlatform(ports);
   const home = homeOf(ports);
   const source = await sourceRepository(ports, request.repository, request.commit);
   const made = ports.fs.makeTemporaryDirectory('iso-');

@@ -17,19 +17,6 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('opens below the home folder only the login keychain, so no credential file, setting or folder with code', () => {
-    // ARRANGE
-    const keychain = 'Library/Keychains/login.keychain-db';
-    const expected = [
-      ['claude', [keychain]],
-      ['copilot', [keychain]],
-    ];
-    // ACT
-    const actual = described.map(([agent, access]) => [agent, access.reads]);
-    // ASSERT
-    expect(actual).toEqual(expected);
-  });
-
   it('opens a tracker host to no agent but Copilot, and to Copilot only to sign in', () => {
     // ARRANGE
     const expected = [

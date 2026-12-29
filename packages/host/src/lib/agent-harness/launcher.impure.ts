@@ -16,7 +16,7 @@ export const childEnvironment = (
   const kept = Object.fromEntries(Object.entries(additions).filter(([name]) => !omits(name)));
   return machine.baseEnvironment(
     { ...kept, ...isolation?.additions },
-    (name) => omits(name) || isTelemetryVariable(name),
+    (name) => omits(name) || isTelemetryVariable(name) || isolation?.inherits(name) === false,
   );
 };
 

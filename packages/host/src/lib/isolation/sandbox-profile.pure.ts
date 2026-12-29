@@ -1,5 +1,5 @@
-import { dirname, isAbsolute, join } from 'node:path';
-import type { AccessDescription, ProfilePaths } from './isolation.types.ts';
+import { dirname, join } from 'node:path';
+import type { ProfilePaths } from './isolation.types.ts';
 
 const READ_CLOSED = [
   '/Users',
@@ -21,8 +21,6 @@ const MACH_SERVICES = [
   'com.apple.trustd',
   'com.apple.trustd.agent',
 ];
-
-const KEYCHAIN_SERVICE = 'com.apple.SecurityServer';
 
 const PROCESS_RULES = [
   '(version 1)',
@@ -64,15 +62,6 @@ function foldersAbove(path: string): string[] {
   return folder === path ? [] : [folder, ...foldersAbove(folder)];
 }
 
-function machRule(reads: readonly string[]): string[] {
-  const keychain = reads.some((entry) => entry.includes('Library/Keychains/'));
-  const names = keychain ? [...MACH_SERVICES, KEYCHAIN_SERVICE] : MACH_SERVICES;
-  return rule(
-    'allow mach-lookup',
-    names.map((name) => `(global-name ${quoted(name)})`),
-  );
-}
-
 function networkRules(paths: ProfilePaths): string[] {
   const unix = `(local unix-socket ${subpath(paths.root)})`;
   const ports = paths.loopbackPorts.map((port) => `(remote ip "localhost:${port}")`);
@@ -83,13 +72,11 @@ function networkRules(paths: ProfilePaths): string[] {
   ];
 }
 
-function fileRules(access: AccessDescription, paths: ProfilePaths): string[] {
-  const reads = access.reads.map((entry) => (isAbsolute(entry) ? entry : join(paths.home, entry)));
+function fileRules(paths: ProfilePaths): string[] {
   return [
     '(allow file-read*)',
     ...rule('deny file-read-data file-read-xattr', [...READ_CLOSED, paths.home].map(subpath)),
     ...rule('allow file-read-data', foldersAbove(paths.root).map(literal)),
-    ...rule('allow file-read-data file-read-xattr', reads.map(subpath)),
     ...rule('allow file-read-data file-read-xattr file-write*', [subpath(paths.root)]),
   ];
 }
@@ -105,12 +92,15 @@ function copyRules({ root, sources }: ProfilePaths): string[] {
   ];
 }
 
-export function sandboxProfile(access: AccessDescription, paths: ProfilePaths): string {
+export function sandboxProfile(paths: ProfilePaths): string {
   const lines = [
     ...PROCESS_RULES,
-    ...machRule(access.reads),
+    ...rule(
+      'allow mach-lookup',
+      MACH_SERVICES.map((name) => `(global-name ${quoted(name)})`),
+    ),
     ...networkRules(paths),
-    ...fileRules(access, paths),
+    ...fileRules(paths),
     ...copyRules(paths),
   ];
   return `${lines.join('\n')}\n`;

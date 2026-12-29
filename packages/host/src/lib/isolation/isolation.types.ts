@@ -2,7 +2,6 @@ import type { Socket } from 'node:net';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 
 export interface AccessDescription {
-  readonly reads: readonly string[];
   readonly hosts: readonly string[];
   readonly signInHosts: readonly string[];
 }
@@ -29,6 +28,7 @@ export interface ModelProxy {
 export interface IsolatedEnvironment {
   readonly additions: Readonly<Record<string, string>>;
   readonly omits: (name: string) => boolean;
+  readonly inherits: (name: string) => boolean;
 }
 
 export type IsolationPorts = Pick<Ports, 'fs' | 'proc' | 'machine'> & { readonly dial?: Dial };

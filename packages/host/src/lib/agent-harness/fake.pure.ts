@@ -3,7 +3,7 @@ import { parseClaudeStream } from './claude-stream.pure.ts';
 
 const FAKE_CLI_NAME = 'fake-cli';
 
-const NOTHING_TO_REACH = { reads: [], hosts: [], signInHosts: [] };
+const NOTHING_TO_REACH = { hosts: [], signInHosts: [] };
 
 const argsOf = (script: string, { message, sessionId }: ArgsContext): string[] => [
   '-c',

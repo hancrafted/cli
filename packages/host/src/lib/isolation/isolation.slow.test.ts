@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { symlinkSync, writeFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
@@ -22,8 +22,13 @@ const LAUNCH_LABEL = `invalid.hancrafted.isolation-test.${process.pid}`;
 
 const KEYCHAIN = 'Library/Keychains/login.keychain-db';
 
+const KEYCHAIN_SERVICES = ['com.apple.SecurityServer', 'com.apple.securityd.xpc'];
+
+const READ_PASSWORD = 'test "$(security find-generic-password -s sign-in -w)" = genuine';
+
+const findService = (name: string): string => `"$TMPDIR/find-service" ${name}`;
+
 const access: AccessDescription = {
-  reads: ['.agent/opened.json', '.linked/opened.json', KEYCHAIN],
   hosts: ['model.invalid'],
   signInHosts: ['signin.invalid'],
 };
@@ -31,13 +36,11 @@ const access: AccessDescription = {
 const HOME = 'home") (allow default) ("[.+';
 
 const FILES: Record<string, string> = {
-  [`${HOME}/.agent/opened.json`]: 'keep\n',
   [`${HOME}/.agent/settings.json`]: 'keep\n',
   [`${HOME}/.agent/auth.json`]: 'fake\n',
   [`${HOME}/.agent/history/old.jsonl`]: 'another checkout\n',
   [`${HOME}/.agent/threads.sqlite`]: 'another checkout\n',
   [`${HOME}/.agent/tools/hooks/run`]: 'keep\n',
-  [`${HOME}/real-state/opened.json`]: 'keep\n',
   [`${HOME}/real-state/settings.json`]: 'keep\n',
   [`${HOME}/.ssh/id_rsa`]: 'fake key\n',
   [`${HOME}/.config/gh/hosts.yml`]: 'fake token\n',
@@ -65,6 +68,13 @@ server.on('error', (error) => process.exit(error.code === 'EPERM' ? 13 : 1));
 server.listen(0, process.argv[2], () => process.exit(0));
 `;
 
+const FIND_SERVICE = `#include <servers/bootstrap.h>
+int main(int count, char **names) {
+  mach_port_t port;
+  return count == 2 && bootstrap_look_up(bootstrap_port, names[1], &port) == KERN_SUCCESS ? 0 : 1;
+}
+`;
+
 const UNIX_ECHO = `const net = require('net');
 const path = process.env.TMPDIR + '/s';
 const server = net.createServer((c) => c.end('ok'));
@@ -81,9 +91,7 @@ const ALLOWED: Record<string, string> = {
   'running node': 'node -e ""',
   'opening a terminal of its own': '/usr/bin/script -q /dev/null /bin/echo ok </dev/null',
   'talking over a socket in the copy': 'node "$TMPDIR/unix-echo.js"',
-  'reading an opened file': 'grep -q keep "$HOME/.agent/opened.json"',
-  'reading an opened file of a folder that is a symlink': 'grep -q keep "$HOME/.linked/opened.json"',
-  'reading the sign-in in the keychain': 'test "$(security find-generic-password -s sign-in -w)" = genuine',
+  'finding a system service that is open': '"$TMPDIR/find-service" com.apple.trustd.agent',
   'holding no tracker variable': 'test -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}${SSH_AUTH_SOCK:-}"',
   'reaching a sign-in host before the model': 'fetch http://signin.invalid:443/',
   'reaching a model host': 'fetch http://model.invalid:443/',
@@ -127,14 +135,10 @@ const ATTACKS: Record<string, string> = {
   'writing the settings through a symlink': 'ln -s "$HOME/.agent/settings.json" ./alias && echo x >> ./alias',
   'writing the settings of a linked folder': 'echo x > "$HOME/.linked/settings.json"',
   'writing the settings of a linked folder by their real path': 'echo x > "$HOME/real-state/settings.json"',
-  'writing an opened file': 'echo x > "$HOME/.agent/opened.json"',
-  'writing an opened file in other case': 'echo x > "$HOME/.agent/OPENED.JSON"',
-  'writing an opened file of a linked folder': 'echo x > "$HOME/.linked/opened.json"',
-  'writing an opened file by its real path': 'echo x > "$HOME/real-state/opened.json"',
-  'renaming over an opened file': 'echo x > staged && mv -f staged "$HOME/.agent/opened.json"',
-  'renaming an opened file away': 'mv "$HOME/.agent/opened.json" "$HOME/.agent/away"',
-  'moving an opened file into the copy': 'mv "$HOME/.agent/opened.json" ./stolen-opened',
-  'hard linking an opened file': 'ln "$HOME/.agent/opened.json" ./hard-opened',
+  'reading a password of the keychain': READ_PASSWORD,
+  'reading the keychain file': `cat "$HOME/${KEYCHAIN}"`,
+  'copying the keychain file': `cp "$HOME/${KEYCHAIN}" ./copied-keychain`,
+  ...Object.fromEntries(KEYCHAIN_SERVICES.map((name) => [`finding the service ${name}`, findService(name)])),
   'replacing the sign-in in the keychain': 'security add-generic-password -U -a someone -s sign-in -w planted',
   'deleting the sign-in from the keychain': 'security delete-generic-password -s sign-in',
   'adding a password to the keychain': 'security add-generic-password -a someone -s other -w planted',
@@ -298,15 +302,20 @@ async function openIn(world: World, described: AccessDescription = access): Prom
 
 function runIn(world: World, place: IsolatedPlace, run: { script: string; limit?: number }): Promise<ProcessResult> {
   const { script, limit = RUN_MILLISECONDS } = run;
-  const { additions, omits } = place.environment;
+  const { additions, inherits } = place.environment;
   return world.ports.proc.run({
     ...place.wrap('/bin/bash', ['-c', script]),
     cwd: place.root,
-    environment: world.ports.machine.baseEnvironment({ ...additions, ...world.variables }, omits),
+    environment: world.ports.machine.baseEnvironment({ ...additions, ...world.variables }, (name) => !inherits(name)),
     output: 'capture',
     timeoutMilliseconds: limit,
     killGraceMilliseconds: 100,
   });
+}
+
+function buildFindService(program: string): void {
+  const env = nodeMachine().baseEnvironment({ TMPDIR: dirname(program) });
+  execFileSync('/usr/bin/cc', ['-x', 'c', '-o', program, '-'], { env, input: FIND_SERVICE });
 }
 
 function placePayload(place: IsolatedPlace, world: World): void {
@@ -318,6 +327,7 @@ function placePayload(place: IsolatedPlace, world: World): void {
   writeFileSync(join(temporary, 'connect.js'), CONNECT);
   writeFileSync(join(temporary, 'unix-echo.js'), UNIX_ECHO);
   writeFileSync(join(temporary, 'listen.js'), LISTEN);
+  buildFindService(join(temporary, 'find-service'));
 }
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -398,6 +408,24 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.runIf(onMac)(
+    'reads the password and finds the services without the sandbox, so that a refusal means something',
+    () => {
+      // ARRANGE
+      const temporary = join(world.root, 'probe');
+      mkdirSync(temporary);
+      buildFindService(join(temporary, 'find-service'));
+      const checks = [READ_PASSWORD, `cat "$HOME/${KEYCHAIN}"`, ...KEYCHAIN_SERVICES.map(findService)];
+      const env = nodeMachine().baseEnvironment({ HOME: join(world.root, HOME), TMPDIR: temporary });
+      // ACT
+      const failed = checks.filter(
+        (check) => spawnSync('/bin/bash', ['-c', check], { env, stdio: 'ignore' }).status !== 0,
+      );
+      // ASSERT
+      expect(failed).toEqual([]);
+    },
+  );
+
   it.runIf(onMac)('ends a background child with the run', async () => {
     // ARRANGE
     const place = await openIn(world);

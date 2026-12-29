@@ -12,6 +12,6 @@ A decision about one domain is in the `docs/` folder of its package. What a rule
 
 - [What the architecture leaves out](0001-what-the-architecture-leaves-out.md) - Which shared abstractions, packages and ports were considered and left out, where three parts belong, and the reason for each. Read it before you propose one of them. (type: technical-decision)
 - [Platforms that hancrafted is released for](0002-platforms-with-a-release.md) - Which platforms get a binary in a release, where that binary is checked, and when a platform may be called supported. Read it before you name a platform in a document or change the release. (type: product-decision)
-- [Which agents run isolated, and with which protection](0003-which-agents-run-isolated.md) - Why only Copilot and Claude can run in a throwaway copy of a repository, why their permission rules stay on inside the sandbox, and what Codex and Antigravity would need. Read it before you let another agent run isolated or loosen a permission. (type: technical-decision)
+- [Which agents run isolated, and with which protection](0003-which-agents-run-isolated.md) - Why only Copilot and Claude can run in a throwaway copy of a repository, why their permission rules stay on, why they sign in with a limited token and not through the keychain, and what Copilot, Codex and Antigravity still need. Read it before you let another agent run isolated, open the keychain or loosen a permission. (type: technical-decision)
 
 <!-- indexes:end -->
