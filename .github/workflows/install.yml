@@ -46,6 +46,10 @@ jobs:
             runner: windows-latest
             build: 'build:bin:windows-x64'
             binary: dist/hancrafted-windows-x64.exe
+            temporary: 'D:\a\_temp'
+    env:
+      TEMP: ${{ matrix.temporary }}
+      TMP: ${{ matrix.temporary }}
     steps:
       - name: Check out bytes and symlinks as committed
         run: |

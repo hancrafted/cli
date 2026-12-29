@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { platformShape, withoutVariables, withToolsOnPath } from './binary-smoke-tools.ts';
 
@@ -24,7 +25,10 @@ export function cleanMachine(home: string, extra: Readonly<Record<string, string
     (environment, prefix) => withoutVariables(prefix, environment),
     process.env,
   );
-  const environment = { ...withToolsOnPath(bin, inherited), HOME: home, USERPROFILE: home, ...extra };
+  const localAppData = join(home, 'AppData', 'Local');
+  mkdirSync(localAppData, { recursive: true });
+  const folders = { HOME: home, USERPROFILE: home, LOCALAPPDATA: localAppData };
+  const environment = { ...withToolsOnPath(bin, inherited), ...folders, ...extra };
   return { home, bin, binary: join(bin, platformShape.binaryName), environment };
 }
 

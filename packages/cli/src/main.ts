@@ -1,5 +1,5 @@
-import type { AbsolutePath, Assets } from '@hancrafted/kernel';
-import { embeddedAssets, nodeIo, nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
+import type { Assets } from '@hancrafted/kernel';
+import { embeddedAssets, nodeIo, nodePorts, sourceTreeRoot, treeAssets, workingDirectory } from '@hancrafted/host';
 import { compose } from './lib/compose.impure.ts';
 import { execute } from './lib/execute.impure.ts';
 
@@ -9,6 +9,6 @@ async function assetsOfThisRuntime(): Promise<Assets> {
   return embeddedAssets(EMBEDDED);
 }
 
-const surroundings = { io: nodeIo(), cwd: process.cwd() as AbsolutePath };
+const surroundings = { io: nodeIo(), cwd: workingDirectory() };
 const ports = nodePorts(await assetsOfThisRuntime());
 process.exitCode = await execute(process.argv.slice(2), compose(ports, surroundings.cwd), surroundings);

@@ -111,6 +111,7 @@ function installInto(command: string, args: readonly string[], tools: string): I
   mkdirSync(target);
   const log = join(parent, 'calls.log');
   writeFileSync(log, '');
+  run('git', ['init', '--quiet'], target);
   const env = { ...withToolsOnPath(tools, withoutVariables('STUB_', process.env)), STUB_LOG: log };
   try {
     const result = invoke({ command, args, cwd: target, env });
@@ -134,7 +135,8 @@ function initProblems(fromBinary: Installed, fromSource: Installed): string[] {
   const exit = fromBinary.code === 0 ? [] : [`exit ${fromBinary.code}: ${fromBinary.stderr.trim()}`];
   const commands = fromBinary.calls === fromSource.calls ? [] : ['binary and source ran different commands'];
   const installs = fromBinary.calls.includes('npm install --save-dev') ? [] : ['no dependency install ran'];
-  return [...exit, ...missing, ...differ, ...commands, ...installs].map((line) => `init --yes: ${line}`);
+  const hooks = fromBinary.calls.includes('npx husky') ? [] : ['husky was not run for the root of the repository'];
+  return [...exit, ...missing, ...differ, ...commands, ...installs, ...hooks].map((line) => `init --yes: ${line}`);
 }
 
 function checkInit(binary: string): void {
