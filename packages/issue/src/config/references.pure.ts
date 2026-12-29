@@ -1,0 +1,71 @@
+import { entriesOf, valueAt } from './shape.pure.ts';
+
+const RESERVED_VALUE = 'none';
+
+interface Labelled {
+  readonly path: string;
+  readonly label: string;
+}
+
+const statesOf = (document: unknown) => entriesOf(valueAt(document, 'states'));
+
+const stateExists = (document: unknown, name: string): boolean => statesOf(document).some(([state]) => state === name);
+
+function waitingProblems(document: unknown): readonly string[] {
+  const waiting = valueAt(document, 'waiting');
+  if (typeof waiting !== 'string') return [];
+  if (!stateExists(document, waiting)) return [`waiting: there is no state ${JSON.stringify(waiting)}`];
+  const state = valueAt(valueAt(document, 'states'), waiting);
+  if (valueAt(state, 'label') !== undefined) return [];
+  return [`waiting: the state ${JSON.stringify(waiting)} has no label, so no ticket can be in it`];
+}
+
+const moveProblems = (document: unknown): readonly string[] =>
+  statesOf(document).flatMap(([name, state]) =>
+    entriesOf(valueAt(state, 'moves'))
+      .filter(([target]) => !stateExists(document, target))
+      .map(([target]) => `states.${name}.moves.${target}: there is no state ${JSON.stringify(target)}`),
+  );
+
+const missingLabelProblems = (document: unknown): readonly string[] =>
+  statesOf(document)
+    .filter(([, state]) => valueAt(state, 'label') === undefined && valueAt(state, 'closes') === undefined)
+    .map(([name]) => `states.${name}.label: a state that does not close needs a label`);
+
+const valuesOf = (document: unknown) =>
+  entriesOf(valueAt(document, 'fields')).flatMap(([name, field]) =>
+    entriesOf(valueAt(field, 'values')).map(([value]) => ({ name, field, value })),
+  );
+
+const reservedProblems = (document: unknown): readonly string[] =>
+  valuesOf(document)
+    .filter(({ value }) => value === RESERVED_VALUE)
+    .map(({ name }) => `fields.${name}.values.none: "none" is reserved for a ticket that no value fits`);
+
+const textOr = (value: unknown, fallback: string): string => (typeof value === 'string' ? value : fallback);
+
+function labelled(document: unknown): readonly Labelled[] {
+  const states = statesOf(document).flatMap(([name, state]) => {
+    const label = valueAt(state, 'label');
+    return typeof label === 'string' ? [{ path: `states.${name}`, label }] : [];
+  });
+  const values = valuesOf(document).map(({ name, field, value }) => ({
+    path: `fields.${name}.values.${value}`,
+    label: `${textOr(valueAt(field, 'labelPrefix'), '')}${value}`,
+  }));
+  return [...states, ...values];
+}
+
+function repeatedLabelProblems(document: unknown): readonly string[] {
+  const all = labelled(document);
+  return all.flatMap(({ path, label }, index) => {
+    const key = label.toLowerCase();
+    const first = all.slice(0, index).find((earlier) => earlier.label.toLowerCase() === key);
+    return first === undefined ? [] : [`${path}: the label ${JSON.stringify(label)} is already used by ${first.path}`];
+  });
+}
+
+export const referenceProblems = (document: unknown): readonly string[] =>
+  [waitingProblems, moveProblems, missingLabelProblems, reservedProblems, repeatedLabelProblems].flatMap((problems) =>
+    problems(document),
+  );

@@ -10,7 +10,8 @@
     "packages/adr",
     "packages/init",
     "packages/cli",
-    "packages/eval"
+    "packages/eval",
+    "packages/issue"
   ],
   "type": "module",
   "scripts": {

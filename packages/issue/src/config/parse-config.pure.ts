@@ -1,0 +1,8 @@
+import { configShape } from './config-shape.pure.ts';
+import type { ParsedConfig, TriageConfig } from './config.types.ts';
+import { referenceProblems } from './references.pure.ts';
+
+export function parseConfig(document: unknown): ParsedConfig {
+  const problems = [...configShape(document, ''), ...referenceProblems(document)];
+  return problems.length === 0 ? { kind: 'parsed', config: document as TriageConfig } : { kind: 'refused', problems };
+}

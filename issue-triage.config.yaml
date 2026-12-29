@@ -1,0 +1,128 @@
+# Triage of the tickets of this repository. `hancrafted issue triage <ticket>` reads it, and
+# packages/issue/docs/product/triage-a-ticket.md says what each key does.
+tracker:
+  kind: github
+  repository: hancrafted/cli
+
+waiting: needs-triage
+
+states:
+  needs-triage:
+    label: needs-triage
+    meaning: The ticket waits for triage.
+    moves:
+      needs-refinement: human
+      ready-for-agent: human
+      done: human
+      no-longer-applicable: human
+  needs-refinement:
+    label: needs-refinement
+    meaning: A person has to say more before an agent can build it.
+    moves: {}
+  ready-for-agent:
+    label: ready-for-agent
+    meaning: An agent can build it without a question.
+    moves: {}
+  done:
+    meaning: What the ticket asks for is already true in the repository.
+    closes: completed
+    moves: {}
+  no-longer-applicable:
+    meaning: What the ticket is about no longer exists.
+    closes: not planned
+    moves: {}
+
+fields:
+  type:
+    meaning: >-
+      The kind of change that solves the ticket. Decide by what that change does to the behaviour of a command or a
+      skill, not by the title or the tone of the ticket. Words such as "fail", "broken" or "must" do not make a bug.
+    choose: one
+    values:
+      bug:
+        meaning: >-
+          The change makes something do what it already promises: a wrong result, a crash, a check that misses what it
+          is there to catch, a test that fails at random. A wish to change promised behaviour is a feature, not a bug.
+        example: A link check passes although one link in the document leads nowhere.
+      feature:
+        meaning: >-
+          The change adds behaviour or changes existing behaviour that a user of a command or a skill notices. A new
+          command, option, check, rule or skill step is a feature, also when the ticket reads like a chore.
+        example: Let the gate fail on a warning that it only printed before.
+      maintenance:
+        meaning: >-
+          Every other change. Nobody who uses a command or a skill notices different behaviour: documents, tests or
+          evals of behaviour that exists, refactoring, moving or renaming files, build, CI and dependencies.
+        example: Move the graders of one eval suite to a shared folder without changing a result.
+
+  domain:
+    meaning: >-
+      Where the change that solves the ticket lands. Name each domain that will hold at least 20% of all changed
+      lines, tests and documents of that domain included. Some files belong to no domain: config, scripts, CI, ADRs
+      and documents in the root of the repository, and the shared technical packages packages/kernel, packages/host
+      and packages/cli. When no domain will reach 20%, answer none.
+    choose: some-or-none
+    labelPrefix: 'domain:'
+    values:
+      markdown:
+        meaning: >-
+          packages/markdown: the command `hancrafted markdown`, which checks markdown files against a config and
+          writes indexes, its config language, its answers and its skill. Editing documents of this repository is not
+          this domain.
+        example: The index writer drops the description of a folder.
+      init:
+        meaning: >-
+          packages/init: the commands `hancrafted init` and `hancrafted update`, what they write into a project, their
+          templates, their manifest, their conflicts and the skill harness-update.
+        example: update reports a conflict for a file that nobody changed.
+      eval:
+        meaning: >-
+          packages/eval and evals/harness: the command `hancrafted eval`, which runs the evals of a skill, its
+          runner, agent adapters, graders, traces and results, and the graders that suites share. The cases of one
+          skill are not this domain but skills.
+        example: The runner loses the token count of a run.
+      adr:
+        meaning: >-
+          packages/adr: the command `hancrafted adr` and the ADR packs that it installs and checks, with their rules.
+          An ADR that only this repository has belongs to no domain.
+        example: A rule of a shipped ADR pack accepts a comment that it must refuse.
+      verify:
+        meaning: >-
+          packages/verify: the command `hancrafted verify`, which runs the gate and the git hooks, its plans and its
+          steps. Changing which steps this repository runs in its own config or scripts belongs to no domain.
+        example: A skipped hook is not reported at the next push.
+      slots:
+        meaning: >-
+          packages/slots: the CPU budget that all hancrafted processes on one machine share, and the command
+          `hancrafted slot`.
+        example: A process that was killed keeps its slot.
+      issue:
+        meaning: >-
+          packages/issue: the command `hancrafted issue`, which triages tickets, its config, its ticket sources and
+          its triage skill.
+        example: Triage accepts a quote that is not in the ticket.
+      skills:
+        meaning: >-
+          The folder skills/, with skills such as commit, drive, refine and to-review, the principles and the
+          playbooks, and their evals below evals/skills/. A skill inside a package folder belongs to the domain of
+          that package.
+        example: The refine skill asks the same question twice.
+
+  concern:
+    meaning: What else the Maintainer watches. Name a value only when the ticket itself is about it.
+    choose: where-it-applies
+    values:
+      performance:
+        meaning: The ticket is about time, memory, CPU, tokens or cost, such as making something faster or cheaper.
+        example: The gate takes three minutes longer on a busy machine.
+      security:
+        meaning: >-
+          The ticket is about secrets, credentials, permissions, the sandbox, untrusted input or what an attacker
+          could do.
+        example: An isolated agent can read the keychain.
+
+writes:
+  comment: true
+  labels: true
+  close: true
+  description: false

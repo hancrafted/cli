@@ -91,6 +91,7 @@ import asset87 from '../../init/assets/grader-kit/human-rating.md.asset' with { 
 import asset88 from '../../init/assets/grader-kit/metadata.pure.ts.asset' with { type: 'file' };
 import asset89 from '../../init/assets/grader-kit/tool-call.types.ts.asset' with { type: 'file' };
 import asset90 from '../../init/assets/skills-lock.json' with { type: 'file' };
+import asset91 from '../../issue/assets/triage/SKILL.md' with { type: 'file' };
 
 export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/adrs/EVL-001-skill-eval-layout.md': asset0,
@@ -184,4 +185,5 @@ export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/init/assets/grader-kit/metadata.pure.ts.asset': asset88,
   'packages/init/assets/grader-kit/tool-call.types.ts.asset': asset89,
   'packages/init/assets/skills-lock.json': asset90,
+  'packages/issue/assets/triage/SKILL.md': asset91,
 };

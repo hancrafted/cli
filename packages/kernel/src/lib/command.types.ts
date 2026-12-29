@@ -6,7 +6,7 @@ export interface Io {
   readStdin(): Promise<string>;
 }
 
-export type CommandName = 'markdown' | 'init' | 'eval' | 'adr' | 'verify' | 'update' | 'slot';
+export type CommandName = 'markdown' | 'init' | 'eval' | 'adr' | 'verify' | 'update' | 'slot' | 'issue';
 
 export interface Command {
   readonly name: CommandName;

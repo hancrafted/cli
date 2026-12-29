@@ -14,7 +14,7 @@ The gate fails when a generated file is out of date, and names the command that 
 | a vision, a principle, a playbook, a glossary or an ADR: add, remove or describe it | run `npm run gen:agents` |
 | a shipped ADR | edit it in `packages/adr/packs/`, run `hancrafted adr sync`, then `npm run gen:agents` |
 | `zoneGlobs` or `packageGlob` in `harness.config.json` | run `npm run gen:fallowrc` |
-| an asset that the binary carries, below `packages/adr/packs/`, `packages/eval/assets/`, `packages/host/assets/` or `packages/init/assets/`: add or remove it | run `npm run gen:embedded` |
+| an asset that the binary carries, below `packages/adr/packs/`, `packages/eval/assets/`, `packages/host/assets/` or `packages/init/assets/` or `packages/issue/assets/`: add or remove it | run `npm run gen:embedded` |
 | a file of the grader kit, listed in `packages/eval/evals/harness/grader-kit.json` | run `npm run gen:grader-kit`, then `npm run gen:embedded` when you added or removed it |
 | a package, a dependency edge, a port or a command | read ARCH-001 to ARCH-003 first |
 
