@@ -66,7 +66,7 @@ First run `bash <this skill's folder>/scripts/home.sh` and act on its `State:`:
 - `move`, `migrate` or `conflict`: stop and print the `Next:` line, which names `/refine migrate` for the Maintainer; write nothing.
 - Any `Note:` line: go on, and make it the first line of your reply to the Refiner, the message that ends this turn, verbatim and once per Session. The Session says nothing more about the migration: it never names Home migration, never offers one and never asks about one. Only the Maintainer runs `/refine migrate`.
 - `user-setup` or `move-local`: run User setup (same file).
-- `ready`: go on.
+- `ready`: go on. Each `Local:` line names one of the Refiner's own files: read it, and name it in the Calibration Brief. Each `Ask again:` line names a saved question Calibration must ask again: copy it into that Brief too. Only `Local: none` means there is no saved profile and no local grilling format.
 
 Second, run `bash <this skill's folder>/scripts/paths.sh docs/agents/skill-home/refine`; on exit 1, report each line to the Maintainer, add the `/refine migrate` line when `home.sh` printed a `Note:`, and stop.
 
