@@ -53,6 +53,8 @@ Example: the same questions run before and after a new index format, and the res
 
 Every agent reads the GLOSSARY.md of the area it works in, and uses exactly those words in documents, code and conversation. A term has two words when one word alone would block an everyday word.
 
+A new term is approved before the execution starts (PV-07). During the execution an agent invents no word: it describes a missing concept in plain words and proposes a term in its report.
+
 Example: the glossary says "Quality Gate", so "gate" stays free for `npm run gate`.
 
 ### IA-08 · Follow the Open Knowledge Format

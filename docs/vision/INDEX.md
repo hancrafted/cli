@@ -1,6 +1,6 @@
 # Vision documents
 
-- [product.md](product.md) What this repository builds and the six product tenets (PV-01 to PV-06). Read it before you decide what to build, what to automate or how far to trust a result.
+- [product.md](product.md) What this repository builds and the seven product tenets (PV-01 to PV-07). Read it before you decide what to build, what to automate or how far to trust a result.
 - [software-architecture.md](software-architecture.md) How code is designed here and the six architecture tenets (SA-01 to SA-06). Read it before you design a module or write an ADR.
 - [information-architecture.md](information-architecture.md) How knowledge is arranged so that agents find it, and the eight tenets for it (IA-01 to IA-08). Read it before you name, place or write a document.
 

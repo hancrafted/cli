@@ -62,6 +62,12 @@ A maintainer can use one feature without setting up everything else: with the CL
 
 Example: a project uses only the markdown checks and never sets up evals or Factory Workflows.
 
+#### PV-07 · Decide before the execution starts
+
+New terms, ADRs and decision records that the work needs are settled before the execution starts. The Maintainer approves them together in one round, so that the execution does not have to wait for a person. A decision that only comes up during the work goes into the report and waits for the next round.
+
+Example: a plan for ticket leases brings one new term and one ADR. The Maintainer approves both with the plan, and the agent then works through the night without a question.
+
 ## Software Architecture Vision
 
 ### Direction
@@ -157,6 +163,8 @@ Example: the same questions run before and after a new index format, and the res
 #### IA-07 · Speak the ubiquitous language
 
 Every agent reads the GLOSSARY.md of the area it works in, and uses exactly those words in documents, code and conversation. A term has two words when one word alone would block an everyday word.
+
+A new term is approved before the execution starts (PV-07). During the execution an agent invents no word: it describes a missing concept in plain words and proposes a term in its report.
 
 Example: the glossary says "Quality Gate", so "gate" stays free for `npm run gate`.
 
@@ -278,7 +286,7 @@ Two things are called a harness. Always say which one you mean.
 - The markdown command, `hancrafted markdown`, was published as `markdown-harness`.
 - A host harness is the agent CLI that runs you, such as Claude Code or Codex.
 
-[`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the glossaries; use the words of the shared one and of your area's. Only propose a new term, at the end of a session, and write only one that the Maintainer accepted. This overrules any skill that says otherwise.
+[`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) lists the glossaries; use the words of the shared one and of your area's. IA-07 says how a new term is approved, and it overrules any skill that says otherwise.
 
 ## Reporting back
 

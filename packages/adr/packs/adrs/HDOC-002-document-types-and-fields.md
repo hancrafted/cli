@@ -48,7 +48,7 @@ Options:
 1. The root `GLOSSARY.md` holds the words that all domains share, and each domain has one `GLOSSARY.md` in its own folder, also when it has no entry yet.
 2. The root `GLOSSARY-MAP.md` MUST link each of them.
 3. An entry is the term, one or two sentences on what it is, and the words to avoid.
-4. A glossary MUST hold only terms that the Maintainer accepted. An agent MUST only propose a term, at the end of a session. This overrules any skill that says otherwise.
+4. A glossary MUST hold only terms that the Maintainer accepted. IA-07 in the Information Architecture Vision says when a term is proposed and approved, and it overrules any skill that says otherwise.
 
 ### 4. Where the fields are enforced
 

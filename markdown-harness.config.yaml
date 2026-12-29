@@ -158,8 +158,8 @@ frontmatter:
         - packages/slots/
       fileNames: [GLOSSARY.md, GLOSSARY-MAP.md]
       intent: >-
-        A glossary names the words of its area, and the map says where each one is. Only propose a term, at the end
-        of a session; write it after the Maintainer accepted it.
+        A glossary names the words of its area, and the map says where each one is. Write a term only
+        after the Maintainer accepted it; IA-07 says when it is proposed.
       fields:
         title: *title
         description: *description
