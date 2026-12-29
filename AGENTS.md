@@ -248,7 +248,7 @@ A playbook is a skill that says how to run a procedure of this repository, and i
 
 ## Decisions
 
-The repository has two kinds of decision record. Check the frontmatter `type` value to tell them apart.
+The repository records decisions in two ways. Check the frontmatter `type` value to tell them apart.
 
 - An ADR has `type: adr` and lives in [`.archgate/adrs/`](.archgate/adrs/). An ADR constrains how the code is built. `npx archgate check` enforces the ADRs that have a `.rules.ts` file. After you add, rename or describe one, run `npm run gen:agents`, which writes the list in [`.archgate/index.md`](.archgate/index.md).
 - A decision record has `type: product-decision` or `type: technical-decision` and lives in the `decision-records/` folder of its domain. It says why something was decided, and no rule enforces it. A citation such as design-ADR 0012 means the record of the markdown domain whose file name starts with that number.

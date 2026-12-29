@@ -18,13 +18,13 @@ writes it live in `HDOC-001`, `HDOC-003` and `HDOC-005`, and the promise and the
 
 ### Decision records
 
-Two decision-record systems run side by side. The frontmatter `type` **value** is the
+Two kinds of record run side by side. The frontmatter `type` **value** is the
 discriminator — `adr`, `product-decision` or `technical-decision` — and it is the only signal that survives a file being
 moved, quoted, or pasted out of context. Check the value rather than inferring from the
 directory, and never from the presence of `type` itself: both kinds carry it.
 
 **ADR**:
-A governance decision record owned by Archgate, opening `type: adr`. It constrains how
+A governance record owned by Archgate, opening `type: adr`. It constrains how
 `markdown-harness` is built, never what an adopter's files must look like.
 _Avoid_: architecture decision record; bare "decision record" when either kind could be meant
 
