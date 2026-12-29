@@ -27,6 +27,33 @@ async function runUnit(seed: MemorySeed = {}) {
   };
 }
 
+const LABELS_FILES = {
+  '/project/issue-triage.config.yaml': `tracker: { kind: github, repository: octocat/tools }
+waiting: needs-triage
+states:
+  needs-triage: { label: needs-triage, meaning: waits, moves: {} }
+fields:
+  type: { meaning: kind, choose: one, values: { bug: { meaning: broken, example: a crash } } }
+writes: { comment: true, labels: true, close: true, description: false }
+`,
+  '/project/evals/issue/labels/set.json': JSON.stringify({
+    codeAt: 'abcdef1',
+    bars: { type: 1 },
+    keywords: {},
+    cases: [],
+  }),
+  '/project/evals/issue/labels/corrections.json': '[]',
+  '/project/packages/issue/assets/triage/SKILL.md': '# Triage',
+};
+
+async function scoreLabels(argv: readonly string[], variables: Record<string, string> = {}) {
+  const ports = memoryPorts({ files: LABELS_FILES, variables });
+  let err = '';
+  const command = compose(ports, cwd).find((each) => each.name === 'issue');
+  const code = await command?.run(['score', 'labels', ...argv], { ...io, err: (text) => void (err += text) }, cwd);
+  return [code, err.split('\n')[0]];
+}
+
 describe('success cases', () => {
   describe('compose', () => {
     it('lists every command the kernel names, in one registered command each', () => {
@@ -197,6 +224,25 @@ async function nestedMutationUnderAFullPool(
 
 describe('failure cases', () => {
   describe('compose', () => {
+    it('starts no real agent CLI for a score without EVALS_LIVE=1', async () => {
+      // ARRANGE
+      const expected = 'a run against the real copilot CLI spends subscription runs; set EVALS_LIVE=1 to opt in';
+      // ACT
+      const actual = await scoreLabels([]);
+      // ASSERT
+      expect(actual).toEqual([2, `issue score: ${expected}`]);
+    });
+
+    it('calls no classifier without EVALS_LIVE=1, also with a stand-in agent and a key', async () => {
+      // ARRANGE
+      const variables = { EVALS_COPILOT_BIN: './stand-in.sh', REQUESTY_API_KEY: 'made-up' };
+      const expected = 'issue score: --jev calls requesty.ai, which costs money; set EVALS_LIVE=1 to opt in';
+      // ACT
+      const actual = await scoreLabels(['--jev'], variables);
+      // ASSERT
+      expect(actual).toEqual([2, expected]);
+    });
+
     it('runs a nested verify mutation at once though the machine pool is full, capped on 8 cores at the 3 its parent holds, below its own ceiling of 4', async () => {
       // ARRANGE
       const expected = 'parent-1:3';

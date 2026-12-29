@@ -1,5 +1,14 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { sourceTreeRoot } from '@hancrafted/host';
@@ -46,7 +55,8 @@ ${events(answer('another token'))}
 esac
 `;
 
-const CONFIG = `waiting: needs-triage
+const CONFIG = `tracker: { kind: github, repository: octocat/tools }
+waiting: needs-triage
 states:
   needs-triage: { label: needs-triage, meaning: waits, moves: {} }
 fields:
@@ -70,6 +80,22 @@ const ticket = (number: number, body: string) => ({
 });
 
 const TICKETS = [ticket(12, 'plain'), ticket(13, 'ASK-FOR-A-FALSE-QUOTE'), ticket(14, 'ASK-FOR-ANOTHER-CODE')];
+
+const scoreCase = (number: number) => ({
+  id: `case-0${number}`,
+  ticket: {
+    id: String(number),
+    title: 'The check accepts a broken link',
+    body: 'plain',
+    labels: ['needs-triage'],
+    open: true,
+    author: 'maintainer',
+    updatedAt: '',
+    comments: [],
+  },
+  expected: { type: { must: ['bug'], may: ['bug'] } },
+  source: { url: `https://github.com/octocat/tools/issues/${number}`, commits: ['abc1234'] },
+});
 
 const cleanups: (() => unknown)[] = [];
 
@@ -119,12 +145,23 @@ function buildProject(): void {
   git('init', '--quiet');
   git('add', '--all');
   git('commit', '--quiet', '--message', 'first');
+  const codeAt = git('rev-parse', 'HEAD').trim();
+  const set = { codeAt, bars: { type: 2 }, keywords: {}, cases: [scoreCase(1), scoreCase(2)] };
+  put(join(root, 'labels/set.json'), JSON.stringify(set));
+  put(join(root, 'labels/corrections.json'), '[]');
   fakeKeychain();
 }
 
 const triage = (id: string) =>
   spawnSync(process.execPath, [entry, 'issue', 'triage', id, '--tickets', 'tickets.json', '--json'], {
     cwd: project,
+    env: environment(),
+    encoding: 'utf8',
+  });
+
+const score = (cwd: string, ...args: string[]) =>
+  spawnSync(process.execPath, [entry, 'issue', 'score', 'labels', ...args], {
+    cwd,
     env: environment(),
     encoding: 'utf8',
   });
@@ -150,6 +187,16 @@ describe('success cases', () => {
     expect(resultOf(run)).toEqual(expected);
     expect([git('status', '--porcelain'), readdirSync(project).sort()]).toEqual(['', files]);
   });
+
+  it.runIf(onMac)('scores the cases of a set with an agent that ran in a copy of the commit of the set', () => {
+    // ARRANGE
+    const expected = '| type | agent | 2 of 2 | 2 of 2 | 2 of 2 | yes |';
+    // ACT
+    const run = score(project, '--set', '../labels');
+    // ASSERT
+    expect([run.status, run.stdout.split('\n')]).toEqual([0, expect.arrayContaining([expected])]);
+    expect(git('status', '--porcelain')).toBe('');
+  });
 });
 
 describe('failure cases', () => {
@@ -172,5 +219,26 @@ describe('edge cases', () => {
     const run = triage('14');
     // ASSERT
     expect(resultOf(run)).toEqual([1, { ticket: '14', agent: 'copilot', model: null, problems: [problem] }]);
+  });
+
+  it('keeps the answer key out of the copy that the agent of a score reads', () => {
+    // ARRANGE
+    const root = sourceTreeRoot();
+    const { codeAt } = JSON.parse(readFileSync(join(root, 'evals/issue/labels/set.json'), 'utf8')) as {
+      codeAt: string;
+    };
+    // ACT
+    const held = execFileSync('git', ['ls-tree', '-r', '--name-only', codeAt, '--', 'evals/issue'], { cwd: root });
+    // ASSERT
+    expect(held.toString()).toBe('');
+  });
+
+  it('reads the committed set and its corrections with the config of this repository', () => {
+    // ARRANGE
+    const expected = 'issue score: the set has no case "case-99"';
+    // ACT
+    const run = score(sourceTreeRoot(), '--only', 'case-99');
+    // ASSERT
+    expect([run.status, run.stderr.split('\n')[0]]).toEqual([2, expected]);
   });
 });

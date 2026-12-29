@@ -1,0 +1,123 @@
+import type { FieldConfig, TriageConfig } from '../config/config.types.ts';
+import { anyText, filledText, listOf, mapOf, objectOf, textMatching, trueOrFalse } from '../config/shape.pure.ts';
+import type { Check } from '../config/shape.types.ts';
+import type { Correction, Expectation, ParsedSet, ScoreSet } from './score.types.ts';
+
+const COMMIT = /^[0-9a-f]{7,64}$/;
+
+const positive: Check = (value, path) =>
+  Number.isSafeInteger(value) && (value as number) > 0 ? [] : [`${path}: must be a whole number above 0`];
+
+const words = listOf(filledText);
+
+const expectation = objectOf({ required: { must: words, may: words } });
+
+const ticket = objectOf({
+  required: {
+    id: filledText,
+    title: filledText,
+    body: anyText,
+    labels: words,
+    open: trueOrFalse,
+    author: anyText,
+    updatedAt: anyText,
+    comments: listOf(objectOf({ required: { author: anyText, writtenAt: anyText, text: anyText } })),
+  },
+});
+
+const scoreCase = objectOf({
+  required: {
+    id: filledText,
+    ticket,
+    expected: mapOf(expectation, { filled: true }),
+    source: objectOf({
+      required: { url: textMatching(/^https:\/\/[^\s()]+$/, 'must be a web address'), commits: words },
+    }),
+  },
+});
+
+const setShape = objectOf({
+  required: {
+    codeAt: textMatching(COMMIT, 'must be the hash of a commit'),
+    bars: mapOf(positive, { filled: true }),
+    keywords: mapOf(mapOf(words)),
+    cases: listOf(scoreCase),
+  },
+});
+
+const correctionsShape = listOf(
+  objectOf({
+    required: { case: filledText, field: filledText, expected: expectation, reason: filledText, by: filledText },
+  }),
+);
+
+const isValue = (field: FieldConfig, value: string): boolean =>
+  Object.hasOwn(field.values, value) || (value === 'none' && field.choose === 'some-or-none');
+
+function expectationProblems(field: FieldConfig, { must, may }: Expectation, path: string): readonly string[] {
+  const unknown = [...new Set([...must, ...may])].filter((value) => !isValue(field, value));
+  if (unknown.length > 0) return unknown.map((value) => `${path}: the field has no value ${JSON.stringify(value)}`);
+  return must.every((value) => may.includes(value)) ? [] : [`${path}: "may" must hold each value of "must"`];
+}
+
+const repeated = (values: readonly string[]): readonly string[] =>
+  values.filter((value, index) => values.indexOf(value) !== index);
+
+function caseProblems({ bars, cases }: ScoreSet, config: TriageConfig): readonly string[] {
+  const twice = repeated(cases.map((each) => each.id)).map((id) => `set.cases: ${JSON.stringify(id)} comes twice`);
+  const each = cases.flatMap(({ id, expected }) =>
+    Object.keys(bars).flatMap((name) => {
+      const field = config.fields[name];
+      const wanted = expected[name];
+      if (field === undefined) return [];
+      if (wanted === undefined) return [`set.cases: ${id} expects nothing for the field ${JSON.stringify(name)}`];
+      return expectationProblems(field, wanted, `set.cases: ${id}.${name}`);
+    }),
+  );
+  return [...twice, ...each];
+}
+
+function fieldProblems({ bars }: ScoreSet, { fields }: TriageConfig): readonly string[] {
+  return Object.keys(bars)
+    .filter((name) => !Object.hasOwn(fields, name))
+    .map((name) => `set.bars.${name}: the config has no field ${JSON.stringify(name)}`);
+}
+
+function correctionProblems(correction: Correction, path: string, known: Known): readonly string[] {
+  const { set, config } = known;
+  if (!set.cases.some((each) => each.id === correction.case)) {
+    return [`${path}.case: the set has no case ${JSON.stringify(correction.case)}`];
+  }
+  const field = config.fields[correction.field];
+  if (!Object.hasOwn(set.bars, correction.field) || field === undefined) {
+    return [`${path}.field: the set scores no field ${JSON.stringify(correction.field)}`];
+  }
+  return expectationProblems(field, correction.expected, `${path}.expected`);
+}
+
+interface Known {
+  readonly set: ScoreSet;
+  readonly config: TriageConfig;
+}
+
+function allCorrectionProblems(corrections: readonly Correction[], known: Known): readonly string[] {
+  const targets = corrections.map((each) => `${each.case} ${each.field}`);
+  const twice = repeated(targets).map((target) => `corrections: ${target} is corrected twice`);
+  const each = corrections.flatMap((correction, index) =>
+    correctionProblems(correction, `corrections[${index}]`, known),
+  );
+  return [...twice, ...each];
+}
+
+const refused = (problems: readonly string[]): ParsedSet => ({ kind: 'refused', problems });
+
+export function parseSet(documents: { set: unknown; corrections: unknown }, config: TriageConfig): ParsedSet {
+  const shape = [...setShape(documents.set, 'set'), ...correctionsShape(documents.corrections, 'corrections')];
+  if (shape.length > 0) return refused(shape);
+  const set = documents.set as ScoreSet;
+  const corrections = documents.corrections as readonly Correction[];
+  const unknownFields = fieldProblems(set, config);
+  if (unknownFields.length > 0) return refused(unknownFields);
+  const problems = [...caseProblems(set, config), ...allCorrectionProblems(corrections, { set, config })];
+  return problems.length === 0 ? { kind: 'parsed', set, corrections } : refused(problems);
+}

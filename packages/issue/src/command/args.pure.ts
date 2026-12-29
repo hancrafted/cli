@@ -1,8 +1,11 @@
 import type { IssueArgs, TriageAgent, Words } from './args.types.ts';
+import { SCORE_USAGE, scoreOf } from './score-args.pure.ts';
 import { wordsOf } from './words.pure.ts';
 
 export const USAGE =
   'usage: hancrafted issue triage <ticket> [--tickets <file.json>] [--config <file>] [--agent copilot|claude] [--model <name>] [--effort <level>] [--json]';
+
+const TRIAGE_OPTIONS: readonly string[] = ['--tickets', '--config', '--agent', '--model', '--effort'];
 
 export const HELP = `${USAGE}
 
@@ -17,6 +20,11 @@ Prints a proposal of labels for one waiting ticket and writes nothing.
   --json                 Print one JSON object.
 
 Exit codes: 0 a valid proposal, 1 refused or failed, 2 usage or config error.
+
+${SCORE_USAGE}
+
+Runs triage over the closed tickets of a set and scores the labels against what the history did. A real agent
+and --jev need EVALS_LIVE=1. Exit codes: 0 every bar is met, 1 not, 2 usage, config or set error.
 `;
 
 const HELP_FLAGS: readonly string[] = ['--help', '-h'];
@@ -34,9 +42,15 @@ function ticketProblem(tickets: readonly string[]): string | undefined {
   return DIGITS.test(tickets[0] ?? '') ? undefined : `a ticket is a number, not ${JSON.stringify(tickets[0])}`;
 }
 
-function triageOf({ positionals, options, json }: Words): IssueArgs {
+function foreignOption({ options, jev }: Words): string | undefined {
+  const name = jev ? '--jev' : Object.keys(options).find((each) => !TRIAGE_OPTIONS.includes(each));
+  return name === undefined ? undefined : `unknown option ${name}`;
+}
+
+function triageOf(words: Words): IssueArgs {
+  const { positionals, options, json } = words;
   const [, ...tickets] = positionals;
-  const problem = ticketProblem(tickets);
+  const problem = foreignOption(words) ?? ticketProblem(tickets);
   if (problem !== undefined) return usage(problem);
   const agent = options['--agent'] ?? 'copilot';
   if (!isAgent(agent)) return usage(`only copilot and claude run isolated, not ${agent}`);
@@ -58,6 +72,7 @@ export function parseArgs(argv: readonly string[]): IssueArgs {
   if (typeof words === 'string') return usage(words);
   const [subcommand] = words.positionals;
   if (subcommand === 'refine') return usage('refine is a reserved name: it has no command yet');
-  if (subcommand !== 'triage') return usage('name the subcommand: triage');
+  if (subcommand === 'score') return scoreOf(words);
+  if (subcommand !== 'triage') return usage('name the subcommand: triage or score');
   return triageOf(words);
 }

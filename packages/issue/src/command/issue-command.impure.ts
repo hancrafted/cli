@@ -6,6 +6,7 @@ import type { TriageArgs } from './args.types.ts';
 import type { IssuePorts } from './issue-command.types.ts';
 import { propose, under } from './propose.impure.ts';
 import { jsonText, problemText, proposalText } from './report.pure.ts';
+import { score } from './score-command.impure.ts';
 
 const CONFIG_FILE = 'issue-triage.config.yaml';
 
@@ -55,7 +56,7 @@ async function triage(run: Run, args: TriageArgs): Promise<ExitCode> {
 export function createIssueCommand(ports: IssuePorts): Command {
   return {
     name: 'issue',
-    summary: 'Triage a ticket: propose its labels',
+    summary: 'Triage tickets and score the labels against closed ones',
     async run(argv, io, cwd) {
       const parsed = parseArgs(argv);
       if (parsed.kind === 'usage') return usageError(io, parsed.reason);
@@ -63,6 +64,7 @@ export function createIssueCommand(ports: IssuePorts): Command {
         io.out(HELP);
         return 0;
       }
+      if (parsed.kind === 'score') return score({ ports, io, cwd, args: parsed.args });
       return triage({ ports, io, cwd }, parsed.args);
     },
   };
