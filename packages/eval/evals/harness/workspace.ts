@@ -2,8 +2,17 @@ import type { AbsolutePath, EntryKind, Fs, Ports } from '@hancrafted/kernel';
 import { relativeTo, under } from './absolute.pure.ts';
 import { copyTree } from './copy-tree.ts';
 import { gitEnvironment } from './launcher.ts';
+import type { Checkout } from './ports.ts';
 
 const SNAPSHOT_LIMIT_BYTES = 256 * 1024;
+const LINKED_WORKTREE = '.worktrees/session';
+const COMMIT_SETTINGS = [
+  'user.name=Refiner',
+  'user.email=refiner@example.com',
+  'commit.gpgSign=false',
+  'core.hooksPath=/dev/null',
+  'core.excludesFile=/dev/null',
+].flatMap((setting) => ['-c', setting]);
 const NEVER_SNAPSHOT = ['.git', '.eval', '.github/hooks'];
 
 interface Scope {
@@ -19,6 +28,7 @@ export interface WorkspaceOptions {
   readonly ref: string;
   readonly skillDir: string;
   readonly fixture?: AbsolutePath;
+  readonly checkout?: Checkout;
   readonly parent?: AbsolutePath;
 }
 
@@ -126,14 +136,40 @@ function makeRoot(ports: WorkspacePorts, parent: AbsolutePath | undefined): Abso
   return ports.fs.realPath(root) ?? root;
 }
 
+async function linkWorktree(ports: WorkspacePorts, main: AbsolutePath): Promise<AbsolutePath> {
+  const commands = [
+    ['add', '--all'],
+    ['commit', '--quiet', '--allow-empty', '--message', 'Set up the project'],
+    ['worktree', 'add', '--quiet', '-b', 'session', LINKED_WORKTREE],
+  ];
+  for (const command of commands) await execute(ports, main, ['git', ...COMMIT_SETTINGS, ...command]);
+  return under(main, LINKED_WORKTREE);
+}
+
+async function prepareCheckout(
+  ports: WorkspacePorts,
+  options: WorkspaceOptions,
+  main: AbsolutePath,
+): Promise<AbsolutePath> {
+  await execute(ports, main, ['git', 'init', '-q']);
+  if (options.checkout !== 'linked-worktree') {
+    await installSkill(ports, options, main);
+    if (options.fixture !== undefined) copyFixture(ports.fs, options.fixture, { options, root: main });
+    return main;
+  }
+  if (options.fixture !== undefined) copyFixture(ports.fs, options.fixture, { options, root: main });
+  const worktree = await linkWorktree(ports, main);
+  await installSkill(ports, options, worktree);
+  return worktree;
+}
+
 export async function createWorkspace(ports: WorkspacePorts, options: WorkspaceOptions): Promise<Workspace> {
-  const root = makeRoot(ports, options.parent);
+  const main = makeRoot(ports, options.parent);
+  let root: AbsolutePath;
   try {
-    await execute(ports, root, ['git', 'init', '-q']);
-    await installSkill(ports, options, root);
-    if (options.fixture !== undefined) copyFixture(ports.fs, options.fixture, { options, root });
+    root = await prepareCheckout(ports, options, main);
   } catch (error) {
-    ports.fs.remove(root);
+    ports.fs.remove(main);
     throw error;
   }
   const scope: Scope = { root, skillRoot: `${options.skillDir}/${options.skill}` };
@@ -141,6 +177,6 @@ export async function createWorkspace(ports: WorkspacePorts, options: WorkspaceO
     root,
     snapshot: () => collect(ports.fs, scope, root),
     refs: () => listRefs(ports, root),
-    remove: () => ports.fs.remove(root),
+    remove: () => ports.fs.remove(main),
   };
 }

@@ -155,6 +155,7 @@ export function createCliAgent(spec: CliSpec, ports: AgentPorts, options: AgentO
         ref: request.ref,
         skillDir: spec.skillDir,
         fixture: request.fixture,
+        checkout: request.checkout,
         parent: options.parent,
       });
       try {

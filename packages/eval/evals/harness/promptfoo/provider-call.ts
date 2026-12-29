@@ -9,7 +9,7 @@ import type { AgentOptions, AgentPorts } from '../cli-agent.ts';
 import { fixtureFolder } from '../fixture-folder.ts';
 import { isRecord } from '../guards.pure.ts';
 import { runFailure, runMetadata } from '../run-metadata.pure.ts';
-import type { Agent } from '../ports.ts';
+import type { Agent, AgentRequest, Checkout } from '../ports.ts';
 import { replayOf, type CaseKey } from '../regrade/replay.pure.ts';
 import type { AgentSettings } from '../settings.types.ts';
 import { binaryFor, parseProviderConfig, type AgentName } from './agent-choice.ts';
@@ -45,14 +45,31 @@ function replayed(ports: AgentPorts, call: ProviderCall, regradeFrom: AbsolutePa
   return stored.error === undefined ? row : { ...row, error: stored.error };
 }
 
+function checkoutOf(checkout: unknown): Checkout {
+  if (checkout === undefined) return 'main';
+  if (checkout === 'main' || checkout === 'linked-worktree') return checkout;
+  throw new Error(`checkout ${JSON.stringify(checkout)} must be main or linked-worktree`);
+}
+
+function requestOf(call: ProviderCall, skill: string | undefined): AgentRequest {
+  const skillFolder = call.run.skillFolder as AbsolutePath;
+  const vars = isRecord(call.context.vars) ? call.context.vars : {};
+  return {
+    message: call.prompt,
+    skill: skill ?? path.basename(skillFolder),
+    fixture: typeof vars.fixture === 'string' ? fixtureFolder(skillFolder, vars.fixture) : undefined,
+    checkout: checkoutOf(vars.checkout),
+    ref: call.run.ref,
+    traceparent: call.context.traceparent,
+  };
+}
+
 async function live(
   ports: AgentPorts,
   settings: AgentSettings,
   { call, leaseEnvironment }: LeasedCall<ProviderCall>,
 ): Promise<ProviderResult> {
   const config = parseProviderConfig(call.options.config);
-  const skillFolder = call.run.skillFolder as AbsolutePath;
-  const vars = isRecord(call.context.vars) ? call.context.vars : {};
   const agent = FACTORIES[config.agent](ports, {
     repo: call.run.repo as AbsolutePath,
     binary: binaryFor(config.agent, settings),
@@ -64,13 +81,7 @@ async function live(
     traceContent: call.run.traceContent === true,
     leaseEnvironment,
   });
-  const result = await agent.run({
-    message: call.prompt,
-    skill: config.skill ?? path.basename(skillFolder),
-    fixture: typeof vars.fixture === 'string' ? fixtureFolder(skillFolder, vars.fixture) : undefined,
-    ref: call.run.ref,
-    traceparent: call.context.traceparent,
-  });
+  const result = await agent.run(requestOf(call, config.skill));
   const failure = runFailure(result);
   const row = { output: result.output, metadata: runMetadata(result) };
   return failure === undefined ? row : { ...row, error: failure };
