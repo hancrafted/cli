@@ -191,7 +191,7 @@ export const AGENT_ACCESS: Readonly<Record<IsolatedAgentName, AccessDescription>
     state: ['.copilot', 'Library/Caches/copilot', KEYCHAINS],
     frozen: [KEYCHAINS, ...COPILOT_SETTINGS, ...COPILOT_LIVE_TOKENS],
     hidden: [...COPILOT_SAVED, ...COPILOT_LIVE_TOKENS],
-    hosts: ['*.githubcopilot.com'],
+    hosts: ['api.individual.githubcopilot.com', 'api.business.githubcopilot.com', 'api.enterprise.githubcopilot.com'],
     signInHosts: ['api.github.com'],
   },
   codex: {

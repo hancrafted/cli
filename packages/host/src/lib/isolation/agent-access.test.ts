@@ -60,6 +60,15 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('opens to Copilot the three hosts of its plans, and not api.githubcopilot.com, which serves the tracker', () => {
+    // ARRANGE
+    const expected = ['individual', 'business', 'enterprise'].map((plan) => `api.${plan}.githubcopilot.com`);
+    // ACT
+    const actual = AGENT_ACCESS.copilot.hosts;
+    // ASSERT
+    expect(actual).toEqual(expected);
+  });
+
   it('gives Codex no keychain at all', () => {
     // ARRANGE
     const codex = AGENT_ACCESS.codex;

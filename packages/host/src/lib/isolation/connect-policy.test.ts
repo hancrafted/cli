@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { connectionVerdict } from './connect-policy.pure.ts';
 
-const access = { hosts: ['api.model.invalid', '*.plans.invalid'], signInHosts: ['signin.invalid'] };
+const access = { hosts: ['api.model.invalid', 'api.team.plans.invalid'], signInHosts: ['signin.invalid'] };
 
 const kindsOf = (authorities: readonly string[], modelReached = false) =>
   authorities.map((authority) => connectionVerdict(access, modelReached, authority).kind);
 
 describe('success cases', () => {
-  it('lets a model host through, by its name and by a wildcard', () => {
+  it('lets each model host through by its exact name', () => {
     // ARRANGE
-    const authorities = ['api.model.invalid:443', 'team.plans.invalid:443'];
+    const authorities = ['api.model.invalid:443', 'api.team.plans.invalid:443'];
     // ACT
     const actual = kindsOf(authorities);
     // ASSERT
@@ -52,18 +52,27 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('lets no wildcard match its bare domain or a look-alike', () => {
+  it('matches no subdomain, parent or look-alike of a named host, and takes no name for a pattern', () => {
     // ARRANGE
-    const authorities = ['plans.invalid:443', 'evilplans.invalid:443', '.plans.invalid:443'];
+    const authorities = [
+      'team.plans.invalid:443',
+      'mcp.team.plans.invalid:443',
+      'evilapi.team.plans.invalid:443',
+      '*.plans.invalid:443',
+    ];
     // ACT
     const actual = kindsOf(authorities);
     // ASSERT
-    expect(actual).toEqual(['refused', 'refused', 'refused']);
+    expect(actual).toEqual(['refused', 'refused', 'refused', 'refused']);
   });
 
-  it('refuses an authority that hides another host behind an allowed suffix', () => {
+  it('refuses an authority that hides another host behind an allowed name', () => {
     // ARRANGE
-    const authorities = ['evil.invalid:80/x.plans.invalid:443', 'user@evil.plans.invalid:443', 'a b.plans.invalid:443'];
+    const authorities = [
+      'evil.invalid:80/api.model.invalid:443',
+      'user@api.model.invalid:443',
+      'a b.api.model.invalid:443',
+    ];
     // ACT
     const actual = kindsOf(authorities);
     // ASSERT
