@@ -3,6 +3,8 @@ title: Platforms that hancrafted is released for
 description: Which platforms get a binary in a release, how far Windows is, and when a platform may be called supported. Read it before you name a platform in a document or change the release.
 type: product-decision
 status: accepted
+verified:
+  - { by: human:han, at: 2026-12-29T11:49:17Z }
 ---
 
 # Platforms that hancrafted is released for
