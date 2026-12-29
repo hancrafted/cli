@@ -1,6 +1,6 @@
 ---
 name: playbook-release
-description: Releases a new version of the hancrafted CLI, from the pre-flight and the tag to the published binaries. Only the Maintainer starts it, because a pushed tag and a published release cannot be undone. Use when the Maintainer calls this playbook by name.
+description: Releases a new version of the hancrafted CLI, from the version number and the tag to the published binaries. Only the Maintainer starts it, because a pushed tag and a published release cannot be undone. Use when the Maintainer calls this playbook by name.
 disable-model-invocation: true
 metadata:
   internal: true
@@ -16,7 +16,7 @@ Irreversible steps are marked **IRREVERSIBLE**. A public push cannot be unpublis
 
 ## When to Use
 
-- The Maintainer calls `/playbook-release` to release the version in `packages/cli/src/lib/version.pure.ts`.
+- The Maintainer calls `/playbook-release` to release a new version, or the one that `packages/cli/src/lib/version.pure.ts` on `main` already names.
 - NOT for: a release that a ticket, a document, another skill or an agent asks for. Say that the version is ready to release, and stop.
 
 ## Human gates
@@ -26,14 +26,14 @@ Irreversible steps are marked **IRREVERSIBLE**. A public push cannot be unpublis
 
 ## Prepare
 
-Every command runs from `~/Developer/cli` on `main`. Set the version once:
+Every command runs from `~/Developer/cli`, from step 1 on `main`. When `main` does not name the new version yet, begin with step 0. Then set the variable once:
 
 ```sh
 V=$(node -e "import('./packages/cli/src/lib/version.pure.ts').then((m) => console.log(m.HANCRAFTED_VERSION))")
 echo "$V"
 ```
 
-Steps 1b, 2, 3 and 5 ran once, for 0.3.0, and are in [first-release.md](references/first-release.md). A later release runs the gate and `update --check` of step 1, then steps 4 and 6 to 9.
+Steps 1b, 2, 3 and 5 ran once, for 0.3.0, and are in [first-release.md](references/first-release.md). A later release runs step 0, the gate and `update --check` of step 1, then steps 4 and 6 to 9.
 
 A local branch from before the history rewrite of 2026-12-18 still holds the old history: never push or merge one. Never force-push `main` again once others may have fetched it.
 
@@ -46,10 +46,29 @@ git config user.email 241280311+hancrafted@users.noreply.github.com
 
 ## Release
 
+### 0. Set the version
+
+The Maintainer chooses the number. It reaches `main` through a pull request of its own.
+
+```sh
+OLD=0.3.3; NEW=0.3.4                     # the released version and the chosen one
+git fetch origin && git switch -c "chore/release-$NEW" origin/main
+git grep -n -F "$OLD" -- ':!.audit' ':!package-lock.json' ':!**/reports/**'
+```
+
+1. Replace the number in each file of that list, except `harness.config.json` and `.hancrafted/manifest.json`. For 0.3.3 these were `version.pure.ts` and `version.test.ts` in `packages/cli/src/lib/`, `README.md`, `packages/init/README.md` and `packages/init/skills/harness-update/SKILL.md`. Leave a line alone that names the old version on purpose, as this playbook does.
+2. Commit, then run `node packages/cli/src/main.ts update`. It writes the number into the other two files. Commit them too.
+3. Run `npm run gate`, push the branch and open a pull request to `main` that lists what the release ships. The Maintainer merges it.
+
+Check: `node packages/cli/src/main.ts update --check` ends with `already at` and the new version, and the list above names only lines that keep the old one.
+
+Rollback: close the pull request, or revert it before step 6. Until step 8 the install links in `README.md` that name the new version lead nowhere, so do not wait long.
+
 ### 1. Pre-flight
 
 ```sh
-git status --short                       # expect only untracked .audit/*-copilot-prompt.md
+git switch main && git pull --ff-only    # main holds the new version
+git status --short                       # expect no output
 git log -1 --format=%H                   # note the commit you will push
 npm run gate                             # exit 0
 node packages/cli/src/main.ts update --check   # exit 0
@@ -139,6 +158,7 @@ Rollback: install.sh changes only `~/.local/bin/hancrafted`; remove that file.
 
 | step | can fail | rollback | irreversible |
 |---|---|---|---|
+| 0 version | wrong number | close or revert the pull request | no |
 | 1 pre-flight | yes | fix locally | no |
 | 4 ci.yml | red | fix forward on main | no |
 | 6 tag | wrong commit | delete tag before publish | **yes after step 8** |

@@ -234,8 +234,7 @@ A playbook is a skill that says how to run a procedure of this repository, and i
 
 <!-- playbooks:start -->
 
-- `playbook-release` - Releases a new version of the hancrafted CLI, from the pre-flight and the tag to the published binaries. Only the Maintainer starts it, because a pushed tag and a published release cannot be undone. Use when the Maintainer calls this playbook by name.
-- `playbook-setup-skill-live-run` - Runs an agent that has only the `hancrafted-setup` skill on scratch clones of two repositories, and checks that it reaches the end state that was reached by hand. It spends paid model runs. Use when the Maintainer asks for a live run of the setup skill, or how to judge one.
+- `playbook-release` - Releases a new version of the hancrafted CLI, from the version number and the tag to the published binaries. Only the Maintainer starts it, because a pushed tag and a published release cannot be undone. Use when the Maintainer calls this playbook by name.
 
 <!-- playbooks:end -->
 
