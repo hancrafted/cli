@@ -3,11 +3,11 @@ title: 'Architecture tool: fallow for boundaries and mutation'
 description: Why the harness installs fallow for package boundaries, cycles, purity and mutation testing and not dependency-cruiser with a mutator, with the measured comparison and the gaps of fallow.
 type: product-decision
 status: accepted
+verified:
+  - { by: human:han, at: 2026-12-29T09:08:07Z }
 ---
 
 # Architecture tool: fallow for boundaries and mutation
-
-Until 2026-12-29 this record said "proposed" and asked for the approval of a person. No written approval was found. It counts as accepted because the spike is closed, the harness ships fallow and HCODE-001 §3 requires it.
 
 ## Context
 
