@@ -45,7 +45,7 @@ evals/harness/adapters/binary-and-efforts.test.ts	issue-86	moved to packages/hos
 evals/harness/adapters/claude-args.test.ts	issue-86	moved to packages/host/src/lib/agent-harness/claude-args.test.ts: any command starts an agent through the AgentHarness port
 evals/harness/adapters/claude-judge.slow.test.ts	issue-86	moved to packages/host/src/lib/agent-harness/claude-judge.slow.test.ts: any command starts an agent through the AgentHarness port
 evals/harness/adapters/claude-judge.test.ts	issue-86	moved to packages/host/src/lib/agent-harness/claude-judge.test.ts: any command starts an agent through the AgentHarness port
-evals/harness/adapters/claude-stream.pure.test.ts	issue-86	moved to packages/host/src/lib/agent-harness/claude-stream.pure.test.ts: any command starts an agent through the AgentHarness port
+evals/harness/adapters/claude-stream.pure.test.ts	issue-86	moved to packages/host/src/lib/agent-harness/claude-stream.test.ts: any command starts an agent through the AgentHarness port
 evals/harness/adapters/claude-stream.pure.ts	issue-86	moved to packages/host/src/lib/agent-harness/claude-stream.pure.ts: any command starts an agent through the AgentHarness port
 evals/harness/adapters/claude.ts	issue-86	moved to packages/host/src/lib/agent-harness/claude.pure.ts: any command starts an agent through the AgentHarness port
 evals/harness/adapters/copilot-args.test.ts	issue-86	moved to packages/host/src/lib/agent-harness/copilot-args.test.ts: any command starts an agent through the AgentHarness port
@@ -57,5 +57,5 @@ evals/harness/cli-agent.ts	issue-86	the launching part moved to packages/host/sr
 evals/harness/launcher.slow.test.ts	issue-86	moved to packages/host/src/lib/agent-harness/launcher.slow.test.ts: any command starts an agent through the AgentHarness port
 evals/harness/launcher.test.ts	issue-86	moved to packages/host/src/lib/agent-harness/launcher.test.ts: any command starts an agent through the AgentHarness port
 evals/harness/launcher.ts	issue-86	moved to packages/host/src/lib/agent-harness/launcher.impure.ts: any command starts an agent through the AgentHarness port
-evals/harness/traces/export-environment.pure.test.ts	issue-86	moved to packages/host/src/lib/agent-harness/export-environment.pure.test.ts: any command starts an agent through the AgentHarness port
+evals/harness/traces/export-environment.pure.test.ts	issue-86	moved to packages/host/src/lib/agent-harness/export-environment.test.ts: any command starts an agent through the AgentHarness port
 evals/harness/traces/export-environment.pure.ts	issue-86	moved to packages/host/src/lib/agent-harness/export-environment.pure.ts: any command starts an agent through the AgentHarness port
