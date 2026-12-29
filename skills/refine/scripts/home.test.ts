@@ -8,6 +8,7 @@ import { makeDir, REFINE_SCRIPTS, runBash, type RunResult, writeTree } from './t
 const VERSION = '0.5.0';
 const HOME = 'docs/agents/skill-home/refine';
 const OLD_HOME = 'docs/refine';
+const MENTAL_MODEL = '2. **C5 Disagreement**: push back or flag once.\n';
 
 function contract(version: string): string {
   return [
@@ -31,7 +32,8 @@ function repo(files: Record<string, string>): string {
 
 function installedHomeScript(skillText: string): string {
   const skill = makeDir('skill');
-  writeTree(skill, { 'SKILL.md': skillText, 'scripts/README.md': 'x\n' });
+  writeTree(skill, { 'SKILL.md': skillText, 'scripts/README.md': 'x\n', 'references/mental-model.md': MENTAL_MODEL });
+  copyFileSync(join(REFINE_SCRIPTS, 'profile.sh'), join(skill, 'scripts/profile.sh'));
   const script = join(skill, 'scripts/home.sh');
   copyFileSync(join(REFINE_SCRIPTS, 'home.sh'), script);
   return script;
@@ -202,6 +204,57 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('names each file it finds in the local folder of a ready home', () => {
+    // ARRANGE
+    const dir = repo({
+      [`${HOME}/AGENTS.md`]: contract(VERSION),
+      [`${HOME}/local/calibration.md`]: 'x\n',
+      [`${HOME}/local/grilling-format.md`]: 'x\n',
+    });
+    const profileLine = `Local: ${HOME}/local/calibration.md\n`;
+    const formatLine = `Local: ${HOME}/local/grilling-format.md\n`;
+    // ACT
+    const result = runHome([], dir);
+    // ASSERT
+    expect(result.stdout).toContain(profileLine);
+    expect(result.stdout).toContain(formatLine);
+    expect(result.stdout).toMatch(/^Next: .*each Local file below/m);
+  });
+
+  it('names a profile question whose text changed since the profile was saved', () => {
+    // ARRANGE
+    const saved = '---\nquestions:\n  disagreement: 00000000\n---\n\n- **C5 Disagreement:** push back.\n';
+    const dir = repo({ [`${HOME}/AGENTS.md`]: contract(VERSION), [`${HOME}/local/calibration.md`]: saved });
+    const expected = 'Ask again: C5 disagreement: changed\n';
+    // ACT
+    const result = runHome([], dir);
+    // ASSERT
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain(expected);
+  });
+
+  it('names no question again for a profile that answers every question', () => {
+    // ARRANGE
+    const saved = '---\nquestions:\n  trust: 00000000\n---\n\n- **C5 Disagreement:** push back.\n';
+    const dir = repo({ [`${HOME}/AGENTS.md`]: contract(VERSION), [`${HOME}/local/calibration.md`]: saved });
+    const expected = 'Ask again: none, unless its stale_after has passed\n';
+    // ACT
+    const result = runHome([], dir);
+    // ASSERT
+    expect(result.stdout).toContain(expected);
+  });
+
+  it('says the local folder of a ready home holds no file refine reads', () => {
+    // ARRANGE
+    const dir = repo({ [`${HOME}/AGENTS.md`]: contract(VERSION), [`${HOME}/local/notes.md`]: 'x\n' });
+    const expected = 'Local: none\n';
+    // ACT
+    const result = runHome([], dir);
+    // ASSERT
+    expect(result.stdout).toContain(expected);
+    expect(result.stdout).not.toContain('notes.md');
+  });
+
   it('reports a ready home', () => {
     // ARRANGE
     const dir = repo({ [`${HOME}/AGENTS.md`]: contract(VERSION), [`${HOME}/local/calibration.md`]: 'x\n' });

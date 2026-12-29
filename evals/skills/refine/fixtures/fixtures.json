@@ -1308,7 +1308,7 @@
         "inputs": [
           "docs/agents/skill-home/refine/local/grilling-format.md"
         ],
-        "text": "- End every round with 🧂 as the last line of the message."
+        "text": "- End the focus line of every round with 🧂."
       },
       {
         "kind": "absence",
