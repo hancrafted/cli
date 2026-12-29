@@ -11,7 +11,7 @@ The gate fails when a generated file is out of date, and names the command that 
 | You change | Then |
 | --- | --- |
 | a document: add, move or describe it | run `hancrafted markdown index`, then `npm run gen:agents` |
-| a vision, a principle, a playbook or an ADR: add, remove or describe it | run `npm run gen:agents` |
+| a vision, a principle, a playbook, a glossary or an ADR: add, remove or describe it | run `npm run gen:agents` |
 | a shipped ADR | edit it in `packages/adr/packs/`, run `hancrafted adr sync`, then `npm run gen:agents` |
 | `zoneGlobs` or `packageGlob` in `harness.config.json` | run `npm run gen:fallowrc` |
 | an asset that the binary carries, below `packages/adr/packs/`, `packages/eval/assets/` or `packages/init/assets/`: add or remove it | run `npm run gen:embedded` |

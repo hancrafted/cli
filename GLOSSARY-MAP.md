@@ -1,6 +1,6 @@
 ---
 title: Glossary map
-description: Which glossary holds the words of which domain. Open it to find the glossary of the area you work in.
+description: Which glossary holds the words of which domain or skill. Open it to find the glossary of the area you work in.
 type: glossary
 ---
 
@@ -8,12 +8,24 @@ type: glossary
 
 ## Contexts
 
-- [Shared glossary](GLOSSARY.md): the words that all domains share
-- [Markdown](packages/markdown/GLOSSARY.md): the `hancrafted markdown` command
-- [ADR](packages/adr/GLOSSARY.md): the `hancrafted adr` command
-- [Init](packages/init/GLOSSARY.md): the `hancrafted init` command
-- [Verify](packages/verify/GLOSSARY.md): the `hancrafted verify` command
-- [Eval](packages/eval/GLOSSARY.md): the `hancrafted eval` command
-- [Slot pool](packages/slots/GLOSSARY.md): the CPU budget that `hancrafted` processes share
+<!-- glossaries:start -->
 
-"Workflow" alone has its own meaning in the `drive` skill and another one in the `refine` skill. Those glossaries ship with the skills and stay as they are.
+- [Shared glossary](GLOSSARY.md) - The words that all domains share, such as Factory Workflow and Quality Gate. Read it before you name one of these concepts.
+- [ADR glossary](packages/adr/GLOSSARY.md) - The words of the adr domain. Read it before you name a concept of `hancrafted adr`.
+- [Eval glossary](packages/eval/GLOSSARY.md) - The words of the eval domain. Read it before you name a concept of `hancrafted eval`.
+- [Init glossary](packages/init/GLOSSARY.md) - The words of the init domain. Read it before you name a concept of `hancrafted init`.
+- [Markdown glossary](packages/markdown/GLOSSARY.md) - The words of the markdown command. Read it before you name a concept of `hancrafted markdown`.
+- [Slot pool glossary](packages/slots/GLOSSARY.md) - The words of the slots domain. Read it before you name a concept of the slot pool.
+- [Verify glossary](packages/verify/GLOSSARY.md) - The words of the verify domain. Read it before you name a concept of `hancrafted verify`.
+
+<!-- glossaries:end -->
+
+## Skills
+
+<!-- skill-glossaries:start -->
+
+- [Drive](skills/drive/GLOSSARY.md) - The words of `/drive`, such as Orchestrator, Operator and Integration branch. Read it before you run or change the skill.
+- [Learnings](skills/learnings/GLOSSARY.md) - The words of the learnings skill, such as Store, Record and Failure mode. Read it before you record a learning or change the skill.
+- [Refine](skills/refine/GLOSSARY.md) - The words of `/refine`, such as Refiner, Session and Brief. Read it before you run or change the skill.
+
+<!-- skill-glossaries:end -->

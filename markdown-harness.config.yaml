@@ -3,7 +3,7 @@
 #
 # To add a domain, name its docs folders in the rules below and, once they exist, under `indexes:`, and add its
 # documents to `docsGlobs` in harness.config.json. A domain also has a GLOSSARY.md, named in the glossary rule
-# and linked from GLOSSARY-MAP.md.
+# and listed in GLOSSARY-MAP.md by `npm run gen:agents`.
 frontmatter:
   rules:
     - ruleId: index

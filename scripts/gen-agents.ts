@@ -14,6 +14,9 @@ const PLAYBOOKS = 'skills/playbook/*/SKILL.md';
 const VISIONS = 'docs/vision/*.md';
 const HOOKS = ['.claude/settings.json', '.github/hooks/subagent-context.json'];
 const HOOK_CALL = /subagent-context\.ts (?:claude|copilot)((?: [\w-]+)+)/g;
+const GLOSSARY_MAP = 'GLOSSARY-MAP.md';
+const GLOSSARIES = ['GLOSSARY.md', 'packages/*/GLOSSARY.md'];
+const SKILL_GLOSSARIES = 'skills/*/GLOSSARY.md';
 const PRINCIPLES_PAGE = 'docs/vision/principles.md';
 
 type LineOf = (path: string, text: string) => string;
@@ -59,6 +62,10 @@ function visionLines(): string[] {
 const TARGETS: Readonly<Record<string, Readonly<Record<string, () => string[]>>>> = {
   [ADR_INDEX]: { adrs: linesFrom([ADRS], adrLine) },
   [PRINCIPLES_PAGE]: { principles: linesFrom([PRINCIPLES], skillLine) },
+  [GLOSSARY_MAP]: {
+    glossaries: linesFrom(GLOSSARIES, indexLine),
+    'skill-glossaries': linesFrom([SKILL_GLOSSARIES], indexLine),
+  },
   [GUIDE]: {
     visions: visionLines,
     domains: linesFrom(INDEXES, indexLine),
