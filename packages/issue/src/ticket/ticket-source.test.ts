@@ -3,7 +3,7 @@ import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { ghTicket, waitingTicket } from '../fixtures/triage-fixtures.pure.ts';
 import { fileTicketSource } from './file-source.impure.ts';
-import { githubTicketSource } from './github-source.impure.ts';
+import { githubTracker } from './github-tracker.impure.ts';
 import type { TicketSource } from './ticket.types.ts';
 
 const cwd = '/project' as AbsolutePath;
@@ -31,7 +31,7 @@ const SUBJECTS: readonly Subject[] = [
             : { code: 0, stdout: JSON.stringify(found), stderr: '', milliseconds: 1 };
         },
       });
-      return githubTicketSource(ports, { repository: 'octocat/tools', cwd });
+      return githubTracker(ports, { repository: 'octocat/tools', cwd });
     },
   },
 ];
@@ -68,6 +68,27 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each(SUBJECTS)(
+    'leaves out its own triage comment of $name, and keeps a copy of it by a stranger',
+    async (subject) => {
+      // ARRANGE
+      const said = (body: string, viewerDidAuthor: boolean) => ({
+        author: { login: 'hubot' },
+        createdAt: '2026-12-02T00:00:00Z',
+        body,
+        viewerDidAuthor,
+      });
+      const marked = '<!-- hancrafted issue triage -->\nproposal';
+      const source = subject.create([
+        ghTicket({ comments: [said(marked, true), said(marked, false), said('mine', true)] }),
+      ]);
+      // ACT
+      const ticket = await source.read('12');
+      // ASSERT
+      expect(ticket.comments.map((comment) => comment.text)).toEqual([marked, 'mine']);
+    },
+  );
+
   it.each(SUBJECTS)('reads a closed ticket of $name with no body and a deleted author', async (subject) => {
     // ARRANGE
     const source = subject.create([ghTicket({ state: 'CLOSED', body: '', author: null, comments: [] })]);

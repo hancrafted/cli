@@ -1,22 +1,31 @@
-import type { IssueArgs, TriageAgent, Words } from './args.types.ts';
+import type { AgentArgs, IssueArgs, TriageAgent, Words } from './args.types.ts';
 import { wordsOf } from './words.pure.ts';
 
-export const USAGE =
-  'usage: hancrafted issue triage <ticket> [--tickets <file.json>] [--config <file>] [--agent copilot|claude] [--model <name>] [--effort <level>] [--json]';
+export const USAGE = `usage: hancrafted issue triage <ticket> [--write] [--tickets <file.json>] [options]
+       hancrafted issue triage --all [--write] [--limit <n>] [--again] [options]
+       hancrafted issue summary [--since <date>] [--offline] [--config <file>] [--json]
+options: [--config <file>] [--agent copilot|claude] [--model <name>] [--effort <level>] [--json]`;
 
 export const HELP = `${USAGE}
 
-Prints a proposal of labels for one waiting ticket and writes nothing.
+triage proposes labels for a waiting ticket. It writes to the tracker only with --write, and then only what the
+config allows. summary shows each recorded decision and what the Maintainer did.
 
+  --write                Write the triage comment, and the labels of each part that is on step 2.
+  --all                  Triage all waiting tickets whose author may write to the repository, oldest first.
+  --limit <n>            With --all, run the agent for at most this many tickets.
+  --again                With --all, also triage a ticket again that did not change since its last triage.
   --tickets <file.json>  Read the ticket from a file instead of from GitHub. The file holds the array that
                          gh issue list --json number,title,body,labels,state,author,updatedAt,comments prints.
   --config <file>        The config of triage. Default: issue-triage.config.yaml in the working directory.
   --agent <name>         copilot (default) or claude.
   --model <name>         The model of the agent. Default: the default of the agent.
   --effort <level>       The effort of the agent.
-  --json                 Print one JSON object.
+  --since <date>         With summary, only decisions since this date, such as 2026-12-01.
+  --offline              With summary, do not read the tracker. Verdicts are then unknown.
+  --json                 Print JSON.
 
-Exit codes: 0 a valid proposal, 1 refused or failed, 2 usage or config error.
+Exit codes: 0 nothing failed, 1 refused or failed, 2 usage or config error.
 `;
 
 const HELP_FLAGS: readonly string[] = ['--help', '-h'];
@@ -25,31 +34,85 @@ const AGENTS: readonly TriageAgent[] = ['copilot', 'claude'];
 
 const DIGITS = /^[0-9]+$/;
 
+const COUNT = /^[1-9][0-9]*$/;
+
+const DATE = /^\d{4}-\d{2}-\d{2}(T.+)?$/;
+
+const AGENT_WORDS: readonly string[] = ['--config', '--agent', '--model', '--effort', '--json', '--write'];
+
+const TAKEN = {
+  triage: [...AGENT_WORDS, '--tickets'],
+  all: [...AGENT_WORDS, '--all', '--limit', '--again'],
+  summary: ['--config', '--json', '--since', '--offline'],
+};
+
 const usage = (reason: string): IssueArgs => ({ kind: 'usage', reason });
 
 const isAgent = (name: string): name is TriageAgent => AGENTS.some((agent) => agent === name);
+
+function misplaced({ options, switches }: Words, form: keyof typeof TAKEN, name: string): string | undefined {
+  const word = [...Object.keys(options), ...switches].find((each) => !TAKEN[form].includes(each));
+  return word === undefined ? undefined : `${name} does not take ${word}`;
+}
+
+function agentArgs({ options, switches }: Words): AgentArgs | string {
+  const agent = options['--agent'] ?? 'copilot';
+  if (!isAgent(agent)) return `only copilot and claude run isolated, not ${agent}`;
+  return {
+    agent,
+    json: switches.includes('--json'),
+    write: switches.includes('--write'),
+    config: options['--config'],
+    model: options['--model'],
+    effort: options['--effort'],
+  };
+}
 
 function ticketProblem(tickets: readonly string[]): string | undefined {
   if (tickets.length !== 1) return 'triage needs one ticket';
   return DIGITS.test(tickets[0] ?? '') ? undefined : `a ticket is a number, not ${JSON.stringify(tickets[0])}`;
 }
 
-function triageOf({ positionals, options, json }: Words): IssueArgs {
-  const [, ...tickets] = positionals;
-  const problem = ticketProblem(tickets);
+function oneOf(words: Words): IssueArgs {
+  const [, ...tickets] = words.positionals;
+  const problem = ticketProblem(tickets) ?? misplaced(words, 'triage', 'triage of one ticket');
   if (problem !== undefined) return usage(problem);
-  const agent = options['--agent'] ?? 'copilot';
-  if (!isAgent(agent)) return usage(`only copilot and claude run isolated, not ${agent}`);
+  const shared = agentArgs(words);
+  if (typeof shared === 'string') return usage(shared);
+  const file = words.options['--tickets'];
+  if (shared.write && file !== undefined) return usage('--write needs the tracker: a ticket file takes no writes');
+  return { kind: 'triage', args: { ...shared, ticket: tickets[0] ?? '', tickets: file } };
+}
+
+function allOf(words: Words): IssueArgs {
+  const problem =
+    words.positionals.length > 1 ? 'triage --all names no ticket' : misplaced(words, 'all', 'triage --all');
+  if (problem !== undefined) return usage(problem);
+  const limit = words.options['--limit'];
+  if (limit !== undefined && !COUNT.test(limit)) return usage('--limit must be a whole number above 0');
+  const shared = agentArgs(words);
+  if (typeof shared === 'string') return usage(shared);
   const args = {
-    ticket: tickets[0] ?? '',
-    agent,
-    json,
-    tickets: options['--tickets'],
-    config: options['--config'],
-    model: options['--model'],
-    effort: options['--effort'],
+    ...shared,
+    again: words.switches.includes('--again'),
+    ...(limit === undefined ? {} : { limit: Number(limit) }),
   };
-  return { kind: 'triage', args };
+  return { kind: 'all', args };
+}
+
+function summaryOf(words: Words): IssueArgs {
+  const problem = words.positionals.length > 1 ? 'summary names no ticket' : misplaced(words, 'summary', 'summary');
+  if (problem !== undefined) return usage(problem);
+  const since = words.options['--since'];
+  if (since !== undefined && !(DATE.test(since) && !Number.isNaN(Date.parse(since))))
+    return usage('--since must be a date such as 2026-12-01');
+  const args = {
+    json: words.switches.includes('--json'),
+    offline: words.switches.includes('--offline'),
+    since,
+    config: words.options['--config'],
+  };
+  return { kind: 'summary', args };
 }
 
 export function parseArgs(argv: readonly string[]): IssueArgs {
@@ -58,6 +121,7 @@ export function parseArgs(argv: readonly string[]): IssueArgs {
   if (typeof words === 'string') return usage(words);
   const [subcommand] = words.positionals;
   if (subcommand === 'refine') return usage('refine is a reserved name: it has no command yet');
-  if (subcommand !== 'triage') return usage('name the subcommand: triage');
-  return triageOf(words);
+  if (subcommand === 'summary') return summaryOf(words);
+  if (subcommand !== 'triage') return usage('name the subcommand: triage or summary');
+  return words.switches.includes('--all') ? allOf(words) : oneOf(words);
 }

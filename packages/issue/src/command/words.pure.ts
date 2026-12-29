@@ -1,8 +1,10 @@
 import type { Words } from './args.types.ts';
 
-const VALUED: readonly string[] = ['--tickets', '--config', '--agent', '--model', '--effort'];
+const VALUED: readonly string[] = ['--tickets', '--config', '--agent', '--model', '--effort', '--limit', '--since'];
 
-const NOTHING: Words = { positionals: [], options: {}, json: false };
+const SWITCHES: readonly string[] = ['--json', '--write', '--all', '--again', '--offline'];
+
+const NOTHING: Words = { positionals: [], options: {}, switches: [] };
 
 interface Step {
   readonly words: Words;
@@ -22,7 +24,7 @@ function option(words: Words, argument: string, next: string | undefined): Step 
 }
 
 function step(words: Words, argument: string, next: string | undefined): Step | string {
-  if (argument === '--json') return { words: { ...words, json: true }, used: 1 };
+  if (SWITCHES.includes(argument)) return { words: { ...words, switches: [...words.switches, argument] }, used: 1 };
   if (argument.startsWith('-')) return option(words, argument, next);
   return { words: { ...words, positionals: [...words.positionals, argument] }, used: 1 };
 }
