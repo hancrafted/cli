@@ -207,7 +207,7 @@ Open the index of the matching domain, then the index of the kind you need, then
 
 <!-- domains:end -->
 
-Before you write a document, run `hancrafted markdown query <path>` for its required fields; `"governance": "invisible"` means that no rule covers the path. After you add, move or describe one, run `hancrafted markdown index`, then `npm run gen:agents`. A new folder needs entries in `markdown-harness.config.yaml`, and a new domain also in `docsGlobs`. In this repository, run every `hancrafted` command as `node packages/cli/src/main.ts`, because an installed release can be older than the config and refuse it. HDOC-001 to HDOC-003 hold the conventions.
+Before you write a document, run `hancrafted markdown query <path>` for its required fields; `"governance": "invisible"` means that no rule covers the path. After you add, move or describe one, run `hancrafted markdown index`, then `npm run gen:agents`. A new folder needs entries in `markdown-harness.config.yaml`, and a new domain also in `docsGlobs`. In this repository, run every `hancrafted` command as `node packages/cli/src/main.ts`, because an installed release can be older than the config and refuse it. HDOC-001 to HDOC-005 hold the conventions.
 
 ## Delegate work
 

@@ -47,10 +47,10 @@
     },
     {
       "id": "hdoc",
-      "label": "HDOC documents (folders, types and fields, decision records)",
+      "label": "HDOC documents (folders, types and fields, decision records, glossaries, approval)",
       "optional": true,
       "unreleased": true,
-      "adrs": ["HDOC-001", "HDOC-002", "HDOC-003"]
+      "adrs": ["HDOC-001", "HDOC-002", "HDOC-003", "HDOC-004", "HDOC-005"]
     }
   ],
   "history": [
