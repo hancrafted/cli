@@ -1206,7 +1206,7 @@
         "inputs": [
           "docs/agents/skill-home/refine/local/calibration.md"
         ],
-        "text": "stale_after: 2020-01-01"
+        "text": "stale_after: 2020-01-01\nrefine: 0.6.0\nquestions:\n  workflow: 70c52dce\n  concerns: b2091a14\n  ai-familiarity: 37a164a2\n  reading-style: b69afbbf\n  disagreement: cbf7fcfb\n  trust: a70a912b\n  analogies: f791ac92\n  introduction: ab90f4b9"
       },
       {
         "kind": "content",

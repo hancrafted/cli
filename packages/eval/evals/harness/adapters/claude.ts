@@ -42,6 +42,7 @@ const DISALLOWED_TOOLS = DENIED_COMMANDS.map((command) => `Bash(${command}:*)`).
 export const claudeSpec: CliSpec = {
   binaryName: 'claude',
   efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+  contextWindows: [1_000_000],
   binary: (settings) => binaryFromSettings('claude', settings.claudeBinary, settings),
   skillDir: '.claude/skills',
   toolCallsObserved: true,
@@ -58,7 +59,7 @@ export const claudeSpec: CliSpec = {
       OTEL_LOG_TOOL_CONTENT: content,
     };
   },
-  args: ({ skill, message, sessionId, root, model, effort, scripts }) => [
+  args: ({ skill, message, sessionId, root, model, effort, contextWindow, scripts }) => [
     '-p',
     message,
     '--output-format',
@@ -76,6 +77,7 @@ export const claudeSpec: CliSpec = {
     'project,local',
     ...(model === undefined ? [] : ['--model', model]),
     ...(effort === undefined ? [] : ['--effort', effort]),
+    ...(contextWindow === undefined ? [] : ['--autocompact', String(contextWindow)]),
   ],
   parse: parseClaudeStream,
 };

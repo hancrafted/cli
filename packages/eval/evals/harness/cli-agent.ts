@@ -25,14 +25,17 @@ export interface ArgsContext {
   readonly root: string;
   readonly model: string | undefined;
   readonly effort: string | undefined;
+  readonly contextWindow: number | undefined;
   readonly scripts: readonly string[];
 }
 
 export interface CliSpec {
   readonly binaryName: string;
   readonly efforts: readonly string[];
+  readonly contextWindows: readonly number[];
   binary(settings: AgentSettings): string | undefined;
   readonly skillDir: string;
+  readonly workspaceFiles?: Readonly<Record<string, string>>;
   readonly toolCallsObserved: boolean;
   traceEnvironment?(receiver: string, traceContent: boolean): Readonly<Record<string, string>>;
   args(context: ArgsContext): string[];
@@ -46,6 +49,7 @@ export interface AgentOptions {
   readonly binary?: string;
   readonly model?: string;
   readonly effort?: string;
+  readonly contextWindow?: number;
   readonly timeoutMilliseconds?: number;
   readonly parent?: AbsolutePath;
   readonly runId?: string;
@@ -101,6 +105,7 @@ async function execute(ports: AgentPorts, { spec, options, request, root }: Exec
     root,
     model: options.model,
     effort: options.effort,
+    contextWindow: options.contextWindow,
     scripts: installedScripts(ports.fs, scripts),
   };
   const result = await launchCli(ports, {
@@ -111,6 +116,10 @@ async function execute(ports: AgentPorts, { spec, options, request, root }: Exec
     timeoutMilliseconds: options.timeoutMilliseconds ?? DEFAULT_TIMEOUT_MILLISECONDS,
   });
   return { result, parsed: spec.parse(result.stdout) };
+}
+
+function writeWorkspaceFiles(fs: Ports['fs'], root: AbsolutePath, files: CliSpec['workspaceFiles'] = {}): void {
+  for (const [relative, text] of Object.entries(files)) fs.write(under(root, relative), text);
 }
 
 async function takeState(workspace: Workspace) {
@@ -149,6 +158,7 @@ export function createCliAgent(spec: CliSpec, ports: AgentPorts, options: AgentO
         parent: options.parent,
       });
       try {
+        writeWorkspaceFiles(ports.fs, workspace.root, spec.workspaceFiles);
         const before = await takeState(workspace);
         const run = await execute(ports, { spec, options, request, root: workspace.root });
         return resultOf(spec, run, { before, after: await takeState(workspace) });

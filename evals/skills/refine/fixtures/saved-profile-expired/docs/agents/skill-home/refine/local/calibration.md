@@ -1,6 +1,16 @@
 ---
 type: calibration
 stale_after: 2020-01-01
+refine: 0.6.0
+questions:
+  workflow: 70c52dce
+  concerns: b2091a14
+  ai-familiarity: 37a164a2
+  reading-style: b69afbbf
+  disagreement: cbf7fcfb
+  trust: a70a912b
+  analogies: f791ac92
+  introduction: ab90f4b9
 ---
 
 # Calibration profile
