@@ -2,12 +2,14 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   CLAUDE_AGENT,
+  COPILOT_AGENT,
   evalProject,
   promptfooOfVersion,
   SUITE,
   type Case,
   type SuiteDescription,
 } from './support/eval-project.ts';
+import { OPT_IN } from './support/offline-run.ts';
 
 const GREETS: Case = { id: 'GRT01', title: 'the agent greets', assert: [{ type: 'contains', value: 'good morning' }] };
 const OFFLINE: SuiteDescription = { cases: [GREETS] };
@@ -30,16 +32,16 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('starts no real agent without the opt-in, and names the opt-in', () => {
+  it.each([CLAUDE_AGENT, COPILOT_AGENT])('starts no real $label without the opt-in, and names the opt-in', (agent) => {
     // ARRANGE
-    const project = evalProject({ ...OFFLINE, providers: [CLAUDE_AGENT] }, QUICK);
+    const project = evalProject({ ...OFFLINE, providers: [agent] }, QUICK);
 
     // ACT
     const outcome = project.runEval();
 
     // ASSERT
     expect(outcome.status).not.toBe(0);
-    expect(outcome.stderr).toContain('EVALS_LIVE=1');
+    expect(outcome.stderr).toContain(OPT_IN);
     expect(project.startedRealAgents()).toEqual([]);
     expect(project.runNames()).toEqual([]);
   });
@@ -121,7 +123,7 @@ describe('edge cases', () => {
     const project = evalProject({ ...OFFLINE, providers: [agent] }, QUICK);
 
     // ACT
-    const outcome = project.runEval([], { EVALS_CLAUDE_BIN: '/usr/bin/false' });
+    const outcome = project.runEval([], { agents: { claude: '/usr/bin/false' } });
 
     // ASSERT
     expect(outcome.status).not.toBe(0);

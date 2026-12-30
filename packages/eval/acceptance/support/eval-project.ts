@@ -1,14 +1,13 @@
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   git,
   REPOSITORY,
-  runHancrafted,
   temporaryFolder,
   writeFiles,
   type Outcome,
-  type Variables,
 } from '../../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { programFolder, runOffline, startedDecoys, writeProgram, type AgentChoice } from './offline-run.ts';
 
 export const SKILL = 'greeter';
 export const SUITE = SKILL;
@@ -17,12 +16,9 @@ export const FAKE_AGENT = { label: 'fake', config: { agent: 'fake' } };
 export const CLAUDE_AGENT = { label: 'claude', config: { agent: 'claude', skill: SKILL } };
 export const COPILOT_AGENT = { label: 'copilot', config: { agent: 'copilot', skill: SKILL } };
 
-const COMMAND = 'eval';
 const PROVIDER_ID = 'hancrafted:provider';
 const JUDGE_ID = 'hancrafted:judge';
-const REAL_AGENTS = ['claude', 'copilot', 'codex', 'agy'];
 const REAL_PROMPTFOO = join(REPOSITORY, 'node_modules/.bin/promptfoo');
-const DECOY = '#!/bin/bash\necho "$0" >> "$0.started"\nexit 1\n';
 const TRACING = {
   enabled: true,
   failOnReceiverStartFailure: true,
@@ -54,29 +50,28 @@ export interface Row {
   readonly success: boolean;
   readonly error?: string | null;
   readonly testCase: { readonly metadata: { readonly id: string } };
-  readonly response?: {
-    readonly output?: string;
-    readonly metadata?: Readonly<Record<string, unknown>>;
-  };
-}
-
-interface Span {
-  readonly name: string;
-  readonly attributes: Readonly<Record<string, unknown>>;
+  readonly response?: { readonly output?: string; readonly metadata?: Readonly<Record<string, unknown>> };
+  readonly gradingResult?: { readonly componentResults: readonly { readonly reason: string }[] };
 }
 
 export interface StoredRun {
   readonly name: string;
   readonly report: string;
   readonly rows: readonly Row[];
-  readonly spans: readonly Span[];
+  readonly traces: string;
+}
+
+export interface RunOptions {
+  readonly agents?: AgentChoice;
+  readonly cwd?: string;
 }
 
 export interface EvalProject {
   readonly folder: string;
   readonly suiteFolder: string;
-  runEval(args?: readonly string[], env?: Variables, cwd?: string): Outcome;
-  runEvalCommand(args: readonly string[], env?: Variables, cwd?: string): Outcome;
+  readonly programs: string;
+  runEval(args?: readonly string[], options?: RunOptions): Outcome;
+  runEvalCommand(args: readonly string[], options?: RunOptions): Outcome;
   runNames(): string[];
   latestRun(): StoredRun;
   startedRealAgents(): string[];
@@ -84,38 +79,27 @@ export interface EvalProject {
 
 export const everythingPrinted = ({ stdout, stderr }: Outcome): string => `${stdout}${stderr}`;
 
-export const linesOfCase = (report: string, title: string): string[] =>
-  report.split('\n').filter((line) => line.includes(title));
-
-export const outputsOf = ({ rows }: StoredRun): (string | undefined)[] => rows.map(({ response }) => response?.output);
-
-export const codeGrader = (name: string): Readonly<Record<string, unknown>> => ({
-  type: 'javascript',
-  value: `file://graders/code/${name}/grade.ts`,
-});
-
-export const graderFile = (name: string, body: string): Readonly<Record<string, string>> => ({
-  [`graders/code/${name}/grade.ts`]: `export default (output, context) => {\n${body}\n};\n`,
-});
-
-function writeProgram(path: string, script: string): string {
-  writeFiles('/', { [path]: script });
-  chmodSync(path, 0o755);
-  return path;
+export interface ReportedResult {
+  readonly agent: string;
+  readonly title: string;
+  readonly grader: string;
+  readonly passed: string;
+  readonly atLeastOnce: string;
+  readonly always: string;
 }
 
-export const standInProgram = (body: string): string =>
-  writeProgram(join(temporaryFolder(), 'stand-in.sh'), `#!/bin/bash\n${body}\n`);
+export function reportedResults(text: string): ReportedResult[] {
+  const tableRows = text.split('\n').filter((line) => /^\|.*\d+\/\d+/.test(line));
+  return tableRows.map((line) => {
+    const [agent = '', description = '', grader = '', passed = '', , atLeastOnce = '', always = ''] = line
+      .split('|')
+      .slice(1)
+      .map((cell) => cell.trim());
+    return { agent, title: description.replace(/^\S+ · /, ''), grader, passed, atLeastOnce, always };
+  });
+}
 
-const streamLine = (event: Readonly<Record<string, unknown>>): string => `printf '%s\\n' '${JSON.stringify(event)}'`;
-
-export const claudeReply = (text: string): string => streamLine({ type: 'result', is_error: false, result: text });
-
-export const claudeToolCall = (name: string, input: Readonly<Record<string, string>>): string =>
-  streamLine({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name, input }] } });
-
-export const judgeVerdict = (pass: boolean, reason: string): string =>
-  `printf '%s' '${JSON.stringify({ pass, score: pass ? 1 : 0, reason })}'`;
+export const outputsOf = ({ rows }: StoredRun): (string | undefined)[] => rows.map(({ response }) => response?.output);
 
 const testObject = ({ id, title, message = 'good morning', vars = {}, assert }: Case) => ({
   description: `${id} · ${title}`,
@@ -144,13 +128,6 @@ function writeSuite(suiteFolder: string, suite: SuiteDescription): void {
   });
 }
 
-function programFolder(): string {
-  const folder = temporaryFolder();
-  symlinkSync(process.execPath, join(folder, 'node'));
-  for (const name of REAL_AGENTS) writeProgram(join(folder, name), DECOY);
-  return folder;
-}
-
 function installPromptfoo(folder: string, script: string | undefined): void {
   const target = join(folder, 'node_modules/.bin/promptfoo');
   if (script !== undefined) {
@@ -161,15 +138,13 @@ function installPromptfoo(folder: string, script: string | undefined): void {
   symlinkSync(REAL_PROMPTFOO, target);
 }
 
-const readJson = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
-
-function storedRun(results: string, name: string): StoredRun {
-  const folder = join(results, name);
+function storedRun(folder: string, name: string): StoredRun {
+  const read = (file: string): string => readFileSync(join(folder, name, file), 'utf8');
   return {
     name,
-    report: readFileSync(join(folder, 'report.md'), 'utf8'),
-    rows: readJson(join(folder, 'promptfoo.json')).results.results,
-    spans: readJson(join(folder, 'traces.json')).spans,
+    report: read('report.md'),
+    rows: JSON.parse(read('promptfoo.json')).results.results,
+    traces: read('traces.json'),
   };
 }
 
@@ -187,17 +162,6 @@ interface Installation {
 export const promptfooOfVersion = (version: string): string =>
   `#!/bin/sh\n[ "$1" = "--version" ] && echo ${version} && exit 0\nexec "${REAL_PROMPTFOO}" "$@"\n`;
 
-const offlineEnvironment = (programs: string): Variables => ({
-  PATH: [programs, '/usr/bin', '/bin'].join(delimiter),
-  COPILOT_HOME: join(programs, 'copilot-home'),
-  EVALS_LIVE: '',
-  EVALS_CLAUDE_BIN: '',
-  EVALS_COPILOT_BIN: '',
-  EVALS_CODEX_BIN: '',
-  EVALS_ANTIGRAVITY_BIN: '',
-  EVALS_JUDGE_AGENT: 'claude',
-});
-
 export function evalProject(suite: SuiteDescription, { promptfoo }: Installation = {}): EvalProject {
   const folder = temporaryFolder();
   const suiteFolder = join(folder, 'evals/skills', SUITE);
@@ -207,17 +171,17 @@ export function evalProject(suite: SuiteDescription, { promptfoo }: Installation
   commitSkill(folder, 'first edition');
   writeSuite(suiteFolder, suite);
   if (promptfoo !== false) installPromptfoo(folder, promptfoo);
-  const environment = offlineEnvironment(programs);
   const runNames = (): string[] => (existsSync(results) ? readdirSync(results).toSorted() : []);
-  const runEvalCommand: EvalProject['runEvalCommand'] = (args, env = {}, cwd = folder) =>
-    runHancrafted([COMMAND, ...args], { cwd, env: { ...environment, ...env } });
+  const runEvalCommand: EvalProject['runEvalCommand'] = (args, { agents, cwd = folder } = {}) =>
+    runOffline({ args, cwd, programs, ...(agents === undefined ? {} : { agents }) });
   return {
     folder,
     suiteFolder,
+    programs,
     runEvalCommand,
-    runEval: (args = [], env, cwd) => runEvalCommand([SUITE, ...args], env, cwd),
+    runEval: (args = [], options) => runEvalCommand([SUITE, ...args], options),
     runNames,
     latestRun: () => storedRun(results, runNames().at(-1) ?? 'no run'),
-    startedRealAgents: () => readdirSync(programs).filter((name) => name.endsWith('.started')),
+    startedRealAgents: () => startedDecoys(programs),
   };
 }

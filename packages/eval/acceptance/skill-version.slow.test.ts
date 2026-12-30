@@ -1,24 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { commitSkill, evalProject, FAKE_AGENT, outputsOf, SKILL_FILE, type Case } from './support/eval-project.ts';
+import {
+  commitSkill,
+  evalProject,
+  FAKE_AGENT,
+  outputsOf,
+  SKILL,
+  SKILL_FILE,
+  type Case,
+} from './support/eval-project.ts';
 import { git, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
 
 const GREETS: Case = { id: 'GRT01', title: 'the agent greets', assert: [{ type: 'contains', value: 'good morning' }] };
-const WARNING = 'uncommitted changes';
 
 describe('success cases', () => {
-  it('installs the skill from the last commit by default', () => {
-    // ARRANGE
-    const project = evalProject({ cases: [GREETS] });
-    commitSkill(project.folder, 'second edition');
-
-    // ACT
-    const outcome = project.runEval();
-
-    // ASSERT
-    expect(outputsOf(project.latestRun())).toEqual([expect.stringContaining('skill=second edition')]);
-    expect(outcome.stderr).not.toContain(WARNING);
-  });
-
   it('installs the skill from the commit that --ref names', () => {
     // ARRANGE
     const project = evalProject({ cases: [GREETS] });
@@ -26,7 +20,7 @@ describe('success cases', () => {
     commitSkill(project.folder, 'second edition');
 
     // ACT
-    project.runEval(['--ref', first]);
+    project.runEval([`--ref=${first}`]);
 
     // ASSERT
     expect(outputsOf(project.latestRun())).toEqual([expect.stringContaining('skill=first edition')]);
@@ -40,15 +34,16 @@ describe('success cases', () => {
     commitSkill(project.folder, 'the other skill', skill);
 
     // ACT
-    project.runEval();
+    const outcome = project.runEval();
 
     // ASSERT
     expect(outputsOf(project.latestRun())).toEqual([expect.stringContaining('skill=the other skill')]);
+    expect(outcome.stderr).not.toContain('SKILL.md');
   });
 });
 
 describe('failure cases', () => {
-  it('fails when the commit does not hold the skill', () => {
+  it('fails when the commit does not hold the skill, and names the skill', () => {
     // ARRANGE
     const project = evalProject({ cases: [GREETS] });
     git(project.folder, 'rm', '--quiet', '-r', 'skills');
@@ -59,22 +54,26 @@ describe('failure cases', () => {
 
     // ASSERT
     expect(outcome.status).not.toBe(0);
-    expect(project.latestRun().rows).toEqual([expect.objectContaining({ success: false })]);
+    expect(project.latestRun().rows).toEqual([
+      expect.objectContaining({ success: false, error: expect.stringContaining(SKILL) }),
+    ]);
   });
 });
 
 describe('edge cases', () => {
-  it('warns about an uncommitted edit of the skill and tests the committed text', () => {
+  it('tests the last commit and warns about an edited and a new file that are not in it', () => {
     // ARRANGE
     const project = evalProject({ cases: [GREETS] });
-    writeFiles(project.folder, { [SKILL_FILE]: 'a draft\n' });
+    commitSkill(project.folder, 'second edition');
+    const draft = `skills/${SKILL}/draft.md`;
+    writeFiles(project.folder, { [SKILL_FILE]: 'a draft\n', [draft]: 'a new file\n' });
 
     // ACT
     const outcome = project.runEval();
 
     // ASSERT
-    expect(outcome.stderr).toContain(WARNING);
+    expect(outputsOf(project.latestRun())).toEqual([expect.stringContaining('skill=second edition')]);
     expect(outcome.stderr).toContain(SKILL_FILE);
-    expect(outputsOf(project.latestRun())).toEqual([expect.stringContaining('skill=first edition')]);
+    expect(outcome.stderr).toContain(draft);
   });
 });
