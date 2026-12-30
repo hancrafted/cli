@@ -120,7 +120,8 @@ export function createJevClassifier(access: Access): LabelClassifier {
         return { ...classification, milliseconds: exchange.milliseconds };
       } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
-        return { problems: [withoutKey(reason, access.apiKey)], milliseconds: exchange.milliseconds };
+        const problems = [withoutKey(reason, access.apiKey)];
+        return { kind: 'run-failed', problems, milliseconds: exchange.milliseconds };
       }
     },
   };

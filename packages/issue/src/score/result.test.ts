@@ -22,7 +22,12 @@ const result = () => ({
   selected: ['case-01'],
   complete: true,
   results: { 'case-01': { agent: proposed, earlier: [failed] } },
-  jev: { at: 'now', model: 'j', config: 'b', answers: { 'case-01': { labels: { type: ['bug'] }, milliseconds: 1 } } },
+  jev: {
+    at: 'now',
+    model: 'j',
+    config: 'b',
+    answers: { 'case-01': { kind: 'answered', labels: { type: ['bug'] }, milliseconds: 1 } },
+  },
 });
 
 const withRun = (agent: object) => ({ ...result(), results: { 'case-01': { agent } } });

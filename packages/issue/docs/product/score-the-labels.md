@@ -64,13 +64,21 @@ An agent whose score is close to one of the two rules has shown little, also whe
 
 After 3 failures of the run itself in a row, no further case starts. The cases that still run end first. The result is incomplete, and its missing cases count as wrong. `--continue <result>` runs only the cases without an answer, with the agent, the model and the effort of the result, and writes into the same file. A case with a refused answer is not run again.
 
+While a case has no answer, no bar is judged and the exit code is 1, also when enough cases are right.
+
 It refuses a result when the set, the config, the skill, the message, the version of `hancrafted` or the use of a stand-in is not the same as today. The report says how many cases were run again. A case that was running when you stopped the command left no trace, so it is not in that number.
+
+Three things to keep in mind:
+
+- **One command at a time on one result file.** `--continue` and `--jev` write the whole file, so a second command loses the answers of the first.
+- **The same checkout for a run and its `--continue`.** The version of `hancrafted` does not tell two commits apart, so the command cannot see that the code changed in between.
+- **Stop with Ctrl-C or TERM, not with KILL.** [Stopping a run](../../../../docs/product/run-an-agent-isolated.md#stop-a-run) ends its agents and removes their copies. KILL leaves both behind, and the agents go on spending tokens without a time limit.
 
 When the result cannot be written, the command says so at once, starts no further case and exits with 2. What the file held before stays.
 
 ## Ask Jev
 
-Jev is a classifier that answers typed questions and writes no text. `--jev` sends title and body of each case to `typesafe/jev-1.14.0` through requesty.ai. A field with one value becomes one `choice` question. Each value of another field becomes one yes-or-no question, and a value is named from a probability of 0.5. That limit is fixed. The answers go only into the result and the report. A second `--jev` replaces the answers of the first.
+Jev is a classifier that answers typed questions and writes no text. `--jev` sends title and body of each case to `typesafe/jev-1.14.0` through requesty.ai. A field with one value becomes one `choice` question. Each value of another field becomes one yes-or-no question, and a value is named from a probability of 0.5. That limit is fixed. The answers go only into the result and the report. The result is written after each case. After 3 failed requests in a row, no further case is asked. A second `--jev` asks only the cases that have no answer yet. A refusal of Jev or an answer without a valid choice is an answer: it stays wrong. With another config or another model of Jev, all cases are asked again and the older answers are dropped.
 
 This is a step of its own because [an isolated agent can read the environment of other processes](../../../../docs/product/run-an-agent-isolated.md#what-it-does-not-protect) of the same user. Every agent run of `hancrafted issue` refuses to start while `REQUESTY_API_KEY` is in its environment. That does not see a key in another shell, so do this:
 
@@ -101,7 +109,7 @@ The result is a JSON file below `<state directory>/issue/<owner>/<repository>/sc
 - the date, the version of `hancrafted`, the agent, the model, the effort and the commit
 - the hashes of the set, the config, the skill, and the message with an empty ticket, which also covers the text that `hancrafted` puts around the skill
 - for each case the labels with reasons and quotes or the problems, the time, the usage, and each earlier run that failed by itself
-- the answers of Jev with their date, model and hash of the config
+- the answers of Jev with their model, the hash of the config and the date of the last `--jev`
 
 A run with `EVALS_COPILOT_BIN` or `EVALS_CLAUDE_BIN` is stored and reported as a stand-in and never meets a bar.
 
@@ -112,7 +120,8 @@ The report is printed and written beside the result as Markdown. It holds each s
 | Exit code | Meaning |
 | --- | --- |
 | 0 | The agent meets every bar. |
-| 1 | A bar is missed, or none was judged because the run was partial or used a stand-in. |
+| 1 | A bar is missed, or none was judged because the run was partial, incomplete or used a stand-in. |
+| 130, 143, 129 | Stopped by INT, TERM or HUP. |
 | 2 | Wrong usage, a config, set or result that cannot be used, or a result that cannot be written. |
 
 ## What leaves the machine

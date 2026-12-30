@@ -108,7 +108,8 @@ function agentLines({ result }: Scored, cases: readonly ScoreCase[], answered: b
 function jevLines({ result: { jev } }: Scored, cases: readonly ScoreCase[]): readonly string[] {
   if (jev === undefined) return [];
   return cases.flatMap((each) => {
-    const problems = jev.answers[each.id]?.problems;
+    const answer = jev.answers[each.id];
+    const problems = answer === undefined ? ['not asked'] : answer.problems;
     return problems === undefined ? [] : [problemLine(each, problems)];
   });
 }
@@ -128,7 +129,7 @@ export function reportOf(scored: Scored): string {
     ),
     ...section('Cases with a refused answer of the agent', agentLines(scored, cases, true)),
     ...section('Cases without an answer of the agent', agentLines(scored, cases, false)),
-    ...section('Cases without an answer of Jev', jevLines(scored, cases)),
+    ...section('Cases without labels of Jev', jevLines(scored, cases)),
     ...section('Corrections', scored.corrections.map(correctionLine)),
     ...section(
       'Unproven, no case expects them',

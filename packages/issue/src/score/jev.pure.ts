@@ -71,10 +71,10 @@ export function classificationOf(document: unknown, { fields, questions }: Asked
     values: valuesOf(question, valueAt(valueAt(document, 'answers'), id)),
   }));
   const problems = answered.flatMap(({ values }) => (typeof values === 'string' ? [values] : []));
-  if (problems.length > 0) return { ...spent, problems: [...new Set(problems)] };
+  if (problems.length > 0) return { kind: 'refused', ...spent, problems: [...new Set(problems)] };
   const labels = Object.entries(fields).map(([name, { choose }]) => {
     const named = answered.filter((each) => each.name === name).flatMap((each) => each.values as readonly string[]);
     return [name, named.length === 0 && choose === 'some-or-none' ? ['none'] : named] as const;
   });
-  return { ...spent, labels: Object.fromEntries(labels) };
+  return { kind: 'answered', ...spent, labels: Object.fromEntries(labels) };
 }

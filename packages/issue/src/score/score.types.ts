@@ -47,6 +47,7 @@ export type AgentRun = Measured &
   );
 
 export interface JevRun extends Measured {
+  readonly kind: 'answered' | 'refused' | 'run-failed';
   readonly labels?: Labels;
   readonly problems?: readonly string[];
 }

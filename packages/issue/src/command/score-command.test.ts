@@ -227,8 +227,23 @@ describe('failure cases', () => {
     const actual = await score({ answer });
     // ASSERT
     expect([actual.code, actual.out]).toEqual([1, expect.stringContaining(refusedPart)]);
-    expect(lines(actual.out)).toContain('| type | agent | 2 of 4 | 2 of 4 | 3 of 4 | no |');
+    expect(lines(actual.out)).toContain('| type | agent | 2 of 4 | 2 of 4 | not judged | no |');
     expect(resultOf(actual)).toMatchObject({ complete: false });
+  });
+
+  it('meets no bar while a case has no answer, also when enough cases are right', async () => {
+    // ARRANGE
+    const answer = (task: AgentTask) =>
+      titleIn(task.message) === 'Add an option' ? noQuota() : answerFor(RIGHT, task);
+    const expected = [
+      '| type | agent | 3 of 4 | 3 of 4 | not judged | no |',
+      'Incomplete: 3 of 4 cases have an answer. A case without one is wrong, and --continue runs it. No bar is judged.',
+    ];
+    // ACT
+    const actual = await score({ answer });
+    // ASSERT
+    expect([actual.code, lines(actual.out)]).toEqual([1, expect.arrayContaining(expected)]);
+    expect(actual.out).not.toContain('| yes |');
   });
 
   it.each([
@@ -453,7 +468,7 @@ describe('edge cases', () => {
   it('starts no further case after 3 failures of the run itself in a row, and says that it is incomplete', async () => {
     // ARRANGE
     const expected = [
-      'Incomplete: 0 of 4 cases have an answer. A case without one is wrong, and --continue runs it.',
+      'Incomplete: 0 of 4 cases have an answer. A case without one is wrong, and --continue runs it. No bar is judged.',
       '- [case-04](https://github.com/octocat/tools/issues/40): not run',
     ];
     // ACT

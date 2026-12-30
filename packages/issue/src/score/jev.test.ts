@@ -67,7 +67,12 @@ describe('success cases', () => {
     // ACT
     const { actual } = await classify(good);
     // ASSERT
-    expect(actual).toEqual({ labels, usage: { inputTokens: 7, outputTokens: 0 }, milliseconds: REQUEST_MILLISECONDS });
+    expect(actual).toEqual({
+      kind: 'answered',
+      labels,
+      usage: { inputTokens: 7, outputTokens: 0 },
+      milliseconds: REQUEST_MILLISECONDS,
+    });
   });
 
   it('asks one choice for a field with one value and one yes or no for each other value', async () => {
@@ -157,7 +162,7 @@ describe('failure cases', () => {
     ['a refusal', { q4: { type: 'refusal', noul: 1 } }, 'Jev refused to answer'],
   ])('names nothing for %s and keeps the usage', async (_what, changes, problem) => {
     // ARRANGE
-    const expected = { problems: [problem], usage: { inputTokens: 7, outputTokens: 0 } };
+    const expected = { kind: 'refused', problems: [problem], usage: { inputTokens: 7, outputTokens: 0 } };
     // ACT
     const { actual } = await classify(() => good(changes));
     // ASSERT

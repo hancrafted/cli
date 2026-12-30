@@ -38,7 +38,7 @@ const incompleteNote: Note = ({ result }) => {
   const all = result.selected.length;
   const left = leftIn(result).length;
   if (left === 0) return undefined;
-  return `Incomplete: ${all - left} of ${all} cases have an answer. A case without one is wrong, and --continue runs it.`;
+  return `Incomplete: ${all - left} of ${all} cases have an answer. A case without one is wrong, and --continue runs it. No bar is judged.`;
 };
 
 const againNote: Note = ({ result: { results } }) => {

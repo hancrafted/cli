@@ -114,6 +114,49 @@ describe('failure cases', () => {
     expect(everything).not.toContain(KEY);
   });
 
+  it('stores the answers of Jev after each case and stops after three failures in a row', async () => {
+    // ARRANGE
+    const cases = Array.from({ length: 6 }, (_, index) => ({ ...scoreSet().cases[0], id: `case-1${index}` }));
+    const set = { ...scoreSet(), cases };
+    const first = await score({ set });
+    const jev = jevStandIn(({ body }, count) =>
+      count === 1 ? Response.json({ answers: answersTo(body) }) : new Response('', { status: 402 }),
+    );
+    const seen: number[] = [];
+    const beforeWrite = (path: string) => {
+      if (path.endsWith('.json')) seen.push(jev.asked.length);
+    };
+    // ACT
+    const actual = await after(first, '--jev', { set, apiKey: KEY, fetch: jev.fetch, beforeWrite });
+    // ASSERT
+    expect([jev.asked.length, seen]).toEqual([4, [1, 2, 3, 4]]);
+    expect(actual.err).toContain('3 requests to Jev failed in a row, so no further case is asked');
+    expect(actual.out).toMatch(/case-15\]\(.*\): not asked/);
+  });
+
+  it('asks Jev a second time only for the cases without an answer, and a refusal is an answer', async () => {
+    // ARRANGE
+    const first = await score();
+    const outage = jevStandIn(({ body }, count) => {
+      if (count === 1) return Response.json({ answers: answersTo(body) });
+      if (count === 2) return Response.json({ answers: { q0: { type: 'refusal' } } });
+      return new Response('', { status: 402 });
+    });
+    const second = jevStandIn();
+    const answered = { labels: { type: ['bug'], domain: ['markdown'], concern: [] } };
+    const expected = { 'case-01': answered, 'case-02': { problems: expect.anything() }, 'case-04': answered };
+    // ACT
+    const stopped = await after(first, '--jev', { apiKey: KEY, fetch: outage.fetch });
+    const actual = await after(stopped, '--jev', { apiKey: KEY, fetch: second.fetch });
+    // ASSERT
+    expect([outage.asked.length, second.asked.length]).toEqual([4, 2]);
+    expect(second.asked.map(({ body }) => body.state)).toEqual([
+      expect.stringContaining('Tidy the workflow'),
+      expect.stringContaining('Add an option'),
+    ]);
+    expect(resultOf(actual)).toMatchObject({ jev: { answers: expected } });
+  });
+
   it.each([
     ['rescore', '--rescore', {}],
     ['ask Jev for', '--jev', { apiKey: KEY }],
@@ -197,6 +240,16 @@ describe('edge cases', () => {
     // ASSERT
     expect(lines(other.out)).toContain(expected);
     expect(lines(same.out)).not.toContain(expected);
+  });
+
+  it('asks Jev for every case again when the config is another one, so no answer mixes with an older question', async () => {
+    // ARRANGE
+    const first = await after(await score(), '--jev', { apiKey: KEY, fetch: jevStandIn().fetch });
+    const jev = jevStandIn();
+    // ACT
+    await after(first, '--jev', { apiKey: KEY, fetch: jev.fetch, config: otherMeaning() });
+    // ASSERT
+    expect(jev.asked).toHaveLength(4);
   });
 
   it('continues a stopped run with the cases that never ran, which were not run again', async () => {

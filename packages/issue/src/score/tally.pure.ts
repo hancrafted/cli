@@ -1,6 +1,6 @@
 import type { AgentUsage } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
-import { hasAnswer } from './agent-run.pure.ts';
+import { hasAnswer, leftIn } from './agent-run.pure.ts';
 import { commonestLabels } from './commonest.pure.ts';
 import { corrected, isRight, labelsOf } from './expected.pure.ts';
 import { keywordLabels } from './keyword.pure.ts';
@@ -27,7 +27,7 @@ export const isPartial = ({ set, result }: Pick<Scored, 'set' | 'result'>): bool
   result.selected.length < set.cases.length;
 
 export const isJudged = (scored: Pick<Scored, 'set' | 'result'>): boolean =>
-  !isPartial(scored) && !scored.result.standIn;
+  !isPartial(scored) && !scored.result.standIn && leftIn(scored.result).length === 0;
 
 function agentLabels({ result }: Scored, { id }: ScoreCase): Labels | undefined {
   const run = result.results[id]?.agent;

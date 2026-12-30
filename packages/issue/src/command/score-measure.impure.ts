@@ -4,7 +4,7 @@ import { writeResult } from '../score/files.impure.ts';
 import { createJevClassifier } from '../score/jev.impure.ts';
 import { requestyKey } from '../score/requesty-key.pure.ts';
 import { FAILURES_IN_A_ROW, runCases } from '../score/run.impure.ts';
-import type { AgentRun, CaseRun, JevRun, ScoreResult } from '../score/score.types.ts';
+import type { AgentRun, CaseRun, JevAnswers, JevRun, ScoreResult } from '../score/score.types.ts';
 import { casesOf } from '../score/tally.pure.ts';
 import type { TriageRun } from '../triage/run-triage.types.ts';
 import type { ContinueArgs, NewRunArgs } from './args.types.ts';
@@ -71,6 +71,20 @@ export async function measured(request: ScoreRequest<NewRunArgs | ContinueArgs>,
   return now();
 }
 
+const JEV_OUTCOMES: Readonly<Record<JevRun['kind'], string>> = {
+  answered: 'Jev answered',
+  refused: 'Jev gave an answer that was refused',
+  'run-failed': 'Jev has no answer, the request itself failed',
+};
+
+function answersToKeep(
+  before: JevAnswers | undefined,
+  { model, config }: Pick<JevAnswers, 'model' | 'config'>,
+): Record<string, JevRun> {
+  if (before === undefined || before.model !== model || before.config !== config) return {};
+  return Object.fromEntries(Object.entries(before.answers).filter(([, { kind }]) => kind !== 'run-failed'));
+}
+
 export async function askedJev(request: ScoreRequest, plan: Plan): Promise<ScoreResult> {
   const { ports } = request;
   const { config, hashes, file } = plan;
@@ -82,13 +96,20 @@ export async function askedJev(request: ScoreRequest, plan: Plan): Promise<Score
     apiKey: requestyKey(machine.variables) ?? '',
     clock,
   });
-  const at = new Date(clock.now()).toISOString();
-  const answers: Record<string, JevRun> = {};
-  for (const { id, ticket } of casesOf(plan)) {
-    answers[id] = await classifier.classify(ticket, config.fields);
-    say(request, `${id}: Jev ${answers[id].labels === undefined ? 'gave no answer' : 'answered'}`);
+  const asking = { at: new Date(clock.now()).toISOString(), model: classifier.model, config: hashes.config };
+  const answers = answersToKeep(plan.result.jev, asking);
+  const now = (): ScoreResult => ({ ...plan.result, jev: { ...asking, answers } });
+  let failedInARow = 0;
+  for (const { id, ticket } of casesOf(plan).filter((each) => answers[each.id] === undefined)) {
+    const run = await classifier.classify(ticket, config.fields);
+    answers[id] = run;
+    writeResult(ports.fs, file, now());
+    say(request, `${id}: ${JEV_OUTCOMES[run.kind]}`);
+    failedInARow = run.kind === 'run-failed' ? failedInARow + 1 : 0;
+    if (failedInARow === FAILURES_IN_A_ROW) {
+      say(request, `${FAILURES_IN_A_ROW} requests to Jev failed in a row, so no further case is asked`);
+      break;
+    }
   }
-  const result = { ...plan.result, jev: { at, model: classifier.model, config: hashes.config, answers } };
-  writeResult(ports.fs, file, result);
-  return result;
+  return now();
 }

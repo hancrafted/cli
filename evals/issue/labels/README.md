@@ -4,6 +4,19 @@
 
 The set is generated: do not edit it. To change a label, add a correction. A test holds the hash of the set, so after a rebuild write the new hash into `scripts/label-set-content.test.ts`.
 
+## Run the score in this repository
+
+An installed `hancrafted` can be older than the config, so run the command from the source. Every line below costs what [Score the labels](../../../packages/issue/docs/product/score-the-labels.md) says: a new run is one agent run for each of the 40 cases.
+
+```sh
+EVALS_LIVE=1 node packages/cli/src/main.ts issue score labels --model <name>
+EVALS_LIVE=1 node packages/cli/src/main.ts issue score labels --continue <result.json>
+node packages/cli/src/main.ts issue score labels --rescore <result.json>
+EVALS_LIVE=1 REQUESTY_API_KEY="$requesty_key" node packages/cli/src/main.ts issue score labels --jev <result.json>
+```
+
+Read [how to pass the key](../../../packages/issue/docs/product/score-the-labels.md#ask-jev) before the last one.
+
 ## Build the set again
 
 `scripts/build-label-set.ts` needs a clone of each of the two repositories and one export of the tickets of each. It reads the pinned commit of each clone, so later work does not change the result. A ticket that someone edits or reopens does.

@@ -24,7 +24,10 @@ const agentRun: Check = (value, path) => {
   return Object.hasOwn(value, needed) ? [] : [`${path}: a run of the kind "${String(value.kind)}" needs "${needed}"`];
 };
 
-const jevRun = objectOf({ required: {}, optional: { ...measured, problems: texts, labels: mapOf(texts) } });
+const jevRun = objectOf({
+  required: { kind: oneOf('answered', 'refused', 'run-failed') },
+  optional: { ...measured, problems: texts, labels: mapOf(texts) },
+});
 
 const resultShape = objectOf({
   required: {
