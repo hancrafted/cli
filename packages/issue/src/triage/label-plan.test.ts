@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TriageConfig } from '../config/config.types.ts';
-import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
+import { configDocument, waitingTicket } from '../fixtures/triage-fixtures.pure.ts';
+import type { History } from '../record/field-evidence.types.ts';
 import { planLabels, settableLabels } from './label-plan.pure.ts';
 import type { Proposal } from './proposal.types.ts';
 
@@ -15,8 +16,28 @@ const configOn = (step: 1 | 2): TriageConfig => {
   return { ...config, parts: { ...config.parts, labels: { fields: ['type', 'domain'], step } } };
 };
 
-const plan = (labels: readonly string[], proposed = proposal('bug', ['markdown']), before = {}) =>
-  planLabels(configOn(2), { proposal: proposed, labels, before: { set: [], perhapsSet: [], ...before } });
+interface Before {
+  readonly set?: readonly string[];
+  readonly perhapsSet?: readonly string[];
+}
+
+const history = (
+  labels: readonly string[],
+  proposed: Proposal,
+  { set = [], perhapsSet = [] }: Before = {},
+): History => ({
+  config: configOn(2),
+  ticket: waitingTicket({ labels: ['needs-triage', ...labels] }),
+  set: [
+    { at: 1, labels: set, certain: true },
+    { at: 1, labels: perhapsSet, certain: false },
+  ],
+  earlier: [],
+  current: { at: 2, proposal: proposed },
+});
+
+const plan = (labels: readonly string[], proposed = proposal('bug', ['markdown']), before: Before = {}) =>
+  planLabels(history(labels, proposed, before));
 
 const stateOf = (result: ReturnType<typeof planLabels>, field: string) =>
   result.fields.find((each) => each.field === field)?.state;
@@ -35,9 +56,8 @@ describe('success cases', () => {
   it('adds nothing on step 1', () => {
     // ARRANGE
     const config = configOn(1);
-    const before = { set: [], perhapsSet: [] };
     // ACT
-    const actual = planLabels(config, { proposal: proposal('bug', ['markdown']), labels: [], before });
+    const actual = planLabels({ ...history([], proposal('bug', ['markdown'])), config });
     // ASSERT
     expect([actual.add, stateOf(actual, 'type')]).toEqual([[], 'shown']);
   });
@@ -83,7 +103,7 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it.each<readonly [string, { readonly labels: readonly string[]; readonly before: object }, string]>([
+  it.each<readonly [string, { readonly labels: readonly string[]; readonly before: Before }, string]>([
     ['a label of an earlier run that differs', { labels: ['feature'], before: { set: ['feature'] } }, 'earlier'],
     [
       'a label that an earlier run perhaps set and that differs',

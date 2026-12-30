@@ -83,9 +83,11 @@ export function triageWorld(memory: Memory, changes: WorldChanges = {}) {
   const spend = (milliseconds: number) => ports.clock.sleep(milliseconds);
   let { answer = goodAnswer() } = changes;
   const agentHarness = memory.memoryAgentHarness({
+    traits: { efforts: ['high'] },
     run: async (task) => {
       await changes.during?.(github, spend);
-      return { output: outputOf(answerTo(answer, task)), usage: changes.usage };
+      const { usage, refusedConnections } = changes;
+      return { output: outputOf(answerTo(answer, task)), usage, refusedConnections };
     },
   });
   const run = runnerOf({ ...ports, agentHarness });

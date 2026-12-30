@@ -388,16 +388,19 @@ describe('failure cases', () => {
     });
   });
 
-  it('records a write that fails with what was already written, and tries it again', async () => {
+  it('records a write that GitHub refuses with what was already written, and tries it again', async () => {
     // ARRANGE
     const subject = world({ labelsStep: 2 });
-    subject.github.failures.add('issue edit');
+    const { labels } = subject.github;
+    subject.github.before.set('issue edit', () => labels.splice(labels.indexOf('domain:markdown'), 1));
     // ACT
     const actual = await subject.run('triage', '--all', '--write');
-    subject.github.failures.clear();
+    subject.github.before.clear();
+    labels.push('domain:markdown');
     await subject.run('triage', '--all', '--write');
     // ASSERT
-    expect([actual.code, actual.err]).toEqual([1, 'issue triage: write: gh ended with code 1: HTTP 502\n']);
+    expect(actual.code).toBe(1);
+    expect(actual.err).toContain("write: gh ended with code 1: failed to update: 'domain:markdown' not found\n");
     expect(subject.records()[0]).toMatchObject({ kind: 'failed', written: { comment: 'created', labels: [] } });
     expect(subject.github.writes).toEqual(['comment 12', 'label 12 bug,domain:markdown', 'update comment 101']);
   });
@@ -513,6 +516,29 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('can read a record that holds every optional field', async () => {
+    // ARRANGE
+    const usage = { inputTokens: 1, cachedInputTokens: 0, outputTokens: 2, costDollars: 0.25, premiumRequests: 3 };
+    const subject = world({ labelsStep: 2, usage, refusedConnections: ['CONNECT example.com:443'] });
+    const ticket = subject.github.tickets.get(12) ?? subject.github.add(12);
+    for (const [author, text] of [
+      ['maintainer', '<!-- hancrafted issue triage -->\none'],
+      ['maintainer', '<!-- hancrafted issue triage -->\ntwo'],
+      ['stranger', 'me too'],
+    ] as const)
+      subject.github.say(ticket, author, text);
+    // ACT
+    await subject.run('triage', '12', '--write', '--model', 'opus', '--effort', 'high');
+    const { out } = await subject.run('summary', '--json');
+    // ASSERT
+    expect(subject.records()[0]).toMatchObject({
+      ...{ model: 'opus', effort: 'high', leftOutComments: 1, usage },
+      refusedConnections: ['CONNECT example.com:443'],
+      written: { comment: 'updated', ownComments: 2, labels: ['bug', 'domain:markdown'] },
+    });
+    expect(JSON.parse(out)).toMatchObject({ unreadable: [], tickets: [{ kind: 'triaged', usage }] });
+  });
+
   it('does not change a marked comment of a stranger', async () => {
     // ARRANGE
     const subject = world();

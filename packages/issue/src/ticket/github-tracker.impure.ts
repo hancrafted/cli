@@ -1,8 +1,9 @@
 import type { AbsolutePath, Ports, ProcessResult } from '@hancrafted/kernel';
 import { isLogin, labelNamesFrom, mayWriteFrom, waitingFrom } from './github-answer-json.pure.ts';
-import { githubProblem } from './github-answer.pure.ts';
+import { githubProblem, isClearRefusal, noAnswer } from './github-answer.pure.ts';
 import { TICKET_FIELDS, ticketFrom } from './ticket-json.pure.ts';
 import type { OwnComments } from './ticket.types.ts';
+import { RefusedByTrackerError } from './tracker-error.pure.ts';
 import type { Tracker } from './tracker.types.ts';
 import { markedComment } from './triage-comment.pure.ts';
 
@@ -61,8 +62,8 @@ function ghOf(ports: GithubPorts, where: Where): Gh {
   const run = (call: Call): Promise<ProcessResult> => ran(ports, where, call);
   const checked = (result: ProcessResult, { id = '' }: Call): string => {
     const problem = githubProblem(result, { id, repository: where.repository, limitSeconds: LIMIT_SECONDS });
-    if (problem !== undefined) throw new Error(problem);
-    return result.stdout;
+    if (problem === undefined) return result.stdout;
+    throw isClearRefusal(result) ? new RefusedByTrackerError(problem) : new Error(problem);
   };
   const text = async (call: Call): Promise<string> => checked(await run(call), call);
   return { run, text, json: async (call) => documentOf(await text(call)) };
@@ -73,7 +74,9 @@ async function permitted(gh: Gh, repository: string, author: string): Promise<bo
   const result = await gh.run({ args: ['api', `repos/${repository}/collaborators/${author}/permission`] });
   if (result.code === 0) return mayWriteFrom(documentOf(result.stdout));
   if (result.stderr.includes(NOT_FOUND)) return false;
-  throw new Error(`gh cannot tell whether ${author} may write: ${result.stderr.trim()}`);
+  throw new Error(
+    `gh cannot tell whether ${author} may write: ${noAnswer(result, LIMIT_SECONDS) ?? result.stderr.trim()}`,
+  );
 }
 
 function askingOnce(ask: (author: string) => Promise<boolean>): (author: string) => Promise<boolean> {

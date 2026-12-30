@@ -18,6 +18,8 @@ const LABELS = ['bug', 'domain:markdown'];
 
 const EDIT = 'issue edit';
 
+const REFUSED = "issue triage: write: gh ended with code 1: failed to update: 'domain:markdown' not found\n";
+
 const NEVER = new Promise<never>(() => undefined);
 
 const ticketOf = ({ github }: { readonly github: Github }) => github.tickets.get(12) ?? github.add(12);
@@ -166,18 +168,35 @@ describe('failure cases', () => {
     expect([actual.code, subject.github.writes]).toEqual([1, []]);
   });
 
-  it('reads the ticket again after a label write that failed, and records what is there', async () => {
+  it('reads the ticket again after a label write that GitHub refused, and records what is there', async () => {
     // ARRANGE
     const subject = world();
-    subject.github.before.set(EDIT, () => ticketOf(subject).labels.push('bug'));
-    subject.github.failures.add(EDIT);
+    subject.github.before.set(EDIT, () => {
+      ticketOf(subject).labels.push('bug');
+      subject.github.labels.splice(subject.github.labels.indexOf('domain:markdown'), 1);
+    });
     // ACT
     const actual = await subject.run(...WRITE);
     // ASSERT
-    expect([actual.code, actual.err]).toEqual([1, 'issue triage: write: gh ended with code 1: HTTP 502\n']);
+    expect([actual.code, actual.err]).toEqual([1, REFUSED]);
     expect(subject.records()[0]).toMatchObject({ kind: 'failed', written: { comment: 'created', labels: ['bug'] } });
     expect(bodyOf(subject)).toContain('> Triage set ` bug `.');
     expect(bodyOf(subject)).toContain('> Triage could not set ` domain:markdown `.');
+  });
+
+  it.each([
+    ['timed out', 'stalled', 'gh did not answer within 60 seconds'],
+    ['got no clear answer', 'failures', 'gh ended with code 1: HTTP 502'],
+  ] as const)('records unknown for labels that are absent after a write that %s', async (_how, kind, reason) => {
+    // ARRANGE
+    const subject = world();
+    subject.github[kind].add(EDIT);
+    // ACT
+    const actual = await subject.run(...WRITE);
+    // ASSERT
+    expect([actual.code, actual.err]).toEqual([1, `issue triage: write: ${reason}\n`]);
+    expect(subject.records()[0]).toMatchObject({ kind: 'failed', written: { labels: 'unknown' } });
+    expect(bodyOf(subject)).toContain('> It is unknown whether triage set ` bug `.');
   });
 
   it('records unknown when the ticket cannot be read after the failed write', async () => {

@@ -1,7 +1,8 @@
 import type { TriageConfig } from '../config/config.types.ts';
 import type { Records, Unreadable } from '../record/decision.types.ts';
-import { labelsBefore, setLabelsOf } from '../record/set-labels.pure.ts';
+import { historyOf, judgedOf } from '../record/history.pure.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
+import { RefusedByTrackerError } from '../ticket/tracker-error.pure.ts';
 import { changesSince } from '../triage/changes.pure.ts';
 import { commentText } from '../triage/comment.pure.ts';
 import { hasLabel } from '../triage/field-labels.pure.ts';
@@ -28,13 +29,15 @@ type Sent<Part extends keyof Written> = { readonly written: Pick<Written, Part>;
 
 const NOTHING: Written = { labels: [] };
 
-async function afterFailedLabels(write: Write, add: readonly string[], problem: string): Promise<Sent<'labels'>> {
+async function afterFailedLabels(write: Write, add: readonly string[], error: unknown): Promise<Sent<'labels'>> {
+  const problem = `write: ${reasonOf(error)}`;
   try {
     const { labels } = await write.tracker.read(write.reading.ticket.id);
     const there = add.filter((label) => hasLabel(labels, label));
-    return { written: { labels: there }, reasons: there.length === add.length ? [] : [problem] };
-  } catch (error) {
-    return { written: { labels: 'unknown' }, reasons: [problem, `read the ticket again: ${reasonOf(error)}`] };
+    if (there.length === add.length) return { written: { labels: there }, reasons: [] };
+    return { written: { labels: error instanceof RefusedByTrackerError ? there : 'unknown' }, reasons: [problem] };
+  } catch (unread) {
+    return { written: { labels: 'unknown' }, reasons: [problem, `read the ticket again: ${reasonOf(unread)}`] };
   }
 }
 
@@ -47,7 +50,7 @@ async function sendLabels(write: Write, add: readonly string[]): Promise<Sent<'l
     await tracker.addLabels(ticket, add);
     return { written: { labels: add }, reasons: [] };
   } catch (error) {
-    return afterFailedLabels(write, add, `write: ${reasonOf(error)}`);
+    return afterFailedLabels(write, add, error);
   }
 }
 
@@ -99,8 +102,8 @@ async function checkedAndSent(write: Write, records: Records): Promise<Writes> {
   if (changes.length > 0) return { kind: 'dropped', reasons: changes, written: NOTHING };
   const late = tooLateToWrite(write.spent());
   if (late !== undefined) return { kind: 'failed', reasons: [late], written: NOTHING };
-  const before = labelsBefore(setLabelsOf(records, ticket.id));
-  const plan = planLabels(config, { proposal, labels: ticket.labels, before });
+  const current = { at: Number.POSITIVE_INFINITY, proposal };
+  const plan = planLabels(historyOf({ config, records, ticket }, judgedOf(records, ticket.id), current));
   return send(write, { ticket, plan, unreadable: records.unreadable });
 }
 

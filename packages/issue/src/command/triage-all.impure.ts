@@ -1,7 +1,7 @@
 import type { ExitCode, Io } from '@hancrafted/kernel';
 import { basisOf, triagedBefore } from '../record/basis.pure.ts';
 import type { DecisionKind } from '../record/decision.types.ts';
-import { PullRequestError } from '../ticket/ticket-json.pure.ts';
+import { PullRequestError } from '../ticket/tracker-error.pure.ts';
 import { notWaiting } from '../triage/judge-run.pure.ts';
 import { privateReading } from '../triage/reading.pure.ts';
 import type { Reading } from '../triage/reading.types.ts';

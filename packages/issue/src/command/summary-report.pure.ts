@@ -69,5 +69,8 @@ export function summaryText({ tickets, unreadable, offline }: Given): string {
   return `${lines.join('\n').trimEnd()}\n`;
 }
 
+const printableValue = (_key: string, value: unknown): unknown =>
+  typeof value === 'string' ? printable(value) : value;
+
 export const summaryJson = ({ tickets, unreadable, offline }: Given): string =>
-  `${JSON.stringify({ offline, tickets, unreadable })}\n`;
+  `${JSON.stringify({ offline, tickets, unreadable }, printableValue)}\n`;

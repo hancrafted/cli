@@ -53,6 +53,17 @@ describe('success cases', () => {
     expect(subject.records()[0]).toMatchObject({ leftOutComments: 0 });
   });
 
+  it('sends the comments of a managed user, whose login holds an underscore', async () => {
+    // ARRANGE
+    const subject = world();
+    subject.github.permissions.set('han_corp', 'write');
+    say(subject, 'han_corp', 'It happens on Linux too.');
+    // ACT
+    await subject.run(...WRITE);
+    // ASSERT
+    expect(subject.tasks()[0]?.message).toContain('It happens on Linux too.');
+  });
+
   it('publishes the reasons when everything that the agent read is by people who may write', async () => {
     // ARRANGE
     const subject = world();
@@ -166,6 +177,31 @@ describe('failure cases', () => {
     expect(subject.records()[0]).toMatchObject({ kind: 'dropped', reasons: ['its comments changed'] });
     expect(subject.github.writes).toEqual([]);
   });
+
+  it('says that the call timed out when it cannot tell whether an author may write', async () => {
+    // ARRANGE
+    const subject = world();
+    subject.github.stalled.add('api repos');
+    // ACT
+    const actual = await subject.run(...WRITE);
+    // ASSERT
+    expect([actual.code, subject.tasks()]).toEqual([1, []]);
+    expect(actual.err).toContain('gh cannot tell whether maintainer may write: gh did not answer within 60 seconds\n');
+  });
+
+  it.each(['../../x', 'a/b', 'a%2Fb', 'a?b', 'a#b', 'a b', 'a.b', 'app/x', '_/', 'a[bot]/x'])(
+    'never puts the author %j into the path of a call',
+    async (author) => {
+      // ARRANGE
+      const subject = world();
+      say(subject, author, REQUEST);
+      // ACT
+      await subject.run(...WRITE);
+      // ASSERT
+      expect(permissionCalls(subject)).toHaveLength(1);
+      expect(subject.tasks()[0]?.message).not.toContain(REQUEST);
+    },
+  );
 
   it('starts no agent when it cannot tell whether the author of a comment may write', async () => {
     // ARRANGE

@@ -2,9 +2,10 @@ import type { PartConfig, TriageConfig } from '../config/config.types.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import { hasLabel } from '../triage/field-labels.pure.ts';
 import type { Proposal } from '../triage/proposal.types.ts';
-import type { Decision, Records } from './decision.types.ts';
+import type { Records } from './decision.types.ts';
 import { fieldEvidence } from './field-evidence.pure.ts';
-import type { History, Proposed } from './field-evidence.types.ts';
+import type { History, Judged } from './field-evidence.types.ts';
+import { historyOf, judgedOf, proposedAt } from './history.pure.ts';
 import { labelsBefore, setLabelsOf } from './set-labels.pure.ts';
 import type { DecisionSummary, NewestRun, TicketSummary } from './summary.types.ts';
 import type { Verdict } from './verdict.types.ts';
@@ -17,15 +18,8 @@ interface Given {
   readonly ticket?: Ticket;
 }
 
-type Judged = Decision & { readonly proposal: Proposal };
-
-const isJudged = (decision: Decision): decision is Judged =>
-  decision.proposal !== undefined && decision.kind !== 'dropped';
-
 const valuesOf = ({ fields }: Proposal): Readonly<Record<string, readonly string[]>> =>
   Object.fromEntries(Object.entries(fields).map(([name, choices]) => [name, choices.map(({ value }) => value)]));
-
-const proposedAt = ({ time, proposal }: Judged): Proposed => ({ at: Date.parse(time), proposal });
 
 const unknownVerdict = ({ fields = [] }: PartConfig, { proposal }: Judged): Verdict | undefined =>
   fields.some((name) => (proposal.fields[name]?.length ?? 0) > 0) ? 'unknown' : undefined;
@@ -40,14 +34,14 @@ function knownVerdict({ fields = [] }: PartConfig, history: History): Verdict | 
 }
 
 function verdictsOf(
-  { config, records, run, ticket }: Given,
+  { config, records, ticket }: Given,
   decision: Judged,
   earlier: readonly Judged[],
 ): DecisionSummary['verdicts'] {
-  const set = setLabelsOf(records, run.ticket);
-  const proposals = { earlier: earlier.map(proposedAt), current: proposedAt(decision) };
   const verdictOfPart = (part: PartConfig): Verdict | undefined =>
-    ticket === undefined ? unknownVerdict(part, decision) : knownVerdict(part, { config, ticket, set, ...proposals });
+    ticket === undefined
+      ? unknownVerdict(part, decision)
+      : knownVerdict(part, historyOf({ config, records, ticket }, earlier, proposedAt(decision)));
   return Object.fromEntries(
     Object.entries(config.parts).flatMap(([name, part]) => {
       const verdict = verdictOfPart(part);
@@ -59,7 +53,7 @@ function verdictsOf(
 export function ticketSummary(given: Given): TicketSummary {
   const { records, run, ticket } = given;
   const { perhapsSet } = labelsBefore(setLabelsOf(records, run.ticket));
-  const judged = records.decisions.filter((decision) => decision.ticket === run.ticket).filter(isJudged);
+  const judged = judgedOf(records, run.ticket);
   return {
     ...run,
     labels: ticket?.labels ?? null,

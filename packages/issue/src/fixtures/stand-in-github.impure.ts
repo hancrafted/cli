@@ -3,6 +3,8 @@ import type { StandInState, StandInTicket } from './stand-in-github.types.ts';
 
 const ME = 'maintainer';
 
+const REPOSITORY = 'octocat/tools';
+
 const TICKET_JSON = 'number title body labels state author updatedAt createdAt comments url'.split(' ');
 
 const UNRESOLVED = 'GraphQL: Could not resolve to an issue or pull request with the number of';
@@ -12,6 +14,8 @@ const NOT_FOUND = 'gh: Not Found (HTTP 404)';
 const LIMIT_OF_GH = 30;
 
 const ok = (stdout: string): ProcessResult => ({ code: 0, stdout, stderr: '', milliseconds: 1 });
+
+const NO_ANSWER = { code: null, stdout: '', stderr: '', timedOut: true, milliseconds: 60_000 };
 
 const refused = (stderr: string): ProcessResult => ({ code: 1, stdout: '', stderr, milliseconds: 1 });
 
@@ -31,7 +35,8 @@ const ticket = (number: number, changes: Partial<StandInTicket> = {}): StandInTi
 function flagsOf(words: readonly string[], allowed: readonly string[]): Record<string, string> | undefined {
   const names = words.filter((_, index) => index % 2 === 0);
   if (!names.every((name) => allowed.includes(name))) return undefined;
-  return Object.fromEntries(names.map((name, index) => [name, words[index * 2 + 1] ?? '']));
+  const flags = Object.fromEntries(names.map((name, index) => [name, words[index * 2 + 1] ?? '']));
+  return flags['--repo'] === REPOSITORY ? flags : undefined;
 }
 
 const commentJson = (number: number) => (each: StandInTicket['comments'][number]) => ({
@@ -163,6 +168,7 @@ function stateOf(): StandInState {
     writes: [],
     failures: new Set(),
     lost: new Set(),
+    stalled: new Set(),
     before: new Map(),
     say(on, author, body) {
       lastComment += 1;
@@ -186,6 +192,7 @@ export function standInGithub() {
       for (const [start, act] of state.before) if (call.startsWith(start)) await act();
     },
     respond(request: ProcessRequest): ProcessResult {
+      if (isAmong(state.stalled, request.args)) return NO_ANSWER;
       const answered = answer(state, request);
       return isAmong(state.lost, request.args) ? { ...answered, code: null, stdout: '', timedOut: true } : answered;
     },

@@ -23,6 +23,7 @@ export interface StandInState {
   readonly writes: string[];
   readonly failures: Set<string>;
   readonly lost: Set<string>;
+  readonly stalled: Set<string>;
   readonly before: Map<string, () => unknown>;
   say(on: StandInTicket, author: string, body: string): number;
 }

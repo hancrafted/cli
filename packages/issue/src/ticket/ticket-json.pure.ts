@@ -9,6 +9,7 @@ import {
   valueAt,
 } from '../config/shape.pure.ts';
 import type { Check } from '../config/shape.types.ts';
+import { PullRequestError } from './tracker-error.pure.ts';
 import { isTriageComment } from './triage-comment.pure.ts';
 import type { TrackerTicket } from './ticket-json.types.ts';
 import type { OwnComments, Ticket } from './ticket.types.ts';
@@ -16,12 +17,6 @@ import type { OwnComments, Ticket } from './ticket.types.ts';
 export const TICKET_FIELDS = 'number,title,body,labels,state,author,updatedAt,comments,url';
 
 const PULL_REQUEST_URL = /\/pull\/[0-9]+$/;
-
-export class PullRequestError extends Error {
-  constructor(id: string) {
-    super(`ticket ${id} is a pull request`);
-  }
-}
 
 const COMMENT_ID = /#issuecomment-(\d+)$/;
 

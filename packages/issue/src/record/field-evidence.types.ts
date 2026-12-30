@@ -1,7 +1,10 @@
 import type { TriageConfig } from '../config/config.types.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import type { Proposal } from '../triage/proposal.types.ts';
+import type { Decision } from './decision.types.ts';
 import type { SetLabels } from './set-labels.types.ts';
+
+export type Judged = Decision & { readonly proposal: Proposal };
 
 export interface Proposed {
   readonly at: number;

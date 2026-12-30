@@ -131,7 +131,20 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('keeps the overruling of a label that is gone when the newest proposal of the field is empty', async () => {
+  it('prints no control or bidirectional character, also with --json', async () => {
+    // ARRANGE
+    const subject = world();
+    await subject.run(...WRITE);
+    setLabels(subject, 'needs-triage', '\u202Eevil\u009B31m\u001B');
+    // ACT
+    const { out } = await subject.run('summary', '--json');
+    // ASSERT
+    const { tickets } = JSON.parse(out) as { tickets: { labels: string[] }[] };
+    expect(out.trimEnd()).not.toMatch(/[\p{Cc}\p{Cf}]/u);
+    expect(tickets[0]?.labels).toEqual(['needs-triage', ' evil 31m ']);
+  });
+
+  it('keeps the overruling of a label that is gone, and gives a later empty proposal of the field no verdict', async () => {
     // ARRANGE
     const subject = world({ concernStep: 2, answer: answer('bug', ['markdown'], ['security']) });
     await subject.run(...WRITE);
@@ -141,7 +154,24 @@ describe('failure cases', () => {
     // ACT
     const [actual] = await ticketsOf(subject);
     // ASSERT
-    expect(actual?.decisions.map(({ verdicts }) => verdicts.concern)).toEqual(['overruled', 'overruled']);
+    expect(actual?.decisions.map(({ verdicts }) => verdicts.concern)).toEqual(['overruled', undefined]);
+  });
+
+  it('takes a label that lands after its write timed out for one of triage, not of the Maintainer', async () => {
+    // ARRANGE
+    const subject = world({ answer: answer('bug') });
+    subject.github.stalled.add('issue edit');
+    await subject.run(...WRITE);
+    subject.github.stalled.clear();
+    // ACT
+    setLabels(subject, 'needs-triage', 'bug', 'domain:markdown');
+    const landed = await verdictsOf(subject);
+    setLabels(subject, 'needs-triage');
+    await subject.run(...WRITE);
+    const removed = await verdictsOf(subject);
+    // ASSERT
+    expect([landed, removed]).toEqual([['open'], ['unknown', 'unknown']]);
+    expect(subject.github.tickets.get(12)?.labels).toEqual(['needs-triage']);
   });
 
   it('gives a dropped decision no verdict and shows the drop', async () => {
@@ -228,6 +258,81 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('judges a later "none" by its own rule when the Maintainer removed the label of triage', async () => {
+    // ARRANGE
+    const subject = world({ answer: answer('bug', ['markdown']) });
+    await subject.run(...WRITE);
+    setLabels(subject, 'needs-triage', 'bug');
+    subject.answerWith(answer('bug', ['none']));
+    const second = await subject.run(...WRITE);
+    // ACT
+    const waiting = await verdictsOf(subject);
+    setLabels(subject, 'bug');
+    const left = await verdictsOf(subject);
+    // ASSERT
+    expect([waiting, left]).toEqual([
+      ['overruled', 'open'],
+      ['overruled', 'confirmed'],
+    ]);
+    expect(`${second.out}${bodyOf(subject)}`).not.toContain('Overruled');
+  });
+
+  const SECURITY = ['security'];
+  const PERFORMANCE = ['performance'];
+  const BOTH = [...PERFORMANCE, ...SECURITY];
+
+  interface Sequence {
+    readonly runs: readonly (readonly string[])[];
+    readonly kept?: readonly string[];
+    readonly labels: readonly string[];
+    readonly verdict: string | undefined;
+  }
+
+  const SEQUENCES: readonly (readonly [string, Sequence])[] = [
+    ['proposes the removed label again', { runs: [SECURITY, SECURITY], labels: [], verdict: 'overruled' }],
+    [
+      'proposes it again beside the kept one',
+      { runs: [BOTH, PERFORMANCE, BOTH], kept: PERFORMANCE, labels: PERFORMANCE, verdict: 'overruled' },
+    ],
+    [
+      'proposes it again after a run that proposed nothing',
+      { runs: [SECURITY, [], SECURITY], labels: [], verdict: 'overruled' },
+    ],
+    ['proposes another label', { runs: [SECURITY, PERFORMANCE], labels: [], verdict: 'overruled' }],
+    [
+      'proposes another label after a run that proposed nothing',
+      { runs: [SECURITY, [], PERFORMANCE], labels: PERFORMANCE, verdict: 'open' },
+    ],
+    [
+      'proposes only the kept label',
+      { runs: [BOTH, PERFORMANCE], kept: PERFORMANCE, labels: PERFORMANCE, verdict: 'open' },
+    ],
+    ['proposes nothing', { runs: [SECURITY, []], labels: [], verdict: undefined }],
+    [
+      'proposes nothing beside the kept one',
+      { runs: [BOTH, []], kept: PERFORMANCE, labels: PERFORMANCE, verdict: undefined },
+    ],
+  ];
+
+  it.each(SEQUENCES)('says the same in the comment and the summary when a run %s', async (_name, sequence) => {
+    // ARRANGE
+    const { runs, kept = [], labels, verdict } = sequence;
+    const [first = [], ...later] = runs;
+    const subject = world({ concernStep: 2, answer: answer('bug', ['markdown'], first) });
+    await subject.run(...WRITE);
+    setLabels(subject, 'needs-triage', 'bug', 'domain:markdown', ...kept);
+    // ACT
+    for (const concern of later) {
+      subject.answerWith(answer('bug', ['markdown'], concern));
+      await subject.run(...WRITE);
+    }
+    // ASSERT
+    const [actual] = await ticketsOf(subject);
+    expect(actual?.decisions.at(-1)?.verdicts.concern).toBe(verdict);
+    expect(bodyOf(subject).includes('Overruled')).toBe(verdict === 'overruled');
+    expect(subject.github.tickets.get(12)?.labels.slice(3)).toEqual(labels);
+  });
+
   it('takes a label that only a later decision set, and that is gone, for no word on an earlier one', async () => {
     // ARRANGE
     const subject = world({ answer: answer('bug', ['none']) });
@@ -280,7 +385,7 @@ describe('edge cases', () => {
     expect(actual?.reasons).toEqual(['later']);
   });
 
-  it('takes no label for set that triage set on another ticket', async () => {
+  it('takes nothing from another ticket: neither its decisions nor the labels that triage set on it', async () => {
     // ARRANGE
     const subject = world();
     subject.github.add(13);
@@ -288,6 +393,7 @@ describe('edge cases', () => {
     // ACT
     await subject.run(...WRITE);
     // ASSERT
+    expect((await ticketsOf(subject)).map(({ decisions }) => decisions.length)).toEqual([1, 1]);
     expect(subject.github.tickets.get(12)?.labels).toEqual(['needs-triage', 'bug', 'domain:markdown']);
   });
 });

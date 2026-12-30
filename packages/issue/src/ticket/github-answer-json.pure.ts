@@ -3,7 +3,7 @@ import type { Check } from '../config/shape.types.ts';
 
 const WRITERS: readonly unknown[] = ['admin', 'write'];
 
-const LOGIN = /^[A-Za-z0-9-]+(\[bot\])?$/;
+const LOGIN = /^[A-Za-z0-9_-]+(\[bot\])?$/;
 
 const listed = <Item>(document: unknown, item: Check): readonly Item[] => {
   const problems = listOf(item)(document, 'answer');

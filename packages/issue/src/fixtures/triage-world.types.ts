@@ -2,6 +2,7 @@ import type {
   AgentAnswer,
   AgentHarness,
   AgentTask,
+  AgentTraits,
   AgentUsage,
   Ports,
   ProcessRequest,
@@ -23,7 +24,10 @@ interface MemorySeed {
 
 export interface Memory {
   readonly memoryPorts: (seed: MemorySeed) => Ports;
-  readonly memoryAgentHarness: (seed: { run(task: AgentTask): Promise<Partial<AgentAnswer>> }) => AgentHarness & {
+  readonly memoryAgentHarness: (seed: {
+    traits: Pick<AgentTraits, 'efforts'>;
+    run(task: AgentTask): Promise<Partial<AgentAnswer>>;
+  }) => AgentHarness & {
     tasks(): readonly AgentTask[];
   };
 }
@@ -38,5 +42,6 @@ export interface WorldChanges {
   readonly answer?: unknown;
   readonly during?: (github: Github, spend: Spend) => unknown;
   readonly usage?: AgentUsage;
+  readonly refusedConnections?: readonly string[];
   readonly fs?: (fs: Ports['fs']) => Partial<Ports['fs']>;
 }

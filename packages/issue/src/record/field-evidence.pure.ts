@@ -16,17 +16,24 @@ const choicesIn = ({ proposal }: Proposed, name: string) => proposal.fields[name
 
 function agreedAt({ ticket, earlier, current }: History, { name, field }: Named): number {
   const present = labelsOfField(field, ticket.labels);
-  const agrees = (each: Proposed): boolean => sameLabels(labelsOfChoices(field, choicesIn(each, name)), present);
-  return present.length === 0 ? NEVER : ([...earlier, current].findLast(agrees)?.at ?? NEVER);
+  const agrees = (each: Proposed): boolean =>
+    each.proposal.fields[name] !== undefined && sameLabels(labelsOfChoices(field, choicesIn(each, name)), present);
+  return [...earlier, current].findLast(agrees)?.at ?? NEVER;
 }
 
 function goneLabels(history: History, named: Named): Pick<FieldEvidence, 'gone' | 'perhapsGone'> {
   const { ticket, set, current } = history;
+  const proposed = labelsOfChoices(named.field, choicesIn(current, named.name));
+  if (proposed.length === 0) return { gone: [], perhapsGone: [] };
   const from = agreedAt(history, named);
-  const before = labelsBefore(set.filter(({ at }) => at >= from && at <= current.at));
+  const before = set.filter(({ at }) => at <= current.at);
+  const inQuestion = [...proposed, ...before.filter(({ at }) => at >= from).flatMap(({ labels }) => labels)];
   const gone = (labels: readonly string[]): readonly string[] =>
-    labelsOfField(named.field, labels).filter((label) => !hasLabel(ticket.labels, label));
-  return { gone: gone(before.set), perhapsGone: gone(before.perhapsSet) };
+    labelsOfField(named.field, labels).filter(
+      (label) => !hasLabel(ticket.labels, label) && hasLabel(inQuestion, label),
+    );
+  const { set: surely, perhapsSet } = labelsBefore(before);
+  return { gone: gone(surely), perhapsGone: gone(perhapsSet) };
 }
 
 export function fieldEvidence(history: History, named: Named): FieldEvidence {
