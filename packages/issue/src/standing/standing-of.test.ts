@@ -196,7 +196,7 @@ describe('failure cases', () => {
     [{ trouble: 'lower' }, 'it comes after labels, which counts as step 1'],
     [{ trouble: 'reopened' }, fell('ticket 900, which triage moved to done, was reopened')],
     [{ trouble: 'doubt' }, 'ticket 900, which triage moved to done, saw an act of which nobody can tell'],
-    [{ overruled: 1 }, fell(`a decision on ticket 1 was overruled since ${SINCE}`)],
+    [{ overruled: 1 }, fell(`a decision on ticket 1 was overruled since ${day(5)}`)],
     [{ newestScore: 'missed' }, fell(`the newest label score of this version, of ${day(4)}, missed its bar: all`)],
     [{ ledger: 'empty', newestScore: 'none' }, "no label score of this version on today's set is measured"],
     [
@@ -235,6 +235,40 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  const UNREAD = 'ticket 7 cannot be read';
+
+  it.each<[Partial<Facts['seen'][string]>, number, readonly unknown[]]>([
+    [{ unread: UNREAD }, 0, [UNREAD]],
+    [{ unread: UNREAD }, 1, [expect.stringMatching(/^1 changed ticket is still to be read: /)]],
+    [
+      { settled: [{ move: MOVE, isUnread: true, problem: 'cannot be read' }] },
+      3,
+      [expect.stringMatching(/^3 changed tickets are still to be read: /)],
+    ],
+    [{}, 3, []],
+  ])('says for a part with %o and %d tickets left over: %o', (seen, leftOver, why) => {
+    // ARRANGE
+    const facts = factsOf({ bar: ROW, seen, facts: { entries: [earnedAt(day(5), ROW)], leftOver } });
+    // ACT
+    const actual = standingOf('closing', facts);
+    // ASSERT
+    expect(actual.why).toEqual(why);
+  });
+
+  it.each([
+    [[earnedAt(day(5), BARS.kept)], day(5)],
+    [[], SINCE],
+  ])('says from when on it counts what was overruled, with the ledger %o', (entries, from) => {
+    // ARRANGE
+    const kept = factsOf({ bar: BARS.kept, facts: { entries } });
+    const row = factsOf({ bar: ROW, facts: { entries } });
+    // ACT
+    const actual = [kept, row].map((facts) => standingOf('closing', facts));
+    // ASSERT
+    expect(actual[0]).toHaveProperty('countedFrom', from);
+    expect(actual[1]).not.toHaveProperty('countedFrom');
+  });
+
   it('ends for two parts that come after each other', () => {
     // ARRANGE
     const part = { step: 2 as const, since: SINCE, bar: BARS.score };

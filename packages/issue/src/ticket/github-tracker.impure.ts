@@ -12,11 +12,13 @@ const LIMIT_SECONDS = 60;
 
 const MOST_LISTED = '1000';
 
-const ALL_STATES = ['--state', 'all', '--limit', MOST_LISTED, '--json', STATE_FIELDS];
+const MOST_STATES = '3000';
+
+const ALL_STATES = ['--state', 'all', '--limit', MOST_STATES, '--json', STATE_FIELDS];
 
 const NOT_FOUND = 'HTTP 404';
 
-type GithubPorts = Pick<Ports, 'proc' | 'machine'>;
+type GithubPorts = Pick<Ports, 'machine'> & { readonly proc: Pick<Ports['proc'], 'run'> };
 
 interface Where {
   readonly repository: string;

@@ -4,9 +4,9 @@ import type { OwnMove, Settled } from '../evidence/move.types.ts';
 import { settledMoves } from '../evidence/settled-moves.impure.ts';
 import { isUnknownModel } from '../score/unknown-model.pure.ts';
 import { dueEntry } from './due-entry.pure.ts';
-import { isSwitchedOn, lastFall } from './in-ledger.pure.ts';
+import { isSwitchedOn, lastFall, watchedFrom } from './in-ledger.pure.ts';
 import type { LedgerEntry } from './ledger.types.ts';
-import { barOf, NOTHING_SEEN, partOf, seenOf, sinceOf } from './part-of.pure.ts';
+import { barOf, NOTHING_SEEN, partOf, seenOf } from './part-of.pure.ts';
 import { readRow, readSince } from './read-tickets.impure.ts';
 import type { Asked } from './read-tickets.types.ts';
 import { standingsOf } from './standing-of.pure.ts';
@@ -30,10 +30,9 @@ const unreadPart = (isSeen: boolean, needed: number | undefined): PartSeen => ({
   ...(needed === undefined ? {} : { row: { tickets: [], unread: NOT_READ } }),
 });
 
-async function readLive(asked: Asked, part: string): Promise<PartSeen> {
-  const { config, records } = asked;
-  const live = await readSince(asked, part, sinceOf(asked, part));
-  return { ...live, settled: await settledMoves(asked, movesThatCount(config, records, part)) };
+async function readLive(asked: Asked, part: string, from: string): Promise<PartSeen> {
+  const live = await readSince(asked, part, from);
+  return { ...live, settled: await settledMoves(asked, movesThatCount(asked, part, from)) };
 }
 
 async function readPart(given: PartsAsked, facts: Facts, part: string): Promise<PartSeen> {
@@ -42,7 +41,7 @@ async function readPart(given: PartsAsked, facts: Facts, part: string): Promise<
   const isSeen = isWatched(given, facts, part);
   if (reader === undefined) return unreadPart(isSeen, needed);
   const asked = { config, records, reader, version };
-  const live = isSeen ? await readLive(asked, part) : NOTHING_SEEN;
+  const live = isSeen ? await readLive(asked, part, watchedFrom(facts, part)) : NOTHING_SEEN;
   if (needed === undefined) return live;
   return { ...live, row: await readRow(asked, { part, needed, fell: lastFall(facts, part) }) };
 }
@@ -82,7 +81,8 @@ async function settledToo({ config, records, reader, alsoSettle = [] }: PartsAsk
 export async function judgeParts(given: PartsAsked): Promise<Judged> {
   const before = factsBefore(given);
   const seen = await readParts(given, before);
-  const { written, ...facts } = writtenDown(given, { ...before, seen });
+  const leftOver = given.reader?.leftOver().length ?? 0;
+  const { written, ...facts } = writtenDown(given, { ...before, seen, leftOver });
   const settled = [...Object.values(seen).flatMap((each) => each.settled), ...(await settledToo(given))];
   return { standings: standingsOf(facts), settled, written, brokenEntries: before.brokenEntries };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BarConfig, TriageConfig } from '../config/config.types.ts';
-import { day, earnedAt, factsOf, fallenAt, NOW, scoreAt, SINCE, verdict } from '../fixtures/ledger-fixtures.pure.ts';
+import { day, earnedAt, factsOf, fallenAt, NOW, scoreAt, verdict } from '../fixtures/ledger-fixtures.pure.ts';
 import type { PartVerdict, Verdict } from '../record/verdict.types.ts';
 import { dueEntry } from './due-entry.pure.ts';
 import type { Facts } from './standing.types.ts';
@@ -59,7 +59,7 @@ describe('success cases', () => {
     // ACT
     const actual = due(facts);
     // ASSERT
-    expect(actual).toEqual(fallenAt(NOW, { why: `a decision on ticket 7 was overruled since ${SINCE}` }));
+    expect(actual).toEqual(fallenAt(NOW, { why: `a decision on ticket 7 was overruled since ${day(5)}` }));
   });
 });
 
@@ -156,7 +156,7 @@ describe('edge cases', () => {
     // ACT
     const actual = facts.map((each) => due(each));
     // ASSERT
-    const why = (field: string) => `${field}: 2 of the last 2 decisions were overruled since ${SINCE}, more than 1`;
+    const why = (field: string) => `${field}: 2 of the last 2 decisions were overruled since ${day(5)}, more than 1`;
     expect(actual).toEqual([fallenAt(NOW, { why: why('type') }), fallenAt(NOW, { why: why('domain') }), undefined]);
   });
 
@@ -182,6 +182,32 @@ describe('edge cases', () => {
     const actual = due(facts);
     // ASSERT
     expect(actual?.kind).toBe('fallen');
+  });
+
+  it.each([
+    ['after the bar was met', day(6)],
+    ['after the score that met the bar', '2026-12-04T12:00:00.000Z'],
+    ['in the moment of the score that met the bar', day(4)],
+  ])('falls by a score that missed %s, also when a later one met it', (_name, at) => {
+    // ARRANGE
+    const scores = measured(scoreAt(at, { met: false }), scoreAt(day(4)), scoreAt(day(8)));
+    const proof = { from: day(4), score: { at: day(4), progress: 'all' } };
+    const facts = factsOf({ bar: SCORE, facts: { ...scores, entries: [earnedAt(day(5), SCORE, { proof })] } });
+    // ACT
+    const actual = due(facts);
+    // ASSERT
+    const why = `a label score of this version, of ${at}, missed its bar: all`;
+    expect(actual).toEqual(fallenAt(NOW, { why }));
+  });
+
+  it('does not fall by a score that missed before the score that met the bar', () => {
+    // ARRANGE
+    const scores = measured(scoreAt(day(3), { met: false }), scoreAt(day(4)));
+    const facts = factsOf({ bar: SCORE, facts: { ...scores, entries: [earnedAt(day(5), SCORE)] } });
+    // ACT
+    const actual = due(facts);
+    // ASSERT
+    expect(actual).toBeUndefined();
   });
 
   it('earns again by proof from after the last fall', () => {

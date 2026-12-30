@@ -50,6 +50,27 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('has not decided a row by an overruling of before the horizon', () => {
+    // ARRANGE
+    const verdicts = [verdict(9, 'overruled', { actedAt: at(2) })];
+    // ACT
+    const actual = isRowDecided(verdicts, 1, at(3));
+    // ASSERT
+    expect(actual).toBe(false);
+  });
+
+  it.each([
+    [2000, false, []],
+    [3000, true, ['1']],
+  ])('knows a confirmation %d ms after the horizon: %s', (after, isDecided, tickets) => {
+    // ARRANGE
+    const verdicts = [verdict(1, 'confirmed', { time: day(1), actedAt: at(3) + after })];
+    // ACT
+    const actual = [isRowDecided(verdicts, 1, at(3)), rowOf(verdicts, { needed: 1, fell: NEVER }, at(3)).tickets];
+    // ASSERT
+    expect(actual).toEqual([isDecided, tickets]);
+  });
+
   it('has decided a row that an overruling after the horizon ends', () => {
     // ARRANGE
     const verdicts = [...confirmed(5), verdict(9, 'overruled', { actedAt: at(4) })];

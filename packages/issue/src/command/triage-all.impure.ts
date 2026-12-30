@@ -91,7 +91,8 @@ function recordedReason(all: All, started: Started, reason: string): string {
   }
 }
 
-async function oneOrFailed(all: All, id: string): Promise<Result> {
+async function oneOrFailed(given: All, id: string): Promise<Result> {
+  const all = { ...given, tracked: given.tracked.forNextTicket() };
   const started = { id, startedAt: all.ports.clock.now() };
   try {
     return await one(all, started);

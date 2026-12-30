@@ -2,31 +2,44 @@ import { describe, expect, it } from 'vitest';
 import { isUnknownModel, modelsText, unknownModelText } from './unknown-model.pure.ts';
 
 describe('success cases', () => {
-  it.each(['claude-opus-5-5', 'gpt-5.2-codex', 'claude-haiku-4-5-20251001', 'opus-next', 'm'])(
-    'takes %s for the name of one model',
-    (model) => {
-      // ARRANGE
-      const expected = [false, undefined];
-      // ACT
-      const actual = [isUnknownModel(model), unknownModelText(model)];
-      // ASSERT
-      expect(actual).toEqual(expected);
-    },
-  );
+  it.each([
+    'claude-opus-5-5',
+    'gpt-5.2-codex',
+    'claude-haiku-4-5-20251001',
+    'o3',
+    'claude-opus-4-6[1m]',
+    'autopilot-2',
+  ])('takes %s for the name of one model', (model) => {
+    // ARRANGE
+    const expected = [false, undefined];
+    // ACT
+    const actual = [isUnknownModel(model), unknownModelText(model)];
+    // ASSERT
+    expect(actual).toEqual(expected);
+  });
 });
 
 describe('failure cases', () => {
-  it.each(['auto', 'Auto', ' auto ', 'default', 'best', 'opus', 'sonnet', 'haiku', 'fable', 'opusplan', 'opus[1m]'])(
-    'takes %s for no known model',
-    (model) => {
-      // ARRANGE
-      const expected = `because ${JSON.stringify(model)} lets the CLI of the agent choose the model`;
-      // ACT
-      const actual = [isUnknownModel(model), unknownModelText(model)];
-      // ASSERT
-      expect(actual).toEqual([true, expect.stringContaining(expected)]);
-    },
-  );
+  it.each([
+    ...['auto', 'Auto', ' auto ', 'default', 'best', 'opus', 'sonnet', 'haiku', 'fable', 'opusplan', 'opus[1m]'],
+    ...['', ' ', 'm', 'opus-next', 'sonnet[1m]', 'sonnet[1m', 'gpt', 'latest', 'LATEST', 'claude-sonnet-latest'],
+    ...[
+      'claude-4-Latest',
+      'gpt-auto-5',
+      'gpt5_AUTO',
+      'latest4',
+      'claude-4[latest]',
+      'Default 2',
+      '\uFF2C\uFF21\uFF34\uFF25\uFF33\uFF34-4',
+    ],
+  ])('takes %s for no known model', (model) => {
+    // ARRANGE
+    const expected = `because ${JSON.stringify(model)} lets the CLI of the agent choose the model`;
+    // ACT
+    const actual = [isUnknownModel(model), unknownModelText(model)];
+    // ASSERT
+    expect(actual).toEqual([true, expect.stringContaining(expected)]);
+  });
 });
 
 describe('edge cases', () => {

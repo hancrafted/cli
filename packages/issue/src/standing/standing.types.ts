@@ -49,6 +49,7 @@ export interface Facts extends MeasuredRead {
   readonly entries: readonly LedgerEntry[];
   readonly brokenEntries: readonly Unreadable[];
   readonly seen: Readonly<Record<string, PartSeen>>;
+  readonly leftOver?: number;
 }
 
 export interface Counted {
@@ -77,6 +78,7 @@ export interface Standing {
   readonly score: string | null;
   readonly confirmed: number | 'unknown' | null;
   readonly confirmedNote?: string;
+  readonly countedFrom?: string;
   readonly overruled: readonly Overruled[];
   readonly unwritten?: string;
 }

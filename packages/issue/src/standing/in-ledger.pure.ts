@@ -36,6 +36,9 @@ export function standingEarned(facts: Facts, part: string): Earned | undefined {
     );
 }
 
+export const watchedFrom = (facts: Facts, part: string): string =>
+  standingEarned(facts, part)?.at ?? sinceOf(facts, part);
+
 export function isSwitchedOn(facts: Facts, part: string): boolean {
   const earned = standingEarned(facts, part);
   return partOf(facts, part).step === 2 && earned !== undefined && timeOf(earned) < Date.parse(sinceOf(facts, part));

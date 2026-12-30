@@ -1,3 +1,4 @@
+import { LAG_OF_AN_EVENT } from '../ticket/lag.pure.ts';
 import type { PartVerdict } from '../record/verdict.types.ts';
 import { confirmedInARow, onePerTicket } from './counted.pure.ts';
 import type { Counted, Counting } from './standing.types.ts';
@@ -11,16 +12,16 @@ interface Wanted {
   readonly fell: number;
 }
 
-const after = (verdicts: readonly PartVerdict[], time: number): readonly Counted[] =>
-  onePerTicket(verdicts).filter(({ position }) => position > time);
+const confirmedAfter = (verdicts: readonly PartVerdict[], horizon: number): readonly Counted[] =>
+  confirmedInARow(onePerTicket(verdicts)).filter(({ position }) => position > horizon + LAG_OF_AN_EVENT);
 
 export function isRowDecided(verdicts: readonly PartVerdict[], needed: number, horizon: number): boolean {
-  const known = after(verdicts, horizon);
-  return known.some(({ verdict }) => verdict === 'overruled') || confirmedInARow(known).length >= needed;
+  const isEnded = onePerTicket(verdicts).some(({ verdict, position }) => verdict === 'overruled' && position > horizon);
+  return isEnded || confirmedAfter(verdicts, horizon).length >= needed;
 }
 
 export function rowOf(verdicts: readonly PartVerdict[], { needed, fell }: Wanted, horizon = EVERY_TIME): Counting {
-  const confirmed = confirmedInARow(after(verdicts, Math.max(fell, horizon)));
+  const confirmed = confirmedAfter(verdicts, horizon).filter(({ position }) => position > fell);
   const proving = confirmed.slice(0, needed);
   return {
     tickets: confirmed.map(({ ticket }) => ticket),

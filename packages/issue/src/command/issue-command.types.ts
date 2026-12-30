@@ -24,7 +24,9 @@ export interface IssueSettings {
 export interface Tracked {
   readonly tracker: Tracker;
   readonly store: DecisionStore;
-  readonly readerNow: () => TicketReader;
+  readonly readerNow: (mostCalls?: number) => TicketReader;
+  readonly callsLeft: () => number;
+  readonly forNextTicket: () => Tracked;
 }
 
 export interface Triage {

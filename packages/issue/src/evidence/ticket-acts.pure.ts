@@ -1,4 +1,5 @@
 import type { TriageConfig } from '../config/config.types.ts';
+import { LAG_OF_AN_EVENT } from '../ticket/lag.pure.ts';
 import type { TicketState } from '../ticket/ticket.types.ts';
 import type { TicketEvent } from '../ticket/tracker.types.ts';
 import { firstTime, isLanding, lastTime, stateLabel, timeOfMove } from './landing.pure.ts';
@@ -11,8 +12,6 @@ interface Given {
   readonly events: readonly TicketEvent[];
   readonly moves: readonly OwnMove[];
 }
-
-export const LAG_OF_AN_EVENT = 2000;
 
 const isKnown = ({ made }: OwnMove): boolean => made === true;
 

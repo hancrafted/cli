@@ -3,7 +3,7 @@ import { doubtfulMove } from '../evidence/held-parts.pure.ts';
 import type { Unreadable } from '../record/decision.types.ts';
 import { isUnknownModel } from '../score/unknown-model.pure.ts';
 import { overruledSince } from './fall.pure.ts';
-import { newestFall, standingEarned } from './in-ledger.pure.ts';
+import { newestFall, standingEarned, watchedFrom } from './in-ledger.pure.ts';
 import { barOf, partOf, seenOf, sinceOf } from './part-of.pure.ts';
 import { MOST_TICKETS } from './row.pure.ts';
 import { missedScore, missingScore, SCORE_NAMES, scoreLine } from './scores.pure.ts';
@@ -53,9 +53,17 @@ function ledgerReason(facts: Facts, part: string): Reason {
 const scoreFileReason = (facts: Facts, part: string): Reason =>
   barOf(facts, part).score === undefined ? undefined : facts.problems[0];
 
+function leftOverReason(leftOver: number): string {
+  const tickets = leftOver === 1 ? '1 changed ticket is' : `${leftOver} changed tickets are`;
+  return `${tickets} still to be read: one run asks GitHub only so often, and the next run reads on`;
+}
+
 function unreadReason(facts: Facts, part: string): Reason {
   const { unread, settled } = seenOf(facts, part);
-  return doubtfulMove(facts.config, part, settled) ?? unread;
+  const { leftOver = 0 } = facts;
+  const isUnread = unread !== undefined || settled.some((each) => each.isUnread);
+  if (isUnread && leftOver > 0) return leftOverReason(leftOver);
+  return doubtfulMove(settled, sinceOf(facts, part)) ?? unread;
 }
 
 function lowerBefore(facts: Facts, part: string, seen: readonly string[]): Reason {
@@ -114,13 +122,15 @@ export function standingOf(part: string, facts: Facts): Standing {
   const { step: configured, bar = null, since } = partOf(facts, part);
   const { unread, unwritten } = seenOf(facts, part);
   const step = configured === 1 ? { now: 1 as const, why: notesOf(facts, part) } : stepOf(facts, part);
+  const overruled = unread === undefined ? overruledSince(facts, part) : [];
   return {
     ...{ part, configured, ...step },
     ...(unwritten === undefined ? {} : { unwritten }),
     ...(since === undefined ? {} : { since }),
     ...{ bar, ...inLedger(facts, part), score: scoreLine(facts, barOf(facts, part).score) },
     ...rowOfPart(facts, part),
-    overruled: unread === undefined ? overruledSince(facts, part) : [],
+    ...(overruled.length === 0 ? {} : { countedFrom: watchedFrom(facts, part) }),
+    overruled,
   };
 }
 

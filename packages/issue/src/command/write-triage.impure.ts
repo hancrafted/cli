@@ -62,7 +62,7 @@ async function send(write: Write, ready: Ready): Promise<Writes> {
 async function asItStands(write: Write, records: Records) {
   const { config, version } = write;
   if (Object.values(config.parts).every(({ step }) => step === 1)) return { write, heldBack: [] };
-  const given = { config, records, version, reader: write.readerNow(), ...write.onThisMachine() };
+  const given = { config, records, version, reader: write.readerNow(write.callsLeft()), ...write.onThisMachine() };
   const { standings } = await judgeParts(given);
   const heldBack = fallenBack(standings);
   if (records.unreadable.length > 0) return { write, heldBack };

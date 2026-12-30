@@ -67,6 +67,19 @@ describe('failure cases', () => {
     expect(actual).toEqual([]);
   });
 
+  it.each([
+    ['2026-12-04T00:00:01Z', []],
+    ['2026-12-04T00:00:02Z', []],
+    ['2026-12-04T00:00:03Z', ['1']],
+  ])('counts a confirmation of %s after an overruling of 00:00:00 as %o, for GitHub shows acts late', (time, row) => {
+    // ARRANGE
+    const verdicts = [actedOn(1, 'confirmed', time), actedOn(2, 'overruled', day(4))];
+    // ACT
+    const actual = rowOf(verdicts);
+    // ASSERT
+    expect(actual).toEqual(row);
+  });
+
   it('counts a ticket as overruled when any of its decisions is', () => {
     // ARRANGE
     const verdicts = [

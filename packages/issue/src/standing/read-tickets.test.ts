@@ -56,6 +56,7 @@ function given(tickets: Readonly<Record<string, Old>>, failing: readonly string[
   const reader = {
     state: (id: string) => answer(`state ${id}`, stateOf(id, tickets[id] ?? {})),
     events: (id: string) => answer(`events ${id}`, eventsOf(tickets[id] ?? {})),
+    leftOver: () => [],
   };
   const decisions = Object.entries(tickets).flatMap(([id, old]) => decisionsOf(id, old));
   const records: Records = { decisions, intents: [], unreadable: [] };
@@ -124,12 +125,16 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('reads one more ticket whose event can be shown up to two seconds after the ticket changed', async () => {
+  it.each([
+    ['one second after the change of that ticket', '2026-12-05T00:00:01.000Z', NEVER],
+    ['four seconds after it, which can be two after the overruling', '2026-12-05T00:00:04.000Z', NEVER],
+    ['after a fall that came between the two', '2026-12-05T00:00:04.000Z', Date.parse('2026-12-05T00:00:03.000Z')],
+  ])('reads an overruled ticket before it counts a confirmation %s', async (_name, closed, fell) => {
     // ARRANGE
     const late = { refined: '2026-12-05T00:00:02.000Z', updatedAt: day(5) };
-    const { subject } = given({ 1: { closed: '2026-12-05T00:00:01.000Z' }, 2: late });
+    const { subject } = given({ 1: { closed }, 2: late });
     // ACT
-    const actual = await readRow(subject, row(1));
+    const actual = await readRow(subject, row(1, fell));
     // ASSERT
     expect(actual).toEqual({ tickets: [] });
   });

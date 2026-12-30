@@ -345,7 +345,7 @@ function world() {
   };
 }
 
-const WITH_WRITES = ['--write', '--config', 'writes.config.yaml', '--model', 'm'];
+const WITH_WRITES = ['--write', '--config', 'writes.config.yaml', '--model', 'm1'];
 
 const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
 
@@ -353,13 +353,13 @@ function earnedEntry({ run, stored }: ReturnType<typeof world>): string {
   const set = JSON.stringify({ codeAt: 'abc1234', bars: { type: 1 }, keywords: {}, cases: [scoreCase(1)] });
   put(join(project, 'evals/issue/labels/set.json'), set);
   put(join(project, 'evals/issue/labels/corrections.json'), '[]');
-  run('triage', '12', '--config', 'writes.config.yaml', '--model', 'm');
+  run('triage', '12', '--config', 'writes.config.yaml', '--model', 'm1');
   const [first = ''] = stored('decisions');
   const { skillHash, fieldsHash } = JSON.parse(readFileSync(first, 'utf8')) as Record<string, string>;
   const at = '2026-11-01T00:00:00Z';
   return JSON.stringify({
     ...{ kind: 'earned', part: 'labels', at, proof: { from: at } },
-    version: { agent: 'copilot', model: 'm', effort: null, skillHash, fieldsHash },
+    version: { agent: 'copilot', model: 'm1', effort: null, skillHash, fieldsHash },
     ...{ bar: sha256(JSON.stringify(['labels', null, null])), setHash: sha256(set) },
   });
 }

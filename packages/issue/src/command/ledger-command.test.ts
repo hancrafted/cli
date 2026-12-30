@@ -101,7 +101,7 @@ describe('success cases', () => {
     // ACT
     const actual = await subject.run('summary');
     // ASSERT
-    const why = 'type: 5 of the last 5 decisions were overruled since 2026-12-01T00:00:00Z, more than 4';
+    const why = 'type: 5 of the last 5 decisions were overruled since 2026-11-02T00:00:00Z, more than 4';
     expect(actual.out).toContain(`: ${why}. It needs a label score that starts after that and meets its bar,`);
     expect(actual.out).toMatch(new RegExp(`\\n {2}last fall: \\S+Z, ${why}\\n`));
   });

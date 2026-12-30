@@ -1,6 +1,7 @@
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { memoryAgentHarness, memoryCheckWorkshop, memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
-import { triageWorld } from '../fixtures/triage-world.impure.ts';
+import { INTENTS, RECORDS, triageWorld } from '../fixtures/triage-world.impure.ts';
 import type { WorldChanges } from '../fixtures/triage-world.types.ts';
 
 const HOUR = 3_600_000;
@@ -172,24 +173,22 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it.each([
-    ['2026-12-30T10:00:03Z', true],
-    ['2026-12-30T10:00:03.900Z', true],
-    ['2026-12-30T12:00:03+02:00', true],
-    ['2026-12-30T10:00:04Z', false],
-  ])('with since %s, a move of 10:00:03 that was taken back holds the part: %s', async (since, held) => {
-    // ARRANGE
-    const subject = world();
-    await closeOwn(subject, 12);
-    subject.github.reopen(12);
-    subject.configure({ moving: { since } });
-    // ACT
-    await closeOwn(subject, 13);
-    // ASSERT
-    expect(isOpen(subject, 13)).toBe(held);
-  });
+  it.each(['2026-12-30T10:00:03Z', '2026-12-30T10:00:03.900Z', '2026-12-30T12:00:03+02:00', '2026-12-30T10:00:04Z'])(
+    'with since %s, a move of 10:00:03 that was taken back holds the part',
+    async (since) => {
+      // ARRANGE
+      const subject = world();
+      await closeOwn(subject, 12);
+      subject.github.reopen(12);
+      subject.configure({ moving: { since } });
+      // ACT
+      await closeOwn(subject, 13);
+      // ASSERT
+      expect(isOpen(subject, 13)).toBe(true);
+    },
+  );
 
-  it('is not held by an own ticket from before since that cannot be read any more', async () => {
+  it('stays held after a new since by an own ticket that cannot be read any more', async () => {
     // ARRANGE
     const subject = world();
     await closeOwn(subject, 12);
@@ -202,7 +201,22 @@ describe('edge cases', () => {
     expect(gone.out).toContain(
       'closing behaves as on step 1, because ticket 12, which triage moved to done, cannot be',
     );
-    expect(isOpen(subject, 13)).toBe(false);
+    expect(isOpen(subject, 13)).toBe(true);
+  });
+
+  it('acts again once the files of a deleted ticket are removed', async () => {
+    // ARRANGE
+    const subject = world();
+    await closeOwn(subject, 12);
+    subject.github.tickets.delete(12);
+    await closeOwn(subject, 13);
+    for (const folder of [RECORDS, INTENTS])
+      for (const { name } of subject.ports.fs.list(folder) ?? [])
+        if (name.includes('-12-')) subject.ports.fs.remove(`${folder}/${name}` as AbsolutePath);
+    // ACT
+    await closeOwn(subject, 14);
+    // ASSERT
+    expect([13, 14].map((number) => isOpen(subject, number))).toEqual([true, false]);
   });
 
   it('reads no ticket for the holds without the tracker', async () => {

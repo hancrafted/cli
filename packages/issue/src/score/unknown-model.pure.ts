@@ -1,20 +1,18 @@
 import type { Measured } from './score.types.ts';
 
-const CHOSEN_BY_THE_AGENT_CLI: readonly string[] = [
-  'auto',
-  'default',
-  'best',
-  'fable',
-  'opus',
-  'sonnet',
-  'haiku',
-  'opusplan',
-];
+const LEAVE_THE_CHOICE_OPEN: readonly string[] = ['latest', 'auto', 'default'];
 
-const SIZE_OF_THE_WINDOW = /\[[^\]]*\]$/;
+const IN_BRACKETS = /\[[^\]]*\]?/g;
 
-export const isUnknownModel = (model: string | null): boolean =>
-  model === null || CHOSEN_BY_THE_AGENT_CLI.includes(model.trim().toLowerCase().replace(SIZE_OF_THE_WINDOW, ''));
+const NO_LETTERS = /[^a-z]+/;
+
+function namesOneModel(model: string): boolean {
+  const name = model.normalize('NFKC').toLowerCase();
+  const isOpen = name.split(NO_LETTERS).some((part) => LEAVE_THE_CHOICE_OPEN.includes(part));
+  return !isOpen && /\d/.test(name.replaceAll(IN_BRACKETS, ''));
+}
+
+export const isUnknownModel = (model: string | null): boolean => model === null || !namesOneModel(model);
 
 export function unknownModelText(model: string | null): string | undefined {
   if (model === null) return 'The model is unknown, because the run named none with --model.';

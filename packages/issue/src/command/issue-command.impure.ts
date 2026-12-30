@@ -1,10 +1,7 @@
 import type { AbsolutePath, Command, ExitCode, Io } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
 import { loadConfig } from '../config/load-config.impure.ts';
-import { decisionStore } from '../record/decision-store.impure.ts';
 import { exposedKeyProblem } from '../score/requesty-key.pure.ts';
-import { githubTracker } from '../ticket/github-tracker.impure.ts';
-import { ticketReaders } from '../ticket/ticket-reader.impure.ts';
 import { listTickets } from './list-tickets.impure.ts';
 import { compare } from './compare.impure.ts';
 import { HELP, parseArgs, USAGE } from './args.pure.ts';
@@ -18,6 +15,7 @@ import { reasonOf } from './reason-of.pure.ts';
 import { problemText } from './report.pure.ts';
 import { score } from './score-command.impure.ts';
 import { summary } from './summary.impure.ts';
+import { trackedOn } from './tracked.impure.ts';
 import { triageAll } from './triage-all.impure.ts';
 import { triageTicket } from './triage-ticket.impure.ts';
 
@@ -54,9 +52,7 @@ const unknownEffort = ({ ports }: Run, { agent, effort }: TriageArgs | AllArgs |
 
 function trackedBy({ ports, cwd }: Run, config: TriageConfig): Tracked | undefined {
   if (config.tracker === undefined) return undefined;
-  const { repository } = config.tracker;
-  const tracker = githubTracker(ports, { repository, cwd });
-  return { tracker, store: decisionStore(ports, repository), readerNow: ticketReaders(tracker) };
+  return trackedOn(ports, { repository: config.tracker.repository, cwd });
 }
 
 async function withConfig(

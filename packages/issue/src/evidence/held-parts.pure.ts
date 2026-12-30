@@ -4,26 +4,28 @@ import { lastTime, wholeSecond } from './landing.pure.ts';
 import type { OwnMove, Settled } from './move.types.ts';
 import { ownMoves } from './own-moves.pure.ts';
 
-export function movesThatCount(config: TriageConfig, records: Records, part: string): readonly OwnMove[] {
-  const { moves = [], since } = config.parts[part] ?? {};
-  if (since === undefined) return [];
-  return ownMoves(records).filter((move) => moves.includes(move.to) && lastTime(move) >= wholeSecond(since));
+interface Given {
+  readonly config: TriageConfig;
+  readonly records: Records;
 }
 
-const landedSince = ({ parts }: TriageConfig, part: string, settled: readonly Settled[]): readonly Settled[] => {
-  const since = wholeSecond(parts[part]?.since ?? '');
-  return settled.filter(({ landed = since }) => landed >= since);
-};
+export function movesThatCount({ config, records }: Given, part: string, from: string): readonly OwnMove[] {
+  const { moves = [] } = config.parts[part] ?? {};
+  return ownMoves(records).filter((move) => moves.includes(move.to) && lastTime(move) >= wholeSecond(from));
+}
+
+const hasLandedSince = ({ landed }: Settled, time: string): boolean =>
+  landed === undefined || landed >= wholeSecond(time);
 
 const told = ({ ticket, to }: OwnMove, what: string): string =>
   `ticket ${ticket}, which triage moved to ${to}, ${what}`;
 
-export function reversedMove(config: TriageConfig, part: string, settled: readonly Settled[]): string | undefined {
-  const found = landedSince(config, part, settled).find(({ reversal }) => reversal !== undefined);
+export function reversedMove(settled: readonly Settled[], from: string): string | undefined {
+  const found = settled.find((each) => each.reversal !== undefined && hasLandedSince(each, from));
   return found?.reversal === undefined ? undefined : told(found.move, found.reversal.what);
 }
 
-export function doubtfulMove(config: TriageConfig, part: string, settled: readonly Settled[]): string | undefined {
-  const found = landedSince(config, part, settled).find(({ problem }) => problem !== undefined);
+export function doubtfulMove(settled: readonly Settled[], since: string): string | undefined {
+  const found = settled.find((each) => each.problem !== undefined && hasLandedSince(each, since));
   return found?.problem === undefined ? undefined : told(found.move, found.problem);
 }

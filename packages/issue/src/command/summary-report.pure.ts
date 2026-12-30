@@ -121,14 +121,14 @@ function progressLines(standing: Standing): readonly string[] {
 }
 
 function standingLines(standing: Standing, isEvidenceSent: boolean): readonly string[] {
-  const { bar, overruled, since = '' } = standing;
+  const { bar, overruled, countedFrom } = standing;
   return [
     ...headLine(standing),
     ...progressLines(standing),
     ...(bar?.score === 'labels' && isEvidenceSent ? [ONE_SKILL] : []),
     ...overruled.map(
       ({ field, overruled: count, of, allowed }) =>
-        `  overruled since ${since}${field === undefined ? '' : `, ${field}`}: ${count} of ${of}, at most ${allowed}`,
+        `  overruled since ${countedFrom}${field === undefined ? '' : `, ${field}`}: ${count} of ${of}, at most ${allowed}`,
     ),
   ];
 }

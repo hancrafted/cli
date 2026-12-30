@@ -13,7 +13,8 @@ const isBegun = ({ move }: Note): boolean => move.begun === true;
 export function newestNotes({ intents }: Records): readonly Note[] {
   const notes = intents.filter(isNote);
   const begun = notes.filter(isBegun);
-  return [...notes.filter(({ id }) => !begun.some((note) => note.id === id)), ...begun];
+  const isAgain = new Set(begun.map(({ id }) => id));
+  return [...notes.filter(({ id }) => !isAgain.has(id)), ...begun];
 }
 
 export function notesWithoutDecision(records: Records): readonly Note[] {

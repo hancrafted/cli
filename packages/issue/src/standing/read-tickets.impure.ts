@@ -1,5 +1,5 @@
 import { reasonOf } from '../command/reason-of.pure.ts';
-import { LAG_OF_AN_EVENT } from '../evidence/ticket-acts.pure.ts';
+import { LAG_OF_AN_EVENT } from '../ticket/lag.pure.ts';
 import { ticketVerdicts } from '../record/ticket-verdicts.pure.ts';
 import { needsEvents, ticketsDecided } from './candidates.pure.ts';
 import { withLabelActs } from './label-acts.pure.ts';
@@ -65,7 +65,7 @@ export async function readRow(given: Asked, { part, ...wanted }: RowAsked): Prom
   const atOnce = await Promise.all(known.filter((each) => !isAsked(each)).map((each) => verdictsOf(asked, part, each)));
   const verdicts = atOnce.flatMap((each) => each.verdicts);
   const newestFirst = known
-    .filter((each) => isAsked(each) && shownBy(each) > wanted.fell)
+    .filter((each) => isAsked(each) && shownBy(each) + LAG_OF_AN_EVENT > wanted.fell)
     .toSorted((left, right) => changedAt(right) - changedAt(left));
   for (const [index, each] of newestFirst.entries()) {
     const horizon = shownBy(each);

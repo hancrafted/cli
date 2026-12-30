@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CHECK_SCRIPT, evidenceAnswer, GONE_SCRIPT } from '../fixtures/evidence-fixtures.pure.ts';
 import { RECORDS, triageWorld } from '../fixtures/triage-world.impure.ts';
 import type { EvidenceWorld, Github, WorldChanges } from '../fixtures/triage-world.types.ts';
+import { measure, newSince, timeIn, triage } from './testing/standing-world.impure.ts';
 
 const WRITE = ['triage', '12', '--write'];
 
@@ -211,8 +212,10 @@ describe('edge cases', () => {
   it('never closes a ticket again that it closed and the Maintainer reopened', async () => {
     // ARRANGE
     const subject = await overruledClosing();
-    await subject.spend(60_000);
-    subject.configure({ moving: { since: '2026-12-30T10:02:00Z' } });
+    await triage(subject, 13);
+    measure(subject, 'again', { at: timeIn(subject) });
+    await triage(subject, 14);
+    subject.configure({ moving: { since: await newSince(subject) } });
     // ACT
     const actual = await subject.run(...WRITE);
     // ASSERT
@@ -233,7 +236,7 @@ describe('edge cases', () => {
     );
   });
 
-  it('closes again after a new since of the Maintainer', async () => {
+  it('does not close again after a new since alone', async () => {
     // ARRANGE
     const subject = await overruledClosing();
     subject.github.add(13);
@@ -242,7 +245,7 @@ describe('edge cases', () => {
     // ACT
     await subject.run('triage', '13', '--write');
     // ASSERT
-    expect(subject.github.tickets.get(13)?.open).toBe(false);
+    expect(subject.github.tickets.get(13)?.open).toBe(true);
   });
 
   it('does not make another ticket ready after an own ready ticket lost its label', async () => {

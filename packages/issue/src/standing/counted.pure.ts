@@ -1,4 +1,5 @@
 import { wholeSecond } from '../evidence/landing.pure.ts';
+import { LAG_OF_AN_EVENT } from '../ticket/lag.pure.ts';
 import type { PartVerdict, Verdict } from '../record/verdict.types.ts';
 import type { Counted, Overruled } from './standing.types.ts';
 
@@ -63,8 +64,8 @@ export function sinceSwitch(verdicts: readonly PartVerdict[], since: string): re
 }
 
 export function confirmedInARow(counted: readonly Counted[]): readonly Counted[] {
-  const end = counted.findIndex(isOverruled);
-  return counted.slice(0, end === -1 ? counted.length : end).filter(({ verdict }) => verdict === 'confirmed');
+  const end = counted.find(isOverruled)?.position ?? EVERY_TIME;
+  return counted.filter(({ verdict, position }) => verdict === 'confirmed' && position > end + LAG_OF_AN_EVENT);
 }
 
 const isJudged = (verdict: Verdict | undefined): boolean => verdict === 'confirmed' || verdict === 'overruled';

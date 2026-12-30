@@ -10,24 +10,31 @@ const missedLast = (left: ScoreOfVersion, right: ScoreOfVersion): number =>
 const newestOf = (measured: readonly ScoreOfVersion[]): ScoreOfVersion | undefined =>
   measured.toSorted(missedLast).at(-1);
 
-export const newestScore = (
+const ofThisVersion = (
   { measured, version, setHashes }: Facts,
   score: ScoreName | undefined,
-): ScoreOfVersion | undefined =>
-  newestOf(
-    measured.filter(
-      (each) =>
-        each.score === score &&
-        each.setHash === setHashes[score] &&
-        each.notAsToday === undefined &&
-        isSameVersion(each.version, version),
-    ),
+): readonly ScoreOfVersion[] =>
+  measured.filter(
+    (each) =>
+      each.score === score &&
+      each.setHash === setHashes[score] &&
+      each.notAsToday === undefined &&
+      isSameVersion(each.version, version),
   );
 
-export function missedScore(facts: Facts, score: ScoreName | undefined): string | undefined {
+export const newestScore = (facts: Facts, score: ScoreName | undefined): ScoreOfVersion | undefined =>
+  newestOf(ofThisVersion(facts, score));
+
+export function missedScore(facts: Facts, score: ScoreName | undefined, from = ''): string | undefined {
+  if (score === undefined) return undefined;
   const newest = newestScore(facts, score);
-  if (score === undefined || newest === undefined || newest.met) return undefined;
-  return `the newest ${SCORE_NAMES[score]} of this version, of ${newest.at}, missed its bar: ${newest.progress}`;
+  const isLater = ({ at }: ScoreOfVersion): boolean => Date.parse(at) >= Date.parse(from);
+  const missed = newestOf(
+    ofThisVersion(facts, score).filter((each) => !each.met && (each === newest || isLater(each))),
+  );
+  if (missed === undefined) return undefined;
+  const which = missed === newest ? 'the newest' : 'a';
+  return `${which} ${SCORE_NAMES[score]} of this version, of ${missed.at}, missed its bar: ${missed.progress}`;
 }
 
 export function missingScore(facts: Facts, score: ScoreName | undefined): string | undefined {
