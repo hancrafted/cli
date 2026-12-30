@@ -11,7 +11,7 @@ const state = objectOf({
   optional: { label: filledText, closes: oneOf('completed', 'not planned') },
 });
 
-const value = objectOf({ required: { meaning: filledText, example: filledText } });
+const value = objectOf({ required: { meaning: filledText, example: filledText }, optional: { next: filledText } });
 
 const field = objectOf({
   required: {
@@ -19,7 +19,7 @@ const field = objectOf({
     choose: oneOf('one', 'some-or-none', 'where-it-applies'),
     values: mapOf(value, { filled: true }),
   },
-  optional: { labelPrefix: filledText },
+  optional: { labelPrefix: filledText, rules: listOf(filledText) },
 });
 
 const writes = objectOf({
@@ -31,6 +31,17 @@ const part = objectOf({
   optional: { fields: listOf(filledText), moves: listOf(filledText), since: dateTime, after: listOf(filledText) },
 });
 
+const ticketFile = objectOf({
+  required: { id: filledText, title: filledText, body: filledText },
+  optional: {
+    labels: filledText,
+    state: filledText,
+    author: filledText,
+    updatedAt: filledText,
+    comments: filledText,
+  },
+});
+
 export const configShape = objectOf({
   required: {
     waiting: filledText,
@@ -39,5 +50,5 @@ export const configShape = objectOf({
     parts: mapOf(part, { filled: true }),
     writes,
   },
-  optional: { tracker },
+  optional: { tracker, list: listOf(filledText), ticketFile },
 });

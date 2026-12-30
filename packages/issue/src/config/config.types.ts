@@ -14,12 +14,14 @@ export interface StateConfig {
 export interface ValueConfig {
   readonly meaning: string;
   readonly example: string;
+  readonly next?: string;
 }
 
 export interface FieldConfig {
   readonly meaning: string;
   readonly choose: Choose;
   readonly labelPrefix?: string;
+  readonly rules?: readonly string[];
   readonly values: Readonly<Record<string, ValueConfig>>;
 }
 
@@ -45,6 +47,17 @@ export interface PartConfig {
   readonly after?: readonly string[];
 }
 
+export interface TicketFileMapping {
+  readonly id: string;
+  readonly title: string;
+  readonly body: string;
+  readonly labels?: string;
+  readonly state?: string;
+  readonly author?: string;
+  readonly updatedAt?: string;
+  readonly comments?: string;
+}
+
 export interface TriageConfig {
   readonly tracker?: TrackerConfig;
   readonly waiting: string;
@@ -52,6 +65,8 @@ export interface TriageConfig {
   readonly fields: Readonly<Record<string, FieldConfig>>;
   readonly parts: Readonly<Record<string, PartConfig>>;
   readonly writes: WriteRights;
+  readonly list?: readonly string[];
+  readonly ticketFile?: TicketFileMapping;
 }
 
 export type ParsedConfig =
