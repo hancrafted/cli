@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "exclude": ["types", "nsTypes"],
-  "ignore": [".agents/**", ".claude/**", ".worktrees/**"],
+  "ignore": [".agents/**", ".claude/**", ".worktrees/**", "{packages,tooling}/*/acceptance/{cases,projects}/**"],
   "ignoreBinaries": ["hancrafted", "promptfoo"],
   "ignoreIssues": { "skills/**": ["exports"], "evals/**": ["exports"] },
   "ignoreDependencies": ["archgate", "fallow-type-aware", "promptfoo"],
