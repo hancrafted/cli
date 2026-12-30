@@ -21,6 +21,8 @@ const folders = new Set<string>();
 
 let ending = false;
 
+let listening = false;
+
 export const isEnding = (): boolean => ending;
 
 function removeFolder(folder: string): void {
@@ -52,20 +54,19 @@ function onSignal(signal: EndSignal): void {
   }, POLL_MILLISECONDS);
 }
 
-function listenWhileNeeded(): void {
-  for (const signal of SIGNALS) process.off(signal, onSignal);
-  if (groups.size + folders.size === 0) return;
+function listen(): void {
+  if (listening) return;
+  listening = true;
   for (const signal of SIGNALS) process.on(signal, onSignal);
 }
 
 export function trackGroup(pid: number): void {
   groups.add(pid);
-  listenWhileNeeded();
+  listen();
 }
 
 export function forgetGroup(pid: number): void {
   groups.delete(pid);
-  listenWhileNeeded();
 }
 
 export function trackChildWithoutGroup(child: ChildProcess): void {
@@ -75,10 +76,9 @@ export function trackChildWithoutGroup(child: ChildProcess): void {
 
 export function trackFolder(realFolder: string): void {
   folders.add(realFolder);
-  listenWhileNeeded();
+  listen();
 }
 
 export function forgetFolder(realFolder: string): void {
   folders.delete(realFolder);
-  listenWhileNeeded();
 }

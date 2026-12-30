@@ -48,6 +48,19 @@ const wait = setInterval(() => {
 }, 20);
 `;
 
+const FOLDERS_COME_AND_GO = `
+import { nodePorts } from ${JSON.stringify(PORTS)};
+const { fs } = nodePorts();
+const folder = fs.makeTemporaryDirectory('signal-test-');
+const turn = () => {
+  fs.remove(fs.makeTemporaryDirectory('signal-test-'));
+  setImmediate(turn);
+};
+turn();
+setTimeout(() => process.exit(9), 3000);
+setTimeout(() => console.log(JSON.stringify({ folder, pids: [] })), 300);
+`;
+
 interface Started {
   readonly folder: string;
   readonly pids: readonly number[];
@@ -66,8 +79,8 @@ async function stopped(script: string, ...signals: readonly NodeJS.Signals[]) {
   });
   const ended = new Promise<number | null>((resolve) => child.on('close', resolve));
   for (const signal of signals) {
-    child.kill(signal);
     await new Promise((settled) => setTimeout(settled, 200));
+    child.kill(signal);
   }
   const code = await ended;
   const left = { alive: started.pids.filter((pid) => proc.isAlive(pid)), folder: existsSync(started.folder) };
@@ -101,6 +114,15 @@ describe.skipIf(process.platform === 'win32')('failure cases', () => {
     const actual = await stopped(script, 'SIGTERM');
     // ASSERT
     expect(actual).toMatchObject({ code: 143, left: NOTHING, wentOn: false });
+  });
+
+  it('misses no signal while folders come and go', async () => {
+    // ARRANGE
+    const callers = Array.from({ length: 8 }, () => FOLDERS_COME_AND_GO);
+    // ACT
+    const actual = await Promise.all(callers.map((script) => stopped(script, 'SIGTERM')));
+    // ASSERT
+    expect(actual).toEqual(callers.map(() => ({ code: 143, left: NOTHING, wentOn: false })));
   });
 
   it('kills a group that ignores SIGTERM after a while', async () => {
