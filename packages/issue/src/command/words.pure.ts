@@ -1,6 +1,7 @@
 import type { Words } from './args.types.ts';
+import { SCORE_OPTIONS } from './score-args.pure.ts';
 
-const VALUED: readonly string[] = ['--tickets', '--config', '--agent', '--model', '--effort', '--limit', '--since'];
+const VALUED: readonly string[] = ['--tickets', '--limit', '--since', ...SCORE_OPTIONS];
 
 const SWITCHES: readonly string[] = ['--json', '--write', '--all', '--again', '--offline'];
 

@@ -1,7 +1,7 @@
 import type { FieldConfig, TriageConfig } from '../config/config.types.ts';
 import { isRecord } from '../config/shape.pure.ts';
 import { collapsed, visibleText } from '../text/visible-text.pure.ts';
-import type { Ticket } from '../ticket/ticket.types.ts';
+import type { TicketText } from '../ticket/ticket.types.ts';
 import type { Choice, Proposal, Validation } from './proposal.types.ts';
 
 const NONE = 'none';
@@ -84,7 +84,7 @@ function fieldProblems(choices: unknown, named: Named): readonly string[] {
 function answeredProblems(
   answered: Readonly<Record<string, unknown>>,
   config: TriageConfig,
-  ticket: Ticket,
+  ticket: TicketText,
 ): readonly string[] {
   const sources = [ticket.title, ticket.body, ...ticket.comments.map((comment) => comment.text)].map(collapsed);
   const unknown = Object.keys(answered)
@@ -105,7 +105,7 @@ function proposalOf(answered: Readonly<Record<string, unknown>>, config: TriageC
   return { fields: Object.fromEntries(fields) };
 }
 
-export function validateProposal(answer: unknown, config: TriageConfig, ticket: Ticket): Validation {
+export function validateProposal(answer: unknown, config: TriageConfig, ticket: TicketText): Validation {
   if (!isRecord(answer)) return { kind: 'refused', problems: [ANSWER_SHAPE] };
   const extra = unknownKeys(answer, ['fields'], 'answer');
   const answered = answer.fields;

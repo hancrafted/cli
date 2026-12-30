@@ -1,5 +1,5 @@
 import { describe, expect, inject, it } from 'vitest';
-import { lastJsonObject } from './answer.pure.ts';
+import { readAnswer } from './answer.pure.ts';
 
 const ONE_SECOND = Math.round(1000 * inject('timeoutScale'));
 
@@ -13,9 +13,9 @@ describe('success cases', () => {
     ['before closing words', '{"a":{"b":1}} Done }'],
   ])('takes the last JSON object %s', (_how, output) => {
     // ARRANGE
-    const expected = { a: { b: 1 } };
+    const expected = { object: { a: { b: 1 } }, unclosed: false };
     // ACT
-    const actual = lastJsonObject(output);
+    const actual = readAnswer(output);
     // ASSERT
     expect(actual).toEqual(expected);
   });
@@ -30,17 +30,28 @@ describe('failure cases', () => {
     'error: rate limit',
     '{"state":"done","why":because,"answer":{"fields":{}}}',
     '{state: done, answer: {"fields":{}}}',
-    '{"state":"done","answer":{"fields":{}}',
-    'a { b\n{"fields":{}}',
     '{"fields":{}}\nCorrection: {"fields":{"type":because}}',
-    '{"fields":{}}\nCorrection: {"fields":{',
   ])('finds no object in %j', (output) => {
     // ARRANGE
-    const none = undefined;
+    const none = { object: undefined, unclosed: false };
     // ACT
-    const actual = lastJsonObject(output);
+    const actual = readAnswer(output);
     // ASSERT
-    expect(actual).toBe(none);
+    expect(actual).toEqual(none);
+  });
+
+  it.each([
+    '{"state":"done","answer":{"fields":{}}',
+    'a { b\n{"fields":{}}',
+    '{"fields":{}}\nCorrection: {"fields":{',
+    '{"fields":"}',
+  ])('finds no object and something that is never closed in %j', (output) => {
+    // ARRANGE
+    const none = { object: undefined, unclosed: true };
+    // ACT
+    const actual = readAnswer(output);
+    // ASSERT
+    expect(actual).toEqual(none);
   });
 });
 
@@ -54,17 +65,17 @@ describe('edge cases', () => {
     // ARRANGE
     const answer = `${output}\n`;
     // ACT
-    const actual = lastJsonObject(answer);
+    const { object = {} } = readAnswer(answer);
     // ASSERT
-    expect(actual ?? {}).toEqual({});
+    expect(object).toEqual({});
   });
 
   it('reads a brace inside a text as part of the text', () => {
     // ARRANGE
     const expected = { quote: 'a } and a { and a " mark' };
     // ACT
-    const actual = lastJsonObject(`${JSON.stringify(expected)}\nDone.`);
+    const { object } = readAnswer(`${JSON.stringify(expected)}\nDone.`);
     // ASSERT
-    expect(actual).toEqual(expected);
+    expect(object).toEqual(expected);
   });
 });

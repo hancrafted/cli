@@ -1,7 +1,7 @@
 import type { AgentUsage } from '@hancrafted/kernel';
 import type { Unreadable } from '../record/decision.types.ts';
 import type { DecisionSummary, NewestRun, TicketSummary } from '../record/summary.types.ts';
-import { printable } from './report.pure.ts';
+import { printable } from './printable.pure.ts';
 
 interface Given {
   readonly tickets: readonly TicketSummary[];

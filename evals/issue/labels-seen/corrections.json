@@ -1,0 +1,30 @@
+[
+  {
+    "case": "case-11",
+    "field": "type",
+    "expected": { "must": ["maintenance"], "may": ["maintenance"] },
+    "reason": "The change adds only evals of behaviour that the refine skill already had, which the config calls maintenance. Its commit was a feat.",
+    "by": "maintainer"
+  },
+  {
+    "case": "case-26",
+    "field": "type",
+    "expected": { "must": ["maintenance"], "may": ["maintenance"] },
+    "reason": "The change adds only evals, fixtures and graders for behaviour that the refine skill already had, which the config calls maintenance. Its commit was a feat.",
+    "by": "maintainer"
+  },
+  {
+    "case": "case-12",
+    "field": "domain",
+    "expected": { "must": ["none"], "may": ["none"] },
+    "reason": "The change adds one general document in the root docs folder, which the config puts in no domain.",
+    "by": "maintainer"
+  },
+  {
+    "case": "case-14",
+    "field": "domain",
+    "expected": { "must": ["markdown"], "may": ["markdown"] },
+    "reason": "The change adds the skill of the markdown command, which the config counts as packages/markdown. It lay in a dot folder.",
+    "by": "maintainer"
+  }
+]

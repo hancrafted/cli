@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import type { AbsolutePath, Ports } from '@hancrafted/kernel';
+import { dataFolder } from './data-folder.pure.ts';
 import { decisionFrom, intentFrom } from './decision-json.pure.ts';
 import type { DecisionStore, Intent, Unreadable } from './decision.types.ts';
 
@@ -17,10 +18,6 @@ interface Folder<Item extends Made> {
 interface Read<Item> {
   readonly items: readonly Item[];
   readonly unreadable: readonly Unreadable[];
-}
-
-function folderOf({ machine }: StorePorts, repository: string, name: string): AbsolutePath {
-  return join(machine.dataDirectory, 'issue', repository.replace('/', '--'), name) as AbsolutePath;
 }
 
 function save({ fs }: StorePorts, folder: AbsolutePath, item: Made): void {
@@ -53,8 +50,8 @@ function read<Item extends Made>(ports: StorePorts, { path, parse }: Folder<Item
 }
 
 export function decisionStore(ports: StorePorts, repository: string): DecisionStore {
-  const decisions = { path: folderOf(ports, repository, 'decisions'), parse: decisionFrom };
-  const intents = { path: folderOf(ports, repository, 'intents'), parse: intentFrom };
+  const decisions = { path: dataFolder(ports.machine, repository, 'decisions'), parse: decisionFrom };
+  const intents = { path: dataFolder(ports.machine, repository, 'intents'), parse: intentFrom };
   return {
     intend: (intent) => save(ports, intents.path, intent),
     save: (decision) => save(ports, decisions.path, decision),

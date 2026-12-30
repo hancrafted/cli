@@ -1,9 +1,13 @@
 import type { AgentAnswer } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
-import type { Ticket } from '../ticket/ticket.types.ts';
-import { lastJsonObject } from './answer.pure.ts';
+import type { Ticket, TicketText } from '../ticket/ticket.types.ts';
+import { readAnswer } from './answer.pure.ts';
 import type { Judged } from './outcome.types.ts';
 import { validateProposal } from './validate.pure.ts';
+
+const NO_OBJECT = 'read the answer: the answer holds no JSON object';
+
+const UNCLOSED = 'read the answer: a brace, or a quotation mark in braces, is never closed';
 
 interface Run {
   readonly answer: AgentAnswer;
@@ -21,17 +25,18 @@ function runProblem({ timedOut, exitCode, failure, stderr }: AgentAnswer, limitM
   return failure === undefined ? undefined : withDetails('the agent failed', failure, stderr);
 }
 
-export function judgeRun({ answer, limitMinutes }: Run, config: TriageConfig, ticket: Ticket): Judged {
+export const modelAnswered = (answer: AgentAnswer | undefined): boolean | undefined =>
+  answer === undefined ? false : answer.modelAnswered;
+
+export function judgeRun({ answer, limitMinutes }: Run, config: TriageConfig, ticket: TicketText): Judged {
   const problem = runProblem(answer, limitMinutes);
   if (problem !== undefined) return failed(`run the agent: ${problem}`);
-  const object = lastJsonObject(answer.output);
-  if (object === undefined) {
-    return failed(withDetails('read the answer: the answer holds no JSON object', answer.stderr));
-  }
+  const { object, unclosed } = readAnswer(answer.output);
+  if (object === undefined) return failed(withDetails(unclosed ? UNCLOSED : NO_OBJECT, answer.stderr));
   const validation = validateProposal(object, config, ticket);
-  return validation.kind === 'accepted'
-    ? { kind: 'proposed', proposal: validation.proposal }
-    : { kind: 'failed', problems: validation.problems.map((problem) => `validate the proposal: ${problem}`) };
+  if (validation.kind === 'accepted') return { kind: 'proposed', proposal: validation.proposal };
+  const problems = validation.problems.map((problem) => `validate the proposal: ${problem}`);
+  return { kind: 'failed', problems: unclosed ? [UNCLOSED, ...problems] : problems };
 }
 
 export function notWaiting({ id, open, labels }: Ticket, { waiting, states }: TriageConfig): string | undefined {

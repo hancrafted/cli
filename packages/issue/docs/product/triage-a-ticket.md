@@ -15,7 +15,7 @@ hancrafted issue triage --all --write --limit 5
 hancrafted issue triage 87 --tickets tickets.json --agent claude --model opus --effort high --json
 ```
 
-It reads the config, then the ticket. A ticket that is closed, or that does not have the label of the waiting state, is refused and no agent starts. A ticket is named by its number without leading zeros. The agent runs [in isolation](../../../../docs/product/run-an-agent-isolated.md) on a copy of `HEAD` of the repository in the working directory, for at most 10 minutes. That works on macOS only, and the CLI of the agent needs its sign-in token in the keychain.
+It reads the config, then the ticket. A ticket that is closed, or that does not have the label of the waiting state, is refused and no agent starts. A ticket is named by its number without leading zeros. The agent runs [in isolation](../../../../docs/product/run-an-agent-isolated.md) on a copy of `HEAD` of the repository in the working directory, for at most 10 minutes. That works on macOS only, and the CLI of the agent needs its sign-in token in the keychain. No agent starts while `REQUESTY_API_KEY` is in the environment, also with `--write` and `--all`, because [an agent could read it](score-the-labels.md#ask-jev). The command then reads and writes nothing.
 
 | Option | What it does |
 | --- | --- |
@@ -73,6 +73,8 @@ A ticket has 10 minutes for all steps together. The command begins to write only
 
 While a record of this repository cannot be read, the command sets no label on any ticket, because it does not know which labels it set. It names the file and still writes the comment. The run fails only when a label was to be written.
 
+When you stop the command with Ctrl-C or TERM, it ends the agent or the write that is going on and begins nothing else: no other write, also not the comment after the labels, and no further ticket of `--all`. It records no decision for that ticket. When it was stopped after step 4, the note before the write is there, so a later run does not know whether the labels were set and does not set them again.
+
 Nothing stops two runs at once, also on two machines. When both triage the same ticket, both can set labels of one field and both can create a comment, and each of them can take the labels of the other for the word of the Maintainer. Start one run at a time.
 
 ## All waiting tickets
@@ -127,7 +129,7 @@ done
 
 ## What is refused
 
-The agent answers with one JSON object that holds `fields` and nothing else, and for each field a list of choices with `value`, `reason` and `quote`. The command takes the last JSON object of the answer. When that object is broken, the answer is refused, also when a good object stands before it. An object inside a broken one does not count, and neither does one after a brace or a quotation mark in braces that is never closed. It prints a proposal only when all of this holds, and otherwise lists every problem:
+The agent answers with one JSON object that holds `fields` and nothing else, and for each field a list of choices with `value`, `reason` and `quote`. The command takes the last JSON object of the answer. When that object is broken, the answer is refused, also when a good object stands before it. An object inside a broken one does not count, and neither does one after a brace or a quotation mark in braces that is never closed. A refusal names such a brace. It prints a proposal only when all of this holds, and otherwise lists every problem:
 
 - There is no key besides `fields`. A `state` in particular is refused, because code decides the state.
 - Each field of the config is there, and there is no other field and no other value.
@@ -145,7 +147,8 @@ A ticket can be too long. The message with the skill, the fields and the ticket 
 | --- | --- |
 | 0 | Nothing failed. A dropped or skipped ticket is not a failure. |
 | 1 | Refused or failed. With `--write`, also a repository that lacks a label. |
-| 2 | Wrong usage or a config that cannot be used. |
+| 2 | Wrong usage, a config that cannot be used, or `REQUESTY_API_KEY` in the environment. |
+| 130, 143, 129 | Stopped by INT, TERM or HUP. |
 
 ## What leaves the machine
 

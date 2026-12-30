@@ -2,15 +2,18 @@ import type { AbsolutePath, Command, ExitCode, Io } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
 import { loadConfig } from '../config/load-config.impure.ts';
 import { decisionStore } from '../record/decision-store.impure.ts';
+import { exposedKeyProblem } from '../score/requesty-key.pure.ts';
 import { githubTracker } from '../ticket/github-tracker.impure.ts';
 import { HELP, parseArgs, USAGE } from './args.pure.ts';
 import type { AllArgs, IssueArgs, SummaryArgs, TriageArgs } from './args.types.ts';
-import type { IssuePorts, Tracked, Triage } from './issue-command.types.ts';
+import type { IssuePorts, IssueSettings, Tracked, Triage } from './issue-command.types.ts';
 import { missingLabelProblems } from './missing-labels.impure.ts';
 import { printTriaged, warnUnreadable } from './print-triaged.impure.ts';
+import { printable } from './printable.pure.ts';
 import { under } from './propose.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
-import { printable, problemText } from './report.pure.ts';
+import { problemText } from './report.pure.ts';
+import { score } from './score-command.impure.ts';
 import { summary } from './summary.impure.ts';
 import { triageAll } from './triage-all.impure.ts';
 import { triageTicket } from './triage-ticket.impure.ts';
@@ -94,21 +97,28 @@ async function summarize(run: Run, args: SummaryArgs, config: TriageConfig): Pro
   return summary({ ...tracked, config, args, io: run.io });
 }
 
-type Work = Exclude<IssueArgs, { readonly kind: 'help' | 'usage' }>;
+type Work = Exclude<IssueArgs, { readonly kind: 'help' | 'usage' | 'score' }>;
+
+function refusedStart(run: Run, args: TriageArgs | AllArgs): ExitCode | undefined {
+  const exposed = exposedKeyProblem(run.ports.machine.variables);
+  if (exposed !== undefined) return configError(run.io, [exposed]);
+  if (!unknownEffort(run, args)) return undefined;
+  return usageError(run.io, `${args.agent} has no effort ${JSON.stringify(args.effort)}`);
+}
 
 async function worked(run: Run, parsed: Work): Promise<ExitCode> {
-  if (parsed.kind !== 'summary' && unknownEffort(run, parsed.args))
-    return usageError(run.io, `${parsed.args.agent} has no effort ${JSON.stringify(parsed.args.effort)}`);
+  const refusal = parsed.kind === 'summary' ? undefined : refusedStart(run, parsed.args);
+  if (refusal !== undefined) return refusal;
   return withConfig(run, parsed.args.config, (config) => {
     if (parsed.kind === 'triage') return one(run, parsed.args, config);
     return parsed.kind === 'all' ? all(run, parsed.args, config) : summarize(run, parsed.args, config);
   });
 }
 
-export function createIssueCommand(ports: IssuePorts): Command {
+export function createIssueCommand(ports: IssuePorts, settings: IssueSettings): Command {
   return {
     name: 'issue',
-    summary: 'Triage tickets: propose or set their labels, and show what became of each decision',
+    summary: 'Triage tickets: propose or set their labels, show what became of each decision, and score the labels',
     async run(argv, io, cwd) {
       const parsed = parseArgs(argv);
       if (parsed.kind === 'usage') return usageError(io, parsed.reason);
@@ -116,6 +126,7 @@ export function createIssueCommand(ports: IssuePorts): Command {
         io.out(HELP);
         return 0;
       }
+      if (parsed.kind === 'score') return score({ ports, settings, io, cwd, args: parsed.args });
       return worked({ ports, io, cwd }, parsed).catch((error: unknown) => {
         io.err(`issue: ${printable(reasonOf(error))}\n`);
         return 1;

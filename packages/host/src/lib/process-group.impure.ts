@@ -4,7 +4,7 @@ import type { Deadline } from './process-group.types.ts';
 
 const DEFAULT_KILL_GRACE_MILLISECONDS = 10_000;
 
-export function signalGroup(pid: number | undefined, signal: NodeJS.Signals): boolean {
+export function signalGroup(pid: number | undefined, signal: NodeJS.Signals | 0): boolean {
   if (pid === undefined) return false;
   try {
     return process.kill(-pid, signal);

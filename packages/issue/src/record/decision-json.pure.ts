@@ -10,6 +10,7 @@ import {
   step,
   textMatching,
   trueOrFalse,
+  usageShape,
 } from '../config/shape.pure.ts';
 import type { Check } from '../config/shape.types.ts';
 import type { Decision, Intent } from './decision.types.ts';
@@ -53,7 +54,8 @@ const decisionShape = objectOf({
   },
   optional: {
     proposal: objectOf({ required: { fields: mapOf(listOf(choice)) } }),
-    usage: mapOf(aNumber),
+    modelAnswered: trueOrFalse,
+    usage: usageShape,
   },
 });
 

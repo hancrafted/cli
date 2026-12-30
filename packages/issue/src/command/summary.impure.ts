@@ -8,7 +8,7 @@ import type { Tracker } from '../ticket/tracker.types.ts';
 import type { TriageConfig } from '../config/config.types.ts';
 import type { SummaryArgs } from './args.types.ts';
 import { reasonOf } from './reason-of.pure.ts';
-import { printable } from './report.pure.ts';
+import { printable } from './printable.pure.ts';
 import { summaryJson, summaryText } from './summary-report.pure.ts';
 
 interface Given {

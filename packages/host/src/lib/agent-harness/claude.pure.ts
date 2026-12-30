@@ -1,6 +1,6 @@
 import { AGENT_ACCESS } from '../isolation/agent-access.pure.ts';
 import type { ArgsContext, CliSpec } from './agent-cli.types.ts';
-import { parseClaudeStream } from './claude-stream.pure.ts';
+import { claudeModelAnswered, parseClaudeStream } from './claude-stream.pure.ts';
 import { DENIED_GIT, READ_ONLY_GIT } from './git-permissions.pure.ts';
 
 const DENIED_COMMANDS = [...DENIED_GIT, 'git -C', 'git --git-dir', 'git --work-tree'];
@@ -98,6 +98,7 @@ export const claudeSpec: CliSpec = {
   },
   args: (context) => claudeArgs(context, IN_A_FOLDER),
   parse: parseClaudeStream,
+  modelAnswered: claudeModelAnswered,
   isolated: {
     access: AGENT_ACCESS.claude,
     signIn: {

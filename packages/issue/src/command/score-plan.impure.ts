@@ -1,0 +1,141 @@
+import type { AbsolutePath, AgentHarness } from '@hancrafted/kernel';
+import type { TriageConfig } from '../config/config.types.ts';
+import { loadConfig } from '../config/load-config.impure.ts';
+import { dataFolder } from '../record/data-folder.pure.ts';
+import { leftIn } from '../score/agent-run.pure.ts';
+import { refuseAnswerKey, SET_FOLDER } from '../score/answer-key.impure.ts';
+import { differencesFrom, hashesThatDiffer } from '../score/differences.pure.ts';
+import { loadResult, loadSet } from '../score/files.impure.ts';
+import { exposedKeyProblem, requestyKey } from '../score/requesty-key.pure.ts';
+import type { ScoreResult } from '../score/score.types.ts';
+import { fieldsText, messageWithoutTicket } from '../triage/message.pure.ts';
+import { skillText } from '../triage/run-triage.impure.ts';
+import type { ContinueArgs, NewRunArgs, StoredArgs } from './args.types.ts';
+import { under } from './propose.impure.ts';
+import type { Basis, Plan, ScoreRequest } from './score-command.types.ts';
+
+const CONFIG_FILE = 'issue-triage.config.yaml';
+
+export const scoreHarness = ({ ports }: ScoreRequest): AgentHarness => ports.scoreHarness ?? ports.agentHarness;
+
+function basisOf({ ports, args, cwd }: ScoreRequest): Basis {
+  const { fs, hash, assets } = ports;
+  const read = loadConfig(fs, under(cwd, args.config ?? CONFIG_FILE));
+  if (read.kind === 'refused') throw new Error(read.problems.join('\n'));
+  const { config } = read;
+  const folder = under(cwd, args.set ?? SET_FOLDER);
+  const { parsed, text } = loadSet(fs, folder, config);
+  if (parsed.kind === 'refused') throw new Error(parsed.problems.join('\n'));
+  const skill = skillText(assets);
+  const hashes = {
+    set: hash.sha256(text),
+    config: hash.sha256(fieldsText(config.fields)),
+    skill: hash.sha256(skill),
+    message: hash.sha256(messageWithoutTicket(skill, config.fields)),
+  };
+  return { config, folder, hashes, set: parsed.set, corrections: parsed.corrections };
+}
+
+function repositoryOf({ tracker }: TriageConfig): string {
+  if (tracker !== undefined) return tracker.repository;
+  throw new Error('the config names no tracker: add "tracker", the result is stored under its repository');
+}
+
+function selectedOf({ only }: NewRunArgs, { set }: Basis): readonly string[] {
+  const ids = set.cases.map((each) => each.id);
+  const unknown = only?.find((id) => !ids.includes(id));
+  if (unknown !== undefined) throw new Error(`the set has no case ${JSON.stringify(unknown)}`);
+  return only === undefined ? ids : ids.filter((id) => only.includes(id));
+}
+
+function refuseExposedKey({ ports }: ScoreRequest): void {
+  const problem = exposedKeyProblem(ports.machine.variables);
+  if (problem !== undefined) throw new Error(problem);
+}
+
+async function refuseAgent(request: ScoreRequest, basis: Basis, agent: ScoreResult['agent']): Promise<void> {
+  const { ports, cwd } = request;
+  const { refusal } = scoreHarness(request).traits(agent);
+  if (refusal !== undefined) throw new Error(refusal);
+  await refuseAnswerKey(ports, { cwd, folder: basis.folder, commit: basis.set.codeAt });
+}
+
+const isStandIn = (request: ScoreRequest, agent: ScoreResult['agent']): boolean =>
+  scoreHarness(request).traits(agent).standIn === true;
+
+function refuseEffort(request: ScoreRequest<NewRunArgs>): void {
+  const { agent, effort } = request.args;
+  if (effort === undefined || scoreHarness(request).traits(agent).efforts.includes(effort)) return;
+  throw new Error(`${agent} has no effort ${JSON.stringify(effort)}`);
+}
+
+async function newPlan(request: ScoreRequest<NewRunArgs>): Promise<Plan> {
+  refuseExposedKey(request);
+  const { ports, args, settings } = request;
+  const basis = basisOf(request);
+  const folder = dataFolder(ports.machine, repositoryOf(basis.config), 'scores');
+  const selected = selectedOf(args, basis);
+  refuseEffort(request);
+  await refuseAgent(request, basis, args.agent);
+  const at = new Date(ports.clock.now()).toISOString();
+  const name = `${at.replace(/[:.]/g, '')}-${ports.machine.randomId().slice(0, 8)}.json`;
+  const result: ScoreResult = {
+    at,
+    hancrafted: settings.version,
+    hashes: basis.hashes,
+    agent: args.agent,
+    standIn: isStandIn(request, args.agent),
+    model: args.model,
+    effort: args.effort ?? null,
+    codeAt: basis.set.codeAt,
+    selected,
+    complete: false,
+    results: {},
+  };
+  return { ...basis, result, file: `${folder}/${name}` as AbsolutePath };
+}
+
+async function continuedPlan(request: ScoreRequest<ContinueArgs>): Promise<Plan> {
+  refuseExposedKey(request);
+  const { ports, args, cwd, settings } = request;
+  const basis = basisOf(request);
+  const file = under(cwd, args.result);
+  const result = loadResult(ports.fs, file);
+  const standIn = isStandIn(request, result.agent);
+  const differs = differencesFrom(result, { hashes: basis.hashes, hancrafted: settings.version, standIn });
+  if (differs.length > 0) throw new Error(`cannot continue: not the same as in the result: ${differs.join(', ')}`);
+  if (leftIn(result).length === 0) throw new Error(`${file} has no case left to run; --rescore reports it`);
+  await refuseAgent(request, basis, result.agent);
+  return { ...basis, result, file };
+}
+
+function refuseJev({ ports }: ScoreRequest): void {
+  if (ports.jev?.live !== true) {
+    throw new Error('--jev calls requesty.ai, which costs money; set EVALS_LIVE=1 to opt in');
+  }
+  if (requestyKey(ports.machine.variables) === undefined) {
+    throw new Error('--jev needs a key of requesty.ai in REQUESTY_API_KEY');
+  }
+}
+
+function storedPlan(request: ScoreRequest<StoredArgs>): Plan {
+  const { ports, args, cwd } = request;
+  if (args.mode === 'jev') refuseJev(request);
+  const basis = basisOf(request);
+  const file = under(cwd, args.result);
+  const result = loadResult(ports.fs, file);
+  const differs = hashesThatDiffer(result, basis.hashes);
+  if (differs.includes('set')) {
+    throw new Error(
+      `${file} was measured on another set than ${basis.folder} holds; not the same as today: ${differs.join(', ')}`,
+    );
+  }
+  return { ...basis, result, file };
+}
+
+export async function planOf(request: ScoreRequest): Promise<Plan> {
+  const { args } = request;
+  if (args.mode === 'run') return newPlan({ ...request, args });
+  if (args.mode === 'continue') return continuedPlan({ ...request, args });
+  return storedPlan({ ...request, args });
+}

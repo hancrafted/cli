@@ -5,7 +5,7 @@ import { decisionOf } from './decision.impure.ts';
 import type { TicketStart, Triage, Triaged, Writes } from './issue-command.types.ts';
 import { propose } from './propose.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
-import { LIMIT_MILLISECONDS, tooLong } from './time-limit.pure.ts';
+import { LIMIT_MILLISECONDS, tooLong } from '../triage/time-limit.pure.ts';
 import { writeTriage } from './write-triage.impure.ts';
 import { writtenText } from './written-text.pure.ts';
 

@@ -1,4 +1,5 @@
 import type { AgentArgs, IssueArgs, TriageAgent, Words } from './args.types.ts';
+import { SCORE_HELP, scoreOf } from './score-args.pure.ts';
 import { wordsOf } from './words.pure.ts';
 
 export const USAGE = `usage: hancrafted issue triage <ticket> [--write] [--tickets <file.json>] [options]
@@ -27,7 +28,8 @@ config allows. summary shows for each ticket the newest run, the newest proposal
   --json                 Print JSON.
 
 Exit codes: 0 nothing failed, 1 refused or failed, 2 usage or config error.
-`;
+
+${SCORE_HELP}`;
 
 const HELP_FLAGS: readonly string[] = ['--help', '-h'];
 
@@ -115,13 +117,17 @@ function summaryOf(words: Words): IssueArgs {
   return { kind: 'summary', args };
 }
 
+const SUBCOMMANDS: ReadonlyMap<string, (words: Words) => IssueArgs> = new Map([
+  ['triage', (words) => (words.switches.includes('--all') ? allOf(words) : oneOf(words))],
+  ['summary', summaryOf],
+  ['score', scoreOf],
+  ['refine', () => usage('refine is a reserved name: it has no command yet')],
+]);
+
 export function parseArgs(argv: readonly string[]): IssueArgs {
   if (argv.some((argument) => HELP_FLAGS.includes(argument))) return { kind: 'help' };
   const words = wordsOf(argv);
   if (typeof words === 'string') return usage(words);
-  const [subcommand] = words.positionals;
-  if (subcommand === 'refine') return usage('refine is a reserved name: it has no command yet');
-  if (subcommand === 'summary') return summaryOf(words);
-  if (subcommand !== 'triage') return usage('name the subcommand: triage or summary');
-  return words.switches.includes('--all') ? allOf(words) : oneOf(words);
+  const [subcommand = ''] = words.positionals;
+  return SUBCOMMANDS.get(subcommand)?.(words) ?? usage('name the subcommand: triage, summary or score');
 }

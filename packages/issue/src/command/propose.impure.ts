@@ -1,20 +1,15 @@
 import { isAbsolute, join } from 'node:path';
-import type { AbsolutePath, AgentTask, AssetId } from '@hancrafted/kernel';
+import type { AbsolutePath } from '@hancrafted/kernel';
 import { fileTicketSource } from '../ticket/file-source.impure.ts';
 import type { Ticket, TicketSource } from '../ticket/ticket.types.ts';
-import { judgeRun, notWaiting } from '../triage/judge-run.pure.ts';
-import { triageMessage } from '../triage/message.pure.ts';
+import { modelAnswered, notWaiting } from '../triage/judge-run.pure.ts';
 import type { Outcome } from '../triage/outcome.types.ts';
 import { privateReading } from '../triage/reading.pure.ts';
 import type { Reading } from '../triage/reading.types.ts';
-import type { IssuePorts, TriageRequest } from './issue-command.types.ts';
+import { runTriage } from '../triage/run-triage.impure.ts';
+import type { TriageRequest } from './issue-command.types.ts';
 import { readingOf } from './read-permissions.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
-import { LIMIT_MINUTES } from './time-limit.pure.ts';
-
-const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md' as AssetId;
-
-export const skillText = ({ assets }: IssuePorts): string => assets.text(SKILL_ASSET);
 
 export const under = (cwd: AbsolutePath, file: string): AbsolutePath =>
   (isAbsolute(file) ? file : join(cwd, file)) as AbsolutePath;
@@ -42,22 +37,16 @@ async function waitingReading(request: TriageRequest): Promise<Reading> {
   return step('check who may write', () => readingOf(tracked.tracker, ticket));
 }
 
-function taskOf({ ports, args, config, cwd, timeoutMilliseconds }: TriageRequest, ticket: Ticket): AgentTask {
-  const skill = skillText(ports);
+async function proposed({ ports, args, config, cwd, timeoutMilliseconds }: TriageRequest, sent: Ticket) {
+  const { agentHarness, assets } = ports;
+  const place = { cwd, commit: 'HEAD', timeoutMilliseconds: timeoutMilliseconds() };
+  const { judged, answer } = await runTriage({ ...args, ...place, agentHarness, assets, config }, sent);
   return {
-    agent: args.agent,
-    place: { kind: 'isolated', repository: cwd, commit: 'HEAD' },
-    message: triageMessage({ skill, fields: config.fields, ticket }),
-    timeoutMilliseconds: timeoutMilliseconds(),
-    ...(args.model === undefined ? {} : { model: args.model }),
-    ...(args.effort === undefined ? {} : { effort: args.effort }),
+    ...judged,
+    refusedConnections: answer?.refusedConnections ?? [],
+    modelAnswered: modelAnswered(answer),
+    usage: answer?.usage,
   };
-}
-
-async function proposed(request: TriageRequest, sent: Ticket): Promise<Outcome> {
-  const answer = await step('run the agent', () => request.ports.agentHarness.run(taskOf(request, sent)));
-  const judged = judgeRun({ answer, limitMinutes: LIMIT_MINUTES }, request.config, sent);
-  return { ...judged, refusedConnections: answer.refusedConnections ?? [], usage: answer.usage };
 }
 
 const failed = (error: unknown): Outcome => ({ kind: 'failed', problems: [reasonOf(error)], refusedConnections: [] });
@@ -69,6 +58,5 @@ export async function propose(request: TriageRequest): Promise<Outcome> {
   } catch (error) {
     return failed(error);
   }
-  const outcome = await proposed(request, reading.sent).catch(failed);
-  return { ...outcome, reading, title: reading.ticket.title };
+  return { ...(await proposed(request, reading.sent)), reading, title: reading.ticket.title };
 }
