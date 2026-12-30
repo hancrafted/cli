@@ -53,6 +53,7 @@ export interface TicketComparison {
   readonly unchanged: number;
   readonly appeared: readonly Shift[];
   readonly disappeared: readonly Shift[];
+  readonly leftOut: readonly Shift[];
   readonly failedInFirst: readonly Shift[];
   readonly failedInSecond: readonly Shift[];
   readonly failedInBoth: readonly Shift[];

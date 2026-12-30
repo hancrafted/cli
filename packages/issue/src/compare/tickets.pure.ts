@@ -79,7 +79,9 @@ function shiftsBetween(first: ScoreResult, second: ScoreResult, columns: readonl
         after: inSecond.has(id) ? seenBy(second, id) : absentFrom(second, id, 'second'),
       }))
       .toSorted((left, right) => rankOf(left, columns[0]) - rankOf(right, columns[0]));
+  const leftOut = [first, second].flatMap((result) => result.leftOut ?? []).map(({ id }) => id);
   return {
+    leftOut: shifted([...new Set(leftOut)].filter((id) => !inFirst.has(id) && !inSecond.has(id))),
     appeared: shifted(second.selected.filter((id) => !inFirst.has(id))),
     disappeared: shifted(first.selected.filter((id) => !inSecond.has(id))),
     failedInFirst: shifted(both.filter((id) => isFailed(first, id) && !isFailed(second, id))),

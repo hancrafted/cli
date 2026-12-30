@@ -140,7 +140,7 @@ The first result is before, the second after. Both can be lists, or both scores,
 2. The rules that were added, removed or moved.
 3. The tickets that lost their triage or disappeared, with the old values and the problem. Those that lost the first value of the first field of `list` come first.
 4. Each ticket whose field changed, with both values and reasons.
-5. The tickets of which the agent read another text, and those that appeared or were triaged only in the second result.
+5. The tickets of which the agent read another text, and those that appeared, that a list left out, or that were triaged only in the second result.
 
 It calls a change the agent's own variation only when the agent read the same text of that ticket and all of point 1 is `same`. Only `set` may differ, because another ticket or answer in the file changes nothing for this one.
 

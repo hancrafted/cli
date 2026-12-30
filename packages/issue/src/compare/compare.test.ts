@@ -157,6 +157,20 @@ describe('success cases', () => {
     expect(disappeared[0]?.after).toEqual({ absent: 'ticket a is closed' });
   });
 
+  it('names a ticket that no result triaged, because one of them left it out', () => {
+    // ARRANGE
+    const first = result({ a: run(['P1']) }, { leftOut: [{ id: 'old', reason: 'ticket old is closed' }] });
+    const second = result({ a: run(['P1']) }, { leftOut: [{ id: 'new', reason: 'ticket new is closed' }] });
+    const expected = [
+      { id: 'old', before: { absent: 'ticket old is closed' }, after: { absent: 'not in the second result' } },
+      { id: 'new', before: { absent: 'not in the first result' }, after: { absent: 'ticket new is closed' } },
+    ];
+    // ACT
+    const { leftOut } = compared(first, second);
+    // ASSERT
+    expect(leftOut).toEqual(expected);
+  });
+
   it('puts the lost value of the first column first, among the tickets and within one', () => {
     // ARRANGE
     const both = (priority: string): AgentRun => {

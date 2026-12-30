@@ -109,6 +109,18 @@ describe('failure cases', () => {
     ]);
   });
 
+  it('names a ticket that both lists left out, with the reason', async () => {
+    // ARRANGE
+    const stored = storedBy(await listed());
+    const leftOut = [{ id: 'REQ-9', reason: 'ticket REQ-9 is\u001bclosed' }];
+    const text = JSON.stringify({ ...JSON.parse(stored), leftOut });
+    const files = { '/shop/before.json': text, '/shop/after.json': text };
+    // ACT
+    const actual = await inProject({ argv: ['compare', 'before.json', 'after.json'], files });
+    // ASSERT
+    expect(actual.out).toContain('## Left out\n\n- REQ-9: ticket REQ-9 is closed -> ticket REQ-9 is closed\n');
+  });
+
   it('gives the lost values and the problem as JSON too', async () => {
     // ARRANGE
     const first = await listed();

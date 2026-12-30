@@ -71,6 +71,7 @@ export function compareText(comparison: Comparison): string {
       comparison.otherText.map((id) => `- ${id}`),
     ),
     ...section('Appeared', shiftLines(comparison.appeared)),
+    ...section('Left out', shiftLines(comparison.leftOut)),
     ...section('Not triaged in the first result only', shiftLines(comparison.failedInFirst)),
     '',
   ];
