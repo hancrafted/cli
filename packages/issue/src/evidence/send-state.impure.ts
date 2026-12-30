@@ -52,7 +52,10 @@ const problemsOf = ({ error }: Attempt): readonly string[] =>
 
 function sentWith(attempt: Attempt, end: Awaited<ReturnType<typeof endNow>>): SentState {
   const { move, error } = attempt;
-  if (end.kind === 'whole') return { written: { move: { ...move, made: true, landedAt: end.landedAt } }, reasons: [] };
+  if (end.kind === 'whole') {
+    const landedAt = new Date(end.landed).toISOString();
+    return { written: { move: { ...move, made: true, landedAt } }, reasons: [] };
+  }
   if (end.kind === 'foreign') return { written: {}, reasons: [], stays: end.what };
   const problems = problemsOf(attempt);
   if (end.kind === 'half') return { written: { move: { ...move, made: 'half' } }, reasons: [...problems, end.what] };

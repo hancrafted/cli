@@ -13,7 +13,12 @@ export const wholeSecond = (time: string): number => Math.floor(Date.parse(time)
 
 export const stateLabel = ({ states }: TriageConfig, state: string): string => states[state]?.label ?? '';
 
-export const timeOfMove = ({ landedAt, seenAt, at }: MoveMade): number => wholeSecond(landedAt ?? seenAt ?? at);
+const firstTime = ({ seenAt, at }: MoveTarget): number => wholeSecond(seenAt ?? at);
+
+const lastTime = (move: MoveTarget): number => Math.max(firstTime(move), wholeSecond(move.at));
+
+export const timeOfMove = (move: MoveMade): number =>
+  move.landedAt === undefined ? lastTime(move) : wholeSecond(move.landedAt);
 
 export const otherStatesOn = (config: TriageConfig, to: string, labels: readonly string[]): readonly string[] =>
   Object.keys(config.states)
@@ -28,11 +33,11 @@ export function isLanding(config: TriageConfig, { to }: MoveTarget, { kind, labe
 
 export function landingOf({ config, move, events }: Pick<Moved, 'config' | 'move' | 'events'>): number | undefined {
   if (move.landedAt !== undefined) return Date.parse(move.landedAt);
-  const from = timeOfMove(move);
   const landing = events.find(
-    (event) => isLanding(config, move, event) && event.at >= from && event.at <= from + LIMIT_MILLISECONDS,
+    (event) =>
+      isLanding(config, move, event) && event.at >= firstTime(move) && event.at <= lastTime(move) + LIMIT_MILLISECONDS,
   );
-  return landing?.at ?? (move.made === true ? from : undefined);
+  return landing?.at ?? (move.made === true ? timeOfMove(move) : undefined);
 }
 
 function closingStands({ closedAs, closedAt }: TicketState, { landedAt }: MoveMade, closes: string): boolean {

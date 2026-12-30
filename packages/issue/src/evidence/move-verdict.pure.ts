@@ -51,10 +51,13 @@ function closingVerdict(shown: Shown, closes: string): Verdict {
   return ticket.closedAs === closes ? 'confirmed' : 'overruled';
 }
 
-function followedAt({ config, acts, to, decision }: Shown): MoveMade | undefined {
-  const target = { to, when: 'ready' as const, at: decision.time };
-  const given = acts.find((act) => isLanding(config, target, act));
-  return given === undefined ? undefined : { ...target, made: true, landedAt: new Date(given.at).toISOString() };
+function wasFollowed(shown: Shown): 'taken back' | boolean {
+  const { config, ticket, acts, to, decision } = shown;
+  const move = { to, when: 'ready', at: decision.time, made: true } as const;
+  const given = acts.find((act) => isLanding(config, move, act));
+  if (given === undefined) return hasLabel(ticket.labels, stateLabel(config, to));
+  const reversal = reversalOf({ config, ticket, move, events: acts }, given.at);
+  return reversal === undefined ? true : 'taken back';
 }
 
 const followedVerdict = ({ open, closedAs }: TicketState): Verdict =>
@@ -64,11 +67,10 @@ const unfollowedVerdict = (shown: Shown): Verdict =>
   !shown.ticket.open || gaveOtherState(shown) ? 'overruled' : 'open';
 
 function readyVerdict(shown: Shown): Verdict {
-  const { config, ticket, acts, to } = shown;
-  const move = followedAt(shown);
-  if (move !== undefined && reversalOf({ config, ticket, move, events: acts }) !== undefined) return 'overruled';
+  const { ticket } = shown;
+  const followed = wasFollowed(shown);
+  if (followed === 'taken back') return 'overruled';
   if (closedForAnotherReason(ticket)) return 'unknown';
-  const followed = move !== undefined || hasLabel(ticket.labels, stateLabel(config, to));
   return followed ? followedVerdict(ticket) : unfollowedVerdict(shown);
 }
 

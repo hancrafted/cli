@@ -4,7 +4,7 @@ import { isLanding, otherStatesOn, stateLabel } from './landing.pure.ts';
 import type { Moved, MoveTarget } from './move.types.ts';
 
 type MoveEnd =
-  | { readonly kind: 'whole'; readonly landedAt: string }
+  | { readonly kind: 'whole'; readonly landed: number }
   | { readonly kind: 'half' | 'foreign'; readonly what: string }
   | { readonly kind: 'absent' | 'unclear' };
 
@@ -24,16 +24,20 @@ function ownLandings({ config, move, events }: After) {
   return events.filter((event) => event.at >= from && isLanding(config, move, event));
 }
 
+const closedByAnother = ({ closedAs = 'something else' }: Ticket): MoveEnd => ({
+  kind: 'foreign',
+  what: `the ticket was closed as ${closedAs} meanwhile`,
+});
+
 function closingEnd(after: After, closes: string): MoveEnd {
   const { ticket } = after;
   if (ticket.open) return { kind: 'absent' };
-  if (ticket.closedAs !== closes)
-    return { kind: 'foreign', what: `the ticket was closed as ${ticket.closedAs ?? 'something else'} meanwhile` };
-  const closing = ownLandings(after).at(-1);
-  if (closing?.actor === undefined) return { kind: 'unclear' };
+  const closing = ownLandings(after).findLast(({ reason }) => reason === closes);
+  if (closing === undefined) return ticket.closedAs === closes ? { kind: 'unclear' } : closedByAnother(ticket);
+  if (closing.actor === undefined) return { kind: 'unclear' };
   if (plainLogin(closing.actor) !== plainLogin(ticket.ownComments.author))
     return { kind: 'foreign', what: `${closing.actor} closed the ticket meanwhile` };
-  return { kind: 'whole', landedAt: new Date(closing.at).toISOString() };
+  return { kind: 'whole', landed: closing.at };
 }
 
 function halfWay(to: string, states: readonly string[]): MoveEnd {
@@ -41,15 +45,14 @@ function halfWay(to: string, states: readonly string[]): MoveEnd {
   return { kind: 'half', what: `the ticket has ${has} after the move to ${to}, so it is moved by half` };
 }
 
-const labelledAt = (after: After): string =>
-  new Date(ownLandings(after)[0]?.at ?? Date.parse(after.ticket.updatedAt)).toISOString();
+const labelledAt = (after: After): number => ownLandings(after)[0]?.at ?? Date.parse(after.ticket.updatedAt);
 
 function labelEnd(after: After): MoveEnd {
   const { config, move, ticket } = after;
   const target = stateLabel(config, move.to);
   const there = hasLabel(ticket.labels, target);
   const others = otherStatesOn(config, move.to, ticket.labels);
-  if (there && others.length === 0) return { kind: 'whole', landedAt: labelledAt(after) };
+  if (there && others.length === 0) return { kind: 'whole', landed: labelledAt(after) };
   if (!there && hasLabel(ticket.labels, stateLabel(config, config.waiting))) return { kind: 'absent' };
   return halfWay(move.to, there ? [target, ...others] : others);
 }

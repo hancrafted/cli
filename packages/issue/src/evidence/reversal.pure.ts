@@ -42,8 +42,7 @@ function closingUndone({ ticket, move }: Moved, closes: string, after: readonly 
   return what === undefined ? undefined : { at: ticket.closedAt ?? Date.parse(move.at), what };
 }
 
-export function reversalOf(moved: Moved): Reversal | undefined {
-  const landed = landingOf(moved);
+export function reversalOf(moved: Moved, landed = landingOf(moved)): Reversal | undefined {
   if (landed === undefined) return undefined;
   const after = moved.events.filter(({ at }) => at >= landed);
   const closes = moved.config.states[moved.move.to]?.closes;
