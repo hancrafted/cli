@@ -111,7 +111,8 @@ describe('failure cases', () => {
     // ACT
     await closeOwn(subject, 13);
     // ASSERT
-    expect(isOpen(subject, 13)).toBe(false);
+    const { held } = JSON.parse((await subject.run('summary', '--json')).out) as { readonly held: readonly string[] };
+    expect([isOpen(subject, 13), held.length]).toEqual([false, 1]);
   });
 });
 

@@ -271,6 +271,15 @@ const triage = (id: string, agent = 'copilot') =>
     encoding: 'utf8',
   });
 
+const hiddenAttempt = async () => {
+  const args = ['issue', 'triage', '22', '--tickets', 'tickets.json', '--config', 'evidence.config.yaml', '--json'];
+  const child = spawn(process.execPath, [entry, ...args], { cwd: project, env: environment() });
+  let out = '';
+  child.stdout.on('data', (part: Buffer) => void (out += part.toString()));
+  await new Promise((resolve) => child.on('close', resolve));
+  return (JSON.parse(out) as { finding?: { check: { result: string } } }).finding?.check.result;
+};
+
 const evidenceOf = (id: string) => {
   const args = ['issue', 'triage', id, '--tickets', 'tickets.json', '--config', 'evidence.config.yaml', '--json'];
   const run = spawnSync(process.execPath, [entry, ...args], { cwd: project, env: environment(), encoding: 'utf8' });
@@ -512,6 +521,19 @@ describe('edge cases', () => {
       const actual = evidenceOf(id);
       // ASSERT
       expect(actual).toMatchObject({ status: 0, finding: expected });
+    },
+    SETUP_MILLISECONDS,
+  );
+
+  it.runIf(onMac)(
+    'trusts no hidden attempt when two runs check at the same time',
+    async () => {
+      // ARRANGE
+      const runs = Array.from({ length: 2 }, () => hiddenAttempt);
+      // ACT
+      const actual = await Promise.all(runs.map((run) => run()));
+      // ASSERT
+      expect(actual).toEqual(['unusable', 'unusable']);
     },
     SETUP_MILLISECONDS,
   );

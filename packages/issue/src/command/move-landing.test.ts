@@ -112,6 +112,7 @@ describe('failure cases', () => {
     const actual = await subject.run(...WRITE);
     // ASSERT
     expect(stateWrites(subject)).toEqual([]);
+    expect(subject.github.writes.filter((write) => write.includes('comment'))).toEqual(['comment 12']);
     expect(actual.out).toContain('the present commit of the default branch cannot be read');
   });
 
