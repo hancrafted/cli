@@ -1,0 +1,8 @@
+archgate check, every ADR
+boundaries-check
+docs-check
+fast tests
+knip
+oxfmt
+oxlint
+tsc

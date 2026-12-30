@@ -1,0 +1,6 @@
+title: fails the gate when the score is too low
+run: hancrafted verify mutation --gate
+exit: 1
+setup: branch topic
+input:
+  projects: [project]

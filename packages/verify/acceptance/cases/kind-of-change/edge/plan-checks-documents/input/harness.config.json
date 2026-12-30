@@ -1,0 +1,14 @@
+{
+  "baseBranch": "main",
+  "buildGlobs": ["src/**"],
+  "buildScript": "build",
+  "docsGlobs": ["docs/**/*.md"],
+  "extraVerifySteps": [
+    {
+      "name": "links",
+      "command": "true",
+      "plans": ["unit"],
+      "lane": "docs"
+    }
+  ]
+}

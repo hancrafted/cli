@@ -1,0 +1,7 @@
+title: checks again when the run by hand failed
+run: [git, push, origin, topic]
+exit: 1
+setup: verify push failed
+lines: in any order
+input:
+  projects: [project]

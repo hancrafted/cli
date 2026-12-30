@@ -1,0 +1,6 @@
+✖ bundle ({{any}}s)
+⚠ outputs retry: bundle exited 0 but left bundle.js from before it started; ran it once more
+bundle exited 0 but left bundle.js from before it started, a file it declares in outputs
+
+✔ test ({{any}}s)
+✖ verify:unit: FAIL in bundle

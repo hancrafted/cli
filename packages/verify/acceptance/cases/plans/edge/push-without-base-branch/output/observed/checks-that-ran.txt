@@ -1,0 +1,12 @@
+archgate check, every ADR
+boundaries-check
+build tests
+build-check
+docs-check
+fast tests
+knip
+mutation-check
+oxfmt
+oxlint
+slow tests
+tsc

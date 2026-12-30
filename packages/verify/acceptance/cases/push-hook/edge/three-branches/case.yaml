@@ -1,0 +1,7 @@
+title: builds when one of several branches with the same commit is the base branch
+run: [git, push, origin, topic, topic:main, topic:other]
+exit: 0
+setup: branch topic with the pre-push hook
+lines: in any order
+input:
+  projects: [project]

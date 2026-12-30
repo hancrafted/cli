@@ -1,0 +1,12 @@
+✔ lint-staged ({{any}}s)
+✔ verify:commit before the snapshot: PASS
+▶ verify:commit: runs in a temporary worktree of the staged tree 0cbd326eb4b9
+✔ preflight: node_modules, hooks and links are healthy
+✔ archgate ({{any}}s)
+✔ test ({{any}}s)
+✖ typecheck ({{any}}s)
+./src/sum.ts BREAKS tsc
+tsc gave up
+
+✔ docs ({{any}}s)
+✖ verify:commit: FAIL in typecheck

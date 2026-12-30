@@ -1,0 +1,3 @@
+archgate check, ADRs of changed files
+docs-check
+lint-staged

@@ -1,0 +1,6 @@
+title: answers run when a document outside docsGlobs changed
+run: hancrafted verify unit --skippable
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

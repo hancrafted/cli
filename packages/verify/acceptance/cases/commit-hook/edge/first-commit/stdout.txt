@@ -1,0 +1,11 @@
+[main (root-commit) bfbcdf8] first
+ 9 files changed, 26 insertions(+)
+ create mode 100644 .archgate/adrs/README.md
+ create mode 100644 .gitignore
+ create mode 100644 docs/guide.md
+ create mode 100644 harness.config.json
+ create mode 100644 package-lock.json
+ create mode 100644 package.json
+ create mode 100644 src/sum.ts
+ create mode 100644 vitest.build.config.ts
+ create mode 100644 vitest.slow.config.ts

@@ -1,0 +1,8 @@
+title: refuses a commit whose lockfile differs from the installed packages and runs no check on it
+run: [git, commit, --message, lockfile]
+exit: 1
+setup: branch topic with the pre-commit hook
+input:
+  projects: [project]
+  copies:
+    then/edit/package-lock.json: packages/verify/acceptance/projects/project/files/package-lock.json

@@ -1,0 +1,10 @@
+title: refuses a commit when a tool of the checkout is not part of it
+run: [git, commit, --message, tool]
+exit: 1
+setup: branch topic with the pre-commit hook
+input:
+  projects: [project]
+  copies:
+    then/edit/tools/vitest: packages/verify/acceptance/support/tools/vitest.sh
+  links:
+    node_modules/.bin/vitest: ../../tools/vitest

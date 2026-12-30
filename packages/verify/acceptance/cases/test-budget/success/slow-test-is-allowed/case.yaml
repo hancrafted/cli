@@ -1,0 +1,6 @@
+title: accepts a slow test when the config allows it that much time
+run: hancrafted verify unit
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

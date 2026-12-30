@@ -1,0 +1,17 @@
+▶ verify:push 1f0621aa815a: runs in a temporary worktree of refs/heads/main
+push to main: building
+✔ preflight: node_modules, hooks and links are healthy
+✔ archgate ({{any}}s)
+✔ format ({{any}}s)
+✔ docs ({{any}}s)
+✔ test ({{any}}s)
+✔ typecheck ({{any}}s)
+✔ knip ({{any}}s)
+✔ lint ({{any}}s)
+✔ boundaries ({{any}}s)
+✔ slow ({{any}}s)
+✔ mutation ({{any}}s)
+✔ build ({{any}}s)
+✔ build-tests ({{any}}s)
+✔ verify:push 1f0621aa815a: PASS
+✔ pass stamp written for 1f0621aa815a: the pre-push hook lets this commit through without a rerun

@@ -1,0 +1,6 @@
+title: does not block without --gate after a failure of fallow
+run: hancrafted verify mutation
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

@@ -1,0 +1,2 @@
+the report of fallow
+✖ mutation (advisory): fallow failed with exit code 2. It stops starting mutants after 300 s and never blocks the push.

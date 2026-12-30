@@ -1,0 +1,7 @@
+title: writes no pass stamp when the checkout holds a file that is not committed
+run: hancrafted verify push
+exit: 0
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]

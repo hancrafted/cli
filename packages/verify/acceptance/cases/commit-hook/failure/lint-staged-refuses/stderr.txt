@@ -1,0 +1,5 @@
+✖ lint-staged ({{any}}s)
+./src/sum.ts BREAKS lint-staged
+lint-staged gave up
+
+✖ verify:commit before the snapshot: FAIL in lint-staged

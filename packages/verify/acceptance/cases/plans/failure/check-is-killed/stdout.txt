@@ -1,0 +1,4 @@
+✖ killed ({{any}}s)
+
+✔ test ({{any}}s)
+✖ verify:unit: FAIL in killed

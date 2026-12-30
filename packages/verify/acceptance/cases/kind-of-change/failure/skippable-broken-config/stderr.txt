@@ -1,0 +1,1 @@
+✖ verify unit: harness.config.json: docsGlobs must be a list of strings

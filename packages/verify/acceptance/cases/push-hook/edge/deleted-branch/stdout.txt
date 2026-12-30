@@ -1,0 +1,1 @@
+✔ verify:push: nothing to verify, the push only deletes refs

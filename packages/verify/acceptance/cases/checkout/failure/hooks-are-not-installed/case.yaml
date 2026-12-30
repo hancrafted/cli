@@ -1,0 +1,6 @@
+title: runs no check when the config names hooks and git runs none
+run: hancrafted verify all
+exit: 1
+setup: branch topic
+input:
+  projects: [project]

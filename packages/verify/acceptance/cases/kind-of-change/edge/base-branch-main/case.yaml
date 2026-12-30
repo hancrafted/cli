@@ -1,0 +1,6 @@
+title: compares with main when nothing names a default branch
+run: hancrafted verify unit --skippable
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

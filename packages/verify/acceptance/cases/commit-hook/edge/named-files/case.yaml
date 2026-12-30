@@ -1,0 +1,7 @@
+title: judges only the named files when the commit leaves other staged files out
+run: [git, commit, --message, partial, src/sum.ts]
+exit: 0
+setup: branch topic with the pre-commit hook
+lines: in any order
+input:
+  projects: [project]

@@ -1,0 +1,7 @@
+title: runs every check of the project and every fast test
+run: hancrafted verify all
+exit: 0
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]

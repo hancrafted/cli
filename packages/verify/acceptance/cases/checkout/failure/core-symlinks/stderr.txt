@@ -1,0 +1,2 @@
+✖ preflight [core-symlinks-disabled] core.symlinks=false is set, so git cannot create the symlinks the harness relies on.
+  fix: Enable symlinks (on Windows: Developer Mode), run `git config core.symlinks true`, then check out the links again.

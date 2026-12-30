@@ -1,0 +1,1 @@
+usage: hancrafted verify [quick|commit|all|push|static|unit|nightly|build|mutation] [--gate] [--dry-run] [--from-hook] | <plan> --skippable | --status (default plan: all)

@@ -1,0 +1,9 @@
+✔ archgate ({{any}}s)
+✔ docs ({{any}}s)
+✔ format ({{any}}s)
+✔ spelling ({{any}}s)
+✔ typecheck ({{any}}s)
+✔ boundaries ({{any}}s)
+✔ knip ({{any}}s)
+✔ lint ({{any}}s)
+✔ verify:static: PASS

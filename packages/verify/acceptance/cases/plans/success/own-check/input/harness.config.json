@@ -1,0 +1,14 @@
+{
+  "baseBranch": "main",
+  "buildGlobs": ["src/**"],
+  "buildScript": "build",
+  "docsGlobs": ["docs/**/*.md"],
+  "extraVerifySteps": [
+    {
+      "name": "spelling",
+      "command": "sh",
+      "args": ["-c", "echo checked >> spelling.txt"],
+      "plans": ["static"]
+    }
+  ]
+}

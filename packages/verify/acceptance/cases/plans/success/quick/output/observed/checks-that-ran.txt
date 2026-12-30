@@ -1,0 +1,4 @@
+fast tests of changed files
+oxfmt
+oxlint
+tsc

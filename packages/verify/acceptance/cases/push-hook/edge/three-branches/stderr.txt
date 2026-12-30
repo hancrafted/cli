@@ -1,0 +1,4 @@
+To {{project}}/.git/remote.git
+ * [new branch]      topic -> topic
+ * [new branch]      topic -> main
+ * [new branch]      topic -> other

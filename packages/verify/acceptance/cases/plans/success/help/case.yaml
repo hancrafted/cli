@@ -1,0 +1,6 @@
+title: prints the usage and runs nothing
+run: hancrafted verify push --help
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

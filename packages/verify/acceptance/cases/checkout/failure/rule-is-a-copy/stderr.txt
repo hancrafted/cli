@@ -1,0 +1,2 @@
+✖ preflight [claude-rules-not-links] .claude/rules entries are not real links: copied.md.
+  fix: Enable symlinks, then run `git rm --cached` and `git checkout` on those entries, or re-run the harness update.

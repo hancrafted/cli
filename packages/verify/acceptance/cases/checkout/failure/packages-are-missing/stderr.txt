@@ -1,0 +1,2 @@
+✖ preflight [node-modules-missing] node_modules is missing; no check can run.
+  fix: Run `npm ci` in this checkout.

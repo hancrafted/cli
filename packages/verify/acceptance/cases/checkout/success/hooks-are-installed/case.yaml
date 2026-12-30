@@ -1,0 +1,7 @@
+title: accepts a checkout that has every hook that the config names
+run: hancrafted verify all
+exit: 0
+setup: branch topic, core.hooksPath is .githooks
+lines: in any order
+input:
+  projects: [project]

@@ -1,0 +1,5 @@
+docs-only change: running the docs lane only
+✔ archgate ({{any}}s)
+✔ format ({{any}}s)
+✔ docs ({{any}}s)
+✔ verify:static: PASS

@@ -1,0 +1,6 @@
+title: refuses --from-hook for a plan that has no hook
+run: hancrafted verify all --from-hook
+exit: 2
+setup: branch topic
+input:
+  projects: [project]

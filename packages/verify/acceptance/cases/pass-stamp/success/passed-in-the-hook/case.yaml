@@ -1,0 +1,6 @@
+title: lets the second push of a commit through without a check
+run: [git, push, origin, topic:copy]
+exit: 0
+setup: the pre-push hook let topic through
+input:
+  projects: [project]

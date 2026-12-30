@@ -1,0 +1,3 @@
+✔ build ({{any}}s)
+✔ build-tests ({{any}}s)
+✔ verify:build: PASS

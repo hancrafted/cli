@@ -1,0 +1,1 @@
+warning: the pre-commit hook skipped hancrafted verify commit on 2026-01-01T00:00:00Z because hancrafted was not installed, so commits went unchecked; the next commit with hancrafted installed clears it, or delete {{project}}/.git/hancrafted/skipped/pre-commit

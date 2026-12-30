@@ -1,0 +1,6 @@
+title: names the checks of a push and says why it builds
+run: hancrafted verify push --dry-run
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

@@ -1,0 +1,6 @@
+title: runs no check when git cannot create links
+run: hancrafted verify all
+exit: 1
+setup: branch topic, core.symlinks is false
+input:
+  projects: [project]

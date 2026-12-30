@@ -1,0 +1,7 @@
+title: fails and names the file when a check exits with 0 and never writes it
+run: hancrafted verify unit
+exit: 1
+setup: branch topic
+lines: in any order
+input:
+  projects: [project]

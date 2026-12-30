@@ -1,0 +1,6 @@
+title: answers run when a code file moved into a documents folder
+run: hancrafted verify unit --skippable
+exit: 0
+setup: branch topic, src/sum.ts moved to docs/sum.md in a commit
+input:
+  projects: [project]

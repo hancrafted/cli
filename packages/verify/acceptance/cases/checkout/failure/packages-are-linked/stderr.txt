@@ -1,0 +1,2 @@
+✖ preflight [node-modules-symlink] node_modules is a symlink; bundlers, mh check and the build refuse it.
+  fix: Remove the symlink and run `npm ci` in this checkout.

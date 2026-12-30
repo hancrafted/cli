@@ -1,0 +1,7 @@
+title: follows the config in the commit and not the one in the checkout
+run: [git, commit, --message, stricter]
+exit: 1
+setup: branch topic with the pre-commit hook
+lines: in any order
+input:
+  projects: [project]

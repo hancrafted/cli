@@ -1,0 +1,6 @@
+title: mutates only what changed since the base branch, within the time of the config
+run: hancrafted verify mutation
+exit: 0
+setup: branch topic
+input:
+  projects: [project]

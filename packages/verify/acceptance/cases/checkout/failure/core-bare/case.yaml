@@ -1,0 +1,6 @@
+title: runs no check when git treats the checkout as a bare repository
+run: hancrafted verify all
+exit: 1
+setup: branch topic, core.bare is true
+input:
+  projects: [project]
