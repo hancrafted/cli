@@ -10,7 +10,9 @@ export const CONFIG_FILE = 'harness.config.json';
 export const MARKDOWN_CONFIG_FILE = 'markdown-harness.config.yaml';
 
 const ENTRY_POINT = join(REPOSITORY, 'packages/cli/src/main.ts');
-const AMBIENT = /^(?:HANCRAFTED_|GITHUB_|GIT_|XDG_|CI$|NO_COLOR$|FORCE_COLOR$)/;
+const HANG_LIMIT = { timeout: 110_000, killSignal: 'SIGKILL' } as const;
+const AMBIENT =
+  /^(?:HANCRAFTED_|ACCEPTANCE_|EVALS_|GITHUB_|GH_|GIT_|XDG_|LC_|LANG$|LANGUAGE$|HUSKY$|CI$|NO_COLOR$|FORCE_COLOR$)/;
 
 export type Variables = Readonly<Record<string, string>>;
 
@@ -26,10 +28,10 @@ export interface Outcome {
   readonly stderr: string;
 }
 
-export const commandLine = (...args: readonly string[]): [string, string[]] => [
-  process.execPath,
-  [ENTRY_POINT, ...args],
-];
+export function commandLine(...args: readonly string[]): [string, string[]] {
+  const { ACCEPTANCE_BINARY: binary } = process.env;
+  return binary === undefined ? [process.execPath, [ENTRY_POINT, ...args]] : [binary, [...args]];
+}
 
 export function temporaryFolder(): string {
   const folder = realpathSync(mkdtempSync(join(tmpdir(), 'hancrafted-acceptance-')));
@@ -68,6 +70,7 @@ export function runHancrafted(args: readonly string[], { cwd, env, input }: Invo
     env: isolatedEnvironment(env),
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
+    ...HANG_LIMIT,
     ...(input === undefined ? {} : { input }),
   });
   if (result.error !== undefined) throw result.error;
@@ -76,7 +79,12 @@ export function runHancrafted(args: readonly string[], { cwd, env, input }: Invo
 
 export function git(cwd: string, ...args: readonly string[]): string {
   const identity = ['-c', 'user.name=Test', '-c', 'user.email=test@example.com'];
-  const result = spawnSync('git', [...identity, ...args], { cwd, env: isolatedEnvironment(), encoding: 'utf8' });
+  const result = spawnSync('git', [...identity, ...args], {
+    cwd,
+    env: isolatedEnvironment(),
+    encoding: 'utf8',
+    ...HANG_LIMIT,
+  });
   if (result.status !== 0) throw new Error(`git ${args.join(' ')} exited ${result.status}: ${result.stderr}`);
   return result.stdout.trim();
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runHancrafted, temporaryFolder } from './support/hancrafted.ts';
+import { runHancrafted, temporaryFolder } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
 
 describe('success cases', () => {
   it('prints the version and exits with 0', () => {
@@ -23,7 +23,7 @@ describe('failure cases', () => {
     const outcome = runHancrafted(['no-such-command'], { cwd });
 
     // ASSERT
-    expect(outcome.stderr).toContain("unknown command 'no-such-command'");
+    expect(outcome).toEqual({ status: 2, stdout: '', stderr: expect.stringContaining('no-such-command') });
   });
 });
 
