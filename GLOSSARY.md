@@ -49,3 +49,7 @@ _Avoid_: autonomy level, maturity level
 **Tenet**:
 a rule in a vision, with an ID, that guides people and agents when they make a decision.
 _Avoid_: principle, guideline
+
+**Agent harness**:
+a program that runs an agent and owns the model, the tools, the permissions and the session, such as Claude Code or Copilot CLI. It has rules of its own, which a command of this repository adds to and does not replace.
+_Avoid_: host harness, the harness, agent host, agent runtime, wrapper, IDE

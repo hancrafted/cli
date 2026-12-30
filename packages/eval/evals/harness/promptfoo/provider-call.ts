@@ -1,34 +1,24 @@
 import path from 'node:path';
-import type { AbsolutePath } from '@hancrafted/kernel';
-import { antigravityAgent } from '../adapters/antigravity.ts';
-import { claudeAgent } from '../adapters/claude.ts';
-import { codexAgent } from '../adapters/codex.ts';
-import { copilotAgent } from '../adapters/copilot.ts';
-import { fakeAgent } from '../adapters/fake.ts';
-import type { AgentOptions, AgentPorts } from '../cli-agent.ts';
+import type { AbsolutePath, AgentHarness, Ports } from '@hancrafted/kernel';
 import { fixtureFolder } from '../fixture-folder.ts';
 import { isRecord } from '../guards.pure.ts';
 import { runFailure, runMetadata } from '../run-metadata.pure.ts';
-import type { Agent, AgentRequest, Checkout } from '../ports.ts';
+import type { AgentRequest, Checkout } from '../ports.ts';
+import { workspaceAgent, type WorkspaceAgentPorts } from '../workspace-agent.ts';
 import { replayOf, type CaseKey } from '../regrade/replay.pure.ts';
-import type { AgentSettings } from '../settings.types.ts';
-import { binaryFor, parseProviderConfig, type AgentName } from './agent-choice.ts';
+import { parseProviderConfig } from './agent-choice.ts';
 import { readRun } from './results-reader.ts';
 import type { CallContext, LeasedCall, ProviderCall, ProviderResult } from './shim-protocol.pure.ts';
 
-const FACTORIES: Record<AgentName, (ports: AgentPorts, options: AgentOptions) => Agent> = {
-  claude: claudeAgent,
-  copilot: copilotAgent,
-  antigravity: antigravityAgent,
-  codex: codexAgent,
-  fake: fakeAgent,
-};
-
 const caseIdOf = (context: CallContext): string | undefined => context.test?.metadata?.id;
 
-function replayed(ports: AgentPorts, call: ProviderCall, regradeFrom: AbsolutePath): ProviderResult {
+function replayed(
+  ports: Pick<Ports, 'fs'> & { readonly agentHarness: AgentHarness },
+  call: ProviderCall,
+  regradeFrom: AbsolutePath,
+): ProviderResult {
   const { label } = call.options;
-  const config = parseProviderConfig(call.options.config);
+  const config = parseProviderConfig(call.options.config, ports.agentHarness.traits);
   const vars = isRecord(call.context.vars) ? call.context.vars : {};
   const key: CaseKey = {
     provider: label ?? `agent:${config.agent}`,
@@ -65,14 +55,13 @@ function requestOf(call: ProviderCall, skill: string | undefined): AgentRequest 
 }
 
 async function live(
-  ports: AgentPorts,
-  settings: AgentSettings,
+  ports: WorkspaceAgentPorts,
   { call, leaseEnvironment }: LeasedCall<ProviderCall>,
 ): Promise<ProviderResult> {
-  const config = parseProviderConfig(call.options.config);
-  const agent = FACTORIES[config.agent](ports, {
+  const config = parseProviderConfig(call.options.config, ports.agentHarness.traits);
+  const agent = workspaceAgent(ports, {
+    agent: config.agent,
     repo: call.run.repo as AbsolutePath,
-    binary: binaryFor(config.agent, settings),
     model: config.model,
     effort: config.effort,
     contextWindow: config.contextWindow,
@@ -88,8 +77,7 @@ async function live(
 }
 
 export function answerProviderCall(
-  ports: AgentPorts,
-  settings: AgentSettings,
+  ports: WorkspaceAgentPorts,
   leased: LeasedCall<ProviderCall>,
 ): Promise<ProviderResult> {
   const { call } = leased;
@@ -97,5 +85,5 @@ export function answerProviderCall(
   if (regradeFrom !== undefined && regradeFrom !== '') {
     return Promise.resolve(replayed(ports, call, regradeFrom as AbsolutePath));
   }
-  return live(ports, settings, leased);
+  return live(ports, leased);
 }

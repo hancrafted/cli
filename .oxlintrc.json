@@ -281,7 +281,6 @@
     {
       "files": ["packages/eval/evals/harness/**"],
       "excludeFiles": [
-        "packages/eval/evals/harness/adapters/**",
         "packages/eval/evals/harness/promptfoo/**",
         "packages/eval/evals/harness/phoenix/**",
         "**/*.test.ts"
@@ -319,7 +318,7 @@
                   "@github/copilot",
                   "@github/copilot-*"
                 ],
-                "message": "The harness core depends on ports: promptfoo, Phoenix and the agent CLIs are reached only from harness/adapters, harness/promptfoo and harness/phoenix"
+                "message": "The harness core depends on ports: promptfoo and Phoenix are reached only from harness/promptfoo and harness/phoenix, the agent CLIs only through the AgentHarness port"
               }
             ]
           }
@@ -328,11 +327,7 @@
     },
     {
       "files": ["packages/eval/evals/harness/**/*.test.ts"],
-      "excludeFiles": [
-        "packages/eval/evals/harness/adapters/**",
-        "packages/eval/evals/harness/promptfoo/**",
-        "packages/eval/evals/harness/phoenix/**"
-      ],
+      "excludeFiles": ["packages/eval/evals/harness/promptfoo/**", "packages/eval/evals/harness/phoenix/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -347,7 +342,7 @@
                   "@github/copilot",
                   "@github/copilot-*"
                 ],
-                "message": "The harness core depends on ports: promptfoo, Phoenix and the agent CLIs are reached only from harness/adapters, harness/promptfoo and harness/phoenix"
+                "message": "The harness core depends on ports: promptfoo and Phoenix are reached only from harness/promptfoo and harness/phoenix, the agent CLIs only through the AgentHarness port"
               }
             ]
           }

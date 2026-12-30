@@ -490,11 +490,11 @@ describe('edge cases', () => {
     ['a control that the check does not have', ['codex', '--without-hooks'], '--check session has no --without-hooks'],
     ['a check that it does not know', ['codex', '--check', 'weather'], 'usage: '],
     [
-      'the control without hooks on a host harness that needs none',
+      'the control without hooks on an agent harness that needs none',
       ['antigravity', '--check', 'subagent', '--without-hooks'],
       'prober loads AGENTS.md itself, so --without-hooks changes nothing for it',
     ],
-  ])('starts no host harness for %s', (_name, args, message) => {
+  ])('starts no agent harness for %s', (_name, args, message) => {
     // ARRANGE
     const standIn = { binary: 'codex', condition: 'true', yes: '', no: '' };
     // ACT

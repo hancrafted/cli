@@ -179,7 +179,7 @@ function readRequest(): Request {
   const isKnown = names.length > 0 && names.every((name) => Object.hasOwn(HOSTS, name));
   if (!isKnown || !Object.hasOwn(CHECKS, values.check) || !/^[1-9]\d*$/.test(values.attempts))
     throw new Error(
-      `usage: node scripts/short-check.ts <host harness>... [--check ${Object.keys(CHECKS).join('|')}] [--attempts 3] [--keep <folder>] [--without-visions|--without-hooks|--without-document]; host harnesses: ${Object.keys(HOSTS).join(', ')}`,
+      `usage: node scripts/short-check.ts <agent harness>... [--check ${Object.keys(CHECKS).join('|')}] [--attempts 3] [--keep <folder>] [--without-visions|--without-hooks|--without-document]; agent harnesses: ${Object.keys(HOSTS).join(', ')}`,
     );
   return {
     hosts: Object.entries(HOSTS).filter(([name]) => names.includes(name)),
@@ -234,7 +234,7 @@ async function main(): Promise<number> {
   const facts = check.facts.map(({ id, phrase }) => `${id} · ${phrase}`).join('; ');
   const asked = facts === '' ? 'Gave an ordinary task.' : `Asked for: ${facts}.`;
   console.log(`${asked} Expected: ${expected.join(' or ')}. ${check.place}\n`);
-  console.log('| Host harness | Attempt | Result | Verdict | Evidence |\n| --- | --- | --- | --- | --- |');
+  console.log('| Agent harness | Attempt | Result | Verdict | Evidence |\n| --- | --- | --- | --- | --- |');
   for (const { name, attempt, outcome } of rows)
     console.log(
       `| ${name} | ${attempt} | ${expected.includes(outcome.verdict) ? 'pass' : 'FAIL'} | ${outcome.verdict} | ${oneLine(outcome.evidence)} |`,

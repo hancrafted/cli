@@ -75,7 +75,7 @@ the range.
 
 Nothing generates one for you, and only [`mh index`](#index-files) writes to your tree. Either write
 `markdown-harness.config.yaml` at the repo root by hand — [the shape is below](#how-it-works) — or
-install the skill and let your Host harness write it with you:
+install the skill and let your Agent harness write it with you:
 
 ```bash
 npx skills add hancrafted/markdown-harness
@@ -177,7 +177,7 @@ And around them:
 - **The contract is the portable artifact.** The config language, the report format and the
   conformance corpus are the specification; the TypeScript is one implementation of it.
 - **OKF v0.2 is vendored and pinned** at [`docs/okf/`](docs/okf/), byte for byte.
-- **A skill for your Host harness** — [`npx skills add hancrafted/markdown-harness`](#2-get-a-config)
+- **A skill for your Agent harness** — [`npx skills add hancrafted/markdown-harness`](#2-get-a-config)
   — carrying five workflows: set up, demo on throwaway files, author or debug a rule, wire the
   gate, wire the hook.
 - **A Claude Code freshness hook**, and an activity log that proves it ran.
@@ -497,7 +497,7 @@ Pre-1.0. Shapes may still change, and what follows is honest about what is not h
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | **The OKF Preset**                     | OKF v0.2 as an ordinary shipped config you can adopt, amend or delete                                                                        |
 | **A second Module: folders and files** | Governance over names and structure, not only frontmatter ([#63](https://github.com/hancrafted/markdown-harness/issues/63))                  |
-| **The Contributor path**               | Governance felt through your own Host harness, without ever opening the config                                                               |
+| **The Contributor path**               | Governance felt through your own Agent harness, without ever opening the config                                                              |
 | **A config-authoring web app**         | The one deliberate exception to "no UI" — it configures, it never runs your corpus                                                           |
 | **An importable library surface**      | The core as a module, for tools that are not a CLI                                                                                           |
 | **This repo governed by itself**       | The vision's proof obligation: govern your own corpus, or have no standing ([#57](https://github.com/hancrafted/markdown-harness/issues/57)) |
@@ -505,14 +505,14 @@ Pre-1.0. Shapes may still change, and what follows is honest about what is not h
 **Not on the roadmap, by design.** Each of these is a boundary, and moving one is a vision change
 rather than a feature request. The right-hand column is what the product does instead.
 
-| it will not                           | it does this instead                                                                  |
-| ------------------------------------- | ------------------------------------------------------------------------------------- |
-| Run a model or hold an API key        | Delegates judgment to your Host harness, on your own auth and bill                    |
-| Run as a service or phone home        | Runs on your machine, against files you can read                                      |
-| Index into a vector store             | Treats the markdown tree as the corpus; retrieval belongs to the Host harness         |
-| Sit on the consumption path           | Puts the signal in the file, so a reader needs nothing installed                      |
-| Rewrite your prose                    | Supplies the metadata, structure and steering that make someone else's rewrite better |
-| Be a Host harness, a chat UI or a TUI | Treats the Host harness as the interface                                              |
+| it will not                             | it does this instead                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| Run a model or hold an API key          | Delegates judgment to your Agent harness, on your own auth and bill                   |
+| Run as a service or phone home          | Runs on your machine, against files you can read                                      |
+| Index into a vector store               | Treats the markdown tree as the corpus; retrieval belongs to the Agent harness        |
+| Sit on the consumption path             | Puts the signal in the file, so a reader needs nothing installed                      |
+| Rewrite your prose                      | Supplies the metadata, structure and steering that make someone else's rewrite better |
+| Be an Agent harness, a chat UI or a TUI | Treats the Agent harness as the interface                                             |
 
 ## Why not an existing tool
 
@@ -548,14 +548,14 @@ pin. The product outlives any spec it carries.
 
 | word              | meaning                                                                           |
 | ----------------- | --------------------------------------------------------------------------------- |
-| **Host harness**  | The agentic CLI you already run — Claude Code, Codex, Antigravity                 |
+| **Agent harness** | The agentic CLI you already run — Claude Code, Codex, Antigravity                 |
 | **Operator**      | Whoever writes the config. The only role that opens it                            |
 | **Contributor**   | Whoever writes documents and never sees the config                                |
 | **Rule**          | One entry in the ordered list: a path selector, an `intent`, and what it requires |
 | **Governed file** | A file some rule matches. Ungoverned files are not counted by `check`             |
 | **Preset**        | A shipped config you can delete without changing behaviour                        |
 
-"Harness" alone is ambiguous — the industry calls a host harness a harness too. This product is
+"Harness" alone is ambiguous — the industry calls an agent harness a harness too. This product is
 always written out in full. The complete glossary is [`GLOSSARY.md`](GLOSSARY.md).
 
 ## Documentation

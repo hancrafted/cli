@@ -73,9 +73,9 @@ import asset69 from '../../adr/packs/packs.json' with { type: 'file' };
 import asset70 from '../../adr/packs/rule-context.testing.ts' with { type: 'file' };
 import asset71 from '../../adr/packs/rules.d.ts' with { type: 'file' };
 import asset72 from '../../eval/assets/exchange.mjs' with { type: 'file' };
-import asset73 from '../../eval/assets/fake-cli.sh' with { type: 'file' };
-import asset74 from '../../eval/assets/judge.mjs' with { type: 'file' };
-import asset75 from '../../eval/assets/provider.mjs' with { type: 'file' };
+import asset73 from '../../eval/assets/judge.mjs' with { type: 'file' };
+import asset74 from '../../eval/assets/provider.mjs' with { type: 'file' };
+import asset75 from '../../host/assets/fake-cli.sh' with { type: 'file' };
 import asset76 from '../../init/assets/agent-docs/domain.md' with { type: 'file' };
 import asset77 from '../../init/assets/agent-docs/grilling-voice.md' with { type: 'file' };
 import asset78 from '../../init/assets/agent-docs/issue-tracker.md' with { type: 'file' };
@@ -166,9 +166,9 @@ export const EMBEDDED: Readonly<Record<string, string>> = {
   'packages/adr/packs/rule-context.testing.ts': asset70,
   'packages/adr/packs/rules.d.ts': asset71,
   'packages/eval/assets/exchange.mjs': asset72,
-  'packages/eval/assets/fake-cli.sh': asset73,
-  'packages/eval/assets/judge.mjs': asset74,
-  'packages/eval/assets/provider.mjs': asset75,
+  'packages/eval/assets/judge.mjs': asset73,
+  'packages/eval/assets/provider.mjs': asset74,
+  'packages/host/assets/fake-cli.sh': asset75,
   'packages/init/assets/agent-docs/domain.md': asset76,
   'packages/init/assets/agent-docs/grilling-voice.md': asset77,
   'packages/init/assets/agent-docs/issue-tracker.md': asset78,

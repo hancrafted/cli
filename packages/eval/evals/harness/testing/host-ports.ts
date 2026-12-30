@@ -1,12 +1,9 @@
-import { nodePorts, sourceTreeRoot, treeAssets } from '@hancrafted/host';
-import { memoryPorts } from '@hancrafted/host/testing';
-import type { AbsolutePath, Assets, Ports } from '@hancrafted/kernel';
+import { hostPorts } from '@hancrafted/host/testing';
+import type { AbsolutePath } from '@hancrafted/kernel';
+
+export { hostPorts };
 
 export type Variables = Readonly<Record<string, string | undefined>>;
-
-export function hostPorts(variables: Variables, assets: Assets = treeAssets(sourceTreeRoot())): Ports {
-  return { ...nodePorts(assets), machine: memoryPorts({ variables }).machine };
-}
 
 export interface CliEntry {
   readonly node: string;

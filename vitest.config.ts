@@ -4,6 +4,7 @@ import { timeoutScaleFrom } from './scripts/timeout-scale.ts';
 
 const workspaces = ['kernel', 'host', 'slots', 'verify', 'markdown', 'adr', 'init', 'cli'];
 const timeoutScale = timeoutScaleFrom(process.env.HANCRAFTED_TIMEOUT_SCALE);
+for (const name of ['EVALS_LIVE', 'HANCRAFTED_LIVE']) delete process.env[name];
 
 export default defineConfig({
   test: {
@@ -14,7 +15,7 @@ export default defineConfig({
           name,
           root: `./packages/${name}`,
           include: ['src/**/*.test.ts'],
-          exclude: [...configDefaults.exclude, 'src/**/*.slow.test.ts'],
+          exclude: [...configDefaults.exclude, 'src/**/*.slow.test.ts', 'src/**/*.live.test.ts'],
           testTimeout: Math.round(30_000 * timeoutScale),
           hookTimeout: Math.round(10_000 * timeoutScale),
           env: { PACKAGE_ROOT: resolve('packages', name) },

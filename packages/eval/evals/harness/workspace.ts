@@ -1,7 +1,7 @@
 import type { AbsolutePath, EntryKind, Fs, Ports } from '@hancrafted/kernel';
 import { relativeTo, under } from './absolute.pure.ts';
 import { copyTree } from './copy-tree.ts';
-import { gitEnvironment } from './launcher.ts';
+import { gitEnvironment } from './git-environment.ts';
 import type { Checkout } from './ports.ts';
 
 const SNAPSHOT_LIMIT_BYTES = 256 * 1024;

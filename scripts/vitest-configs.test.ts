@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 const SCALE_VARIABLE = 'HANCRAFTED_TIMEOUT_SCALE';
 const repository = resolve(import.meta.dirname, '..');
 const original = process.env[SCALE_VARIABLE];
+const LIVE_OPT_INS = ['EVALS_LIVE', 'HANCRAFTED_LIVE'];
+const originalOptIns = LIVE_OPT_INS.map((name) => [name, process.env[name]] as const);
 
 async function timeoutsOf(config: string, scale: string | undefined): Promise<number[][]> {
   if (scale === undefined) delete process.env[SCALE_VARIABLE];
@@ -59,6 +61,16 @@ function testFilesWithFixedTimeouts(): string[] {
   });
 }
 
+async function optInsAfterLoading(config: string): Promise<(string | undefined)[]> {
+  for (const name of LIVE_OPT_INS) process.env[name] = '1';
+  const vitest = await createVitest('test', { watch: false, root: repository, config, reporters: [] });
+  try {
+    return LIVE_OPT_INS.map((name) => process.env[name]);
+  } finally {
+    await vitest.close();
+  }
+}
+
 async function evalProjectTakes(config: string, files: readonly string[]): Promise<boolean[]> {
   const vitest = await createVitest('test', { watch: false, root: repository, config, reporters: [] });
   try {
@@ -70,9 +82,25 @@ async function evalProjectTakes(config: string, files: readonly string[]): Promi
   }
 }
 
+async function fastPackageProjectsTaking(file: string): Promise<string[]> {
+  const vitest = await createVitest('test', { watch: false, root: repository, config: 'vitest.config.ts' });
+  try {
+    return vitest.projects
+      .filter((project) => WORKSPACES.includes(project.name))
+      .filter((project) => project.matchesTestGlob(join(repository, 'packages', project.name, file)))
+      .map((project) => project.name);
+  } finally {
+    await vitest.close();
+  }
+}
+
 afterEach(() => {
   if (original === undefined) delete process.env[SCALE_VARIABLE];
   else process.env[SCALE_VARIABLE] = original;
+  for (const [name, value] of originalOptIns) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
 });
 
 describe('success cases', () => {
@@ -146,6 +174,20 @@ describe('success cases', () => {
     });
   });
 
+  describe('the fast and slow configs', () => {
+    it.each(['vitest.config.ts', 'vitest.slow.config.ts'])(
+      '%s hides the live opt-ins of the shell, so no test starts a real agent CLI',
+      async (config) => {
+        // ARRANGE
+        const expected = [undefined, undefined];
+        // ACT
+        const actual = await optInsAfterLoading(config);
+        // ASSERT
+        expect(actual).toEqual(expected);
+      },
+    );
+  });
+
   describe('the test files of this repository', () => {
     it('pass no fixed number as a per-test timeout, which would override the stretched config', () => {
       // ARRANGE
@@ -171,6 +213,17 @@ describe('failure cases', () => {
       const actual = await evalProjectTakes('vitest.config.ts', files);
       // ASSERT
       expect(actual).toEqual([false, false, false, false]);
+    });
+  });
+
+  describe('the package projects of the fast config', () => {
+    it('take no live test file, which would start a real agent CLI in the gate', async () => {
+      // ARRANGE
+      const file = 'src/lib/a.live.test.ts';
+      // ACT
+      const actual = await fastPackageProjectsTaking(file);
+      // ASSERT
+      expect(actual).toEqual([]);
     });
   });
 

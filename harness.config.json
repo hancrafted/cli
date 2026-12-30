@@ -193,11 +193,7 @@
       "allow": ["kernel", "eval:core", "eval:edge"]
     },
     "eval:edge": {
-      "globs": [
-        "packages/eval/evals/harness/adapters/**",
-        "packages/eval/evals/harness/promptfoo/**",
-        "packages/eval/evals/harness/phoenix/**"
-      ],
+      "globs": ["packages/eval/evals/harness/promptfoo/**", "packages/eval/evals/harness/phoenix/**"],
       "allow": ["kernel", "eval:core"]
     },
     "eval:core": {
@@ -250,7 +246,19 @@
     },
     "cli": {
       "globs": ["packages/cli/src/**"],
-      "allow": ["kernel", "host", "markdown", "adr", "init", "slots", "verify", "adr:packs", "eval", "eval:assets"]
+      "allow": [
+        "kernel",
+        "host",
+        "markdown",
+        "adr",
+        "init",
+        "slots",
+        "verify",
+        "adr:packs",
+        "eval",
+        "eval:core",
+        "eval:assets"
+      ]
     },
     "tooling": {
       "globs": [

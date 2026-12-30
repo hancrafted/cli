@@ -22,7 +22,11 @@ function liveTests(folder: string): string[] {
 }
 
 const roots = [packageRoot, monorepoRoot];
-const files = [...liveTests(packageRoot), ...liveTests(path.join(monorepoRoot, 'evals'))];
+const files = [
+  ...liveTests(packageRoot),
+  ...liveTests(path.join(monorepoRoot, 'packages/host/src')),
+  ...liveTests(path.join(monorepoRoot, 'evals')),
+];
 
 describe('success cases', () => {
   it('stages a judge shim that names itself as the claude judge', async () => {
