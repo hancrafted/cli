@@ -1,4 +1,5 @@
 import { dateTime, filledText, listOf, mapOf, objectOf, oneOf, step, textMatching, trueOrFalse } from './shape.pure.ts';
+import { CONCLUSIONS } from './outcome-problems.pure.ts';
 
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 
@@ -8,7 +9,7 @@ const tracker = objectOf({
 
 const state = objectOf({
   required: { meaning: filledText, moves: mapOf(oneOf('triage', 'human')) },
-  optional: { label: filledText, closes: oneOf('completed', 'not planned') },
+  optional: { label: filledText, closes: oneOf('completed', 'not planned'), when: oneOf(...CONCLUSIONS) },
 });
 
 const value = objectOf({ required: { meaning: filledText, example: filledText } });
@@ -39,5 +40,5 @@ export const configShape = objectOf({
     parts: mapOf(part, { filled: true }),
     writes,
   },
-  optional: { tracker },
+  optional: { tracker, decisions: listOf(filledText), prepare: listOf(filledText) },
 });

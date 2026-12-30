@@ -4,10 +4,13 @@ export type Choose = 'one' | 'some-or-none' | 'where-it-applies';
 
 export type CloseReason = 'completed' | 'not planned';
 
+export type Conclusion = 'solved' | 'gone' | 'ready' | 'otherwise';
+
 export interface StateConfig {
   readonly label?: string;
   readonly meaning: string;
   readonly closes?: CloseReason;
+  readonly when?: Conclusion;
   readonly moves: Readonly<Record<string, MoveBy>>;
 }
 
@@ -52,6 +55,8 @@ export interface TriageConfig {
   readonly fields: Readonly<Record<string, FieldConfig>>;
   readonly parts: Readonly<Record<string, PartConfig>>;
   readonly writes: WriteRights;
+  readonly decisions?: readonly string[];
+  readonly prepare?: readonly string[];
 }
 
 export type ParsedConfig =
