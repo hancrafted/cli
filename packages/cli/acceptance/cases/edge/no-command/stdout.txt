@@ -1,0 +1,15 @@
+Usage: hancrafted <command> [flags]
+
+Commands:
+  markdown  Check and query a markdown knowledge base against its config
+  init      Install the harness into a new project, or render it into a folder
+  update    Bring a harness made by init up to this binary
+  eval      Run a skill eval suite on promptfoo
+  adr       Sync the shipped ADR packs into a project and check it against its ADRs
+  verify    Run the repository gate plans under CPU leases
+  slot      Show the CPU slot pool and choose your slot profile
+  version   Print the hancrafted version
+
+Options:
+  -h, --help     Show this help
+  -V, --version  Print the hancrafted version

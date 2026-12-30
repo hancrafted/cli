@@ -1,0 +1,3 @@
+title: prints the version for --version
+run: hancrafted --version
+exit: 0

@@ -1,0 +1,10 @@
+title: hands over an argument with spaces, signs and capital letters unchanged
+run:
+  - hancrafted
+  - adr
+  - sync
+  - --pack
+  - hmod
+  - --pack
+  - 'Two Words & "quotes" *'
+exit: 2

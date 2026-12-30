@@ -1,0 +1,9 @@
+frontmatter:
+  rules:
+    - ruleId: runbooks
+      folders: [docs/]
+      intent: A runbook says how long it holds
+      assess:
+        stale: Run these steps against the live system first.
+      fields:
+        stale_after: { presence: required, format: datetime }

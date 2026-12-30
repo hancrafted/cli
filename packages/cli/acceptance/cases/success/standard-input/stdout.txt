@@ -1,0 +1,1 @@
+{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"markdown-harness: docs/restart.md is past its stale_after under Module \"frontmatter\".\n\nRun these steps against the live system first.\n\nstale_after 2000-01-01T00:00:00Z, assessed at {{any}}. Rule \"runbooks\": A runbook says how long it holds"}}

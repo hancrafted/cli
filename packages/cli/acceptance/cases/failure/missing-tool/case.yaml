@@ -1,0 +1,5 @@
+title: exits with the 3 of a command that misses a tool on the machine
+run: hancrafted adr check
+exit: 3
+env:
+  PATH: '{{project}}/empty'

@@ -1,0 +1,6 @@
+title: hands over an empty argument, which the command refuses
+run:
+  - hancrafted
+  - slot
+  - ''
+exit: 2

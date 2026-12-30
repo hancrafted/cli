@@ -1,0 +1,3 @@
+title: names an unknown command and shows the commands to choose from
+run: hancrafted no-such-command
+exit: 2

@@ -1,0 +1,3 @@
+title: shows the help when no command is given
+run: hancrafted
+exit: 0

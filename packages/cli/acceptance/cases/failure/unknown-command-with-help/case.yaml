@@ -1,0 +1,3 @@
+title: refuses an unknown command also with --help
+run: hancrafted no-such-command --help
+exit: 2

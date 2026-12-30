@@ -1,0 +1,3 @@
+title: lets a command write into the current folder and exits with its 0
+run: hancrafted markdown index
+exit: 0

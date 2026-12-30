@@ -1,0 +1,4 @@
+title: prints the version as three numbers, also outside a project
+run: hancrafted version
+exit: 0
+git: false

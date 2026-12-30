@@ -1,0 +1,3 @@
+title: refuses the beginning of a command name
+run: hancrafted slo
+exit: 2
