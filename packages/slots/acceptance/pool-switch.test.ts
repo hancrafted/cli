@@ -7,6 +7,7 @@ import {
   runOn,
   sharedMachine,
   testEvents,
+  timeoutScaleOf,
 } from './support/shared-machine.ts';
 
 const NOT_FORCED = { HANCRAFTED_SLOTS: '' };
@@ -72,7 +73,7 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   describe('verify with the pool on and off', () => {
-    it('reports a failing test step alike', () => {
+    it.each(['on', 'off'])('reports a failing test step alike: %s', (slots) => {
       // ARRANGE
       const machine = sharedMachine();
       const project = projectWithHeldTests(machine, 'failing', 'echo "one test failed"; exit 1');
@@ -80,15 +81,11 @@ describe('failure cases', () => {
       const failure = 'one test failed';
 
       // ACT
-      const outcomes = ['on', 'off'].map((slots) =>
-        runOn(machine, ['verify', 'unit'], { cwd: project.folder, env: { HANCRAFTED_SLOTS: slots } }),
-      );
+      const outcome = runOn(machine, ['verify', 'unit'], { cwd: project.folder, env: { HANCRAFTED_SLOTS: slots } });
 
       // ASSERT
-      for (const { status, stdout } of outcomes) {
-        expect(status).toBe(1);
-        expect(stdout).toContain(failure);
-      }
+      expect(outcome.status).toBe(1);
+      expect(outcome.stdout).toContain(failure);
     });
   });
 });
@@ -107,6 +104,36 @@ describe('edge cases', () => {
 
       // ASSERT
       expect(testEvents(machine)[0]?.workers).toBe(allCoresButOne);
+    });
+  });
+
+  describe('the time limits of a test step with the pool on and off', () => {
+    it.each(['on', 'off'])('stay as they are on an idle machine: %s', (slots) => {
+      // ARRANGE
+      const machine = sharedMachine({ idlePercent: 100 });
+      const project = projectWithHeldTests(machine, 'idle');
+      letTestsFinish(project);
+      const unchanged = 1;
+
+      // ACT
+      runOn(machine, ['verify', 'unit'], { cwd: project.folder, env: { HANCRAFTED_SLOTS: slots } });
+
+      // ASSERT
+      expect(timeoutScaleOf(project)).toBe(unchanged);
+    });
+
+    it.each(['on', 'off'])('grow on a machine with one of ten cores idle: %s', (slots) => {
+      // ARRANGE
+      const machine = sharedMachine({ idlePercent: 10 });
+      const project = projectWithHeldTests(machine, 'busy');
+      letTestsFinish(project);
+      const unchanged = 1;
+
+      // ACT
+      runOn(machine, ['verify', 'unit'], { cwd: project.folder, env: { HANCRAFTED_SLOTS: slots } });
+
+      // ASSERT
+      expect(timeoutScaleOf(project)).toBeGreaterThan(unchanged);
     });
   });
 });

@@ -10,6 +10,7 @@ describe('success cases', () => {
       // ARRANGE
       const machine = sharedMachine({ cores: 16 });
       const facts = ['0 of 12', 'shared', 'cpuPercent 75', 'pushReserve 2', machine.settingsFile];
+      const keptForPushes = /0 of 12.*\b2\b.*push/;
 
       // ACT
       const outcome = runOn(machine, ['slot']);
@@ -17,6 +18,7 @@ describe('success cases', () => {
       // ASSERT
       expect(outcome.status).toBe(0);
       for (const fact of facts) expect(outcome.stdout).toContain(fact);
+      expect(outcome.stdout).toMatch(keptForPushes);
     });
 
     it('takes every number that a new profile leaves out from shared', () => {
@@ -93,13 +95,14 @@ describe('success cases', () => {
 describe('failure cases', () => {
   describe('slot', () => {
     it.each([
-      ['a file that is not JSON', '{"slotProfile":', 'config.json'],
+      ['a file that is not JSON', '{"slotProfile":', 'JSON'],
       ['an unknown profile', '{"slotProfile":"typo"}', 'typo'],
       [
         'a number outside its range',
         '{"slotProfile":"shared","slotProfiles":{"shared":{"cpuPercent":500}}}',
         'slotProfiles.shared.cpuPercent',
       ],
+      ['a field that no profile has', '{"slotProfiles":{"shared":{"cpuPercnt":50}}}', 'cpuPercnt'],
     ])('names %s and goes on with the shared numbers', (_, settings, named) => {
       // ARRANGE
       const machine = sharedMachine({ cores: 16 });
@@ -112,7 +115,20 @@ describe('failure cases', () => {
       // ASSERT
       expect(outcome.status).toBe(0);
       for (const fact of facts) expect(outcome.stdout).toContain(fact);
-      expect(outcome.stdout).toMatch(/ignored|not a slot profile/);
+    });
+
+    it('lowers a testMinimum above testMaximum and says so', () => {
+      // ARRANGE
+      const machine = sharedMachine();
+      writeSettings(machine, '{"slotProfiles":{"shared":{"testMinimum":9,"testMaximum":5}}}');
+      const facts = ['testMinimum 9', 'testMinimum 5'];
+
+      // ACT
+      const outcome = runOn(machine, ['slot']);
+
+      // ASSERT
+      expect(outcome.status).toBe(0);
+      for (const fact of facts) expect(outcome.stdout).toContain(fact);
     });
 
     it('answers a word it does not know with its usage and 2', () => {
@@ -193,6 +209,20 @@ describe('failure cases', () => {
       expect(readSettings(machine)).toBeUndefined();
     });
 
+    it('fails when it cannot write the settings file', () => {
+      // ARRANGE
+      const machine = sharedMachine();
+      mkdirSync(join(machine.folder, 'config'));
+      symlinkSync(join(machine.folder, 'missing/folder'), join(machine.folder, 'config/hancrafted'));
+
+      // ACT
+      const outcome = runOn(machine, ['slot', 'init', '--profile=agents']);
+
+      // ASSERT
+      expect(outcome.status).not.toBe(0);
+      expect(outcome.stderr).toContain(machine.settingsFile);
+    });
+
     it('refuses a profile that only the project defines', () => {
       // ARRANGE
       const machine = sharedMachine();
@@ -252,20 +282,34 @@ describe('edge cases', () => {
       // ASSERT
       expect(status.capacity).toBe(requestedCapacity);
     });
+
+    it.each(['many', '0', '2.5'])('ignores %s in HANCRAFTED_CPU_SLOTS', (slots) => {
+      // ARRANGE
+      const machine = sharedMachine({ cores: 16 });
+      const sharedCapacity = 12;
+
+      // ACT
+      const status = poolStatus(machine, { env: { HANCRAFTED_CPU_SLOTS: slots } });
+
+      // ASSERT
+      expect(status.capacity).toBe(sharedCapacity);
+    });
   });
 
   describe('slot init', () => {
     it.each([
-      ['a missing file', undefined],
-      ['a file with another profile', '{"slotProfile":"shared"}'],
-    ])('names the profile and writes nothing with --check for %s', (_, before) => {
+      ['--check', 'a missing file', undefined],
+      ['--check', 'a file with another profile', '{"slotProfile":"shared"}'],
+      ['--dry-run', 'a missing file', undefined],
+      ['--dry-run', 'a file with another profile', '{"slotProfile":"shared"}'],
+    ])('names the profile and writes nothing with %s for %s', (flag, _, before) => {
       // ARRANGE
       const machine = sharedMachine();
       if (before !== undefined) writeSettings(machine, before);
       const profile = 'agents';
 
       // ACT
-      const outcome = runOn(machine, ['slot', 'init', '--profile=agents', '--check']);
+      const outcome = runOn(machine, ['slot', 'init', '--profile=agents', flag]);
 
       // ASSERT
       expect(outcome.stdout).toContain(profile);

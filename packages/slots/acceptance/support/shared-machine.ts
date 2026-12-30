@@ -95,7 +95,7 @@ export function poolStatus(machine: SharedMachine, place: Place = {}): PoolStatu
   };
 }
 
-async function until(reached: () => boolean): Promise<void> {
+export async function until(reached: () => boolean): Promise<void> {
   let testFinished = false;
   onTestFinished(() => void (testFinished = true));
   while (!reached()) {
@@ -127,9 +127,10 @@ for argument in "$@"; do
   case "$argument" in --maxWorkers=*) workers="\${argument#--maxWorkers=}" ;; esac
 done
 echo "start ${name} $workers" >> '${events}'
+echo "$HANCRAFTED_TIMEOUT_SCALE" > '${folder}/timeout-scale'
 echo "$workers" > '${startedFile}.partial'
 mv '${startedFile}.partial' '${startedFile}'
-while [ -d '${folder}' ] && [ ! -e '${finishFile}' ]; do sleep 0.02; done
+while kill -0 ${process.pid} 2>/dev/null && [ -d '${folder}' ] && [ ! -e '${finishFile}' ]; do sleep 0.02; done
 echo "end ${name} $workers" >> '${events}'
 ${last}
 `;
@@ -156,6 +157,9 @@ export async function workersOnceStarted(project: Project): Promise<number> {
   return Number(readFileSync(project.startedFile, 'utf8'));
 }
 
+export const timeoutScaleOf = ({ folder }: Project): number =>
+  Number(readFileSync(join(folder, 'timeout-scale'), 'utf8'));
+
 export interface TestEvent {
   readonly kind: string;
   readonly name: string;
@@ -181,6 +185,14 @@ export interface Run {
 export interface Start {
   readonly plan: string;
   readonly env: Variables;
+}
+
+export function statusWithin(seconds: number, { status }: Run): Promise<number | null | 'still running'> {
+  const limit = new Promise<'still running'>((resolve) => {
+    const timer = setTimeout(() => resolve('still running'), seconds * 1_000);
+    onTestFinished(() => clearTimeout(timer));
+  });
+  return Promise.race([status, limit]);
 }
 
 export function startVerify(machine: SharedMachine, { folder }: Project, { plan, env }: Start): Run {

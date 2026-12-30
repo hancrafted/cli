@@ -8,6 +8,7 @@ import {
   sharedMachine,
   startOrder,
   startVerify,
+  statusWithin,
   testEvents,
   untilWaiting,
   workersOnceStarted,
@@ -56,6 +57,7 @@ describe('success cases', () => {
     const project = projectWithHeldTests(machine, 'alone');
     const env = poolOf(5, 'wanted');
     const whileRunning = { held: 3, capacity: 5, holding: [expect.stringContaining(project.folder)], waiting: [] };
+    const step = /\bunit\b.*\btest\b/;
 
     // ACT
     const run = startVerify(machine, project, { plan: 'unit', env });
@@ -67,6 +69,7 @@ describe('success cases', () => {
     // ASSERT
     expect(workers).toBe(3);
     expect(running).toEqual(whileRunning);
+    expect(running.holding[0]).toMatch(step);
     expect(code).toBe(0);
     expect(poolStatus(machine, { env })).toMatchObject(IDLE);
   });
@@ -166,7 +169,7 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it('gives the slots of a killed process to the one that waits', async () => {
+  it('gives the slots of a killed process to the one that waits, long before a minute is over', async () => {
     // ARRANGE
     const machine = sharedMachine();
     asksFor(machine, { whole: [4, 4] });
@@ -180,14 +183,14 @@ describe('failure cases', () => {
 
     // ACT
     await victimRun.kill();
-    const code = await waiterRun.status;
+    const code = await statusWithin(20, waiterRun);
 
     // ASSERT
     expect(code).toBe(0);
     expect(poolStatus(machine, { env })).toMatchObject(IDLE);
   });
 
-  it('forgets a process that was killed while it waited', async () => {
+  it('forgets a process that was killed while it waited, long before a minute is over', async () => {
     // ARRANGE
     const machine = sharedMachine();
     asksFor(machine, { whole: [4, 4] });
@@ -204,7 +207,7 @@ describe('failure cases', () => {
     // ACT
     await victimRun.kill();
     letTestsFinish(holder, next);
-    const codes = await Promise.all([holderRun.status, nextRun.status]);
+    const codes = await Promise.all([holderRun.status, statusWithin(20, nextRun)]);
 
     // ASSERT
     expect(codes).toEqual([0, 0]);
