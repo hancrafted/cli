@@ -113,7 +113,7 @@ const EVIDENCE_CONFIG = CONFIG.replace(
   gone: { meaning: gone, closes: not planned, when: gone, moves: {} }`,
 );
 
-const WRITES_CONFIG = CONFIG.replace('step: 1', 'step: 2, since: 2026-12-30T10:00:00Z');
+const WRITES_CONFIG = CONFIG.replace('step: 1', 'step: 2, since: 2026-12-01T00:00:00Z');
 
 const ticket = (number: number, body: string) => ({
   number,
