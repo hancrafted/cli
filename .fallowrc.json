@@ -258,6 +258,10 @@
         "patterns": ["evals/skills/refine/**"]
       },
       {
+        "name": "suites:triage-ticket",
+        "patterns": ["evals/skills/triage-ticket/**"]
+      },
+      {
         "name": "issue:test:pure",
         "patterns": ["packages/issue/src/**/testing/**/*.pure.ts"]
       },
@@ -561,6 +565,10 @@
       },
       {
         "from": "suites:refine",
+        "allow": ["suites:harness"]
+      },
+      {
+        "from": "suites:triage-ticket",
         "allow": ["suites:harness"]
       },
       {

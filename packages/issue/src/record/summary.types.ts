@@ -1,5 +1,6 @@
 import type { AgentUsage } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
+import type { SkillActs } from '../ticket/skill-comment.types.ts';
 import type { TicketState } from '../ticket/ticket.types.ts';
 import type { TicketEvent } from '../ticket/tracker.types.ts';
 import type { Written } from '../triage/write.types.ts';
@@ -12,6 +13,7 @@ export interface TicketRead {
   readonly id: string;
   readonly ticket?: TicketState;
   readonly events?: readonly TicketEvent[];
+  readonly skill?: SkillActs;
 }
 
 export interface EvidenceSummary {

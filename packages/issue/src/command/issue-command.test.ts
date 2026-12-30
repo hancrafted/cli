@@ -8,7 +8,7 @@ import { createIssueCommand } from '../index.ts';
 const cwd = '/project' as AbsolutePath;
 const CONFIG_FILE = '/project/issue-triage.config.yaml';
 const TICKETS_FILE = '/project/tickets.json';
-const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
+const SKILL_ASSET = 'skills/triage-ticket/references/label-ticket.md';
 const PROCEDURE = '# Triage\n\n---\n\nLabel the ticket.';
 const SKILL = `---\nname: triage\ndescription: Proposes labels.\n---\n\n${PROCEDURE}`;
 const FROM_FILE = ['triage', '12', '--tickets', 'tickets.json'];

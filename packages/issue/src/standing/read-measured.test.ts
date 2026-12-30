@@ -30,7 +30,7 @@ function measuredWith(files: Readonly<Record<string, string>>, others: Readonly<
   const ports = memoryPorts({
     files: { ...base, ...stored, ...others },
     assets: {
-      'packages/issue/assets/triage/SKILL.md': '# Triage',
+      'skills/triage-ticket/references/label-ticket.md': '# Triage',
       'packages/issue/assets/triage-evidence/SKILL.md': '# Evidence',
     },
   });

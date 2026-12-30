@@ -4,7 +4,10 @@ import type { Decided, MoveVerdict } from '../evidence/move.types.ts';
 import { moveVerdict } from '../evidence/move-verdict.pure.ts';
 import { ownMoves } from '../evidence/own-moves.pure.ts';
 import { ticketActs } from '../evidence/ticket-acts.pure.ts';
-import { hasLabel } from '../triage/field-labels.pure.ts';
+import { hasLabel, labelsOfField } from '../triage/field-labels.pure.ts';
+import { NO_SKILL_ACTS } from '../ticket/skill-comment.pure.ts';
+import type { SkillActs } from '../ticket/skill-comment.types.ts';
+import { BY_THE_SKILL, isBySkill } from './beside-skill.pure.ts';
 import { fieldEvidence } from './field-evidence.pure.ts';
 import type { History, ProposedDecision } from './field-evidence.types.ts';
 import { historyOf, judgedOf, proposedAt } from './history.pure.ts';
@@ -18,24 +21,38 @@ const NOT_READ = 'the tracker was not read';
 const unknownVerdict = ({ fields = [] }: PartConfig, { proposal }: ProposedDecision): Verdict | undefined =>
   fields.some((name) => (proposal.fields[name]?.length ?? 0) > 0) ? 'unknown' : undefined;
 
-type Judgement = Pick<PartVerdict, 'verdict' | 'fields'>;
+type Judgement = Pick<PartVerdict, 'verdict' | 'fields' | 'why'>;
 
-function knownVerdict({ fields = [] }: PartConfig, history: History): Judgement | undefined {
-  const each = fields.flatMap((name) => {
-    const field = history.config.fields[name];
-    const verdict = field === undefined ? undefined : verdictOf(fieldEvidence(history, { name, field }));
-    return verdict === undefined ? [] : [[name, verdict] as const];
-  });
-  const verdict = partVerdict(each.map(([, found]) => found));
-  return verdict === undefined ? undefined : { verdict, fields: Object.fromEntries(each) };
+function verdictInField(name: string, history: History, skill: SkillActs) {
+  const { config, ticket } = history;
+  const field = config.fields[name];
+  if (field === undefined) return undefined;
+  const evidence = fieldEvidence(history, { name, field });
+  const verdict = verdictOf(evidence);
+  if (verdict === undefined) return undefined;
+  const { type } = config.fields;
+  const types = type === undefined ? [] : labelsOfField(type, ticket.labels);
+  const bySkill = isBySkill(verdict, { field, evidence, types, skill });
+  return { name, bySkill, verdict: bySkill ? ('unknown' as const) : verdict };
 }
 
-function labelsVerdict({ config, records, ticket, id }: TicketRead, part: PartConfig, index: number) {
+function knownVerdict({ fields = [] }: PartConfig, history: History, skill: SkillActs): Judgement | undefined {
+  const each = fields.flatMap((name) => verdictInField(name, history, skill) ?? []);
+  const verdict = partVerdict(each.map((found) => found.verdict));
+  if (verdict === undefined) return undefined;
+  const why = verdict === 'unknown' && each.some(({ bySkill }) => bySkill) ? { why: BY_THE_SKILL } : {};
+  return { verdict, ...why, fields: Object.fromEntries(each.map(({ name, verdict: found }) => [name, found])) };
+}
+
+function labelsVerdict(given: TicketRead, part: PartConfig, index: number): Judgement | undefined {
+  const { config, records, ticket, id, skill = NO_SKILL_ACTS } = given;
   const judged = judgedOf(records, id);
   const decision = judged[index];
   if (decision === undefined || part.transitions !== undefined) return undefined;
-  if (ticket !== undefined)
-    return knownVerdict(part, historyOf({ config, records, ticket }, judged.slice(0, index), proposedAt(decision)));
+  if (ticket !== undefined) {
+    const history = historyOf({ config, records, ticket }, judged.slice(0, index), proposedAt(decision));
+    return knownVerdict(part, history, skill);
+  }
   const verdict = unknownVerdict(part, decision);
   return verdict === undefined ? undefined : { verdict };
 }

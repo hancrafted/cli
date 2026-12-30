@@ -5,6 +5,7 @@ import { day, VERSION } from '../fixtures/ledger-fixtures.pure.ts';
 import type { MoveMade } from '../evidence/move.types.ts';
 import { configDocument } from '../fixtures/triage-fixtures.pure.ts';
 import type { Decision, Records } from '../record/decision.types.ts';
+import { NO_SKILL_ACTS } from '../ticket/skill-comment.pure.ts';
 import type { TicketState } from '../ticket/ticket.types.ts';
 import type { TicketEvent } from '../ticket/tracker.types.ts';
 import { readRow, readSince } from './read-tickets.impure.ts';
@@ -56,6 +57,7 @@ function given(tickets: Readonly<Record<string, Old>>, failing: readonly string[
   const reader = {
     state: (id: string) => answer(`state ${id}`, stateOf(id, tickets[id] ?? {})),
     events: (id: string) => answer(`events ${id}`, eventsOf(tickets[id] ?? {})),
+    skillActs: (id: string) => answer(`skill ${id}`, NO_SKILL_ACTS),
     leftOver: () => [],
     stoppedBy: () => 0,
   };

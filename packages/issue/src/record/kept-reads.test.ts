@@ -1,8 +1,9 @@
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
+import type { SkillActs } from '../ticket/skill-comment.types.ts';
 import type { TicketEvent } from '../ticket/tracker.types.ts';
-import { keptEvents } from './kept-events.impure.ts';
+import { keptReads } from './kept-reads.impure.ts';
 
 const FILE = '/data/issue/octocat--tools/events/12.json' as AbsolutePath;
 
@@ -15,7 +16,7 @@ const READ = { updatedAt: '2026-12-30T10:00:00Z', events: EVENTS };
 
 function given() {
   const ports = memoryPorts({ files: {} });
-  return { ports, kept: keptEvents(ports, 'octocat/tools') };
+  return { ports, kept: keptReads(ports, 'octocat/tools').events };
 }
 
 const written = (item: object): string => JSON.stringify({ format: 1, ticket: '12', ...READ, ...item });
@@ -33,7 +34,27 @@ describe('success cases', () => {
   });
 });
 
+const ACTS: SkillActs = {
+  said: { set: ['bug'], removed: ['feature'] },
+  trusted: { set: [], removed: [] },
+  isUnreadable: false,
+};
+
 describe('failure cases', () => {
+  it.each([
+    ['no list of what was removed', { ...ACTS, said: { set: [] } }],
+    ['nothing about who may write', { said: ACTS.said, isUnreadable: false }],
+  ])('trusts no file of the acts of the skill with %s', (_name, acts) => {
+    // ARRANGE
+    const { ports } = given();
+    const { skillActs } = keptReads(ports, 'octocat/tools');
+    skillActs.save('12', { updatedAt: READ.updatedAt, acts: acts as SkillActs });
+    // ACT
+    const actual = skillActs.read('12');
+    // ASSERT
+    expect(actual).toBeUndefined();
+  });
+
   it.each([
     ['a half file', '{"format":1,"tick'],
     ['another version of the format', written({ format: 2 })],
@@ -61,7 +82,7 @@ describe('failure cases', () => {
     const write = () => {
       throw new Error('no space left');
     };
-    const kept = keptEvents({ ...ports, fs: { ...ports.fs, write } }, 'octocat/tools');
+    const kept = keptReads({ ...ports, fs: { ...ports.fs, write } }, 'octocat/tools').events;
     kept.save('12', READ);
     // ACT
     const actual = kept.read('12');
@@ -71,6 +92,19 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('keeps the acts of the skill beside the events and not in their place', () => {
+    // ARRANGE
+    const { ports, kept } = given();
+    const { skillActs } = keptReads(ports, 'octocat/tools');
+    const item = { updatedAt: READ.updatedAt, acts: ACTS };
+    kept.save('12', READ);
+    skillActs.save('12', item);
+    // ACT
+    const actual = [kept.read('12'), skillActs.read('12')];
+    // ASSERT
+    expect(actual).toEqual([READ, item]);
+  });
+
   it('trusts the file that these tests change', () => {
     // ARRANGE
     const { kept, ports } = given();

@@ -82,6 +82,8 @@ A ticket that carries the labels of two states is not triaged. A run that names 
 
 To find what you took back, a run with `--write` lists the tickets once, with the time of the last change of each. It reads the events only of those tickets that it decided since the time from which [decisions count for the part](read-and-overrule-decisions.md#what-is-written-down), that changed after its last write and that it has not read since that change. It keeps them in the folder [`events/`](read-and-overrule-decisions.md#records). With 40 own moves of which 3 changed, these are 4 to 7 calls.
 
+For a part of fields, it also reads the comments of a ticket that you seem to have confirmed or overruled, to see [whether the skill `triage-ticket` set the label](read-and-overrule-decisions.md#labels-that-the-skill-set). That is one call for the ticket and one for each author of a mark, once until the ticket changes.
+
 For each ticket that it triages, a run asks GitHub at most 60 times, and at most 8 times at the same moment. Only a ticket on which more than 40 people wrote needs more, one call for each of them. When more older tickets changed than fit in, the part is held, the output says how many are still to be read, and the next run reads on. So a part on step 2 can need several runs before it acts when many tickets were decided. A fall that was found among those already read counts at once.
 
 `summary` has no such limit. One `summary` reads each ticket with a record and all events that changed, and only `summary` counts the row of a `confirmed` bar. After many tickets changed, run it once, so that the next run with `--write` finds the events read.

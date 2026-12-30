@@ -1,6 +1,6 @@
 ---
 title: Triage a ticket
-description: How to run `hancrafted issue triage`, what it writes to GitHub, what each key of its config means, which proposals it refuses and what of a ticket leaves the machine.
+description: When to use the skill `triage-ticket` and when `hancrafted issue triage`, how to run the command, what it writes to GitHub, what each key of its config means, which proposals it refuses and what of a ticket leaves the machine.
 type: product
 ---
 
@@ -15,6 +15,27 @@ hancrafted issue triage --all --write --limit 5
 hancrafted issue triage 87 --tickets tickets.json --agent claude --model opus --effort high --json
 hancrafted issue triage --all --tickets tickets.json --csv
 ```
+
+## The skill or the command
+
+The skill [`triage-ticket`](../../../../skills/triage-ticket/SKILL.md) does the same in the agent harness that you already use. Say "triage ticket 87" there. Both read the same config, and both judge by [the same text](../../../../skills/triage-ticket/references/label-ticket.md): the command carries a copy of it and never reads an installed one.
+
+| | The skill | The command |
+| --- | --- | --- |
+| Where it runs | In any agent harness, also Codex and Antigravity, with `gh` or with a ticket file alone | On macOS, with the CLI of Copilot or Claude and its token |
+| Sandbox | None: the agent has your rights | [Isolated](../../../../docs/product/run-an-agent-isolated.md) |
+| Quotes | The agent looks for them itself | Code checks them |
+| Writes | Labels and one new comment for each run, after your yes, whatever `step` a part has. `writes: false` still wins. | What the step of each part allows |
+| Records, steps and `--all` | None | Yes |
+
+- **Use the skill** for a single ticket that you look at yourself, or where the command cannot run.
+- **Use the command** for a ticket by somebody whom you do not trust, for many tickets, and whenever a part shall earn its step.
+
+[Decision record 0003](../../../../docs/decision-records/0003-which-agents-run-isolated.md) says why the skill may run without a sandbox, and what the risk is. What you set through the skill [counts neither for nor against a decision](read-and-overrule-decisions.md#labels-that-the-skill-set) of the command.
+
+The rest of this document is about the command.
+
+## Run the command
 
 It reads the config, then the ticket. A ticket that is closed, that does not have the label of the waiting state or that has the labels of two states is refused, and no agent starts. That does not hold for a file whose keys [`ticketFile`](use-triage-in-another-project.md#your-tickets) names: each ticket of it is triaged. A ticket of the tracker is named by its number without leading zeros. [A ticket of a file](use-triage-in-another-project.md) can have any name without control characters. The agent runs [in isolation](../../../../docs/product/run-an-agent-isolated.md) on a copy of `HEAD` of the repository in the working directory, for at most 10 minutes. That works on macOS only, and the CLI of the agent needs its sign-in token in the keychain. No agent starts while `REQUESTY_API_KEY` is in the environment, also with `--write` and `--all`, because [an agent could read it](score-the-labels.md#ask-jev). The command then reads and writes nothing.
 
@@ -85,7 +106,7 @@ Nothing stops two runs at once, also on two machines. When both triage the same 
 
 ## Config
 
-The config holds what differs from project to project. The procedure of the agent is a skill that `hancrafted` carries, and it is the same everywhere.
+The config holds what differs from project to project. The procedure of the agent is a text that `hancrafted` carries, and it is the same everywhere.
 
 | Key | What it holds |
 | --- | --- |

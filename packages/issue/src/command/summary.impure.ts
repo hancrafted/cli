@@ -5,6 +5,8 @@ import type { Records } from '../record/decision.types.ts';
 import { newestRuns } from '../record/newest-runs.pure.ts';
 import { ticketSummary } from '../record/summary.pure.ts';
 import type { NewestRun } from '../record/summary.types.ts';
+import { readSkillActs } from '../ticket/skill-acts.impure.ts';
+import type { SkillActs } from '../ticket/skill-comment.types.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import type { TicketEvent } from '../ticket/tracker.types.ts';
 import type { TriageConfig } from '../config/config.types.ts';
@@ -33,13 +35,15 @@ interface Given extends Tracked {
 interface Read {
   readonly ticket?: Ticket;
   readonly events?: readonly TicketEvent[];
+  readonly skill?: SkillActs;
 }
 
 async function readTicket({ args, config, tracker, io }: Given, reader: TicketReader, { ticket: id }: NewestRun) {
   if (args.offline) return {};
   try {
     const ticket = await tracker.read(id);
-    return { ticket, events: asksForEvidence(config) ? await reader.events(id) : [] } satisfies Read;
+    const skill = await readSkillActs({ comments: ticket.comments, mayWrite: (author) => tracker.mayWrite(author) });
+    return { ticket, skill, events: asksForEvidence(config) ? await reader.events(id) : [] } satisfies Read;
   } catch (error) {
     io.err(`issue summary: ticket ${printable(id)}: ${printable(reasonOf(error))}\n`);
     return {};

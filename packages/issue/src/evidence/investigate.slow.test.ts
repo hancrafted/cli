@@ -86,7 +86,10 @@ function investigated({ script, gone }: Scripts, timeLeft: number) {
   const config = { ...evidenceDocument(configDocument()), prepare: [] } as unknown as TriageConfig;
   const answer = JSON.stringify(evidenceAnswer({ check: { script, covers: 'the dead link' }, gone }));
   const { assets } = memoryPorts({
-    assets: { 'packages/issue/assets/triage/SKILL.md': '', 'packages/issue/assets/triage-evidence/SKILL.md': '' },
+    assets: {
+      'skills/triage-ticket/references/label-ticket.md': '',
+      'packages/issue/assets/triage-evidence/SKILL.md': '',
+    },
   });
   const given = {
     ...{ assets, config, proc: ports.proc, machine: ports.machine, cwd: repository, agent: 'copilot' as const },

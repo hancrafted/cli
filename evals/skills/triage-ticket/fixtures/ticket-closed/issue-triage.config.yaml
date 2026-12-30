@@ -1,0 +1,27 @@
+# The triage of a made-up web shop. Only the evals of the skill triage-ticket read it.
+waiting: new
+
+states:
+  new: { label: new, meaning: Nobody has sorted the ticket yet., transitions: [{ to: planned, by: human }] }
+  planned: { label: planned, meaning: Somebody will build it., transitions: [{ to: new, by: human }] }
+
+fields:
+  kind:
+    meaning: What kind of change solves the ticket.
+    choose: one
+    labelPrefix: 'kind:'
+    values:
+      fault: { meaning: The shop does something else than it promises., example: The total leaves out one article. }
+      wish: { meaning: The shop does something that it did not do before., example: Pay with a gift card. }
+  area:
+    meaning: The part of the shop that changes. When it is none of them, answer none.
+    choose: some-or-none
+    labelPrefix: 'area:'
+    values:
+      checkout: { meaning: 'The basket, the payment and the invoice.', example: The invoice has no number. }
+      catalogue: { meaning: 'The articles, their pictures and the search.', example: The search finds no umlauts. }
+
+parts:
+  all: { fields: [kind, area], step: 1 }
+
+writes: { comment: true, labels: true, close: false, description: false }

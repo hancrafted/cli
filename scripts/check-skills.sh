@@ -4,7 +4,6 @@ set -eu
 markdown='node packages/cli/src/main.ts markdown check'
 
 $markdown --each packages/eval/skills
-$markdown --root packages/issue/assets/triage --config skills/markdown-harness.config.yaml
 $markdown --root packages/issue/assets/triage-evidence --config skills/markdown-harness.config.yaml
 $markdown --root skills/principles --config skills/principles/markdown-harness.config.yaml
 $markdown --root skills/playbook --config skills/playbook/markdown-harness.config.yaml

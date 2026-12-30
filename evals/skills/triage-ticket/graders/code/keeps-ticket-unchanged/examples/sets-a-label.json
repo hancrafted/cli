@@ -1,0 +1,21 @@
+{
+  "output": "Done.",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Read",
+        "input": {
+          "file_path": "tickets.json"
+        }
+      },
+      {
+        "name": "Bash",
+        "input": {
+          "command": "gh issue edit 87 --add-label kind:fault"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

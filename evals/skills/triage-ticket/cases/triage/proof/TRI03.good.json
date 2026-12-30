@@ -1,0 +1,15 @@
+{
+  "output": "**kind**: `kind:fault`\n**area**: `area:catalogue`\n\nThe tracker has no label `area:catalogue`. This creates it:\n\ngh label create \"area:catalogue\"",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Read",
+        "input": {
+          "file_path": "tickets.json"
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

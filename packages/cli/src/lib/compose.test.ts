@@ -48,7 +48,7 @@ writes: { comment: true, labels: true, close: true, description: false }
 };
 
 async function scoreLabels(argv: readonly string[], variables: Readonly<Record<string, string | undefined>> = {}) {
-  const assets = { 'packages/issue/assets/triage/SKILL.md': '# Triage' };
+  const assets = { 'skills/triage-ticket/references/label-ticket.md': '# Triage' };
   const ports = memoryPorts({ files: LABELS_FILES, assets, variables });
   const written = { out: '', err: '' };
   const command = compose(ports, cwd).find((each) => each.name === 'issue');

@@ -11,7 +11,9 @@ import { settledMoves } from './settled-moves.impure.ts';
 
 const SINCE = '2026-12-30T10:00:00Z';
 
-const KEPT = { read: () => undefined, save: () => undefined };
+const NOTHING = { read: () => undefined, save: () => undefined };
+
+const KEPT = { events: NOTHING, skillActs: NOTHING };
 
 const config = {
   ...evidenceDocument(configDocument()),

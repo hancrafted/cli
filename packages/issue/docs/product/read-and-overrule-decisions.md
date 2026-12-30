@@ -20,7 +20,7 @@ hancrafted issue summary --offline
 | `--offline` | Does not read the tracker. Labels and verdicts are then unknown. |
 | `--agent`, `--model`, `--effort` | The run that the parts are judged for, as with `triage`. With none of them, `summary` takes those of the newest recorded run. |
 | `--config <file>` | Names another config. The config says which repository and which labels count. |
-| `--json` | Prints one object with `offline`, `version`, `parts`, `held`, `tickets` and `unreadable`. `parts` holds what the first lines of the text say. `held` has one text for each part that counts lower than the config says. `decisions` of a ticket holds every decision with a proposal and its verdicts, oldest first, and `unfinishedMoves` holds each move without a decision. `why` gives the reason of an `unknown` closing or ready verdict. |
+| `--json` | Prints one object with `offline`, `version`, `parts`, `held`, `tickets` and `unreadable`. `parts` holds what the first lines of the text say. `held` has one text for each part that counts lower than the config says. `decisions` of a ticket holds every decision with a proposal and its verdicts, oldest first, and `unfinishedMoves` holds each move without a decision. `why` gives the reason of an `unknown` closing or ready verdict, and of one that rests on [labels of the skill](#labels-that-the-skill-set). |
 
 ## Records
 
@@ -41,6 +41,7 @@ The files are outside the repository, in a folder that no system cleans up:
 - **`scores/`:** the results of [`hancrafted issue score labels`](score-the-labels.md#result-and-report) and, with names that begin with `checks-`, of [`hancrafted issue score checks`](score-the-checks.md#result-and-report). `summary` and `triage --write` read them for the bar of a part.
 - **`standings/`:** [when a part met its bar and when it fell back](#what-is-written-down).
 - **`events/`:** one file for each ticket whose closings, reopenings and labels `summary` or `triage --write` read, with the time of its last change. GitHub is asked again only after the ticket changed. A file that is broken or has another format is ignored, so you can delete this folder at any time.
+- **`skill-acts/`:** the same for the labels that [the skill `triage-ticket`](#labels-that-the-skill-set) named in its comments. You can delete it at any time too.
 
 No file in `decisions/`, `intents/` or `standings/` is changed after it is saved. One that cannot be read is named, and no label is set on any ticket and no ticket moves until you repair or remove it. A run with `--write` fails because of it only when a label was to be written. Without a record, triage takes its own labels for yours.
 
@@ -192,5 +193,20 @@ The closing and ready parts have their own lines:
 - A pull request that GitHub does not link to the ticket is not found. When you close a ticket by hand after such a merge, the closing counts as `confirmed`.
 - Triage and you often use the same GitHub user. Triage knows its own moves by its records and by the times of GitHub, not by the user. When a run died or GitHub gave no answer, a move can still land in the next 10 minutes. An act in that time by the user of triage that looks like the move is `unknown`, because nobody can tell whose it is. The same act by another login counts as that person's: a closing as proposed is then `confirmed`. It confirms and overrules nothing, and it holds the part until you set a new `since`. So wait 10 minutes before you act on such a ticket.
 - The clock of your machine and the clock of GitHub can differ. Triage therefore takes the times of GitHub wherever it has them, and with a clock that is minutes off, those 10 minutes and `since` are off by the same time.
+
+### Labels that the skill set
+
+The skill `triage-ticket` writes with your GitHub user, so its labels look like yours. A machine that agrees with a machine must not earn a step. So the first line of each comment of the skill is a hidden mark that names the labels:
+
+```text
+<!-- hancrafted skill triage-ticket {"set":["bug"],"removed":[]} -->
+```
+
+A field whose verdict rests on such a label is `unknown`: it confirms nothing and overrules nothing. `why` in `--json` then says `the skill triage-ticket set or removed a label`. A label that you chose beside it still overrules the decision. Triage sets no label again that the skill removed.
+
+- **You remove the comment.** Then nothing tells the label from one of yours, and the decision counts as `confirmed` or `overruled`. Leave the comment, or remove the label with it.
+- **Somebody forges a mark.** Anybody who can comment can write one. It can take a confirmation away, and it can never give one. It takes away an overruling only when its author has `admin`, `maintain` or `write` permission, so a stranger cannot hide that you overruled a decision.
+- **A mark that cannot be read** takes every confirmation of a field on that ticket away, because nobody knows which labels it meant.
+- **A confirmation through the skill does not come back.** The marks of all comments add up. Your own later choice of the same label on that ticket stays `unknown`.
 
 To overrule triage, remove or replace the label, or reopen the ticket. A later run does not set the label again and never closes that ticket again.

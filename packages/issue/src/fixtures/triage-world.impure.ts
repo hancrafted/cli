@@ -12,7 +12,7 @@ const CWD = '/project' as AbsolutePath;
 
 const CONFIG_FILE = '/project/issue-triage.config.yaml' as AbsolutePath;
 
-const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
+const SKILL_ASSET = 'skills/triage-ticket/references/label-ticket.md';
 
 const SINCE = '2026-12-01T00:00:00Z';
 

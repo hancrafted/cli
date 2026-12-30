@@ -5,7 +5,7 @@ import { triageMessage } from './message.pure.ts';
 import type { JudgedRun, TriageRun } from './run-triage.types.ts';
 import { LIMIT_MINUTES } from './time-limit.pure.ts';
 
-const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md' as AssetId;
+const SKILL_ASSET = 'skills/triage-ticket/references/label-ticket.md' as AssetId;
 
 const EVIDENCE_SKILL_ASSET = 'packages/issue/assets/triage-evidence/SKILL.md' as AssetId;
 

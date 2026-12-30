@@ -1,10 +1,12 @@
 import type { PartVerdict } from '../record/verdict.types.ts';
 import type { TicketEvent } from '../ticket/tracker.types.ts';
 import { reasonOf } from '../command/reason-of.pure.ts';
+import type { SkillActs } from '../ticket/skill-comment.types.ts';
 import { LAG_OF_AN_EVENT } from '../ticket/lag.pure.ts';
 import { ticketVerdicts } from '../record/ticket-verdicts.pure.ts';
 import { needsEvents, ticketsDecided } from './candidates.pure.ts';
 import { withLabelActs } from './label-acts.pure.ts';
+import { partOf } from './part-of.pure.ts';
 import type { TicketsAsked, Known, RowAsked, VerdictsRead } from './read-tickets.types.ts';
 import { isRowDecided, MOST_TICKETS, rowOf } from './row.pure.ts';
 import { isSameVersion } from './same-version.pure.ts';
@@ -20,20 +22,47 @@ async function stateOf({ reader }: TicketsAsked, ticket: string): Promise<Known 
   }
 }
 
-async function verdictsOf(asked: TicketsAsked, part: string, { ticket, state }: Known): Promise<VerdictsRead> {
-  const { config, records, reader, version } = asked;
+interface Seen {
+  readonly events: readonly TicketEvent[];
+  readonly skill?: SkillActs;
+}
+
+function verdictsSeen(asked: TicketsAsked, part: string, { ticket, state }: Known) {
+  const { config, records, version } = asked;
+  return ({ events, skill }: Seen): readonly PartVerdict[] => {
+    const all = ticketVerdicts({ config, records, id: ticket, ticket: state, events, skill });
+    const own = all.filter((each) => each.part === part && isSameVersion(each.version, version));
+    return withLabelActs(config, own, events);
+  };
+}
+
+const saysOverruled = ({ verdict }: PartVerdict): boolean => verdict === 'overruled';
+
+const isActOfTheSkillPossible = (asked: TicketsAsked, part: string, verdicts: readonly PartVerdict[]): boolean =>
+  partOf(asked, part).transitions === undefined &&
+  verdicts.some((each) => each.verdict === 'confirmed' || saysOverruled(each));
+
+async function besideTheSkill(asked: TicketsAsked, part: string, known: Known) {
+  const { ticket, state } = known;
+  const verdictsWith = verdictsSeen(asked, part, known);
+  const events = needsEvents(asked, part, state) ? await asked.reader.events(ticket) : undefined;
+  const verdicts = verdictsWith({ events: events ?? [] });
+  if (!isActOfTheSkillPossible(asked, part, verdicts)) return { verdicts, events, verdictsWith };
+  const skill = await asked.reader.skillActs(ticket);
+  return { verdicts: verdictsWith({ events: events ?? [], skill }), events, skill, verdictsWith };
+}
+
+async function readVerdicts(asked: TicketsAsked, part: string, known: Known): Promise<readonly PartVerdict[]> {
+  const { verdicts, events, skill, verdictsWith } = await besideTheSkill(asked, part, known);
+  const isTimeNeeded = events === undefined && asked.isActTimed === true && verdicts.some(saysOverruled);
+  return isTimeNeeded ? verdictsWith({ events: await asked.reader.events(known.ticket), skill }) : verdicts;
+}
+
+async function verdictsOf(asked: TicketsAsked, part: string, known: Known): Promise<VerdictsRead> {
   try {
-    const readWith = (events: readonly TicketEvent[]): readonly PartVerdict[] => {
-      const all = ticketVerdicts({ config, records, id: ticket, ticket: state, events });
-      const own = all.filter((each) => each.part === part && isSameVersion(each.version, version));
-      return withLabelActs(config, own, events);
-    };
-    if (needsEvents(asked, part, state)) return { verdicts: readWith(await reader.events(ticket)) };
-    const verdicts = readWith([]);
-    const isTimeNeeded = asked.isActTimed === true && verdicts.some(({ verdict }) => verdict === 'overruled');
-    return { verdicts: isTimeNeeded ? readWith(await reader.events(ticket)) : verdicts };
+    return { verdicts: await readVerdicts(asked, part, known) };
   } catch (error) {
-    return { verdicts: [], unread: unreadTicket(ticket, error) };
+    return { verdicts: [], unread: unreadTicket(known.ticket, error) };
   }
 }
 

@@ -11,7 +11,7 @@ import type { AskedJev, Picks, SentQuestion, ScoredWorld, World } from './score-
 export const cwd = '/project' as AbsolutePath;
 const CONFIG_FILE = '/project/issue-triage.config.yaml';
 export const CORRECTIONS_FILE = '/project/evals/issue/labels/corrections.json';
-const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
+const SKILL_ASSET = 'skills/triage-ticket/references/label-ticket.md';
 const EVIDENCE_SKILL_ASSET = 'packages/issue/assets/triage-evidence/SKILL.md';
 export const KEY = 'sk-made-up-key';
 

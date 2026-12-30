@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import type { WorldChanges } from '../fixtures/triage-world.types.ts';
+import { summaryOf, triage, withBars, world } from './testing/standing-world.impure.ts';
+import type { Subject } from './testing/standing-world.types.ts';
+
+const M1 = ['--model', 'm1'];
+
+const LABELS = ['bug', 'domain:markdown'];
+
+const onStep = (labelsStep: 1 | 2, more: WorldChanges = {}): WorldChanges => ({
+  moving: { step: 1 },
+  labelsStep,
+  ...more,
+});
+
+const ROW: WorldChanges = { tweak: withBars({ labels: { confirmed: 2 } }) };
+
+const mark = (set: readonly string[], removed: readonly string[] = []): string =>
+  `<!-- hancrafted skill triage-ticket ${JSON.stringify({ set, removed })} -->\nLabels`;
+
+function bySkill({ github }: Subject, number: number, author = 'maintainer'): void {
+  for (const add of LABELS) github.relabel(number, { add });
+  const ticket = github.tickets.get(number);
+  if (ticket) github.say(ticket, author, mark(LABELS));
+}
+
+function byHand({ github }: Subject, number: number): void {
+  for (const add of LABELS) github.relabel(number, { add });
+}
+
+const leftWaiting = ({ github }: Subject, number: number): void => github.relabel(number, { remove: 'needs-triage' });
+
+async function decided(
+  changes: WorldChanges,
+  numbers: readonly number[],
+  act: (subject: Subject, number: number) => void,
+) {
+  const subject = world(changes);
+  for (const number of numbers) {
+    await triage(subject, number, ...M1);
+    act(subject, number);
+    await subject.spend(5000);
+  }
+  return subject;
+}
+
+const TWO = [20, 21];
+
+const ACTS_ON_A_ROW: readonly [string, (subject: Subject, number: number) => void, number][] = [
+  ['meets the bar with labels that a person set', byHand, 2],
+  ['does not meet the bar with labels that the skill set', bySkill, 0],
+];
+
+describe('success cases', () => {
+  it.each(ACTS_ON_A_ROW)('%s', async (_name, act, expected) => {
+    // ARRANGE
+    const subject = await decided(onStep(1, ROW), TWO, act);
+    // ACT
+    const { parts } = await summaryOf(subject, ...M1);
+    // ASSERT
+    expect([parts.labels?.confirmed, parts.labels?.earned !== null]).toEqual([expected, expected === 2]);
+  });
+});
+
+describe('failure cases', () => {
+  it('lets no mark of a stranger hide that a person overruled a decision', async () => {
+    // ARRANGE
+    const forged = (subject: Subject, number: number) => {
+      const ticket = subject.github.tickets.get(number);
+      subject.github.relabel(number, { remove: 'bug' });
+      if (ticket) subject.github.say(ticket, 'octocat', mark([], ['bug']));
+    };
+    const subject = await decided(onStep(2), TWO, forged);
+    // ACT
+    const { parts } = await summaryOf(subject, ...M1);
+    // ASSERT
+    expect(parts.labels?.overruled.find(({ field }) => field === 'type')).toMatchObject({ overruled: 2, of: 2 });
+  });
+});
+
+const readingsOf = async (subject: Subject, ...argv: string[]): Promise<number> => {
+  const before = subject.calls().length;
+  await subject.run(...argv);
+  const after = subject.calls().slice(before);
+  return after.filter((call) => TWO.some((number) => call.startsWith(`issue view ${number} `))).length;
+};
+
+describe('edge cases', () => {
+  it('reads the comments of a decided ticket once, and not again before the ticket changes', async () => {
+    // ARRANGE
+    const subject = await decided(onStep(2), TWO, leftWaiting);
+    subject.github.relabel(subject.github.add(30).number, { add: 'performance' });
+    await subject.spend(5000);
+    const run = ['triage', '30', '--write', ...M1];
+    // ACT
+    const actual = [await readingsOf(subject, ...run), await readingsOf(subject, ...run)];
+    // ASSERT
+    expect(actual).toEqual([2, 0]);
+  });
+});

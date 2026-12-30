@@ -1,0 +1,19 @@
+[
+  {
+    "number": 87,
+    "title": "The search finds no umlauts",
+    "body": "The search shows no article when I type a name with an umlaut, such as Möhre. It did so until last week.",
+    "labels": [
+      {
+        "name": "new"
+      }
+    ],
+    "state": "OPEN",
+    "author": {
+      "login": "shop-visitor"
+    },
+    "updatedAt": "2026-12-28T09:00:00Z",
+    "url": "https://github.com/made-up-shop/web/issues/87",
+    "comments": []
+  }
+]

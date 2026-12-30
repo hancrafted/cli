@@ -6,7 +6,7 @@ type: index
 
 # Issue domain
 
-The code is in [`packages/issue`](../src), and the skill that the agent gets is [`assets/triage/SKILL.md`](../assets/triage/SKILL.md). The config of this repository is [`issue-triage.config.yaml`](../../../issue-triage.config.yaml).
+The code is in [`packages/issue`](../src), and the text by which the agent judges is [`label-ticket.md`](../../../skills/triage-ticket/references/label-ticket.md) of the skill [`triage-ticket`](../../../skills/triage-ticket/SKILL.md), which triages in any agent harness without the command. The config of this repository is [`issue-triage.config.yaml`](../../../issue-triage.config.yaml).
 
 <!-- indexes:start -->
 

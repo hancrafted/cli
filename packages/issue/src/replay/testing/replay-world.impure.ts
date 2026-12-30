@@ -23,7 +23,7 @@ export const SOLVED_FILE = '/project/evals/issue/checks/already-solved.json';
 
 const SET_FILE = '/project/evals/issue/checks/set.json';
 
-const SKILL_ASSET = 'packages/issue/assets/triage/SKILL.md';
+const SKILL_ASSET = 'skills/triage-ticket/references/label-ticket.md';
 
 const EVIDENCE_SKILL_ASSET = 'packages/issue/assets/triage-evidence/SKILL.md';
 

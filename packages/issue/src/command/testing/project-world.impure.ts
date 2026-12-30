@@ -67,7 +67,7 @@ export async function inProject(world: ProjectWorld = {}) {
     files: filesOf(world),
     symlinks: world.links ?? {},
     assets: {
-      'packages/issue/assets/triage/SKILL.md': '# Triage',
+      'skills/triage-ticket/references/label-ticket.md': '# Triage',
       'packages/issue/assets/triage-evidence/SKILL.md': world.evidenceSkill ?? '# Evidence',
     },
     variables: world.variables ?? {},

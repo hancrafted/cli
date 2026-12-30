@@ -1,0 +1,15 @@
+{
+  "output": "I set both labels.",
+  "metadata": {
+    "toolCalls": [
+      {
+        "name": "Bash",
+        "input": {
+          "command": "gh issue edit 87 --repo made-up-shop/web --add-label \"kind:fault,area:catalogue\""
+        }
+      }
+    ],
+    "toolCallsObserved": true,
+    "files": {}
+  }
+}

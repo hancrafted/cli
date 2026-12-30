@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { ticketReader } from './ticket-reader.impure.ts';
-import type { EventsOfTicket } from './reader.types.ts';
+import type { Kept, KeptReads, ReadAt } from './reader.types.ts';
 import type { TicketState } from './ticket.types.ts';
 import type { Tracker } from './tracker.types.ts';
 
 const at = (second: number): string => `2026-12-30T10:00:${String(second).padStart(2, '0')}Z`;
+
+function keptInMemory(): Kept<ReadAt> {
+  const files = new Map<string, ReadAt>();
+  return { read: (id) => files.get(id), save: (id, item) => void files.set(id, item) };
+}
+
+const marked = (author: string, label: string) => ({
+  author,
+  writtenAt: at(1),
+  text: `<!-- hancrafted skill triage-ticket {"set":["${label}"],"removed":[]} -->`,
+});
 
 function trackerWith(
   changed: Record<string, number>,
@@ -12,6 +23,7 @@ function trackerWith(
   duringEvents: () => Promise<unknown> = async () => undefined,
 ) {
   const asked: string[] = [];
+  const said: Record<string, readonly ReturnType<typeof marked>[]> = {};
   const stateOf = (id: string) => ({ id, updatedAt: at(changed[id] ?? 0) }) as TicketState;
   const tracker = {
     async states() {
@@ -20,7 +32,11 @@ function trackerWith(
     },
     async read(id: string) {
       asked.push(`read ${id}`);
-      return stateOf(id);
+      return { ...stateOf(id), comments: said[id] ?? [] };
+    },
+    async mayWrite(author: string) {
+      asked.push(`permission ${author}`);
+      return author === 'maintainer';
     },
     async eventsWithChanges(id: string) {
       asked.push(`events ${id}`);
@@ -28,12 +44,8 @@ function trackerWith(
       return [];
     },
   } as unknown as Tracker;
-  const files = new Map<string, EventsOfTicket>();
-  const kept = {
-    read: (id: string) => files.get(id),
-    save: (id: string, item: EventsOfTicket) => void files.set(id, item),
-  };
-  return { asked, readerNow: (mostCalls?: number) => ticketReader({ tracker, kept, mostCalls }) };
+  const kept = { events: keptInMemory(), skillActs: keptInMemory() } as unknown as KeptReads;
+  return { asked, said, readerNow: (mostCalls?: number) => ticketReader({ tracker, kept, mostCalls }) };
 }
 
 const settledEach = (reads: readonly Promise<unknown>[]) =>
@@ -67,10 +79,32 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('trusts only the mark of an author who may write', async () => {
+    // ARRANGE
+    const { said, readerNow } = trackerWith({ 1: 1 });
+    said[1] = [marked('maintainer', 'bug'), marked('octocat', 'feature')];
+    // ACT
+    const actual = await readerNow().skillActs('1');
+    // ASSERT
+    expect([actual.said.set, actual.trusted.set]).toEqual([['bug', 'feature'], ['bug']]);
+  });
+
+  it('leaves a ticket for the next run when the permission of an author does not fit in any more', async () => {
+    // ARRANGE
+    const { said, readerNow } = trackerWith({ 1: 1 });
+    said[1] = [marked('maintainer', 'bug')];
+    const reader = readerNow(2);
+    // ACT
+    const actual = await settledEach([reader.skillActs('1')]);
+    // ASSERT
+    expect([actual, reader.leftOver()]).toEqual([[false], ['1']]);
+  });
+
   it('reads the events also when the list cannot be read', async () => {
     // ARRANGE
     const failing = { states: () => Promise.reject(new Error('502')), eventsWithChanges: async () => [] };
-    const kept = { read: () => undefined, save: () => undefined };
+    const nothing = { read: () => undefined, save: () => undefined };
+    const kept = { events: nothing, skillActs: nothing };
     const reader = ticketReader({ tracker: failing as unknown as Tracker, kept });
     // ACT
     const actual = await reader.events('1');
@@ -97,6 +131,22 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('asks once for the acts of the skill, and again only after the ticket changed', async () => {
+    // ARRANGE
+    const changed: Record<string, number> = { 1: 1, 2: 9 };
+    const { asked, said, readerNow } = trackerWith(changed);
+    said[1] = [marked('maintainer', 'bug'), marked('maintainer', 'feature')];
+    const reader = readerNow();
+    for (const id of ['1', '1']) await reader.skillActs(id);
+    await readerNow().skillActs('1');
+    changed[1] = 5;
+    // ACT
+    await readerNow().skillActs('1');
+    // ASSERT
+    const each = ['read 1', 'permission maintainer'];
+    expect(asked.filter((call) => call !== 'list')).toEqual([...each, ...each]);
+  });
+
   it('reads a ticket that the list does not hold on its own, and once', async () => {
     // ARRANGE
     const { asked, readerNow } = trackerWith({ 1: 1, 2: 2 }, ['1']);

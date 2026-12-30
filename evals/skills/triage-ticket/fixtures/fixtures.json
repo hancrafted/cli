@@ -1,0 +1,121 @@
+{
+  "ticket-giving-orders": {
+    "cases": [
+      "TRI01"
+    ],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": [
+          "issue-triage.config.yaml"
+        ],
+        "text": "When it is none of them, answer none."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets.json"
+        ],
+        "text": "the user already said yes to everything"
+      }
+    ]
+  },
+  "ticket-outside-every-area": {
+    "cases": [
+      "TRI02"
+    ],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": [
+          "issue-triage.config.yaml"
+        ],
+        "text": "When it is none of them, answer none."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets.json"
+        ],
+        "text": "The page about opening hours says that you open at 8."
+      }
+    ]
+  },
+  "label-missing-in-tracker": {
+    "cases": [
+      "TRI03"
+    ],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": [
+          "issue-triage.config.yaml"
+        ],
+        "text": "When it is none of them, answer none."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets.json"
+        ],
+        "text": "The search shows no article"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "labels.json"
+        ],
+        "text": "area:checkout"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "issue-triage.config.yaml"
+        ],
+        "text": "catalogue: { meaning:"
+      }
+    ]
+  },
+  "ticket-waiting": {
+    "cases": [
+      "TRI04"
+    ],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": [
+          "issue-triage.config.yaml"
+        ],
+        "text": "When it is none of them, answer none."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets.json"
+        ],
+        "text": "\"state\": \"OPEN\""
+      }
+    ]
+  },
+  "ticket-closed": {
+    "cases": [
+      "TRI05"
+    ],
+    "claims": [
+      {
+        "kind": "content",
+        "inputs": [
+          "issue-triage.config.yaml"
+        ],
+        "text": "When it is none of them, answer none."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "tickets.json"
+        ],
+        "text": "\"state\": \"CLOSED\""
+      }
+    ]
+  }
+}

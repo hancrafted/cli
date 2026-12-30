@@ -14,7 +14,17 @@ const CONFIGS = [join(sourceTreeRoot(), 'issue-triage.config.yaml'), EXAMPLE];
 
 const WORDS_OF_THE_TOOL: readonly string[] = ['issue', 'type'];
 
-const SKILLS = ['triage', 'triage-evidence'];
+const SKILLS_OF_THE_PACKAGE = ['triage-evidence'];
+
+const TICKET_SKILL = join(sourceTreeRoot(), 'skills/triage-ticket');
+
+const REFERENCES = ['label-ticket.md'];
+
+const SKILLS = [
+  ...SKILLS_OF_THE_PACKAGE.map((name) => join(PACKAGE, 'assets', name, 'SKILL.md')),
+  join(TICKET_SKILL, 'SKILL.md'),
+  ...REFERENCES.map((name) => join(TICKET_SKILL, 'references', name)),
+];
 
 const WORDS_OF_THE_RULE_FOR_READY = [
   'bug in config/outcome-problems.pure.ts',
@@ -56,7 +66,7 @@ describe('success cases', () => {
 describe('failure cases', () => {
   it('holds no field or value of a project in a skill or in the help', () => {
     // ARRANGE
-    const skills = SKILLS.map((name) => readFileSync(join(PACKAGE, 'assets', name, 'SKILL.md'), 'utf8'));
+    const skills = SKILLS.map((file) => readFileSync(file, 'utf8'));
     const texts = [...skills, HELP].join('\n');
     // ACT
     const held = namesOfProjects().filter((name) => asWord(name).test(texts));
@@ -88,10 +98,10 @@ describe('edge cases', () => {
 
   it('looks through every skill of the package', () => {
     // ARRANGE
-    const expected = SKILLS;
+    const expected = [SKILLS_OF_THE_PACKAGE, REFERENCES];
     // ACT
-    const folders = readdirSync(join(PACKAGE, 'assets')).toSorted();
+    const found = [join(PACKAGE, 'assets'), join(TICKET_SKILL, 'references')].map((folder) => readdirSync(folder));
     // ASSERT
-    expect(folders).toEqual(expected);
+    expect(found).toEqual(expected);
   });
 });
