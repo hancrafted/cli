@@ -31,7 +31,7 @@ A run against a real agent CLI spends one agent run for each case, so it needs `
 | `--config <file>` | Names another config than `issue-triage.config.yaml`. With `set.json` it has to name a `tracker`. |
 | `--agent`, `--effort` | As for [triage](triage-a-ticket.md). With `--agent claude` the command first prints that the run uses your own quota of Claude, or, where `AGENTS.md` holds that rule as here, that a run on Claude is allowed only when the Maintainer asks for it. |
 | `--parallel <n>` | How many cases run at the same time. Default: 4. |
-| `--only <case,...>` | Runs only these cases. No bar is judged. |
+| `--only <case,...>` | Runs only these cases. No bar is judged, and the report names the cases that did not run. |
 | `--json` | Prints the result and the scores as one object. |
 
 Each case goes through the same message, isolated run and check of the answer as `hancrafted issue triage`. The agent works on a copy of the commit that the set names, not of `HEAD`.
@@ -110,6 +110,7 @@ The result is a JSON file in `scores/`, beside the [records of the decisions](re
 
 - the date, the version of `hancrafted`, the agent, the model, the effort and the commit
 - the hashes of the set, the config, the skill, and the message with an empty ticket, which also covers the text that `hancrafted` puts around the skill. The hash of the config covers only what the agent reads of it: the name, `meaning`, `choose` and `rules` of each field, and the name, `meaning` and `example` of each value. A changed `step`, `since`, `writes`, state, tracker or `labelPrefix` changes no answer, so a paid result stays the same as today
+- the cases that ran and those that `--only` left out
 - for each case a hash of the title, body, labels and comments that the agent read
 - the rules of the fields, and the columns of `list` with their values
 - with `answers.json`, a hash of the part of the config that decides which text is read: `ticketFile` and the waiting state

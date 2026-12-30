@@ -67,6 +67,7 @@ The command refuses the file or the config, and starts no agent, when:
 - two tickets share an `id`, or a ticket has none, because no row could name it
 - `ticketFile` names a key that no ticket of the file has, such as a misspelled one
 - two names of `ticketFile` point to the same key
+- a ticket names a key twice, because the last one would win without a word. The message gives the place in the file, such as `tickets.json[1]` for the second ticket
 
 A file in the shape of `gh` does have states. There, a ticket that is closed or does not carry the label of the waiting state is left out. The list names each one with the reason: below the table, under `leftOut` with `--json` and in the stored result, and on stderr with `--csv`.
 
@@ -110,7 +111,7 @@ Make a folder of its own outside the repository, such as `../shop-score`, and wr
 | --- | --- |
 | `tickets` | Optional. The ticket file, from the folder of the set. Default: `tickets.json` in it. |
 | `answers.<id>` | `by`: who decided it. `expected`: a value for each field that is scored, or a list of values where a field takes several. Each answer names the same fields. A field with `choose: one` takes exactly one value. |
-| `neverMiss` | For a field, the values that triage must not miss. |
+| `neverMiss` | For a field, the values that triage must not miss, at least one. |
 | `bars` | Optional. For a field, how many tickets have to be right. |
 | `keywords` | Optional. The words of the keyword rule that the report shows beside the agent. |
 
@@ -120,7 +121,17 @@ One of `neverMiss` and `bars` has to be there. The command refuses an unknown fi
 EVALS_LIVE=1 hancrafted issue score labels --set ../shop-score --model <name>
 ```
 
-A real agent needs `EVALS_LIVE=1`. Each answer costs one agent run. A ticket that expects a value of `neverMiss` and is named none of them counts as missed, and so does one whose run failed. The bar is no miss. The report shows how many were caught out of all, each miss and each false alarm, with reason and quote, and the same for the keyword rule. The table counts before and after the corrections, and the bar is for the counts after them. A miss that a correction removed is still named, with the reason of the correction. A set without one ticket of such a value does not meet the bar: there was nothing to catch. In a field with `choose: one`, the keyword rule names the first value of the config when no word is in a ticket, so read its catches together with its false alarms.
+A real agent needs `EVALS_LIVE=1`. Each answer costs one agent run.
+
+`neverMiss` is counted for each value on its own:
+
+- **Missed:** a ticket expects the value and is not named it, also when it is named another value of the list. With `["P1", "P2"]`, a P1 that is called P2 is a missed P1. A ticket whose run failed is missed too.
+- **False alarm:** a ticket is named the value and does not expect it.
+- **The bar:** no miss for any value of the list. A value that no ticket of the set expects does not meet the bar, because there was nothing to catch. So list only values that your answers hold.
+
+The report has a row for each value, for the agent and for the keyword rule, with how many were caught out of all. It names each miss and each false alarm with what was expected and what was named, and for the agent with reason and quote. In a field with `choose: one`, the keyword rule names the first value of the config when no word is in a ticket, so read its catches together with its false alarms. The table counts before and after the corrections, and the bar is for the counts after them. A miss that a correction removed is still named, with the reason of the correction.
+
+With `--only`, or after a run that stopped early, the report and `notRun` of `--json` name each ticket that did not run. The row of a value says `not run` with the tickets that expect it.
 
 The command starts no agent when `HEAD` holds any file of the folder or a file with the content of `answers.json`, because the agent could read the answers. It compares the real paths and ignores the case of letters. It refuses a link in the folder, because the link can lead to a file of the commit, and `--set .`, because then the folder is the whole repository.
 
@@ -136,18 +147,20 @@ hancrafted issue compare <result> <result>
 
 The first result is before, the second after. Both can be lists, or both scores, of the same ticket file or set folder. The comparison starts no agent and shows, in this order:
 
-1. For each thing that decides a proposal, `same`, `differs` or `unknown`. `reading` is the part of the config that decides which text is read: `ticketFile` and the waiting state. The model is `unknown` when neither run named one, because the default of a CLI can change. So name the model for runs that you want to compare.
+1. For each thing that decides a proposal, `same`, `differs` or `unknown`. `reading` is the part of the config that decides which text is read: `ticketFile` and the waiting state. The model is `unknown` when neither run named one, because the default of a CLI can change. The same holds for the effort. So name both, with `--model` and `--effort`, for runs that you want to compare.
 2. The rules that were added, removed or moved.
 3. The tickets that lost their triage or disappeared, with the old values and the problem. Those that lost the first value of the first field of `list` come first.
 4. Each ticket whose field changed, with both values and reasons.
 5. The tickets of which the agent read another text, and those that appeared, that a list left out, or that were triaged only in the second result.
 
-It calls a change the agent's own variation only when the agent read the same text of that ticket and all of point 1 is `same`. Only `set` may differ, because another ticket or answer in the file changes nothing for this one.
+Below point 1 it says for each result what is missing in it. A result is partial when `--only` left tickets out, and incomplete when a ticket has no answer because its run failed or never started. Tickets that `--only` left out of both results stand under "In neither result".
+
+It calls a change the agent's own variation only when the agent read the same text of that ticket and all of point 1 is `same`. Only `set` may differ, because another ticket or answer in the file changes nothing for this one. When a stand-in answered in both results, it says so and calls nothing variation. A result does not store the version of the agent's CLI, so the comparison cannot see an update of that CLI between the two runs.
 
 | Exit code | Meaning |
 | --- | --- |
-| 0 | Every ticket that a result holds was triaged in it. |
-| 1 | A ticket was not triaged in one of the results. |
+| 0 | Both results are whole, and every ticket that they hold was triaged. |
+| 1 | A result is partial or incomplete or does not store whether it is partial, or a ticket was not triaged in it. |
 | 2 | A result cannot be read, or the results are of different files. |
 
 ## What leaves the machine
