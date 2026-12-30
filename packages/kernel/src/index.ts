@@ -10,6 +10,7 @@ export type {
   Hash,
   InterruptSignal,
   Machine,
+  MachineNames,
   Ports,
   Proc,
   ProcessEnvironment,

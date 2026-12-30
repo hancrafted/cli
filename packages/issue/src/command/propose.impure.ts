@@ -49,7 +49,10 @@ async function judgedOf(request: TriageRequest, sent: Ticket) {
   const run = { ...args, agentHarness, assets, config, cwd };
   if (!asksForEvidence(config))
     return runTriage({ ...run, commit: 'HEAD', timeoutMilliseconds: timeLeft(spentMilliseconds()) }, sent);
-  return investigate({ ...run, checkWorkshop, proc, machine: ports.machine, spentMilliseconds }, sent);
+  return investigate(
+    { ...run, checkWorkshop, proc, machine: ports.machine, clock: ports.clock, spentMilliseconds },
+    sent,
+  );
 }
 
 async function proposed(request: TriageRequest, { sent, ticket }: Reading) {

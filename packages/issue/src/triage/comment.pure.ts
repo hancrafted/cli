@@ -108,7 +108,10 @@ function textWith(given: Given, longest: Longest): string {
 const fits = ({ text }: Comment): boolean => markedComment(text).length <= MOST_CHARACTERS;
 
 export function commentText(given: Given): Comment {
-  const written = (longest: Longest): Comment => ({ text: textWith(given, longest), whole: longest.scripts });
+  const written = (longest: Longest): Comment => ({
+    text: textWith(given, longest),
+    ...(longest.scripts ? {} : { gap: 'a script does not fit into the comment' }),
+  });
   const whole = written(WHOLE);
   if (fits(whole)) return whole;
   const cut = SHORTER.map(written);

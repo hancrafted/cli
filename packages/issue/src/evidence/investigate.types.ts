@@ -6,6 +6,7 @@ export interface Investigation {
   readonly checkWorkshop: CheckWorkshop;
   readonly proc: Ports['proc'];
   readonly machine: Ports['machine'];
+  readonly clock: Ports['clock'];
   readonly assets: Assets;
   readonly config: TriageConfig;
   readonly cwd: AbsolutePath;

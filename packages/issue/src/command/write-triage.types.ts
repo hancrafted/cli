@@ -1,3 +1,4 @@
+import type { MachineNames } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
 import type { Finding } from '../evidence/finding.types.ts';
 import type { Offered } from '../evidence/move.types.ts';
@@ -16,6 +17,7 @@ export interface Write extends Tracked {
   readonly id: string;
   readonly agent: string;
   readonly model: string | null;
+  readonly names: MachineNames;
   now(): number;
   spent(): number;
   wait(milliseconds: number): Promise<void>;

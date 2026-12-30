@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
-import { cpus, homedir } from 'node:os';
-import type { InterruptSignal, Machine } from '@hancrafted/kernel';
+import { cpus, homedir, hostname, userInfo } from 'node:os';
+import type { InterruptSignal, Machine, MachineNames } from '@hancrafted/kernel';
 import { baseEnvironmentOf } from './base-environment.pure.ts';
 import { continuousIntegrationOf } from './continuous-integration.pure.ts';
 import { configDirectoryOf, dataDirectoryOf, stateDirectoryOf } from './state-directory.pure.ts';
@@ -23,6 +23,15 @@ function freeLoopbackPort(): Promise<number> {
       });
     });
   });
+}
+
+function namesOf(home: string, { USER = '' }: Readonly<Record<string, string | undefined>>): MachineNames {
+  try {
+    const account = userInfo();
+    return { homes: [...new Set([home, account.homedir])], host: hostname(), user: account.username };
+  } catch {
+    return { homes: [home], host: hostname(), user: USER };
+  }
 }
 
 export function nodeMachine(
@@ -49,6 +58,7 @@ export function nodeMachine(
     stateDirectory: stateDirectoryOf({ platform, home, variables }),
     dataDirectory: dataDirectoryOf({ platform, home, variables }),
     configDirectory: configDirectoryOf({ platform, home, variables }),
+    names: () => namesOf(home, variables),
     cpuTimes: () =>
       cpus().map(({ times }) => ({ idle: times.idle, busy: times.user + times.nice + times.sys + times.irq })),
   } satisfies Machine;

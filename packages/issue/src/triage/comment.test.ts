@@ -21,6 +21,18 @@ function givenWith(count: number, texts: { readonly reason: string; readonly quo
   };
 }
 
+const offeredWith = (script: string): NonNullable<Given['offered']> => ({
+  finding: {
+    evidence: { check: { script, covers: 'c' }, revert: { easy: true, reason: 'r' } },
+    check: { result: 'solved', exitCode: 10, output: 'o'.repeat(3000), reasons: [] },
+    gone: { result: 'none', reasons: [] },
+    ...{ conclusion: 'solved', unmet: [], state: 'done', commit: 'c0ffee' },
+  },
+  move: { kind: 'move', to: 'done', when: 'solved' },
+  publishable: true,
+  repository: 'octocat/tools',
+});
+
 describe('success cases', () => {
   it('cuts no reason of a comment that GitHub accepts', () => {
     // ARRANGE
@@ -29,7 +41,7 @@ describe('success cases', () => {
     const { text: actual } = commentText(givenWith(10, { reason, quote: 'q' }));
     // ASSERT
     expect(actual).toContain(reason);
-    expect(actual).not.toContain('are cut');
+    expect(actual).not.toContain('is cut');
   });
 });
 
@@ -50,6 +62,25 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('cuts reasons before output, and never a script, which it replaces when it does not fit whole', () => {
+    // ARRANGE
+    const texts = { reason: 'r'.repeat(900), quote: 'q' };
+    const some = commentText({ ...givenWith(25, texts), offered: offeredWith('s'.repeat(40_000)) });
+    const more = commentText({ ...givenWith(1, texts), offered: offeredWith('s'.repeat(64_000)) });
+    const most = commentText({ ...givenWith(1, texts), offered: offeredWith('s'.repeat(65_000)) });
+    // ACT
+    const actual = [some, more, most].map(({ text, gap }) => [
+      ...[text.includes(texts.reason), text.includes('o'.repeat(2000)), /s{40000}/.test(text), gap],
+    ]);
+    // ASSERT
+    expect(actual).toEqual([
+      [false, true, true, undefined],
+      [false, false, true, undefined],
+      [false, false, false, 'a script does not fit into the comment'],
+    ]);
+    expect(most.text).toContain('> script: too long to show, see the record\n');
+  });
+
   it('counts the hidden marker, so a text of exactly the limit is cut', () => {
     // ARRANGE
     const given = { ...givenWith(68, { reason: 'r'.repeat(880), quote: 'q' }), model: 'm' };

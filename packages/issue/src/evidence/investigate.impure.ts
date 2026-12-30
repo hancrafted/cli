@@ -1,11 +1,11 @@
-import type { AgentAnswer, AgentTask, PreparedCommit } from '@hancrafted/kernel';
+import type { AgentAnswer, AgentTask, CheckReport, PreparedCommit } from '@hancrafted/kernel';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import { answerObject } from '../triage/judge-run.pure.ts';
 import type { Judged } from '../triage/outcome.types.ts';
 import type { Proposal } from '../triage/proposal.types.ts';
 import { evidenceSkillText, skillText } from '../triage/run-triage.impure.ts';
 import type { JudgedRun } from '../triage/run-triage.types.ts';
-import { LIMIT_MINUTES, tooLong, LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
+import { LIMIT_MINUTES, LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
 import { citedPaths } from './cited-paths.pure.ts';
 import { filesOfCommit, headCommit } from './commit.impure.ts';
 import { conclude } from './conclude.pure.ts';
@@ -16,6 +16,8 @@ import type { Finding } from './finding.types.ts';
 import type { Investigation } from './investigate.types.ts';
 import { evidenceIn, judgeOffer } from './judge-evidence.pure.ts';
 import { scriptResult } from './script-result.pure.ts';
+
+const CHECK_TOO_LONG = `the checks did not end within the ${LIMIT_MINUTES} minutes of the ticket`;
 
 interface Offer {
   readonly proposal: Proposal;
@@ -37,10 +39,18 @@ function taskOf(run: Investigation, prepared: PreparedCommit, ticket: Ticket): A
   };
 }
 
-async function checked(run: Investigation, prepared: PreparedCommit, script: string) {
-  const late = tooLong(run.spentMilliseconds());
-  if (late !== undefined) throw new Error(late);
-  return prepared.check(script);
+async function checked(run: Investigation, prepared: PreparedCommit, script: string): Promise<CheckReport> {
+  const left = LIMIT_MILLISECONDS - run.spentMilliseconds();
+  if (left <= 0) throw new Error(CHECK_TOO_LONG);
+  let stop: () => void = () => undefined;
+  const limit = new Promise<never>((_, reject) => {
+    stop = run.clock.repeat(left, () => reject(new Error(CHECK_TOO_LONG)));
+  });
+  try {
+    return await Promise.race([limit, prepared.check(script)]);
+  } finally {
+    stop();
+  }
 }
 
 async function findingOf(run: Investigation, prepared: PreparedCommit, offer: Offer): Promise<Finding> {

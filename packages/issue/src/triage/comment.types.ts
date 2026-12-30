@@ -7,5 +7,5 @@ export interface Longest {
 
 export interface Comment {
   readonly text: string;
-  readonly whole: boolean;
+  readonly gap?: string;
 }

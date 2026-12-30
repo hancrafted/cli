@@ -16,8 +16,6 @@ import type { Outcome, Ready, Write } from './write-triage.types.ts';
 
 const NOTHING: Written = { labels: [] };
 
-const NOT_WHOLE = 'a script does not fit into the comment';
-
 const blockedReason = ({ file, problem }: Unreadable): string => `no label was set, because ${file} ${problem}`;
 
 function noteBefore(write: Write, { plan, ticket }: Ready, move?: MoveTarget): void {
@@ -55,9 +53,9 @@ function targetOf(write: Write, { ticket }: Ready, { finding }: Offered): MoveTa
 async function send(write: Write, ready: Ready): Promise<Writes> {
   const { offered } = ready;
   if (offered?.move.kind !== 'move') return labelsThenComment(write, ready);
-  const { text, whole } = commentFor(write, { ...ready, labels: [], ahead: true });
-  if (!whole) {
-    const move = shownOnly(offered.move.to, NOT_WHOLE);
+  const { text, gap } = commentFor(write, { ...ready, labels: [], ahead: true });
+  if (gap !== undefined) {
+    const move = shownOnly(offered.move.to, gap);
     return labelsThenComment(write, { ...ready, offered: { ...offered, move } });
   }
   const target = targetOf(write, ready, offered);

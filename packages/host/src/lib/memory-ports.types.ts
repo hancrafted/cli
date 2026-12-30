@@ -1,4 +1,4 @@
-import type { CpuTimes, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
+import type { CpuTimes, MachineNames, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 
 export interface MemoryFiles {
   write(path: string, text: string): void;
@@ -23,6 +23,7 @@ export interface MemorySeed {
   isAlive?: (pid: number) => boolean;
   starts?: Readonly<Record<number, string>>;
   cpuTimes?: readonly (readonly CpuTimes[])[];
+  names?: MachineNames;
   startedAt?: number;
   respond?: (request: ProcessRequest, files: MemoryFiles) => ProcessResult | Promise<ProcessResult>;
 }

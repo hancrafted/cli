@@ -2,6 +2,7 @@ import type { Ticket } from '../ticket/ticket.types.ts';
 import { RefusedByTrackerError } from '../ticket/tracker-error.pure.ts';
 import { commentText } from '../triage/comment.pure.ts';
 import type { Comment } from '../triage/comment.types.ts';
+import { publicTexts, scriptsOf } from '../evidence/public-texts.pure.ts';
 import { hasLabel } from '../triage/field-labels.pure.ts';
 import { tooLong } from '../triage/time-limit.pure.ts';
 import { reasonOf } from './reason-of.pure.ts';
@@ -34,7 +35,10 @@ export function commentFor(write: Write, { plan, labels, unreadable, offered, ah
   const { reasonsMayBePublished, leftOutComments } = write.reading;
   const told = { reasonsMayBePublished, leftOutComments, agent: write.agent, model: write.model };
   const blocked = unreadable.length > 0;
-  return commentText({ ...told, proposal: write.proposal, plan, blocked, labels, ahead, offered });
+  const open = publicTexts({ proposal: write.proposal, offered }, write.names);
+  const comment = commentText({ ...told, ...open, plan, blocked, labels, ahead });
+  const same = JSON.stringify(scriptsOf(offered)) === JSON.stringify(scriptsOf(open.offered));
+  return same ? comment : { ...comment, gap: 'a script holds a name of this machine, which triage does not publish' };
 }
 
 export async function sendComment(
