@@ -5,7 +5,7 @@ import type { Correction, Expectation, ParsedSet, ScoreSet } from './score.types
 
 const COMMIT = /^[0-9a-f]{7,64}$/;
 
-const positive: Check = (value, path) =>
+export const positive: Check = (value, path) =>
   Number.isSafeInteger(value) && (value as number) > 0 ? [] : [`${path}: must be a whole number above 0`];
 
 const words = listOf(filledText);
@@ -114,15 +114,26 @@ function allCorrectionProblems(corrections: readonly Correction[], known: Known)
   return [...twice, ...each];
 }
 
+export function setProblems(
+  set: ScoreSet,
+  config: TriageConfig,
+  corrections: readonly Correction[],
+): readonly string[] {
+  const wrongFields = fieldProblems(set, config);
+  if (wrongFields.length > 0) return wrongFields;
+  return [...caseProblems(set, config), ...allCorrectionProblems(corrections, { set, config })];
+}
+
+export const correctionShapeProblems = (document: unknown): readonly string[] =>
+  correctionsShape(document, 'corrections');
+
 const refused = (problems: readonly string[]): ParsedSet => ({ kind: 'refused', problems });
 
 export function parseSet(documents: { set: unknown; corrections: unknown }, config: TriageConfig): ParsedSet {
-  const shape = [...setShape(documents.set, 'set'), ...correctionsShape(documents.corrections, 'corrections')];
+  const shape = [...setShape(documents.set, 'set'), ...correctionShapeProblems(documents.corrections)];
   if (shape.length > 0) return refused(shape);
   const set = documents.set as ScoreSet;
   const corrections = documents.corrections as readonly Correction[];
-  const wrongFields = fieldProblems(set, config);
-  if (wrongFields.length > 0) return refused(wrongFields);
-  const problems = [...caseProblems(set, config), ...allCorrectionProblems(corrections, { set, config })];
+  const problems = setProblems(set, config, corrections);
   return problems.length === 0 ? { kind: 'parsed', set, corrections } : refused(problems);
 }

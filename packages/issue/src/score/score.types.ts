@@ -13,7 +13,7 @@ export interface ScoreCase {
   readonly id: string;
   readonly ticket: Omit<Ticket, 'ownComments'>;
   readonly expected: Readonly<Record<string, Expectation>>;
-  readonly source: { readonly url: string; readonly commits: readonly string[] };
+  readonly source?: { readonly url: string; readonly commits: readonly string[] };
 }
 
 export interface ScoreSet {

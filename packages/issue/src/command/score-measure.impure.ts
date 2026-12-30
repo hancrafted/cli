@@ -24,7 +24,7 @@ function say({ io }: ScoreRequest, text: string): void {
   io.err(`issue score: ${printable(text)}\n`);
 }
 
-function triageOf(request: ScoreRequest, { config, set, result }: Plan): TriageRun {
+function triageOf(request: ScoreRequest, { config, result }: Plan): TriageRun {
   const { ports, cwd } = request;
   const { agent, model, effort } = result;
   return {
@@ -32,7 +32,7 @@ function triageOf(request: ScoreRequest, { config, set, result }: Plan): TriageR
     assets: ports.assets,
     config,
     cwd,
-    commit: set.codeAt,
+    commit: result.codeAt,
     agent,
     model,
     timeoutMilliseconds: LIMIT_MILLISECONDS,

@@ -8,6 +8,7 @@ export const SET_FOLDER = 'evals/issue/labels';
 interface Copied {
   readonly cwd: AbsolutePath;
   readonly folder: AbsolutePath;
+  readonly keyFile: string;
   readonly commit: string;
 }
 
@@ -27,9 +28,9 @@ function placeOf({ fs }: GitPorts, top: string, folder: AbsolutePath): Omit<Answ
   return { folders: [SET_FOLDER, inside] };
 }
 
-export async function refuseAnswerKey(ports: GitPorts, { cwd, folder, commit }: Copied): Promise<void> {
+export async function refuseAnswerKey(ports: GitPorts, { cwd, folder, keyFile, commit }: Copied): Promise<void> {
   const top = await git(ports, cwd, ['rev-parse', '--show-toplevel']);
-  const blob = await git(ports, cwd, ['hash-object', '--no-filters', '--', join(folder, 'set.json')]);
+  const blob = await git(ports, cwd, ['hash-object', '--no-filters', '--', join(folder, keyFile)]);
   const listed = await git(ports, cwd, ['ls-tree', '-r', '-z', '--full-tree', commit]);
   const key = { blob: blob.trim(), ...placeOf(ports, top.trim(), folder) };
   const held = heldIn(committedFiles(listed), key);

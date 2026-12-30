@@ -1,31 +1,47 @@
+import { join } from 'node:path';
 import type { AbsolutePath, AgentHarness } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
 import { loadConfig } from '../config/load-config.impure.ts';
+import { rulesOf } from '../list/list-result.pure.ts';
 import { dataFolder } from '../record/data-folder.pure.ts';
+import { projectOf } from '../record/project.pure.ts';
 import { leftIn } from '../score/agent-run.pure.ts';
 import { refuseAnswerKey, SET_FOLDER } from '../score/answer-key.impure.ts';
 import { differencesFrom, hashesThatDiffer } from '../score/differences.pure.ts';
-import { loadResult, loadSet } from '../score/files.impure.ts';
+import { ANSWERS_FILE, loadAnswers, loadResult, loadSet } from '../score/files.impure.ts';
 import { exposedKeyProblem, requestyKey } from '../score/requesty-key.pure.ts';
 import type { ScoreResult } from '../score/score.types.ts';
 import { fieldsText, messageWithoutTicket } from '../triage/message.pure.ts';
+import { headCommit } from '../triage/commit.impure.ts';
 import { skillText } from '../triage/run-triage.impure.ts';
 import type { ContinueArgs, NewRunArgs, StoredArgs } from './args.types.ts';
-import { under } from './propose.impure.ts';
+import { fileFormatOf, under } from './propose.impure.ts';
 import type { Basis, Plan, ScoreRequest } from './score-command.types.ts';
 
 const CONFIG_FILE = 'issue-triage.config.yaml';
 
 export const scoreHarness = ({ ports }: ScoreRequest): AgentHarness => ports.scoreHarness ?? ports.agentHarness;
 
-function basisOf({ ports, args, cwd }: ScoreRequest): Basis {
+async function loadedSet({ ports, cwd }: ScoreRequest, folder: AbsolutePath, config: TriageConfig) {
+  const { fs } = ports;
+  if (fs.kindOf(join(folder, ANSWERS_FILE) as AbsolutePath, true) !== undefined) {
+    const codeAt = await headCommit(ports, cwd);
+    const loaded = loadAnswers(fs, { folder, config, format: fileFormatOf(config), codeAt });
+    return { ...loaded, keyFile: ANSWERS_FILE };
+  }
+  const { parsed, text } = loadSet(fs, folder, config);
+  if (parsed.kind === 'refused') throw new Error(parsed.problems.join('\n'));
+  return { set: parsed.set, corrections: parsed.corrections, text, keyFile: 'set.json' };
+}
+
+async function basisOf(request: ScoreRequest): Promise<Basis> {
+  const { ports, args, cwd } = request;
   const { fs, hash, assets } = ports;
   const read = loadConfig(fs, under(cwd, args.config ?? CONFIG_FILE));
   if (read.kind === 'refused') throw new Error(read.problems.join('\n'));
   const { config } = read;
   const folder = under(cwd, args.set ?? SET_FOLDER);
-  const { parsed, text } = loadSet(fs, folder, config);
-  if (parsed.kind === 'refused') throw new Error(parsed.problems.join('\n'));
+  const { text, ...loaded } = await loadedSet(request, folder, config);
   const skill = skillText(assets);
   const hashes = {
     set: hash.sha256(text),
@@ -33,11 +49,11 @@ function basisOf({ ports, args, cwd }: ScoreRequest): Basis {
     skill: hash.sha256(skill),
     message: hash.sha256(messageWithoutTicket(skill, config.fields)),
   };
-  return { config, folder, hashes, set: parsed.set, corrections: parsed.corrections };
+  return { config, folder, hashes, ...loaded };
 }
 
-function repositoryOf({ tracker }: TriageConfig): string {
-  if (tracker !== undefined) return tracker.repository;
+function projectFor({ cwd }: ScoreRequest, { config, keyFile }: Basis): string {
+  if (keyFile === ANSWERS_FILE || config.tracker !== undefined) return projectOf(config, cwd);
   throw new Error('the config names no tracker: add "tracker", the result is stored under its repository');
 }
 
@@ -53,11 +69,16 @@ function refuseExposedKey({ ports }: ScoreRequest): void {
   if (problem !== undefined) throw new Error(problem);
 }
 
-async function refuseAgent(request: ScoreRequest, basis: Basis, agent: ScoreResult['agent']): Promise<void> {
+async function refuseAgent(
+  request: ScoreRequest,
+  basis: Basis,
+  { agent, codeAt: commit }: Pick<ScoreResult, 'agent' | 'codeAt'>,
+): Promise<void> {
   const { ports, cwd } = request;
   const { refusal } = scoreHarness(request).traits(agent);
   if (refusal !== undefined) throw new Error(refusal);
-  await refuseAnswerKey(ports, { cwd, folder: basis.folder, commit: basis.set.codeAt });
+  const { folder, keyFile } = basis;
+  await refuseAnswerKey(ports, { cwd, folder, keyFile, commit });
 }
 
 const isStandIn = (request: ScoreRequest, agent: ScoreResult['agent']): boolean =>
@@ -72,11 +93,11 @@ function refuseEffort(request: ScoreRequest<NewRunArgs>): void {
 async function newPlan(request: ScoreRequest<NewRunArgs>): Promise<Plan> {
   refuseExposedKey(request);
   const { ports, args, settings } = request;
-  const basis = basisOf(request);
-  const folder = dataFolder(ports.machine, repositoryOf(basis.config), 'scores');
+  const basis = await basisOf(request);
+  const folder = dataFolder(ports.machine, projectFor(request, basis), 'scores');
   const selected = selectedOf(args, basis);
   refuseEffort(request);
-  await refuseAgent(request, basis, args.agent);
+  await refuseAgent(request, basis, { agent: args.agent, codeAt: basis.set.codeAt });
   const at = new Date(ports.clock.now()).toISOString();
   const name = `${at.replace(/[:.]/g, '')}-${ports.machine.randomId().slice(0, 8)}.json`;
   const result: ScoreResult = {
@@ -88,6 +109,8 @@ async function newPlan(request: ScoreRequest<NewRunArgs>): Promise<Plan> {
     model: args.model,
     effort: args.effort ?? null,
     codeAt: basis.set.codeAt,
+    source: basis.folder,
+    rules: rulesOf(basis.config),
     selected,
     complete: false,
     results: {},
@@ -98,14 +121,14 @@ async function newPlan(request: ScoreRequest<NewRunArgs>): Promise<Plan> {
 async function continuedPlan(request: ScoreRequest<ContinueArgs>): Promise<Plan> {
   refuseExposedKey(request);
   const { ports, args, cwd, settings } = request;
-  const basis = basisOf(request);
+  const basis = await basisOf(request);
   const file = under(cwd, args.result);
   const result = loadResult(ports.fs, file);
   const standIn = isStandIn(request, result.agent);
   const differs = differencesFrom(result, { hashes: basis.hashes, hancrafted: settings.version, standIn });
   if (differs.length > 0) throw new Error(`cannot continue: not the same as in the result: ${differs.join(', ')}`);
   if (leftIn(result).length === 0) throw new Error(`${file} has no case left to run; --rescore reports it`);
-  await refuseAgent(request, basis, result.agent);
+  await refuseAgent(request, basis, result);
   return { ...basis, result, file };
 }
 
@@ -118,10 +141,10 @@ function refuseJev({ ports }: ScoreRequest): void {
   }
 }
 
-function storedPlan(request: ScoreRequest<StoredArgs>): Plan {
+async function storedPlan(request: ScoreRequest<StoredArgs>): Promise<Plan> {
   const { ports, args, cwd } = request;
   if (args.mode === 'jev') refuseJev(request);
-  const basis = basisOf(request);
+  const basis = await basisOf(request);
   const file = under(cwd, args.result);
   const result = loadResult(ports.fs, file);
   const differs = hashesThatDiffer(result, basis.hashes);

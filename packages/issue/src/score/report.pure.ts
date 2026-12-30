@@ -2,6 +2,7 @@ import { printable } from '../command/printable.pure.ts';
 import { hasAnswer } from './agent-run.pure.ts';
 import { commonestLabels } from './commonest.pure.ts';
 import { corrected, isRight, labelsOf } from './expected.pure.ts';
+import { neverMissLines } from './never-miss-text.pure.ts';
 import { headLines } from './report-head.pure.ts';
 import type { AgentRun, Correction, Expectation, ScoreCase, Tally } from './score.types.ts';
 import { agentSpendingOf, casesOf, isJudged, jevSpendingOf, talliesOf, unprovenOf } from './tally.pure.ts';
@@ -12,8 +13,16 @@ type Cost = ReturnType<typeof agentSpendingOf>;
 const section = (title: string, lines: readonly string[]): readonly string[] =>
   lines.length === 0 ? [] : ['', `## ${title}`, '', ...lines];
 
-const tallyLine = (judged: boolean, { field, scorer, before, after, outOf, bar, met }: Tally): string =>
-  `| ${printable(field)} | ${scorer} | ${before} of ${outOf} | ${after} of ${outOf} | ${judged ? `${bar} of ${outOf}` : 'not judged'} | ${met ? 'yes' : 'no'} |`;
+function barCells(judged: boolean, { outOf, bar, met }: Tally): readonly [string, string] {
+  if (bar === 0) return ['no bar', '-'];
+  return [judged ? `${bar} of ${outOf}` : 'not judged', met ? 'yes' : 'no'];
+}
+
+const tallyLine = (judged: boolean, tally: Tally): string => {
+  const { field, scorer, before, after, outOf } = tally;
+  const cells = [printable(field), scorer, `${before} of ${outOf}`, `${after} of ${outOf}`, ...barCells(judged, tally)];
+  return `| ${cells.join(' | ')} |`;
+};
 
 function commonestLine({ set, config }: Scored): string {
   const named = Object.entries(commonestLabels(set, config)).map(
@@ -68,7 +77,8 @@ function costLines({ result }: Scored): readonly string[] {
   ];
 }
 
-const linked = ({ id, source }: ScoreCase): string => `- [${printable(id)}](${printable(source.url)})`;
+const linked = ({ id, source }: ScoreCase): string =>
+  source === undefined ? `- ${printable(id)}` : `- [${printable(id)}](${printable(source.url)})`;
 
 const expectedText = ({ must, may }: Expectation): string => {
   const also = may.filter((value) => !must.includes(value));
@@ -122,6 +132,7 @@ export function reportOf(scored: Scored): string {
   return [
     ...headLines(scored),
     ...section('Scores', scoreLines(scored)),
+    ...section('Never miss', neverMissLines(scored)),
     ...section('Cost', costLines(scored)),
     ...section(
       'Misses of the agent',
