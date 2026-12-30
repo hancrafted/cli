@@ -59,10 +59,12 @@ These stop a move that the config allows. The output, the comment and `--json` g
 - Triage closed this ticket before. It never closes a ticket twice, also not after a new `since`.
 - The ticket, or any comment on it, is by somebody without write access. Triage then never moves it, on no step.
 - The checked commit is not the newest commit of the default branch on GitHub, or GitHub does not tell it. The check runs on `HEAD` of your copy, so pull before you triage.
-- A script does not fit whole into the comment, or it holds a name of this machine. A comment that cannot show what ran moves nothing.
-- You took back a move of the same part that triage made since the present `since`: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then behaves as on step 1 until you set a new `since`. The output and `summary` say which ticket it was. When GitHub does not show such a ticket, the part is held too.
+- A script does not fit whole into the comment, or it holds a name of this machine or a colour code. A comment that cannot show what ran moves nothing.
+- You took back a move of the same part that triage made since the present `since`: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then behaves as on step 1 until you set a new `since`, also when you closed the ticket again or gave the label back. The output and `summary` say which ticket it was. The part is held too when GitHub does not show such a ticket, or does not say who made a move that triage had begun.
 
-The order is: the note on this machine, the comment with the evidence, the labels of the fields, then the move. When the comment or a label cannot be written, nothing moves. Just before the move, triage reads the ticket and the newest commit again. When anything changed except its own comment and labels, the state stays. Triage then rewrites its comment, so that it announces no move.
+To find what you took back, triage lists the tickets once and reads the events only of its own tickets that changed after its last write. With 40 own moves of which 3 changed, these are 4 calls.
+
+The order is: the note on this machine, the comment with the evidence, the labels of the fields, a second note that the move begins, then the move. When the comment or a label cannot be written, nothing moves. Just before the move, triage reads the ticket and the newest commit again. When anything changed except its own comment and labels, the state stays. Triage then rewrites its comment, so that it announces no move. The comment before a move says what triage decided, and that the state of the ticket shows whether it was done. So it stays true when the run dies before the move.
 
 After the move, triage reads the ticket again:
 
@@ -82,7 +84,7 @@ The comment shows the conclusion, the proposed state with the reasons why it is 
 
 - A script is shown as it ran, whole or not at all. A comment that is too long loses the reasons of the labels first, then the output, then the quotes. Only then "too long to show, see the record" stands in place of the scripts, and nothing moves.
 - The scripts, their output and the texts of the agent are published only when everybody whose text the agent read may write. Otherwise the comment shows exit codes and quotes of the ticket, and the rest is in [the record](read-and-overrule-decisions.md#records).
-- In every text of the agent and every output, `<home>`, `<host>` and `<user>` replace the home folder, the host name and the user name of this machine. A name with fewer than three characters stays.
+- In every text of the agent and every output, colour codes, control characters and characters that nobody sees go first. Then `<home>`, `<host>` and `<user>` replace the home folder, the host name and the user name of this machine, and only then the text is cut to its length. A name also counts beside an underscore or another sign that is no letter and no digit. A name with fewer than three characters stays, and so does one inside a label or a state of your config.
 
 Such a text can still hold everything else that a script prints: other paths, names of files, versions, the time, and what stands in the files of the repository. A name that is written in another way, such as encoded or in parts, stays too. The record and the terminal show the texts without a replacement.
 
@@ -96,12 +98,15 @@ Such a text can still hold everything else that a script prints: other paths, na
 
 ## Before you switch closing or ready to step 2
 
-All of this has to be true first. Code checks only point 4 and that `writes.comment` is on:
+All of this has to be true first. Code checks only point 5, that `writes.comment` is on and that `since` is not in the future:
 
 1. You decided that a ticket may move on the result of a check without you. [The decision record](../../../../docs/decision-records/0004-how-a-check-is-trusted.md#consequences) says that the Maintainer confirms every such decision, so step 2 needs a new decision there.
-2. `hancrafted issue summary` shows enough `confirmed` and no `overruled` proposals of this part for the agent, model, skill and config that you will use. You read their scripts.
-3. `writes.comment` is `true`, and everybody who can read the tracker may read what [the comment shows](#what-the-comment-shows).
-4. For ready, the label exists on GitHub, and the parts in its `after` are on step 2.
-5. One person starts the runs, on one machine, one at a time, from an up-to-date copy of the default branch. The records of another machine are not known here.
+2. `hancrafted issue summary` shows enough `confirmed` tickets in a row for this part, with no `overruled` one between them: 20 for closing and 10 for ready. They have the agent, model, effort, skills and `fields` that you will use. Count tickets and not decisions, and leave out each ticket that a pull request or a commit solved. You read their scripts.
+3. `since` is the present moment in UTC, as `date -u +%Y-%m-%dT%H:%M:%SZ` prints it.
+4. `writes.comment` is `true`, and everybody who can read the tracker may read what [the comment shows](#what-the-comment-shows).
+5. For ready, the label exists on GitHub, and the parts in its `after` are on step 2.
+6. One person starts the runs, on one machine, one at a time, from an up-to-date copy of the default branch. The records of another machine are not known here.
 
 After the switch, look at each ticket that triage closes, and at every fifth ready ticket that `summary` marks. One move that you take back holds the part.
+
+After a run that stopped or failed, wait 10 minutes before you act on its ticket by hand. Its move can still land in that time, and triage cannot tell your act from its own when both use the same GitHub user.

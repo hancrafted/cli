@@ -59,6 +59,61 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it('reads the events of only those own tickets that somebody touched since the move', async () => {
+    // ARRANGE
+    const subject = world({ evidence: {} });
+    const numbers = Array.from({ length: 40 }, (_, index) => index + 20);
+    await closeOwn(subject, ...numbers);
+    for (const number of [20, 30, 40]) subject.github.relabel(number, { add: 'performance' });
+    subject.github.add(12);
+    // ACT
+    const actual = await callsOf(subject, 'triage', '12', '--write');
+    // ASSERT
+    const holds = actual.filter((call) => call.includes('--state all') || /issues\/[2-5]\d\/events/.test(call));
+    expect(holds).toHaveLength(4);
+    expect(subject.github.tickets.get(12)?.labels).toContain('ready-for-agent');
+  });
+
+  it.each([
+    [
+      'a ready ticket was closed as not planned and reopened',
+      {},
+      (subject: Subject) => {
+        subject.github.shut(12, 'not planned');
+        subject.github.reopen(12);
+      },
+    ],
+    [
+      'a ready label was taken away and given back',
+      {},
+      (subject: Subject) => {
+        subject.github.relabel(12, { remove: 'ready-for-agent' });
+        subject.github.relabel(12, { add: 'ready-for-agent' });
+      },
+    ],
+    [
+      'a closed ticket was reopened and closed again',
+      { run: () => ({ exitCode: 10 }) },
+      (subject: Subject) => {
+        subject.github.reopen(12);
+        subject.github.shut(12, 'completed');
+      },
+    ],
+  ])('stays held after %s', async (_name, evidence, act) => {
+    // ARRANGE
+    const subject = world({ evidence });
+    await closeOwn(subject, 12);
+    act(subject);
+    await subject.spend(60_000);
+    // ACT
+    await closeOwn(subject, 13);
+    // ASSERT
+    expect(subject.github.tickets.get(13)).toMatchObject({
+      open: true,
+      labels: ['needs-triage', 'bug', 'domain:markdown'],
+    });
+  });
+
   it('holds a part for each move that was taken back, however the clock of this machine goes', async () => {
     // ARRANGE
     const behind = world({ evidence: {} });
@@ -118,10 +173,11 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   it.each([
-    ['2026-12-30T10:00:01Z', true],
-    ['2026-12-30T12:00:01+02:00', true],
-    ['2026-12-30T10:00:02Z', false],
-  ])('with since %s, a move of 10:00:01 that was taken back holds the part: %s', async (since, held) => {
+    ['2026-12-30T10:00:03Z', true],
+    ['2026-12-30T10:00:03.900Z', true],
+    ['2026-12-30T12:00:03+02:00', true],
+    ['2026-12-30T10:00:04Z', false],
+  ])('with since %s, a move of 10:00:03 that was taken back holds the part: %s', async (since, held) => {
     // ARRANGE
     const subject = world();
     await closeOwn(subject, 12);

@@ -1,6 +1,6 @@
 import type { Basis } from './decision.types.ts';
 
-export type Version = Pick<Basis, 'agent' | 'model' | 'effort' | 'skillHash' | 'configHash' | 'fieldsHash'>;
+export type Version = Pick<Basis, 'agent' | 'model' | 'effort' | 'skillHash' | 'fieldsHash'>;
 
 export type Verdict = 'confirmed' | 'overruled' | 'open' | 'unknown';
 
@@ -22,4 +22,5 @@ export interface PartVerdict {
   readonly version: Version;
   readonly time: string;
   readonly verdict: Verdict;
+  readonly why?: string;
 }

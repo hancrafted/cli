@@ -1,15 +1,33 @@
-import type { Records } from '../record/decision.types.ts';
+import type { Intent, Records } from '../record/decision.types.ts';
 import { timeOfMove } from './landing.pure.ts';
-import type { OwnMove } from './move.types.ts';
+import type { NotedMove, OwnMove } from './move.types.ts';
 
-export function ownMoves({ decisions, intents }: Records): readonly OwnMove[] {
-  const finished = new Set(decisions.map(({ id }) => id));
-  const recorded = decisions.flatMap(({ id, ticket, written: { move } }) =>
+interface Note extends Intent {
+  readonly move: NotedMove;
+}
+
+const isNote = (intent: Intent): intent is Note => intent.move !== undefined;
+
+const isBegun = ({ move }: Note): boolean => move.begun === true;
+
+export function newestNotes({ intents }: Records): readonly Note[] {
+  const notes = intents.filter(isNote);
+  const begun = notes.filter(isBegun);
+  return [...notes.filter(({ id }) => !begun.some((note) => note.id === id)), ...begun];
+}
+
+export function notesWithoutDecision(records: Records): readonly Note[] {
+  const finished = new Set(records.decisions.map(({ id }) => id));
+  return newestNotes(records).filter(({ id }) => !finished.has(id));
+}
+
+export function ownMoves(records: Records): readonly OwnMove[] {
+  const recorded = records.decisions.flatMap(({ id, ticket, written: { move } }) =>
     move === undefined ? [] : [{ ...move, id, ticket }],
   );
-  const unfinished = intents.flatMap(({ id, ticket, move }) =>
-    move === undefined || finished.has(id) ? [] : [{ ...move, id, ticket, made: 'unknown' as const }],
-  );
+  const unfinished = notesWithoutDecision(records)
+    .filter(isBegun)
+    .map(({ id, ticket, move }) => ({ ...move, id, ticket, made: 'unknown' as const }));
   return [...recorded, ...unfinished].sort((left, right) => timeOfMove(left) - timeOfMove(right));
 }
 

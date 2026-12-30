@@ -33,7 +33,7 @@ async function readTicket({ args, config, tracker, io }: Given, { ticket: id }: 
   if (args.offline) return {};
   try {
     const ticket = await tracker.read(id);
-    return { ticket, events: asksForEvidence(config) ? await tracker.events(id) : [] };
+    return { ticket, events: asksForEvidence(config) ? await tracker.eventsWithChanges(id) : [] };
   } catch (error) {
     io.err(`issue summary: ticket ${printable(id)}: ${printable(reasonOf(error))}\n`);
     return {};
@@ -44,7 +44,7 @@ async function settledFor({ args, config, tracker }: Given, records: Records): P
   if (args.offline) return [];
   const counting = Object.keys(config.parts).flatMap((part) => movesThatCount(config, records, part));
   const moves = new Map([...counting, ...readyWithoutEnd(config, records)].map((move) => [move.id, move]));
-  return settledMoves({ config, tracker }, [...moves.values()]);
+  return settledMoves({ config, tracker, records }, [...moves.values()]);
 }
 
 export async function summary(given: Given): Promise<ExitCode> {

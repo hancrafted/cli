@@ -3,22 +3,29 @@ import type { TicketState } from '../ticket/ticket.types.ts';
 import type { TicketEvent } from '../ticket/tracker.types.ts';
 import { hasLabel } from '../triage/field-labels.pure.ts';
 import { LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
-import type { Moved, MoveMade, MoveTarget } from './move.types.ts';
+import type { MoveMade, MoveTarget } from './move.types.ts';
 
 const SECOND = 1000;
 
-const SAME_CLOSING = 2 * SECOND;
+interface Left {
+  readonly config: TriageConfig;
+  readonly move: MoveMade;
+  readonly ticket: TicketState;
+}
 
-export const wholeSecond = (time: string): number => Math.floor(Date.parse(time) / SECOND) * SECOND;
+export const secondOf = (milliseconds: number): number => Math.floor(milliseconds / SECOND) * SECOND;
+
+export const wholeSecond = (time: string): number => secondOf(Date.parse(time));
 
 export const stateLabel = ({ states }: TriageConfig, state: string): string => states[state]?.label ?? '';
 
-const firstTime = ({ seenAt, at }: MoveTarget): number => wholeSecond(seenAt ?? at);
-
-const lastTime = (move: MoveTarget): number => Math.max(firstTime(move), wholeSecond(move.at));
+export const firstTime = ({ seenAt, at }: MoveTarget): number => wholeSecond(seenAt ?? at);
 
 export const timeOfMove = (move: MoveMade): number =>
-  move.landedAt === undefined ? lastTime(move) : wholeSecond(move.landedAt);
+  move.landedAt === undefined ? Math.max(firstTime(move), wholeSecond(move.at)) : wholeSecond(move.landedAt);
+
+export const lastTime = (move: MoveMade): number =>
+  move.made === true ? timeOfMove(move) : timeOfMove(move) + LIMIT_MILLISECONDS;
 
 export const otherStatesOn = (config: TriageConfig, to: string, labels: readonly string[]): readonly string[] =>
   Object.keys(config.states)
@@ -26,30 +33,20 @@ export const otherStatesOn = (config: TriageConfig, to: string, labels: readonly
     .map((state) => stateLabel(config, state))
     .filter((label) => label !== '' && hasLabel(labels, label));
 
-export function isLanding(config: TriageConfig, { to }: MoveTarget, { kind, label = '' }: TicketEvent): boolean {
-  if (config.states[to]?.closes !== undefined) return kind === 'closed';
+export function isLanding(config: TriageConfig, to: string, { kind, label = '', reason }: TicketEvent): boolean {
+  const closes = config.states[to]?.closes;
+  if (closes !== undefined) return kind === 'closed' && reason === closes;
   return kind === 'labeled' && hasLabel([stateLabel(config, to)], label);
 }
 
-export function landingOf({ config, move, events }: Pick<Moved, 'config' | 'move' | 'events'>): number | undefined {
-  if (move.landedAt !== undefined) return Date.parse(move.landedAt);
-  const landing = events.find(
-    (event) =>
-      isLanding(config, move, event) && event.at >= firstTime(move) && event.at <= lastTime(move) + LIMIT_MILLISECONDS,
-  );
-  return landing?.at ?? (move.made === true ? timeOfMove(move) : undefined);
-}
-
-function closingStands({ closedAs, closedAt }: TicketState, { landedAt }: MoveMade, closes: string): boolean {
-  if (closedAs !== closes) return false;
-  if (landedAt === undefined || closedAt === undefined) return true;
-  return Math.abs(closedAt - Date.parse(landedAt)) <= SAME_CLOSING;
-}
-
-export function standsWhereLeft({ config, move, ticket }: Omit<Moved, 'events'>): boolean {
+function hasStateOf({ config, move, ticket }: Left): boolean {
   const closes = config.states[move.to]?.closes;
-  if (closes !== undefined) return !ticket.open && closingStands(ticket, move, closes);
-  const labelled =
-    hasLabel(ticket.labels, stateLabel(config, move.to)) && otherStatesOn(config, move.to, ticket.labels).length === 0;
-  return labelled && (ticket.open || ticket.closedAs === 'completed');
+  if (closes !== undefined) return !ticket.open && ticket.closedAs === closes;
+  const others = otherStatesOn(config, move.to, ticket.labels);
+  return ticket.open && others.length === 0 && hasLabel(ticket.labels, stateLabel(config, move.to));
 }
+
+export const standsAsLeft = (left: Left): boolean =>
+  left.move.leftAt !== undefined &&
+  Date.parse(left.ticket.updatedAt) <= Date.parse(left.move.leftAt) &&
+  hasStateOf(left);

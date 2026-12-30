@@ -31,6 +31,11 @@ export interface DecisionSummary {
   readonly usage: AgentUsage | null;
   readonly milliseconds: number;
   readonly verdicts: Readonly<Record<string, Verdict>>;
+  readonly why: Readonly<Record<string, string>>;
+}
+
+export interface UnfinishedMove extends Pick<DecisionSummary, 'id' | 'time' | 'verdicts' | 'why'> {
+  readonly state: string;
 }
 
 export interface NewestRun {
@@ -50,4 +55,5 @@ export interface TicketSummary extends NewestRun {
   readonly overruled: readonly string[];
   readonly lookAt: boolean;
   readonly decisions: readonly DecisionSummary[];
+  readonly unfinishedMoves: readonly UnfinishedMove[];
 }

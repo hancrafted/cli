@@ -1,5 +1,6 @@
 import type { ProcessRequest, ProcessResult } from '@hancrafted/kernel';
 import { happenedOn, maintainerOf, ME, relabelled, secondOf, shutAs } from './stand-in-changes.impure.ts';
+import { closings, NOT_FOUND, ok, refused, UNRESOLVED } from './stand-in-closings.pure.ts';
 import type { Change, StandInState, StandInTicket } from './stand-in-github.types.ts';
 
 const REPOSITORY = 'octocat/tools';
@@ -8,17 +9,9 @@ const TICKET_JSON = 'number title body labels state stateReason author updatedAt
   ' ',
 );
 
-const UNRESOLVED = 'GraphQL: Could not resolve to an issue or pull request with the number of';
-
-const NOT_FOUND = 'gh: Not Found (HTTP 404)';
-
 const LIMIT_OF_GH = 30;
 
-const ok = (stdout: string): ProcessResult => ({ code: 0, stdout, stderr: '', milliseconds: 1 });
-
 const NO_ANSWER = { code: null, stdout: '', stderr: '', timedOut: true, milliseconds: 60_000 };
-
-const refused = (stderr: string): ProcessResult => ({ code: 1, stdout: '', stderr, milliseconds: 1 });
 
 const ticket = (number: number, changes: Partial<StandInTicket> = {}): StandInTicket => ({
   number,
@@ -174,6 +167,7 @@ function events(state: StandInState, path: string): ProcessResult {
 
 function api(state: StandInState, words: readonly string[], input?: string): ProcessResult {
   const [path = '', ...flags] = words;
+  if (path === 'graphql') return closings(state, flags);
   if (flags.join(' ') === '--paginate --slurp') return events(state, path);
   if (path === 'repos/octocat/tools/commits?per_page=1') return ok(JSON.stringify([{ sha: state.tip }]));
   return words.length === 1 ? permission(state, path) : patch(state, words, input);
@@ -206,6 +200,8 @@ function stateOf(): StandInState {
     stalled: new Set(),
     before: new Map(),
     events: new Map(),
+    closings: [],
+    links: [],
     tip: 'c0ffee',
     clock: () => Date.parse('2026-12-30T10:00:00Z'),
     happened: happenedOn,

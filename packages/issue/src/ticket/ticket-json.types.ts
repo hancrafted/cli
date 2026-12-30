@@ -8,13 +8,13 @@ export interface TrackerState {
   readonly state: string;
   readonly stateReason?: string | null;
   readonly closedAt?: string | null;
+  readonly updatedAt: string;
 }
 
 export interface TrackerTicket extends TrackerState {
   readonly title: string;
   readonly body: string;
   readonly author?: Login | null;
-  readonly updatedAt: string;
   readonly url?: string;
   readonly comments: readonly {
     readonly author?: Login | null;

@@ -8,6 +8,7 @@ import { planLabels } from '../triage/label-plan.pure.ts';
 import { tooLateToWrite } from '../triage/time-limit.pure.ts';
 import type { Written } from '../triage/write.types.ts';
 import type { Writes } from './issue-command.types.ts';
+import { noteWrites } from './note-writes.impure.ts';
 import { moveWithEvidence } from './move-with-evidence.impure.ts';
 import { offerMove } from './offer-move.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
@@ -18,14 +19,6 @@ const NOTHING: Written = { labels: [] };
 
 const blockedReason = ({ file, problem }: Unreadable): string => `no label was set, because ${file} ${problem}`;
 
-function noteBefore(write: Write, { plan, ticket }: Ready, move?: MoveTarget): void {
-  const { id, store } = write;
-  const { add } = plan;
-  if (add.length === 0 && move === undefined) return;
-  const time = new Date(write.now()).toISOString();
-  store.intend({ id, time, ticket: ticket.id, labels: add, ...(move === undefined ? {} : { move }) });
-}
-
 function writesOf({ written, reasons }: Outcome, { plan, offered }: Ready): Writes {
   const move = offered === undefined ? {} : { move: offered.move };
   const kind = reasons.length === 0 ? 'triaged' : 'failed';
@@ -34,7 +27,7 @@ function writesOf({ written, reasons }: Outcome, { plan, offered }: Ready): Writ
 
 async function labelsThenComment(write: Write, ready: Ready): Promise<Writes> {
   const { plan, unreadable, ticket } = ready;
-  noteBefore(write, ready);
+  if (plan.add.length > 0) noteWrites(write, ready);
   const labels = await sendLabels(write, unreadable.length > 0 ? [] : plan.add);
   const { text } = commentFor(write, { ...ready, labels: labels.written.labels, ahead: false });
   const comment = await sendComment(write, ticket, text);
@@ -59,7 +52,7 @@ async function send(write: Write, ready: Ready): Promise<Writes> {
     return labelsThenComment(write, { ...ready, offered: { ...offered, move } });
   }
   const target = targetOf(write, ready, offered);
-  noteBefore(write, ready, target);
+  noteWrites(write, ready, { ...target, version: write.version });
   const { move, ...outcome } = await moveWithEvidence(write, { ...ready, offered, target }, text);
   return writesOf(outcome, { ...ready, offered: { ...offered, move } });
 }

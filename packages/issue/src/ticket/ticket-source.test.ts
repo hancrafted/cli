@@ -43,7 +43,7 @@ describe('success cases', () => {
       variables: { PATH: '/usr/bin', GIT_DIR: '/x', GIT_SSH_COMMAND: 'x' },
       respond: () => ({ code: 0, stdout: JSON.stringify(ghTicket()), stderr: '', milliseconds: 1 }),
     });
-    const fields = 'number,labels,state,stateReason,closedAt,title,body,author,updatedAt,comments,url';
+    const fields = 'number,labels,state,stateReason,closedAt,updatedAt,title,body,author,comments,url';
     const expected = {
       command: 'gh',
       args: ['issue', 'view', '12', '--repo', 'octocat/tools', '--json', fields],

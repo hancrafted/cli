@@ -54,7 +54,8 @@ function sentWith(attempt: Attempt, end: Awaited<ReturnType<typeof endNow>>): Se
   const { move, error } = attempt;
   if (end.kind === 'whole') {
     const landedAt = new Date(end.landed).toISOString();
-    return { written: { move: { ...move, made: true, landedAt } }, reasons: [] };
+    const left = end.leftAt === undefined ? {} : { leftAt: end.leftAt };
+    return { written: { move: { ...move, made: true, landedAt, ...left } }, reasons: [] };
   }
   if (end.kind === 'foreign') return { written: {}, reasons: [], stays: end.what };
   const problems = problemsOf(attempt);

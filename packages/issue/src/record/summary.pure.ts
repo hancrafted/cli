@@ -1,11 +1,13 @@
-import { ownMoves } from '../evidence/own-moves.pure.ts';
+import { notesWithoutDecision, ownMoves } from '../evidence/own-moves.pure.ts';
 import { reversalOf } from '../evidence/reversal.pure.ts';
+import { ticketActs } from '../evidence/ticket-acts.pure.ts';
 import { hasLabel } from '../triage/field-labels.pure.ts';
 import type { Proposal } from '../triage/proposal.types.ts';
 import type { Judged } from './field-evidence.types.ts';
 import { judgedOf } from './history.pure.ts';
 import { labelsBefore, setLabelsOf } from './set-labels.pure.ts';
 import type { DecisionSummary, NewestRun, TicketRead, TicketSummary } from './summary.types.ts';
+import type { PartVerdict } from './verdict.types.ts';
 import { ticketVerdicts } from './ticket-verdicts.pure.ts';
 
 interface Given extends Omit<TicketRead, 'id'> {
@@ -29,12 +31,20 @@ const evidenceOf = ({ finding }: Judged): DecisionSummary['evidence'] =>
 
 function overruledMoves({ config, records, run, ticket, events }: Given): readonly string[] {
   if (ticket === undefined || events === undefined) return [];
-  return ownMoves(records)
-    .filter((move) => move.ticket === run.ticket)
-    .flatMap((move) => {
-      const reversal = reversalOf({ config, move, ticket, events });
-      return reversal === undefined ? [] : [`triage moved it to ${move.to}, and it ${reversal.what}`];
-    });
+  const moves = ownMoves(records).filter((move) => move.ticket === run.ticket);
+  const acts = ticketActs({ config, ticket, events, moves });
+  return moves.flatMap((move) => {
+    const reversal = reversalOf({ config, move, acts });
+    return reversal === undefined ? [] : [`triage moved it to ${move.to}, and it ${reversal.what}`];
+  });
+}
+
+function judgementOf(verdicts: readonly PartVerdict[], id: string): Pick<DecisionSummary, 'verdicts' | 'why'> {
+  const own = verdicts.filter(({ decision }) => decision === id);
+  return {
+    verdicts: Object.fromEntries(own.map(({ part, verdict }) => [part, verdict])),
+    why: Object.fromEntries(own.flatMap(({ part, why }) => (why === undefined ? [] : [[part, why]]))),
+  };
 }
 
 export function ticketSummary(given: Given): TicketSummary {
@@ -55,9 +65,10 @@ export function ticketSummary(given: Given): TicketSummary {
       evidence: evidenceOf(decision),
       usage: decision.usage ?? null,
       milliseconds: decision.milliseconds,
-      verdicts: Object.fromEntries(
-        verdicts.filter((each) => each.decision === decision.id).map(({ part, verdict }) => [part, verdict]),
-      ),
+      ...judgementOf(verdicts, decision.id),
     })),
+    unfinishedMoves: notesWithoutDecision(records)
+      .filter(({ ticket: on }) => on === run.ticket)
+      .map(({ id, time, move }) => ({ id, time, state: move.to, ...judgementOf(verdicts, id) })),
   };
 }

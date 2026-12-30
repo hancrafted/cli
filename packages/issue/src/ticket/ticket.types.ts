@@ -23,11 +23,11 @@ export interface TicketState {
   readonly open: boolean;
   readonly closedAs?: string;
   readonly closedAt?: number;
+  readonly updatedAt: string;
 }
 
 export interface Ticket extends TicketText, TicketState {
   readonly author: string;
-  readonly updatedAt: string;
   readonly ownComments: OwnComments;
 }
 

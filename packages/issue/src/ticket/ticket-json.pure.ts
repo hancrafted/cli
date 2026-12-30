@@ -14,9 +14,9 @@ import { isTriageComment } from './triage-comment.pure.ts';
 import type { TrackerState, TrackerTicket } from './ticket-json.types.ts';
 import type { OwnComments, Ticket, TicketState } from './ticket.types.ts';
 
-export const STATE_FIELDS = 'number,labels,state,stateReason,closedAt';
+export const STATE_FIELDS = 'number,labels,state,stateReason,closedAt,updatedAt';
 
-export const TICKET_FIELDS = `${STATE_FIELDS},title,body,author,updatedAt,comments,url`;
+export const TICKET_FIELDS = `${STATE_FIELDS},title,body,author,comments,url`;
 
 const PULL_REQUEST_URL = /\/pull\/[0-9]+$/;
 
@@ -55,12 +55,13 @@ const state = {
     number: ticketNumber,
     labels: listOf(objectOf({ required: { name: filledText }, othersAllowed: true })),
     state: filledText,
+    updatedAt: filledText,
   },
   optional: { stateReason: textOrNull, closedAt: textOrNull },
 };
 
 const ticketShape = objectOf({
-  required: { ...state.required, title: filledText, body: anyText, updatedAt: filledText, comments: listOf(comment) },
+  required: { ...state.required, title: filledText, body: anyText, comments: listOf(comment) },
   optional: { ...state.optional, author, url: anyText },
   othersAllowed: true,
 });
@@ -73,6 +74,7 @@ const stateOf = (read: TrackerState): TicketState => ({
   id: String(read.number),
   labels: read.labels.map((label) => label.name),
   open: read.state.toUpperCase() === 'OPEN',
+  updatedAt: read.updatedAt,
   ...(filled(read.stateReason) ? { closedAs: read.stateReason.toLowerCase().replaceAll('_', ' ') } : {}),
   ...(filled(read.closedAt) ? { closedAt: Date.parse(read.closedAt) } : {}),
 });
@@ -102,7 +104,6 @@ export function ticketFrom(document: unknown, id: string): Ticket {
     title: read.title,
     body: read.body,
     author: read.author?.login ?? '',
-    updatedAt: read.updatedAt,
     comments: read.comments
       .filter((each) => !isOurs(each))
       .map((each) => ({

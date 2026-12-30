@@ -4,6 +4,7 @@ import { otherCode } from '../evidence/present-code.impure.ts';
 import { sendState } from '../evidence/send-state.impure.ts';
 import type { Written } from '../triage/write.types.ts';
 import { changesSince } from '../triage/changes.pure.ts';
+import { noteWrites } from './note-writes.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
 import { commentFor, sendComment, sendLabels } from './send-parts.impure.ts';
 import type { Outcome, Ready, Write } from './write-triage.types.ts';
@@ -51,7 +52,11 @@ async function stateStep(write: Write, moving: Moving, added: readonly string[])
     return { written: {}, reasons: [], stays: `after the comment was written, ${changes.join(' and ')}` };
   const other = await otherCode(tracker, offered.finding.commit);
   if (other !== undefined) return { written: {}, reasons: [], stays: other };
-  return sendState(write, now, { ...target, seenAt: now.updatedAt });
+  const { author: by } = now.ownComments;
+  const at = new Date(write.now()).toISOString();
+  const move = { ...target, at, seenAt: now.updatedAt, ...(by === undefined ? {} : { by }) };
+  noteWrites(write, moving, { ...move, version: write.version, begun: true });
+  return sendState(write, now, move);
 }
 
 async function stateAfter(write: Write, moving: Moving, before: Partial<Written>): Promise<Moved> {
@@ -62,7 +67,7 @@ async function stateAfter(write: Write, moving: Moving, before: Partial<Written>
     if (written.move !== undefined) return { ...all, move: offered.move };
     return await commentOnStay(write, moving, stayed(moving, { ...all, why: stays === undefined ? reasons : [stays] }));
   } catch (error) {
-    const reasons = [`read the ticket before the move: ${reasonOf(error)}`];
+    const reasons = [`before the move: ${reasonOf(error)}`];
     return commentOnStay(write, moving, stayed(moving, { written: before, reasons, why: reasons }));
   }
 }

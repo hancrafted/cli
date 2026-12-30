@@ -1,100 +1,34 @@
 import type { TriageConfig } from '../config/config.types.ts';
-import type { Judged } from '../record/field-evidence.types.ts';
-import type { Verdict } from '../record/verdict.types.ts';
-import type { TicketState } from '../ticket/ticket.types.ts';
-import type { TicketEvent } from '../ticket/tracker.types.ts';
-import { hasLabel } from '../triage/field-labels.pure.ts';
-import { isLanding, landingOf, otherStatesOn, stateLabel, wholeSecond } from './landing.pure.ts';
-import type { MoveMade, OwnMove } from './move.types.ts';
-import { reversalOf } from './reversal.pure.ts';
+import type { Act, Decided, MoveVerdict, Weighed } from './move.types.ts';
+import { weighActs } from './weigh-acts.pure.ts';
 
 interface Given {
   readonly config: TriageConfig;
-  readonly decision: Judged;
-  readonly ticket: TicketState;
-  readonly events: readonly TicketEvent[];
-  readonly moves: readonly OwnMove[];
+  readonly acts: readonly Act[];
+  readonly decided: Decided;
 }
 
-interface Shown extends Given {
-  readonly to: string;
-  readonly acts: readonly TicketEvent[];
+const HALF = 'triage moved it only by half';
+
+const NOT_SHOWN = 'GitHub shows no end of the move';
+
+function withoutAnAct({ acts, decided: { id, move } }: Given): MoveVerdict {
+  if (move?.made === 'half') return { verdict: 'unknown', why: HALF };
+  const isUnseen = move?.made === 'unknown' && !acts.some((act) => act.move === id);
+  return isUnseen ? { verdict: 'unknown', why: NOT_SHOWN } : { verdict: 'open' };
 }
 
-const COMPLETED = 'completed';
+const has = (weighed: readonly Weighed[], wanted: Weighed['weight']): boolean =>
+  weighed.some(({ weight }) => weight === wanted);
 
-const REASONS: readonly unknown[] = [COMPLETED, 'not planned'];
-
-const closedForAnotherReason = ({ open, closedAs }: TicketState): boolean => !open && !REASONS.includes(closedAs);
-
-function takenBack({ config, acts, to }: Shown): boolean {
-  const { closes, label = '' } = config.states[to] ?? {};
-  if (closes === undefined) return acts.some((act) => act.kind === 'unlabeled' && hasLabel([label], act.label ?? ''));
-  return acts.some(
-    ({ kind }, index) =>
-      kind === 'reopened' && acts.slice(0, index).findLast((act) => act.kind === 'closed')?.reason === closes,
-  );
-}
-
-function gaveOtherState({ config, acts, to, ticket }: Shown): boolean {
-  const given = acts.flatMap(({ kind, label = '' }) => (kind === 'labeled' ? [label] : []));
-  return otherStatesOn(config, to, [...given, ...ticket.labels]).some(
-    (label) => !hasLabel([stateLabel(config, config.waiting)], label),
-  );
-}
-
-function closingVerdict(shown: Shown, closes: string): Verdict {
-  const { ticket } = shown;
-  if (takenBack(shown) || gaveOtherState(shown)) return 'overruled';
-  if (ticket.open) return 'open';
-  if (closedForAnotherReason(ticket)) return 'unknown';
-  return ticket.closedAs === closes ? 'confirmed' : 'overruled';
-}
-
-function wasFollowed(shown: Shown): 'taken back' | boolean {
-  const { config, ticket, acts, to, decision } = shown;
-  const move = { to, when: 'ready', at: decision.time, made: true } as const;
-  const given = acts.find((act) => isLanding(config, move, act));
-  if (given === undefined) return hasLabel(ticket.labels, stateLabel(config, to));
-  const reversal = reversalOf({ config, ticket, move, events: acts }, given.at);
-  return reversal === undefined ? true : 'taken back';
-}
-
-const followedVerdict = ({ open, closedAs }: TicketState): Verdict =>
-  open || closedAs === COMPLETED ? 'confirmed' : 'overruled';
-
-const unfollowedVerdict = (shown: Shown): Verdict =>
-  !shown.ticket.open || gaveOtherState(shown) ? 'overruled' : 'open';
-
-function readyVerdict(shown: Shown): Verdict {
-  const { ticket } = shown;
-  const followed = wasFollowed(shown);
-  if (followed === 'taken back') return 'overruled';
-  if (closedForAnotherReason(ticket)) return 'unknown';
-  return followed ? followedVerdict(ticket) : unfollowedVerdict(shown);
-}
-
-function shownVerdict(given: Given, to: string): Verdict {
-  const { config, decision, events, moves } = given;
-  const from = wholeSecond(decision.time);
-  const landings = moves.flatMap((move) => landingOf({ config, move, events }) ?? []);
-  const next = Math.min(...landings.filter((at) => at >= from));
-  const shown = { ...given, to, acts: events.filter(({ at }) => at >= from && at < next) };
-  if (Number.isFinite(next)) return takenBack(shown) ? 'overruled' : 'open';
-  const closes = config.states[to]?.closes;
-  return closes === undefined ? readyVerdict(shown) : closingVerdict(shown, closes);
-}
-
-function ownVerdict({ config, ticket, events }: Given, move: MoveMade): Verdict {
-  if (reversalOf({ config, move, ticket, events }) !== undefined) return 'overruled';
-  if (move.made === 'half' || landingOf({ config, move, events }) === undefined) return 'unknown';
-  if (ticket.open) return 'open';
-  if (closedForAnotherReason(ticket)) return 'unknown';
-  return move.when === 'ready' ? 'confirmed' : 'open';
-}
-
-export function moveVerdict(given: Given): Verdict | undefined {
-  const { finding, written } = given.decision;
-  if (finding === undefined) return undefined;
-  return written.move === undefined ? shownVerdict(given, finding.state) : ownVerdict(given, written.move);
+export function moveVerdict(given: Given): MoveVerdict {
+  const { config, acts, decided } = given;
+  const { id, to, from } = decided;
+  const since = acts.filter(({ at }) => at >= from);
+  const weighed = weighActs({ config, to, from, move: id }, since);
+  if (has(weighed, 'overrules')) return { verdict: 'overruled' };
+  const last = weighed.at(-1);
+  if (last?.weight === 'doubts') return { verdict: 'unknown', why: last.what };
+  const isConfirmed = has(weighed, 'confirms') || last?.weight === 'confirms while closed';
+  return isConfirmed ? { verdict: 'confirmed' } : withoutAnAct(given);
 }

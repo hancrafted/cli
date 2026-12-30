@@ -11,6 +11,12 @@ export interface TicketEvent {
   readonly label?: string;
   readonly reason?: string;
   readonly actor?: string;
+  readonly change?: Change;
+}
+
+export interface Change {
+  readonly name: string;
+  readonly at: number;
 }
 
 export interface LabelMove {
@@ -28,6 +34,7 @@ export interface Tracker extends TicketSource {
   comment(id: string, text: string, own: OwnComments): Promise<CommentWrite>;
   addLabels(id: string, labels: readonly string[]): Promise<void>;
   events(id: string): Promise<readonly TicketEvent[]>;
+  eventsWithChanges(id: string): Promise<readonly TicketEvent[]>;
   states(): Promise<readonly TicketState[]>;
   tip(): Promise<string>;
   moveLabel(id: string, move: LabelMove): Promise<void>;

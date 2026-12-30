@@ -72,17 +72,22 @@ describe('success cases', () => {
     expect(commentOf(subject.github)).toContain(CHECK_SCRIPT.split('\n')[0]);
   });
 
-  it('records the move with the time of the note before it', async () => {
+  it('records the move, and notes it before the comment and again before the move', async () => {
     // ARRANGE
     const subject = moving({ evidence: SOLVED });
     // ACT
     await subject.run(...WRITE);
     // ASSERT
+    const { agent, model, effort, skillHash, fieldsHash } = subject.records()[0] ?? {};
+    const version = { agent, model, effort, skillHash, fieldsHash };
     const move = { to: 'done', when: 'solved', at: '2026-12-30T10:00:01.000Z', since: '2026-12-01T00:00:00Z' };
-    expect(subject.intents()[0]?.move).toEqual({ ...move, seenAt: '2026-12-01T00:00:00Z' });
-    expect(subject.records()[0]?.written).toMatchObject({
-      move: { ...move, seenAt: '2026-12-30T10:00:01Z', made: true, landedAt: '2026-12-30T10:00:01.000Z' },
-    });
+    const sent = { ...move, seenAt: '2026-12-30T10:00:01Z', by: 'maintainer' };
+    const end = { made: true, landedAt: '2026-12-30T10:00:03.000Z', leftAt: '2026-12-30T10:00:01Z' };
+    const notes = subject.intents().map(({ move: noted }) => noted);
+    expect(notes).toHaveLength(2);
+    expect(notes).toContainEqual({ ...move, version, seenAt: '2026-12-01T00:00:00Z' });
+    expect(notes).toContainEqual({ ...sent, version, begun: true });
+    expect(subject.records()[0]?.written).toMatchObject({ move: { ...sent, ...end } });
   });
 });
 
@@ -231,6 +236,7 @@ describe('edge cases', () => {
     const subject = await overruledClosing();
     subject.github.add(13);
     subject.configure({ moving: { since: '2026-12-30T11:00:00Z' } });
+    await subject.spend(3_600_000);
     // ACT
     await subject.run('triage', '13', '--write');
     // ASSERT

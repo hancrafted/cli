@@ -2,7 +2,7 @@ import type { AgentUsage } from '@hancrafted/kernel';
 import type { PartStep } from '../config/config.types.ts';
 import type { Finding } from '../evidence/finding.types.ts';
 import type { Proposal } from '../triage/proposal.types.ts';
-import type { MoveTarget } from '../evidence/move.types.ts';
+import type { NotedMove } from '../evidence/move.types.ts';
 import type { Written } from '../triage/write.types.ts';
 
 export type DecisionKind = 'triaged' | 'skipped' | 'dropped' | 'failed';
@@ -40,7 +40,7 @@ export interface Intent {
   readonly time: string;
   readonly ticket: string;
   readonly labels: readonly string[];
-  readonly move?: MoveTarget;
+  readonly move?: NotedMove;
 }
 
 export interface Unreadable {

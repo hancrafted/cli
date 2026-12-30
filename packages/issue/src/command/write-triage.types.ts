@@ -3,6 +3,7 @@ import type { TriageConfig } from '../config/config.types.ts';
 import type { Finding } from '../evidence/finding.types.ts';
 import type { Offered } from '../evidence/move.types.ts';
 import type { Unreadable } from '../record/decision.types.ts';
+import type { Version } from '../record/verdict.types.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import type { Proposal } from '../triage/proposal.types.ts';
 import type { Reading } from '../triage/reading.types.ts';
@@ -18,6 +19,7 @@ export interface Write extends Tracked {
   readonly agent: string;
   readonly model: string | null;
   readonly names: MachineNames;
+  readonly version: Version;
   now(): number;
   spent(): number;
   wait(milliseconds: number): Promise<void>;

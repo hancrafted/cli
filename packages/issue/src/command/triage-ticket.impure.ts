@@ -1,7 +1,8 @@
 import type { Decision, DecisionStore } from '../record/decision.types.ts';
 import type { Outcome } from '../triage/outcome.types.ts';
 import type { Written } from '../triage/write.types.ts';
-import { decisionOf } from './decision.impure.ts';
+import { versionOf } from '../record/version.pure.ts';
+import { basisFor, decisionOf } from './decision.impure.ts';
 import type { TicketStart, Triage, Triaged, Writes } from './issue-command.types.ts';
 import { propose } from './propose.impure.ts';
 import { reasonOf } from './reason-of.pure.ts';
@@ -27,7 +28,9 @@ async function writesOf(triage: Triage, start: TicketStart & { readonly id: stri
   const now = () => ports.clock.now();
   const names = ports.machine.names();
   const wait = (milliseconds: number) => ports.clock.sleep(milliseconds);
-  return writeTriage({ ...tracked, config, reading, proposal, finding, id, agent, model, names, now, spent, wait });
+  const version = versionOf(basisFor(triage, args));
+  const decided = { config, reading, proposal, finding, id, agent, model, version };
+  return writeTriage({ ...tracked, ...decided, names, now, spent, wait });
 }
 
 function saved(store: DecisionStore, decision: Decision, triaged: Triaged): Triaged {

@@ -75,15 +75,15 @@ const CONFIRMED: readonly Case[] = [
     part: 'ready',
     acts: [toReady, closeAs('completed'), unready],
   },
+];
+
+const OVERRULED: readonly Case[] = [
   {
-    name: 'a proposal to close, after the Maintainer closed it wrongly first',
+    name: 'a proposal to close, also when the Maintainer closes it rightly after a wrong closing',
     changes: shown(DONE),
     part: 'closing',
     acts: [closeAs('not planned'), reopen, closeAs('completed')],
   },
-];
-
-const OVERRULED: readonly Case[] = [
   {
     name: 'an own ready ticket that loses its label before it is closed',
     changes: READY,

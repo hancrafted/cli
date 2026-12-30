@@ -10,7 +10,8 @@ import type { Write } from './write-triage.types.ts';
 async function heldOf({ config, tracker }: Write, records: Records, state: string): Promise<string | undefined> {
   const part = partOfMove(config, state);
   if (part === undefined || config.parts[part]?.step !== 2) return undefined;
-  return heldReason(part, await settledMoves({ config, tracker }, movesThatCount(config, records, part)));
+  const moves = movesThatCount(config, records, part);
+  return heldReason(config, part, await settledMoves({ config, tracker, records }, moves));
 }
 
 export async function offerMove(write: Write, records: Records): Promise<Offered | undefined> {

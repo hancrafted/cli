@@ -20,8 +20,11 @@ const proposalLine = (proposal: DecisionSummary['proposal']): string =>
     .map(([field, values]) => `${field} ${values.length === 0 ? 'none applies' : values.join(' and ')}`)
     .join('; ');
 
-const verdictLine = (verdicts: DecisionSummary['verdicts']): string => {
-  const each = Object.entries(verdicts).map(([part, verdict]) => `${part} ${verdict}`);
+const verdictLine = ({ verdicts, why }: Pick<DecisionSummary, 'verdicts' | 'why'>): string => {
+  const each = Object.entries(verdicts).map(([part, verdict]) => {
+    const reason = why[part];
+    return reason === undefined ? `${part} ${verdict}` : `${part} ${verdict} (${reason})`;
+  });
   return each.length === 0 ? 'none' : each.join(', ');
 };
 
@@ -47,7 +50,7 @@ const decisionLines = (decision: DecisionSummary): readonly string[] => [
   `  evidence: ${evidenceLine(decision.evidence)}`,
   ...(decision.evidence?.unmet ?? []).map((unmet) => `  not ready: ${unmet}`),
   ...costLines(decision),
-  `  verdicts: ${verdictLine(decision.verdicts)}`,
+  `  verdicts: ${verdictLine(decision)}`,
 ];
 
 function newestDecisionLines(summary: TicketSummary): readonly string[] {
@@ -66,6 +69,9 @@ const ticketLines = (summary: TicketSummary): readonly string[] =>
       ? []
       : [`  unknown whether triage set it: ${summary.unknownLabels.join(', ')}`]),
     ...newestDecisionLines(summary),
+    ...summary.unfinishedMoves.map(
+      (move) => `  move to ${move.state} at ${move.time} without a decision: ${verdictLine(move)}`,
+    ),
     ...summary.overruled.map((what) => `  overruled: ${what}`),
     ...(summary.lookAt ? ['  look at this one: every fifth ticket that triage made ready by itself is named'] : []),
   ].map(printable);

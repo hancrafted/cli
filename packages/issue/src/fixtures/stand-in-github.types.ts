@@ -26,6 +26,22 @@ export interface Happening {
   readonly actor?: string;
 }
 
+export type StandInCloser =
+  | { readonly __typename: 'PullRequest'; readonly number: number; readonly mergedAt: string }
+  | { readonly __typename: 'Commit'; readonly oid: string };
+
+interface StandInClosing {
+  readonly ticket: number;
+  readonly createdAt: string;
+  readonly closer: StandInCloser | null;
+}
+
+interface StandInLink {
+  readonly ticket: number;
+  readonly number: number;
+  readonly mergedAt: string;
+}
+
 export interface StandInState {
   readonly tickets: Map<number, StandInTicket>;
   readonly permissions: Map<string, string>;
@@ -36,6 +52,8 @@ export interface StandInState {
   readonly stalled: Set<string>;
   readonly before: Map<string, () => unknown>;
   readonly events: Map<number, readonly object[]>;
+  readonly closings: StandInClosing[];
+  readonly links: StandInLink[];
   tip: string;
   clock: () => number;
   happened(on: StandInTicket, what: Happening): void;
