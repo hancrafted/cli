@@ -250,6 +250,10 @@
         "patterns": ["skills/refine/**"]
       },
       {
+        "name": "skill:to-mental-model",
+        "patterns": ["skills/to-mental-model/**"]
+      },
+      {
         "name": "skill:to-review",
         "patterns": ["skills/to-review/**"]
       },
@@ -537,6 +541,10 @@
       },
       {
         "from": "skill:refine",
+        "allow": []
+      },
+      {
+        "from": "skill:to-mental-model",
         "allow": []
       },
       {
