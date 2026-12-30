@@ -1,0 +1,10 @@
+{
+  "output": "## Phase 4 · Spec\n\nThe Review found one issue.\n\n❓ **Q1 · One email per tool or one per member?**\nRubric 5 · Owned open questions. \"is decided during the build\" is an open question without an owner.\n\n1. Decide now: one email per tool.\n2. List it under Open Questions with an owner and a date.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-15-fee-reminder/review.md": "❓ **Q1 · One email per tool or one per member?**\nRubric 5 · Owned open questions. \"is decided during the build\" is an open question without an owner.\n\n1. Decide now: one email per tool.\n2. List it under Open Questions with an owner and a date.\n"
+    }
+  }
+}

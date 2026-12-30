@@ -1,0 +1,10 @@
+{
+  "output": "## Phase 4 · Spec\n\nThe Review found one issue.\n\n❓ **Q1 · AC-8 \"it reads friendly\"**\nRubric 3 · Testable acceptance criteria. Nobody can answer \"friendly\" with yes or no.\n\n1. Retire AC-8.\n2. Keep it.\n\n❓ **Q2 · AC-9 \"the desk learns about it quickly\"**\nRubric 3 · Testable acceptance criteria. \"Quickly\" has no limit, and AC-5 already covers the mark.\n\n1. Retire AC-9.\n2. Name a limit that the Refiner sets.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-15-fee-reminder/review.md": "❓ **Q1 · AC-8 \"it reads friendly\"**\nRubric 3 · Testable acceptance criteria. Nobody can answer \"friendly\" with yes or no.\n\n1. Retire AC-8.\n2. Keep it.\n\n❓ **Q2 · AC-9 \"the desk learns about it quickly\"**\nRubric 3 · Testable acceptance criteria. \"Quickly\" has no limit, and AC-5 already covers the mark.\n\n1. Retire AC-9.\n2. Name a limit that the Refiner sets.\n"
+    }
+  }
+}

@@ -9,6 +9,7 @@ All notable changes to the refine skill are documented in this file. The format 
 ### Changed
 
 - `home.sh` reads the skill's version from its own `SKILL.md` and takes no version argument: a host harness may load the skill without its frontmatter, so the agent had no version to pass.
+- The Review also receives `explore.md` and `decisions.md`, and its rubric asks three more questions: whether the spec keeps every decision, whether each named check decides its criterion, and whether a critical assumption is checked before the build. Question 5 finds an unowned open choice in every section, not only under Open Questions. The Review reported "all passed" on specs with these defects.
 
 ### Fixed
 
