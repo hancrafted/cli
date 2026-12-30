@@ -5,7 +5,7 @@ import { fileTicketSource } from '../ticket/file-source.impure.ts';
 import { ANSWERS_FILE, answerShapeProblems, parseAnswers } from './answers.pure.ts';
 import type { Answers, AnswersFiles } from './answers.types.ts';
 import { allCorrectionProblems, correctionShapeProblems, parseSet } from './set.pure.ts';
-import { repeatedKeyProblems } from './repeated-keys.pure.ts';
+import { repeatedKeyProblems } from '../text/repeated-keys.pure.ts';
 import { resultFrom } from './result.pure.ts';
 import type { Correction, ParsedSet, ScoreResult } from './score.types.ts';
 

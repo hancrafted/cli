@@ -281,6 +281,29 @@ describe('failure cases', () => {
     expect([actual.err.split('\n').includes(expected), storedIn(actual).complete]).toEqual([true, false]);
   });
 
+  it('stores the list as incomplete when the run of one ticket failed and all others are done', async () => {
+    // ARRANGE
+    const answer = failingFor('Report REQ-1', { exitCode: 1 });
+    // ACT
+    const [failed, refused, done] = await Promise.all([
+      inProject({ answer }),
+      inProject({ answer: failingFor('Report REQ-1', { output: 'no JSON' }) }),
+      inProject(),
+    ]);
+    // ASSERT
+    expect([failed, refused, done].map((each) => storedIn(each).complete)).toEqual([false, true, true]);
+  });
+
+  it('starts no agent for a file with a ticket that names a value twice, and says which ticket', async () => {
+    // ARRANGE
+    const files = { [`${PROJECT}/tickets.json`]: '[{"ref":"A","subject":"a","text":"x","text":"y"}]' };
+    const problem = 'the ticket file /shop/tickets.json[0]: the key "text" is there twice';
+    // ACT
+    const actual = await inProject({ files });
+    // ASSERT
+    expect([actual.code, actual.err.includes(problem), actual.tasks]).toEqual([2, true, []]);
+  });
+
   it('lists each ticket that it did not run after three runs in a row failed', async () => {
     // ARRANGE
     const tickets = [1, 2, 3, 4, 5].map((each) => projectTicket(`R-${each}`, 'x'));

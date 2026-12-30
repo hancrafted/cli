@@ -13,6 +13,7 @@ describe('success cases', () => {
     ['with long names', JSON.stringify({ [LONG]: 1, b: LONG })],
     ['with line ends of Windows', '{\r\n  "a": 1,\r\n  "b": 2\r\n}\r\n'],
     ['with the name __proto__', '{"__proto__":1,"constructor":2}'],
+    ['with signs of JSON in its texts', '{"a":"{\\"a\\":1,\\"a\\":2}","b":["},{","\\\\"],"c":"\\\\"}'],
   ])('finds nothing in a JSON text %s', (_name, json) => {
     // ARRANGE
     const parsed = () => JSON.parse(json) as unknown;
@@ -27,6 +28,9 @@ describe('success cases', () => {
 describe('failure cases', () => {
   it.each([
     ['at the top', '{"a":1,"a":1}', 'file: the key "a" is there twice'],
+    ['after a text with a quote', '{"a":"\\"","a":1}', 'file: the key "a" is there twice'],
+    ['after a text that ends with a backslash', '{"a":"x\\\\","b":["],"],"a":1}', 'file: the key "a" is there twice'],
+    ['after a list in a list', '[[1,2],[],{"c":[3,4],"c":5}]', 'file[2]: the key "c" is there twice'],
     ['inside a list', '{"a":[0,{"b":1,"b":2}]}', 'file.a[1]: the key "b" is there twice'],
     ['with an escape', '{"é":1,"\\u00e9":2}', 'file: the key "é" is there twice'],
     ['named __proto__', '{"__proto__":1,"__proto__":2}', 'file: the key "__proto__" is there twice'],
