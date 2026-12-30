@@ -56,6 +56,7 @@ describe('success cases', () => {
     ['no run at all', unusable()],
     ['one clean run', unusable(run())],
     ['two clean runs with one code', unusable(run(), run())],
+    ['a refusal that may belong to another program', unusable(run(), run({ refusals: ['?'], isUnclear: true }))],
   ])('blames the machine for %s', (_what, report) => {
     // ARRANGE
     const expected = true;
@@ -73,6 +74,12 @@ describe('failure cases', () => {
     ['a code that is no result', trusted(0), 'unusable'],
     ['a refused attempt that also did not end', unusable(run({ refusals: ['x'], exitCode: null })), 'unusable'],
     ['a blind check runner', unusable(run(), run()), 'not graded'],
+    ['a refusal of nobody knows whom', unusable(run({ refusals: ['?'], isUnclear: true })), 'not graded'],
+    [
+      'such a refusal beside one of its own',
+      unusable(run({ refusals: ['?'], isUnclear: true }), run({ refusals: ['x'] })),
+      'unusable',
+    ],
     ['no run at all', unusable(), 'not graded'],
     ['a run that a signal ended', unusable(run({ exitCode: null })), 'not graded'],
     ['a run that ended with a code after its time', unusable(run({ timedOut: true })), 'not graded'],

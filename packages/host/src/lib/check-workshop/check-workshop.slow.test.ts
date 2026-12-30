@@ -135,7 +135,8 @@ describe('failure cases', () => {
     // ASSERT
     expect(report.verdict).toBe('unusable');
     expect(report.reasons[0]).toMatch(/^run [12] tried something forbidden: /);
-    expect(report.runs.at(-1)?.exitCode).toBe(10);
+    expect(report.runs.at(-1)).toMatchObject({ exitCode: 10 });
+    expect(report.runs.at(-1)).not.toHaveProperty('isUnclear');
     expect(report.runs.at(-1)?.refusals.filter((refusal) => refusal.startsWith(seen))).not.toEqual([]);
   });
 
@@ -147,6 +148,7 @@ describe('failure cases', () => {
     // ASSERT
     expect(report.verdict).toBe('unusable');
     expect(report.reasons[0]).toMatch(/^run [12] tried something forbidden: file-read-data /);
+    expect(report.runs.at(-1)?.isUnclear).toBe(true);
   });
 
   it.runIf(onMac)('does not trust a script that is too slow, and ends it', async () => {

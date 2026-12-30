@@ -57,7 +57,7 @@ The agent has [the 10 minutes of its ticket](triage-a-ticket.md#what-is-refused)
 
 | What happened | What it counts as |
 | --- | --- |
-| A copy could not be prepared, or the check runner could not see what a script tried, also at the second attempt | **not graded**, with the reason. `--continue` grades it again. |
+| A copy could not be prepared, or the check runner could not see what a script tried or whose refusal macOS logged, also at the second attempt | **not graded**, with the reason. `--continue` grades it again. |
 | A script did not end in time, or a signal ended it | **not graded** the first time, because a busy machine does that too. When it happens again with `--continue`, it is unusable. |
 | A script tried something forbidden, gave two different codes, or ended with another code than 10 and 20 | **unusable** for good. This is the fault of the script. |
 

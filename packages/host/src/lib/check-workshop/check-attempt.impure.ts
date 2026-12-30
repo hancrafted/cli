@@ -1,12 +1,12 @@
 import { join } from 'node:path';
-import type { AbsolutePath } from '@hancrafted/kernel';
+import type { AbsolutePath, CheckRun } from '@hancrafted/kernel';
 import { trackLastTask } from '../end-on-signal.impure.ts';
 import { inheritsInIsolation, scriptVariables } from '../isolation/isolation-environment.pure.ts';
 import { openClone } from '../isolation/isolated-copy.impure.ts';
 import type { IsolatedCopy } from '../isolation/isolation.types.ts';
 import { sandboxed } from '../isolation/sandbox-profile.pure.ts';
 import { checkProfile, openSearchPath, profilePaths } from './check-profile.pure.ts';
-import type { Attempt, GivenRun, ScriptStart, TaggedScript, Workbench } from './check-workshop.types.ts';
+import type { Attempt, GivenRun, RefusalWatch, ScriptStart, TaggedScript, Workbench } from './check-workshop.types.ts';
 import { endLeftovers, endLeftoversNow } from './leftover-processes.impure.ts';
 import { ROW_LEAD_MILLISECONDS, ROW_SLACK_MILLISECONDS } from './refusal-row.pure.ts';
 import { startScript } from './script-process.impure.ts';
@@ -49,6 +49,11 @@ function unseenAfter(noneLeft: boolean, markerShown: boolean, rowShown: boolean)
   return rowShown ? undefined : GAP_IN_ROW;
 }
 
+function seenBy(watch: RefusalWatch): Pick<CheckRun, 'refusals' | 'isUnclear'> {
+  const refusals = watch.refusals();
+  return { refusals, ...(refusals.length > 0 && !watch.isNamed() ? { isUnclear: true } : {}) };
+}
+
 async function runIn(bench: Workbench, copy: IsolatedCopy, given: GivenRun): Promise<Attempt> {
   const { ports } = bench;
   const { witness, eyes, earliestStart } = given;
@@ -68,7 +73,7 @@ async function runIn(bench: Workbench, copy: IsolatedCopy, given: GivenRun): Pro
   const to = ports.clock.now() + ROW_SLACK_MILLISECONDS;
   const markerShown = await witness.showsOwnRefusal(eyes.log, LONGEST_MARKER_WAIT_MILLISECONDS);
   const rowShown = await witness.showsWholeRow(eyes, rowWatch, { from, to });
-  const run = { ...end, output, refusals: watch.refusals() };
+  const run = { ...end, output, ...seenBy(watch) };
   watch.stop();
   rowWatch.stop();
   return { run, endedAt, unseen: unseenAfter(noneLeft, markerShown, rowShown) };

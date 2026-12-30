@@ -12,6 +12,7 @@ export interface CheckRun {
   readonly milliseconds: number;
   readonly timedOut: boolean;
   readonly refusals: readonly string[];
+  readonly isUnclear?: true;
 }
 
 export type CheckReport =

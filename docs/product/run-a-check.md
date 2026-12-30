@@ -29,7 +29,7 @@ The result is `trusted` when both runs ended with the same exit code and nothing
 
 - A run took more than 2 minutes. It is then ended with all its processes.
 - A run was ended by a signal.
-- A run tried something forbidden, also when the script hid the failure.
+- A run tried something forbidden, also when the script hid the failure. macOS cuts a long line of its log, and then nobody can tell which program was refused. Such a run counts as well, and carries `isUnclear`.
 - The two runs ended with different codes.
 - The log of macOS did not show what `hancrafted` has to see there: a refusal of our own after each run, and a steady row of them around it. `hancrafted` first repeats such a run, at most three times in all.
 

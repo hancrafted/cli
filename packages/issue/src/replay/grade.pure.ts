@@ -24,7 +24,8 @@ export const notGraded = (reason: string): Graded => ({ result: 'not graded', re
 function faultOf(report: CheckReport): 'script' | 'unended' | 'machine' {
   if (report.verdict === 'trusted') return 'script';
   const codes = new Set(report.runs.map(({ exitCode }) => exitCode).filter((code) => code !== null));
-  if (codes.size > 1 || report.runs.some(({ refusals }) => refusals.length > 0)) return 'script';
+  if (codes.size > 1 || report.runs.some(({ refusals, isUnclear }) => refusals.length > 0 && !isUnclear))
+    return 'script';
   return report.runs.some(({ timedOut, exitCode }) => timedOut || exitCode === null) ? 'unended' : 'machine';
 }
 

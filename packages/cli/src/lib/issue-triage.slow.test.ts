@@ -316,7 +316,8 @@ function world() {
     file !== undefined && existsSync(file) ? Number(readFileSync(file, 'utf8')) : 0;
   const stored = (name: string) => {
     const at = join(data, 'issue/octocat--tools', name);
-    return existsSync(at) ? readdirSync(at).map((file) => join(at, file)) : [];
+    const names = existsSync(at) ? readdirSync(at) : [];
+    return names.filter((file) => !file.includes('.lock-')).map((file) => join(at, file));
   };
   return {
     temporary,

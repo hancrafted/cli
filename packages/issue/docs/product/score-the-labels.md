@@ -76,7 +76,7 @@ It refuses a result when the set, the text of a ticket, what the agent reads of 
 
 Three things to keep in mind:
 
-- **One command at a time on one result file.** `--continue` and `--jev` write the whole file. So a command that works on a result holds a lock beside it, a folder that ends in `.lock-` and a number and that names its process. A second command is refused with that process number. A lock whose process is gone, for example after KILL, is taken over.
+- **One command at a time on one result file.** `--continue` and `--jev` write the whole file. So a command that works on a result holds a lock beside it, a folder that ends in `.lock-` and a number and that names its process. A second command is refused with that process number. A stopped command leaves its lock behind, and the next command takes it over, because the process is gone.
 - **The same checkout for a run and its `--continue`.** The version of `hancrafted` does not tell two commits apart, so the command cannot see that the code changed in between.
 - **Stop with Ctrl-C or TERM, not with KILL.** [Stopping a run](../../../../docs/product/run-an-agent-isolated.md#stop-a-run) ends its agents and removes their copies. KILL leaves both behind, and the agents go on spending tokens without a time limit.
 
