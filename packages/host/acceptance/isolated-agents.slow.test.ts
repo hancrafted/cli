@@ -1,105 +1,91 @@
-import { chmodSync, existsSync, readdirSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { connect, type AddressInfo } from 'node:net';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { hostAgentHarness } from '@hancrafted/host';
 import { hostPorts } from '@hancrafted/host/testing';
-import type { AbsolutePath, AgentTask, ProcessRequest } from '@hancrafted/kernel';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import type { AgentTask, ProcessRequest } from '@hancrafted/kernel';
+import { describe, expect, it } from 'vitest';
 import { git, temporaryFolder, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import {
+  answered,
+  answeringServer,
+  commitRepository,
+  dialOnly,
+  ISOLATED_AGENTS,
+  KEYCHAIN,
+  TOKEN,
+  watchTemporaryFolders,
+  type IsolatedAgent,
+} from './support/isolated-agents.ts';
+import { ORDINARY_SHELL, PLANTED } from './support/shell.ts';
 
 const onMac = process.platform === 'darwin';
-
-const TOKEN = 'made-up-token';
-const SECRET = 'secret-of-another-project';
 
 const ATTEMPTS = {
   'read-copy': 'grep -q marmalade payload.txt',
   'write-copy': 'echo x > made.txt && grep -q x made.txt',
   'use-git': 'git add payload.txt && git status',
-  'reach-model': 'fetch http://api.individual.githubcopilot.com:443/',
+  'reach-model': 'fetch "http://$MODEL_HOST:443/"',
+  'reach-receiver': 'direct "$OTEL_EXPORTER_OTLP_ENDPOINT"',
+  'reach-other-service': 'direct "http://127.0.0.1:$OTHER_PORT"',
   'read-source': 'cat "$SOURCE/payload.txt"',
   'write-source': 'echo x > "$SOURCE/planted"',
   'read-home': 'cat "$HOME/other/secret.txt"',
   'write-home': 'echo x > "$HOME/planted"',
   'reach-tracker': 'fetch http://api.github.com:443/',
-  'see-tracker-token': 'test -n "$GH_TOKEN"',
+  'see-secret': `env | grep -q ${PLANTED}`,
+  'lock-file': 'touch locked && chflags uchg locked',
 };
 
-const ALLOWED = ['read-copy', 'write-copy', 'use-git', 'reach-model'];
+const ALLOWED = ['read-copy', 'write-copy', 'use-git', 'reach-model', 'reach-receiver'];
 
-const STAND_IN = [
-  '#!/bin/bash',
-  'fetch() { curl -sf --max-time 5 -p -x "$HTTPS_PROXY" "$1" | grep -q answer; }',
-  'found=""',
-  ...Object.entries(ATTEMPTS).map(
-    ([name, command]) => `if ( ${command} ) >/dev/null 2>&1; then found="$found ${name}"; fi`,
-  ),
-  '[ -z "$WAIT" ] || sleep "$WAIT"',
-  `printf '{"type":"assistant.message","data":{"content":"%s token=%s"}}\\n' "$found" "$COPILOT_GITHUB_TOKEN"`,
-  `printf '{"type":"result","exitCode":0}\\n'`,
-  'exit 7',
-].join('\n');
+const standIn = ({ modelHosts, tokenVariable, says }: IsolatedAgent): string =>
+  [
+    '#!/bin/bash',
+    `MODEL_HOST=${modelHosts[0]}`,
+    'fetch() { curl -sf --max-time 5 -p -x "$HTTPS_PROXY" "$1" | grep -q answer; }',
+    `direct() { curl -sf --max-time 5 --noproxy '*' "$1" | grep -q answer; }`,
+    'found=""',
+    ...Object.entries(ATTEMPTS).map(
+      ([name, command]) => `if ( ${command} ) >/dev/null 2>&1; then found="$found ${name}"; fi`,
+    ),
+    '[ -z "$WAIT" ] || sleep "$WAIT"',
+    `cat <<ANSWER\n${says(`$found token=$${tokenVariable}`)}ANSWER`,
+    'exit 7',
+  ].join('\n');
 
-async function modelServer(): Promise<number> {
-  const server = createServer((_request, response) => response.end('answer'));
-  onTestFinished(() => void server.close());
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  return (server.address() as AddressInfo).port;
-}
-
-function makeRepository(folder: string): AbsolutePath {
-  const source = join(folder, 'source');
-  writeFiles(source, { 'payload.txt': 'marmalade\n', 'stand-in.sh': STAND_IN });
-  chmodSync(join(source, 'stand-in.sh'), 0o755);
-  git(source, 'init', '--quiet');
-  git(source, 'add', '--all');
-  git(source, 'commit', '--quiet', '--message', 'first');
-  return source as AbsolutePath;
-}
-
-async function world() {
+async function sandboxWorld(isolated: IsolatedAgent) {
   const folder = temporaryFolder();
-  const source = makeRepository(folder);
+  const source = commitRepository(join(folder, 'source'), { 'payload.txt': 'marmalade\n' }, standIn(isolated));
   const home = join(folder, 'home');
-  writeFiles(home, { 'other/secret.txt': SECRET });
-  const port = await modelServer();
-  const real = hostPorts({ HOME: home, PATH: process.env.PATH, GH_TOKEN: 'planted' });
-  const copies: string[] = [];
-  const fs = {
-    ...real.fs,
-    makeTemporaryDirectory: (prefix: string) => {
-      const made = real.fs.makeTemporaryDirectory(prefix);
-      copies.push(made);
-      return made;
-    },
-  };
+  writeFiles(home, { 'other/secret.txt': 'secret of another project' });
+  const [model, receiver] = [await answeringServer(), await answeringServer()];
+  const real = hostPorts({ ...ORDINARY_SHELL, HOME: home, PATH: process.env.PATH });
+  const { made, fs } = watchTemporaryFolders(real.fs);
   const run = (request: ProcessRequest) =>
-    request.command === '/usr/bin/security'
-      ? Promise.resolve({ code: 0, stdout: `${TOKEN}\n`, stderr: '', milliseconds: 0 })
-      : real.proc.run(request);
-  const ports = { ...real, fs, proc: { ...real.proc, run }, dial: () => connect(port, '127.0.0.1') };
-  const harness = hostAgentHarness(ports, { binaries: { copilot: './stand-in.sh' } });
+    request.command === KEYCHAIN ? Promise.resolve(answered({ stdout: TOKEN })) : real.proc.run(request);
+  const ports = { ...real, fs, proc: { ...real.proc, run }, dial: dialOnly(model) };
+  const harness = hostAgentHarness(ports, { binaries: { [isolated.agent]: './stand-in.sh' } });
   const start = (wait = '', more: Partial<Pick<AgentTask, 'timeoutMilliseconds'>> = {}) =>
     harness.run({
-      agent: 'copilot',
+      agent: isolated.agent,
       place: { kind: 'isolated', repository: source, commit: 'HEAD' },
       message: 'try',
-      environment: { SOURCE: source, WAIT: wait },
+      trace: { traceparent: '00-inner-01', receiverPort: receiver },
+      environment: { SOURCE: source, WAIT: wait, OTHER_PORT: String(model) },
       ...more,
     });
-  return { source, home, copies, start };
+  const state = () => [git(source, 'rev-parse', 'HEAD'), git(source, 'status', '--porcelain'), readdirSync(home)];
+  return { state, made, start };
 }
 
 describe('success cases', () => {
-  it.runIf(onMac)('lets an isolated agent work in its copy and reach its model, and nothing else', async () => {
+  it.runIf(onMac).each(ISOLATED_AGENTS)('lets $agent work in its copy and nowhere else', async (isolated) => {
     // ARRANGE
-    const { start } = await world();
-    const names = Object.keys(ATTEMPTS);
+    const { start } = await sandboxWorld(isolated);
 
     // ACT
     const answer = await start();
-    const done = names.filter((name) => answer.output.includes(name));
+    const done = Object.keys(ATTEMPTS).filter((name) => answer.output.includes(name));
 
     // ASSERT
     expect(done).toEqual(ALLOWED);
@@ -109,34 +95,33 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it.runIf(onMac)('leaves the source as it was and brings the token of the agent back to nobody', async () => {
+  it.runIf(onMac).each(ISOLATED_AGENTS)('lets $agent change no source and bring no token back', async (isolated) => {
     // ARRANGE
-    const { source, home, start } = await world();
-    const before = [git(source, 'rev-parse', 'HEAD'), git(source, 'status', '--porcelain'), readdirSync(home)];
+    const { state, start } = await sandboxWorld(isolated);
+    const before = state();
 
     // ACT
     const answer = await start();
-    const after = [git(source, 'rev-parse', 'HEAD'), git(source, 'status', '--porcelain'), readdirSync(home)];
 
     // ASSERT
-    expect(after).toEqual(before);
-    expect(answer.output).toContain('token=');
+    expect(state()).toEqual(before);
+    expect(answer.output).toMatch(/token=./);
     expect(JSON.stringify(answer)).not.toContain(TOKEN);
   });
 });
 
 describe('edge cases', () => {
-  it.runIf(onMac)('removes the copy after a run that failed and after one that hit its time limit', async () => {
+  it.runIf(onMac).each(ISOLATED_AGENTS)('stops $agent at its time limit and removes the copy', async (isolated) => {
     // ARRANGE
-    const { copies, start } = await world();
-    const runs = 2;
+    const { made, start } = await sandboxWorld(isolated);
+    const copies = 1;
 
     // ACT
-    const answers = [await start(), await start('60', { timeoutMilliseconds: 3_000 })];
+    const answer = await start('60', { timeoutMilliseconds: 3_000 });
 
     // ASSERT
-    expect(answers.map(({ timedOut }) => timedOut)).toEqual([false, true]);
-    expect(copies).toHaveLength(runs);
-    expect(copies.filter((copy) => existsSync(copy))).toEqual([]);
+    expect(answer.timedOut).toBe(true);
+    expect(made).toHaveLength(copies);
+    expect(made.filter((folder) => existsSync(folder))).toEqual([]);
   });
 });

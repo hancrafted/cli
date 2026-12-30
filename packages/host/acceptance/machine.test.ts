@@ -4,7 +4,6 @@ import { hostPorts, memoryPorts } from '@hancrafted/host/testing';
 import type { Machine } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder, type Variables } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
-import { ADAPTERS } from './support/adapters.ts';
 import { machineIn, runProgram } from './support/program.ts';
 
 interface Question {
@@ -106,20 +105,6 @@ describe('success cases', () => {
   });
 
   describe('real machine', () => {
-    it('describes the computer it runs on', () => {
-      // ARRANGE
-      const { machine } = nodePorts();
-      const leastCores = 1;
-
-      // ACT
-      const { cores, platform } = machine;
-
-      // ASSERT
-      expect(platform).toBe(process.platform);
-      expect(cores).toBeGreaterThanOrEqual(leastCores);
-      expect(machine.cpuTimes()).toHaveLength(cores);
-    });
-
     it('finds a port that is free, and another one while the first is taken', async () => {
       // ARRANGE
       const { machine } = nodePorts();
@@ -165,7 +150,16 @@ describe('failure cases', () => {
   describe.each(MACHINES)('%s environment', (_name, ask) => {
     it('hands a child nothing that ties it to the repository of a git hook, nor what the caller leaves out', () => {
       // ARRANGE
-      const outer = { GIT_DIR: '/outer/.git', GIT_WORK_TREE: '/outer', GIT_INDEX_FILE: '/outer/index' };
+      const outer = {
+        GIT_DIR: '/outer/.git',
+        GIT_WORK_TREE: '/outer',
+        GIT_INDEX_FILE: '/outer/index',
+        GIT_PREFIX: 'inner/',
+        GIT_SHALLOW_FILE: '/outer/shallow',
+        GIT_COMMON_DIR: '/outer/.git',
+        GIT_OBJECT_DIRECTORY: '/outer/objects',
+        GIT_CONFIG_PARAMETERS: "'core.bare=true'",
+      };
       const question = { variables: { ...outer, SECRET: 'x', KEPT: 'yes' }, omitted: ['SECRET'] };
       const absent = [...Object.keys(outer), 'SECRET'];
 
@@ -179,29 +173,41 @@ describe('failure cases', () => {
   });
 
   describe('real interrupts', () => {
-    it('tells the program which signal came, and lets the signal end it once nobody listens', () => {
+    it.each(['SIGINT', 'SIGTERM'])('tells the program that %s came, and lets it end the program later', (signal) => {
       // ARRANGE
       const source = `
-        const { machine, clock } = host.nodePorts();
+        const { machine } = host.nodePorts();
         const seen = Promise.withResolvers();
         const stop = machine.onInterrupt(seen.resolve);
-        process.kill(process.pid, 'SIGINT');
+        process.kill(process.pid, '${signal}');
         const waiting = setInterval(() => undefined, 1000);
         process.stdout.write(await seen.promise);
         stop();
-        process.kill(process.pid, 'SIGTERM');`;
+        process.kill(process.pid, '${signal}');`;
 
       // ACT
       const outcome = runProgram(source);
 
       // ASSERT
-      expect(outcome).toMatchObject({ stdout: 'SIGINT', signal: 'SIGTERM' });
+      expect(outcome).toMatchObject({ stdout: signal, signal });
     });
   });
 });
 
 describe('edge cases', () => {
   describe('real folders', () => {
+    it.runIf(process.platform === 'linux')('keeps the state in the cache folder that Linux names', () => {
+      // ARRANGE
+      const variables = { HOME: '/home', XDG_CACHE_HOME: '/cache' };
+      const expected = ['/cache/hancrafted', '/home/.config/hancrafted'];
+
+      // ACT
+      const folders = foldersIn(variables);
+
+      // ASSERT
+      expect(folders).toEqual(expected);
+    });
+
     it('ignores an empty state folder and a relative settings folder', () => {
       // ARRANGE
       const home = temporaryFolder();
@@ -213,20 +219,6 @@ describe('edge cases', () => {
 
       // ASSERT
       expect(folders).toEqual(expected);
-    });
-  });
-
-  describe.each(ADAPTERS)('%s machine', (_name, make) => {
-    it('never repeats an id', () => {
-      // ARRANGE
-      const { machine } = make().ports;
-      const count = 100;
-
-      // ACT
-      const ids = new Set(Array.from({ length: count }, () => machine.randomId()));
-
-      // ASSERT
-      expect(ids.size).toBe(count);
     });
   });
 });

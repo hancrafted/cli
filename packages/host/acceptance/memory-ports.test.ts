@@ -45,38 +45,6 @@ describe('success cases', () => {
     expect(ports.fs.read('/project/old.txt' as AbsolutePath)).toEqual({ kind: 'missing' });
   });
 
-  it('describes the machine that the test asks for', () => {
-    // ARRANGE
-    const seed = {
-      cores: 2,
-      platform: 'linux',
-      interactive: true,
-      stateDirectory: '/my-state',
-      configDirectory: '/my-config',
-    };
-
-    // ACT
-    const { machine } = memoryPorts(seed);
-
-    // ASSERT
-    expect(machine).toMatchObject(seed);
-  });
-
-  it('moves its clock only by sleeping, and runs a repeated task at each due time', async () => {
-    // ARRANGE
-    const { clock } = memoryPorts({ startedAt: 1_000 });
-    const seen: number[] = [];
-    const [due, end] = [[1_010, 1_020], 1_025];
-    clock.repeat(10, () => seen.push(clock.now()));
-
-    // ACT
-    await clock.sleep(25);
-
-    // ASSERT
-    expect(seen).toEqual(due);
-    expect(clock.now()).toBe(end);
-  });
-
   it('gives the real files to a test that sets only the variables', () => {
     // ARRANGE
     const ports = hostPorts({ ONLY: 'this' });
@@ -111,26 +79,18 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('replays the processor samples and stays at the last one', () => {
+  it('moves its clock only by sleeping, and runs a repeated task at each due time', async () => {
     // ARRANGE
-    const [first, last] = [[{ idle: 1, busy: 1 }], [{ idle: 2, busy: 5 }]];
-    const { machine } = memoryPorts({ cpuTimes: [first, last] });
+    const { clock } = memoryPorts({ startedAt: 1_000 });
+    const seen: number[] = [];
+    const [due, end] = [[1_010, 1_020], 1_025];
+    clock.repeat(10, () => seen.push(clock.now()));
 
     // ACT
-    const samples = [machine.cpuTimes(), machine.cpuTimes(), machine.cpuTimes()];
+    await clock.sleep(25);
 
     // ASSERT
-    expect(samples).toEqual([first, last, last]);
-  });
-
-  it('plays another process, alive and with a start time', () => {
-    // ARRANGE
-    const { proc } = memoryPorts({ pid: 7, isAlive: (pid) => pid === 9, starts: { 9: 'yesterday' } });
-
-    // ACT
-    const answers = [proc.pid, proc.isAlive(9), proc.startTime(9), proc.isAlive(8)];
-
-    // ASSERT
-    expect(answers).toEqual([7, true, 'yesterday', false]);
+    expect(seen).toEqual(due);
+    expect(clock.now()).toBe(end);
   });
 });

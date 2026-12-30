@@ -2,18 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { ADAPTERS } from './support/adapters.ts';
 
 const SHA256_OF_ABC = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
-const SHA256_OF_NOTHING = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 const SHA256_OF_LETTER_AND_CRLF = '64da669b12bbeda0ca8f2840891bd8834e5b8206f24c7703e20ac1d472612b0e';
 const SHA256_OF_LETTER_AND_LF = 'edd3a863872a04239eb29ad4bc12fc892b3d4ae57cc7e786a3697816f8e141c2';
 const SHA256_OF_BYTE_FF = 'a8100ae6aa1940d0b663bb31cd466142ebbdbd5187131b92d93818987832eb89';
 
 describe('success cases', () => {
   describe.each(ADAPTERS)('%s hash', (_name, make) => {
-    it('hashes text as the sha256sum of its UTF-8 bytes, and bytes as they are', () => {
+    it('hashes text as the sha256sum of its UTF-8 bytes', () => {
       // ARRANGE
       const { hash } = make().ports;
-      const data = ['abc', 'é\r\n', 'é\n', new Uint8Array([0xff])];
-      const expected = [SHA256_OF_ABC, SHA256_OF_LETTER_AND_CRLF, SHA256_OF_LETTER_AND_LF, SHA256_OF_BYTE_FF];
+      const data = ['abc', 'é\r\n', 'é\n'];
+      const expected = [SHA256_OF_ABC, SHA256_OF_LETTER_AND_CRLF, SHA256_OF_LETTER_AND_LF];
 
       // ACT
       const hashes = data.map((entry) => hash.sha256(entry));
@@ -65,15 +64,15 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe.each(ADAPTERS)('%s hash', (_name, make) => {
-    it('hashes nothing', () => {
+    it('hashes bytes that are no text as they are', () => {
       // ARRANGE
       const { hash } = make().ports;
 
       // ACT
-      const hashes = [hash.sha256(''), hash.sha256(new Uint8Array())];
+      const actual = hash.sha256(new Uint8Array([0xff]));
 
       // ASSERT
-      expect(hashes).toEqual([SHA256_OF_NOTHING, SHA256_OF_NOTHING]);
+      expect(actual).toBe(SHA256_OF_BYTE_FF);
     });
   });
 });

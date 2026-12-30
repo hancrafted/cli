@@ -2,7 +2,7 @@ import { nodePorts } from '@hancrafted/host';
 import type { AbsolutePath, ProcessEnvironment, ProcessRequest } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
 import { temporaryFolder } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
-import { ADAPTERS, EXITS_WITH_THREE, LOCAL_TOOL } from './support/adapters.ts';
+import { ADAPTERS, EXITS_WITH_THREE, LOCAL_TOOL, realWorld } from './support/adapters.ts';
 import { runProgram } from './support/program.ts';
 
 const AMPLE_MILLISECONDS = 60_000;
@@ -129,6 +129,20 @@ describe('failure cases', () => {
   });
 
   describe('real processes', () => {
+    it('finds no tool that nobody may execute', () => {
+      // ARRANGE
+      const { ports, root, at } = realWorld();
+      const [plain, executable] = [0o644, 0o755];
+      ports.fs.write(at('node_modules/.bin/plain-tool'), '#!/bin/sh\n', plain);
+      ports.fs.write(at('node_modules/.bin/ready-tool'), '#!/bin/sh\n', executable);
+
+      // ACT
+      const found = [ports.proc.which('plain-tool', root), ports.proc.which('ready-tool', root)];
+
+      // ASSERT
+      expect(found).toEqual([undefined, at('node_modules/.bin/ready-tool')]);
+    });
+
     it('rejects a command that does not exist', async () => {
       // ARRANGE
       const command = 'no-such-command-anywhere';
@@ -156,6 +170,46 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   describe('real processes', () => {
+    it('brings back a long output without damage to a letter outside ASCII', async () => {
+      // ARRANGE
+      const letters = 300_000;
+      const args = ['-e', `process.stdout.write('a' + 'é'.repeat(${letters}))`];
+      const damaged = '\uFFFD';
+
+      // ACT
+      const { stdout } = await run('', { command: process.execPath, args });
+
+      // ASSERT
+      expect(stdout).toHaveLength(letters + 1);
+      expect(stdout).not.toContain(damaged);
+    });
+
+    it('waits for the output of a child that outlives its command', async () => {
+      // ARRANGE
+      const script = '(/bin/sleep 0.3; echo late) & echo early';
+
+      // ACT
+      const { stdout } = await run(script);
+
+      // ASSERT
+      expect(stdout).toBe('early\nlate\n');
+    });
+
+    it('dates a process in UTC, whatever the time zone of the shell', () => {
+      // ARRANGE
+      const source = `process.stdout.write(host.nodePorts().proc.startTime(${process.pid}, 'UTC'));`;
+      const zones = ['Asia/Tokyo', 'America/Los_Angeles'];
+      const rounding = 5_000;
+
+      // ACT
+      const [east = Number.NaN, west = Number.NaN] = zones.map((TZ) =>
+        Date.parse(runProgram(source, { env: { TZ } }).stdout),
+      );
+
+      // ASSERT
+      expect(Math.abs(east - west)).toBeLessThan(rounding);
+    });
+
     it('reports no time limit as hit for a process that ends before it, and no code for a killed one', async () => {
       // ARRANGE
       const timeoutMilliseconds = AMPLE_MILLISECONDS;

@@ -25,13 +25,9 @@ const below =
   (name: string): AbsolutePath =>
     join(root, name) as AbsolutePath;
 
-export function scriptedAnswer(script: string, environment: Record<string, string> = {}) {
-  return { command: '/bin/sh', args: ['-c', script], environment, output: 'capture' } as const;
-}
-
 export const EXITS_WITH_THREE = 'printf out; printf err >&2; exit 3';
 
-function realWorld(): World {
+export function realWorld(): World {
   const root = temporaryFolder() as AbsolutePath;
   const at = below(root);
   writeFiles(root, FILES);

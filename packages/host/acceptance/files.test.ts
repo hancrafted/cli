@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AbsolutePath } from '@hancrafted/kernel';
-import { ADAPTERS } from './support/adapters.ts';
+import { ADAPTERS, realWorld } from './support/adapters.ts';
 
 const TOLERANCE_MILLISECONDS = 5_000;
 
@@ -245,6 +245,19 @@ describe('failure cases', () => {
       expect(fs.read(at('folder/inner.txt'))).toEqual({ kind: 'text', text: 'inner' });
       expect(fs.list(at('empty'))).toEqual([]);
     });
+  });
+
+  it('leaves nothing behind when the real files refuse a write', () => {
+    // ARRANGE
+    const { ports, root, at } = realWorld();
+    const before = ports.fs.list(root);
+
+    // ACT
+    const attempt = () => ports.fs.write(at('folder'), 'x');
+
+    // ASSERT
+    expect(attempt).toThrow();
+    expect(ports.fs.list(root)).toEqual(before);
   });
 });
 
