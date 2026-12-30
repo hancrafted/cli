@@ -54,10 +54,25 @@ const correctionsShape = listOf(
 const isValue = (field: FieldConfig, value: string): boolean =>
   Object.hasOwn(field.values, value) || (value === 'none' && field.choose === 'some-or-none');
 
-function expectationProblems(field: FieldConfig, { must, may }: Expectation, path: string): readonly string[] {
+const TAKES: Readonly<Record<FieldConfig['choose'], string>> = {
+  one: 'exactly one value',
+  'some-or-none': 'at least one value, or "none" alone',
+  'where-it-applies': 'any number of values',
+};
+
+function canBeMet({ choose }: FieldConfig, { must, may }: Expectation): boolean {
+  if (choose === 'where-it-applies') return true;
+  const needed = new Set(must).size;
+  return may.length > 0 && (needed <= 1 || (choose === 'some-or-none' && !must.includes('none')));
+}
+
+export function expectationProblems(field: FieldConfig, { must, may }: Expectation, path: string): readonly string[] {
   const unknown = [...new Set([...must, ...may])].filter((value) => !isValue(field, value));
   if (unknown.length > 0) return unknown.map((value) => `${path}: the field has no value ${JSON.stringify(value)}`);
-  return must.every((value) => may.includes(value)) ? [] : [`${path}: "may" must hold each value of "must"`];
+  if (!must.every((value) => may.includes(value))) return [`${path}: "may" must hold each value of "must"`];
+  return canBeMet(field, { must, may })
+    ? []
+    : [`${path}: no proposal can meet it, because the field takes ${TAKES[field.choose]}`];
 }
 
 const repeated = (values: readonly string[]): readonly string[] =>
@@ -105,7 +120,7 @@ interface Known {
   readonly config: TriageConfig;
 }
 
-function allCorrectionProblems(corrections: readonly Correction[], known: Known): readonly string[] {
+export function allCorrectionProblems(corrections: readonly Correction[], known: Known): readonly string[] {
   const targets = corrections.map((each) => `${each.case} ${each.field}`);
   const twice = repeated(targets).map((target) => `corrections: ${target} is corrected twice`);
   const each = corrections.flatMap((correction, index) =>
@@ -114,11 +129,7 @@ function allCorrectionProblems(corrections: readonly Correction[], known: Known)
   return [...twice, ...each];
 }
 
-export function setProblems(
-  set: ScoreSet,
-  config: TriageConfig,
-  corrections: readonly Correction[],
-): readonly string[] {
+function setProblems(set: ScoreSet, config: TriageConfig, corrections: readonly Correction[]): readonly string[] {
   const wrongFields = fieldProblems(set, config);
   if (wrongFields.length > 0) return wrongFields;
   return [...caseProblems(set, config), ...allCorrectionProblems(corrections, { set, config })];

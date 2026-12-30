@@ -8,7 +8,9 @@ export const committedFiles = (listed: string): readonly CommittedFile[] =>
     return blob === undefined || path === undefined ? [] : [{ blob, path }];
   });
 
-const endsWithPath = (path: string, ending: string): boolean => `/${path}`.endsWith(`/${ending}`);
+export const folded = (path: string): string => path.normalize('NFC').toLowerCase();
+
+const endsWithPath = (path: string, ending: string): boolean => `/${folded(path)}`.endsWith(`/${folded(ending)}`);
 
 function foldersOf(path: string): readonly string[] {
   const names = path.split('/').slice(0, -1);

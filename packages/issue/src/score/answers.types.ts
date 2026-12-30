@@ -18,7 +18,12 @@ export interface Answers {
 }
 
 export type ParsedAnswers =
-  | { readonly kind: 'parsed'; readonly set: ScoreSet; readonly neverMiss: NeverMiss }
+  | {
+      readonly kind: 'parsed';
+      readonly set: ScoreSet;
+      readonly neverMiss: NeverMiss;
+      readonly notScored: readonly string[];
+    }
   | { readonly kind: 'refused'; readonly problems: readonly string[] };
 
 export interface AnswersFiles {

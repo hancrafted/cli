@@ -1,5 +1,16 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { sourceTreeRoot } from '@hancrafted/host';
@@ -91,6 +102,17 @@ function buildProject(): void {
   fakeKeychain();
 }
 
+function commitAnswers(): void {
+  const folder = join(project, 'committed');
+  if (existsSync(folder)) return;
+  cpSync(join(project, 'score'), folder, { recursive: true });
+  put(join(folder, 'answers.json'), `${readFileSync(join(folder, 'answers.json'), 'utf8')}\n`);
+  git('add', 'committed');
+  git('commit', '--quiet', '--message', 'answers');
+  put(join(folder, 'answers.json'), `${readFileSync(join(folder, 'answers.json'), 'utf8')}\n`);
+  symlinkSync(folder, join(project, 'linked'));
+}
+
 const issue = (...args: string[]) =>
   spawnSync(process.execPath, [entry, 'issue', ...args], { cwd: project, env: environment(), encoding: 'utf8' });
 
@@ -128,7 +150,7 @@ describe('success cases', () => {
 
   it.runIf(onMac)('scores its answers and compares two lists, without a change to the project', () => {
     // ARRANGE
-    const expected = '| priority (P1) | agent | 1 of 1 | 0 | 0 | not judged |';
+    const expected = '| priority (P1) | agent | 1 of 1 | 1 of 1 | 0 | 0 | 0 | 0 | not judged |';
     const [first, second] = [listedBy(list()), listedBy(list())];
     // ACT
     const scored = issue('score', 'labels', '--set', 'score', '--model', 'stand-in');
@@ -140,14 +162,15 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
-  it.runIf(onMac)('starts no score when the commit holds the answers', () => {
+  it.runIf(onMac).each([
+    ['its own name', 'committed'],
+    ['its name in other letters', 'COMMITTED'],
+    ['a link to it', 'linked'],
+  ])('starts no score when the commit holds the answers and --set gives %s', (_how, set) => {
     // ARRANGE
-    const folder = join(project, 'committed');
-    cpSync(join(project, 'score'), folder, { recursive: true });
-    git('add', 'committed');
-    git('commit', '--quiet', '--message', 'answers');
+    commitAnswers();
     // ACT
-    const run = issue('score', 'labels', '--set', 'committed', '--model', 'stand-in');
+    const run = issue('score', 'labels', '--set', set, '--model', 'stand-in');
     // ASSERT
     expect([run.status, run.stderr.includes('holds the answer key')]).toEqual([2, true]);
   });

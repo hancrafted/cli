@@ -1,4 +1,4 @@
-import type { Tally } from './score.types.ts';
+import type { Correction, Tally } from './score.types.ts';
 
 export interface Wrong {
   readonly id: string;
@@ -9,13 +9,23 @@ export interface Wrong {
   readonly problem?: string;
 }
 
-export interface Caught {
-  readonly field: string;
-  readonly values: readonly string[];
-  readonly scorer: Tally['scorer'];
+export interface Removed extends Wrong {
+  readonly correction: Pick<Correction, 'reason' | 'by'>;
+}
+
+export interface Counted {
   readonly caught: number;
   readonly outOf: number;
   readonly missed: readonly Wrong[];
   readonly falseAlarms: readonly Wrong[];
+}
+
+export interface Caught {
+  readonly field: string;
+  readonly values: readonly string[];
+  readonly scorer: Tally['scorer'];
+  readonly before: Counted;
+  readonly after: Counted;
+  readonly removed: readonly Removed[];
   readonly met: boolean;
 }

@@ -47,7 +47,20 @@ const againNote: Note = ({ result: { results } }) => {
   return `Run again after a failure of the run itself: ${count} ${count === 1 ? 'case' : 'cases'}.`;
 };
 
-const NOTES: readonly Note[] = [standInNote, partialNote, differsNote, jevNote, incompleteNote, againNote];
+const notScoredNote: Note = ({ notScored = [] }) =>
+  notScored.length === 0
+    ? undefined
+    : `Not scored, because answers.json holds no answer for them: ${notScored.join(', ')}.`;
+
+const NOTES: readonly Note[] = [
+  standInNote,
+  partialNote,
+  differsNote,
+  jevNote,
+  incompleteNote,
+  againNote,
+  notScoredNote,
+];
 
 export function headLines(scored: Scored): readonly string[] {
   const notes = NOTES.flatMap((note) => note(scored) ?? []);

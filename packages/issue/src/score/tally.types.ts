@@ -9,6 +9,7 @@ export interface Scored {
   readonly result: ScoreResult;
   readonly differs: readonly string[];
   readonly neverMiss?: NeverMiss;
+  readonly notScored?: readonly string[];
 }
 
 export interface Spending {

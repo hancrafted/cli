@@ -47,8 +47,8 @@ const filesOf = ({ config = projectConfig(), tickets = projectTickets(), files =
 
 const BLOB = 'feedfacefeedfacefeedfacefeedfacefeedface';
 
-function gitAnswer(args: readonly string[], { commit = COMMIT, tracked = [] }: ProjectWorld): string {
-  if (args.includes('--show-toplevel')) return `${PROJECT}\n`;
+function gitAnswer(args: readonly string[], { commit = COMMIT, tracked = [], top = PROJECT }: ProjectWorld): string {
+  if (args.includes('--show-toplevel')) return `${top}\n`;
   if (args[0] === 'hash-object') return `${BLOB}\n`;
   if (args[0] === 'ls-tree') return tracked.map((path) => `100644 blob ${'0'.repeat(40)}\t${path}\0`).join('');
   return `${commit}\n`;
@@ -57,6 +57,7 @@ function gitAnswer(args: readonly string[], { commit = COMMIT, tracked = [] }: P
 export async function inProject(world: ProjectWorld = {}) {
   const ports = memoryPorts({
     files: filesOf(world),
+    symlinks: world.links ?? {},
     assets: { 'packages/issue/assets/triage/SKILL.md': '# Triage' },
     variables: world.variables ?? {},
     startedAt: Date.parse('2026-12-30T10:00:00Z'),

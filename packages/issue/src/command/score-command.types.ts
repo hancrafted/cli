@@ -20,6 +20,7 @@ export interface Basis {
   readonly set: ScoreSet;
   readonly corrections: readonly Correction[];
   readonly neverMiss?: NeverMiss;
+  readonly notScored?: readonly string[];
   readonly keyFile: string;
 }
 

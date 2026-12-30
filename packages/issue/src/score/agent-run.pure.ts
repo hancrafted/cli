@@ -1,7 +1,7 @@
 import type { AgentAnswer } from '@hancrafted/kernel';
 import { modelAnswered } from '../triage/judge-run.pure.ts';
 import type { JudgedRun } from '../triage/run-triage.types.ts';
-import type { AgentRun, CaseRun, Measured, ScoreResult } from './score.types.ts';
+import type { AgentRun, CaseRun, JevAnswers, JevRun, Measured, ScoreResult } from './score.types.ts';
 
 function runFailed(answer: AgentAnswer | undefined): boolean {
   if (answer === undefined || modelAnswered(answer) === false) return true;
@@ -20,11 +20,19 @@ export function agentRunOf({ judged, answer }: JudgedRun): AgentRun {
   return { kind: runFailed(answer) ? 'run-failed' : 'refused', problems: judged.problems, ...measured };
 }
 
+type Results = Pick<ScoreResult, 'results'>;
+
+export const caseRunOf = ({ results }: Results, id: string): CaseRun | undefined =>
+  Object.hasOwn(results, id) ? results[id] : undefined;
+
+export const jevRunOf = ({ answers }: Pick<JevAnswers, 'answers'>, id: string): JevRun | undefined =>
+  Object.hasOwn(answers, id) ? answers[id] : undefined;
+
 export const hasAnswer = (run: CaseRun | undefined): boolean => run !== undefined && run.agent.kind !== 'run-failed';
 
 export function caseRunAfter(before: CaseRun | undefined, agent: AgentRun): CaseRun {
   return before === undefined ? { agent } : { agent, earlier: [...(before.earlier ?? []), before.agent] };
 }
 
-export const leftIn = ({ selected, results }: ScoreResult): readonly string[] =>
-  selected.filter((id) => !hasAnswer(results[id]));
+export const leftIn = (result: ScoreResult): readonly string[] =>
+  result.selected.filter((id) => !hasAnswer(caseRunOf(result, id)));

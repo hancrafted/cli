@@ -1,5 +1,5 @@
 import { printable } from '../command/printable.pure.ts';
-import { hasAnswer } from './agent-run.pure.ts';
+import { caseRunOf, hasAnswer, jevRunOf } from './agent-run.pure.ts';
 import { commonestLabels } from './commonest.pure.ts';
 import { corrected, isRight, labelsOf } from './expected.pure.ts';
 import { neverMissLines } from './never-miss-text.pure.ts';
@@ -87,7 +87,7 @@ const expectedText = ({ must, may }: Expectation): string => {
 };
 
 function missLines(scored: Scored, each: ScoreCase): readonly string[] {
-  const run = scored.result.results[each.id]?.agent;
+  const run = caseRunOf(scored.result, each.id)?.agent;
   if (run?.kind !== 'proposed') return [];
   const { proposal } = run;
   const labels = labelsOf(proposal);
@@ -109,8 +109,8 @@ const problemsOf = (run: AgentRun | undefined): readonly string[] =>
 
 function agentLines({ result }: Scored, cases: readonly ScoreCase[], answered: boolean): readonly string[] {
   return cases
-    .filter(({ id }) => hasAnswer(result.results[id]) === answered)
-    .map((each) => ({ each, problems: problemsOf(result.results[each.id]?.agent) }))
+    .filter(({ id }) => hasAnswer(caseRunOf(result, id)) === answered)
+    .map((each) => ({ each, problems: problemsOf(caseRunOf(result, each.id)?.agent) }))
     .filter(({ problems }) => problems.length > 0)
     .map(({ each, problems }) => problemLine(each, problems));
 }
@@ -118,7 +118,7 @@ function agentLines({ result }: Scored, cases: readonly ScoreCase[], answered: b
 function jevLines({ result: { jev } }: Scored, cases: readonly ScoreCase[]): readonly string[] {
   if (jev === undefined) return [];
   return cases.flatMap((each) => {
-    const answer = jev.answers[each.id];
+    const answer = jevRunOf(jev, each.id);
     const problems = answer === undefined ? ['not asked'] : answer.problems;
     return problems === undefined ? [] : [problemLine(each, problems)];
   });

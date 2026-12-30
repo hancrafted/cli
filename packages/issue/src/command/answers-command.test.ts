@@ -1,6 +1,6 @@
 import type { AbsolutePath, AgentTask } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
-import { projectTickets } from '../fixtures/project-fixtures.pure.ts';
+import { projectTicket, projectTickets } from '../fixtures/project-fixtures.pure.ts';
 import { byTheRules, inProject, PROJECT, ticketIn } from './testing/project-world.impure.ts';
 
 const SCORE = ['score', 'labels', '--set', 'labels', '--model', 'm'];
@@ -30,6 +30,23 @@ const answersWorld = (changes: object = {}, tickets: unknown = projectTickets())
 const failingFor = (title: string) => (task: AgentTask) =>
   ticketIn(task).title === title ? { exitCode: 1 } : byTheRules(task);
 
+type Actual = Awaited<ReturnType<typeof inProject>>;
+
+function storedIn({ ports }: Actual): { readonly file: string; readonly text: string } {
+  const file = `${SCORES}/${ports.fs.list(SCORES)?.[0]?.name}`;
+  const read = ports.fs.read(file as AbsolutePath);
+  return { file, text: read.kind === 'text' ? read.text : '' };
+}
+
+async function storedScore() {
+  const world = answersWorld({ answers: { ...ANSWERS, 'REQ-2': by('P1', 'vans') } });
+  const first = await inProject(world);
+  const { file, text } = storedIn(first);
+  return { code: first.code, file, files: { ...world.files, [file]: text } };
+}
+
+const rescoring = (file: string) => ['score', 'labels', '--set', 'labels', '--rescore', file];
+
 const linesOf = (text: string): readonly string[] => text.split('\n');
 
 describe('success cases', () => {
@@ -42,8 +59,8 @@ describe('success cases', () => {
     expect([actual.code, linesOf(actual.out)]).toEqual([
       0,
       expect.arrayContaining([
-        '| priority (P1) | agent | 1 of 1 | 0 | 0 | yes |',
-        '| priority (P1) | keyword rule | 0 of 1 | 1 | 1 | no |',
+        '| priority (P1) | agent | 1 of 1 | 1 of 1 | 0 | 0 | 0 | 0 | yes |',
+        '| priority (P1) | keyword rule | 0 of 1 | 0 of 1 | 1 | 1 | 1 | 1 | no |',
         '- REQ-1 priority: false alarm, expected P3, named P1. Keyword rule.',
       ]),
     ]);
@@ -88,6 +105,132 @@ describe('failure cases', () => {
     expect([actual.code, linesOf(actual.out)]).toEqual([1, expect.arrayContaining([expected])]);
   });
 
+  it('names each ticket of the file that has no answer', async () => {
+    // ARRANGE
+    const answers = { 'REQ-3': by('P1', 'bakehouse') };
+    const expected = 'Not scored, because answers.json holds no answer for them: REQ-1, REQ-2.';
+    // ACT
+    const actual = await inProject(answersWorld({ answers }));
+    const json = await inProject({ ...answersWorld({ answers }), argv: [...SCORE, '--json'] });
+    // ASSERT
+    expect(linesOf(actual.out)).toContain(expected);
+    expect(JSON.parse(json.out).notScored).toEqual(['REQ-1', 'REQ-2']);
+  });
+
+  it('calls no bar met in the JSON of a partial run', async () => {
+    // ARRANGE
+    const world = { ...answersWorld(), argv: [...SCORE, '--only', 'REQ-3', '--json'] };
+    // ACT
+    const actual = await inProject(world);
+    // ASSERT
+    expect([actual.code, JSON.parse(actual.out).neverMiss.map(({ met }: { met: boolean }) => met)]).toEqual([
+      1,
+      [false, false],
+    ]);
+  });
+
+  it.each([
+    [
+      'answers.json',
+      { 'answers.json': `{"neverMiss":{"priority":["P1"]},"answers":{"A":1,"B":{},"\\u0041":2}}` },
+      'answers.json.answers: the key "A" is there twice',
+    ],
+    [
+      'an expected value of answers.json',
+      { 'answers.json': `{"answers":{"A":{"by":"x","expected":{"priority":"P1","priority":"P3"}}}}` },
+      'answers.json.answers.A.expected: the key "priority" is there twice',
+    ],
+    [
+      'corrections.json',
+      { 'corrections.json': `[{"case":"REQ-2","case":"REQ-1"}]` },
+      'corrections.json[0]: the key "case" is there twice',
+    ],
+  ])('refuses a key that is there twice in %s', async (_name, texts, problem) => {
+    // ARRANGE
+    const { files, ...world } = answersWorld();
+    const changed = Object.fromEntries(
+      Object.entries(texts).map(([name, text]) => [`${PROJECT}/labels/${name}`, text]),
+    );
+    // ACT
+    const actual = await inProject({ ...world, files: { ...files, ...changed } });
+    // ASSERT
+    expect([actual.code, actual.err.includes(problem), actual.tasks]).toEqual([2, true, []]);
+  });
+
+  it.each([
+    ['an unknown value', { must: ['P9'], may: ['P9'] }, 'corrections[0].expected: the field has no value "P9"'],
+    [
+      'two values for a field that takes one',
+      { must: ['P1', 'P2'], may: ['P1', 'P2'] },
+      'corrections[0].expected: no proposal can meet it, because the field takes exactly one value',
+    ],
+  ])('refuses a correction with %s before any agent starts', async (_name, expected, problem) => {
+    // ARRANGE
+    const { files, ...world } = answersWorld();
+    const corrections = JSON.stringify([{ case: 'REQ-2', field: 'priority', expected, reason: 'r', by: 'x' }]);
+    // ACT
+    const actual = await inProject({
+      ...world,
+      files: { ...files, [`${PROJECT}/labels/corrections.json`]: corrections },
+    });
+    // ASSERT
+    expect([actual.code, actual.err.includes(problem), actual.tasks]).toEqual([2, true, []]);
+  });
+
+  it.each([
+    ['is written with other letters than in the commit', { tracked: ['Labels/answers.json'] }],
+    ['is reached by a working directory with other letters', { tracked: ['labels/notes.txt'], top: '/SHOP' }],
+  ])('starts no agent when the set folder %s', async (_name, changes) => {
+    // ARRANGE
+    const world = { ...answersWorld(), ...changes };
+    // ACT
+    const actual = await inProject(world);
+    // ASSERT
+    expect([actual.code, actual.err.includes('holds the answer key'), actual.tasks]).toEqual([2, true, []]);
+  });
+
+  it('refuses a link in the set folder, because it can lead to a file of the commit', async () => {
+    // ARRANGE
+    const { files, ...world } = answersWorld();
+    const { [`${PROJECT}/labels/answers.json`]: answers = '', ...others } = files;
+    const links = { [`${PROJECT}/labels/answers.json`]: `${PROJECT}/notes.json` };
+    // ACT
+    const actual = await inProject({ ...world, files: { ...others, [`${PROJECT}/notes.json`]: answers }, links });
+    // ASSERT
+    expect([actual.code, actual.err.includes('/shop/labels/answers.json is a link'), actual.tasks]).toEqual([
+      2,
+      true,
+      [],
+    ]);
+  });
+
+  it('asks for a folder of its own when the set folder is the whole repository', async () => {
+    // ARRANGE
+    const files = {
+      [`${PROJECT}/answers.json`]: JSON.stringify({ neverMiss: { priority: ['P1'] }, answers: ANSWERS }),
+    };
+    const argv = ['score', 'labels', '--set', '.', '--model', 'm'];
+    // ACT
+    const actual = await inProject({ argv, files, tracked: ['README.md'] });
+    // ASSERT
+    expect([actual.code, actual.err.includes('put the answers into a folder of their own'), actual.tasks]).toEqual([
+      2,
+      true,
+      [],
+    ]);
+  });
+
+  it('refuses to score a stored result again when the text of a ticket changed', async () => {
+    // ARRANGE
+    const { files, file } = await storedScore();
+    const tickets = projectTickets().map((ticket) => ({ ...ticket, text: `${ticket.text} More.` }));
+    const changed = { ...files, [`${PROJECT}/labels/tickets.json`]: JSON.stringify(tickets) };
+    // ACT
+    const actual = await inProject({ argv: rescoring(file), files: changed });
+    // ASSERT
+    expect([actual.code, actual.err.includes('was measured on another set')]).toEqual([2, true]);
+  });
+
   it('counts an urgent ticket whose run failed as missed', async () => {
     // ARRANGE
     const expected = '- REQ-3 priority: missed, expected P1, not triaged: run the agent: the agent ended with code 1';
@@ -100,7 +243,7 @@ describe('failure cases', () => {
   it('does not meet the bar with a set that holds no urgent ticket', async () => {
     // ARRANGE
     const answers = { 'REQ-1': by('P3', 'vans') };
-    const expected = '| priority (P1) | agent | 0 of 0 | 0 | 0 | nothing to catch |';
+    const expected = '| priority (P1) | agent | 0 of 0 | 0 of 0 | 0 | 0 | 0 | 0 | nothing to catch |';
     // ACT
     const actual = await inProject(answersWorld({ answers }));
     // ASSERT
@@ -123,35 +266,61 @@ describe('failure cases', () => {
     [
       'an answer for a ticket that is not in the file',
       { answers: { 'REQ-9': by('P1', 'vans') } },
-      'answers.REQ-9: the file holds no ticket "REQ-9"',
+      'answers.json.answers.REQ-9: the file holds no ticket "REQ-9"',
     ],
     [
       'a value that the field does not have',
       { answers: { 'REQ-1': by('P9', 'vans') } },
-      'set.cases: REQ-1.priority: the field has no value "P9"',
+      'answers.json.answers.REQ-1.expected.priority: the field has no value "P9"',
     ],
     [
       'a ticket without a value for a field that others have',
       { answers: { ...ANSWERS, 'REQ-1': { by: 'x', expected: { priority: 'P1' } } } },
-      'set.cases: REQ-1 expects nothing for the field "team"',
+      'answers.json.answers.REQ-1.expected: has no value for the field "team"',
     ],
     [
       'an answer that nobody decided',
       { answers: { 'REQ-1': { expected: { priority: 'P1' } } } },
-      'answers.answers.REQ-1.by: must be a text that is not empty',
+      'answers.json.answers.REQ-1.by: must be a text that is not empty',
     ],
     [
       'a value of neverMiss that the field does not have',
       { neverMiss: { priority: ['P0'] } },
-      'answers.neverMiss.priority: the field has no value "P0"',
+      'answers.json.neverMiss.priority: the field has no value "P0"',
     ],
     [
       'neverMiss for a field that the config does not have',
       { neverMiss: { colour: ['red'] } },
-      'answers.neverMiss.colour: the config has no field "colour"',
+      'answers.json.neverMiss.colour: the config has no field "colour"',
     ],
-    ['no bar at all', { neverMiss: {} }, 'answers: names no bar: add "neverMiss" or "bars"'],
-    ['no answer at all', { answers: {} }, 'answers.answers: must not be empty'],
+    ['no bar at all', { neverMiss: {} }, 'answers.json: names no bar: add "neverMiss" or "bars"'],
+    ['no answer at all', { answers: {} }, 'answers.json.answers: must not be empty'],
+    [
+      'two values for a field that takes one',
+      { answers: { 'REQ-1': { by: 'x', expected: { priority: ['P1', 'P2'] } } } },
+      'answers.json.answers.REQ-1.expected.priority: no proposal can meet it, because the field takes exactly one value',
+    ],
+    [
+      'no value for a field that takes one',
+      { answers: { 'REQ-1': { by: 'x', expected: { priority: [] } } } },
+      'answers.json.answers.REQ-1.expected.priority: no proposal can meet it, because the field takes exactly one value',
+    ],
+    [
+      'a field that the config does not have',
+      { answers: { 'REQ-1': { by: 'x', expected: { colour: 'red' } } } },
+      'answers.json.answers.REQ-1.expected.colour: the config has no field "colour"',
+    ],
+    ['a bar for an unknown field', { bars: { size: 1 } }, 'answers.json.bars.size: the config has no field "size"'],
+    [
+      'words for an unknown field',
+      { keywords: { colour: { red: ['x'] } } },
+      'answers.json.keywords.colour: the config has no field "colour"',
+    ],
+    [
+      'words for an unknown value',
+      { keywords: { priority: { P9: ['x'] } } },
+      'answers.json.keywords.priority: the field has no value "P9"',
+    ],
   ])('refuses %s before any agent starts', async (_name, changes, problem) => {
     // ARRANGE
     const world = answersWorld(changes);
@@ -172,30 +341,48 @@ describe('edge cases', () => {
     expect([actual.code, actual.tasks.length]).toEqual([0, 1]);
   });
 
-  it('judges a stored result again with a correction of today, without an agent', async () => {
+  it('judges a stored result again with a correction of today, and names the miss that it removed', async () => {
     // ARRANGE
-    const first = await inProject(answersWorld({ answers: { ...ANSWERS, 'REQ-2': by('P1', 'vans') } }));
-    const [stored] = first.ports.fs.list(SCORES) ?? [];
-    const file = `${SCORES}/${stored?.name}` as AbsolutePath;
-    const text = first.ports.fs.read(file);
-    const world = answersWorld({ answers: { ...ANSWERS, 'REQ-2': by('P1', 'vans') } });
+    const { files, file, code } = await storedScore();
     const corrections = [
-      {
-        case: 'REQ-2',
-        field: 'priority',
-        expected: { must: ['P2'], may: ['P2'] },
-        reason: 'it was not urgent',
-        by: 'x',
-      },
+      { case: 'REQ-2', field: 'priority', expected: { must: ['P2'], may: ['P2'] }, reason: 'it was calm', by: 'Kim' },
     ];
-    const files = {
-      ...world.files,
-      [file]: text.kind === 'text' ? text.text : '',
-      [`${PROJECT}/labels/corrections.json`]: JSON.stringify(corrections),
-    };
+    const expected = [
+      '| priority (P1) | agent | 1 of 2 | 1 of 1 | 1 | 0 | 0 | 0 | yes |',
+      '- REQ-2 priority: miss removed by a correction of Kim: it was calm; expected P1, named P2. Reason: it is P2; quote: "Report REQ-2"',
+    ];
+    const world = { files: { ...files, [`${PROJECT}/labels/corrections.json`]: JSON.stringify(corrections) } };
     // ACT
-    const actual = await inProject({ argv: ['score', 'labels', '--set', 'labels', '--rescore', file], files });
+    const actual = await inProject({ ...world, argv: rescoring(file) });
+    const json = await inProject({ ...world, argv: [...rescoring(file), '--json'] });
     // ASSERT
-    expect([first.code, actual.code, actual.tasks]).toEqual([1, 0, []]);
+    expect([code, actual.code, actual.tasks]).toEqual([1, 0, []]);
+    expect(linesOf(actual.out)).toEqual(expect.arrayContaining(expected));
+    expect(JSON.parse(json.out).neverMiss[0]).toMatchObject({
+      before: { caught: 1, outOf: 2, missed: [{ id: 'REQ-2' }] },
+      after: { caught: 1, outOf: 1, missed: [] },
+      removed: [{ id: 'REQ-2', named: ['P2'], correction: { reason: 'it was calm', by: 'Kim' } }],
+    });
+  });
+
+  it.each(['__proto__', 'constructor'])('scores a ticket whose name is %s, and scores it again', async (id) => {
+    // ARRANGE
+    const tickets = [projectTicket(id, 'The oven is warm.'), projectTicket('B', 'The oven is warm.')];
+    const world = answersWorld({}, tickets);
+    const answers = `{"${id}":${JSON.stringify(by('P1', 'bakehouse'))},"B":${JSON.stringify(by('P1', 'bakehouse'))}}`;
+    const text = `{"neverMiss":{"priority":["P1"]},"answers":${answers}}`;
+    const files = { ...world.files, [`${PROJECT}/labels/answers.json`]: text };
+    const expected = '| priority (P1) | agent | 2 of 2 | 2 of 2 | 0 | 0 | 0 | 0 | yes |';
+    // ACT
+    const first = await inProject({ ...world, files });
+    const stored = storedIn(first);
+    const again = await inProject({ argv: rescoring(stored.file), files: { ...files, [stored.file]: stored.text } });
+    // ASSERT
+    expect([first.code, linesOf(first.out), again.code, linesOf(again.out)]).toEqual([
+      0,
+      expect.arrayContaining([expected]),
+      0,
+      expect.arrayContaining([expected]),
+    ]);
   });
 });
