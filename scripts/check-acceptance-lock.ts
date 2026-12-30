@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { approvalsOf, isAcceptanceFile, refusalsOf } from './acceptance-lock.ts';
+import { type Approval, approvalsOf, isAcceptanceFile, newApprovals, refusalsOf } from './acceptance-lock.ts';
 
 const APPROVALS = 'scripts/acceptance-changes.json';
-const INTEGRATION_BRANCHES = 'refs/remotes/origin/epic/';
+const INTEGRATION_BRANCH = 'refs/remotes/origin/epic/vision-refactor';
 const DEFAULT_BRANCH = 'refs/remotes/origin/main';
 
 function git(...args: string[]): string {
@@ -28,7 +28,7 @@ const commitsSince = (ref: string): number => Number(git('rev-list', '--count', 
 function targetRef(): string {
   const { GITHUB_BASE_REF: target } = process.env;
   if (target !== undefined && target !== '') return `refs/remotes/origin/${target}`;
-  const refs = git('for-each-ref', '--format=%(refname)', DEFAULT_BRANCH, INTEGRATION_BRANCHES)
+  const refs = git('for-each-ref', '--format=%(refname)', DEFAULT_BRANCH, INTEGRATION_BRANCH)
     .split('\n')
     .filter(Boolean);
   const [nearest] = refs
@@ -36,6 +36,11 @@ function targetRef(): string {
     .toSorted((a, b) => a.distance - b.distance);
   if (nearest === undefined) throw new Error('no branch to compare with: fetch origin/main first');
   return nearest.ref;
+}
+
+function approvalsAt(commit: string): Approval[] {
+  const exists = git('ls-tree', '--name-only', commit, '--', APPROVALS) !== '';
+  return exists ? approvalsOf(JSON.parse(showAt(commit, APPROVALS))) : [];
 }
 
 function main(): void {
@@ -48,14 +53,16 @@ function main(): void {
   const refusals = refusalsOf({
     base: new Map(before.map((path) => [path, showAt(base, path)])),
     head: new Map(now.map((path) => [path, readFileSync(path, 'latin1')])),
-    approvals: approvalsOf(JSON.parse(readFileSync(APPROVALS, 'utf8'))),
+    approvals: newApprovals(approvalsAt(base), approvalsOf(JSON.parse(readFileSync(APPROVALS, 'utf8')))),
     sha256Of,
   });
   for (const { path, what, sha256 } of refusals)
     console.error(
       `${path}: ${what} since ${target}. The Maintainer approves this first; then ${APPROVALS} names path, sha256 "${sha256}" and approvedIn.`,
     );
-  if (refusals.length === 0)
+  if (before.length === 0)
+    console.log(`acceptance lock: ${target} holds no Acceptance suite, so nothing is protected yet`);
+  else if (refusals.length === 0)
     console.log(`acceptance lock: ${before.length} files of ${target} are unchanged or approved`);
   process.exitCode = refusals.length === 0 ? 0 : 1;
 }

@@ -21,20 +21,22 @@ export interface Comparison {
 
 const REMOVED = 'removed';
 
-const ACCEPTANCE_FILE = /^(?:packages|tooling)\/[^/]+\/acceptance\/(.+)$/;
+const ACCEPTANCE_FILE = /^((?:packages|tooling)\/(?!node_modules\/)[^/]+\/acceptance\/)(.+)$/;
 const TEST_FILE = /\.test\.ts$/;
-const LITERAL = /('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)/;
+const VERBATIM = /(\/\/[^\n]*\n|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)/;
 const GAP_MARK = /(?<=\b(?:it|test)(?:\.\w+)*)\.fails\b/;
 
 export const isAcceptanceFile = (path: string): boolean => ACCEPTANCE_FILE.test(path);
 
-const insideSuite = (path: string): string => ACCEPTANCE_FILE.exec(path)?.[1] ?? path;
+const insideSuite = (path: string): string => ACCEPTANCE_FILE.exec(path)?.[2] ?? path;
+
+const suiteOf = (path: string): string => ACCEPTANCE_FILE.exec(path)?.[1] ?? '';
 
 const withoutLayout = (code: string): string => code.replace(/\s+/g, '').replace(/,(?=[)\]}])/g, '');
 
 const comparable = (text: string): string =>
   text
-    .split(LITERAL)
+    .split(VERBATIM)
     .map((part, index) => (index % 2 === 1 ? part : withoutLayout(part)))
     .join('');
 
@@ -50,9 +52,19 @@ function closesOnlyGaps(base: string, head: string): boolean {
 const keeps = (path: string, base: string, head: string): boolean =>
   base === head || (TEST_FILE.test(path) && closesOnlyGaps(base, head));
 
+const filesOf = (files: Files, suite: string): string[] => [...files.keys()].filter((path) => suiteOf(path) === suite);
+
 function movedTo(path: string, { base, head }: Comparison): string | undefined {
-  const candidates = [...head].filter(([other]) => !base.has(other) && insideSuite(other) === insideSuite(path));
-  return candidates.map(([, text]) => text).find((text) => keeps(path, base.get(path) ?? '', text));
+  const suite = suiteOf(path);
+  if (filesOf(head, suite).length > 0) return undefined;
+  const newSuites = new Set([...head.keys()].map(suiteOf).filter((other) => filesOf(base, other).length === 0));
+  const arrivedIn = (target: string): boolean =>
+    filesOf(base, suite).every((old) => {
+      const text = head.get(target + insideSuite(old));
+      return text !== undefined && keeps(old, base.get(old) ?? '', text);
+    });
+  const target = [...newSuites].find(arrivedIn);
+  return target === undefined ? undefined : head.get(target + insideSuite(path));
 }
 
 function refusalOf(path: string, before: string, comparison: Comparison): Refusal | undefined {
@@ -63,6 +75,14 @@ function refusalOf(path: string, before: string, comparison: Comparison): Refusa
   if (approvals.some((approval) => approval.path === path && approval.sha256 === sha256)) return undefined;
   return { path, what: after === undefined ? 'removed' : 'changed', sha256 };
 }
+
+export const newApprovals = (before: readonly Approval[], now: readonly Approval[]): Approval[] =>
+  now.filter(
+    (entry) =>
+      !before.some(
+        (old) => old.path === entry.path && old.sha256 === entry.sha256 && old.approvedIn === entry.approvedIn,
+      ),
+  );
 
 export const refusalsOf = (comparison: Comparison): Refusal[] =>
   [...comparison.base].flatMap(([path, before]) => refusalOf(path, before, comparison) ?? []);

@@ -72,7 +72,18 @@
   "zoneGlobs": {
     "acceptance": {
       "globs": ["packages/*/acceptance/**", "tooling/*/acceptance/**"],
-      "allow": ["kernel", "host", "slots", "verify", "verify:contract", "adr", "adr:contract", "init", "eval"]
+      "allow": [
+        "kernel",
+        "host",
+        "slots",
+        "verify",
+        "verify:contract",
+        "adr",
+        "adr:contract",
+        "init",
+        "eval",
+        "markdown"
+      ]
     },
     "kernel": {
       "globs": ["packages/kernel/src/**/*.types.ts", "packages/kernel/src/index.ts"],
@@ -280,12 +291,20 @@
       "phase": 1
     },
     {
+      "name": "browser",
+      "command": "npm",
+      "args": ["run", "-s", "install:browser"],
+      "plans": ["unit"],
+      "lane": "code",
+      "phase": 2
+    },
+    {
       "name": "slow",
       "command": "npm",
       "args": ["run", "-s", "test:slow"],
       "plans": ["unit"],
       "lane": "code",
-      "phase": 2
+      "phase": 3
     },
     {
       "name": "fallow-dead-code",

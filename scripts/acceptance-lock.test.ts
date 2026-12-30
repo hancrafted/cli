@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approvalsOf, type Approval, refusalsOf } from './acceptance-lock.ts';
+import { type Approval, approvalsOf, newApprovals, refusalsOf } from './acceptance-lock.ts';
 
 const SUITE = 'packages/slots/acceptance/pool.test.ts';
 const GOLDEN = 'packages/slots/acceptance/expected/pool.json';
@@ -70,6 +70,30 @@ describe('failure cases', () => {
       expect(actual).toEqual([`${SUITE} changed`]);
     });
 
+    it('refuses a test that moved away from its expected file', () => {
+      // ARRANGE
+      const base = { [SUITE]: 'a', [GOLDEN]: '1' };
+      const head = {
+        [GOLDEN]: '1',
+        'packages/pool/acceptance/pool.test.ts': 'a',
+        'packages/pool/acceptance/expected/pool.json': '2',
+      };
+      // ACT
+      const actual = refused(base, head);
+      // ASSERT
+      expect(actual).toEqual([`${SUITE} removed`]);
+    });
+
+    it('refuses an assertion that became part of a comment', () => {
+      // ARRANGE
+      const base = `it.fails('a', () => {\n  // ASSERT\n  expect(1).toBe(2);\n});\n`;
+      const head = `it('a', () => {\n  // ASSERT expect(1).toBe(2);\n});\n`;
+      // ACT
+      const actual = refused({ [SUITE]: base }, { [SUITE]: head });
+      // ASSERT
+      expect(actual).toEqual([`${SUITE} changed`]);
+    });
+
     it('refuses a change made after the approval', () => {
       // ARRANGE
       const approval = { path: GOLDEN, sha256: 'hash of 2', approvedIn: TICKET };
@@ -77,6 +101,18 @@ describe('failure cases', () => {
       const actual = refused({ [GOLDEN]: '1' }, { [GOLDEN]: '3' }, [approval]);
       // ASSERT
       expect(actual).toEqual([`${GOLDEN} changed`]);
+    });
+  });
+
+  describe('newApprovals', () => {
+    it('drops an approval that the target branch already holds, so it allows no way back', () => {
+      // ARRANGE
+      const used = { path: GOLDEN, sha256: 'hash of 2', approvedIn: TICKET };
+      const fresh = { path: SUITE, sha256: 'removed', approvedIn: TICKET };
+      // ACT
+      const actual = newApprovals([used], [used, fresh]);
+      // ASSERT
+      expect(actual).toEqual([fresh]);
     });
   });
 

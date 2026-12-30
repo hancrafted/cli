@@ -108,9 +108,9 @@ describe('success cases', () => {
       expect(compared).toBeGreaterThan(built);
     });
 
-    it('unit runs the whole slow lane after the fast tests', async () => {
+    it('unit runs the whole slow lane after the fast tests and the browser install', async () => {
       // ARRANGE
-      const expected = [['test'], ['slow']];
+      const expected = [['test'], ['browser'], ['slow']];
       // ACT
       const phases = await phasesOf('unit');
       // ASSERT

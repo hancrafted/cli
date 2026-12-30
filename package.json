@@ -25,6 +25,7 @@
     "build:bin:windows-x64": "bun build --compile --target=bun-windows-x64 packages/cli/src/main.ts --outfile dist/hancrafted-windows-x64.exe",
     "check:linux-asset": "node scripts/linux-asset-check.ts",
     "check:locale-parity": "node scripts/locale-parity.ts",
+    "install:browser": "playwright install --with-deps chromium",
     "check:acceptance-lock": "node scripts/check-acceptance-lock.ts",
     "check:docs": "node packages/cli/src/main.ts markdown check && node packages/cli/src/main.ts markdown check --root .archgate --config .archgate/markdown-harness.config.yaml && npm run -s check:links && node scripts/check-glossaries.ts && npm run -s gen:agents:check",
     "check:links": "node scripts/check-links.ts AGENTS.md README.md .archgate/index.md 'docs/**/*.md' 'packages/*/docs/**/*.md' 'GLOSSARY*.md' 'packages/*/{GLOSSARY,README}.md' packages/eval/evals/README.md evals/README.md",

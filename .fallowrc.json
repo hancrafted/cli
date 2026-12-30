@@ -295,7 +295,9 @@
           "init",
           "init:pure",
           "eval",
-          "eval:pure"
+          "eval:pure",
+          "markdown",
+          "markdown:pure"
         ]
       },
       {
