@@ -62,7 +62,7 @@ function rule(action: string, filters: readonly string[]): string[] {
   return filters.length === 0 ? [] : [`(${action} ${filters.join(' ')})`];
 }
 
-function foldersAbove(path: string): string[] {
+export function foldersAbove(path: string): string[] {
   const folder = dirname(path);
   return folder === path ? [] : [folder, ...foldersAbove(folder)];
 }

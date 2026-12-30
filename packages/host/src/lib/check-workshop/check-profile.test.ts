@@ -16,24 +16,31 @@ const TAG = '3c17c25e-8b4a-4e73-9af1-06fb22f07cf6';
 
 const QUIET_REFUSALS = [
   '(deny file-write-data (literal "/dev/tty") (with no-report))',
-  '(deny mach-lookup (global-name "com.apple.logd") (global-name "com.apple.diagnosticd") (global-name "com.apple.coreservices.launchservicesd") (global-name "com.apple.system.notification_center") (with no-report))',
+  '(deny mach-lookup (global-name "com.apple.logd") (global-name "com.apple.diagnosticd") (global-name "com.apple.coreservices.launchservicesd") (global-name "com.apple.system.notification_center") (global-name "com.apple.SystemConfiguration.DNSConfiguration") (with no-report))',
   '(deny file-read-data (literal "/Users/account/.CFUserTextEncoding") (literal "/Users/account/Library/Preferences/.GlobalPreferences.plist") (literal "/Users/account/Library/Preferences/.GlobalPreferences_m.plist") (prefix "/Users/account/Library/Preferences/ByHost/.GlobalPreferences.") (with no-report))',
   '(deny system-info (info-type "net.link.addr") (info-type "vfs.disk-space") (with no-report))',
+  '(deny syscall-unix (syscall-number 142) (with no-report))',
+  '(deny sysctl-read (sysctl-name "net.routetable.0.0.3.0") (with no-report))',
 ];
 
 const REPORTED_RULES = [
-  '(deny process-exec* (file-mode #o4000) (file-mode #o2000) (literal "/usr/bin/sandbox-exec")',
+  '(deny process-exec* (file-mode #o4000) (file-mode #o2000) (literal "/usr/bin/sandbox-exec") (literal "/bin/launchctl")',
   '(deny system-mac-syscall (mac-syscall-number 0)',
   '(deny file-write-setugid',
   '(deny ipc-posix-sem*',
   '(deny syscall-unix (syscall-number 251) (syscall-number 252) (syscall-number 253) (syscall-number 255) (syscall-number 259) (syscall-number 265) (syscall-number 268) (syscall-number 270)',
   '(deny process-info*',
+  '(deny iokit-get-properties',
+  '(deny nvram*',
+  '(deny sysctl-read (sysctl-name "kern.uuid") (sysctl-name "kern.hostid") (sysctl-name "kern.bootuuid") (sysctl-name "kern.apfsprebootuuid") (sysctl-name "kern.bootsessionuuid") (sysctl-name-prefix "net.")',
+  '(deny mach-lookup (global-name "com.apple.SystemConfiguration.configd")',
+  '(deny file-read-data (subpath "/Library/Preferences/SystemConfiguration") (subpath "/Library/Logs") (subpath "/private/var/db/diagnostics") (subpath "/private/var/log")',
 ];
 
 const linesOf = (profile: string): string[] => profile.trimEnd().split('\n');
 
 describe('success cases', () => {
-  it('reports each refusal under the tag, except four rules for harmless tools that stay refusals', () => {
+  it('reports each refusal under the tag, except six rules for harmless tools that stay refusals', () => {
     // ARRANGE
     const tagged = `(with message "${TAG}"))`;
     // ACT
@@ -44,14 +51,15 @@ describe('success cases', () => {
     expect(denying.length).toBeGreaterThan(QUIET_REFUSALS.length + 4);
   });
 
-  it('refuses under the tag what macOS would refuse in silence or keep for the next run', () => {
+  it('refuses under the tag what macOS would refuse in silence, keep for the next run or tell about this Mac', () => {
     // ARRANGE
     const expected = REPORTED_RULES.map((rule) => `${rule} (with message "${TAG}"))`);
     // ACT
     const actual = linesOf(checkProfile(paths, TAG));
     // ASSERT
     expect(actual).toEqual(expect.arrayContaining(expected));
-    expect(actual[actual.indexOf(expected.at(-1) ?? '') + 1]).toBe('(allow process-info* (target same-sandbox))');
+    const ofOthers = REPORTED_RULES.indexOf('(deny process-info*');
+    expect(actual[actual.indexOf(expected[ofOthers] ?? '') + 1]).toBe('(allow process-info* (target same-sandbox))');
   });
 
   it('reports a question about a name in a closed folder, but not in the one that holds the clone', () => {
@@ -75,7 +83,35 @@ describe('success cases', () => {
     expect(actual[1]).toContain('(literal "/Users/account/.CFUserTextEncoding")');
     expect(actual[1]).toContain('(literal "/Users/account/bin/started us")');
     expect(actual[1]).not.toContain('project');
-    expect(actual).toHaveLength(2);
+    expect(actual).toHaveLength(3);
+  });
+
+  it('asks for no report about the clone and the folders above it, also below the home folder', () => {
+    // ARRANGE
+    const root = path('/Users/account/tmp/iso-1/copy');
+    const above = ['/Users/account/tmp/iso-1', '/Users/account/tmp', '/Users/account', '/Users', '/'];
+    const literals = above.map((folder) => `(literal "${folder}")`).join(' ');
+    // ACT
+    const actual = linesOf(checkProfile({ ...paths, root }, TAG)).filter((line) =>
+      line.startsWith('(allow file-test-existence'),
+    );
+    // ASSERT
+    expect(actual[0]).toContain('(subpath "/Users/account")');
+    expect(actual[1]).toContain(`(subpath "${root}")`);
+    expect(actual[1]).toContain(literals);
+    expect(actual[1]).not.toContain('(subpath "/Users/account/tmp")');
+    expect(actual[1]).not.toContain('(subpath "/Users/account/tmp/iso-1")');
+  });
+
+  it('asks for no report about the package files that npm looks for above the clone', () => {
+    // ARRANGE
+    const root = path('/tools/iso-1/copy');
+    // ACT
+    const actual = linesOf(checkProfile({ ...paths, root }, TAG));
+    // ASSERT
+    expect(actual).toContain(
+      '(allow file-test-existence (literal "/tools/iso-1/package.json") (subpath "/tools/iso-1/node_modules") (literal "/tools/package.json") (subpath "/tools/node_modules") (literal "/package.json") (subpath "/node_modules"))',
+    );
   });
 
   it('keeps the folders of PATH that a check can read', () => {
