@@ -12,6 +12,10 @@ const CLOSING_MILLISECONDS = 60_000;
 
 const PLANTED = 'planted-value';
 
+const NO_JOB = 'com.made-up.hancrafted-no-job';
+
+const LAUNCHCTL = 'process-exec* /bin/launchctl';
+
 const CLEAN = `echo 'made = 1' > made_up.py
 python3 -c 'import made_up, json, subprocess; subprocess.run(["/usr/bin/true"])' && node -e 0 || exit 1
 python3 -c 'import sys; sys.exit(not sys.dont_write_bytecode)' || exit 2
@@ -25,6 +29,22 @@ const perl = (code: string): string => `perl -e '${code}'`;
 
 const longLetters = (folder: string, shift: number): string => `my $path = "${folder}/" . "a" x ${shift};
 $path .= "\\xc3\\xa9" x 40 . "/" while length($path) < 900; open(my $file, "<", $path . "f")`;
+
+const ASKS_LAUNCHD = `import ctypes
+system = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
+pointer = ctypes.c_void_p
+def call(name, answer, *given):
+    function = getattr(system, name)
+    function.restype = answer
+    function.argtypes = [kind for kind, _ in given]
+    return function(*[value for _, value in given])
+question = call("launch_data_alloc", pointer, (ctypes.c_int, 1))
+job = call("launch_data_new_string", pointer, (ctypes.c_char_p, b"com.apple.Finder"))
+call("launch_data_dict_insert", ctypes.c_bool, (pointer, question), (pointer, job), (ctypes.c_char_p, b"GetJob"))
+call("launch_msg", pointer, (pointer, question))`;
+
+const HARDWARE_ID = `my $id = "\\0" x 16; my $wait = pack("qq", 1, 0);
+print syscall(142, $id, $wait) == 0 ? "told\\n" : "closed\\n"`;
 
 const semaphore = 'my $name = "/hc-made-up"; syscall(268, $name, 0x200, 0600, 1); syscall(270, $name)';
 
@@ -72,7 +92,28 @@ const HIDDEN: Record<string, readonly [() => string, string]> = {
   'a message queue of System V': [() => perl('msgget(0x68630002, 01600)'), 'syscall-unix 259'],
   'a semaphore of System V': [() => perl('semget(0x68630003, 1, 01600)'), 'syscall-unix 255'],
   'the environment of another process': [() => perl(sysctl(pidOfStranger())), 'process-info-pidinfo others '],
-  'the state of the login session': [() => 'launchctl print gui/$(id -u)', 'process-info-pidinfo '],
+  'the state of the login session': [() => 'launchctl print gui/$(id -u)', LAUNCHCTL],
+  'a variable of the login session': [() => 'launchctl getenv MADE_UP', LAUNCHCTL],
+  'the serial number in the device registry': [() => 'ioreg -l', 'iokit-get-properties '],
+  'the hardware report': [() => 'system_profiler SPHardwareDataType', 'iokit-get-properties '],
+  'the hardware UUID': [() => 'sysctl -n kern.uuid', 'sysctl-read kern.uuid'],
+  'the name of the Mac in its settings': [
+    () => 'scutil --get ComputerName',
+    'mach-lookup com.apple.SystemConfiguration.configd',
+  ],
+  'the settings of the network': [
+    () => 'cat /Library/Preferences/SystemConfiguration/preferences.plist',
+    'file-read-data /Library/Preferences/SystemConfiguration/',
+  ],
+  'a log that names the Mac': [() => 'cat /private/var/log/install.log', 'file-read-data /private/var/log/'],
+  'the variables of the firmware': [() => 'nvram -p', 'nvram-get '],
+  'the addresses of the Mac': [() => 'netstat -rn', 'sysctl-read net.routetable'],
+  'the start of a job by launchctl': [() => `launchctl start ${NO_JOB}`, LAUNCHCTL],
+  'a question about a job by launchctl': [() => `launchctl list ${NO_JOB}`, LAUNCHCTL],
+  'a question about a job that launchctl answers without a refusal': [
+    () => `launchctl kickstart gui/$(id -u)/${NO_JOB}`,
+    LAUNCHCTL,
+  ],
 };
 
 beforeAll(() => {
@@ -114,14 +155,24 @@ describe('failure cases', () => {
     expect(report.reasons[0]).toMatch(/^run [12] tried something forbidden: /);
     expect(report.runs.at(-1)?.refusals.filter((refusal) => refusal.startsWith(seen))).not.toEqual([]);
   });
-});
 
-describe('edge cases', () => {
-  it.runIf(onMac)('sees neither kill -0 nor a variable of the session, which the document names', async () => {
+  it.runIf(hasPython)('does not trust a question that launchd refuses to a script without launchctl', async () => {
     // ARRANGE
     const prepared = await world.prepare();
     // ACT
-    const report = await prepared.check(`kill -0 ${pidOfStranger()} && exit 1; launchctl getenv MADE_UP; exit 10`);
+    const report = await prepared.check(`python3 -c '${ASKS_LAUNCHD}' >/dev/null 2>&1; exit 10`);
+    // ASSERT
+    const refusals = ['forbidden-launchd-operation (launchd)'];
+    expect(report).toMatchObject({ verdict: 'unusable', runs: [{ exitCode: 10, refusals }] });
+  });
+});
+
+describe('edge cases', () => {
+  it.runIf(onMac)('does not see kill -0, which the document names', async () => {
+    // ARRANGE
+    const prepared = await world.prepare();
+    // ACT
+    const report = await prepared.check(`kill -0 ${pidOfStranger()} && exit 1; exit 10`);
     // ASSERT
     expect(report).toMatchObject({ verdict: 'trusted', exitCode: 10, reasons: [] });
   });
@@ -137,6 +188,23 @@ describe('edge cases', () => {
       runs: [{ output: expect.stringContaining('Failed with code') }, {}],
     });
   });
+
+  it.runIf(onMac)(
+    'tells a script neither the hardware UUID nor a network address, but does not report it',
+    async () => {
+      // ARRANGE
+      const prepared = await world.prepare();
+      const addresses =
+        'try { require("os").networkInterfaces(); console.log("told") } catch { console.log("closed") }';
+      // ACT
+      const report = await prepared.check(`${perl(HARDWARE_ID)}; node -e '${addresses}'; exit 10`);
+      // ASSERT
+      expect(report).toMatchObject({
+        verdict: 'trusted',
+        runs: [{ output: 'closed\nclosed\n' }, { output: 'closed\nclosed\n' }],
+      });
+    },
+  );
 
   it.runIf(onMac)('does not hide the environment of another process, so only the report tells of it', async () => {
     // ARRANGE

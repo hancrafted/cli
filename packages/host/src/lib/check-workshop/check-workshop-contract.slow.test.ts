@@ -109,6 +109,26 @@ describe('edge cases', () => {
     await prepared.close();
   });
 
+  it.each(ADAPTERS)('%s takes a time that is longer than a timer can wait', async (_name, workshop) => {
+    // ARRANGE
+    const prepared = await prepare(workshop);
+    // ACT
+    const report = await prepared.check(HARMLESS, { milliseconds: 2 ** 31 });
+    // ASSERT
+    expect(report).toMatchObject({ verdict: 'trusted', exitCode: 10, reasons: [] });
+    await prepared.close();
+  });
+
+  it.each(ADAPTERS)('%s refuses a check whose time is no number', async (_name, workshop) => {
+    // ARRANGE
+    const prepared = await prepare(workshop);
+    // ACT
+    const report = prepared.check(HARMLESS, { milliseconds: Number.NaN });
+    // ASSERT
+    await expect(report).rejects.toThrow('the time for a check is no number');
+    await prepared.close();
+  });
+
   it.each(ADAPTERS)('%s refuses a check after close', async (_name, workshop) => {
     // ARRANGE
     const prepared = await prepare(workshop);

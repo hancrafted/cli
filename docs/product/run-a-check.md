@@ -1,6 +1,6 @@
 ---
 title: Run a check
-description: How hancrafted runs an untrusted check script twice in a sandbox without a network, what `trusted` means, what makes its result unusable, how to give it a time limit, what the script gets, and which acts nobody sees. Read it before you write a check, prepare a copy for one or rely on its result.
+description: How hancrafted runs an untrusted check script twice in a sandbox without a network, what `trusted` means, what makes its result unusable, how to give it a time limit, what the script gets, which acts nobody sees, and what an output can still tell about this Mac. Read it before you write a check, prepare a copy for one or rely on its result.
 type: product
 ---
 
@@ -34,13 +34,13 @@ The result is `trusted` when both runs ended with the same exit code and nothing
 - A run took more than 2 minutes. It is then ended with all its processes.
 - The time that the caller gave is over. The only reason of `hancrafted` is then `no time left`.
 - A run was ended by a signal.
-- A run tried something forbidden, also when the script hid the failure. The reason names the act, the target and the program.
+- A run tried something forbidden, also when the script hid the failure. The reason names the act, the target and the program. When `launchd` refused something, the reason names `launchd`, because the log does not say which program asked. It can then come from a program outside the check.
 - A run asked for a name in a closed folder, for example with `test -e`, `test -r`, `stat` or `cd` on another checkout. macOS allows the question, so the script gets an answer that depends on this Mac.
 - The log of macOS held a line that `hancrafted` cannot read or cannot place during a run. This can come from another program.
 - The two runs ended with different codes.
 - The log of macOS did not show what `hancrafted` has to see there: a refusal of our own after each run, and a steady row of them around it. `hancrafted` first repeats such a run, at most three times in all.
 
-`check(script, { milliseconds })` ends in this time, repeated runs and the wait for an earlier check of the same copy included. When it is over, the script gets KILL, and `check` answers at once with the runs that were complete by then. No run starts after that. `close()` still waits until the last processes are gone.
+`check(script, { milliseconds })` ends in this time, repeated runs and the wait for an earlier check of the same copy included. When it is over, the script gets KILL, and `check` answers at once with the runs that were complete by then. No run starts after that. `close()` still waits until the last processes are gone. A time above 2,147,483,647 ms, which is almost 25 days, counts as this time. `NaN` is refused with `the time for a check is no number`.
 
 No limit depends on the clock of the system. Someone can set it during a check, and nothing changes.
 
@@ -56,9 +56,10 @@ After INT (Ctrl-C), TERM and HUP, `prepare` and `check` never answer, so the cal
 ## What a script can use
 
 - The files of its clone, and the programs of the system and of `/opt/homebrew`. A program below the home folder cannot start.
-- No program that runs as another user or group, such as `ps`, `top`, `crontab` or `su`, and no `sandbox-exec`. A check that uses one is `unusable`.
+- No program that runs as another user or group, such as `ps`, `top`, `crontab` or `su`, no `sandbox-exec` and no `launchctl`. A check that uses one is `unusable`.
 - A home folder and a temporary folder inside the clone. `mktemp` without a template ignores `TMPDIR` on macOS and is refused. Write `mktemp "$TMPDIR/name.XXXX"`.
 - `python3` without its cache of compiled modules, because `PYTHONDONTWRITEBYTECODE=1` is set. The locks and pools of its module `multiprocessing` need a named semaphore and make a check `unusable`.
+- Nothing that tells the serial number, the hardware UUID or the network addresses of this Mac, because the output of a check can be published. [What tells which Mac this is](#what-tells-which-mac-this-is) lists what is refused and what still gets out.
 - No network, no name lookup and no server, not even on `localhost`. A test that starts a server makes the check `unusable`.
 
 ## What nobody sees
@@ -66,9 +67,11 @@ After INT (Ctrl-C), TERM and HUP, `prepare` and `check` never answer, so the cal
 These acts never show in the log, so a check that does them can be `trusted`:
 
 - `kill -0` on a process outside, and other questions about a process that macOS allows, such as `getsid`. The script learns whether the process exists.
-- `launchctl getenv`. It is allowed and gives a variable of the login session.
-- Questions that macOS allows about the system: the list of processes by `sysctl`, the devices by `ioreg`, the time, the load and the host name.
-- A question about a name in the temporary folder that holds the clones, about the names of the closed folders themselves, and about names in `~/Library/Preferences`. Harmless tools ask there in each run. The content stays closed.
+- A question to `launchd` about a job that does not exist, from a program other than `launchctl`. The answer is that there is no such job. A question about a job that exists is refused and shows.
+- Changes of files in closed folders. A program that watches `/private` for changes gets the names of files that others change below `/private/tmp`, but not their content.
+- Questions that macOS allows about the system: the list of processes by `sysctl`, the time, the load and the host name.
+- A question about a name in the closed folder that holds the temporary folder. This is the whole closed folder, normally `/private/var/folders`, and not only the temporary folder. When the temporary folder is below the home folder, it is `/Users` without your home folder, so a question about any other name in your home folder still shows.
+- A question about the names of the closed folders themselves, about the folders above the clone, about `package.json` and `node_modules` in them, and about names in `~/Library/Preferences`. Harmless tools ask there in each run. The content stays closed.
 - A question about the script file that started `hancrafted`. macOS asks for it in the name of each program that we start.
 - A refusal that does not come from the sandbox, such as a file that belongs to another user, or a copy of a system program that macOS ends at its start.
 - Refusals that harmless tools cause in each run. The decision record lists them.
@@ -76,4 +79,24 @@ These acts never show in the log, so a check that does them can be `trusted`:
 
 A script can read the environment of other processes of the same user, `hancrafted` itself included, as [an isolated agent can](run-an-agent-isolated.md). No rule closes this. The log shows it, so the check is `unusable`, but the output of the run can hold what the script read. The script has no network to send it. Do not export a token in a shell while a check runs, and pass the output of an `unusable` check to nobody. A reason that names a refusal can hold such text too, because the script chooses the names of files and programs, so do not publish it either. `hancrafted issue triage` [does neither](../../packages/issue/docs/product/close-and-ready-a-ticket.md#what-the-comment-shows).
 
-`launchctl` cannot start, load or remove a job from inside, and it cannot change the variables of the session. A slow test tries this with jobs of its own.
+The program `launchctl` cannot start inside a check, so it cannot start, load or remove a job, and cannot read or change a variable of the session. Another program can still ask `launchd` directly. `launchd` refuses this too, and its refusal counts.
+
+## What tells which Mac this is
+
+The output of a check can end in a public ticket. So these are refused in a check, and all but the last two make it `unusable`:
+
+- the device registry with the serial number and the hardware UUID, which `ioreg` and `system_profiler` read
+- the values of `sysctl` that identify the Mac or its installation, such as `kern.uuid`, and everything below `net.`, such as routes and open connections
+- the settings of the system about its name and network, which `scutil` reads, and their files
+- the variables of the firmware, which `nvram` reads
+- the content of `/private/var/log`, `/private/var/db/diagnostics` and `/Library/Logs`
+- the hardware UUID by the system call `gethostuuid` and the list of network addresses, for example by `ifconfig` or `os.networkInterfaces()` of `node`. `sw_vers`, `plutil` and `npm` ask for them in each run. They get no answer, and nothing shows.
+- the settings of the name lookup, which `vitest` asks for in each run. They get no answer either, and nothing shows.
+
+These still get out, and a check that prints them can be `trusted`. Look for them before you publish an output:
+
+- The network name of the Mac, by `hostname`, `uname -n`, `$HOSTNAME` or `os.hostname()`. `bash` reads it at each start, and `node` ends when it gets no answer.
+- The name of your account and your full name, by `id`, `whoami` or `os.userInfo()`.
+- The UUID of the disk volume, by the system call `getattrlist`, which most programs use for other questions.
+- The model, the processor, the memory and the version of macOS.
+- A name in a file that every program can read outside the closed folders. The history of Homebrew in `/opt/homebrew/.git` holds the network name on the Mac where this was tried.

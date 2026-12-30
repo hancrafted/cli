@@ -1,6 +1,7 @@
+import { join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import type { CheckProfilePaths, Workbench } from './check-workshop.types.ts';
-import { closedFolders, quoted, sandboxProfile } from '../isolation/sandbox-profile.pure.ts';
+import { closedFolders, foldersAbove, quoted, sandboxProfile } from '../isolation/sandbox-profile.pure.ts';
 
 const DENYING = '(deny ';
 
@@ -15,7 +16,7 @@ const CALLS_THAT_MAKE_WHAT_OUTLIVES_A_RUN = [251, 252, 253, 255, 259, 265, 268, 
 const callNumbers = CALLS_THAT_MAKE_WHAT_OUTLIVES_A_RUN.map((number) => `(syscall-number ${number})`).join(' ');
 
 const NEVER_LOGGED_BY_THE_AGENT_PROFILE = [
-  `(deny process-exec* ${SETUID} ${SETGID} (literal "/usr/bin/sandbox-exec"))`,
+  `(deny process-exec* ${SETUID} ${SETGID} (literal "/usr/bin/sandbox-exec") (literal "/bin/launchctl"))`,
   `(deny system-mac-syscall (mac-syscall-number ${NEW_SANDBOX_CALL}))`,
   '(deny file-write-setugid)',
   '(deny ipc-posix-sem*)',
@@ -24,9 +25,37 @@ const NEVER_LOGGED_BY_THE_AGENT_PROFILE = [
   '(allow process-info* (target same-sandbox))',
 ];
 
+const IDS_OF_THIS_MAC = ['kern.uuid', 'kern.hostid', 'kern.bootuuid', 'kern.apfsprebootuuid', 'kern.bootsessionuuid'];
+
+const FOLDERS_THAT_NAME_THIS_MAC = [
+  '/Library/Preferences/SystemConfiguration',
+  '/Library/Logs',
+  '/private/var/db/diagnostics',
+  '/private/var/log',
+];
+
+const HARDWARE_UUID_CALL = 142;
+
+const NETWORK_ADDRESSES = 'net.routetable.0.0.3.0';
+
+const TELLING_WHICH_MAC_THIS_IS = [
+  '(deny iokit-get-properties)',
+  '(deny nvram*)',
+  `(deny sysctl-read ${IDS_OF_THIS_MAC.map((name) => `(sysctl-name "${name}")`).join(' ')} (sysctl-name-prefix "net."))`,
+  '(deny mach-lookup (global-name "com.apple.SystemConfiguration.configd"))',
+  `(deny file-read-data ${FOLDERS_THAT_NAME_THIS_MAC.map((folder) => `(subpath "${folder}")`).join(' ')})`,
+];
+
 const literals = (paths: readonly string[]): string => paths.map((path) => `(literal ${quoted(path)})`).join(' ');
 
 const isAbove = (folder: string, path: string): boolean => path.startsWith(`${folder}/`);
+
+const askedByNpm = (root: string): string =>
+  foldersAbove(root)
+    .map(
+      (folder) => `(literal ${quoted(join(folder, 'package.json'))}) (subpath ${quoted(join(folder, 'node_modules'))})`,
+    )
+    .join(' ');
 
 function reportedQuestions(paths: CheckProfilePaths, tag: string): string[] {
   const { accountHome, home, root, sources } = paths;
@@ -34,11 +63,17 @@ function reportedQuestions(paths: CheckProfilePaths, tag: string): string[] {
   const asked = [...new Set([...closed, accountHome, ...sources])].map((folder) => `(subpath ${quoted(folder)})`);
   const preferences = `${accountHome}/Library/Preferences`;
   const harmless = [
-    ...new Set([...closed, accountHome, `${accountHome}/.CFUserTextEncoding`, preferences, ...paths.askedByUs]),
+    ...closed,
+    ...foldersAbove(root),
+    accountHome,
+    `${accountHome}/.CFUserTextEncoding`,
+    preferences,
+    ...paths.askedByUs,
   ];
   return [
     `(allow file-test-existence ${asked.join(' ')} (with report) (with message ${quoted(tag)}))`,
-    `(allow file-test-existence ${literals(harmless)} (prefix ${quoted(`${preferences}/`)}))`,
+    `(allow file-test-existence ${literals([...new Set(harmless)])} (prefix ${quoted(`${preferences}/`)}) (subpath ${quoted(root)}))`,
+    `(allow file-test-existence ${askedByNpm(root)})`,
   ];
 }
 
@@ -54,6 +89,7 @@ function quietRefusals(home: string): string[] {
     'com.apple.diagnosticd',
     'com.apple.coreservices.launchservicesd',
     'com.apple.system.notification_center',
+    'com.apple.SystemConfiguration.DNSConfiguration',
   ];
   const byHost = `(prefix ${quoted(`${preferences}/ByHost/.GlobalPreferences.`)})`;
   return [
@@ -61,6 +97,8 @@ function quietRefusals(home: string): string[] {
     `mach-lookup ${services.map((name) => `(global-name ${quoted(name)})`).join(' ')}`,
     `file-read-data ${literals(files)} ${byHost}`,
     'system-info (info-type "net.link.addr") (info-type "vfs.disk-space")',
+    `syscall-unix (syscall-number ${HARDWARE_UUID_CALL})`,
+    `sysctl-read (sysctl-name "${NETWORK_ADDRESSES}")`,
   ].map((refused) => `${DENYING}${refused} (with no-report))`);
 }
 
@@ -73,6 +111,7 @@ export function checkProfile(paths: CheckProfilePaths, tag: string): string {
       .trimEnd()
       .split('\n'),
     ...NEVER_LOGGED_BY_THE_AGENT_PROFILE,
+    ...TELLING_WHICH_MAC_THIS_IS,
   ];
   // decision: docs/decision-records/0004-how-a-check-is-trusted.md
   return [

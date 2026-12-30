@@ -1,5 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { userInfo } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { nodePorts } from '../node-ports.impure.ts';
 import { openCheckWorld } from '../testing/check-world.impure.ts';
@@ -10,6 +13,15 @@ import type { CheckWorld } from '../testing/check-world.types.ts';
 const onMac = process.platform === 'darwin';
 
 const CLOSING_MILLISECONDS = 60_000;
+
+const CHECKOUT = fileURLToPath(new URL('../../../../..', import.meta.url));
+
+const withTemporaryFolder =
+  (folder: string) =>
+  (ports: Ports): Ports => ({
+    ...ports,
+    fs: { ...ports.fs, makeTemporaryDirectory: (prefix) => mkdtempSync(join(folder, prefix)) as AbsolutePath },
+  });
 
 const DETACHED_CHILD = `perl -MPOSIX -e '
   exit if fork; setsid; exit if fork; chdir "/";
@@ -273,6 +285,28 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.runIf(onMac)('sees a question about the home folder, but none about a clone that is inside it', async () => {
+    // ARRANGE
+    const folder = mkdtempSync(join(CHECKOUT, 'node_modules', '.below-home-'));
+    const own = openCheckWorld(withTemporaryFolder(folder));
+    const prepared = await own.prepare();
+    const scripts = [
+      'node -e 0 && git status --short && test -e add.js',
+      `test -e '${userInfo().homedir}/made-up'; true`,
+    ];
+    // ACT
+    const reports = [];
+    for (const script of scripts) reports.push(await prepared.check(`${script} && exit 10`));
+    await own.close();
+    rmSync(folder, { recursive: true });
+    // ASSERT
+    const seen = expect.stringMatching(/^run 1 tried something forbidden: file-test-existence .*\/made-up \(bash\)$/);
+    expect(reports).toMatchObject([
+      { verdict: 'trusted', exitCode: 10, reasons: [] },
+      { verdict: 'unusable', reasons: [seen] },
+    ]);
+  });
+
   it.runIf(onMac)('ends a child that left the process group, the folder and its variables', async () => {
     // ARRANGE
     const prepared = await world.prepare();

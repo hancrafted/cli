@@ -27,6 +27,7 @@ describe('success cases', () => {
     ['3 duplicate reports for Sandbox: ls(7) deny(1) file-read-data /other', 'file-read-data /other (ls)'],
     ['1 duplicate report for Sandbox: ls(7) deny(1) file-read-data /other', 'file-read-data /other (ls)'],
     ['Sandbox: tool(7) deny(1) forbidden-exec-sugid', 'forbidden-exec-sugid (tool)'],
+    ['Sandbox: launchd(1) deny(1) forbidden-launchd-operation', 'forbidden-launchd-operation (launchd)'],
     ['Sandbox: my tool (beta)(7) deny(1) file-read-data /a b', 'file-read-data /a b (my tool (beta))'],
     ['Sandbox: stat(7) allow file-test-existence /other/file', 'file-test-existence /other/file (stat)'],
     ['Sandbox: cat(7) deny(1) file-read-data /other/a\u2028b', 'file-read-data /other/a b (cat)'],
@@ -132,7 +133,7 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('asks the log for what the sandbox of the kernel says under our prefix, and for all that nobody can place', () => {
+  it('asks the log for what the sandbox of the kernel says under our prefix, of launchd, and in a way that nobody can place', () => {
     // ARRANGE
     const unplaced =
       'formatString == "%s" AND NOT (eventMessage CONTAINS "Sandbox: " OR eventMessage CONTAINS "System Policy: ")';
@@ -140,7 +141,7 @@ describe('edge cases', () => {
     const actual = logArguments(PREFIX).at(-1);
     // ASSERT
     expect(actual).toBe(
-      `processID == 0 AND sender == "Sandbox" AND (eventMessage CONTAINS "${PREFIX}" OR eventMessage ENDSWITH "<…>" OR (${unplaced}))`,
+      `processID == 0 AND sender == "Sandbox" AND (eventMessage CONTAINS "${PREFIX}" OR eventMessage ENDSWITH "<…>" OR eventMessage CONTAINS "Sandbox: launchd(1) " OR (${unplaced}))`,
     );
   });
 
