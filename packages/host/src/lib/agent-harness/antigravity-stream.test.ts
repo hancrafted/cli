@@ -28,6 +28,7 @@ describe('success cases', () => {
 
     // ASSERT
     expect(parsed.output).toBe('Reading.\n\nWhich workflow?');
+    expect(parsed.failure).toBeUndefined();
   });
 
   it('passes when a tool step counts once, by its name and parameters', () => {

@@ -249,6 +249,16 @@ describe('failure cases', () => {
       { exitCode: 1, failure: 'quota exceeded' },
       'run the agent: the agent ended with code 1: quota exceeded',
     ],
+    [
+      'ended with another code and said why only in stderr',
+      { exitCode: 1, failure: 'the session ended with code 1', stderr: 'no quota\n' },
+      'run the agent: the agent ended with code 1: the session ended with code 1: no quota',
+    ],
+    [
+      'failed with code 0 and said why only in stderr',
+      { failure: 'error_during_execution', stderr: 'overloaded\n' },
+      'run the agent: the agent failed: error_during_execution: overloaded',
+    ],
     ['failed with code 0', { failure: 'API Error: 429' }, 'run the agent: the agent failed: API Error: 429'],
     [
       'said nothing but an error with code 0',
