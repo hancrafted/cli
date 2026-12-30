@@ -5,6 +5,7 @@ export type CheckWorkshopPorts = Pick<Ports, 'fs' | 'proc' | 'machine' | 'clock'
 
 export interface CheckWorkshopSettings {
   readonly logProgram?: string;
+  readonly rowProgram?: string;
   readonly runLimitMilliseconds?: number;
   readonly prepareLimitMilliseconds?: number;
 }
@@ -30,18 +31,76 @@ export interface RefusalWatch {
 export interface RefusalLog {
   isReading(): boolean;
   watch(tag: string): RefusalWatch;
+  follow(listener: (message: string) => void): void;
   complaint(): string;
   close(): void;
 }
 
+export interface RowMark {
+  readonly number: number;
+  readonly time: number;
+}
+
+export interface RowSight {
+  readonly marks: readonly RowMark[];
+  readonly seen: ReadonlySet<number>;
+}
+
+export interface Span {
+  readonly from: number;
+  readonly to: number;
+}
+
+export interface RowWatch {
+  isUnbroken(span: Span): boolean;
+  stop(): void;
+}
+
+export interface CompanionStart extends CommandLine {
+  readonly cwd?: string;
+  readonly environment: Readonly<Record<string, string | undefined>>;
+  readonly onLine: (line: string) => void;
+}
+
+export interface Companion {
+  readonly pid: number | undefined;
+  isRunning(): boolean;
+  complaint(): string;
+  end(): void;
+}
+
+export interface RowStart extends CommandLine {
+  readonly cwd: string;
+  readonly environment: ProcessEnvironment;
+  readonly tag: string;
+}
+
+export interface RefusalRow {
+  isRunning(): boolean;
+  watch(): RowWatch;
+  complaint(): string;
+  close(): void;
+}
+
+export interface OpenEyes {
+  readonly log: RefusalLog;
+  readonly row: RefusalRow;
+}
+
 export type RefusalSight =
-  | { readonly kind: 'clear'; readonly log: RefusalLog }
+  | ({ readonly kind: 'clear' } & OpenEyes)
   | { readonly kind: 'blind'; readonly reason: string };
+
+export interface MarkerGiven {
+  readonly tag: string;
+  readonly waitMilliseconds: number;
+}
 
 export interface RefusalWitness {
   look(): Promise<RefusalSight>;
   newTag(): string;
   showsOwnRefusal(log: RefusalLog, waitMilliseconds: number): Promise<boolean>;
+  showsWholeRow(eyes: OpenEyes, watch: RowWatch, span: Span): Promise<boolean>;
   close(): void;
 }
 
@@ -65,7 +124,7 @@ export interface TaggedScript {
 
 export interface GivenRun {
   readonly witness: RefusalWitness;
-  readonly log: RefusalLog;
+  readonly eyes: OpenEyes;
   readonly script: string;
   readonly earliestStart: number;
 }

@@ -1,76 +1,38 @@
-import { join } from 'node:path';
-import { sandboxed } from '../isolation/sandbox-profile.pure.ts';
-import { checkProfile, profilePaths } from './check-profile.pure.ts';
-import type {
-  CheckWorkshopPorts,
-  RefusalLog,
-  RefusalSight,
-  RefusalWitness,
-  Workbench,
-} from './check-workshop.types.ts';
-import { openRefusalLog } from './refusal-log.impure.ts';
-import { visibleText } from './visible-text.pure.ts';
+import type { OpenEyes, RefusalWitness, RowWatch, Span, Workbench } from './check-workshop.types.ts';
+import { isOpen, openEyes, showsOwnRefusal, waitFor } from './open-eyes.impure.ts';
 
-const TOUCH = '/usr/bin/touch';
+const LONGEST_ROW_WAIT_MILLISECONDS = 3000;
 
-const LOOK_MILLISECONDS = 5;
-
-const FIRST_REFUSAL_WAIT_MILLISECONDS = 200;
-
-const LONGEST_START_MILLISECONDS = 10_000;
-
-async function waitFor(
-  { clock }: Pick<CheckWorkshopPorts, 'clock'>,
-  isDone: () => boolean,
-  milliseconds: number,
-): Promise<void> {
-  const deadline = clock.now() + milliseconds;
-  while (!isDone() && clock.now() < deadline) await clock.sleep(LOOK_MILLISECONDS);
+async function showsWholeRow({ ports }: Workbench, eyes: OpenEyes, given: { watch: RowWatch; span: Span }) {
+  const { watch, span } = given;
+  await ports.clock.sleep(Math.max(0, span.to - ports.clock.now()));
+  await waitFor(ports, () => watch.isUnbroken(span) || !isOpen(eyes), LONGEST_ROW_WAIT_MILLISECONDS);
+  return watch.isUnbroken(span);
 }
-
-async function refuseUnder(bench: Workbench, tag: string): Promise<void> {
-  const { ports, prepared } = bench;
-  const { base, root } = prepared;
-  const profile = checkProfile(profilePaths(bench, root), tag);
-  await ports.proc.run({
-    ...sandboxed(profile, TOUCH, [join(base, tag)]),
-    cwd: root,
-    environment: ports.machine.baseEnvironment({}, () => true),
-    output: 'capture',
-  });
-}
-
-const blind = (complaint: string): RefusalSight => ({
-  kind: 'blind',
-  reason: `the log of macOS shows no refusal, so nobody can tell what a script tries. The program log needs an administrator account${complaint === '' ? '' : `: ${visibleText(complaint)}`}`,
-});
 
 export function refusalWitness(bench: Workbench): RefusalWitness {
-  const { clock, machine } = bench.ports;
+  const { machine } = bench.ports;
   const prefix = machine.randomId();
   const newTag = (): string => `${prefix}-${machine.randomId()}`;
-  let current: RefusalLog | undefined;
+  let current: OpenEyes | undefined;
 
-  async function showsOwnRefusal(log: RefusalLog, waitMilliseconds: number): Promise<boolean> {
-    const tag = newTag();
-    const watch = log.watch(tag);
-    await refuseUnder(bench, tag);
-    await waitFor(bench.ports, () => watch.isNamed() || !log.isReading(), waitMilliseconds);
-    watch.stop();
-    return watch.isNamed() && log.isReading();
+  function close(): void {
+    current?.row.close();
+    current?.log.close();
+    current = undefined;
   }
 
-  async function look(): Promise<RefusalSight> {
-    if (current?.isReading() === true) return { kind: 'clear', log: current };
-    const log = openRefusalLog(bench.settings.logProgram, prefix);
-    current = log;
-    const deadline = clock.now() + LONGEST_START_MILLISECONDS;
-    while (log.isReading() && clock.now() < deadline) {
-      if (await showsOwnRefusal(log, FIRST_REFUSAL_WAIT_MILLISECONDS)) return { kind: 'clear', log };
-    }
-    log.close();
-    return blind(log.complaint());
-  }
-
-  return { look, newTag, showsOwnRefusal, close: () => current?.close() };
+  return {
+    newTag,
+    close,
+    showsOwnRefusal: (log, waitMilliseconds) => showsOwnRefusal(bench, log, { tag: newTag(), waitMilliseconds }),
+    showsWholeRow: (eyes, watch, span) => showsWholeRow(bench, eyes, { watch, span }),
+    async look() {
+      if (current !== undefined && isOpen(current)) return { kind: 'clear', ...current };
+      close();
+      const sight = await openEyes(bench, prefix, newTag);
+      if (sight.kind === 'clear') current = sight;
+      return sight;
+    },
+  };
 }

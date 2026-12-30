@@ -19,6 +19,8 @@ const childrenWithoutGroup = new Set<ChildProcess>();
 
 const folders = new Set<string>();
 
+const lastTasks = new Set<() => void>();
+
 let ending = false;
 
 let listening = false;
@@ -37,6 +39,7 @@ function removeFolder(folder: string): void {
 function end(signal: EndSignal): void {
   for (const group of groups) signalGroup(group, 'SIGKILL');
   for (const child of childrenWithoutGroup) child.kill('SIGKILL');
+  for (const task of lastTasks) task();
   for (const folder of folders) removeFolder(folder);
   process.exit(SIGNAL_EXIT_CODE_BASE + constants.signals[signal]);
 }
@@ -72,6 +75,12 @@ export function forgetGroup(pid: number): void {
 export function trackChildWithoutGroup(child: ChildProcess): void {
   childrenWithoutGroup.add(child);
   child.once('close', () => childrenWithoutGroup.delete(child));
+}
+
+export function trackLastTask(task: () => void): () => void {
+  lastTasks.add(task);
+  listen();
+  return () => void lastTasks.delete(task);
 }
 
 export function trackFolder(realFolder: string): void {

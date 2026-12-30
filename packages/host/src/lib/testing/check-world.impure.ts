@@ -71,9 +71,13 @@ export function openCheckWorld(): CheckWorld {
   const folders: AbsolutePath[] = [];
   const ports = portsNoting(folders, home);
   const opened: PreparedCommit[] = [];
+  const closePrepared = async (): Promise<void> => {
+    for (const prepared of opened.splice(0)) await prepared.close();
+  };
   return {
     ...places,
     folders,
+    closePrepared,
     async prepare(commands: readonly string[] = [], settings: CheckWorkshopSettings = {}) {
       const prepared = await hostCheckWorkshop(ports, settings).prepare({ repository, commit: 'HEAD' }, commands);
       opened.push(prepared);
@@ -85,7 +89,7 @@ export function openCheckWorld(): CheckWorld {
       return file;
     },
     async close() {
-      for (const prepared of opened) await prepared.close();
+      await closePrepared();
       removeKeychain(home, keychain);
       rmSync(root, { recursive: true, force: true });
     },

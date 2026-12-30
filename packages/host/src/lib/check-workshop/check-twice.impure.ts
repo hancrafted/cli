@@ -19,7 +19,7 @@ async function runUntilSeen(
     const sight = await witness.look();
     if (sight.kind === 'blind') return { endedAt, unseen: sight.reason };
     const earliestStart = endedAt + PAUSE_BETWEEN_RUNS_MILLISECONDS;
-    const attempt = await attemptRun(bench, { witness, log: sight.log, script, earliestStart });
+    const attempt = await attemptRun(bench, { witness, eyes: sight, script, earliestStart });
     endedAt = attempt.endedAt;
     const isSettled = attempt.unseen === undefined || attempt.run === undefined || spoils(attempt.run);
     if (isSettled) return attempt;
