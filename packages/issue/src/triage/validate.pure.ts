@@ -8,7 +8,7 @@ const NONE = 'none';
 
 const CHOICE_KEYS: readonly string[] = ['value', 'reason', 'quote'];
 
-const SHORTEST_QUOTE_CHARACTER_COUNT = 8;
+export const SHORTEST_QUOTE_CHARACTER_COUNT = 8;
 
 const ANSWER_SHAPE = 'answer: must be an object with the key "fields"';
 
@@ -18,9 +18,9 @@ interface Named {
   readonly sources: readonly string[];
 }
 
-const filled = (value: unknown): value is string => typeof value === 'string' && visibleText(value) !== '';
+export const filled = (value: unknown): value is string => typeof value === 'string' && visibleText(value) !== '';
 
-const unknownKeys = (value: object, known: readonly string[], path: string): readonly string[] =>
+export const unknownKeys = (value: object, known: readonly string[], path: string): readonly string[] =>
   Object.keys(value)
     .filter((key) => !known.includes(key))
     .map((key) => `${path}: unknown key ${JSON.stringify(key)}`);

@@ -16,6 +16,8 @@ export const fieldsText = (fields: Parts['fields']): string =>
     ),
   );
 
+export const withoutFrontmatter = (skill: string): string => skill.replace(FRONTMATTER, '');
+
 const ticketAsData = ({ title, body, comments }: TicketText) => ({
   title,
   body,
@@ -29,7 +31,7 @@ export const messageWithoutTicket = (skill: string, fields: Parts['fields']): st
 
 export function triageMessage({ skill, fields, ticket }: Parts): string {
   return [
-    skill.replace(FRONTMATTER, ''),
+    withoutFrontmatter(skill),
     '## Fields',
     '',
     'The next line is the fields as one JSON value.',
