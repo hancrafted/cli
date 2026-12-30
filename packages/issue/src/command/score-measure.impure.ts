@@ -9,8 +9,9 @@ import { casesOf } from '../score/tally.pure.ts';
 import type { TriageRun } from '../triage/run-triage.types.ts';
 import { LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
 import type { ContinueArgs, NewRunArgs } from './args.types.ts';
-import { CLAUDE_NOTICE } from './claude-notice.pure.ts';
+import { claudeNotice } from './claude-notice.pure.ts';
 import { printable } from './printable.pure.ts';
+import { under } from './propose.impure.ts';
 import type { Plan, ScoreRequest } from './score-command.types.ts';
 import { scoreHarness } from './score-plan.impure.ts';
 
@@ -64,7 +65,8 @@ export async function measured(request: ScoreRequest<NewRunArgs | ContinueArgs>,
   };
   const stopped = () => say(request, `${FAILURES_IN_A_ROW} runs failed in a row, so no further case starts`);
   const left = leftIn(plan.result);
-  if (plan.result.agent === 'claude') say(request, CLAUDE_NOTICE);
+  if (plan.result.agent === 'claude')
+    say(request, claudeNotice(request.ports.fs.read(under(request.cwd, 'AGENTS.md'))));
   store(request, plan.file, now());
   const cases = plan.set.cases.filter((each) => left.includes(each.id));
   await runCases({ triage: triageOf(request, plan), width: request.args.parallel, keep, stopped }, cases);

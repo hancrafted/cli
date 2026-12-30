@@ -354,6 +354,18 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each([
+    ['has no AGENTS.md', {}],
+    ['has an AGENTS.md that says nothing of it', { [`${PROJECT}/AGENTS.md`]: 'Claude writes the notes.' }],
+  ])('says before it starts Claude whose quota it uses, in a project that %s', async (_name, files) => {
+    // ARRANGE
+    const expected = 'issue triage: a run on Claude uses your own quota: its weekly and its 5-hour limit';
+    // ACT
+    const actual = await inProject({ argv: [...LIST, '--agent', 'claude'], files });
+    // ASSERT
+    expect([actual.err.split('\n')[0], actual.err.includes('AGENTS.md')]).toEqual([expected, false]);
+  });
+
   it('keeps a row for a ticket whose name is __proto__', async () => {
     // ARRANGE
     const tickets = [projectTicket('__proto__', 'x')];

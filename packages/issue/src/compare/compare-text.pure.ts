@@ -1,5 +1,4 @@
 import { printable } from '../command/printable.pure.ts';
-import { ranTheSame } from './compare.pure.ts';
 import type { Change, Comparison, RuleChange, Seen, Shift } from './compare.types.ts';
 
 const section = (title: string, lines: readonly string[]): readonly string[] =>
@@ -36,17 +35,20 @@ function seenText(seen: Seen): string {
 const shiftLines = (shifts: readonly Shift[]): readonly string[] =>
   shifts.map(({ id, before, after }) => `- ${id}: ${seenText(before)} -> ${seenText(after)}`);
 
-function variationText(comparison: Comparison): string | undefined {
-  const { basis, changed, variation } = comparison;
-  if (variation > 0) {
-    const [count, they] =
-      variation === 1 ? ['1 changed decision', 'it is'] : [`${variation} changed decisions`, 'they are'];
-    return `Nothing that the agent read or ran differs for ${count}, so ${they} the agent's own variation.`;
-  }
-  if (changed.length === 0) return undefined;
+function whyNoVariation({ basis, changed }: Comparison): string | undefined {
+  const differs = Object.entries(basis).some(([name, sameness]) => name !== 'set' && sameness === 'differs');
+  if (changed.length === 0 || differs) return undefined;
   if (basis.model === 'unknown') return 'No change is called variation, because the model of the runs is not named.';
-  const untold = ranTheSame(comparison) && changed.some(({ text }) => text === 'unknown');
+  const untold = changed.some(({ text }) => text === 'unknown');
   return untold ? 'No change is called variation, because a result does not store what the agent read.' : undefined;
+}
+
+function variationText(comparison: Comparison): string | undefined {
+  const { variation } = comparison;
+  if (variation === 0) return whyNoVariation(comparison);
+  const [count, they] =
+    variation === 1 ? ['1 changed decision', 'it is'] : [`${variation} changed decisions`, 'they are'];
+  return `Nothing that the agent read or ran differs for ${count}, so ${they} the agent's own variation.`;
 }
 
 export function compareText(comparison: Comparison): string {

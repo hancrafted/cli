@@ -17,7 +17,7 @@ score. summary shows for each ticket the newest run, the newest proposal and wha
 
   --write                Write the triage comment, and the labels of each part that is on step 2.
   --all                  Triage all waiting tickets whose author may write to the repository, oldest first.
-                         With --tickets, list all waiting tickets of the file, and write nothing.
+                         With --tickets, list the tickets of the file, and write nothing.
   --limit <n>            With --all, run the agent for at most this many tickets.
   --parallel <n>         With --all and --tickets, how many agents run at a time. Default: 4.
   --csv                  With --all and --tickets, print the list as CSV.
@@ -25,6 +25,8 @@ score. summary shows for each ticket the newest run, the newest proposal and wha
   --tickets <file.json>  Read the ticket from a file instead of from GitHub. The file holds the array that
                          gh issue list --limit 10000 --json number,title,body,labels,state,author,updatedAt,comments
                          prints. Without --limit it prints 30 tickets at most.
+                         With ticketFile in the config, it is a file of your own, and each of its tickets is
+                         triaged. ticketFile gives the names of its keys.
   --config <file>        The config of triage. Default: issue-triage.config.yaml in the working directory.
   --agent <name>         copilot (default) or claude.
   --model <name>         The model of the agent. Default: the default of the agent.

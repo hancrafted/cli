@@ -8,13 +8,21 @@ type: product
 
 A project uses triage by writing files. No code changes, and the procedure of the agent is the same everywhere. [The example of a bakery](../../examples/bakery) holds all of them.
 
+## What the machine needs
+
+- macOS. The isolation of the agent works nowhere else.
+- The CLI of the agent: GitHub Copilot, which is the default, or Claude Code with `--agent claude`.
+- A token for that CLI in the keychain. [Create and store a token](../../../../docs/product/run-an-agent-isolated.md#create-and-store-a-token) says how. A CLI that is signed in for your own use is not enough.
+
+## The files
+
 | File | What it holds | In a commit |
 | --- | --- | --- |
 | `issue-triage.config.yaml` | Fields, values, rules, next actions, the columns of the list and the names in the ticket file. | As you like |
 | `tickets.json` | A JSON array of tickets, in your own words. | As you like |
-| `score/answers.json` | For scoring: the right value for each ticket, and who decided it. | Never |
+| `answers.json`, in a folder of its own | For scoring: the right value for each ticket, and who decided it. | Never |
 
-The project has to be a git repository with a commit, because the agent works on a copy of `HEAD`. A repository with one `README.md` in it is enough. The agent can read each file of that commit and nothing else of your machine that [the isolation](../../../../docs/product/run-an-agent-isolated.md) keeps from it. A file that is not committed is not in the copy. It works on macOS only.
+The project has to be a git repository with a commit, because the agent works on a copy of `HEAD`. A repository with one `README.md` in it is enough. The agent can read each file of that commit and nothing else of your machine that [the isolation](../../../../docs/product/run-an-agent-isolated.md) keeps from it. A file that is not committed is not in the copy.
 
 ## Your config
 
@@ -44,21 +52,25 @@ ticketFile: { id: ref, title: subject, body: report }
 
 ## Your tickets
 
-Without `ticketFile`, the file holds [the array that `gh` prints](triage-a-ticket.md#where-the-ticket-comes-from). With it, `ticketFile` gives the name of each value in your JSON. A name is a key of the ticket object itself, not a path into it.
+Without `ticketFile`, the file holds [the array that `gh` prints](triage-a-ticket.md#where-the-ticket-comes-from). With it, `ticketFile` gives the name of each value in your JSON. A name is a key of the ticket object itself, not a path into it. Every ticket of such a file is triaged: the file has no state that would leave one out.
 
 | Key | Needed | The value in your file | Without it |
 | --- | --- | --- | --- |
 | `id` | yes | A text without control characters, or a number. | |
 | `title` | yes | A text that is not empty. | |
 | `body` | yes | A text. | |
-| `comments` | no | A list of texts, or of objects with `text`. | No comments. |
-| `labels` | no | A list of texts. | The ticket waits. |
-| `state` | no | A text. A ticket is open when it is `open`, empty or not there. | The ticket is open. |
-| `author`, `updatedAt` | no | Texts. The agent does not get them. | Empty. |
+| `comments` | no | A list of texts, or of objects with `text` or `body`. | No comments. |
+| `labels` | no | A list of texts, or of objects with `name`. They go to the agent and decide nothing. | No labels. |
 
-When you name `labels`, a ticket waits only when its list holds the label of the waiting state. A file whose tickets share an `id` is refused, and so is a ticket without an `id`, because no row could name it.
+The command refuses the file or the config, and starts no agent, when:
 
-## List the waiting tickets
+- two tickets share an `id`, or a ticket has none, because no row could name it
+- `ticketFile` names a key that no ticket of the file has, such as a misspelled one
+- two names of `ticketFile` point to the same key
+
+A file in the shape of `gh` does have states. There, a ticket that is closed or does not carry the label of the waiting state is left out. The list names each one with the reason: below the table, under `leftOut` with `--json` and in the stored result, and on stderr with `--csv`.
+
+## List the tickets
 
 ```sh
 hancrafted issue triage --all --tickets tickets.json
@@ -67,24 +79,25 @@ hancrafted issue triage --all --tickets tickets.json --json
 hancrafted issue triage SB-101 --tickets tickets.json
 ```
 
-The list has one row for each waiting ticket: `id`, `title`, each field of `list`, the reason and the next action. `--json` adds the quote. It runs one agent for each ticket, 4 at a time, and `--parallel <n>` changes that. It asks no tracker, writes nothing to one and records no decision.
+The list has one row for each ticket that was not left out: `id`, `title`, each field of `list`, the reason and the next action. `--json` adds the quote. It runs one agent for each ticket, 4 at a time, and `--parallel <n>` changes that. It asks no tracker, writes nothing to one and records no decision.
 
 - The first field of `list` sorts the rows, in the order of its values in the config. Value names that are whole numbers sort by their number.
 - The reason is that of the first field of `list`.
 - The next action is the `next` of the first field of `list` whose value has one, else of a following one, else `decide by hand`.
 - A ticket whose proposal is refused, failed or timed out, or that cannot be read, stands at the top as `not triaged` with the problem. It has no priority. The command exits with 1 then.
 - After 3 runs in a row that failed, such as with a used-up quota, no further ticket starts. The others are listed as not run.
-- In CSV each cell is quoted, and a cell that starts like a formula gets a `'` before it.
+- When no ticket is left to triage, the command says so and exits with 1.
+- In CSV each cell is quoted, and a cell that starts like a formula gets a `'` before it, also with a full-width sign such as `＝`.
 
 The list is stored as a result in the [data folder](read-and-overrule-decisions.md#records), under `issue/<project>/lists/`, and the command prints the path. `<project>` is the repository of `tracker`, or `local--` and the name of the working directory.
 
 ## Score your own answers
 
-Make a folder that no commit holds, such as `score/`, and write `answers.json` into it:
+Make a folder of its own outside the repository, such as `../shop-score`, and write `answers.json` into it:
 
 ```json
 {
-  "tickets": "../tickets.json",
+  "tickets": "../shop/tickets.json",
   "neverMiss": { "priority": ["P1"] },
   "keywords": { "priority": { "P1": ["payment"] } },
   "answers": {
@@ -96,20 +109,24 @@ Make a folder that no commit holds, such as `score/`, and write `answers.json` i
 | Key | What it holds |
 | --- | --- |
 | `tickets` | Optional. The ticket file, from the folder of the set. Default: `tickets.json` in it. |
-| `answers.<id>` | `by`: who decided it. `expected`: a value for each field that is scored, or a list of values where a field takes several. Each answer names the same fields. |
+| `answers.<id>` | `by`: who decided it. `expected`: a value for each field that is scored, or a list of values where a field takes several. Each answer names the same fields. A field with `choose: one` takes exactly one value. |
 | `neverMiss` | For a field, the values that triage must not miss. |
 | `bars` | Optional. For a field, how many tickets have to be right. |
 | `keywords` | Optional. The words of the keyword rule that the report shows beside the agent. |
 
-One of `neverMiss` and `bars` has to be there.
+One of `neverMiss` and `bars` has to be there. The command refuses an unknown field or value, an answer that no proposal can meet and a key that is there twice, each with its path. A ticket of the file without an answer is not scored, and the report names it.
 
 ```sh
-hancrafted issue score labels --set score --model <name>
+EVALS_LIVE=1 hancrafted issue score labels --set ../shop-score --model <name>
 ```
 
-A real agent needs `EVALS_LIVE=1`. Each answer costs one agent run. A ticket that expects a value of `neverMiss` and is named none of them counts as missed, and so does one whose run failed. The bar is no miss. The report shows how many were caught out of all, each miss and each false alarm, with reason and quote, and the same for the keyword rule. A set without one ticket of such a value does not meet the bar: there was nothing to catch. In a field with `choose: one`, the keyword rule names the first value of the config when no word is in a ticket, so read its catches together with its false alarms.
+A real agent needs `EVALS_LIVE=1`. Each answer costs one agent run. A ticket that expects a value of `neverMiss` and is named none of them counts as missed, and so does one whose run failed. The bar is no miss. The report shows how many were caught out of all, each miss and each false alarm, with reason and quote, and the same for the keyword rule. The table counts before and after the corrections, and the bar is for the counts after them. A miss that a correction removed is still named, with the reason of the correction. A set without one ticket of such a value does not meet the bar: there was nothing to catch. In a field with `choose: one`, the keyword rule names the first value of the config when no word is in a ticket, so read its catches together with its false alarms.
 
-The command starts no agent when `HEAD` holds any file of the folder or a file with the content of `answers.json`, because the agent could read the answers. It does not look at older commits. When an answer turns out to be wrong after a run, add it to `corrections.json` in the folder, [as in this repository](score-the-labels.md), and score the stored result again with `--rescore`. A change of `answers.json` or of the ticket file needs a new run.
+The command starts no agent when `HEAD` holds any file of the folder or a file with the content of `answers.json`, because the agent could read the answers. It compares the real paths and ignores the case of letters. It refuses a link in the folder, because the link can lead to a file of the commit, and `--set .`, because then the folder is the whole repository.
+
+It cannot find everything. A copy of the answers under another name and with other spacing is not found, and older commits are not searched. So keep the folder and each copy of the answers outside the repository.
+
+When an answer turns out to be wrong after a run, add it to `corrections.json` in the folder, [as in this repository](score-the-labels.md), and score the stored result again with `--rescore`. A change of `answers.json` or of the ticket file needs a new run.
 
 ## Compare two runs
 
@@ -117,10 +134,24 @@ The command starts no agent when `HEAD` holds any file of the folder or a file w
 hancrafted issue compare <result> <result>
 ```
 
-The first result is before, the second after. Both can be lists, or both scores, of the same ticket file or set folder. The comparison names each ticket whose field changed, with both values and reasons, the tickets that appeared, disappeared or were not triaged, and for the config, skill, model, effort, agent, set, commit and release of `hancrafted` whether they differ. It prints the rules that were added and removed. When nothing differs, it names the changes as the variation of the agent and counts them. It starts no agent. The exit code is 0, or 2 for results that cannot be read or are of different files.
+The first result is before, the second after. Both can be lists, or both scores, of the same ticket file or set folder. The comparison starts no agent and shows, in this order:
+
+1. For each thing that decides a proposal, `same`, `differs` or `unknown`. `reading` is the part of the config that decides which text is read: `ticketFile` and the waiting state. The model is `unknown` when neither run named one, because the default of a CLI can change. So name the model for runs that you want to compare.
+2. The rules that were added, removed or moved.
+3. The tickets that lost their triage or disappeared, with the old values and the problem. Those that lost the first value of the first field of `list` come first.
+4. Each ticket whose field changed, with both values and reasons.
+5. The tickets of which the agent read another text, and those that appeared or were triaged only in the second result.
+
+It calls a change the agent's own variation only when the agent read the same text of that ticket and all of point 1 is `same`. Only `set` may differ, because another ticket or answer in the file changes nothing for this one.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Every ticket that a result holds was triaged in it. |
+| 1 | A ticket was not triaged in one of the results. |
+| 2 | A result cannot be read, or the results are of different files. |
 
 ## What leaves the machine
 
-For each ticket, the title, the body, the comments, the meanings, examples and rules of the fields and the skill go to the model host of the agent. The agent can read the files of `HEAD` and send them too. `next`, `list` and the names of `ticketFile` are not sent, and neither are authors, labels and the answers of a score. `--jev` also sends the tickets to requesty.ai, without your `rules`.
+For each ticket, the title, the body, the comments, the labels when `ticketFile` names them, the meanings, examples and rules of the fields and the skill go to the model host of the agent. The agent can read the files of `HEAD` and send them too. `next`, `list` and the names of `ticketFile` are not sent, and neither are the other keys of your tickets and the answers of a score. `--jev` also sends the tickets to requesty.ai, without your `rules`.
 
 The stored results hold the reasons and quotes of the agent, which are words of your tickets. They stay on your machine.

@@ -35,7 +35,7 @@ function basisBetween(first: ScoreResult, second: ScoreResult): Comparison['basi
   return Object.fromEntries(sameness) as Comparison['basis'];
 }
 
-export const ranTheSame = ({ basis }: Pick<Comparison, 'basis'>): boolean =>
+const ranTheSame = ({ basis }: Pick<Comparison, 'basis'>): boolean =>
   Object.entries(basis).every(([name, sameness]) => name === 'set' || sameness === 'same');
 
 export function compareResults(first: ScoreResult, second: ScoreResult): Compared {

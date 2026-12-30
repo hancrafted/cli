@@ -135,6 +135,31 @@ describe('failure cases', () => {
     expect(actual.out).not.toContain('own variation');
   });
 
+  it('says that a result does not store what the agent read, so that no change is called variation', async () => {
+    // ARRANGE
+    const first = await listed();
+    const second = await listed({ answer: varying });
+    const older = (text: string) => JSON.stringify({ ...JSON.parse(text), ticketHashes: undefined });
+    const expected = 'No change is called variation, because a result does not store what the agent read.';
+    // ACT
+    const files = { '/shop/before.json': older(storedBy(first)), '/shop/after.json': older(storedBy(second)) };
+    const actual = await inProject({ argv: ['compare', 'before.json', 'after.json'], files });
+    // ASSERT
+    expect(actual.out.split('\n')).toContain(expected);
+  });
+
+  it('does not blame the unnamed model for a change when the rules differ too', async () => {
+    // ARRANGE
+    const argv = LIST.slice(0, 4);
+    const first = await listed({ argv });
+    const second = await listed({ argv, answer: varying, config: withRule('When it is dark, it is P2.') });
+    // ACT
+    const actual = await compared(second, first);
+    // ASSERT
+    expect(actual.out).toContain('- config: differs');
+    expect(actual.out).not.toContain('variation');
+  });
+
   it('says that the default model is unknown, so that no change is called variation', async () => {
     // ARRANGE
     const argv = LIST.slice(0, 4);

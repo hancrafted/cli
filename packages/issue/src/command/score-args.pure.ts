@@ -8,9 +8,11 @@ export const SCORE_USAGE = `usage: hancrafted issue score labels --model <name> 
 
 export const SCORE_HELP = `${SCORE_USAGE}
 
-Runs triage over the closed tickets of a set, stores the result and scores the labels against what the history
-did. A real agent and --jev need EVALS_LIVE=1.
+Runs triage over the tickets of a set, stores the result and scores the labels against what the history did, or
+against your own answers. A real agent and --jev need EVALS_LIVE=1.
 
+  --set <folder>         The folder with set.json, or with answers.json for a project of your own. No commit may hold
+                         it. Default: evals/issue/labels.
   --continue <result>    Run the cases of a stored result that have no answer yet, with its agent and model.
   --jev <result>         Ask the classifier Jev for the cases of a stored result. No agent starts. It needs a key
                          in REQUESTY_API_KEY, and no agent starts while that is set.

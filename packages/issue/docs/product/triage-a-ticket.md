@@ -16,7 +16,7 @@ hancrafted issue triage 87 --tickets tickets.json --agent claude --model opus --
 hancrafted issue triage --all --tickets tickets.json --csv
 ```
 
-It reads the config, then the ticket. A ticket that is closed, or that does not have the label of the waiting state, is refused and no agent starts. A ticket of the tracker is named by its number without leading zeros. [A ticket of a file](use-triage-in-another-project.md) can have any name without control characters. The agent runs [in isolation](../../../../docs/product/run-an-agent-isolated.md) on a copy of `HEAD` of the repository in the working directory, for at most 10 minutes. That works on macOS only, and the CLI of the agent needs its sign-in token in the keychain. No agent starts while `REQUESTY_API_KEY` is in the environment, also with `--write` and `--all`, because [an agent could read it](score-the-labels.md#ask-jev). The command then reads and writes nothing.
+It reads the config, then the ticket. A ticket that is closed, or that does not have the label of the waiting state, is refused and no agent starts. That does not hold for a file whose keys [`ticketFile`](use-triage-in-another-project.md#your-tickets) names: each ticket of it is triaged. A ticket of the tracker is named by its number without leading zeros. [A ticket of a file](use-triage-in-another-project.md) can have any name without control characters. The agent runs [in isolation](../../../../docs/product/run-an-agent-isolated.md) on a copy of `HEAD` of the repository in the working directory, for at most 10 minutes. That works on macOS only, and the CLI of the agent needs its sign-in token in the keychain. No agent starts while `REQUESTY_API_KEY` is in the environment, also with `--write` and `--all`, because [an agent could read it](score-the-labels.md#ask-jev). The command then reads and writes nothing.
 
 | Option | What it does |
 | --- | --- |
@@ -24,7 +24,7 @@ It reads the config, then the ticket. A ticket that is closed, or that does not 
 | `--all` | Triages all waiting tickets, oldest first. |
 | `--limit <n>` | With `--all`: runs the agent for at most `n` tickets. Skipped tickets do not count. |
 | `--again` | With `--all`: also triages a ticket again that was triaged before and did not change. |
-| `--tickets <file.json>` | Reads the ticket from a file instead of from GitHub. A file takes no writes, so `--write` is a usage error with it, and no decision is recorded. With `--all` it [lists all waiting tickets of the file](use-triage-in-another-project.md#list-the-waiting-tickets). |
+| `--tickets <file.json>` | Reads the ticket from a file instead of from GitHub. A file takes no writes, so `--write` is a usage error with it, and no decision is recorded. With `--all` it [lists the tickets of the file](use-triage-in-another-project.md#list-the-tickets). |
 | `--parallel <n>`, `--csv` | Only with `--all` and `--tickets`: how many agents run at a time, and the list as CSV. |
 | `--config <file>` | Names another config than `issue-triage.config.yaml` in the working directory. |
 | `--agent copilot` or `claude` | The agent. Default: `copilot`. Codex and Antigravity do not run isolated. |
@@ -158,7 +158,7 @@ A ticket can be too long. The message with the skill, the fields and the ticket 
 
 ## What leaves the machine
 
-The title, the body and the text of each comment by a person who may write go to the model host of the agent, together with the fields of the config and the skill. With `--tickets`, all comments go there. The agent may read the files of the copy of the repository and send them too. Authors and labels of the ticket are not sent.
+The title, the body and the text of each comment by a person who may write go to the model host of the agent, together with the fields of the config and the skill. With `--tickets`, all comments go there, and so do the labels that `ticketFile` names. The agent may read the files of the copy of the repository and send them too. Authors are never sent, and neither are the labels of a ticket of the tracker.
 
 With `--write`, the proposal goes to the tracker as a comment, with its quotes and, as described above, its reasons. The words of a quote are in the ticket already, but the agent chooses which words it quotes. That choice can carry a few bits to a stranger whose ticket asked for it. The agent reads the committed files of the repository and may put parts of them into a reason. Keep that in mind when the tracker is open to more people than the repository.
 

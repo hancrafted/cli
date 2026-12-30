@@ -20,7 +20,7 @@ import type { TriageRun } from '../triage/run-triage.types.ts';
 import { LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
 import type { ListArgs } from './args.types.ts';
 import type { IssuePorts, IssueSettings } from './issue-command.types.ts';
-import { CLAUDE_NOTICE } from './claude-notice.pure.ts';
+import { claudeNotice } from './claude-notice.pure.ts';
 import { printable } from './printable.pure.ts';
 import { reasonOf } from './reason-of.pure.ts';
 import { under } from './propose.impure.ts';
@@ -133,7 +133,7 @@ async function triaged(request: ListRequest, source: AbsolutePath, work: Work) {
   const commit = await headCommit(ports, cwd);
   const { file, runs, store, keep } = keeperOf(request, work, measuredBy(request, source, commit));
   const stopped = () => say(request, `${FAILURES_IN_A_ROW} runs failed in a row, so no further ticket starts`);
-  if (args.agent === 'claude') say(request, CLAUDE_NOTICE);
+  if (args.agent === 'claude') say(request, claudeNotice(ports.fs.read(under(cwd, 'AGENTS.md'))));
   store();
   await runCases({ triage: triageOf(request, commit), width: args.parallel, keep, stopped }, work.cases);
   return { file, rows: rowsOf(work.listed, runs, config), leftOut: work.leftOut };
