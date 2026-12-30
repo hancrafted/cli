@@ -23,4 +23,8 @@ export interface PartVerdict {
   readonly time: string;
   readonly verdict: Verdict;
   readonly why?: string;
+  readonly fields?: Readonly<Record<string, Verdict>>;
+  readonly setLabels?: boolean;
+  readonly actedAt?: number;
+  readonly unread?: true;
 }

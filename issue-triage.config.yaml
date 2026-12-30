@@ -140,10 +140,10 @@ fields:
 # Each part starts on step 1, which shows the proposal. Step 2 lets `hancrafted issue triage --write` write it, and
 # needs `since`, the moment the Maintainer switched it on. Triage never changes this file.
 parts:
-  labels: { fields: [type, domain], step: 1 }
-  concern: { fields: [concern], step: 1 }
-  closing: { moves: [done, no-longer-applicable], step: 1 }
-  ready: { moves: [ready-for-agent], step: 1, after: [labels] }
+  labels: { fields: [type, domain], step: 1, bar: { score: labels, keeps: { of: 40, least: 36 } } }
+  concern: { fields: [concern], step: 1, bar: { confirmed: 10 } }
+  closing: { moves: [done, no-longer-applicable], step: 1, bar: { confirmed: 20 } }
+  ready: { moves: [ready-for-agent], step: 1, after: [labels], bar: { score: checks, confirmed: 10 } }
 
 writes:
   comment: true

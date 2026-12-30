@@ -1,4 +1,15 @@
-import { dateTime, filledText, listOf, mapOf, objectOf, oneOf, step, textMatching, trueOrFalse } from './shape.pure.ts';
+import {
+  dateTime,
+  filledText,
+  listOf,
+  mapOf,
+  objectOf,
+  oneOf,
+  step,
+  textMatching,
+  trueOrFalse,
+  wholeAboveZero,
+} from './shape.pure.ts';
 import { CONCLUSIONS } from './outcome-problems.pure.ts';
 
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
@@ -27,9 +38,18 @@ const writes = objectOf({
   required: { comment: trueOrFalse, labels: trueOrFalse, close: trueOrFalse, description: trueOrFalse },
 });
 
+const bar = objectOf({
+  required: {},
+  optional: {
+    score: oneOf('labels', 'checks'),
+    confirmed: wholeAboveZero,
+    keeps: objectOf({ required: { of: wholeAboveZero, least: wholeAboveZero } }),
+  },
+});
+
 const part = objectOf({
   required: { step },
-  optional: { fields: listOf(filledText), moves: listOf(filledText), since: dateTime, after: listOf(filledText) },
+  optional: { fields: listOf(filledText), moves: listOf(filledText), since: dateTime, after: listOf(filledText), bar },
 });
 
 const ticketFile = objectOf({

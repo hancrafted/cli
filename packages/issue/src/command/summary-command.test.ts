@@ -100,7 +100,7 @@ describe('success cases', () => {
     // ACT
     const actual = await subject.run('summary');
     // ASSERT
-    expect(actual.out.split('\n')).toEqual([
+    expect(actual.out.slice(actual.out.indexOf('Ticket ')).split('\n')).toEqual([
       'Ticket 12: failed at 2026-12-30T10:00:02.000Z',
       '  reason: read the answer: the answer holds no JSON object',
       '  labels: needs-triage, feature, domain:markdown',

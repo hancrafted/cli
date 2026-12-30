@@ -139,7 +139,7 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('takes no closing for its own when its run died before it sent one', async () => {
+  it('falls back for an overruled closing that was announced and never sent', async () => {
     // ARRANGE
     const subject = await diesAt(COMMENT, 'nobody');
     subject.github.shut(12, 'completed');
@@ -148,7 +148,7 @@ describe('edge cases', () => {
     // ACT
     const actual = await triageAnother(subject);
     // ASSERT
-    expect(actual).toBe(false);
+    expect(actual).toBe(true);
   });
 
   it('takes a closing by somebody else within 10 minutes for the word of a human', async () => {

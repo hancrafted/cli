@@ -95,7 +95,7 @@ describe('success cases', () => {
         kind: 'triaged',
         write: true,
         agent: 'copilot',
-        model: null,
+        model: 'm1',
         effort: null,
         steps: { labels: 2, concern: 1, closing: 1, ready: 1 },
         proposal: goodAnswer(),
@@ -236,7 +236,7 @@ describe('success cases', () => {
     // ACT
     const actual = await subject.run('summary');
     // ASSERT
-    expect(actual.out.split('\n')).toEqual([
+    expect(actual.out.slice(actual.out.indexOf('Ticket ')).split('\n')).toEqual([
       'Ticket 12: triaged at 2026-12-30T10:00:43.000Z',
       '  labels: needs-triage, bug, domain:slots',
       '  proposal: type bug; domain markdown; concern performance',
@@ -303,7 +303,7 @@ describe('success cases', () => {
       {
         ticket: '12',
         agent: 'copilot',
-        model: null,
+        model: 'm1',
         proposal: goodAnswer(),
         written: { comment: 'created', ownComments: 1, labels: ['bug', 'domain:markdown'] },
       },
@@ -575,7 +575,7 @@ describe('edge cases', () => {
     // ARRANGE
     const usage = { inputTokens: 1, cachedInputTokens: 0, outputTokens: 2, costDollars: 0.25, premiumRequests: 3 };
     const given = { usage, refusedConnections: ['CONNECT example.com:443'], ending: { modelAnswered: true } };
-    const subject = world({ labelsStep: 2, ...given });
+    const subject = world({ labelsStep: 2, measured: { model: 'opus', effort: 'high' }, ...given });
     const ticket = subject.github.tickets.get(12) ?? subject.github.add(12);
     for (const [author, text] of [
       ['maintainer', '<!-- hancrafted issue triage -->\none'],

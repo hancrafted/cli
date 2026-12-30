@@ -8,7 +8,6 @@ const LEFT_TO_YOU = 'the config leaves this move to you';
 interface Given {
   readonly config: TriageConfig;
   readonly finding: Pick<Finding, 'state' | 'conclusion'>;
-  readonly held?: string;
   readonly closedBefore: boolean;
   readonly unreadable: boolean;
   readonly strangers: boolean;
@@ -32,12 +31,11 @@ export function partOfMove({ parts }: TriageConfig, state: string): string | und
 export const shownOnly = (to: string, ...why: readonly string[]): MovePlan => ({ kind: 'shown', to, why });
 
 export function movePlan(given: Given): MovePlan {
-  const { config, finding, held } = given;
+  const { config, finding } = given;
   const { state: to, conclusion: when } = finding;
   const part = config.parts[partOfMove(config, to) ?? ''];
   if (part === undefined || triageMay(config, part, { kind: 'move', to }) !== 'write')
     return shownOnly(to, LEFT_TO_YOU);
   const why = REFUSALS.filter(([applies]) => applies(given)).map(([, reason]) => reason);
-  const all = held === undefined ? why : [...why, held];
-  return all.length === 0 ? { kind: 'move', to, when } : shownOnly(to, ...all);
+  return why.length === 0 ? { kind: 'move', to, when } : shownOnly(to, ...why);
 }

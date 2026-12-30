@@ -1,6 +1,6 @@
 import type { AgentAnswer } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
-import type { Ticket, TicketText } from '../ticket/ticket.types.ts';
+import type { TicketState, TicketText } from '../ticket/ticket.types.ts';
 import { readAnswer } from './answer.pure.ts';
 import type { Judged } from './outcome.types.ts';
 import { validateProposal } from './validate.pure.ts';
@@ -53,7 +53,7 @@ export function judgeRun(run: Run, config: TriageConfig, ticket: TicketText): Ju
   return refusedAnswer(validation.problems, read.unclosed);
 }
 
-export function notWaiting({ id, open, labels }: Ticket, { waiting, states }: TriageConfig): string | undefined {
+export function notWaiting({ id, open, labels }: TicketState, { waiting, states }: TriageConfig): string | undefined {
   if (!open) return `ticket ${id} is closed`;
   const label = states[waiting]?.label ?? '';
   const carried = labels.some((each) => each.toLowerCase() === label.toLowerCase());

@@ -1,13 +1,13 @@
 import type { TriageConfig } from '../config/config.types.ts';
 import type { Records } from '../record/decision.types.ts';
-import type { Ticket } from '../ticket/ticket.types.ts';
+import type { TicketState } from '../ticket/ticket.types.ts';
 import { hasLabel } from '../triage/field-labels.pure.ts';
 import { ownMoves } from './own-moves.pure.ts';
 
 interface Given {
   readonly config: TriageConfig;
   readonly records: Records;
-  readonly ticket: Ticket;
+  readonly ticket: TicketState;
 }
 
 export function standsMovedByTriage({ config, records, ticket }: Given): boolean {

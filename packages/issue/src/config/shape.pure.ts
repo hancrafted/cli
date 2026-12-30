@@ -65,6 +65,11 @@ export const ticketNumber = must(
   'must be the number of a ticket',
 );
 
+export const wholeAboveZero = must(
+  (value) => typeof value === 'number' && Number.isInteger(value) && value > 0,
+  'must be a whole number above 0',
+);
+
 export const anyText = must((value) => typeof value === 'string', 'must be a text');
 
 export const listOf =

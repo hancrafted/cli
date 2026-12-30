@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TriageConfig } from '../config/config.types.ts';
 import { evidenceDocument } from '../fixtures/evidence-fixtures.pure.ts';
 import { configDocument, waitingTicket } from '../fixtures/triage-fixtures.pure.ts';
+import { ticketReader } from '../ticket/ticket-reader.impure.ts';
 import type { Tracker } from '../ticket/tracker.types.ts';
 import { heldReason } from './held-parts.pure.ts';
 import type { OwnMove } from './move.types.ts';
@@ -26,9 +27,13 @@ function askedOf() {
   };
   const tracker = {
     states: async () => (await read('states'), [waitingTicket()]),
-    events: (id: string) => read(`events ${id}`),
+    eventsWithChanges: (id: string) => read(`events ${id}`),
   } as unknown as Tracker;
-  return { calls, asked: { config, tracker, records: { decisions: [], intents: [], unreadable: [] } } };
+  return {
+    calls,
+    tracker,
+    asked: { config, reader: ticketReader(tracker), records: { decisions: [], intents: [], unreadable: [] } },
+  };
 }
 
 describe('success cases', () => {
@@ -45,11 +50,11 @@ describe('success cases', () => {
 describe('failure cases', () => {
   it('holds a part when nobody can tell who made an act after its move', async () => {
     // ARRANGE
-    const { asked } = askedOf();
+    const { asked, tracker } = askedOf();
     const at = Date.parse(SINCE) + 5000;
     const reopened = { kind: 'closed' as const, reason: 'not planned', at, actor: 'maintainer' };
     const later = { ...move('two'), to: 'gone', made: 'unknown' as const, at: '2026-12-30T10:00:04Z' };
-    const tracker = { ...asked.tracker, events: async () => [reopened] };
+    const reader = ticketReader({ ...tracker, eventsWithChanges: async () => [reopened] });
     const states = { ...config.states, gone: { meaning: 'gone', closes: 'not planned' as const, moves: {} } };
     const records = {
       intents: [],
@@ -61,7 +66,7 @@ describe('failure cases', () => {
       })),
     } as unknown as typeof asked.records;
     // ACT
-    const actual = await settledMoves({ config: { ...config, states }, tracker, records }, [move('one')]);
+    const actual = await settledMoves({ config: { ...config, states }, reader, records }, [move('one')]);
     // ASSERT
     expect(actual).toMatchObject([{ problem: expect.stringContaining('nobody can tell') as string }]);
   });

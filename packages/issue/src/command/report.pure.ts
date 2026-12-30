@@ -74,7 +74,8 @@ function writtenLines(triaged: Triaged): readonly string[] {
     movedLine(triaged),
   ].filter((line) => line !== undefined);
   const notes = fieldNotes(triaged).filter((line) => line !== undefined);
-  return [...notes, ...(lines.length === 0 ? [NOTHING_WRITTEN] : lines)];
+  const held = (triaged.heldBack ?? []).map((reason) => `${printable(reason)}.`);
+  return [...held, ...notes, ...(lines.length === 0 ? [NOTHING_WRITTEN] : lines)];
 }
 
 function leftOutLines({ outcome }: Triaged): readonly string[] {
@@ -145,12 +146,17 @@ const movedTo = ({ move, written }: Triaged): object =>
         },
       };
 
-function resultOf(args: TriageArgs, triaged: Triaged): object {
-  const { outcome, kind, reasons, written } = triaged;
+function outcomeOf(args: TriageArgs, { outcome, kind, reasons }: Triaged): object {
   const proposal = outcome.kind === 'proposed' && (args.write || kind === 'triaged') ? offered(outcome) : {};
   const problems = kind === 'failed' ? { problems: reasons.map(printable) } : {};
   const dropped = kind === 'dropped' ? { dropped: reasons } : {};
-  return { ...proposal, ...problems, ...dropped, ...movedTo(triaged), ...(args.write ? { written } : {}) };
+  return { ...proposal, ...problems, ...dropped };
+}
+
+function resultOf(args: TriageArgs, triaged: Triaged): object {
+  const { written, heldBack } = triaged;
+  const held = heldBack === undefined ? {} : { heldBack: heldBack.map(printable) };
+  return { ...outcomeOf(args, triaged), ...held, ...movedTo(triaged), ...(args.write ? { written } : {}) };
 }
 
 function jsonText(args: TriageArgs, triaged: Triaged): string {

@@ -1,6 +1,7 @@
 import type { Decision, DecisionStore } from '../record/decision.types.ts';
 import type { Outcome } from '../triage/outcome.types.ts';
 import type { Written } from '../triage/write.types.ts';
+import { readMeasured } from '../standing/read-measured.impure.ts';
 import { versionOf } from '../record/version.pure.ts';
 import { basisFor, decisionOf } from './decision.impure.ts';
 import type { TicketStart, Triage, Triaged, Writes } from './issue-command.types.ts';
@@ -30,7 +31,8 @@ async function writesOf(triage: Triage, start: TicketStart & { readonly id: stri
   const wait = (milliseconds: number) => ports.clock.sleep(milliseconds);
   const version = versionOf(basisFor(triage, args));
   const decided = { config, reading, proposal, finding, id, agent, model, version };
-  return writeTriage({ ...tracked, ...decided, names, now, spent, wait });
+  const measured = () => readMeasured({ ports, config, cwd: triage.cwd });
+  return writeTriage({ ...tracked, ...decided, names, measured, now, spent, wait });
 }
 
 function saved(store: DecisionStore, decision: Decision, triaged: Triaged): Triaged {

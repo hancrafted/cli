@@ -54,6 +54,9 @@ export interface ListArgs extends AgentArgs {
 }
 
 export interface SummaryArgs {
+  readonly agent?: TriageAgent;
+  readonly model?: string;
+  readonly effort?: string;
   readonly json: boolean;
   readonly offline: boolean;
   readonly since?: string;

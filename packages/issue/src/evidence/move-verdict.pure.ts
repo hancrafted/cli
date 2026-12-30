@@ -21,14 +21,19 @@ function withoutAnAct({ acts, decided: { id, move } }: Given): MoveVerdict {
 const has = (weighed: readonly Weighed[], wanted: Weighed['weight']): boolean =>
   weighed.some(({ weight }) => weight === wanted);
 
+function notOverruled(given: Given, weighed: readonly Weighed[]): MoveVerdict {
+  const last = weighed.at(-1);
+  if (last?.weight === 'doubts') return { verdict: 'unknown', why: last.what };
+  const isConfirmed = has(weighed, 'confirms') || last?.weight === 'confirms while closed';
+  return isConfirmed ? { verdict: 'confirmed', actedAt: last?.at } : withoutAnAct(given);
+}
+
 export function moveVerdict(given: Given): MoveVerdict {
   const { config, acts, decided } = given;
   const { id, to, from } = decided;
   const since = acts.filter(({ at }) => at >= from);
   const weighed = weighActs({ config, to, from, move: id }, since);
-  if (has(weighed, 'overrules')) return { verdict: 'overruled' };
-  const last = weighed.at(-1);
-  if (last?.weight === 'doubts') return { verdict: 'unknown', why: last.what };
-  const isConfirmed = has(weighed, 'confirms') || last?.weight === 'confirms while closed';
-  return isConfirmed ? { verdict: 'confirmed' } : withoutAnAct(given);
+  const overruling = weighed.find(({ weight }) => weight === 'overrules');
+  if (overruling !== undefined) return { verdict: 'overruled', actedAt: overruling.at };
+  return notOverruled(given, weighed);
 }

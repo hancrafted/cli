@@ -27,8 +27,6 @@ export type MovePlan =
   | { readonly kind: 'move'; readonly to: string; readonly when: Conclusion }
   | { readonly kind: 'shown'; readonly to: string; readonly why: readonly string[] };
 
-export type Held = Readonly<Record<string, string>>;
-
 export interface OwnMove extends MoveMade {
   readonly id: string;
   readonly ticket: string;
@@ -75,6 +73,7 @@ export interface Decided {
 export interface MoveVerdict {
   readonly verdict: Verdict;
   readonly why?: string;
+  readonly actedAt?: number;
 }
 
 export interface Settled {

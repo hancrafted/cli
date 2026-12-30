@@ -48,6 +48,7 @@ export interface Writes {
   readonly written: Written;
   readonly plan?: LabelPlan;
   readonly move?: MovePlan;
+  readonly heldBack?: readonly string[];
 }
 
 export interface Triaged extends Writes {

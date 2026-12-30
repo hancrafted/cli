@@ -1,4 +1,5 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   chmodSync,
   existsSync,
@@ -113,7 +114,7 @@ const EVIDENCE_CONFIG = CONFIG.replace(
   gone: { meaning: gone, closes: not planned, when: gone, moves: {} }`,
 );
 
-const WRITES_CONFIG = CONFIG.replace('step: 1', 'step: 2, since: 2026-12-01T00:00:00Z');
+const WRITES_CONFIG = CONFIG.replace('step: 1', 'step: 2, since: 2026-12-01T00:00:00Z, bar: { score: labels }');
 
 const ticket = (number: number, body: string) => ({
   number,
@@ -260,6 +261,7 @@ function buildProject(): void {
   const waiting = { ...set, cases: [scoreCase(1, 'ASK-TO-WAIT'), scoreCase(2)] };
   put(join(root, 'waiting/set.json'), JSON.stringify(waiting));
   put(join(root, 'waiting/corrections.json'), '[]');
+  put(join(project, '.git/info/exclude'), '/evals/\n');
   putKeyIntoTheProject(root);
   fakeKeychain();
 }
@@ -319,6 +321,7 @@ function world() {
     return existsSync(at) ? readdirSync(at).map((file) => join(at, file)) : [];
   };
   return {
+    data,
     temporary,
     stored,
     agent: () =>
@@ -342,7 +345,40 @@ function world() {
   };
 }
 
-const WITH_WRITES = ['--write', '--config', 'writes.config.yaml'];
+const WITH_WRITES = ['--write', '--config', 'writes.config.yaml', '--model', 'm'];
+
+const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
+
+function earnedScore({ run, stored }: ReturnType<typeof world>): string {
+  const set = { codeAt: 'abc1234', bars: { type: 1 }, keywords: {}, cases: [scoreCase(1)] };
+  const text = JSON.stringify(set);
+  put(join(project, 'evals/issue/labels/set.json'), text);
+  put(join(project, 'evals/issue/labels/corrections.json'), '[]');
+  run('triage', '12', '--config', 'writes.config.yaml', '--model', 'm');
+  const [first = ''] = stored('decisions');
+  const record = JSON.parse(readFileSync(first, 'utf8')) as { skillHash: string; fieldsHash: string };
+  const proposal = { fields: { type: [choice('bug', 'it accepts one')] } };
+  return JSON.stringify({
+    at: '2026-11-01T00:00:00Z',
+    hancrafted: '0.0.0',
+    hashes: { set: sha256(text), config: record.fieldsHash, skill: record.skillHash, message: 'm' },
+    agent: 'copilot',
+    standIn: false,
+    model: 'm',
+    effort: null,
+    codeAt: set.codeAt,
+    selected: ['case-01'],
+    complete: true,
+    results: { 'case-01': { agent: { kind: 'proposed', proposal } } },
+  });
+}
+
+function measuredWorld() {
+  const earned = earnedScore(world());
+  const made = world();
+  put(join(made.data, 'issue/octocat--tools/scores/earned.json'), earned);
+  return made;
+}
 
 const resultOf = (run: ReturnType<typeof triage>) => [run.status, JSON.parse(run.stdout) as unknown];
 
@@ -443,7 +479,7 @@ describe('failure cases', () => {
 
   it.runIf(onMac)('begins no other write after a stop, and does not know later whether the label was set', async () => {
     // ARRANGE
-    const { write, stopped, stored, calls, run } = world();
+    const { write, stopped, stored, calls, run } = measuredWorld();
     // ACT
     const actual = await stopped(write, 'triage', '12', ...WITH_WRITES);
     const [callsUntilTheStop, decisions, notes] = [calls(), stored('decisions'), stored('intents')];
@@ -462,7 +498,7 @@ describe('failure cases', () => {
     'records no decision and no failed comment when the comment after the labels was stopped',
     async () => {
       // ARRANGE
-      const { write, stopped, stored, calls } = world();
+      const { write, stopped, stored, calls } = measuredWorld();
       // ACT
       const actual = await stopped(write, 'triage', '19', ...WITH_WRITES);
       // ASSERT

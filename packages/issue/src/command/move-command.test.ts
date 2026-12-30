@@ -211,6 +211,8 @@ describe('edge cases', () => {
   it('never closes a ticket again that it closed and the Maintainer reopened', async () => {
     // ARRANGE
     const subject = await overruledClosing();
+    await subject.spend(60_000);
+    subject.configure({ moving: { since: '2026-12-30T10:02:00Z' } });
     // ACT
     const actual = await subject.run(...WRITE);
     // ASSERT

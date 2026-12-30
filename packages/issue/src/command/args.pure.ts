@@ -7,13 +7,16 @@ export const USAGE = `usage: hancrafted issue triage <ticket> [--write] [--ticke
        hancrafted issue triage --all --tickets <file.json> [--parallel <n>] [--csv] [options]
        hancrafted issue compare <result> <result> [--json]
        hancrafted issue summary [--since <date>] [--offline] [--config <file>] [--json]
+                [--agent copilot|claude] [--model <name>] [--effort <level>]
 options: [--config <file>] [--agent copilot|claude] [--model <name>] [--effort <level>] [--json]`;
 
 export const HELP = `${USAGE}
 
 triage proposes labels for a waiting ticket. It writes to the tracker only with --write, and then only what the
 config allows. compare shows what changed between two stored results of the same ticket file: of a list or of a
-score. summary shows for each ticket the newest run, the newest proposal and what the Maintainer did with it.
+score. summary shows for each part the step that counts and why, and for each ticket the newest run, the newest proposal
+and what the Maintainer did with it. It judges the steps for --agent, --model and --effort, or without them for those of
+the newest recorded run.
 
 When a state of the config says "when", triage also asks for evidence, runs its scripts in a sandbox and proposes the
 state that they show. A list asks for labels only.
@@ -56,7 +59,7 @@ const TAKEN = {
   triage: [...AGENT_WORDS, '--tickets'],
   all: [...AGENT_WORDS, '--all', '--limit', '--again'],
   list: [...AGENT_WORDS, '--all', '--tickets', '--parallel', '--csv'],
-  summary: ['--config', '--json', '--since', '--offline'],
+  summary: ['--config', '--json', '--since', '--offline', '--agent', '--model', '--effort'],
 };
 
 const usage = (reason: string): IssueArgs => ({ kind: 'usage', reason });
@@ -139,13 +142,23 @@ function listOf(words: Words): IssueArgs {
   return { kind: 'list', args: { ...shared, tickets, parallel, csv: words.switches.includes('--csv') } };
 }
 
+function summaryProblem(words: Words): string | undefined {
+  const { '--agent': agent = 'copilot' } = words.options;
+  if (!isAgent(agent)) return `only copilot and claude run isolated, not ${agent}`;
+  return words.positionals.length > 1 ? 'summary names no ticket' : misplaced(words, 'summary', 'summary');
+}
+
 function summaryOf(words: Words): IssueArgs {
-  const problem = words.positionals.length > 1 ? 'summary names no ticket' : misplaced(words, 'summary', 'summary');
+  const { '--agent': agent } = words.options;
+  const problem = summaryProblem(words);
   if (problem !== undefined) return usage(problem);
   const since = words.options['--since'];
   if (since !== undefined && !(DATE.test(since) && !Number.isNaN(Date.parse(since))))
     return usage('--since must be a date such as 2026-12-01');
   const args = {
+    agent: agent as TriageAgent | undefined,
+    model: words.options['--model'],
+    effort: words.options['--effort'],
     json: words.switches.includes('--json'),
     offline: words.switches.includes('--offline'),
     since,

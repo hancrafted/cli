@@ -10,7 +10,7 @@ import { ticketVerdicts } from './ticket-verdicts.pure.ts';
 
 const config = evidenceDocument(configDocument()) as unknown as TriageConfig;
 
-const FIRST: WorldChanges = { moving: { step: 1 }, evidence: { run: () => ({ exitCode: 10 }) } };
+const FIRST: WorldChanges = { model: false, moving: { step: 1 }, evidence: { run: () => ({ exitCode: 10 }) } };
 
 const AGAIN = ['triage', '--all', '--write', '--again'];
 

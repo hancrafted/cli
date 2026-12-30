@@ -1,7 +1,9 @@
 import type { AbsolutePath, AgentTask, Io, Ports, ProcessRequest, ProcessResult } from '@hancrafted/kernel';
-import { stringify } from 'yaml';
+import { parse, stringify } from 'yaml';
 import { DECISION_LINE, DECISION_FILE, evidenceAnswer, evidenceDocument } from './evidence-fixtures.pure.ts';
 import { createIssueCommand, type IssuePorts } from '../index.ts';
+import { MODEL, scoreText, SET_TEXT } from './standing-fixtures.pure.ts';
+import type { ScoreSeed } from './standing-fixtures.types.ts';
 import { standInGithub } from './stand-in-github.impure.ts';
 import { configDocument, goodAnswer } from './triage-fixtures.pure.ts';
 import type { Memory, WorldChanges } from './triage-world.types.ts';
@@ -22,9 +24,19 @@ export const RECORDS = '/data/issue/octocat--tools/decisions' as AbsolutePath;
 
 export const INTENTS = '/data/issue/octocat--tools/intents' as AbsolutePath;
 
-const stepped = (step: 1 | 2, since: string = SINCE) => ({ step, ...(step === 2 ? { since } : {}) });
+const stepped = (step: 1 | 2, since: string = SINCE) => ({
+  step,
+  bar: { score: 'labels' as const },
+  ...(step === 2 ? { since } : {}),
+});
 
-const onStep = (fields: readonly string[], step: 1 | 2) => ({ fields, ...stepped(step) });
+const KEEPS = { of: 40, least: 36 };
+
+const onStep = (fields: string[], step: 1 | 2, since?: string) => ({
+  fields,
+  ...stepped(step, since),
+  bar: { score: 'labels' as const, keeps: KEEPS },
+});
 
 function configText(changes: WorldChanges): string {
   const { writes = {}, labelsStep = 1, concernStep = 1, tweak = (same) => same, evidence } = changes;
@@ -35,8 +47,8 @@ function configText(changes: WorldChanges): string {
       ...document,
       parts: {
         ...document.parts,
-        labels: onStep(['type', 'domain'], labelsStep) as (typeof document.parts)['labels'],
-        concern: onStep(['concern'], concernStep) as (typeof document.parts)['concern'],
+        labels: onStep(['type', 'domain'], labelsStep, changes.labelsSince),
+        concern: onStep(['concern'], concernStep),
         ...movingParts(document.parts, changes.moving),
       },
       writes: { ...document.writes, ...writes },
@@ -75,6 +87,28 @@ function gitAnswer({ args }: ProcessRequest, { evidence }: WorldChanges): Proces
   return text === undefined ? { code: 128, stdout: '', stderr: 'no such path', milliseconds: 1 } : ok(text);
 }
 
+const SET_FILE = '/project/evals/issue/labels/set.json' as AbsolutePath;
+
+const CORRECTIONS_FILE = '/project/evals/issue/labels/corrections.json' as AbsolutePath;
+
+export const SCORES = '/data/issue/octocat--tools/scores' as AbsolutePath;
+
+function measure(ports: Pick<Ports, 'fs' | 'hash'>, changes: WorldChanges): void {
+  const { fields } = parse(configText(changes)) as { readonly fields: ScoreSeed['fields'] };
+  ports.fs.makeDirectory('/project/evals/issue/labels' as AbsolutePath, false);
+  ports.fs.makeDirectory(SCORES, false);
+  ports.fs.write(SET_FILE, SET_TEXT);
+  ports.fs.write(CORRECTIONS_FILE, '[]');
+  const seed = { hash: ports.hash, fields, skill: '# Triage', ...(changes.measured || {}) };
+  ports.fs.write(`${SCORES}/earned.json` as AbsolutePath, scoreText(seed));
+}
+
+function withModel(ports: IssuePorts, argv: readonly string[]): readonly string[] {
+  const config = ports.fs.read(CONFIG_FILE);
+  const isOnStepTwo = config.kind === 'text' && config.text.includes('step: 2');
+  return argv[0] === 'triage' && isOnStepTwo && !argv.includes('--model') ? [...argv, '--model', MODEL] : argv;
+}
+
 function portsOf({ memoryPorts }: Memory, changes: WorldChanges) {
   const github = standInGithub();
   github.add(12);
@@ -91,11 +125,12 @@ function portsOf({ memoryPorts }: Memory, changes: WorldChanges) {
     },
   });
   github.useClock(() => ports.clock.now());
+  if (changes.measured !== false) measure(ports, changes);
   return { github, sent, ports: { ...ports, fs: { ...ports.fs, ...changes.fs?.(ports.fs) } } };
 }
 
 const runnerOf =
-  (ports: IssuePorts) =>
+  (ports: IssuePorts, changes: WorldChanges) =>
   async (...argv: string[]) => {
     const written = { out: '', err: '' };
     const io: Io = {
@@ -104,7 +139,11 @@ const runnerOf =
       readStdin: async () => '',
     };
     await ports.clock.sleep(1000);
-    const code = await createIssueCommand(ports, { version: '0.0.0' }).run(argv, io, CWD);
+    const code = await createIssueCommand(ports, { version: '0.0.0' }).run(
+      changes.model === false ? argv : withModel(ports, argv),
+      io,
+      CWD,
+    );
     return { code, ...written };
   };
 
@@ -124,7 +163,7 @@ export function triageWorld(memory: Memory, changes: WorldChanges = {}) {
       return { output: outputOf(answerTo(answer, task)), usage, refusedConnections, ...changes.ending };
     },
   });
-  const run = runnerOf({ ...ports, agentHarness, checkWorkshop });
+  const run = runnerOf({ ...ports, agentHarness, checkWorkshop }, changes);
   return {
     ...{ github, ports, sent, spend, run, checkWorkshop },
     answerWith: (next: unknown) => void (answer = next),

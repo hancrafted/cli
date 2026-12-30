@@ -2,6 +2,9 @@ import { shownOnly } from '../evidence/move-plan.pure.ts';
 import { partOfMove } from '../evidence/move-plan.pure.ts';
 import type { MoveTarget, Offered } from '../evidence/move.types.ts';
 import type { Records, Unreadable } from '../record/decision.types.ts';
+import { fallenBack, withStepsNow } from '../standing/standing-of.pure.ts';
+import { judgeParts } from '../standing/standings.impure.ts';
+import { ticketReader } from '../ticket/ticket-reader.impure.ts';
 import { historyOf, judgedOf } from '../record/history.pure.ts';
 import { changesSince } from '../triage/changes.pure.ts';
 import { planLabels } from '../triage/label-plan.pure.ts';
@@ -57,6 +60,14 @@ async function send(write: Write, ready: Ready): Promise<Writes> {
   return writesOf(outcome, { ...ready, offered: { ...offered, move } });
 }
 
+async function asItStands(write: Write, records: Records) {
+  const { config, version, tracker } = write;
+  if (Object.values(config.parts).every(({ step }) => step === 1)) return { write, heldBack: [] };
+  const given = { config, records, version, reader: ticketReader(tracker), ...write.measured() };
+  const { standings } = await judgeParts(given);
+  return { write: { ...write, config: withStepsNow(config, standings) }, heldBack: fallenBack(standings) };
+}
+
 async function checkedAndSent(write: Write, records: Records): Promise<Writes> {
   const { tracker, config, reading, proposal } = write;
   const offered = await offerMove(write, records);
@@ -70,9 +81,12 @@ async function checkedAndSent(write: Write, records: Records): Promise<Writes> {
   return send(write, { ticket, plan, unreadable: records.unreadable, offered });
 }
 
-export async function writeTriage(write: Write): Promise<Writes> {
+export async function writeTriage(given: Write): Promise<Writes> {
   try {
-    return await checkedAndSent(write, write.store.read());
+    const records = given.store.read();
+    const { write, heldBack } = await asItStands(given, records);
+    const writes = await checkedAndSent(write, records);
+    return heldBack.length === 0 ? writes : { ...writes, heldBack };
   } catch (error) {
     return { kind: 'failed', reasons: [`write: ${reasonOf(error)}`], written: NOTHING };
   }

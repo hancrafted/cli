@@ -1,0 +1,12 @@
+import type { Hash } from '@hancrafted/kernel';
+import type { FieldConfig } from '../config/config.types.ts';
+
+export interface ScoreSeed {
+  readonly hash: Hash;
+  readonly fields: Readonly<Record<string, FieldConfig>>;
+  readonly skill: string;
+  readonly at?: string;
+  readonly model?: string;
+  readonly right?: boolean;
+  readonly effort?: string;
+}

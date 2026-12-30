@@ -42,7 +42,16 @@ export interface WriteRights {
 
 export type PartStep = 1 | 2;
 
+export type ScoreName = 'labels' | 'checks';
+
+export interface BarConfig {
+  readonly score?: ScoreName;
+  readonly confirmed?: number;
+  readonly keeps?: { readonly of: number; readonly least: number };
+}
+
 export interface PartConfig {
+  readonly bar?: BarConfig;
   readonly fields?: readonly string[];
   readonly moves?: readonly string[];
   readonly step: PartStep;

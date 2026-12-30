@@ -62,7 +62,7 @@ These stop a move that the config allows. The output, the comment and `--json` g
 - A script does not fit whole into the comment, or it holds a name of this machine or a colour code. A comment that cannot show what ran moves nothing.
 - You took back a move of the same part that triage made since the present `since`: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then behaves as on step 1 until you set a new `since`, also when you closed the ticket again or gave the label back. The output and `summary` say which ticket it was. The part is held too when GitHub does not show such a ticket, or cannot tell whether a move that triage had begun is its own.
 
-To find what you took back, triage lists the tickets once and reads the events only of its own tickets that changed after its last write. With 40 own moves of which 3 changed, these are 4 calls.
+To find what you took back, triage lists the tickets once and reads the events only of its own tickets that changed after its last write. With 40 own moves of which 3 changed, these are 4 calls. A part with a `confirmed` bar also reads the older tickets that somebody touched, newest first, until the row is long enough or ends. `summary` reads each ticket with a record and its events.
 
 The order is: the note on this machine, the comment with the evidence, the labels of the fields, a second note that the move begins, then the move. When the comment or a label cannot be written, nothing moves. Just before the move, triage reads the ticket and the newest commit again. When anything changed except its own comment and labels, the state stays. Triage then rewrites its comment, so that it announces no move. The comment before a move says what triage decided, and that the state of the ticket shows whether it was done. So it stays true when the run dies before the move.
 
@@ -98,10 +98,10 @@ Such a text can still hold everything else that a script prints: other paths, na
 
 ## Before you switch closing or ready to step 2
 
-All of this has to be true first. Code checks only point 5, that `writes.comment` is on and that `since` is not in the future:
+All of this has to be true first. Code checks point 2 through the [`bar` of the part](read-and-overrule-decisions.md#where-each-part-stands), point 5, that `writes.comment` is on and that `since` is not in the future. The other points are yours:
 
 1. You decided that a ticket may move on the result of a check without you. [The decision record](../../../../docs/decision-records/0004-how-a-check-is-trusted.md#consequences) says that the Maintainer confirms every such decision, so step 2 needs a new decision there.
-2. `hancrafted issue summary` shows enough `confirmed` tickets in a row for this part, with no `overruled` one between them: 20 for closing and 10 for ready. They have the agent, model, effort, skills and `fields` that you will use. Count tickets and not decisions, and leave out each ticket that a pull request or a commit solved. You read their scripts.
+2. `hancrafted issue summary --model <name>` shows the bar of the part as met: 20 tickets confirmed in a row for closing and 10 for ready, in this repository. You read their scripts.
 3. `since` is the present moment in UTC, as `date -u +%Y-%m-%dT%H:%M:%SZ` prints it.
 4. `writes.comment` is `true`, and everybody who can read the tracker may read what [the comment shows](#what-the-comment-shows).
 5. For ready, the label exists on GitHub, and the parts in its `after` are on step 2.

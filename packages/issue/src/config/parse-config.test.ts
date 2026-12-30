@@ -60,6 +60,15 @@ describe('success cases', () => {
     expect(parsed).toEqual({ kind: 'parsed', config: document });
   });
 
+  it('reads a bar for a part', () => {
+    // ARRANGE
+    const document = set('parts.labels.bar', { score: 'labels', keeps: { of: 40, least: 40 } })(configDocument());
+    // ACT
+    const parsed = parseConfig(document);
+    // ASSERT
+    expect(parsed).toEqual({ kind: 'parsed', config: document });
+  });
+
   it('reads a config without a tracker, which a JSON file does not need', () => {
     // ARRANGE
     const { tracker: _tracker, ...document } = configDocument();
@@ -231,6 +240,26 @@ describe('failure cases', () => {
       'a since of a day that does not exist',
       set('parts.labels', { fields: ['type', 'domain'], step: 2, since: '2026-02-30T10:00:00Z' }),
       'parts.labels.since: must be an ISO date and time with a time zone, such as 2026-12-30T10:00:00Z',
+    ],
+    [
+      'a bar that names nothing that earns the step',
+      set('parts.labels.bar', { keeps: { of: 40, least: 36 } }),
+      'parts.labels.bar: needs "score" or "confirmed"',
+    ],
+    [
+      'a bar that keeps more than it counts',
+      set('parts.labels.bar', { score: 'labels', keeps: { of: 40, least: 41 } }),
+      'parts.labels.bar.keeps.least: cannot be above "of"',
+    ],
+    [
+      'a bar with a number that is not whole',
+      set('parts.closing.bar', { confirmed: 2.5 }),
+      'parts.closing.bar.confirmed: must be a whole number above 0',
+    ],
+    [
+      'a bar with another score',
+      set('parts.ready.bar', { score: 'tests' }),
+      'parts.ready.bar.score: must be one of "labels", "checks"',
     ],
     [
       'the switch of ready while type and domains are on their first step',

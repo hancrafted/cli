@@ -1,13 +1,18 @@
 import type { AgentUsage } from '@hancrafted/kernel';
 import type { Unreadable } from '../record/decision.types.ts';
 import type { DecisionSummary, NewestRun, TicketSummary } from '../record/summary.types.ts';
+import type { BarConfig } from '../config/config.types.ts';
+import type { Version } from '../record/verdict.types.ts';
+import { fallenBack, isKnownModel } from '../standing/standing-of.pure.ts';
+import type { Standing, Standings } from '../standing/standing.types.ts';
 import { printable } from './printable.pure.ts';
 
 interface Given {
   readonly tickets: readonly TicketSummary[];
   readonly unreadable: readonly Unreadable[];
   readonly offline: boolean;
-  readonly held: readonly string[];
+  readonly version: Version;
+  readonly standings: Standings;
 }
 
 const tokens = (usage: AgentUsage | null): string => {
@@ -76,11 +81,53 @@ const ticketLines = (summary: TicketSummary): readonly string[] =>
     ...(summary.lookAt ? ['  look at this one: every fifth ticket that triage made ready by itself is named'] : []),
   ].map(printable);
 
-export function summaryText({ tickets, unreadable, offline, held }: Given): string {
+function barLine({ score, confirmed, keeps }: BarConfig): string {
+  const parts = [
+    score === undefined ? undefined : `the ${score === 'labels' ? 'label' : 'check'} score of this version`,
+    confirmed === undefined ? undefined : `${confirmed} tickets confirmed in a row`,
+    keeps === undefined ? undefined : `at most ${keeps.of - keeps.least} of the last ${keeps.of} overruled`,
+  ];
+  return parts.filter((each) => each !== undefined).join(', and ');
+}
+
+function headLine({ part, configured, now, why }: Standing): readonly string[] {
+  if (configured === 1)
+    return [`${part} is on step 1, as the config says`, ...why.map((reason) => `  note: ${reason}`)];
+  if (now === 2) return [`${part} is on step 2`];
+  return [`${part} behaves as on step 1, because ${why.join('; and ')}`];
+}
+
+function standingLines(standing: Standing): readonly string[] {
+  const { bar, score, confirmed, overruled, since = '' } = standing;
+  const needed = bar?.confirmed;
+  const row = confirmed === 'unknown' ? 'unknown' : `${confirmed} of ${needed} in a row`;
+  return [
+    ...headLine(standing),
+    ...(bar === null ? [] : [`  bar: ${barLine(bar)}`]),
+    ...(score === null ? [] : [`  ${score}`]),
+    ...(confirmed === null ? [] : [`  confirmed: ${row}`]),
+    ...overruled.map(
+      ({ field, overruled: count, of, allowed }) =>
+        `  overruled since ${since}${field === undefined ? '' : `, ${field}`}: ${count} of ${of}, at most ${allowed}`,
+    ),
+  ];
+}
+
+function stepLines({ version, standings }: Given): readonly string[] {
+  const model = isKnownModel(version.model) ? `the model ${version.model}` : 'an unknown model';
+  const effort = version.effort === null ? 'the default effort' : `the effort ${version.effort}`;
+  return [
+    `The steps are judged for ${version.agent}, ${model} and ${effort}.`,
+    ...Object.values(standings).flatMap(standingLines),
+    '',
+  ].map(printable);
+}
+
+export function summaryText(given: Given): string {
+  const { tickets, unreadable, offline } = given;
   const lines = [
     ...(offline ? ['The tracker was not read, so verdicts are unknown.', ''] : []),
-    ...held.map(printable),
-    ...(held.length === 0 ? [] : ['']),
+    ...stepLines(given),
     ...tickets.flatMap((summary) => [...ticketLines(summary), '']),
     ...unreadable.map(({ file, problem }) => printable(`Unreadable record ${file}: ${problem}`)),
     ...(tickets.length === 0 ? ['No decision is recorded.'] : []),
@@ -91,5 +138,8 @@ export function summaryText({ tickets, unreadable, offline, held }: Given): stri
 const printableValue = (_key: string, value: unknown): unknown =>
   typeof value === 'string' ? printable(value) : value;
 
-export const summaryJson = ({ tickets, unreadable, offline, held }: Given): string =>
-  `${JSON.stringify({ offline, held, tickets, unreadable }, printableValue)}\n`;
+export function summaryJson({ tickets, unreadable, offline, version, standings }: Given): string {
+  const parts = Object.values(standings);
+  const held = fallenBack(standings);
+  return `${JSON.stringify({ offline, version, parts, held, tickets, unreadable }, printableValue)}\n`;
+}

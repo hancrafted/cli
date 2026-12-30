@@ -60,7 +60,12 @@ function judged({ move, to = move?.to ?? 'done', later, events }: Case) {
     ...(later === undefined ? [] : [{ ...later, id: 'two', ticket: '12' }]),
   ];
   const ticket = ticketAfter(events);
-  return moveVerdict({ config, acts: ticketActs({ config, ticket, events, moves }), decided });
+  const { actedAt: _actedAt, ...verdict } = moveVerdict({
+    config,
+    acts: ticketActs({ config, ticket, events, moves }),
+    decided,
+  });
+  return verdict;
 }
 
 const PULL_REQUEST = { change: { name: 'pull request 51', at: after(1) } };
@@ -243,7 +248,11 @@ describe('edge cases', () => {
     const own = [{ ...move, id: 'one', ticket: '12' }];
     const acts = ticketActs({ config, ticket, events: [], moves: own });
     // ACT
-    const actual = moveVerdict({ config, acts, decided: { to: 'done', id: 'one', from: after(0), move } as Decided });
+    const { actedAt: _actedAt, ...actual } = moveVerdict({
+      config,
+      acts,
+      decided: { to: 'done', id: 'one', from: after(0), move } as Decided,
+    });
     // ASSERT
     expect(actual).toEqual({ verdict });
   });

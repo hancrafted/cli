@@ -195,7 +195,7 @@ describe('edge cases', () => {
     await closeOwn(subject, 12);
     subject.github.tickets.delete(12);
     const gone = await subject.run('summary');
-    subject.configure({ moving: { since: '2026-12-30T10:00:30Z' } });
+    subject.configure({ moving: { since: '2026-12-30T10:00:30Z' }, labelsSince: '2026-12-30T10:00:30Z' });
     // ACT
     await closeOwn(subject, 13);
     // ASSERT

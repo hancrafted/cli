@@ -20,7 +20,7 @@ It reads the config, then the ticket. A ticket that is closed, that does not hav
 
 | Option | What it does |
 | --- | --- |
-| `--write` | Writes the triage comment, the labels of each part that is on step 2 and the [move of a state](close-and-ready-a-ticket.md#when-triage-moves-the-ticket). |
+| `--write` | Writes the triage comment, the labels of each part that [counts as step 2](read-and-overrule-decisions.md#where-each-part-stands) and the [move of a state](close-and-ready-a-ticket.md#when-triage-moves-the-ticket). |
 | `--all` | Triages all waiting tickets, oldest first. |
 | `--limit <n>` | With `--all`: runs the agent for at most `n` tickets. Skipped tickets do not count. |
 | `--again` | With `--all`: also triages a ticket again that was triaged before and did not change. |
@@ -64,7 +64,7 @@ The steps have a fixed order:
 5. It sets the labels, then writes the comment, which says what happened to the labels. A run that also moves the ticket has [another order](close-and-ready-a-ticket.md#when-triage-moves-the-ticket).
 6. It [records the decision](read-and-overrule-decisions.md#records). When that fails, the run fails and names what was written.
 
-- **Labels:** only for a field whose part is on step 2. For the fields, the command only adds labels. It adds none for a field when the ticket already carries a label of it. It never sets a label again that it set or perhaps set before and that is gone. While no later run agreed with what you left, it sets no other label of that field either. A later run agrees when it proposes exactly the labels that you left; when you left none, it agrees with `none` or with no value. The command cannot tell a label that you removed from one that never landed, so after an unclear write such a run counts as agreeing too. When the write fails, the command reads the ticket again. Labels that are there count as set. Labels that are absent count as not set when the command knows the message as a refusal by GitHub, such as a missing permission. After a time-out or any other error, they can still land, so the record says `unknown`.
+- **Labels:** only for a field whose part counts as step 2. For the fields, the command only adds labels. It adds none for a field when the ticket already carries a label of it. It never sets a label again that it set or perhaps set before and that is gone. While no later run agreed with what you left, it sets no other label of that field either. A later run agrees when it proposes exactly the labels that you left; when you left none, it agrees with `none` or with no value. The command cannot tell a label that you removed from one that never landed, so after an unclear write such a run counts as agreeing too. When the write fails, the command reads the ticket again. Labels that are there count as set. Labels that are absent count as not set when the command knows the message as a refusal by GitHub, such as a missing permission. After a time-out or any other error, they can still land, so the record says `unknown`.
 - **Comment:** one comment on the ticket holds the proposal with the reason and the quote of each choice. A second run updates it and overwrites your edits in it, so answer in a comment of your own. The command finds its comment by a hidden marker at its start and updates only a comment that the signed-in user wrote. When there are two, it updates the newest and says so. Its own comment is not sent to the agent.
 
 A reason is free text of an agent. It is published only when everything that the agent read of the ticket is by people who may write. For a named ticket by a stranger, the comment shows the values and the quotes, and says that the reason is in the record on the machine of the Maintainer.
@@ -106,6 +106,7 @@ The config holds what differs from project to project. The procedure of the agen
 | `parts.<name>.fields`, `.moves` | The fields, and the states that triage can move a ticket to, that switch to the next step together. Each field is in exactly one part, and a state in at most one. |
 | `parts.<name>.step` | `1` shows the proposal, `2` lets `--write` write it. |
 | `parts.<name>.since` | Only and always with step 2: the date and time when you switched the part on, with a time zone, such as `2026-12-30T10:00:00Z`. One in the future is refused, and the message gives the present time in UTC. |
+| `parts.<name>.bar` | Optional. [What has to hold for the part to act on step 2](read-and-overrule-decisions.md#where-each-part-stands): `score`, `confirmed` and `keeps`. A part without it never acts on step 2. |
 | `parts.<name>.after` | Parts that have to be on step 2 before this one can be. |
 | `writes.comment`, `.labels`, `.close` | Whether triage may write a comment, labels or close a ticket. `false` wins over a step. `close` covers each state with `closes`. |
 | `states.<name>.when`, `decisions`, `prepare` | See [Close a ticket or make it ready](close-and-ready-a-ticket.md#config). |
@@ -117,7 +118,7 @@ You switch a part on in the config file. Triage never changes that file:
 
 ```yaml
 parts:
-  labels: { fields: [type, domain], step: 2, since: 2026-12-30T10:00:00Z }
+  labels: { fields: [type, domain], step: 2, since: 2026-12-30T10:00:00Z, bar: { score: labels } }
 ```
 
 ## Labels in this repository
