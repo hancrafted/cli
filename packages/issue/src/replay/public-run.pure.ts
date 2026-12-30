@@ -1,0 +1,41 @@
+import type { MachineNames } from '@hancrafted/kernel';
+import { publicText } from '../text/public-text.pure.ts';
+import type { ReplayRun } from './replay-result.types.ts';
+
+const GAP_AT_THE_END = /[ \t\n]*$/;
+
+export const wholeText = (text: string, names: MachineNames): string =>
+  `${publicText(text, { names, as: 'lines', most: Infinity })}${GAP_AT_THE_END.exec(text)?.[0] ?? ''}`;
+
+export function publicValues<Value>(value: Value, names: MachineNames): Value {
+  const clean = (_key: string, each: unknown): unknown => (typeof each === 'string' ? wholeText(each, names) : each);
+  return JSON.parse(JSON.stringify(value, clean)) as Value;
+}
+
+const withNames = (text: string, { homes, host, user }: MachineNames): string =>
+  text
+    .replaceAll('<home>', () => homes[0] ?? '<home>')
+    .replaceAll('<host>', () => host)
+    .replaceAll('<user>', () => user);
+
+function textsToKeep(run: ReplayRun): readonly string[] {
+  if (run.kind === 'answered') return [run.answer.output];
+  if (run.kind !== 'proposed') return [];
+  const { check, gone } = run.evidence;
+  return [...('script' in check ? [check.script] : []), ...(gone === undefined ? [] : [gone.script])];
+}
+
+export function publicRun({ names: _names, ...run }: ReplayRun, names: MachineNames): ReplayRun {
+  const texts = textsToKeep(run);
+  const cleaned = texts.map((text) => wholeText(text, names));
+  const kept = publicValues(run, names) as ReplayRun;
+  if (texts.every((text, index) => text === cleaned[index])) return kept;
+  const replaced = texts.every((text, index) => text === withNames(cleaned[index] ?? '', names));
+  return { ...kept, names: replaced ? 'replaced' : 'lost' };
+}
+
+export function runWithNames(run: ReplayRun, names: MachineNames): ReplayRun {
+  if (run.names !== 'replaced') return run;
+  const restore = (_key: string, each: unknown): unknown => (typeof each === 'string' ? withNames(each, names) : each);
+  return JSON.parse(JSON.stringify(run, restore)) as ReplayRun;
+}

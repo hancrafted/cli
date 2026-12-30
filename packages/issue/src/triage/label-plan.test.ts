@@ -33,6 +33,7 @@ const history = (
     { at: 1, labels: perhapsSet, certain: false },
   ],
   earlier: [],
+  movedByTriage: false,
   current: { at: 2, proposal: proposed },
 });
 

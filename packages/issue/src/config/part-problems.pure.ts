@@ -66,10 +66,27 @@ function orderProblems(document: unknown): readonly string[] {
   });
 }
 
+function barProblems(document: unknown): readonly string[] {
+  return partsOf(document).flatMap(([part, body]) => {
+    const bar = valueAt(body, 'bar');
+    if (bar === undefined) return [];
+    const earns = valueAt(bar, 'score') !== undefined || valueAt(bar, 'confirmed') !== undefined;
+    const of = valueAt(valueAt(bar, 'keeps'), 'of');
+    const least = valueAt(valueAt(bar, 'keeps'), 'least');
+    return [
+      ...(earns ? [] : [`parts.${part}.bar: needs "score" or "confirmed"`]),
+      ...(typeof of === 'number' && typeof least === 'number' && least > of
+        ? [`parts.${part}.bar.keeps.least: cannot be above "of"`]
+        : []),
+    ];
+  });
+}
+
 export const partProblems = (document: unknown): readonly string[] => [
   ...membershipProblems(document, FIELDS),
   ...membershipProblems(document, MOVES),
   ...homelessFields(document),
   ...sinceProblems(document),
   ...orderProblems(document),
+  ...barProblems(document),
 ];

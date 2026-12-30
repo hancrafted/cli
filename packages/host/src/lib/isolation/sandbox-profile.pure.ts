@@ -1,5 +1,7 @@
 import { dirname, join } from 'node:path';
-import type { ProfilePaths } from './isolation.types.ts';
+import type { CommandLine, ProfilePaths } from './isolation.types.ts';
+
+const SANDBOX_EXEC = '/usr/bin/sandbox-exec';
 
 const READ_CLOSED = [
   '/Library/Keychains',
@@ -43,12 +45,14 @@ const PROCESS_RULES = [
 
 const CONTROL_CHARACTER = /\p{Cc}/u;
 
-function quoted(text: string): string {
+export function quoted(text: string): string {
   if (CONTROL_CHARACTER.test(text)) {
     throw new Error(`cannot isolate: the path ${JSON.stringify(text)} holds a control character`);
   }
   return `"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
 }
+
+export const closedFolders = (home: string): string[] => [...READ_CLOSED, home];
 
 const subpath = (path: string): string => `(subpath ${quoted(path)})`;
 
@@ -58,7 +62,7 @@ function rule(action: string, filters: readonly string[]): string[] {
   return filters.length === 0 ? [] : [`(${action} ${filters.join(' ')})`];
 }
 
-function foldersAbove(path: string): string[] {
+export function foldersAbove(path: string): string[] {
   const folder = dirname(path);
   return folder === path ? [] : [folder, ...foldersAbove(folder)];
 }
@@ -76,7 +80,7 @@ function networkRules(paths: ProfilePaths): string[] {
 function fileRules(paths: ProfilePaths): string[] {
   return [
     '(allow file-read*)',
-    ...rule('deny file-read-data file-read-xattr', [...READ_CLOSED, paths.home].map(subpath)),
+    ...rule('deny file-read-data file-read-xattr', closedFolders(paths.home).map(subpath)),
     ...rule('allow file-read-data', foldersAbove(paths.root).map(literal)),
     ...rule('allow file-read-data file-read-xattr file-write*', [subpath(paths.root)]),
   ];
@@ -106,3 +110,8 @@ export function sandboxProfile(paths: ProfilePaths): string {
   ];
   return `${lines.join('\n')}\n`;
 }
+
+export const sandboxed = (profile: string, command: string, args: readonly string[]): CommandLine => ({
+  command: SANDBOX_EXEC,
+  args: ['-p', profile, command, ...args],
+});

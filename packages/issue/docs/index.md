@@ -1,6 +1,6 @@
 ---
 title: Issue domain
-description: The `hancrafted issue` command, which triages tickets and proposes their labels. Open it to triage a ticket, or before you change the command, its config or its skill.
+description: The `hancrafted issue` command, which triages tickets, proposes their labels and scores them. Open it to triage a ticket, or before you change the command, its config or its skill.
 type: index
 ---
 

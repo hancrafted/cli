@@ -5,6 +5,11 @@ import type { JsonRecord } from './json-lines.types.ts';
 export const recordsIn = (value: unknown): JsonRecord[] =>
   isRecord(value) ? Object.values(value).filter(isRecord) : [];
 
+export function modelsIn(value: unknown): { readonly models?: readonly string[] } {
+  const models = isRecord(value) ? Object.keys(value) : [];
+  return models.length === 0 ? {} : { models };
+}
+
 export const numberIn = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
 

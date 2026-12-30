@@ -1,5 +1,5 @@
 import { visibleText } from '../text/visible-text.pure.ts';
-import type { Check, Keys } from './shape.types.ts';
+import type { ShapeCheck, Keys } from './shape.types.ts';
 
 const CONTROL_OR_BIDIRECTIONAL = /[\p{Cc}\p{Bidi_Control}]/u;
 
@@ -16,7 +16,7 @@ const problem = (path: string, text: string): string => `${path === '' ? 'config
 const inside = (path: string, key: string): string => (path === '' ? key : `${path}.${key}`);
 
 const must =
-  (holds: (value: unknown) => boolean, text: string): Check =>
+  (holds: (value: unknown) => boolean, text: string): ShapeCheck =>
   (value, path) =>
     holds(value) ? [] : [problem(path, text)];
 
@@ -27,10 +27,10 @@ export const filledText = must(
 
 export const trueOrFalse = must((value) => typeof value === 'boolean', 'must be true or false');
 
-export const textMatching = (pattern: RegExp, text: string): Check =>
+export const textMatching = (pattern: RegExp, text: string): ShapeCheck =>
   must((value) => typeof value === 'string' && pattern.test(value), text);
 
-export const oneOf = (...allowed: readonly string[]): Check =>
+export const oneOf = (...allowed: readonly string[]): ShapeCheck =>
   must(
     (value) => allowed.some((candidate) => candidate === value),
     `must be one of ${allowed.map((candidate) => JSON.stringify(candidate)).join(', ')}`,
@@ -54,7 +54,7 @@ const isDateTime = (value: unknown): boolean => {
   return dayExists(parts.slice(1, 4).map(Number));
 };
 
-export const dateTime = must(isDateTime, 'must be an ISO date and time, such as 2026-12-30T10:00:00Z');
+export const dateTime = must(isDateTime, 'must be an ISO date and time with a time zone, such as 2026-12-30T10:00:00Z');
 
 export const step = must((value) => value === 1 || value === 2, 'must be 1 or 2');
 
@@ -65,10 +65,15 @@ export const ticketNumber = must(
   'must be the number of a ticket',
 );
 
+export const wholeAboveZero = must(
+  (value) => typeof value === 'number' && Number.isInteger(value) && value > 0,
+  'must be a whole number above 0',
+);
+
 export const anyText = must((value) => typeof value === 'string', 'must be a text');
 
 export const listOf =
-  (check: Check): Check =>
+  (check: ShapeCheck): ShapeCheck =>
   (value, path) =>
     Array.isArray(value)
       ? value.flatMap((item, index) => check(item, `${path}[${index}]`))
@@ -82,7 +87,7 @@ const nameProblems = (names: readonly string[], path: string): readonly string[]
     );
 
 export const mapOf =
-  (check: Check, { filled = false } = {}): Check =>
+  (check: ShapeCheck, { filled = false } = {}): ShapeCheck =>
   (value, path) => {
     if (!isRecord(value)) return [problem(path, 'must be a map')];
     const entries = Object.entries(value);
@@ -93,8 +98,10 @@ export const mapOf =
     ];
   };
 
+export const usageShape = mapOf(aNumber);
+
 export const objectOf =
-  ({ required, optional = {}, othersAllowed = false }: Keys): Check =>
+  ({ required, optional = {}, othersAllowed = false }: Keys): ShapeCheck =>
   (value, path) => {
     if (!isRecord(value)) return [problem(path, 'must be a map')];
     const known = { ...required, ...optional };

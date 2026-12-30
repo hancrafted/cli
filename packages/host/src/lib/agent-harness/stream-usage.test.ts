@@ -52,10 +52,11 @@ describe('success cases', () => {
     const expected = { inputTokens: 3330, cachedInputTokens: 300, outputTokens: 10, costDollars: 0.5 };
 
     // ACT
-    const { usage } = parseClaudeStream(stdout);
+    const { usage, models } = parseClaudeStream(stdout);
 
     // ASSERT
     expect(usage).toStrictEqual(expected);
+    expect(models).toEqual(['claude-opus', 'claude-haiku']);
   });
 
   it('sums every model of a Copilot usage report, whose input already holds the cached tokens', () => {
@@ -67,10 +68,11 @@ describe('success cases', () => {
     const expected = { inputTokens: 1200, cachedInputTokens: 700, outputTokens: 55, premiumRequests: 3 };
 
     // ACT
-    const { usage } = parseCopilotStream(copilotResult, report);
+    const { usage, models } = parseCopilotStream(copilotResult, report);
 
     // ASSERT
     expect(usage).toStrictEqual(expected);
+    expect(models).toEqual(['claude-opus', 'claude-haiku']);
   });
 
   it('takes the Codex turn usage, whose input already holds the cached tokens', () => {

@@ -57,6 +57,21 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('reads both notes of one run, and refuses a note of a move that does not name its version', () => {
+    // ARRANGE
+    const store = storeOn(memoryPorts());
+    const target = { to: 'done', when: 'solved', at: '2026-12-30T10:00:00Z' } as const;
+    const move = { ...target, version: { agent: 'copilot', model: null, effort: null, skillHash: 'skill' } };
+    // ACT
+    store.intend({ ...intent('a'), move });
+    store.intend({ ...intent('a'), move: { ...move, begun: true } });
+    store.intend({ ...intent('b'), move: { ...target } as typeof move });
+    // ASSERT
+    const { intents, unreadable } = store.read();
+    expect(new Set(intents.map(({ move: noted }) => noted?.begun))).toEqual(new Set([undefined, true]));
+    expect(unreadable).toMatchObject([{ problem: expect.stringContaining('move.version') }]);
+  });
+
   it('reads nothing from a folder that does not exist yet', () => {
     // ARRANGE
     const store = storeOn(memoryPorts());

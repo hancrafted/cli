@@ -1,0 +1,23 @@
+[
+  {
+    "case": "case-12",
+    "field": "domain",
+    "expected": { "must": ["none"], "may": ["none"] },
+    "reason": "The change edits a guide for agents in docs/agents of the old repository, which the config puts in no domain.",
+    "by": "two blind readings"
+  },
+  {
+    "case": "case-22",
+    "field": "type",
+    "expected": { "must": ["maintenance"], "may": ["maintenance"] },
+    "reason": "The change moves files into packages, removes an example and records a measurement. No user of a command notices it.",
+    "by": "two blind readings"
+  },
+  {
+    "case": "case-30",
+    "field": "domain",
+    "expected": { "must": ["none"], "may": ["none"] },
+    "reason": "The change writes research and one decision record, which are general documents of the old repository and belong to no domain.",
+    "by": "two blind readings"
+  }
+]

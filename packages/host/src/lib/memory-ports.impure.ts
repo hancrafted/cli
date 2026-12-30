@@ -129,6 +129,7 @@ function memoryMachine(seed: MemorySeed, interrupts: Set<(signal: InterruptSigna
     cores: seed.cores ?? 4,
     platform: seed.platform ?? 'darwin',
     ...memoryDirectories(seed),
+    names: () => seed.names ?? { homes: ['/home/octo-user'], host: 'octo-host', user: 'octo-user' },
     cpuTimes() {
       const sample = history[Math.min(samples, history.length - 1)] ?? [];
       samples += 1;
