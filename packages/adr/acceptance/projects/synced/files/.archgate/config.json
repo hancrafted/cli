@@ -1,0 +1,8 @@
+{
+  "domains": {
+    "harness-adr": "HADR",
+    "harness-code": "HCODE",
+    "harness-dep": "HDEP",
+    "harness-test": "HTEST"
+  }
+}

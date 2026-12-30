@@ -1,0 +1,11 @@
+title: corrects a link that leads to another ADR
+run: hancrafted adr sync
+exit: 0
+input:
+  projects:
+    - synced
+  links:
+    .claude/rules/hadr-001-adr-content.md: ../../.archgate/adrs/HADR-002-adr-layout-and-frontmatter.md
+output:
+  links:
+    .claude/rules/hadr-001-adr-content.md: ../../.archgate/adrs/HADR-001-adr-content.md

@@ -51,6 +51,13 @@ CI runs the whole slow lane on every pull request that changes code. On your mac
 
 The Acceptance suite of a package is in `packages/<name>/acceptance/`, and that of a tooling folder is in `tooling/<name>/acceptance/`. The helper that starts the CLI for every suite is `tooling/suites/acceptance/support/hancrafted.ts`. Run the fast tests of every suite with `npx vitest run --project acceptance`, and add `--config vitest.slow.config.ts` for the slow ones. A suite imports the package by its name or runs its command, and lint refuses an import from `src/`.
 
+The suite of `adr` has a newer form, which the other suites get next. Each case is a folder in `packages/adr/acceptance/cases/<success|failure|edge>/`, and the core in `tooling/acceptance/` runs it. Run them with `npm run test:acceptance`; the step `acceptance` runs them in CI, in the gate and before a push.
+
+- `case.yaml` holds the title, the command and the exit code. It can also name a setup from `support/setups.ts`, shared projects, files to copy from the repository, links and removed files.
+- `input/` holds the files of the project before the command.
+- `output/` holds only the files that the command creates or changes. Without it, the command must change nothing.
+- `stdout.txt` and `stderr.txt` hold the exact text. Without the file, the command must print nothing there. `{{project}}` stands for the folder of the project, and `{{any}}` for text that a case leaves open.
+
 A test for behaviour that does not exist yet starts with `it.fails`. It turns red as soon as the behaviour exists, and then you remove `.fails`.
 
 The step `acceptance-lock` compares each file of a suite with the branch that the pull request targets. It treats the conformance cases in `packages/<name>/fixtures/conformance/` in the same way. It accepts a new file, a removed `.fails` and a suite that moved as a whole to a new folder. It refuses every other change, also a new test in an existing file, so put a new test in a new file. When a change is needed, ask the Maintainer first. Then add the entry that the check prints to `scripts/acceptance-changes.json`, with a link to the approval in `approvedIn`. An entry counts only in the pull request that adds it.

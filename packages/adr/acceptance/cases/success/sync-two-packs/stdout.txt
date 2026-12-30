@@ -1,0 +1,39 @@
+wrote .archgate/adrs/HMOD-001-source-layout.md
+wrote .archgate/adrs/HMOD-001-source-layout.rules.ts
+wrote .archgate/adrs/HMOD-001-source-layout.rules.test.ts
+wrote .archgate/adrs/HMOD-002-file-classifiers-and-names.md
+wrote .archgate/adrs/HMOD-002-file-classifiers-and-names.rules.ts
+wrote .archgate/adrs/HMOD-002-file-classifiers-and-names.rules.test.ts
+wrote .archgate/adrs/HMOD-003-types-classifier.md
+wrote .archgate/adrs/HMOD-003-types-classifier.rules.ts
+wrote .archgate/adrs/HMOD-003-types-classifier.rules.test.ts
+wrote .archgate/adrs/HMOD-004-pure-classifier.md
+wrote .archgate/adrs/HMOD-004-pure-classifier.rules.ts
+wrote .archgate/adrs/HMOD-004-pure-classifier.rules.test.ts
+wrote .archgate/adrs/HMOD-005-impure-classifier.md
+wrote .archgate/adrs/HMOD-006-package-boundaries.md
+wrote .archgate/adrs/EVL-001-skill-eval-layout.md
+wrote .archgate/adrs/EVL-001-skill-eval-layout.rules.ts
+wrote .archgate/adrs/EVL-001-skill-eval-layout.rules.test.ts
+wrote .archgate/adrs/EVL-002-case-identity-and-scoring.md
+wrote .archgate/adrs/EVL-002-case-identity-and-scoring.rules.ts
+wrote .archgate/adrs/EVL-002-case-identity-and-scoring.rules.test.ts
+wrote .archgate/adrs/EVL-003-fixture-claims.md
+wrote .archgate/adrs/EVL-003-fixture-claims.rules.ts
+wrote .archgate/adrs/EVL-003-fixture-claims.rules.test.ts
+wrote .archgate/adrs/EVL-004-grader-contracts.md
+wrote .archgate/adrs/EVL-004-grader-contracts.rules.ts
+wrote .archgate/adrs/EVL-004-grader-contracts.rules.test.ts
+updated the pack domains in .archgate/config.json
+linked .claude/rules/hmod-001-source-layout.md -> ../../.archgate/adrs/HMOD-001-source-layout.md (it was missing)
+linked .claude/rules/hmod-002-file-classifiers-and-names.md -> ../../.archgate/adrs/HMOD-002-file-classifiers-and-names.md (it was missing)
+linked .claude/rules/hmod-003-types-classifier.md -> ../../.archgate/adrs/HMOD-003-types-classifier.md (it was missing)
+linked .claude/rules/hmod-004-pure-classifier.md -> ../../.archgate/adrs/HMOD-004-pure-classifier.md (it was missing)
+linked .claude/rules/hmod-005-impure-classifier.md -> ../../.archgate/adrs/HMOD-005-impure-classifier.md (it was missing)
+linked .claude/rules/hmod-006-package-boundaries.md -> ../../.archgate/adrs/HMOD-006-package-boundaries.md (it was missing)
+linked .claude/rules/evl-001-skill-eval-layout.md -> ../../.archgate/adrs/EVL-001-skill-eval-layout.md (it was missing)
+linked .claude/rules/evl-002-case-identity-and-scoring.md -> ../../.archgate/adrs/EVL-002-case-identity-and-scoring.md (it was missing)
+linked .claude/rules/evl-003-fixture-claims.md -> ../../.archgate/adrs/EVL-003-fixture-claims.md (it was missing)
+linked .claude/rules/evl-004-grader-contracts.md -> ../../.archgate/adrs/EVL-004-grader-contracts.md (it was missing)
+recorded the pack choice (hmod, evl) in harness.config.json
+adr sync: 38 change(s) (core, hmod, evl)

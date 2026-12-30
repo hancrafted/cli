@@ -1,0 +1,7 @@
+title: hands the ref after --base to archgate
+run: hancrafted adr check --base start
+exit: 0
+setup: 'tag start, then a branch that adds added.md'
+input:
+  copies:
+    node_modules/.bin/archgate: packages/adr/acceptance/support/archgate.sh

@@ -1,0 +1,7 @@
+title: fails for a violation and shows it
+run: hancrafted adr check
+exit: 1
+setup: committed on main
+input:
+  copies:
+    node_modules/.bin/archgate: packages/adr/acceptance/support/archgate.sh

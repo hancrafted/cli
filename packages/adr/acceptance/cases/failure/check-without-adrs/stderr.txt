@@ -1,0 +1,1 @@
+adr: no .archgate folder in {{project}}; run 'hancrafted init' to set up a project, or 'hancrafted adr sync' to add the shipped ADRs to this one

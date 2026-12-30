@@ -1,0 +1,3 @@
+title: refuses an unknown subcommand
+run: hancrafted adr no-such-subcommand
+exit: 2

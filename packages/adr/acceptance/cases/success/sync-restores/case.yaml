@@ -1,0 +1,16 @@
+title: 'restores an edited ADR, a deleted rule and a deleted link'
+run: hancrafted adr sync
+exit: 0
+input:
+  projects:
+    - synced
+  removes:
+    - .archgate/adrs/HADR-001-adr-content.md
+    - .archgate/adrs/HTEST-001-test-determinism.rules.ts
+    - .claude/rules/hadr-001-adr-content.md
+output:
+  copies:
+    .archgate/adrs/HADR-001-adr-content.md: packages/adr/packs/adrs/HADR-001-adr-content.md
+    .archgate/adrs/HTEST-001-test-determinism.rules.ts: packages/adr/packs/adrs/HTEST-001-test-determinism.rules.ts
+  links:
+    .claude/rules/hadr-001-adr-content.md: ../../.archgate/adrs/HADR-001-adr-content.md

@@ -1,0 +1,4 @@
+title: fails when it cannot write
+run: hancrafted adr sync
+exit: 3
+setup: the ADR folder is read-only

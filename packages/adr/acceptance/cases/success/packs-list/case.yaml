@@ -1,0 +1,4 @@
+title: 'lists each pack with its ADRs, also outside a project'
+run: hancrafted adr packs list
+exit: 0
+git: false

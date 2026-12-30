@@ -1,0 +1,10 @@
+title: installs and records each pack that --pack names
+run: hancrafted adr sync --pack hmod --pack evl
+exit: 0
+input:
+  projects:
+    - synced
+output:
+  projects:
+    - hmod
+    - evl

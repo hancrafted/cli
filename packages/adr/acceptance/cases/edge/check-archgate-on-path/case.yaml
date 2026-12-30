@@ -1,0 +1,5 @@
+title: runs the archgate on PATH when the project has none
+run: hancrafted adr check
+exit: 0
+env:
+  PATH: '{{project}}/elsewhere:{{PATH}}'

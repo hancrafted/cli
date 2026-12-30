@@ -1,0 +1,64 @@
+wrote .archgate/adrs/HADR-001-adr-content.md
+wrote .archgate/adrs/HADR-001-adr-content.rules.ts
+wrote .archgate/adrs/HADR-001-adr-content.rules.test.ts
+wrote .archgate/adrs/HADR-002-adr-layout-and-frontmatter.md
+wrote .archgate/adrs/HADR-002-adr-layout-and-frontmatter.rules.ts
+wrote .archgate/adrs/HADR-002-adr-layout-and-frontmatter.rules.test.ts
+wrote .archgate/adrs/HADR-003-adr-body-shape.md
+wrote .archgate/adrs/HADR-003-adr-body-shape.rules.ts
+wrote .archgate/adrs/HADR-003-adr-body-shape.rules.test.ts
+wrote .archgate/adrs/HADR-004-adr-rules-files.md
+wrote .archgate/adrs/HADR-004-adr-rules-files.rules.ts
+wrote .archgate/adrs/HADR-004-adr-rules-files.rules.test.ts
+wrote .archgate/adrs/HADR-005-adr-symlink-claude-rules.md
+wrote .archgate/adrs/HADR-005-adr-symlink-claude-rules.rules.ts
+wrote .archgate/adrs/HADR-005-adr-symlink-claude-rules.rules.test.ts
+wrote .archgate/adrs/HADR-006-adr-rule-markers.md
+wrote .archgate/adrs/HADR-006-adr-rule-markers.rules.ts
+wrote .archgate/adrs/HADR-006-adr-rule-markers.rules.test.ts
+wrote .archgate/adrs/HCODE-001-lint-and-format-toolchain.md
+wrote .archgate/adrs/HCODE-002-no-suppression-directives.md
+wrote .archgate/adrs/HCODE-002-no-suppression-directives.rules.ts
+wrote .archgate/adrs/HCODE-002-no-suppression-directives.rules.test.ts
+wrote .archgate/adrs/HCODE-003-comments.md
+wrote .archgate/adrs/HCODE-003-comments.rules.ts
+wrote .archgate/adrs/HCODE-003-comments.rules.test.ts
+wrote .archgate/adrs/HCODE-004-pointer-markers.md
+wrote .archgate/adrs/HCODE-004-pointer-markers.rules.ts
+wrote .archgate/adrs/HCODE-004-pointer-markers.rules.test.ts
+wrote .archgate/adrs/HCODE-005-naming.md
+wrote .archgate/adrs/HCODE-005-naming.rules.ts
+wrote .archgate/adrs/HCODE-005-naming.rules.test.ts
+wrote .archgate/adrs/HDEP-001-dependency-admission-bar.md
+wrote .archgate/adrs/HDEP-002-version-ranges.md
+wrote .archgate/adrs/HDEP-002-version-ranges.rules.ts
+wrote .archgate/adrs/HDEP-002-version-ranges.rules.test.ts
+wrote .archgate/adrs/HDEP-003-dependency-graph-base.md
+wrote .archgate/adrs/HTEST-001-test-determinism.md
+wrote .archgate/adrs/HTEST-001-test-determinism.rules.ts
+wrote .archgate/adrs/HTEST-001-test-determinism.rules.test.ts
+wrote .archgate/adrs/HTEST-002-test-shape.md
+wrote .archgate/adrs/HTEST-002-test-shape.rules.ts
+wrote .archgate/adrs/HTEST-002-test-shape.rules.test.ts
+wrote .archgate/adrs/HTEST-003-test-lanes.md
+wrote .archgate/rule-context.testing.ts
+wrote .archgate/rules.d.ts
+updated the pack domains in .archgate/config.json
+linked .claude/rules/hadr-001-adr-content.md -> ../../.archgate/adrs/HADR-001-adr-content.md (it was missing)
+linked .claude/rules/hadr-002-adr-layout-and-frontmatter.md -> ../../.archgate/adrs/HADR-002-adr-layout-and-frontmatter.md (it was missing)
+linked .claude/rules/hadr-003-adr-body-shape.md -> ../../.archgate/adrs/HADR-003-adr-body-shape.md (it was missing)
+linked .claude/rules/hadr-004-adr-rules-files.md -> ../../.archgate/adrs/HADR-004-adr-rules-files.md (it was missing)
+linked .claude/rules/hadr-005-adr-symlink-claude-rules.md -> ../../.archgate/adrs/HADR-005-adr-symlink-claude-rules.md (it was missing)
+linked .claude/rules/hadr-006-adr-rule-markers.md -> ../../.archgate/adrs/HADR-006-adr-rule-markers.md (it was missing)
+linked .claude/rules/hcode-001-lint-and-format-toolchain.md -> ../../.archgate/adrs/HCODE-001-lint-and-format-toolchain.md (it was missing)
+linked .claude/rules/hcode-002-no-suppression-directives.md -> ../../.archgate/adrs/HCODE-002-no-suppression-directives.md (it was missing)
+linked .claude/rules/hcode-003-comments.md -> ../../.archgate/adrs/HCODE-003-comments.md (it was missing)
+linked .claude/rules/hcode-004-pointer-markers.md -> ../../.archgate/adrs/HCODE-004-pointer-markers.md (it was missing)
+linked .claude/rules/hcode-005-naming.md -> ../../.archgate/adrs/HCODE-005-naming.md (it was missing)
+linked .claude/rules/hdep-001-dependency-admission-bar.md -> ../../.archgate/adrs/HDEP-001-dependency-admission-bar.md (it was missing)
+linked .claude/rules/hdep-002-version-ranges.md -> ../../.archgate/adrs/HDEP-002-version-ranges.md (it was missing)
+linked .claude/rules/hdep-003-dependency-graph-base.md -> ../../.archgate/adrs/HDEP-003-dependency-graph-base.md (it was missing)
+linked .claude/rules/htest-001-test-determinism.md -> ../../.archgate/adrs/HTEST-001-test-determinism.md (it was missing)
+linked .claude/rules/htest-002-test-shape.md -> ../../.archgate/adrs/HTEST-002-test-shape.md (it was missing)
+linked .claude/rules/htest-003-test-lanes.md -> ../../.archgate/adrs/HTEST-003-test-lanes.md (it was missing)
+adr sync: 63 change(s) (core)

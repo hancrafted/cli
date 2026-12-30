@@ -1,0 +1,3 @@
+title: names the command that adds ADRs when there are none
+run: hancrafted adr check
+exit: 3

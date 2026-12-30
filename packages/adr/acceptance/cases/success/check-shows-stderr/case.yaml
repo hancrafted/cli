@@ -1,0 +1,3 @@
+title: shows what archgate writes to stderr
+run: hancrafted adr check
+exit: 0

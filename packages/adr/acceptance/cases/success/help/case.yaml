@@ -1,0 +1,3 @@
+title: explains every subcommand
+run: hancrafted adr --help
+exit: 0

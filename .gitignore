@@ -1,4 +1,5 @@
 node_modules/
+!packages/*/acceptance/cases/**/node_modules/
 dist/
 .cache/
 .claude/worktrees/

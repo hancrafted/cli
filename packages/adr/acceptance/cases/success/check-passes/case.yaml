@@ -1,0 +1,7 @@
+title: passes for a project that follows its ADRs
+run: hancrafted adr check
+exit: 0
+setup: committed on main
+input:
+  copies:
+    node_modules/.bin/archgate: packages/adr/acceptance/support/archgate.sh

@@ -1,0 +1,30 @@
+core (required): Core harness ADRs (HADR, HCODE, HDEP, HTEST)
+  HADR-001  ADR Content
+  HADR-002  ADR Layout and Frontmatter
+  HADR-003  ADR Body Shape
+  HADR-004  ADR Rules Files
+  HADR-005  ADR Symlink for Claude Code Rules
+  HADR-006  ADR Rule Markers
+  HCODE-001  Lint and Format Toolchain
+  HCODE-002  No Suppression Directives
+  HCODE-003  Comments
+  HCODE-004  Pointer Markers
+  HCODE-005  Naming
+  HDEP-001  Dependency Admission Bar
+  HDEP-002  Version Ranges
+  HDEP-003  Dependency Graph Base
+  HTEST-001  Test Determinism
+  HTEST-002  Test Shape
+  HTEST-003  Test Lanes
+hmod (optional): HMOD module structure (Packages by packageGlob, file classifiers)
+  HMOD-001  Source Layout
+  HMOD-002  File Classifiers and Names
+  HMOD-003  The types Classifier
+  HMOD-004  The pure Classifier
+  HMOD-005  The impure Classifier
+  HMOD-006  Package Boundaries
+evl (optional): EVL skill evals (layout, cases, fixtures and graders)
+  EVL-001  Skill Eval Layout
+  EVL-002  Case Identity and Scoring
+  EVL-003  Fixture Claims
+  EVL-004  Grader Contracts

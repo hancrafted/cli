@@ -1,0 +1,1 @@
+usage: hancrafted adr check [--base <ref>] [--output console|json] | adr sync [--check] [--pack <id>]... | adr packs list

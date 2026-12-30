@@ -11,7 +11,8 @@
     "packages/cli/src/**/*.ts",
     "packages/eval/src/**/*.ts",
     "packages/eval/evals/**/*.ts",
-    "packages/*/acceptance/**/*.ts",
+    "packages/*/acceptance/*.ts",
+    "packages/*/acceptance/support/**/*.ts",
     "tooling/**/*.ts",
     "packages/eval/skills/**/*.ts",
     "skills/*/scripts/**/*.ts",
@@ -71,7 +72,7 @@
   ],
   "zoneGlobs": {
     "acceptance": {
-      "globs": ["packages/*/acceptance/**", "tooling/*/acceptance/**"],
+      "globs": ["packages/*/acceptance/**", "tooling/*/acceptance/**", "tooling/acceptance/**"],
       "allow": [
         "kernel",
         "host",
@@ -276,12 +277,29 @@
         "vitest.live.config.ts",
         "vitest.live.setup.ts",
         "vitest.slow.config.ts",
+        "vitest.acceptance.config.ts",
         "vitest.setup.ts"
       ],
       "allow": []
     }
   },
   "extraVerifySteps": [
+    {
+      "name": "acceptance",
+      "command": "npm",
+      "args": ["run", "-s", "test:acceptance"],
+      "plans": ["all", "unit"],
+      "lane": "code",
+      "phase": 3
+    },
+    {
+      "name": "acceptance",
+      "command": "npm",
+      "args": ["run", "-s", "test:acceptance"],
+      "plans": ["push"],
+      "lane": "code",
+      "phase": 4
+    },
     {
       "name": "acceptance-lock",
       "command": "npm",

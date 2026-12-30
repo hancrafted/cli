@@ -1,0 +1,9 @@
+title: runs the archgate of the project and not the one on PATH
+run: hancrafted adr check
+exit: 0
+setup: committed on main
+env:
+  PATH: '{{project}}/elsewhere:{{PATH}}'
+input:
+  copies:
+    node_modules/.bin/archgate: packages/adr/acceptance/support/archgate.sh

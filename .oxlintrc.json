@@ -13,6 +13,7 @@
     ".cache/**",
     "node_modules/**",
     "packages/markdown/fixtures/**",
+    "packages/*/acceptance/{cases,projects}/**",
     "packages/markdown/docs/**",
     "packages/markdown/skills/**",
     ".claude/**",
@@ -124,6 +125,7 @@
         "**/*.test.ts",
         "packages/*/acceptance/**",
         "tooling/*/acceptance/**",
+        "tooling/acceptance/**",
         "scripts/**",
         "packages/eval/skills/*/scripts/**",
         "skills/**",
@@ -131,6 +133,7 @@
         "packages/init/src/**/testing/**",
         "vitest.config.ts",
         "vitest.slow.config.ts",
+        "vitest.acceptance.config.ts",
         "vitest.live.config.ts",
         "vitest.live.setup.ts"
       ],
@@ -179,9 +182,11 @@
         "**/*.test.ts",
         "packages/*/acceptance/**",
         "tooling/*/acceptance/**",
+        "tooling/acceptance/**",
         "vitest.setup.ts",
         "vitest.config.ts",
         "vitest.slow.config.ts",
+        "vitest.acceptance.config.ts",
         "vitest.live.config.ts",
         "vitest.live.setup.ts",
         "packages/eval/evals/harness/strip-git-env.setup.ts"
@@ -354,7 +359,7 @@
       }
     },
     {
-      "files": ["packages/*/acceptance/**", "tooling/*/acceptance/**"],
+      "files": ["packages/*/acceptance/**", "tooling/*/acceptance/**", "tooling/acceptance/**"],
       "rules": {
         "no-restricted-imports": [
           "error",

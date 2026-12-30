@@ -10,6 +10,7 @@
       "entry": [
         "scripts/*.ts",
         "vitest.slow.config.ts",
+        "vitest.acceptance.config.ts",
         "skills/*/scripts/*.ts",
         "skills/*/scripts/**/index.ts",
         "skills/drive/scripts/harness/claude/adapter.ts",

@@ -1,0 +1,1 @@
+adr: {{project}}/packages/part is inside the project at {{project}}; run it there, or create {{project}}/packages/part/.archgate to make this folder a project of its own

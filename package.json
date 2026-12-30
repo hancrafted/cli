@@ -50,6 +50,7 @@
     "adr:sync-check": "node packages/cli/src/main.ts adr sync --check",
     "evals:view": "PROMPTFOO_CONFIG_DIR=evals/.promptfoo/db promptfoo view",
     "review:prove": "node skills/to-review/scripts/prove.ts",
+    "test:acceptance": "vitest run --config vitest.acceptance.config.ts",
     "test:slow": "vitest run --config vitest.slow.config.ts",
     "test:live": "vitest run --config vitest.live.config.ts"
   },

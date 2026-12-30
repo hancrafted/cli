@@ -1,0 +1,3 @@
+title: explains sync
+run: hancrafted adr sync -h
+exit: 0

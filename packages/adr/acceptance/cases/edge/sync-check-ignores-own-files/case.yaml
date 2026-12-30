@@ -1,0 +1,6 @@
+title: ignores the files of the project
+run: hancrafted adr sync --check
+exit: 0
+input:
+  projects:
+    - synced

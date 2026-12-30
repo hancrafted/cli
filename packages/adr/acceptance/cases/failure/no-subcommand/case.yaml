@@ -1,0 +1,3 @@
+title: refuses a call without a subcommand
+run: hancrafted adr
+exit: 2

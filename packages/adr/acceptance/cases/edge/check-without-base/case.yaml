@@ -1,0 +1,7 @@
+title: judges also files that the branch did not change
+run: hancrafted adr check
+exit: 1
+setup: 'tag start, then a branch that adds added.md'
+input:
+  copies:
+    node_modules/.bin/archgate: packages/adr/acceptance/support/archgate.sh

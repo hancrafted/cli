@@ -1,0 +1,3 @@
+title: does not pass when a rule crashed
+run: hancrafted adr check
+exit: 1
