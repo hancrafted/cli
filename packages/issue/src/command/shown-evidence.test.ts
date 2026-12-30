@@ -86,9 +86,27 @@ describe('failure cases', () => {
     expect(commentOf(subject)).not.toContain('octo-user');
     expect(commentOf(subject)).not.toContain('Triage decided to move this ticket');
     expect(actual.out).toContain(
-      'a script holds a name of this machine or a colour code, which triage does not publish',
+      'a script holds a name of this machine, an address, a UUID or a colour code, which triage does not publish',
     );
     expect(subject.github.tickets.get(12)?.open).toBe(true);
+  });
+
+  it('masks a UUID and an address in each text of the comment, also in the script, and then does not move', async () => {
+    // ARRANGE
+    const uuid = '01234567-89AB-CDEF-0123-456789ABCDEF';
+    const check = { script: `echo ${uuid} && exit 10`, covers: `the answer of 192.168.7.9 for ${uuid}` };
+    const run = () => ({ exitCode: 10, output: `${uuid} by 00:1c:42:ab:cd:ef` });
+    const subject = world({ evidence: { run }, answer: evidenceAnswer({ check }) });
+    // ACT
+    const actual = await subject.run(...WRITE);
+    // ASSERT
+    expect(commentOf(subject)).not.toMatch(/01234567|192\.168|00:1c/);
+    expect(commentOf(subject)).toContain('covers: ` the answer of <ip> for <uuid> `');
+    expect(commentOf(subject)).toContain('> echo <uuid> && exit 10\n');
+    expect(commentOf(subject)).toContain('> <uuid> by <mac>\n');
+    expect(actual.out).toContain('which triage does not publish');
+    expect(subject.github.tickets.get(12)?.open).toBe(true);
+    expect(JSON.stringify(subject.records())).toContain(check.covers);
   });
 
   it('keeps each text of the agent about the ticket of a stranger in the record', async () => {

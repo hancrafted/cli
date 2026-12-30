@@ -8,7 +8,8 @@ import { tooLong } from '../triage/time-limit.pure.ts';
 import { reasonOf } from './reason-of.pure.ts';
 import type { Sent, Told, Write } from './write-triage.types.ts';
 
-const NOT_AS_IT_RAN = 'a script holds a name of this machine or a colour code, which triage does not publish';
+const NOT_AS_IT_RAN =
+  'a script holds a name of this machine, an address, a UUID or a colour code, which triage does not publish';
 
 async function afterFailedLabels(write: Write, add: readonly string[], error: unknown): Promise<Sent<'labels'>> {
   const problem = `write: ${reasonOf(error)}`;

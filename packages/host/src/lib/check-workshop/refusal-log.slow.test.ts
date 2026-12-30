@@ -13,6 +13,8 @@ const PREFIX = `made-up-${nodeMachine().randomId()}`;
 
 const TAG = `${PREFIX}-one`;
 
+const ANY_SANDBOX = '(version 1)(allow default)(deny network*)';
+
 const HEADING = 'Filtering the log data using "made up"';
 
 const refusalOf = (name: string): string => `Sandbox: cat(7) deny(1) file-read-data /other/${name}\n${TAG}`;
@@ -107,6 +109,20 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.runIf(onMac)('counts what launchd refuses to a program against each run that goes on', async () => {
+    // ARRANGE
+    const log = openRefusalLog('/usr/bin/log', PREFIX);
+    const watches = [log.watch(TAG), log.watch(`${PREFIX}-two`)];
+    await nodeClock.sleep(3000);
+    // ACT
+    spawnSync('/usr/bin/sandbox-exec', ['-p', ANY_SANDBOX, '/bin/launchctl', 'list', 'com.made-up.hancrafted-no-job']);
+    await nodeClock.sleep(2000);
+    log.close();
+    // ASSERT
+    const expected = ['forbidden-launchd-operation (launchd)'];
+    expect(watches.map((watch) => watch.refusals([]))).toEqual([expected, expected]);
+  });
+
   it.runIf(onMac)('leaves out only a question that macOS also asks in our own name', async () => {
     // ARRANGE
     const imitating = `a(7) allow file-test-existence ${STARTED_US}`;
