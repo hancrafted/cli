@@ -65,7 +65,7 @@ export async function writeFallsBefore(request: Request, basis: Basis, paid: Sco
   const { ports, cwd } = request;
   const { tracker } = basis.config;
   if (tracker === undefined || isUnknownModel(paid.model)) return;
-  const { store, readerNow } = trackedOn(ports, { repository: tracker.repository, cwd });
+  const { store, readerNow } = trackedOn(ports, { ...tracker, cwd });
   const asked = { records: store.read(), reader: readerNow(), beforeScore: paid.score };
   const { written, unsure, standings } = await judgeParts({ ...judgedFor(request, basis, paid), ...asked });
   for (const entry of written) say(request, told(entry));

@@ -11,11 +11,12 @@ import {
   wholeAboveZero,
 } from './shape.pure.ts';
 import { CONCLUSIONS } from './outcome-problems.pure.ts';
+import { TRACKER_KINDS } from './tracker-kinds.pure.ts';
 
 const REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 
 const tracker = objectOf({
-  required: { kind: oneOf('github'), repository: textMatching(REPOSITORY, 'must be owner/name') },
+  required: { kind: oneOf(...TRACKER_KINDS), repository: textMatching(REPOSITORY, 'must be owner/name') },
 });
 
 const transition = objectOf({

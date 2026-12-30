@@ -1,3 +1,5 @@
+import type { TRACKER_KINDS } from './tracker-kinds.pure.ts';
+
 export type TransitionBy = 'triage' | 'human';
 
 export type Choose = 'one' | 'some-or-none' | 'where-it-applies';
@@ -33,8 +35,10 @@ export interface FieldConfig {
   readonly values: Readonly<Record<string, ValueConfig>>;
 }
 
+export type TrackerKind = (typeof TRACKER_KINDS)[number];
+
 export interface TrackerConfig {
-  readonly kind: 'github';
+  readonly kind: TrackerKind;
   readonly repository: string;
 }
 

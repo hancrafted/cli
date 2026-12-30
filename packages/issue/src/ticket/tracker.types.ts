@@ -1,3 +1,4 @@
+import type { AbsolutePath, Ports } from '@hancrafted/kernel';
 import type { OwnComments, TicketSource, TicketState } from './ticket.types.ts';
 
 export interface CommentWrite {
@@ -40,3 +41,12 @@ export interface Tracker extends TicketSource {
   moveLabel(id: string, move: LabelMove): Promise<void>;
   close(id: string, reason: CloseAs): Promise<void>;
 }
+
+export type TrackerPorts = Pick<Ports, 'machine'> & { readonly proc: Pick<Ports['proc'], 'run'> };
+
+export interface TrackerPlace {
+  readonly repository: string;
+  readonly cwd: AbsolutePath;
+}
+
+export type MakeTracker = (ports: TrackerPorts, place: TrackerPlace) => Tracker;
