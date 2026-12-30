@@ -37,13 +37,14 @@ export function scoreText({
   model = MODEL,
   right = true,
   effort,
+  set = SET_TEXT,
 }: ScoreSeed) {
   const choice = { value: right ? 'bug' : 'feature', reason: 'r', quote: 'q' };
   return JSON.stringify({
     at,
     hancrafted: '0.0.0',
     hashes: {
-      set: hash.sha256(SET_TEXT),
+      set: hash.sha256(set),
       config: hash.sha256(fieldsText(fields)),
       skill: hash.sha256(skill),
       message: hash.sha256(messageWithoutTicket(skill, fields)),

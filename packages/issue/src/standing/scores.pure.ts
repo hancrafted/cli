@@ -28,10 +28,10 @@ const ofThisVersion = (
 export const newestScore = (facts: Facts, score: ScoreName | undefined): ScoreOfVersion | undefined =>
   newestOf(ofThisVersion(facts, score));
 
-export function missedScore(facts: Facts, score: ScoreName | undefined, from = ''): string | undefined {
+export function missedScore(facts: Facts, score: ScoreName | undefined, from = Infinity): string | undefined {
   if (score === undefined) return undefined;
   const newest = newestScore(facts, score);
-  const isLater = ({ at }: ScoreOfVersion): boolean => Date.parse(at) >= Date.parse(from);
+  const isLater = ({ at }: ScoreOfVersion): boolean => Date.parse(at) >= from;
   const missed = newestOf(
     ofThisVersion(facts, score).filter((each) => !each.met && (each === newest || isLater(each))),
   );

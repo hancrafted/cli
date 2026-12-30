@@ -25,19 +25,28 @@ export function lastFall(facts: Facts, part: string): number {
   return fall === undefined ? Number.NEGATIVE_INFINITY : timeOf(fall);
 }
 
-export function standingEarned(facts: Facts, part: string): Earned | undefined {
-  const { score } = barOf(facts, part);
-  const setHash = score === undefined ? undefined : facts.setHashes[score];
+function earnedAfterFalls(facts: Facts, part: string): readonly Earned[] {
   const fell = lastFall(facts, part);
   return entriesOf(facts, part)
     .filter(isEarned)
-    .find(
-      (entry) => entry.bar === facts.bars[part] && entry.setHash === setHash && fell < Date.parse(entry.proof.from),
-    );
+    .filter(({ proof }) => fell < Date.parse(proof.from));
 }
 
-export const watchedFrom = (facts: Facts, part: string): string =>
-  standingEarned(facts, part)?.at ?? sinceOf(facts, part);
+export const firstEarned = (facts: Facts, part: string): Earned | undefined => earnedAfterFalls(facts, part)[0];
+
+export function standingEarned(facts: Facts, part: string): Earned | undefined {
+  const { score } = barOf(facts, part);
+  const setHash = score === undefined ? undefined : facts.setHashes[score];
+  return earnedAfterFalls(facts, part).find((entry) => entry.bar === facts.bars[part] && entry.setHash === setHash);
+}
+
+export const isEarnedOnlyBefore = (facts: Facts, part: string): boolean =>
+  facts.bars[part] !== undefined && firstEarned(facts, part) !== undefined && standingEarned(facts, part) === undefined;
+
+export const isEarnedAnew = (facts: Facts, part: string): boolean =>
+  firstEarned(facts, part) !== standingEarned(facts, part);
+
+export const watchedFrom = (facts: Facts, part: string): string => firstEarned(facts, part)?.at ?? sinceOf(facts, part);
 
 export function isSwitchedOn(facts: Facts, part: string): boolean {
   const earned = standingEarned(facts, part);

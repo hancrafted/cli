@@ -87,7 +87,7 @@ function gitAnswer({ args }: ProcessRequest, { evidence }: WorldChanges): Proces
   return text === undefined ? { code: 128, stdout: '', stderr: 'no such path', milliseconds: 1 } : ok(text);
 }
 
-const SET_FILE = '/project/evals/issue/labels/set.json' as AbsolutePath;
+export const SET_FILE = '/project/evals/issue/labels/set.json' as AbsolutePath;
 
 const CORRECTIONS_FILE = '/project/evals/issue/labels/corrections.json' as AbsolutePath;
 

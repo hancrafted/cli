@@ -1,10 +1,10 @@
 import { memoryAgentHarness, memoryCheckWorkshop, memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import type { BarConfig } from '../../config/config.types.ts';
-import { scoreText } from '../../fixtures/standing-fixtures.pure.ts';
+import { scoreText, SET_TEXT } from '../../fixtures/standing-fixtures.pure.ts';
 import type { ScoreSeed } from '../../fixtures/standing-fixtures.types.ts';
 import { configDocument } from '../../fixtures/triage-fixtures.pure.ts';
-import { LEDGER, SCORES, triageWorld } from '../../fixtures/triage-world.impure.ts';
+import { LEDGER, SCORES, SET_FILE, triageWorld } from '../../fixtures/triage-world.impure.ts';
 import type { WorldChanges } from '../../fixtures/triage-world.types.ts';
 import type { LedgerEntry } from '../../standing/ledger.types.ts';
 import type { Standing } from '../../standing/standing.types.ts';
@@ -51,6 +51,10 @@ export function measure(subject: Subject, name: string, seed: Partial<ScoreSeed>
   const text = scoreText({ hash: subject.ports.hash, fields, skill: '# Triage', ...seed });
   subject.ports.fs.write(`${SCORES}/${name}.json` as AbsolutePath, text);
 }
+
+export const OTHER_SET = `${SET_TEXT}\n`;
+
+export const useSet = (subject: Subject, set: string): void => subject.ports.fs.write(SET_FILE, set);
 
 export const withBars =
   (bars: Readonly<Record<string, BarConfig>>): NonNullable<WorldChanges['tweak']> =>

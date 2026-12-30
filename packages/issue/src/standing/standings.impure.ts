@@ -3,8 +3,8 @@ import { movesThatCount } from '../evidence/held-parts.pure.ts';
 import type { OwnMove, Settled } from '../evidence/move.types.ts';
 import { settledMoves } from '../evidence/settled-moves.impure.ts';
 import { isUnknownModel } from '../score/unknown-model.pure.ts';
-import { dueEntry } from './due-entry.pure.ts';
-import { isSwitchedOn, lastFall, watchedFrom } from './in-ledger.pure.ts';
+import { dueEntry, proofOf } from './due-entry.pure.ts';
+import { isEarnedAnew, isEarnedOnlyBefore, isSwitchedOn, lastFall, watchedFrom } from './in-ledger.pure.ts';
 import type { LedgerEntry } from './ledger.types.ts';
 import { barOf, NOTHING_SEEN, partOf, seenOf } from './part-of.pure.ts';
 import { readRow, readSince } from './read-tickets.impure.ts';
@@ -21,8 +21,10 @@ function factsBefore(given: PartsAsked): Facts {
   return { config, version, bars, measured, setHashes, problems, ...read, seen: {} };
 }
 
-const isWatched = ({ withProgress }: PartsAsked, facts: Facts, part: string): boolean =>
-  isSwitchedOn(facts, part) || (withProgress === true && partOf(facts, part).step === 2);
+function isWatched({ withProgress = false }: PartsAsked, facts: Facts, part: string): boolean {
+  if (isEarnedOnlyBefore(facts, part)) return withProgress || proofOf(facts, part) !== undefined;
+  return isSwitchedOn(facts, part) || (withProgress && partOf(facts, part).step === 2);
+}
 
 const unreadPart = (isSeen: boolean, needed: number | undefined): PartSeen => ({
   ...NOTHING_SEEN,
@@ -40,7 +42,7 @@ async function readPart(given: PartsAsked, facts: Facts, part: string): Promise<
   const needed = given.withProgress === true ? barOf(facts, part).confirmed : undefined;
   const isSeen = isWatched(given, facts, part);
   if (reader === undefined) return unreadPart(isSeen, needed);
-  const asked = { config, records, reader, version };
+  const asked = { config, records, reader, version, isActTimed: isEarnedAnew(facts, part) };
   const live = isSeen ? await readLive(asked, part, watchedFrom(facts, part)) : NOTHING_SEEN;
   if (needed === undefined) return live;
   return { ...live, row: await readRow(asked, { part, needed, fell: lastFall(facts, part) }) };

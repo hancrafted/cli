@@ -11,6 +11,7 @@ export interface Asked {
   readonly reader: TicketReader;
   readonly version: Version;
   readonly fell?: number;
+  readonly isActTimed?: boolean;
 }
 
 export interface JudgedDecision {

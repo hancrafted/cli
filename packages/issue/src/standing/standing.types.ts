@@ -55,6 +55,7 @@ export interface Facts extends MeasuredRead {
 export interface Counted {
   readonly ticket: string;
   readonly position: number;
+  readonly overruledBy: number;
   readonly verdict: Verdict;
   readonly fields: Readonly<Record<string, Verdict>>;
 }

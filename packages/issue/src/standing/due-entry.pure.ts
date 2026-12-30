@@ -2,7 +2,7 @@ import type { Version } from '../record/verdict.types.ts';
 import { isUnknownModel } from '../score/unknown-model.pure.ts';
 import { versionOf } from '../record/version.pure.ts';
 import { fallOf } from './fall.pure.ts';
-import { isSwitchedOn, lastFall, standingEarned } from './in-ledger.pure.ts';
+import { isEarnedOnlyBefore, isSwitchedOn, lastFall, standingEarned } from './in-ledger.pure.ts';
 import type { Earned, LedgerEntry, Proof } from './ledger.types.ts';
 import { barOf, seenOf } from './part-of.pure.ts';
 import { newestScore, scoreProblem } from './scores.pure.ts';
@@ -35,7 +35,7 @@ function provenBy(facts: Facts, part: string): readonly (ByScore | ByRow | undef
   ];
 }
 
-function proofOf(facts: Facts, part: string): Proof | undefined {
+export function proofOf(facts: Facts, part: string): Proof | undefined {
   const needed = provenBy(facts, part);
   const proven = needed.filter((each) => each !== undefined);
   const [from] = proven.map((each) => each.from).toSorted((left, right) => Date.parse(left) - Date.parse(right));
@@ -48,8 +48,8 @@ interface Seen {
   readonly version: Version;
 }
 
-function fallenNow(facts: Facts, seen: Seen): LedgerEntry | undefined {
-  const why = facts.unreadable.length > 0 ? undefined : fallOf(facts, seen.part);
+function fallenNow(facts: Facts, seen: Seen, provenFrom?: number): LedgerEntry | undefined {
+  const why = facts.unreadable.length > 0 ? undefined : fallOf(facts, seen.part, provenFrom);
   return why === undefined ? undefined : { kind: 'fallen', ...seen, why };
 }
 
@@ -57,6 +57,12 @@ function setHashOf(facts: Facts, part: string): Pick<Earned, 'setHash'> {
   const { score } = barOf(facts, part);
   const setHash = score === undefined ? undefined : facts.setHashes[score];
   return setHash === undefined ? {} : { setHash };
+}
+
+function fallenBefore(facts: Facts, seen: Seen): LedgerEntry | undefined {
+  if (!isEarnedOnlyBefore(facts, seen.part)) return undefined;
+  const proof = proofOf(facts, seen.part);
+  return fallenNow(facts, seen, proof === undefined ? undefined : Date.parse(proof.from));
 }
 
 function earnedNow(facts: Facts, seen: Seen): Earned | undefined {
@@ -71,5 +77,6 @@ export function dueEntry(facts: Facts, part: string, now: string): LedgerEntry |
   if (isUnknownModel(facts.version.model)) return undefined;
   const seen = { part, at: now, version: versionOf(facts.version) };
   if (isSwitchedOn(facts, part)) return fallenNow(facts, seen);
-  return standingEarned(facts, part) === undefined ? earnedNow(facts, seen) : undefined;
+  if (standingEarned(facts, part) !== undefined) return undefined;
+  return fallenBefore(facts, seen) ?? earnedNow(facts, seen);
 }

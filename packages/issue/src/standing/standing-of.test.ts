@@ -51,6 +51,8 @@ const LEDGERS: Readonly<Record<string, (bar: BarConfig) => readonly LedgerEntry[
   'another part fell': (bar) => [earnedAt(day(5), bar), fallenAt(day(6), { part: 'ready' })],
 };
 
+const EARNED_ONLY_BEFORE = ['earned with another bar', 'earned on another set'];
+
 const ON_STEP_TWO = ['earned before since', 'earned again after a fall', 'another model fell', 'another part fell'];
 
 interface Situation {
@@ -168,13 +170,15 @@ describe('success cases', () => {
     expect(silent).toEqual([]);
   });
 
-  it('writes a fall down for a part that is switched on, and for no other', () => {
+  it('writes a fall down only for a part that is switched on or met another bar or set before', () => {
     // ARRANGE
     const situations = everySituation();
     // ACT
     const wrong = situations.filter((each) => {
       const { entry } = judged(seedOf(each));
-      return entry?.kind === 'fallen' && !actsByItself({ ...each, overruled: 0, newestScore: 'none', trouble: 'none' });
+      const isOn = actsByItself({ ...each, overruled: 0, newestScore: 'none', trouble: 'none' });
+      const isWatched = isOn || (each.bar !== 'none' && EARNED_ONLY_BEFORE.includes(each.ledger));
+      return entry?.kind === 'fallen' && !isWatched;
     });
     // ASSERT
     expect(wrong).toEqual([]);

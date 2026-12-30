@@ -9,6 +9,7 @@ export interface ScoreSeed {
   readonly model?: string;
   readonly right?: boolean;
   readonly effort?: string;
+  readonly set?: string | undefined;
 }
 
 export interface EarnedSeed extends Omit<ScoreSeed, 'right'> {

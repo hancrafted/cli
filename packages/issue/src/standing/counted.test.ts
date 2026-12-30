@@ -7,6 +7,7 @@ import type { Counted } from './standing.types.ts';
 const counted = (position: number, found: Counted['verdict']): Counted => ({
   ticket: String(position),
   position,
+  overruledBy: position,
   verdict: found,
   fields: {},
 });

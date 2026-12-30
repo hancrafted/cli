@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BarConfig, TriageConfig } from '../config/config.types.ts';
+import type { BarConfig, PartConfig, TriageConfig } from '../config/config.types.ts';
 import { day, earnedAt, factsOf, fallenAt, NOW, scoreAt, verdict } from '../fixtures/ledger-fixtures.pure.ts';
 import type { PartVerdict, Verdict } from '../record/verdict.types.ts';
 import { dueEntry } from './due-entry.pure.ts';
@@ -143,6 +143,35 @@ function ofAnotherModel(each: PartVerdict): PartVerdict {
   return { ...each, version: { ...each.version, model: 'm2' } };
 }
 
+const SECOND = 1000;
+
+const proven = Date.parse(day(8));
+
+const metBefore = (seen: Partial<Facts['seen'][string]>, bar: BarConfig, part: Partial<PartConfig> = {}) => {
+  const [other, today] = [
+    earnedAt(day(2), bar, { bar: 'another' }),
+    earnedAt(day(9), bar, { proof: { from: day(8) } }),
+  ];
+  return factsOf({ bar, part, seen, facts: { entries: [other, today] } });
+};
+
+const overruledAt = (actedAt: number, numbers = [7]) =>
+  numbers.map((ticket) => verdict(ticket, 'overruled', { time: day(3), actedAt }));
+
+const reversedAt = (at: number) => [
+  {
+    move: { id: 'move', ticket: '7', to: 'done', when: 'solved' as const, at: day(3), made: true as const },
+    landed: Date.parse(day(3)),
+    reversal: { at, what: 'was reopened' },
+  },
+];
+
+const FALLS_AT: readonly (readonly [string, (at: number) => Facts])[] = [
+  ['one overruled decision', (at) => metBefore({ verdicts: overruledAt(at) }, ROW)],
+  ['too many overruled decisions', (at) => metBefore({ verdicts: overruledAt(at, [7, 8]) }, KEPT)],
+  ['a move that was taken back', (at) => metBefore({ settled: reversedAt(at) }, ROW)],
+];
+
 describe('edge cases', () => {
   const fieldPart = (type: Verdict, domain: Verdict) => {
     const verdicts = [1, 2].map((ticket) => verdict(ticket, 'overruled', { fields: { type, domain } }));
@@ -218,5 +247,39 @@ describe('edge cases', () => {
     const actual = due(facts);
     // ASSERT
     expect(actual).toMatchObject({ kind: 'earned', at: NOW });
+  });
+
+  it.each(FALLS_AT)('counts %s from before the bar of today unless its proof is clearly newer', (_name, factsAt) => {
+    // ARRANGE
+    const times = [proven - 3 * SECOND, proven - 2 * SECOND, proven, proven + SECOND];
+    // ACT
+    const actual = times.map((time) => due(factsAt(time))?.kind);
+    // ASSERT
+    expect(actual).toEqual([undefined, 'fallen', 'fallen', 'fallen']);
+  });
+
+  it('counts an overruled decision from before the bar of today when nobody can say when it was overruled', () => {
+    // ARRANGE
+    const verdicts = [verdict(7, 'overruled', { time: day(3) })];
+    // ACT
+    const actual = [
+      metBefore({ verdicts }, ROW),
+      metBefore({ verdicts }, { confirmed: 2, keeps: { of: 1, least: 1 } }),
+    ];
+    // ASSERT
+    expect(actual.map((facts) => due(facts)?.kind)).toEqual(['fallen', 'fallen']);
+  });
+
+  it('writes a fall down before a new bar is met, also for a part on step 1 that never had a since', () => {
+    // ARRANGE
+    const part = { step: 1 as const, since: undefined };
+    const entries = [earnedAt(day(2), KEPT, { bar: 'another' })];
+    const seen = { verdicts: overruledAt(proven, [7, 8]) };
+    const older = factsOf({ bar: KEPT, part, seen, facts: { ...measured(scoreAt(day(4))), entries } });
+    const newer = factsOf({ bar: KEPT, part, seen, facts: { ...measured(scoreAt(day(9))), entries } });
+    // ACT
+    const actual = [due(older)?.kind, due(newer)?.kind];
+    // ASSERT
+    expect(actual).toEqual(['fallen', 'earned']);
   });
 });

@@ -5,9 +5,13 @@ import type { Counted, Overruled } from './standing.types.ts';
 
 const EVERY_TIME = Number.NEGATIVE_INFINITY;
 
+const UNKNOWN_TIME = Number.POSITIVE_INFINITY;
+
 const decidedAt = ({ time }: PartVerdict): number => Date.parse(time);
 
 const actedAt = (verdict: PartVerdict): number => verdict.actedAt ?? decidedAt(verdict);
+
+const overruledBy = ({ actedAt: at = UNKNOWN_TIME }: PartVerdict): number => at;
 
 const isOverruled = ({ verdict }: Pick<Counted, 'verdict'>): boolean => verdict === 'overruled';
 
@@ -28,15 +32,11 @@ function countedTicket(ticket: string, verdicts: readonly PartVerdict[]): Counte
   const byDecision = verdicts.toSorted((left, right) => decidedAt(left) - decidedAt(right));
   const overruled = byDecision.filter(isOverruled);
   const fields = fieldsOf(byDecision);
-  if (overruled.length > 0)
-    return { ticket, position: Math.max(...overruled.map(actedAt)), verdict: 'overruled', fields };
+  const acts = { ticket, fields, overruledBy: Math.max(EVERY_TIME, ...overruled.map(overruledBy)) };
+  if (overruled.length > 0) return { ...acts, position: Math.max(...overruled.map(actedAt)), verdict: 'overruled' };
   const newest = byDecision.at(-1);
-  return {
-    ticket,
-    position: newest === undefined ? EVERY_TIME : actedAt(newest),
-    verdict: newest?.verdict ?? 'unknown',
-    fields,
-  };
+  const position = newest === undefined ? EVERY_TIME : actedAt(newest);
+  return { ...acts, position, verdict: newest?.verdict ?? 'unknown' };
 }
 
 export function onePerTicket(verdicts: readonly PartVerdict[]): readonly Counted[] {
@@ -70,13 +70,22 @@ export function confirmedInARow(counted: readonly Counted[]): readonly Counted[]
 
 const isJudged = (verdict: Verdict | undefined): boolean => verdict === 'confirmed' || verdict === 'overruled';
 
-export function overruledOfLast(
-  counted: readonly Counted[],
-  { of, least }: { readonly of: number; readonly least: number },
-  field?: string,
-): Overruled {
+interface Keeps {
+  readonly of: number;
+  readonly least: number;
+}
+
+function lastJudged(counted: readonly Counted[], { of }: Keeps, field?: string) {
   const verdictIn = (each: Counted) => (field === undefined ? each.verdict : each.fields[field]);
   const last = counted.filter((each) => isJudged(verdictIn(each))).slice(0, of);
-  const overruled = last.filter((each) => verdictIn(each) === 'overruled').length;
-  return { ...(field === undefined ? {} : { field }), overruled, of: last.length, allowed: of - least };
+  return { last, overruled: last.filter((each) => verdictIn(each) === 'overruled') };
 }
+
+export function overruledOfLast(counted: readonly Counted[], keeps: Keeps, field?: string): Overruled {
+  const { last, overruled } = lastJudged(counted, keeps, field);
+  const allowed = keeps.of - keeps.least;
+  return { ...(field === undefined ? {} : { field }), overruled: overruled.length, of: last.length, allowed };
+}
+
+export const newestOverruled = (counted: readonly Counted[], keeps: Keeps, field?: string): number =>
+  Math.max(EVERY_TIME, ...lastJudged(counted, keeps, field).overruled.map((each) => each.overruledBy));
