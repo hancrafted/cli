@@ -1,12 +1,13 @@
 import { join } from 'node:path';
 import type { AbsolutePath } from '@hancrafted/kernel';
+import { trackLastTask } from '../end-on-signal.impure.ts';
 import { inheritsInIsolation, scriptVariables } from '../isolation/isolation-environment.pure.ts';
 import { openClone } from '../isolation/isolated-copy.impure.ts';
 import type { IsolatedCopy } from '../isolation/isolation.types.ts';
 import { sandboxed } from '../isolation/sandbox-profile.pure.ts';
 import { checkProfile, openSearchPath, profilePaths } from './check-profile.pure.ts';
 import type { Attempt, GivenRun, ScriptStart, TaggedScript, Workbench } from './check-workshop.types.ts';
-import { endLeftovers } from './leftover-processes.impure.ts';
+import { endLeftovers, endLeftoversNow } from './leftover-processes.impure.ts';
 import { ROW_LEAD_MILLISECONDS, ROW_SLACK_MILLISECONDS } from './refusal-row.pure.ts';
 import { startScript } from './script-process.impure.ts';
 
@@ -57,10 +58,12 @@ async function runIn(bench: Workbench, copy: IsolatedCopy, given: GivenRun): Pro
   const rowWatch = eyes.row.watch();
   await ports.clock.sleep(Math.max(ROW_LEAD_MILLISECONDS, earliestStart - ports.clock.now()));
   const from = ports.clock.now() - ROW_SLACK_MILLISECONDS;
+  const forgetSearch = trackLastTask(() => endLeftoversNow(copy));
   const process = startScript(start);
   const end = await process.ended;
   const endedAt = ports.clock.now();
   const noneLeft = await endLeftovers(ports, copy);
+  forgetSearch();
   const output = await process.output();
   const to = ports.clock.now() + ROW_SLACK_MILLISECONDS;
   const markerShown = await witness.showsOwnRefusal(eyes.log, LONGEST_MARKER_WAIT_MILLISECONDS);

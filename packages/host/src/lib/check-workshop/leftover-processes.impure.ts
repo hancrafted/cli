@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import type { IsolatedCopy } from '../isolation/isolation.types.ts';
 import type { CheckWorkshopPorts } from './check-workshop.types.ts';
 
@@ -46,12 +47,26 @@ function run([copy, around, longest, quiet]) {
 }
 `;
 
-export async function endLeftovers(ports: CheckWorkshopPorts, { base, root }: IsolatedCopy): Promise<boolean> {
-  const search = ['-l', 'JavaScript', '-e', END_PROCESSES_THAT_MAY_WRITE_ONLY_THE_COPY];
+const searchArguments = ({ base, root }: IsolatedCopy): string[] => [
+  '-l',
+  'JavaScript',
+  '-e',
+  END_PROCESSES_THAT_MAY_WRITE_ONLY_THE_COPY,
+  root,
+  base,
+  String(LONGEST_SEARCH_MILLISECONDS),
+  String(QUIET_MILLISECONDS),
+];
+
+export function endLeftoversNow(copy: IsolatedCopy): void {
+  spawnSync(OSASCRIPT, searchArguments(copy), { stdio: 'ignore', timeout: 2 * LONGEST_SEARCH_MILLISECONDS });
+}
+
+export async function endLeftovers(ports: CheckWorkshopPorts, copy: IsolatedCopy): Promise<boolean> {
   const { code, stdout } = await ports.proc.run({
     command: OSASCRIPT,
-    args: [...search, root, base, String(LONGEST_SEARCH_MILLISECONDS), String(QUIET_MILLISECONDS)],
-    cwd: base,
+    args: searchArguments(copy),
+    cwd: copy.base,
     environment: ports.machine.baseEnvironment(),
     output: 'capture',
     timeoutMilliseconds: 2 * LONGEST_SEARCH_MILLISECONDS,

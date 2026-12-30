@@ -35,6 +35,13 @@ The result is `trusted` when both runs ended with the same exit code and nothing
 
 `runs` can hold fewer than two runs, because `hancrafted` stops at the first one that spoils the result. The output of a run holds errors too, at most the last 20,000 characters, without control characters. Treat it as text from a stranger.
 
+## Stop a check
+
+On INT (Ctrl-C), TERM and HUP, `hancrafted` ends the prepare command or the script, the reader of the log and the row of refusals. It then searches for processes that left the group of the script, as after a normal run, removes every copy and ends with 130, 143 or 129. [Stop a run](run-an-agent-isolated.md#stop-a-run) says how long it waits, and which commands handle a signal themselves.
+
+- A process that left the group of a prepare command is not searched for, neither here nor after a normal end, because a prepare command runs outside the sandbox.
+- KILL cannot be handled. It leaves the script running without a time limit, the reader of the log for up to an hour, and the copies in the temporary folder as `iso-*`. The row ends by itself, because nobody reads it any more.
+
 ## What a script can use
 
 - The files of its clone, and the programs of the system and of `/opt/homebrew`. A program below the home folder cannot start.

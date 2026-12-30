@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import type { Readable } from 'node:stream';
+import { forgetGroup, trackGroup } from '../end-on-signal.impure.ts';
 import { signalGroup } from '../process-group.impure.ts';
 import type { ScriptEnd, ScriptProcess, ScriptStart } from './check-workshop.types.ts';
 import { endOfOutput, OUTPUT_BYTES_KEPT } from './script-output.pure.ts';
@@ -35,6 +36,7 @@ export function startScript({ command, args, cwd, environment, limitMilliseconds
     detached: true,
     stdio: ['ignore', 'pipe', 'ignore'],
   });
+  if (child.pid !== undefined) trackGroup(child.pid);
   let timedOut = false;
   const limit = setTimeout(() => {
     timedOut = true;
@@ -44,6 +46,7 @@ export function startScript({ command, args, cwd, environment, limitMilliseconds
     child.once('error', reject);
     child.once('exit', (code) => {
       signalGroup(child.pid, 'SIGKILL');
+      if (child.pid !== undefined) forgetGroup(child.pid);
       resolve({ exitCode: timedOut ? null : code, timedOut, milliseconds: Math.round(performance.now() - started) });
     });
   }).finally(() => clearTimeout(limit));
