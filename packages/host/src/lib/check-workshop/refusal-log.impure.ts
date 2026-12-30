@@ -27,7 +27,7 @@ function note(watched: ReadonlyMap<string, Found>, message: string, ownTag: stri
   const found = watched.get(ownTag);
   if (found === undefined) return;
   found.named = true;
-  found.isRefusedByName ||= add(found, message, askedPathIn(message)) === 'refusal';
+  if (add(found, message, askedPathIn(message)) === 'refusal') found.isRefusedByName = true;
 }
 
 function watchOf(watched: Map<string, Found>, tag: string): RefusalWatch {

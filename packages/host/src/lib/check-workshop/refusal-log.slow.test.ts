@@ -70,6 +70,15 @@ describe('failure cases', () => {
     expect(actual).toEqual([expected, expected, expected]);
   });
 
+  it.runIf(onMac)('names every refusal of one script, not only the first', async () => {
+    // ARRANGE
+    const lines = [HEADING, eventOf(refusalOf('a')), eventOf(refusalOf('b')), eventOf(refusalOf('c')), ''];
+    // ACT
+    const actual = await readFrom(...lines);
+    // ASSERT
+    expect(actual).toEqual(['a', 'b', 'c'].map((name) => expect.stringContaining(name)));
+  });
+
   it.runIf(onMac)('is unclear only while no refusal and no question of the script itself is in the log', async () => {
     // ARRANGE
     const own = eventOf(questionOf('cat', STARTED_US));
