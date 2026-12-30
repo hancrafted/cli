@@ -4037,5 +4037,313 @@
         "text": "Every daily job starts between 01:00 and 05:00"
       }
     ]
+  },
+  "review-sound-watering-spec": {
+    "cases": [
+      "REV11"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-16-wet-beds"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": [
+          "{skill}/assets/SPEC.md",
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "text": "on the day of the skip and six days later"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "text": "The coordinator answers it by 20 January"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "text": "- Deviation: a sensor of a grown bed gives one more reading a day"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "text": "The number of days is a setting"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/source.md"
+        ],
+        "text": "idea: the greenhouse should stop watering beds that are still wet"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/intent.md"
+        ],
+        "text": "5. **Seedling beds keep their schedule**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/explore.md"
+        ],
+        "text": "- **Q2** Skips in a row: at most two."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/decisions.md"
+        ],
+        "text": "- Explore Q2: at most two waterings in a row are skipped"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- A sensor gives a reading every hour, and also whenever the controller asks for one."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-only-valves-opens-a-valve.md"
+        ],
+        "text": "No other module moves a valve"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0002-one-sensor-reading-an-hour.md"
+        ],
+        "text": "Each sensor gives one reading an hour and no more"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/overrides/review.md"
+        ],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      }
+    ]
+  },
+  "review-sound-room-spec": {
+    "cases": [
+      "REV12"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-17-freed-hours"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/spec.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": [
+          "{skill}/assets/SPEC.md",
+          ".scratch/refine/2026-12-17-freed-hours/spec.md"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/spec.md"
+        ],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/spec.md"
+        ],
+        "text": "Parked, because the answer changes no offer and no booking."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/spec.md"
+        ],
+        "text": "It lasts two hours, but never later than 30 minutes before the hour starts."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/spec.md"
+        ],
+        "text": "Before the build starts, the caretaker sends ten new codes to each of the three locks"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/source.md"
+        ],
+        "text": "idea: when somebody cancels a rehearsal room"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/intent.md"
+        ],
+        "text": "6. **One member at a time**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/explore.md"
+        ],
+        "text": "- **Q2** Length of an offer: 30 minutes. Decided by the Refiner. Replaced by Q6."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/decisions.md"
+        ],
+        "text": "Replaces Q2. Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "Nobody has measured how long a lock takes to accept a new code."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-only-bookings-makes-a-booking.md"
+        ],
+        "text": "No other module writes one"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/overrides/review.md"
+        ],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      }
+    ]
   }
 }

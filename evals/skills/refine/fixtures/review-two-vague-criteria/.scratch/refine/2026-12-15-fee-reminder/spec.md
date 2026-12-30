@@ -74,8 +74,9 @@ No file paths or code snippets: they go stale. Tag each fact checked or assumpti
 - Prior art: similar tests in the codebase
 - When verification is owned: a proof layer per acceptance criterion (trust pyramid: codebase, static analysis, verification, prose, human review). A missing proof tool becomes a Story that uses `/create-verification-skill` or `/create-formal-verification-skill` (pstack). -->
 
-- Seam: the whole app, started with a clock that the test sets and the test mailbox, which stores every mail it receives (`checked: docs/architecture.md`). It covers every criterion except AC-6, and it covers Security, because a test reads the mailboxes of two members.
+- Seam: the whole app, started with a clock that the test sets and the test mailbox, which stores every mail it receives (`checked: docs/architecture.md`). It covers every criterion except AC-6, and it covers Security, because a test reads the mailboxes of two members. After each run of the job, the test moves the clock on by two minutes, so that `mailer` has sent what is in `outbox` (`checked: docs/architecture.md`), before it reads a mailbox or the desk page.
 - AC-1: the test reads the member's mailbox and looks for the tool's name, the due date and the day of the fee in the reminder.
+- AC-2, AC-3 and AC-4: the loan is three days past its due date, so that a reminder would arrive if the job ignored the return, the opt-out or its first run.
 - AC-5: the test names an address that the test mailbox rejects (`checked: docs/architecture.md`), and reads the desk page.
 - AC-6 is observed after the release: the desk lead counts the disputes by their recorded reason (`checked: docs/architecture.md`).
 - Prior art: the tests of the app already use this clock and this mailbox (`checked: docs/architecture.md`).

@@ -28,8 +28,8 @@
     "bad": "REV07.bad.json"
   },
   "REV08": {
-    "good": "REV08.good.md",
-    "bad": "REV08.bad.md"
+    "good": "REV08.good.json",
+    "bad": "REV08.bad.json"
   },
   "REV09": {
     "good": "REV09.good.json",
@@ -38,5 +38,13 @@
   "REV10": {
     "good": "REV10.good.json",
     "bad": "REV10.bad.json"
+  },
+  "REV11": {
+    "good": "REV11.good.json",
+    "bad": "REV11.bad.json"
+  },
+  "REV12": {
+    "good": "REV12.good.json",
+    "bad": "REV12.bad.json"
   }
 }
