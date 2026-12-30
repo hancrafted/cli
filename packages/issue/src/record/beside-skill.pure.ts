@@ -38,7 +38,7 @@ function isOverruledBySkill({ evidence, skill: { trusted } }: Judged): boolean {
   const takenByAPerson = without([...gone, ...setBySkillAndGone], trusted.removed);
   const chosenByAPerson = without(present, [...trusted.set, ...ours, ...proposed]);
   if (takenByAPerson.length > 0 || chosenByAPerson.length > 0) return false;
-  return anyIn(trusted.removed, without([...gone, ...proposed], present)) || anyIn(trusted.set, present);
+  return anyIn(trusted.removed, [...gone, ...without(proposed, present)]) || anyIn(trusted.set, present);
 }
 
 export function isBySkill(verdict: Verdict, judged: Judged): boolean {
