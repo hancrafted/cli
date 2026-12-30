@@ -94,7 +94,7 @@ async function all(run: Run, args: AllArgs, config: TriageConfig): Promise<ExitC
 async function summarize(run: Run, args: SummaryArgs, config: TriageConfig): Promise<ExitCode> {
   const tracked = trackedBy(run, config);
   if (tracked === undefined) return configError(run.io, [NEEDS_TRACKER]);
-  return summary({ ...tracked, config, args, io: run.io });
+  return summary({ ...tracked, config, args, io: run.io, now: run.ports.clock.now() });
 }
 
 type Work = Exclude<IssueArgs, { readonly kind: 'help' | 'usage' | 'score' }>;

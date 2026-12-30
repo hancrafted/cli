@@ -7,6 +7,7 @@ interface Given {
   readonly tickets: readonly TicketSummary[];
   readonly unreadable: readonly Unreadable[];
   readonly offline: boolean;
+  readonly held: readonly string[];
 }
 
 const tokens = (usage: AgentUsage | null): string => {
@@ -34,9 +35,17 @@ const costLines = ({ usage, milliseconds }: Pick<NewestRun, 'usage' | 'milliseco
   `  duration: ${milliseconds === null ? 'unknown' : `${(milliseconds / 1000).toFixed(1)} s`}`,
 ];
 
+function evidenceLine(evidence: DecisionSummary['evidence']): string {
+  if (evidence === null) return 'none';
+  const code = evidence.exitCode === null ? '' : ` with exit code ${evidence.exitCode}`;
+  const gone = evidence.gone === 'none' ? '' : `, gone script ${evidence.gone}`;
+  return `check ${evidence.check}${code}${gone}, proposes ${evidence.state}`;
+}
+
 const decisionLines = (decision: DecisionSummary): readonly string[] => [
   `  proposal: ${proposalLine(decision.proposal)}`,
-  '  evidence: none',
+  `  evidence: ${evidenceLine(decision.evidence)}`,
+  ...(decision.evidence?.unmet ?? []).map((unmet) => `  not ready: ${unmet}`),
   ...costLines(decision),
   `  verdicts: ${verdictLine(decision.verdicts)}`,
 ];
@@ -57,11 +66,15 @@ const ticketLines = (summary: TicketSummary): readonly string[] =>
       ? []
       : [`  unknown whether triage set it: ${summary.unknownLabels.join(', ')}`]),
     ...newestDecisionLines(summary),
+    ...summary.overruled.map((what) => `  overruled: ${what}`),
+    ...(summary.lookAt ? ['  look at this one: every fifth ticket that triage made ready by itself is named'] : []),
   ].map(printable);
 
-export function summaryText({ tickets, unreadable, offline }: Given): string {
+export function summaryText({ tickets, unreadable, offline, held }: Given): string {
   const lines = [
     ...(offline ? ['The tracker was not read, so verdicts are unknown.', ''] : []),
+    ...held.map(printable),
+    ...(held.length === 0 ? [] : ['']),
     ...tickets.flatMap((summary) => [...ticketLines(summary), '']),
     ...unreadable.map(({ file, problem }) => printable(`Unreadable record ${file}: ${problem}`)),
     ...(tickets.length === 0 ? ['No decision is recorded.'] : []),
@@ -72,5 +85,5 @@ export function summaryText({ tickets, unreadable, offline }: Given): string {
 const printableValue = (_key: string, value: unknown): unknown =>
   typeof value === 'string' ? printable(value) : value;
 
-export const summaryJson = ({ tickets, unreadable, offline }: Given): string =>
-  `${JSON.stringify({ offline, tickets, unreadable }, printableValue)}\n`;
+export const summaryJson = ({ tickets, unreadable, offline, held }: Given): string =>
+  `${JSON.stringify({ offline, held, tickets, unreadable }, printableValue)}\n`;

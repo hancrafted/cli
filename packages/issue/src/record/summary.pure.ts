@@ -1,3 +1,8 @@
+import { ticketsToLookAt } from '../evidence/every-fifth.pure.ts';
+import { moveVerdict } from '../evidence/move-verdict.pure.ts';
+import { ownMoves } from '../evidence/own-moves.pure.ts';
+import { reversalOf } from '../evidence/reversal.pure.ts';
+import type { TicketEvent } from '../ticket/tracker.types.ts';
 import type { PartConfig, TriageConfig } from '../config/config.types.ts';
 import type { Ticket } from '../ticket/ticket.types.ts';
 import { hasLabel } from '../triage/field-labels.pure.ts';
@@ -16,6 +21,8 @@ interface Given {
   readonly records: Records;
   readonly run: NewestRun;
   readonly ticket?: Ticket;
+  readonly events?: readonly TicketEvent[];
+  readonly now: number;
 }
 
 const valuesOf = ({ fields }: Proposal): Readonly<Record<string, readonly string[]>> =>
@@ -33,21 +40,47 @@ function knownVerdict({ fields = [] }: PartConfig, history: History): Verdict | 
   );
 }
 
-function verdictsOf(
-  { config, records, ticket }: Given,
-  decision: Judged,
-  earlier: readonly Judged[],
-): DecisionSummary['verdicts'] {
-  const verdictOfPart = (part: PartConfig): Verdict | undefined =>
+function movedVerdict(given: Given, part: PartConfig, decision: Judged): Verdict | undefined {
+  const { config, ticket, events } = given;
+  const state = decision.finding?.state;
+  if (state === undefined || part.moves?.includes(state) !== true) return undefined;
+  if (ticket === undefined || events === undefined) return 'unknown';
+  return moveVerdict({ config, decision, ticket, events });
+}
+
+function verdictsOf(given: Given, decision: Judged, earlier: readonly Judged[]): DecisionSummary['verdicts'] {
+  const { config, records, ticket } = given;
+  const verdictOfFields = (part: PartConfig): Verdict | undefined =>
     ticket === undefined
       ? unknownVerdict(part, decision)
       : knownVerdict(part, historyOf({ config, records, ticket }, earlier, proposedAt(decision)));
   return Object.fromEntries(
     Object.entries(config.parts).flatMap(([name, part]) => {
-      const verdict = verdictOfPart(part);
+      const verdict = part.moves === undefined ? verdictOfFields(part) : movedVerdict(given, part, decision);
       return verdict === undefined ? [] : [[name, verdict] as const];
     }),
   );
+}
+
+const evidenceOf = ({ finding }: Judged): DecisionSummary['evidence'] =>
+  finding === undefined
+    ? null
+    : {
+        state: finding.state,
+        check: finding.check.result,
+        exitCode: finding.check.exitCode ?? null,
+        gone: finding.gone.result,
+        unmet: finding.unmet,
+      };
+
+function overruledMoves({ config, records, run, ticket, events, now }: Given): readonly string[] {
+  if (ticket === undefined || events === undefined) return [];
+  return ownMoves(records)
+    .filter((move) => move.ticket === run.ticket)
+    .flatMap((move) => {
+      const reversal = reversalOf({ config, move, ticket, events, now });
+      return reversal === undefined ? [] : [`triage moved it to ${move.to}, and it ${reversal.what}`];
+    });
 }
 
 export function ticketSummary(given: Given): TicketSummary {
@@ -58,12 +91,14 @@ export function ticketSummary(given: Given): TicketSummary {
     ...run,
     labels: ticket?.labels ?? null,
     unknownLabels: perhapsSet.filter((label) => !hasLabel(ticket?.labels ?? [], label)),
+    overruled: overruledMoves(given),
+    lookAt: ticketsToLookAt(given.config, records).has(run.ticket),
     decisions: judged.map((decision, index) => ({
       id: decision.id,
       time: decision.time,
       kind: decision.kind,
       proposal: valuesOf(decision.proposal),
-      evidence: null,
+      evidence: evidenceOf(decision),
       usage: decision.usage ?? null,
       milliseconds: decision.milliseconds,
       verdicts: verdictsOf(given, decision, judged.slice(0, index)),

@@ -35,7 +35,7 @@ export function evidenceDocument(document: Document) {
   };
 }
 
-export const goodEvidence = () => ({
+const goodEvidence = () => ({
   check: { script: CHECK_SCRIPT, covers: 'the dead link' },
   wanted: { quote: 'the link is dead', source: 'ticket' },
   revert: { easy: true, reason: 'one commit in the check' },
