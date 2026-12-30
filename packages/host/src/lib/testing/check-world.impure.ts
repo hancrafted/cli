@@ -9,6 +9,8 @@ import { nodePorts } from '../node-ports.impure.ts';
 import type { ChangePorts, CheckWorld } from './check-world.types.ts';
 import { madeUpRepository, temporaryFolder, writeFiles } from './made-up-repository.impure.ts';
 
+const SECURITY = '/usr/bin/security';
+
 const LONG_PATH_CHARACTERS = 960;
 
 const PLANTED = { NPM_TOKEN: 'planted', GH_TOKEN: 'planted', A_NAME_THAT_NO_LIST_KNOWS: 'planted' };
@@ -33,13 +35,13 @@ function madeUpKeychain(home: string): string {
   const file = join(home, 'Library/Keychains/login.keychain-db');
   const env = nodeMachine().baseEnvironment({ HOME: home });
   mkdirSync(dirname(file), { recursive: true });
-  execFileSync('/usr/bin/security', ['create-keychain', '-p', 'fake', file], { env, stdio: 'ignore' });
+  execFileSync(SECURITY, ['create-keychain', '-p', 'fake', file], { env, stdio: 'ignore' });
   return file;
 }
 
 function removeKeychain(home: string, keychain: string): void {
   const env = nodeMachine().baseEnvironment({ HOME: home });
-  execFileSync('/usr/bin/security', ['delete-keychain', keychain], { env, stdio: 'ignore' });
+  execFileSync(SECURITY, ['delete-keychain', keychain], { env, stdio: 'ignore' });
 }
 
 function portsNoting(folders: AbsolutePath[], home: string): ReturnType<typeof nodePorts> {

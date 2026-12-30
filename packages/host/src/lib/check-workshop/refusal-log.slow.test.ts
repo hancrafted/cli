@@ -6,6 +6,8 @@ import { openCheckWorld } from '../testing/check-world.impure.ts';
 import type { CheckWorld } from '../testing/check-world.types.ts';
 import { openRefusalLog } from './refusal-log.impure.ts';
 
+const SANDBOX_EXEC = '/usr/bin/sandbox-exec';
+
 const onMac = process.platform === 'darwin';
 
 const PREFIX = `made-up-${nodeMachine().randomId()}`;
@@ -90,7 +92,7 @@ describe('edge cases', () => {
     const watches = [log.watch(TAG), log.watch(`${PREFIX}-two`)];
     await nodeClock.sleep(3000);
     // ACT
-    spawnSync('/usr/bin/sandbox-exec', ['-p', ANY_SANDBOX, '/bin/launchctl', 'list', 'com.made-up.hancrafted-no-job']);
+    spawnSync(SANDBOX_EXEC, ['-p', ANY_SANDBOX, '/bin/launchctl', 'list', 'com.made-up.hancrafted-no-job']);
     await nodeClock.sleep(2000);
     log.close();
     // ASSERT

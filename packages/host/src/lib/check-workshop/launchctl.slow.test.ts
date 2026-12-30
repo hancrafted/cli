@@ -6,6 +6,8 @@ import { nodeMachine } from '../node-machine.impure.ts';
 import { openCheckWorld } from '../testing/check-world.impure.ts';
 import type { CheckWorld } from '../testing/check-world.types.ts';
 
+const LAUNCHCTL = '/bin/launchctl';
+
 const onMac = process.platform === 'darwin';
 
 const OWN = `hancrafted-test-${nodeMachine().randomId()}`;
@@ -14,7 +16,7 @@ const RUNNING = `${OWN}-running`;
 
 const PLANTED = `${OWN}-planted`;
 
-const launchctl = (...args: string[]) => spawnSync('/bin/launchctl', args, { encoding: 'utf8' });
+const launchctl = (...args: string[]) => spawnSync(LAUNCHCTL, args, { encoding: 'utf8' });
 
 const isLoaded = (label: string): boolean => launchctl('list', label).status === 0;
 
