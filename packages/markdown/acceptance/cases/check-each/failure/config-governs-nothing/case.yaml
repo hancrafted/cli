@@ -1,0 +1,3 @@
+title: fails a subfolder whose config governs no file
+run: hancrafted markdown check --each parts
+exit: 1

@@ -1,0 +1,32 @@
+usage: hancrafted markdown [[<module>] check [<path> ...]] [--root <dir>] [--config <file>]
+       hancrafted markdown [<module>] {check|audit} --each <dir>
+       hancrafted markdown [<module>]  query  <path> [--config <file>]
+       hancrafted markdown [<module>]  query  --batch <path> [<path> ...] [--config <file>]
+       hancrafted markdown [<module>]  query  --intents <path> [--config <file>]
+       hancrafted markdown [<module>]  query  --batch --intents <path> [<path> ...] [--config <file>]
+       hancrafted markdown [<module>]  audit  [--root <dir>]  [--config <file>]
+       hancrafted markdown [<module>]  assess <path> [--now <iso>] [--config <file>]
+       hancrafted markdown index  [--root <dir>]  [--config <file>]
+       hancrafted markdown --help
+
+  check     every governed file with a violation, and the counts. The default command.
+            Paths narrow the report, not evaluation. Exits 1 for in-scope violations.
+            Existing paths reaching no governed file are listed as ungoverned.
+            Also exits 1 for a folder under `indexes:` whose index.md is missing,
+            stale or cannot be built. Never writes: `index` updates the lists.
+  query     what the config asks of one path, before anything exists there. Never exits 1.
+            --batch returns the batch envelope for one or more paths.
+            --intents returns only the Steering content.
+  audit     how every rule fared across the corpus, so a rule that governs nothing is visible.
+            Never exits 1.
+  assess    what one file is worth believing, at one instant. Reads the file and
+            answers PROCEED, REVIEW or FIX_FILE. Never exits 1.
+  index     write the list of documents into the index.md of every folder that
+            `indexes:` names in the config. The only command that writes. Exits 1
+            when it refuses, and then writes nothing.
+  --each    check or audit once per subfolder of <dir> that holds its own config.
+  <module>  one Module's top-level config key, to run that Module alone. A command
+            always follows it. Without one, every Module implementing the command runs.
+  --help    this text, plus the flag defaults and the exit-code contract. Exits 0.
+
+hancrafted markdown: cannot resolve check path "docs/gone.md" to a file or directory

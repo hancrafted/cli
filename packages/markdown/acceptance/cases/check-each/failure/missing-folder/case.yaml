@@ -1,0 +1,6 @@
+title: refuses a folder that does not exist
+run: hancrafted markdown check --each gone
+exit: 2
+input:
+  projects:
+    - good-and-bad-parts

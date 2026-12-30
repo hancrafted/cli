@@ -1,0 +1,6 @@
+title: refuses --batch without a path
+run: hancrafted markdown query --batch
+exit: 2
+input:
+  projects:
+    - notes-rule

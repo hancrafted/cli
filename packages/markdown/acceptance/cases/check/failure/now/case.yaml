@@ -1,0 +1,6 @@
+title: refuses --now because a check reads no clock
+run: 'hancrafted markdown check --now 2026-12-01T00:00:00Z'
+exit: 2
+input:
+  projects:
+    - notes-rule

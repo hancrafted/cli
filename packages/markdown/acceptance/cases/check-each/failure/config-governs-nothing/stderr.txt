@@ -1,0 +1,1 @@
+parts/empty: parts/empty/markdown-harness.config.yaml governs no file (design-ADR 0012 §5); move or scope the config

@@ -1,0 +1,37 @@
+{
+  "command": "audit",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "corpus",
+  "config": "configs/rules.yaml",
+  "result": {
+    "modules": [
+      {
+        "module": "frontmatter",
+        "rules": [
+          {
+            "rule": {
+              "ruleId": "notes",
+              "selector": {
+                "folders": [
+                  "docs/"
+                ]
+              },
+              "intent": "Every note says what it is"
+            },
+            "won": 2,
+            "shadowed": 0,
+            "shadowedBy": [],
+            "excluded": 0
+          }
+        ]
+      },
+      {
+        "module": "body-structure",
+        "rules": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+title: refuses a path outside the root
+run: hancrafted markdown check README.md --root docs
+exit: 2
+input:
+  projects:
+    - notes-rule

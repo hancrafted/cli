@@ -1,0 +1,6 @@
+title: does not count the documents of installed packages
+run: hancrafted markdown check
+exit: 0
+input:
+  copies:
+    node_modules/pkg/bad.md: packages/markdown/acceptance/projects/corpus-in-subfolder/files/corpus/docs/bad.md

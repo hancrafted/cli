@@ -1,0 +1,6 @@
+title: refuses a file after --each
+run: hancrafted markdown check --each README.md
+exit: 2
+input:
+  projects:
+    - good-and-bad-parts

@@ -1,0 +1,6 @@
+title: refuses a Module without a command and lists its commands
+run: hancrafted markdown body-structure
+exit: 2
+input:
+  projects:
+    - notes-rule

@@ -1,0 +1,6 @@
+title: refuses a path and writes nothing
+run: hancrafted markdown index docs/
+exit: 2
+input:
+  projects:
+    - indexed

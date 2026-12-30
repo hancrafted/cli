@@ -1,0 +1,7 @@
+title: does not touch an index that is current
+run: hancrafted markdown index
+exit: 0
+setup: the document folders are read-only
+input:
+  projects:
+    - indexed

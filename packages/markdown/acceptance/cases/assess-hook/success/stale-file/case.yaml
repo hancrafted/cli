@@ -1,0 +1,6 @@
+title: hands the agent the sentence, the date and the rule of a stale file
+run: hancrafted markdown assess --hook
+exit: 0
+input:
+  projects:
+    - runbooks

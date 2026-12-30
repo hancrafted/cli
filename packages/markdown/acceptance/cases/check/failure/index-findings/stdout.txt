@@ -1,0 +1,30 @@
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "corpus",
+  "config": "rules.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 3,
+      "invalidFiles": 0,
+      "totalViolations": 0,
+      "checkedIndexes": 2,
+      "invalidIndexes": 2
+    },
+    "files": [],
+    "indexes": [
+      {
+        "folder": "docs/",
+        "state": "stale"
+      },
+      {
+        "folder": "docs/sub/",
+        "state": "missing"
+      }
+    ],
+    "uncheckedIndexes": []
+  }
+}

@@ -1,0 +1,2 @@
+hancrafted markdown index: docs/index.md: is a symlink, and an index is never written through one
+hancrafted markdown index: no file was written

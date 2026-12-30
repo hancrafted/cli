@@ -1,0 +1,3 @@
+title: reads the config that --config names
+run: 'hancrafted markdown assess docs/stale.md --config rules.yaml --now 2000-01-02T00:00:00Z'
+exit: 0

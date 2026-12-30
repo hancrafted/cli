@@ -1,0 +1,3 @@
+title: rejects a missing config on stdout for index
+run: hancrafted markdown index
+exit: 2

@@ -1,0 +1,6 @@
+title: refuses to run for one Module and writes nothing
+run: hancrafted markdown frontmatter index
+exit: 2
+input:
+  projects:
+    - indexed

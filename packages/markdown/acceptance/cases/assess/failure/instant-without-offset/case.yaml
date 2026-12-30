@@ -1,0 +1,6 @@
+title: refuses an instant without an offset
+run: 'hancrafted markdown assess docs/stale.md --now 2026-12-01T00:00:00'
+exit: 2
+input:
+  projects:
+    - runbooks

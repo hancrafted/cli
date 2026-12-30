@@ -1,0 +1,6 @@
+title: keeps the permissions of an index that it rewrites
+run: hancrafted markdown index
+exit: 0
+input:
+  projects:
+    - indexed

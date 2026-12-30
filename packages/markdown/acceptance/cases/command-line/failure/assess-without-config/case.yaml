@@ -1,0 +1,3 @@
+title: rejects a missing config on stdout for assess
+run: 'hancrafted markdown assess docs/a.md --now 2026-12-01T00:00:00Z'
+exit: 2

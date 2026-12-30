@@ -1,0 +1,6 @@
+title: answers for one subfolder what --each reports as its response
+run: hancrafted markdown check --root parts/bad --config parts/bad/markdown-harness.config.yaml
+exit: 1
+input:
+  projects:
+    - good-and-bad-parts

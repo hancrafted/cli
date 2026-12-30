@@ -1,0 +1,6 @@
+title: accepts an instant in the form that a run without --now shows
+run: 'hancrafted markdown assess docs/stale.md --now 2000-01-02T00:00:00.123Z'
+exit: 0
+input:
+  projects:
+    - runbooks

@@ -1,0 +1,6 @@
+title: judges against the current time and shows it
+run: hancrafted markdown assess docs/stale.md
+exit: 0
+input:
+  projects:
+    - runbooks

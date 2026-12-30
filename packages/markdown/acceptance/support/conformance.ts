@@ -7,9 +7,10 @@ import {
   type Outcome,
   temporaryFolder,
 } from '../../../../tooling/acceptance/hancrafted.ts';
+import { treeOf } from '../../../../tooling/acceptance/layers.ts';
 import { type CheckAnswer, EXPECTED_FILE, FIXTURES, jsonOf, textOf, WRITTEN_BY_INDEX } from './conformance-cases.ts';
-import { filesUnder, USAGE } from './markdown.ts';
 
+const USAGE = /^usage: hancrafted markdown/;
 const PROCESS_LIMIT = 4;
 const HANG_LIMIT = { timeout: 110_000, killSignal: 'SIGKILL' } as const;
 interface ListedInvocation {
@@ -130,7 +131,7 @@ async function afterIndex(
   run: Run,
   { written = [], unchanged = [] }: IndexCase['response']['result'],
 ): Promise<Comparison[]> {
-  const tree = filesUnder(copy);
+  const tree = treeOf(copy);
   const { status, stdout } = await run(copy, ['index']);
   const { result } = JSON.parse(stdout) as IndexCase['response'];
   const check = await run(copy, ['check']);
@@ -138,7 +139,7 @@ async function afterIndex(
   const second = {
     invocation: 'index a second time',
     expected: { status: 0, written: [], unchanged: [...unchanged, ...written].toSorted(), tree },
-    actual: { status, written: result.written, unchanged: result.unchanged?.toSorted(), tree: filesUnder(copy) },
+    actual: { status, written: result.written, unchanged: result.unchanged?.toSorted(), tree: treeOf(copy) },
   };
   const checked = {
     invocation: 'check after index',
@@ -153,13 +154,13 @@ async function index(folder: string, run: Run, copy: string): Promise<Comparison
   if (frozen === undefined) return [];
   const { code, response, stderr = '' } = frozen;
   const overlay = join(folder, WRITTEN_BY_INDEX);
-  const tree = { ...filesUnder(folder), ...(existsSync(overlay) ? filesUnder(overlay) : {}) };
+  const tree = { ...treeOf(folder), ...(existsSync(overlay) ? treeOf(overlay) : {}) };
   cpSync(folder, copy, { recursive: true, verbatimSymlinks: true });
   const outcome = await run(copy, ['index']);
   const first = {
     invocation: 'index',
     expected: { status: code, stdout: printed(response), stderr, tree },
-    actual: { ...outcome, tree: filesUnder(copy) },
+    actual: { ...outcome, tree: treeOf(copy) },
   };
   return code === 0 ? [first, ...(await afterIndex(copy, run, response.result))] : [first];
 }

@@ -1,0 +1,6 @@
+title: cannot report when one config is rejected, also beside a violation
+run: hancrafted markdown check --each parts
+exit: 2
+input:
+  projects:
+    - good-and-bad-parts

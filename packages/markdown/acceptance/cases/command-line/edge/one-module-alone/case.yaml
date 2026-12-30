@@ -1,0 +1,6 @@
+title: reports and fails only for the named Module
+run: hancrafted markdown body-structure check
+exit: 0
+input:
+  projects:
+    - notes-rule

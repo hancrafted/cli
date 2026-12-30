@@ -1,0 +1,6 @@
+title: refuses --root because a query reads no corpus
+run: hancrafted markdown query docs/a.md --root docs
+exit: 2
+input:
+  projects:
+    - notes-rule

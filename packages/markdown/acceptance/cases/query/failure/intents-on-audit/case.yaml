@@ -1,0 +1,6 @@
+title: refuses --intents on another command
+run: hancrafted markdown audit --intents
+exit: 2
+input:
+  projects:
+    - notes-rule

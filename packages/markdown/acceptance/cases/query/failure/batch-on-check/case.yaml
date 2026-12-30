@@ -1,0 +1,6 @@
+title: refuses --batch on another command
+run: hancrafted markdown check --batch
+exit: 2
+input:
+  projects:
+    - notes-rule

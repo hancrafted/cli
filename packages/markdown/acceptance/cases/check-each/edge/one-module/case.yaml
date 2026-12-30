@@ -1,0 +1,3 @@
+title: runs only the named Module in every subfolder
+run: hancrafted markdown body-structure check --each parts
+exit: 0

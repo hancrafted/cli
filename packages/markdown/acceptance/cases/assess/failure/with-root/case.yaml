@@ -1,0 +1,6 @@
+title: refuses --root
+run: hancrafted markdown assess docs/stale.md --root docs
+exit: 2
+input:
+  projects:
+    - runbooks

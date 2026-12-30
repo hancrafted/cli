@@ -1,0 +1,6 @@
+title: counts only below --root with the config that --config names
+run: hancrafted markdown audit --root corpus --config configs/rules.yaml
+exit: 0
+input:
+  projects:
+    - corpus-in-subfolder
