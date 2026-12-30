@@ -20,7 +20,8 @@ const childEnvironment = {
 };
 const ROWS_FAILED = 1;
 const checkedInSuites = path.join(repoRoot, 'evals/skills');
-const suitesBefore = readdirSync(checkedInSuites).sort();
+const suitesNow = (): string[] => (existsSync(checkedInSuites) ? readdirSync(checkedInSuites).sort() : []);
+const suitesBefore = suitesNow();
 const created = (): string[] => readdirSync(results).filter((name) => !before.has(name));
 
 afterAll(() => {
@@ -86,7 +87,7 @@ const git = (cwd: string, ...args: string[]): string =>
   execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' });
 
 function makeProbeRepo(): void {
-  cpSync(path.join(repoRoot, 'skills/hancrafted-setup'), path.join(probeRepo, 'skills/hancrafted-setup'), {
+  cpSync(path.join(repoRoot, 'skills/sample-skill'), path.join(probeRepo, 'skills/sample-skill'), {
     recursive: true,
   });
   mkdirSync(path.join(probeRepo, 'evals'));
@@ -305,7 +306,7 @@ describe('edge cases', () => {
     const expected = suitesBefore;
 
     // ACT
-    const during = readdirSync(checkedInSuites).sort();
+    const during = suitesNow();
 
     // ASSERT
     expect(during).toEqual(expected);

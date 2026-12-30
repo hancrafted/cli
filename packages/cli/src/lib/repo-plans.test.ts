@@ -34,21 +34,21 @@ const phaseOfStep = (phases: readonly string[][], step: string): number =>
 
 describe('success cases', () => {
   describe('the plans of this repository', () => {
-    it('push runs the gate steps that sit outside the shared plan: dead code, the binary build and the parity check', async () => {
+    it('push runs the gate steps that sit outside the shared plan: dead code, the binary build and the binary smoke test', async () => {
       // ARRANGE
-      const gateSteps = ['fallow-dead-code', 'build-bin', 'parity-markdown'];
+      const gateSteps = ['fallow-dead-code', 'build-bin', 'binary-smoke'];
       // ACT
       const phases = await phasesOf('push');
       // ASSERT
       expect(gateSteps.map((step) => phaseOfStep(phases, step) >= 0)).toEqual([true, true, true]);
     });
 
-    it('push builds the binary before it compares the binary with markdown-harness', async () => {
+    it('push builds the binary before it runs the binary smoke test', async () => {
       // ARRANGE
       // ACT
       const phases = await phasesOf('push');
       // ASSERT
-      expect(phaseOfStep(phases, 'build-bin')).toBeLessThan(phaseOfStep(phases, 'parity-markdown'));
+      expect(phaseOfStep(phases, 'build-bin')).toBeLessThan(phaseOfStep(phases, 'binary-smoke'));
     });
 
     it.each(['static', 'all', 'push'])(
@@ -106,6 +106,24 @@ describe('success cases', () => {
       const [built, compared] = steps.map((step) => phaseOfStep(phases, step));
       expect(built).toBeGreaterThanOrEqual(0);
       expect(compared).toBeGreaterThan(built);
+    });
+
+    it('unit runs the whole slow lane after the fast tests and the browser install', async () => {
+      // ARRANGE
+      const expected = [['test'], ['browser'], ['slow']];
+      // ACT
+      const phases = await phasesOf('unit');
+      // ASSERT
+      expect(phases).toEqual(expected);
+    });
+
+    it.each(['static', 'all', 'push'])('%s refuses a changed Acceptance suite', async (plan) => {
+      // ARRANGE
+      const step = 'acceptance-lock';
+      // ACT
+      const phases = await phasesOf(plan);
+      // ASSERT
+      expect(phaseOfStep(phases, step)).toBe(0);
     });
 
     it('commit checks the format and the lint of the whole tree beside the types and the changed tests', async () => {
@@ -199,9 +217,9 @@ describe('edge cases', () => {
       expect(runs).toEqual(expected);
     });
 
-    it('all keeps its dead-code, build and parity steps in their phases', async () => {
+    it('all keeps its dead-code, build and binary smoke steps in their phases', async () => {
       // ARRANGE
-      const gateSteps = ['fallow-dead-code', 'build-bin', 'parity-markdown'];
+      const gateSteps = ['fallow-dead-code', 'build-bin', 'binary-smoke'];
       // ACT
       const phases = await phasesOf('all');
       // ASSERT

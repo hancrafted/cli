@@ -10,16 +10,9 @@ import { hostPorts } from './testing/host-ports.ts';
 
 const ports = hostPorts({});
 const { fs } = ports;
-const skills = path.join(import.meta.dirname, '../skills') as AbsolutePath;
 const refine = path.resolve(import.meta.dirname, '../../../../evals/skills/refine') as AbsolutePath;
 const smoke = path.join(import.meta.dirname, 'smoke') as AbsolutePath;
-const folders = [
-  smoke,
-  refine,
-  ...readdirSync(skills, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map(({ name }) => under(skills, name)),
-];
+const folders = [smoke, refine];
 
 const suites = folders.flatMap((folder) => {
   const cases = under(folder, 'cases');
@@ -199,11 +192,10 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
-  it('discovers the reference skill, setup and smoke proofs independently of fixture claims', () => {
+  it('discovers the reference skill and smoke proofs independently of fixture claims', () => {
     // ARRANGE
     const expected = [
       [refine, 'calibration', 'CAL01'],
-      [under(skills, 'hancrafted-setup'), 'adopt', 'ADO01'],
       [smoke, 'echo', 'ECHO01'],
     ];
 

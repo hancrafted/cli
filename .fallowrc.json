@@ -45,6 +45,10 @@
   "boundaries": {
     "zones": [
       {
+        "name": "acceptance",
+        "patterns": ["packages/*/acceptance/**", "tooling/*/acceptance/**"]
+      },
+      {
         "name": "kernel",
         "patterns": ["packages/kernel/src/**/*.types.ts", "packages/kernel/src/index.ts"]
       },
@@ -195,11 +199,7 @@
       },
       {
         "name": "eval:test",
-        "patterns": [
-          "packages/eval/evals/harness/**/*.test.ts",
-          "packages/eval/evals/harness/testing/**",
-          "packages/eval/skills/hancrafted-setup/**/*.test.ts"
-        ]
+        "patterns": ["packages/eval/evals/harness/**/*.test.ts", "packages/eval/evals/harness/testing/**"]
       },
       {
         "name": "eval:pure",
@@ -216,10 +216,6 @@
       {
         "name": "eval:core",
         "patterns": ["packages/eval/evals/harness/**"]
-      },
-      {
-        "name": "eval:skills:hancrafted-setup",
-        "patterns": ["packages/eval/evals/skills/hancrafted-setup/**"]
       },
       {
         "name": "eval:input-skills",
@@ -282,6 +278,28 @@
       }
     ],
     "rules": [
+      {
+        "from": "acceptance",
+        "allow": [
+          "kernel",
+          "host",
+          "host:pure",
+          "slots",
+          "slots:pure",
+          "verify",
+          "verify:pure",
+          "verify:contract",
+          "adr",
+          "adr:pure",
+          "adr:contract",
+          "init",
+          "init:pure",
+          "eval",
+          "eval:pure",
+          "markdown",
+          "markdown:pure"
+        ]
+      },
       {
         "from": "kernel",
         "allow": []
@@ -510,10 +528,6 @@
       {
         "from": "eval:core",
         "allow": ["kernel"]
-      },
-      {
-        "from": "eval:skills:hancrafted-setup",
-        "allow": ["eval:core"]
       },
       {
         "from": "eval:input-skills",

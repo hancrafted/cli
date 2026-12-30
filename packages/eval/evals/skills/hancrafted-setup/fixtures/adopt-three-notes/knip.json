@@ -1,4 +1,0 @@
-{
-  "entry": ["src/cli.ts", "scripts/*.ts"],
-  "project": ["src/**/*.ts", "scripts/**/*.ts"]
-}

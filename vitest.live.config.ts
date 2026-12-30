@@ -8,6 +8,14 @@ export default defineConfig({
     projects: [
       {
         test: {
+          name: 'acceptance',
+          include: ['packages/*/acceptance/**/*.live.test.ts', 'tooling/*/acceptance/**/*.live.test.ts'],
+          testTimeout: 300_000,
+          setupFiles: [resolve('vitest.setup.ts'), resolve('packages/eval/evals/harness/strip-git-env.setup.ts')],
+        },
+      },
+      {
+        test: {
           name: 'host',
           root: './packages/host',
           include: ['src/**/*.live.test.ts'],

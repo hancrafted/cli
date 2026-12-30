@@ -45,7 +45,7 @@ const copySuite = (project: string, suite: string, transform: (config: string) =
 };
 
 const COPILOT_PROVIDER =
-  '  - id: hancrafted:provider\n    label: copilot\n    config:\n      agent: copilot\n      skill: hancrafted-setup\n';
+  '  - id: hancrafted:provider\n    label: copilot\n    config:\n      agent: copilot\n      skill: sample-skill\n';
 
 const withCopilot = (config: string): string =>
   config
@@ -64,7 +64,7 @@ const OTHER_VERSION = `#!/bin/sh\n[ "$1" = "--version" ] && echo 0.99.0 && exit 
 
 function makeProject(name: string, promptfoo: string | undefined): string {
   const project = path.join(root, name);
-  cpSync(path.join(repoRoot, 'skills/hancrafted-setup'), path.join(project, 'skills/hancrafted-setup'), {
+  cpSync(path.join(repoRoot, 'skills/sample-skill'), path.join(project, 'skills/sample-skill'), {
     recursive: true,
   });
   mkdirSync(path.join(project, 'evals'), { recursive: true });

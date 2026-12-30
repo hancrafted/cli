@@ -1,4 +1,0 @@
-{
-  "*.{ts,tsx,js,mjs,cjs,json}": ["oxlint --fix"],
-  "*.md": []
-}

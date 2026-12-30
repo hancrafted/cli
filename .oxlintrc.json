@@ -350,6 +350,22 @@
       }
     },
     {
+      "files": ["packages/*/acceptance/**", "tooling/*/acceptance/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\.?/(.*/)?(src|scripts)/",
+                "message": "An Acceptance suite uses only the public interface: import the package by its name or run its command"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/eval/evals/harness/graders/verdict.pure.ts", "evals/harness/graders/verdict.pure.ts"],
       "rules": {
         "hancrafted/no-verdict-assertion": "off"
