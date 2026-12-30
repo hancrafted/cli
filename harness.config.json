@@ -18,6 +18,7 @@
     "packages/adr/packs/*.testing.ts",
     ".archgate/adrs/*.ts",
     "scripts/**/*.ts",
+    "tooling/**/*.ts",
     "*.config.ts",
     "vitest.setup.ts",
     "vitest.live.setup.ts"
@@ -31,7 +32,8 @@
     "packages/kernel/src",
     "packages/slots/src",
     "packages/verify/src",
-    "packages/markdown/src/packages/*"
+    "packages/markdown/src/packages/*",
+    "tooling/monitoring/src"
   ],
   "jsdocGlobs": [],
   "adrExemptions": {},
@@ -251,6 +253,15 @@
     "cli": {
       "globs": ["packages/cli/src/**"],
       "allow": ["kernel", "host", "markdown", "adr", "init", "slots", "verify", "adr:packs", "eval", "eval:assets"]
+    },
+    "tooling:monitoring:test": {
+      "globs": ["tooling/monitoring/acceptance/**", "tooling/monitoring/src/**/*.test.ts"],
+      "allow": ["kernel", "host", "slots", "tooling:monitoring"]
+    },
+    "tooling:monitoring": {
+      "globs": ["tooling/monitoring/src/**", "tooling/monitoring/assets/**"],
+      "allow": ["kernel", "host"],
+      "gate": true
     },
     "tooling": {
       "globs": [

@@ -18,6 +18,7 @@
     "evals",
     "skills",
     "scripts",
+    "tooling",
     "*.ts",
     ".archgate/rules.d.ts",
     ".archgate/rule-context.testing.ts",

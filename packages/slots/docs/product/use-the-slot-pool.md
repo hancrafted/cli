@@ -12,6 +12,7 @@ type: product
 - [Turn it on and choose a profile](#turn-it-on-and-choose-a-profile)
 - [Change a profile or add one](#change-a-profile-or-add-one)
 - [See who holds slots](#see-who-holds-slots)
+- [Watch the pool live](#watch-the-pool-live)
 - [Settings](#settings)
 
 ## Recommended settings
@@ -124,6 +125,18 @@ slot settings: /Users/you/.config/hancrafted/config.json (not found, using defau
 ```
 
 When gates run, each holder and each waiter gets one line with its CPU slots, its step and its worktree.
+
+## Watch the pool live
+
+In a checkout of this repository, start the monitor and open the address that it prints:
+
+```bash
+npm run monitor
+```
+
+The page updates every second. It shows who holds slots and who waits, the last 10 minutes, and how many cores are busy. It also lists the checkouts that run gate tools, so you can see one that uses the CPU without holding slots. A check that runs in a temporary copy of a commit appears as `hook snapshot`.
+
+The monitor only reads the shared state and is reachable only from this machine. It uses port 4517. Set `PORT` to choose another one.
 
 ## Settings
 
