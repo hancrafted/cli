@@ -44,7 +44,7 @@ The result is `trusted` when both runs ended with the same exit code and nothing
 
 No limit depends on the clock of the system. Someone can set it during a check, and nothing changes.
 
-`runs` can hold fewer than two runs, because `hancrafted` stops at the first one that spoils the result. The output of a run holds errors too, at most the last 20,000 characters, without control characters. Treat it as text from a stranger.
+`runs` can hold fewer than two runs, because `hancrafted` stops at the first one that spoils the result. The output of a run holds errors too, at most the last 20,000 characters. A space stands for each control character, and characters without a width, such as a zero-width space, are left out. Treat it as text from a stranger.
 
 ## Stop a check
 
@@ -59,7 +59,7 @@ After INT (Ctrl-C), TERM and HUP, `prepare` and `check` never answer, so the cal
 - No program that runs as another user or group, such as `ps`, `top`, `crontab` or `su`, no `sandbox-exec` and no `launchctl`. A check that uses one is `unusable`.
 - A home folder and a temporary folder inside the clone. `mktemp` without a template ignores `TMPDIR` on macOS and is refused. Write `mktemp "$TMPDIR/name.XXXX"`.
 - `python3` without its cache of compiled modules, because `PYTHONDONTWRITEBYTECODE=1` is set. The locks and pools of its module `multiprocessing` need a named semaphore and make a check `unusable`.
-- Nothing that tells the serial number, the hardware UUID or the network addresses of this Mac, because the output of a check can be published. [What tells which Mac this is](#what-tells-which-mac-this-is) lists what is refused and what still gets out.
+- Not the known ways to the serial number, the hardware UUID and the network addresses of this Mac, because the output of a check can be published. They are refused, but this is no guarantee. [What tells which Mac this is](#what-tells-which-mac-this-is) lists them and says what still gets out.
 - No network, no name lookup and no server, not even on `localhost`. A test that starts a server makes the check `unusable`.
 
 ## What nobody sees
@@ -83,13 +83,18 @@ The program `launchctl` cannot start inside a check, so it cannot start, load or
 
 ## What tells which Mac this is
 
-The output of a check can end in a public ticket. So these are refused in a check, and all but the last two make it `unusable`:
+The output of a check can end in a public ticket. So the sandbox refuses the ways that are known to tell which Mac ran it. This is a list and no guarantee: macOS has more ways than anybody has listed, and reviews found new ones several times. So whoever publishes an output has to look for such values too. The comment of `hancrafted issue triage` [masks what looks like one](../../packages/issue/docs/product/close-and-ready-a-ticket.md#what-the-comment-masks).
+
+These are refused, and all but the last two make the check `unusable`:
 
 - the device registry with the serial number and the hardware UUID, which `ioreg` and `system_profiler` read
 - the values of `sysctl` that identify the Mac or its installation, such as `kern.uuid`, and everything below `net.`, such as routes and open connections
 - the settings of the system about its name and network, which `scutil` reads, and their files
 - the variables of the firmware, which `nvram` reads
 - the content of `/private/var/log`, `/private/var/db/diagnostics` and `/Library/Logs`
+- the names of the files in `/Library/Preferences`, `/Library/Application Support/CrashReporter` and `/Library/Catacomb`, because some of them hold a UUID of the Mac. A file in `/Library/Preferences` whose name the script knows can still be read, except the settings of the network and `com.apple.powerd.charging.plist`.
+- the content of `/private/var/db/com.apple.modelcatalog` and `/private/var/run/bootSessionMA.txt`
+- a question to a network interface through a socket (`ioctl`), which gives its MAC address and its network addresses
 - the hardware UUID by the system call `gethostuuid` and the list of network addresses, for example by `ifconfig` or `os.networkInterfaces()` of `node`. `sw_vers`, `plutil` and `npm` ask for them in each run. They get no answer, and nothing shows.
 - the settings of the name lookup, which `vitest` asks for in each run. They get no answer either, and nothing shows.
 
@@ -98,5 +103,7 @@ These still get out, and a check that prints them can be `trusted`. Look for the
 - The network name of the Mac, by `hostname`, `uname -n`, `$HOSTNAME` or `os.hostname()`. `bash` reads it at each start, and `node` ends when it gets no answer.
 - The name of your account and your full name, by `id`, `whoami` or `os.userInfo()`.
 - The UUID of the disk volume, by the system call `getattrlist`, which most programs use for other questions.
+- The UUID of the present start of macOS, which stands in names of files in `/private/var/db/systemstats`.
+- Everything that is asked for in a way that is not in the list above.
 - The model, the processor, the memory and the version of macOS.
 - A name in a file that every program can read outside the closed folders. The history of Homebrew in `/opt/homebrew/.git` holds the network name on the Mac where this was tried.

@@ -12,7 +12,7 @@ const offeredWith = (check: string, gone?: string): Offered =>
 describe('success cases', () => {
   it('says that scripts without a name are shown as they ran', () => {
     // ARRANGE
-    const offered = offeredWith('grep x src\n\texit 10\n', 'exit 20');
+    const offered = offeredWith('grep x src\n\texit 10\n', 'grep 127.0.0.1 a.ts:12:3; exit 20');
     // ACT
     const actual = shownAsTheyRan(offered, NAMES);
     // ASSERT
@@ -24,6 +24,8 @@ describe('failure cases', () => {
   it.each([
     ['the check', offeredWith('cat /home/octo-user/x')],
     ['the gone script', offeredWith('exit 10', 'cat /home/octo-user/x')],
+    ['a script with an address', offeredWith('curl 192.168.7.9')],
+    ['a script with a UUID', offeredWith('echo 01234567-89ab-cdef-0123-456789abcdef')],
     ['a script that names a colour', offeredWith('printf "\u001B[31mred"')],
   ])('says that %s is not shown as it ran', (_name, offered) => {
     // ARRANGE

@@ -1,5 +1,6 @@
 import type { MachineNames } from '@hancrafted/kernel';
 import { collapsed, withMarksForUnseen } from './visible-text.pure.ts';
+import { withoutIdentifiers } from './without-identifiers.pure.ts';
 import { withoutNames } from './without-names.pure.ts';
 
 interface Published {
@@ -9,6 +10,8 @@ interface Published {
 }
 
 const MARK = '\u0000';
+
+const BYTE_ORDER_MARK = '\uFEFF';
 
 const ESCAPE_SEQUENCES = [
   String.raw`(?:\u001B\[|\u009B)[0-?]*[ -/]*[@-~]`,
@@ -21,9 +24,9 @@ const COLOURS_AFTER_A_SPACE_FOR_THE_ESCAPE = String.raw` \[(?:[0-9;]+m(?!\p{L}*\
 const EACH_COLOUR = new RegExp([...ESCAPE_SEQUENCES, COLOURS_AFTER_A_SPACE_FOR_THE_ESCAPE].join('|'), 'gu');
 
 function open(text: string, { names, as }: Published): string {
-  const plain = text.replace(EACH_COLOUR, MARK);
+  const plain = text.replace(EACH_COLOUR, MARK).replaceAll(BYTE_ORDER_MARK, MARK);
   const marked = withMarksForUnseen(as === 'line' ? collapsed(plain) : plain, MARK);
-  const clean = withoutNames(marked, names).replaceAll(MARK, '');
+  const clean = withoutIdentifiers(withoutNames(marked, names)).replaceAll(MARK, '');
   return as === 'line' ? collapsed(clean) : clean.trimEnd();
 }
 

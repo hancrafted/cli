@@ -16,9 +16,6 @@ describe('failure cases', () => {
   it.each([
     ['an escape', 'a\u001b[31mb', 'a [31mb'],
     ['a zero byte', 'a\u0000b', 'a b'],
-    ['a text direction', 'a\u202eb', 'a b'],
-    ['a zero-width space', 'a\u200bb', 'a b'],
-    ['a tag character', 'a\u{e0041}b', 'a b'],
     ['a lone carriage return', 'a\rb', 'a b'],
     ['a line separator', 'a\u2028b', 'a b'],
   ])('replaces %s by a space', (_name, output, expected) => {
@@ -32,6 +29,20 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it.each([
+    ['a text direction', 'a\u202eb'],
+    ['a zero-width space', 'a\u200bb'],
+    ['a byte order mark', 'a\ufeffb'],
+    ['a tag character', 'a\u{e0041}b'],
+  ])('drops %s, so it splits no word', (_name, output) => {
+    // ARRANGE
+    const bytes = Buffer.from(output);
+    // ACT
+    const actual = endOfOutput(bytes);
+    // ASSERT
+    expect(actual).toBe('ab');
+  });
+
   it('keeps the end of a long output, 20,000 characters at most', () => {
     // ARRANGE
     const output = `${'a'.repeat(30_000)}the end`;

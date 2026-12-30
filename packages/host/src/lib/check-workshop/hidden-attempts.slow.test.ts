@@ -46,6 +46,8 @@ call("launch_msg", pointer, (pointer, question))`;
 const HARDWARE_ID = `my $id = "\\0" x 16; my $wait = pack("qq", 1, 0);
 print syscall(142, $id, $wait) == 0 ? "told\\n" : "closed\\n"`;
 
+const ASKS_A_SOCKET = `socket(my $socket, 2, 2, 0); my $name = pack("a32", "lo0"); ioctl($socket, 0xc0206911, $name)`;
+
 const semaphore = 'my $name = "/hc-made-up"; syscall(268, $name, 0x200, 0600, 1); syscall(270, $name)';
 
 let world: CheckWorld;
@@ -108,6 +110,15 @@ const HIDDEN: Record<string, readonly [() => string, string]> = {
   'a log that names the Mac': [() => 'cat /private/var/log/install.log', 'file-read-data /private/var/log/'],
   'the variables of the firmware': [() => 'nvram -p', 'nvram-get '],
   'the addresses of the Mac': [() => 'netstat -rn', 'sysctl-read net.routetable'],
+  'the addresses of the Mac by a socket': [() => perl(ASKS_A_SOCKET), 'socket-ioctl '],
+  'the names of the files with the settings of all users': [
+    () => 'ls /Library/Preferences',
+    'file-read-data /Library/Preferences ',
+  ],
+  'the names of the files about crashes': [
+    () => 'ls "/Library/Application Support/CrashReporter"',
+    'file-read-data /Library/Application Support/CrashReporter ',
+  ],
   'the start of a job by launchctl': [() => `launchctl start ${NO_JOB}`, LAUNCHCTL],
   'a question about a job by launchctl': [() => `launchctl list ${NO_JOB}`, LAUNCHCTL],
   'a question about a job that launchctl answers without a refusal': [

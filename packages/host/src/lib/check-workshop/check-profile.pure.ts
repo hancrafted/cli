@@ -30,9 +30,20 @@ const IDS_OF_THIS_MAC = ['kern.uuid', 'kern.hostid', 'kern.bootuuid', 'kern.apfs
 const FOLDERS_THAT_NAME_THIS_MAC = [
   '/Library/Preferences/SystemConfiguration',
   '/Library/Logs',
+  '/Library/Application Support/CrashReporter',
+  '/Library/Catacomb',
   '/private/var/db/diagnostics',
+  '/private/var/db/com.apple.modelcatalog',
   '/private/var/log',
 ];
+
+const PATHS_THAT_NAME_THIS_MAC = [
+  '/Library/Preferences',
+  '/Library/Preferences/com.apple.powerd.charging.plist',
+  '/private/var/run/bootSessionMA.txt',
+];
+
+const literals = (paths: readonly string[]): string => paths.map((path) => `(literal ${quoted(path)})`).join(' ');
 
 const HARDWARE_UUID_CALL = 142;
 
@@ -43,10 +54,9 @@ const TELLING_WHICH_MAC_THIS_IS = [
   '(deny nvram*)',
   `(deny sysctl-read ${IDS_OF_THIS_MAC.map((name) => `(sysctl-name "${name}")`).join(' ')} (sysctl-name-prefix "net."))`,
   '(deny mach-lookup (global-name "com.apple.SystemConfiguration.configd"))',
-  `(deny file-read-data ${FOLDERS_THAT_NAME_THIS_MAC.map((folder) => `(subpath "${folder}")`).join(' ')})`,
+  '(deny socket-ioctl)',
+  `(deny file-read-data ${FOLDERS_THAT_NAME_THIS_MAC.map((folder) => `(subpath "${folder}")`).join(' ')} ${literals(PATHS_THAT_NAME_THIS_MAC)})`,
 ];
-
-const literals = (paths: readonly string[]): string => paths.map((path) => `(literal ${quoted(path)})`).join(' ');
 
 const isAbove = (folder: string, path: string): boolean => path.startsWith(`${folder}/`);
 

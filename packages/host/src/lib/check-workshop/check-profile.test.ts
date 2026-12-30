@@ -34,7 +34,8 @@ const REPORTED_RULES = [
   '(deny nvram*',
   '(deny sysctl-read (sysctl-name "kern.uuid") (sysctl-name "kern.hostid") (sysctl-name "kern.bootuuid") (sysctl-name "kern.apfsprebootuuid") (sysctl-name "kern.bootsessionuuid") (sysctl-name-prefix "net.")',
   '(deny mach-lookup (global-name "com.apple.SystemConfiguration.configd")',
-  '(deny file-read-data (subpath "/Library/Preferences/SystemConfiguration") (subpath "/Library/Logs") (subpath "/private/var/db/diagnostics") (subpath "/private/var/log")',
+  '(deny socket-ioctl',
+  '(deny file-read-data (subpath "/Library/Preferences/SystemConfiguration") (subpath "/Library/Logs") (subpath "/Library/Application Support/CrashReporter") (subpath "/Library/Catacomb") (subpath "/private/var/db/diagnostics") (subpath "/private/var/db/com.apple.modelcatalog") (subpath "/private/var/log") (literal "/Library/Preferences") (literal "/Library/Preferences/com.apple.powerd.charging.plist") (literal "/private/var/run/bootSessionMA.txt")',
 ];
 
 const linesOf = (profile: string): string[] => profile.trimEnd().split('\n');
