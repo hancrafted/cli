@@ -328,6 +328,8 @@ describe('failure cases', () => {
     ['an unknown subcommand', { argv: ['more'] }, 'score takes one word: labels'],
     ['an option of triage', { argv: [...RUN, '--tickets', 'a.json'] }, 'score labels does not take --tickets'],
     ['an agent that cannot run isolated', { argv: [...RUN, '--agent', 'codex'] }, 'only copilot and claude'],
+    ['a switch that writes', { argv: [...RUN, '--write'] }, 'score labels does not take --write'],
+    ['--parallel 1x', { argv: [...RUN, '--parallel', '1x'] }, '--parallel needs a whole number above 0'],
     ['--parallel 0', { argv: [...RUN, '--parallel', '0'] }, '--parallel'],
     ['--rescore with --jev', { argv: ['--rescore', 'x', '--jev', 'x'] }, '--rescore and --jev do not go together'],
     ...['--agent', '--model', '--effort', '--parallel', '--only'].map(

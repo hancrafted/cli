@@ -203,6 +203,7 @@ describe('success cases', () => {
     // ASSERT
     expect([actual.code, actual.out.startsWith(expected)]).toEqual([0, true]);
     expect(actual.out).toContain('gh issue list --limit 10000 --json');
+    expect(actual.out).toContain('usage: hancrafted issue score labels --model <name>');
   });
 });
 

@@ -53,6 +53,11 @@ describe('failure cases', () => {
     ['an unknown kind of a run', withRun({ ...failed, kind: 'lost' }), 'case-01.agent.kind: must be one of'],
     ['a proposal that is missing', withRun({ kind: 'proposed' }), 'case-01.agent: a run of the kind "proposed" needs'],
     ['a failure without a problem', withRun({ kind: 'refused' }), 'case-01.agent: a run of the kind "refused" needs'],
+    [
+      'a usage that is no number',
+      withRun({ ...proposed, usage: { inputTokens: '1' } }),
+      'usage.inputTokens: must be a',
+    ],
     ['a time that is no number', withRun({ ...proposed, milliseconds: '1' }), 'milliseconds: must be a number'],
   ])('refuses %s', (_what, document, problem) => {
     // ARRANGE

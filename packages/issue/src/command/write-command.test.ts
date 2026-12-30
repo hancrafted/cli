@@ -534,6 +534,21 @@ describe('failure cases', () => {
   });
 
   it.each([
+    [{ usage: { inputTokens: '7' } }, 'usage.inputTokens: must be a number'],
+    [{ modelAnswered: 'no' }, 'modelAnswered: must be true or false'],
+  ])('names a record with %j as unreadable', async (changes, problem) => {
+    // ARRANGE
+    const subject = world();
+    await subject.run('triage', '12');
+    const broken = { ...subject.records()[0], ...changes };
+    subject.ports.fs.write(`${RECORDS}/broken.json` as AbsolutePath, JSON.stringify(broken));
+    // ACT
+    const actual = await subject.run('summary');
+    // ASSERT
+    expect(actual.out).toContain(`broken.json: ${problem}\n`);
+  });
+
+  it.each([
     [['triage', '12', '--write', '--tickets', 't.json'], 'a ticket file takes no writes'],
     [['triage', '--all', '--tickets', 't.json'], 'triage --all does not take --tickets'],
     [['triage', '12', '--all'], 'triage --all names no ticket'],

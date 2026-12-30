@@ -16,12 +16,13 @@ const IGNORES_TERM = `process.on('SIGTERM', () => undefined); ${SLEEPS}`;
 const TELLS_OF_TERM = `process.on('SIGTERM', () => require('node:fs').writeFileSync('ending', 'x')); ${SLEEPS}`;
 
 const STARTS_ANOTHER_WHILE_ENDING = `
-const later = setInterval(() => {
+const startAnother = () => {
   if (fs.read(folder + '/ending').kind !== 'text') return;
   clearInterval(later);
   const another = { command: process.execPath, args: ['-e', "console.log('went on')"], cwd: folder };
   void proc.run({ ...another, environment: machine.baseEnvironment(), output: 'inherit' });
-}, 20);
+};
+const later = setInterval(startAnother, 20);
 `;
 
 const agentThat = (behaviour: string): string => `
