@@ -1,6 +1,6 @@
-import { caseOf, draw, populationOf, type History, type Repo } from './label-set.ts';
+import { caseOf, draw, populationOf, type Candidate, type History, type Repo } from './label-set.ts';
 
-const SEED = 20261230;
+const SEEDS = { seen: 20261230, unseen: 20261231 };
 
 const DRAWN = 40;
 
@@ -53,9 +53,18 @@ const KEYWORDS = {
   },
 };
 
-export function labelSetOf(histories: readonly History[]) {
+const setOf = (drawn: readonly Candidate[]) => ({
+  codeAt: CODE_AT,
+  bars: BARS,
+  keywords: KEYWORDS,
+  cases: drawn.map(caseOf),
+});
+
+export function labelSetsOf(histories: readonly History[]) {
   const excluded = new Set([...SEEN_BY_THE_BLIND_LABELS, ...SEEN_BY_THE_TRIALS]);
   const pool = populationOf(histories, { ...RULES, excluded });
-  const cases = draw(pool, DRAWN, SEED).map(caseOf);
-  return { pool, set: { codeAt: CODE_AT, bars: BARS, keywords: KEYWORDS, cases } };
+  const seen = draw(pool, DRAWN, SEEDS.seen);
+  const rest = pool.filter((candidate) => !seen.includes(candidate));
+  const unseen = draw(rest, DRAWN, SEEDS.unseen);
+  return { pool, rest, sets: { 'labels-seen': setOf(seen), labels: setOf(unseen) } };
 }

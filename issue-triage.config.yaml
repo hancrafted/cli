@@ -67,8 +67,10 @@ fields:
       markdown:
         meaning: >-
           packages/markdown: the command `hancrafted markdown`, which checks markdown files against a config and
-          writes indexes, its config language, its answers and its skill. Editing documents of this repository is not
-          this domain.
+          writes indexes, its config language, its answers and its skill. A ticket from the old repository
+          markdown-harness names its places before the move: the command `mh`, its packages below src/packages/, its
+          fixtures and its skill are packages/markdown today. Editing documents of this repository is not this domain,
+          and neither are the general documents of the old one.
         example: The index writer drops the description of a folder.
       init:
         meaning: >-
