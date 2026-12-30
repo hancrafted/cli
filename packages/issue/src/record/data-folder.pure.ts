@@ -4,5 +4,5 @@ import type { AbsolutePath, Machine } from '@hancrafted/kernel';
 export const dataFolder = (
   { dataDirectory }: Pick<Machine, 'dataDirectory'>,
   repository: string,
-  name: 'decisions' | 'intents' | 'scores',
+  name: 'decisions' | 'intents' | 'scores' | 'lists',
 ): AbsolutePath => join(dataDirectory, 'issue', repository.replace('/', '--'), name) as AbsolutePath;

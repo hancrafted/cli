@@ -1,4 +1,5 @@
 import type { TriageConfig } from '../config/config.types.ts';
+import type { NeverMiss } from './answers.types.ts';
 import type { Correction, ScoreResult, ScoreSet } from './score.types.ts';
 
 export interface Scored {
@@ -7,6 +8,8 @@ export interface Scored {
   readonly config: TriageConfig;
   readonly result: ScoreResult;
   readonly differs: readonly string[];
+  readonly neverMiss?: NeverMiss;
+  readonly notScored?: readonly string[];
 }
 
 export interface Spending {

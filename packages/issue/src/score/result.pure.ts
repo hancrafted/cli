@@ -42,7 +42,10 @@ const resultShape = objectOf({
   required: {
     at: filledText,
     hancrafted: filledText,
-    hashes: objectOf({ required: { set: filledText, config: filledText, skill: filledText, message: filledText } }),
+    hashes: objectOf({
+      required: { set: filledText, config: filledText, skill: filledText, message: filledText },
+      optional: { reading: filledText },
+    }),
     agent: oneOf('copilot', 'claude'),
     standIn: trueOrFalse,
     model: filledText,
@@ -53,6 +56,12 @@ const resultShape = objectOf({
     results: mapOf(objectOf({ required: { agent: agentRun }, optional: { earlier: listOf(agentRun) } })),
   },
   optional: {
+    source: filledText,
+    notSelected: texts,
+    rules: mapOf(texts),
+    columns: listOf(objectOf({ required: { field: anyText, values: texts } })),
+    ticketHashes: mapOf(filledText),
+    leftOut: listOf(objectOf({ required: { id: anyText, reason: anyText } })),
     jev: objectOf({ required: { at: filledText, model: filledText, config: filledText, answers: mapOf(jevRun) } }),
   },
 });

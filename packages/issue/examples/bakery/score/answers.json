@@ -1,0 +1,14 @@
+{
+  "tickets": "../tickets.json",
+  "neverMiss": { "priority": ["P1"] },
+  "keywords": {
+    "priority": { "P1": ["warm", "ill", "payment"], "P2": ["stops", "late"], "P3": ["sign", "faded"] },
+    "team": { "bakehouse": ["mixer", "oven"], "counter": ["till", "sign"], "vans": ["café", "delivery"] }
+  },
+  "answers": {
+    "SB-101": { "by": "the head baker", "expected": { "priority": "P1", "team": "counter" } },
+    "SB-102": { "by": "the head baker", "expected": { "priority": "P3", "team": "counter" } },
+    "SB-103": { "by": "the head baker", "expected": { "priority": "P2", "team": "vans" } },
+    "SB-104": { "by": "the head baker", "expected": { "priority": "P2", "team": "bakehouse" } }
+  }
+}

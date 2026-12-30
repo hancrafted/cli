@@ -348,8 +348,9 @@ describe('failure cases', () => {
     expect(error).toEqual(
       new Error(
         `cannot run ${agent} isolated: the keychain gave no token for the service ${service}, ` +
-          `because the entry is missing or empty or access was refused; it needs ${kind} ` +
-          '(docs/product/run-an-agent-isolated.md)',
+          `because the entry is missing or empty or access was refused. It needs ${kind}. ` +
+          `Store it with \`security add-generic-password -U -a "$USER" -s ${service} -w\`, which asks for the token. ` +
+          'See https://github.com/hancrafted/cli/blob/main/docs/product/run-an-agent-isolated.md#create-and-store-a-token',
       ),
     );
     expect(made.ports.ran().map((request) => request.command)).toEqual([SECURITY]);

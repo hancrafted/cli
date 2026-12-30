@@ -13,7 +13,7 @@ export interface ScoreCase {
   readonly id: string;
   readonly ticket: Omit<Ticket, 'ownComments'>;
   readonly expected: Readonly<Record<string, Expectation>>;
-  readonly source: { readonly url: string; readonly commits: readonly string[] };
+  readonly source?: { readonly url: string; readonly commits: readonly string[] };
 }
 
 export interface ScoreSet {
@@ -66,6 +66,7 @@ export interface JevAnswers {
 
 export interface Hashes {
   readonly set: string;
+  readonly reading?: string;
   readonly config: string;
   readonly skill: string;
   readonly message: string;
@@ -77,6 +78,16 @@ export interface Today {
   readonly standIn: boolean;
 }
 
+export interface Column {
+  readonly field: string;
+  readonly values: readonly string[];
+}
+
+export interface LeftOut {
+  readonly id: string;
+  readonly reason: string;
+}
+
 export interface ScoreResult {
   readonly at: string;
   readonly hancrafted: string;
@@ -86,7 +97,13 @@ export interface ScoreResult {
   readonly model: string;
   readonly effort: string | null;
   readonly codeAt: string;
+  readonly source?: string;
+  readonly rules?: Readonly<Record<string, readonly string[]>>;
+  readonly columns?: readonly Column[];
+  readonly ticketHashes?: Readonly<Record<string, string>>;
+  readonly leftOut?: readonly LeftOut[];
   readonly selected: readonly string[];
+  readonly notSelected?: readonly string[];
   readonly complete: boolean;
   readonly results: Readonly<Record<string, CaseRun>>;
   readonly jev?: JevAnswers;

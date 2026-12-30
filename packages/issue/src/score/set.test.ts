@@ -68,6 +68,18 @@ describe('failure cases', () => {
       'set.cases: case-01.type: the field has no value "chore"',
     ],
     [
+      'none beside another value',
+      withFirst({
+        expected: { ...first?.expected, domain: { must: ['none', 'markdown'], may: ['none', 'markdown'] } },
+      }),
+      'set.cases: case-01.domain: no proposal can meet it, because the field takes at least one value, or "none" alone',
+    ],
+    [
+      'no value for a field that takes some or none',
+      withFirst({ expected: { ...first?.expected, domain: { must: [], may: [] } } }),
+      'set.cases: case-01.domain: no proposal can meet it, because the field takes at least one value, or "none" alone',
+    ],
+    [
       'none for a field with one value',
       expecting({ must: ['none'], may: ['none'] }),
       'set.cases: case-01.type: the field has no value "none"',

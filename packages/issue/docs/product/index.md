@@ -12,5 +12,6 @@ type: index
 - [Read and overrule decisions](read-and-overrule-decisions.md) - Where `hancrafted issue triage` records its decisions, what `hancrafted issue summary` shows of them, and how you confirm or overrule a proposal on GitHub.
 - [Score the labels](score-the-labels.md) - How to run `hancrafted issue score labels`, which scores the labels of triage against closed tickets, how to continue a stopped run, how to ask the classifier Jev without showing its key to an agent, and what the report shows. Read it before a paid run.
 - [Triage a ticket](triage-a-ticket.md) - How to run `hancrafted issue triage`, what it writes to GitHub, what each key of its config means, which proposals it refuses and what of a ticket leaves the machine.
+- [Use triage in another project](use-triage-in-another-project.md) - Which files a project writes so that `hancrafted issue` lists its tickets with priority and next action, scores triage against its own answers and compares two runs, and what leaves the machine. Read it to set triage up outside this repository.
 
 <!-- indexes:end -->

@@ -551,7 +551,7 @@ describe('failure cases', () => {
 
   it.each([
     [['triage', '12', '--write', '--tickets', 't.json'], 'a ticket file takes no writes'],
-    [['triage', '--all', '--tickets', 't.json'], 'triage --all does not take --tickets'],
+    [['triage', '--all', '--write', '--tickets', 't.json'], 'a ticket file takes no writes'],
     [['triage', '12', '--all'], 'triage --all names no ticket'],
     [['triage', '12', '--limit', '1'], 'triage of one ticket does not take --limit'],
     [['triage', '12', '--again'], 'triage of one ticket does not take --again'],

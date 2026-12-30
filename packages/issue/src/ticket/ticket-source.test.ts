@@ -91,6 +91,16 @@ describe('failure cases', () => {
   it.each([
     ['is missing', {}, `cannot read the ticket file ${file}`],
     ['is no JSON', { [file]: '[' }, `the ticket file ${file} is not valid JSON`],
+    [
+      'names a value of a ticket twice',
+      { [file]: '[{"number":1},{"number":2,"body":"a","body":"b"}]' },
+      `the ticket file ${file}[1]: the key "body" is there twice`,
+    ],
+    [
+      'names values of several tickets twice',
+      { [file]: '[{"id":1,"id":2,"a":[{"b":1,"b":1}]},{"id":1,"\\u0069d":2}]' },
+      `the ticket file ${file}[0]: the key "id" is there twice, and 2 more such keys`,
+    ],
     ['holds no list', { [file]: JSON.stringify(ghTicket()) }, `the ticket file ${file} must hold a JSON array`],
   ])('says so when the ticket file %s', async (_how, files, reason) => {
     // ARRANGE

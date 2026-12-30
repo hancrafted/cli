@@ -9,12 +9,11 @@ import { casesOf } from '../score/tally.pure.ts';
 import type { TriageRun } from '../triage/run-triage.types.ts';
 import { LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
 import type { ContinueArgs, NewRunArgs } from './args.types.ts';
+import { claudeNotice } from './claude-notice.pure.ts';
 import { printable } from './printable.pure.ts';
+import { under } from './propose.impure.ts';
 import type { Plan, ScoreRequest } from './score-command.types.ts';
 import { scoreHarness } from './score-plan.impure.ts';
-
-const CLAUDE_NOTICE =
-  'a run on Claude spends its weekly and its 5-hour limit; AGENTS.md allows a run on Claude only when the Maintainer asks for it';
 
 const OUTCOMES: Readonly<Record<AgentRun['kind'], string>> = {
   proposed: 'answered',
@@ -26,7 +25,7 @@ function say({ io }: ScoreRequest, text: string): void {
   io.err(`issue score: ${printable(text)}\n`);
 }
 
-function triageOf(request: ScoreRequest, { config, set, result }: Plan): TriageRun {
+function triageOf(request: ScoreRequest, { config, result }: Plan): TriageRun {
   const { ports, cwd } = request;
   const { agent, model, effort } = result;
   return {
@@ -34,7 +33,7 @@ function triageOf(request: ScoreRequest, { config, set, result }: Plan): TriageR
     assets: ports.assets,
     config,
     cwd,
-    commit: set.codeAt,
+    commit: result.codeAt,
     agent,
     model,
     timeoutMilliseconds: LIMIT_MILLISECONDS,
@@ -53,20 +52,21 @@ function store(request: ScoreRequest, file: AbsolutePath, result: ScoreResult): 
 
 export async function measured(request: ScoreRequest<NewRunArgs | ContinueArgs>, plan: Plan): Promise<ScoreResult> {
   const { selected } = plan.result;
-  const results: Record<string, CaseRun> = { ...plan.result.results };
+  const results = new Map<string, CaseRun>(Object.entries(plan.result.results));
   const now = (): ScoreResult => {
-    const result = { ...plan.result, results };
+    const result = { ...plan.result, results: Object.fromEntries(results) };
     return { ...result, complete: leftIn(result).length === 0 };
   };
   const keep = (id: string, run: AgentRun): void => {
-    results[id] = caseRunAfter(results[id], run);
+    results.set(id, caseRunAfter(results.get(id), run));
     store(request, plan.file, now());
-    const answered = selected.filter((each) => hasAnswer(results[each])).length;
+    const answered = selected.filter((each) => hasAnswer(results.get(each))).length;
     say(request, `${id} ${OUTCOMES[run.kind]} (${answered} of ${selected.length} have an answer)`);
   };
   const stopped = () => say(request, `${FAILURES_IN_A_ROW} runs failed in a row, so no further case starts`);
   const left = leftIn(plan.result);
-  if (plan.result.agent === 'claude') say(request, CLAUDE_NOTICE);
+  if (plan.result.agent === 'claude')
+    say(request, claudeNotice(request.ports.fs.read(under(request.cwd, 'AGENTS.md'))));
   store(request, plan.file, now());
   const cases = plan.set.cases.filter((each) => left.includes(each.id));
   await runCases({ triage: triageOf(request, plan), width: request.args.parallel, keep, stopped }, cases);
@@ -82,9 +82,9 @@ const JEV_OUTCOMES: Readonly<Record<JevRun['kind'], string>> = {
 function answersToKeep(
   before: JevAnswers | undefined,
   { model, config }: Pick<JevAnswers, 'model' | 'config'>,
-): Record<string, JevRun> {
-  if (before === undefined || before.model !== model || before.config !== config) return {};
-  return Object.fromEntries(Object.entries(before.answers).filter(([, { kind }]) => kind !== 'run-failed'));
+): Map<string, JevRun> {
+  if (before === undefined || before.model !== model || before.config !== config) return new Map();
+  return new Map(Object.entries(before.answers).filter(([, { kind }]) => kind !== 'run-failed'));
 }
 
 export async function askedJev(request: ScoreRequest, plan: Plan): Promise<ScoreResult> {
@@ -100,11 +100,11 @@ export async function askedJev(request: ScoreRequest, plan: Plan): Promise<Score
   });
   const asking = { at: new Date(clock.now()).toISOString(), model: classifier.model, config: hashes.config };
   const answers = answersToKeep(plan.result.jev, asking);
-  const now = (): ScoreResult => ({ ...plan.result, jev: { ...asking, answers } });
+  const now = (): ScoreResult => ({ ...plan.result, jev: { ...asking, answers: Object.fromEntries(answers) } });
   let failedInARow = 0;
-  for (const { id, ticket } of casesOf(plan).filter((each) => answers[each.id] === undefined)) {
+  for (const { id, ticket } of casesOf(plan).filter((each) => !answers.has(each.id))) {
     const run = await classifier.classify(ticket, config.fields);
-    answers[id] = run;
+    answers.set(id, run);
     writeResult(ports.fs, file, now());
     say(request, `${id}: ${JEV_OUTCOMES[run.kind]}`);
     failedInARow = run.kind === 'run-failed' ? failedInARow + 1 : 0;

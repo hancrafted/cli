@@ -1,5 +1,6 @@
 import type { AgentAnswer, AgentTask, CheckReport, PreparedCommit } from '@hancrafted/kernel';
 import type { Ticket } from '../ticket/ticket.types.ts';
+import { headCommit } from '../triage/commit.impure.ts';
 import { answerObject } from '../triage/judge-run.pure.ts';
 import type { Judged } from '../triage/outcome.types.ts';
 import type { Proposal } from '../triage/proposal.types.ts';
@@ -7,7 +8,7 @@ import { evidenceSkillText, skillText } from '../triage/run-triage.impure.ts';
 import type { JudgedRun } from '../triage/run-triage.types.ts';
 import { LIMIT_MINUTES, LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
 import { citedPaths } from './cited-paths.pure.ts';
-import { filesOfCommit, headCommit } from './commit.impure.ts';
+import { filesOfCommit } from './commit.impure.ts';
 import { conclude } from './conclude.pure.ts';
 import { evidenceMessage } from './evidence-message.pure.ts';
 import type { Evidence } from './evidence.types.ts';

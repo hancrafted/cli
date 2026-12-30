@@ -1,5 +1,6 @@
 import type { AbsolutePath, Io } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
+import type { NeverMiss } from '../score/answers.types.ts';
 import type { Correction, Hashes, ScoreResult, ScoreSet } from '../score/score.types.ts';
 import type { ScoreArgs } from './args.types.ts';
 import type { IssuePorts, IssueSettings } from './issue-command.types.ts';
@@ -18,6 +19,9 @@ export interface Basis {
   readonly hashes: Hashes;
   readonly set: ScoreSet;
   readonly corrections: readonly Correction[];
+  readonly neverMiss?: NeverMiss;
+  readonly notScored?: readonly string[];
+  readonly keyFile: string;
 }
 
 export interface Plan extends Basis {

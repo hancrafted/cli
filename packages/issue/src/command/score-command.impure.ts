@@ -1,5 +1,7 @@
 import type { AbsolutePath, ExitCode } from '@hancrafted/kernel';
+import { notRunIn } from '../score/agent-run.pure.ts';
 import { hashesThatDiffer } from '../score/differences.pure.ts';
+import { caughtOf, neverMissMet } from '../score/never-miss.pure.ts';
 import { reportOf } from '../score/report.pure.ts';
 import type { ScoreResult } from '../score/score.types.ts';
 import { barsMet, talliesOf } from '../score/tally.pure.ts';
@@ -12,15 +14,17 @@ import { planOf } from './score-plan.impure.ts';
 const clean = (_key: string, value: unknown): unknown => (typeof value === 'string' ? printable(value) : value);
 
 function report({ io, args, ports }: ScoreRequest, plan: Plan, result: ScoreResult): ExitCode {
-  const { set, corrections, config, file, hashes } = plan;
-  const scored = { set, corrections, config, result, differs: hashesThatDiffer(result, hashes) };
+  const { set, corrections, config, file, hashes, neverMiss, notScored } = plan;
+  const scored = { set, corrections, config, neverMiss, notScored, result, differs: hashesThatDiffer(result, hashes) };
   const text = reportOf(scored);
   const scores = talliesOf(scored);
+  const caught = caughtOf(scored);
   const markdown = `${file.replace(/\.json$/, '')}.md`;
-  io.out(args.json ? `${JSON.stringify({ file, ...result, differs: scored.differs, scores }, clean)}\n` : text);
+  const judged = { differs: scored.differs, scores, neverMiss: caught, notScored, notRun: notRunIn(result, set) };
+  io.out(args.json ? `${JSON.stringify({ file, ...result, ...judged }, clean)}\n` : text);
   ports.fs.write(markdown as AbsolutePath, text);
   io.err(`issue score: result ${printable(file)}, report ${printable(markdown)}\n`);
-  return barsMet(scores) ? 0 : 1;
+  return barsMet(scores) && neverMissMet(caught) ? 0 : 1;
 }
 
 async function resultOf(request: ScoreRequest, plan: Plan): Promise<ScoreResult> {

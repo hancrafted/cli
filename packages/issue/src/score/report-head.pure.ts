@@ -1,5 +1,5 @@
 import { printable } from '../command/printable.pure.ts';
-import { leftIn } from './agent-run.pure.ts';
+import { leftIn, notRunIn } from './agent-run.pure.ts';
 import type { ScoreResult } from './score.types.ts';
 import { isPartial } from './tally.pure.ts';
 import type { Scored } from './tally.types.ts';
@@ -26,6 +26,11 @@ const partialNote: Note = ({ result, set }) =>
     ? `Partial run: --only ran ${result.selected.length} of ${set.cases.length} cases. No bar is judged.`
     : undefined;
 
+const notRunNote: Note = ({ result, set }) => {
+  const notRun = notRunIn(result, set);
+  return notRun.length === 0 ? undefined : `Not run: ${notRun.join(', ')}.`;
+};
+
 const differsNote: Note = ({ differs }) =>
   differs.length === 0
     ? undefined
@@ -47,7 +52,21 @@ const againNote: Note = ({ result: { results } }) => {
   return `Run again after a failure of the run itself: ${count} ${count === 1 ? 'case' : 'cases'}.`;
 };
 
-const NOTES: readonly Note[] = [standInNote, partialNote, differsNote, jevNote, incompleteNote, againNote];
+const notScoredNote: Note = ({ notScored = [] }) =>
+  notScored.length === 0
+    ? undefined
+    : `Not scored, because answers.json holds no answer for them: ${notScored.join(', ')}.`;
+
+const NOTES: readonly Note[] = [
+  standInNote,
+  partialNote,
+  notRunNote,
+  differsNote,
+  jevNote,
+  incompleteNote,
+  againNote,
+  notScoredNote,
+];
 
 export function headLines(scored: Scored): readonly string[] {
   const notes = NOTES.flatMap((note) => note(scored) ?? []);

@@ -8,12 +8,6 @@ const git = ({ proc, machine }: CommitPorts, cwd: AbsolutePath, args: readonly s
   return proc.run({ command: 'git', args, cwd, environment, output: 'capture' });
 };
 
-export async function headCommit(ports: CommitPorts, cwd: AbsolutePath): Promise<string> {
-  const { code, stdout, stderr } = await git(ports, cwd, ['rev-parse', '--verify', 'HEAD^{commit}']);
-  if (code !== 0) throw new Error(`cannot read the commit: ${stderr.trim()}`);
-  return stdout.trim();
-}
-
 interface Read {
   readonly cwd: AbsolutePath;
   readonly commit: string;

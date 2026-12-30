@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { AgentAnswer, AgentTask } from '@hancrafted/kernel';
+import { sourceTreeRoot } from '@hancrafted/host';
 import { memoryPorts } from '@hancrafted/host/testing';
 import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
@@ -21,6 +24,7 @@ import {
   correct,
   SET_BLOB,
   OTHER_BLOB,
+  CORRECTIONS_FILE,
 } from './testing/score-world.impure.ts';
 import type { Picks, World } from './testing/score-world.types.ts';
 
@@ -100,7 +104,8 @@ describe('success cases', () => {
     // ACT
     const actual = await score();
     // ASSERT
-    expect(resultOf(actual)).toMatchObject({ hancrafted: '1.2.3', standIn: false, hashes: expected });
+    expect(resultOf(actual)).toMatchObject({ hancrafted: '1.2.3', standIn: false });
+    expect(resultOf(actual)).toHaveProperty('hashes', expected);
   });
 
   it('stores the labels, reasons, quotes, time and usage of each case below the project of the tracker', async () => {
@@ -325,6 +330,11 @@ describe('failure cases', () => {
       'bad object',
     ],
     ['no set', { files: { [SET_FILE]: 'not JSON' } }, 'is not valid JSON'],
+    [
+      'a correction with a key that is there twice',
+      { files: { [CORRECTIONS_FILE]: '[{"case":"case-01","case":"case-02"}]' } },
+      'corrections.json[0]: the key "case" is there twice',
+    ],
     ['an unknown subcommand', { argv: ['more'] }, 'score takes one word: labels'],
     ['an option of triage', { argv: [...RUN, '--tickets', 'a.json'] }, 'score labels does not take --tickets'],
     ['an agent that cannot run isolated', { argv: [...RUN, '--agent', 'codex'] }, 'only copilot and claude'],
@@ -492,11 +502,12 @@ describe('edge cases', () => {
     expect(resultOf(actual)).toMatchObject({ standIn: true });
   });
 
-  it('says before it starts Claude that only the Maintainer may ask for it', async () => {
+  it('says before it starts Claude that only the Maintainer may ask for it, as AGENTS.md here says', async () => {
     // ARRANGE
     const expected = 'AGENTS.md allows a run on Claude only when the Maintainer asks for it';
+    const files = { '/project/AGENTS.md': readFileSync(join(sourceTreeRoot(), 'AGENTS.md'), 'utf8') };
     // ACT
-    const claude = await score({ argv: ['--model', 'm', '--agent', 'claude'] });
+    const claude = await score({ argv: ['--model', 'm', '--agent', 'claude'], files });
     const copilot = await score();
     // ASSERT
     expect(claude.err.split('\n')[0]).toContain(expected);

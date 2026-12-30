@@ -47,11 +47,23 @@ export interface AllArgs extends AgentArgs {
   readonly limit?: number;
 }
 
+export interface ListArgs extends AgentArgs {
+  readonly tickets: string;
+  readonly parallel: number;
+  readonly csv: boolean;
+}
+
 export interface SummaryArgs {
   readonly json: boolean;
   readonly offline: boolean;
   readonly since?: string;
   readonly config?: string;
+}
+
+export interface CompareArgs {
+  readonly first: string;
+  readonly second: string;
+  readonly json: boolean;
 }
 
 export interface Words {
@@ -66,4 +78,6 @@ export type IssueArgs =
   | { readonly kind: 'triage'; readonly args: TriageArgs }
   | { readonly kind: 'score'; readonly args: ScoreArgs }
   | { readonly kind: 'all'; readonly args: AllArgs }
+  | { readonly kind: 'list'; readonly args: ListArgs }
+  | { readonly kind: 'compare'; readonly args: CompareArgs }
   | { readonly kind: 'summary'; readonly args: SummaryArgs };

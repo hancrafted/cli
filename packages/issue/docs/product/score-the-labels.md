@@ -8,6 +8,8 @@ type: product
 
 `hancrafted issue score labels` runs triage over closed tickets that it never saw and counts how often its labels match what the history did. It never calls the tracker: it reads nothing there, asks for no permission, writes nothing and records no decision, also when the config lets [triage](triage-a-ticket.md#what---write-writes) write. It writes nothing to the repository either.
 
+This document is about the set of closed tickets of this repository, `set.json`. A project without such a history writes [`answers.json`](use-triage-in-another-project.md#score-your-own-answers) instead. All that this document says about agents, `--only`, `--parallel`, `--continue`, `--jev` and `--rescore` holds for both.
+
 ```sh
 EVALS_LIVE=1 hancrafted issue score labels --model <name>
 EVALS_LIVE=1 hancrafted issue score labels --continue <result.json>
@@ -25,16 +27,16 @@ A run against a real agent CLI spends one agent run for each case, so it needs `
 
 | Option | What it does |
 | --- | --- |
-| `--set <folder>` | The folder with `set.json` and `corrections.json`. Default: `evals/issue/labels`. |
-| `--config <file>` | Names another config than `issue-triage.config.yaml`. It has to name a `tracker`. |
-| `--agent`, `--effort` | As for [triage](triage-a-ticket.md). With `--agent claude` the command first prints that `AGENTS.md` allows Claude only when the Maintainer asks for it. |
+| `--set <folder>` | The folder with `set.json` and `corrections.json`, or with `answers.json`. It may hold no link. Default: `evals/issue/labels`. |
+| `--config <file>` | Names another config than `issue-triage.config.yaml`. With `set.json` it has to name a `tracker`. |
+| `--agent`, `--effort` | As for [triage](triage-a-ticket.md). With `--agent claude` the command first prints that the run uses your own quota of Claude, or, where `AGENTS.md` holds that rule as here, that a run on Claude is allowed only when the Maintainer asks for it. |
 | `--parallel <n>` | How many cases run at the same time. Default: 4. |
-| `--only <case,...>` | Runs only these cases. No bar is judged. |
+| `--only <case,...>` | Runs only these cases. No bar is judged, and the report names the cases that did not run. |
 | `--json` | Prints the result and the scores as one object. |
 
 Each case goes through the same message, isolated run and check of the answer as `hancrafted issue triage`. The agent works on a copy of the commit that the set names, not of `HEAD`.
 
-Before any agent starts, the command searches the whole tree of that commit for the answer key: for a file with the content of `set.json`, and for any file below a folder whose path ends with `evals/issue/labels` or with the path of the `--set` folder. It refuses a commit that holds one, because the agent could read the answers there.
+Before any agent starts, the command searches the whole tree of that commit for the answer key: for a file with the content of `set.json`, and for any file below a folder whose path ends with `evals/issue/labels` or with the path of the `--set` folder. It compares paths without the case of letters. It refuses a commit that holds one, because the agent could read the answers there. A copy under another name with other spacing is not found.
 
 ## Why not an eval suite
 
@@ -66,7 +68,7 @@ After 3 failures of the run itself in a row, no further case starts. The cases t
 
 While a case has no answer, no bar is judged and the exit code is 1, also when enough cases are right.
 
-It refuses a result when the set, what the agent reads of the config, the skill, the message, the version of `hancrafted` or the use of a stand-in is not the same as today. The report says how many cases were run again. A case that was running when you stopped the command is not stored as a failure and left no trace, so it is not in that number.
+It refuses a result when the set, the text of a ticket, what the agent reads of the config, the skill, the message, the version of `hancrafted` or the use of a stand-in is not the same as today. The report says how many cases were run again. A case that was running when you stopped the command is not stored as a failure and left no trace, so it is not in that number.
 
 Three things to keep in mind:
 
@@ -107,7 +109,11 @@ Jev reports tokens and no cost. The report computes the cost from the documented
 The result is a JSON file in `scores/`, beside the [records of the decisions](read-and-overrule-decisions.md#records) of the repository that the config names as its tracker. No system cleans up that folder, because the answers were paid for. The result is written after each case and holds:
 
 - the date, the version of `hancrafted`, the agent, the model, the effort and the commit
-- the hashes of the set, the config, the skill, and the message with an empty ticket, which also covers the text that `hancrafted` puts around the skill. The hash of the config covers only what the agent reads of it: the name, `meaning` and `choose` of each field, and the name, `meaning` and `example` of each value. A changed `step`, `since`, `writes`, state, tracker or `labelPrefix` changes no answer, so a paid result stays the same as today
+- the hashes of the set, the config, the skill, and the message with an empty ticket, which also covers the text that `hancrafted` puts around the skill. The hash of the config covers only what the agent reads of it: the name, `meaning`, `choose` and `rules` of each field, and the name, `meaning` and `example` of each value. A changed `step`, `since`, `writes`, state, tracker or `labelPrefix` changes no answer, so a paid result stays the same as today
+- the cases that ran and those that `--only` left out
+- for each case a hash of the title, body, labels and comments that the agent read
+- the rules of the fields, and the columns of `list` with their values
+- with `answers.json`, a hash of the part of the config that decides which text is read: `ticketFile` and the waiting state
 - for each case the labels with reasons and quotes or the problems, the time, the usage, and each earlier run that failed by itself
 - the answers of Jev with their model, the hash of the config and the date of the last `--jev`
 

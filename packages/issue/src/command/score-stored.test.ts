@@ -33,6 +33,16 @@ describe('success cases', () => {
     expect(actual.out).not.toContain('Not the same as today');
   });
 
+  it('continues a result that was stored before results held what the agent read', async () => {
+    // ARRANGE
+    const first = await score({ answer: failing(noQuota, 'Add an option') });
+    const { ticketHashes: _ticketHashes, ...older } = resultOf(first) as Record<string, unknown>;
+    // ACT
+    const actual = await after(first, '--continue', { files: { [fileOf(first)]: JSON.stringify(older) } });
+    // ASSERT
+    expect([actual.code, titlesOf(actual)]).toEqual([0, ['Add an option']]);
+  });
+
   it('asks Jev in a step of its own that starts no agent, and adds the answers to the result', async () => {
     // ARRANGE
     const jev = jevStandIn();
