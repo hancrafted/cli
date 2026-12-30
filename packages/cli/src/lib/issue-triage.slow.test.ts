@@ -508,8 +508,8 @@ describe('failure cases', () => {
 
 describe('edge cases', () => {
   it.runIf(onMac).each([
-    ['20', 'solved', { result: 'solved', exitCode: 10 }],
-    ['21', 'ready', { result: 'not solved', exitCode: 20 }],
+    ['20', 'solved', { result: 'solved', exitCode: 10, reasons: [] }],
+    ['21', 'ready', { result: 'not solved', exitCode: 20, reasons: [] }],
     ['22', 'otherwise', { result: 'unusable', exitCode: 10 }],
     ['23', 'otherwise', { result: 'unusable', exitCode: 1 }],
   ])(
