@@ -20,6 +20,8 @@ import { scriptResult } from './script-result.pure.ts';
 
 const CHECK_TOO_LONG = `the checks did not end within the ${LIMIT_MINUTES} minutes of the ticket`;
 
+const LEAST_MILLISECONDS_TO_GO_ON = 1000;
+
 interface Offer {
   readonly proposal: Proposal;
   readonly evidence: Evidence;
@@ -41,17 +43,10 @@ function taskOf(run: Investigation, prepared: PreparedCommit, ticket: Ticket): A
 }
 
 async function checked(run: Investigation, prepared: PreparedCommit, script: string): Promise<CheckReport> {
-  const left = LIMIT_MILLISECONDS - run.spentMilliseconds();
-  if (left <= 0) throw new Error(CHECK_TOO_LONG);
-  let stop: () => void = () => undefined;
-  const limit = new Promise<never>((_, reject) => {
-    stop = run.clock.repeat(left, () => reject(new Error(CHECK_TOO_LONG)));
-  });
-  try {
-    return await Promise.race([limit, prepared.check(script)]);
-  } finally {
-    stop();
-  }
+  const left = (): number => LIMIT_MILLISECONDS - run.spentMilliseconds();
+  const report = await prepared.check(script, { milliseconds: left() });
+  if (left() < LEAST_MILLISECONDS_TO_GO_ON) throw new Error(CHECK_TOO_LONG);
+  return report;
 }
 
 async function findingOf(run: Investigation, prepared: PreparedCommit, offer: Offer): Promise<Finding> {

@@ -106,7 +106,7 @@ describe('success cases', () => {
 describe('failure cases', () => {
   it.each([
     ['takes too long', { timedOut: true, exitCode: null }],
-    ['is refused something', { exitCode: 20, refusals: ['network-outbound'] }],
+    ['is refused something', { exitCode: 20, refusals: ['network-outbound /private/var/run/mDNSResponder (curl)'] }],
     ['ends with 0', { exitCode: 0 }],
     ['ends with 1', { exitCode: 1 }],
   ])('counts a check that %s as no usable check', async (_name, run) => {
@@ -248,10 +248,16 @@ describe('edge cases', () => {
 
   it('runs no check when the 10 minutes are over', async () => {
     // ARRANGE
-    const subject = world({}, { during: (_github, spend) => spend(11 * 60_000) });
+    const ran: string[] = [];
+    const run = (script: string) => {
+      ran.push(script);
+      return { exitCode: 10 };
+    };
+    const subject = world({ run }, { during: (_github, spend) => spend(11 * 60_000) });
     // ACT
     const actual = await subject.run('triage', '12');
     // ASSERT
-    expect([actual.code, subject.checkWorkshop.scripts()]).toEqual([1, []]);
+    expect([actual.code, ran]).toEqual([1, []]);
+    expect(actual.err).toContain('the checks did not end within the 10 minutes of the ticket');
   });
 });
