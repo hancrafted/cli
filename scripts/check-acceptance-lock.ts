@@ -45,6 +45,24 @@ function targetRef(): string {
   return nearest.ref;
 }
 
+const NEWLINE = 10;
+
+function filesAt(commit: string, paths: readonly string[]): Map<string, string> {
+  const input = paths.map((path) => `${commit}:${path}\n`).join('');
+  const result = spawnSync('git', ['cat-file', '--batch'], { input, maxBuffer: 256 * 1024 * 1024 });
+  if (result.status !== 0) throw new Error(`git cat-file --batch exited ${result.status}`);
+  let at = 0;
+  return new Map(
+    paths.map((path) => {
+      const start = result.stdout.indexOf(NEWLINE, at) + 1;
+      const size = Number(/ blob (\d+)$/.exec(result.stdout.toString('latin1', at, start - 1))?.[1]);
+      if (Number.isNaN(size)) throw new Error(`git cat-file has no file ${path} at ${commit}`);
+      at = start + size + 1;
+      return [path, result.stdout.toString('latin1', start, start + size)];
+    }),
+  );
+}
+
 function approvalsAt(commit: string): Approval[] {
   const exists = git('ls-tree', '--name-only', commit, '--', APPROVALS) !== '';
   return exists ? approvalsOf(JSON.parse(showAt(commit, APPROVALS))) : [];
@@ -58,7 +76,7 @@ function main(): void {
     isPresent(path),
   );
   const refusals = refusalsOf({
-    base: new Map(before.map((path) => [path, showAt(base, path)])),
+    base: filesAt(base, before),
     head: new Map(now.map((path) => [path, textAsGitStoresIt(path)])),
     approvals: newApprovals(approvalsAt(base), approvalsOf(JSON.parse(readFileSync(APPROVALS, 'utf8')))),
     sha256Of,
