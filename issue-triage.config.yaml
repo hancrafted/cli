@@ -43,8 +43,8 @@ decisions:
   - docs/decision-records/*.md
   - packages/*/docs/decision-records/*.md
 
-# Runs in the copy of the commit before the agent and before each check, outside the sandbox and with a network. It
-# runs no script of a package.
+# Runs once in the copy of the commit, before the agent and the checks, outside the sandbox and with a network. It runs
+# no script of a package.
 prepare:
   - npm ci --ignore-scripts --no-audit --no-fund
 

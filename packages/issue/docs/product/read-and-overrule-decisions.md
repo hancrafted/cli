@@ -12,7 +12,7 @@ hancrafted issue summary --since 2026-12-01 --json
 hancrafted issue summary --offline
 ```
 
-`summary` shows for each ticket its newest run: the outcome with its reasons, the labels of the ticket now, the tokens and the duration. Below it stands the newest decision with a proposal: the proposal, the evidence and a verdict for each part. When that decision is from an earlier run, it has its own time, tokens and duration, so a run that failed, was skipped or was dropped hides nothing. The evidence names the result of the check, its exit code, the proposed state and each condition of `ready` that is not met, or `none` for a decision without evidence. Below, it names each own move that you undid and each part that is held back, and it marks every fifth ticket that triage made ready by itself since `since`, so that you look at it.
+`summary` shows for each ticket its newest run: the outcome with its reasons, the labels of the ticket now, the tokens and the duration. Below it stands the newest decision with a proposal: the proposal, the evidence and a verdict for each part. When that decision is from an earlier run, it has its own time, tokens and duration, so a run that failed, was skipped or was dropped hides nothing. The evidence names the result of the check, its exit code, the proposed state and each condition of `ready` that is not met, or `none` for a decision without evidence. Below, it names each own move that you undid and each part that is held back, and it marks every fifth ticket that triage made ready by itself since `since`, so that you look at it. A move that landed counts, also when its run did not know that. The marks stay when the part goes back to step 1.
 
 | Option | What it does |
 | --- | --- |
@@ -65,15 +65,21 @@ You work on GitHub as usual. `summary` reads the labels and the state and derive
 
 The closing and ready parts have their own lines:
 
-| What you see after a proposed or own move | Verdict |
-| --- | --- |
-| You reopened the ticket, or removed the ready label | `overruled`, also when you close it again later |
-| A proposed closing: closed with the same reason | `confirmed` |
-| A proposed closing: closed with another reason, or another state | `overruled` |
-| A proposed state: its label | `confirmed` |
-| A proposed state: another state, or closed as not planned | `overruled` |
-| An own ready move: the ticket was closed as completed | `confirmed` |
-| Triage does not know whether its move landed, and the ticket is not there | `unknown` |
-| None of these | `open` |
+| Decision | What you did after it | Verdict |
+| --- | --- | --- |
+| Proposed closing | Closed the ticket as proposed | `confirmed` |
+| Proposed closing | Gave the ticket another state, closed it with the other reason, or closed it as proposed and reopened it | `overruled` |
+| Proposed ready | Gave the ticket the label, also when you built and closed it as completed since then | `confirmed` |
+| Proposed ready | Gave it another state, closed it without the label or as not planned, or took the label back | `overruled` |
+| Own closing | Reopened the ticket, or changed the reason of the closing | `overruled`, also when you close it again later |
+| Own ready move | Closed the ticket as completed. The label may go afterwards. | `confirmed` |
+| Own ready move | Closed it as not planned, or removed the label or gave another state before it was closed | `overruled` |
+| Any | Closed the ticket as a duplicate, or without a reason that GitHub tells | `unknown` |
+| Own move | Triage moved the ticket only by half, or does not know whether the move landed and GitHub shows none | `unknown` |
+| Any | None of these | `open` |
+
+- The reason of a closing is the one that the ticket has now. `unknown` counts for nothing.
+- A move of triage never confirms a decision. When a later run moved the ticket, an earlier decision is judged only by what you did before that move, and stays `open` when you did nothing.
+- Triage and you often use the same GitHub user. Triage knows its own moves by its records and by the times of GitHub, not by the user. When you close a ticket by hand within 10 minutes after a move of unknown end, that closing counts as the move of triage.
 
 To overrule triage, remove or replace the label, or reopen the ticket. A later run does not set the label again and never closes that ticket again.

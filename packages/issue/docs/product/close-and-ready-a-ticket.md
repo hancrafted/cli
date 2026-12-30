@@ -12,7 +12,7 @@ When a state of the config has `when`, `hancrafted issue triage` asks the agent 
 
 | Key | What it holds |
 | --- | --- |
-| `states.<name>.when` | `solved`, `gone`, `ready` or `otherwise`. Once one state has it, each of the four stands on exactly one state. The waiting state has none. |
+| `states.<name>.when` | `solved`, `gone`, `ready` or `otherwise`. Once one state has it, each of the four stands on exactly one state. The waiting state has none. A state with `solved` or `gone` also needs `closes`, the other two must not have it, and `ready` needs the value `bug` in the field `type`. |
 | `decisions` | Patterns of the files that hold decisions, such as `docs/decision-records/*.md`. The agent reads them to find what a wanted behaviour contradicts. |
 | `prepare` | Commands that run in the copy of the commit before the agent and before the checks, such as `npm ci --ignore-scripts --no-audit --no-fund`. They run outside the sandbox and with a network, without a token in the environment, so give only commands that run no code of the commit. |
 
@@ -30,7 +30,7 @@ A second skill, `triage-evidence`, goes to the agent with the skill that labels.
 | `contradiction` | The `path`, a `quote` and a `reason` of a decision that forbids the wanted behaviour. |
 | `revert` | `easy` and a `reason`. |
 
-The command refuses the whole answer for an unknown key, a quote that is not where its source says, a path outside the repository and a script of more than 200 lines or 20,000 characters.
+The command refuses the whole answer for an unknown key, a quote that is not where its source says, a path outside the repository and a script of more than 200 lines or 20,000 characters. It also refuses a script with a carriage return, another control character, a character that nobody sees or a space other than the plain one and the tab, and names the line. Such a script would show something else than it runs.
 
 A script ends with `exit 10` when its claim holds (solved, or gone) and with `exit 20` when it does not. It counts only when [both runs](../../../../docs/product/run-a-check.md#run-a-script) end with the same one of these codes and nothing was refused. Every other end, such as 0 or 1, makes it `unusable`. No script can start a server, not even on `localhost`.
 
@@ -42,31 +42,64 @@ The first line that fits counts:
 | --- | --- |
 | `solved` | The check says solved. |
 | `gone` | The gone script says gone. |
-| `ready` | The check says not solved, the ticket is a bug, a line says the wanted behaviour, no decision contradicts it, the change is easy to revert, and neither the ticket nor the proposal says `security`. A bug means that the proposal says `bug` and the ticket carries no other label of the field `type`. |
+| `ready` | The check says not solved, there is no gone script or it says that the thing is still there, the ticket is a bug, a line says the wanted behaviour, no decision contradicts it, the change is easy to revert, and neither the ticket nor the proposal says `security`, also not under the prefix of its field. A bug means that the proposal says `bug` and the ticket carries no other label of the field `type`. |
 | `otherwise` | Everything else. The output and the comment name each condition of `ready` that is not met. |
 
 The ticket then gets the state that has this `when` as a proposal.
 
 ## When triage moves the ticket
 
-A move needs all of this: `--write`, the move as `triage` in the config, its part on step 2 and `writes.close` or `writes.labels`. Otherwise the comment only proposes the state. A move to a state that closes closes the ticket with its reason. Another move adds the label of the state and removes the label of the waiting state.
+A move needs all of this: `--write`, the move as `triage` in the config, its part on step 2, `writes.comment`, and `writes.close` or `writes.labels`. Otherwise the comment only proposes the state. A move to a state that closes closes the ticket with its reason. Another move adds the label of the state and removes the label of the waiting state.
 
-The order is: the note on this machine, the comment with the evidence, the labels of the fields, then the move. When the comment cannot be written, nothing moves. When the move cannot be written, the comment still announces it, and the run fails.
-
-These stop a move that the config allows:
+These stop a move that the config allows. The output, the comment and `--json` give each reason:
 
 - A record of this repository cannot be read.
 - Triage closed this ticket before. It never closes a ticket twice, also not after a new `since`.
-- You undid a move of the same part after its `since`: you reopened a ticket that triage closed, removed its ready label, gave it another state or closed it as not planned. The part then behaves as on step 1 until you set a new `since`. The output and `summary` say which ticket it was. When that ticket cannot be read, the part is held too.
-- The conclusion is `ready` and the author of the ticket, or of a comment that was sent, may not write. The comment could not show the check.
+- The ticket, or any comment on it, is by somebody without write access. Triage then never moves it, on no step.
+- The checked commit is not the newest commit of the default branch on GitHub, or GitHub does not tell it. The check runs on `HEAD` of your copy, so pull before you triage.
+- A script does not fit whole into the comment, or it holds a name of this machine. A comment that cannot show what ran moves nothing.
+- You took back a move of the same part that triage made since the present `since`: you reopened a ticket that triage closed or changed the reason of its closing, or, before it was closed, you removed its ready label or gave it another state, or you closed a ready ticket as not planned. The part then behaves as on step 1 until you set a new `since`. The output and `summary` say which ticket it was. When GitHub does not show such a ticket, the part is held too.
+
+The order is: the note on this machine, the comment with the evidence, the labels of the fields, then the move. When the comment or a label cannot be written, nothing moves. Just before the move, triage reads the ticket and the newest commit again. When anything changed except its own comment and labels, the state stays. Triage then rewrites its comment, so that it announces no move.
+
+After the move, triage reads the ticket again:
+
+| What GitHub shows | What happens |
+| --- | --- |
+| The ticket is closed with the right reason by the signed-in user, or it has the new label and no label of another state | The move is made. |
+| Only somebody else closed the ticket, or only with another reason | It is not a move of triage, and the comment then announces none. |
+| Nothing changed, and GitHub clearly refused the move | No move is recorded, and the run fails. |
+| Only a part of the labels changed | The move is recorded as `half`, and the run fails. |
+| Nothing changed, and GitHub gave no clear refusal | The move is recorded as `unknown`, and the run fails. It can still land. |
+
+A ticket that carries the labels of two states is not triaged. A run that names it fails and says which labels it has. `--all` skips it with the same text and records that, so `summary` shows it too. Remove all but one of the labels.
 
 ## What the comment shows
 
-The comment shows the proposal, the conclusion, each script with its output and exit code, and the quotes. For a ready ticket it tells the builder to hand the ticket back when the check still fails after three attempts. The scripts, their output and the texts of the agent are published only when everybody whose text the agent read may write. Otherwise the comment shows exit codes and quotes of the ticket, and the rest is in [the record](read-and-overrule-decisions.md#records).
+The comment shows the conclusion, the proposed state with the reasons why it is only proposed, the commit that was checked with a link, each script with its exit code and the last 2,000 characters of its output, and the quotes. For a ready ticket it tells the builder to hand the ticket back when the check still fails after three attempts.
+
+- A script is shown as it ran, whole or not at all. A comment that is too long loses the reasons of the labels first, then the output, then the quotes. Only then "too long to show, see the record" stands in place of the scripts, and nothing moves.
+- The scripts, their output and the texts of the agent are published only when everybody whose text the agent read may write. Otherwise the comment shows exit codes and quotes of the ticket, and the rest is in [the record](read-and-overrule-decisions.md#records).
+- In every text of the agent and every output, `<home>`, `<host>` and `<user>` replace the home folder, the host name and the user name of this machine. A name with fewer than three characters stays.
+
+Such a text can still hold everything else that a script prints: other paths, names of files, versions, the time, and what stands in the files of the repository. A name that is written in another way, such as encoded or in parts, stays too. The record and the terminal show the texts without a replacement.
 
 ## What a check cannot show
 
 - A script can be wrong. Code checks that it ends the same way twice, not that it tests the ticket. A script that only says `exit 10` closes a ticket. Read the script in the comment.
 - An agent that read a hostile ticket can write such a script on purpose.
-- A refusal can get lost in the log of macOS. With one check at a time, [about 4 of 100 hidden attempts by `node` were trusted](../../../../docs/decision-records/0004-how-a-check-is-trusted.md#what-was-measured). That record says that no result of a check may be used without a person, so keep the closing and ready parts on step 1, or decide its open point first.
-- When you stop the command with Ctrl-C or TERM, the running check script and the log reader are not ended, and they can run on until they end by themselves. The script stays in its sandbox.
+- `trusted` is no guarantee, because a refusal can get lost in the log of macOS. In the last measurement, with one check at a time, [0 of 950 hidden attempts were trusted, and 0 of 230 harmless checks were rejected](../../../../docs/decision-records/0004-how-a-check-is-trusted.md#what-was-measured).
+- Two runs of `hancrafted` on one machine disturb each other. Their checks can then end as `unusable`. Start one run at a time.
+- One check takes about 4 seconds for a small project and 13 to 16 seconds for this repository, because it runs twice. A run is repeated when the log has a gap, at most three times in all. When the 10 minutes of a ticket end during a check, the ticket fails and nothing is written. The command still waits until the runner has ended that check, before it ends or takes the next ticket.
+
+## Before you switch closing or ready to step 2
+
+All of this has to be true first. Code checks only point 4 and that `writes.comment` is on:
+
+1. You decided that a ticket may move on the result of a check without you. [The decision record](../../../../docs/decision-records/0004-how-a-check-is-trusted.md#consequences) says that the Maintainer confirms every such decision, so step 2 needs a new decision there.
+2. `hancrafted issue summary` shows enough `confirmed` and no `overruled` proposals of this part for the agent, model, skill and config that you will use. You read their scripts.
+3. `writes.comment` is `true`, and everybody who can read the tracker may read what [the comment shows](#what-the-comment-shows).
+4. For ready, the label exists on GitHub, and the parts in its `after` are on step 2.
+5. One person starts the runs, on one machine, one at a time, from an up-to-date copy of the default branch. The records of another machine are not known here.
+
+After the switch, look at each ticket that triage closes, and at every fifth ready ticket that `summary` marks. One move that you take back holds the part.

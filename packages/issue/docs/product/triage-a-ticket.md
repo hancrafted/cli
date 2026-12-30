@@ -15,7 +15,7 @@ hancrafted issue triage --all --write --limit 5
 hancrafted issue triage 87 --tickets tickets.json --agent claude --model opus --effort high --json
 ```
 
-It reads the config, then the ticket. A ticket that is closed, or that does not have the label of the waiting state, is refused and no agent starts. A ticket is named by its number without leading zeros. The agent runs [in isolation](../../../../docs/product/run-an-agent-isolated.md) on a copy of `HEAD` of the repository in the working directory, for at most 10 minutes. That works on macOS only, and the CLI of the agent needs its sign-in token in the keychain. No agent starts while `REQUESTY_API_KEY` is in the environment, also with `--write` and `--all`, because [an agent could read it](score-the-labels.md#ask-jev). The command then reads and writes nothing.
+It reads the config, then the ticket. A ticket that is closed, that does not have the label of the waiting state or that has the labels of two states is refused, and no agent starts. A ticket is named by its number without leading zeros. The agent runs [in isolation](../../../../docs/product/run-an-agent-isolated.md) on a copy of `HEAD` of the repository in the working directory, for at most 10 minutes. That works on macOS only, and the CLI of the agent needs its sign-in token in the keychain. No agent starts while `REQUESTY_API_KEY` is in the environment, also with `--write` and `--all`, because [an agent could read it](score-the-labels.md#ask-jev). The command then reads and writes nothing.
 
 | Option | What it does |
 | --- | --- |
@@ -27,7 +27,7 @@ It reads the config, then the ticket. A ticket that is closed, or that does not 
 | `--config <file>` | Names another config than `issue-triage.config.yaml` in the working directory. |
 | `--agent copilot` or `claude` | The agent. Default: `copilot`. Codex and Antigravity do not run isolated. |
 | `--model <name>`, `--effort <level>` | Passed to the agent. |
-| `--json` | Prints one object with `ticket`, `agent`, `model`, then `proposal`, `problems` or `dropped`, `written` with `--write`, `finding` and `move` with [evidence](close-and-ready-a-ticket.md), `leftOutComments` when comments were not sent to the agent, and `refusedConnections` when the sandbox refused any. With `--all`: one line for each ticket and one line with `counts`. A usage or config error is text on stderr, also with this option. |
+| `--json` | Prints one object with `ticket`, `agent`, `model`, then `proposal`, `problems` or `dropped`, `written` with `--write`, `finding` with [evidence](close-and-ready-a-ticket.md), and with `--write` also `move` with `to`, `made` (`true`, `false`, `"half"` or `"unknown"`) and, when the state stays, `reasons`, `leftOutComments` when comments were not sent to the agent, and `refusedConnections` when the sandbox refused any. With `--all`: one line for each ticket and one line with `counts`. A usage or config error is text on stderr, also with this option. |
 
 `hancrafted issue refine` is a reserved name and has no command yet.
 
@@ -62,12 +62,12 @@ The steps have a fixed order:
 5. It sets the labels, then writes the comment, which says what happened to the labels. A run that also moves the ticket has [another order](close-and-ready-a-ticket.md#when-triage-moves-the-ticket).
 6. It [records the decision](read-and-overrule-decisions.md#records). When that fails, the run fails and names what was written.
 
-- **Labels:** only for a field whose part is on step 2. The command only adds labels. It adds none for a field when the ticket already carries a label of it. It never sets a label again that it set or perhaps set before and that is gone. While no later run agreed with what you left, it sets no other label of that field either. A later run agrees when it proposes exactly the labels that you left; when you left none, it agrees with `none` or with no value. The command cannot tell a label that you removed from one that never landed, so after an unclear write such a run counts as agreeing too. When the write fails, the command reads the ticket again. Labels that are there count as set. Labels that are absent count as not set when the command knows the message as a refusal by GitHub, such as a missing permission. After a time-out or any other error, they can still land, so the record says `unknown`.
+- **Labels:** only for a field whose part is on step 2. For the fields, the command only adds labels. It adds none for a field when the ticket already carries a label of it. It never sets a label again that it set or perhaps set before and that is gone. While no later run agreed with what you left, it sets no other label of that field either. A later run agrees when it proposes exactly the labels that you left; when you left none, it agrees with `none` or with no value. The command cannot tell a label that you removed from one that never landed, so after an unclear write such a run counts as agreeing too. When the write fails, the command reads the ticket again. Labels that are there count as set. Labels that are absent count as not set when the command knows the message as a refusal by GitHub, such as a missing permission. After a time-out or any other error, they can still land, so the record says `unknown`.
 - **Comment:** one comment on the ticket holds the proposal with the reason and the quote of each choice. A second run updates it and overwrites your edits in it, so answer in a comment of your own. The command finds its comment by a hidden marker at its start and updates only a comment that the signed-in user wrote. When there are two, it updates the newest and says so. Its own comment is not sent to the agent.
 
 A reason is free text of an agent. It is published only when everything that the agent read of the ticket is by people who may write. For a named ticket by a stranger, the comment shows the values and the quotes, and says that the reason is in the record on the machine of the Maintainer.
 
-Text from the ticket or the agent stands in the comment inside code spans on lines of a quote block, so that it mentions nobody, links no ticket and hides nothing. A text longer than 1000 characters is cut. When the comment is still longer than the 65,536 characters that GitHub accepts, the reasons are cut further, then the quotes, and the comment says so.
+Text from the ticket or the agent stands in the comment inside code spans on lines of a quote block, so that it mentions nobody, links no ticket and hides nothing. A text longer than 1000 characters is cut. When the comment is still longer than the 65,536 characters that GitHub accepts, the reasons are cut further, then the output of a check, then the quotes, and the comment says so. [Names of this machine](close-and-ready-a-ticket.md#what-the-comment-shows) are replaced.
 
 A ticket has 10 minutes for all steps together. The command begins to write only when at least 60 seconds of them are left, and begins no write after them. Otherwise the run is recorded as failed. It never stops a write in the middle.
 
@@ -79,7 +79,7 @@ Nothing stops two runs at once, also on two machines. When both triage the same 
 
 ## All waiting tickets
 
-`--all` takes the open tickets that carry the label of the waiting state, at most 1000. It skips a ticket whose author does not have `admin`, `maintain` or `write` permission, because an agent reads what the ticket says. Name such a ticket to triage it anyway. It also skips a ticket that was triaged before with the same title and body, the same comments by people who may write, the same agent, model and effort, and the same skill and config. A run without `--write` does not count for a run with `--write`. A ticket that fails does not stop the run, and the end shows how many were triaged, skipped, dropped and failed.
+`--all` takes the open tickets that carry the label of the waiting state, at most 1000. It skips a ticket whose author does not have `admin`, `maintain` or `write` permission, because an agent reads what the ticket says. Name such a ticket to triage it anyway. It also skips a ticket that was triaged before with the same title and body, the same comments by people who may write, the same agent, model and effort, and the same skill and config. A run without `--write` does not count for a run with `--write`. A ticket is not looked at again when only the code changed, so a ticket that a new commit solved keeps its old decision. `--again` looks at it again. It also skips a ticket with the labels of two states, and names them. A ticket that fails does not stop the run, and the end shows how many were triaged, skipped, dropped and failed.
 
 ## Config
 
@@ -116,13 +116,14 @@ parts:
 
 ## Labels in this repository
 
-The labels of the fields have to exist before triage can set them. `bug` exists in `hancrafted/cli`. The Maintainer creates the others once:
+The labels of the fields and of the states have to exist before triage can set them. `bug`, `needs-triage` and `ready-for-agent` exist in `hancrafted/cli`. The Maintainer creates the others once:
 
 ```sh
 gh label create feature --repo hancrafted/cli --description "New or changed behaviour"
 gh label create maintenance --repo hancrafted/cli --description "No behaviour that a user notices changes"
 gh label create performance --repo hancrafted/cli --description "Time, memory, CPU, tokens or cost"
 gh label create security --repo hancrafted/cli --description "Secrets, permissions, sandbox or untrusted input"
+gh label create needs-refinement --repo hancrafted/cli --description "Needs more words before anybody can build it"
 for domain in markdown init eval adr verify slots issue skills; do
   gh label create "domain:$domain" --repo hancrafted/cli --description "The change lands in $domain"
 done
@@ -157,4 +158,4 @@ The title, the body and the text of each comment by a person who may write go to
 
 With `--write`, the proposal goes to the tracker as a comment, with its quotes and, as described above, its reasons. The words of a quote are in the ticket already, but the agent chooses which words it quotes. That choice can carry a few bits to a stranger whose ticket asked for it. The agent reads the committed files of the repository and may put parts of them into a reason. Keep that in mind when the tracker is open to more people than the repository.
 
-A named ticket can be text from a stranger. Every ticket reaches the agent as one JSON value after a sentence that says it is data. A model can still follow an instruction in it. The sandbox limits what such an agent can do, and the check of the answer limits what gets printed and written. In text from the ticket and the agent, each control character and each invisible format character is printed as a space.
+A named ticket can be text from a stranger. Every ticket reaches the agent as one JSON value after a sentence that says it is data. A model can still follow an instruction in it. The sandbox limits what such an agent can do, and the check of the answer limits what gets printed and written. In text from the ticket and the agent, each control character and each invisible character is printed as a space, and left out of a script and its output, which keep their tabs.
