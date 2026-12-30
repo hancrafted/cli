@@ -72,11 +72,18 @@ export function loadAnswers(fs: Fs, { folder, config, codeAt }: AnswersFiles) {
   return { set, neverMiss, notScored, corrections: fixed, text: `${text}\n${textOf(fs, tickets)}` };
 }
 
-export function loadResult(fs: Fs, file: AbsolutePath): ScoreResult {
-  return resultFrom(jsonOf(textOf(fs, file), file));
+export const loadJson = (fs: Fs, file: AbsolutePath): unknown => jsonOf(textOf(fs, file), file);
+
+export function loadHandWritten(fs: Fs, file: AbsolutePath, name: string): { document: unknown; text: string } {
+  const text = textOf(fs, file);
+  return { document: handWrittenOf(text, file, name), text };
 }
 
-export function writeResult(fs: Fs, file: AbsolutePath, result: ScoreResult): void {
+export function loadResult(fs: Fs, file: AbsolutePath): ScoreResult {
+  return resultFrom(loadJson(fs, file));
+}
+
+export function writeResult(fs: Fs, file: AbsolutePath, result: object): void {
   try {
     fs.makeDirectory(dirname(file) as AbsolutePath, false);
     fs.write(file, `${JSON.stringify(result, undefined, 2)}\n`);

@@ -1,5 +1,4 @@
 import type { TicketText } from '../ticket/ticket.types.ts';
-import type { TriageRun } from '../triage/run-triage.types.ts';
 import type { AgentRun } from './score.types.ts';
 
 export interface Triable {
@@ -7,9 +6,9 @@ export interface Triable {
   readonly ticket: TicketText;
 }
 
-export interface Runners {
-  readonly triage: TriageRun;
+export interface Runners<Case, Run extends AgentRun> {
+  readonly attempt: (each: Case) => Promise<Run>;
   readonly width: number;
-  readonly keep: (id: string, run: AgentRun) => void;
+  readonly keep: (id: string, run: Run) => void;
   readonly stopped: () => void;
 }

@@ -1,11 +1,12 @@
 import type { AbsolutePath } from '@hancrafted/kernel';
-import { caseRunAfter, hasAnswer, leftIn } from '../score/agent-run.pure.ts';
+import { agentRunOf, caseRunAfter, hasAnswer, leftIn } from '../score/agent-run.pure.ts';
 import { writeResult } from '../score/files.impure.ts';
 import { createJevClassifier } from '../score/jev.impure.ts';
 import { requestyKey } from '../score/requesty-key.pure.ts';
 import { FAILURES_IN_A_ROW, runCases } from '../score/run.impure.ts';
 import type { AgentRun, CaseRun, JevAnswers, JevRun, ScoreResult } from '../score/score.types.ts';
 import { casesOf } from '../score/tally.pure.ts';
+import { runTriage } from '../triage/run-triage.impure.ts';
 import type { TriageRun } from '../triage/run-triage.types.ts';
 import { LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
 import type { ContinueArgs, NewRunArgs } from './args.types.ts';
@@ -21,7 +22,7 @@ const OUTCOMES: Readonly<Record<AgentRun['kind'], string>> = {
   'run-failed': 'has no answer, the run itself failed',
 };
 
-function say({ io }: ScoreRequest, text: string): void {
+export function say({ io }: Pick<ScoreRequest, 'io'>, text: string): void {
   io.err(`issue score: ${printable(text)}\n`);
 }
 
@@ -41,7 +42,7 @@ function triageOf(request: ScoreRequest, { config, result }: Plan): TriageRun {
   };
 }
 
-function store(request: ScoreRequest, file: AbsolutePath, result: ScoreResult): void {
+export function store(request: Pick<ScoreRequest, 'io' | 'ports'>, file: AbsolutePath, result: object): void {
   try {
     writeResult(request.ports.fs, file, result);
   } catch (error) {
@@ -69,7 +70,9 @@ export async function measured(request: ScoreRequest<NewRunArgs | ContinueArgs>,
     say(request, claudeNotice(request.ports.fs.read(under(request.cwd, 'AGENTS.md'))));
   store(request, plan.file, now());
   const cases = plan.set.cases.filter((each) => left.includes(each.id));
-  await runCases({ triage: triageOf(request, plan), width: request.args.parallel, keep, stopped }, cases);
+  const triage = triageOf(request, plan);
+  const attempt = async ({ ticket }: (typeof cases)[number]) => agentRunOf(await runTriage(triage, ticket));
+  await runCases({ attempt, width: request.args.parallel, keep, stopped }, cases);
   return now();
 }
 

@@ -10,6 +10,7 @@ export interface Investigation {
   readonly assets: Assets;
   readonly config: TriageConfig;
   readonly cwd: AbsolutePath;
+  readonly commit?: string;
   readonly agent: IsolatedAgentName;
   readonly model?: string;
   readonly effort?: string;

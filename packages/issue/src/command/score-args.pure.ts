@@ -37,9 +37,9 @@ export const SCORE_OPTIONS: readonly string[] = [...FILES, ...OF_A_RUN, ...STORE
 
 const TAKEN: readonly string[] = [...SCORE_OPTIONS, '--json'];
 
-const WHOLE = /^[1-9][0-9]*$/;
+export const WHOLE = /^[1-9][0-9]*$/;
 
-const DEFAULT_PARALLEL = '4';
+export const DEFAULT_PARALLEL = '4';
 
 const AGENTS: readonly TriageAgent[] = ['copilot', 'claude'];
 
@@ -57,12 +57,12 @@ function storedProblem(options: Options): string | undefined {
   return refused === undefined ? undefined : `${stored} takes no ${refused}, because the result holds the run`;
 }
 
-function agentProblem(agent: string | undefined): string | undefined {
+export function agentProblem(agent: string | undefined): string | undefined {
   if (agent === undefined || AGENTS.some((each) => each === agent)) return undefined;
   return `only copilot and claude run isolated, not ${agent}`;
 }
 
-const namesIn = (only: string | undefined): readonly string[] | undefined =>
+export const namesIn = (only: string | undefined): readonly string[] | undefined =>
   only?.split(',').map((name) => name.trim());
 
 function runProblem(options: Options): string | undefined {
@@ -73,7 +73,7 @@ function runProblem(options: Options): string | undefined {
 }
 
 function problemOf({ positionals, options, switches }: Words): string | undefined {
-  if (positionals.join(' ') !== 'score labels') return 'score takes one word: labels';
+  if (positionals.join(' ') !== 'score labels') return 'score takes one word: labels or checks';
   const foreign = [...Object.keys(options), ...switches].find((name) => !TAKEN.includes(name));
   if (foreign !== undefined) return `score labels does not take ${foreign}`;
   if (!WHOLE.test(options['--parallel'] ?? DEFAULT_PARALLEL)) return '--parallel needs a whole number above 0';

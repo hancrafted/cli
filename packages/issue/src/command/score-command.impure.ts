@@ -33,7 +33,7 @@ async function resultOf(request: ScoreRequest, plan: Plan): Promise<ScoreResult>
   return args.mode === 'jev' ? askedJev(request, plan) : plan.result;
 }
 
-function failed({ io }: ScoreRequest, error: unknown, usage = ''): ExitCode {
+export function failed({ io }: Pick<ScoreRequest, 'io'>, error: unknown, usage = ''): ExitCode {
   const message = error instanceof Error ? error.message : String(error);
   const lines = message.split('\n').map((line) => `issue score: ${printable(line)}\n`);
   io.err(`${lines.join('')}${usage}`);

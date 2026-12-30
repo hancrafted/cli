@@ -1,3 +1,5 @@
+import type { ChecksArgs } from '../replay/replay-args.types.ts';
+
 export type TriageAgent = 'copilot' | 'claude';
 
 export interface AgentArgs {
@@ -77,6 +79,7 @@ export type IssueArgs =
   | { readonly kind: 'usage'; readonly reason: string }
   | { readonly kind: 'triage'; readonly args: TriageArgs }
   | { readonly kind: 'score'; readonly args: ScoreArgs }
+  | { readonly kind: 'checks'; readonly args: ChecksArgs }
   | { readonly kind: 'all'; readonly args: AllArgs }
   | { readonly kind: 'list'; readonly args: ListArgs }
   | { readonly kind: 'compare'; readonly args: CompareArgs }

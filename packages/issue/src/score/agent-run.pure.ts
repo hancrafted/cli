@@ -22,15 +22,17 @@ export function agentRunOf({ judged, answer }: JudgedRun): AgentRun {
 
 type Results = Pick<ScoreResult, 'results'>;
 
-export const caseRunOf = ({ results }: Results, id: string): CaseRun | undefined =>
-  Object.hasOwn(results, id) ? results[id] : undefined;
+export const caseRunOf = <Run extends AgentRun = AgentRun>(
+  { results }: { readonly results: Readonly<Record<string, CaseRun<Run>>> },
+  id: string,
+): CaseRun<Run> | undefined => (Object.hasOwn(results, id) ? results[id] : undefined);
 
 export const jevRunOf = ({ answers }: Pick<JevAnswers, 'answers'>, id: string): JevRun | undefined =>
   Object.hasOwn(answers, id) ? answers[id] : undefined;
 
 export const hasAnswer = (run: CaseRun | undefined): boolean => run !== undefined && run.agent.kind !== 'run-failed';
 
-export function caseRunAfter(before: CaseRun | undefined, agent: AgentRun): CaseRun {
+export function caseRunAfter<Run extends AgentRun>(before: CaseRun<Run> | undefined, agent: Run): CaseRun<Run> {
   return before === undefined ? { agent } : { agent, earlier: [...(before.earlier ?? []), before.agent] };
 }
 

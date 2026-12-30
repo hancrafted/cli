@@ -110,7 +110,7 @@ function spendingOf(runs: readonly Measured[], timed: readonly Measured[]) {
   };
 }
 
-export function agentSpendingOf({ results }: ScoreResult) {
+export function agentSpendingOf({ results }: Pick<ScoreResult, 'results'>) {
   const cases = Object.values(results);
   return spendingOf(
     cases.flatMap(({ agent, earlier = [] }) => [...earlier, agent]),

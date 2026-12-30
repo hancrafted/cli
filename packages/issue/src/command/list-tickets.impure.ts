@@ -7,7 +7,7 @@ import type { Listed, Printed } from '../list/list.types.ts';
 import { rowsOf } from '../list/rows.pure.ts';
 import { dataFolder } from '../record/data-folder.pure.ts';
 import { projectOf } from '../record/project.pure.ts';
-import { leftIn } from '../score/agent-run.pure.ts';
+import { agentRunOf, leftIn } from '../score/agent-run.pure.ts';
 import { columnsOf, DEFAULT_MODEL, readingText, rulesOf, ticketHashesOf } from '../score/basis-of-result.pure.ts';
 import { writeResult } from '../score/files.impure.ts';
 import { FAILURES_IN_A_ROW, runCases } from '../score/run.impure.ts';
@@ -18,6 +18,7 @@ import type { FileEntry } from '../ticket/ticket-file.types.ts';
 import { headCommit } from '../triage/commit.impure.ts';
 import { fieldsText, messageWithoutTicket } from '../triage/message.pure.ts';
 import { skillText } from '../triage/run-triage.impure.ts';
+import { runTriage } from '../triage/run-triage.impure.ts';
 import type { TriageRun } from '../triage/run-triage.types.ts';
 import { LIMIT_MILLISECONDS } from '../triage/time-limit.pure.ts';
 import type { ListArgs } from './args.types.ts';
@@ -140,7 +141,9 @@ async function triaged(request: ListRequest, source: AbsolutePath, work: Work) {
   if (args.agent === 'claude') say(request, claudeNotice(ports.fs.read(under(cwd, 'AGENTS.md'))));
   if (asksForEvidence(config)) say(request, LABELS_ONLY);
   store();
-  await runCases({ triage: triageOf(request, commit), width: args.parallel, keep, stopped }, work.cases);
+  const triage = triageOf(request, commit);
+  const attempt = async ({ ticket }: (typeof work.cases)[number]) => agentRunOf(await runTriage(triage, ticket));
+  await runCases({ attempt, width: args.parallel, keep, stopped }, work.cases);
   return { file, rows: rowsOf(work.listed, runs, config), leftOut: work.leftOut };
 }
 

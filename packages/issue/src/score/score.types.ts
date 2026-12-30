@@ -52,9 +52,9 @@ export interface JevRun extends Measured {
   readonly problems?: readonly string[];
 }
 
-export interface CaseRun {
-  readonly agent: AgentRun;
-  readonly earlier?: readonly AgentRun[];
+export interface CaseRun<Run extends AgentRun = AgentRun> {
+  readonly agent: Run;
+  readonly earlier?: readonly Run[];
 }
 
 export interface JevAnswers {

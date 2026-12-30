@@ -21,17 +21,25 @@ const measured = { milliseconds: aNumber, usage: usageShape };
 
 const choice = objectOf({ required: { value: anyText, reason: anyText, quote: anyText } });
 
-const runShape = objectOf({
-  required: { kind: oneOf('proposed', 'refused', 'run-failed') },
-  optional: { ...measured, problems: texts, proposal: objectOf({ required: { fields: mapOf(listOf(choice)) } }) },
-});
+export function agentRunShape(more: Readonly<Record<string, Check>> = {}): Check {
+  const shape = objectOf({
+    required: { kind: oneOf('proposed', 'refused', 'run-failed') },
+    optional: {
+      ...measured,
+      ...more,
+      problems: texts,
+      proposal: objectOf({ required: { fields: mapOf(listOf(choice)) } }),
+    },
+  });
+  return (value, path) => {
+    const problems = shape(value, path);
+    if (problems.length > 0 || !isRecord(value)) return problems;
+    const needed = value.kind === 'proposed' ? 'proposal' : 'problems';
+    return Object.hasOwn(value, needed) ? [] : [`${path}: a run of the kind "${String(value.kind)}" needs "${needed}"`];
+  };
+}
 
-const agentRun: Check = (value, path) => {
-  const problems = runShape(value, path);
-  if (problems.length > 0 || !isRecord(value)) return problems;
-  const needed = value.kind === 'proposed' ? 'proposal' : 'problems';
-  return Object.hasOwn(value, needed) ? [] : [`${path}: a run of the kind "${String(value.kind)}" needs "${needed}"`];
-};
+const agentRun = agentRunShape();
 
 const jevRun = objectOf({
   required: { kind: oneOf('answered', 'refused', 'run-failed') },

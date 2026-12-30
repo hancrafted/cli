@@ -109,7 +109,7 @@ async function inPrepared(run: Investigation, prepared: PreparedCommit, ticket: 
 export async function investigate(run: Investigation, ticket: Ticket): Promise<JudgedRun> {
   let prepared: PreparedCommit;
   try {
-    const commit = await headCommit(run, run.cwd);
+    const commit = run.commit ?? (await headCommit(run, run.cwd));
     prepared = await run.checkWorkshop.prepare({ repository: run.cwd, commit }, run.config.prepare ?? []);
   } catch (error) {
     return { judged: failed('prepare the copy', error) };

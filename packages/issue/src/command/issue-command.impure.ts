@@ -2,6 +2,7 @@ import type { AbsolutePath, Command, ExitCode, Io } from '@hancrafted/kernel';
 import type { TriageConfig } from '../config/config.types.ts';
 import { loadConfig } from '../config/load-config.impure.ts';
 import { decisionStore } from '../record/decision-store.impure.ts';
+import { scoreChecks } from '../replay/checks-command.impure.ts';
 import { exposedKeyProblem } from '../score/requesty-key.pure.ts';
 import { githubTracker } from '../ticket/github-tracker.impure.ts';
 import { listTickets } from './list-tickets.impure.ts';
@@ -100,7 +101,7 @@ async function summarize(run: Run, args: SummaryArgs, config: TriageConfig): Pro
   return summary({ ...tracked, config, args, io: run.io });
 }
 
-type Work = Exclude<IssueArgs, { readonly kind: 'help' | 'usage' | 'score' | 'compare' }>;
+type Work = Exclude<IssueArgs, { readonly kind: 'help' | 'usage' | 'score' | 'checks' | 'compare' }>;
 
 function refusedStart(run: Run, args: TriageArgs | AllArgs | ListArgs): ExitCode | undefined {
   const exposed = exposedKeyProblem(run.ports.machine.variables);
@@ -132,6 +133,7 @@ export function createIssueCommand(ports: IssuePorts, settings: IssueSettings): 
       }
       if (parsed.kind === 'compare') return compare({ fs: ports.fs, io, cwd, args: parsed.args });
       if (parsed.kind === 'score') return score({ ports, settings, io, cwd, args: parsed.args });
+      if (parsed.kind === 'checks') return scoreChecks({ ports, settings, io, cwd, args: parsed.args });
       return worked({ ports, settings, io, cwd }, parsed).catch((error: unknown) => {
         io.err(`issue: ${printable(reasonOf(error))}\n`);
         return 1;
