@@ -55,12 +55,12 @@ Example: "Adapter: GitHub and the local folder share one contract. Price: every 
 
 ### SA-07 · Build every package the same way
 
-Every package and every tooling folder has the same top-level folders, and all commands and subcommands share one structure. A tooling folder follows every rule of a package, so it can move into `packages/` without a change inside it. An ADR lists the folders and the exceptions, such as no Acceptance suite in a package that holds only types (PV-01 engineer-for-proof), and its rule fails the gate on any other difference.
+Every package and every tooling folder follows the same structure. Commands and subcommands share one structure. An ADR defines the required folders and when each applies. Its rule enforces that structure.
 
-Example: whoever knows where the code, the documents and the Acceptance suite of `packages/slots/` are finds them in the same place in every folder of `tooling/`.
+Example: an agent that knows the top-level folders in `packages/slots/` knows where to look for code, documents and the Acceptance suite in a tooling folder.
 
-### SA-08 · Keep opinions out of the core
+### SA-08 · Separate defaults from capabilities
 
-What PV-09 configurable-default makes configurable reaches the core as a value. The core names no project, format, host harness or model. A default is a config that we ship, in the same form that a project writes, and never a special case in the code.
+The factory ships opinionated defaults. The core implements capabilities independently of those defaults. Every configurable choice reaches the core as a value. A shipped default uses the same configuration mechanism available to a project. No default receives special treatment in code.
 
-Example: the preset for changelogs is an ordinary config file. A project can change or delete it, and the code of `hancrafted markdown` stays the same.
+Example: the markdown command understands front matter. Which fields a document must carry is configuration, even for the conventions we ship ourselves.
