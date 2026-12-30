@@ -5,14 +5,15 @@ import type { JsonRecord } from './json-lines.types.ts';
 export const recordsIn = (value: unknown): JsonRecord[] =>
   isRecord(value) ? Object.values(value).filter(isRecord) : [];
 
-export const numberIn = (value: unknown): number | undefined => (typeof value === 'number' ? value : undefined);
+export const numberIn = (value: unknown): number | undefined =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
 
 export function sumOf(records: readonly JsonRecord[], ...keys: readonly string[]): number | undefined {
   const values = records.flatMap((record) => keys.map((key) => numberIn(record[key])));
   const numbers = values.filter((value) => value !== undefined);
   return numbers.length === 0 || numbers.length < values.length
     ? undefined
-    : numbers.reduce((total, value) => total + value, 0);
+    : numberIn(numbers.reduce((total, value) => total + value, 0));
 }
 
 export function usageOf(fields: AgentUsage): { readonly usage?: AgentUsage } {

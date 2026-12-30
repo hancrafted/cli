@@ -10,10 +10,20 @@ const localFolder = ({ home, variables }: StateEnvironment): string =>
 const absoluteOr = (folder: string | undefined, fallback: string): string =>
   folder !== undefined && posix.isAbsolute(folder) ? folder : fallback;
 
+type FolderVariable = 'HANCRAFTED_STATE_DIRECTORY' | 'HANCRAFTED_DATA_DIRECTORY';
+
+function chosenFolder({ platform, variables }: StateEnvironment, name: FolderVariable): AbsolutePath | undefined {
+  const folder = variables[name];
+  if (folder === undefined || folder === '') return undefined;
+  const { isAbsolute } = platform === 'win32' ? win32 : posix;
+  if (!isAbsolute(folder)) throw new Error(`${name} must be an absolute path, not ${JSON.stringify(folder)}`);
+  return folder as AbsolutePath;
+}
+
 export function stateDirectoryOf(environment: StateEnvironment): AbsolutePath {
   const { platform, home, variables } = environment;
-  const override = variables.HANCRAFTED_STATE_DIRECTORY;
-  if (override !== undefined && override !== '') return override as AbsolutePath;
+  const chosen = chosenFolder(environment, 'HANCRAFTED_STATE_DIRECTORY');
+  if (chosen !== undefined) return chosen;
   if (platform === 'win32') return localFolder(environment) as AbsolutePath;
   if (platform === 'darwin') return posix.join(home, 'Library', 'Caches', APPLICATION) as AbsolutePath;
   return posix.join(variables.XDG_CACHE_HOME ?? posix.join(home, '.cache'), APPLICATION) as AbsolutePath;
@@ -21,8 +31,8 @@ export function stateDirectoryOf(environment: StateEnvironment): AbsolutePath {
 
 export function dataDirectoryOf(environment: StateEnvironment): AbsolutePath {
   const { platform, home, variables } = environment;
-  const override = variables.HANCRAFTED_DATA_DIRECTORY;
-  if (override !== undefined && override !== '') return override as AbsolutePath;
+  const chosen = chosenFolder(environment, 'HANCRAFTED_DATA_DIRECTORY');
+  if (chosen !== undefined) return chosen;
   if (platform === 'win32') return win32.join(localFolder(environment), 'data') as AbsolutePath;
   if (platform === 'darwin') return posix.join(home, 'Library', 'Application Support', APPLICATION) as AbsolutePath;
   return posix.join(

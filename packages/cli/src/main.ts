@@ -1,4 +1,4 @@
-import type { AbsolutePath, Assets } from '@hancrafted/kernel';
+import type { AbsolutePath, Assets, ExitCode, Ports } from '@hancrafted/kernel';
 import { releasedAssets } from '@hancrafted/adr';
 import { embeddedAssets, nodeIo, nodePorts, sourceTreeRoot, treeAssets, workingDirectory } from '@hancrafted/host';
 import { compose } from './lib/compose.impure.ts';
@@ -16,5 +16,17 @@ async function assetsOfThisRuntime(): Promise<Assets> {
 }
 
 const surroundings = { io: nodeIo(), cwd: workingDirectory() };
-const ports = nodePorts(await assetsOfThisRuntime());
-process.exitCode = await execute(process.argv.slice(2), compose(ports, surroundings.cwd), surroundings);
+
+async function run(): Promise<ExitCode> {
+  const assets = await assetsOfThisRuntime();
+  let ports: Ports;
+  try {
+    ports = nodePorts(assets);
+  } catch (error) {
+    surroundings.io.err(`hancrafted: ${error instanceof Error ? error.message : String(error)}\n`);
+    return 2;
+  }
+  return execute(process.argv.slice(2), compose(ports, surroundings.cwd), surroundings);
+}
+
+process.exitCode = await run();

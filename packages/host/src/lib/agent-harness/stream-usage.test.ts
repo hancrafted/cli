@@ -194,6 +194,28 @@ describe('edge cases', () => {
     expect({ failure, usage }).toStrictEqual(wanted);
   });
 
+  it.each(['1e999', '-1', 'null', '"5"'])('takes %s for no count of tokens', (count) => {
+    // ARRANGE
+    const stdout = `{"type":"turn.completed","usage":{"input_tokens":${count},"output_tokens":0}}`;
+
+    // ACT
+    const { usage } = parseCodexStream(stdout);
+
+    // ASSERT
+    expect(usage).toStrictEqual({ outputTokens: 0 });
+  });
+
+  it('leaves out a sum that is too large for a number', () => {
+    // ARRANGE
+    const huge = claudeModel({ input: 1e308, cacheRead: 1e308, cacheCreation: 0, output: 1 });
+
+    // ACT
+    const { usage } = parseClaudeStream(claudeResult({ modelUsage: { huge } }));
+
+    // ASSERT
+    expect(usage).toStrictEqual({ cachedInputTokens: 1e308, outputTokens: 1 });
+  });
+
   it('reports no usage for a Codex run with subagents, whose tokens the turn may leave out', () => {
     // ARRANGE
     const stdout = lines({ type: 'item.completed', item: { type: 'collab_tool_call' } }, codexTurn);

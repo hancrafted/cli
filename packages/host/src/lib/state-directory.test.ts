@@ -71,6 +71,25 @@ describe('success cases', () => {
 });
 
 describe('failure cases', () => {
+  it.each([
+    ['HANCRAFTED_STATE_DIRECTORY', stateDirectoryOf],
+    ['HANCRAFTED_DATA_DIRECTORY', dataDirectoryOf],
+  ] as const)('refuses a relative %s on every platform', (name, folderOf) => {
+    // ARRANGE
+    const relative = ['darwin', 'linux', 'win32'].flatMap((platform) =>
+      ['records', './records', '~/records', ' /records'].map((folder) => ({ platform, folder })),
+    );
+    // ACT
+    const asked = relative.map(
+      ({ platform, folder }) =>
+        () =>
+          folderOf({ platform, home, variables: { [name]: folder } }),
+    );
+    // ASSERT
+    for (const [index, ask] of asked.entries())
+      expect(ask).toThrow(`${name} must be an absolute path, not "${relative[index]?.folder}"`);
+  });
+
   describe('stateDirectoryOf', () => {
     it('falls back to AppData\\Local under the home on win32 without LOCALAPPDATA', () => {
       // ARRANGE
@@ -124,6 +143,17 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  it('takes a path with a drive for absolute on win32 only', () => {
+    // ARRANGE
+    const variables = { HANCRAFTED_DATA_DIRECTORY: 'D:\\records' };
+    // ACT
+    const actual = dataDirectoryOf({ platform: 'win32', home, variables });
+    const onLinux = () => dataDirectoryOf({ platform: 'linux', home, variables });
+    // ASSERT
+    expect(actual).toBe('D:\\records');
+    expect(onLinux).toThrow('must be an absolute path');
+  });
+
   describe('stateDirectoryOf', () => {
     it('lets HANCRAFTED_STATE_DIRECTORY win on every platform', () => {
       // ARRANGE
