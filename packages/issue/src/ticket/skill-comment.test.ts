@@ -35,6 +35,7 @@ const COMMENTS_WITH_A_MARK_THAT_IS_SLIGHTLY_OFF: readonly [string, string][] = [
   ['without the space behind the opening', mark(LABELS).replace('<!-- ', '<!--')],
   ['with two spaces between its words', mark(LABELS).replace('skill triage', 'skill  triage')],
   ['with a line end between its words', mark(LABELS).replace('skill triage', 'skill\ntriage')],
+  ['with another mark below it', `${mark(LABELS)}\n${VISIBLE_LINE}\n${mark({ set: ['performance'], removed: [] })}`],
   ['in capitals', mark(LABELS).replace('hancrafted skill', 'Hancrafted Skill')],
   ['whose JSON has several lines', `<!-- hancrafted skill triage-ticket ${JSON.stringify(LABELS, null, 2)} -->`],
   ['that names no label at all', mark({ set: [], removed: [] })],

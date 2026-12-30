@@ -28,7 +28,10 @@ function labelsFrom(text: string): SkillMark {
   }
 }
 
+const hasMoreThanOneMark = (text: string): boolean => text.split(START_OF_A_MARK).length > 2;
+
 export function skillMarkOf(text: string): SkillMark | undefined {
+  if (hasMoreThanOneMark(text)) return 'unreadable';
   const labels = VALID_MARK.exec(text.trimStart())?.[1];
   if (labels !== undefined) return labelsFrom(labels);
   return START_OF_A_MARK.test(text) || VISIBLE_LINE.test(text) ? 'unreadable' : undefined;

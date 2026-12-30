@@ -209,6 +209,7 @@ A field whose verdict rests on such a label is `unknown`: it confirms nothing an
 - **A mark that cannot be read** takes every confirmation of a field on that ticket away, because nobody knows which labels it meant. A mark is read only at the start of a comment, behind nothing but white space or a byte order mark, and only in the form above, with nothing but white space behind it on its line. White space around a label does not matter. These cannot be read:
   - a mark in another form, or one that names no label, a blank label or a label that no field of the config has
   - a comment without a mark at its start that holds `<!-- hancrafted skill triage-ticket` anywhere, in capitals or not and with any white space or none between the words, such as in a code block or a quote
+  - a comment with more than one mark
   - a comment without a mark at its start that holds the words "Triage by the skill `triage-ticket`" anywhere, with or without the backticks
 - **You quote the skill in a comment of your own.** When your comment holds one of these two texts, also in the middle of a sentence, it takes the confirmations on that ticket away as well. That is the safe side: a confirmation is lost, and none is made up.
 - **You remove a label that the skill could not remove.** The skill writes its comment before it changes the labels. When the mark names a removal, the command for the labels then fails and you remove the label by hand, this overruling counts as `unknown`, because the mark says that it was the skill.
