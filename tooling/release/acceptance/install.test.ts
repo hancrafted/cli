@@ -2,12 +2,7 @@ import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import {
-  type Outcome,
-  REPOSITORY,
-  temporaryFolder,
-  writeFiles,
-} from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { type Outcome, REPOSITORY, temporaryFolder, writeFiles } from '../../suites/acceptance/support/hancrafted.ts';
 import { readText, runShell } from '../../suites/acceptance/support/project.ts';
 
 const WORKFLOW = readFileSync(join(REPOSITORY, '.github/workflows/release.yml'), 'utf8');
@@ -98,6 +93,29 @@ describe('failure cases', () => {
     expect(outcome.status).not.toBe(0);
     expect(outcome.stderr).toContain('sha256');
     expect(readText(folder, INSTALLED)).toBe(binaryOf('1.0.0'));
+  });
+
+  it('installs nothing when the release holds no sum', () => {
+    // ARRANGE
+    const folder = machineWith({ [`release/latest/download/${MAC}`]: binaryOf('2.0.0') });
+
+    // ACT
+    const outcome = install(folder);
+
+    // ASSERT
+    expect(outcome.status).not.toBe(0);
+    expect(existsSync(join(folder, INSTALLED))).toBe(false);
+  });
+
+  it('fails when the installed binary does not run', () => {
+    // ARRANGE
+    const folder = machineWith(published('latest/download', MAC, '#!/bin/sh\nexit 3\n'));
+
+    // ACT
+    const outcome = install(folder);
+
+    // ASSERT
+    expect(outcome.status).not.toBe(0);
   });
 
   it('installs nothing on a machine that has no binary', () => {

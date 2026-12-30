@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type Outcome, REPOSITORY, temporaryFolder } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { type Outcome, REPOSITORY, temporaryFolder } from '../../suites/acceptance/support/hancrafted.ts';
 import { runShell, smallProject } from '../../suites/acceptance/support/project.ts';
 
 const settings = JSON.parse(readFileSync(join(REPOSITORY, '.claude/settings.json'), 'utf8')) as {
@@ -21,7 +21,7 @@ const answerTo = (prompt: string): string =>
     .join('');
 
 describe('success cases', () => {
-  it.each(['merged', ' Merged!\n'])('asks for the cleanup skill when the whole message is %j', (prompt) => {
+  it.each(['merged', 'merged.', ' Merged!\n'])('asks for the cleanup skill when the whole message is %j', (prompt) => {
     // ARRANGE
     const skill = '`cleanup` skill';
 

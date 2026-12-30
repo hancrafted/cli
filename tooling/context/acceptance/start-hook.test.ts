@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type Outcome, REPOSITORY, temporaryFolder } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { type Outcome, REPOSITORY, temporaryFolder } from '../../suites/acceptance/support/hancrafted.ts';
 import { runShell, smallProject } from '../../suites/acceptance/support/project.ts';
 
 interface Hook {

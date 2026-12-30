@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type Outcome } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { type Outcome } from '../../suites/acceptance/support/hancrafted.ts';
 import { runScript, smallProject } from '../../suites/acceptance/support/project.ts';
 
 const X86_64 = 0x3e;
@@ -9,10 +9,10 @@ const ARM_64 = 0xb7;
 const ELF = [0x7f, 0x45, 0x4c, 0x46];
 const MACH_O = [0xcf, 0xfa, 0xed, 0xfe];
 
-function headerOf(magic: readonly number[], machine: number): Uint8Array {
+function headerOf(magic: readonly number[], machine: number, bits = 64): Uint8Array {
   const bytes = new Uint8Array(64);
   bytes.set(magic);
-  bytes[4] = 2;
+  bytes[4] = bits / 32;
   bytes[18] = machine;
   return bytes;
 }
@@ -39,17 +39,18 @@ describe('success cases', () => {
 
 describe('failure cases', () => {
   it.each([
-    ['macOS', MACH_O, X86_64],
-    ['Linux on arm64', ELF, ARM_64],
-  ])('refuses a binary for %s', (_label, magic, machine) => {
+    ['macOS', headerOf(MACH_O, X86_64)],
+    ['Linux on arm64', headerOf(ELF, ARM_64)],
+    ['32 bits', headerOf(ELF, X86_64, 32)],
+  ])('refuses a binary for %s', (_label, bytes) => {
     // ARRANGE
-    const bytes = headerOf(magic, machine);
+    const refused = 1;
 
     // ACT
     const outcome = checkAsset(bytes);
 
     // ASSERT
-    expect(outcome.status).toBe(1);
+    expect(outcome.status).toBe(refused);
   });
 });
 

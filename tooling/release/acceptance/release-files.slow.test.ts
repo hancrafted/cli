@@ -1,14 +1,24 @@
 import { existsSync, globSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { REPOSITORY, writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { REPOSITORY, writeFiles } from '../../suites/acceptance/support/hancrafted.ts';
+import { ASSET_FOLDERS, FIRST_OPTIONAL_ADR, GRADER_KIT, PACK_LIST } from '../../suites/acceptance/support/places.ts';
 import { editText, readText, repositoryCopy, runScript } from '../../suites/acceptance/support/project.ts';
 
-const ASSETS = ['packages/adr/packs/zebra.txt', 'packages/host/assets/zebra.txt', 'packages/init/assets/zebra.txt'];
+interface PackList {
+  readonly packs: { adrs: string[]; unreleased?: boolean }[];
+}
+
+const NEW_ASSETS = ASSET_FOLDERS.map((folder) => `${folder}/zebra.txt`);
 const filesIn = (assets: readonly string[]): Record<string, string> =>
   Object.fromEntries(assets.map((path) => [path, 'stripes\n']));
-const graderKitFile = (folder: string): string =>
-  globSync('packages/init/assets/grader-kit/**/*.asset', { cwd: folder }).toSorted()[0] ?? '';
+const graderKitFiles = (cwd: string): string[] => globSync(`${GRADER_KIT}/**/*.asset`, { cwd }).toSorted();
+
+function holdBackThePackOf(adr: string, text: string): string {
+  const list = JSON.parse(text) as PackList;
+  for (const pack of list.packs) if (pack.adrs.some((id) => adr.includes(id))) pack.unreleased = true;
+  return JSON.stringify(list, null, 2);
+}
 
 describe('success cases', () => {
   it('releases with scripts and files that exist', () => {
@@ -27,42 +37,22 @@ describe('success cases', () => {
     expect(paths.filter((path) => !existsSync(join(REPOSITORY, path)))).toEqual([]);
   });
 
-  it('accepts the committed list of assets and the committed grader kit', () => {
+  it('accepts the committed files, and new assets and a hand-edited grader kit once both are written again', () => {
     // ARRANGE
     const cwd = repositoryCopy();
-
-    // ACT
-    const outcomes = ['gen:embedded:check', 'gen:grader-kit:check'].map((name) => runScript(name, { cwd }));
-
-    // ASSERT
-    expect(outcomes.map(({ status }) => status)).toEqual([0, 0]);
-  });
-
-  it('takes a new asset into the binary once the list is written again', () => {
-    // ARRANGE
-    const cwd = repositoryCopy();
-    writeFiles(cwd, filesIn(ASSETS));
-
-    // ACT
-    const generated = runScript('gen:embedded', { cwd });
-    const checked = runScript('gen:embedded:check', { cwd });
-
-    // ASSERT
-    expect([generated.status, checked.status]).toEqual([0, 0]);
-  });
-
-  it('writes a grader kit file back to its source after a hand edit', () => {
-    // ARRANGE
-    const cwd = repositoryCopy();
-    const path = graderKitFile(cwd);
+    const checks = ['gen:embedded:check', 'gen:grader-kit:check'];
+    const [path = ''] = graderKitFiles(cwd);
     const committed = readText(cwd, path);
+    const before = checks.map((name) => runScript(name, { cwd }));
     editText(cwd, path, (text) => `${text}zebra\n`);
+    writeFiles(cwd, filesIn(NEW_ASSETS));
 
     // ACT
-    const outcome = runScript('gen:grader-kit', { cwd });
+    const generated = ['gen:grader-kit', 'gen:embedded'].map((name) => runScript(name, { cwd }));
+    const after = checks.map((name) => runScript(name, { cwd }));
 
     // ASSERT
-    expect(outcome.status).toBe(0);
+    expect([...before, ...generated, ...after].map(({ status }) => status)).toEqual([0, 0, 0, 0, 0, 0]);
     expect(readText(cwd, path)).toBe(committed);
   });
 });
@@ -71,41 +61,46 @@ describe('failure cases', () => {
   it('names each asset that the binary would lack, and the command that adds it', () => {
     // ARRANGE
     const cwd = repositoryCopy();
-    writeFiles(cwd, filesIn(ASSETS));
+    writeFiles(cwd, filesIn(NEW_ASSETS));
 
     // ACT
     const outcome = runScript('gen:embedded:check', { cwd });
 
     // ASSERT
     expect(outcome.status).toBe(1);
-    for (const path of ASSETS) expect(outcome.stderr).toContain(path);
+    for (const path of NEW_ASSETS) expect(outcome.stderr).toContain(path);
     expect(outcome.stderr).toContain('npm run gen:embedded');
   });
 
-  it('names a grader kit file that differs from its source, and the command that writes it', () => {
+  it('names each grader kit file that was edited, is gone or has no source, and the command that writes them', () => {
     // ARRANGE
     const cwd = repositoryCopy();
-    const path = graderKitFile(cwd);
-    editText(cwd, path, (text) => `${text}zebra\n`);
+    const [edited = '', gone = ''] = graderKitFiles(cwd);
+    const surplus = `${GRADER_KIT}/zebra.ts.asset`;
+    editText(cwd, edited, (text) => `${text}zebra\n`);
+    rmSync(join(cwd, gone));
+    writeFiles(cwd, filesIn([surplus]));
 
     // ACT
     const outcome = runScript('gen:grader-kit:check', { cwd });
 
     // ASSERT
     expect(outcome.status).toBe(1);
-    expect(outcome.stderr).toContain(path);
+    for (const path of [edited, gone, surplus]) expect(outcome.stderr).toContain(path);
     expect(outcome.stderr).toContain('npm run gen:grader-kit');
   });
 });
 
 describe('edge cases', () => {
-  it('names an asset that is listed but gone', () => {
+  it('names an asset that is listed but gone, and the ADRs of a pack that is not released', () => {
     // ARRANGE
     const cwd = repositoryCopy();
-    const path = 'packages/init/assets/zebra.txt';
+    const [path = ''] = NEW_ASSETS;
+    const [adr = 'no ADR found'] = globSync(FIRST_OPTIONAL_ADR, { cwd });
     writeFiles(cwd, filesIn([path]));
     const listed = runScript('gen:embedded', { cwd });
     rmSync(join(cwd, path));
+    editText(cwd, PACK_LIST, (text) => holdBackThePackOf(adr, text));
 
     // ACT
     const outcome = runScript('gen:embedded:check', { cwd });
@@ -114,35 +109,6 @@ describe('edge cases', () => {
     expect(listed.status).toBe(0);
     expect(outcome.status).toBe(1);
     expect(outcome.stderr).toContain(path);
-  });
-
-  it('keeps the ADRs of an unreleased pack out of the binary', () => {
-    // ARRANGE
-    const cwd = repositoryCopy();
-    const [adr = ''] = globSync('packages/adr/packs/adrs/HMOD-001-*.md', { cwd });
-    editText(cwd, 'packages/adr/packs/packs.json', (text) =>
-      text.replace('"id": "hmod",', '"id": "hmod",\n      "unreleased": true,'),
-    );
-
-    // ACT
-    const outcome = runScript('gen:embedded:check', { cwd });
-
-    // ASSERT
-    expect(outcome.status).toBe(1);
     expect(outcome.stderr).toContain(adr);
-  });
-
-  it('names a grader kit file that no source asks for', () => {
-    // ARRANGE
-    const cwd = repositoryCopy();
-    const path = 'packages/init/assets/grader-kit/zebra.ts.asset';
-    writeFiles(cwd, filesIn([path]));
-
-    // ACT
-    const outcome = runScript('gen:grader-kit:check', { cwd });
-
-    // ASSERT
-    expect(outcome.status).toBe(1);
-    expect(outcome.stderr).toContain(path);
   });
 });

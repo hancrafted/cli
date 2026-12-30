@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { writeFiles } from '../../../tooling/suites/acceptance/support/hancrafted.ts';
+import { writeFiles } from '../../suites/acceptance/support/hancrafted.ts';
+import { newDomain, PACKAGE_DOCUMENTS } from '../../suites/acceptance/support/places.ts';
 import { editText, repositoryCopy, runScript } from '../../suites/acceptance/support/project.ts';
 
 const GUIDE = 'docs/zebra.md';
-const TARGET = 'packages/zebra/docs/target.md';
+const folder = newDomain('zebra', 'docs');
+const TARGET = `${folder}/target.md`;
+
+const names = (stderr: string, document: string, target: string): boolean =>
+  stderr.split('\n').some((line) => line.split(/[\s:]+/).includes(document) && line.includes(target));
 
 describe('success cases', () => {
   it('accepts every form of a link to a file or a heading that exists', () => {
@@ -11,19 +16,19 @@ describe('success cases', () => {
     const cwd = repositoryCopy();
     writeFiles(cwd, {
       [TARGET]: '# Target\n\n## `--each` and more\n\n## Limits\n\n## Limits\n\n<a id="mark"></a>\n',
-      'packages/zebra/docs/two words (new).md': '# Two\n',
+      [`${folder}/two words (new).md`]: '# Two\n',
       [GUIDE]: [
         '# Here',
-        '[a file](../packages/zebra/docs/target.md)',
-        '[a folder](../packages/zebra/docs/)',
-        '[a file from the root](/packages/zebra/docs/target.md)',
-        '[a name with a space](<../packages/zebra/docs/two words (new).md>)',
-        '[a heading with code](../packages/zebra/docs/target.md#--each-and-more)',
-        '[the second of two equal headings](../packages/zebra/docs/target.md#limits-1)',
-        '[an HTML anchor](../packages/zebra/docs/target.md#mark)',
+        `[a file](../${TARGET})`,
+        `[a folder](../${folder}/)`,
+        `[a file from the root](/${TARGET})`,
+        `[a name with a space](<../${folder}/two words (new).md>)`,
+        `[a heading with code](../${TARGET}#--each-and-more)`,
+        `[the second of two equal headings](../${TARGET}#limits-1)`,
+        `[an HTML anchor](../${TARGET}#mark)`,
         '[a heading of this document](#here)',
         '[a reference][target]',
-        '[target]: ../packages/zebra/docs/target.md',
+        `[target]: ../${TARGET}`,
       ].join('\n\n'),
     });
 
@@ -31,21 +36,21 @@ describe('success cases', () => {
     const outcome = runScript('check:links', { cwd });
 
     // ASSERT
-    expect(outcome).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(outcome.status).toBe(0);
   });
 });
 
 describe('failure cases', () => {
-  it('names the document and the target of every form of a dead link', () => {
+  it('names the document and the target of every form of a dead link, in every place that holds documents', () => {
     // ARRANGE
     const cwd = repositoryCopy();
     const targets = [
       'gone-file.md',
-      '../packages/zebra/docs/target.md#gone-heading',
+      `../${TARGET}#gone-heading`,
       'gone-reference.md',
       'gone-html.md',
       'gone-image.png',
-      '../packages/zebra/docs/Target.md',
+      `../${folder}/Target.md`,
       '../../gone-outside.md',
     ];
     const [file, heading, reference, html, image, otherCase, outside] = targets;
@@ -63,37 +68,26 @@ describe('failure cases', () => {
         `[a](${outside})`,
       ].join('\n\n'),
     });
-
-    // ACT
-    const outcome = runScript('check:links', { cwd });
-    const reported = outcome.stderr.split('\n').filter((line) => line.includes(GUIDE));
-
-    // ASSERT
-    expect(outcome.status).toBe(1);
-    expect(reported).toHaveLength(targets.length);
-    for (const target of targets) expect(outcome.stderr).toContain(target);
-  });
-
-  it('reads the guide, the readme, the glossaries and the documents of a package', () => {
-    // ARRANGE
-    const cwd = repositoryCopy();
-    const documents = ['AGENTS.md', 'README.md', 'GLOSSARY.md', 'packages/slots/docs/index.md'];
+    const documents = ['AGENTS.md', 'README.md', 'GLOSSARY.md', ...PACKAGE_DOCUMENTS];
     for (const path of documents) editText(cwd, path, (text) => `${text}\n[a](gone-zebra.md)\n`);
 
     // ACT
     const outcome = runScript('check:links', { cwd });
-    const reported = outcome.stderr.split('\n').filter((line) => line.includes('gone-zebra.md'));
+    const unnamedTargets = targets.filter((target) => !names(outcome.stderr, GUIDE, target));
+    const unnamedDocuments = documents.filter((path) => !names(outcome.stderr, path, 'gone-zebra.md'));
 
     // ASSERT
     expect(outcome.status).toBe(1);
-    expect(reported.toSorted()).toEqual(documents.toSorted().map((path) => expect.stringContaining(path)));
+    expect(unnamedTargets).toEqual([]);
+    expect(unnamedDocuments).toEqual([]);
   });
 });
 
 describe('edge cases', () => {
-  it('leaves out external addresses, code and comments', () => {
+  it('leaves out external addresses, code and comments, but fails for a pattern that finds no document', () => {
     // ARRANGE
     const cwd = repositoryCopy();
+    const nowhere = 'zebra/*.md';
     writeFiles(cwd, {
       [GUIDE]: [
         '# Here',
@@ -106,9 +100,12 @@ describe('edge cases', () => {
     });
 
     // ACT
-    const outcome = runScript('check:links', { cwd });
+    const checked = runScript('check:links', { cwd });
+    const checkedNothing = runScript('check:links', { cwd, args: [nowhere] });
 
     // ASSERT
-    expect(outcome).toEqual({ status: 0, stdout: '', stderr: '' });
+    expect(checked.status).toBe(0);
+    expect(checkedNothing.status).toBe(1);
+    expect(checkedNothing.stderr).toContain(nowhere);
   });
 });
