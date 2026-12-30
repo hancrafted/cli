@@ -15,7 +15,7 @@ The skill home of `/refine`: the project's answers to its setup, written by Proj
 - `TEMPLATE-MAP.md`: the Template map, committed. Front matter `type: template-map`, `stale_after` (six months after the last write). A Workflows section (signals, extra Must-haves) and a Ticket types section (Template path, tracker issue type, parent rule, `Serves:`).
 - `overrides/`: optional, committed. All project prose: one Override file per Phase that needs one, and `grilling-format.md`, which extends refine's default round format and wins only where it differs. Owned by the Maintainer.
 - `templates/`: optional, committed. The project's own Templates, carrying `<!-- Must-have. ... -->` markers; the Template map names them.
-- `local/`: the Refiner's own files, gitignored, written by User setup. Only these are read; anything else here is ignored.
+- `local/`: the Refiner's own files, gitignored, written by User setup. Only these are read; anything else here is ignored. A Session in a linked git worktree reads each file the worktree lacks from the main checkout's `local/`, and saves there.
   - `local/calibration.md`: the Calibration profile the Refiner accepted as their default. Front matter `type: calibration`, `stale_after` (three months after the last write), `refine` (the refine version that saved it) and `questions` (a hash per Calibration question, written by `scripts/profile.sh record`); a stale profile is reviewed with the Refiner before use.
   - `local/grilling-format.md`: optional. Rules the Refiner adds to the grilling format. It may only add rules that do not conflict with the project's.
 

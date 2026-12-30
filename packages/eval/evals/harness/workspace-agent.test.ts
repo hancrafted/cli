@@ -1,10 +1,14 @@
 import { memoryPorts } from '@hancrafted/host/testing';
 import type { AbsolutePath } from '@hancrafted/kernel';
 import { describe, expect, it } from 'vitest';
+import type { AgentRequest } from './ports.ts';
 import { withAgentHarness } from './testing/agent-harness.ts';
 import { workspaceAgent, type WorkspaceAgentOptions } from './workspace-agent.ts';
 
-async function runInMemory(chosen: Pick<WorkspaceAgentOptions, 'agent' | 'effort' | 'contextWindow'>) {
+async function runInMemory(
+  chosen: Pick<WorkspaceAgentOptions, 'agent' | 'effort' | 'contextWindow'>,
+  checkout?: AgentRequest['checkout'],
+) {
   const ports = memoryPorts({
     respond: (request, files) => {
       if (request.command === 'tar') {
@@ -19,6 +23,7 @@ async function runInMemory(chosen: Pick<WorkspaceAgentOptions, 'agent' | 'effort
     message: 'hi',
     skill: 'refine',
     ref: 'HEAD',
+    checkout,
   });
   return { result, launches: ports.ran().filter(({ command }) => command === chosen.agent) };
 }
@@ -43,6 +48,17 @@ describe('success cases', () => {
 });
 
 describe('edge cases', () => {
+  it('starts the CLI in the linked worktree that the case asks for', async () => {
+    // ARRANGE
+    const checkout = 'linked-worktree';
+
+    // ACT
+    const { launches } = await runInMemory({ agent: 'claude' }, checkout);
+
+    // ASSERT
+    expect(launches.map(({ cwd }) => cwd)).toEqual([expect.stringMatching(/\/\.worktrees\/session$/)]);
+  });
+
   it('passes when the hook file stays out of the files the run changed', async () => {
     // ARRANGE
     const expected = {};
