@@ -225,12 +225,12 @@ describe('failure cases', () => {
     [
       'a since that is no date and time',
       set('parts.labels', { fields: ['type', 'domain'], step: 2, since: '30.12.2026' }),
-      'parts.labels.since: must be an ISO date and time, such as 2026-12-30T10:00:00Z',
+      'parts.labels.since: must be an ISO date and time with a time zone, such as 2026-12-30T10:00:00Z',
     ],
     [
       'a since of a day that does not exist',
       set('parts.labels', { fields: ['type', 'domain'], step: 2, since: '2026-02-30T10:00:00Z' }),
-      'parts.labels.since: must be an ISO date and time, such as 2026-12-30T10:00:00Z',
+      'parts.labels.since: must be an ISO date and time with a time zone, such as 2026-12-30T10:00:00Z',
     ],
     [
       'the switch of ready while type and domains are on their first step',

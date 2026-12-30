@@ -105,7 +105,7 @@ The config holds what differs from project to project. The procedure of the agen
 | `ticketFile` | Optional. [The names of the values in a ticket file](use-triage-in-another-project.md#your-tickets) that `gh` did not write. |
 | `parts.<name>.fields`, `.moves` | The fields, and the states that triage can move a ticket to, that switch to the next step together. Each field is in exactly one part, and a state in at most one. |
 | `parts.<name>.step` | `1` shows the proposal, `2` lets `--write` write it. |
-| `parts.<name>.since` | Only and always with step 2: the date and time when you switched the part on, such as `2026-12-30T10:00:00Z`. |
+| `parts.<name>.since` | Only and always with step 2: the date and time when you switched the part on, with a time zone, such as `2026-12-30T10:00:00Z`. One in the future is refused, and the message gives the present time in UTC. |
 | `parts.<name>.after` | Parts that have to be on step 2 before this one can be. |
 | `writes.comment`, `.labels`, `.close` | Whether triage may write a comment, labels or close a ticket. `false` wins over a step. `close` covers each state with `closes`. |
 | `states.<name>.when`, `decisions`, `prepare` | See [Close a ticket or make it ready](close-and-ready-a-ticket.md#config). |

@@ -42,8 +42,8 @@ async function loadedSet({ ports, cwd }: ScoreRequest, folder: AbsolutePath, con
 
 async function basisOf(request: ScoreRequest): Promise<Basis> {
   const { ports, args, cwd } = request;
-  const { fs, hash, assets } = ports;
-  const read = loadConfig(fs, under(cwd, args.config ?? CONFIG_FILE));
+  const { hash, assets } = ports;
+  const read = loadConfig(ports, under(cwd, args.config ?? CONFIG_FILE));
   if (read.kind === 'refused') throw new Error(read.problems.join('\n'));
   const { config } = read;
   const folder = under(cwd, args.set ?? SET_FOLDER);

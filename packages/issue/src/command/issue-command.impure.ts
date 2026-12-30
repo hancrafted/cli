@@ -62,7 +62,7 @@ async function withConfig(
   file: string | undefined,
   work: (config: TriageConfig) => Promise<ExitCode>,
 ): Promise<ExitCode> {
-  const loaded = loadConfig(ports.fs, under(cwd, file ?? CONFIG_FILE));
+  const loaded = loadConfig(ports, under(cwd, file ?? CONFIG_FILE));
   if (loaded.kind === 'parsed') return work(loaded.config);
   return configError(
     io,

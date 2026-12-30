@@ -54,7 +54,7 @@ const isDateTime = (value: unknown): boolean => {
   return dayExists(parts.slice(1, 4).map(Number));
 };
 
-export const dateTime = must(isDateTime, 'must be an ISO date and time, such as 2026-12-30T10:00:00Z');
+export const dateTime = must(isDateTime, 'must be an ISO date and time with a time zone, such as 2026-12-30T10:00:00Z');
 
 export const step = must((value) => value === 1 || value === 2, 'must be 1 or 2');
 
