@@ -1,0 +1,10 @@
+.archgate/index.md: adrs is missing: - [ARCH-999 Zebra](adrs/ARCH-999-zebra.md) - Opens the zebra.
+.archgate/index.md is out of date: run npm run gen:agents
+docs/vision/principles.md: principles is missing: - `principle-zebra` - Opens the zebra.
+docs/vision/principles.md is out of date: run npm run gen:agents
+GLOSSARY-MAP.md: glossaries is missing: - [Zebra words](packages/zebra/GLOSSARY.md) - Opens the zebra.
+GLOSSARY-MAP.md: skill-glossaries is missing: - [Zebra skill words](skills/zebra/GLOSSARY.md) - Opens the zebra.
+GLOSSARY-MAP.md is out of date: run npm run gen:agents
+AGENTS.md: domains is missing: - [Zebra domain](packages/zebra/docs/index.md) - Opens the zebra.
+AGENTS.md: playbooks is missing: - `playbook-zebra` - Opens the zebra.
+AGENTS.md is out of date: run npm run gen:agents

@@ -1,0 +1,7 @@
+title: refuses an approval that the target branch already holds
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: main holds the approval already
+input:
+  projects:
+    - pool

@@ -1,0 +1,3 @@
+packages/slots/src/zebra.ts:3:36: Reach the process through a kernel port [Error/hancrafted-globals(no-global-alias)]
+
+1 problem

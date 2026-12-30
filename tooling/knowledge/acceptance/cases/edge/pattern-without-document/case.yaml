@@ -1,0 +1,7 @@
+title: fails for a pattern that finds no document
+run: npm run -s check:links -- zebra/*.md
+exit: 1
+setup: the tools of this repository
+input:
+  projects:
+    - documents

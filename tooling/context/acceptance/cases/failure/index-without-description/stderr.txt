@@ -1,0 +1,1 @@
+AGENTS.md: packages/zebra/docs/index.md has no "description" in its frontmatter

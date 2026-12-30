@@ -1,0 +1,103 @@
+{
+  "command": "each",
+  "each": "packages/eval/skills",
+  "runs": [
+    {
+      "root": "packages/eval/skills/sample",
+      "config": "packages/eval/skills/sample/markdown-harness.config.yaml",
+      "exit": 0,
+      "response": {
+        "command": "check",
+        "modules": [
+          "frontmatter",
+          "body-structure"
+        ],
+        "root": "packages/eval/skills/sample",
+        "config": "packages/eval/skills/sample/markdown-harness.config.yaml",
+        "result": {
+          "summary": {
+            "governedFiles": 1,
+            "invalidFiles": 0,
+            "totalViolations": 0
+          },
+          "files": []
+        }
+      }
+    }
+  ],
+  "ungoverned": []
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "skills/principles",
+  "config": "skills/principles/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 0,
+      "totalViolations": 0
+    },
+    "files": []
+  }
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "skills/playbook",
+  "config": "skills/playbook/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 0,
+      "totalViolations": 0
+    },
+    "files": []
+  }
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "skills/pool",
+  "config": "skills/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 1,
+      "totalViolations": 1
+    },
+    "files": [
+      {
+        "path": "SKILL.md",
+        "modules": [
+          {
+            "module": "frontmatter",
+            "ruleId": "agentskills-spec",
+            "ruleIntent": "A skill carries the agentskills.io keys and the documented Claude Code keys, so a typo in a key fails instead of being ignored",
+            "violations": [
+              {
+                "field": "description",
+                "violation": "FRONTMATTER__MISSING_REQUIRED_FIELD",
+                "requirement": {
+                  "presence": "required",
+                  "maxLength": 1024,
+                  "pattern": "^(?!I )(?!You )(?!Use when)(?![\\s\\S]*<\\/?[A-Za-z][^>]*>)(?=[\\s\\S]*Use when)",
+                  "intent": "At most 1024 characters, third person (not opening with I or You), no XML tags, and a Use when trigger that comes after what the skill does (never the opening words)."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

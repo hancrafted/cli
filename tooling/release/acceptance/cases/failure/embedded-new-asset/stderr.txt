@@ -1,0 +1,5 @@
+not in the table: packages/adr/packs/zebra.txt
+not in the table: packages/eval/assets/zebra.txt
+not in the table: packages/host/assets/zebra.txt
+not in the table: packages/init/assets/zebra.txt
+packages/cli/src/embedded.generated.ts is out of date: run npm run gen:embedded

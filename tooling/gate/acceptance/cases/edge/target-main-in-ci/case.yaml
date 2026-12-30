@@ -1,0 +1,9 @@
+title: compares with main when the pull request targets main
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: the branch release holds the change
+input:
+  projects:
+    - pool
+env:
+  GITHUB_BASE_REF: main

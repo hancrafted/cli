@@ -1,0 +1,7 @@
+title: names a glossary without a type
+run: npm run -s check:docs
+exit: 1
+setup: a glossary has no type
+input:
+  projects:
+    - this repository

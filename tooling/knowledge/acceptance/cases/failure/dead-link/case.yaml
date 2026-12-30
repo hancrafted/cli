@@ -1,0 +1,7 @@
+title: names a document with a dead link
+run: npm run -s check:docs
+exit: 1
+setup: the readme has a dead link
+input:
+  projects:
+    - this repository

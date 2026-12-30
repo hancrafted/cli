@@ -1,0 +1,1 @@
+packages/cli/src/embedded.generated.ts: 10 assets

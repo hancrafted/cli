@@ -1,0 +1,7 @@
+title: writes a changed description into the guide and keeps the text around the lists
+run: npm run -s gen:agents
+exit: 0
+setup: the tools of this repository
+input:
+  projects:
+    - guide

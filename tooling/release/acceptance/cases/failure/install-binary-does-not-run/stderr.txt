@@ -1,0 +1,1 @@
+hancrafted install: installed {{project}}/home/.local/bin/hancrafted, but it did not run.

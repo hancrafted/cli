@@ -1,0 +1,7 @@
+title: 'leads to a new domain, glossary, ADR, principle and playbook'
+run: npm run -s gen:agents
+exit: 0
+setup: the tools of this repository
+input:
+  projects:
+    - guide

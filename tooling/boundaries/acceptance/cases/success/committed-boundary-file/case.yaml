@@ -1,0 +1,7 @@
+title: accepts the committed boundary file
+run: npm run -s gen:fallowrc:check
+exit: 0
+setup: the tools of this repository
+input:
+  projects:
+    - packages

@@ -1,0 +1,7 @@
+title: 'leaves out external addresses, code and comments'
+run: npm run -s check:links
+exit: 0
+setup: the tools of this repository
+input:
+  projects:
+    - documents

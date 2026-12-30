@@ -1,0 +1,1 @@
+{"additionalContext":"# Product\n\n### PV-01 · Prove \"it\" for $1 & more\n\nDo it.\n\n# Software\n\n### SA-01 · Build a hexagon\n\nDo it.\n\n# Information\n\n### IA-01 · Disclose progressively\n\nDo it.\n\n# Principles\n\n<!-- principles:start -->\n\n- `principle-shift-left` - Use when you plan.\n\n<!-- principles:end -->"}

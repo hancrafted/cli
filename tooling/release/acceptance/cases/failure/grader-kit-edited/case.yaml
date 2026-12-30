@@ -1,0 +1,7 @@
+title: 'names a copy of the grader kit that differs from its source, and changes nothing'
+run: npm run -s gen:grader-kit:check
+exit: 1
+setup: the tools of this repository
+input:
+  projects:
+    - grader-kit

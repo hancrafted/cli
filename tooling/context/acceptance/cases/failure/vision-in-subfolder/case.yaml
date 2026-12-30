@@ -1,0 +1,7 @@
+title: 'writes nothing while a vision is in a subfolder, where no list finds it'
+run: npm run -s gen:agents
+exit: 1
+setup: the tools of this repository
+input:
+  projects:
+    - guide

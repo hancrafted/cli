@@ -1,0 +1,9 @@
+no merge-base with main (no origin/main or main ref in this checkout, or no shared history): running the whole slow lane
+no build script is configured: skipping the build
+verify:push (with preflight)
+  phase 1: archgate, docs, format, acceptance-lock, adr-sync, gen-grader-kit, check-skills, gen-embedded, gen-fallowrc, eval-strip
+  phase 2: lint, typecheck, test, knip, boundaries, fallow-dead-code
+  phase 3: slow
+  phase 4: mutation, acceptance
+  phase 5: build-bin
+  phase 6: binary-smoke, fake-cli-baseline

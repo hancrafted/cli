@@ -1,0 +1,7 @@
+title: names a vision without the signature of a person
+run: npm run -s check:docs
+exit: 1
+setup: a vision has no signature
+input:
+  projects:
+    - this repository

@@ -1,0 +1,131 @@
+{
+  "command": "each",
+  "each": "packages/eval/skills",
+  "runs": [
+    {
+      "root": "packages/eval/skills/sample",
+      "config": "packages/eval/skills/sample/markdown-harness.config.yaml",
+      "exit": 0,
+      "response": {
+        "command": "check",
+        "modules": [
+          "frontmatter",
+          "body-structure"
+        ],
+        "root": "packages/eval/skills/sample",
+        "config": "packages/eval/skills/sample/markdown-harness.config.yaml",
+        "result": {
+          "summary": {
+            "governedFiles": 1,
+            "invalidFiles": 0,
+            "totalViolations": 0
+          },
+          "files": []
+        }
+      }
+    }
+  ],
+  "ungoverned": []
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "skills/principles",
+  "config": "skills/principles/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 0,
+      "totalViolations": 0
+    },
+    "files": []
+  }
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "skills/playbook",
+  "config": "skills/playbook/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 0,
+      "totalViolations": 0
+    },
+    "files": []
+  }
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "skills/pool",
+  "config": "skills/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 0,
+      "totalViolations": 0
+    },
+    "files": []
+  }
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "skills/to-review",
+  "config": "skills/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 0,
+      "totalViolations": 0
+    },
+    "files": []
+  }
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "skills/playbook/playbook-count",
+  "config": "skills/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 0,
+      "totalViolations": 0
+    },
+    "files": []
+  }
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "skills/to-review",
+  "config": "skills/to-review/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 0,
+      "invalidFiles": 0,
+      "totalViolations": 0
+    },
+    "files": []
+  }
+}

@@ -1,0 +1,12 @@
+title: does not fall back to the latest release when the named version does not exist
+run: sh install.sh 9.9.9
+exit: 1
+setup: install.sh is the installer that the release publishes
+env:
+  HOME: '{{project}}/home'
+  PATH: '{{project}}/commands:{{PATH}}'
+  HANCRAFTED_RELEASE_BASE: file://{{project}}/release
+input:
+  projects:
+    - mac
+    - release

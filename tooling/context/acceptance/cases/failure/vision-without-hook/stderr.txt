@@ -1,0 +1,1 @@
+AGENTS.md: .claude/settings.json gives a subagent information-architecture, principles, product, software-architecture, and docs/vision/ holds information-architecture, principles, product, software-architecture, zebra

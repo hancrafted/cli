@@ -1,0 +1,4 @@
+title: refuses a binary for Linux with 32 bits
+run: npm run -s check:linux-asset
+exit: 1
+setup: the build left a binary for Linux with 32 bits

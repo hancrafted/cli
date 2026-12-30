@@ -1,0 +1,9 @@
+title: refuses a deleted file
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: the branch is committed
+input:
+  projects:
+    - pool
+  removes:
+    - packages/pool/acceptance/expected/twin.json

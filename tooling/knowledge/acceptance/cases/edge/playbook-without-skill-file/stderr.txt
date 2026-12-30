@@ -1,0 +1,3 @@
+check:skills: skills/playbook/playbook-yard has no SKILL.md
+check:skills: .agents/skills/playbook-yard leads to no SKILL.md
+check:skills: .claude/skills/playbook-yard leads to no SKILL.md

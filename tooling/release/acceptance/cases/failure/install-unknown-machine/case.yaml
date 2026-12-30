@@ -1,0 +1,12 @@
+title: installs nothing on a machine that has no binary
+run: sh install.sh
+exit: 1
+setup: install.sh is the installer that the release publishes
+env:
+  HOME: '{{project}}/home'
+  PATH: '{{project}}/commands:{{PATH}}'
+  HANCRAFTED_RELEASE_BASE: file://{{project}}/release
+input:
+  projects:
+    - solaris
+    - release

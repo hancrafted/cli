@@ -1,0 +1,1 @@
+packages/pool/acceptance/expected/pool.json: changed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "f250a6aae9d54b4e982280f6e9db6473bfe876926c4ccff371ecc36c180f028b" and approvedIn.

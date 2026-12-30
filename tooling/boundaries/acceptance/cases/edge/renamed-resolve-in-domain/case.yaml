@@ -1,0 +1,8 @@
+title: refuses a path function that reads the process behind another name
+run: npm run -s lint -- --format unix
+exit: 1
+setup: the tools of this repository
+lines: in any order
+input:
+  projects:
+    - packages

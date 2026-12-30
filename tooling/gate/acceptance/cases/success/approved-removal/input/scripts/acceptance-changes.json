@@ -1,0 +1,7 @@
+[
+  {
+    "path": "packages/pool/acceptance/expected/twin.json",
+    "sha256": "removed",
+    "approvedIn": "https://github.com/hancrafted/cli/issues/98"
+  }
+]

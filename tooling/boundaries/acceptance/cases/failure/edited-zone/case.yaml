@@ -1,0 +1,7 @@
+title: reports a zone that names other files and changes nothing
+run: npm run -s gen:fallowrc:check
+exit: 1
+setup: a zone of the boundary file names other files
+input:
+  projects:
+    - packages

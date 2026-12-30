@@ -1,0 +1,1 @@
+tooling/stamp/acceptance/stamp.test.ts: changed since refs/remotes/origin/main. The Maintainer approves this first; then scripts/acceptance-changes.json names path, sha256 "8422dbb45f2b30423c7be4b131415e4feccbc5246c9f814a484e2f72e74c0e1e" and approvedIn.

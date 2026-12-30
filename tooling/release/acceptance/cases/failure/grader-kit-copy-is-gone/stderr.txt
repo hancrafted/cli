@@ -1,0 +1,2 @@
+missing: packages/init/assets/grader-kit/grade.ts.asset
+the grader kit copies are out of date: run npm run gen:grader-kit

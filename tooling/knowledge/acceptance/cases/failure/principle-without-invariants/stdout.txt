@@ -1,0 +1,78 @@
+{
+  "command": "each",
+  "each": "packages/eval/skills",
+  "runs": [
+    {
+      "root": "packages/eval/skills/sample",
+      "config": "packages/eval/skills/sample/markdown-harness.config.yaml",
+      "exit": 0,
+      "response": {
+        "command": "check",
+        "modules": [
+          "frontmatter",
+          "body-structure"
+        ],
+        "root": "packages/eval/skills/sample",
+        "config": "packages/eval/skills/sample/markdown-harness.config.yaml",
+        "result": {
+          "summary": {
+            "governedFiles": 1,
+            "invalidFiles": 0,
+            "totalViolations": 0
+          },
+          "files": []
+        }
+      }
+    }
+  ],
+  "ungoverned": []
+}
+{
+  "command": "check",
+  "modules": [
+    "frontmatter",
+    "body-structure"
+  ],
+  "root": "skills/principles",
+  "config": "skills/principles/markdown-harness.config.yaml",
+  "result": {
+    "summary": {
+      "governedFiles": 1,
+      "invalidFiles": 1,
+      "totalViolations": 1
+    },
+    "files": [
+      {
+        "path": "principle-count-once/SKILL.md",
+        "modules": [
+          {
+            "module": "body-structure",
+            "ruleId": "principle-body",
+            "ruleIntent": "Raise the floor on trust. State what others can rely on regardless of who does the work. Both Invariants and Behaviour are mandatory. Participants choose how to meet them. Put local policies and tool instructions elsewhere. Fail if a participant can follow every instruction while leaving the stated risk unchanged or if the principle lets them waive an obligation.",
+            "violations": [
+              {
+                "violation": "BODY_STRUCTURE__HEADING_MISSING",
+                "entry": [
+                  3
+                ],
+                "requirement": {
+                  "purpose": "heading",
+                  "level": 2,
+                  "allowed": [
+                    {
+                      "title": "Invariants",
+                      "intent": "Write one mechanically checkable condition per numbered item. Before keeping it, ask which input would make the check fail. A check can establish that a criterion links to a test. Whether that test proves the claim belongs in Behaviour. Fail if any item requires a judgment of quality or cannot be falsified using the stated inputs and results."
+                    }
+                  ],
+                  "mayHold": [
+                    "ordered-list"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

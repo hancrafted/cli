@@ -1,0 +1,2 @@
+rule differs: slots
+.fallowrc.json is out of date with zoneGlobs: run npm run gen:fallowrc

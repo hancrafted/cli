@@ -1,0 +1,9 @@
+title: refuses a link that leads to another file with the same text
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: the branch is committed
+input:
+  projects:
+    - pool
+  links:
+    packages/pool/acceptance/expected/linked.json: twin.json

@@ -1,0 +1,16 @@
+copies:
+  packages/adr/package.json: packages/adr/package.json
+  packages/cli/package.json: packages/cli/package.json
+  packages/eval/package.json: packages/eval/package.json
+  packages/host/package.json: packages/host/package.json
+  packages/init/package.json: packages/init/package.json
+  packages/kernel/package.json: packages/kernel/package.json
+  packages/markdown/package.json: packages/markdown/package.json
+  packages/slots/package.json: packages/slots/package.json
+  packages/verify/package.json: packages/verify/package.json
+  .fallowrc.json: .fallowrc.json
+  .oxlintrc.json: .oxlintrc.json
+  .oxfmtrc.json: .oxfmtrc.json
+  harness.config.json: harness.config.json
+  tsconfig.base.json: tsconfig.base.json
+  tsconfig.json: tsconfig.json

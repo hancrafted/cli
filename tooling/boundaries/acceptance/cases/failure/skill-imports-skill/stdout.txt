@@ -1,0 +1,1 @@
+boundary-violation:skills/drive/scripts/zebra.ts:1:skills/drive/scripts/zebra.ts -> skills/to-review/scripts/prove.ts (skill:drive -> skill:to-review)

@@ -1,4 +1,3 @@
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import {
   constants,
   copyFileSync,
@@ -13,18 +12,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { basename, delimiter, dirname, join } from 'node:path';
-import {
-  git,
-  type Invocation,
-  isolatedEnvironment,
-  type Outcome,
-  REPOSITORY,
-  temporaryFolder,
-  type Variables,
-  writeFiles,
-} from './hancrafted.ts';
+import { git, REPOSITORY, type Variables, writeFiles } from './hancrafted.ts';
 
-const HANG_LIMIT = { timeout: 110_000, killSignal: 'SIGKILL' } as const;
 const PACKAGE_SCOPE = '@hancrafted';
 const TOOLS = ['package.json', 'scripts', 'tooling', '.claude/settings.json', '.github/hooks'];
 
@@ -52,54 +41,50 @@ export function copyRepository(folder: string): void {
   linkDependencies(folder);
 }
 
-export function repositoryCopy(): string {
-  const folder = temporaryFolder();
-  copyRepository(folder);
-  return folder;
-}
-
-export function smallProject(files: Readonly<Record<string, string>>): string {
-  const folder = temporaryFolder();
+export function addTools(project: string): Variables {
   for (const path of TOOLS.filter((tool) => existsSync(join(REPOSITORY, tool))))
-    cpSync(join(REPOSITORY, path), join(folder, path), {
+    cpSync(join(REPOSITORY, path), join(project, path), {
       recursive: true,
+      force: false,
       filter: (source) => basename(source) !== 'acceptance',
     });
-  symlinkSync(join(REPOSITORY, 'node_modules'), join(folder, 'node_modules'));
-  writeFiles(folder, files);
-  return folder;
-}
-
-function outcomeOf(result: SpawnSyncReturns<string>): Outcome {
-  if (result.error !== undefined) throw result.error;
-  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
-}
-
-const environmentOf = (extra: Variables = {}): Record<string, string | undefined> =>
-  isolatedEnvironment({
-    PATH: [dirname(process.execPath), process.env.PATH ?? ''].join(delimiter),
+  if (!existsSync(join(project, 'node_modules'))) linkDependencies(project);
+  return {
+    CLAUDE_PROJECT_DIR: project,
+    PATH: [dirname(process.execPath), '/usr/bin', '/bin'].join(delimiter),
     npm_config_offline: 'true',
     npm_config_update_notifier: 'false',
-    ...extra,
-  });
-
-export interface ScriptInvocation extends Invocation {
-  readonly args?: readonly string[];
+  };
 }
 
-export const runScript = (name: string, { cwd, env, args = [] }: ScriptInvocation): Outcome =>
-  outcomeOf(
-    spawnSync('npm', ['run', '-s', name, '--', ...args], {
-      cwd,
-      env: environmentOf(env),
-      encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
-      ...HANG_LIMIT,
-    }),
-  );
+export const withTools =
+  (change: (project: string) => void) =>
+  (project: string): Variables => {
+    const env = addTools(project);
+    change(project);
+    return env;
+  };
 
-export const runShell = (command: string, { cwd, env, input = '' }: Invocation): Outcome =>
-  outcomeOf(spawnSync('sh', ['-c', command], { cwd, env: environmentOf(env), encoding: 'utf8', input, ...HANG_LIMIT }));
+interface HookGroup {
+  readonly matcher?: string;
+  readonly command?: string;
+  readonly hooks?: readonly { readonly command: string }[];
+}
+
+const commandsOf = ({ command, hooks = [] }: HookGroup): string[] =>
+  command === undefined ? hooks.map((hook) => hook.command) : [command];
+
+export const withHooksOf = (settings: string, event: string, agentType = ''): ((project: string) => Variables) =>
+  withTools((project) => {
+    const { hooks } = JSON.parse(readText(project, settings)) as { hooks: Record<string, HookGroup[]> };
+    const started = hooks[event].filter(({ matcher = '.*' }) => new RegExp(`^(?:${matcher})$`).test(agentType));
+    writeFiles(project, {
+      'hooks.sh': started
+        .flatMap(commandsOf)
+        .map((command) => `(${command})\n`)
+        .join(''),
+    });
+  });
 
 export const readText = (folder: string, path: string): string => readFileSync(join(folder, path), 'utf8');
 

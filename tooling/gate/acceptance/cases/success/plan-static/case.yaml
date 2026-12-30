@@ -1,0 +1,6 @@
+title: runs the checks of this repository in the plan static
+run: hancrafted verify static --dry-run
+exit: 0
+input:
+  projects:
+    - this repository

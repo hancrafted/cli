@@ -1,0 +1,7 @@
+title: accepts a branch that lacks a suite which main got later
+run: npm run -s check:acceptance-lock
+exit: 0
+setup: main got another suite after the branch started
+input:
+  projects:
+    - pool

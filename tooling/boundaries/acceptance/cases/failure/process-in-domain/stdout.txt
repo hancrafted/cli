@@ -1,0 +1,8 @@
+packages/adr/src/zebra.ts:1:36: Unexpected use of 'process'. Reach the process through a kernel port [Error/eslint(no-restricted-globals)]
+packages/eval/src/zebra.ts:1:36: Unexpected use of 'process'. Reach the process through a kernel port [Error/eslint(no-restricted-globals)]
+packages/init/src/zebra.ts:1:36: Unexpected use of 'process'. Reach the process through a kernel port [Error/eslint(no-restricted-globals)]
+packages/markdown/src/zebra.ts:1:36: Unexpected use of 'process'. Reach the process through a kernel port [Error/eslint(no-restricted-globals)]
+packages/slots/src/zebra.ts:1:36: Unexpected use of 'process'. Reach the process through a kernel port [Error/eslint(no-restricted-globals)]
+packages/verify/src/zebra.ts:1:36: Unexpected use of 'process'. Reach the process through a kernel port [Error/eslint(no-restricted-globals)]
+
+6 problems

@@ -1,0 +1,7 @@
+title: names each form of a dead link in one document
+run: npm run -s check:links
+exit: 1
+setup: the tools of this repository
+input:
+  projects:
+    - documents

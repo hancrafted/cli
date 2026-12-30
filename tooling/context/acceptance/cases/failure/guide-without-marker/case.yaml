@@ -1,0 +1,7 @@
+title: writes nothing while the guide has no place for a list
+run: npm run -s gen:agents
+exit: 1
+setup: the tools of this repository
+input:
+  projects:
+    - guide

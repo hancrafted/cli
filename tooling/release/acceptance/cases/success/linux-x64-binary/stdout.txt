@@ -1,0 +1,1 @@
+linux asset: {{project}}/dist/hancrafted-linux-x64 is a 64-bit x86-64 ELF file

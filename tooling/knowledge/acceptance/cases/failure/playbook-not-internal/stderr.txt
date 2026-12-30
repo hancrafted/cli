@@ -1,0 +1,1 @@
+check:skills: skills/playbook/playbook-yard/SKILL.md has no "internal: true" under metadata

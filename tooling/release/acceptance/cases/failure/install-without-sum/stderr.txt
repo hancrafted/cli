@@ -1,0 +1,2 @@
+curl: {{any}}
+hancrafted install: could not download file://{{project}}/release/latest/download/hancrafted-darwin-arm64.sha256. Nothing was installed.

@@ -1,0 +1,9 @@
+title: reports a boundary file that is missing
+run: npm run -s gen:fallowrc:check
+exit: 1
+setup: the tools of this repository
+input:
+  projects:
+    - packages
+  removes:
+    - .fallowrc.json

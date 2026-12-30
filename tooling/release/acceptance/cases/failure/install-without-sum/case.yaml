@@ -1,0 +1,14 @@
+title: installs nothing when the release holds no sum
+run: sh install.sh
+exit: 1
+setup: install.sh is the installer that the release publishes
+env:
+  HOME: '{{project}}/home'
+  PATH: '{{project}}/commands:{{PATH}}'
+  HANCRAFTED_RELEASE_BASE: file://{{project}}/release
+input:
+  projects:
+    - mac
+    - release
+  removes:
+    - release/latest/download/hancrafted-darwin-arm64.sha256

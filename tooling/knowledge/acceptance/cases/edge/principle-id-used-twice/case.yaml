@@ -1,0 +1,10 @@
+title: refuses two principles with one ID
+run: 
+  - sh
+  - -c
+  - npm run -s check:skills > /dev/null
+exit: 1
+setup: the tools and the command hancrafted
+input:
+  projects:
+    - skills

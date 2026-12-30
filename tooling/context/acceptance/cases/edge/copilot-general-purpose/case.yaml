@@ -1,0 +1,7 @@
+title: 'gives a subagent general-purpose of GitHub Copilot nothing, because it reads the guide itself'
+run: sh hooks.sh
+exit: 0
+setup: hooks.sh starts what GitHub Copilot starts for a subagent general-purpose
+input:
+  projects:
+    - guide

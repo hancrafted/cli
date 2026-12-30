@@ -1,0 +1,6 @@
+title: runs the checks of this repository in the plan push
+run: hancrafted verify push --dry-run
+exit: 0
+input:
+  projects:
+    - this repository

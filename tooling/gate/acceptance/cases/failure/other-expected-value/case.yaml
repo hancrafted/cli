@@ -1,0 +1,7 @@
+title: refuses another expected value in a test
+run: npm run -s check:acceptance-lock
+exit: 1
+setup: the branch is committed
+input:
+  projects:
+    - pool

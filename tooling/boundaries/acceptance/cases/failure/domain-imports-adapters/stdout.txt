@@ -1,0 +1,6 @@
+boundary-violation:packages/adr/src/zebra.ts:1:packages/adr/src/zebra.ts -> packages/host/src/index.ts (adr -> host)
+boundary-violation:packages/eval/src/zebra.ts:1:packages/eval/src/zebra.ts -> packages/host/src/index.ts (eval -> host)
+boundary-violation:packages/init/src/zebra.ts:1:packages/init/src/zebra.ts -> packages/host/src/index.ts (init -> host)
+boundary-violation:packages/markdown/src/zebra.ts:1:packages/markdown/src/zebra.ts -> packages/host/src/index.ts (markdown -> host)
+boundary-violation:packages/slots/src/zebra.ts:1:packages/slots/src/zebra.ts -> packages/host/src/index.ts (slots -> host)
+boundary-violation:packages/verify/src/zebra.ts:1:packages/verify/src/zebra.ts -> packages/host/src/index.ts (verify -> host)

@@ -1,0 +1,1 @@
+linux asset: {{project}}/dist/hancrafted-linux-x64: its machine is 0xb7, not x86-64

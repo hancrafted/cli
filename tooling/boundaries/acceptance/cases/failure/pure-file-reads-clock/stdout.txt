@@ -1,0 +1,6 @@
+boundary-call:packages/adr/src/zebra.pure.ts:1:Date.now forbidden in zone adr:pure (pattern Date.now)
+boundary-call:packages/eval/src/zebra.pure.ts:1:Date.now forbidden in zone eval:pure (pattern Date.now)
+boundary-call:packages/init/src/zebra.pure.ts:1:Date.now forbidden in zone init:pure (pattern Date.now)
+boundary-call:packages/markdown/src/zebra.pure.ts:1:Date.now forbidden in zone markdown:pure (pattern Date.now)
+boundary-call:packages/slots/src/zebra.pure.ts:1:Date.now forbidden in zone slots:pure (pattern Date.now)
+boundary-call:packages/verify/src/zebra.pure.ts:1:Date.now forbidden in zone verify:pure (pattern Date.now)

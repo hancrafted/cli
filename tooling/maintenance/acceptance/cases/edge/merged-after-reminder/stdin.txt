@@ -1,0 +1,1 @@
+{"prompt": "<system-reminder>\nThe pull request was merged.\n</system-reminder>\n\nmerged"}

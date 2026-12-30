@@ -1,0 +1,7 @@
+title: 'accepts skills, principles and playbooks that follow the rules'
+run: npm run -s check:skills
+exit: 0
+setup: the tools and the command hancrafted
+input:
+  projects:
+    - skills

@@ -1,0 +1,3 @@
+# Document
+
+[a](gone.md)

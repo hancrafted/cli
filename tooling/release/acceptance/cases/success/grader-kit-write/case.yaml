@@ -1,0 +1,9 @@
+title: writes an edited and a missing copy of the grader kit again
+run: npm run -s gen:grader-kit
+exit: 0
+setup: the tools of this repository
+input:
+  projects:
+    - grader-kit
+  removes:
+    - packages/init/assets/grader-kit/grade.ts.asset

@@ -1,0 +1,7 @@
+title: names an ADR with a status that does not exist
+run: npm run -s check:docs
+exit: 1
+setup: an ADR has a status that does not exist
+input:
+  projects:
+    - this repository

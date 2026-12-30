@@ -1,0 +1,7 @@
+title: changes nothing when the lists are up to date
+run: npm run -s gen:agents
+exit: 0
+setup: the tools of this repository
+input:
+  projects:
+    - guide

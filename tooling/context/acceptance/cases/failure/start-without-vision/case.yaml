@@ -1,0 +1,9 @@
+title: 'starts a subagent when a vision is missing, and names the file'
+run: sh hooks.sh
+exit: 0
+setup: hooks.sh starts what GitHub Copilot starts for a subagent explore
+input:
+  projects:
+    - guide
+  removes:
+    - docs/vision/product.md

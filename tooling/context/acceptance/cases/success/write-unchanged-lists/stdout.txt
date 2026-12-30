@@ -1,0 +1,7 @@
+.archgate/index.md: 1 line(s) in adrs
+docs/vision/principles.md: 1 line(s) in principles
+GLOSSARY-MAP.md: 2 line(s) in glossaries
+GLOSSARY-MAP.md: 1 line(s) in skill-glossaries
+AGENTS.md: 4 line(s) in visions
+AGENTS.md: 3 line(s) in domains
+AGENTS.md: 1 line(s) in playbooks
