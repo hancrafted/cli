@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import { type Approval, approvalsOf, isAcceptanceFile, newApprovals, refusalsOf } from './acceptance-lock.ts';
 
 const APPROVALS = 'scripts/acceptance-changes.json';
@@ -20,6 +20,13 @@ function showAt(commit: string, path: string): string {
   if (result.status !== 0) throw new Error(`git show ${commit}:${path} exited ${result.status}`);
   return result.stdout;
 }
+
+const isLink = (path: string): boolean => lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+
+const isPresent = (path: string): boolean => lstatSync(path, { throwIfNoEntry: false }) !== undefined;
+
+const textAsGitStoresIt = (path: string): string =>
+  isLink(path) ? readlinkSync(path, 'latin1') : readFileSync(path, 'latin1');
 
 const sha256Of = (text: string): string => createHash('sha256').update(text, 'latin1').digest('hex');
 
@@ -48,11 +55,11 @@ function main(): void {
   const base = git('merge-base', 'HEAD', target).trim();
   const before = pathsOf(git('ls-tree', '-r', '-z', '--name-only', base));
   const now = pathsOf(git('ls-files', '-z', '--cached', '--others', '--exclude-standard')).filter((path) =>
-    existsSync(path),
+    isPresent(path),
   );
   const refusals = refusalsOf({
     base: new Map(before.map((path) => [path, showAt(base, path)])),
-    head: new Map(now.map((path) => [path, readFileSync(path, 'latin1')])),
+    head: new Map(now.map((path) => [path, textAsGitStoresIt(path)])),
     approvals: newApprovals(approvalsAt(base), approvalsOf(JSON.parse(readFileSync(APPROVALS, 'utf8')))),
     sha256Of,
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Approval, approvalsOf, newApprovals, refusalsOf } from './acceptance-lock.ts';
+import { type Approval, approvalsOf, isAcceptanceFile, newApprovals, refusalsOf } from './acceptance-lock.ts';
 
 const SUITE = 'packages/slots/acceptance/pool.test.ts';
 const GOLDEN = 'packages/slots/acceptance/expected/pool.json';
@@ -129,6 +129,21 @@ describe('failure cases', () => {
 });
 
 describe('edge cases', () => {
+  describe('isAcceptanceFile', () => {
+    it.each([
+      ['packages/markdown/fixtures/conformance/indexes/expected-check.json', true],
+      ['tooling/gate/acceptance/support/project.ts', true],
+      ['packages/init/fixtures/inits/a.json', false],
+      ['packages/slots/src/acceptance/pool.ts', false],
+    ])('locks %s: %s', (path, expected) => {
+      // ARRANGE
+      // ACT
+      const actual = isAcceptanceFile(path);
+      // ASSERT
+      expect(actual).toBe(expected);
+    });
+  });
+
   describe('refusalsOf', () => {
     it('accepts a closed gap that the formatter then put on other lines', () => {
       // ARRANGE

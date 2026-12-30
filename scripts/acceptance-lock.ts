@@ -21,7 +21,8 @@ export interface Comparison {
 
 const REMOVED = 'removed';
 
-const ACCEPTANCE_FILE = /^((?:packages|tooling)\/(?!node_modules\/)[^/]+\/acceptance\/)(.+)$/;
+const ACCEPTANCE_FILE =
+  /^((?:(?:packages|tooling)\/(?!node_modules\/)[^/]+\/acceptance|packages\/[^/]+\/fixtures\/conformance)\/)(.+)$/;
 const TEST_FILE = /\.test\.ts$/;
 const VERBATIM = /(\/\/[^\n]*\n|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)/;
 const GAP_MARK = /(?<=\b(?:it|test)(?:\.\w+)*)\.fails\b/;
