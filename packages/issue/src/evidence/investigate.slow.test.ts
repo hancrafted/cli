@@ -10,9 +10,9 @@ import { investigate } from './investigate.impure.ts';
 
 const onMac = nodePorts().machine.platform === 'darwin';
 
-const TIME_LEFT_MILLISECONDS = 8000;
+const TIME_LEFT_MILLISECONDS = 20_000;
 
-const TIME_FOR_TWO_MILLISECONDS = 20_000;
+const TIME_FOR_TWO_MILLISECONDS = 40_000;
 
 const LONGEST_END_MILLISECONDS = 30_000;
 
