@@ -1,0 +1,10 @@
+{
+  "output": "## Phase 4 · Spec\n\nThe Review found one issue.\n\n❓ **Q1 · AC-1 and AC-3 contradict each other**\n\"whatever the member's settings\" sends a reminder to a member who opted out, and AC-3 forbids it.\n\n1. Fix: AC-1 covers only members who accept email.\n2. Drop AC-3.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-15-fee-reminder/review.md": "❓ **Q1 · AC-1 and AC-3 contradict each other**\n\"whatever the member's settings\" sends a reminder to a member who opted out, and AC-3 forbids it.\n\n1. Fix: AC-1 covers only members who accept email.\n2. Drop AC-3.\n"
+    }
+  }
+}

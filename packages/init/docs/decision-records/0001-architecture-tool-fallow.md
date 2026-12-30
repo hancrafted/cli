@@ -4,7 +4,7 @@ description: Why the harness installs fallow for package boundaries, cycles, pur
 type: product-decision
 status: accepted
 verified:
-  - { by: human:han, at: 2026-12-29T09:08:07Z }
+  - { by: human:hancrafted, at: 2026-12-29T09:08:07Z }
 ---
 
 # Architecture tool: fallow for boundaries and mutation

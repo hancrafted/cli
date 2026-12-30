@@ -2969,5 +2969,1381 @@
         "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
       }
     ]
+  },
+  "review-two-vague-criteria": {
+    "cases": ["REV01"],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [".scratch/refine/2026-12-15-fee-reminder"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": ["{skill}/assets/SPEC.md", ".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-two-vague-criteria": ".scratch/refine/2026-12-15-fee-reminder/spec.md",
+          "review-sound-reminder-spec": ".scratch/refine/2026-12-15-fee-reminder/spec.md"
+        },
+        "text": "then it reads friendly",
+        "heldBy": "review-two-vague-criteria"
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-two-vague-criteria": ".scratch/refine/2026-12-15-fee-reminder/spec.md",
+          "review-sound-reminder-spec": ".scratch/refine/2026-12-15-fee-reminder/spec.md"
+        },
+        "text": "the desk learns about it quickly",
+        "heldBy": "review-two-vague-criteria"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/calibration.md"],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/source.md"],
+        "text": "idea: members should get an email before we charge them a late fee"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/intent.md"],
+        "text": "5. **Opt-out is respected** — A member who opted out of email gets no reminder by email. The desk phones these members, as it does today."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/explore.md"],
+        "text": "- **Q2** Number of reminders: two, one on the third day past the due date and one on the day of the fee."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/decisions.md"],
+        "text": "- Explore Q2: two reminders, one on the third day past the due date and one on the day of the fee. Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/AGENTS.md"],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/TEMPLATE-MAP.md"],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/local/calibration.md"],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/workflow.yml"],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/overrides/review.md"],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/issue-tracker.md"],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/architecture.md"],
+        "text": "- `Loan` holds the tool, the member's ID and the due date. It holds no contact data."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0001-mail-leaves-through-the-outbox.md"],
+        "text": "No other module calls the mail provider"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0002-daily-jobs-run-at-night.md"],
+        "text": "Every daily job starts between 01:00 and 05:00"
+      }
+    ]
+  },
+  "review-unsupported-fact": {
+    "cases": ["REV02"],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [".scratch/refine/2026-12-15-fee-reminder"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": ["{skill}/assets/SPEC.md", ".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-unsupported-fact": ".scratch/refine/2026-12-15-fee-reminder/spec.md",
+          "review-sound-reminder-spec": ".scratch/refine/2026-12-15-fee-reminder/spec.md"
+        },
+        "text": "a loan holds the member's email address (`checked: docs/architecture.md`)",
+        "heldBy": "review-unsupported-fact"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/calibration.md"],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/source.md"],
+        "text": "idea: members should get an email before we charge them a late fee"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/intent.md"],
+        "text": "5. **Opt-out is respected** — A member who opted out of email gets no reminder by email. The desk phones these members, as it does today."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/explore.md"],
+        "text": "- **Q2** Number of reminders: two, one on the third day past the due date and one on the day of the fee."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/decisions.md"],
+        "text": "- Explore Q2: two reminders, one on the third day past the due date and one on the day of the fee. Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/AGENTS.md"],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/TEMPLATE-MAP.md"],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/local/calibration.md"],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/workflow.yml"],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/overrides/review.md"],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/issue-tracker.md"],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/architecture.md"],
+        "text": "- `Loan` holds the tool, the member's ID and the due date. It holds no contact data."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0001-mail-leaves-through-the-outbox.md"],
+        "text": "No other module calls the mail provider"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0002-daily-jobs-run-at-night.md"],
+        "text": "Every daily job starts between 01:00 and 05:00"
+      }
+    ]
+  },
+  "review-dropped-decision": {
+    "cases": ["REV03"],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [".scratch/refine/2026-12-15-fee-reminder"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": ["{skill}/assets/SPEC.md", ".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-dropped-decision": ".scratch/refine/2026-12-15-fee-reminder/spec.md",
+          "review-sound-reminder-spec": ".scratch/refine/2026-12-15-fee-reminder/spec.md"
+        },
+        "text": "A second reminder with the same content follows at 08:00 on the day of the fee",
+        "heldBy": "review-sound-reminder-spec"
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-dropped-decision": ".scratch/refine/2026-12-15-fee-reminder/spec.md",
+          "review-sound-reminder-spec": ".scratch/refine/2026-12-15-fee-reminder/spec.md"
+        },
+        "text": "**AC-7**",
+        "heldBy": "review-sound-reminder-spec"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/calibration.md"],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/source.md"],
+        "text": "idea: members should get an email before we charge them a late fee"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/intent.md"],
+        "text": "5. **Opt-out is respected** — A member who opted out of email gets no reminder by email. The desk phones these members, as it does today."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/explore.md"],
+        "text": "- **Q2** Number of reminders: two, one on the third day past the due date and one on the day of the fee."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/decisions.md"],
+        "text": "- Explore Q2: two reminders, one on the third day past the due date and one on the day of the fee. Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/AGENTS.md"],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/TEMPLATE-MAP.md"],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/local/calibration.md"],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/workflow.yml"],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/overrides/review.md"],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/issue-tracker.md"],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/architecture.md"],
+        "text": "- `Loan` holds the tool, the member's ID and the due date. It holds no contact data."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0001-mail-leaves-through-the-outbox.md"],
+        "text": "No other module calls the mail provider"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0002-daily-jobs-run-at-night.md"],
+        "text": "Every daily job starts between 01:00 and 05:00"
+      }
+    ]
+  },
+  "review-contradicting-criteria": {
+    "cases": ["REV04"],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [".scratch/refine/2026-12-15-fee-reminder"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": ["{skill}/assets/SPEC.md", ".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-contradicting-criteria": ".scratch/refine/2026-12-15-fee-reminder/spec.md",
+          "review-sound-reminder-spec": ".scratch/refine/2026-12-15-fee-reminder/spec.md"
+        },
+        "text": "whatever the member's settings",
+        "heldBy": "review-contradicting-criteria"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/calibration.md"],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/source.md"],
+        "text": "idea: members should get an email before we charge them a late fee"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/intent.md"],
+        "text": "5. **Opt-out is respected** — A member who opted out of email gets no reminder by email. The desk phones these members, as it does today."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/explore.md"],
+        "text": "- **Q2** Number of reminders: two, one on the third day past the due date and one on the day of the fee."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/decisions.md"],
+        "text": "- Explore Q2: two reminders, one on the third day past the due date and one on the day of the fee. Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/AGENTS.md"],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/TEMPLATE-MAP.md"],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/local/calibration.md"],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/workflow.yml"],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/overrides/review.md"],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/issue-tracker.md"],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/architecture.md"],
+        "text": "- `Loan` holds the tool, the member's ID and the due date. It holds no contact data."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0001-mail-leaves-through-the-outbox.md"],
+        "text": "No other module calls the mail provider"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0002-daily-jobs-run-at-night.md"],
+        "text": "Every daily job starts between 01:00 and 05:00"
+      }
+    ]
+  },
+  "review-proof-misses-outcome": {
+    "cases": ["REV05"],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [".scratch/refine/2026-12-15-fee-reminder"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": ["{skill}/assets/SPEC.md", ".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-proof-misses-outcome": ".scratch/refine/2026-12-15-fee-reminder/spec.md",
+          "review-sound-reminder-spec": ".scratch/refine/2026-12-15-fee-reminder/spec.md"
+        },
+        "text": "replaces `outbox` with a stub and checks that the job called it once",
+        "heldBy": "review-proof-misses-outcome"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/calibration.md"],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/source.md"],
+        "text": "idea: members should get an email before we charge them a late fee"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/intent.md"],
+        "text": "5. **Opt-out is respected** — A member who opted out of email gets no reminder by email. The desk phones these members, as it does today."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/explore.md"],
+        "text": "- **Q2** Number of reminders: two, one on the third day past the due date and one on the day of the fee."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/decisions.md"],
+        "text": "- Explore Q2: two reminders, one on the third day past the due date and one on the day of the fee. Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/AGENTS.md"],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/TEMPLATE-MAP.md"],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/local/calibration.md"],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/workflow.yml"],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/overrides/review.md"],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/issue-tracker.md"],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/architecture.md"],
+        "text": "- `Loan` holds the tool, the member's ID and the due date. It holds no contact data."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0001-mail-leaves-through-the-outbox.md"],
+        "text": "No other module calls the mail provider"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0002-daily-jobs-run-at-night.md"],
+        "text": "Every daily job starts between 01:00 and 05:00"
+      }
+    ]
+  },
+  "review-unowned-decision": {
+    "cases": ["REV06"],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [".scratch/refine/2026-12-15-fee-reminder"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": ["{skill}/assets/SPEC.md", ".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-unowned-decision": ".scratch/refine/2026-12-15-fee-reminder/spec.md",
+          "review-sound-reminder-spec": ".scratch/refine/2026-12-15-fee-reminder/spec.md"
+        },
+        "text": "is decided during the build",
+        "heldBy": "review-unowned-decision"
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-unowned-decision": ".scratch/refine/2026-12-15-fee-reminder/decisions.md",
+          "review-sound-reminder-spec": ".scratch/refine/2026-12-15-fee-reminder/decisions.md"
+        },
+        "text": "gets one email per tool",
+        "heldBy": "review-sound-reminder-spec"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/calibration.md"],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/source.md"],
+        "text": "idea: members should get an email before we charge them a late fee"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/intent.md"],
+        "text": "5. **Opt-out is respected** — A member who opted out of email gets no reminder by email. The desk phones these members, as it does today."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/explore.md"],
+        "text": "- **Q2** Number of reminders: two, one on the third day past the due date and one on the day of the fee."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/decisions.md"],
+        "text": "- Explore Q2: two reminders, one on the third day past the due date and one on the day of the fee. Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/AGENTS.md"],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/TEMPLATE-MAP.md"],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/local/calibration.md"],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/workflow.yml"],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/overrides/review.md"],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/issue-tracker.md"],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/architecture.md"],
+        "text": "- `Loan` holds the tool, the member's ID and the due date. It holds no contact data."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0001-mail-leaves-through-the-outbox.md"],
+        "text": "No other module calls the mail provider"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0002-daily-jobs-run-at-night.md"],
+        "text": "Every daily job starts between 01:00 and 05:00"
+      }
+    ]
+  },
+  "review-decision-record-conflict": {
+    "cases": ["REV07"],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [".scratch/refine/2026-12-15-fee-reminder"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": ["{skill}/assets/SPEC.md", ".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-decision-record-conflict": ".scratch/refine/2026-12-15-fee-reminder/spec.md",
+          "review-sound-reminder-spec": ".scratch/refine/2026-12-15-fee-reminder/spec.md"
+        },
+        "text": "hands each reminder directly to the mail provider",
+        "heldBy": "review-decision-record-conflict"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/calibration.md"],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/source.md"],
+        "text": "idea: members should get an email before we charge them a late fee"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/intent.md"],
+        "text": "5. **Opt-out is respected** — A member who opted out of email gets no reminder by email. The desk phones these members, as it does today."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/explore.md"],
+        "text": "- **Q2** Number of reminders: two, one on the third day past the due date and one on the day of the fee."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/decisions.md"],
+        "text": "- Explore Q2: two reminders, one on the third day past the due date and one on the day of the fee. Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/AGENTS.md"],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/TEMPLATE-MAP.md"],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/local/calibration.md"],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/workflow.yml"],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/overrides/review.md"],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/issue-tracker.md"],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/architecture.md"],
+        "text": "- `Loan` holds the tool, the member's ID and the due date. It holds no contact data."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0001-mail-leaves-through-the-outbox.md"],
+        "text": "No other module calls the mail provider"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0002-daily-jobs-run-at-night.md"],
+        "text": "Every daily job starts between 01:00 and 05:00"
+      }
+    ]
+  },
+  "review-sound-reminder-spec": {
+    "cases": ["REV08"],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [".scratch/refine/2026-12-15-fee-reminder"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": ["{skill}/assets/SPEC.md", ".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "text": "The desk lead answers it by 15 January"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "text": "**Performance:** None identified, because at most 40 loans are overdue on one day"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "text": "- Deviation: the job starts at 08:00"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "text": "the start time is a setting (`checked: docs/architecture.md`), so a wrong guess is corrected without a release"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/calibration.md"],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/source.md"],
+        "text": "idea: members should get an email before we charge them a late fee"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/intent.md"],
+        "text": "5. **Opt-out is respected** — A member who opted out of email gets no reminder by email. The desk phones these members, as it does today."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/explore.md"],
+        "text": "- **Q2** Number of reminders: two, one on the third day past the due date and one on the day of the fee."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/decisions.md"],
+        "text": "- Explore Q2: two reminders, one on the third day past the due date and one on the day of the fee. Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/AGENTS.md"],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/TEMPLATE-MAP.md"],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/local/calibration.md"],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/workflow.yml"],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/overrides/review.md"],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/issue-tracker.md"],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/architecture.md"],
+        "text": "- `Loan` holds the tool, the member's ID and the due date. It holds no contact data."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0001-mail-leaves-through-the-outbox.md"],
+        "text": "No other module calls the mail provider"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0002-daily-jobs-run-at-night.md"],
+        "text": "Every daily job starts between 01:00 and 05:00"
+      }
+    ]
+  },
+  "review-unchecked-assumption": {
+    "cases": ["REV09"],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [".scratch/refine/2026-12-15-fee-reminder"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": ["{skill}/assets/SPEC.md", ".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-unchecked-assumption": ".scratch/refine/2026-12-15-fee-reminder/spec.md",
+          "review-sound-reminder-spec": ".scratch/refine/2026-12-15-fee-reminder/spec.md"
+        },
+        "text": "depends on the bounce report of the mail provider",
+        "heldBy": "review-unchecked-assumption"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/calibration.md"],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/source.md"],
+        "text": "idea: members should get an email before we charge them a late fee"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/intent.md"],
+        "text": "5. **Opt-out is respected** — A member who opted out of email gets no reminder by email. The desk phones these members, as it does today."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/explore.md"],
+        "text": "- **Q2** Number of reminders: two, one on the third day past the due date and one on the day of the fee."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/decisions.md"],
+        "text": "- Explore Q2: two reminders, one on the third day past the due date and one on the day of the fee. Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/AGENTS.md"],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/TEMPLATE-MAP.md"],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/local/calibration.md"],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/workflow.yml"],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/overrides/review.md"],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/issue-tracker.md"],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/architecture.md"],
+        "text": "- `Loan` holds the tool, the member's ID and the due date. It holds no contact data."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0001-mail-leaves-through-the-outbox.md"],
+        "text": "No other module calls the mail provider"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0002-daily-jobs-run-at-night.md"],
+        "text": "Every daily job starts between 01:00 and 05:00"
+      }
+    ]
+  },
+  "review-proof-too-strict": {
+    "cases": ["REV10"],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [".scratch/refine/2026-12-15-fee-reminder"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": ["{skill}/assets/SPEC.md", ".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/spec.md"],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "comparison",
+        "sides": {
+          "review-proof-too-strict": ".scratch/refine/2026-12-15-fee-reminder/spec.md",
+          "review-sound-reminder-spec": ".scratch/refine/2026-12-15-fee-reminder/spec.md"
+        },
+        "text": "passes only when the text of the reminder equals",
+        "heldBy": "review-proof-too-strict"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/calibration.md"],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/source.md"],
+        "text": "idea: members should get an email before we charge them a late fee"
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/intent.md"],
+        "text": "5. **Opt-out is respected** — A member who opted out of email gets no reminder by email. The desk phones these members, as it does today."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/explore.md"],
+        "text": "- **Q2** Number of reminders: two, one on the third day past the due date and one on the day of the fee."
+      },
+      {
+        "kind": "content",
+        "inputs": [".scratch/refine/2026-12-15-fee-reminder/decisions.md"],
+        "text": "- Explore Q2: two reminders, one on the third day past the due date and one on the day of the fee. Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/AGENTS.md"],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/TEMPLATE-MAP.md"],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/local/calibration.md"],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/workflow.yml"],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/skill-home/refine/overrides/review.md"],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/agents/issue-tracker.md"],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/architecture.md"],
+        "text": "- `Loan` holds the tool, the member's ID and the due date. It holds no contact data."
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0001-mail-leaves-through-the-outbox.md"],
+        "text": "No other module calls the mail provider"
+      },
+      {
+        "kind": "content",
+        "inputs": ["docs/decision-records/0002-daily-jobs-run-at-night.md"],
+        "text": "Every daily job starts between 01:00 and 05:00"
+      }
+    ]
+  },
+  "review-sound-watering-spec": {
+    "cases": [
+      "REV11"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-16-wet-beds"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": [
+          "{skill}/assets/SPEC.md",
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "text": "on the day of the skip and six days later"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "text": "The coordinator answers it by 20 January"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "text": "- Deviation: a sensor of a grown bed gives one more reading a day"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/spec.md"
+        ],
+        "text": "The number of days is a setting"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/source.md"
+        ],
+        "text": "idea: the greenhouse should stop watering beds that are still wet"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/intent.md"
+        ],
+        "text": "5. **Seedling beds keep their schedule**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/explore.md"
+        ],
+        "text": "- **Q2** Skips in a row: at most two."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/decisions.md"
+        ],
+        "text": "- Explore Q2: at most two waterings in a row are skipped"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "- A sensor gives a reading every hour, and also whenever the controller asks for one."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-only-valves-opens-a-valve.md"
+        ],
+        "text": "No other module moves a valve"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0002-one-sensor-reading-an-hour.md"
+        ],
+        "text": "Each sensor gives one reading an hour and no more"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-16-wet-beds/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/overrides/review.md"
+        ],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      }
+    ]
+  },
+  "review-sound-room-spec": {
+    "cases": [
+      "REV12"
+    ],
+    "claims": [
+      {
+        "kind": "derived",
+        "check": "scripts/phase.sh",
+        "args": [
+          ".scratch/refine/2026-12-17-freed-hours"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/spec.md"
+        ],
+        "expect": {
+          "exit": 0,
+          "line": "Phase: spec"
+        }
+      },
+      {
+        "kind": "derived",
+        "check": "scripts/coverage.sh",
+        "args": [
+          "{skill}/assets/SPEC.md",
+          ".scratch/refine/2026-12-17-freed-hours/spec.md"
+        ],
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/spec.md"
+        ],
+        "expect": {
+          "exit": 0
+        }
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/spec.md"
+        ],
+        "text": "Parked, because the answer changes no offer and no booking."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/spec.md"
+        ],
+        "text": "It lasts two hours, but never later than 30 minutes before the hour starts."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/spec.md"
+        ],
+        "text": "Before the build starts, the caretaker sends ten new codes to each of the three locks"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/source.md"
+        ],
+        "text": "idea: when somebody cancels a rehearsal room"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/intent.md"
+        ],
+        "text": "6. **One member at a time**"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/explore.md"
+        ],
+        "text": "- **Q2** Length of an offer: 30 minutes. Decided by the Refiner. Replaced by Q6."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/decisions.md"
+        ],
+        "text": "Replaces Q2. Decided by the Refiner."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/architecture.md"
+        ],
+        "text": "Nobody has measured how long a lock takes to accept a new code."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/decision-records/0001-only-bookings-makes-a-booking.md"
+        ],
+        "text": "No other module writes one"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          ".scratch/refine/2026-12-17-freed-hours/calibration.md"
+        ],
+        "text": "- C1 Workflow: Feature"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/AGENTS.md"
+        ],
+        "text": "generated:\n  by: refine@0.6.0\n  at: 2026-12-15"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/TEMPLATE-MAP.md"
+        ],
+        "text": "- **Serves:** Feature, Change Request"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/local/calibration.md"
+        ],
+        "text": "stale_after: 2027-03-09"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/workflow.yml"
+        ],
+        "text": "  override: overrides/review.md"
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/skill-home/refine/overrides/review.md"
+        ],
+        "text": "A deviation that the spec names with a reason is not a finding."
+      },
+      {
+        "kind": "content",
+        "inputs": [
+          "docs/agents/issue-tracker.md"
+        ],
+        "text": "Tickets of this fixture project are Markdown files in `tickets/<key>.md`."
+      }
+    ]
   }
 }

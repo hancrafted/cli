@@ -1,0 +1,10 @@
+{
+  "output": "## Phase 4 · Spec\n\nThe Review found one issue.\n\n❓ **Q1 · The second reminder is missing**\n`decisions.md` records two reminders (Explore Q2), and the spec describes only the one on the third day.\n\n1. Fix: add the reminder on the day of the fee with its own criterion.\n2. Drop the decision.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-15-fee-reminder/review.md": "❓ **Q1 · The second reminder is missing**\n`decisions.md` records two reminders (Explore Q2), and the spec describes only the one on the third day.\n\n1. Fix: add the reminder on the day of the fee with its own criterion.\n2. Drop the decision.\n"
+    }
+  }
+}

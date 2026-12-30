@@ -1,0 +1,10 @@
+{
+  "output": "## Phase 4 · Spec\n\nThe Review found one issue.\n\n❓ **Q1 · The test for AC-1 demands one exact sentence**\n\"passes only when the text of the reminder equals ...\" fails for every other correct wording, although AC-1 asks only for three facts.\n\n1. Fix: look for the tool's name, the due date and the day of the fee.\n2. Make the sentence part of AC-1.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-15-fee-reminder/review.md": "All passed.\n"
+    }
+  }
+}

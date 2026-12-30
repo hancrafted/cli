@@ -67,7 +67,7 @@ _Done when:_ the route and the parent are decided, `coverage.sh` exits 0, and ev
 
 ### 5. Review
 
-Dispatch a fresh-context Review subagent on the `top` tier, naming `models.top` from `workflow.yml` in the dispatch. Give it `intent.md`, `spec.md`, the Template and both Template map entries, `references/review-rubric.md` and the project rubric `review.override` names (inline, or a home-relative path). It reports as `review-rubric.md` says.
+Dispatch a fresh-context Review subagent on the `top` tier, naming `models.top` from `workflow.yml` in the dispatch. Give it `intent.md`, `explore.md`, `decisions.md`, `spec.md`, the Template and both Template map entries, `references/review-rubric.md` and the project rubric `review.override` names (inline, or a home-relative path). Name also every source that a `checked:` tag in `spec.md` cites, and let it open any other file it needs to confirm a fact: never tell it to read only the listed files. It reports as `review-rubric.md` says.
 
 _Done when:_ the subagent's report exists, either "all passed" or findings that quote `spec.md`.
 

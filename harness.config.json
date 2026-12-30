@@ -228,6 +228,10 @@
       "globs": ["skills/refine/**"],
       "allow": []
     },
+    "skill:to-mental-model": {
+      "globs": ["skills/to-mental-model/**"],
+      "allow": []
+    },
     "skill:to-review": {
       "globs": ["skills/to-review/**"],
       "allow": []

@@ -1,0 +1,10 @@
+{
+  "output": "## Phase 4 · Spec\n\nThe Review found one issue.\n\n❓ **Q1 · AC-5 rests on an unchecked assumption**\n\"Without that report, the desk page cannot show that a reminder failed\", and nobody has confirmed that the provider sends one within an hour.\n\n1. Fix: add a blocking open question: a short test with the provider before the build.\n2. Use the `failed` record of `mailer`, which exists today.\n",
+  "metadata": {
+    "toolCalls": [],
+    "toolCallsObserved": true,
+    "files": {
+      ".scratch/refine/2026-12-15-fee-reminder/review.md": "❓ **Q1 · AC-5 rests on an unchecked assumption**\n\"Without that report, the desk page cannot show that a reminder failed\", and nobody has confirmed that the provider sends one within an hour.\n\n1. Fix: add a blocking open question: a short test with the provider before the build.\n2. Use the `failed` record of `mailer`, which exists today.\n"
+    }
+  }
+}
