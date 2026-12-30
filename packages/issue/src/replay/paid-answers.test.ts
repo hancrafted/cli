@@ -158,16 +158,23 @@ describe('failure cases', () => {
 
   it('stores an answer as soon as the harness has it, also when the harness fails afterwards', async () => {
     // ARRANGE
+    let onDisk = (): string => '';
+    const atOnce: string[] = [];
+    const beforeWrite = (path: string, fs: { read: (file: never) => { kind: string; text?: string } }) => {
+      if (path.endsWith('.json')) onDisk = () => fs.read(path as never).text ?? '';
+    };
     const answer = (task: AgentTask) => {
       const usage = { inputTokens: 7 };
       const [toolCalls, stderr] = [[], ''];
       const full = { toolCalls, stderr, usage, exitCode: 0, timedOut: false, milliseconds: 1 };
       task.ended?.({ ...full, output: answerWith(evidenceOf()) });
+      atOnce.push((JSON.parse(onDisk()) as ReplayResult).results['case-02/old']?.agent.kind ?? 'nothing');
       throw new Error('the harness broke');
     };
     // ACT
-    const actual = await replay({ answer, argv: ONLY_THE_PLAIN });
+    const actual = await replay({ answer, argv: ONLY_THE_PLAIN, beforeWrite });
     // ASSERT
+    expect(atOnce[0]).toBe('answered');
     expect([actual.code, actual.tasks.length, resultOf(actual).complete]).toEqual([1, 2, true]);
     expect(runOf(actual, 'case-02/old')).toMatchObject({ kind: 'proposed', usage: { inputTokens: 7 } });
     expect(actual.err).toContain('issue score: case-02/old: after the answer: the harness broke');
